@@ -65,6 +65,7 @@ import dev.opencode.designsystem.components.actions.DSButtonEmphasis
 import dev.opencode.designsystem.components.actions.DSButtonSize
 import dev.opencode.designsystem.components.actions.DSButtonWidth
 import dev.opencode.designsystem.components.layout.DSSplitRow
+import dev.opencode.designsystem.components.layout.LocalDSRowFields
 import dev.opencode.designsystem.draw.DSGlassPlace
 import dev.opencode.designsystem.draw.LocalDSGlassPlace
 import dev.opencode.designsystem.draw.ScrollStop
@@ -374,6 +375,7 @@ internal val LocalEntryField = staticCompositionLocalOf<EntryField?> { null }
 /** Marks a text field that can be the first one of a Modal. */
 @Composable
 internal fun Modifier.entryField(): Modifier {
+    LocalDSRowFields.current?.Note()
     val entry = LocalEntryField.current ?: return this
     val own = remember(entry) { FocusRequester().also(entry::offer) }
     return focusRequester(own)

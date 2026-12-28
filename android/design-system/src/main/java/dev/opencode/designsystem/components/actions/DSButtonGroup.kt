@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import dev.opencode.designsystem.components.layout.FillsRow
 import dev.opencode.designsystem.components.layout.LocalDSEdgeInset
 import dev.opencode.designsystem.draw.focusRingRoom
 import dev.opencode.designsystem.draw.scrollWithRoom
@@ -72,7 +73,7 @@ fun DSButtonGroup(
     val shownSize = if (scrolls) DSButtonSize.compact else size
     val height = if (scrolls) style.size("scrollHeight") else null
     val group =
-        modifier.semantics {
+        modifier.then(if (scrolls || fill) FillsRow else Modifier).semantics {
             isTraversalGroup = true
             accessibilityLabel?.let { contentDescription = it }
         }

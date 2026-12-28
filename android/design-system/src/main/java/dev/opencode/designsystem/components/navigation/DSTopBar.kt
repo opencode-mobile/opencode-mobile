@@ -35,7 +35,9 @@ import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
@@ -49,6 +51,7 @@ import dev.opencode.designsystem.components.feedback.StatusDot
 import dev.opencode.designsystem.components.feedback.ink
 import dev.opencode.designsystem.components.feedback.line
 import dev.opencode.designsystem.components.layout.LocalDSBesideSide
+import dev.opencode.designsystem.components.layout.LocalDSEdgeShift
 import dev.opencode.designsystem.components.layout.LocalDSWashed
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSFill
@@ -57,6 +60,8 @@ import dev.opencode.designsystem.draw.cased
 import dev.opencode.designsystem.draw.ground
 import dev.opencode.designsystem.draw.lineHeight
 import dev.opencode.designsystem.spec.DSGlyph
+import dev.opencode.designsystem.spec.DSIconButtonLook
+import dev.opencode.designsystem.spec.DSTopBarLook
 import dev.opencode.designsystem.spec.DSTypeRole
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
@@ -72,7 +77,8 @@ enum class DSTopBarLeading { none, back, close, menu }
  * The fill reaches under the status bar. The `menu` button is not drawn beside a scaffold's `side`, which has it, nor the `back`
  * button in the second pane of a `DSSplitPane` while the first is beside it.
  *
- * [leadingContent] replaces the button of [leading]. Always pass a [leadingLabel] with that button: it is what a screen
+ * A [leadingLook] that the style defines draws the button of [leading] as the [leadingEmphasis] and that look say, as the look of a [DSBarAction]
+ * does. [leadingContent] replaces that button. Always pass a [leadingLabel] with that button: it is what a screen
  * reader says for it; it can be an Avatar or a compact Button. [actions] are icon buttons and Buttons with a label. When they
  * do not fit on one line, Buttons with a glyph drop their label, and then the last go on a line of their own. [actionsContent] replaces [actions], for something other than icon buttons. Without a [title] the
  * bar holds only its buttons; give the page a heading of its own. [status] is the state of what the page is about: its dot
@@ -97,8 +103,13 @@ fun DSTopBar(
     scrolled: Boolean = false,
     search: (@Composable () -> Unit)? = null,
     below: (@Composable () -> Unit)? = null,
+    leadingEmphasis: DSIconButtonEmphasis = DSIconButtonEmphasis.tertiary,
+    leadingLook: DSIconButtonLook? = null,
+    look: DSTopBarLook? = null,
 ) {
-    val style = DSTheme.component("topBar")
+    val style = DSTheme.component("topBar", look)
+    val shift = LocalDSEdgeShift.current
+    val edge = DSTheme.space.screen + shift
     val centered = style.option("titleAlign") == "center"
     val rule = style.stroke("rule")
     val large = size == DSTopBarSize.large && title != null && search == null
@@ -113,8 +124,9 @@ fun DSTopBar(
             else -> colors.bg
         }
     val buttons = style.barButtonLook()
+    val subtitleType = style.text("subtitleText")
     val labels = remember { BarLabels() }
-    val circled = buttons.circled
+    val rulesAbove = style.flag("ruleAbove")
     val ruled = scrolled || style.flag("ruleAlways")
     val ruleColor by animateColorAsState(
         if (ruled) colors.border else colors.border.copy(alpha = 0f),
@@ -130,8 +142,10 @@ fun DSTopBar(
             DSTopBarLeading.close -> DSGlyph.close
             DSTopBarLeading.menu -> DSGlyph.menu.takeUnless { LocalDSBesideSide.current }
         }
+    val button = glyph?.let { DSBarAction(it, leadingLabel.orEmpty(), leadingEmphasis, look = leadingLook, onClick = onLeading) }
+    val isBare = button != null && buttons.isBare(button)
     // A title may stand closer to a glyph without a circle, since the button has room around it. A Search Field may not.
-    val closeGlyph = leadingContent == null && glyph != null && !circled && search == null
+    val closeGlyph = leadingContent == null && isBare && search == null
 
     DSContainer(
         DSFill(background, colors.text),
@@ -144,11 +158,13 @@ fun DSTopBar(
             Column(
                 Modifier
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
+                    .then(if (rulesAbove) Modifier.edgeRule(rule, top = true) { ruleColor }.padding(top = rule) else Modifier)
                     .padding(top = DSTheme.space.xs, bottom = if (below == null) DSTheme.space.xs else DSTheme.space.sm)
                     .padding(bottom = rule),
             ) {
                 TopBarRow(
                     centered = centered,
+                    pageEdge = edge,
                     minHeight = DSTheme.size.controlLg,
                     labels = labels,
                     // A large title has a place of its own below the row.
@@ -163,17 +179,21 @@ fun DSTopBar(
                     titleFills = search != null,
                     gap = if (closeGlyph) DSTheme.space.xs else DSTheme.space.sm,
                     leading = {
-                        val hang = buttonHang(buttons)
                         when {
                             leadingContent != null ->
                                 Box(
-                                    Modifier.padding(start = DSTheme.space.screen, end = DSTheme.space.sm),
+                                    Modifier.padding(start = edge, end = DSTheme.space.sm),
                                 ) { BesideCircles(buttons, labels, leadingContent) }
-                            glyph != null ->
-                                Box(Modifier.padding(start = hang, end = if (closeGlyph) DSTheme.space.xs else DSTheme.space.sm)) {
-                                    BarActionButton(DSBarAction(glyph, leadingLabel.orEmpty(), onClick = onLeading), buttons)
+                            button != null ->
+                                Box(
+                                    Modifier.padding(
+                                        start = buttonHang(buttons, button),
+                                        end = if (closeGlyph) DSTheme.space.xs else DSTheme.space.sm,
+                                    ),
+                                ) {
+                                    BarActionButton(button, buttons)
                                 }
-                            else -> Box(Modifier.padding(start = DSTheme.space.screen))
+                            else -> Box(Modifier.padding(start = edge))
                         }
                     },
                     title = {
@@ -192,6 +212,8 @@ fun DSTopBar(
                             centered = centered,
                             // One nobody sees must not make the row taller.
                             maxLines = if (status == null || (large && !scrolled)) 1 else 2,
+                            subtitleType = subtitleType,
+                            subtitleAbove = style.option("subtitlePlace") == "above",
                             subtitleLines = 1,
                             modifier =
                                 Modifier
@@ -202,11 +224,11 @@ fun DSTopBar(
                     },
                     actions = {
                         if (actionsContent != null) {
-                            Box(Modifier.padding(start = DSTheme.space.sm, end = DSTheme.space.screen)) { actionsContent() }
+                            Box(Modifier.padding(start = DSTheme.space.sm, end = edge)) { actionsContent() }
                         } else if (actions.isEmpty()) {
-                            Box(Modifier.padding(end = DSTheme.space.screen))
+                            Box(Modifier.padding(end = edge))
                         } else {
-                            val end = if (actions.last().showsItsEdge()) DSTheme.space.screen else buttonHang(buttons)
+                            val end = buttonHang(buttons, actions.last())
                             BesideCircles(
                                 buttons,
                                 labels,
@@ -228,17 +250,18 @@ fun DSTopBar(
                             type = style.text("largeTitleText"),
                             centered = centered,
                             maxLines = Int.MAX_VALUE,
+                            subtitleType = subtitleType,
                             subtitleLines = Int.MAX_VALUE,
                             modifier =
                                 Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = DSTheme.space.screen)
+                                    .padding(horizontal = edge)
                                     .padding(top = DSTheme.space.xs, bottom = DSTheme.space.md),
                         )
                     }
                 }
                 below?.let {
-                    val margin = DSTheme.component("screenScaffold").space("padX")
+                    val margin = DSTheme.component("screenScaffold").space("padX") + shift
                     Box(Modifier.fillMaxWidth().padding(horizontal = margin).padding(top = DSTheme.space.sm)) { it() }
                 }
             }
@@ -248,19 +271,22 @@ fun DSTopBar(
 
 internal fun DSComponentStyle.backGlyph(): DSGlyph = if (option("backGlyph") == "chevron") DSGlyph.chevronLeft else DSGlyph.arrowLeft
 
-/** Whether what shows at its end is the edge of a shape, not a glyph with nothing around it. */
-private fun DSBarItem.showsItsEdge(): Boolean =
-    when (this) {
-        is DSBarButton -> true
-        is DSBarAction -> emphasis == DSIconButtonEmphasis.primary || emphasis == DSIconButtonEmphasis.secondary
-    }
-
-/** The outer padding that lines what an icon button shows, its glyph or its circle, up with the page edge. */
+/** Whether [action] shows only its glyph, with nothing around it. */
 @Composable
-private fun buttonHang(look: BarButtonLook): Dp {
-    if (look.circled) return DSTheme.space.screen
+private fun BarButtonLook.isBare(action: DSBarAction): Boolean =
+    (!circled || action.hasOwnLook()) &&
+        (action.emphasis == DSIconButtonEmphasis.tertiary || action.emphasis == DSIconButtonEmphasis.danger)
+
+/** The outer padding that lines what an [item] shows, its glyph or the edge of its shape, up with the page edge. */
+@Composable
+private fun buttonHang(
+    look: BarButtonLook,
+    item: DSBarItem,
+): Dp {
+    val edge = DSTheme.space.screen + LocalDSEdgeShift.current
+    if (item !is DSBarAction || !look.isBare(item)) return edge
     val aroundGlyph = (look.side - look.glyphSize) / 2
-    return (DSTheme.space.screen - aroundGlyph).coerceAtLeast(0.dp)
+    return (edge - aroundGlyph).coerceAtLeast(0.dp)
 }
 
 /**
@@ -343,11 +369,23 @@ private fun BarTitle(
     type: DSTypeRole,
     centered: Boolean,
     maxLines: Int,
+    subtitleType: DSTypeRole,
     subtitleLines: Int,
     modifier: Modifier = Modifier,
+    subtitleAbove: Boolean = false,
 ) {
     val align = if (centered) TextAlign.Center else TextAlign.Start
-    Column(modifier, horizontalAlignment = if (centered) Alignment.CenterHorizontally else Alignment.Start) {
+    // The title is read first wherever the subtitle stands.
+    val second =
+        if (subtitleAbove) Modifier.semantics { traversalIndex = 1f } else Modifier
+    val under: @Composable () -> Unit = {
+        subtitle?.let {
+            DSLabel(it, subtitleType, second, color = DSTheme.colors.textMuted, maxLines = subtitleLines, align = align)
+        }
+    }
+    val group = if (subtitleAbove) modifier.semantics { isTraversalGroup = true } else modifier
+    Column(group, horizontalAlignment = if (centered) Alignment.CenterHorizontally else Alignment.Start) {
+        if (subtitleAbove) under()
         title?.let {
             val heading = Modifier.semantics { heading() }
             if (status == null) {
@@ -363,7 +401,7 @@ private fun BarTitle(
                 }
             }
         }
-        subtitle?.let { DSLabel(it, DSTheme.type.caption, color = DSTheme.colors.textMuted, maxLines = subtitleLines, align = align) }
+        if (!subtitleAbove) under()
     }
 }
 
@@ -376,6 +414,7 @@ private fun BarTitle(
 @Composable
 private fun TopBarRow(
     centered: Boolean,
+    pageEdge: Dp,
     minHeight: Dp,
     labels: BarLabels,
     titleRoom: (MeasureScope.() -> Int)?,
@@ -386,7 +425,6 @@ private fun TopBarRow(
     actions: @Composable () -> Unit,
 ) {
     val lineGap = DSTheme.space.xs
-    val pageEdge = DSTheme.space.screen
     Layout(contents = listOf(leading, title, actions)) { (leadingPart, titlePart, actionsPart), constraints ->
         val loose = Constraints(maxWidth = constraints.maxWidth)
         val slack = gap.roundToPx()

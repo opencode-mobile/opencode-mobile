@@ -25,8 +25,6 @@ internal object CatalogPending {
             "bottomSheet.edge: attached",
             "bottomSheet.edge: floating",
             "bottomSheet.edge: aboveBar",
-            "screenScaffold.floatingEdge: inset",
-            "screenScaffold.floatingEdge: attached",
         )
 
     val content =
@@ -39,10 +37,6 @@ internal object CatalogPending {
             "bottomSheet.foot",
             "modal.headEnd",
             "modal.foot",
-            "screenScaffold.floatingStart",
-            "screenScaffold.floatingCenter",
-            "screenScaffold.floatingBar",
-            "screenScaffold.floatingTop",
         )
 
     val settings =
@@ -57,9 +51,6 @@ internal object CatalogPending {
             "listItem.trailingPicture",
             "listItem.chevronSize",
             "listItem.chevronColor",
-            "topBar.subtitlePlace",
-            "topBar.subtitleText",
-            "topBar.ruleAbove",
             "bottomSheet.padX",
             "bottomSheet.inset",
             "modal.padX",
@@ -75,7 +66,7 @@ internal object CatalogPending {
     val byHand = emptySet<String>()
 
     /** What has looks and does not take one yet. */
-    val looks = setOf("topBar", "tabs", "bottomSheet", "modal", "screenScaffold")
+    val looks = setOf("tabs", "bottomSheet", "modal")
 
     /** The options of a variant that are drawn: `drawn(options, "badge.kind")`. */
     fun drawn(

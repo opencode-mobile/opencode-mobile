@@ -5,12 +5,16 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CornerSize
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import dev.opencode.designsystem.components.layout.FillsRow
+import dev.opencode.designsystem.components.layout.LocalDSAttachedAtEnd
 import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
@@ -67,10 +71,10 @@ fun DSFloatingActionButton(
     DSPressable(
         onClick = onClick,
         fill = style.fabFill(),
-        shape = style.shape("radius"),
+        shape = style.shape("radius").attached(LocalDSAttachedAtEnd.current),
         modifier =
             modifier
-                .then(if (fills) Modifier.fillMaxWidth() else Modifier)
+                .then(if (fills) Modifier.then(FillsRow).fillMaxWidth() else Modifier)
                 .then(if (extended) Modifier else Modifier.semantics { contentDescription = labelContent }),
         elevation = style.elevation("elevation"),
         press = rememberDSPress(enabled),
@@ -88,6 +92,14 @@ fun DSFloatingActionButton(
         }
     }
 }
+
+/** Square corners at the side of the screen that it touches. */
+private fun RoundedCornerShape.attached(atEnd: Boolean?): RoundedCornerShape =
+    when (atEnd) {
+        null -> this
+        true -> RoundedCornerShape(topStart = topStart, topEnd = CornerSize(0), bottomEnd = CornerSize(0), bottomStart = bottomStart)
+        false -> RoundedCornerShape(topStart = CornerSize(0), topEnd = topEnd, bottomEnd = bottomEnd, bottomStart = CornerSize(0))
+    }
 
 @Composable
 internal fun DSComponentStyle.fabFill(): DSFill =

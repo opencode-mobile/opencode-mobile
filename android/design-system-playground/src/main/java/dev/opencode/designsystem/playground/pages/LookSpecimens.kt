@@ -23,6 +23,8 @@ import dev.opencode.designsystem.components.lists.DSListItem
 import dev.opencode.designsystem.components.lists.DSListItemLeading
 import dev.opencode.designsystem.components.lists.DSListItemLines
 import dev.opencode.designsystem.components.lists.DSListItemTrailing
+import dev.opencode.designsystem.components.navigation.DSBarAction
+import dev.opencode.designsystem.components.navigation.DSTopBar
 import dev.opencode.designsystem.components.primitives.DSDivider
 import dev.opencode.designsystem.components.primitives.DSImage
 import dev.opencode.designsystem.components.primitives.DSSamplePicture
@@ -39,8 +41,10 @@ import dev.opencode.designsystem.spec.DSImageLook
 import dev.opencode.designsystem.spec.DSListGroupLook
 import dev.opencode.designsystem.spec.DSListItemLook
 import dev.opencode.designsystem.spec.DSPageSectionLook
+import dev.opencode.designsystem.spec.DSScreenScaffoldLook
 import dev.opencode.designsystem.spec.DSSurfaceLook
 import dev.opencode.designsystem.spec.DSTagLook
+import dev.opencode.designsystem.spec.DSTopBarLook
 import dev.opencode.designsystem.theme.DSTheme
 
 /** Draws a component in the look with this name, null for the default, in the variants that the settings it [sets] show in. */
@@ -110,6 +114,16 @@ val lookSpecimens: Map<String, LookSpecimen> =
                     )
                 }
             },
+        "topBar" to
+            { look, _ ->
+                DSTopBar(
+                    "Harbour walk",
+                    subtitle = "Three stops",
+                    actions = listOf(DSBarAction(DSGlyph.share, "Share") {}),
+                    look = look?.let(DSTopBarLook::own),
+                )
+            },
+        "screenScaffold" to { look, _ -> FloatingScaffold(look = look?.let(DSScreenScaffoldLook::own)) },
         "pageSection" to { look, _ -> SectionedPage(look = look?.let(DSPageSectionLook::own)) },
         "tag" to
             { look, _ ->

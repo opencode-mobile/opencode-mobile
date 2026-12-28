@@ -44,7 +44,7 @@ internal fun Modifier.dsContainer(
         elevation = elevation,
         shape = shape,
         sunk = { if (sinks) press?.fraction ?: 0f else 0f },
-    ).background(fill.background, shape)
+    ).background(fill.overPage().background, shape)
         .drawWithCache {
             val outline = shape.createOutline(size, layoutDirection, this)
             onDrawBehind {
@@ -78,7 +78,7 @@ internal fun DSContainer(
                 .dsDisabled(fill.staysWhenDisabled && press?.enabled == false),
         contentAlignment = contentAlignment,
     ) {
-        OnFill(fill, press) { CompositionLocalProvider(LocalDSToEdge provides 0.dp) { content() } }
+        OnFill(fill, press) { CompositionLocalProvider(LocalDSToEdge provides 0.dp, LocalDSOverPage provides false) { content() } }
     }
 }
 

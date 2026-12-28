@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.offset
 import dev.opencode.designsystem.components.feedback.DSSpinner
 import dev.opencode.designsystem.components.feedback.DSSpinnerSize
+import dev.opencode.designsystem.components.layout.FillsRow
 import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSFixedSize
 import dev.opencode.designsystem.draw.DSGlyphMark
@@ -29,6 +30,7 @@ import dev.opencode.designsystem.draw.DSTone
 import dev.opencode.designsystem.draw.LocalDSOnSolid
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsNaturalWidth
+import dev.opencode.designsystem.draw.filledOverPage
 import dev.opencode.designsystem.draw.here
 import dev.opencode.designsystem.draw.onPicture
 import dev.opencode.designsystem.draw.rememberDSPress
@@ -140,7 +142,18 @@ internal fun ButtonBody(
     val style = DSTheme.component("button", look.here())
     val spot = LocalDSBarSpot.current
     LocalDSRowButtons.current?.Note()
-    val fill = style.buttonFill(emphasis).onPicture(style.stroke("stroke"))
+    val fill =
+        style
+            .buttonFill(emphasis)
+            .let {
+                if (emphasis ==
+                    DSButtonEmphasis.secondary
+                ) {
+                    it.filledOverPage()
+                } else {
+                    it
+                }
+            }.onPicture(style.stroke("stroke"))
     // A bar has no room for a target under a target.
     val shown = if (size == DSButtonSize.mini && (spot != null || LocalDSOnBar.current)) DSButtonSize.compact else size
     val mini = shown == DSButtonSize.mini
@@ -154,7 +167,7 @@ internal fun ButtonBody(
         }
     val height = spot?.height ?: ownHeight ?: style.size(shown.heightSetting)
     val side = if (mini) space.sm else style.space("padX")
-    val fillWidth = if (width == DSButtonWidth.fill) Modifier.fillMaxWidth() else Modifier
+    val fillWidth = if (width == DSButtonWidth.fill) FillsRow.fillMaxWidth() else Modifier
 
     DSPressable(
         onClick = onClick,

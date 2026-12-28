@@ -66,6 +66,7 @@ import dev.opencode.designsystem.playground.SettingSection
 import dev.opencode.designsystem.playground.SpecimenProps
 import dev.opencode.designsystem.playground.WideSpecimen
 import dev.opencode.designsystem.spec.DSGlyph
+import dev.opencode.designsystem.spec.DSIconButtonLook
 import dev.opencode.designsystem.theme.DSTheme
 
 private val wide: (SpecimenProps) -> Boolean = { true }
@@ -218,6 +219,21 @@ private fun TopBars() {
             )
         }
     }
+    Block("one action with a look among tonal ones") {
+        SettingSection("topBar", "actionGroup", with = mapOf("actionFill" to "tonal")) {
+            DSTopBar(
+                "Weekend trip",
+                leading = DSTopBarLeading.back,
+                leadingLabel = "Back",
+                actions =
+                    listOf(
+                        DSBarAction(DSGlyph.share, "Share") {},
+                        DSBarAction(DSGlyph.bookmark, "Save") {},
+                        DSBarAction(DSGlyph.heart, "Favourite", look = ownIconLook()) {},
+                    ),
+            )
+        }
+    }
     Block("status") {
         val titles = listOf("Paused", "Ready", "Needs input", "Failed", "Working")
         DSStatusLabelTone.entries.zip(titles).forEach { (tone, title) ->
@@ -327,8 +343,23 @@ private fun ScrollingTopBar(size: DSTopBarSize) {
     }
 }
 
+/** A look of Icon Button that the current style has, or one that changes nothing in a style without any. */
+@Composable
+private fun ownIconLook(): DSIconButtonLook =
+    DSIconButtonLook.own(
+        DSTheme.style
+            .looks("iconButton")
+            .keys
+            .firstOrNull() ?: DSIconButtonLook.quiet.name,
+    )
+
 @Composable
 private fun TopBarSettings() {
+    SettingSection("topBar", "subtitlePlace") { DSTopBar("Harbour walk", subtitle = "Playing next", actions = barActions) }
+    SettingSection("topBar", "subtitleText", values = listOf("labelSmall", "caption", "body")) {
+        DSTopBar("Harbour walk", subtitle = "Playing next", actions = barActions)
+    }
+    SettingSection("topBar", "ruleAbove", with = mapOf("rule" to "thin", "ruleAlways" to "true")) { SampleTopBar() }
     SettingSection("topBar", "actionFill") { SampleTopBar(barActions + addAction) }
     val tonal = mapOf("actionFill" to "tonal")
     SettingSection(

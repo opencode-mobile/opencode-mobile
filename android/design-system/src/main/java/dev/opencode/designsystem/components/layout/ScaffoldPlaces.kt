@@ -34,7 +34,8 @@ internal class ScaffoldPlaces(
     private val isDocked = foot > 0 && !floats
 
     /** The first line that the keyboard covers, or what stands on it. */
-    private val edge = if (rises) bar else height - keyboard
+    val edge: Int = if (rises) bar else height - keyboard
+    val hasKeyboard: Boolean = keyboard > 0
 
     /** Where the page ends, and how high it is. */
     val pageEnd: Int = if (isDocked) minOf(height - keyboard, bar) else height - keyboard

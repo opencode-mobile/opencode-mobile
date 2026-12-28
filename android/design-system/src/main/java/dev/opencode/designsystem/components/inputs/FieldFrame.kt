@@ -50,6 +50,7 @@ import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.opencode.designsystem.components.layout.FillsRow
 import dev.opencode.designsystem.components.overlays.entryField
 import dev.opencode.designsystem.draw.DSGlyphDisc
 import dev.opencode.designsystem.draw.DSGlyphMark
@@ -225,6 +226,7 @@ internal fun FieldText(
             onValueChange = onValueChange,
             modifier =
                 modifier
+                    .then(FillsRow)
                     .entryField()
                     .focusShape(if (look.inverse) focusRingRoom() else 0.dp)
                     .fillMaxWidth()

@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import dev.opencode.designsystem.components.layout.FillsRow
 import dev.opencode.designsystem.components.layout.LocalDSEdgeInset
 import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSFillMaterial
@@ -43,6 +44,7 @@ import dev.opencode.designsystem.draw.DSPressable
 import dev.opencode.designsystem.draw.DSTone
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsNaturalWidth
+import dev.opencode.designsystem.draw.filledOverPage
 import dev.opencode.designsystem.draw.losesItsInk
 import dev.opencode.designsystem.draw.scrollWithRoom
 import dev.opencode.designsystem.draw.selected
@@ -118,11 +120,14 @@ fun DSChips(
         layout == DSChipsLayout.wrap && first != null -> WrapAfter(first, style.space("leadingGap"), gap, lineGap, modifier, group, chips)
         layout == DSChipsLayout.wrap -> FlowRow(modifier.then(group), apart, Arrangement.spacedBy(lineGap)) { chips() }
         first != null ->
-            Row(modifier.semantics { isTraversalGroup = true }.then(scrolling), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                modifier.then(FillsRow).semantics { isTraversalGroup = true }.then(scrolling),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Box(Modifier.padding(end = style.space("leadingGap")).readFirst()) { first() }
                 Row(group, apart) { chips() }
             }
-        else -> Row(modifier.then(group).then(scrolling), apart) { chips() }
+        else -> Row(modifier.then(FillsRow).then(group).then(scrolling), apart) { chips() }
     }
 }
 
@@ -254,7 +259,7 @@ internal fun ChipFrame(
     content: @Composable RowScope.(DSComponentStyle) -> Unit,
 ) {
     val stroke = style.stroke("stroke")
-    val usual = style.chipFill(filled)
+    val usual = style.chipFill(filled).filledOverPage()
     val fill =
         if (isError) usual.copy(border = DSTheme.colors.danger, borderWidth = maxOf(stroke, DSTheme.stroke.thin)) else usual
     DSPressable(

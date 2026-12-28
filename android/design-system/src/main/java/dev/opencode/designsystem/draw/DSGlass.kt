@@ -273,7 +273,7 @@ internal fun onGlass(
 /** The ground of a field with the fill [color]: that, laid over the page's own colour inside glass, so that none shows through. */
 @Composable
 internal fun onOwnGround(color: Color): Color =
-    if (LocalDSGlassPlace.current == DSGlassPlace.outside) color else color.compositeOver(DSTheme.colors.bg)
+    if (LocalDSGlassPlace.current == DSGlassPlace.outside && !LocalDSOverPage.current) color else color.compositeOver(DSTheme.colors.bg)
 
 /** [color] of a part of a ground that is drawn without a [DSFill], such as a stripe. */
 @Composable

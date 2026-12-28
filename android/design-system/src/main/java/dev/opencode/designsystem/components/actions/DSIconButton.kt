@@ -43,6 +43,7 @@ import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsFocusRing
 import dev.opencode.designsystem.draw.dsPressMotion
+import dev.opencode.designsystem.draw.filledOverPage
 import dev.opencode.designsystem.draw.focusRingRoom
 import dev.opencode.designsystem.draw.focusShape
 import dev.opencode.designsystem.draw.forDanger
@@ -120,7 +121,7 @@ fun DSIconButton(
     )
 }
 
-/** A [DSIconButton] whose glyph has a size of its own, as in a Top Bar with `actionGlyph`. */
+/** A [DSIconButton] whose glyph has a size of its own, as in a Top Bar with `actionGlyph`, and maybe its shape too, [side] wide. */
 @Composable
 internal fun SizedIconButton(
     glyph: DSGlyph,
@@ -136,9 +137,10 @@ internal fun SizedIconButton(
     look: DSIconButtonLook? = null,
     badge: (@Composable () -> Unit)? = null,
     badgePlace: DSBadgePlace = DSBadgePlace.top,
+    side: Dp? = null,
 ) {
     val style = DSTheme.component("iconButton", look.here())
-    val side = style.side(size)
+    val side = side ?: style.side(size)
     val fill = style.iconButtonFill(emphasis)
     val hangs = LocalDSRowEnd.current && (emphasis == DSIconButtonEmphasis.tertiary || emphasis == DSIconButtonEmphasis.danger)
 
@@ -232,7 +234,7 @@ internal fun DSComponentStyle.iconButtonFill(emphasis: DSIconButtonEmphasis): DS
             dsFill("ghost").copy(content = content)
         }
         DSIconButtonEmphasis.danger -> dsFill("ghost").forDanger()
-    }.onPicture(stroke("stroke"))
+    }.let { if (emphasis == DSIconButtonEmphasis.secondary) it.filledOverPage() else it }.onPicture(stroke("stroke"))
 
 /** With its label below, a danger button has the word beside its glyph, which so stays red on glass. */
 @Composable

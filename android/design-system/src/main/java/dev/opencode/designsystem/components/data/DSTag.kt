@@ -94,4 +94,5 @@ fun DSTag(
 private fun DSComponentStyle.isBare(): Boolean = option("fill") == "ghost"
 
 @Composable
-internal fun DSComponentStyle.tagFill(tone: DSTagTone): DSFill = dsFill(option("fill"), DSTone.of(tone.name), stroke("stroke")).overPicture()
+internal fun DSComponentStyle.tagFill(tone: DSTagTone): DSFill =
+    dsFill(option("fill"), DSTone.of(tone.name), stroke("stroke")).overPicture()

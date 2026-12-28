@@ -36,6 +36,7 @@ import dev.opencode.designsystem.components.actions.DSIconButtonEmphasis
 import dev.opencode.designsystem.components.actions.DSIconButtonSize
 import dev.opencode.designsystem.components.actions.IconButtonFrame
 import dev.opencode.designsystem.components.actions.LocalDSBarSpot
+import dev.opencode.designsystem.components.actions.LocalDSOnBar
 import dev.opencode.designsystem.components.actions.SizedIconButton
 import dev.opencode.designsystem.components.data.DSBadge
 import dev.opencode.designsystem.draw.DSContainer
@@ -57,6 +58,7 @@ import dev.opencode.designsystem.draw.materialFill
 import dev.opencode.designsystem.draw.onGlass
 import dev.opencode.designsystem.draw.rememberDSPress
 import dev.opencode.designsystem.spec.DSGlyph
+import dev.opencode.designsystem.spec.DSIconButtonLook
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.dsShape
@@ -76,7 +78,8 @@ class DSBarButton(
 
 /**
  * One icon action in a Top Bar, Toolbar or Floating Dock. [label] is what a screen reader says; let it name what a
- * [badge] stands for, since the dot itself is not read. [anchor] wraps the button, to hang a `DSMenu` or a `DSTooltip`
+ * [badge] stands for, since the dot itself is not read. With a [look] that the style defines, a Top Bar draws the button as its
+ * [emphasis] and that look say and not as its other actions: a `tertiary` one is bare and a `secondary` one has its own disc. [anchor] wraps the button, to hang a `DSMenu` or a `DSTooltip`
  * on it.
  */
 class DSBarAction(
@@ -85,6 +88,7 @@ class DSBarAction(
     val emphasis: DSIconButtonEmphasis = DSIconButtonEmphasis.tertiary,
     val enabled: Boolean = true,
     val badge: Boolean = false,
+    val look: DSIconButtonLook? = null,
     val anchor: @Composable (button: @Composable () -> Unit) -> Unit = { button -> button() },
     val onClick: () -> Unit,
 ) : DSBarItem
@@ -97,6 +101,10 @@ internal data class BarButtonLook(
     val joined: Boolean,
     val stroke: Dp,
 )
+
+/** Whether a Top Bar draws this one by its own look, because the style has that look. */
+@Composable
+internal fun DSBarAction.hasOwnLook(): Boolean = look != null && look.name in DSTheme.style.looks("iconButton")
 
 /** The button look a Top Bar's settings ask for. */
 @Composable
@@ -119,13 +127,17 @@ internal fun DSComponentStyle.barButtonLook(): BarButtonLook {
 
 /**
  * The actions of a Top Bar as it draws them, by index: each alone, or with [joined] all icon actions that are not `primary`
- * together, where the first of them stands.
+ * together, where the first of them stands. Those that are [apart] stay alone too.
  */
 internal fun actionGroups(
     actions: List<DSBarItem>,
     joined: Boolean,
+    apart: Set<Int> = emptySet(),
 ): List<List<Int>> {
-    val shared = actions.indices.filter { (actions[it] as? DSBarAction)?.emphasis?.equals(DSIconButtonEmphasis.primary) == false }
+    val shared =
+        actions.indices.filter { index ->
+            index !in apart && (actions[index] as? DSBarAction)?.emphasis?.equals(DSIconButtonEmphasis.primary) == false
+        }
     if (!joined || shared.size < 2) return actions.indices.map { listOf(it) }
     return actions.indices.mapNotNull { index ->
         when (index) {
@@ -156,7 +168,8 @@ internal fun BarActions(
         if (forced?.index == index) DSForcedState(forced.state, drawn) else drawn()
     }
     val groups: @Composable () -> Unit = {
-        actionGroups(actions, look.joined).forEach { group ->
+        val apart = actions.indices.filterTo(mutableSetOf()) { (actions[it] as? DSBarAction)?.hasOwnLook() == true }
+        actionGroups(actions, look.joined, apart).forEach { group ->
             if (group.size == 1) {
                 button(group.single(), false)
             } else {
@@ -223,7 +236,20 @@ internal fun BarActionButton(
     val glyphSize = look?.glyphSize ?: DSTheme.size.iconSm
     action.anchor {
         Box(contentAlignment = Alignment.Center) {
-            if (look?.circled != true) {
+            if (look != null && action.hasOwnLook()) {
+                CompositionLocalProvider(LocalDSOnBar provides false) {
+                    SizedIconButton(
+                        glyph = action.glyph,
+                        glyphSize = glyphSize,
+                        accessibilityLabel = action.label,
+                        onClick = action.onClick,
+                        emphasis = action.emphasis,
+                        enabled = action.enabled,
+                        look = action.look,
+                        side = look.side,
+                    )
+                }
+            } else if (look?.circled != true) {
                 SizedIconButton(
                     glyph = action.glyph,
                     glyphSize = glyphSize,

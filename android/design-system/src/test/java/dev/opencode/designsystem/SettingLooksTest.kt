@@ -183,6 +183,7 @@ class SettingLooksTest {
         assertEquals(listOf(listOf(0, 1), listOf(2)), actionGroups(listOf(plain, plain, primary), joined = true))
         assertEquals(listOf(listOf(0, 2), listOf(1)), actionGroups(listOf(plain, primary, plain), joined = true))
         assertEquals(listOf(listOf(0), listOf(1)), actionGroups(listOf(primary, plain), joined = true))
+        assertEquals(listOf(listOf(0, 2), listOf(1)), actionGroups(listOf(plain, plain, plain), joined = true, apart = setOf(1)))
     }
 
     @Test

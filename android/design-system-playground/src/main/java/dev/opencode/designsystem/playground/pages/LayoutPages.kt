@@ -12,7 +12,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -25,12 +27,15 @@ import dev.opencode.designsystem.components.actions.DSButtonGroupDistribution
 import dev.opencode.designsystem.components.actions.DSButtonGroupItem
 import dev.opencode.designsystem.components.actions.DSButtonSize
 import dev.opencode.designsystem.components.actions.DSFloatingActionButton
+import dev.opencode.designsystem.components.actions.DSFloatingActionButtonLabel
+import dev.opencode.designsystem.components.actions.DSFloatingActionButtonSize
 import dev.opencode.designsystem.components.actions.DSIconButton
 import dev.opencode.designsystem.components.actions.DSIconButtonEmphasis
 import dev.opencode.designsystem.components.actions.DSIconButtonSize
 import dev.opencode.designsystem.components.feedback.DSBanner
 import dev.opencode.designsystem.components.inputs.DSChip
 import dev.opencode.designsystem.components.inputs.DSChips
+import dev.opencode.designsystem.components.inputs.DSSearchField
 import dev.opencode.designsystem.components.layout.DSBottomFade
 import dev.opencode.designsystem.components.layout.DSEdgeToEdge
 import dev.opencode.designsystem.components.layout.DSEdgeToEdgeFlush
@@ -39,11 +44,13 @@ import dev.opencode.designsystem.components.layout.DSFlowLayout
 import dev.opencode.designsystem.components.layout.DSGrid
 import dev.opencode.designsystem.components.layout.DSReadableColumn
 import dev.opencode.designsystem.components.layout.DSScreenScaffold
+import dev.opencode.designsystem.components.layout.DSScreenScaffoldFloatingEdge
 import dev.opencode.designsystem.components.layout.DSScreenScaffoldPlacement
 import dev.opencode.designsystem.components.layout.DSSplitRow
 import dev.opencode.designsystem.components.layout.DSSplitRowAlign
 import dev.opencode.designsystem.components.layout.DSSplitRowGap
 import dev.opencode.designsystem.components.layout.DSSplitRowGlyphEdge
+import dev.opencode.designsystem.components.layout.dsFillsRow
 import dev.opencode.designsystem.components.navigation.DSBarAction
 import dev.opencode.designsystem.components.navigation.DSToolbar
 import dev.opencode.designsystem.components.navigation.DSTopBar
@@ -62,13 +69,18 @@ import dev.opencode.designsystem.playground.SettingSection
 import dev.opencode.designsystem.playground.SpecimenProps
 import dev.opencode.designsystem.playground.screens.SampleScaffold
 import dev.opencode.designsystem.spec.DSGlyph
+import dev.opencode.designsystem.spec.DSScreenScaffoldLook
 import dev.opencode.designsystem.theme.DSTheme
 
 private val wide: (SpecimenProps) -> Boolean = { true }
 
 val LayoutPages: PageMap =
     mapOf(
-        "screenScaffold" to ComponentSample(wide, extra = { WashedScaffold() }) { SampleScaffold(it.variant("placement")) },
+        "screenScaffold" to
+            ComponentSample(wide, extra = {
+                WashedScaffold()
+                FloatingPlaces()
+            }) { SampleScaffold(it.variant("placement")) },
         "readableColumn" to
             ComponentSample(wide) {
                 DSReadableColumn(width = it.variant("width")) {
@@ -217,6 +229,60 @@ private fun SampleEdges(
         part()
         Cell(notes[if (flush == DSEdgeToEdgeFlush.none) 1 else 0])
     }
+}
+
+@Composable
+private fun FloatingPlaces() {
+    val round: @Composable () -> Unit = { DSFloatingActionButton(DSGlyph.focus, "Where am I", {}, size = DSFloatingActionButtonSize.small) }
+    val add: @Composable () -> Unit = { DSFloatingActionButton(DSGlyph.plus, "Add item", {}) }
+    val pill: @Composable () -> Unit = {
+        DSFloatingActionButton(DSGlyph.share, "Share list", {}, label = DSFloatingActionButtonLabel.extended)
+    }
+    val filters: @Composable () -> Unit = {
+        DSChips(
+            listOf(DSChip("Clothes"), DSChip("Kitchen"), DSChip("Tools"), DSChip("For rain")),
+            selected = setOf(0),
+            accessibilityLabel = "Filters",
+        )
+    }
+    val writing: @Composable () -> Unit = {
+        var text by remember { mutableStateOf("") }
+        DSIconButton(DSGlyph.filter, "Filter", {}, size = DSIconButtonSize.match)
+        DSSearchField(text, { text = it }, "Clear", Modifier.dsFillsRow(), placeholder = "Search the list")
+        DSIconButton(DSGlyph.plus, "Add item", {}, emphasis = DSIconButtonEmphasis.primary, size = DSIconButtonSize.match)
+    }
+    Block("floatingStart") { FloatingScaffold(start = round) }
+    Block("floatingCenter") { FloatingScaffold(center = pill) }
+    Block("floatingTop") { FloatingScaffold(top = filters) }
+    Block("floatingBar, a field between two round buttons") { FloatingScaffold(bar = writing) }
+    Block("all together") { FloatingScaffold(add, round, pill, writing, filters) }
+    Block("floatingEdge attached") { FloatingScaffold(add, round, edge = DSScreenScaffoldFloatingEdge.attached) }
+}
+
+/** A page under what stands in its floating places. */
+@Composable
+internal fun FloatingScaffold(
+    end: (@Composable () -> Unit)? = null,
+    start: (@Composable () -> Unit)? = null,
+    center: (@Composable () -> Unit)? = null,
+    bar: (@Composable () -> Unit)? = null,
+    top: (@Composable () -> Unit)? = null,
+    edge: DSScreenScaffoldFloatingEdge = DSScreenScaffoldFloatingEdge.inset,
+    look: DSScreenScaffoldLook? = null,
+) = ChromeFrame(height = 480.dp, page = {}) {
+    val scroll = rememberScrollState()
+    val scrolled by remember { derivedStateOf { scroll.value > 0 } }
+    DSScreenScaffold(
+        topBar = { DSTopBar("Packing list", actions = listOf(DSBarAction(DSGlyph.search, "Search") {}), scrolled = scrolled) },
+        floating = end,
+        floatingStart = start,
+        floatingCenter = center,
+        floatingBar = bar,
+        floatingTop = top,
+        floatingEdge = edge,
+        scroll = scroll,
+        look = look,
+    ) { Notes() }
 }
 
 @Composable
