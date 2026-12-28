@@ -80,7 +80,7 @@
         const [low, high] = c.axis === "x" ? ["left", "right"] : ["top", "bottom"], first = r[low] + r[high] < at[low] + at[high];
         if (first) free[low] = Math.max(free[low], r[high]); else free[high] = Math.min(free[high], r[low]);
       }
-      const heart = bottom - top > free.bottom - free.top && el.matches(".ds-picker-wheel") && el.previousElementSibling; // Of a wheel that is too tall, the band with the choice.
+      const heart = bottom - top > free.bottom - free.top && el.matches(".ds-picker-wheel") && (el.parentElement.dataset.rows === "all" ? el.querySelector('[aria-selected="true"]') : el.previousElementSibling); // Of a wheel that is too tall, the choice.
       if (heart) ({ top, bottom } = heart.getBoundingClientRect());
       // Room for the ring as well, where there is any.
       const by = (low, high, from, to) => { const room = Math.max(0, Math.min(ring * k, (free[high] - free[low] - (to - from)) / 2)); return missing(from - room, to + room, free[low], free[high], keep) / k; };

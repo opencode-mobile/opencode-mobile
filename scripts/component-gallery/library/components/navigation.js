@@ -73,10 +73,10 @@
       { title: "subtitle", items: [{ label: "with a back button", props: { subtitle: "Three stops", leading: "back" } }, { label: "a long title", props: { title: "A very long title that cannot fit on one line of a phone", leading: "close" } }] },
       { title: "status", items: ["neutral", "success", "warning", "danger", "working"].map((status) => ({ label: status, props: { status, title: { neutral: "Paused", success: "Ready", warning: "Needs input", danger: "Failed", working: "Working" }[status] } })) },
       { title: "labelled Buttons", items: [
-        { label: "both ends", make: (ctx) => ({ title: "", leadingContent: ctx.render("button", { size: "compact", emphasis: "secondary", leadingIcon: "gift", label: "Invite" }), actions: [ctx.render("button", { size: "compact", leadingIcon: "plus", label: "Add" }), { glyph: "more", label: "More" }] }) },
-        { label: "a long title", make: (ctx) => ({ title: "Walks along the northern coast", leading: "back", actions: [ctx.render("button", { size: "compact", leadingIcon: "plus", label: "Add" }), ctx.render("button", { size: "compact", emphasis: "secondary", leadingIcon: "share", label: "Share" })] }) },
-        { label: "large", make: (ctx) => ({ size: "large", title: "People", leadingContent: ctx.render("avatar", { initials: "MO", badge: { kind: "dot" } }), actions: [ctx.render("button", { size: "compact", label: "Invite" })] }) },
-        { label: "large, scrolled, no room for the title", make: (ctx) => ({ size: "large", state: "scrolled", title: "Neighbourhood walks", leadingContent: ctx.render("button", { size: "compact", emphasis: "secondary", leadingIcon: "gift", label: "Invite" }), actions: [ctx.render("button", { size: "compact", leadingIcon: "plus", label: "Add" }), ctx.render("button", { size: "compact", emphasis: "secondary", label: "Upload" })] }) },
+        { label: "both ends", make: (ctx) => ({ title: "", leadingContent: ctx.render("button", { size: "compact", emphasis: "secondary", leadingIcon: "gift", label: "Give" }), actions: [ctx.render("button", { size: "compact", leadingIcon: "plus", label: "New" }), { glyph: "more", label: "More" }] }) },
+        { label: "a long title", make: (ctx) => ({ title: "Walks along the northern coast", leading: "back", actions: [ctx.render("button", { size: "compact", leadingIcon: "plus", label: "New" }), ctx.render("button", { size: "compact", emphasis: "secondary", leadingIcon: "share", label: "Share" })] }) },
+        { label: "large", make: (ctx) => ({ size: "large", title: "People", leadingContent: ctx.render("avatar", { initials: "MO", badge: { kind: "dot" } }), actions: [ctx.render("button", { size: "compact", label: "Say hello" })] }) },
+        { label: "large, scrolled, no room for the title", make: (ctx) => ({ size: "large", state: "scrolled", title: "Neighbourhood walks", leadingContent: ctx.render("button", { size: "compact", emphasis: "secondary", leadingIcon: "gift", label: "Give" }), actions: [ctx.render("button", { size: "compact", leadingIcon: "plus", label: "New" }), ctx.render("button", { size: "compact", emphasis: "secondary", label: "Scan" })] }) },
       ] },
       { title: "search", items: [
         { label: "search", props: { leading: "back", actions: [], search: { state: "empty" } } },
@@ -158,12 +158,16 @@
     },
     attach(el) {
       el.querySelectorAll(".ds-tabBar-item").forEach((item, i) => item.addEventListener("click", () => { if (asked(item)) this.keep.write(el, i); }));
+      el.fit = () => { el.toggleAttribute("data-tight", false); el.toggleAttribute("data-tight", [...el.querySelectorAll(".ds-tabBar-label")].some((x) => x.scrollWidth > x.clientWidth)); };
+      let width;
+      new ResizeObserver(() => { if (el.offsetWidth !== width) { width = el.offsetWidth; el.fit(); } }).observe(el);
+      document.fonts.ready.then(el.fit);
     },
     keep: {
       read: (el) => [...el.querySelectorAll(".ds-tabBar-item")].findIndex((x) => x.hasAttribute("aria-current")),
       write: (el, at) => el.querySelectorAll(".ds-tabBar-item").forEach((x, i) => {
         if (i === at) x.setAttribute("aria-current", "page"); else x.removeAttribute("aria-current");
-      }),
+      }) ?? el.fit?.(),
     },
   });
 
@@ -393,7 +397,7 @@
     id: "tabs",
     sample: { accessibilityLabel: "Trip" },
     wide: true,
-    extra: [{ title: "trailingIcon", items: [{ label: "", props: { selected: 0, items: [{ label: "Assigned", trailingIcon: "filter" }, { label: "Created" }, { label: "Followed" }] } }] }, { title: "with panels", items: [{ label: "", props: { width: "fill", items: [{ label: "Route", panel: "Harbour, lighthouse, mill." }, { label: "Packing", panel: "Tent, lamp, two flasks." }, { label: "Budget", panel: "Forty for food, twenty for the ferry." }] } }] }],
+    extra: [{ title: "trailingIcon", items: [{ label: "", props: { selected: 0, items: [{ label: "Planned", trailingIcon: "filter" }, { label: "Walked" }, { label: "Wished for" }] } }] }, { title: "with panels", items: [{ label: "", props: { width: "fill", items: [{ label: "Route", panel: "Harbour, lighthouse, mill." }, { label: "Packing", panel: "Tent, lamp, two flasks." }, { label: "Budget", panel: "Forty for food, twenty for the ferry." }] } }] }],
     compare: [{ width: "fill" }, { width: "scroll", selected: 1 }],
     // items: [{ label, trailingIcon, panel }]. `panel` is optional text shown while its tab is selected.
     render(p, ctx) {

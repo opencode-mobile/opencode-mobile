@@ -31,7 +31,7 @@
   define({
     id: "tag",
     sample: { label: "Draft" },
-    extra: [{ title: "leading icon", items: [{ label: "success", props: { tone: "success", label: "Paid", leadingIcon: "check" } }, { label: "danger", props: { tone: "danger", label: "Late", leadingIcon: "clock" } }] }, { title: "icon only", items: ["success", "warning", "danger"].map((tone, i) => ({ label: tone, props: { tone, label: "", leadingIcon: ["check", "clock", "close"][i], accessibilityLabel: ["On track", "At risk", "Off track"][i] } })) }],
+    extra: [{ title: "leading icon", items: [{ label: "success", props: { tone: "success", label: "Paid", leadingIcon: "check" } }, { label: "danger", props: { tone: "danger", label: "Late", leadingIcon: "clock" } }] }, { title: "icon only", items: ["success", "warning", "danger"].map((tone, i) => ({ label: tone, props: { tone, label: "", leadingIcon: ["check", "clock", "close"][i], accessibilityLabel: ["On time", "Running late", "Cancelled"][i] } })) }],
     compare: [{}, { tone: "accent", label: "New" }, { tone: "success", label: "Paid", leadingIcon: "check" }, { tone: "danger", label: "Late" }],
     // With an empty `label` the tag is a round or square mark, named by `accessibilityLabel`.
     render(p, ctx) {

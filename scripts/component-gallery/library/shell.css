@@ -301,8 +301,10 @@ body { margin: 0; }
 /* ---------- Screens ---------- */
 .lib-phones { display: flex; flex-wrap: wrap; gap: 32px 24px; }
 .lib-phones figure { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; max-width: 100%; }
-.lib-phones figcaption { display: flex; justify-content: space-between; gap: 12px; padding-inline: 8px; color: var(--tool-faint); }
+.lib-phones figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; padding-inline: 8px; color: var(--tool-faint); }
 .lib-phones figcaption > a { text-decoration: none; }
+.lib-phones .lib-own { flex-basis: 100%; }
+.lib-page > .lib-phone + .lib-own { margin-block: 12px 0; }
 .lib-phones figcaption > a:hover { color: var(--tool-text); }
 .lib-phones figcaption > a:first-child { color: var(--tool-text); font: var(--tool-strong); }
 /* The whole picture is its link. */

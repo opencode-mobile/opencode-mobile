@@ -88,7 +88,7 @@
     render(p, ctx) {
       const s = ctx.settings("avatar");
       const tiny = p.size === "tiny", initials = tiny ? firstCharacter(p.initials) : p.initials;
-      const inside = p.content === "icon" ? ctx.icon(p.glyph, tiny ? "small" : p.size) : `<span dir="auto" ${ctx.look({ text: tiny ? "labelSmall" : s.text })}>${esc(initials)}</span>`;
+      const inside = p.content === "icon" ? ctx.icon(p.glyph, tiny ? "small" : p.size) : `<span dir="auto" ${ctx.look({ text: tiny ? "labelSmall" : s.text })}><span class="ds-avatar-initials" style="--fit:${[0.6, 0.45, 0.36][letters(initials).length - 1] ?? 0.3}">${esc(initials)}</span></span>`;
       const picture = p.content === "image" ? `<img src="${esc(pictureUrl(p.source))}" alt="" draggable="false">` : "";
       const avatar = `<span ${ctx.attrs("avatar", p, { fill: s.fill, stroke: s.stroke, radius: s.radius })} role="img" aria-label="${esc(p.accessibilityLabel)}">${inside}${picture}</span>`;
       return p.badge && !tiny ? `<span class="ds-avatar-badged">${avatar}<span class="ds-avatar-badge">${ctx.render("badge", p.badge)}</span></span>` : avatar;
@@ -101,8 +101,9 @@
     },
   });
 
-  /** The first character as a person sees it: a letter with its accents, a flag, a joined emoji. */
-  const firstCharacter = (words) => [...new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(String(words ?? ""))][0]?.segment ?? "";
+  /** The characters as a person sees them: a letter with its accents, a flag, a joined emoji. */
+  const letters = (words) => [...new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(String(words ?? ""))].map((x) => x.segment);
+  const firstCharacter = (words) => letters(words)[0] ?? "";
   /** More avatars than this end in a count of the rest, which takes the last place. */
   const AVATARS = 4;
   define({

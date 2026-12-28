@@ -659,3 +659,23 @@ test("what can take focus is one list, with the headers of an accordion in it", 
   const own = ["core", "components"].flatMap((dir) => readdirSync(join(here, dir)).filter((x) => x.endsWith(".js")).filter((x) => readFileSync(join(here, dir, x), "utf8").includes("a[href], input")));
   assert.deepEqual(own, ["focus.js"]);
 });
+
+test("a wheel shows five rows, or three, and is a list where not even three have room", () => {
+  const { wheelRows } = lib;
+  assert.deepEqual([9, 5, 4.9, 3, 2.9, 0.5].map((n) => wheelRows(n)), [5, 5, 3, 3, "all", "all"]);
+  assert.deepEqual([5, 3, 2.9].map((n) => wheelRows(n, true)), [5, 3, 1], "wheels side by side stay wheels");
+});
+
+test("an avatar's initials are held to a part of its width, less for more characters", () => {
+  const fit = (initials, more = {}) => ctx("opencode").render("avatar", { initials, ...more }).match(/--fit:([\d.]+)/)[1];
+  assert.deepEqual(["M", "MO", "+99", "MOTK"].map((x) => fit(x)), ["0.6", "0.45", "0.36", "0.3"]);
+  assert.equal(fit("\u{1F469}\u200D\u{1F33E}"), "0.6", "a joined emoji is one character");
+  assert.equal(fit("MO", { size: "tiny" }), "0.6", "tiny shows one");
+});
+
+test("a narrow window can bring a chosen group's style back, and Generic has none to bring back", () => {
+  const shell = readFileSync(join(here, "shell.js"), "utf8");
+  assert.match(shell, /styleOf\(state\.group\) && state\.style !== state\.group \? `<button [^`]*data-control="group"/);
+  assert.ok(!lib.styles.some((s) => s.id === "generic"));
+  assert.ok(!shell.includes("Composed only"), "not every screen is made of components alone");
+});

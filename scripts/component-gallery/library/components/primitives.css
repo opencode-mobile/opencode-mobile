@@ -47,12 +47,14 @@
 .ds-image:not([data-state="failed"]) > .ds-image-failed, .ds-image[data-state="failed"] > .ds-image-mark:not(.ds-image-failed) { display: none; }
 
 /* Avatar */
-.ds-avatar { display: inline-grid; place-items: center; position: relative; flex: none; overflow: hidden; inline-size: var(--ds-size-controlMd); block-size: var(--ds-size-controlMd); white-space: nowrap; }
-.ds-avatar[data-size="small"] { inline-size: var(--ds-size-controlSm); block-size: var(--ds-size-controlSm); }
+.ds-avatar { display: inline-grid; place-items: center; position: relative; flex: none; overflow: hidden; --side: var(--ds-size-controlMd); inline-size: var(--side); block-size: var(--side); white-space: nowrap; }
+.ds-avatar[data-size="small"] { --side: var(--ds-size-controlSm); }
 /* Beside a line of small text. A glyph in it leaves a rim of the circle round it. */
-.ds-avatar[data-size="tiny"] { inline-size: var(--ds-size-iconMd); block-size: var(--ds-size-iconMd); }
+.ds-avatar[data-size="tiny"] { --side: var(--ds-size-iconMd); }
 .ds-avatar[data-size="tiny"] > .ds-glyph { scale: 0.75; }
-.ds-avatar[data-size="large"] { inline-size: var(--ds-size-controlLg); block-size: var(--ds-size-controlLg); }
+.ds-avatar[data-size="large"] { --side: var(--ds-size-controlLg); }
+/* Initials get smaller where they would not fit. `--fit` is how much of the avatar's width one em may take. */
+.ds-avatar-initials { display: block; font-size: min(100%, var(--side) * var(--fit)); line-height: 1; }
 .ds-avatar > img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; }
 /* A badge is centred on the circle's edge, half way to the top end corner. */
 .ds-avatarGroup { display: inline-flex; flex: none; gap: var(--ds-avatarGroup-gap); }

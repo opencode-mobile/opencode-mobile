@@ -422,6 +422,9 @@
   });
 
   /* ---------- Picker ---------- */
+  /** How many rows a wheel shows where `fit` of them have room, or "all" for a list. */
+  const wheelRows = (fit, several) => (fit >= 5 ? 5 : fit >= 3 ? 3 : several ? 1 : "all");
+  window.DSLibrary.wheelRows = wheelRows;
   const PACES = [{ label: "Easy", detail: "Plenty of stops" }, { label: "Steady", detail: "About four kilometres an hour" }, { label: "Brisk", detail: "Few stops" }];
   const LENGTHS = ["30 min", "45 min", "1 hour", "1 h 30 min", "2 hours", "3 hours", "Half a day"].map((label) => ({ label }));
   define({
@@ -459,7 +462,8 @@
       let at = rows.findIndex((x) => x.ariaSelected === "true"), wait, typed = "", typing;
       /** `quiet` when it is put back after a repaint, which is no choice of anyone. */
       const mark = (i, quiet) => { if (i === at && rows[i].ariaSelected === "true") return; at = i; rows.forEach((x, n) => { x.ariaSelected = String(n === i); }); wheel.setAttribute("aria-activedescendant", rows[i].id); if (!quiet) el.dispatchEvent(new CustomEvent("ds-pick", { bubbles: true, detail: i })); };
-      const go = (i, how = still() ? "instant" : "smooth") => wheel.scrollTo({ top: i * rows[0].offsetHeight, behavior: how });
+      const flat = () => el.dataset.rows === "all";
+      const go = (i, how = still() ? "instant" : "smooth") => !flat() && wheel.scrollTo({ top: i * rows[0].offsetHeight, behavior: how });
       const pick = (i, how) => { if (free(i)) { mark(i); go(i, how); } };
       /** The nearest option that can be chosen, looking on in the direction of `by` first. */
       const next = (i, by) => { for (let n = i; rows[n]; n += by) if (free(n)) return n; return at; };
@@ -467,16 +471,32 @@
       wheel.addEventListener("click", (e) => { const i = rows.indexOf(e.target.closest("[role=option]")); if (i >= 0) pick(i); });
       wheel.addEventListener("keydown", (e) => {
         const to = { ArrowDown: () => next(at + 1, 1), ArrowUp: () => next(at - 1, -1), PageDown: () => next(Math.min(rows.length - 1, at + 3), -1), PageUp: () => next(Math.max(0, at - 3), 1), Home: () => next(0, 1), End: () => next(rows.length - 1, -1) }[e.key];
-        if (to) { e.preventDefault(); pick(to(), "instant"); return; }
+        if (to) { e.preventDefault(); pick(to(), "instant"); seen(); return; }
         if (e.key.length !== 1 || e.metaKey || e.ctrlKey) return;
         clearTimeout(typing);
         typing = setTimeout(() => { typed = ""; }, 700);
         typed += e.key.toLowerCase();
         const found = rows.findIndex((x, i) => free(i) && x.textContent.trim().toLowerCase().startsWith(typed));
-        if (found >= 0) { e.preventDefault(); pick(found, "instant"); }
+        if (found >= 0) { e.preventDefault(); pick(found, "instant"); seen(); }
       });
+      const seen = () => { if (flat()) rows[at].scrollIntoView({ block: "nearest", behavior: "instant" }); };
+      /** What the wheel scrolls away in. On a page that is the window. */
+      const room = (() => { for (let x = el.parentElement; x && x !== document.body; x = x.parentElement) if (/auto|scroll/.test(getComputedStyle(x).overflowY)) return x; })();
+      const several = el.closest(".ds-date-time, .ds-date-wheels"); // Wheels side by side stay wheels, down to one row.
+      /** Measured with all five rows, as what is round the wheel may be only as tall as its content. */
+      const fit = () => {
+        const row = rows[0].offsetHeight, was = room?.scrollTop;
+        if (!row) return;
+        el.style.removeProperty("--rows");
+        delete el.dataset.rows;
+        const n = wheelRows((room ? room.clientHeight : innerHeight) / row, several);
+        if (n !== 5) el.dataset.rows = n;
+        if (n < 5) el.style.setProperty("--rows", n);
+        if (room) room.scrollTop = was;
+      };
       // Rows change height with the text, and a wheel in a closed overlay has none.
-      new ResizeObserver(() => { clearTimeout(wait); go(at, "instant"); }).observe(rows[0]);
+      const sizes = new ResizeObserver(() => { clearTimeout(wait); fit(); go(at, "instant"); });
+      for (const x of [rows[0], room ?? document.documentElement]) sizes.observe(x);
       el.turn = { read: () => at, write: (i) => { if (rows[i]) { mark(i, true); go(i, "instant"); } } };
     },
     keep: { read: (el) => el.turn?.read(), write: (el, i) => { if (i !== undefined) el.turn?.write(i); } },

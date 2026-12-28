@@ -246,6 +246,8 @@ against `bg`, as "4.6 : 1".
   screen reader hears both: "Spotify, 3 screens, shown in Spotify". On a window where the Style control is behind a button,
   the style's name beside that button changes. Mode stays, as it belongs to the preview. Each
   screen's description names the mode it was made for.
+- Choosing the chosen group again does nothing in a Select. When the style is not the group's own, a button beside the Select, "Show in Spotify",
+  brings it back, and focus then goes to the Select. Generic has no such button.
 - The Style control still changes the style afterwards, and that does not change the group: Spotify's
   screens in Wise are one choice away. Choosing a group of the list again, the chosen one too, brings its style back.
   Choosing Generic leaves the style alone.
@@ -254,6 +256,8 @@ against `bg`, as "4.6 : 1".
 - The group is kept: on the web in the address as `group`, by its id, and in the apps across restarts, like the
   style. With nothing kept it is Generic. Opening a screen by its address makes its group the one the Screens
   area shows next, and leaves the style alone.
+- A screen that has a layout or a drawing of its own, next to the library's components, says so under its picture and on its page:
+  "Part of its layout or drawing is its own, not a library component." Its notes in `screens.md` say which part.
 - A page of the group shows its screens in the file's order, as before: pictures on the web, a list in the apps.
 - **Web-only screens** (`webOnly` in `screens.json`). The apps show such a group like any other, with its number, and
   choosing it chooses its style. In place of the screens stands one line, `body` in `muted`:

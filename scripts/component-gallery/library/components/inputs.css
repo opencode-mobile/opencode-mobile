@@ -248,20 +248,30 @@
 .ds-picker[data-set-selection="fill"] .ds-picker-row:has(:checked) .ds-picker-detail { color: inherit; }
 .ds-picker[data-set-selection="outline"] .ds-picker-row:has(:checked)::after { content: ""; position: absolute; inset: 0; border: var(--ds-stroke-thick) solid var(--ds-color-accentText); border-radius: inherit; pointer-events: none; }
 .ds-root .ds-picker-row:has(:focus-visible) { z-index: 1; outline: var(--ds-focus-width) solid var(--ds-focusRing-color); outline-offset: calc(var(--ds-focus-width) * -1); }
-/* The wheel shows five rows. The band stands still in the middle and the options turn under it. */
-.ds-picker-wheel { position: relative; block-size: calc(5 * max(var(--ds-size-touch), 1lh + var(--ds-space-sm))); overflow: hidden auto; scroll-snap-type: y mandatory; scrollbar-width: none; overscroll-behavior: contain; border-radius: var(--ds-picker-radius); -webkit-mask-image: linear-gradient(transparent, black 35%, black 65%, transparent); mask-image: linear-gradient(transparent, black 35%, black 65%, transparent); }
+/* The wheel shows five rows, or as many as attach() finds room for. The band stands still in the middle and the options turn under it. */
+.ds-picker[data-kind="wheel"] { --rows: 5; }
+.ds-picker-wheel { position: relative; block-size: calc(var(--rows) * max(var(--ds-size-touch), 1lh + var(--ds-space-sm))); overflow: hidden auto; scroll-snap-type: y mandatory; scrollbar-width: none; overscroll-behavior: contain; border-radius: var(--ds-picker-radius); -webkit-mask-image: linear-gradient(transparent, black 35%, black 65%, transparent); mask-image: linear-gradient(transparent, black 35%, black 65%, transparent); }
 .ds-picker-turn { display: grid; place-items: center; block-size: max(var(--ds-size-touch), 1lh + var(--ds-space-sm)); padding-inline: var(--ds-space-lg); scroll-snap-align: center; text-align: center; color: var(--ds-ink-textMuted); cursor: pointer; }
 .ds-picker-turn > span { max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ds-picker-turn:first-child { margin-block-start: calc(2 * max(var(--ds-size-touch), 1lh + var(--ds-space-sm))); }
-.ds-picker-turn:last-child { margin-block-end: calc(2 * max(var(--ds-size-touch), 1lh + var(--ds-space-sm))); }
+.ds-picker-turn:first-child { margin-block-start: calc((var(--rows) - 1) / 2 * max(var(--ds-size-touch), 1lh + var(--ds-space-sm))); }
+.ds-picker-turn:last-child { margin-block-end: calc((var(--rows) - 1) / 2 * max(var(--ds-size-touch), 1lh + var(--ds-space-sm))); }
 .ds-picker-turn[aria-selected="true"] { color: var(--ds-color-text); }
-.ds-picker-band { position: absolute; inset-inline: 0; inset-block-start: 40%; block-size: 20%; border-radius: var(--ds-picker-radius); background-color: var(--ds-color-surfaceSunken); }
+.ds-picker-band { position: absolute; inset-inline: 0; inset-block-start: calc(50% - 50% / var(--rows)); block-size: calc(100% / var(--rows)); border-radius: var(--ds-picker-radius); background-color: var(--ds-color-surfaceSunken); }
 .ds-picker-band[data-pressed] { background-image: linear-gradient(var(--ds-press-overlay), var(--ds-press-overlay)); }
 .ds-picker[data-set-selection="fill"] > .ds-picker-band { background-color: var(--ds-color-accentSoft); }
 .ds-picker[data-set-selection="fill"] .ds-picker-turn[aria-selected="true"] { color: var(--ds-color-onAccentSoft); }
 .ds-picker[data-set-selection="outline"] > .ds-picker-band { background-color: transparent; border: var(--ds-stroke-thick) solid var(--ds-color-accentText); }
 .ds-root .ds-picker-wheel:focus-visible { outline: none; }
-.ds-root .ds-picker-band:has(+ :focus-visible) { outline: var(--ds-focus-width) solid var(--ds-focusRing-color); outline-offset: calc(var(--ds-focus-width) * -1); }
+/* One row has nothing above or below to fade. */
+.ds-picker[data-rows="1"] > .ds-picker-wheel { -webkit-mask-image: none; mask-image: none; }
+/* Without room for three rows the options stand under each other, and what they stand in scrolls. */
+.ds-picker[data-rows="all"] > .ds-picker-band { display: none; }
+.ds-picker[data-rows="all"] > .ds-picker-wheel { block-size: auto; overflow: visible; -webkit-mask-image: none; mask-image: none; }
+.ds-picker[data-rows="all"] .ds-picker-turn { margin-block: 0; border-radius: var(--ds-picker-radius); }
+.ds-picker[data-rows="all"] .ds-picker-turn[aria-selected="true"] { background-color: var(--ds-color-surfaceSunken); }
+.ds-picker[data-rows="all"][data-set-selection="fill"] .ds-picker-turn[aria-selected="true"] { background-color: var(--ds-color-accentSoft); }
+.ds-picker[data-rows="all"][data-set-selection="outline"] .ds-picker-turn[aria-selected="true"] { background-color: transparent; box-shadow: inset 0 0 0 var(--ds-stroke-thick) var(--ds-color-accentText); }
+.ds-root .ds-picker[data-rows="all"] > .ds-picker-wheel:focus-visible > [aria-selected="true"], .ds-root .ds-picker-band:has(+ :focus-visible) { outline: var(--ds-focus-width) solid var(--ds-focusRing-color); outline-offset: calc(var(--ds-focus-width) * -1); }
 
 @media (prefers-reduced-motion: reduce) { .ds-codeInput-cell[data-caret]::before { animation: none; } .ds-root :is(.ds-switch *, .ds-checkbox-box, .ds-radioGroup-ring) { transition: none; } }
 

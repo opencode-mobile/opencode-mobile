@@ -54,7 +54,7 @@
     wide: (p) => p.distribution === "fill" || p.layout === "scroll",
     compare: [{}, { axis: "stack", distribution: "fill" }],
     extra: [
-      { title: "scroll, more than fit", items: [{ label: "", props: { layout: "scroll", buttons: [{ label: "Send" }, ...["Add money", "Request", "Schedule"].map((label) => ({ label, emphasis: "secondary" })), { label: "Upload", emphasis: "secondary", leadingIcon: "focus" }] } }] },
+      { title: "scroll, more than fit", items: [{ label: "", props: { layout: "scroll", buttons: [{ label: "Set off" }, ...["Add a stop", "Ask Mika", "Pick a day"].map((label) => ({ label, emphasis: "secondary" })), { label: "Scan", emphasis: "secondary", leadingIcon: "focus" }] } }] },
       { title: "three buttons", items: [{ label: "", props: { buttons: ["Day", "Week", "Month"].map((label) => ({ label, emphasis: "secondary", size: "compact" })) } }] },
       { title: "stack, fill", items: [{ label: "", props: { axis: "stack", distribution: "fill" } }] },
     ],

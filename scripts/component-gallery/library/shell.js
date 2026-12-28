@@ -267,15 +267,23 @@
   const groupHere = () => groups.find((g) => g.id === state.group);
   /** The groups beside the page. On a narrower window they are one Select over it. */
   const groupList = () => `<aside class="lib-side lib-groups"><nav aria-label="Groups of screens">${groups.map((g) => `<button type="button" data-control="group" data-value="${g.id}" aria-label="${esc(`${g.name}, ${countOf(g)}`)}"${g.id === state.group ? ' aria-current="true"' : ""}>${esc(g.name)}<span>${g.screens.length}</span></button>`).join("")}</nav></aside>`;
-  const groupPick = () => (state.bare || innerWidth >= BESIDE ? "" : `<label class="lib-pick lib-group-pick">Screens of ${select("group", options(groups.map((g) => [g.id, `${g.name} · ${g.screens.length}`]), state.group), "", "", "lib-field")}</label>`);
-  const screensPage = (ctx) => head("Screens", "Composed only from library components.") + groupPick() + block(groupHere().name, phones(ctx, groupHere().screens.map((s) => screens.get(s.id))), aboutGroup(groupHere()));
+  const groupPick = () => (state.bare || innerWidth >= BESIDE ? "" : `<div class="lib-picks lib-group-pick"><label class="lib-pick">Screens of ${select("group", options(groups.map((g) => [g.id, `${g.name} · ${g.screens.length}`]), state.group), "", "", "lib-field")}</label>${styleOf(state.group) && state.style !== state.group ? `<button type="button" class="lib-chip lib-group-style" data-control="group" data-value="${state.group}">Show in ${esc(groupHere().name)}</button>` : ""}</div>`);
+  const screensPage = (ctx) => head("Screens", "Made of library components. A screen that also has a layout or a drawing of its own says so.") + groupPick() + block(groupHere().name, phones(ctx, groupHere().screens.map((s) => screens.get(s.id))), aboutGroup(groupHere()));
+  /** The classes the screens' own style sheets style. A screen that draws one is not made of components alone. */
+  let ownClasses;
+  const hasOwn = (html) => {
+    ownClasses ??= new Set([...document.styleSheets].filter((x) => /\/screens\//.test(x.href)).flatMap((x) => [...x.cssRules].flatMap((r) => r.selectorText?.match(/(?<=\.)screen-[\w-]+/g) ?? [])));
+    return [...html.matchAll(/class="([^"]*)"/g)].some((m) => m[1].split(" ").some((c) => ownClasses.has(c)));
+  };
+  const OWN = "Part of its layout or drawing is its own, not a library component.";
   /** Pictures of the screens: nothing in them takes focus or taps, and a tap on one opens its screen. */
-  const phones = (ctx, list) => `<div class="lib-phones">${list.map((s) => `<figure>${phone(ctx, s, " inert")}<figcaption>${link(`screen:${s.id}`, esc(s.title))} <a href="${esc(hash({ page: "screens-compare", screen: s.id, view: "" }))}">Compare styles</a></figcaption></figure>`).join("")}</div>`;
+  const phones = (ctx, list) => `<div class="lib-phones">${list.map((s) => { const drawn = phone(ctx, s, " inert"); return `<figure>${drawn}<figcaption>${link(`screen:${s.id}`, esc(s.title))} <a href="${esc(hash({ page: "screens-compare", screen: s.id, view: "" }))}">Compare styles</a>${hasOwn(drawn) ? `<small class="lib-own" data-tool-text="caption">${OWN}</small>` : ""}</figcaption></figure>`; }).join("")}</div>`;
   const compareLink = (s) => `<a class="lib-chip" href="${esc(hash({ page: "screens-compare", screen: s.id }))}">Compare styles</a>`;
   function screenPage(ctx, s) {
     if (state.bare) return drawScreen(ctx, s);
-    if (!beside()) return `<header class="lib-head">${h1(s.title)}</header>` + (wide() ? `<div class="lib-picks">${sizePicker(s)}${viewPicker(s)}<span>${resetButton(ctx)}${compareLink(s)}</span></div>` : sizePicker(s) + viewPicker(s)) + phone(ctx, s, ' data-slot="page"'); // The rest is in the Settings panel, so the phone starts high.
-    return `<div class="lib-aside">${head(s.title, s.summary, "Screen")}${sizePicker(s)}${viewPicker(s)}<div class="lib-picks">${resetButton(ctx)}${compareLink(s)}</div></div>${phone(ctx, s, ' data-slot="page"')}`;
+    const drawn = phone(ctx, s, ' data-slot="page"'), own = hasOwn(drawn) ? `<p class="lib-hint lib-own" data-tool-text="caption">${OWN}</p>` : "";
+    if (!beside()) return `<header class="lib-head">${h1(s.title)}</header>` + (wide() ? `<div class="lib-picks">${sizePicker(s)}${viewPicker(s)}<span>${resetButton(ctx)}${compareLink(s)}</span></div>` : sizePicker(s) + viewPicker(s)) + drawn + own; // The rest is in the Settings panel, so the phone starts high.
+    return `<div class="lib-aside">${head(s.title, s.summary, "Screen")}${sizePicker(s)}${viewPicker(s)}<div class="lib-picks">${resetButton(ctx)}${compareLink(s)}</div>${own}</div>${drawn}`;
   }
 
   /* ---------- Frame ---------- */
@@ -497,6 +505,7 @@
     announce(`${groupHere().name}, ${countOf(groupHere())}${chosen ? `, shown in ${styleOf(state.style).name}` : ""}`);
   }
   root.addEventListener("click", (e) => {
+    const back = e.target.closest(".lib-group-style");
     const b = e.target.closest("button[data-control], [data-panel], [data-jump]");
     if (panelOpen && !e.target.closest(".lib-tools")) openPanel(false);
     if (!b) return;
@@ -508,6 +517,7 @@
     }
     else if (b.dataset.control === "reset" && panelOpen) { openPanel(false); set("reset"); root.querySelector("[data-panel]").focus({ preventScroll: true }); } // Shows what it did.
     else set(b.dataset.control, b.dataset.value, b.dataset.of);
+    if (back) root.querySelector('select[data-control="group"]')?.focus({ preventScroll: true }); // The button is gone once it has done its work.
   });
   // The open panel is on top of everything, so it hears keys first: Tab goes round it and its button, Escape closes it.
   document.addEventListener("keydown", (e) => {
