@@ -583,7 +583,7 @@
         wash: "#2B2D5B", // The cover's sky.
         content: column(ctx, [
           inset("73%", ctx.render("image", { source: "sample:2", ratio: "square", accessibilityLabel: "Playlist cover" })),
-          group(ctx, [text(ctx, "title", "Slow Trains"), row(ctx, [ctx.render("avatar", { size: "small", content: "image", source: "sample:5", initials: "RO", accessibilityLabel: "Robin" }), text(ctx, "bodyStrong", "Robin")]), row(ctx, [ctx.render("icon", { glyph: "globe", tone: "muted" }), text(ctx, "body", "1h 52m", "muted")])]),
+          group(ctx, [text(ctx, "title", "Slow Trains"), row(ctx, [ctx.render("avatar", { size: "tiny", content: "image", source: "sample:5", initials: "RO", accessibilityLabel: "Robin" }), text(ctx, "label", "Robin")]), row(ctx, [ctx.render("icon", { glyph: "globe", size: "small", tone: "muted" }), text(ctx, "caption", "1h 52m", "muted")])]),
           split(ctx, [button("download", "Download"), button("user", "Invite"), button("more", "More")], [button("refresh", "Shuffle"), playButton(ctx, state)], { startGap: "none", glyphEdge: "start" }),
           scrolling(ctx, "chips", { selection: "none", layout: "scroll", accessibilityLabel: "Playlist tools", items: [["Add", "plus"], ["Mix", "sliders"], ["Edit", "list"], ["Sort", "filter"], ["Name", "edit"]].map(([label, leadingIcon]) => ({ label, leadingIcon })) }),
           rows(ctx, [["Platform Nine", "THE LAST BUS", "sample:3"], ["Window", "Paper Harbour", "sample:4"], ["Night Ferry", "Low Tide Club", "sample:6"], ["Two Stops Early", "Fern and Fox", "sample:1"]].map(track)),
@@ -598,7 +598,7 @@
     id: "refWise",
     group: "reference",
     title: "Cards",
-    summary: "Made for Wise, light. One card, three actions and a floating bar.",
+    summary: "Made for Wise, light. One card, three actions and a Tab Bar.",
     render(ctx) {
       const action = ([glyph, accessibilityLabel]) => ctx.render("iconButton", { emphasis: "primary", label: "below", glyph, accessibilityLabel });
       return screen(ctx, {
@@ -672,22 +672,20 @@
       const artist = (title, avatar) => ({ title, titleIcon: "verified", titleIconLabel: "Verified", subtitle: "Artist", pressable: true, lines: "two", leadingSlot: ctx.render("avatar", { size: "large", accessibilityLabel: title, ...avatar }), trailing: "control", trailingContent: ctx.render("button", followButton(state, title)) });
       const picture = (source) => ({ content: "image", source });
       return screen(ctx, {
-        topBar: ctx.render("topBar", { leading: "back", title: "", actions: [], search: { tone: "quiet", icon: "none", state: "filled", value: "l", placeholder: "Search" } }),
+        topBar: ctx.render("topBar", { leading: "back", title: "", actions: [], search: { tone: "quiet", icon: "none", state: "filled", value: "l", placeholder: "Search" }, below: ctx.render("chips", { selection: "none", layout: "scroll", accessibilityLabel: "Kinds of result", items: ["Artists", "Playlists", "Genres & Moods", "Songs", "Albums"].map((label) => ({ label })) }) }),
         bottomBar: musicTabs(ctx, 1),
         floating: player(ctx, state),
-        content: blocks(ctx, [
-          column(ctx, [
-            scrolling(ctx, "chips", { selection: "none", layout: "scroll", accessibilityLabel: "Kinds of result", items: ["Artists", "Playlists", "Genres & Moods", "Songs", "Albums"].map((label) => ({ label })) }),
-            rows(ctx, [artist("Low Tide Club", picture("sample:6"))]),
-          ]),
-          section(ctx, "Featuring Low Tide Club", [carousel(ctx, 122, "Featuring Low Tide Club", [["sample:3", "Harbour Hours"], ["sample:5", "Low Tide Club Radio"], ["sample:2", "Slow Trains"]].map(([source, title]) => tile(ctx, { source, title })))]),
+        // What starts with a Section Header stands closer to what is before it.
+        content: group(ctx, [
+          rows(ctx, [artist("Low Tide Club", picture("sample:6"))]),
+          column(ctx, [section(ctx, "Featuring Low Tide Club", [carousel(ctx, 122, "Featuring Low Tide Club", [["sample:3", "Harbour Hours"], ["sample:5", "Low Tide Club Radio"], ["sample:2", "Slow Trains"]].map(([source, title]) => tile(ctx, { source, title })))]),
           rows(ctx, [
             artist("Lanterns", { initials: "L" }), artist("Lark", picture("sample:4")),
             { title: "Weekly Finds", subtitle: "Playlist · Made for you", pressable: true, lines: "two", leadingSlot: cover(ctx, "sample:1", "Cover"), trailing: "control", trailingContent: ctx.render("iconButton", { emphasis: "tertiary", size: "compact", glyph: "plusCircle", accessibilityLabel: "Add" }) },
             { title: "Long winter?", subtitle: "Genre", lines: "two", leadingSlot: cover(ctx, "sample:6", "Cover") },
-          ]),
+          ])]),
           section(ctx, "Music videos", [carousel(ctx, 280, "Music videos", [["sample:2", "Slow Trains, music video"], ["sample:3", "Harbour Hours, music video"]].map(([source, accessibilityLabel]) => tile(ctx, { source, shape: "wide", accessibilityLabel })))]),
-        ]),
+        ], "md"),
       });
     },
   });
@@ -822,12 +820,12 @@
   });
 
   const HIDDEN = "••••", ACCOUNTS = [["Main account", "€128.40"], ["Savings", "€0.00"]];
-  const balance = (ctx, state) => text(ctx, "title", state.hidden ? HIDDEN : "128.40 EUR");
+  const balance = (ctx, state) => text(ctx, "heading", state.hidden ? HIDDEN : "128.40 EUR");
   const balanceButton = (ctx, state) => ctx.render("iconButton", { emphasis: "secondary", size: "compact", ...(state.hidden ? { glyph: "eye", accessibilityLabel: "Show balance" } : { glyph: "eyeOff", accessibilityLabel: "Hide balance" }) });
   const hideBalance = ({ ctx, el, state, swap }, button) => {
     state.hidden = !state.hidden;
     swap(button.parentElement.querySelector(".ds-text"), balance(ctx, state));
-    el.querySelectorAll(".screen-wallet").forEach((card, i) => { card.querySelectorAll(".ds-listItem-title")[1].textContent = state.hidden ? HIDDEN : ACCOUNTS[i][1]; });
+    el.querySelectorAll(".screen-wallet").forEach((card, i) => { card.querySelector(".ds-listItem-title").textContent = state.hidden ? HIDDEN : ACCOUNTS[i][1]; });
     swap(button, balanceButton(ctx, state));
   };
   defineScreen({
@@ -838,7 +836,7 @@
     title: "Money home",
     summary: "Made for Wise, dark. A warning, a balance, account cards and an offer.",
     render(ctx, view, state = {}) {
-      const account = ([name, amount]) => ctx.render("card", { emphasis: "plain", title: "", body: "", content: `<div class="screen-wallet">${rows(ctx, [{ title: name, trailing: "chevron" }, { title: state.hidden ? HIDDEN : amount, leading: "icon", leadingSlot: ctx.render("icon", { glyph: "globe" }), trailing: "chevron" }])}${small(ctx, "Account details", "secondary", { leadingIcon: "bank" })}</div>` });
+      const account = ([name, amount]) => ctx.render("card", { emphasis: "plain", title: "", body: "", content: `<div class="screen-wallet">${split(ctx, [text(ctx, "heading", name)], [ctx.render("icon", { glyph: "chevronRight", size: "small", tone: "muted" })])}${rows(ctx, [{ title: state.hidden ? HIDDEN : amount, leading: "icon", leadingSlot: ctx.render("icon", { glyph: "globe" }), trailing: "chevron" }])}${small(ctx, "Account details", "secondary", { leadingIcon: "bank" })}</div>` });
       return screen(ctx, {
         topBar: ctx.render("topBar", { title: "", leadingContent: ctx.render("avatar", { size: "medium", initials: "RO", accessibilityLabel: "Robin Oakes", badge: { kind: "dot", tone: "danger" } }), actions: [small(ctx, "Invite friends", "primary"), small(ctx, "Do more", "secondary", { trailingIcon: "plus" })] }),
         bottomBar: moneyTabs(ctx, 0),
