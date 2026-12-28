@@ -74,6 +74,25 @@ const CONTRAST_WARN = 4.5;
 /** An `inverse` switch thumb must differ at least this much from each track it sits on. */
 const THUMB_FAIL = 1.5;
 
+/** The colour role each word of a `fill` or `color` setting stands for, on the components that may be glass. */
+const FILL_ROLE = { bg: "bg", surface: "surface", raised: "surfaceRaised", sunken: "surfaceSunken" };
+/** What a glass component is filled with where glass is not drawn, and what is read on it. `styled(key)` looks a setting up. */
+const GLASS = {
+  tabBar: (styled) => [FILL_ROLE[styled("fill")], [styled("restColor"), { accent: "accentText" }[styled("selectedColor")] ?? styled("selectedColor")]],
+  fab: () => ["surfaceRaised", ["text"]],
+  topBar: () => ["surfaceSunken", ["text"]],
+  miniPlayer: (styled) => [FILL_ROLE[styled("fill")], ["text", "textMuted"]],
+  snackbar: () => ["surface", ["text"]],
+  floatingDock: () => ["surface", ["text"]],
+  toolbar: (styled) => [FILL_ROLE[styled("fill")], ["text"]],
+  bottomSheet: () => ["surfaceRaised", ["text", "textMuted"]],
+  menu: () => ["surfaceRaised", ["text", "textMuted", "danger"]],
+  popover: () => ["surfaceRaised", ["text", "textMuted", "accentText"]],
+};
+GLASS.contextMenu = GLASS.menu;
+/** How much of its own fill a see-through surface keeps where nothing is blurred: README, "Glass". */
+const SEE_THROUGH = 0.92;
+
 /** `#RRGGBB` or `#RRGGBBAA` as red, green, blue (0 to 255) and alpha (0 to 1). */
 function parseColor(hex) {
   const at = (i) => parseInt(hex.slice(i, i + 2), 16);
@@ -91,14 +110,26 @@ function luminance(color) {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
+const ratioOf = (one, other) => {
+  const a = luminance(one), b = luminance(other);
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+};
+
+/** The least contrast of `foreground` on a see-through `fill`: over the page, and over content in the colour of text. */
+function contrastSeenThrough(colors, foreground, fill) {
+  const page = composite(parseColor(colors.bg), [255, 255, 255, 1]), [r, g, b] = composite(parseColor(colors[fill]), page);
+  return Math.min(...[page, composite(parseColor(colors.text), page)].map((under) => {
+    const seen = composite([r, g, b, SEE_THROUGH], under);
+    return ratioOf(composite(parseColor(colors[foreground]), seen), seen);
+  }));
+}
+
 /** WCAG contrast of two roles of one mode, alpha composited over `bg`. `opacity` fades the foreground. */
 function contrast(colors, foreground, background, opacity = 1) {
   const base = composite(parseColor(colors.bg), [255, 255, 255, 1]);
   const under = composite(parseColor(colors[background]), base);
   const [r, g, b0, alpha] = parseColor(colors[foreground]);
-  const a = luminance(composite([r, g, b0, alpha * opacity], under));
-  const b = luminance(under);
-  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  return ratioOf(composite([r, g, b0, alpha * opacity], under), under);
 }
 
 function check() {
@@ -117,6 +148,11 @@ function check() {
       const allowed = setting.type ? types[setting.type] : setting.options;
       if (!allowed) errors.push(`catalog: ${c.id}.${key} has neither a known type nor options`);
       else if (!allowed.includes(setting.default)) errors.push(`catalog: ${c.id}.${key} default ${setting.default} is not allowed`);
+      if (setting.type === "material" && !GLASS[c.id]) errors.push(`catalog: ${c.id}.${key} may be glass, and tool.mjs does not know what is read on it (GLASS)`);
+      for (const [other, values] of Object.entries(setting.needs ?? {})) {
+        const known = c.style[other] && (c.style[other].type ? types[c.style[other].type] : c.style[other].options);
+        for (const value of known ? values : [undefined]) if (!known?.includes(value)) errors.push(`catalog: ${c.id}.${key} needs ${other} ${value ?? ""}, which is not there`);
+      }
     }
   }
   for (const c of catalog.components) if (c.extends && !byId.has(c.extends)) errors.push(`catalog: ${c.id} extends unknown ${c.extends}`);
@@ -185,7 +221,8 @@ function check() {
       for (const [key, value] of Object.entries(overrides)) {
         if (key === "renderer") continue;
         const setting = settings[key];
-        if (!setting) at(`${component}.${key} is not a setting of that component`);
+        if (!setting && value === "glass") at(`${component}.${key} cannot be glass: ${component} does not float over the page`);
+        else if (!setting) at(`${component}.${key} is not a setting of that component`);
         else if (!(setting.type ? types[setting.type] : setting.options).includes(value)) at(`${component}.${key} cannot be ${value}`);
       }
     }
@@ -195,6 +232,33 @@ function check() {
       for (let c = byId.get(id); c; c = byId.get(c.extends)) if (style.components?.[c.id]?.[key] !== undefined) return style.components[c.id][key];
       return settingsOf(id)[key].default;
     };
+    // Glass. The settings it depends on must allow it, and its fallback is held to the same contrast as any other surface.
+    for (const { id: component } of catalog.components) {
+      for (const [key, setting] of Object.entries(settingsOf(component))) {
+        if (setting.type !== "material" || styled(component, key) !== "glass") continue;
+        for (const [other, values] of Object.entries(setting.needs ?? {})) {
+          if (!values.includes(styled(component, other))) at(`${component}.${key} cannot be glass with ${other} ${styled(component, other)}, only with ${values.join(" or ")}`);
+        }
+        const [fill, roles] = GLASS[component]((name) => styled(component, name));
+        for (const theme of style.themes ?? []) for (const mode of ["light", "dark"]) for (const role of new Set(roles)) {
+          if (![role, fill, "bg", "text"].every((r) => COLOR.test(theme[mode]?.[r] ?? ""))) continue;
+          for (const [ratio, where] of [[contrast(theme[mode], role, fill), "its fallback"], [contrastSeenThrough(theme[mode], role, fill), "its see-through fill"]]) {
+            const message = `theme ${theme.id} ${mode} ${component} is glass, and ${role} on ${where} (${fill}) is ${(Math.floor(ratio * 100) / 100).toFixed(2)}:1`;
+            if (ratio < CONTRAST_FAIL) at(`${message}, under ${CONTRAST_FAIL}:1`);
+            else if (ratio < CONTRAST_WARN) warnings.push(`${id}: ${message}, under ${CONTRAST_WARN}:1`);
+          }
+        }
+      }
+    }
+    // The settings that may take the faintest text colour. It is not in CONTRAST_PAIRS, because a style that never reads it as text may set it lower.
+    for (const [component, key, on] of [["sectionHeader", "color", "bg"], ["listItem", "valueColor", "bg"], ["tabBar", "restColor", { ...FILL_ROLE, fade: "bgSubtle" }[styled("tabBar", "fill")]]]) {
+      if (styled(component, key) !== "textSubtle") continue;
+      for (const theme of style.themes ?? []) for (const mode of ["light", "dark"]) {
+        if (!["textSubtle", on, "bg"].every((r) => COLOR.test(theme[mode]?.[r] ?? ""))) continue;
+        const ratio = contrast(theme[mode], "textSubtle", on);
+        if (ratio < CONTRAST_FAIL) at(`theme ${theme.id} ${mode} ${component}.${key} textSubtle on ${on} is ${(Math.floor(ratio * 100) / 100).toFixed(2)}:1, under ${CONTRAST_FAIL}:1`);
+      }
+    }
     for (const theme of style.themes ?? []) {
       for (const mode of ["light", "dark"]) {
         const failed = new Map();

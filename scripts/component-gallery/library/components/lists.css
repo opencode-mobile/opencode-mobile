@@ -71,6 +71,7 @@
 /* Section Header */
 .ds-sectionHeader { --rule: var(--ds-divider-stroke) solid var(--ds-divider-color); display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-space-sm) var(--ds-space-md); padding: var(--ds-space-xs) var(--ds-sectionHeader-padX); }
 .ds-sectionHeader-title { flex: 1 1 0; max-inline-size: 100%; overflow-wrap: break-word; }
+.ds-sectionHeader[data-set-color="textSubtle"] .ds-sectionHeader-title { color: var(--ds-color-textSubtle); }
 .ds-sectionHeader[data-set-color="textMuted"] > .ds-sectionHeader-title { color: var(--ds-color-textMuted); }
 .ds-sectionHeader[data-set-color="text"] > .ds-sectionHeader-title { color: var(--ds-color-text); }
 .ds-sectionHeader[data-set-color="accent"] > .ds-sectionHeader-title { color: var(--ds-color-accentText); }

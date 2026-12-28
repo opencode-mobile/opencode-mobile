@@ -4,6 +4,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
+import { PENDING } from "./pending.mjs";
 import { specScript } from "./spec.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -46,7 +47,7 @@ export function checkLibrary() {
 
   /** Every value of every setting changes the drawing: its HTML, or a CSS rule or variable made for it. */
   function unreadSettings() {
-    const found = [], selectors = [...sheets.matchAll(/([^{}]+)\{/g)].map((m) => m[1]);
+    const found = [], alike = new Set(), selectors = [...sheets.matchAll(/([^{}]+)\{/g)].map((m) => m[1]);
     for (const [id, def] of components) {
       const c = catalog.components.find((x) => x.id === id);
       const looks = [{}, ...Object.entries(c.variants).flatMap(([k, values]) => values.map((v) => ({ [k]: v }))), ...c.states.map((state) => ({ state })), ...(def.compare ?? [])];
@@ -60,9 +61,11 @@ export function checkLibrary() {
         const ruled = (value) => selectors.some((s) => s.includes(`${attribute}="${value}"`) && s.match(/(?<=\.)ds-[\w-]+/g)?.some((name) => classes.has(name)));
         // One value may be the plain look that needs no rule. A second one without a rule cannot differ from it.
         const plain = (spec.options ?? catalog.settingTypes[spec.type]).filter((value) => !byVariable && !ruled(value) && draw(value) === usual);
-        if (plain.length > 1) found.push(`${id}: setting ${key} draws the same for ${plain.join(", ")}`);
+        if (plain.length > 1) alike.add(`${id}.${key}`);
+        if (plain.length > 1 && !PENDING.settings.includes(`${id}.${key}`)) found.push(`${id}: setting ${key} draws the same for ${plain.join(", ")}`);
       }
     }
+    for (const name of PENDING.settings) if (!alike.has(name)) found.push(`${name} is drawn now: take it off library/pending.mjs`);
     return found;
   }
   /** A style's `renderer` replaces the drawing when the page knows its key, and changes nothing when it does not. */

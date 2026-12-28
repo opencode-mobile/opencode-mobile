@@ -4,6 +4,7 @@
     "radius": ["none", "xs", "sm", "md", "lg", "xl", "full"],
     "stroke": ["none", "hairline", "thin", "thick"],
     "elevation": ["none", "low", "mid", "high"],
+    "material": ["solid", "glass"],
     "space": ["none", "xxs", "xs", "sm", "md", "lg", "xl", "xxl", "screen"],
     "size": ["controlSm", "controlMd", "controlLg", "touch", "row", "iconSm", "iconMd", "iconLg"],
     "text": ["display", "title", "heading", "body", "bodyStrong", "label", "labelSmall", "caption", "overline", "code"],
@@ -65,7 +66,7 @@
       } },
     { "id": "avatar", "title": "Avatar", "group": "primitives", "wave": 1,
       "summary": "A person or thing as initials, an icon or a picture.",
-      "variants": { "size": ["small", "medium", "large"], "content": ["initials", "icon", "image"] },
+      "variants": { "size": ["small", "medium", "large", "tiny"], "content": ["initials", "icon", "image"] },
       "states": ["enabled"],
       "content": ["initials", "glyph", "source", "badge"],
       "style": {
@@ -136,6 +137,8 @@
         "labelGap": { "type": "space", "default": "sm", "note": "Between the shape and its label" },
         "primaryColor": { "options": ["primary", "accent"], "default": "primary" },
         "secondaryFill": { "options": ["outline", "tonal", "surface"], "default": "tonal" },
+        "secondaryColor": { "options": ["text", "accent"], "default": "text", "note": "The glyph of a `secondary` button. `accent` is `accentText`" },
+        "tertiaryColor": { "options": ["text", "textMuted"], "default": "text", "note": "The glyph of a `tertiary` button that stands on the page" },
         "stroke": { "type": "stroke", "default": "thin" },
         "elevation": { "type": "elevation", "default": "none" }
       } },
@@ -167,7 +170,8 @@
         "radius": { "type": "radius", "default": "lg" },
         "elevation": { "type": "elevation", "default": "mid" },
         "stroke": { "type": "stroke", "default": "none" },
-        "color": { "options": ["accent", "primary", "surface"], "default": "accent", "note": "`surface` fills `surfaceRaised` with content in `text` and a `hairline` edge in `border`" }
+        "color": { "options": ["accent", "primary", "surface"], "default": "accent", "note": "`surface` fills `surfaceRaised` with content in `text` and a `hairline` edge in `border`" },
+        "material": { "type": "material", "default": "solid", "needs": {"color": ["surface"]}, "note": "`glass` works with `color: surface` only" }
       } },
     { "id": "link", "title": "Link", "group": "actions", "wave": 1,
       "summary": "Text that goes somewhere when pressed.",
@@ -404,6 +408,7 @@
         "padY": { "type": "space", "default": "md" },
         "titleText": { "type": "text", "default": "body" },
         "subtitleText": { "type": "text", "default": "caption" },
+        "valueColor": { "options": ["textMuted", "textSubtle"], "default": "textMuted", "note": "Of a trailing `value`" },
         "selected": { "options": ["tonal", "bar", "outline", "text"], "default": "tonal", "note": "`text` draws no fill and turns the title `accentText`" },
         "selectedRadius": { "type": "radius", "default": "none", "note": "Corners of the selected and pressed fill of a row on the page or in a plain List Group; rows in a card or inset group keep the group's corners" },
         "iconContainer": { "options": ["none", "tonal", "outline"], "default": "none", "note": "A `controlMd` circle behind the leading icon: filled `surfaceSunken`, or a `hairline` ring in `border`" }
@@ -427,7 +432,7 @@
       "content": ["title", "action"],
       "style": {
         "text": { "type": "text", "default": "overline" },
-        "color": { "options": ["textMuted", "text", "accent"], "default": "textMuted" },
+        "color": { "options": ["textMuted", "text", "accent", "textSubtle"], "default": "textMuted" },
         "rule": { "options": ["none", "below", "above"], "default": "none" },
         "padX": { "type": "space", "default": "lg" }
       } },
@@ -549,7 +554,7 @@
       } },
     { "id": "badge", "title": "Badge", "group": "data", "wave": 1,
       "summary": "A count or a dot that marks something new.",
-      "variants": { "kind": ["dot", "count"], "tone": ["danger", "accent", "neutral"] },
+      "variants": { "kind": ["dot", "count"], "tone": ["danger", "accent", "neutral", "info"] },
       "states": ["enabled"],
       "content": ["count"],
       "style": {
@@ -718,7 +723,8 @@
         "radius": { "type": "radius", "default": "md" },
         "fill": { "options": ["inverse", "surface"], "default": "inverse" },
         "stroke": { "type": "stroke", "default": "none" },
-        "elevation": { "type": "elevation", "default": "mid" }
+        "elevation": { "type": "elevation", "default": "mid" },
+        "material": { "type": "material", "default": "solid", "needs": {"fill": ["surface"]}, "note": "`glass` works with `fill: surface` only" }
       } },
     { "id": "emptyState", "title": "Empty State", "group": "feedback", "wave": 1,
       "summary": "What a screen shows when there is nothing to list, or loading failed.",
@@ -764,12 +770,13 @@
       "summary": "The bar at the top of a screen with its title and actions.",
       "variants": { "size": ["regular", "large"], "leading": ["none", "back", "close", "menu"] },
       "states": ["resting", "scrolled"],
-      "content": ["title", "subtitle", "status", "search", "leading", "actions"],
+      "content": ["title", "subtitle", "status", "search", "below", "leading", "actions"],
       "style": {
         "titleAlign": { "options": ["start", "center"], "default": "start" },
         "titleText": { "type": "text", "default": "heading" },
         "largeTitleText": { "type": "text", "default": "display" },
         "fill": { "options": ["bg", "surface", "transparent"], "default": "bg" },
+        "searchFill": { "options": ["fill", "raised"], "default": "fill", "note": "What the bar is filled with while it holds a search field: its own `fill`, or `surfaceRaised`" },
         "rule": { "type": "stroke", "default": "none", "note": "Drawn on the bottom edge once scrolled" },
         "ruleAlways": { "options": ["false", "true"], "default": "false" },
         "actionFill": { "options": ["ghost", "tonal"], "default": "ghost", "note": "`tonal` puts each icon button of the bar in a circle filled `surfaceSunken`" },
@@ -777,6 +784,7 @@
         "actionSize": { "type": "size", "default": "controlMd", "note": "With `actionFill: tonal`, the diameter of each circle and the height of a joined capsule. The touch area stays at least `touch`" },
         "actionGlyph": { "options": ["auto", "iconMd", "iconLg"], "default": "auto", "note": "Glyph size of the bar's icon buttons. `auto` is `iconSm` when `actionFill` is `ghost` and `iconMd` when `tonal`" },
         "actionGroup": { "options": ["separate", "joined"], "default": "separate", "note": "With `actionFill: tonal`, `joined` draws the trailing actions that are not `primary`, when there are two or more, in one capsule instead of a circle each" },
+        "actionMaterial": { "type": "material", "default": "solid", "needs": {"actionFill": ["tonal"]}, "note": "Of the shapes round the bar's icon buttons, the leading one's too: each circle, or the joined capsule. The bar itself is always solid" },
         "backGlyph": { "options": ["arrow", "chevron"], "default": "arrow", "note": "The glyph of the `back` leading button: `arrowLeft` or `chevronLeft`" }
       } },
     {
@@ -809,7 +817,14 @@
         "text": { "type": "text", "default": "labelSmall" },
         "selectedColor": { "options": ["accent", "text", "primary"], "default": "accent" },
         "selectedGlyph": { "options": ["outline", "solid"], "default": "outline", "note": "`solid` fills the selected item's glyph when the glyph can be solid" },
-        "fill": { "options": ["surface", "bg"], "default": "surface", "note": "What the bar itself is filled with" }
+        "fill": { "options": ["surface", "bg", "fade"], "default": "surface", "note": "What the bar itself is filled with. `fade` is for a `docked` bar: no fill of its own, and the page fades out to `bgSubtle` behind it" },
+        "material": { "type": "material", "default": "solid", "needs": {"fill": ["surface", "bg"]}, "note": "`glass` does not work with `fill: fade`" },
+        "inset": { "type": "space", "default": "screen", "note": "How far a `floating` bar, or the bar and its round button, stay from the sides of the screen" },
+        "besideGap": { "type": "space", "default": "sm", "note": "Between a `floating` bar and the round button beside it" },
+        "glyphSize": { "options": ["iconMd", "iconLg"], "default": "iconMd" },
+        "restColor": { "options": ["textMuted", "text", "textSubtle"], "default": "textMuted", "note": "Items that are not selected" },
+        "restWeight": { "options": ["same", "regular"], "default": "same", "note": "The labels that are not selected: as `text` says, or its size at weight 400" },
+        "badgeTone": { "options": ["danger", "accent", "info", "neutral"], "default": "danger", "note": "The tone of an item's Badge" }
       } },
     { "id": "tabs", "title": "Tabs", "group": "navigation", "wave": 1,
       "summary": "Switches between views inside one screen.",
@@ -874,6 +889,7 @@
         "radius": { "type": "radius", "default": "sm" },
         "stroke": { "type": "stroke", "default": "none" },
         "elevation": { "type": "elevation", "default": "none" },
+        "material": { "type": "material", "default": "solid", "needs": {"fill": ["raised", "surface", "sunken"]}, "note": "`glass` does not work with `fill: inverse`" },
         "inset": { "type": "space", "default": "screen", "note": "How far the strip stays from the sides of the screen" },
         "padding": { "type": "space", "default": "sm" },
         "gap": { "type": "space", "default": "sm", "note": "At both sides of the words" },
@@ -894,7 +910,8 @@
       "style": {
         "fill": { "options": ["bg", "surface"], "default": "surface" },
         "stroke": { "type": "stroke", "default": "hairline" },
-        "elevation": { "type": "elevation", "default": "none" }
+        "elevation": { "type": "elevation", "default": "none" },
+        "material": { "type": "material", "default": "solid", "note": "Placement `bottom` only. An `inline` one stands in the page and is always solid" }
       } },
     { "id": "floatingDock", "title": "Floating Dock", "group": "navigation", "wave": 2,
       "summary": "A pill of actions floating above the content.",
@@ -905,7 +922,8 @@
         "radius": { "type": "radius", "default": "full" },
         "fill": { "options": ["surface", "inverse"], "default": "surface" },
         "stroke": { "type": "stroke", "default": "hairline" },
-        "elevation": { "type": "elevation", "default": "mid" }
+        "elevation": { "type": "elevation", "default": "mid" },
+        "material": { "type": "material", "default": "solid", "needs": {"fill": ["surface"]}, "note": "`glass` works with `fill: surface` only" }
       } },
     { "id": "splitPane", "title": "Split Pane", "group": "navigation", "wave": 2,
       "summary": "A list and what is chosen in it side by side, with a divider that moves.",
@@ -928,6 +946,7 @@
         "grabber": { "options": ["bar", "none"], "default": "bar" },
         "stroke": { "type": "stroke", "default": "none" },
         "elevation": { "type": "elevation", "default": "high" },
+        "material": { "type": "material", "default": "solid" },
         "titleText": { "type": "text", "default": "heading" }
       } },
     { "id": "dialog", "title": "Dialog", "group": "overlays", "wave": 1,
@@ -963,6 +982,7 @@
         "radius": { "type": "radius", "default": "md" },
         "stroke": { "type": "stroke", "default": "hairline" },
         "elevation": { "type": "elevation", "default": "mid" },
+        "material": { "type": "material", "default": "solid" },
         "itemHeight": { "type": "size", "default": "touch" },
         "text": { "type": "text", "default": "body" }
       } },
@@ -983,6 +1003,7 @@
         "radius": { "type": "radius", "default": "md" },
         "stroke": { "type": "stroke", "default": "hairline" },
         "elevation": { "type": "elevation", "default": "mid" },
+        "material": { "type": "material", "default": "solid" },
         "arrow": { "options": ["false", "true"], "default": "false" },
         "pad": { "type": "space", "default": "lg" }
       } },

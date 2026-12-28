@@ -35,7 +35,16 @@ sample screens, the values on Foundations, Compare's columns.
   specimens of one group (one option, such as `size`) lie on one stage with their
   captions, 32 apart in a row and 24 between rows. On a window under 700 units it
   runs from side to side, with 16 at its sides and the edge above and below only.
-  In Compare a style's column is one stage under its name. A sample screen's
+  In Compare a style's column is one stage under its name.
+- **Behind glass there is something to see.** A specimen whose `material` is `glass`
+  in the selected style lies on a backdrop, which reaches 24 past it on every
+  side: bars like lines of text, `sm` thick, `md` apart, in `textSubtle`, by turns 100, 80
+  and 60% of its width from the start edge, and over them two discs as wide as `controlLg`, one in
+  `accent` near the start and one in `warning` near the end. It is drawn from the style's
+  own values, without a picture or a word, a screen reader skips it, and it takes no taps.
+  A Settings row that draws `glass` has it too. An overlay that is drawn
+  over a sample page has that page behind it instead, and a Top Bar, whose shapes
+  lie on the bar, has none. The backdrop stays when glass falls back. A sample screen's
   frame is its stage.
 - The edge is seen on every theme, at 1.3 : 1 or more against the page and against
   the stage, also where the two are the same colour.

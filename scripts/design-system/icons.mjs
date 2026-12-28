@@ -16,7 +16,7 @@ const GLYPHS = {
   trash: "trash-2", edit: "pencil", more: "ellipsis", moreVertical: "ellipsis-vertical", info: "info",
   warning: "triangle-alert", error: "circle-alert", success: "circle-check", failed: "circle-x", menu: "menu",
   calendar: "calendar", clock: "clock", copy: "copy", eye: "eye", eyeOff: "eye-off", lock: "lock", mail: "mail",
-  image: "image", download: "download", share: "share", sliders: "sliders-horizontal", filter: "filter",
+  image: "image", download: "download", share: "share", sliders: "sliders-horizontal", filter: "list-filter",
   grip: "grip-vertical", externalLink: "external-link", folder: "folder", file: "file-text", bookmark: "bookmark",
   send: "send", refresh: "refresh-cw", grid: "layout-grid", list: "list", sun: "sun", moon: "moon",
   palette: "palette", card: "credit-card", pin: "map-pin", phone: "phone", camera: "camera", mic: "mic",
@@ -34,10 +34,16 @@ const MIRRORED = new Set(["chevronRight", "chevronLeft", "arrowLeft", "arrowRigh
 const SOLID = new Set(["play", "pause", "home", "star", "heart", "bell", "user", "bookmark", "folder", "bolt", "pin", "send", "lock", "shield", "mic", "moon", "stop", "users"]);
 const FILLED = { lock: [0], mic: [2], shield: [0], send: [0], users: [0, 3] };
 
+// Glyphs drawn here instead, because the outline's line is too thin for them: a ring 3 units wide, and bars 4.4 wide.
+// Each is several lines side by side that touch at every stroke width a style may set from 1.5 up.
+const ring = (r) => `M ${+(12 - r).toFixed(1)} 12 a ${r} ${r} 0 1 0 ${2 * r} 0 a ${r} ${r} 0 1 0 ${-2 * r} 0`;
+const bar = (x, height) => `M${x} 19.6v-${height}h2.4v${height}ZM${+(x + 1.2).toFixed(1)} 19.6v-${height}`;
+const OWN = { circle: [ring(9.6), ring(8.6)], priority: [bar(3.6, 7.4), bar(10.8, 11.3), bar(18, 15.2)] };
+
 const require = createRequire(import.meta.url);
 const lucide = dirname(require.resolve("lucide-static/package.json"));
 const glyphs = Object.entries(GLYPHS).map(([id, name]) => {
-  const { paths } = parseSvg(readFileSync(join(lucide, "icons", `${name}.svg`), "utf8"));
+  const paths = OWN[id] ?? parseSvg(readFileSync(join(lucide, "icons", `${name}.svg`), "utf8")).paths;
   return { id, lucide: name, mirror: MIRRORED.has(id), solid: SOLID.has(id), ...(SOLID.has(id) ? { filled: FILLED[id] ?? paths.map((_, i) => i) } : {}), paths };
 });
 const out = join(REPO_ROOT, "shared", "design-system", "icons.json");

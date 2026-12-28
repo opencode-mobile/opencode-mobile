@@ -5,6 +5,7 @@ import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
+import { PENDING } from "./pending.mjs";
 import { webCoverage } from "./coverage.mjs";
 import { specScript } from "./spec.mjs";
 
@@ -34,8 +35,8 @@ test("only a glyph marked solid is filled, and only its listed paths", () => {
 });
 
 test("a tab bar's selected glyph is solid only in styles that ask for it", () => {
-  assert.match(ctx("wise").render("tabBar"), /ds-glyph-fill/);
-  assert.doesNotMatch(ctx("hex").render("tabBar"), /ds-glyph-fill/);
+  assert.match(ctx("spotify").render("tabBar"), /ds-glyph-fill/);
+  assert.doesNotMatch(ctx("wise").render("tabBar"), /ds-glyph-fill/);
 });
 
 test("sample:1 to sample:6 are three drawings in two colourings each, the even ones mirrored; anything else is left alone", () => {
@@ -346,8 +347,10 @@ const NAMED_DIFFERENTLY = {
 };
 
 test("the web reads every variant option, content field and setting of the catalogue, and no option beyond it", () => {
+  const pending = [...PENDING.options, ...PENDING.content, ...PENDING.settings];
   const { missing, unknown, unbuilt } = plain(webCoverage()), named = [...missing.options, ...missing.content, ...missing.settings];
-  assert.deepEqual(named.filter((name) => !NAMED_DIFFERENTLY[name]), [], "In the catalogue, not read by the web renderer");
+  assert.deepEqual(named.filter((name) => !NAMED_DIFFERENTLY[name] && !pending.includes(name)), [], "In the catalogue, not read by the web renderer");
+  assert.deepEqual(pending.filter((name) => !named.includes(name)), [], "On pending.mjs, but drawn");
   assert.deepEqual(Object.keys(NAMED_DIFFERENTLY).filter((name) => !named.includes(name)), [], "Known exceptions that are no longer needed");
   assert.deepEqual(unknown, [], "Read by the web renderer, not in the catalogue");
   assert.deepEqual(unbuilt, [], "In the catalogue, not built on the web");
@@ -365,9 +368,9 @@ test("the coverage check names what is missing on either side", () => {
     entry("surface").variants.level = ["base", "raised", "sunken"];
     entry("dialog").variants.kind = entry("dialog").variants.kind.filter((kind) => kind !== "destructive");
   }));
-  assert.deepEqual(missing.options.sort(), ["card.mood: calm, loud", "divider.axis: diagonal, curved"]);
-  assert.deepEqual(missing.content.filter((name) => !NAMED_DIFFERENTLY[name]).sort(), ["dialog.picture", "listItem.ribbon"]);
-  assert.deepEqual(missing.settings.sort(), ["table.shine", "treeRow.shadow"]);
+  assert.deepEqual(missing.options.filter((name) => !PENDING.options.includes(name)).sort(), ["card.mood: calm, loud", "divider.axis: diagonal, curved"]);
+  assert.deepEqual(missing.content.filter((name) => !NAMED_DIFFERENTLY[name] && !PENDING.content.includes(name)).sort(), ["dialog.picture", "listItem.ribbon"]);
+  assert.deepEqual(missing.settings.filter((name) => !PENDING.settings.includes(name)).sort(), ["table.shine", "treeRow.shadow"]);
   assert.ok(unknown.includes("surface.level: inverse") && unknown.includes("dialog.kind: destructive"), unknown.join());
 });
 

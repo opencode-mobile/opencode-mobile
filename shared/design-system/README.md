@@ -8,7 +8,7 @@ renderer has a bug.
 | File | Holds |
 | --- | --- |
 | `catalog.json` | Every component: its variants, states, content, and the style settings it reads with their defaults |
-| `icons.json` | The glyph set as stroke paths on a 24 unit grid, generated from Lucide by `scripts/design-system/icons.mjs` |
+| `icons.json` | The glyph set as stroke paths on a 24 unit grid, generated from Lucide by `scripts/design-system/icons.mjs`, which draws two itself: `circle` and `priority` |
 | `renderers.md` | How each custom renderer a style names is drawn |
 | `screens.md` | The sample screens every playground builds, with their exact content |
 | `playground.md` | What the three playgrounds share: areas, controls, the Components and Compare pages |
@@ -64,7 +64,9 @@ locale. Callers always pass normal text.
 
 Each component lists its settings under `style` in the catalogue. A setting
 has a `type` (its value is a step of that token scale) or `options` (its value
-is one of those words), and a `default`.
+is one of those words), and a `default`. `needs` names other settings of the
+component and the values with which this one works; with any other value it
+counts as its default.
 
 A renderer resolves a setting in this order and uses the first hit:
 
@@ -157,6 +159,7 @@ first and is the reference for anything not listed here.
 | Component | Reading |
 | --- | --- |
 | Avatar | Sizes are `controlSm`, `controlMd`, `controlLg` |
+| Avatar | `tiny` is `iconMd` wide, for a picture beside a line of small text. It shows one initial at most, in `labelSmall`, and has no badge |
 | Avatar | `badge` is a Badge, a dot or a count, whose centre lies on the avatar's edge at 45 degrees towards the top end corner. It is drawn over the avatar and is not clipped by its shape |
 | Image | While the picture loads, the Image is filled `surfaceSunken` with `placeholder` in its middle, a glyph (`image` when none is given) in `textMuted`, `iconLg` wide, which pulses unless the user has asked for less motion. When the picture fails, in the `failed` state or because it could not be loaded, the glyph is `warning` in `danger`, the same size and still, whatever `placeholder` is. The shape, the size and the accessibility label stay as they are in both |
 | Avatar Group | The avatars stand on one line, `gap` apart, each an Avatar of the group's `size` in the style's own look, without a badge. Up to four are all drawn. With more than four the first three are drawn, and the fourth place is an Avatar with the number of the rest as its initials: `+2` for five, `+99` at most. It does not wrap and does not grow with the text size |
@@ -167,6 +170,7 @@ first and is the reference for anything not listed here.
 | Floating Action Button | Regular is `controlLg` plus `sm`, small is `controlMd` |
 | Floating Action Button | `width: fill` takes all the width its place offers; in a row or a Toolbar that is what the other items leave. A regular one is then `controlLg` tall, as a Button is, and its glyph is medium. Glyph and label stay together in the middle |
 | Icon Button | `emphasis: danger` is the tertiary button with its glyph (and its spinner and pressed tint) in `danger`. In a Top Bar with `actionFill: tonal` it gets the circle like the others and keeps the colour |
+| Icon Button | `secondaryColor` and `tertiaryColor` colour the glyph, its spinner and its pressed tint. `tertiaryColor` is for a button on the page or in a row. In a Top Bar, a Toolbar, a Floating Dock and a Mini Player a `tertiary` glyph keeps the content colour of the bar, and on an Inline Notice with `emphasis: solid` every glyph keeps the `on` colour |
 | Icon Button | With `label: below` the `accessibilityLabel` is also drawn, as text centred `labelGap` under the shape. Shape and label are one button: one target, one element for a screen reader, one place for keyboard focus. Any tap on either presses it, and the target is at least `touch` in both directions. The pressed tint, the spinner and the focus ring are drawn on the shape only; with `press: scale` both shrink together, about their common centre |
 | Icon Button | The shape is `sizeLabelled` wide with `label: below`, or `sizeCompact` when `size` is `compact`; its glyph is the size it has without a label. `labelTone` colours the label at every emphasis: `text`, `textMuted` or `accentText`. The button is as wide as the wider of the two, never wider than its place, and stands in the middle of a Grid cell with its top on the cell's top. A label that does not fit wraps between words, all of its lines shown |
 | Button, Split Button | `secondaryFill: soft` is for secondary buttons on the page and on plain surfaces. The action of an Inline Notice or a Banner draws `tonal` in its place, since `accentSoft` would clash with the notice's own colour. Icon Button keeps its own `secondaryFill` |
@@ -176,6 +180,7 @@ first and is the reference for anything not listed here.
 | Action Tile | `source` is a picture, for the `inline` layout only (`stacked` keeps its glyph). It takes the glyph's place: `touch` wide and as tall as the tile, so a square until large text makes the tile taller, when it is cropped as `cover` does. It is flush with the tile's start, top and bottom and clipped by the tile's radius, with the words `sm` after it. The tile is then `touch` tall at least, and the label takes up to two lines. `glyphFill` works as on Icon Button |
 | List Group | `separator: gap` makes each row its own shape. `container: inset` is a sunken block with inner padding and no shadow. `plain` ignores radius, stroke and elevation |
 | Key Value Row | Inside a List Group it uses List Item's padding |
+| Section Header, List Item, Tab Bar | `textSubtle` is a style's faintest readable text. `tool.mjs check` holds it to 3 : 1 where one of `color`, `valueColor` and `restColor` asks for it |
 | Section Header | Its rule uses Divider's stroke and colour |
 | Card | `content` is a free slot between the body and the actions; the title is optional. Card, Selectable Card, Stat Tile, Meter and a block Code Snippet fill the width they are given; Tag, Badge and Page Indicator fit their content. A Code Snippet's copied state lasts six times `motion.slow`. A Badge count above 99 shows "99+" |
 | Selectable Card, Stat Tile | The card's `elevation` always applies. With `selected: check`, `selectedStroke` is the ring around the check mark |
@@ -205,9 +210,12 @@ first and is the reference for anything not listed here.
 | Edge to Edge | `flush: top` also takes back the `md` above the page's first part, so that a Banner touches the Top Bar. It is for the first part only |
 | Tab Bar | With `selectedGlyph: solid` the selected item's Icon is `solid` |
 | Select | The `chip` shape reads Chips' settings. Its menu reads Menu's settings |
-| Tabs | An item's `trailingIcon` is a small glyph after its label. In a `pill` indicator a `hairline` in `borderStrong`, as tall as the pill, stands between them, `sm` from each; the other indicators have no line and the glyph is `sm` from the label. It belongs to the tab and is not a target of its own |
+| Tabs | An item's `trailingIcon` is a small glyph after its label. In a `pill` indicator a `hairline` in `borderStrong`, `iconMd` tall and in the middle of the pill, stands between them, `sm` from each; the other indicators have no line and the glyph is `sm` from the label. It belongs to the tab and is not a target of its own |
 | Tabs | `padX` is the space at both sides of an item when `width` is `scroll`; `fill` shares the width and keeps `xs`. `gap` stands between the items of a `pill` indicator only; the other indicators have no gap |
-| Tab Bar | An item's `badge` is a count or a dot, as Badge draws them |
+| Tab Bar | An item's `badge` is a count or a dot, as Badge draws them, in `badgeTone` |
+| Tab Bar | `glyphSize` is the size of every item's Icon. `restColor` colours the glyph and the label of an item that is not selected, and `restWeight: regular` draws that label at weight 400. The item keeps the width of the bolder label, so nothing moves when it is selected |
+| Tab Bar | `inset` and `besideGap` are for a `floating` bar on a Screen Scaffold: the bar, with its round button when there is one, stays `inset` from both sides of the screen, whatever `padX` is, with `besideGap` between the two. A `docked` bar ignores both |
+| Tab Bar | `fill: fade` is for a `docked` bar, which then has no fill, line or shadow. The page scrolls under it, as under a floating one, and fades out behind it to `bgSubtle`: from nothing 2 times `touch` above the bar's top edge, in a straight line to 80% at that edge, and on to 100% at the bottom of the screen. The fade is drawn over the page and under the bar's items and the floating slot. It takes no taps. A `floating` bar with `fade` counts as `bg` |
 | Tabs, Tab Bar | Selected `pill` fills with `accentSoft` for `accent` and `surfaceSunken` for `text` and `primary`. Selected `block` fills with `accent`, `surfaceInverse` and `primary`. The Tabs pill uses the `full` radius |
 | Meter | `segments` is a whole number of dashes, 8 when left out; they share the width equally, `xs` apart, and the value lights the nearest whole number of them. `kind: bar` ignores it. `valueText` takes the place of the percentage, in the same style; an empty one shows nothing there, and a screen reader still hears the percentage |
 | Meter, Progress Bar, Progress Ring | The value is a fraction from 0 to 1. The ring draws in `accentText`; its small size shows no label |
@@ -229,6 +237,8 @@ first and is the reference for anything not listed here.
 | Top Bar | `status` is one of Status Label's tones. Its dot, `sm` wide and pulsing for `working`, stands `sm` before the title, and the title draws in the tone's colour as Status Label's dot does: `textMuted` for `neutral`, `accentText` for `working`. A style whose Status Label has `marker: pill` gets the dot, since a title has no pill round it; `marker: none` gets the colour alone. The large title gets both as well; the subtitle does not change |
 | Top Bar | A regular title with a `status` takes a second line when it does not fit on one, and is cut short with an ellipsis only after that. The bar grows with it, and the dot stays on the first line. A regular title without a `status` stays on one line |
 | Top Bar | A `primary` or `secondary` Icon Button at the bar's end stands with its shape on the page's text edge. A `tertiary` or `danger` one has no shape at rest and stands there with its glyph, unless `actionFill: tonal` gives it the circle |
+| Top Bar | `below` is one part under the bar's row, on the bar's own fill, such as Chips under a Search Field. It is as wide as the bar, `sm` under the row and `sm` above the bar's bottom edge, starts at the page's `padX`, and a row that scrolls sideways runs to both edges as in an Edge to Edge with `scroll`. It stays while the page scrolls. The reading and focus order is the row, then `below` |
+| Top Bar | `searchFill: raised` fills the bar, `below` and the status bar's area with `surfaceRaised` while it has a `search` |
 | Top Bar | `actionStroke` lies inside the shape, so sizes stay the same, and only with `actionFill: tonal`: a `ghost` action has no shape to line. It goes round the leading button too, and not round a `primary` action |
 | Top Bar | The leading slot and the actions also take compact Buttons with a label. Such a Button keeps its own emphasis and fill: `actionFill`, `actionStroke` and `actionGroup` are for Icon Buttons only. With `actionFill: tonal` it is `actionSize` tall, so it stands level with the circles. Buttons are `sm` apart and lie on the page's text edge. When they do not all fit, as with large text, the trailing ones wrap to a line of their own |
 | Top Bar | When the labelled Buttons and the other buttons of the bar do not fit on one line, Buttons that have a glyph drop their label one at a time until they do: from the end of the reading order, those with `emphasis: primary` last. At the regular size the title counts too: it needs all of its width, or that of its first 12 characters and the ellipsis when that is less (with its status dot), and stays `sm` clear of the buttons, before any Button keeps its label. At the large size it does not count, since the page shows it below the row; the reading on collapsing says when the row shows it. Such a Button shows as an Icon Button that keeps the Button's fill, colours and corners: as wide as it is tall, with its leading glyph, or else its trailing one, at the size the bar's icon buttons have. Its label becomes the accessibility label. A Button without a glyph keeps its label. If the line is still too long and a Button still has its label, the trailing ones wrap as above, and the title keeps that width. When only Icon Buttons and Buttons without their labels are left, all stay on one line and the title takes what is left, cut with an ellipsis. This is measured again when the width or the text size changes |
@@ -316,7 +326,7 @@ first and is the reference for anything not listed here.
 | Split Pane | It has no reading of its own for large text: a pane is never narrower than a phone, so what is in it follows its own readings. In right-to-left the first pane stands at the right |
 | Screen Scaffold | `side` is a column beside everything else, from the top of the screen to its bottom, for a Navigation Rail. **Tab Bar or Rail:** a screen that has both draws the Tab Bar in a `compact` window and the Rail in a `medium` or `expanded` one, never both; they hold the same places with the same one selected. A round button that stood beside the Tab Bar goes to the bottom end corner, `lg` up and `padX` in. A Top Bar's leading `menu` button is not drawn while the side is there, since the side holds it. A screen without a `side` keeps its Tab Bar at every width |
 | Screen Scaffold | `placement: fill` gives the content all the room between the bars, without padding or scrolling, for one part that brings its own, such as a Split Pane. The insets that no bar of this scaffold has taken go on to what is inside. A Tab Bar that floats over it covers the end of what is inside, which scrolls clear of it as usual |
-| Navigation Rail | `badgeTone` is the tone of every Badge on its items, and of those in a Navigation Drawer. The Tab Bar's Badges stay `danger` |
+| Navigation Rail | `badgeTone` is the tone of every Badge on its items, and of those in a Navigation Drawer. The Tab Bar has its own |
 | Rendered Markdown | It takes `document`, the parsed blocks of `shared/markdown-core`, and draws them; it does not read Markdown itself. "Rendered Markdown" below lists every element. A document with a `direction` draws in it, whatever the page's own is; code is always left to right |
 | Rendered Markdown | `gap` stands between blocks, `headingGap` above a heading and on both sides of a break, and `sm`, or `gap` when that is less, between a heading and what is under it. Words wrap, and a word wider than the line breaks inside. Only a code block and a Table scroll sideways, each on its own. At 200% text the room for a marker grows with the marker |
 | Rendered Markdown | A tap on a link hands its address to the caller, who decides whether and how to open it; the library opens nothing. Nothing is ever fetched: a picture is an `image` glyph and its alternative text, muted, or `imageLabel` when it has none. Its address is not in the document |
@@ -432,6 +442,73 @@ Four more things are Material's own on Android:
 A platform's page shows a setting it cannot honour with the value the system
 draws, and says so in the caption. Android's `:design-system` does not have
 Material 3 today, so this is its first use there.
+
+## Glass
+
+`material` says what a surface is made of. `solid`, the default, is a fill with
+an optional line and shadow. `glass` lets what is under the surface show through.
+Only the drawing of that one surface changes: sizes, corners, content, behaviour
+and what a screen reader hears stay the same.
+
+**Where.** Only things that float over the page have the setting: Tab Bar,
+Floating Dock, Toolbar, Mini Player, Floating Action Button, Snackbar, Menu,
+Context Menu (from Menu), Popover and Bottom Sheet as `material`, and Top Bar as
+`actionMaterial`. That one is for the shapes round its icon buttons. The bar itself is always
+solid, because the page does not scroll under it: over its own fill the shapes
+show their rim and little else, over a `wash` or with `fill: transparent` more.
+`check` fails a style that sets glass on anything else.
+
+**When it is drawn.** A surface is glass when all of these hold, and otherwise it
+is its fallback:
+
+1. Its setting is `glass`.
+2. The settings its catalogue entry names under `needs` have one of the values
+   given there. They leave out every fill with content in another colour than
+   `text`. A Toolbar has the placement `bottom`.
+3. It is not inside another glass surface.
+4. The person has not asked for less transparency or more contrast.
+5. The platform can draw it.
+
+This is one function on each platform, with a test for each line.
+
+**The fallback** is the component exactly as with `solid`: its own fill, `stroke`
+and `elevation`. `check` holds text on it to the same contrast as everywhere.
+
+| | Glass | Goes to the fallback |
+| --- | --- | --- |
+| iOS 26 and later | The system's regular glass in the component's own shape. No fill, `stroke` or `elevation` of the component: glass brings its rim and its shadow | Reduce Transparency, Increase Contrast |
+| iOS before 26 | None | Always |
+| Web | The see-through fill at 72%, over what is behind it blurred by 20 units and at 160% saturation; the rim; the component's `elevation`, which a browser draws outside the shape only | `prefers-reduced-transparency: reduce`, `prefers-contrast: more`, `forced-colors: active`, no `backdrop-filter` |
+| Android | The see-through fill at 92%, without blur; the rim; no shadow, since it would show through the fill | The system's contrast setting (Android 14 and later) at medium or high |
+
+- **The see-through fill** is the component's own fill, first laid over `bg` when
+  it is see-through itself, and then drawn at the opacity above.
+- **The rim** is a `hairline` in `text` at 10%, inside the shape. It takes the
+  place of the component's `stroke`, also when that is `none`.
+- **No tint.** Glass has no colour setting. A button that needs a colour is solid.
+- **Text and icons** have the colours they have on the fallback.
+- **No glass on glass.** Whatever stands inside a glass surface is drawn on it as a
+  wash. A `tonal`, `surface`, `raised` or `sunken` fill, the disc or capsule of a
+  button and an own `material` become `text` at 6%, without a line or a shadow;
+  what is selected, such as the `pill` of a Tab Bar, `text` at 12%. `solid` and
+  `soft` fills, `accentSoft`, status colours and pictures stay as they are. Inside a fallback everything
+  has its usual fill. Something that opens over a glass surface, such as a Menu
+  over a Tab Bar, is not inside it and may be glass.
+- **Press and focus** are the style's own, on the whole shape. The system's
+  interactive glass is not used.
+- **Neighbours are one group.** The Tab Bar and the round button beside it, and
+  all the shapes on one line of a Top Bar, are drawn as one group, so that they
+  blur the same picture and may flow together while they move. At rest each keeps
+  its own shape and the gap between them. A joined capsule is one piece of glass
+  with its actions in it. On iOS a group is one `GlassEffectContainer`, with a
+  `spacing` that does not join shapes at rest. When only one of two neighbours is
+  glass there is no group. On the web and on Android a group needs nothing.
+- **The page runs under it.** A glass bar at the bottom of a Screen Scaffold, a
+  docked Tab Bar and a Toolbar too, lies over the page: the page scrolls under
+  it, and can scroll its last part, and whatever has focus, clear of it, as with
+  a floating Tab Bar. The bar still covers the home indicator's area when it is docked. The
+  same holds for its fallback, so nothing moves when the person changes a system
+  setting. The arrow of a Popover is part of its glass.
 
 ## Keyboard focus
 
@@ -574,9 +651,9 @@ every renderer. A wave 3 component has its contract here and shows as
 | --- | --- | --- |
 | OpenCode | OpenCode Mobile's own tokens | Five themes |
 | Hex | Hex Code's own tokens, tuned against its screens | Two themes |
-| Linear | The look of the Linear mobile app: colours from linear.app's stylesheet, sizes, shapes and the dark page colour measured from screenshots of the app | Dark is the app's look. Light uses the site's light colours and is partly our estimate |
-| Spotify | The look of the Spotify mobile app: colours, radii and type sizes from the web player's stylesheet, layout and some sizes from screenshots of the app | The app is dark only. The light half is our own |
-| Wise | The look of the Wise mobile app: colours, type and radii from Wise's published Neptune tokens and components, layout and the dark page and surface colours from screenshots of the app | Two themes, each light and dark |
+| Linear | The look of the Linear mobile app: colours from linear.app's stylesheet, sizes, shapes and the dark greys measured on screenshots of the Android app | Dark is the app's look. Light uses the site's light colours and is partly our estimate |
+| Spotify | The look of the Spotify mobile app: colours, radii and type sizes from the web player's stylesheet, layout, some sizes, the small bold text and the fills on dark measured on screenshots of the Android app | The app is dark only. The light half is our own |
+| Wise | The look of the Wise mobile app: colours, type and radii from Wise's published Neptune tokens and components, layout, the Tab Bar, the size of names and amounts, and the dark page and surface colours measured on screenshots of the Android app | Two themes, each light and dark |
 
 Linear, Spotify and Wise are here to show how far a style can move. They
 carry values only: colours, sizes, weights, radii and spacing. No logo, icon,

@@ -146,7 +146,7 @@
         const { current, state } = itemState(p, i);
         return `<button type="button" ${ctx.look({ class: "ds-tabBar-item", press: true })}${itemAttrs(state)}${current ? ' aria-current="page"' : ""} aria-label="${esc(item.label)}${item.badge ? `, ${item.badge === true ? "" : `${esc(item.badge)} `}new` : ""}"><span class="ds-tabBar-icon">${ctx.icon(item.glyph, "medium", s.selectedGlyph)}${item.badge ? `<span class="ds-tabBar-badge">${badge(item.badge)}</span>` : ""}</span><span ${ctx.look({ class: "ds-tabBar-label", text: s.text })}>${esc(item.label)}</span></button>`;
       });
-      return `<nav ${ctx.attrs("tabBar", container(p), { class: s.fill === "bg" ? "ds-bar-bg" : "", fill: "surface", stroke: s.stroke, radius: floating ? s.radius : "none", elevation: s.elevation })} aria-label="Main">${items.join("")}</nav>`;
+      return `<nav ${ctx.attrs("tabBar", container(p), { class: s.fill !== "surface" ? "ds-bar-bg" : "", fill: "surface", stroke: s.stroke, radius: floating ? s.radius : "none", elevation: s.elevation })} aria-label="Main">${items.join("")}</nav>`;
     },
     attach(el) {
       el.querySelectorAll(".ds-tabBar-item").forEach((item, i) => item.addEventListener("click", () => { if (asked(item)) this.keep.write(el, i); }));
