@@ -382,7 +382,7 @@
 /* Media Header. The picture runs to the page's edges and up behind the status bar. */
 .ds-mediaHeader { --shade: transparent; position: relative; min-inline-size: 0; }
 .ds-screenScaffold-content .ds-mediaHeader { margin-inline: calc(var(--ds-screenScaffold-padX) * -1); margin-block-start: calc((var(--ds-space-xl) + var(--ds-safe-top, env(safe-area-inset-top, 0px))) * -1); }
-.ds-mediaHeader-frame { display: grid; position: relative; isolation: isolate; overflow: hidden; inline-size: 100%; aspect-ratio: 1; max-block-size: min(var(--tallest), var(--window, 100vh) * 0.6); }
+.ds-mediaHeader-frame { display: grid; position: relative; isolation: isolate; overflow: hidden; inline-size: 100%; aspect-ratio: 1; max-block-size: min(var(--ds-mediaHeader-height, var(--tallest)), var(--window, 100vh) * 0.6); }
 .ds-mediaHeader[data-height="short"] > .ds-mediaHeader-frame { aspect-ratio: 1 / 0.56; max-block-size: calc(var(--window, 100vh) * 0.6); }
 .ds-mediaHeader[data-height="tall"] > .ds-mediaHeader-frame { aspect-ratio: 1 / 1.25; max-block-size: calc(var(--window, 100vh) * 0.6); }
 .ds-mediaHeader[data-wide] > .ds-mediaHeader-frame { aspect-ratio: auto; block-size: var(--wide); }

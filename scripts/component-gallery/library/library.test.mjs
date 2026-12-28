@@ -847,6 +847,7 @@ test("a size between two steps reaches the control it names, and a style without
   assert.equal(linear["--ds-fab-size"], "47px");
   assert.equal(ctx("spotify").vars["--ds-slider-thumb"], "9px");
   assert.equal(ctx("spotify").vars["--ds-slider-gap"], "0px");
+  assert.equal(ctx("spotify").vars["--ds-mediaHeader-height"], "384px");
   assert.equal("--ds-slider-gap" in plainStyle, false);
   assert.match(ctx("reddit").render("button", { size: "compact", look: "reddit.filter" }), /--ds-button-heightCompact:36px/);
   assert.doesNotMatch(ctx("reddit").render("button", { size: "compact" }), /heightCompact:36px/);

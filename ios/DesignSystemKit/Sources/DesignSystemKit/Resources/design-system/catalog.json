@@ -1089,6 +1089,7 @@
       "states": ["resting", "scrolled"],
       "content": ["picture", "leading", "actions", "avatar", "title", "subtitle", "tint"],
       "looks": ["small"],
+      "between": { "height": [320, 400] },
       "style": {
         "titleText": { "type": "text", "default": "display" },
         "subtitleText": { "type": "text", "default": "body" },
