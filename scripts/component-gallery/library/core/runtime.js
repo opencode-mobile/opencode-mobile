@@ -18,7 +18,7 @@
   };
   const TRACKS = { slim: 4, regular: 8, chunky: 14 };
   /** Sizes that are the library's own, the same in every style. README, "Words that mean the same everywhere". `--ds-units-<n>` in CSS. */
-  const UNITS = [12, 16, 64, 80, 88];
+  const UNITS = [10, 12, 16, 64, 80, 88];
   const SMALL_THUMB = 14, HALO = 8;
   /** README, "Words on a picture". */
   const SHADE = 0.8;
@@ -36,7 +36,7 @@
   const solidPath = (glyph) => glyph.filled.map((i) => glyph.paths[i]).map((d) => (d.startsWith("m") ? `M0 0${d}` : d)).join("");
   const color = (role) => `var(--ds-color-${role})`;
   /** The roles that colour words and glyphs and give way to `text` on glass. A component names them as --ds-ink-*, and what it paints as --ds-color-*. */
-  const INKS = ["textSoft", "textMuted", "textSubtle", "accentText", "dangerText", "success", "warning", "info", "primary"];
+  const INKS = ["textSoft", "textMuted", "textSubtle", "textFaint", "link", "accentText", "dangerText", "success", "warning", "info", "primary"];
   const ink = (role) => `var(--ds-ink-${role})`;
   /** README, "What is drawn on glass": the role that a "word", a "glyph" or a "glyphWithWord", one of an action beside its word, has there for `role`. */
   const onGlass = (role, kind) => (kind === "glyphWithWord" && role === "dangerText" ? "dangerText" : "text");
@@ -151,6 +151,7 @@
       v[`--ds-ground-${role}`] = `var(--ds-opaque-${role})`; // What a ground is filled with: README, "A see-through ground". On glass it is a wash too.
     }
     for (const role of INKS) { v[`--ds-ink-${role}`] = color(role); v[`--ds-glass-ink-${role}`] = color(onGlass(role, "word")); }
+    if (colors.textStrong !== colors.text) v["--ds-ink-textStrong"] = color("textStrong");
     v["--ds-glass-blur"] = `blur(${GLASS_BLUR}px) saturate(160%)`;
     for (const [name, wash] of [["plain", WASH], ["most", WASH_MOST], ["rest", WASH_REST]]) v[`--ds-wash-${name}`] = `color-mix(in srgb, var(--ds-color-text) ${+(wash * 100).toFixed(3)}%, transparent)`;
     v["--ds-glass-rim"] = "color-mix(in srgb, var(--ds-color-text) 10%, transparent)";
@@ -326,6 +327,9 @@
       return page;
     }
 
+    /** A mark in a colour of the content, such as a label's: README, "A dot of its own colour". */
+    const dot = (hex) => `<i class="ds-dot" style="background:${esc(hex)}" aria-hidden="true"></i>`;
+
     /** Lay out HTML strings in a column or a wrapping row, with a spacing step between them. */
     const stack = (items, { axis = "column", gap = "md" } = {}) => `<div class="ds-stack" data-axis="${axis}" style="--ds-stack-gap:var(--ds-space-${gap})">${items.join("")}</div>`;
 
@@ -344,7 +348,7 @@
     const plain = () => (worn ? (bare ??= createContext({ ...same, worn: undefined })) : ctx);
 
     let vars;
-    const ctx = { style, theme, mode, colors, get vars() { return (vars ??= styleVars(style, colors)); }, hasLook, drawSelf: (def, props) => def.render(props, ctx), settings, materialOf, refusesGlass, glass, on, look, attrs, icon, draw, render, tinted, stack, scope, withSettings, inMode };
+    const ctx = { style, theme, mode, colors, get vars() { return (vars ??= styleVars(style, colors)); }, hasLook, drawSelf: (def, props) => def.render(props, ctx), settings, materialOf, refusesGlass, glass, on, look, attrs, icon, draw, render, tinted, dot, stack, scope, withSettings, inMode };
     return ctx;
   }
 

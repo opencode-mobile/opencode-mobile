@@ -7,7 +7,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 import { screenErrors } from "./screens.mjs";
-import { FALLBACK, GLASS, TEXT_FALLBACK, contrast, faintLines, faintWords, refusedGlass, shown, unreadableGlass } from "./contrast.mjs";
+import { FAINTEST, FALLBACK, GLASS, TEXT_FALLBACK, contrast, faintLines, faintWords, refusedGlass, shown, unreadableGlass } from "./contrast.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const source = join(root, "shared", "design-system");
@@ -66,7 +66,7 @@ const PRESS = ["overlay", "scale", "sink"];
 const LOOK = /^[a-z][a-zA-Z]*$/;
 const COLOR = /^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
 
-/** What a field's `field` setting fills it with. The placeholder on it is `textMuted`, or on `inverse` a faded `textInverse`. */
+/** What a field's `field` setting fills it with. The placeholder on it is `textFaint` in a theme that has one, which contrast.mjs holds, otherwise `textMuted`, or on `inverse` a faded `textInverse`. */
 const FIELD_FILL = { outlined: "surface", filled: "surfaceSunken", underlined: "bg", inverse: "surfaceInverse" };
 const FIELDS = ["textInput", "textArea", "searchField", "select"];
 const INVERSE_PLACEHOLDER = 0.7;
@@ -80,6 +80,7 @@ function check() {
   const types = catalog.settingTypes;
   const groups = new Set(catalog.groups.map((g) => g.id));
   if (JSON.stringify(catalog.colorFallback) !== JSON.stringify(FALLBACK)) errors.push("catalog: colorFallback is not FALLBACK in contrast.mjs");
+  for (const c of catalog.components) for (const [key, spec] of Object.entries(c.style)) if (spec.options?.includes("textFaint") && !FAINTEST.includes(`${c.id}.${key}`)) errors.push(`catalog: ${c.id}.${key} cannot offer textFaint, which is not for words: README, "The faintest words"`);
   if (JSON.stringify(catalog.textFallback) !== JSON.stringify(TEXT_FALLBACK)) errors.push("catalog: textFallback is not TEXT_FALLBACK in contrast.mjs");
   const byId = new Map();
   for (const c of catalog.components) {
@@ -218,6 +219,7 @@ function check() {
         const failed = new Map();
         for (const field of FIELDS) {
           const kind = styled(field, "field"), fill = FIELD_FILL[kind], [role, opacity] = kind === "inverse" ? ["textInverse", INVERSE_PLACEHOLDER] : ["textMuted", 1];
+          if (role === "textMuted" && theme[mode]?.textFaint) continue;
           if (![role, fill, "bg"].every((r) => COLOR.test(theme[mode]?.[r] ?? ""))) continue;
           const ratio = contrast(theme[mode], role, fill, opacity);
           if (ratio < PLACEHOLDER_FAIL) {

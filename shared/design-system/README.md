@@ -76,7 +76,33 @@ so a screen may ask for any of them in every style. `check` holds each like the 
 | `micro` | `labelSmall` | The smallest words: under a number, under the glyph of a bar, small print |
 | `selection`, `onSelection` | `accent`, `onAccent` | The `solid` fill of what is chosen, where the app does not use its accent there: Chips, and a Select shaped as one |
 | `textSoft` | `text` | Long reading text a little softer than a title. Text with `tone: soft`. It is read anywhere `text` is |
+| `textStrong` | `text` | Titles, in an app whose titles are stronger than its text. "Strong titles" below |
+| `textFaint` | `textMuted` | Placeholders, and marks beside something stronger. "The faintest words" below |
+| `link` | `accentText` | Words that lead somewhere, in an app whose accent is no colour. Text and List Item with `tone: link` |
 | `bgDeep` | `bgSubtle` | A ground darker than the page: a band between posts, a field in a dark bar |
+
+### The faintest words
+
+`textFaint` is for what is not content. `check` holds it at **3 : 1**, not 4.5, on every ground a page or a card can have, so a style takes the
+nearest colour to its app's that reaches that. It may be used for:
+
+- a placeholder in an empty field, or the value of a Select with nothing chosen. Components draw these in it by themselves;
+- the words of a row that has no value yet and invites one, such as "Add a date": List Item with `tone: faint`;
+- a unit or a mark beside a value that is itself in `text`: Text and Icon with `tone: faint`;
+- a glyph that repeats what words beside it say: `leadingColor` and `chevronColor` of List Item, `tertiaryColor` of Icon Button.
+
+It may not be used for a caption, a heading, the label of a tab, a subtitle, or any words that say something found nowhere else: those are
+`textMuted`. `check` refuses a setting that offers it anywhere but in the three places named here. A `tone` is the caller's, and no check sees what its words say.
+
+### Strong titles
+
+With a `textStrong` the roles `displayLarge`, `display`, `figure`, `title` and `heading` draw in it where they would draw in `text`: Text with the default tone, and
+the title of a bar, a panel or a card. Text with `tone: strong` draws in it in any role. On a fill, on glass and in a button a title keeps the colour of what it stands on.
+
+### A dot of its own colour
+
+`leadingDot` of a Button and of a chip is a colour, `#RRGGBB`: a disc of 10 units in place of the `leadingIcon`, for a label that has a colour of its own.
+It is content. The words beside it say the same, so it is held to nothing.
 
 ### A tint from a picture
 
@@ -297,6 +323,8 @@ first and is the reference for anything not listed here.
 | Divider | `thickness: band` is a strip `sm` tall filled with `color`, for a break between two parts of a page. `stroke` and `line` do not count then, and a `vertical` Divider is always a line |
 | Card | `content` is a free slot between the body and the actions; the title is optional. Card, Selectable Card, Stat Tile, Meter and a block Code Snippet fill the width they are given; Tag, Badge and Page Indicator fit their content. A Code Snippet's copied state lasts six times `motion.slow`. A Badge count above 99 shows "99+" |
 | Card | `fill` is the ground of a `plain` Card. `raised` and `tonal` keep theirs |
+| Surface, Card | `outset` widens it by that much at both sides, past the text edge of the page. Use it in a look that also has a small `pad`, and never more than the page's own `padX` |
+| Surface | `fill` is the ground of the `base` level. The other levels keep theirs |
 | Selectable Card, Stat Tile | The card's `elevation` always applies. With `selected: check`, `selectedStroke` is the ring around the check mark |
 | Stat Tile | Up draws in `success`, down in `dangerText`. The value breaks between its words and never inside a number |
 | Stat Tile | It is a ground like the Card it extends, since words in `textMuted`, `success` and `dangerText` stand on it |
@@ -342,17 +370,20 @@ first and is the reference for anything not listed here.
 | Tabs | `padX` is the space at both sides of an item when `width` is `scroll`; `fill` shares the width and keeps `xs`. `gap` stands between the items of a `pill` indicator only; the other indicators have no gap |
 | Tabs | `indicatorWidth: label` draws the line as wide as the words, a `trailingIcon` left out. `edge: label` drops the `padX` before the first item and after the last, so that the words stand on the text edge; it does nothing for a `pill` or a `block`, whose shape stands there. `indicator: none` leaves the chosen words to `selectedColor` alone |
 | Tabs | `itemHeight` is what a row takes up in the page. Its touch area stays `touch` tall and reaches over what is above and below. The `rule` lies at the foot of the item |
+| Tabs | `pillFill` and `pillRadius` are of the chosen item with `indicator: pill`. `gap` also stands between the items of `indicator: none`, so that with `padX: none` the words are that far apart |
 | Tab Bar | An item's `badge` is a count or a dot, as Badge draws them, in `badgeTone` |
 | Tab Bar, Badge | **A count at large text.** A count Badge on a bar item's glyph grows with the text size only as long as it stays inside the bar; past that it keeps the largest size that fits. The bar does not grow for it, and the badge never crosses the bar's top edge or its line. It is never smaller than at 100% text: where that size has no room over the glyph's corner, it moves down over the glyph |
 | Tab Bar | When a label that is drawn does not fit on its line, only the selected item keeps its label. The other items are then `touch` wide, half as much again with a count, and the selected one takes the rest; its label ends in an ellipsis only if it does not fit there either. A screen reader still hears every label. It is measured again when the width, the text size or the selection changes |
 | Tab Bar | `glyphSize` is the size of every item's Icon. `restColor` colours the glyph and the label of an item that is not selected, and `restWeight: regular` draws that label at weight 400. The item keeps the width of the bolder label, so nothing moves when it is selected |
 | Tab Bar | `height` is the least height of an item, without the room of the home indicator |
+| Tab Bar | `restText` is the text role of the labels that are not selected. An item does not change its width or height when it is chosen |
 | Tab Bar | `inset` and `besideGap` are for a `floating` bar on a Screen Scaffold: the bar, with its round button when there is one, stays `inset` from both sides of the screen, whatever `padX` is, with `besideGap` between the two. A `docked` bar ignores both |
 | Tab Bar | `fill: fade` is for a `docked` bar, which then has no fill, line or shadow. The page scrolls under it, as under a floating one, and fades out above it into `bgSubtle`: from nothing 2 times `touch` above the bar's top edge, in a straight line to 100% at that edge. From there to the bottom of the screen, the home indicator's area too, it is opaque `bgSubtle`, so nothing of the page shows between or behind the icons and labels. The colour is `bgSubtle` in every style and mode, also when the page's own fill is `bg`. The fade is drawn over the page and under the bar's items and the floating slot. It takes no taps. A `floating` bar with `fade` counts as `bg` |
 | Tab Bar | `behind: fade` is for a `floating` bar on a Screen Scaffold: the page fades out behind the bar, so no sharp piece of it stands in the gap beside the round button, at the sides or under the bar. The fade is as wide as the screen. It starts `xxl` above the bar's top edge at 0%, goes in a straight line to 90% at that edge, and in another straight line to 100% at the bottom of the screen, the home indicator's area included. The colour is the Screen Scaffold's own `fill`, `bg` or `bgSubtle`, at those opacities, so at 0% it is that colour and not black. It has straight edges and no blur, line or shadow. It is drawn over the page and under the bar, its round button and the floating slot. It takes no taps, a screen reader does not know it, and it is the same with `glass`, with its fallback and with `solid`. The end of the page and whatever has focus come clear of the fade, not only of the bar: the room under them is counted from `xxl` above the bar. The page does not jump when the keyboard hides the bar: bar and fade go together. A `docked` bar, and a bar outside a Screen Scaffold, ignore it |
 | Tabs, Tab Bar | Selected `pill` fills with `accentSoft` for `accent` and `surfaceSunken` for `text` and `primary`. Selected `block` fills with `accent`, `surfaceInverse` and `primary`. The Tabs pill uses the `full` radius |
 | Meter | `segments` is a whole number of dashes, 8 when left out; they share the width equally, `xs` apart, and the value lights the nearest whole number of them. `kind: bar` ignores it. `valueText` takes the place of the percentage, in the same style; an empty one shows nothing there, and a screen reader still hears the percentage |
 | Meter, Progress Bar, Progress Ring | The value is a fraction from 0 to 1. The ring draws in `accentText`; its small size shows no label |
+| Modal | `titleText` sizes the title in the bar. `auto` is the Top Bar's own `titleText` |
 | Snackbar | A tone shows as a small solid icon chip, since status colours are hard to read on the inverse fill |
 | Snackbar | Its message breaks between words only. Beside its action it narrows to its longest word, or to 2 times `touch` when that is more and the message is that long. When the two do not fit, the action goes on a line below the message, its label on the message's start edge. The icon chip stays at the middle of the whole |
 | Inline Notice | `accent: none` shows no icon and no bar |
@@ -404,6 +435,7 @@ first and is the reference for anything not listed here.
 | List Item | A tappable row that holds a button of its own keeps the two apart: pressing the button does not press the row, and pressing the row does not press the button |
 | List Item | `titleIcon` is a glyph `xs` after the title, small, in `accentText`, `solid` when it can be. A long title is cut short before it, so it always shows; over 130% text it keeps its room after the words. It takes an accessibility label, read after the title |
 | List Item | `textGap` stands between the title and the subtitle. The row grows by it only when the two no longer fit in `minHeight` |
+| List Item | `leadingGap` stands after the leading part, in place of the `md` between all parts |
 | List Item | `leadingSlot` also takes two Icons, `xs` apart. `trailingSlot` also takes a compact Button or an Icon Button, which is a target of its own beside the row |
 | List Item | The title is one line and the subtitle one, or two with `lines: three`, each cut with an ellipsis after that, also where there is no space to break at, as in an address. When the person's text size is over 130%, neither is cut and both take the lines they need, as on Media Tile: at that size an ellipsis would hide most of the words, and nothing else on the row says them. What stands beside them then gives way as "No word of a title breaks" says |
 | List Item | A trailing Button with a label keeps its label on one line, and the text beside it narrows down to 96 units, or, over 130% text, to its longest word when that is more. When the Button would leave it less, the Button moves below the text: `sm` under it, at the text's start edge, with the text taking the full width of its column. The leading content stays centred on the whole row. The reading and focus order does not change: the row, then its Button. Each row decides for itself, again whenever the width or the text size changes. Other trailing content stays at the end of the row, up to 130% text |
@@ -812,7 +844,7 @@ There are no warnings: a pair is held to a limit or is not named here. Words are
 24 units, or 18.66 and at least 700 in weight.
 
 - **Small words reach 4.5 : 1** on everything they can stand on.
-  - `text`, `textMuted`, `accentText` and `dangerText` are words anywhere, so they are held on `bg`,
+  - `text`, `textMuted`, `accentText` and `dangerText` are words anywhere, as are `textSoft`, `textStrong` and `link` where a theme has them, so they are held on `bg`,
     `bgSubtle`, `surface`, `surfaceRaised` and `surfaceSunken`.
   - `textSubtle` is a style's faintest text. It is held on the same five grounds wherever a setting
     puts it on words: `color` of Section Header, `valueColor` of List Item, `eyebrowColor` of Page
@@ -825,7 +857,7 @@ There are no warnings: a pair is held to a limit or is not named here. Words are
   - The selected label of a Tab Bar, a Navigation Rail and Tabs is held on what its `indicator` draws.
   - On a control's own `surfaceSunken`, which may be see-through, `text`, `textMuted` and `accentText` are held over each of the five grounds, and
     `text` also over `accentSoft` and the soft fill of each status, for a Button in a notice.
-  - A placeholder is held on the fill of its field.
+  - A placeholder is held on the fill of its field. In a theme with a `textFaint` it is in that, and is held at 3 : 1: "The faintest words".
 - **Red has two roles.** `dangerText` is for ink: every word and every glyph in the danger tone that does not stand on a
   `danger` fill. That is Text and Icon with `tone: danger`, a `danger` Icon Button, a `danger` Button whose `dangerFill` is not `solid`, a destructive item of a Menu, the error and the
   required mark of a Form Field, the words and the glyph of a danger Tag, Inline Notice, Banner, Status Label or Empty State

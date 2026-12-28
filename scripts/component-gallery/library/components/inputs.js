@@ -295,7 +295,7 @@
       const usual = { single: p.state === "selected" ? [0] : [1], multiple: p.state === "selected" ? [0, 1, 2] : [1, 2], none: [] }[p.selection], selected = p.selected ?? usual;
       const chip = (c, i) => {
         const look = chipLook(ctx, { text: mini ? "labelSmall" : s.text }) + (i === 0 && p.state === "pressed" ? ' data-state="pressed"' : "");
-        const inside = `${c.leadingIcon ? ctx.icon(c.leadingIcon, mini ? "mini" : "small", "onGlass") : ""}<span>${esc(c.label)}</span>`, off = p.state === "disabled";
+        const inside = `${c.leadingDot ? ctx.dot(c.leadingDot) : c.leadingIcon ? ctx.icon(c.leadingIcon, mini ? "mini" : "small", "onGlass") : ""}<span>${esc(c.label)}</span>`, off = p.state === "disabled";
         if (p.selection === "none") return `<button type="button" ${look}${flags({ disabled: off })}>${inside}</button>`;
         return `<label ${look}><input class="ds-native" type="${p.selection === "single" ? "radio" : "checkbox"}" name="${name}"${flags({ checked: selected.includes(i), disabled: off })}>${inside}</label>`;
       };

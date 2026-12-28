@@ -13,7 +13,7 @@
     sample: { label: "Continue" },
     wide: (p) => p.width === "fill",
     settings: ["secondaryColor", "tertiaryColor"].map((key) => ({ key, props: { emphasis: key.replace("Color", ""), leadingIcon: "plus" } })).concat({ key: "outlineColor", props: { emphasis: "secondary" }, with: { secondaryFill: "outline" } }, ["heightMini", "heightMedium"].map((key) => ({ key, props: { size: key.slice(6).toLowerCase() } }))),
-    extra: [{ title: "size, with a glyph", items: ["regular", "medium", "compact", "mini"].map((size) => ({ label: size, props: { size, leadingIcon: "plus" } })).concat({ label: "mini, loading", props: { size: "mini", state: "loading" } }) }, { title: "icons", items: [{ label: "leadingIcon", props: { leadingIcon: "plus" } }, { label: "trailingIcon", props: { trailingIcon: "arrowRight", emphasis: "secondary" } }] }],
+    extra: [{ title: "size, with a glyph", items: ["regular", "medium", "compact", "mini"].map((size) => ({ label: size, props: { size, leadingIcon: "plus" } })).concat({ label: "mini, loading", props: { size: "mini", state: "loading" } }) }, { title: "leadingDot", items: ["#B588FF", "#71D98C", "#439CFF"].map((leadingDot, i) => ({ label: leadingDot, props: { leadingDot, emphasis: "secondary", size: "compact", label: ["Coast", "Harbour", "River"][i] } })) }, { title: "icons", items: [{ label: "leadingIcon", props: { leadingIcon: "plus" } }, { label: "trailingIcon", props: { trailingIcon: "arrowRight", emphasis: "secondary" } }] }],
     compare: [{ emphasis: "primary" }, { emphasis: "secondary" }, { emphasis: "tertiary" }, { emphasis: "danger", label: "Delete" }, { state: "disabled" }, { state: "loading" }],
     render(p, ctx) {
       const s = ctx.settings("button"), mini = p.size === "mini", size = { compact: "small", mini: "mini" }[p.size] ?? "medium";
@@ -22,9 +22,9 @@
         tertiary: [s.tertiaryFill, "neutral"], danger: [s.dangerFill, "danger"],
       }[p.emphasis];
       const look = { fill, tone, stroke: s.stroke, radius: s.radius, elevation: p.emphasis === "tertiary" ? "none" : s.elevation, text: mini ? "labelSmall" : s.text, press: true, ...(p.emphasis === "secondary" && s.secondaryFill === "outline" && s.outlineColor === "faint" ? { line: "border" } : {}), ...(mini ? { vars: { "--usual": `var(--ds-text-${s.text}-font)` } } : {}) };
-      const glyph = (id) => (id ? ctx.icon(id, size) : "");
+      const glyph = (id) => (id ? ctx.icon(id, size) : ""), dot = p.leadingDot ? ctx.dot(p.leadingDot) : "";
       const spinner = p.state === "loading" ? ctx.render("spinner", { size: mini ? "small" : size }) : "";
-      return `<button type="button" ${ctx.attrs("button", p, look)}${off(p)}${busy(p)}><span class="ds-button-content">${glyph(p.leadingIcon)}<span>${esc(p.label)}</span>${glyph(p.trailingIcon)}</span>${spinner}</button>`;
+      return `<button type="button" ${ctx.attrs("button", p, look)}${off(p)}${busy(p)}><span class="ds-button-content">${dot || glyph(p.leadingIcon)}<span>${esc(p.label)}</span>${glyph(p.trailingIcon)}</span>${spinner}</button>`;
     },
   });
 

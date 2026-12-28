@@ -24,12 +24,13 @@
 
   define({
     id: "surface",
+    settings: [{ key: "fill" }, { key: "outset", values: ["none", "sm", "lg"] }],
     sample: { content: "Content" },
     compare: [{ level: "base" }, { level: "raised" }, { level: "sunken" }, { level: "inverse" }],
     // `content` is HTML. `pressable` makes the whole surface a button.
     render(p, ctx) {
       const s = ctx.settings("surface"), press = p.pressable || p.state === "pressed";
-      const fill = { base: "surface", raised: "raised", sunken: "sunken", inverse: "inverse" }[p.level];
+      const fill = { base: s.fill, raised: "raised", sunken: "sunken", inverse: "inverse" }[p.level];
       const look = { fill, stroke: s.stroke, radius: p.corner === "style" ? s.radius : p.corner, elevation: p.level === "raised" ? s.elevation : "none", press };
       return `<div ${ctx.attrs("surface", p, look)}${p.content ? "" : " data-empty"}${press ? ' role="button" tabindex="0"' : ""}>${p.content}</div>`;
     },

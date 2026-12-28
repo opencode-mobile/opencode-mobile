@@ -4,6 +4,9 @@
 .ds-text { display: block; min-width: 0; overflow-wrap: anywhere; }
 .ds-icon { display: inline-flex; }
 :is(.ds-text, .ds-icon)[data-tone="default"] { color: var(--ds-color-text); }
+:is(.ds-text, .ds-icon)[data-tone="faint"] { color: var(--ds-ink-textFaint); }
+.ds-text[data-tone="link"] { color: var(--ds-ink-link); }
+.ds-text[data-tone="strong"], .ds-text[data-tone="default"]:is([data-ds-text="displayLarge"], [data-ds-text="display"], [data-ds-text="figure"], [data-ds-text="title"], [data-ds-text="heading"]) { color: var(--ds-ink-textStrong, var(--ds-color-text)); }
 .ds-text[data-tone="soft"] { color: var(--ds-ink-textSoft); }
 :is(.ds-text, .ds-icon)[data-tone="muted"] { color: var(--ds-ink-textMuted); }
 :is(.ds-text, .ds-icon)[data-tone="subtle"] { color: var(--ds-ink-textSubtle); }
@@ -17,6 +20,8 @@
 
 /* Surface */
 .ds-surface { padding: var(--ds-surface-pad); }
+/* Out over the text edge, so that its words stay near it. */
+.ds-surface { margin-inline: calc(var(--ds-surface-outset) * -1); }
 .ds-surface[data-empty] { padding: 0; }
 
 /* Divider */

@@ -44,7 +44,7 @@
 .ds-field > .ds-glyph { color: var(--ds-ink-textMuted); }
 .ds-field-control { flex: 1; min-width: 0; width: 100%; min-height: inherit; padding: 0; border: 0; border-radius: 0; background: none; appearance: none; }
 .ds-root .ds-field-control:focus-visible { outline: none; }
-.ds-field-control::placeholder { color: var(--ds-ink-textMuted); opacity: 1; }
+.ds-field-control::placeholder { color: var(--ds-ink-textFaint); opacity: 1; }
 .ds-field-control::-webkit-search-cancel-button { display: none; }
 .ds-field-clear { display: grid; place-items: center; flex: none; width: var(--ds-size-iconLg); height: var(--ds-size-iconLg); border-radius: var(--ds-radius-full); color: var(--ds-ink-textMuted); }
 /* A filled clear button: the disc is all of its shape, `sm` from the field's end. */
@@ -117,7 +117,7 @@
 .ds-select[data-shape="chip"] { display: inline-block; max-width: 100%; }
 .ds-select-trigger { cursor: pointer; }
 .ds-select-value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: start; }
-.ds-select[data-shape="field"][data-filled="false"] .ds-select-value { color: var(--ds-ink-textMuted); }
+.ds-select[data-shape="field"][data-filled="false"] .ds-select-value { color: var(--ds-ink-textFaint); }
 .ds-select-indicator { display: grid; flex: none; }
 .ds-field .ds-select-indicator { color: var(--ds-ink-textMuted); }
 .ds-select[data-set-indicator="arrows"] .ds-glyph { margin-block: calc(var(--ds-size-iconSm) * -0.18); }

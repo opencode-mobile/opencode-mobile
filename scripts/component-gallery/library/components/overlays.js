@@ -288,7 +288,7 @@
     id: "modal",
     sample: { title: "New trip", actions: [{ label: "Create trip" }] },
     compare: [{ state: "open" }],
-    settings: [{ key: "cover", props: { state: "open" } }, { key: "fill", props: { state: "open" } }, { key: "titleAlign", props: { state: "open", action: { label: "Save" }, actions: [] } }],
+    settings: [{ key: "cover", props: { state: "open" } }, { key: "fill", props: { state: "open" } }, { key: "titleText", props: { state: "open" } }, { key: "titleAlign", props: { state: "open", action: { label: "Save" }, actions: [] } }],
     extra: [{ title: "action", items: [{ label: "a Button", props: { state: "open", action: { label: "Save" }, actions: [] } }, { label: "an Icon Button", props: { state: "open", action: { glyph: "send", label: "Send" }, actions: [] } }] }, { title: "head and foot", items: [
       { label: "two actions in the head", props: { state: "open", headEnd: [{ glyph: "clock", label: "Earlier trips" }, { glyph: "plus", label: "Another trip" }], actions: [] } },
       { label: "a field at the foot", make: (ctx) => ({ state: "open", content: ctx.render("text", { role: "body", text: "Who is coming along?" }), foot: ctx.render("textInput", { state: "empty", placeholder: "Write a name", accessibilityLabel: "Name" }), actions: [] }) },
@@ -297,7 +297,7 @@
     // `content` is HTML. `action` is one { label, emphasis } or { glyph, label } at the end of the bar. `actions` stand at the foot, as a Bottom Sheet's.
     // `headEnd`, up to three of them, takes the place of `action`, and `foot` is HTML that stays in view under the content.
     render(p, ctx) {
-      const s = ctx.settings("modal"), many = p.headEnd?.length, bar = ctx.withSettings("topBar", { titleAlign: s.titleAlign, fill: "transparent", ...(many ? { actionMaterial: "solid" } : {}) }), a = p.action;
+      const s = ctx.settings("modal"), many = p.headEnd?.length, bar = ctx.withSettings("topBar", { titleAlign: s.titleAlign, fill: "transparent", ...(s.titleText === "auto" ? {} : { titleText: s.titleText }), ...(many ? { actionMaterial: "solid" } : {}) }), a = p.action;
       const action = a && (a.glyph ? { emphasis: "secondary", ...a } : ctx.render("button", { size: "compact", label: a.label, emphasis: a.emphasis ?? "primary" }));
       const actions = (p.actions ?? []).map((x) => ctx.render("button", { width: "fill", label: x.label, emphasis: x.emphasis ?? "primary" })).join("");
       const panel = `<div class="ds-modal-panel"${s.cover === "full" ? " data-covers" : ""}><div class="ds-modal-bar">${bar.render("topBar", { leading: p.leading, title: p.title, actions: many ? p.headEnd.map((x) => (x.glyph || typeof x === "string" ? x : ctx.render("button", { size: "compact", label: x.label, emphasis: x.emphasis ?? "secondary" }))) : action ? [action] : [] })}</div><div class="ds-modal-body">${p.content ?? tripForm(ctx)}</div>${footed("modal", p.foot, actions)}${actions ? `<div class="ds-overlay-actions ds-modal-actions">${actions}</div>` : ""}</div>`;

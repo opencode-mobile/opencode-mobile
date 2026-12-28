@@ -48,6 +48,10 @@
 .ds-listItem[data-set-leading-column="controlLg"] > .ds-listItem-leading { min-inline-size: var(--ds-size-controlLg); }
 .ds-listItem[data-leading="icon"][data-set-leading-color="text"] > .ds-listItem-leading { color: var(--ds-color-text); }
 .ds-listItem[data-leading="icon"][data-set-leading-color="accent"] > .ds-listItem-leading { color: var(--ds-ink-accentText); }
+.ds-listItem[data-leading="icon"][data-set-leading-color="textFaint"] > .ds-listItem-leading { color: var(--ds-ink-textFaint); }
+/* The room after the leading part, where it is not that between the parts. */
+.ds-listItem[data-set-leading-gap="sm"] > .ds-listItem-leading { margin-inline-end: calc(var(--ds-space-sm) - var(--ds-space-md)); }
+.ds-listItem[data-set-leading-gap="lg"] > .ds-listItem-leading { margin-inline-end: calc(var(--ds-space-lg) - var(--ds-space-md)); }
 /* The trailing part. On the title's line it is one line of the title high, and what is taller hangs over that at both ends. */
 .ds-listItem-line { display: flex; flex: 1; align-items: flex-start; gap: var(--ds-space-md); min-width: 0; }
 .ds-listItem[data-set-trailing-align="title"] > .ds-listItem-beside { align-items: flex-start; }
@@ -63,9 +67,12 @@
 .ds-listItem[data-set-trailing-picture="controlLg"] { --picture: var(--ds-size-controlLg); }
 .ds-root .ds-listItem:not([data-set-trailing-picture="auto"]) .ds-listItem-trailing > .ds-image { inline-size: var(--picture); aspect-ratio: 1; border-radius: min(var(--ds-image-radius), var(--ds-radius-sm)); }
 .ds-listItem[data-trailing="chevron"][data-set-chevron-color="text"] .ds-listItem-trailing { color: var(--ds-color-text); }
+.ds-listItem[data-trailing="chevron"][data-set-chevron-color="textFaint"] .ds-listItem-trailing { color: var(--ds-ink-textFaint); }
 .ds-listItem[data-trailing="chevron"][data-set-chevron-color="accent"] .ds-listItem-trailing { color: var(--ds-ink-accentText); }
 /* A tone. A row with a fill for selected has the colour of the fill. On glass only the glyph of a danger row stays red. */
 .ds-listItem[data-tone="muted"] { --tone: var(--ds-ink-textMuted); --tone-glyph: var(--ds-ink-textMuted); }
+.ds-listItem[data-tone="faint"] { --tone: var(--ds-ink-textFaint); --tone-glyph: var(--ds-ink-textFaint); }
+.ds-listItem[data-tone="link"] { --tone: var(--ds-ink-link); --tone-glyph: var(--ds-ink-link); }
 .ds-listItem[data-tone="accent"] { --tone: var(--ds-ink-accentText); --tone-glyph: var(--ds-ink-accentText); }
 .ds-listItem[data-tone="danger"] { --tone: var(--ds-ink-dangerText); --tone-glyph: var(--ds-color-dangerText); }
 .ds-listItem:not([data-tone="default"], [data-set-selected="tonal"][data-state="selected"]) .ds-listItem-title { color: var(--tone); }

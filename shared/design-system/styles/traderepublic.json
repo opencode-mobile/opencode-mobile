@@ -6,8 +6,10 @@
     {
       "id": "graphite",
       "name": "Graphite",
-      "light": { "bg": "#FFFFFF", "bgSubtle": "#F0F3F7", "surface": "#FFFFFF", "surfaceRaised": "#FFFFFF", "surfaceSunken": "#F0F3F7", "surfaceInverse": "#1A1A1A", "text": "#000000", "textMuted": "#666D76", "textSubtle": "#8C939C", "textDisabled": "#BCC2CA", "textInverse": "#FFFFFF", "border": "#D3D9DF", "borderStrong": "#BCC2CA", "borderControl": "#888D93", "primary": "#1A1A1A", "onPrimary": "#FFFFFF", "accent": "#000000", "onAccent": "#FFFFFF", "accentSoft": "#F0F3F7", "onAccentSoft": "#000000", "accentText": "#000000", "success": "#007D24", "onSuccess": "#FFFFFF", "successSoft": "#E3F9E9", "warning": "#B34A00", "onWarning": "#FFFFFF", "warningSoft": "#FFF0E6", "danger": "#CF1D12", "onDanger": "#FFFFFF", "dangerSoft": "#FFECEB", "info": "#0057FF", "onInfo": "#FFFFFF", "infoSoft": "#E6EEFF", "focus": "#0057FF", "scrim": "#00000066", "shadow": "#000000", "overlay": "#000000" },
-      "dark": { "bg": "#000000", "bgSubtle": "#0F0F0F", "surface": "#000000", "surfaceRaised": "#1E1E1E", "surfaceSunken": "#1E1E1E", "surfaceInverse": "#FFFFFF", "text": "#FFFFFF", "textMuted": "#8D9096", "textSubtle": "#676A70", "textDisabled": "#585A5F", "textInverse": "#000000", "border": "#2E2F30", "borderStrong": "#585A5F", "borderControl": "#67696D", "primary": "#FFFFFF", "onPrimary": "#000000", "accent": "#FFFFFF", "onAccent": "#000000", "accentSoft": "#2E2F30", "onAccentSoft": "#FFFFFF", "accentText": "#FFFFFF", "success": "#00CE3A", "onSuccess": "#000000", "successSoft": "#06280F", "warning": "#FF6F06", "onWarning": "#000000", "warningSoft": "#331803", "danger": "#FF4034", "onDanger": "#000000", "dangerSoft": "#33100D", "info": "#2ECDFF", "onInfo": "#000000", "infoSoft": "#062A35", "focus": "#2ECDFF", "scrim": "#000000A3", "shadow": "#000000", "overlay": "#FFFFFF" }
+      "light": { "bg": "#FFFFFF", "bgSubtle": "#F0F3F7", "surface": "#FFFFFF", "surfaceRaised": "#FFFFFF", "surfaceSunken": "#F0F3F7", "surfaceInverse": "#1A1A1A", "text": "#000000", "textMuted": "#666D76", "textSubtle": "#8C939C", "textDisabled": "#BCC2CA", "textInverse": "#FFFFFF", "border": "#D3D9DF", "borderStrong": "#BCC2CA", "borderControl": "#888D93", "primary": "#1A1A1A", "onPrimary": "#FFFFFF", "accent": "#000000", "onAccent": "#FFFFFF", "accentSoft": "#F0F3F7", "onAccentSoft": "#000000", "accentText": "#000000", "success": "#007D24", "onSuccess": "#FFFFFF", "successSoft": "#E3F9E9", "warning": "#B34A00", "onWarning": "#FFFFFF", "warningSoft": "#FFF0E6", "danger": "#CF1D12", "onDanger": "#FFFFFF", "dangerSoft": "#FFECEB", "info": "#0057FF", "onInfo": "#FFFFFF", "infoSoft": "#E6EEFF", "link": "#0057FF",
+        "focus": "#0057FF", "scrim": "#00000066", "shadow": "#000000", "overlay": "#000000" },
+      "dark": { "bg": "#000000", "bgSubtle": "#0F0F0F", "surface": "#000000", "surfaceRaised": "#1E1E1E", "surfaceSunken": "#1E1E1E", "surfaceInverse": "#FFFFFF", "text": "#FFFFFF", "textMuted": "#8D9096", "textSubtle": "#676A70", "textDisabled": "#585A5F", "textInverse": "#000000", "border": "#2E2F30", "borderStrong": "#585A5F", "borderControl": "#67696D", "primary": "#FFFFFF", "onPrimary": "#000000", "accent": "#FFFFFF", "onAccent": "#000000", "accentSoft": "#2E2F30", "onAccentSoft": "#FFFFFF", "accentText": "#FFFFFF", "success": "#00CE3A", "onSuccess": "#000000", "successSoft": "#06280F", "warning": "#FF6F06", "onWarning": "#000000", "warningSoft": "#331803", "danger": "#FF4034", "onDanger": "#000000", "dangerSoft": "#33100D", "info": "#2ECDFF", "onInfo": "#000000", "infoSoft": "#062A35", "textFaint": "#65696C", "link": "#3D80FE",
+        "focus": "#2ECDFF", "scrim": "#000000A3", "shadow": "#000000", "overlay": "#FFFFFF" }
     }
   ],
   "typography": {
@@ -67,7 +69,7 @@
     "dateTimePicker": { "radius": "full", "selection": "fill", "color": "primary", "today": "outline", "rangeFill": "sunken", "titleText": "bodyStrong" },
     "chips": { "radius": "sm", "stroke": "none", "fill": "tonal", "selectedFill": "solid", "height": "controlMd", "text": "label", "gap": "sm", "leadingGap": "sm" },
     "codeInput": { "field": "filled", "radius": "md", "stroke": "none", "gap": "sm", "text": "display" },
-    "listItem": { "minHeight": "row", "padX": "none", "padY": "sm", "titleText": "bodyStrong", "subtitleText": "caption", "selected": "text", "selectedRadius": "sm", "iconContainer": "none" },
+    "listItem": { "minHeight": "row", "padX": "none", "padY": "sm", "titleText": "bodyStrong", "subtitleText": "caption", "selected": "text", "selectedRadius": "sm", "iconContainer": "none", "textGap": "xxs" },
     "listGroup": { "container": "plain", "separator": "none", "radius": "lg", "stroke": "none", "elevation": "none" },
     "sectionHeader": { "text": "bodyStrong", "color": "text", "rule": "none", "padX": "none" },
     "keyValueRow": { "keyText": "bodyStrong", "valueText": "bodyStrong", "keyColor": "textMuted" },
@@ -104,7 +106,7 @@
     "navigationRail": { "indicator": "bar", "barColor": "accent", "radius": "xs", "itemHeight": "touch", "gap": "none", "text": "label", "selectedColor": "text", "selectedGlyph": "solid", "fill": "surface", "stroke": "none" },
     "navigationDrawer": { "radius": "none", "stroke": "none", "elevation": "high" },
     "splitPane": { "stroke": "none", "handle": "bar", "activeColor": "text" },
-    "tabs": { "indicator": "pill", "text": "label", "rule": "none", "selectedColor": "text", "padX": "sm", "gap": "xs" },
+    "tabs": { "indicator": "pill", "text": "label", "rule": "none", "selectedColor": "text", "padX": "sm", "gap": "xs", "pillFill": "subtle", "pillRadius": "sm", "itemHeight": "controlSm" },
     "miniPlayer": { "radius": "sm", "elevation": "low", "inset": "sm", "gap": "md", "pictureRadius": "xs", "actionSize": "controlMd", "progressTrack": "line" },
     "breadcrumbs": { "separator": "chevron", "text": "overline" },
     "toolbar": { "fill": "bg", "stroke": "none", "elevation": "none" },
@@ -122,12 +124,19 @@
     "bottomFade": { "height": "xxl" }
   },
   "looks": {
+    "card": {
+      "quiet": { "fill": "subtle", "elevation": "none", "outset": "sm" }
+    },
+    "surface": {
+      "tight": { "fill": "subtle", "elevation": "none", "outset": "sm", "pad": "sm" }
+    },
     "button": {
       "quiet": { "elevation": "none", "tertiaryColor": "textMuted" },
       "traderepublic.key": { "text": "display" }
     },
     "iconButton": {
-      "traderepublic.foot": { "radius": "md", "size": "controlLg" }
+      "quiet": { "secondaryFill": "subtle", "tertiaryColor": "textFaint" },
+      "traderepublic.foot": { "radius": "md", "size": "controlLg", "secondaryFill": "subtle" }
     },
     "listItem": {
       "disc": { "iconContainer": "solid" },
@@ -135,7 +144,7 @@
       "traderepublic.entry": { "leadingColumn": "controlSm" }
     },
     "tabs": {
-      "title": { "text": "title" }
+      "title": { "text": "title", "indicator": "none", "edge": "label", "padX": "none", "gap": "md" }
     }
   }
 }

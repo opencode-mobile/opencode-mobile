@@ -47,7 +47,9 @@ const SOFT = ["accentSoft", "successSoft", "warningSoft", "dangerSoft", "infoSof
 /** What may stand on a control's own `surfaceSunken`, which stays see-through: README, "A see-through ground". */
 const ON_CONTROL = ["text", "textMuted", "accentText"];
 /** Words in one of these are drawn wherever a component stands: a caption, a link, a destructive label. */
-const ANYWHERE = ["text", "textSoft", "textMuted", "accentText", "dangerText"];
+const ANYWHERE = ["text", "textSoft", "textStrong", "textMuted", "accentText", "link", "dangerText"];
+/** The settings that may ask for `textFaint`: glyphs, and nothing a person has to read. Placeholders take it by themselves. README, "The faintest words". */
+export const FAINTEST = ["listItem.leadingColor", "listItem.chevronColor", "iconButton.tertiaryColor"];
 /** The strength of the shade under words on a picture: the fill it fades to is the mode's own `bg`. README, "Words on a picture". */
 export const SHADE = 0.8;
 /** What is left of a `secondary` Icon Button's fill with `secondaryStrength: half`, over any picture. Its glyph is held as a glyph. */
@@ -106,11 +108,11 @@ export function contrastOnGlass(colors, fill, strength, wash = 0, role = "text")
 }
 
 /** A role a theme may leave out, and the one it then is: `colorFallback` in the catalogue. */
-export const FALLBACK = { borderControl: "borderStrong", dangerText: "danger", bgDeep: "bgSubtle", textSoft: "text", selection: "accent", onSelection: "onAccent" };
+export const FALLBACK = { borderControl: "borderStrong", dangerText: "danger", bgDeep: "bgSubtle", textSoft: "text", textStrong: "text", textFaint: "textMuted", link: "accentText", selection: "accent", onSelection: "onAccent" };
 /** The same for a typography role: `textFallback` in the catalogue. */
 export const TEXT_FALLBACK = { displayLarge: "display", figure: "title", bodyTight: "body", micro: "labelSmall" };
 /** The roles that only a style with the need for one sets. Left out, one is held as the role it stands for, and not twice. */
-const OWN = ["bgDeep", "textSoft", "selection", "onSelection"];
+const OWN = ["bgDeep", "textSoft", "textStrong", "textFaint", "link", "selection", "onSelection"];
 const eachMode = function* (style) {
   for (const theme of style.themes ?? []) for (const mode of ["light", "dark"]) {
     const own = theme[mode] ?? {}, colors = { ...Object.fromEntries(Object.entries(FALLBACK).filter(([role]) => !OWN.includes(role)).map(([role, other]) => [role, own[other]])), ...own };
@@ -131,6 +133,7 @@ export function faintWords(style, styled) {
     };
     for (const [role, ground] of PAIRS) hold("", role, ground);
     for (const role of ANYWHERE) for (const ground of GROUNDS) hold("", role, ground);
+    for (const ground of GROUNDS) hold("", "textFaint", ground, GLYPHS);
     for (const ground of [...GROUNDS, ...SOFT]) for (const role of SOFT.includes(ground) ? ["text"] : ON_CONTROL) {
       if (!known(colors, role, ground, "surfaceSunken", "bg")) continue;
       const ratio = wordOnStack(colors, role, [ground], "surfaceSunken");
@@ -154,7 +157,7 @@ export function faintWords(style, styled) {
       if (ratio < WORDS) found.push(`${where} words on a picture (text on bg at ${SHADE * 100}%) can be ${shown(ratio)}:1, under ${WORDS}:1`);
     }
     if (styled("iconButton", "secondaryStrength") === "half") {
-      const fill = { surface: "surface", tonal: "surfaceSunken" }[styled("iconButton", "secondaryFill")], role = styled("iconButton", "secondaryColor") === "accent" ? "accentText" : "text";
+      const fill = { surface: "surface", subtle: "bgSubtle", tonal: "surfaceSunken" }[styled("iconButton", "secondaryFill")], role = styled("iconButton", "secondaryColor") === "accent" ? "accentText" : "text";
       if (!fill) found.push("iconButton.secondaryStrength cannot be half without a fill");
       else if (known(colors, role, fill, "bg")) { const ratio = contrastOnGlass(colors, fill, HALF, 0, role); if (ratio < GLYPHS) found.push(`${where} iconButton at half strength: ${role} on ${fill} can be ${shown(ratio)}:1, under ${GLYPHS}:1`); }
     }

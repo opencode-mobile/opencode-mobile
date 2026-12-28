@@ -171,3 +171,11 @@ test("a mark that is only a line, and a Switch that is off, are seen", () => {
   style.themes[0].light.textSubtle = "#B0B0B0";
   assert.ok(faintLines(style, lookup(style)).some((m) => m.includes("switch, off, its thumb (bg) on textSubtle")));
 });
+
+test("the faintest words are held at 3 : 1, and a style without the role is not held twice", () => {
+  const style = styleOf("linear"), dark = style.themes[0].dark;
+  dark.textFaint = "#5A5A5A";
+  assert.ok(faintWords(style, lookup(style)).some((m) => m.includes("textFaint on surface is") && m.includes("under 3:1")));
+  delete dark.textFaint;
+  assert.ok(!faintWords(style, lookup(style)).some((m) => m.includes("textFaint")));
+});

@@ -6,7 +6,8 @@
     {
       "id": "moss",
       "name": "Moss",
-      "light": { "bg": "#FFFFFF", "bgSubtle": "#EEF1F0", "surface": "#FFFFFF", "surfaceRaised": "#FFFFFF", "surfaceSunken": "#EDF0EF", "surfaceInverse": "#0E1010", "text": "#191F1C", "textMuted": "#5E6462", "textSubtle": "#878F8C", "textDisabled": "#A9AFAC", "textInverse": "#FDFFFE", "border": "#002D1E12", "borderStrong": "#00140D29", "borderControl": "#888A8A", "primary": "#2B8659", "onPrimary": "#FFFFFF", "accent": "#2B8659", "onAccent": "#FFFFFF", "accentSoft": "#E8F6EE", "onAccentSoft": "#147B51", "accentText": "#147B51", "success": "#147B51", "onSuccess": "#FFFFFF", "successSoft": "#E8F6EE", "warning": "#9E5B00", "onWarning": "#FFFFFF", "warningSoft": "#FFF0C4", "danger": "#D4182A", "onDanger": "#FFFFFF", "dangerSoft": "#FFEBEB", "info": "#05529A", "onInfo": "#FFFFFF", "infoSoft": "#E8F3FF", "focus": "#5966F3", "scrim": "#00000047", "shadow": "#000000", "overlay": "#000000" },
+      "light": { "bg": "#FFFFFF", "bgSubtle": "#EEF1F0", "surface": "#FFFFFF", "surfaceRaised": "#FFFFFF", "surfaceSunken": "#EDF0EF", "surfaceInverse": "#0E1010", "text": "#191F1C", "textMuted": "#5E6462", "textSubtle": "#878F8C", "textDisabled": "#A9AFAC", "textInverse": "#FDFFFE", "border": "#002D1E12", "borderStrong": "#00140D29", "borderControl": "#888A8A", "primary": "#2B8659", "onPrimary": "#FFFFFF", "accent": "#2B8659", "onAccent": "#FFFFFF", "accentSoft": "#E8F6EE", "onAccentSoft": "#147B51", "accentText": "#147B51", "success": "#147B51", "onSuccess": "#FFFFFF", "successSoft": "#E8F6EE", "warning": "#9E5B00", "onWarning": "#FFFFFF", "warningSoft": "#FFF0C4", "danger": "#D4182A", "onDanger": "#FFFFFF", "dangerSoft": "#FFEBEB", "info": "#05529A", "onInfo": "#FFFFFF", "infoSoft": "#E8F3FF", "textFaint": "#848C89",
+        "focus": "#5966F3", "scrim": "#00000047", "shadow": "#000000", "overlay": "#000000" },
       "dark": { "bg": "#0E1010", "bgSubtle": "#000000", "surface": "#161A18", "surfaceRaised": "#161A18", "surfaceSunken": "#202221", "surfaceInverse": "#FBFDFC", "text": "#ECEEED", "textMuted": "#ADB4B1", "textSubtle": "#717D79", "textDisabled": "#4F5754", "textInverse": "#191F1C", "border": "#F4F6E914", "borderStrong": "#F2FFF42E", "borderControl": "#686C69", "primary": "#2B8659", "onPrimary": "#FFFFFF", "accent": "#2B8659", "onAccent": "#FFFFFF", "accentSoft": "#0C2D1C", "onAccentSoft": "#74EFAA", "accentText": "#74EFAA", "success": "#74EFAA", "onSuccess": "#191F1C", "successSoft": "#0C2D1C", "warning": "#FFBF35", "onWarning": "#191F1C", "warningSoft": "#30210E", "danger": "#FF9F94", "onDanger": "#191F1C", "dangerSoft": "#3E0F0E", "info": "#96CCFF", "onInfo": "#191F1C", "infoSoft": "#0B2745", "focus": "#8E97F8", "scrim": "#0000007A", "shadow": "#000000", "overlay": "#FFFFFF" }
     }
   ],
@@ -67,7 +68,7 @@
     "dateTimePicker": { "radius": "full", "selection": "fill", "color": "primary", "today": "outline", "rangeFill": "sunken", "titleText": "bodyStrong" },
     "chips": { "radius": "full", "stroke": "none", "fill": "tonal", "selectedFill": "solid", "height": "controlSm", "text": "labelSmall", "gap": "sm", "leadingGap": "sm" },
     "codeInput": { "field": "filled", "radius": "sm", "stroke": "none", "gap": "sm" },
-    "listItem": { "minHeight": "row", "padX": "none", "padY": "sm", "titleText": "body", "subtitleText": "caption", "selected": "outline", "selectedRadius": "md", "iconContainer": "tonal" },
+    "listItem": { "minHeight": "row", "padX": "none", "padY": "sm", "titleText": "body", "subtitleText": "caption", "selected": "outline", "selectedRadius": "md", "iconContainer": "tonal", "textGap": "xxs", "chevronColor": "textFaint" },
     "listGroup": { "container": "plain", "separator": "none", "radius": "lg", "stroke": "none", "elevation": "none" },
     "sectionHeader": { "text": "heading", "color": "text", "rule": "none", "padX": "none" },
     "keyValueRow": { "keyText": "body", "valueText": "body", "keyColor": "textMuted" },
@@ -99,7 +100,7 @@
     "statusStack": { "gap": "sm", "collapsed": "list" },
     "statusLabel": { "marker": "dot", "text": "caption" },
     "topBar": { "titleAlign": "start", "titleText": "heading", "largeTitleText": "display", "fill": "bg", "rule": "none", "ruleAlways": "false", "actionFill": "tonal", "actionSize": "controlSm", "actionGlyph": "iconMd" },
-    "tabBar": { "fill": "surface", "indicator": "none", "container": "docked", "radius": "none", "stroke": "hairline", "elevation": "none", "text": "caption", "selectedColor": "text", "selectedGlyph": "solid", "glyphSize": "iconLg" },
+    "tabBar": { "fill": "surface", "indicator": "none", "container": "docked", "radius": "none", "stroke": "hairline", "elevation": "none", "text": "caption", "selectedColor": "text", "selectedGlyph": "solid", "glyphSize": "iconLg", "restText": "labelSmall", "restWeight": "regular" },
     "navigationRail": { "indicator": "bar", "barColor": "accent", "radius": "xs", "itemHeight": "touch", "gap": "none", "text": "label", "selectedColor": "text", "selectedGlyph": "solid", "fill": "surface", "stroke": "none" },
     "navigationDrawer": { "radius": "none", "stroke": "none", "elevation": "high" },
     "splitPane": { "stroke": "none", "handle": "bar", "activeColor": "text" },
@@ -121,6 +122,9 @@
     "bottomFade": { "height": "xxl" }
   },
   "looks": {
+    "card": {
+      "tight": { "outset": "md", "pad": "md" }
+    },
     "button": {
       "accent": { "secondaryFill": "soft" },
       "onPicture": { "secondaryFill": "surface" },
@@ -134,8 +138,8 @@
     },
     "listItem": {
       "disc": { "iconContainer": "tonal", "iconRadius": "sm", "leadingColor": "textMuted" },
-      "plain": { "iconContainer": "none", "leadingGlyph": "iconLg", "chevronSize": "iconLg" },
-      "bolt.place": { "iconContainer": "none", "leadingGlyph": "iconLg", "chevronSize": "iconLg", "padY": "md" },
+      "plain": { "iconContainer": "none", "leadingGlyph": "iconLg", "chevronSize": "iconLg", "leadingGap": "lg" },
+      "bolt.place": { "iconContainer": "none", "leadingGlyph": "iconLg", "chevronSize": "iconLg", "padY": "md", "leadingGap": "lg" },
       "bolt.past": { "padY": "lg", "trailingAlign": "title" },
       "bolt.last": { "padY": "none", "trailingAlign": "title" },
       "roomy": { "padY": "md" },

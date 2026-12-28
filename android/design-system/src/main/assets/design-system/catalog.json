@@ -8,9 +8,9 @@
     "space": ["none", "xxs", "xs", "sm", "md", "lg", "xl", "xxl", "screen"],
     "size": ["controlSm", "controlMd", "controlLg", "touch", "row", "iconSm", "iconMd", "iconLg"],
     "text": ["displayLarge", "display", "figure", "title", "heading", "body", "bodyTight", "bodyStrong", "label", "labelSmall", "caption", "micro", "overline", "code"],
-    "color": ["bg", "bgSubtle", "bgDeep", "surface", "surfaceRaised", "surfaceSunken", "surfaceInverse", "text", "textSoft", "textMuted", "textSubtle", "textDisabled", "textInverse", "border", "borderStrong", "borderControl", "primary", "onPrimary", "accent", "onAccent", "accentSoft", "onAccentSoft", "accentText", "selection", "onSelection", "success", "onSuccess", "successSoft", "warning", "onWarning", "warningSoft", "danger", "dangerText", "onDanger", "dangerSoft", "info", "onInfo", "infoSoft", "focus", "scrim", "shadow", "overlay"]
+    "color": ["bg", "bgSubtle", "bgDeep", "surface", "surfaceRaised", "surfaceSunken", "surfaceInverse", "text", "textStrong", "textSoft", "textMuted", "textSubtle", "textFaint", "textDisabled", "textInverse", "border", "borderStrong", "borderControl", "primary", "onPrimary", "accent", "onAccent", "accentSoft", "onAccentSoft", "accentText", "link", "selection", "onSelection", "success", "onSuccess", "successSoft", "warning", "onWarning", "warningSoft", "danger", "dangerText", "onDanger", "dangerSoft", "info", "onInfo", "infoSoft", "focus", "scrim", "shadow", "overlay"]
   },
-  "colorFallback": { "borderControl": "borderStrong", "dangerText": "danger", "bgDeep": "bgSubtle", "textSoft": "text", "selection": "accent", "onSelection": "onAccent" },
+  "colorFallback": { "borderControl": "borderStrong", "dangerText": "danger", "bgDeep": "bgSubtle", "textSoft": "text", "textStrong": "text", "textFaint": "textMuted", "link": "accentText", "selection": "accent", "onSelection": "onAccent" },
   "textFallback": { "displayLarge": "display", "figure": "title", "bodyTight": "body", "micro": "labelSmall" },
   "groups": [
     { "id": "primitives", "title": "Primitives", "hint": "The parts every other component is made of" },
@@ -26,13 +26,13 @@
   "components": [
     { "id": "text", "title": "Text", "group": "primitives", "wave": 1,
       "summary": "A run of text in one typography role.",
-      "variants": { "role": ["display", "title", "heading", "body", "bodyStrong", "label", "labelSmall", "caption", "overline", "code", "displayLarge", "figure", "bodyTight", "micro"], "tone": ["default", "muted", "subtle", "accent", "danger", "inverse", "soft"] },
+      "variants": { "role": ["display", "title", "heading", "body", "bodyStrong", "label", "labelSmall", "caption", "overline", "code", "displayLarge", "figure", "bodyTight", "micro"], "tone": ["default", "muted", "subtle", "accent", "danger", "inverse", "soft", "faint", "strong", "link"] },
       "states": ["enabled", "disabled"],
       "content": ["text"],
       "style": {} },
     { "id": "icon", "title": "Icon", "group": "primitives", "wave": 1,
       "summary": "One glyph from the icon set, tinted by a colour role.",
-      "variants": { "size": ["small", "medium", "large"], "tone": ["default", "muted", "accent", "success", "warning", "danger", "info", "inverse"], "fill": ["outline", "solid"] },
+      "variants": { "size": ["small", "medium", "large"], "tone": ["default", "muted", "accent", "success", "warning", "danger", "info", "inverse", "faint"], "fill": ["outline", "solid"] },
       "states": ["enabled", "disabled"],
       "content": ["glyph"],
       "style": {} },
@@ -46,7 +46,9 @@
         "radius": { "type": "radius", "default": "md" },
         "stroke": { "type": "stroke", "default": "hairline" },
         "elevation": { "type": "elevation", "default": "none", "note": "Applies to the raised level" },
-        "pad": { "type": "space", "default": "lg", "note": "Round the content. A Surface without content has none" }
+        "pad": { "type": "space", "default": "lg", "note": "Round the content. A Surface without content has none" },
+        "fill": { "options": ["surface", "bg", "subtle"], "default": "surface", "note": "Of the `base` level. `subtle` is `bgSubtle`" },
+        "outset": { "type": "space", "default": "none", "note": "For a look: how far it reaches out over the text edge at both sides" }
       } },
     { "id": "divider", "title": "Divider", "group": "primitives", "wave": 1,
       "summary": "A line between two pieces of content.",
@@ -115,7 +117,7 @@
       "summary": "Starts an action.",
       "variants": { "emphasis": ["primary", "secondary", "tertiary", "danger"], "size": ["regular", "compact", "medium", "mini"], "width": ["hug", "fill"], "words": ["shown", "hidden"] },
       "states": ["enabled", "pressed", "focused", "disabled", "loading"],
-      "content": ["label", "leadingIcon", "trailingIcon"],
+      "content": ["label", "leadingIcon", "trailingIcon", "leadingDot"],
       "looks": ["quiet", "strong", "accent", "onPicture"],
       "style": {
         "radius": { "type": "radius", "default": "sm" },
@@ -151,9 +153,9 @@
         "labelTone": { "options": ["default", "muted", "accent"], "default": "default" },
         "labelGap": { "type": "space", "default": "sm", "note": "Between the shape and its label" },
         "primaryColor": { "options": ["primary", "accent"], "default": "primary" },
-        "secondaryFill": { "options": ["outline", "tonal", "surface"], "default": "tonal" },
+        "secondaryFill": { "options": ["outline", "tonal", "surface", "subtle"], "default": "tonal" },
         "secondaryColor": { "options": ["text", "accent"], "default": "text", "note": "The glyph of a `secondary` button. `accent` is `accentText`" },
-        "tertiaryColor": { "options": ["text", "textMuted", "accent"], "default": "text", "note": "The glyph of a `tertiary` button that stands on the page" },
+        "tertiaryColor": { "options": ["text", "textMuted", "accent", "textFaint"], "default": "text", "note": "The glyph of a `tertiary` button that stands on the page" },
         "stroke": { "type": "stroke", "default": "thin" },
         "elevation": { "type": "elevation", "default": "none" },
         "sizeMini": { "type": "size", "default": "iconLg", "note": "`size: mini`. `match` is as tall as a regular Button, `large` is 64 units" },
@@ -386,7 +388,7 @@
       "summary": "Small pills for filters and choices, one or many selected.",
       "variants": { "selection": ["single", "multiple", "none"], "layout": ["scroll", "wrap"], "size": ["regular", "mini"] },
       "states": ["enabled", "selected", "pressed", "disabled"],
-      "content": ["label", "leadingIcon", "leading"],
+      "content": ["label", "leadingIcon", "leading", "leadingDot"],
       "looks": ["quiet", "strong", "action", "onPicture"],
       "style": {
         "radius": { "type": "radius", "default": "full" },
@@ -427,7 +429,7 @@
 
     { "id": "listItem", "title": "List Item", "group": "lists", "wave": 1,
       "summary": "One row with a title and optional leading and trailing content.",
-      "variants": { "lines": ["one", "two", "three"], "leading": ["none", "icon", "avatar", "control"], "trailing": ["none", "chevron", "value", "control", "badge"], "leadingSize": ["regular", "large", "wide"], "tone": ["default", "muted", "accent", "danger"], "toneOf": ["title", "row"] },
+      "variants": { "lines": ["one", "two", "three"], "leading": ["none", "icon", "avatar", "control"], "trailing": ["none", "chevron", "value", "control", "badge"], "leadingSize": ["regular", "large", "wide"], "tone": ["default", "muted", "accent", "danger", "faint", "link"], "toneOf": ["title", "row"] },
       "states": ["enabled", "pressed", "selected", "disabled"],
       "content": ["title", "titleIcon", "subtitle", "leading", "trailing"],
       "looks": ["plain", "disc", "tight", "roomy", "strong"],
@@ -444,12 +446,13 @@
         "iconRadius": { "type": "radius", "default": "full", "note": "The corners of `iconContainer`" },
         "leadingColumn": { "options": ["auto", "controlSm", "controlMd", "controlLg"], "default": "auto", "note": "The least width of the leading part. `auto` is its own" },
         "leadingGlyph": { "options": ["iconSm", "iconMd", "iconLg"], "default": "iconMd", "note": "The size of `leading: icon`" },
-        "leadingColor": { "options": ["text", "textMuted", "accent"], "default": "textMuted", "note": "The glyph of `leading: icon` without an `iconContainer`" },
+        "leadingColor": { "options": ["text", "textMuted", "accent", "textFaint"], "default": "textMuted", "note": "The glyph of `leading: icon` without an `iconContainer`" },
         "trailingAlign": { "options": ["auto", "title", "center"], "default": "auto", "note": "`auto` is the middle of the row, or the title's line with `lines: three`" },
         "trailingPicture": { "options": ["auto", "controlSm", "controlMd", "controlLg"], "default": "auto", "note": "The width of an Image in the trailing place. `auto` leaves it to the caller" },
         "chevronSize": { "options": ["iconSm", "iconMd", "iconLg"], "default": "iconSm" },
-        "chevronColor": { "options": ["text", "textMuted", "accent"], "default": "textMuted" },
-        "textGap": { "type": "space", "default": "none", "note": "Between the title and the subtitle" }
+        "chevronColor": { "options": ["text", "textMuted", "accent", "textFaint"], "default": "textMuted" },
+        "textGap": { "type": "space", "default": "none", "note": "Between the title and the subtitle" },
+        "leadingGap": { "options": ["auto", "sm", "lg"], "default": "auto", "note": "After the leading part. `auto` is `md`" }
       } },
     { "id": "listGroup", "title": "List Group", "group": "lists", "wave": 1,
       "summary": "A set of rows shown as one block, with an optional header and footer.",
@@ -571,7 +574,8 @@
         "stroke": { "type": "stroke", "default": "hairline" },
         "elevation": { "type": "elevation", "default": "low", "note": "Applies to the raised emphasis" },
         "pad": { "type": "space", "default": "lg" },
-        "fill": { "options": ["surface", "bg", "subtle"], "default": "surface", "note": "Of the `plain` emphasis. `subtle` is `bgSubtle`" }
+        "fill": { "options": ["surface", "bg", "subtle"], "default": "surface", "note": "Of the `plain` emphasis. `subtle` is `bgSubtle`" },
+        "outset": { "type": "space", "default": "none", "note": "For a look: how far it reaches out over the text edge at both sides" }
       } },
     { "id": "selectableCard", "title": "Selectable Card", "group": "data", "wave": 2,
       "summary": "A card that is one of several choices.",
@@ -926,7 +930,8 @@
         "restColor": { "options": ["textMuted", "text", "textSubtle"], "default": "textMuted", "note": "Items that are not selected" },
         "restWeight": { "options": ["same", "regular"], "default": "same", "note": "The labels that are not selected: as `text` says, or its size at weight 400" },
         "badgeTone": { "options": ["danger", "accent", "info", "neutral"], "default": "danger", "note": "The tone of an item's Badge" },
-        "height": { "type": "size", "default": "row" }
+        "height": { "type": "size", "default": "row" },
+        "restText": { "options": ["same", "labelSmall", "caption", "micro"], "default": "same", "note": "The labels that are not selected. `same` is as `text` says" }
       } },
     { "id": "tabs", "title": "Tabs", "group": "navigation", "wave": 1,
       "summary": "Switches between views inside one screen.",
@@ -943,7 +948,9 @@
         "selectedColor": { "options": ["text", "accent", "primary"], "default": "text" },
         "indicatorWidth": { "options": ["item", "label"], "default": "item", "note": "The line of `indicator: underline`: as wide as the item, or as its words" },
         "edge": { "options": ["item", "label"], "default": "item", "note": "What stands on the text edge with `width: scroll`, and `indicator` `underline` or `none`: the first item, or its words" },
-        "itemHeight": { "options": ["auto", "controlSm", "controlMd"], "default": "auto", "note": "`auto` is `touch`, or `controlMd` with `indicator: pill`. The touch area stays `touch`" }
+        "itemHeight": { "options": ["auto", "controlSm", "controlMd"], "default": "auto", "note": "`auto` is `touch`, or `controlMd` with `indicator: pill`. The touch area stays `touch`" },
+        "pillFill": { "options": ["auto", "subtle"], "default": "auto", "note": "The chosen item of `indicator: pill` with `selectedColor: text`. `subtle` is `bgSubtle`" },
+        "pillRadius": { "type": "radius", "default": "full", "note": "Of `indicator: pill`" }
       } },
     { "id": "navigationRail", "title": "Navigation Rail", "group": "navigation", "wave": 2,
       "summary": "The main places of an app down the side of a wide window.",
@@ -1097,7 +1104,8 @@
         "radius": { "type": "radius", "default": "xl", "note": "`card` only" },
         "fill": { "options": ["bg", "surface"], "default": "bg" },
         "titleAlign": { "options": ["start", "center"], "default": "start" },
-        "padX": { "type": "space", "default": "screen", "note": "At the sides of content, foot and actions" }
+        "padX": { "type": "space", "default": "screen", "note": "At the sides of content, foot and actions" },
+        "titleText": { "options": ["auto", "heading", "bodyStrong", "label"], "default": "auto", "note": "`auto` is the Top Bar's own" }
       } },
     { "id": "menu", "title": "Menu", "group": "overlays", "wave": 1,
       "summary": "A short list of actions that opens from a button.",

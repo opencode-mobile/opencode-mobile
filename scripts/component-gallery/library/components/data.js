@@ -7,7 +7,7 @@
   /* ---------- Card ---------- */
   define({
     id: "card",
-    settings: [{ key: "fill" }],
+    settings: [{ key: "fill" }, { key: "outset", values: ["none", "sm", "lg"] }],
     sample: { title: "Cabin by the lake", body: "Sleeps four, with a stove and a small boat." },
     wide: true,
     extra: [

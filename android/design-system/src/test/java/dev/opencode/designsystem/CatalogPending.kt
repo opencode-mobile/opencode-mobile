@@ -16,9 +16,21 @@ internal object CatalogPending {
             "screenScaffold.washReach: page",
             "button.words: shown",
             "button.words: hidden",
+            "text.tone: faint",
+            "text.tone: strong",
+            "text.tone: link",
+            "icon.tone: faint",
+            "listItem.tone: faint",
+            "listItem.tone: link",
         )
 
-    val content = setOf("miniPlayer.tint", "mediaHeader.tint")
+    val content =
+        setOf(
+            "miniPlayer.tint",
+            "mediaHeader.tint",
+            "button.leadingDot",
+            "chips.leadingDot",
+        )
 
     val settings =
         setOf(
@@ -43,6 +55,13 @@ internal object CatalogPending {
             "searchField.align",
             "screenScaffold.pageRadius",
             "card.fill",
+            "listItem.leadingGap",
+            "surface.outset",
+            "card.outset",
+            "tabs.pillFill",
+            "tabs.pillRadius",
+            "tabBar.restText",
+            "modal.titleText",
         )
 
     /** New words of a setting that is read already. No test here sees them: whoever draws one takes it off by hand. */
@@ -50,10 +69,14 @@ internal object CatalogPending {
         setOf(
             "tabs.indicator: none",
             "button.primaryColor: selection",
+            "listItem.leadingColor: textFaint",
+            "listItem.chevronColor: textFaint",
+            "iconButton.tertiaryColor: textFaint",
+            "iconButton.secondaryFill: subtle",
         )
 
     /** Owed too, but no test can see it. Whoever draws it takes it off by hand. */
-    val byHand = emptySet<String>()
+    val byHand = setOf("surface.fill")
 
     /** What has looks and does not take one yet. */
     val looks =

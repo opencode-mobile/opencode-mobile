@@ -28,6 +28,7 @@
         "warning": "#E2B93B", "onWarning": "#08090A", "warningSoft": "#2B2513",
         "danger": "#EB5757", "onDanger": "#08090A", "dangerSoft": "#2E1718",
         "info": "#4EA7FC", "onInfo": "#08090A", "infoSoft": "#14263A",
+        "textFaint": "#6A6A6A", "textStrong": "#FFFFFF",
         "focus": "#828FFF", "scrim": "#00000099", "shadow": "#000000", "overlay": "#FFFFFF"
       }
     }
@@ -150,16 +151,17 @@
       "small": { "titleText": "heading" }
     },
     "surface": {
-      "tight": { "pad": "sm", "stroke": "none" }
+      "tight": { "pad": "sm", "stroke": "none", "outset": "sm" }
     },
     "listItem": {
+      "tight": { "leadingGap": "sm" },
       "roomy": { "padY": "lg" }
     },
     "modal": {
-      "linear.talk": { "titleAlign": "start" }
+      "linear.talk": { "titleAlign": "start", "titleText": "heading" }
     },
     "iconButton": {
-      "quiet": { "tertiaryColor": "textMuted" }
+      "quiet": { "tertiaryColor": "textFaint" }
     }
   }
 }

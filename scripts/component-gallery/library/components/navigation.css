@@ -188,6 +188,9 @@
 .ds-tabs[data-set-indicator="pill"] .ds-tabs-list { gap: var(--ds-tabs-gap); padding-block: var(--ds-space-xs); }
 .ds-tabs[data-set-indicator="pill"] .ds-tabs-item { min-block-size: var(--ds-size-controlMd); border-radius: var(--ds-radius-full); }
 .ds-tabs[data-set-indicator="pill"] [aria-selected="true"] { background-color: var(--soft); color: var(--on-soft); }
+.ds-tabs[data-set-indicator="pill"] .ds-tabs-item { border-radius: var(--ds-tabs-pillRadius); }
+.ds-tabs[data-set-indicator="pill"][data-set-pill-fill="subtle"][data-set-selected-color="text"] [aria-selected="true"] { background-color: var(--ds-color-bgSubtle); }
+.ds-tabs[data-set-indicator="none"] .ds-tabs-list { gap: var(--ds-tabs-gap); }
 .ds-tabs[data-set-indicator="block"] [aria-selected="true"] { background-color: var(--solid); color: var(--on-solid); }
 /* A lower item keeps its touch area: the row has the room for it and gives it back outside. */
 .ds-tabs:is([data-set-item-height="controlSm"], [data-set-item-height="controlMd"]) > .ds-tabs-list { --room: calc(max(0px, var(--ds-size-touch) - var(--tall)) / 2); margin-block: calc(var(--room) * -1); padding-block: var(--room); box-shadow: none; background: linear-gradient(var(--ds-color-border), var(--ds-color-border)) 0 calc(100% - var(--room)) / 100% var(--ds-tabs-rule) no-repeat; }

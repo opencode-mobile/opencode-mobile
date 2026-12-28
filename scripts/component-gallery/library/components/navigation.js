@@ -164,7 +164,7 @@
     sample: { items: PLACES },
     wide: true,
     compare: [{}, { labels: "selected", selected: 2 }, { labels: "none" }],
-    settings: [{ key: "material", with: { fill: "surface" } }, { key: "material", note: "docked", with: { fill: "surface", container: "docked" } }, { key: "fill", with: { container: "docked" } }, { key: "selectedGlyph" }, { key: "height", values: ["controlLg", "row"] }, { key: "glyphSize" }, { key: "restColor" }, { key: "restWeight" }, { key: "badgeTone" }],
+    settings: [{ key: "material", with: { fill: "surface" } }, { key: "material", note: "docked", with: { fill: "surface", container: "docked" } }, { key: "fill", with: { container: "docked" } }, { key: "selectedGlyph" }, { key: "height", values: ["controlLg", "row"] }, { key: "glyphSize" }, { key: "restColor" }, { key: "restWeight" }, { key: "restText", values: ["same", "caption", "micro"], with: { text: "label" } }, { key: "badgeTone" }],
     extra: [{ title: "badge", items: [{ label: "a count and a dot", props: { items: PLACES.map((x, i) => (i === 2 ? { ...x, badge: true } : x)) } }] }],
     // items: [{ glyph, label, badge }]. A badge is a count, or `true` for a dot. `selected` is an index. A `ds-select` event asks before the selection moves; cancel it to keep it.
     render(p, ctx) {
@@ -172,7 +172,7 @@
       const badge = (count) => optional(ctx, "badge", { tone: s.badgeTone, ...(count === true ? { kind: "dot" } : { kind: "count", count }) }, () => `<span ${ctx.look({ class: "ds-tabBar-count", fill: "solid", tone: s.badgeTone, radius: "full", text: "labelSmall" })}>${esc(count)}</span>`);
       const items = p.items.map((item, i) => {
         const { current, state } = itemState(p, i);
-        return `<button type="button" ${ctx.look({ class: "ds-tabBar-item", press: true })}${itemAttrs(state)}${current ? ' aria-current="page"' : ""} aria-label="${esc(item.label)}${item.badge ? `, ${item.badge === true ? "" : `${esc(item.badge)} `}new` : ""}"><span class="ds-tabBar-icon">${ctx.icon(item.glyph, s.glyphSize === "iconLg" ? "large" : "medium", s.indicator === "none" && s.selectedGlyph === "outline" ? "onGlass" : s.selectedGlyph)}${item.badge ? `<span class="ds-tabBar-badge">${badge(item.badge)}</span>` : ""}</span><span ${ctx.look({ class: "ds-tabBar-label", text: s.text })}${s.restWeight === "regular" ? ` data-words="${esc(item.label)}"` : ""}>${esc(item.label)}</span></button>`;
+        return `<button type="button" ${ctx.look({ class: "ds-tabBar-item", press: true })}${itemAttrs(state)}${current ? ' aria-current="page"' : ""} aria-label="${esc(item.label)}${item.badge ? `, ${item.badge === true ? "" : `${esc(item.badge)} `}new` : ""}"><span class="ds-tabBar-icon">${ctx.icon(item.glyph, s.glyphSize === "iconLg" ? "large" : "medium", s.indicator === "none" && s.selectedGlyph === "outline" ? "onGlass" : s.selectedGlyph)}${item.badge ? `<span class="ds-tabBar-badge">${badge(item.badge)}</span>` : ""}</span><span ${ctx.look({ class: "ds-tabBar-label", text: current || s.restText === "same" ? s.text : s.restText })}${s.restWeight === "regular" ? ` data-words="${esc(item.label)}"` : ""}>${esc(item.label)}</span></button>`;
       });
       return `<nav ${ctx.attrs("tabBar", container(p), { fill: s.fill === "surface" ? "surface" : "bg", stroke: fades ? "none" : s.stroke, radius: floating ? s.radius : "none", elevation: fades ? "none" : s.elevation, glass: ctx.glass("tabBar") })} aria-label="Main">${items.join("")}</nav>`;
     },
@@ -430,7 +430,7 @@
     sample: { accessibilityLabel: "Trip" },
     wide: true,
     extra: [{ title: "trailingIcon", items: [{ label: "", props: { selected: 0, items: [{ label: "Planned", trailingIcon: "filter" }, { label: "Walked" }, { label: "Wished for" }] } }] }, { title: "with panels", items: [{ label: "", props: { width: "fill", items: [{ label: "Route", panel: "Harbour, lighthouse, mill." }, { label: "Packing", panel: "Tent, lamp, two flasks." }, { label: "Budget", panel: "Forty for food, twenty for the ferry." }] } }] }],
-    settings: [{ key: "indicatorWidth", with: { indicator: "underline" } }, { key: "edge", props: { width: "scroll" }, with: { indicator: "underline" } }, { key: "itemHeight" }],
+    settings: [{ key: "indicatorWidth", with: { indicator: "underline" } }, { key: "edge", props: { width: "scroll" }, with: { indicator: "underline" } }, { key: "itemHeight" }, { key: "pillFill", with: { indicator: "pill", selectedColor: "text" } }, { key: "pillRadius", with: { indicator: "pill" } }],
     compare: [{ width: "fill" }, { width: "scroll", selected: 1 }],
     // items: [{ label, trailingIcon, panel }]. `panel` is optional text shown while its tab is selected.
     render(p, ctx) {
