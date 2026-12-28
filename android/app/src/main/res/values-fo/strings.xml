@@ -131,11 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile er læst</string>
     <string name="privacy_cover_unlock">Lat upp</string>
     <string name="servers_title">Ambætarar</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">%1$d goymt ambætarasamband</item>
-        <item quantity="other">%1$d goymt ambætarasamband</item>
-    </plurals>
-    <string name="servers_saved">Goymt</string>
     <string name="server_health_title">Heilsa hjá ambætara</string>
     <string name="server_health_now">nú</string>
     <string name="server_health_range_hour">1 t</string>
@@ -197,12 +192,10 @@
     <string name="server_health_status_offline">Ikki á netinum</string>
     <string name="server_health_status_auth_failed">Samgilding miseydnaðist</string>
     <string name="server_health_status_stopped">Mátar ikki</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">Uppitíð %1$s · %2$d endursamband í dag</item>
-        <item quantity="other">Uppitíð %1$s · %2$d endursambond í dag</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">%1$d endursamband seinastu 24 t</item>
+        <item quantity="other">%1$d endursambond seinastu 24 t</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">Mátar…</string>
-    <string name="server_health_details">Smálutir</string>
     <string name="server_health_open_details">Opna heilsu hjá ambætara</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">%1$s síðani</string>
@@ -1318,7 +1311,7 @@
     <string name="settings_collapse_tool_calls_title">Bólka amboð á rað</string>
     <string name="settings_collapse_tool_calls_subtitle">Vís amboðskøll á rað sum eitt samandráttarkort</string>
     <string name="settings_link_cards_title">Leinkjukort</string>
-    <string name="settings_link_cards_subtitle">Vís eitt kort fyri hvørja vevleinkju aftast í boðunum</string>
+    <string name="settings_link_cards_subtitle">Vís eitt kort aftast í boðunum fyri hvørja leinkju til eitt pull request ella mál</string>
     <string name="settings_timeline_style_title">Tíðarlinjustílur</string>
     <string name="settings_timeline_style_standard_title">Vanligt</string>
     <string name="settings_timeline_style_standard_subtitle">Amboðskort og bólkar millum boðini hjá agentinum</string>
@@ -1913,6 +1906,8 @@
     <string name="component_truncation_row_full_message_title">Vís alt boðið</string>
     <string name="component_truncation_row_full_message_caption">%1$s av %2$s tekin víst</string>
     <string name="component_truncation_row_full_message_hint">Opnar alt boðið</string>
+    <string name="component_link_card_pull_request">Pull request · %1$s</string>
+    <string name="component_link_card_issue">Mál · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">%1$d leinkja afturat</item>
         <item quantity="other">%1$d leinkjur afturat</item>

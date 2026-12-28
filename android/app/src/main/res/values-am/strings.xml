@@ -131,11 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile ተቆልፏል</string>
     <string name="privacy_cover_unlock">ክፈት</string>
     <string name="servers_title">አገልጋዮች</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">%1$d የተቀመጠ የአገልጋይ ግንኙነት</item>
-        <item quantity="other">%1$d የተቀመጡ የአገልጋይ ግንኙነቶች</item>
-    </plurals>
-    <string name="servers_saved">የተቀመጡ</string>
     <string name="server_health_title">የአገልጋይ ጤና</string>
     <string name="server_health_now">አሁን</string>
     <string name="server_health_range_hour">1 ሰዓት</string>
@@ -197,12 +192,10 @@
     <string name="server_health_status_offline">ከመስመር ውጭ</string>
     <string name="server_health_status_auth_failed">ማረጋገጥ አልተሳካም</string>
     <string name="server_health_status_stopped">አይለካም</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">የሥራ ጊዜ %1$s · ዛሬ %2$d ዳግም ግንኙነት</item>
-        <item quantity="other">የሥራ ጊዜ %1$s · ዛሬ %2$d ዳግም ግንኙነቶች</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">በ24 ሰዓት ውስጥ %1$d ዳግም ግንኙነት</item>
+        <item quantity="other">በ24 ሰዓት ውስጥ %1$d ዳግም ግንኙነቶች</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">በመለካት ላይ…</string>
-    <string name="server_health_details">ዝርዝሮች</string>
     <string name="server_health_open_details">የአገልጋይ ጤናን ይክፈቱ</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">ከ%1$s በፊት</string>
@@ -1318,7 +1311,7 @@
     <string name="settings_collapse_tool_calls_title">ተከታታይ መሣሪያዎችን በቡድን አሳይ</string>
     <string name="settings_collapse_tool_calls_subtitle">ተከታታይ የመሣሪያ ጥሪዎችን እንደ አንድ የማጠቃለያ ካርድ አሳይ</string>
     <string name="settings_link_cards_title">የሊንክ ካርዶች</string>
-    <string name="settings_link_cards_subtitle">በመልዕክቱ መጨረሻ ለእያንዳንዱ የድር ሊንክ ካርድ ያሳዩ</string>
+    <string name="settings_link_cards_subtitle">በመልዕክቱ መጨረሻ ለእያንዳንዱ የPR እና የጉዳይ ሊንክ ካርድ ያሳዩ</string>
     <string name="settings_timeline_style_title">የጊዜ መስመር ዘይቤ</string>
     <string name="settings_timeline_style_standard_title">መደበኛ</string>
     <string name="settings_timeline_style_standard_subtitle">በወኪሉ መልዕክቶች መካከል የመሣሪያ ካርዶች እና ቡድኖች</string>
@@ -1913,6 +1906,8 @@
     <string name="component_truncation_row_full_message_title">ሙሉ መልዕክት አሳይ</string>
     <string name="component_truncation_row_full_message_caption">ከ%2$s ቁምፊዎች %1$s ታይተዋል</string>
     <string name="component_truncation_row_full_message_hint">ሙሉውን መልዕክት ይከፍታል</string>
+    <string name="component_link_card_pull_request">PR · %1$s</string>
+    <string name="component_link_card_issue">ጉዳይ · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">+%1$d ተጨማሪ ሊንክ</item>
         <item quantity="other">+%1$d ተጨማሪ ሊንኮች</item>

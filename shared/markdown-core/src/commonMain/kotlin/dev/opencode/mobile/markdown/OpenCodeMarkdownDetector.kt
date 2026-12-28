@@ -8,7 +8,7 @@ package dev.opencode.mobile.markdown
  * A block marker starts a line: a heading (`# `), a list item (`- `, `1. `), a quote (`> `), a
  * fence, a table row (`| a |`), a thematic break (`---`), or four or more characters of
  * indentation. An inline marker is a code span, a link or image, a bare `http(s)://` link, or
- * `*`/`_` emphasis and `**`/`__` bold closed on the same line.
+ * `*`/`_` emphasis, `**`/`__` bold and `~~` strikethrough closed on the same line.
  *
  * Whitespace is space and `\t`..`\r`. Lines end at `\n`, `\r\n`, `\r`, U+0085, U+2028 and U+2029.
  */
@@ -104,6 +104,7 @@ object OpenCodeMarkdownDetector {
                 }
                 'h' -> if (startsBareLink(text, index)) return true
                 '*', '_' -> if (startsEmphasis(text, index, char)) return true
+                '~' -> if (startsDoubled(text, index, char)) return true
             }
             index += 1
         }
@@ -128,19 +129,27 @@ object OpenCodeMarkdownDetector {
         index: Int,
         marker: Char,
     ): Boolean {
+        if (startsDoubled(text, index, marker)) return true
         val length = text.length
         var close = index + 1
-        if (close < length && text[close] == marker) {
-            close += 1
-            while (close < length && text[close] != marker && text[close] != '\n') close += 1
-            if (close > index + 2 && close + 1 < length && text[close] == marker && text[close + 1] == marker) return true
-            close = index + 1
-        }
         // Emphasis opens with a single marker and closes with a single one.
         if (index > 0 && text[index - 1] == marker) return false
         while (close < length && text[close] != marker && text[close] != '\n') close += 1
         if (close == index + 1 || close >= length || text[close] != marker) return false
         return close + 1 == length || text[close + 1] != marker
+    }
+
+    /** Two [marker]s at [index], text without one, and two more on the same line: `**a**`, `~~a~~`. */
+    private fun startsDoubled(
+        text: String,
+        index: Int,
+        marker: Char,
+    ): Boolean {
+        val length = text.length
+        if (index + 1 >= length || text[index + 1] != marker) return false
+        var close = index + 2
+        while (close < length && text[close] != marker && text[close] != '\n') close += 1
+        return close > index + 2 && close + 1 < length && text[close] == marker && text[close + 1] == marker
     }
 
     private fun nextLineStart(

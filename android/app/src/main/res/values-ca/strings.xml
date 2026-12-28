@@ -131,12 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile està bloquejat</string>
     <string name="privacy_cover_unlock">Desbloqueja</string>
     <string name="servers_title">Servidors</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">%1$d connexió desada</item>
-        <item quantity="many">%1$d de connexions desades</item>
-        <item quantity="other">%1$d connexions desades</item>
-    </plurals>
-    <string name="servers_saved">Desades</string>
     <string name="server_health_title">Estat del servidor</string>
     <string name="server_health_now">ara</string>
     <string name="server_health_range_hour">1 h</string>
@@ -199,13 +193,11 @@
     <string name="server_health_status_offline">Sense connexió</string>
     <string name="server_health_status_auth_failed">Autenticació fallida</string>
     <string name="server_health_status_stopped">Sense mesurar</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">Temps d\'activitat %1$s · %2$d reconnexió avui</item>
-        <item quantity="many">Temps d\'activitat %1$s · %2$d de reconnexions avui</item>
-        <item quantity="other">Temps d\'activitat %1$s · %2$d reconnexions avui</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">%1$d reconnexió en 24 h</item>
+        <item quantity="many">%1$d de reconnexions en 24 h</item>
+        <item quantity="other">%1$d reconnexions en 24 h</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">Mesurant…</string>
-    <string name="server_health_details">Detalls</string>
     <string name="server_health_open_details">Obre l\'estat del servidor</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">fa %1$s</string>
@@ -1397,7 +1389,7 @@
     <string name="settings_collapse_tool_calls_title">Agrupa les eines consecutives</string>
     <string name="settings_collapse_tool_calls_subtitle">Mostra les crides d\'eina consecutives com una sola targeta de resum</string>
     <string name="settings_link_cards_title">Targetes d’enllaços</string>
-    <string name="settings_link_cards_subtitle">Mostra una targeta per a cada enllaç web al final del missatge</string>
+    <string name="settings_link_cards_subtitle">Mostra una targeta al final del missatge per a cada enllaç a una pull request o incidència</string>
     <string name="settings_timeline_style_title">Estil de la cronologia</string>
     <string name="settings_timeline_style_standard_title">Estàndard</string>
     <string name="settings_timeline_style_standard_subtitle">Targetes i grups d\'eines entre els missatges de l\'agent</string>
@@ -2021,6 +2013,8 @@
     <string name="component_truncation_row_full_message_title">Mostra el missatge complet</string>
     <string name="component_truncation_row_full_message_caption">%1$s de %2$s caràcters mostrats</string>
     <string name="component_truncation_row_full_message_hint">Obre el missatge sencer</string>
+    <string name="component_link_card_pull_request">Pull request · %1$s</string>
+    <string name="component_link_card_issue">Incidència · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">%1$d enllaç més</item>
         <item quantity="many">%1$d d’enllaços més</item>

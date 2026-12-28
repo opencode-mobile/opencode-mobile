@@ -19,6 +19,7 @@ import dev.opencode.mobile.ui.componentgallery.components.MessageListGalleryMock
 import dev.opencode.mobile.ui.componentgallery.components.MessageListGalleryPreview
 import dev.opencode.mobile.ui.componentgallery.components.OutgoingMessageSample
 import dev.opencode.mobile.ui.componentgallery.components.RenderedMarkdownGalleryMocks
+import dev.opencode.mobile.ui.componentgallery.components.RenderedMarkdownSample
 import dev.opencode.mobile.ui.componentgallery.components.SHELL_ROW_GALLERY_LONG_COMMAND
 import dev.opencode.mobile.ui.componentgallery.components.SHELL_ROW_GALLERY_SHORT_COMMAND
 import dev.opencode.mobile.ui.componentgallery.components.StepRailGalleryLiveTurn
@@ -57,7 +58,6 @@ import dev.opencode.mobile.ui.components.OpenCodeOutgoingMessageLabel
 import dev.opencode.mobile.ui.components.OpenCodeOutgoingMessageLimit
 import dev.opencode.mobile.ui.components.OpenCodeOutgoingMessageSteering
 import dev.opencode.mobile.ui.components.OpenCodeReasoningRow
-import dev.opencode.mobile.ui.components.OpenCodeRenderedMarkdown
 import dev.opencode.mobile.ui.components.OpenCodeShellRow
 import dev.opencode.mobile.ui.components.OpenCodeStepRail
 import dev.opencode.mobile.ui.components.OpenCodeStepRailItem
@@ -443,17 +443,7 @@ private fun renderedMarkdownCaptures(): ComponentCaptureComponent {
         id: String,
         sampleId: String,
     ) = ComponentCaptureState(id) {
-        val sample = RenderedMarkdownGalleryMocks.samples.first { it.id == sampleId }
-        if (sample.usesOutgoingMessage) {
-            OpenCodeOutgoingMessage(
-                text = sample.rawMarkdown,
-                renderedMarkdown = sample.document,
-                metadataLabel = "Build · Claude Sonnet · just now",
-                modifier = Modifier.fillMaxWidth(),
-            )
-        } else {
-            OpenCodeRenderedMarkdown(document = sample.document, variant = sample.variant, modifier = Modifier.fillMaxWidth())
-        }
+        RenderedMarkdownSample(RenderedMarkdownGalleryMocks.samples.first { it.id == sampleId })
     }
     val noSample = "The Android gallery has no rendered markdown sample for this state"
     return ComponentCaptureComponent(
@@ -468,8 +458,10 @@ private fun renderedMarkdownCaptures(): ComponentCaptureComponent {
                 state("rich", "rich"),
                 state("table", "table"),
                 state("diff", "diff"),
+                state("headings-and-inline", "headings"),
+                state("lists", "lists"),
             ),
-        skipped = listOf(ComponentCaptureSkip("headings-and-inline", noSample), ComponentCaptureSkip("role-to-token-map", noSample)),
+        skipped = listOf(ComponentCaptureSkip("role-to-token-map", noSample)),
     )
 }
 

@@ -131,11 +131,6 @@
     <string name="privacy_cover_locked_label">Το OpenCode Mobile είναι κλειδωμένο</string>
     <string name="privacy_cover_unlock">Ξεκλείδωμα</string>
     <string name="servers_title">Διακομιστές</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">%1$d αποθηκευμένη σύνδεση διακομιστή</item>
-        <item quantity="other">%1$d αποθηκευμένες συνδέσεις διακομιστή</item>
-    </plurals>
-    <string name="servers_saved">Αποθηκευμένοι</string>
     <string name="server_health_title">Κατάσταση διακομιστή</string>
     <string name="server_health_now">τώρα</string>
     <string name="server_health_range_hour">1 ώ</string>
@@ -197,12 +192,10 @@
     <string name="server_health_status_offline">Εκτός σύνδεσης</string>
     <string name="server_health_status_auth_failed">Αποτυχία ταυτοποίησης</string>
     <string name="server_health_status_stopped">Χωρίς μέτρηση</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">Χρόνος λειτουργίας %1$s · %2$d επανασύνδεση σήμερα</item>
-        <item quantity="other">Χρόνος λειτουργίας %1$s · %2$d επανασυνδέσεις σήμερα</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">%1$d επανασύνδεση σε 24 ώ</item>
+        <item quantity="other">%1$d επανασυνδέσεις σε 24 ώ</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">Μέτρηση…</string>
-    <string name="server_health_details">Λεπτομέρειες</string>
     <string name="server_health_open_details">Άνοιγμα κατάστασης διακομιστή</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">πριν από %1$s</string>
@@ -1318,7 +1311,7 @@
     <string name="settings_collapse_tool_calls_title">Ομαδοποίηση διαδοχικών εργαλείων</string>
     <string name="settings_collapse_tool_calls_subtitle">Εμφάνιση διαδοχικών κλήσεων εργαλείων ως μία κάρτα σύνοψης</string>
     <string name="settings_link_cards_title">Κάρτες συνδέσμων</string>
-    <string name="settings_link_cards_subtitle">Εμφάνιση κάρτας για κάθε σύνδεσμο ιστού στο τέλος του μηνύματος</string>
+    <string name="settings_link_cards_subtitle">Εμφάνιση κάρτας στο τέλος του μηνύματος για κάθε σύνδεσμο προς pull request ή issue</string>
     <string name="settings_timeline_style_title">Στυλ χρονολογίου</string>
     <string name="settings_timeline_style_standard_title">Τυπικό</string>
     <string name="settings_timeline_style_standard_subtitle">Κάρτες και ομάδες εργαλείων ανάμεσα στα μηνύματα του πράκτορα</string>
@@ -1913,6 +1906,8 @@
     <string name="component_truncation_row_full_message_title">Εμφάνιση πλήρους μηνύματος</string>
     <string name="component_truncation_row_full_message_caption">Εμφανίζονται %1$s από %2$s χαρακτήρες</string>
     <string name="component_truncation_row_full_message_hint">Ανοίγει ολόκληρο το μήνυμα</string>
+    <string name="component_link_card_pull_request">Pull request · %1$s</string>
+    <string name="component_link_card_issue">Issue · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">+%1$d ακόμη σύνδεσμος</item>
         <item quantity="other">+%1$d ακόμη σύνδεσμοι</item>

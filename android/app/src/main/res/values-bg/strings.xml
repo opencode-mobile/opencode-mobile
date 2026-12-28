@@ -131,11 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile е заключено</string>
     <string name="privacy_cover_unlock">Отключи</string>
     <string name="servers_title">Сървъри</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">%1$d запазена връзка със сървър</item>
-        <item quantity="other">%1$d запазени връзки със сървър</item>
-    </plurals>
-    <string name="servers_saved">Запазени</string>
     <string name="server_health_title">Състояние на сървъра</string>
     <string name="server_health_now">сега</string>
     <string name="server_health_range_hour">1 ч</string>
@@ -197,12 +192,10 @@
     <string name="server_health_status_offline">Офлайн</string>
     <string name="server_health_status_auth_failed">Неуспешно удостоверяване</string>
     <string name="server_health_status_stopped">Без измерване</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">Време на работа %1$s · %2$d повторно свързване днес</item>
-        <item quantity="other">Време на работа %1$s · %2$d повторни свързвания днес</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">%1$d повторно свързване за 24 ч</item>
+        <item quantity="other">%1$d повторни свързвания за 24 ч</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">Измерване…</string>
-    <string name="server_health_details">Подробности</string>
     <string name="server_health_open_details">Отваряне на състоянието на сървъра</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">преди %1$s</string>
@@ -1318,7 +1311,7 @@
     <string name="settings_collapse_tool_calls_title">Групиране на последователни инструменти</string>
     <string name="settings_collapse_tool_calls_subtitle">Показване на последователните извиквания на инструменти като една обобщаваща карта</string>
     <string name="settings_link_cards_title">Карти на връзките</string>
-    <string name="settings_link_cards_subtitle">Показване на карта за всяка уеб връзка в края на съобщението</string>
+    <string name="settings_link_cards_subtitle">Показване на карта в края на съобщението за всяка връзка към pull request или issue</string>
     <string name="settings_timeline_style_title">Стил на времевата линия</string>
     <string name="settings_timeline_style_standard_title">Стандартен</string>
     <string name="settings_timeline_style_standard_subtitle">Карти и групи с инструменти между съобщенията на агента</string>
@@ -1913,6 +1906,8 @@
     <string name="component_truncation_row_full_message_title">Показване на цялото съобщение</string>
     <string name="component_truncation_row_full_message_caption">Показани са %1$s от %2$s знака</string>
     <string name="component_truncation_row_full_message_hint">Отваря цялото съобщение</string>
+    <string name="component_link_card_pull_request">Pull request · %1$s</string>
+    <string name="component_link_card_issue">Issue · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">Още %1$d връзка</item>
         <item quantity="other">Още %1$d връзки</item>

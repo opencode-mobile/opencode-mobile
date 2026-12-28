@@ -131,11 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile qulflangan</string>
     <string name="privacy_cover_unlock">Qulfni ochish</string>
     <string name="servers_title">Serverlar</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">%1$d ta saqlangan ulanish</item>
-        <item quantity="other">%1$d ta saqlangan ulanish</item>
-    </plurals>
-    <string name="servers_saved">Saqlangan</string>
     <string name="server_health_title">Server holati</string>
     <string name="server_health_now">hozir</string>
     <string name="server_health_range_hour">1 soat</string>
@@ -197,12 +192,10 @@
     <string name="server_health_status_offline">Oflayn</string>
     <string name="server_health_status_auth_failed">Kirish xatosi</string>
     <string name="server_health_status_stopped">O‘lchanmayapti</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">Ishlash vaqti %1$s · bugun %2$d ta qayta ulanish</item>
-        <item quantity="other">Ishlash vaqti %1$s · bugun %2$d ta qayta ulanish</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">24 soatda %1$d ta qayta ulanish</item>
+        <item quantity="other">24 soatda %1$d ta qayta ulanish</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">O‘lchanmoqda…</string>
-    <string name="server_health_details">Tafsilotlar</string>
     <string name="server_health_open_details">Server holatini ochish</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">%1$s oldin</string>
@@ -1318,7 +1311,7 @@
     <string name="settings_collapse_tool_calls_title">Ketma-ket vositalarni guruhlash</string>
     <string name="settings_collapse_tool_calls_subtitle">Ketma-ket vosita chaqiruvlarini bitta xulosa kartasida ko‘rsatish</string>
     <string name="settings_link_cards_title">Havola kartalari</string>
-    <string name="settings_link_cards_subtitle">Xabar oxirida har bir veb-havola uchun karta ko‘rsatish</string>
+    <string name="settings_link_cards_subtitle">Xabar oxirida har bir pull request va issue havolasi uchun karta ko‘rsatish</string>
     <string name="settings_timeline_style_title">Xronologiya uslubi</string>
     <string name="settings_timeline_style_standard_title">Standart</string>
     <string name="settings_timeline_style_standard_subtitle">Agent xabarlari orasida vosita kartalari va guruhlar</string>
@@ -1913,6 +1906,8 @@
     <string name="component_truncation_row_full_message_title">To‘liq xabarni ko‘rsatish</string>
     <string name="component_truncation_row_full_message_caption">%2$s belgidan %1$s tasi ko‘rsatilgan</string>
     <string name="component_truncation_row_full_message_hint">Butun xabarni ochadi</string>
+    <string name="component_link_card_pull_request">Pull request · %1$s</string>
+    <string name="component_link_card_issue">Issue · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">Yana %1$d ta havola</item>
         <item quantity="other">Yana %1$d ta havola</item>

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -285,6 +286,24 @@ fun ListItemGalleryScreen(modifier: Modifier = Modifier) {
             enabled = enabled,
             style = if (cardStyle) OpenCodeListItemStyle.Card else OpenCodeListItemStyle.Plain,
             startDecorator = startDecorator,
+        )
+
+        Text(text = "Selected with footer", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
+        // One highlight covers the row and its footer, with no divider between them.
+        OpenCodeListItem(
+            title = "Workstation",
+            subtitle = "192.168.1.2:4096",
+            subtitleReadsLeftToRight = true,
+            selected = true,
+            startDecorator = StartDecorator.Letter('W', LetterAccent.Cyan),
+            footer = {
+                Text(
+                    text = "Footer content",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                )
+            },
         )
 
         Text(text = "Title highlight", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)

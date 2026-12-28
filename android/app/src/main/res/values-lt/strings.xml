@@ -131,13 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile užrakinta</string>
     <string name="privacy_cover_unlock">Atrakinti</string>
     <string name="servers_title">Serveriai</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">%1$d išsaugotas serverio ryšys</item>
-        <item quantity="few">%1$d išsaugoti serverio ryšiai</item>
-        <item quantity="many">%1$d išsaugoto serverio ryšio</item>
-        <item quantity="other">%1$d išsaugotų serverio ryšių</item>
-    </plurals>
-    <string name="servers_saved">Išsaugoti</string>
     <string name="server_health_title">Serverio būklė</string>
     <string name="server_health_now">dabar</string>
     <string name="server_health_range_hour">1 val.</string>
@@ -201,14 +194,12 @@
     <string name="server_health_status_offline">Neprisijungęs</string>
     <string name="server_health_status_auth_failed">Autentifikavimo klaida</string>
     <string name="server_health_status_stopped">Nematuojama</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">Veikimo laikas %1$s · %2$d pakartotinis prisijungimas šiandien</item>
-        <item quantity="few">Veikimo laikas %1$s · %2$d pakartotiniai prisijungimai šiandien</item>
-        <item quantity="many">Veikimo laikas %1$s · %2$d pakartotinio prisijungimo šiandien</item>
-        <item quantity="other">Veikimo laikas %1$s · %2$d pakartotinių prisijungimų šiandien</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">%1$d pakartotinis prisijungimas per 24 val.</item>
+        <item quantity="few">%1$d pakartotiniai prisijungimai per 24 val.</item>
+        <item quantity="many">%1$d pakartotinio prisijungimo per 24 val.</item>
+        <item quantity="other">%1$d pakartotinių prisijungimų per 24 val.</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">Matuojama…</string>
-    <string name="server_health_details">Išsami informacija</string>
     <string name="server_health_open_details">Atverti serverio būklę</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">prieš %1$s</string>
@@ -1476,7 +1467,7 @@
     <string name="settings_collapse_tool_calls_title">Grupuoti iš eilės einančius įrankius</string>
     <string name="settings_collapse_tool_calls_subtitle">Rodyti iš eilės einančius įrankių iškvietimus viena suvestinės kortele</string>
     <string name="settings_link_cards_title">Nuorodų kortelės</string>
-    <string name="settings_link_cards_subtitle">Rodyti kortelę kiekvienai žiniatinklio nuorodai žinutės pabaigoje</string>
+    <string name="settings_link_cards_subtitle">Rodyti kortelę žinutės pabaigoje kiekvienai nuorodai į PR ar problemą</string>
     <string name="settings_timeline_style_title">Chronologijos stilius</string>
     <string name="settings_timeline_style_standard_title">Standartinis</string>
     <string name="settings_timeline_style_standard_subtitle">Įrankių kortelės ir grupės tarp agento žinučių</string>
@@ -2129,6 +2120,8 @@
     <string name="component_truncation_row_full_message_title">Rodyti visą žinutę</string>
     <string name="component_truncation_row_full_message_caption">Rodoma %1$s iš %2$s simbolių</string>
     <string name="component_truncation_row_full_message_hint">Atidaro visą žinutę</string>
+    <string name="component_link_card_pull_request">PR · %1$s</string>
+    <string name="component_link_card_issue">Problema · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">Dar %1$d nuoroda</item>
         <item quantity="few">Dar %1$d nuorodos</item>

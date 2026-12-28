@@ -131,10 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile ကို လော့ခ်ချထားသည်</string>
     <string name="privacy_cover_unlock">လော့ခ်ဖွင့်ရန်</string>
     <string name="servers_title">ဆာဗာများ</string>
-    <plurals name="servers_profile_count">
-        <item quantity="other">ဆာဗာချိတ်ဆက်မှု %1$d ခု</item>
-    </plurals>
-    <string name="servers_saved">သိမ်းထားသည်</string>
     <string name="server_health_title">ဆာဗာ အခြေအနေ</string>
     <string name="server_health_now">ယခု</string>
     <string name="server_health_range_hour">၁ နာရီ</string>
@@ -195,11 +191,9 @@
     <string name="server_health_status_offline">အော့ဖ်လိုင်း</string>
     <string name="server_health_status_auth_failed">အထောက်အထားစိစစ်မှု မအောင်မြင်</string>
     <string name="server_health_status_stopped">မတိုင်းတာနေပါ</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="other">လည်ပတ်ချိန် %1$s · ယနေ့ ပြန်ချိတ်မှု %2$d ကြိမ်</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="other">၂၄ နာရီအတွင်း ပြန်ချိတ်မှု %1$d ကြိမ်</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">တိုင်းတာနေသည်…</string>
-    <string name="server_health_details">အသေးစိတ်</string>
     <string name="server_health_open_details">ဆာဗာ အခြေအနေ ဖွင့်ရန်</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">လွန်ခဲ့သော %1$s</string>
@@ -1239,7 +1233,7 @@
     <string name="settings_collapse_tool_calls_title">ဆက်တိုက်ကိရိယာများကို အုပ်စုဖွဲ့ရန်</string>
     <string name="settings_collapse_tool_calls_subtitle">ဆက်တိုက်ကိရိယာခေါ်ဆိုမှုများကို အနှစ်ချုပ်ကတ်တစ်ခုအဖြစ် ပြရန်</string>
     <string name="settings_link_cards_title">လင့်ခ်ကတ်များ</string>
-    <string name="settings_link_cards_subtitle">မက်ဆေ့ချ်အဆုံးတွင် ဝဘ်လင့်ခ်တစ်ခုစီအတွက် ကတ်တစ်ခု ပြရန်</string>
+    <string name="settings_link_cards_subtitle">မက်ဆေ့ချ်အဆုံးတွင် pull request နှင့် issue လင့်ခ်တစ်ခုစီအတွက် ကတ်တစ်ခု ပြရန်</string>
     <string name="settings_timeline_style_title">အချိန်ကြောင်းပုံစံ</string>
     <string name="settings_timeline_style_standard_title">စံ</string>
     <string name="settings_timeline_style_standard_subtitle">အေးဂျင့်၏ မက်ဆေ့ချ်များကြားရှိ ကိရိယာကတ်များနှင့် အုပ်စုများ</string>
@@ -1805,6 +1799,8 @@
     <string name="component_truncation_row_full_message_title">မက်ဆေ့ချ်အပြည့်အစုံ ပြရန်</string>
     <string name="component_truncation_row_full_message_caption">စာလုံး %2$s လုံးအနက် %1$s လုံး ပြထားသည်</string>
     <string name="component_truncation_row_full_message_hint">မက်ဆေ့ချ်တစ်ခုလုံးကို ဖွင့်သည်</string>
+    <string name="component_link_card_pull_request">Pull request · %1$s</string>
+    <string name="component_link_card_issue">Issue · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="other">နောက်ထပ် လင့်ခ် %1$d ခု</item>
     </plurals>

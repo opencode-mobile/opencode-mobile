@@ -57,6 +57,17 @@
     "steps": [{ "tap": "More options" }, { "tap": "Settings" }],
     "ready": "Appearance"
   },
+  "servers": {
+    "about": "Servers in Settings, with the active server's health",
+    "steps": [
+      { "wait": "Code samples request" },
+      { "tap": "More options" },
+      { "tap": "Settings" },
+      { "tap": "Servers" },
+      { "wait": "Edit Studio Mac" }
+    ],
+    "ready": "Add server"
+  },
   "edit-server": {
     "about": "Edit server for the connected server",
     "steps": [
@@ -205,6 +216,64 @@
     "about": "The Project sheet of a New session draft",
     "steps": [{ "tap": "New session" }, { "tap": "Project" }],
     "ready": "Choose project"
+  },
+  "markdown": {
+    "about": "A reply with a heading, a list and code, in the Component Gallery",
+    "steps": [
+      { "tap": "More options" },
+      { "tap": "Settings" },
+      { "scroll": "About" },
+      { "tap": "About" },
+      { "tap": "Developer Tools" },
+      { "tap": "Component Gallery" },
+      { "scroll": "Status Stack" },
+      { "scroll": "List Group" },
+      { "scroll": "Section Header" },
+      { "scroll": "Tree Row" },
+      { "scroll": "Message List" },
+      { "scroll": "Rendered Markdown" },
+      { "tap": "Rendered Markdown" }
+    ],
+    "ready": "Release checklist"
+  },
+  "markdown-lists": {
+    "about": "Nested lists, tasks, quotes and a table in a reply, in the Component Gallery",
+    "steps": [
+      { "tap": "More options" },
+      { "tap": "Settings" },
+      { "scroll": "About" },
+      { "tap": "About" },
+      { "tap": "Developer Tools" },
+      { "tap": "Component Gallery" },
+      { "scroll": "Status Stack" },
+      { "scroll": "List Group" },
+      { "scroll": "Section Header" },
+      { "scroll": "Tree Row" },
+      { "scroll": "Message List" },
+      { "scroll": "Rendered Markdown" },
+      { "tap": "Rendered Markdown" },
+      { "tap": "Lists" }
+    ],
+    "ready": "Parser tests"
+  },
+  "link-cards": {
+    "about": "Link Cards in messages, in the Component Gallery",
+    "steps": [
+      { "tap": "More options" },
+      { "tap": "Settings" },
+      { "scroll": "About" },
+      { "tap": "About" },
+      { "tap": "Developer Tools" },
+      { "tap": "Component Gallery" },
+      { "scroll": "Status Stack" },
+      { "scroll": "List Group" },
+      { "scroll": "Section Header" },
+      { "scroll": "Tree Row" },
+      { "scroll": "Message List" },
+      { "scroll": "Link Cards" },
+      { "tap": "Link Cards" }
+    ],
+    "ready": "In an outgoing message"
   },
   "timeline-style": {
     "about": "The Timeline Style sheet, in the Session Chat Playground",

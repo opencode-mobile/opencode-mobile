@@ -131,10 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile terkunci</string>
     <string name="privacy_cover_unlock">Buka kunci</string>
     <string name="servers_title">Server</string>
-    <plurals name="servers_profile_count">
-        <item quantity="other">%1$d koneksi server</item>
-    </plurals>
-    <string name="servers_saved">Tersimpan</string>
     <string name="server_health_title">Kesehatan server</string>
     <string name="server_health_now">sekarang</string>
     <string name="server_health_range_hour">1 j</string>
@@ -195,11 +191,9 @@
     <string name="server_health_status_offline">Offline</string>
     <string name="server_health_status_auth_failed">Autentikasi gagal</string>
     <string name="server_health_status_stopped">Tidak mengukur</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="other">Uptime %1$s · %2$d kali sambung ulang hari ini</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="other">%1$d kali sambung ulang dalam 24 j</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">Mengukur…</string>
-    <string name="server_health_details">Detail</string>
     <string name="server_health_open_details">Buka kesehatan server</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">%1$s lalu</string>
@@ -1239,7 +1233,7 @@
     <string name="settings_collapse_tool_calls_title">Kelompokkan alat berurutan</string>
     <string name="settings_collapse_tool_calls_subtitle">Tampilkan panggilan alat berurutan sebagai satu kartu ringkasan</string>
     <string name="settings_link_cards_title">Kartu tautan</string>
-    <string name="settings_link_cards_subtitle">Tampilkan kartu untuk setiap tautan web di akhir pesan</string>
+    <string name="settings_link_cards_subtitle">Tampilkan kartu untuk setiap tautan pull request dan issue di akhir pesan</string>
     <string name="settings_timeline_style_title">Gaya Linimasa</string>
     <string name="settings_timeline_style_standard_title">Standar</string>
     <string name="settings_timeline_style_standard_subtitle">Kartu dan grup alat di antara pesan agen</string>
@@ -1805,6 +1799,8 @@
     <string name="component_truncation_row_full_message_title">Tampilkan pesan lengkap</string>
     <string name="component_truncation_row_full_message_caption">%1$s dari %2$s karakter ditampilkan</string>
     <string name="component_truncation_row_full_message_hint">Membuka seluruh pesan</string>
+    <string name="component_link_card_pull_request">Pull request · %1$s</string>
+    <string name="component_link_card_issue">Issue · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="other">%1$d tautan lainnya</item>
     </plurals>

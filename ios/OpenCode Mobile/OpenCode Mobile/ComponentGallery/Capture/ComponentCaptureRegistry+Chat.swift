@@ -311,7 +311,7 @@ private extension ComponentCaptureRegistry {
     }
 
     static var renderedMarkdownEntry: ComponentCaptureEntry {
-        let ids = ["assistant", "request", "code", "languages", "rich", "table", "diff"]
+        let ids = ["assistant", "lists", "request", "code", "rich", "table", "diff"]
         return ComponentCaptureEntry(
             componentID: "rendered-markdown",
             states: ids.map { id in
@@ -319,6 +319,9 @@ private extension ComponentCaptureRegistry {
                     if let sample = RenderedMarkdownGalleryMocks.sample(id) { RenderedMarkdownGalleryView.render(sample) }
                 }
             } + [
+                ComponentCaptureState("languages", height: 780, note: "Taller than the screen; the last blocks are cut.") {
+                    if let sample = RenderedMarkdownGalleryMocks.sample("languages") { RenderedMarkdownGalleryView.render(sample) }
+                },
                 ComponentCaptureState("headings-and-inline") {
                     if let sample = RenderedMarkdownGalleryMocks.sample("headings") { RenderedMarkdownGalleryView.render(sample) }
                 },

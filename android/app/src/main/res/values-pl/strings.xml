@@ -131,13 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile jest zablokowany</string>
     <string name="privacy_cover_unlock">Odblokuj</string>
     <string name="servers_title">Serwery</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">%1$d zapisane połączenie</item>
-        <item quantity="few">%1$d zapisane połączenia</item>
-        <item quantity="many">%1$d zapisanych połączeń</item>
-        <item quantity="other">%1$d zapisanego połączenia</item>
-    </plurals>
-    <string name="servers_saved">Zapisane</string>
     <string name="server_health_title">Stan serwera</string>
     <string name="server_health_now">teraz</string>
     <string name="server_health_range_hour">1 godz.</string>
@@ -201,14 +194,12 @@
     <string name="server_health_status_offline">Offline</string>
     <string name="server_health_status_auth_failed">Błąd uwierzytelniania</string>
     <string name="server_health_status_stopped">Pomiar wstrzymany</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">Czas działania %1$s · %2$d ponowne połączenie dziś</item>
-        <item quantity="few">Czas działania %1$s · %2$d ponowne połączenia dziś</item>
-        <item quantity="many">Czas działania %1$s · %2$d ponownych połączeń dziś</item>
-        <item quantity="other">Czas działania %1$s · %2$d ponownego połączenia dziś</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">%1$d ponowne połączenie w 24 godz.</item>
+        <item quantity="few">%1$d ponowne połączenia w 24 godz.</item>
+        <item quantity="many">%1$d ponownych połączeń w 24 godz.</item>
+        <item quantity="other">%1$d ponownego połączenia w 24 godz.</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">Mierzenie…</string>
-    <string name="server_health_details">Szczegóły</string>
     <string name="server_health_open_details">Otwórz stan serwera</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">%1$s temu</string>
@@ -1476,7 +1467,7 @@
     <string name="settings_collapse_tool_calls_title">Grupuj kolejne narzędzia</string>
     <string name="settings_collapse_tool_calls_subtitle">Pokazuj kolejne wywołania narzędzi jako jedną kartę podsumowania</string>
     <string name="settings_link_cards_title">Karty linków</string>
-    <string name="settings_link_cards_subtitle">Pokazuj kartę dla każdego linku na końcu wiadomości</string>
+    <string name="settings_link_cards_subtitle">Pokazuj na końcu wiadomości kartę dla każdego linku do pull requesta lub zgłoszenia</string>
     <string name="settings_timeline_style_title">Styl osi czasu</string>
     <string name="settings_timeline_style_standard_title">Standardowy</string>
     <string name="settings_timeline_style_standard_subtitle">Karty narzędzi i grupy między wiadomościami agenta</string>
@@ -2129,6 +2120,8 @@
     <string name="component_truncation_row_full_message_title">Pokaż całą wiadomość</string>
     <string name="component_truncation_row_full_message_caption">Pokazano %1$s z %2$s znaków</string>
     <string name="component_truncation_row_full_message_hint">Otwiera całą wiadomość</string>
+    <string name="component_link_card_pull_request">Pull request · %1$s</string>
+    <string name="component_link_card_issue">Zgłoszenie · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">+%1$d link więcej</item>
         <item quantity="few">+%1$d linki więcej</item>

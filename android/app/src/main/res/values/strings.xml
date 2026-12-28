@@ -166,11 +166,6 @@
     <string name="privacy_cover_unlock">Unlock</string>
 
     <string name="servers_title">Servers</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">%1$d Connection Profile</item>
-        <item quantity="other">%1$d Connection Profiles</item>
-    </plurals>
-    <string name="servers_saved">Saved</string>
     <string name="server_health_title">Server health</string>
     <string name="server_health_now">now</string>
     <string name="server_health_range_hour">1 h</string>
@@ -232,12 +227,11 @@
     <string name="server_health_status_offline">Offline</string>
     <string name="server_health_status_auth_failed">Auth failed</string>
     <string name="server_health_status_stopped">Not measuring</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">Uptime %1$s · %2$d reconnect today</item>
-        <item quantity="other">Uptime %1$s · %2$d reconnects today</item>
+    <!-- End of the active server's status line on the Servers page, after "Live · 236 ms · ". %1$d is how many times the live connection dropped and came back in the last 24 hours. Keep it short. -->
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">%1$d reconnect in 24 h</item>
+        <item quantity="other">%1$d reconnects in 24 h</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">Measuring…</string>
-    <string name="server_health_details">Details</string>
     <string name="server_health_open_details">Open server health</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">%1$s ago</string>
@@ -1529,9 +1523,9 @@
     </plurals>
     <string name="settings_collapse_tool_calls_title">Group back-to-back tools</string>
     <string name="settings_collapse_tool_calls_subtitle">Show consecutive tool calls as one summary card</string>
-    <!-- Settings toggle: when on, each web link in a Session Chat message also shows as a tappable card at the end of that message. -->
+    <!-- Settings toggle: when on, each GitHub pull request or issue linked in a Session Chat message also shows as a tappable card at the end of that message. -->
     <string name="settings_link_cards_title">Link Cards</string>
-    <string name="settings_link_cards_subtitle">Show a card for each web link at the end of a message</string>
+    <string name="settings_link_cards_subtitle">Show a card for each linked pull request and issue at the end of a message</string>
     <string name="settings_timeline_style_title">Timeline Style</string>
     <string name="settings_timeline_style_standard_title">Standard</string>
     <string name="settings_timeline_style_standard_subtitle">Tool cards and groups between the agent\'s messages</string>
@@ -2245,6 +2239,10 @@
     <string name="component_truncation_row_full_message_title">Show full message</string>
     <string name="component_truncation_row_full_message_caption">%1$s of %2$s characters shown</string>
     <string name="component_truncation_row_full_message_hint">Opens the whole message</string>
+    <!-- Second line of the card for a link to a GitHub pull request; the first line is its name. %1$s is the site, such as github.com. -->
+    <string name="component_link_card_pull_request">Pull request · %1$s</string>
+    <!-- Second line of the card for a link to a GitHub issue; the first line is its name. %1$s is the site, such as github.com. -->
+    <string name="component_link_card_issue">Issue · %1$s</string>
     <!-- Row under a message's first three link cards; a tap shows the rest. %1$d is how many links are hidden. -->
     <plurals name="component_link_cards_more">
         <item quantity="one">+%1$d more link</item>

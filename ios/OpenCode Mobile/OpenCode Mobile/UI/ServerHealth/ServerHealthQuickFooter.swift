@@ -1,64 +1,66 @@
 import SwiftUI
 
-/// Footer of the active profile's card on Servers: status, ping, recent checks, and a link
-/// to Server Health. Tapping it opens Server Health.
+/// Lines the health up with the row's title: the 32pt badge and the 12pt gap after it.
+private let quickFooterTitleInset: CGFloat = 44
+/// The list item's own padding around a footer, taken into the tap target.
+private let quickFooterTapOutset: CGFloat = 12
+/// Closes up the row's own bottom padding, so the line reads as part of the row above it.
+private let quickFooterRowOverlap: CGFloat = 8
+
+/// The active server's health under its row on Servers, such as
+/// "Live · 236 ms · 28 reconnects in 24 h". Tapping it opens Server Health.
 struct ServerHealthQuickFooter: View {
     let quickView: ServerHealthQuickView
     let onOpen: () -> Void
 
     var body: some View {
         Button(action: onOpen) {
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(alignment: .center) {
-                    ServerHealthStatusChip(state: quickView.state)
-                    Spacer(minLength: 8)
-                    HStack(alignment: .firstTextBaseline, spacing: 3) {
-                        Text(verbatim: quickView.currentPingMs.map(String.init) ?? ServerHealthText.placeholder)
-                            .font(OpenCodeTypography.title.monospacedDigit())
-                            .foregroundStyle(OpenCodeColors.textStrong)
-                        Text(verbatim: "ms")
-                            .font(OpenCodeTypography.caption)
-                            .foregroundStyle(OpenCodeColors.textWeak)
-                    }
-                }
-                OpenCodeSparkline(
-                    values: quickView.recentPings.map { $0.map(Double.init) },
-                    tone: quickView.state == .live ? .success : .warning,
-                    showsGaps: true
-                )
-                .frame(height: 40)
-                HStack(spacing: 8) {
-                    Text(openCode: summary)
-                        .font(OpenCodeTypography.caption.monospacedDigit())
-                        .foregroundStyle(OpenCodeColors.textBase)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.85)
-                    Spacer(minLength: 8)
-                    HStack(spacing: 2) {
-                        Text("server_health.details")
-                        OpenCodeIconImage(icon: .chevronRight, size: 14)
-                    }
-                    .font(OpenCodeTypography.caption.weight(.medium))
-                    .foregroundStyle(OpenCodeColors.textInteractiveBase)
-                }
+            HStack(spacing: 6) {
+                ServerHealthStatusDot(state: quickView.state)
+                line
+                    .font(OpenCodeTypography.caption.monospacedDigit())
+                    .lineLimit(2)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                OpenCodeIconImage(icon: .chevronRight, size: 18)
+                    .foregroundStyle(OpenCodeColors.textBase)
             }
+            .padding(.leading, quickFooterTitleInset)
+            .frame(minHeight: 20)
+            .padding(.vertical, quickFooterTapOutset)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .padding(.vertical, -quickFooterTapOutset)
+        .padding(.top, -quickFooterRowOverlap)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("server_health.open_details"))
-        .accessibilityValue(Text(verbatim: "\(ServerHealthText.status(quickView.state).resolved), \(summary.resolved)"))
+        .accessibilityValue(Text(verbatim: ([ServerHealthText.status(quickView.state).resolved] + details).joined(separator: ", ")))
         .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier("serverHealthQuickView")
     }
 
-    private var summary: OpenCodeText {
-        guard let uptime = quickView.uptimePercent else {
-            return OpenCodeText(LocalizedStringResource("server_health.quick_view_measuring", defaultValue: "Measuring…"))
+    private var line: Text {
+        let status = Text(openCode: ServerHealthText.status(quickView.state))
+            .fontWeight(.semibold)
+            .foregroundColor(ServerHealthText.statusColor(quickView.state))
+        return details.reduce(status) { line, detail in
+            line + Text(verbatim: " · \(detail)").foregroundColor(OpenCodeColors.textBase)
         }
-        return OpenCodeText(LocalizedStringResource(
-            "server_health.quick_view_summary",
-            defaultValue: "Uptime \(ServerHealthFormat.percent(uptime)) · \(quickView.reconnects) reconnects today"
-        ))
+    }
+
+    private var details: [String] {
+        [quickView.currentPingMs.map(ServerHealthFormat.milliseconds), quickView.reconnectsLabel?.resolved].compactMap { $0 }
+    }
+}
+
+extension ServerHealthQuickView {
+    /// Such as "28 reconnects in 24 h".
+    var reconnectsLabel: OpenCodeText? {
+        reconnects.map { count in
+            OpenCodeText(LocalizedStringResource(
+                "server_health.quick_view_reconnects",
+                defaultValue: "\(count) reconnects in 24 h"
+            ))
+        }
     }
 }

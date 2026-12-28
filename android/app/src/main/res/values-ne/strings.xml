@@ -131,11 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile लक गरिएको छ</string>
     <string name="privacy_cover_unlock">अनलक गर्नुहोस्</string>
     <string name="servers_title">सर्भरहरू</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">%1$d सुरक्षित सर्भर जडान</item>
-        <item quantity="other">%1$d सुरक्षित सर्भर जडान</item>
-    </plurals>
-    <string name="servers_saved">सुरक्षित</string>
     <string name="server_health_title">सर्भरको स्वास्थ्य</string>
     <string name="server_health_now">अहिले</string>
     <string name="server_health_range_hour">१ घण्टा</string>
@@ -197,12 +192,10 @@
     <string name="server_health_status_offline">अफलाइन</string>
     <string name="server_health_status_auth_failed">प्रमाणीकरण असफल</string>
     <string name="server_health_status_stopped">मापन भइरहेको छैन</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">अपटाइम %1$s · आज %2$d पुनः जडान</item>
-        <item quantity="other">अपटाइम %1$s · आज %2$d पुनः जडान</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">२४ घण्टामा %1$d पुनः जडान</item>
+        <item quantity="other">२४ घण्टामा %1$d पुनः जडान</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">मापन हुँदैछ…</string>
-    <string name="server_health_details">विवरण</string>
     <string name="server_health_open_details">सर्भरको स्वास्थ्य खोल्नुहोस्</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">%1$s अघि</string>
@@ -1318,7 +1311,7 @@
     <string name="settings_collapse_tool_calls_title">लगातार टुलहरू समूहबद्ध गर्नुहोस्</string>
     <string name="settings_collapse_tool_calls_subtitle">लगातार टुल कलहरूलाई एउटै सारांश कार्डमा देखाउनुहोस्</string>
     <string name="settings_link_cards_title">लिंक कार्डहरू</string>
-    <string name="settings_link_cards_subtitle">सन्देशको अन्त्यमा प्रत्येक वेब लिंकका लागि कार्ड देखाउनुहोस्</string>
+    <string name="settings_link_cards_subtitle">सन्देशको अन्त्यमा लिंक गरिएका प्रत्येक pull request र इस्युका लागि कार्ड देखाउनुहोस्</string>
     <string name="settings_timeline_style_title">टाइमलाइन शैली</string>
     <string name="settings_timeline_style_standard_title">मानक</string>
     <string name="settings_timeline_style_standard_subtitle">एजेन्टका सन्देशबीच टुल कार्ड र समूहहरू</string>
@@ -1913,6 +1906,8 @@
     <string name="component_truncation_row_full_message_title">पूरा सन्देश देखाउनुहोस्</string>
     <string name="component_truncation_row_full_message_caption">%2$s मध्ये %1$s अक्षर देखाइएको</string>
     <string name="component_truncation_row_full_message_hint">पूरा सन्देश खोल्छ</string>
+    <string name="component_link_card_pull_request">Pull request · %1$s</string>
+    <string name="component_link_card_issue">इस्यु · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">+%1$d थप लिंक</item>
         <item quantity="other">+%1$d थप लिंक</item>

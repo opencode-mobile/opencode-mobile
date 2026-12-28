@@ -131,10 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile ຖືກລັອກ</string>
     <string name="privacy_cover_unlock">ປົດລັອກ</string>
     <string name="servers_title">ເຊີບເວີ</string>
-    <plurals name="servers_profile_count">
-        <item quantity="other">%1$d ການເຊື່ອມຕໍ່ເຊີບເວີ</item>
-    </plurals>
-    <string name="servers_saved">ບັນທຶກແລ້ວ</string>
     <string name="server_health_title">ສຸຂະພາບເຊີບເວີ</string>
     <string name="server_health_now">ຕອນນີ້</string>
     <string name="server_health_range_hour">1 ຊມ</string>
@@ -195,11 +191,9 @@
     <string name="server_health_status_offline">ອອຟລາຍ</string>
     <string name="server_health_status_auth_failed">ຢືນຢັນບໍ່ສຳເລັດ</string>
     <string name="server_health_status_stopped">ບໍ່ໄດ້ວັດ</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="other">ເວລາເຮັດວຽກ %1$s · ເຊື່ອມຕໍ່ຄືນ %2$d ຄັ້ງມື້ນີ້</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="other">ເຊື່ອມຕໍ່ຄືນ %1$d ຄັ້ງໃນ 24 ຊມ</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">ກຳລັງວັດ…</string>
-    <string name="server_health_details">ລາຍລະອຽດ</string>
     <string name="server_health_open_details">ເປີດສຸຂະພາບເຊີບເວີ</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">%1$s ກ່ອນ</string>
@@ -1239,7 +1233,7 @@
     <string name="settings_collapse_tool_calls_title">ຈັດກຸ່ມເຄື່ອງມືທີ່ຕໍ່ເນື່ອງກັນ</string>
     <string name="settings_collapse_tool_calls_subtitle">ສະແດງການເອີ້ນເຄື່ອງມືທີ່ຕໍ່ເນື່ອງກັນເປັນບັດສະຫຼຸບດຽວ</string>
     <string name="settings_link_cards_title">ບັດລິ້ງ</string>
-    <string name="settings_link_cards_subtitle">ສະແດງບັດສຳລັບແຕ່ລະລິ້ງເວັບຢູ່ທ້າຍຂໍ້ຄວາມ</string>
+    <string name="settings_link_cards_subtitle">ສະແດງບັດສຳລັບແຕ່ລະລິ້ງ pull request ແລະ issue ຢູ່ທ້າຍຂໍ້ຄວາມ</string>
     <string name="settings_timeline_style_title">ຮູບແບບໄທມ໌ລາຍ</string>
     <string name="settings_timeline_style_standard_title">ມາດຕະຖານ</string>
     <string name="settings_timeline_style_standard_subtitle">ບັດເຄື່ອງມືແລະກຸ່ມລະຫວ່າງຂໍ້ຄວາມຂອງຕົວແທນ</string>
@@ -1805,6 +1799,8 @@
     <string name="component_truncation_row_full_message_title">ສະແດງຂໍ້ຄວາມທັງໝົດ</string>
     <string name="component_truncation_row_full_message_caption">ສະແດງ %1$s ຈາກ %2$s ຕົວອັກສອນ</string>
     <string name="component_truncation_row_full_message_hint">ເປີດຂໍ້ຄວາມທັງໝົດ</string>
+    <string name="component_link_card_pull_request">Pull request · %1$s</string>
+    <string name="component_link_card_issue">Issue · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="other">+ອີກ %1$d ລິ້ງ</item>
     </plurals>

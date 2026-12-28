@@ -131,11 +131,6 @@
     <string name="privacy_cover_locked_label">Az OpenCode Mobile zárolva van</string>
     <string name="privacy_cover_unlock">Feloldás</string>
     <string name="servers_title">Kiszolgálók</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">%1$d mentett kiszolgálókapcsolat</item>
-        <item quantity="other">%1$d mentett kiszolgálókapcsolat</item>
-    </plurals>
-    <string name="servers_saved">Mentett</string>
     <string name="server_health_title">Kiszolgáló állapota</string>
     <string name="server_health_now">most</string>
     <string name="server_health_range_hour">1 ó</string>
@@ -197,12 +192,10 @@
     <string name="server_health_status_offline">Offline</string>
     <string name="server_health_status_auth_failed">Hitelesítés sikertelen</string>
     <string name="server_health_status_stopped">Nincs mérés</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">Üzemidő %1$s · %2$d újracsatlakozás ma</item>
-        <item quantity="other">Üzemidő %1$s · %2$d újracsatlakozás ma</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">%1$d újracsatlakozás 24 ó alatt</item>
+        <item quantity="other">%1$d újracsatlakozás 24 ó alatt</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">Mérés…</string>
-    <string name="server_health_details">Részletek</string>
     <string name="server_health_open_details">Kiszolgáló állapotának megnyitása</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">%1$s ezelőtt</string>
@@ -1318,7 +1311,7 @@
     <string name="settings_collapse_tool_calls_title">Egymás utáni eszközök csoportosítása</string>
     <string name="settings_collapse_tool_calls_subtitle">Egymás utáni eszközhívások megjelenítése egyetlen összefoglaló kártyán</string>
     <string name="settings_link_cards_title">Linkkártyák</string>
-    <string name="settings_link_cards_subtitle">Kártya megjelenítése az üzenet végén minden webes linkhez</string>
+    <string name="settings_link_cards_subtitle">Kártya megjelenítése az üzenet végén minden belinkelt pull requesthez és issue-hoz</string>
     <string name="settings_timeline_style_title">Idővonal stílusa</string>
     <string name="settings_timeline_style_standard_title">Normál</string>
     <string name="settings_timeline_style_standard_subtitle">Eszközkártyák és csoportok az ügynök üzenetei között</string>
@@ -1913,6 +1906,8 @@
     <string name="component_truncation_row_full_message_title">Teljes üzenet megjelenítése</string>
     <string name="component_truncation_row_full_message_caption">%1$s/%2$s karakter látható</string>
     <string name="component_truncation_row_full_message_hint">Megnyitja a teljes üzenetet</string>
+    <string name="component_link_card_pull_request">Pull request · %1$s</string>
+    <string name="component_link_card_issue">Issue · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">További %1$d link</item>
         <item quantity="other">További %1$d link</item>

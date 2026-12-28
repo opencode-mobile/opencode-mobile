@@ -131,10 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile 잠김</string>
     <string name="privacy_cover_unlock">잠금 해제</string>
     <string name="servers_title">서버</string>
-    <plurals name="servers_profile_count">
-        <item quantity="other">저장된 서버 연결 %1$d개</item>
-    </plurals>
-    <string name="servers_saved">저장됨</string>
     <string name="server_health_title">서버 상태</string>
     <string name="server_health_now">지금</string>
     <string name="server_health_range_hour">1시간</string>
@@ -195,11 +191,9 @@
     <string name="server_health_status_offline">오프라인</string>
     <string name="server_health_status_auth_failed">인증 실패</string>
     <string name="server_health_status_stopped">측정 안 함</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="other">가동 시간 %1$s · 오늘 재연결 %2$d회</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="other">24시간 동안 재연결 %1$d회</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">측정 중…</string>
-    <string name="server_health_details">자세히</string>
     <string name="server_health_open_details">서버 상태 열기</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">%1$s 전</string>
@@ -1239,7 +1233,7 @@
     <string name="settings_collapse_tool_calls_title">연속 도구 묶기</string>
     <string name="settings_collapse_tool_calls_subtitle">연속된 도구 호출을 요약 카드 하나로 표시</string>
     <string name="settings_link_cards_title">링크 카드</string>
-    <string name="settings_link_cards_subtitle">메시지 끝에 각 웹 링크를 카드로 표시해요</string>
+    <string name="settings_link_cards_subtitle">메시지 끝에 링크된 각 Pull request와 이슈를 카드로 표시해요</string>
     <string name="settings_timeline_style_title">타임라인 스타일</string>
     <string name="settings_timeline_style_standard_title">표준</string>
     <string name="settings_timeline_style_standard_subtitle">에이전트 메시지 사이에 도구 카드와 그룹 표시</string>
@@ -1805,6 +1799,8 @@
     <string name="component_truncation_row_full_message_title">전체 메시지 보기</string>
     <string name="component_truncation_row_full_message_caption">%2$s자 중 %1$s자 표시 중</string>
     <string name="component_truncation_row_full_message_hint">전체 메시지를 열어요</string>
+    <string name="component_link_card_pull_request">Pull request · %1$s</string>
+    <string name="component_link_card_issue">이슈 · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="other">링크 %1$d개 더 보기</item>
     </plurals>

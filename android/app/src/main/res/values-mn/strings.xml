@@ -131,11 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile түгжигдсэн</string>
     <string name="privacy_cover_unlock">Түгжээ тайлах</string>
     <string name="servers_title">Серверүүд</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">%1$d хадгалсан серверийн холболт</item>
-        <item quantity="other">%1$d хадгалсан серверийн холболт</item>
-    </plurals>
-    <string name="servers_saved">Хадгалсан</string>
     <string name="server_health_title">Серверийн төлөв</string>
     <string name="server_health_now">одоо</string>
     <string name="server_health_range_hour">1 ц</string>
@@ -197,12 +192,10 @@
     <string name="server_health_status_offline">Офлайн</string>
     <string name="server_health_status_auth_failed">Нэвтрэлт амжилтгүй</string>
     <string name="server_health_status_stopped">Хэмжихгүй байна</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">Ажилласан %1$s · өнөөдөр %2$d дахин холболт</item>
-        <item quantity="other">Ажилласан %1$s · өнөөдөр %2$d дахин холболт</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">24 цагт %1$d дахин холболт</item>
+        <item quantity="other">24 цагт %1$d дахин холболт</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">Хэмжиж байна…</string>
-    <string name="server_health_details">Дэлгэрэнгүй</string>
     <string name="server_health_open_details">Серверийн төлөвийг нээх</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">%1$s өмнө</string>
@@ -1318,7 +1311,7 @@
     <string name="settings_collapse_tool_calls_title">Дараалсан хэрэгслийг бүлэглэх</string>
     <string name="settings_collapse_tool_calls_subtitle">Дараалсан хэрэгслийн дуудлагыг нэг хураангуй картаар харуулах</string>
     <string name="settings_link_cards_title">Холбоосын карт</string>
-    <string name="settings_link_cards_subtitle">Мессежийн төгсгөлд веб холбоос бүрт карт харуулах</string>
+    <string name="settings_link_cards_subtitle">Мессежийн төгсгөлд pull request болон issue-ийн холбоос бүрт карт харуулах</string>
     <string name="settings_timeline_style_title">Түүхийн хэлбэр</string>
     <string name="settings_timeline_style_standard_title">Стандарт</string>
     <string name="settings_timeline_style_standard_subtitle">Агентын мессежүүдийн хоорондох хэрэгслийн карт ба бүлгүүд</string>
@@ -1913,6 +1906,8 @@
     <string name="component_truncation_row_full_message_title">Мессежийг бүтнээр нь харуулах</string>
     <string name="component_truncation_row_full_message_caption">%2$s тэмдэгтээс %1$s нь харагдаж байна</string>
     <string name="component_truncation_row_full_message_hint">Мессежийг бүтнээр нь нээнэ</string>
+    <string name="component_link_card_pull_request">Pull request · %1$s</string>
+    <string name="component_link_card_issue">Issue · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">+%1$d холбоос</item>
         <item quantity="other">+%1$d холбоос</item>

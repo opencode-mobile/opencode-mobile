@@ -131,11 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile er låst</string>
     <string name="privacy_cover_unlock">Lås opp</string>
     <string name="servers_title">Servere</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">%1$d servertilkobling</item>
-        <item quantity="other">%1$d servertilkoblinger</item>
-    </plurals>
-    <string name="servers_saved">Lagret</string>
     <string name="server_health_title">Serverstatus</string>
     <string name="server_health_now">nå</string>
     <string name="server_health_range_hour">1 t</string>
@@ -197,12 +192,10 @@
     <string name="server_health_status_offline">Frakoblet</string>
     <string name="server_health_status_auth_failed">Autentisering mislyktes</string>
     <string name="server_health_status_stopped">Måler ikke</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">Oppetid %1$s · %2$d gjenoppkobling i dag</item>
-        <item quantity="other">Oppetid %1$s · %2$d gjenoppkoblinger i dag</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">%1$d gjenoppkobling på 24 t</item>
+        <item quantity="other">%1$d gjenoppkoblinger på 24 t</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">Måler…</string>
-    <string name="server_health_details">Detaljer</string>
     <string name="server_health_open_details">Åpne serverstatus</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">%1$s siden</string>
@@ -1318,7 +1311,7 @@
     <string name="settings_collapse_tool_calls_title">Grupper verktøy på rad</string>
     <string name="settings_collapse_tool_calls_subtitle">Vis påfølgende verktøykall som ett sammendragskort</string>
     <string name="settings_link_cards_title">Lenkekort</string>
-    <string name="settings_link_cards_subtitle">Vis et kort for hver nettlenke på slutten av en melding</string>
+    <string name="settings_link_cards_subtitle">Vis et kort på slutten av en melding for hver lenke til en pull request eller et issue</string>
     <string name="settings_timeline_style_title">Tidslinjestil</string>
     <string name="settings_timeline_style_standard_title">Standard</string>
     <string name="settings_timeline_style_standard_subtitle">Verktøykort og grupper mellom agentens meldinger</string>
@@ -1913,6 +1906,8 @@
     <string name="component_truncation_row_full_message_title">Vis hele meldingen</string>
     <string name="component_truncation_row_full_message_caption">%1$s av %2$s tegn vist</string>
     <string name="component_truncation_row_full_message_hint">Åpner hele meldingen</string>
+    <string name="component_link_card_pull_request">Pull request · %1$s</string>
+    <string name="component_link_card_issue">Issue · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">%1$d lenke til</item>
         <item quantity="other">%1$d lenker til</item>

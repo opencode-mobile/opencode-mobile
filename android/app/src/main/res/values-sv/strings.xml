@@ -131,11 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile är låst</string>
     <string name="privacy_cover_unlock">Lås upp</string>
     <string name="servers_title">Servrar</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">%1$d serveranslutning</item>
-        <item quantity="other">%1$d serveranslutningar</item>
-    </plurals>
-    <string name="servers_saved">Sparade</string>
     <string name="server_health_title">Serverhälsa</string>
     <string name="server_health_now">nu</string>
     <string name="server_health_range_hour">1 h</string>
@@ -197,12 +192,10 @@
     <string name="server_health_status_offline">Offline</string>
     <string name="server_health_status_auth_failed">Inloggning misslyckades</string>
     <string name="server_health_status_stopped">Mäter inte</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">Drifttid %1$s · %2$d återanslutning i dag</item>
-        <item quantity="other">Drifttid %1$s · %2$d återanslutningar i dag</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">%1$d återanslutning på 24 h</item>
+        <item quantity="other">%1$d återanslutningar på 24 h</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">Mäter…</string>
-    <string name="server_health_details">Detaljer</string>
     <string name="server_health_open_details">Öppna serverhälsa</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">%1$s sedan</string>
@@ -1318,7 +1311,7 @@
     <string name="settings_collapse_tool_calls_title">Gruppera verktyg i följd</string>
     <string name="settings_collapse_tool_calls_subtitle">Visa efterföljande verktygsanrop som ett sammanfattningskort</string>
     <string name="settings_link_cards_title">Länkkort</string>
-    <string name="settings_link_cards_subtitle">Visa ett kort för varje webblänk i slutet av ett meddelande</string>
+    <string name="settings_link_cards_subtitle">Visa ett kort i slutet av ett meddelande för varje länk till en pull request eller ett ärende</string>
     <string name="settings_timeline_style_title">Tidslinjestil</string>
     <string name="settings_timeline_style_standard_title">Standard</string>
     <string name="settings_timeline_style_standard_subtitle">Verktygskort och grupper mellan agentens meddelanden</string>
@@ -1913,6 +1906,8 @@
     <string name="component_truncation_row_full_message_title">Visa hela meddelandet</string>
     <string name="component_truncation_row_full_message_caption">%1$s av %2$s tecken visas</string>
     <string name="component_truncation_row_full_message_hint">Öppnar hela meddelandet</string>
+    <string name="component_link_card_pull_request">Pull request · %1$s</string>
+    <string name="component_link_card_issue">Ärende · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">%1$d länk till</item>
         <item quantity="other">%1$d länkar till</item>

@@ -131,13 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile je zaklenjen</string>
     <string name="privacy_cover_unlock">Odkleni</string>
     <string name="servers_title">Strežniki</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">%1$d shranjena povezava s strežnikom</item>
-        <item quantity="two">%1$d shranjeni povezavi s strežnikom</item>
-        <item quantity="few">%1$d shranjene povezave s strežnikom</item>
-        <item quantity="other">%1$d shranjenih povezav s strežnikom</item>
-    </plurals>
-    <string name="servers_saved">Shranjeni</string>
     <string name="server_health_title">Stanje strežnika</string>
     <string name="server_health_now">zdaj</string>
     <string name="server_health_range_hour">1 h</string>
@@ -201,14 +194,12 @@
     <string name="server_health_status_offline">Brez povezave</string>
     <string name="server_health_status_auth_failed">Prijava ni uspela</string>
     <string name="server_health_status_stopped">Brez merjenja</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">Čas delovanja %1$s · %2$d ponovna povezava danes</item>
-        <item quantity="two">Čas delovanja %1$s · %2$d ponovni povezavi danes</item>
-        <item quantity="few">Čas delovanja %1$s · %2$d ponovne povezave danes</item>
-        <item quantity="other">Čas delovanja %1$s · %2$d ponovnih povezav danes</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">%1$d ponovna povezava v 24 h</item>
+        <item quantity="two">%1$d ponovni povezavi v 24 h</item>
+        <item quantity="few">%1$d ponovne povezave v 24 h</item>
+        <item quantity="other">%1$d ponovnih povezav v 24 h</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">Merjenje …</string>
-    <string name="server_health_details">Podrobnosti</string>
     <string name="server_health_open_details">Odprite stanje strežnika</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">pred %1$s</string>
@@ -1476,7 +1467,7 @@
     <string name="settings_collapse_tool_calls_title">Združi zaporedna orodja</string>
     <string name="settings_collapse_tool_calls_subtitle">Prikaži zaporedne klice orodij kot eno kartico s povzetkom</string>
     <string name="settings_link_cards_title">Kartice povezav</string>
-    <string name="settings_link_cards_subtitle">Na koncu sporočila prikaži kartico za vsako spletno povezavo</string>
+    <string name="settings_link_cards_subtitle">Na koncu sporočila prikaži kartico za vsako povezavo do pull requesta ali zadeve</string>
     <string name="settings_timeline_style_title">Slog časovnice</string>
     <string name="settings_timeline_style_standard_title">Standardno</string>
     <string name="settings_timeline_style_standard_subtitle">Kartice orodij in skupine med sporočili agenta</string>
@@ -2129,6 +2120,8 @@
     <string name="component_truncation_row_full_message_title">Pokaži celotno sporočilo</string>
     <string name="component_truncation_row_full_message_caption">Prikazanih %1$s od %2$s znakov</string>
     <string name="component_truncation_row_full_message_hint">Odpre celotno sporočilo</string>
+    <string name="component_link_card_pull_request">Pull request · %1$s</string>
+    <string name="component_link_card_issue">Zadeva · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">Še %1$d povezava</item>
         <item quantity="two">Še %1$d povezavi</item>

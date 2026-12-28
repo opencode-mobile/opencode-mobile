@@ -131,10 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile 已鎖定</string>
     <string name="privacy_cover_unlock">解鎖</string>
     <string name="servers_title">伺服器</string>
-    <plurals name="servers_profile_count">
-        <item quantity="other">%1$d 個伺服器連線</item>
-    </plurals>
-    <string name="servers_saved">已儲存</string>
     <string name="server_health_title">伺服器健康狀態</string>
     <string name="server_health_now">現在</string>
     <string name="server_health_range_hour">1 小時</string>
@@ -195,11 +191,9 @@
     <string name="server_health_status_offline">離線</string>
     <string name="server_health_status_auth_failed">驗證失敗</string>
     <string name="server_health_status_stopped">未量測</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="other">運作時間 %1$s · 今日重新連線 %2$d 次</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="other">24 小時內重新連線 %1$d 次</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">量測中…</string>
-    <string name="server_health_details">詳細資料</string>
     <string name="server_health_open_details">開啟伺服器健康狀態</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">%1$s前</string>
@@ -1239,7 +1233,7 @@
     <string name="settings_collapse_tool_calls_title">合併連續的工具</string>
     <string name="settings_collapse_tool_calls_subtitle">將連續的工具呼叫顯示為一張摘要卡片</string>
     <string name="settings_link_cards_title">連結卡片</string>
-    <string name="settings_link_cards_subtitle">在訊息結尾為每個網頁連結顯示一張卡片</string>
+    <string name="settings_link_cards_subtitle">在訊息結尾為每個 Pull request 和 Issue 連結顯示一張卡片</string>
     <string name="settings_timeline_style_title">時間軸樣式</string>
     <string name="settings_timeline_style_standard_title">標準</string>
     <string name="settings_timeline_style_standard_subtitle">代理程式訊息之間顯示工具卡片與群組</string>
@@ -1805,6 +1799,8 @@
     <string name="component_truncation_row_full_message_title">顯示完整訊息</string>
     <string name="component_truncation_row_full_message_caption">已顯示 %1$s／%2$s 個字元</string>
     <string name="component_truncation_row_full_message_hint">開啟整則訊息</string>
+    <string name="component_link_card_pull_request">Pull request · %1$s</string>
+    <string name="component_link_card_issue">Issue · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="other">還有 %1$d 個連結</item>
     </plurals>

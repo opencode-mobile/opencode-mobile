@@ -46,18 +46,19 @@ import Testing
 
     @Test func parsedDocument_carriesTheSharedLinks() {
         let document = OpenCodeRenderedMarkdownParser.parse(
-            "Read [the guide](https://example.com/guide/) and https://github.com/example/app/pull/34"
+            "Read [the docs](https://example.com/docs), [the bug](https://github.com/example/app/issues/12) "
+                + "and https://github.com/example/app/pull/34"
         )
 
-        #expect(document.links.map(\.url) == ["https://example.com/guide/", "https://github.com/example/app/pull/34"])
-        #expect(document.links.map(\.title) == ["the guide", "example/app #34"])
-        #expect(document.links.first?.displayUrl == "example.com/guide")
+        #expect(document.links.map(\.url) == ["https://github.com/example/app/issues/12", "https://github.com/example/app/pull/34"])
+        #expect(document.links.map(\.title) == ["the bug", "example/app #34"])
+        #expect(document.links.map(\.kind) == [.issue, .pullRequest])
     }
 
     @Test func settingOn_showsTheDocumentsLinks_settingOffOrStreamingShowsNone() {
-        let document = OpenCodeRenderedMarkdownParser.parse("See https://example.com/a")
+        let document = OpenCodeRenderedMarkdownParser.parse("See https://github.com/example/app/pull/1")
 
-        #expect(SessionChatLinkCards.links(document: document, enabled: true).map(\.url) == ["https://example.com/a"])
+        #expect(SessionChatLinkCards.links(document: document, enabled: true).map(\.url) == ["https://github.com/example/app/pull/1"])
         #expect(SessionChatLinkCards.links(document: document, enabled: false).isEmpty)
         #expect(SessionChatLinkCards.links(document: document, enabled: true, isStreaming: true).isEmpty)
         #expect(SessionChatLinkCards.links(document: nil, enabled: true).isEmpty)
@@ -65,7 +66,7 @@ import Testing
 
     @Test func threeCardsShowUntilExpanded() {
         let links = OpenCodeRenderedMarkdownParser.parse(
-            "https://example.com/1 https://example.com/2 https://example.com/3 https://example.com/4"
+            (1 ... 4).map { "https://github.com/example/app/pull/\($0)" }.joined(separator: " ")
         ).links
 
         #expect(OpenCodeLinkCards.shown(links, expanded: false).count == 3)

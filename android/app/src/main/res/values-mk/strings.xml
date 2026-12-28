@@ -131,11 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile е заклучен</string>
     <string name="privacy_cover_unlock">Отклучи</string>
     <string name="servers_title">Сервери</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">%1$d зачувана врска со сервер</item>
-        <item quantity="other">%1$d зачувани врски со сервер</item>
-    </plurals>
-    <string name="servers_saved">Зачувани</string>
     <string name="server_health_title">Состојба на серверот</string>
     <string name="server_health_now">сега</string>
     <string name="server_health_range_hour">1 ч</string>
@@ -197,12 +192,10 @@
     <string name="server_health_status_offline">Офлајн</string>
     <string name="server_health_status_auth_failed">Автентикацијата не успеа</string>
     <string name="server_health_status_stopped">Не се мери</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">Време на работа %1$s · %2$d повторно поврзување денес</item>
-        <item quantity="other">Време на работа %1$s · %2$d повторни поврзувања денес</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">%1$d повторно поврзување за 24 ч</item>
+        <item quantity="other">%1$d повторни поврзувања за 24 ч</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">Се мери…</string>
-    <string name="server_health_details">Детали</string>
     <string name="server_health_open_details">Отворете ја состојбата на серверот</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">пред %1$s</string>
@@ -1318,7 +1311,7 @@
     <string name="settings_collapse_tool_calls_title">Групирај последователни алатки</string>
     <string name="settings_collapse_tool_calls_subtitle">Прикажувај ги последователните повици на алатки како една картичка со резиме</string>
     <string name="settings_link_cards_title">Картички за линкови</string>
-    <string name="settings_link_cards_subtitle">Прикажи картичка за секој веб-линк на крајот од пораката</string>
+    <string name="settings_link_cards_subtitle">Прикажи картичка на крајот од пораката за секој линк до pull request или issue</string>
     <string name="settings_timeline_style_title">Стил на временска линија</string>
     <string name="settings_timeline_style_standard_title">Стандарден</string>
     <string name="settings_timeline_style_standard_subtitle">Картички и групи со алатки меѓу пораките на агентот</string>
@@ -1913,6 +1906,8 @@
     <string name="component_truncation_row_full_message_title">Прикажи ја целата порака</string>
     <string name="component_truncation_row_full_message_caption">Прикажани %1$s од %2$s знаци</string>
     <string name="component_truncation_row_full_message_hint">Ја отвора целата порака</string>
+    <string name="component_link_card_pull_request">Pull request · %1$s</string>
+    <string name="component_link_card_issue">Issue · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">Уште %1$d линк</item>
         <item quantity="other">Уште %1$d линкови</item>

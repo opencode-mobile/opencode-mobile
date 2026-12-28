@@ -131,11 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile ჩაკეტილია</string>
     <string name="privacy_cover_unlock">განბლოკვა</string>
     <string name="servers_title">სერვერები</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">%1$d შენახული სერვერის კავშირი</item>
-        <item quantity="other">%1$d შენახული სერვერის კავშირი</item>
-    </plurals>
-    <string name="servers_saved">შენახული</string>
     <string name="server_health_title">სერვერის მდგომარეობა</string>
     <string name="server_health_now">ახლა</string>
     <string name="server_health_range_hour">1 სთ</string>
@@ -197,12 +192,10 @@
     <string name="server_health_status_offline">ოფლაინ</string>
     <string name="server_health_status_auth_failed">ავტორიზაცია ვერ მოხერხდა</string>
     <string name="server_health_status_stopped">არ იზომება</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">მუშაობის დრო %1$s · დღეს %2$d ხელახალი დაკავშირება</item>
-        <item quantity="other">მუშაობის დრო %1$s · დღეს %2$d ხელახალი დაკავშირება</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">24 სთ-ში %1$d ხელახალი დაკავშირება</item>
+        <item quantity="other">24 სთ-ში %1$d ხელახალი დაკავშირება</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">იზომება…</string>
-    <string name="server_health_details">დეტალები</string>
     <string name="server_health_open_details">სერვერის მდგომარეობის გახსნა</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">%1$s-ის წინ</string>
@@ -1318,7 +1311,7 @@
     <string name="settings_collapse_tool_calls_title">ზედიზედ ხელსაწყოების დაჯგუფება</string>
     <string name="settings_collapse_tool_calls_subtitle">ზედიზედ გამოძახებული ხელსაწყოების ჩვენება ერთ შემაჯამებელ ბარათად</string>
     <string name="settings_link_cards_title">ბმულის ბარათები</string>
-    <string name="settings_link_cards_subtitle">შეტყობინების ბოლოს თითოეული ვებბმულისთვის ბარათის ჩვენება</string>
+    <string name="settings_link_cards_subtitle">შეტყობინების ბოლოს თითოეული pull request-ისა და issue-ს ბმულისთვის ბარათის ჩვენება</string>
     <string name="settings_timeline_style_title">ქრონოლოგიის სტილი</string>
     <string name="settings_timeline_style_standard_title">სტანდარტული</string>
     <string name="settings_timeline_style_standard_subtitle">ხელსაწყოების ბარათები და ჯგუფები აგენტის შეტყობინებებს შორის</string>
@@ -1913,6 +1906,8 @@
     <string name="component_truncation_row_full_message_title">სრული შეტყობინების ჩვენება</string>
     <string name="component_truncation_row_full_message_caption">ნაჩვენებია %1$s სიმბოლო %2$s-დან</string>
     <string name="component_truncation_row_full_message_hint">ხსნის მთელ შეტყობინებას</string>
+    <string name="component_link_card_pull_request">Pull request · %1$s</string>
+    <string name="component_link_card_issue">Issue · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">+%1$d ბმული</item>
         <item quantity="other">+%1$d ბმული</item>

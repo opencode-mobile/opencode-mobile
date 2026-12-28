@@ -60,7 +60,9 @@ extension TextMateHighlighting {
 
 nonisolated struct TextMateMarkdownFence: Sendable {
     let documentSourceHash: Int
+    /// The top-level block that is the fence, or the list or quote that holds it.
     let blockIndex: Int
+    /// The fence's place among all the document's fences.
     let fenceIndex: Int
     let key: TextMateCodeBlockKey
     let revision: TextMateHighlightRevision
@@ -103,24 +105,25 @@ nonisolated extension NativeMarkdownDocument {
     ) -> [TextMateMarkdownFence] {
         var fences: [TextMateMarkdownFence] = []
         for (blockIndex, block) in blocks.enumerated() {
-            guard case .codeBlock(let language, let code, _) = block else { continue }
-            let fenceIndex = fences.count
-            fences.append(
-                TextMateMarkdownFence(
-                    documentSourceHash: sourceHash,
-                    blockIndex: blockIndex,
-                    fenceIndex: fenceIndex,
-                    key: .deterministic(
-                        ownerKey: ownerKey,
+            for fence in [block].codeBlocks {
+                let fenceIndex = fences.count
+                fences.append(
+                    TextMateMarkdownFence(
+                        documentSourceHash: sourceHash,
                         blockIndex: blockIndex,
-                        fenceIndex: fenceIndex
-                    ),
-                    revision: revision,
-                    language: language,
-                    source: code,
-                    policyEpoch: policyEpoch
+                        fenceIndex: fenceIndex,
+                        key: .deterministic(
+                            ownerKey: ownerKey,
+                            blockIndex: blockIndex,
+                            fenceIndex: fenceIndex
+                        ),
+                        revision: revision,
+                        language: fence.language,
+                        source: fence.code,
+                        policyEpoch: policyEpoch
+                    )
                 )
-            )
+            }
         }
         return fences
     }
@@ -133,39 +136,30 @@ nonisolated extension NativeMarkdownDocument {
         guard sourceHash == fence.documentSourceHash else {
             return .rejected(.documentChanged)
         }
-        guard blocks.indices.contains(fence.blockIndex),
-              case .codeBlock(let language, let code, _) = blocks[fence.blockIndex]
-        else {
+        let codeBlocks = blocks.codeBlocks
+        guard codeBlocks.indices.contains(fence.fenceIndex) else {
             return .rejected(.fenceMissing)
         }
         guard result.key == fence.key else { return .rejected(.identityChanged) }
         guard result.revision == fence.revision else { return .rejected(.revisionChanged) }
         guard result.policyEpoch == fence.policyEpoch else { return .rejected(.policyChanged) }
-        guard result.source == fence.source, code == fence.source else {
+        guard result.source == fence.source, codeBlocks[fence.fenceIndex].code == fence.source else {
             return .rejected(.sourceChanged)
         }
         guard !["Failed", "Cancelled"].contains(result.outcome) else {
             return .rejected(.resultNotAttachable)
         }
 
-        var updatedBlocks = blocks
-        updatedBlocks[fence.blockIndex] = .codeBlock(
-            language: language,
-            code: code,
-            spans: result.spans
-        )
         let retainedDiagnostics = diagnostics.filter {
             !["UnsupportedLanguage", "HighlighterFallback", "HighlighterBackendFallback"].contains($0.kind)
         }
         return .attached(
-            NativeMarkdownDocument(
-                // Keep sourceHash stable for fence identity; bump paint identity so
-                // row equality / projector return-previous notice span upgrades.
+            // Keep sourceHash stable for fence identity; bump paint identity so
+            // row equality / projector return-previous notice span upgrades.
+            replacingBlocks(
+                blocks.mappingCodeSpans { index, _ in index == fence.fenceIndex ? result.spans : nil },
                 renderTreeVersion: renderTreeVersion + 1,
-                sourceHash: sourceHash,
-                blocks: updatedBlocks,
-                diagnostics: retainedDiagnostics + result.diagnostics,
-                direction: direction
+                diagnostics: retainedDiagnostics + result.diagnostics
             )
         )
     }

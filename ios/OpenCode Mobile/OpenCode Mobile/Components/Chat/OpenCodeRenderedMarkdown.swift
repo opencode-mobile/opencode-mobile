@@ -8,48 +8,6 @@ enum OpenCodeMessageTapTarget: Equatable {
     case codeBlock(String)
 }
 
-private struct MarkdownCodeBlockTapActionKey: EnvironmentKey {
-    static let defaultValue: ((String) -> Void)? = nil
-}
-
-extension EnvironmentValues {
-    /// Set by a message that offers actions: tapping or long-pressing a code
-    /// or diff block calls it with the block's text.
-    var markdownCodeBlockTapAction: ((String) -> Void)? {
-        get { self[MarkdownCodeBlockTapActionKey.self] }
-        set { self[MarkdownCodeBlockTapActionKey.self] = newValue }
-    }
-}
-
-/// Bounds of the code and diff blocks in a message that offers actions, so a
-/// secondary click on the message can tell which block it landed on.
-private struct MarkdownCodeBlockBoundsKey: PreferenceKey {
-    static let defaultValue: [(code: String, bounds: Anchor<CGRect>)] = []
-
-    static func reduce(
-        value: inout [(code: String, bounds: Anchor<CGRect>)],
-        nextValue: () -> [(code: String, bounds: Anchor<CGRect>)]
-    ) {
-        value.append(contentsOf: nextValue())
-    }
-}
-
-extension View {
-    /// A secondary click on a rendered message opens its actions with what the
-    /// pointer is over: a code or diff block offers its own copy, like a tap on it.
-    func openCodeMessageSecondaryClick(_ action: @escaping (OpenCodeMessageTapTarget) -> Void) -> some View {
-        overlayPreferenceValue(MarkdownCodeBlockBoundsKey.self) { blocks in
-            GeometryReader { proxy in
-                let frames = blocks.map { (code: $0.code, frame: proxy[$0.bounds]) }
-                Color.clear.openCodeSecondaryClick(at: { point in
-                    let block = frames.last { $0.frame.contains(point) }
-                    action(block.map { .codeBlock($0.code) } ?? .text)
-                })
-            }
-        }
-    }
-}
-
 struct OpenCodeRenderedMarkdown: View {
     let document: NativeMarkdownDocument
     let variant: OpenCodeRenderedMarkdownVariant
@@ -59,10 +17,10 @@ struct OpenCodeRenderedMarkdown: View {
     let onHeightChange: (CGFloat) -> Void
     /// Nil opens the link through the app's opener.
     let onLinkTap: ((URL) -> Void)?
+    /// Whether the document sits on the app background, where code blocks need the raised fill.
+    let onAppBackground: Bool
 
     @State private var measuredHeight: CGFloat
-    /// Session Chat text scale (#1044); 1 outside a scaled region.
-    @Environment(\.openCodeTextScale) private var textScale
     @Environment(\.layoutDirection) private var appLayoutDirection
     @Environment(\.externalOpener) private var externalOpener
 
@@ -73,7 +31,8 @@ struct OpenCodeRenderedMarkdown: View {
         initialHeight: CGFloat = 1,
         measuresHeight: Bool = false,
         onHeightChange: @escaping (CGFloat) -> Void = { _ in },
-        onLinkTap: ((URL) -> Void)? = nil
+        onLinkTap: ((URL) -> Void)? = nil,
+        onAppBackground: Bool? = nil
     ) {
         self.document = document
         self.variant = variant
@@ -82,6 +41,7 @@ struct OpenCodeRenderedMarkdown: View {
         self.measuresHeight = measuresHeight
         self.onHeightChange = onHeightChange
         self.onLinkTap = onLinkTap
+        self.onAppBackground = onAppBackground ?? (variant == .standalone)
         _measuredHeight = State(initialValue: max(1, initialHeight))
     }
 
@@ -95,12 +55,14 @@ struct OpenCodeRenderedMarkdown: View {
     }
 
     var body: some View {
-        let entries = document.blocksWithStableIdentities
-        VStack(alignment: .leading, spacing: blockSpacing) {
-            ForEach(entries) { entry in
-                blockView(entry.block)
-            }
-        }
+        MarkdownBlocksView(
+            blocks: document.blocks,
+            style: MarkdownStyle(
+                textColor: OpenCodeColors.textStrong,
+                codeSurface: onAppBackground ? OpenCodeColors.surfaceRaisedBase : OpenCodeColors.backgroundBase,
+                isStreaming: isStreaming
+            )
+        )
         .frame(maxWidth: .infinity, alignment: .leading)
         // A message reads in its own direction: an English reply left to right in a
         // right-to-left app, an Arabic one right to left in a left-to-right app.
@@ -125,42 +87,99 @@ struct OpenCodeRenderedMarkdown: View {
         // Keep link chrome on markdown-link tokens instead of the system accent tint.
         .tint(OpenCodeColors.markdownLinkText)
     }
+}
 
-    @ViewBuilder
-    private func blockView(_ block: NativeMarkdownBlock) -> some View {
+/// What every block of one document is drawn with.
+struct MarkdownStyle {
+    var textColor: Color
+    /// The fill of code blocks when the syntax preset has none of its own.
+    let codeSurface: Color
+    let isStreaming: Bool
+}
+
+/// The space between blocks, as Android's `markdownBlockGap`.
+enum MarkdownBlockGap {
+    static let item: CGFloat = 6
+    static let heading: CGFloat = 8
+
+    /// The space above `block`: more before a heading than after it, so a heading joins its text.
+    static func above(_ block: NativeMarkdownBlock, after previous: NativeMarkdownBlock?) -> CGFloat {
+        guard let previous else { return 0 }
+        if previous.isThematicBreak || block.isThematicBreak { return 20 }
+        if previous.opensSection { return heading }
+        return block.opensSection ? 22 : 12
+    }
+}
+
+private extension NativeMarkdownBlock {
+    var isThematicBreak: Bool {
+        if case .thematicBreak = self { true } else { false }
+    }
+
+    var isList: Bool {
+        switch self {
+        case .bulletList, .orderedList: true
+        default: false
+        }
+    }
+
+    /// A heading, or a paragraph that is all bold: agents often write headings that way.
+    var opensSection: Bool {
+        switch self {
+        case .heading:
+            true
+        case .paragraph(let inlines):
+            if case .strong = inlines.first {
+                inlines.dropFirst().allSatisfy {
+                    if case .text(let text) = $0 { ["", ":"].contains(text.trimmingCharacters(in: .whitespaces)) } else { false }
+                }
+            } else {
+                false
+            }
+        default:
+            false
+        }
+    }
+}
+
+/// Blocks top to bottom, `MarkdownBlockGap` apart.
+private struct MarkdownBlocksView: View {
+    let blocks: [NativeMarkdownBlock]
+    let style: MarkdownStyle
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(blocks.entriesWithStableIdentities) { entry in
+                MarkdownBlockView(block: entry.block, style: style)
+                    .padding(.top, entry.gap)
+            }
+        }
+    }
+}
+
+private struct MarkdownBlockView: View {
+    let block: NativeMarkdownBlock
+    let style: MarkdownStyle
+
+    var body: some View {
         switch block {
         case .paragraph(let inlines):
-            inlineText(inlines, font: scaled(.body), color: OpenCodeColors.textStrong, lineSpacing: 4)
+            MarkdownProseText(inlines: inlines, prose: .body, color: style.textColor)
         case .heading(let level, let inlines):
-            inlineText(inlines, font: headingFont(level), color: headingColor(level))
-        case .blockquote(let inlines):
-            inlineText(inlines, font: scaled(.body), color: OpenCodeColors.markdownQuoteText, lineSpacing: 4)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.leading, 13)
-                .overlay(alignment: .leading) {
-                    RoundedRectangle(cornerRadius: 2)
-                        .fill(OpenCodeColors.markdownQuoteBar)
-                        .frame(width: 3)
-                }
+            MarkdownProseText(inlines: inlines, prose: .heading(level), color: headingColor(level))
+                .accessibilityAddTraits(.isHeader)
+        case .blockquote(let blocks):
+            quote(blocks)
         case .bulletList(let items):
-            markdownList(
-                markers: Array(repeating: "•", count: items.count),
-                items: items
-            )
+            MarkdownListView(items: items, start: nil, style: style)
         case .orderedList(let start, let items):
-            markdownList(
-                markers: items.indices.map { "\(start + $0)." },
-                items: items
-            )
-        case .codeBlock(_, let code, let spans):
-            // Code and diffs read left to right regardless of the app's layout direction.
-            codeBlock(code: code, spans: spans)
-                .environment(\.layoutDirection, .leftToRight)
+            MarkdownListView(items: items, start: start, style: style)
+        case .codeBlock(let language, let code, let spans):
+            MarkdownCodeBlockView(language: language, code: code, spans: spans, style: style)
         case .diffBlock(let lines):
-            diffBlock(lines: lines)
-                .environment(\.layoutDirection, .leftToRight)
-        case .table(let header, let rows):
-            table(header: header, rows: rows)
+            MarkdownDiffBlockView(lines: lines, style: style)
+        case .table(let header, let rows, let alignments):
+            MarkdownTableView(header: header, rows: rows, alignments: alignments, textColor: style.textColor)
         case .thematicBreak:
             Rectangle()
                 .fill(OpenCodeColors.markdownHr)
@@ -168,98 +187,131 @@ struct OpenCodeRenderedMarkdown: View {
         }
     }
 
-    private func markdownList(
-        markers: [String],
-        items: [[NativeMarkdownInline]]
-    ) -> some View {
-        let widestMarker = markers.max(by: { $0.count < $1.count }) ?? "•"
-        return VStack(alignment: .leading, spacing: 4) {
+    private func quote(_ blocks: [NativeMarkdownBlock]) -> some View {
+        var quoteStyle = style
+        quoteStyle.textColor = OpenCodeColors.markdownQuoteText
+        return MarkdownBlocksView(blocks: blocks, style: quoteStyle)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.leading, 15)
+            .overlay(alignment: .leading) {
+                RoundedRectangle(cornerRadius: 1.5)
+                    .fill(OpenCodeColors.markdownQuoteBar)
+                    .frame(width: 3)
+            }
+    }
+
+    private func headingColor(_ level: Int) -> Color {
+        switch level {
+        case 1: OpenCodeColors.markdownH1
+        case 2: OpenCodeColors.markdownH2
+        default: OpenCodeColors.markdownH3
+        }
+    }
+}
+
+/// A bullet list, or an ordered one counting from `start`.
+private struct MarkdownListView: View {
+    let items: [NativeMarkdownListItem]
+    let start: Int?
+    let style: MarkdownStyle
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: MarkdownBlockGap.item) {
             ForEach(items.indices, id: \.self) { index in
-                listRow(
-                    marker: markers[index],
-                    widestMarker: widestMarker,
-                    inlines: items[index]
-                )
+                HStack(alignment: .top, spacing: 8) {
+                    marker(index)
+                    content(items[index])
+                }
             }
         }
     }
 
-    private func listRow(
-        marker: String,
-        widestMarker: String,
-        inlines: [NativeMarkdownInline]
-    ) -> some View {
-        HStack(alignment: .top, spacing: 8) {
-            Text(widestMarker)
-                .font(scaled(.body).monospacedDigit())
-                .hidden()
-                .overlay(alignment: .trailing) {
-                    Text(marker)
-                        .font(scaled(.body).monospacedDigit())
+    /// The widest marker holds the column open, so the items' text lines up.
+    private func marker(_ index: Int) -> some View {
+        Text(verbatim: widestMarker)
+            .monospacedDigit()
+            .hidden()
+            .frame(minWidth: 18, alignment: .trailing)
+            .overlay(alignment: .trailing) {
+                if let checked = items[index].checked {
+                    MarkdownTaskMark(checked: checked)
+                } else {
+                    Text(verbatim: label(index))
+                        .monospacedDigit()
                         .foregroundStyle(OpenCodeColors.markdownListMarker)
+                        .accessibilityHidden(true)
                 }
-                .accessibilityHidden(true)
-            inlineText(inlines, font: scaled(.body), color: OpenCodeColors.textStrong, lineSpacing: 4)
-        }
-        .accessibilityElement(children: .combine)
+            }
+            .openCodeProse(.body)
+            .fixedSize()
     }
 
-    private func inlineText(
-        _ inlines: [NativeMarkdownInline],
-        font: Font,
-        color: Color,
-        lineSpacing: CGFloat = 0
-    ) -> some View {
-        InlineMarkdownText(inlines: inlines, font: font, color: color, lineSpacing: lineSpacing * textScale)
+    private func label(_ index: Int) -> String {
+        start.map { "\($0 + index)." } ?? "•"
     }
 
-    @ViewBuilder
-    private func codeBlock(
-        code: String,
-        spans: [NativeCodeSpan]
-    ) -> some View {
-        let forcePlain = Self.forcePlainStreamingCode(isStreaming: isStreaming, codeLength: code.count)
-        ScrollView(.horizontal, showsIndicators: true) {
-            DeferredHighlightedCodeText(code: code, spans: spans, forcePlain: forcePlain)
-                .fixedSize(horizontal: true, vertical: false)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 10)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(OpenCodeColors.codeBackground(or: OpenCodeColors.surfaceRaisedBase), in: RoundedRectangle(cornerRadius: 6))
-        .overlay(
-            RoundedRectangle(cornerRadius: 6)
-                .stroke(OpenCodeColors.borderWeakerBase, lineWidth: 1)
-        )
-        .modifier(MarkdownCodeBlockTapTarget(code: code))
+    private var widestMarker: String {
+        guard start != nil, let last = items.indices.last else { return "•" }
+        return label(last)
     }
 
-    private func diffBlock(lines: [NativeDiffLine]) -> some View {
-        ScrollView(.horizontal, showsIndicators: true) {
-            DeferredHighlightedDiffBlock(lines: lines)
-                .padding(.vertical, 8)
+    private func content(_ item: NativeMarkdownListItem) -> some View {
+        let hasText = !item.inlines.isEmpty || item.blocks.isEmpty
+        return VStack(alignment: .leading, spacing: 0) {
+            if hasText {
+                MarkdownProseText(inlines: item.inlines, prose: .body, color: style.textColor)
+            }
+            ForEach(item.blocks.indices, id: \.self) { index in
+                let block = item.blocks[index]
+                MarkdownBlockView(block: block, style: style)
+                    .padding(.top, hasText || index > 0 ? (block.isList ? MarkdownBlockGap.item : MarkdownBlockGap.heading) : 0)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(OpenCodeColors.codeBackground(or: OpenCodeColors.surfaceRaisedBase), in: RoundedRectangle(cornerRadius: 6))
-        .overlay(
-            RoundedRectangle(cornerRadius: 6)
-                .stroke(OpenCodeColors.borderWeakerBase, lineWidth: 1)
-        )
-        .modifier(MarkdownCodeBlockTapTarget(code: lines.map(\.text).joined(separator: "\n")))
     }
+}
 
-    private func table(
-        header: [[NativeMarkdownInline]],
-        rows: [[[NativeMarkdownInline]]]
-    ) -> some View {
+/// The box of a task item. It shows a state; it is not a control.
+private struct MarkdownTaskMark: View {
+    let checked: Bool
+
+    private static let size: CGFloat = 17
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 4)
+        ZStack {
+            if checked {
+                shape.fill(OpenCodeColors.iconStrongBase)
+                OpenCodeIconImage(icon: .check, size: 13)
+                    .foregroundStyle(OpenCodeColors.iconInvertBase)
+            } else {
+                shape.strokeBorder(OpenCodeColors.markdownListMarker, lineWidth: 1.5)
+            }
+        }
+        .frame(width: Self.size, height: Self.size)
+        .accessibilityRepresentation {
+            Toggle(isOn: .constant(checked)) { EmptyView() }
+                .disabled(true)
+        }
+    }
+}
+
+private struct MarkdownTableView: View {
+    let header: [[NativeMarkdownInline]]
+    let rows: [[[NativeMarkdownInline]]]
+    let alignments: [NativeMarkdownTableAlignment]
+    let textColor: Color
+    @Environment(\.openCodeTextScale) private var textScale
+
+    var body: some View {
         let allRows = [header] + rows
         let columnCount = allRows.map(\.count).max() ?? 0
         let bounds = Self.tableColumnBounds(rows: allRows, columnCount: columnCount, scale: textScale)
-        return MarkdownTableLayout(bounds: bounds) { columnWidths in
+        MarkdownTableLayout(bounds: bounds) { columnWidths in
             tableRow(header, columnWidths: columnWidths, isHeader: true)
             ForEach(rows.indices, id: \.self) { index in
                 Rectangle()
-                    .fill(OpenCodeColors.borderWeakerBase)
+                    .fill(OpenCodeColors.borderWeakBase)
                     .frame(width: columnWidths.reduce(0, +), height: 1)
                 tableRow(rows[index], columnWidths: columnWidths, isHeader: false)
             }
@@ -273,14 +325,16 @@ struct OpenCodeRenderedMarkdown: View {
     ) -> some View {
         HStack(alignment: .top, spacing: 0) {
             ForEach(columnWidths.indices, id: \.self) { index in
-                let inlines = index < row.count ? row[index] : []
-                inlineText(
-                    inlines,
-                    font: isHeader ? scaled(.bodySecondary).weight(.medium) : scaled(.bodySecondary),
-                    color: isHeader ? OpenCodeColors.textWeak : OpenCodeColors.textStrong,
-                    lineSpacing: 3
+                let alignment = index < alignments.count ? alignments[index] : .start
+                MarkdownInlineText(
+                    inlines: index < row.count ? row[index] : [],
+                    font: OpenCodeTypography.Style.bodySecondary.font(scale: textScale).weight(isHeader ? .medium : .regular),
+                    size: OpenCodeTypography.Style.bodySecondary.size * textScale,
+                    color: isHeader ? OpenCodeColors.textWeak : textColor
                 )
-                .fixedSize(horizontal: false, vertical: true)
+                .lineSpacing(3 * textScale)
+                .multilineTextAlignment(alignment.text)
+                .frame(maxWidth: .infinity, alignment: alignment.frame)
                 .padding(.leading, Self.tableCellHalfGutter + (index == 0 ? Self.tableEdgeInset : 0))
                 .padding(.trailing, Self.tableCellHalfGutter + (index == columnWidths.count - 1 ? Self.tableEdgeInset : 0))
                 .padding(.vertical, Self.tableCellVerticalPadding)
@@ -302,7 +356,7 @@ struct OpenCodeRenderedMarkdown: View {
     ) -> MarkdownTableColumnBounds {
         let bodyFont = OpenCodeTypography.Style.bodySecondary.uiFont(scale: scale)
         let headerFont = OpenCodeTypography.Style.bodySecondary.uiFont(scale: scale, weight: .medium)
-        let codeFont = OpenCodeTypography.Style.code.uiFont(scale: scale, weight: .medium)
+        let codeFont = UIFont.monospacedSystemFont(ofSize: bodyFont.pointSize * MarkdownCodeChip.fontScale, weight: .regular)
         var minWidths = [CGFloat](repeating: 0, count: columnCount)
         var maxWidths = [CGFloat](repeating: 0, count: columnCount)
         for (rowIndex, row) in rows.enumerated() {
@@ -317,8 +371,8 @@ struct OpenCodeRenderedMarkdown: View {
     }
 
     /// A cell's one-line width and its widest word. The cell is built once with the fonts the
-    /// renderer uses (semibold for strong, italic for emphasis, bold for links, the medium code
-    /// font with thin-space padding for inline code), and each word is measured in that styling.
+    /// renderer uses (semibold for strong, italic for emphasis, the code font with room for the
+    /// chip's padding for inline code), and each word is measured in that styling.
     /// Words come from the shared `MarkdownTableColumnLayout.wordBoundaries`, as on Android.
     private static func measureTableCell(
         _ inlines: [NativeMarkdownInline],
@@ -353,15 +407,17 @@ struct OpenCodeRenderedMarkdown: View {
             case .imageAlt(let alt):
                 append("[image: \(alt)]", font)
             case .code(let value):
-                append("\u{2009}\(value)\u{2009}", codeFont)
+                append(MarkdownCodeChip.space, font)
+                append(value, codeFont)
+                append(MarkdownCodeChip.space, font)
             case .emphasis(let children):
                 let italic = font.fontDescriptor.withSymbolicTraits(font.fontDescriptor.symbolicTraits.union(.traitItalic))
                     .map { UIFont(descriptor: $0, size: font.pointSize) } ?? font
                 appendTableCell(children, font: italic, codeFont: codeFont, into: output)
             case .strong(let children):
                 appendTableCell(children, font: weighted(font, .semibold), codeFont: codeFont, into: output)
-            case .link(_, let children):
-                appendTableCell(children, font: weighted(font, .bold), codeFont: codeFont, into: output)
+            case .link(_, let children), .strikethrough(let children):
+                appendTableCell(children, font: font, codeFont: codeFont, into: output)
             case .softBreak, .hardBreak:
                 append(" ", font)
             }
@@ -376,277 +432,23 @@ struct OpenCodeRenderedMarkdown: View {
         else { return base }
         return UIFont(descriptor: italic, size: font.pointSize)
     }
-
-    private var blockSpacing: CGFloat {
-        switch variant {
-        case .assistantMessage, .outgoingMessage:
-            8
-        case .standalone:
-            12
-        }
-    }
-
-    private func scaled(_ style: OpenCodeTypography.Style) -> Font {
-        style.font(scale: textScale)
-    }
-
-    private func headingFont(_ level: Int) -> Font {
-        switch level {
-        case 1:
-            scaled(.title)
-        case 2:
-            scaled(.heading)
-        default:
-            scaled(.bodySecondary).weight(.medium)
-        }
-    }
-
-    private func headingColor(_ level: Int) -> Color {
-        switch level {
-        case 1:
-            OpenCodeColors.markdownH1
-        case 2:
-            OpenCodeColors.markdownH2
-        default:
-            OpenCodeColors.markdownH3
-        }
-    }
 }
 
-enum NativeMarkdownAttributedString {
-    nonisolated private struct CodeCacheKey: Hashable, Sendable {
-        let code: String
-        let spans: [NativeCodeSpan]
-        let paletteRevision: UInt64
-
-        static func == (lhs: Self, rhs: Self) -> Bool {
-            // Canonically equivalent strings can have different UTF-16 span offsets.
-            lhs.paletteRevision == rhs.paletteRevision && lhs.spans == rhs.spans && lhs.code.utf8.elementsEqual(rhs.code.utf8)
+private extension NativeMarkdownTableAlignment {
+    var text: TextAlignment {
+        switch self {
+        case .start: .leading
+        case .center: .center
+        case .end: .trailing
         }
     }
 
-    /// The SwiftUI and UIKit builds carry different attributes, so each has its own store.
-    nonisolated private static let codeCache = HighlightedCodeCache<CodeCacheKey>()
-    nonisolated private static let uiKitCodeCache = HighlightedCodeCache<CodeCacheKey>()
-
-    static func plainText(from inlines: [NativeMarkdownInline]) -> String {
-        var output = ""
-        appendPlain(inlines, into: &output)
-        return output
-    }
-
-    static func inline(
-        _ inlines: [NativeMarkdownInline],
-        font: Font,
-        color: Color,
-        scale: CGFloat = 1
-    ) -> AttributedString {
-        var output = AttributedString()
-        append(inlines, into: &output, font: font, color: color, codeFont: OpenCodeTypography.Style.code.font(scale: scale))
-        return output
-    }
-
-    /// Prepared code text drawn at `scale`. The prepared string carries the base code font,
-    /// so a scaled region swaps it for the scaled one.
-    static func scaledCode(_ code: AttributedString, scale: CGFloat) -> AttributedString {
-        guard scale != 1 else { return code }
-        var scaled = code
-        scaled.uiKit.font = nil
-        scaled.font = OpenCodeTypography.Style.code.font(scale: scale)
-        return scaled
-    }
-
-    /// Highlighted code for a SwiftUI `Text`. A block that grew or changed since its last
-    /// build (a streaming reply) only rebuilds from the first changed line.
-    static func code(
-        _ code: String,
-        spans: [NativeCodeSpan]
-    ) -> AttributedString {
-        let paletteRevision = ThemeManager.shared.revision
-        let cacheKey = CodeCacheKey(code: code, spans: spans, paletteRevision: paletteRevision)
-        if let cached = codeCache.text(for: cacheKey) {
-            return cached
+    var frame: Alignment {
+        switch self {
+        case .start: .topLeading
+        case .center: .top
+        case .end: .topTrailing
         }
-
-        let layout = HighlightedCodeLayout(code: code, spans: spans)
-        let previous = codeCache.predecessor(of: layout, scope: paletteRevision)
-        let built = HighlightedCodeBuilder.build(
-            layout,
-            reusing: previous?.built,
-            style: HighlightedCodeBuilder.Style(
-                font: OpenCodeTypography.code,
-                plain: OpenCodeColors.codeText,
-                color: { color(for: $0) }
-            )
-        )
-        codeCache.store(built, for: cacheKey, scope: paletteRevision, replacing: previous?.key)
-        return built.text
-    }
-
-    /// Builds via UIKit colors so highlighting can leave the main actor.
-    nonisolated static func code(
-        _ code: String,
-        spans: [NativeCodeSpan],
-        palette: NativeCodeColorPalette
-    ) -> AttributedString {
-        let cacheKey = CodeCacheKey(
-            code: code,
-            spans: spans,
-            paletteRevision: palette.cacheRevision
-        )
-        if let cached = uiKitCodeCache.text(for: cacheKey) {
-            return cached
-        }
-
-        let output = codeUsingUIKit(code, spans: spans, palette: palette)
-        uiKitCodeCache.store(
-            HighlightedCodeBuilder.Built(layout: HighlightedCodeLayout(code: code, spans: []), text: output),
-            for: cacheKey,
-            scope: palette.cacheRevision
-        )
-        return output
-    }
-
-    nonisolated private static func codeUsingUIKit(
-        _ code: String,
-        spans: [NativeCodeSpan],
-        palette: NativeCodeColorPalette
-    ) -> AttributedString {
-        let font = UIFont.monospacedSystemFont(ofSize: 14, weight: .regular)
-        let attributed = NSMutableAttributedString(
-            string: code,
-            attributes: [
-                .font: font,
-                .foregroundColor: palette.color(for: .plain),
-            ]
-        )
-        let utf16Count = (code as NSString).length
-        for span in spans.sortedForPainting() {
-            let start = max(0, min(span.start, utf16Count))
-            let end = max(start, min(span.end, utf16Count))
-            guard start < end else { continue }
-            attributed.addAttribute(
-                .foregroundColor,
-                value: palette.color(for: span.role),
-                range: NSRange(location: start, length: end - start)
-            )
-        }
-        return AttributedString(attributed)
-    }
-
-    private static func appendPlain(_ inlines: [NativeMarkdownInline], into output: inout String) {
-        for inline in inlines {
-            switch inline {
-            case .text(let value), .code(let value):
-                output.append(value)
-            case .emphasis(let children), .strong(let children):
-                appendPlain(children, into: &output)
-            case .link(_, let children):
-                appendPlain(children, into: &output)
-            case .imageAlt(let alt):
-                output.append("[image: \(alt)]")
-            case .softBreak, .hardBreak:
-                output.append("\n")
-            }
-        }
-    }
-
-    private static func append(
-        _ inlines: [NativeMarkdownInline],
-        into output: inout AttributedString,
-        font: Font,
-        color: Color,
-        codeFont: Font
-    ) {
-        for inline in inlines {
-            switch inline {
-            case .text(let value):
-                output.append(styled(value, font: font, color: color))
-            case .code(let value):
-                // Native attributed backgrounds have no CSS padding; side spaces
-                // approximate desktop `padding: 2px 4px` horizontal inset.
-                var code = AttributedString("\u{2009}\(value)\u{2009}")
-                code.font = codeFont.weight(.medium)
-                code.foregroundColor = OpenCodeColors.markdownCodeText
-                code.backgroundColor = OpenCodeColors.markdownCodeBackground
-                output.append(code)
-            case .emphasis(let children):
-                append(children, into: &output, font: font.italic(), color: OpenCodeColors.markdownEm, codeFont: codeFont)
-            case .strong(let children):
-                append(children, into: &output, font: font.weight(.semibold), color: OpenCodeColors.markdownStrong, codeFont: codeFont)
-            case .link(let destination, let children):
-                var linkText = AttributedString()
-                append(
-                    children,
-                    into: &linkText,
-                    font: font.weight(.bold),
-                    color: OpenCodeColors.markdownLinkText,
-                    codeFont: codeFont
-                )
-                let underline = Text.LineStyle(pattern: .solid, color: OpenCodeColors.markdownLinkUnderline)
-                linkText.underlineStyle = underline
-                if let url = URL(string: destination),
-                   url.scheme == "http" || url.scheme == "https" {
-                    linkText.link = url
-                    // Re-assert chrome after `.link`; SwiftUI may otherwise tint accent.
-                    linkText.foregroundColor = OpenCodeColors.markdownLinkText
-                    linkText.underlineStyle = underline
-                }
-                output.append(linkText)
-            case .imageAlt(let alt):
-                output.append(styled("[image: \(alt)]", font: font.italic(), color: OpenCodeColors.markdownImage))
-            case .softBreak, .hardBreak:
-                output.append(styled("\n", font: font, color: color))
-            }
-        }
-    }
-
-    private static func styled(
-        _ value: String,
-        font: Font,
-        color: Color
-    ) -> AttributedString {
-        var text = AttributedString(value)
-        text.font = font
-        text.foregroundColor = color
-        return text
-    }
-
-    /// Every highlighted surface colors roles through `OpenCodeCodeColors`.
-    private static func color(for role: NativeCodeTokenRole) -> Color {
-        OpenCodeColors.code(role)
-    }
-}
-
-/// UIKit colors captured on the main actor for off-main code highlighting.
-struct NativeCodeColorPalette: Sendable {
-    private let colors: [NativeCodeTokenRole: UIColor]
-    private let plain: UIColor
-    let cacheRevision: UInt64
-
-    init(
-        colors: [NativeCodeTokenRole: UIColor],
-        plain: UIColor,
-        cacheRevision: UInt64
-    ) {
-        self.colors = colors
-        self.plain = plain
-        self.cacheRevision = cacheRevision
-    }
-
-    @MainActor
-    static func current() -> NativeCodeColorPalette {
-        NativeCodeColorPalette(
-            colors: Dictionary(
-                uniqueKeysWithValues: NativeCodeTokenRole.allCases.map { ($0, UIColor(OpenCodeColors.code($0))) }
-            ),
-            plain: UIColor(OpenCodeColors.codeText),
-            cacheRevision: ThemeManager.shared.revision
-        )
-    }
-
-    nonisolated func color(for role: NativeCodeTokenRole) -> UIColor {
-        colors[role] ?? plain
     }
 }
 
@@ -689,7 +491,7 @@ private struct MarkdownTableLayout<Content: View>: View {
         .overlay(
             // The outer border reads stronger than the row dividers inside it.
             RoundedRectangle(cornerRadius: Self.cornerRadius)
-                .stroke(OpenCodeColors.borderWeakBase, lineWidth: 1)
+                .stroke(OpenCodeColors.markdownCodeBorder, lineWidth: 1)
         )
         .background {
             GeometryReader { geo in
@@ -703,141 +505,29 @@ private struct MarkdownTableLayout<Content: View>: View {
     }
 }
 
-/// Makes a code or diff block its own tap target when the message offers
-/// actions: a tap or long-press flashes the block and passes its text on.
-/// Inner gestures win over the bubble's long-press, and the horizontal
-/// scroll still cancels a tap that turns into a swipe.
-private struct MarkdownCodeBlockTapTarget: ViewModifier {
-    let code: String
-
-    @Environment(\.markdownCodeBlockTapAction) private var tapAction
-    @State private var isHighlighted = false
-
-    func body(content: Content) -> some View {
-        if let tapAction {
-            content
-                .overlay {
-                    RoundedRectangle(cornerRadius: 6)
-                        .fill(OpenCodeColors.textStrong.opacity(isHighlighted ? 0.08 : 0))
-                        .allowsHitTesting(false)
-                }
-                .contentShape(RoundedRectangle(cornerRadius: 6))
-                .anchorPreference(key: MarkdownCodeBlockBoundsKey.self, value: .bounds) { [(code, $0)] }
-                .onTapGesture { open(tapAction) }
-                .onLongPressGesture { open(tapAction) }
-                .accessibilityAction(named: "Code block actions") { open(tapAction) }
-        } else {
-            content
-        }
-    }
-
-    private func open(_ tapAction: (String) -> Void) {
-        isHighlighted = true
-        // Fade on the next turn so the highlighted frame is committed first.
-        DispatchQueue.main.async {
-            withAnimation(.easeOut(duration: 0.3)) { isHighlighted = false }
-        }
-        tapAction(code)
-    }
-}
-
-private struct InlineMarkdownText: View {
-    let inlines: [NativeMarkdownInline]
-    let font: Font
-    let color: Color
-    var lineSpacing: CGFloat = 0
-    @Environment(\.openCodeTextScale) private var textScale
-
-    var body: some View {
-        Text(NativeMarkdownAttributedString.inline(inlines, font: font, color: color, scale: textScale))
-            .lineSpacing(lineSpacing)
-            .fixedSize(horizontal: false, vertical: true)
-    }
-}
-
-/// Applies prepared spans on first paint. Large streaming fences stay plain
-/// via `forcePlain`. When colored, do not stack `.foregroundStyle` on the
-/// attributed Text — SwiftUI double-paints and glyphs look corrupted.
-private struct DeferredHighlightedCodeText: View {
-    let code: String
-    let spans: [NativeCodeSpan]
-    let forcePlain: Bool
-    @Environment(\.openCodeTextScale) private var textScale
-
-    var body: some View {
-        if forcePlain {
-            Text(code)
-                .openCodeFont(.code)
-                .foregroundStyle(OpenCodeColors.codeText)
-        } else {
-            Text(NativeMarkdownAttributedString.scaledCode(
-                NativeMarkdownAttributedString.code(code, spans: spans),
-                scale: textScale
-            ))
-            .openCodeFont(.code)
-        }
-    }
-}
-
-extension OpenCodeRenderedMarkdown {
-    /// Format-always / color-later: never strip prepared spans while streaming.
-    static func forcePlainStreamingCode(isStreaming _: Bool, codeLength _: Int) -> Bool {
-        false
-    }
-}
-
-private struct DeferredHighlightedDiffBlock: View {
-    let lines: [NativeDiffLine]
-    @Environment(\.openCodeTextScale) private var textScale
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            ForEach(lines.indices, id: \.self) { index in
-                let line = lines[index]
-                Text(NativeMarkdownAttributedString.scaledCode(
-                    NativeMarkdownAttributedString.code(line.text, spans: line.spans),
-                    scale: textScale
-                ))
-                    .openCodeFont(.code)
-                    .fixedSize(horizontal: true, vertical: false)
-                    .frame(minWidth: 320, alignment: .leading)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 1)
-                    .background(diffLineBackground(line.kind))
-            }
-        }
-    }
-
-    private func diffLineBackground(_ kind: NativeDiffLineKind) -> Color {
-        switch kind {
-        case .added:
-            OpenCodeColors.diffAdd.opacity(0.18)
-        case .deleted:
-            OpenCodeColors.diffDelete.opacity(0.16)
-        case .header:
-            OpenCodeColors.syntaxDiffUnknown.opacity(0.14)
-        case .context:
-            Color.clear
-        }
-    }
-}
-
 private struct NativeMarkdownBlockIdentityEntry: Identifiable {
     let identity: String
     let block: NativeMarkdownBlock
+    let gap: CGFloat
 
     var id: String { identity }
 }
 
-private extension NativeMarkdownDocument {
-    var blocksWithStableIdentities: [NativeMarkdownBlockIdentityEntry] {
+private extension [NativeMarkdownBlock] {
+    var entriesWithStableIdentities: [NativeMarkdownBlockIdentityEntry] {
         var seenCounts: [String: Int] = [:]
-        return blocks.map { block in
+        var previous: NativeMarkdownBlock?
+        return map { block in
             let base = block.stableIdentity
             let count = seenCounts[base, default: 0]
             seenCounts[base] = count + 1
             let identity = count == 0 ? base : "\(base)-\(count)"
-            return NativeMarkdownBlockIdentityEntry(identity: identity, block: block)
+            defer { previous = block }
+            return NativeMarkdownBlockIdentityEntry(
+                identity: identity,
+                block: block,
+                gap: MarkdownBlockGap.above(block, after: previous)
+            )
         }
     }
 }
@@ -849,8 +539,8 @@ private extension NativeMarkdownBlock {
             return "p-\(inlines.stableCacheKey)"
         case .heading(let level, let inlines):
             return "h\(level)-\(inlines.stableCacheKey)"
-        case .blockquote(let inlines):
-            return "q-\(inlines.stableCacheKey)"
+        case .blockquote(let blocks):
+            return "q-\(blocks.map(\.stableIdentity).joined(separator: "|"))"
         case .bulletList(let items):
             return "ul-\(items.map(\.stableCacheKey).joined(separator: "|"))"
         case .orderedList(let start, let items):
@@ -860,7 +550,7 @@ private extension NativeMarkdownBlock {
             return "code-\(language ?? "")"
         case .diffBlock(let lines):
             return "diff-\(lines.map(\.text).joined().hashValue)"
-        case .table(let header, let rows):
+        case .table(let header, let rows, _):
             return "table-\(header.flatMap { $0 }.stableCacheKey)-\(rows.count)"
         case .thematicBreak:
             return "hr"
@@ -868,15 +558,15 @@ private extension NativeMarkdownBlock {
     }
 }
 
+private extension NativeMarkdownListItem {
+    var stableCacheKey: String {
+        ([checked.map { "\($0)" } ?? "", inlines.stableCacheKey] + blocks.map(\.stableIdentity)).joined(separator: "\u{1e}")
+    }
+}
+
 private extension Array where Element == NativeMarkdownInline {
     var stableCacheKey: String {
         map(\.stableCacheKey).joined(separator: "\u{1f}")
-    }
-
-    var plainText: String {
-        reduce(into: "") { result, inline in
-            result.append(inline.plainText)
-        }
     }
 }
 
@@ -891,6 +581,8 @@ private extension NativeMarkdownInline {
             return "e:\(children.stableCacheKey)"
         case .strong(let children):
             return "s:\(children.stableCacheKey)"
+        case .strikethrough(let children):
+            return "x:\(children.stableCacheKey)"
         case .link(let destination, let children):
             return "l:\(destination):\(children.stableCacheKey)"
         case .imageAlt(let alt):
@@ -899,26 +591,6 @@ private extension NativeMarkdownInline {
             return "sb"
         case .hardBreak:
             return "hb"
-        }
-    }
-
-    var plainText: String {
-        switch self {
-        case .text(let value):
-            return value
-        case .code(let value):
-            return value
-        case .emphasis(let children):
-            return children.plainText
-        case .strong(let children):
-            return children.plainText
-        case .link(let destination, let children):
-            let childText = children.plainText
-            return childText.isEmpty ? destination : childText
-        case .imageAlt(let alt):
-            return "[image: \(alt)]"
-        case .softBreak, .hardBreak:
-            return "\n"
         }
     }
 }

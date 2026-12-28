@@ -131,11 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile-ը կողպված է</string>
     <string name="privacy_cover_unlock">Ապակողպել</string>
     <string name="servers_title">Սերվերներ</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">%1$d պահված սերվերի կապ</item>
-        <item quantity="other">%1$d պահված սերվերի կապ</item>
-    </plurals>
-    <string name="servers_saved">Պահպանված</string>
     <string name="server_health_title">Սերվերի վիճակ</string>
     <string name="server_health_now">հիմա</string>
     <string name="server_health_range_hour">1 ժ</string>
@@ -197,12 +192,10 @@
     <string name="server_health_status_offline">Անցանց</string>
     <string name="server_health_status_auth_failed">Նույնականացումը ձախողվեց</string>
     <string name="server_health_status_stopped">Չի չափվում</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">Աշխատանքի տևողություն %1$s · %2$d վերամիացում այսօր</item>
-        <item quantity="other">Աշխատանքի տևողություն %1$s · %2$d վերամիացում այսօր</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">24 ժ-ում %1$d վերամիացում</item>
+        <item quantity="other">24 ժ-ում %1$d վերամիացում</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">Չափվում է…</string>
-    <string name="server_health_details">Մանրամասներ</string>
     <string name="server_health_open_details">Բացել սերվերի վիճակը</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">%1$s առաջ</string>
@@ -1318,7 +1311,7 @@
     <string name="settings_collapse_tool_calls_title">Խմբավորել հաջորդական գործիքները</string>
     <string name="settings_collapse_tool_calls_subtitle">Ցույց տալ հաջորդական գործիքների կանչերը մեկ ամփոփ քարտով</string>
     <string name="settings_link_cards_title">Հղումների քարտեր</string>
-    <string name="settings_link_cards_subtitle">Հաղորդագրության վերջում ցուցադրել քարտ յուրաքանչյուր վեբ հղման համար</string>
+    <string name="settings_link_cards_subtitle">Հաղորդագրության վերջում ցուցադրել քարտ pull request-ի կամ խնդրի յուրաքանչյուր հղման համար</string>
     <string name="settings_timeline_style_title">Ժամանակագրության ոճ</string>
     <string name="settings_timeline_style_standard_title">Ստանդարտ</string>
     <string name="settings_timeline_style_standard_subtitle">Գործիքների քարտեր և խմբեր գործակալի հաղորդագրությունների միջև</string>
@@ -1913,6 +1906,8 @@
     <string name="component_truncation_row_full_message_title">Ցույց տալ ամբողջ հաղորդագրությունը</string>
     <string name="component_truncation_row_full_message_caption">Ցուցադրված է %1$s-ը %2$s նիշից</string>
     <string name="component_truncation_row_full_message_hint">Բացում է ամբողջ հաղորդագրությունը</string>
+    <string name="component_link_card_pull_request">Pull request · %1$s</string>
+    <string name="component_link_card_issue">Խնդիր · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">+%1$d այլ հղում</item>
         <item quantity="other">+%1$d այլ հղում</item>

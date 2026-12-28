@@ -131,10 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile ត្រូវបានចាក់សោ</string>
     <string name="privacy_cover_unlock">ដោះសោ</string>
     <string name="servers_title">ម៉ាស៊ីនមេ</string>
-    <plurals name="servers_profile_count">
-        <item quantity="other">%1$d ការតភ្ជាប់ម៉ាស៊ីនមេ</item>
-    </plurals>
-    <string name="servers_saved">បានរក្សាទុក</string>
     <string name="server_health_title">សុខភាពម៉ាស៊ីនមេ</string>
     <string name="server_health_now">ឥឡូវ</string>
     <string name="server_health_range_hour">១ ម៉ោង</string>
@@ -195,11 +191,9 @@
     <string name="server_health_status_offline">ក្រៅបណ្ដាញ</string>
     <string name="server_health_status_auth_failed">ផ្ទៀងផ្ទាត់បរាជ័យ</string>
     <string name="server_health_status_stopped">មិនកំពុងវាស់</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="other">ពេលដំណើរការ %1$s · ភ្ជាប់ឡើងវិញ %2$d ដងថ្ងៃនេះ</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="other">ភ្ជាប់ឡើងវិញ %1$d ដងក្នុង ២៤ ម៉ោង</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">កំពុងវាស់…</string>
-    <string name="server_health_details">ព័ត៌មានលម្អិត</string>
     <string name="server_health_open_details">បើកសុខភាពម៉ាស៊ីនមេ</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">%1$s មុន</string>
@@ -1239,7 +1233,7 @@
     <string name="settings_collapse_tool_calls_title">ដាក់ក្រុមឧបករណ៍ជាប់គ្នា</string>
     <string name="settings_collapse_tool_calls_subtitle">បង្ហាញការហៅឧបករណ៍ជាប់គ្នាជាកាតសង្ខេបតែមួយ</string>
     <string name="settings_link_cards_title">កាតតំណ</string>
-    <string name="settings_link_cards_subtitle">បង្ហាញកាតសម្រាប់តំណគេហទំព័រនីមួយៗនៅចុងសារ</string>
+    <string name="settings_link_cards_subtitle">បង្ហាញកាតសម្រាប់តំណ pull request និង issue នីមួយៗនៅចុងសារ</string>
     <string name="settings_timeline_style_title">រចនាប័ទ្មខ្សែពេលវេលា</string>
     <string name="settings_timeline_style_standard_title">ស្តង់ដារ</string>
     <string name="settings_timeline_style_standard_subtitle">កាតឧបករណ៍ និងក្រុមរវាងសាររបស់ភ្នាក់ងារ</string>
@@ -1805,6 +1799,8 @@
     <string name="component_truncation_row_full_message_title">បង្ហាញសារពេញលេញ</string>
     <string name="component_truncation_row_full_message_caption">បង្ហាញតួអក្សរ %1$s ក្នុងចំណោម %2$s</string>
     <string name="component_truncation_row_full_message_hint">បើកសារទាំងមូល</string>
+    <string name="component_link_card_pull_request">Pull request · %1$s</string>
+    <string name="component_link_card_issue">Issue · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="other">+តំណ %1$d ទៀត</item>
     </plurals>

@@ -131,12 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile è bloccata</string>
     <string name="privacy_cover_unlock">Sblocca</string>
     <string name="servers_title">Server</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">%1$d connessione server</item>
-        <item quantity="many">%1$d di connessioni server</item>
-        <item quantity="other">%1$d connessioni server</item>
-    </plurals>
-    <string name="servers_saved">Salvati</string>
     <string name="server_health_title">Stato del server</string>
     <string name="server_health_now">ora</string>
     <string name="server_health_range_hour">1 h</string>
@@ -199,13 +193,11 @@
     <string name="server_health_status_offline">Offline</string>
     <string name="server_health_status_auth_failed">Autenticazione non riuscita</string>
     <string name="server_health_status_stopped">Misurazione ferma</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">Uptime %1$s · %2$d riconnessione oggi</item>
-        <item quantity="many">Uptime %1$s · %2$d di riconnessioni oggi</item>
-        <item quantity="other">Uptime %1$s · %2$d riconnessioni oggi</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">%1$d riconnessione in 24 h</item>
+        <item quantity="many">%1$d di riconnessioni in 24 h</item>
+        <item quantity="other">%1$d riconnessioni in 24 h</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">Misurazione…</string>
-    <string name="server_health_details">Dettagli</string>
     <string name="server_health_open_details">Apri stato del server</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">%1$s fa</string>
@@ -1397,7 +1389,7 @@
     <string name="settings_collapse_tool_calls_title">Raggruppa strumenti consecutivi</string>
     <string name="settings_collapse_tool_calls_subtitle">Mostra le chiamate consecutive agli strumenti in un\'unica scheda di riepilogo</string>
     <string name="settings_link_cards_title">Schede dei link</string>
-    <string name="settings_link_cards_subtitle">Mostra una scheda per ogni link web alla fine del messaggio</string>
+    <string name="settings_link_cards_subtitle">Mostra una scheda alla fine del messaggio per ogni link a una pull request o a una issue</string>
     <string name="settings_timeline_style_title">Stile cronologia</string>
     <string name="settings_timeline_style_standard_title">Standard</string>
     <string name="settings_timeline_style_standard_subtitle">Schede e gruppi di strumenti tra i messaggi dell\'agente</string>
@@ -2021,6 +2013,8 @@
     <string name="component_truncation_row_full_message_title">Mostra messaggio completo</string>
     <string name="component_truncation_row_full_message_caption">%1$s di %2$s caratteri mostrati</string>
     <string name="component_truncation_row_full_message_hint">Apre l\'intero messaggio</string>
+    <string name="component_link_card_pull_request">Pull request · %1$s</string>
+    <string name="component_link_card_issue">Issue · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">Altro %1$d link</item>
         <item quantity="many">Altri %1$d di link</item>
