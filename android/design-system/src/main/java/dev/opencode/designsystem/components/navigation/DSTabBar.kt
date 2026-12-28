@@ -24,7 +24,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -34,9 +33,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import dev.opencode.designsystem.components.data.DSBadge
 import dev.opencode.designsystem.components.data.DSBadgeKind
-import dev.opencode.designsystem.components.layout.FLOATING_BAR
 import dev.opencode.designsystem.components.layout.LocalDSBesideBar
 import dev.opencode.designsystem.components.layout.LocalDSBesideSide
+import dev.opencode.designsystem.components.layout.LocalDSBottomBarKind
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSGlyphMark
@@ -77,11 +76,13 @@ fun DSTabBar(
 ) {
     if (LocalDSBesideSide.current) {
         // The Navigation Rail has its places. The page still has to scroll clear of the system's bar.
-        Spacer(modifier.layoutId(FLOATING_BAR).windowInsetsPadding(WindowInsets.navigationBars))
+        LocalDSBottomBarKind.current?.NotePlaces(floats = true)
+        Spacer(modifier.windowInsetsPadding(WindowInsets.navigationBars))
         return
     }
     val style = DSTheme.component("tabBar")
     val floating = style.option("container") == "floating"
+    LocalDSBottomBarKind.current?.NotePlaces(floating)
     val stroke = style.stroke("stroke")
     val border = DSTheme.colors.border
     val space = DSTheme.space
@@ -114,7 +115,6 @@ fun DSTabBar(
         modifier =
             if (floating) {
                 modifier
-                    .layoutId(FLOATING_BAR)
                     .windowInsetsPadding(WindowInsets.navigationBars)
                     .padding(start = space.screen, end = maxOf(space.screen, beside), bottom = space.md)
                     .fillMaxWidth()

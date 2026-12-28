@@ -12,6 +12,7 @@ import dev.opencode.designsystem.components.data.partWidths
 import dev.opencode.designsystem.components.data.shares
 import dev.opencode.designsystem.components.data.slopes
 import dev.opencode.designsystem.components.data.sparkDots
+import dev.opencode.designsystem.components.data.spoken
 import dev.opencode.designsystem.components.data.valuePlace
 import dev.opencode.designsystem.components.inputs.DSDay
 import dev.opencode.designsystem.components.inputs.dialScale
@@ -28,6 +29,7 @@ import dev.opencode.designsystem.components.lists.RowDrag
 import dev.opencode.designsystem.components.lists.TreeState
 import dev.opencode.designsystem.components.lists.after
 import dev.opencode.designsystem.components.lists.edgeSpeed
+import dev.opencode.designsystem.components.lists.tableReading
 import dev.opencode.designsystem.components.lists.tableWidths
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -42,6 +44,24 @@ import java.util.TimeZone
 /** The rules behind the chart, table, tree, list, date and Markdown components. */
 class RecordsTest {
     // Charts
+
+    @Test
+    fun `a value in a table is read with its row and its column`() {
+        assertEquals("Hill path, Distance, 5.1 km", tableReading("Hill path", "Distance", "5.1 km"))
+        assertEquals("Walk, Hill path", tableReading(null, "Walk", "Hill path"))
+        assertEquals("Hill path, Notes", tableReading("Hill path", "Notes", ""))
+    }
+
+    @Test
+    fun `a rich cell is read by all of its words`() {
+        val link =
+            DSMarkdownInline.Link(
+                "https://example.com",
+                listOf(DSMarkdownInline.Strong(listOf(DSMarkdownInline.Text("tide table")))),
+            )
+        val words = listOf(DSMarkdownInline.Text("See the "), link, DSMarkdownInline.SoftBreak, DSMarkdownInline.Code("06:40"))
+        assertEquals("See the tide table 06:40", words.spoken("Picture"))
+    }
 
     @Test
     fun `bars begin at zero and bands at the lowest low`() {

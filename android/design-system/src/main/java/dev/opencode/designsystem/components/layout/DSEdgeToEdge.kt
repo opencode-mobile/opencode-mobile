@@ -29,7 +29,7 @@ fun DSEdgeToEdge(
     flush: DSEdgeToEdgeFlush = DSEdgeToEdgeFlush.none,
     content: @Composable () -> Unit,
 ) {
-    val margin = DSTheme.component("screenScaffold").space("padX")
+    val margin = LocalDSPageMargin.current ?: DSTheme.component("screenScaffold").space("padX")
     val above = if (flush == DSEdgeToEdgeFlush.top) DSTheme.space.md else 0.dp
     Box(modifier.fillMaxWidth().outset(start = margin, end = margin, top = above), propagateMinConstraints = true) {
         CompositionLocalProvider(LocalDSEdgeInset provides if (kind == DSEdgeToEdgeKind.scroll) margin else 0.dp, content = content)

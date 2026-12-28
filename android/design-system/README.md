@@ -48,6 +48,7 @@ colour roles. A key the catalogue lacks throws in debug builds.
 | `Modifier.passesFocusOn()` | Round a screen or an overlay, as `DSScreenScaffold` and the overlays have it: when a control with the focus goes, the next one gets it, or the one before the last |
 | `claimFocus()` | Before `requestFocus()` in a component that sends the focus of what goes to a place of its own choice |
 | `Modifier.readable(words)` | On text that `DSLabel` does not draw: a page keeps it in place through a change of size |
+| `DSHostedPart(side) { }`, `Modifier.dsPageScroll(scroll)`, `.dsFocusShape(ring)`, `.dsReadable(words)`, `DSPlainGlyph` | Public. For an app's page that is not a `DSScreenScaffold` and shows components: the ground they stand on, and the focus rules for what the app draws itself |
 | `TitleRow(before, end) { }` | A title that shows in full beside something. What stands round it gives way before a word of it breaks |
 | `Modifier.verticalScroll(rememberScrollStop())` | The scrolling part of an overlay. The keyboard can stop at it and scroll it when it starts with words |
 | `DSLabel(text, type, modifier, color, underline, maxLines, align)` | All text. Applies the role's font and upper case |
@@ -105,6 +106,10 @@ The library holds no text. A word that is shown or spoken, such as "Clear" or
   labels. When they do not fit beside the title, those with a glyph drop their
   label, the primary one last. Then the actions go on a line of their own.
 - `search` puts a `DSSearchField` in the row of a `DSTopBar`, in place of the title.
+- The on-screen keyboard covers a `DSTabBar`, the `strip`, `besideBar` and
+  `floating`, which are then not there for the focus either. Any other bottom bar,
+  such as a `DSToolbar`, stands on the keyboard. The page ends at whichever is
+  higher, so its `foot` moves up.
 - What gets keyboard focus scrolls clear of the floating bars, the strip and the
   button in the corner. For a control inside a `DSListItem` the whole row does.
 - The focus goes back to where it was after the button of a `message`, and to the
@@ -159,6 +164,9 @@ Records and long text:
   `rows` and `sort`. The header stays at the top of any page that scrolls it.
 - `DSTreeRow(items, …)` is a whole tree that keeps its open branches itself.
   `DSTreeRow(title, …)` is one row.
+- A screen reader hears every value of a `DSTable` with its row and its column, as
+  "Hill path, Distance, 5.1 km". For a cell with content of its own, give the same
+  words to `DSTableCell.of(words) { }`; links in it stay stops of their own.
 - `DSReorderableList` calls `onReorder` once, when a row is put down. The caller
   then gives the `rows` in the new order. All its spoken words are in
   `DSReorderableListWords`.

@@ -177,6 +177,12 @@ private fun List<DSPickerOption>.keyTarget(
         else -> null
     }
 
+/**
+ * Whether an arrow that chose nothing further goes on to the next control, for a remote or a keyboard that has only arrows. One that
+ * is held down stops at the end.
+ */
+private fun KeyEvent.leavesAtEnd(): Boolean = (key == Key.DirectionDown || key == Key.DirectionUp) && nativeKeyEvent.repeatCount == 0
+
 @Composable
 private fun PickerList(
     sections: List<DSPickerSection>,
@@ -199,6 +205,7 @@ private fun PickerList(
             .onPreviewKeyEvent { event ->
                 val at = focused
                 val to = at?.let { all.keyTarget(event.key, it) } ?: return@onPreviewKeyEvent false
+                if (to == at && event.leavesAtEnd()) return@onPreviewKeyEvent false
                 if (event.type == KeyEventType.KeyDown && to != at) {
                     focused = to
                     spots[to].requestFocus()
@@ -399,6 +406,7 @@ private fun Wheel(
             .dsDisabled(!press.enabled)
             .onPreviewKeyEvent { event ->
                 val to = options.keyTarget(event.key, chosen) ?: event.letter?.let { typed.find(it, event, options) }
+                if (to == chosen && event.leavesAtEnd()) return@onPreviewKeyEvent false
                 if (to != null && event.type == KeyEventType.KeyDown) {
                     keyed.value = to != chosen
                     go(to)

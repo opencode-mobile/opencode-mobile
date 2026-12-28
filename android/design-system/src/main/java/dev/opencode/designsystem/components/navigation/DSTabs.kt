@@ -2,7 +2,6 @@ package dev.opencode.designsystem.components.navigation
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -38,6 +37,7 @@ import androidx.compose.ui.unit.Dp
 import dev.opencode.designsystem.components.layout.LocalDSEdgeInset
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
+import dev.opencode.designsystem.draw.scrollsAcross
 import dev.opencode.designsystem.draw.showsFocus
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSTheme
@@ -101,7 +101,7 @@ fun DSTabs(
                         Modifier
                     } else {
                         Modifier
-                            .horizontalScroll(
+                            .scrollsAcross(
                                 scroll,
                             ).showsFocus(scroll, Orientation.Horizontal)
                             .padding(horizontal = scrollInset)

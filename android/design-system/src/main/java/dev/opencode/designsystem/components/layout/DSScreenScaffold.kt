@@ -12,15 +12,18 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.onConsumedWindowInsetsChanged
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -54,7 +57,6 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
@@ -93,9 +95,6 @@ internal val LocalDSBesideBar = staticCompositionLocalOf { 0.dp }
 /** True under a scaffold with a `wash`, where a Top Bar has no fill while the page is at its top. */
 internal val LocalDSWashed = staticCompositionLocalOf { false }
 
-/** The layout id of a bottom bar that floats over the content instead of ending it. */
-internal const val FLOATING_BAR = "floating bar"
-
 /** True beside a scaffold's `side`, where the Tab Bar and a Top Bar's `menu` button give way to it. */
 internal val LocalDSBesideSide = staticCompositionLocalOf { false }
 
@@ -127,7 +126,8 @@ enum class DSScreenScaffoldPlacement { top, center, spread, fill }
 /**
  * A screen's frame. The bars run edge to edge and keep clear of the system bars themselves, as `DSTopBar`, `DSTabBar`
  * and `DSToolbar` do; the content gets the page margin. The keyboard and cutouts are kept clear, which needs an
- * edge-to-edge window. The [floating] slot lies over the lower end corner of the content, or as wide as its content asks.
+ * edge-to-edge window. The keyboard covers a Tab Bar and what stands with it, [strip], [besideBar] and [floating]; any other
+ * [bottomBar] rises with it, and the page ends there. The [floating] slot lies over the lower end corner of the content, or as wide as its content asks.
  * [besideBar] takes one round button, a regular Floating Action Button with only its icon, beside the Tab Bar in
  * [bottomBar]. [message] is the place for a `DSSnackbarHost`: above the bars and the buttons, taking no room from the page.
  * [strip] is a bar just above the bottom bar, as wide as the content or as a `DSMiniPlayer` says; the page can scroll clear of it.
@@ -224,27 +224,36 @@ private fun ScaffoldBody(
     val space = DSTheme.space
     val top = WindowInsets.safeDrawing.only(WindowInsetsSides.Top)
     val bottom = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)
+    // For what stays where it is when the keyboard comes.
+    val rest = WindowInsets.systemBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Bottom)
+    val ime = WindowInsets.ime
     // What a floating bar and a strip cover. Written while measuring them, before the content that reads it is measured.
     val covered = remember { mutableIntStateOf(0) }
     val corner = remember { CornerControl() }
     val stop = remember(scroll) { ScrollStop(scroll, onlyAsked = true) }
     val bars = remember { SystemBars() }
     bars.Follow(hasTop = topBar != null, hasBottom = bottomBar != null)
+    val kind = remember { BottomBarKind() }
     val coveredOutside = LocalDSCovered.current
     // Without a Tab Bar to stand beside, a round button is one more thing in the corner.
     val besideSide = LocalDSBesideSide.current
     // Where the focus was before it went to a message.
     val back = remember { DSPaneFocus() }
     val inCorner = listOfNotNull(besideBar.takeIf { besideSide }, floating)
+    val clearAbove = if (topBar == null) Modifier.windowInsetsPadding(top) else Modifier.consumeWindowInsets(top)
+    // The page ends at the keyboard already.
     val clear =
-        Modifier
-            .then(if (topBar == null) Modifier.windowInsetsPadding(top) else Modifier.consumeWindowInsets(top))
+        clearAbove
+            .consumeWindowInsets(ime)
             .then(if (bottomBar == null) Modifier.windowInsetsPadding(bottom) else Modifier.consumeWindowInsets(bottom))
+    val clearAtRest =
+        clearAbove.then(if (bottomBar == null) Modifier.windowInsetsPadding(rest) else Modifier).consumeWindowInsets(bottom)
 
     val fills: @Composable () -> Unit = {
         val left =
             Modifier
                 .then(if (topBar == null) Modifier else Modifier.consumeWindowInsets(top))
+                .consumeWindowInsets(ime)
                 .then(if (bottomBar == null) Modifier else Modifier.consumeWindowInsets(bottom))
         CompositionLocalProvider(LocalDSCovered provides { covered.intValue }) {
             Column(left.fillMaxSize(), content = content)
@@ -287,7 +296,7 @@ private fun ScaffoldBody(
     val control: @Composable () -> Unit = {
         if (inCorner.isNotEmpty()) {
             Column(
-                clear.padding(start = padX, end = padX, bottom = space.lg).onMeasured { corner.own = it.height },
+                clearAtRest.padding(start = padX, end = padX, bottom = space.lg).onMeasured { corner.own = it.height },
                 Arrangement.spacedBy(space.md),
                 Alignment.End,
             ) { inCorner.forEach { it() } }
@@ -296,7 +305,7 @@ private fun ScaffoldBody(
 
     val player: @Composable () -> Unit = {
         strip?.let {
-            CompositionLocalProvider(LocalDSStripMargin provides padX) { Box(clear, propagateMinConstraints = true) { it() } }
+            CompositionLocalProvider(LocalDSStripMargin provides padX) { Box(clearAtRest, propagateMinConstraints = true) { it() } }
         }
     }
 
@@ -322,7 +331,12 @@ private fun ScaffoldBody(
     }
     val bar: @Composable () -> Unit = {
         val room = if (besideBar == null) space.none else DSTheme.size.controlLg + space.sm * 2 + padX
-        CompositionLocalProvider(LocalDSBesideBar provides room) { bottomBar?.invoke() }
+        if (bottomBar != null) {
+            // One that rises stands on the keyboard and has no system bar under it.
+            Box(if (kind.stays) Modifier else Modifier.consumeWindowInsets(ime), propagateMinConstraints = true) {
+                CompositionLocalProvider(LocalDSBesideBar provides room, LocalDSBottomBarKind provides kind, content = bottomBar)
+            }
+        }
     }
 
     var underStatusBar by remember { mutableStateOf(false) }
@@ -340,6 +354,7 @@ private fun ScaffoldBody(
         LocalSwipedRows provides swiped,
         LocalDSFocusReturn provides back,
         LocalDSScreenColor provides color,
+        LocalDSPageMargin provides null,
         LocalDSCovered provides { 0 },
         LocalDSWashed provides (wash != null),
         LocalDSContentColor provides DSTheme.colors.text,
@@ -367,8 +382,6 @@ private fun ScaffoldBody(
                     .background(color)
                     .topWash(wash, scroll)
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-                    // Lifts a bottom bar and a floating control over the keyboard, and ends the content there.
-                    .imePadding()
                     .onConsumedWindowInsetsChanged { bars.used = it },
         ) { parts, constraints ->
             val (tops, pages, bottoms, buttons, controls) = parts
@@ -381,38 +394,43 @@ private fun ScaffoldBody(
             val beside = buttons.map { it.measure(loose.copy(minWidth = 0)) }
             val headHeight = head.maxOfOrNull { it.height } ?: 0
             val footHeight = foot.maxOfOrNull { it.height } ?: 0
-            val floats = bottoms.any { it.layoutId == FLOATING_BAR }
             val across = (width - 2 * padX.roundToPx()).coerceAtLeast(0)
             val above = strips.map { it.measure(Constraints(across, across, 0, (height - headHeight - footHeight).coerceAtLeast(0))) }
             val stripHeight = above.maxOfOrNull { it.height + space.sm.roundToPx() } ?: 0
-            // Where the bars stand: above what the scaffold around this one lies over it.
-            val outside = coveredOutside()
-            val floor = height - outside
-            val docked = if (floats) 0 else footHeight
-            covered.intValue = stripHeight + if (docked > 0) 0 else footHeight + outside
-            val room = ((if (docked > 0) floor else height) - headHeight - docked).coerceAtLeast(0)
-            val over = controls.map { it.measure(Constraints(maxWidth = width, maxHeight = room)) }
-            corner.isPlaced(over.firstOrNull(), width, padX.roundToPx(), layoutDirection)
-            val body = pages.map { it.measure(Constraints.fixed(width, room)) }
+            val places =
+                ScaffoldPlaces(
+                    height = height,
+                    head = headHeight,
+                    foot = footHeight,
+                    strip = stripHeight,
+                    outside = coveredOutside(),
+                    keyboard = (ime.getBottom(this) - bars.used.getBottom(this)).coerceIn(0, height),
+                    floats = kind.floats,
+                    rises = footHeight > 0 && !kind.stays,
+                )
+            covered.intValue = places.covered
+            val over = controls.map { it.measure(Constraints(maxWidth = width, maxHeight = places.corner)) }
+            val overHeight = over.maxOfOrNull { it.height } ?: 0
+            corner.isPlaced(over.firstOrNull(), places.over(overHeight), width, padX.roundToPx(), layoutDirection)
+            val body = pages.map { it.measure(Constraints.fixed(width, places.page)) }
             // The highest of what stands at the bottom.
-            val besideTop = beside.maxOfOrNull { (footHeight + it.height) / 2 } ?: 0
-            val taken = maxOf(footHeight + stripHeight + (over.maxOfOrNull { it.height } ?: 0), besideTop)
+            val besideTop = places.barAtRest + (footHeight - (beside.maxOfOrNull { it.height } ?: 0)) / 2
+            val lowest = places.message(minOf(places.strip - overHeight, besideTop))
             val messages =
-                notices.map {
-                    it.measure(
-                        Constraints(maxWidth = width, maxHeight = (floor - headHeight - taken).coerceAtLeast(0)),
-                    )
-                }
-            val spot = spots.map { it.measure(Constraints.fixed(width, room)) }
+                notices.map { it.measure(Constraints(maxWidth = width, maxHeight = (lowest - headHeight).coerceAtLeast(0))) }
+            val spot = spots.map { it.measure(Constraints.fixed(width, places.page)) }
             layout(width, height) {
                 // The first to be placed is the first to get the focus, and still the topmost.
                 head.forEach { it.place(0, 0, zIndex = 1f) }
                 body.forEach { it.place(0, headHeight) }
-                foot.forEach { it.place(0, floor - it.height) }
-                beside.forEach { it.placeRelative(width - it.width, floor - (footHeight + it.height) / 2) }
-                over.forEach { it.placeRelative(width - it.width, floor - footHeight - stripHeight - it.height) }
-                above.forEach { it.place((width - it.width) / 2, floor - footHeight - stripHeight) }
-                messages.forEach { it.placeRelative((width - it.width) / 2, floor - taken - it.height) }
+                // What the keyboard covers is not placed, so that nothing in it can have the focus.
+                if (!kind.stays || !places.hides(places.bar)) foot.forEach { it.place(0, places.bar) }
+                if (!places.hides(besideTop)) beside.forEach { it.placeRelative(width - it.width, besideTop) }
+                if (!places.hides(places.strip - overHeight)) {
+                    over.forEach { it.placeRelative(width - it.width, places.strip - it.height) }
+                }
+                if (!places.hides(places.strip)) above.forEach { it.place((width - it.width) / 2, places.strip) }
+                messages.forEach { it.placeRelative((width - it.width) / 2, lowest - it.height) }
                 spot.forEach { it.place(0, headHeight) }
             }
         }
@@ -470,7 +488,7 @@ internal fun DSScreenScaffoldPlacement.places(
 /** What stands in the lower end corner, over the page. Written while measuring it, before the page that reads it is measured. */
 @Stable
 internal class CornerControl {
-    /** Its height by itself, and [height] with the room below it. */
+    /** Its height by itself, and the [height] of the part that lies over the page, with the room below it. */
     var own by mutableIntStateOf(0)
     var height by mutableIntStateOf(0)
         private set
@@ -485,11 +503,12 @@ internal class CornerControl {
 
     fun isPlaced(
         control: Placeable?,
+        over: Int,
         page: Int,
         margin: Int,
         direction: LayoutDirection,
     ) {
-        height = control?.height ?: 0
+        height = over
         val wide = control?.width ?: 0
         left = if (direction == LayoutDirection.Ltr) page - wide + margin else margin
         right = if (direction == LayoutDirection.Ltr) page - margin else wide - margin
@@ -511,7 +530,8 @@ private class SystemBars {
         hasTop: Boolean,
         hasBottom: Boolean,
     ) {
-        val left = WindowInsets.safeDrawing.exclude(used)
+        // The page ends at the keyboard, which therefore lies over nothing.
+        val left = WindowInsets.safeDrawing.exclude(used.union(WindowInsets.ime))
         val density = LocalDensity.current
         LaunchedEffect(left, density, hasTop, hasBottom) {
             snapshotFlow { left.getTop(density) to left.getBottom(density) }.collect { (above, below) ->

@@ -1,10 +1,8 @@
 package dev.opencode.designsystem.playground
 
 import androidx.compose.foundation.ScrollState
-import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -18,8 +16,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
@@ -28,22 +27,28 @@ import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import dev.opencode.designsystem.components.inputs.DSSegment
-import dev.opencode.designsystem.components.inputs.DSSegmentedControl
-import dev.opencode.designsystem.components.inputs.DSSegmentedControlWidth
-import dev.opencode.designsystem.components.inputs.DSSelect
-import dev.opencode.designsystem.components.inputs.DSSelectShape
-import dev.opencode.designsystem.components.layout.DSEdgeToEdge
-import dev.opencode.designsystem.components.primitives.DSDivider
-import dev.opencode.designsystem.components.primitives.DSText
-import dev.opencode.designsystem.components.primitives.DSTextRole
-import dev.opencode.designsystem.components.primitives.DSTextTone
+import dev.opencode.designsystem.components.layout.DSHostedPart
+import dev.opencode.designsystem.components.layout.dsPageScroll
 import dev.opencode.designsystem.playground.pages.sampleFor
+import dev.opencode.designsystem.playground.tool.LocalOnStage
+import dev.opencode.designsystem.playground.tool.TOOL_RING_ROOM
+import dev.opencode.designsystem.playground.tool.Tool
+import dev.opencode.designsystem.playground.tool.ToolLine
+import dev.opencode.designsystem.playground.tool.ToolMenu
+import dev.opencode.designsystem.playground.tool.ToolRadius
+import dev.opencode.designsystem.playground.tool.ToolRow
+import dev.opencode.designsystem.playground.tool.ToolText
+import dev.opencode.designsystem.playground.tool.ToolType
+import dev.opencode.designsystem.playground.tool.toolEdge
+import dev.opencode.designsystem.playground.tool.toolSides
 import dev.opencode.designsystem.spec.DSComponentSpec
 import dev.opencode.designsystem.spec.DSStyle
 import dev.opencode.designsystem.theme.DSTheme
@@ -59,17 +64,18 @@ internal fun ComparePage(
 ) {
     var picked by rememberSaveable { mutableStateOf(first.orEmpty()) }
     val component = look.library.catalog.component(picked)
-    val what: @Composable () -> Unit = {
+    val what: @Composable (Modifier) -> Unit = { modifier ->
         val built =
             look.library.catalog.components
                 .filter { sampleFor(it) != null }
         val names = listOf(OVERVIEW) + built.map { it.title }
-        DSSelect(
+        ToolMenu(
+            name = "What to compare",
             options = names,
-            value = component?.title ?: OVERVIEW,
-            onValueChange = { name -> picked = built.firstOrNull { it.title == name }?.id.orEmpty() },
-            shape = DSSelectShape.chip,
-            accessibilityLabel = "What to compare",
+            chosen = names.indexOf(component?.title ?: OVERVIEW),
+            onChoose = { picked = built.getOrNull(it - 1)?.id.orEmpty() },
+            modifier = modifier,
+            framed = true,
         )
     }
     val styles = look.library.styles.map { it.id }
@@ -80,20 +86,18 @@ internal fun ComparePage(
     val pages = remember(picked) { ComparedPages { movableContentOf<DSComponentSpec?> { Compared(it) } } }
     val scroll = rememberScrollState()
     val keeper = rememberScrollKeeper(scroll, "${choice.shown} ${look.key}", width = true)
-    DSEdgeToEdge(Modifier.fillMaxSize()) {
-        BoxWithConstraints(Modifier.fillMaxSize()) {
-            if (maxWidth >= WIDE) {
-                val columns = pages.all(styles, choice.shown)
-                CompareColumns(look, scroll, what) { style ->
-                    CompositionLocalProvider(LocalScrollKeeper provides keeper.takeIf { style.id == choice.shown }) {
-                        columns.getValue(style.id).Drawn(component)
-                    }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        if (maxWidth >= WIDE) {
+            val columns = pages.all(styles, choice.shown)
+            CompareColumns(look, scroll, maxWidth, what) { style ->
+                CompositionLocalProvider(LocalScrollKeeper provides keeper.takeIf { style.id == choice.shown }) {
+                    columns.getValue(style.id).Drawn(component)
                 }
-            } else {
-                val page = pages.one(choice.shown)
-                CompareTwo(choice, { saved = it }, look, scroll, what) {
-                    CompositionLocalProvider(LocalScrollKeeper provides keeper) { page.Drawn(component) }
-                }
+            }
+        } else {
+            val page = pages.one(choice.shown)
+            CompareTwo(choice, { saved = it }, look, scroll, what) {
+                CompositionLocalProvider(LocalScrollKeeper provides keeper) { page.Drawn(component) }
             }
         }
     }
@@ -106,10 +110,7 @@ private fun ComparedPage<@Composable (DSComponentSpec?) -> Unit>.Drawn(component
 @Composable
 private fun Compared(component: DSComponentSpec?) {
     val sample = component?.let(::sampleFor)
-    Column(
-        Modifier.padding(horizontal = DSTheme.space.lg, vertical = DSTheme.space.lg),
-        verticalArrangement = Arrangement.spacedBy(DSTheme.space.xl),
-    ) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(24.dp)) {
         if (component == null || sample == null) {
             Overview()
         } else {
@@ -127,37 +128,45 @@ private fun CompareTwo(
     onChoice: (CompareChoice) -> Unit,
     look: PlaygroundLook,
     scroll: ScrollState,
-    what: @Composable () -> Unit,
+    what: @Composable (Modifier) -> Unit,
     page: @Composable () -> Unit,
 ) {
     val styles = look.library.styles
-    val shown = look.library.style(choice.shown)
-
     Column(Modifier.fillMaxSize()) {
-        Column(
-            Modifier.padding(horizontal = DSTheme.space.screen, vertical = DSTheme.space.sm),
-            verticalArrangement = Arrangement.spacedBy(DSTheme.space.sm),
-        ) {
+        Column(Modifier.toolSides().padding(vertical = 12.dp), Arrangement.spacedBy(12.dp)) {
             FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(DSTheme.space.sm),
-                verticalArrangement = Arrangement.spacedBy(DSTheme.space.sm),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
                 itemVerticalAlignment = Alignment.CenterVertically,
             ) {
-                what()
                 StyleSelect("A", styles, choice.a) { onChoice(choice.pickA(it)) }
                 StyleSelect("B", styles, choice.b) { onChoice(choice.pickB(it)) }
+                ToolRow(gap = 8.dp) {
+                    ToolText("Show", color = Tool.colors.faint)
+                    what(Modifier.widthIn(max = 180.dp))
+                }
             }
-            DSSegmentedControl(
-                segments = listOf(choice.a, choice.b).map { DSSegment(look.library.style(it).name) },
-                selected = if (choice.showsB) 1 else 0,
-                onSelect = { onChoice(choice.copy(showsB = it == 1)) },
-                width = DSSegmentedControlWidth.fill,
-                accessibilityLabel = "Style shown",
+            LookTrack(
+                label = "Style shown",
+                look = look,
+                styles = listOf(choice.a, choice.b).map(look.library::style),
+                chosen = if (choice.showsB) 1 else 0,
+                onChoose = { onChoice(choice.copy(showsB = it == 1)) },
+                modifier = Modifier.fillMaxWidth(),
+                themeBelow = Tool.hasLargeText,
             )
         }
-        DSDivider()
-        DSTheme(shown, look.themeId.takeIf { shown == look.style }, look.dark) {
-            Column(Modifier.fillMaxSize().background(DSTheme.colors.bg).verticalScroll(scroll)) { page() }
+        val shown = look.library.style(choice.shown)
+        DSTheme(shown, look.theme(shown).id, look.dark) {
+            CompositionLocalProvider(LocalOnStage provides true) {
+                ToolLine()
+                DSHostedPart(
+                    Modifier.fillMaxSize().dsPageScroll(scroll, edge = TOOL_RING_ROOM),
+                    side = 16.dp,
+                    vertical = 24.dp,
+                    content = page,
+                )
+            }
         }
     }
 }
@@ -168,63 +177,76 @@ private fun StyleSelect(
     styles: List<DSStyle>,
     value: String,
     onPick: (String) -> Unit,
-) = Row(
-    horizontalArrangement = Arrangement.spacedBy(DSTheme.space.xs),
-    verticalAlignment = Alignment.CenterVertically,
-) {
-    DSText(letter, role = DSTextRole.label, tone = DSTextTone.muted)
-    DSSelect(
-        options = styles.map { it.name },
-        value = styles.first { it.id == value }.name,
-        onValueChange = { name -> onPick(styles.first { it.name == name }.id) },
-        shape = DSSelectShape.chip,
-        accessibilityLabel = "Style $letter",
-    )
+) = ToolRow(gap = 8.dp) {
+    ToolText(letter, color = Tool.colors.faint)
+    ToolMenu("Style $letter", styles.map { it.name }, styles.indexOfFirst { it.id == value }, { onPick(styles[it].id) }, framed = true)
 }
 
-/** Every style, each in a column with a state of its own. The names stay at the top while the columns scroll. */
+/** Every style, each on a stage of its own with a state of its own. The names stay at the top while the stages scroll. */
 @Composable
 private fun CompareColumns(
     look: PlaygroundLook,
     scroll: ScrollState,
-    what: @Composable () -> Unit,
+    window: Dp,
+    what: @Composable (Modifier) -> Unit,
     page: @Composable (DSStyle) -> Unit,
 ) {
+    val styles = look.library.styles
+    val margin = Tool.margin
+    val column = maxOf(COLUMN, (window - margin * 2 - COLUMN_GAP * (styles.size - 1)) / styles.size)
     Column(Modifier.fillMaxSize()) {
-        Box(Modifier.padding(horizontal = DSTheme.space.screen, vertical = DSTheme.space.sm)) { what() }
-        DSDivider()
-        Column(Modifier.weight(1f).horizontalScroll(rememberScrollState())) {
-            Row(Modifier.height(IntrinsicSize.Max)) { look.library.styles.forEach { InStyle(it, look) { ColumnHead() } } }
-            Row(Modifier.weight(1f).verticalScroll(scroll).height(IntrinsicSize.Max)) {
-                look.library.styles.forEach { InStyle(it, look) { page(it) } }
+        ToolRow(Modifier.toolSides().padding(top = 16.dp, bottom = 8.dp), gap = 8.dp) {
+            ToolText("Show", color = Tool.colors.faint)
+            what(Modifier)
+        }
+        Column(Modifier.weight(1f).horizontalScroll(rememberScrollState()).padding(horizontal = margin)) {
+            Row(Modifier.height(IntrinsicSize.Max), Arrangement.spacedBy(COLUMN_GAP), Alignment.CenterVertically) {
+                styles.forEach { ColumnHead(it, look, Modifier.width(column)) }
+            }
+            Row(
+                Modifier
+                    .weight(1f)
+                    .dsPageScroll(scroll, edge = TOOL_RING_ROOM)
+                    .padding(top = 4.dp, bottom = 32.dp)
+                    .height(IntrinsicSize.Max),
+                Arrangement.spacedBy(COLUMN_GAP),
+            ) {
+                val shape = RoundedCornerShape(ToolRadius.stage)
+                styles.forEach { style ->
+                    DSTheme(style, look.theme(style).id, look.dark) {
+                        CompositionLocalProvider(LocalOnStage provides true) {
+                            val stage =
+                                Modifier
+                                    .width(column)
+                                    .fillMaxHeight()
+                                    .clip(shape)
+                                    .toolEdge(shape)
+                            DSHostedPart(stage, side = 24.dp, vertical = 24.dp) { page(style) }
+                        }
+                    }
+                }
             }
         }
     }
 }
 
+/** The name of a style over its column, and the choice of its themes where it has several. */
 @Composable
-private fun InStyle(
+internal fun ColumnHead(
     style: DSStyle,
     look: PlaygroundLook,
-    content: @Composable () -> Unit,
-) = DSTheme(style, look.themeId.takeIf { style == look.style }, look.dark) {
-    Box(Modifier.width(COLUMN).fillMaxHeight().background(DSTheme.colors.bg)) { content() }
-}
-
-@Composable
-private fun ColumnHead() =
-    Column {
-        Column(
-            Modifier.fillMaxWidth().heightIn(min = DSTheme.size.touch).padding(horizontal = DSTheme.space.lg, vertical = DSTheme.space.sm),
-        ) {
-            DSText(DSTheme.style.name, role = DSTextRole.bodyStrong)
-            DSText(DSTheme.colorTheme.name, role = DSTextRole.caption, tone = DSTextTone.muted)
-        }
-        DSDivider()
+    modifier: Modifier = Modifier,
+) = ToolRow(modifier.heightIn(min = 44.dp), gap = 4.dp) {
+    ToolText(style.name, style = ToolType.strong)
+    if (style.themes.size > 1) {
+        val choose = { index: Int -> look.onTheme(style.id, style.themes[index].id) }
+        ToolMenu("${style.name} theme", style.themes.map { it.name }, style.themes.indexOf(look.theme(style)), choose)
     }
+}
 
 private const val OVERVIEW = "Overview"
 
 /** From this width every style gets a column. */
 private val WIDE = 700.dp
-private val COLUMN = 300.dp
+private val COLUMN = 280.dp
+private val COLUMN_GAP = 16.dp

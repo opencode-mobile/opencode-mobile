@@ -6,16 +6,23 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.primitives.DSSurface
 import dev.opencode.designsystem.components.primitives.DSSurfaceLevel
-import dev.opencode.designsystem.components.primitives.DSText
-import dev.opencode.designsystem.components.primitives.DSTextRole
-import dev.opencode.designsystem.components.primitives.DSTextTone
 import dev.opencode.designsystem.draw.DSForcedState
 import dev.opencode.designsystem.draw.DSInteractionState
+import dev.opencode.designsystem.playground.screens.Picture
+import dev.opencode.designsystem.playground.tool.LocalOnStage
+import dev.opencode.designsystem.playground.tool.Stage
+import dev.opencode.designsystem.playground.tool.Tool
+import dev.opencode.designsystem.playground.tool.ToolText
+import dev.opencode.designsystem.playground.tool.ToolType
+import dev.opencode.designsystem.playground.tool.toolSides
 import dev.opencode.designsystem.spec.DSComponentSpec
 import dev.opencode.designsystem.theme.DSTheme
+import kotlinx.coroutines.flow.first
 
 /** The variants and the state one specimen is drawn with, in the catalogue's words. */
 class SpecimenProps internal constructor(
@@ -68,7 +75,7 @@ internal fun VariantsSection(
     sample: ComponentSample,
     modifier: Modifier = Modifier,
 ) = PageSection("Variants", modifier) {
-    if (spec.variants.isEmpty()) Specimens(listOf("default" to spec.specimenProps(sample)), sample)
+    if (spec.variants.isEmpty()) Stage { Specimens(listOf("default" to spec.specimenProps(sample)), sample) }
     spec.variants.forEach { (axis, values) ->
         Block(axis) { Specimens(values.map { it to spec.specimenProps(sample, axis to it) }, sample) }
     }
@@ -82,8 +89,11 @@ internal fun StatesSection(
     sample: ComponentSample,
     modifier: Modifier = Modifier,
 ) = PageSection("States", modifier) {
-    if (spec.states.isEmpty()) DSText("This component has one look.", role = DSTextRole.caption, tone = DSTextTone.muted)
-    Specimens(spec.states.map { it to spec.specimenProps(sample, state = it) }, sample)
+    if (spec.states.isEmpty()) {
+        ToolText("This component has one look.", Modifier.toolSides(), ToolType.caption, Tool.colors.muted)
+    } else {
+        Stage { Specimens(spec.states.map { it to spec.specimenProps(sample, state = it) }, sample) }
+    }
 }
 
 /** Specimens that hug their content flow in rows; a wide one takes a line. */
@@ -99,7 +109,7 @@ private fun Specimens(
         if (hugged && !wide) lines.last() += specimen else lines += mutableListOf(specimen)
         hugged = !wide
     }
-    Column(verticalArrangement = Arrangement.spacedBy(DSTheme.space.md)) {
+    Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
         lines.forEach { line ->
             if (sample.wide(line.first().second)) {
                 line.forEach { (name, props) -> WideSpecimen(name) { Drawn(props, sample) } }
@@ -139,20 +149,27 @@ internal fun PageSection(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    Column(modifier.fillMaxWidth().keptInView(), verticalArrangement = Arrangement.spacedBy(DSTheme.space.lg)) {
-        DSText(title, role = DSTextRole.heading, isHeading = true)
+    Column(
+        modifier.fillMaxWidth().keptInView().padding(top = if (LocalOnStage.current) 0.dp else 24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        ToolText(title, Modifier.toolSides(), ToolType.heading, isHeading = true)
         content()
     }
 }
 
-/** Specimens under a small heading, such as a variant's name. */
+/** Specimens on a stage of their own under a small heading, such as a variant's name. */
 @Composable
-fun Block(
+internal fun Block(
     title: String,
+    hint: String? = null,
     content: @Composable () -> Unit,
 ) {
-    Column(Modifier.fillMaxWidth().keptInView(), verticalArrangement = Arrangement.spacedBy(DSTheme.space.sm)) {
-        DSText(title, role = DSTextRole.label, tone = DSTextTone.muted, isHeading = true)
-        content()
+    Column(Modifier.fillMaxWidth().keptInView().padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.toolSides()) {
+            ToolText(title, style = ToolType.code, color = Tool.colors.faint, isHeading = true)
+            hint?.let { ToolText(it, style = ToolType.caption, color = Tool.colors.muted) }
+        }
+        Stage { content() }
     }
 }

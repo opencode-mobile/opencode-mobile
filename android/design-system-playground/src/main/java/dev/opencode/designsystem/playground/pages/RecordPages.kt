@@ -157,6 +157,7 @@ private fun Parts(
         sort = if (sorted) DSTableSort(column, DSTableDirection.entries[direction]) else null,
         onSort = { sort = listOf(it.column, it.direction.ordinal) },
         ascendingLabel = "Ascending",
+        unsortedLabel = "Not sorted",
         descendingLabel = "Descending",
     )
 }

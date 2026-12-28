@@ -283,7 +283,10 @@ private fun MarkdownTable(
     style: DSComponentStyle,
     calls: MarkdownCalls,
 ) {
-    fun cell(cell: DSMarkdownItem) = DSTableCell { Words(cell.inlines, LocalDSTableText.current ?: style.text("text"), style, calls) }
+    fun cell(cell: DSMarkdownItem) =
+        DSTableCell.of(cell.inlines.spoken(calls.image)) {
+            Words(cell.inlines, LocalDSTableText.current ?: style.text("text"), style, calls)
+        }
     DSTable(
         columns = block.header.cells.map { DSTableColumn(cell(it)) },
         rows = block.rows.map { row -> row.cells.map(::cell) },
@@ -360,6 +363,21 @@ private fun Words(
         inlineContent = mapOf(PICTURE to InlineTextContent(pictures) { DSGlyphMark(DSGlyph.image, icon, color = muted) }),
     )
 }
+
+/** The words of a line without their looks, as a screen reader reads them. */
+internal fun List<DSMarkdownInline>.spoken(imageLabel: String): String =
+    joinToString("") { inline ->
+        when (inline) {
+            is DSMarkdownInline.Text -> inline.text
+            is DSMarkdownInline.Emphasis -> inline.children.spoken(imageLabel)
+            is DSMarkdownInline.Strong -> inline.children.spoken(imageLabel)
+            is DSMarkdownInline.Code -> inline.code
+            is DSMarkdownInline.Link -> inline.children.spoken(imageLabel).ifEmpty { inline.destination }
+            is DSMarkdownInline.ImageAlt -> "$imageLabel ${inline.alt}".trim()
+            DSMarkdownInline.SoftBreak, DSMarkdownInline.HardBreak -> " "
+            is DSMarkdownInline.Other -> inline.text
+        }
+    }
 
 /** How the parts of a sentence draw. */
 internal data class InlineLooks(

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
@@ -32,12 +33,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -185,6 +191,21 @@ internal fun railWidth(
 internal fun sideInsets(): WindowInsets =
     WindowInsets.systemBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Vertical + WindowInsetsSides.Start)
 
+/** Takes no focus where the keyboard on the screen lies over it. What stands at the side stays there and does not rise. */
+@Composable
+private fun Modifier.leavesFocusUnderKeyboard(): Modifier {
+    val keyboard = WindowInsets.ime
+    val density = LocalDensity.current
+    val place = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    return onPlaced { place[0] = it }.focusProperties {
+        val own = place[0]?.takeIf { it.isAttached }
+        val high = keyboard.getBottom(density)
+        if (high > 0 && own != null) {
+            canFocus = own.positionInRoot().y + own.size.height <= own.findRootCoordinates().size.height - high
+        }
+    }
+}
+
 /** Takes the [drawn] width in the layout. Rows are laid out for the [whole] one, so that words do not break again while it moves. */
 private fun Modifier.animatedWidth(
     drawn: State<Dp>,
@@ -209,13 +230,13 @@ private fun RailEnd(
     val gap = Arrangement.spacedBy(space.xs)
     if (expanded) {
         FlowRow(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = space.md, vertical = space.xs),
+            modifier = Modifier.fillMaxWidth().leavesFocusUnderKeyboard().padding(horizontal = space.md, vertical = space.xs),
             horizontalArrangement = gap,
             verticalArrangement = gap,
             itemVerticalAlignment = Alignment.CenterVertically,
         ) { content() }
     } else {
-        Column(Modifier.fillMaxWidth().padding(space.xs), gap, Alignment.CenterHorizontally) { content() }
+        Column(Modifier.fillMaxWidth().leavesFocusUnderKeyboard().padding(space.xs), gap, Alignment.CenterHorizontally) { content() }
     }
 }
 
@@ -291,6 +312,7 @@ private fun RailItem(
             modifier =
                 Modifier
                     .fillMaxWidth()
+                    .leavesFocusUnderKeyboard()
                     .chosenPlace(selected)
                     .semantics {
                         this.selected = selected

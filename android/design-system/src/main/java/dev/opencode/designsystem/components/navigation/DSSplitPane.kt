@@ -48,6 +48,8 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
+import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
@@ -435,10 +437,11 @@ private fun Divider(
         contentAlignment = Alignment.Center,
     ) {
         Box(Modifier.width(DSTheme.space.md * 2).fillMaxHeight().then(finger))
-        if (handled) {
+        // The drag that opens the pane goes on after it is open, so what it began on stays until it ends.
+        if (handled || dragging) {
             val inside = if (closed) touch / 2 else 0.dp
             // The system's own swipe from the edge would take the drag that opens it.
-            val own = if (closed) Modifier.systemGestureExclusion() else Modifier
+            val own = if (closed || dragging) Modifier.systemGestureExclusion() else Modifier
             Box(
                 Modifier
                     .offset(x = inside)
@@ -478,17 +481,29 @@ private suspend fun PointerInputScope.awaitDivider(
 ) = awaitEachGesture {
     val down = awaitFirstDown()
     down.consume()
-    val from = start()
+    try {
+        follow(down.id, start(), reading, onMove, onTap)
+    } finally {
+        onEnd()
+    }
+}
+
+private suspend fun AwaitPointerEventScope.follow(
+    finger: PointerId,
+    from: Dp,
+    reading: Int,
+    onMove: (Dp) -> Unit,
+    onTap: () -> Unit,
+) {
     // The divider moves with the finger, so only the steps say how far that went.
     var moved = 0f
     var drags = false
     while (true) {
-        val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id }
+        val change = awaitPointerEvent().changes.firstOrNull { it.id == finger }
         if (change == null || !change.pressed) {
             change?.consume()
-            onEnd()
             if (change != null && !drags) onTap()
-            return@awaitEachGesture
+            return
         }
         moved += (change.position.x - change.previousPosition.x) * reading
         change.consume()

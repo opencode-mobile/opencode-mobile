@@ -202,7 +202,8 @@ internal class ShowsFocusNode(
                 stop?.let { it.isOn = !it.onlyAsked && extent.most > 0 && !startsWithControl() }
                 if (isNew) read()
                 keepReading(sized)
-                if (inView && currentValueOf(LocalInputModeManager).inputMode == InputMode.Keyboard) asked?.let { show(it) }
+                // Without a keyboard only a field has the focus, and it moves when the one on the screen takes its room.
+                if (inView && (sized || currentValueOf(LocalInputModeManager).inputMode == InputMode.Keyboard)) showAgain()
                 own = extent.scroll.value
             }
         }
@@ -269,6 +270,24 @@ internal class ShowsFocusNode(
         if (abs(by) >= HALF_A_PIXEL) scroll.scrollBy(if (mirrored) -by else by)
         inView = true
         return scroll.value != was
+    }
+
+    /** As when it got the focus: first all of the control, then what asked last, which can be the line with the cursor. */
+    private suspend fun showAgain() {
+        val last = asked ?: return
+        var control: FocusShapeNode? = null
+        traverseDescendants(FocusShapeKey) {
+            it as FocusShapeNode
+            if (it.isControl && it.hasFocus) control = it
+            TraverseDescendantsAction.ContinueTraversal
+        }
+        val mine = turn
+        control?.let { node ->
+            val whole = { if (node.isAttached) boundsIn(node.requireLayoutCoordinates()) { node.shown } else null }
+            if (show(whole)) settle()
+        }
+        // The focus may have moved on meanwhile.
+        if (mine == turn && asked != null) show(last)
     }
 
     private fun isInView(): Boolean = asked?.invoke()?.let(::span)?.let { it.to > it.low && it.from < it.high } ?: false
@@ -410,11 +429,14 @@ internal class FocusShapeNode(
 
     private val whole: Rect? get() = if (isAttached) Rect(Offset.Zero, requireLayoutCoordinates().size.toSize()) else null
 
+    /** All of it with the [ring]. */
+    val shown: Rect? get() = whole?.inflate(with(requireDensity()) { ring.toPx() })
+
     override suspend fun bringIntoView(
         childCoordinates: LayoutCoordinates,
         boundsProvider: () -> Rect?,
     ) {
-        bringIntoView { whole?.inflate(with(requireDensity()) { ring.toPx() }) }
+        bringIntoView { shown }
         val part = {
             if (core.isSpecified) {
                 val half = with(requireDensity()) { core.toPx() } / 2

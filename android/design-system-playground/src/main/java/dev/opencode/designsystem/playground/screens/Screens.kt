@@ -1,44 +1,33 @@
 package dev.opencode.designsystem.playground.screens
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
-import dev.opencode.designsystem.components.data.DSTag
-import dev.opencode.designsystem.components.layout.DSEdgeToEdge
 import dev.opencode.designsystem.components.layout.DSScreenScaffold
-import dev.opencode.designsystem.components.lists.DSListGroup
-import dev.opencode.designsystem.components.lists.DSListItem
-import dev.opencode.designsystem.components.lists.DSListItemLines
-import dev.opencode.designsystem.components.lists.DSListItemTrailing
-import dev.opencode.designsystem.components.primitives.DSIcon
-import dev.opencode.designsystem.components.primitives.DSIconSize
-import dev.opencode.designsystem.components.primitives.DSIconTone
+import dev.opencode.designsystem.components.layout.dsPageScroll
 import dev.opencode.designsystem.components.primitives.DSText
-import dev.opencode.designsystem.components.primitives.DSTextRole
-import dev.opencode.designsystem.components.primitives.DSTextTone
+import dev.opencode.designsystem.playground.ColumnHead
+import dev.opencode.designsystem.playground.GroupLabel
 import dev.opencode.designsystem.playground.LinkRow
-import dev.opencode.designsystem.playground.PageColumn
+import dev.opencode.designsystem.playground.PlaygroundLook
 import dev.opencode.designsystem.playground.PlaygroundPage
 import dev.opencode.designsystem.playground.pages.ChromeFrame
-import dev.opencode.designsystem.spec.DSGlyph
-import dev.opencode.designsystem.spec.DSLibrary
+import dev.opencode.designsystem.playground.tool.Tool
+import dev.opencode.designsystem.playground.tool.ToolText
+import dev.opencode.designsystem.playground.tool.toolSides
 import dev.opencode.designsystem.theme.DSTheme
 
 /** How a sample screen is shown: which [overlay] is open, and whether it is [framed] inside a page. */
@@ -136,25 +125,14 @@ val SampleScreens: List<SampleScreen> =
 fun sampleScreen(id: String): SampleScreen? = SampleScreens.firstOrNull { it.id == id }
 
 @Composable
-fun ScreensList(open: (PlaygroundPage) -> Unit) {
-    PageColumn {
-        val (reference, samples) = SampleScreens.partition { it.reference }
-        DSListGroup {
-            samples.forEach { screen ->
-                row(screen.id) { ScreenRow(screen, open) }
-            }
-        }
-        DSListGroup(header = "Reference screens") {
-            reference.forEach { screen ->
-                row(screen.id) { ScreenRow(screen, open) }
-            }
-        }
-        DSListGroup(header = "In every style") {
-            SampleScreens.forEach { screen ->
-                row(screen.id) { LinkRow(screen.title, "Side by side") { open(PlaygroundPage.CompareScreen(screen.id)) } }
-            }
-        }
-    }
+internal fun ScreensList(open: (PlaygroundPage) -> Unit) {
+    val (reference, samples) = SampleScreens.partition { it.reference }
+    GroupLabel("Sample screens")
+    samples.forEach { ScreenRow(it, open) }
+    GroupLabel("Reference screens")
+    reference.forEach { ScreenRow(it, open) }
+    GroupLabel("In every style")
+    SampleScreens.forEach { screen -> LinkRow(screen.title) { open(PlaygroundPage.CompareScreen(screen.id)) } }
 }
 
 @Composable
@@ -162,38 +140,14 @@ private fun ScreenRow(
     screen: SampleScreen,
     open: (PlaygroundPage) -> Unit,
 ) {
-    val show = { open(PlaygroundPage.Screen(screen.id)) }
-    if (!screen.wide) {
-        LinkRow(screen.title, screen.summary, onClick = show)
-        return
-    }
     val window =
         with(LocalDensity.current) {
             LocalWindowInfo.current.containerSize.width
                 .toDp()
         }
-    Column {
-        DSListItem(
-            title = screen.title,
-            subtitle = screen.summary,
-            lines = DSListItemLines.two,
-            trailing = DSListItemTrailing.badge,
-            trailingContent = {
-                Row(Modifier, Arrangement.spacedBy(DSTheme.space.sm), Alignment.CenterVertically) {
-                    DSTag("Wide")
-                    DSIcon(DSGlyph.chevronRight, size = DSIconSize.small, tone = DSIconTone.muted)
-                }
-            },
-            onClick = show,
-        )
-        if (window < WIDE_FORM) {
-            DSText(
-                "Its wide form needs a window at least 840 units wide",
-                Modifier.padding(horizontal = DSTheme.space.lg).padding(bottom = DSTheme.space.md),
-                role = DSTextRole.caption,
-                tone = DSTextTone.muted,
-            )
-        }
+    val note = "\nIts wide form needs a window at least 840 units wide".takeIf { screen.wide && window < WIDE_FORM }
+    LinkRow(screen.title, summary = screen.summary + note.orEmpty(), tag = "Wide".takeIf { screen.wide }) {
+        open(PlaygroundPage.Screen(screen.id))
     }
 }
 
@@ -216,43 +170,32 @@ internal fun ScreenPage(
     }
 }
 
-/** One sample screen in every style, the selected one first. */
+/** One sample screen in every style, the selected one first. A phone's frame is its stage. */
 @Composable
-fun ScreenCompare(
+internal fun ScreenCompare(
     id: String,
-    library: DSLibrary,
+    look: PlaygroundLook,
 ) {
     val screen = sampleScreen(id)
     if (screen == null) {
-        DSText("No sample screen \"$id\".")
+        ToolText("No sample screen \"$id\".", Modifier.toolSides().padding(top = 24.dp), color = Tool.colors.danger)
         return
     }
-    val current = DSTheme.style
-    val currentTheme = DSTheme.colorTheme.id
-    val dark = DSTheme.isDark
-    DSEdgeToEdge(Modifier.fillMaxSize()) {
-        Row(
-            Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .horizontalScroll(rememberScrollState()),
-        ) {
-            (listOf(current) + (library.styles - current)).forEach { style ->
-                DSTheme(style, currentTheme.takeIf { style == current }, dark) {
-                    Column(
-                        modifier =
-                            Modifier
-                                .width(COLUMN)
-                                .fillMaxHeight()
-                                .background(DSTheme.colors.bg)
-                                .padding(COLUMN_MARGIN),
-                        verticalArrangement = Arrangement.spacedBy(DSTheme.space.md),
-                    ) {
-                        DSText(style.name, role = DSTextRole.overline, tone = DSTextTone.accent)
-                        ChromeFrame(height = SCREEN_HEIGHT, page = {}) {
-                            CompositionLocalProvider(LocalSampleState provides remember { SampleState() }) {
-                                screen.content(SampleScreenPlace(framed = true))
-                            }
+    Row(
+        Modifier
+            .fillMaxSize()
+            .dsPageScroll(rememberScrollState())
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = Tool.margin, vertical = 12.dp),
+        Arrangement.spacedBy(COLUMN_GAP),
+    ) {
+        (listOf(look.style) + (look.library.styles - look.style)).forEach { style ->
+            Column(Modifier.width(COLUMN)) {
+                ColumnHead(style, look)
+                DSTheme(style, look.theme(style).id, look.dark) {
+                    ChromeFrame(height = SCREEN_HEIGHT, page = {}) {
+                        CompositionLocalProvider(LocalSampleState provides remember { SampleState() }) {
+                            screen.content(SampleScreenPlace(framed = true))
                         }
                     }
                 }
@@ -261,7 +204,7 @@ fun ScreenCompare(
     }
 }
 
-// A phone-sized frame and the room around it, the same in every style so the frames line up.
-private val COLUMN = 392.dp
-private val COLUMN_MARGIN = 20.dp
+// A phone-sized frame, the same in every style so the frames line up.
+private val COLUMN = 352.dp
+private val COLUMN_GAP = 24.dp
 private val SCREEN_HEIGHT = 760.dp

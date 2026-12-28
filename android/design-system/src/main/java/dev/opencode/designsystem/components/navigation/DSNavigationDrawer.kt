@@ -223,7 +223,7 @@ private suspend fun PointerInputScope.awaitPull(
     onEnd: (far: Boolean) -> Unit,
 ) = awaitEachGesture {
     val down = awaitFirstDown(requireUnconsumed = false)
-    val near = NEAR.toPx()
+    val near = viewConfiguration.touchSlop
     // The panel moves with the finger, so only the steps say how far that went.
     var moved = Offset.Zero
     var pulls = false
@@ -248,6 +248,3 @@ private suspend fun PointerInputScope.awaitPull(
 }
 
 private val WIDTH = 320.dp
-
-/** A finger moves this far before it is a drag. */
-private val NEAR = 10.dp

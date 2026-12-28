@@ -638,14 +638,15 @@ private suspend fun PointerInputScope.awaitSwipe(
     val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
     if (state.held != null) return@awaitEachGesture
     val start = state.shiftNow()
-    // The actions have their own presses.
-    if (down.position.x - start * reading !in 0f..size.width.toFloat()) return@awaitEachGesture
     val was = state.open
+    // The actions have their own presses. A drag that starts on one moves the row as well.
+    val onRow = down.position.x - start * reading in 0f..size.width.toFloat()
     // A tap on an open row only closes it.
-    if (was != null) down.consume()
+    if (was != null && onRow) down.consume()
     // The row takes the press for itself, which says nothing about what the finger does next.
     awaitPointerEvent(PointerEventPass.Final)
-    val near = NEAR.toPx()
+    // Not later than a pager around the row, which would turn its page instead.
+    val near = viewConfiguration.touchSlop
     var swipes = false
     var now = start
     while (true) {
@@ -658,11 +659,13 @@ private suspend fun PointerInputScope.awaitSwipe(
                 change?.consume()
                 val edge = if (now > 0) DSSwipeActionsEdge.leading else DSSwipeActionsEdge.trailing
                 when {
-                    change == null || now == 0f || !calls.has(edge) -> calls.settle(was)
+                    change == null -> calls.settle(was)
+                    // Dragged past closed, where there is nothing to open.
+                    now == 0f || !calls.has(edge) -> calls.settle(null)
                     state.committed -> calls.commit(edge)
                     else -> calls.settle(edge.takeIf { staysOpen(now, start, state.widthOf(edge), isFast(by.x, time)) })
                 }
-            } else if (was != null) {
+            } else if (was != null && onRow) {
                 change?.consume()
                 calls.settle(null)
             }
@@ -723,9 +726,6 @@ internal fun staysOpen(
     val further = abs(now) > abs(from)
     return if (further) half || fast else half && !fast
 }
-
-/** A finger moves this far before it is a swipe. */
-private val NEAR = 10.dp
 
 /** Units a second, on average, that open a row whatever the distance. */
 private const val FAST = 500f

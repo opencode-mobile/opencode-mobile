@@ -1,0 +1,83 @@
+package dev.opencode.designsystem.components.layout
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+
+/**
+ * Where the parts of a Screen Scaffold stand in a window [height] high, in pixels from its top. "The on-screen keyboard" in the
+ * spec's reading: what moves between places or starts something new stays, and the [keyboard] covers it. A bar that acts on what is
+ * typed [rises] with it, and the page ends there. [outside] is what the scaffold round this one lies over it.
+ */
+internal class ScaffoldPlaces(
+    private val height: Int,
+    head: Int,
+    private val foot: Int,
+    strip: Int,
+    private val outside: Int,
+    private val keyboard: Int,
+    private val floats: Boolean,
+    private val rises: Boolean,
+) {
+    private val floor = height - outside
+
+    /** The top of the bar at the bottom, and of that bar where no keyboard is. */
+    val bar: Int = (if (rises) height - maxOf(outside, keyboard) else floor) - foot
+    val barAtRest: Int = floor - foot
+
+    private val isDocked = foot > 0 && !floats
+
+    /** The first line that the keyboard covers, or what stands on it. */
+    private val edge = if (rises) bar else height - keyboard
+
+    /** Where the page ends, and how high it is. */
+    val pageEnd: Int = if (isDocked) minOf(height - keyboard, bar) else height - keyboard
+    val page: Int = (pageEnd - head).coerceAtLeast(0)
+
+    /** The top of the strip with the gap over it, and what lies over the page from there. */
+    val strip: Int = barAtRest - strip
+    val covered: Int = (pageEnd - this.strip).coerceAtLeast(0)
+
+    /** The room that a control in the corner has, with a keyboard or without. */
+    val corner: Int = ((if (isDocked) barAtRest else height) - head).coerceAtLeast(0)
+
+    /** How much a control in the corner [high] lies over the page above what [covered] says. */
+    fun over(high: Int): Int = (pageEnd - (strip - high)).coerceAtLeast(0) - covered
+
+    /** Whether the keyboard covers all of a part that starts at [top] and does not rise. Such a part is not there. */
+    fun hides(top: Int): Boolean = keyboard > 0 && top >= edge
+
+    /** The lower edge of a message, over what stands at the bottom, which starts at [top]. */
+    fun message(top: Int): Int = minOf(top, pageEnd)
+}
+
+/** What the bar at the bottom of a scaffold says of itself. */
+@Stable
+internal class BottomBarKind {
+    private var staying by mutableIntStateOf(0)
+    private var floating by mutableIntStateOf(0)
+
+    /** It leads to places, so that the keyboard covers it. */
+    val stays: Boolean get() = staying > 0
+
+    /** It lies over the page and does not end it. */
+    val floats: Boolean get() = floating > 0
+
+    @Composable
+    fun NotePlaces(floats: Boolean) =
+        DisposableEffect(this, floats) {
+            staying++
+            if (floats) floating++
+            onDispose {
+                staying--
+                if (floats) floating--
+            }
+        }
+}
+
+/** Where a Tab Bar tells the scaffold that it is there, or null anywhere else. */
+internal val LocalDSBottomBarKind = staticCompositionLocalOf<BottomBarKind?> { null }

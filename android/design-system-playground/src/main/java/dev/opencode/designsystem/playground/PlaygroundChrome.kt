@@ -3,182 +3,234 @@ package dev.opencode.designsystem.playground
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import dev.opencode.designsystem.components.actions.DSButton
-import dev.opencode.designsystem.components.actions.DSButtonEmphasis
-import dev.opencode.designsystem.components.actions.DSButtonSize
-import dev.opencode.designsystem.components.inputs.DSChip
-import dev.opencode.designsystem.components.inputs.DSChips
-import dev.opencode.designsystem.components.inputs.DSSelect
-import dev.opencode.designsystem.components.inputs.DSSelectShape
-import dev.opencode.designsystem.components.lists.DSListItem
-import dev.opencode.designsystem.components.lists.DSListItemLines
-import dev.opencode.designsystem.components.lists.DSListItemTrailing
-import dev.opencode.designsystem.components.navigation.DSTabBar
-import dev.opencode.designsystem.components.navigation.DSTabBarItem
-import dev.opencode.designsystem.components.navigation.DSTopBar
-import dev.opencode.designsystem.components.navigation.DSTopBarLeading
-import dev.opencode.designsystem.components.primitives.DSDivider
-import dev.opencode.designsystem.components.primitives.DSText
-import dev.opencode.designsystem.components.primitives.DSTextRole
-import dev.opencode.designsystem.components.primitives.DSTextTone
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import dev.opencode.designsystem.playground.tool.Spread
+import dev.opencode.designsystem.playground.tool.StyleTrack
+import dev.opencode.designsystem.playground.tool.TOOL_BUTTON_PAD
+import dev.opencode.designsystem.playground.tool.Tool
+import dev.opencode.designsystem.playground.tool.ToolButton
+import dev.opencode.designsystem.playground.tool.ToolGlyph
+import dev.opencode.designsystem.playground.tool.ToolLine
+import dev.opencode.designsystem.playground.tool.ToolRow
+import dev.opencode.designsystem.playground.tool.ToolText
+import dev.opencode.designsystem.playground.tool.ToolType
+import dev.opencode.designsystem.playground.tool.TrackStyle
+import dev.opencode.designsystem.playground.tool.comesIntoView
+import dev.opencode.designsystem.playground.tool.toolControl
+import dev.opencode.designsystem.playground.tool.toolEdge
+import dev.opencode.designsystem.playground.tool.toolSides
 import dev.opencode.designsystem.spec.DSColorTheme
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.spec.DSLibrary
 import dev.opencode.designsystem.spec.DSStyle
-import dev.opencode.designsystem.theme.DSTheme
 
-// The playground's own bars and rows. They are library components, so they restyle with the style.
+// The playground's own bars and rows, in the tool's look.
 
 /** The style, theme and mode the playground draws in, and what its controls do with them. */
-class PlaygroundLook(
+internal class PlaygroundLook(
     val library: DSLibrary,
     val style: DSStyle,
-    val themeId: String?,
+    private val themes: ThemeMemory,
     val dark: Boolean,
     val onStyle: (String) -> Unit,
-    val onTheme: (String) -> Unit,
+    /** Takes a style and one of its themes, and leaves the style that is selected. */
+    val onTheme: (style: String, theme: String) -> Unit,
     val onDark: (Boolean) -> Unit,
 ) {
-    /** The theme [style] draws in. An id from another style falls back to the first. */
-    val theme: DSColorTheme = style.theme(themeId)
+    /** The theme that a style was last shown in. */
+    fun theme(of: DSStyle): DSColorTheme = themes.of(of)
 
     /** Changes when anything about the look does. */
-    val key: String = "${style.id} ${theme.id} $dark"
+    val key: String = "${style.id} ${theme(style).id} $dark"
 }
 
-/**
- * The playground's own bar: the page's [title], the theme, the mode and, on a sample screen, Reset; below them the styles.
- * Each is named and one tap away. [ruled] draws a line under it.
- */
+/** [styles] on one track, each with the theme it was last shown in. */
 @Composable
-fun PlaygroundTopBar(
+internal fun LookTrack(
+    label: String,
+    look: PlaygroundLook,
+    styles: List<DSStyle>,
+    chosen: Int,
+    onChoose: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    themeBelow: Boolean = !Tool.isWide || Tool.hasLargeText,
+    fills: Boolean = true,
+) = StyleTrack(
+    label = label,
+    styles = styles.map { style -> TrackStyle(style.name, style.themes.map { it.name }, style.themes.indexOf(look.theme(style))) },
+    chosen = chosen,
+    onChoose = onChoose,
+    onTheme = { look.onTheme(styles[chosen].id, styles[chosen].themes[it].id) },
+    themeBelow = themeBelow,
+    fills = fills,
+    modifier = modifier,
+)
+
+/**
+ * The playground's own bar: the page's [title], under its [eyebrow], or the way back to [backTo]; the mode and, on a sample screen,
+ * Reset; below them the styles, the chosen one with its theme.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun PlaygroundTopBar(
     title: String?,
     look: PlaygroundLook,
-    ruled: Boolean,
     onBack: (() -> Unit)?,
+    eyebrow: String? = null,
+    backTo: String = "Back",
     onReset: (() -> Unit)? = null,
 ) {
-    Column(Modifier.background(DSTheme.colors.bg)) {
-        DSTopBar(
-            title = title,
-            leading = if (onBack == null) DSTopBarLeading.none else DSTopBarLeading.back,
-            onLeading = { onBack?.invoke() },
-            leadingLabel = "Back",
-            actionsContent = {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(DSTheme.space.sm),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    ThemeSelect(look)
-                    ControlButton(
-                        if (look.dark) "Dark" else "Light",
-                        if (look.dark) DSGlyph.moon else DSGlyph.sun,
-                    ) { look.onDark(!look.dark) }
-                    onReset?.let { ControlButton("Reset", DSGlyph.refresh, it) }
+    val margin = Tool.margin
+    Column(Modifier.background(Tool.colors.page).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))) {
+        FlowRow(
+            Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = margin - TOOL_BUTTON_PAD),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalArrangement = Arrangement.Center,
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
+            ToolRow(gap = 4.dp) {
+                onBack?.let { ToolButton(backTo, it, glyph = DSGlyph.chevronLeft, color = Tool.colors.muted, contentDescription = "Back") }
+                Column(Modifier.padding(horizontal = TOOL_BUTTON_PAD)) {
+                    eyebrow?.let { ToolText(it, style = ToolType.caption, color = Tool.colors.muted) }
+                    title?.let { ToolText(it, style = Tool.pageTitle, isHeading = true) }
                 }
-            },
+            }
+            ToolRow(gap = 4.dp) {
+                val mode = if (look.dark) "Dark" else "Light"
+                ToolButton(mode, { look.onDark(!look.dark) }, glyph = if (look.dark) DSGlyph.moon else DSGlyph.sun)
+                onReset?.let { ToolButton("Reset", it, glyph = DSGlyph.refresh) }
+            }
+        }
+        val styles = look.library.styles
+        LookTrack(
+            label = "Style",
+            look = look,
+            styles = styles,
+            chosen = styles.indexOfFirst { it.id == look.style.id },
+            onChoose = { look.onStyle(styles[it].id) },
+            fills = !Tool.isWide,
+            modifier =
+                Modifier
+                    .padding(
+                        horizontal = margin,
+                    ).padding(top = 2.dp, bottom = 12.dp)
+                    .then(if (Tool.isWide) Modifier else Modifier.fillMaxWidth()),
         )
-        DSChips(
-            items = look.library.styles.map { DSChip(it.name) },
-            modifier = Modifier.padding(bottom = DSTheme.space.sm),
-            selected = setOf(look.library.styles.indexOfFirst { it.id == look.style.id }),
-            onSelectedChange = { picked -> look.onStyle(look.library.styles[picked.first()].id) },
-            accessibilityLabel = "Style",
-            scrollInset = DSTheme.space.screen,
-        )
-        // Always there, so the page does not move when the line shows.
-        DSDivider(Modifier.alpha(if (ruled) 1f else 0f))
+        ToolLine()
     }
 }
 
 @Composable
-private fun ThemeSelect(look: PlaygroundLook) {
-    val themes = look.style.themes
-    if (themes.size < 2) return
-    DSSelect(
-        options = themes.map { it.name },
-        value = look.theme.name,
-        onValueChange = { name -> look.onTheme(themes.first { it.name == name }.id) },
-        shape = DSSelectShape.chip,
-        accessibilityLabel = "Theme",
-    )
-}
-
-@Composable
-private fun ControlButton(
-    label: String,
-    glyph: DSGlyph,
-    onClick: () -> Unit,
-) = DSButton(label, onClick, emphasis = DSButtonEmphasis.secondary, size = DSButtonSize.compact, leadingIcon = glyph)
-
-@Composable
-fun AreaBar(
+internal fun AreaBar(
     current: PlaygroundArea,
     onArea: (PlaygroundArea) -> Unit,
 ) {
-    val glyphs =
-        mapOf(
-            PlaygroundArea.Foundations to DSGlyph.palette,
-            PlaygroundArea.Components to DSGlyph.grid,
-            PlaygroundArea.Screens to DSGlyph.image,
-            PlaygroundArea.Compare to DSGlyph.sliders,
-        )
-    DSTabBar(
-        items = PlaygroundArea.entries.map { DSTabBarItem(glyphs.getValue(it), it.title) },
-        selected = current.ordinal,
-        onSelect = { onArea(PlaygroundArea.entries[it]) },
-    )
-}
-
-/** A page's column. The scaffold around it scrolls and brings the page margins. */
-@Composable
-fun PageColumn(content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(DSTheme.space.lg), content = content)
-}
-
-/** A titled block of a page. */
-@Composable
-fun Section(
-    title: String,
-    hint: String? = null,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    Column(Modifier.fillMaxWidth().keptInView(), verticalArrangement = Arrangement.spacedBy(DSTheme.space.md)) {
-        Column {
-            DSText(title, role = DSTextRole.heading, isHeading = true)
-            hint?.let { DSText(it, role = DSTextRole.caption, tone = DSTextTone.muted) }
+    val colors = Tool.colors
+    Column(Modifier.background(colors.page).windowInsetsPadding(WindowInsets.navigationBars)) {
+        ToolLine()
+        // With the largest text the bar scrolls, and the current area is in view.
+        Spread("Areas", Modifier.fillMaxWidth(), even = true) {
+            PlaygroundArea.entries.forEach { area ->
+                val isCurrent = area == current
+                Column(
+                    Modifier
+                        .comesIntoView(isCurrent)
+                        .toolControl(
+                            { onArea(area) },
+                            role = Role.Tab,
+                            inside = true,
+                            semantics = Modifier.semantics { selected = isCurrent },
+                        ).heightIn(min = 56.dp)
+                        .padding(horizontal = 6.dp, vertical = 8.dp),
+                    Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+                    Alignment.CenterHorizontally,
+                ) {
+                    val color = if (isCurrent) colors.text else colors.muted
+                    ToolGlyph(area.glyph, size = 18.dp, color = color)
+                    ToolText(area.title, style = if (isCurrent) ToolType.label else ToolType.caption, color = color, maxLines = 1)
+                }
+            }
         }
-        content()
-        Spacer(Modifier.height(DSTheme.space.sm))
     }
 }
 
-/** A row that opens a page, for a List Group. */
+private val PlaygroundArea.glyph: DSGlyph
+    get() =
+        when (this) {
+            PlaygroundArea.Foundations -> DSGlyph.palette
+            PlaygroundArea.Components -> DSGlyph.grid
+            PlaygroundArea.Screens -> DSGlyph.image
+            PlaygroundArea.Compare -> DSGlyph.sliders
+        }
+
+/** The name of a group in a list. */
 @Composable
-fun LinkRow(
+internal fun GroupLabel(title: String) =
+    ToolText(title, Modifier.toolSides().padding(top = 24.dp, bottom = 4.dp), ToolType.label, Tool.colors.faint, isHeading = true)
+
+/** A row that opens a page, with a line under it. */
+@Composable
+internal fun LinkRow(
     title: String,
-    summary: String,
-    trailing: String? = null,
-    lines: DSListItemLines = DSListItemLines.two,
+    modifier: Modifier = Modifier,
+    summary: String? = null,
+    tag: String? = null,
     onClick: () -> Unit,
 ) {
-    DSListItem(
-        title = title,
-        subtitle = summary,
-        lines = lines,
-        trailing = if (trailing == null) DSListItemTrailing.chevron else DSListItemTrailing.value,
-        trailingValue = trailing,
-        onClick = onClick,
-    )
+    val margin = Tool.margin
+    Column(modifier.toolControl(onClick, radius = 0.dp, inside = true).padding(horizontal = margin)) {
+        Column(
+            Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(vertical = 10.dp),
+            Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
+        ) {
+            ToolRow(gap = 8.dp) {
+                ToolText(title, Modifier.weight(1f, fill = false), if (summary == null) ToolType.ui else ToolType.strong)
+                tag?.let {
+                    val shape = RoundedCornerShape(4.dp)
+                    ToolText(it, Modifier.toolEdge(shape).padding(horizontal = 6.dp, vertical = 1.dp), ToolType.caption, Tool.colors.muted)
+                }
+            }
+            summary?.let { ToolText(it, style = ToolType.caption, color = Tool.colors.muted) }
+        }
+        ToolLine()
+    }
+}
+
+/** A name on the left and its value on the right, with a line under them. */
+@Composable
+internal fun Fact(
+    name: String,
+    value: String,
+    note: String? = null,
+    leading: @Composable () -> Unit = {},
+) = Column(Modifier.toolSides()) {
+    ToolRow(Modifier.fillMaxWidth().padding(vertical = 10.dp), gap = 12.dp) {
+        ToolText(name, Modifier.weight(1f), ToolType.code, Tool.colors.muted)
+        ToolRow(Modifier.weight(1.4f), gap = 8.dp) {
+            leading()
+            Column {
+                ToolText(value, style = ToolType.code)
+                note?.let { ToolText(it, style = ToolType.caption, color = Tool.colors.muted) }
+            }
+        }
+    }
+    ToolLine()
 }

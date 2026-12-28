@@ -1,222 +1,223 @@
 package dev.opencode.designsystem.playground
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.onPlaced
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInParent
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.text
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
-import dev.opencode.designsystem.components.actions.DSButton
-import dev.opencode.designsystem.components.actions.DSButtonEmphasis
-import dev.opencode.designsystem.components.actions.DSButtonSize
-import dev.opencode.designsystem.components.inputs.DSChip
-import dev.opencode.designsystem.components.inputs.DSChips
-import dev.opencode.designsystem.components.inputs.DSSearchField
-import dev.opencode.designsystem.components.layout.DSEdgeToEdge
-import dev.opencode.designsystem.components.lists.DSListGroup
-import dev.opencode.designsystem.components.lists.DSListItem
-import dev.opencode.designsystem.components.lists.DSListItemLines
-import dev.opencode.designsystem.components.lists.DSListItemTrailing
-import dev.opencode.designsystem.components.primitives.DSIcon
-import dev.opencode.designsystem.components.primitives.DSIconTone
-import dev.opencode.designsystem.components.primitives.DSText
-import dev.opencode.designsystem.components.primitives.DSTextRole
-import dev.opencode.designsystem.components.primitives.DSTextTone
 import dev.opencode.designsystem.playground.pages.sampleFor
+import dev.opencode.designsystem.playground.tool.TOOL_BUTTON_PAD
+import dev.opencode.designsystem.playground.tool.Tool
+import dev.opencode.designsystem.playground.tool.ToolButton
+import dev.opencode.designsystem.playground.tool.ToolLine
+import dev.opencode.designsystem.playground.tool.ToolRow
+import dev.opencode.designsystem.playground.tool.ToolScroll
+import dev.opencode.designsystem.playground.tool.ToolText
+import dev.opencode.designsystem.playground.tool.ToolType
+import dev.opencode.designsystem.playground.tool.toolControl
+import dev.opencode.designsystem.playground.tool.toolEdge
+import dev.opencode.designsystem.playground.tool.toolSides
 import dev.opencode.designsystem.spec.DSComponentSpec
-import dev.opencode.designsystem.spec.DSGlyph
-import dev.opencode.designsystem.spec.DSLibrary
 import dev.opencode.designsystem.spec.DSSetting
 import dev.opencode.designsystem.spec.DSSettingSource
 import dev.opencode.designsystem.spec.DSStyle
 import dev.opencode.designsystem.theme.DSTheme
-import dev.opencode.designsystem.theme.dsShape
 import kotlinx.coroutines.launch
-
-/** The built components by group, under a search field, and the planned ones in a group that starts closed. */
-@Composable
-fun ComponentsList(
-    library: DSLibrary,
-    open: (PlaygroundPage) -> Unit,
-) {
-    var query by rememberSaveable { mutableStateOf("") }
-    var plannedShown by rememberSaveable { mutableStateOf(false) }
-    val index = remember(library, query) { componentIndex(library.catalog, query) { sampleFor(it) != null } }
-    PageColumn {
-        DSSearchField(query, { query = it }, "Clear", placeholder = "Search components")
-        if (index.groups.isEmpty()) DSText("No components match", tone = DSTextTone.muted)
-        index.groups.forEach { (group, components) ->
-            key(group.id) {
-                DSListGroup(header = group.title) {
-                    components.forEach { spec -> row(spec.id) { ComponentRow(spec, open) } }
-                }
-            }
-        }
-        if (index.planned.isNotEmpty()) {
-            DSListGroup {
-                row {
-                    DSListItem(
-                        title = "Planned",
-                        trailing = DSListItemTrailing.badge,
-                        trailingContent = {
-                            Row(Modifier, Arrangement.spacedBy(DSTheme.space.sm), Alignment.CenterVertically) {
-                                DSText(index.planned.size.toString(), tone = DSTextTone.muted)
-                                DSIcon(if (plannedShown) DSGlyph.chevronUp else DSGlyph.chevronDown, tone = DSIconTone.muted)
-                            }
-                        },
-                        onClick = { plannedShown = !plannedShown },
-                    )
-                }
-                if (plannedShown) index.planned.forEach { spec -> row(spec.id) { ComponentRow(spec, open) } }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ComponentRow(
-    spec: DSComponentSpec,
-    open: (PlaygroundPage) -> Unit,
-) = LinkRow(
-    title = spec.title,
-    summary = spec.summary,
-    // Some summaries need a second line.
-    lines = DSListItemLines.three,
-) { open(PlaygroundPage.Component(spec.id)) }
 
 /** A component's variants, states and settings, with a way to jump between them that stays in view. */
 @Composable
-fun ComponentPage(
+internal fun ComponentPage(
     id: String,
-    library: DSLibrary,
+    look: PlaygroundLook,
+    scroll: ScrollState,
     open: (PlaygroundPage) -> Unit,
 ) {
-    val spec = library.catalog.component(id)
+    val catalog = look.library.catalog
+    val spec = catalog.component(id)
     val sample = spec?.let(::sampleFor)
-    // Where the row of jumps and the sections start in the page.
-    val tops = remember { mutableStateMapOf<String, Int>() }
-    var jumpsHeight by remember { mutableIntStateOf(0) }
+    val tabs = remember { SectionPlaces(scroll) }
 
-    fun Modifier.start(name: String) = onPlaced { tops[name] = it.positionInParent().y.toInt() }
-    PageColumn {
-        Column(verticalArrangement = Arrangement.spacedBy(DSTheme.space.xs)) {
-            DSText(spec?.title ?: id, role = DSTextRole.title, isHeading = true)
-            DSText(spec?.summary ?: "No such component in the catalogue.", tone = DSTextTone.muted)
-        }
-        when {
-            spec == null -> Unit
-            sample == null -> Planned(spec)
-            else -> {
-                Box(Modifier.zIndex(1f).start(JUMPS).onSizeChanged { jumpsHeight = it.height }) {
-                    Jumps(tops, jumpsHeight) { open(PlaygroundPage.Compare(id)) }
+    CompositionLocalProvider(LocalScrollKeeper provides rememberScrollKeeper(scroll, look.key)) {
+        ToolScroll(scroll, hasBar = false, above = { tabs.over }) {
+            Column(Modifier.toolSides().padding(top = 16.dp), Arrangement.spacedBy(2.dp)) {
+                catalog.groups.firstOrNull { it.id == spec?.group }?.let {
+                    ToolText(it.title, style = ToolType.caption, color = Tool.colors.muted)
                 }
-                VariantsSection(spec, sample, Modifier.start(SECTIONS[0]))
-                StatesSection(spec, sample, Modifier.start(SECTIONS[1]))
-                PageSection(SECTIONS[2], Modifier.start(SECTIONS[2])) {
-                    SettingsTable(spec)
-                    sample.settings?.invoke()
+                ToolText(spec?.title ?: id, style = Tool.pageTitle, isHeading = true)
+                ToolText(spec?.summary ?: "No such component in the catalogue.", style = ToolType.body, color = Tool.colors.muted)
+            }
+            when {
+                spec == null -> Unit
+                sample == null -> Planned(spec)
+                else -> {
+                    SectionTabs(tabs) { open(PlaygroundPage.Compare(id)) }
+                    VariantsSection(spec, sample, Modifier.starts(tabs, 0))
+                    StatesSection(spec, sample, Modifier.starts(tabs, 1))
+                    PageSection(SECTIONS[2], Modifier.starts(tabs, 2)) {
+                        SettingsTable(spec)
+                        sample.settings?.invoke()
+                    }
                 }
             }
         }
     }
 }
 
-/** The jumps and Compare. The row moves down with the scroll once it has reached the top, so it stays there. */
-@Composable
-private fun Jumps(
-    tops: Map<String, Int>,
-    height: Int,
-    onCompare: () -> Unit,
+/** Where the row of tabs and the sections start in a page. */
+@Stable
+private class SectionPlaces(
+    val scroll: ScrollState,
 ) {
-    val scroll = LocalScrollKeeper.current?.scroll ?: return
-    val scope = rememberCoroutineScope()
-    val motion = DSTheme.motion
-    val density = LocalDensity.current
-    // The page's room above its first item, and what a section keeps between itself and the row.
-    val above = with(density) { DSTheme.space.md.roundToPx() }
-    val gap = with(density) { DSTheme.space.md.roundToPx() }
+    private val tops = mutableStateListOf(0, 0, 0)
+    var top by mutableIntStateOf(0)
+    var height by mutableIntStateOf(0)
+    var hasFocus by mutableStateOf(false)
 
-    fun target(name: String) = ((tops[name] ?: 0) + above - height - gap).coerceIn(0, scroll.maxValue)
-    val current by remember(tops, height) {
-        derivedStateOf {
+    fun sectionIsAt(
+        section: Int,
+        top: Int,
+    ) {
+        tops[section] = top
+    }
+
+    /** How far the row has moved down with the scroll once it reached the top, so that it stays there. */
+    val moved: Int get() = (scroll.value - top).coerceAtLeast(0)
+
+    /** How much of the page the row lies over. It does not lie over itself. */
+    val over: Int get() = if (moved > 0 && !hasFocus) height else 0
+
+    fun target(section: Int): Int = (tops[section] - height).coerceIn(0, scroll.maxValue)
+
+    val current: Int
+        get() =
             when (scroll.value) {
                 0 -> 0
                 // The last section can be too short to reach the row.
                 scroll.maxValue -> SECTIONS.lastIndex
-                else -> SECTIONS.indexOfLast { target(it) <= scroll.value }.coerceAtLeast(0)
+                else -> SECTIONS.indices.last { it == 0 || target(it) <= scroll.value }
             }
+}
+
+/** Tells [places] where this section starts. */
+private fun Modifier.starts(
+    places: SectionPlaces,
+    section: Int,
+): Modifier = onPlaced { places.sectionIsAt(section, it.positionInParent().y.toInt()) }
+
+/** The sections as underlined tabs, and Compare. */
+@Composable
+private fun SectionTabs(
+    places: SectionPlaces,
+    onCompare: () -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    val colors = Tool.colors
+    val current by remember(places) { derivedStateOf { places.current } }
+    Column(
+        Modifier
+            .zIndex(1f)
+            .onPlaced {
+                places.top = it.positionInParent().y.toInt()
+                places.height = it.size.height
+            }.graphicsLayer { translationY = places.moved.toFloat() }
+            .onFocusChanged { places.hasFocus = it.hasFocus }
+            .background(colors.page)
+            .padding(top = 8.dp),
+    ) {
+        ToolRow(Modifier.fillMaxWidth().padding(horizontal = Tool.margin - TOOL_BUTTON_PAD), gap = 8.dp) {
+            Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()).selectableGroup()) {
+                SECTIONS.forEachIndexed { index, title ->
+                    val isCurrent = index == current
+                    val mark = if (isCurrent) colors.text else Color.Transparent
+                    Box(
+                        Modifier
+                            .toolControl(
+                                { scope.launch { places.scroll.animateScrollTo(places.target(index)) } },
+                                role = Role.Tab,
+                                inside = true,
+                                semantics = Modifier.semantics { selected = isCurrent },
+                            ).padding(horizontal = TOOL_BUTTON_PAD)
+                            .drawBehind {
+                                val line = 2.dp.toPx()
+                                drawRect(mark, Offset(0f, size.height - line), Size(size.width, line))
+                            }.heightIn(min = 40.dp)
+                            .padding(vertical = 8.dp),
+                        Alignment.Center,
+                    ) {
+                        ToolText(
+                            title,
+                            style = if (isCurrent) ToolType.strong else ToolType.ui,
+                            color = if (isCurrent) colors.text else colors.muted,
+                        )
+                    }
+                }
+            }
+            ToolButton("Compare", onCompare, color = colors.muted)
         }
-    }
-    val moved = Modifier.graphicsLayer { translationY = (scroll.value - above - (tops[JUMPS] ?: 0)).coerceAtLeast(0).toFloat() }
-    DSEdgeToEdge(moved) {
-        Row(
-            modifier =
-                Modifier
-                    .background(DSTheme.colors.bg)
-                    .padding(vertical = DSTheme.space.sm)
-                    .padding(end = DSTheme.space.screen),
-            horizontalArrangement = Arrangement.spacedBy(DSTheme.space.sm),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            DSChips(
-                items = SECTIONS.map { DSChip(it) },
-                modifier = Modifier.weight(1f),
-                selected = setOf(current),
-                onSelectedChange = { picked ->
-                    scope.launch { scroll.animateScrollTo(target(SECTIONS[picked.first()]), motion.standardSpec()) }
-                },
-                accessibilityLabel = "Jump to",
-                scrollInset = DSTheme.space.screen,
-            )
-            DSButton("Compare", onCompare, emphasis = DSButtonEmphasis.secondary, size = DSButtonSize.compact)
-        }
+        ToolLine()
     }
 }
 
 private val SECTIONS = listOf("Variants", "States", "Settings")
-private const val JUMPS = "Jumps"
 
 /** What the catalogue already says about a component nobody has built here yet. */
 @Composable
-private fun Planned(spec: DSComponentSpec) {
-    Section("Planned", "Wave ${spec.wave}. The contract is in the catalogue; the drawing is not built yet.") {
-        spec.variants.forEach { (name, values) -> Fact(name, values.joinToString()) }
-        if (spec.states.isNotEmpty()) Fact("states", spec.states.joinToString())
-        if (spec.content.isNotEmpty()) Fact("content", spec.content.joinToString())
+private fun Planned(spec: DSComponentSpec) =
+    PageSection("Planned") {
+        val note = "Wave ${spec.wave}. The contract is in the catalogue; the drawing is not built yet."
+        ToolText(note, Modifier.toolSides(), ToolType.caption, Tool.colors.muted)
+        Column {
+            spec.variants.forEach { (name, values) -> Fact(name, values.joinToString()) }
+            if (spec.states.isNotEmpty()) Fact("states", spec.states.joinToString())
+            if (spec.content.isNotEmpty()) Fact("content", spec.content.joinToString())
+        }
     }
-}
 
 /** What the current style sets for the component. */
 @Composable
 private fun SettingsTable(spec: DSComponentSpec) {
     val style = DSTheme.style
     val settings = style.settings(spec.id)
-    Column(verticalArrangement = Arrangement.spacedBy(DSTheme.space.sm)) {
-        if (settings.isEmpty()) DSText("This component has no settings of its own.", role = DSTextRole.caption, tone = DSTextTone.muted)
+    Column {
+        if (settings.isEmpty()) {
+            ToolText("This component has no settings of its own.", Modifier.toolSides(), ToolType.caption, Tool.colors.muted)
+        }
         settings.forEach { setting -> SettingRow(setting, style) }
         style.renderer(spec.id)?.let { Fact("renderer", it) }
     }
@@ -237,12 +238,8 @@ private fun SettingRow(
     val color = if (setting.spec.type == "color") DSTheme.colors[setting.value] else null
     Fact(setting.key, setting.value + style.measure(setting), source) {
         color?.let {
-            Row(
-                Modifier
-                    .size(DSTheme.size.iconMd)
-                    .background(it, dsShape(DSTheme.shape.xs))
-                    .border(DSTheme.stroke.hairline, DSTheme.colors.border, dsShape(DSTheme.shape.xs)),
-            ) {}
+            val shape = RoundedCornerShape(4.dp)
+            Spacer(Modifier.size(16.dp).background(it, shape).toolEdge(shape))
         }
     }
 }
@@ -259,26 +256,4 @@ private fun DSStyle.measure(setting: DSSetting): String {
             else -> null
         } ?: return ""
     return " · " + number.toString().removeSuffix(".0")
-}
-
-/** A name on the left and its value on the right. */
-@Composable
-fun Fact(
-    name: String,
-    value: String,
-    note: String? = null,
-    leading: @Composable () -> Unit = {},
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = DSTheme.space.xxs),
-        horizontalArrangement = Arrangement.spacedBy(DSTheme.space.sm),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        DSText(name, Modifier.weight(1f), role = DSTextRole.code, tone = DSTextTone.muted)
-        leading()
-        Column(Modifier.weight(1.4f)) {
-            DSText(value, role = DSTextRole.code)
-            note?.let { DSText(it, role = DSTextRole.caption, tone = DSTextTone.subtle) }
-        }
-    }
 }

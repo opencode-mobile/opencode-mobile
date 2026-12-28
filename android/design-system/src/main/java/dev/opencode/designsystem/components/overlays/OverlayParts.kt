@@ -15,10 +15,12 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -43,6 +45,7 @@ import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.changedToDown
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -201,12 +204,14 @@ private fun Modifier.within(area: DpRect): Modifier {
     if (area == WHOLE_WINDOW) return this
     val below = padding(top = area.top).consumeWindowInsets(WindowInsets(top = area.top))
     if (area.right == Dp.Infinity) return below
-    // A phone in the middle of the window touches none of the system's bars, and has made room for the keyboard already.
+    // A phone in the middle of the window touches none of the system's bars. The keyboard covers what is under it first.
+    val under = with(LocalDensity.current) { (LocalWindowInfo.current.containerSize.height - area.bottom.roundToPx()).coerceAtLeast(0) }
+    val system = WindowInsets.systemBars.union(WindowInsets.displayCutout).union(WindowInsets(bottom = under))
     return fillMaxSize()
         .absolutePadding(left = area.left, top = area.top)
         .wrapContentSize(AbsoluteAlignment.TopLeft)
         .size(area.width, area.height)
-        .consumeWindowInsets(WindowInsets.safeDrawing)
+        .consumeWindowInsets(system)
         .clipToBounds()
 }
 

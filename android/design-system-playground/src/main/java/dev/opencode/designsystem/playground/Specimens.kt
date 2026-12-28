@@ -9,19 +9,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import dev.opencode.designsystem.components.primitives.DSText
-import dev.opencode.designsystem.components.primitives.DSTextRole
-import dev.opencode.designsystem.components.primitives.DSTextTone
+import androidx.compose.ui.unit.dp
+import dev.opencode.designsystem.playground.tool.Tool
+import dev.opencode.designsystem.playground.tool.ToolText
+import dev.opencode.designsystem.playground.tool.ToolType
 import dev.opencode.designsystem.theme.DSTheme
+import kotlinx.coroutines.flow.first
 
-/** Specimens side by side, wrapping when the page is narrow. */
+/** Specimens side by side on a stage, wrapping when it is narrow. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun SpecimenRow(specimens: @Composable () -> Unit) {
+internal fun SpecimenRow(specimens: @Composable () -> Unit) {
     FlowRow(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(DSTheme.space.lg),
-        verticalArrangement = Arrangement.spacedBy(DSTheme.space.md),
+        horizontalArrangement = Arrangement.spacedBy(32.dp),
+        verticalArrangement = Arrangement.spacedBy(24.dp),
         itemVerticalAlignment = Alignment.CenterVertically,
     ) { specimens() }
 }
@@ -31,7 +33,7 @@ fun SpecimenRow(specimens: @Composable () -> Unit) {
  * [values] for a token. [with] sets other settings of the component that the one shown needs, such as `thumb`.
  */
 @Composable
-fun SettingSection(
+internal fun SettingSection(
     component: String,
     key: String,
     hint: String? = null,
@@ -45,8 +47,7 @@ fun SettingSection(
             .settings(component)
             .first { it.key == key }
             .spec.options
-    Block("setting: $key") {
-        hint?.let { DSText(it, role = DSTextRole.caption, tone = DSTextTone.muted) }
+    Block("setting: $key", hint) {
         shown.forEach { value ->
             Specimen(value, Modifier.fillMaxWidth()) {
                 val changed = remember(style, value) { style.withSettings(mapOf(component to with + (key to value))) }
@@ -58,20 +59,20 @@ fun SettingSection(
 
 /** One specimen with the variant or state name under it. */
 @Composable
-fun Specimen(
+internal fun Specimen(
     name: String,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    Column(modifier.keptInView(), verticalArrangement = Arrangement.spacedBy(DSTheme.space.xs)) {
+    Column(modifier.keptInView(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         content()
-        DSText(name, role = DSTextRole.caption, tone = DSTextTone.subtle)
+        ToolText(name, style = ToolType.caption, color = Tool.colors.muted)
     }
 }
 
 /** A [Specimen] as wide as the page. */
 @Composable
-fun WideSpecimen(
+internal fun WideSpecimen(
     name: String,
     content: @Composable () -> Unit,
 ) = Specimen(name, Modifier.fillMaxWidth(), content)

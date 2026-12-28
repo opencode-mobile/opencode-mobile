@@ -4,7 +4,6 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.util.Log
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
@@ -50,6 +49,7 @@ import dev.opencode.designsystem.draw.DSPressable
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsNaturalWidth
 import dev.opencode.designsystem.draw.lineHeight
+import dev.opencode.designsystem.draw.scrollsAcross
 import dev.opencode.designsystem.draw.tightLines
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.spec.DSTypeRole
@@ -101,7 +101,7 @@ fun DSCodeSnippet(
                                 Modifier
                                     .weight(1f)
                                     .lineGrounds(tones, type.lineHeight(), tops)
-                                    .horizontalScroll(rememberScrollState())
+                                    .scrollsAcross(rememberScrollState())
                                     .padding(horizontal = DSTheme.space.lg, vertical = tops)
                                     .tightLines(type.text),
                             style = type.text.merge(TextStyle(color = LocalDSContentColor.current)),

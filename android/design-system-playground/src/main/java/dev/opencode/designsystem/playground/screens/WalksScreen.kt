@@ -119,6 +119,7 @@ internal fun WalksScreen(place: SampleScreenPlace) {
                 sort = sort,
                 onSort = { sort = it },
                 ascendingLabel = "Ascending",
+                unsortedLabel = "Not sorted",
                 descendingLabel = "Descending",
             )
         }

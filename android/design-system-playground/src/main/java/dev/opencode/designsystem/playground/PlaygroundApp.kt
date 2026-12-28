@@ -3,25 +3,28 @@ package dev.opencode.designsystem.playground
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.core.view.WindowCompat
-import dev.opencode.designsystem.components.layout.DSScreenScaffold
 import dev.opencode.designsystem.playground.foundations.FoundationsPage
 import dev.opencode.designsystem.playground.screens.SamplePage
 import dev.opencode.designsystem.playground.screens.ScreenCompare
 import dev.opencode.designsystem.playground.screens.ScreensList
 import dev.opencode.designsystem.playground.screens.sampleScreen
+import dev.opencode.designsystem.playground.tool.ToolPage
+import dev.opencode.designsystem.playground.tool.ToolScroll
+import dev.opencode.designsystem.playground.tool.ToolTheme
 import dev.opencode.designsystem.spec.DSLibrary
 import dev.opencode.designsystem.theme.DSTheme
 
@@ -31,10 +34,12 @@ fun PlaygroundApp(
     start: PlaygroundStart,
 ) {
     var styleId by rememberSaveable { mutableStateOf(start.styleId) }
-    var themeId by rememberSaveable { mutableStateOf(start.themeId) }
+    var themes by rememberSaveable(stateSaver = ThemeMemory.Saver) { mutableStateOf(ThemeMemory().with(start.styleId, start.themeId)) }
     var mode by rememberSaveable { mutableStateOf(start.mode) }
     // Routes joined by spaces: ids have none, and a plain string saves itself.
     var history by rememberSaveable { mutableStateOf(PlaygroundPage.parse(start.page).route) }
+    // The component that was on the screen last, which a swipe changes without a new page in the history.
+    var seen by rememberSaveable { mutableStateOf("") }
     val places = rememberSaveableStateHolder()
 
     val dark =
@@ -47,31 +52,41 @@ fun PlaygroundApp(
         PlaygroundLook(
             library = library,
             style = library.style(styleId),
-            themeId = themeId,
+            themes = themes,
             dark = dark,
             onStyle = { styleId = it },
-            onTheme = { themeId = it },
+            onTheme = { style, theme -> themes = themes.with(style, theme) },
             onDark = { mode = if (it) PlaygroundMode.Dark else PlaygroundMode.Light },
         )
     val page = remember(history) { PlaygroundPage.parse(history.substringAfterLast(' ')) }
     val open: (PlaygroundPage) -> Unit = { history += " ${it.route}" }
     val back = {
         places.removeState(history)
-        history = history.substringBeforeLast(' ', PlaygroundPage.Area(PlaygroundArea.Components).route)
+        history = history.substringBeforeLast(' ', page.area.route)
     }
 
     BackHandler(enabled = ' ' in history, onBack = back)
     SystemBarIcons(dark)
 
-    // Nothing below is keyed by the look, so a change of style, theme or mode keeps what a person did.
-    DSTheme(look.style, themeId, dark) {
-        if (page is PlaygroundPage.Screen) {
-            key(history) { SamplePage(page.id, look, bare = start.bare, onBack = back) }
-        } else {
-            places.SaveableStateProvider(history) {
-                key(history) {
-                    ListedPage(page, look, open, back.takeIf { page !is PlaygroundPage.Area }) {
-                        history = PlaygroundPage.Area(it).route
+    // Nothing below is keyed by the look, so a change of style, theme or mode keeps what a person did. The tool reads its own look, and
+    // the style is there for what lies on a stage.
+    ToolTheme(dark) {
+        DSTheme(look.style, look.theme(look.style).id, dark) {
+            if (page is PlaygroundPage.Screen) {
+                key(history) { SamplePage(page.id, look, bare = start.bare, onBack = back) }
+            } else {
+                places.SaveableStateProvider(history) {
+                    key(history) {
+                        val to = remember { history.substringBeforeLast(' ', page.area.route).substringAfterLast(' ') }
+                        ListedPage(
+                            page = page,
+                            look = look,
+                            open = open,
+                            onBack = back.takeIf { page !is PlaygroundPage.Area },
+                            backTo = PlaygroundPage.parse(to).name(library),
+                            seen = seen,
+                            onSeen = { seen = it },
+                        ) { history = PlaygroundPage.Area(it).route }
                     }
                 }
             }
@@ -86,48 +101,64 @@ private fun ListedPage(
     look: PlaygroundLook,
     open: (PlaygroundPage) -> Unit,
     onBack: (() -> Unit)?,
+    backTo: String,
+    seen: String,
+    onSeen: (String) -> Unit,
     onArea: (PlaygroundArea) -> Unit,
 ) {
-    val scroll = rememberScrollState()
-    val scrolled by remember { derivedStateOf { scroll.value > 0 } }
-    val keeper = rememberScrollKeeper(scroll, look.key)
-    DSScreenScaffold(
-        topBar = { PlaygroundTopBar(page.title, look, ruled = scrolled || page.compares, onBack = onBack) },
-        bottomBar = (page as? PlaygroundPage.Area)?.let { shown -> { AreaBar(shown.area, onArea) } },
-        // A comparison scrolls by itself.
-        scrolls = !page.compares,
-        scroll = scroll,
+    val area = page as? PlaygroundPage.Area
+    ToolPage(
+        top = {
+            val eyebrow = look.style.name.takeIf { area?.area == PlaygroundArea.Foundations }
+            PlaygroundTopBar(page.title.takeIf { it != backTo || onBack == null }, look, onBack, eyebrow, backTo)
+        },
+        bottom = area?.let { { AreaBar(it.area, onArea) } },
     ) {
-        CompositionLocalProvider(LocalScrollKeeper provides keeper) { PageContent(page, look, open) }
+        when (page) {
+            is PlaygroundPage.Area ->
+                when (page.area) {
+                    PlaygroundArea.Foundations -> KeptPage(look) { FoundationsPage(look) }
+                    PlaygroundArea.Components -> ComponentsList(look.library, seen, open)
+                    PlaygroundArea.Screens -> KeptPage(look) { ScreensList(open) }
+                    PlaygroundArea.Compare -> ComparePage(null, look)
+                }
+            is PlaygroundPage.Component -> ComponentPager(page.id, look, onSeen, open)
+            is PlaygroundPage.Compare -> ComparePage(page.id, look)
+            is PlaygroundPage.CompareScreen -> ScreenCompare(page.id, look)
+            is PlaygroundPage.Screen -> Unit
+        }
     }
 }
 
+/** A page of an area that scrolls and keeps its place when the style changes. */
 @Composable
-private fun PageContent(
-    page: PlaygroundPage,
+private fun KeptPage(
     look: PlaygroundLook,
-    open: (PlaygroundPage) -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
 ) {
-    val library = look.library
-    when (page) {
-        is PlaygroundPage.Area ->
-            when (page.area) {
-                PlaygroundArea.Foundations -> FoundationsPage()
-                PlaygroundArea.Components -> ComponentsList(library, open)
-                PlaygroundArea.Screens -> ScreensList(open)
-                PlaygroundArea.Compare -> ComparePage(null, look)
-            }
-        is PlaygroundPage.Component -> ComponentPage(page.id, library, open)
-        is PlaygroundPage.Compare -> ComparePage(page.id, look)
-        is PlaygroundPage.CompareScreen -> ScreenCompare(page.id, library)
-        is PlaygroundPage.Screen -> Unit
+    val scroll = rememberScrollState()
+    CompositionLocalProvider(LocalScrollKeeper provides rememberScrollKeeper(scroll, look.key)) {
+        ToolScroll(scroll, hasBar = true, content = content)
     }
 }
 
-private val PlaygroundPage.compares: Boolean
-    get() = this is PlaygroundPage.Compare || this is PlaygroundPage.CompareScreen || this == PlaygroundPage.Area(PlaygroundArea.Compare)
+/** The area a page belongs to, where Back leads when the app was opened on it. */
+private val PlaygroundPage.area: PlaygroundArea
+    get() =
+        when (this) {
+            is PlaygroundPage.Area -> area
+            is PlaygroundPage.Component -> PlaygroundArea.Components
+            is PlaygroundPage.Compare -> PlaygroundArea.Compare
+            is PlaygroundPage.CompareScreen, is PlaygroundPage.Screen -> PlaygroundArea.Screens
+        }
 
-/** What the top bar says. A component's page has its title in the page, where there is room for a long one. */
+private fun PlaygroundPage.name(library: DSLibrary): String =
+    when (this) {
+        is PlaygroundPage.Component -> library.catalog.component(id)?.title ?: "Back"
+        else -> area.title
+    }
+
+/** What the top bar says. A component's page has its title in the page, where it turns with the page. */
 private val PlaygroundPage.title: String?
     get() =
         when (this) {

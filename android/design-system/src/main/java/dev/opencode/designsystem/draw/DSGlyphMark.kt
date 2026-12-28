@@ -34,10 +34,12 @@ internal fun DSGlyphMark(
     accessibilityLabel: String? = null,
     /** Fills the glyph in, when the icon set says it can be. */
     solid: Boolean = false,
+    /** The width of the line as a share of the size, where it is not the style's. */
+    lineWidth: Float? = null,
 ) {
     val spec = DSTheme.style.icons.getValue(glyph.name)
     val filled = solid && spec.solid
-    val stroke = Stroke(DSTheme.iconStrokeWidth, cap = StrokeCap.Round, join = StrokeJoin.Round)
+    val stroke = Stroke(lineWidth?.times(GRID) ?: DSTheme.iconStrokeWidth, cap = StrokeCap.Round, join = StrokeJoin.Round)
     val label =
         if (accessibilityLabel == null) {
             Modifier

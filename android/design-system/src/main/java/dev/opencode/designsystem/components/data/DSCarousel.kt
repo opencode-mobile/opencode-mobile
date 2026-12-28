@@ -3,7 +3,6 @@ package dev.opencode.designsystem.components.data
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.snapping.SnapLayoutInfoProvider
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,6 +38,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.layout.LocalDSEdgeInset
+import dev.opencode.designsystem.draw.scrollsAcross
 import dev.opencode.designsystem.draw.settle
 import dev.opencode.designsystem.theme.DSTheme
 import kotlin.math.abs
@@ -176,7 +176,7 @@ private fun CarouselRow(
                     view.intValue = across
                     val row = measurable.measure(constraints.copy(minWidth = across + 2 * extra, maxWidth = across + 2 * extra))
                     layout(across, row.height) { row.place(-extra, 0) }
-                }.horizontalScroll(scroll, flingBehavior = rememberSnapFlingBehavior(snap)),
+                }.scrollsAcross(scroll, flingBehavior = rememberSnapFlingBehavior(snap)),
     ) { measurables, _ ->
         val edge = inset.roundToPx()
         val content = (view.intValue - 2 * edge).coerceAtLeast(0)

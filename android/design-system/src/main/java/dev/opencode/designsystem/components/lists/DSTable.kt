@@ -95,15 +95,32 @@ enum class DSTableAlign { start, number }
 
 enum class DSTableDirection { ascending, descending }
 
-/** What stands in a cell: a text, or [content] of its own that wraps as text does. */
+/** What stands in a cell: a text, or [content] of its own that wraps as text does, with the [text] that a screen reader reads for it. */
 @Immutable
 class DSTableCell private constructor(
     internal val text: String,
     internal val content: (@Composable () -> Unit)?,
 ) {
     constructor(text: String) : this(text, null)
-    constructor(content: @Composable () -> Unit) : this("", content)
+
+    companion object {
+        /** A cell with [content] of its own. A link or a button in it stays one by itself; [words] are all of it for a screen reader. */
+        fun of(
+            words: String,
+            content: @Composable () -> Unit,
+        ) = DSTableCell(words, content)
+    }
 }
+
+/**
+ * What a screen reader reads for a cell: its row by the first cell in it, its column, and the [value]. The first cell of a row is
+ * the row's name itself.
+ */
+internal fun tableReading(
+    row: String?,
+    column: String,
+    value: String,
+): String = listOfNotNull(row, column, value).filter { it.isNotBlank() }.joinToString()
 
 /** A column with its [header]. A tap on the header of a [sortable] one asks for its order. */
 class DSTableColumn(
@@ -134,8 +151,9 @@ internal fun DSTableSort?.after(column: Int): DSTableSort {
  * [rows] of cells under [columns] whose header stays at the top while the page scrolls. The first column names its row.
  *
  * Words wrap first. When that is not enough the table scrolls sideways by itself and its first column stays. A tap on a sortable
- * header calls [onSort] with the order it asks for; the caller sorts, and gives the new [rows] and [sort]. [ascendingLabel] and
- * [descendingLabel] say for a screen reader how a column is sorted.
+ * header calls [onSort] with the order it asks for; the caller sorts, and gives the new [rows] and [sort]. [ascendingLabel],
+ * [descendingLabel] and [unsortedLabel] say for a screen reader how a sortable column is sorted. It reads each value with its row and
+ * its column: "Hill path, Distance, 5.1 km".
  */
 @Composable
 fun DSTable(
@@ -148,6 +166,7 @@ fun DSTable(
     onSort: (DSTableSort) -> Unit = {},
     ascendingLabel: String = "",
     descendingLabel: String = "",
+    unsortedLabel: String = "",
 ) {
     val style = DSTheme.component("table")
     val card = style.option("container") == "card"
@@ -177,7 +196,7 @@ fun DSTable(
     val headType = style.text("headerText").tabular()
     val place = remember { TablePlace() }
     val scroll = rememberScrollState()
-    val states = mapOf(DSTableDirection.ascending to ascendingLabel, DSTableDirection.descending to descendingLabel)
+    val states = mapOf(DSTableDirection.ascending to ascendingLabel, DSTableDirection.descending to descendingLabel, null to unsortedLabel)
     val cells: @Composable () -> Unit = {
         columns.forEachIndexed { index, column ->
             val direction = sort?.takeIf { it.column == index }?.direction
@@ -197,7 +216,7 @@ fun DSTable(
             ) {
                 val color = if (direction == null) DSTheme.colors.textMuted else DSTheme.colors.text
                 if (column.sortable) {
-                    SortButton(column, headType, color, direction, direction?.let(states::getValue).orEmpty()) { onSort(sort.after(index)) }
+                    SortButton(column, headType, color, direction, states.getValue(direction)) { onSort(sort.after(index)) }
                 } else {
                     Words(column.header, headType, color)
                 }
@@ -217,6 +236,9 @@ fun DSTable(
                                 scroll,
                             ).clearOfPinned(place, isHeader = false, isFirst = index == 0)
                             .semantics(mergeDescendants = true) {
+                                val value = values.getOrNull(index)?.text.orEmpty()
+                                val name = values.firstOrNull()?.text?.takeIf { index > 0 }
+                                contentDescription = tableReading(name, column.header.text, value)
                                 collectionItemInfo = CollectionItemInfo(row + 1, 1, index, 1)
                             },
                 ) { Words(values.getOrNull(index) ?: DSTableCell(""), rowType, LocalDSContentColor.current) }
