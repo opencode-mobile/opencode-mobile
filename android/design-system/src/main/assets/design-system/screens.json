@@ -25,6 +25,7 @@
     { "id": "refSpotify", "title": "Playlist", "group": "spotify", "mode": "dark" },
     { "id": "refSpotifySearch", "title": "Search results", "group": "spotify", "mode": "dark" },
     { "id": "refSpotifyHome", "title": "Music home", "group": "spotify", "mode": "dark" },
+    { "id": "refSpotifyMix", "title": "Weekly mix", "group": "spotify", "mode": "dark", "webOnly": true },
     { "id": "refWise", "title": "Cards", "group": "wise", "mode": "light" },
     { "id": "refWiseRecipients", "title": "Recipients", "group": "wise", "mode": "dark" },
     { "id": "refWiseHome", "title": "Money home", "group": "wise", "mode": "dark" },

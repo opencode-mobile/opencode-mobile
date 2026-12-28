@@ -1,3 +1,10 @@
 .screen-breath { display: grid; justify-items: center; align-content: center; min-block-size: calc(var(--tall) - 2 * var(--ds-space-lg)); text-align: center; padding-block: calc(var(--ds-space-xxl) - var(--ds-space-lg)); }
 .screen-breath .ds-button { margin-block-start: var(--ds-space-lg); }
 .screen-breath > .ds-stack { align-items: center; }
+/* A picture from the top edge of the screen with words over it, in dark mode always. The page's first gap and the status bar are taken back; the picture is drawn larger than its frame, so its corners are cut off. */
+.screen-spotify-header { display: grid; overflow: hidden; margin-block-start: calc(-1 * (var(--ds-space-xl) + var(--ds-safe-top, env(safe-area-inset-top, 0px)))); }
+.screen-spotify-header > * { grid-area: 1 / 1; min-inline-size: 0; }
+.screen-spotify-header > .ds-image { align-self: center; scale: 1.1; }
+.screen-spotify-header > .ds-image + div { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: var(--ds-space-xl); padding: calc(var(--ds-space-sm) + var(--ds-safe-top, env(safe-area-inset-top, 0px))) var(--ds-space-screen) var(--ds-space-sm); background: linear-gradient(transparent 40%, var(--ds-color-bg)); }
+/* The drawn status bar of the gallery has a ground of its own, which would cover the picture. */
+.ds-screenScaffold:has(.screen-spotify-header) + .lib-status { background: none; }

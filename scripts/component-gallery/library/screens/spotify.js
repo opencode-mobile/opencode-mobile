@@ -1,6 +1,6 @@
 (() => {
   const { defineScreen, screenParts } = window.DSLibrary;
-  const { screen, column, group, row, text, section, scrolling, split, rows, inset, tile, carousel } = screenParts;
+  const { screen, column, group, row, text, section, wide, scrolling, split, rows, inset, tile, carousel, drawing } = screenParts;
 
   const playButton = (ctx, state) => ctx.render("iconButton", { emphasis: "primary", glyphFill: "solid", ...(state.playing ? { glyph: "pause", accessibilityLabel: "Pause" } : { glyph: "play", accessibilityLabel: "Play" }) });
   const play = (screen, button) => { screen.state.playing = !screen.state.playing; screen.swap(button, playButton(screen.ctx, screen.state)); };
@@ -38,7 +38,7 @@
   const playerAction = (state) => ({ glyphFill: "solid", ...(state.playing ? { glyph: "pause", label: "Pause" } : { glyph: "play", label: "Play" }) });
   const playPlayer = (screen, button) => { screen.state.playing = !screen.state.playing; const { label, ...action } = playerAction(screen.state); screen.swap(button, screen.ctx.render("iconButton", { emphasis: "tertiary", accessibilityLabel: label, ...action })); };
   const NOW_PLAYING = "Now playing, Night Ferry, Low Tide Club", openPlayer = { [NOW_PLAYING]: (screen) => screen.say("Now playing · demo") };
-  const player = (ctx, state) => ctx.render("miniPlayer", { source: "sample:6", title: "Night Ferry", subtitle: "Low Tide Club", accessibilityLabel: NOW_PLAYING, progress: 0.3, actions: [{ glyph: "devices", label: "Devices" }, { glyph: "plusCircle", label: "Add" }, playerAction(state)] });
+  const player = (ctx, state, progress = 0.3) => ctx.render("miniPlayer", { source: "sample:6", title: "Night Ferry", subtitle: "Low Tide Club", accessibilityLabel: NOW_PLAYING, progress, actions: [{ glyph: "devices", label: "Devices" }, { glyph: "plusCircle", label: "Add" }, playerAction(state)] });
   /** Parts `lg` apart, the later ones in blocks `xl` apart. */
   const blocks = (ctx, items) => ctx.stack(items, { gap: "xl" });
 
@@ -93,6 +93,47 @@
           ]),
           ctx.render("surface", { level: "sunken", corner: "lg", content: `<div class="screen-breath" style="--tall:220px">${group(ctx, [text(ctx, "display", "Your year in sound", "accent"), text(ctx, "body", "See which songs you and your friends share.", "accent"), ctx.render("button", { size: "compact", label: "Let's go" })])}</div>` }),
           section(ctx, "Fresh this Friday", [carousel(ctx, 164, "Fresh this Friday", [["sample:3", "New songs from Fern and Fox and Lark"], ["sample:4", "From artists you follow, plus picks for you"], ["sample:2", "The week's quiet releases"]].map(([source, caption]) => tile(ctx, { source, caption })))]),
+        ]),
+      });
+    },
+  });
+
+  /* Four screens after the owner's pictures of the app, on the web only. */
+  /** The page and the Mini Player play the same thing, so their buttons change together. */
+  const playBoth = (screen) => {
+    const { ctx, el, state } = screen, { label, ...action } = playerAction({ playing: !state.playing });
+    state.playing = !state.playing;
+    for (const button of el.querySelectorAll('[aria-label="Play"], [aria-label="Pause"]')) screen.swap(button, button.closest(".ds-miniPlayer") ? ctx.render("iconButton", { emphasis: "tertiary", accessibilityLabel: label, ...action }) : playButton(ctx, state));
+  };
+  /** A wash is one colour in both modes, and words stand on this one, so light mode gets a paler one. */
+  const tint = (ctx, dark, light) => (ctx.mode === "dark" ? dark : light);
+  const plain = (ctx, glyph, accessibilityLabel, size = "regular") => ctx.render("iconButton", { emphasis: "tertiary", size, glyph, accessibilityLabel });
+  const song = (ctx) => ([title, subtitle, source]) => ({ title, subtitle, pressable: true, lines: "two", leadingSlot: cover(ctx, source, "Cover"), trailing: "control", trailingContent: plain(ctx, "moreVertical", `More for ${title}`, "compact") });
+  const tools = (ctx, accessibilityLabel, items, look = {}) => scrolling(ctx, "chips", { selection: "none", layout: "scroll", accessibilityLabel, items: items.map(([label, leadingIcon]) => ({ label, leadingIcon })), ...look });
+
+  /** A picture of our own: paper lanterns on lines, with nothing bright where the buttons stand. */
+  const LANTERNS_PICTURE = drawing(80, 80, `<path fill="#2B2D5B" d="M0 0h80v80H0z"/><path fill="none" stroke="#5B4B8A" stroke-width=".8" d="M-2 14q42 16 84-4M-2 40q36 14 84-2"/>${[[12, 27, 5, "#E4572E"], [30, 31, 6, "#F2A65A"], [49, 28, 5, "#C44E8A"], [66, 26, 6, "#F2A65A"], [8, 54, 6, "#F2A65A"], [25, 57, 5, "#C44E8A"], [44, 58, 7, "#E4572E"], [64, 55, 5, "#F2A65A"]].map(([x, y, r, paint]) => `<path stroke="#5B4B8A" stroke-width=".8" d="M${x} ${y - r - 6}v6"/><ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * 1.2}" fill="${paint}"/><path stroke="#1F1D3D" stroke-width=".5" opacity=".5" d="M${x} ${y - r * 1.2}v${r * 2.4}"/>`).join("")}`);
+  defineScreen({
+    id: "refSpotifyMix",
+    on: { Back: (screen) => screen.leave(), Play: playBoth, Pause: playBoth, ...openPlayer },
+    title: "Weekly mix",
+    summary: "Made for Spotify, dark. A large title on a picture that reaches the top of the screen, tools and tracks.",
+    render(ctx, view, state = {}) {
+      const dark = ctx.inMode("dark"), over = (glyph, accessibilityLabel) => dark.render("iconButton", { emphasis: "secondary", glyph, accessibilityLabel });
+      return screen(ctx, {
+        bottomBar: musicTabs(ctx, 0),
+        floating: player(ctx, state, 0),
+        content: column(ctx, [
+          // The library has no picture header: an Image, a shade and words over both. They stay dark in light mode, as the picture does.
+          wide(ctx, dark.scope(`${dark.render("image", { source: LANTERNS_PICTURE, ratio: "square", accessibilityLabel: "Paper lanterns at night" })}<div>${split(dark, [over("arrowLeft", "Back")], [over("moreVertical", "More")])}${text(dark, "display", "Lamplight Mix")}</div>`, "screen-spotify-header")),
+          group(ctx, [
+            text(ctx, "caption", "Quiet songs for the walk home, picked again each Thursday. Bring a coat.", "muted"),
+            row(ctx, [ctx.render("avatar", { size: "tiny", content: "icon", glyph: "music", accessibilityLabel: "" }), text(ctx, "label", "Picked for Robin", "muted")]),
+            text(ctx, "caption", "1h 47m", "muted"),
+          ]),
+          split(ctx, [inset("32px", ctx.render("image", { source: "sample:3", ratio: "tall", accessibilityLabel: "Preview" })), plain(ctx, "plusCircle", "Add"), plain(ctx, "download", "Download"), plain(ctx, "share", "Share")], [plain(ctx, "sliders", "Mix"), plain(ctx, "transfer", "Shuffle"), playButton(ctx, state)], { startGap: "none", endGap: "none" }),
+          tools(ctx, "Tools", [["Change", "edit"], ["Films", "play"], ["Pick", "list"], ["Copy", "copy"], ["Name", "note"]]),
+          rows(ctx, [["Kettle Weather", "The Slow Lamps, Lark", "sample:5"], ["Harbour Hours", "Low Tide Club", "sample:3"], ["Fog Signal", "Paper Harbour", "sample:4"], ["Window", "Paper Harbour", "sample:1"], ["Last Ferry But One", "Fern and Fox", "sample:6"], ["Wet Boots", "Lanterns", "sample:2"]].map(song(ctx))),
         ]),
       });
     },
