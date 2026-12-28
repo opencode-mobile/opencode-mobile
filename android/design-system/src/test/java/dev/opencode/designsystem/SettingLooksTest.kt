@@ -40,6 +40,7 @@ import dev.opencode.designsystem.components.navigation.barButtonLook
 import dev.opencode.designsystem.components.navigation.barFill
 import dev.opencode.designsystem.components.navigation.circleFill
 import dev.opencode.designsystem.components.navigation.eyebrowColor
+import dev.opencode.designsystem.components.navigation.fadeStops
 import dev.opencode.designsystem.components.navigation.headerIconSize
 import dev.opencode.designsystem.components.navigation.itemText
 import dev.opencode.designsystem.components.primitives.DSIconSize
@@ -247,6 +248,13 @@ class SettingLooksTest {
         fun fill(container: String) = look("tabBar", "fill" to "fade", "container" to container, "material" to "glass") { it.barFill(1.dp) }
         assertEquals(DSFill(Color.Transparent, colors.text), fill("docked"))
         assertEquals(DSFill(colors.bg, colors.text, colors.border, 1.dp), fill("floating"))
+    }
+
+    @Test
+    fun `nothing of the page is left from the top edge of a fading tab bar down`() {
+        val stops = fadeStops(colors.bgSubtle, 0.4f).toList()
+        assertEquals(listOf(0f to colors.bgSubtle.copy(alpha = 0f), 0.4f to colors.bgSubtle, 1f to colors.bgSubtle), stops)
+        assertEquals(1f, colors.bgSubtle.alpha)
     }
 
     @Test

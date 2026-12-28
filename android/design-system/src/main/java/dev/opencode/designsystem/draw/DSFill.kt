@@ -66,6 +66,9 @@ internal data class DSFill(
     val underline: Boolean = false,
     val material: DSFillMaterial = DSFillMaterial.solid,
 ) {
+    /** Faded glass would show the page behind it sharply, so there only what stands on it fades. */
+    val staysWhenDisabled: Boolean get() = material == DSFillMaterial.glass
+
     /** Only a filled control casts a shadow: [elevation], or none when there is no background or it is not solid. */
     @Composable
     fun shadow(elevation: DSElevation): DSElevation =

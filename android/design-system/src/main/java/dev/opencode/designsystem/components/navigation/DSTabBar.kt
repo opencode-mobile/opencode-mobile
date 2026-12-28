@@ -241,8 +241,8 @@ internal fun DSComponentStyle.itemText(selected: Boolean): DSTypeRole {
 }
 
 /**
- * The page fading out to [color] behind a docked bar: from nothing, [reach] above the bar, to most of it at the bar's top edge and all
- * of it at the bottom of the screen.
+ * The page fading out to [color] above a docked bar: from nothing, [reach] above it, to all of it at the bar's top edge. From there
+ * down nothing of the page shows.
  */
 private fun Modifier.fadesThePage(
     color: Color,
@@ -251,13 +251,15 @@ private fun Modifier.fadesThePage(
     drawWithCache {
         val above = reach.toPx()
         val all = above + size.height
-        val stops = arrayOf(0f to color.copy(alpha = 0f), above / all to color.copy(alpha = FADE_AT_BAR), 1f to color)
-        val fade = Brush.verticalGradient(*stops, startY = -above, endY = size.height)
+        val fade = Brush.verticalGradient(*fadeStops(color, above / all), startY = -above, endY = size.height)
         onDrawBehind { drawRect(fade, Offset(0f, -above), Size(size.width, all)) }
     }
 
-/** How much of the page is gone at the bar's top edge. */
-private const val FADE_AT_BAR = 0.8f
+/** Clear to [color] in a straight line until [edge], the bar's top edge, and [color] from there on. */
+internal fun fadeStops(
+    color: Color,
+    edge: Float,
+): Array<Pair<Float, Color>> = arrayOf(0f to color.copy(alpha = 0f), edge to color, 1f to color)
 
 /** The `bar` indicator, on the item's top edge. */
 @Composable

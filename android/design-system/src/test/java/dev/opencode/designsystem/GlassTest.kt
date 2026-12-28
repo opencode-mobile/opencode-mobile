@@ -6,6 +6,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.actions.DSIconButtonEmphasis
+import dev.opencode.designsystem.components.inputs.choiceFill
 import dev.opencode.designsystem.components.navigation.circleFill
 import dev.opencode.designsystem.components.navigation.selectedColors
 import dev.opencode.designsystem.draw.DSFill
@@ -122,6 +123,19 @@ class GlassTest {
         assertEquals(colors.accentSoft, inside { selectedColors("accent") }.soft)
         assertEquals(strong, inside { dsFill("raised").selected() }.background)
         assertEquals(colors.surfaceSunken, look("tabBar") { selectedColors("text") }.soft)
+    }
+
+    @Test
+    fun `only glass keeps its strength when it is disabled`() {
+        assertTrue(material("menu", "raised").staysWhenDisabled)
+        val fallback = look("menu", "material" to "glass") { it.on(contrast = true, own = dsFill("raised")) }
+        assertEquals(listOf(false, false), listOf(fallback, inside { dsFill("raised") }).map { it.staysWhenDisabled })
+    }
+
+    @Test
+    fun `inside glass an empty checkbox or radio keeps its line`() {
+        val empty = inside { choiceFill(on = false, solid = true, tone = DSTone.accent, line = 2.dp) }
+        assertEquals(DSFill(colors.text.copy(alpha = 0.06f), colors.text, colors.borderStrong, 2.dp), empty)
     }
 
     @Test

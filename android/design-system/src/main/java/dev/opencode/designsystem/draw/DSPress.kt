@@ -140,7 +140,8 @@ internal suspend fun Flow<Interaction>.followPresses(
 /**
  * Everything a pressable does except its fill: input, `state.press` movement, focus ring and disabled opacity. A control
  * smaller than the `touch` size keeps its own size in the layout: Compose already takes touches around it. Follow it with [dsContainer] and the same [press], [shape] and [elevation]; `DSPressable` does both. A [joined]
- * control touches its neighbours, so it follows [dsContainer] with [dsInsetFocusRing] instead.
+ * control touches its neighbours, so it follows [dsContainer] with [dsInsetFocusRing] instead. With [fades] off the surface keeps its
+ * strength when disabled, and what stands on it has to fade by itself.
  */
 @Composable
 internal fun Modifier.dsPressable(
@@ -150,6 +151,7 @@ internal fun Modifier.dsPressable(
     elevation: DSElevation = DSTheme.elevation.none,
     role: Role? = Role.Button,
     joined: Boolean = false,
+    fades: Boolean = true,
 ): Modifier =
     then(LocalDSThing.current?.modifier ?: Modifier)
         .focusShape(if (joined) 0.dp else focusRingRoom(), isControl = press.enabled && !press.busy)
@@ -161,7 +163,7 @@ internal fun Modifier.dsPressable(
             role = role,
             onClick = { if (!press.loading) onClick() },
         ).dsPressMotion(press, elevation)
-        .dsDisabled(!press.enabled)
+        .dsDisabled(fades && !press.enabled)
         .then(if (joined) Modifier else Modifier.dsFocusRing(press.focused, shape))
 
 /** A screen reader hears of a control that is loading that it cannot be pressed now; its spinner says that it is busy. */

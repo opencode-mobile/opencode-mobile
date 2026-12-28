@@ -68,7 +68,8 @@ internal fun DSContainer(
                     shape,
                     fill.shadow(elevation),
                     press,
-                ).then(if (clipContent) Modifier.clip(shape) else Modifier),
+                ).then(if (clipContent) Modifier.clip(shape) else Modifier)
+                .dsDisabled(fill.staysWhenDisabled && press?.enabled == false),
         contentAlignment = contentAlignment,
     ) {
         CompositionLocalProvider(
@@ -100,7 +101,7 @@ internal fun DSPressable(
     DSContainer(
         fill = fill,
         shape = shape,
-        modifier = modifier.dsPressable(press, onClick, shape, fill.shadow(elevation), role, joined),
+        modifier = modifier.dsPressable(press, onClick, shape, fill.shadow(elevation), role, joined, fades = !fill.staysWhenDisabled),
         elevation = elevation,
         press = press,
         contentAlignment = contentAlignment,

@@ -352,7 +352,7 @@ private fun TopBarSettings() {
             SampleTopBar(barActions.take(1))
             DSForcedItem(0, DSInteractionState.pressed) { SampleTopBar() }
             DSForcedItem(0, DSInteractionState.focused) { SampleTopBar() }
-            SampleTopBar(listOf(DSBarAction(DSGlyph.search, "Search", enabled = false) {}) + barActions.drop(1))
+            SampleTopBar(firstDisabled)
         }
     }
     listOf("separate", "joined").forEach { group ->
@@ -361,8 +361,16 @@ private fun TopBarSettings() {
         }
     }
     listOf("separate", "joined").forEach { group ->
-        SettingSection("topBar", "actionMaterial", hint = "With $group tonal actions.", with = tonal + ("actionGroup" to group)) {
-            SampleTopBar(barActions + addAction)
+        SettingSection(
+            "topBar",
+            "actionMaterial",
+            hint = "With $group tonal actions, then the first disabled.",
+            with = tonal + ("actionGroup" to group),
+        ) {
+            Column {
+                SampleTopBar(barActions + addAction)
+                SampleTopBar(firstDisabled)
+            }
         }
     }
     SettingSection("topBar", "searchFill") { SearchTopBar("", below = { KindsOfPlace() }) }
@@ -473,6 +481,8 @@ private fun DockOverAScreen() =
     }
 
 private val barActions = listOf(DSBarAction(DSGlyph.search, "Search") {}, DSBarAction(DSGlyph.more, "More") {})
+
+private val firstDisabled = listOf(DSBarAction(DSGlyph.search, "Search", enabled = false) {}) + barActions.drop(1)
 
 @Composable
 private fun SampleTopBar(actions: List<DSBarAction> = barActions) {
