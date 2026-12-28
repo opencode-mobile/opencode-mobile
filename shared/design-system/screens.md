@@ -303,7 +303,7 @@ These screens do more than the tap notice; one that is not listed does not:
 | `refHex` | "Review" opens the Bottom Sheet "Permission requested". "Deny", "Always" and "Allow once" only close it, as does a tap outside. "Say what to do instead" closes it and shows the tap notice |
 | `refLinearInbox` | The Rail's toggle switches its width. "New issue" opens the Modal `newIssue`; "Create issue" closes it and shows a Snackbar, tone `success`, "Issue created". "Unread" shows a Snackbar with the row's title and "is unread", and the row closes |
 | `refSpotify` | Tapping a track makes it the selected one. The play button changes to `pause` and back |
-| `refSpotifySearch` | "Follow" becomes "Following" and back, and so does "Following". The Mini Player's play button changes to `pause` and back; a tap on the strip itself shows the tap notice "Now playing · demo" |
+| `refSpotifySearch` | "Listen" becomes "Listening" and back, and so does "Listening". The Mini Player's play button changes to `pause` and back; a tap on the strip itself shows the tap notice "Now playing · demo" |
 | `refSpotifyHome` | The Mini Player's play button changes to `pause` and back; a tap on the strip itself shows the tap notice "Now playing · demo" |
 | `refSpotifyMix`, `refSpotifyLiked` | The play buttons of the page and of the Mini Player change to `pause` and back together; a tap on the strip itself shows the tap notice "Now playing · demo". On `refSpotifyLiked`, "Close the moods" removes the row of chips over the list |
 | `refSpotifyPlaying` | The play button changes to `pause` and back. "Saved" becomes "Save" and back |
@@ -352,7 +352,7 @@ Screen Scaffold, no top bar and no bottom bar, `wash` `#2B2D5B` (the cover's sky
 1. Image `sample:2`, ratio `square`, centred, 73% of the content width.
 2. Text title "Slow Trains"; a row with Avatar tiny, picture `sample:5`, and Text label "Robin"; a row with Icon `globe` (small, muted) and Text caption muted "1h 52m".
 3. Split Row, `startGap` `none`, `glyphEdge` `start`. Start: Icon Buttons tertiary `download` "Download", `user` "Invite", `more` "More". End: Icon Button tertiary `refresh` "Shuffle", Icon Button primary `play`, solid, "Play" (`pause`, solid, while playing).
-4. Edge to Edge, `scroll`: Chips, selection `none`, scrolling, each with a leading icon: "Add" `plus`, "Mix" `sliders`, "Edit" `list`, "Sort" `filter`, "Name" `edit`.
+4. Edge to Edge, `scroll`: Chips, selection `none`, scrolling, each with a leading icon: "Far" `plus`, "Dim" `sliders`, "List" `list`, "Rest" `filter`, "Warm" `edit`.
 5. Plain List Group of List Items, two lines, each with a leading Image (ratio `square`, the picture given) and a trailing Icon Button tertiary compact `more`: "Platform Nine" / "THE LAST BUS" `sample:3`, selected; "Window" / "Paper Harbour" `sample:4`; "Night Ferry" / "Low Tide Club" `sample:6`; "Two Stops Early" / "Fern and Fox" `sample:1`.
 
 ### `refWise`: Cards
@@ -391,14 +391,14 @@ The overlay is a Bottom Sheet, detent `content`, title "Permission requested", `
 
 View in `spotify`, dark. Follows the layout of search results in the Spotify mobile app.
 
-Screen Scaffold with Top Bar (leading `back`, `search`: tone `quiet`, icon `none`, value "l", placeholder "Search", no actions, `below`: Chips, selection `none`, scrolling: "Artists", "Playlists", "Genres & Moods", "Songs", "Albums"); Tab Bar (Home `home`, Search `search` selected, Your Library `library`, Create `plus`); in the floating slot the Mini Player described below. Parts are `lg` apart, a part that starts with a Section Header `md` after the one before it.
+Screen Scaffold with Top Bar (leading `back`, `search`: tone `quiet`, icon `none`, value "l", placeholder "Search", no actions, `below`: Chips, selection `none`, scrolling: "At sea", "Outside", "With two friends", "Snow", "Asleep"); Tab Bar (Home `home`, Find `search` selected, Shelf `library`, Make `plus`); in the floating slot the Mini Player described below. Parts are `lg` apart, a part that starts with a Section Header `md` after the one before it.
 
-1. Plain List Group, one List Item, two lines: "Low Tide Club" with `titleIcon` `verified` / "Artist", leading Avatar large, picture `sample:6`, trailing Button secondary compact "Following".
-2. Section Header "Featuring Low Tide Club".
-3. Edge to Edge, `scroll`: Carousel, `peek`, items 122 units wide, Media Tiles with a title: `sample:3` "Harbour Hours"; `sample:5` "Low Tide Club Radio"; `sample:2` "Slow Trains".
-4. Plain List Group of List Items, two lines: "Lanterns" with `verified` / "Artist", leading Avatar large, initials "L", trailing Button secondary compact "Follow"; "Lark" with `verified` / "Artist", leading Avatar large, picture `sample:4`, trailing Button secondary compact "Follow"; "Weekly Finds" / "Playlist · Made for you", leading Image `sample:1`, trailing Icon Button tertiary compact `plusCircle` "Add"; "Long winter?" / "Genre", leading Image `sample:6`.
-5. Section Header "Music videos".
-6. Edge to Edge, `scroll`: Carousel, `peek`, items 280 units wide, Media Tiles, shape `wide`, without words, each named by its accessibility label: `sample:2` "Slow Trains, music video"; `sample:3` "Harbour Hours, music video".
+1. Plain List Group, one List Item, two lines: "Low Tide Club" with `titleIcon` `verified` / "Quintet", leading Avatar large, picture `sample:6`, trailing Button secondary compact "Listening".
+2. Section Header "Around Low Tide Club".
+3. Edge to Edge, `scroll`: Carousel, `peek`, items 122 units wide, Media Tiles with a title: `sample:3` "Harbour Hours"; `sample:5` "Low Tide Club Demos"; `sample:2` "Slow Trains".
+4. Plain List Group of List Items, two lines: "Lanterns" with `verified` / "Duet", leading Avatar large, initials "L", trailing Button secondary compact "Listen"; "Lark" with `verified` / "Soloist", leading Avatar large, picture `sample:4`, trailing Button secondary compact "Listen"; "Pocket Finds" / "Nine songs · By Robin", leading Image `sample:1`, trailing Icon Button tertiary compact `plusCircle` "Add"; "Wool jumpers" / "Warm", leading Image `sample:6`.
+5. Section Header "Seen on film".
+6. Edge to Edge, `scroll`: Carousel, `peek`, items 280 units wide, Media Tiles, shape `wide`, without words, each named by its accessibility label: `sample:2` "Slow Trains, on film"; `sample:3` "Harbour Hours, on film".
 
 A Section Header and the Carousel after it are `sm` apart. The accessibility label of `verified` is "Verified".
 
@@ -410,11 +410,11 @@ View in `spotify`, dark. Follows the layout of the Home tab in the Spotify mobil
 
 Screen Scaffold, no top bar; the same Tab Bar with Home selected; the same Mini Player. Parts are `lg` apart, parts 3 and 4 `xl` after the one before.
 
-1. Edge to Edge, `scroll`: Chips, single selection, scrolling, with `leading` Avatar small, picture `sample:5`, accessibility label "Robin": "All" (selected), "Music", "Podcasts", "Audiobooks".
-2. Grid of two of Action Tiles, layout `inline`, no caption, each with a picture: "Night Ferry Radio" `sample:6`; "Weekly Finds" `sample:1`; "Slow Trains" `sample:2`; "Low Tide Club" `sample:3`; "Liked Songs" (no picture: glyph `heart`, solid); "Fern and Fox Mix" `sample:4`; "Paper Harbour" `sample:5`; "Two Stops Early Radio" `sample:1`.
-3. Surface, level `sunken`, corner `lg`, at least 220 units tall, its content centred both ways, `sm` apart, with at least `xxl` of space above and below it: Text display in the accent tone "Your year in sound"; Text body in the accent tone "See which songs you and your friends share."; `lg` further down, Button primary compact "Let's go".
-4. Section Header "Fresh this Friday".
-5. Edge to Edge, `scroll`: Carousel, `peek`, items 164 units wide, Media Tiles with a caption and no title: `sample:3` "New songs from Fern and Fox and Lark"; `sample:4` "From artists you follow, plus picks for you"; `sample:2` "The week's quiet releases".
+1. Edge to Edge, `scroll`: Chips, single selection, scrolling, with `leading` Avatar small, picture `sample:5`, accessibility label "Robin": "Lit" (selected), "Quiet", "Outdoors", "With Robin".
+2. Grid of two of Action Tiles, layout `inline`, no caption, each with a picture: "Night Ferry Demo" `sample:6`; "Pocket Finds" `sample:1`; "Slow Trains" `sample:2`; "Low Tide Club" `sample:3`; "Good Things" (no picture: glyph `heart`, solid); "Fern and Fox II" `sample:4`; "Paper Harbour" `sample:5`; "Two Stops Early Again" `sample:1`.
+3. Surface, level `sunken`, corner `lg`, at least 220 units tall, its content centred both ways, `sm` apart, with at least `xxl` of space above and below it: Text display in the accent tone "One song, one lamp"; Text body in the accent tone "Put both in the window and see who waves."; `lg` further down, Button primary compact "Light it".
+4. Section Header "For a slow Sunday".
+5. Edge to Edge, `scroll`: Carousel, `peek`, items 164 units wide, Media Tiles with a caption and no title: `sample:3` "Fern and Fox and Lark share a kettle"; `sample:4` "For peeling potatoes, and one more for the tea"; `sample:2` "Three quiet ones for naps".
 
 ### `refSpotifyMix`: Evening mix
 
