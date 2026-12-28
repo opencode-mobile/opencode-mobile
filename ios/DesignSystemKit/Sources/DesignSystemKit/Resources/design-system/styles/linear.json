@@ -8,7 +8,7 @@
       "name": "Standard",
       "light": {
         "bg": "#FFFFFF", "bgSubtle": "#F8F8F8", "surface": "#F9F8F9", "surfaceRaised": "#FFFFFF", "surfaceSunken": "#F0F0F1", "surfaceInverse": "#282A30",
-        "text": "#282A30", "textMuted": "#6D6C75", "textSubtle": "#86848D", "textDisabled": "#C4C3C8", "textInverse": "#FFFFFF",
+        "text": "#282A30", "textMuted": "#6D6C75", "textSubtle": "#6E6C74", "textDisabled": "#C4C3C8", "textInverse": "#FFFFFF",
         "border": "#00000014", "borderStrong": "#00000033",
         "primary": "#282A30", "onPrimary": "#FFFFFF",
         "accent": "#5E6AD2", "onAccent": "#FFFFFF", "accentSoft": "#E8E9FB", "onAccentSoft": "#4450B8", "accentText": "#5561C9",
@@ -20,7 +20,7 @@
       },
       "dark": {
         "bg": "#0D0D0D", "bgSubtle": "#141414", "surface": "#191919", "surfaceRaised": "#1C1C1C", "surfaceSunken": "#FFFFFF14", "surfaceInverse": "#E4E4E4",
-        "text": "#E4E4E4", "textMuted": "#989898", "textSubtle": "#5F5F5F", "textDisabled": "#404040", "textInverse": "#090909",
+        "text": "#E4E4E4", "textMuted": "#989898", "textSubtle": "#878787", "textDisabled": "#404040", "textInverse": "#090909",
         "border": "#FFFFFF0D", "borderStrong": "#FFFFFF2E",
         "primary": "#E4E4E4", "onPrimary": "#090909",
         "accent": "#5E6AD2", "onAccent": "#FFFFFF", "accentSoft": "#23264A", "onAccentSoft": "#B9C0FF", "accentText": "#828FFF",
@@ -122,7 +122,7 @@
     "statusLabel": { "marker": "dot", "text": "caption" },
     "topBar": { "titleAlign": "start", "titleText": "title", "largeTitleText": "title", "fill": "bg", "rule": "none", "ruleAlways": "false", "actionFill": "tonal", "actionStroke": "hairline", "actionSize": "touch", "actionGlyph": "iconMd", "actionGroup": "joined", "actionMaterial": "glass", "backGlyph": "chevron" },
     "pageHeader": { "iconSize": "iconMd" },
-    "tabBar": { "indicator": "pill", "container": "floating", "radius": "full", "stroke": "hairline", "elevation": "mid", "text": "labelSmall", "selectedColor": "text", "selectedGlyph": "outline", "fill": "surface", "material": "glass", "inset": "xxl", "besideGap": "md", "glyphSize": "iconLg", "restColor": "text", "badgeTone": "info" },
+    "tabBar": { "indicator": "pill", "container": "floating", "behind": "fade", "radius": "full", "stroke": "hairline", "elevation": "mid", "text": "labelSmall", "selectedColor": "text", "selectedGlyph": "outline", "fill": "surface", "material": "glass", "inset": "xxl", "besideGap": "md", "glyphSize": "iconLg", "restColor": "text", "badgeTone": "info" },
     "navigationRail": { "indicator": "pill", "radius": "full", "itemHeight": "touch", "gap": "none", "text": "label", "restColor": "text", "selectedColor": "text", "fill": "surface", "stroke": "none", "badgeTone": "accent" },
     "navigationDrawer": { "radius": "xl", "stroke": "hairline", "elevation": "high" },
     "splitPane": { "stroke": "hairline", "handle": "none", "activeColor": "accent" },

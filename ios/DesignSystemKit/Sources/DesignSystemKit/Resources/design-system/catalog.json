@@ -797,7 +797,7 @@
         "titleText": { "type": "text", "default": "title" },
         "largeTitleText": { "type": "text", "default": "display" },
         "eyebrowText": { "type": "text", "default": "caption" },
-        "eyebrowColor": { "options": ["textSubtle", "textMuted", "accent"], "default": "textSubtle" },
+        "eyebrowColor": { "options": ["textSubtle", "textMuted", "accent"], "default": "textMuted" },
         "subtitleText": { "type": "text", "default": "body" },
         "iconSize": { "options": ["iconMd", "iconLg"], "default": "iconLg" },
         "gap": { "type": "space", "default": "sm", "note": "Between the lines, and between the icon and the title" }
@@ -811,6 +811,7 @@
       "style": {
         "indicator": { "options": ["none", "pill", "bar", "block"], "default": "none" },
         "container": { "options": ["docked", "floating"], "default": "docked" },
+        "behind": { "options": ["page", "fade"], "default": "page", "note": "For a `floating` bar: whether the page fades out behind it and in the gaps round it" },
         "radius": { "type": "radius", "default": "none", "note": "Used by the floating container and the indicator" },
         "stroke": { "type": "stroke", "default": "hairline" },
         "elevation": { "type": "elevation", "default": "none" },

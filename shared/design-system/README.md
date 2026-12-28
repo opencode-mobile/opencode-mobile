@@ -180,7 +180,7 @@ first and is the reference for anything not listed here.
 | Action Tile | `source` is a picture, for the `inline` layout only (`stacked` keeps its glyph). It takes the glyph's place: `touch` wide and as tall as the tile, so a square until large text makes the tile taller, when it is cropped as `cover` does. It is flush with the tile's start, top and bottom and clipped by the tile's radius, with the words `sm` after it. The tile is then `touch` tall at least, and the label takes up to two lines. `glyphFill` works as on Icon Button |
 | List Group | `separator: gap` makes each row its own shape. `container: inset` is a sunken block with inner padding and no shadow. `plain` ignores radius, stroke and elevation |
 | Key Value Row | Inside a List Group it uses List Item's padding |
-| Section Header, List Item, Tab Bar | `textSubtle` is a style's faintest readable text. `tool.mjs check` holds it to 3 : 1 where one of `color`, `valueColor` and `restColor` asks for it |
+| Section Header, List Item, Page Header, Tab Bar | `textSubtle` is a style's faintest readable text. Where `color`, `valueColor`, `eyebrowColor` or `restColor` asks for it, "Contrast" holds it to 4.5 : 1 |
 | Section Header | Its rule uses Divider's stroke and colour |
 | Card | `content` is a free slot between the body and the actions; the title is optional. Card, Selectable Card, Stat Tile, Meter and a block Code Snippet fill the width they are given; Tag, Badge and Page Indicator fit their content. A Code Snippet's copied state lasts six times `motion.slow`. A Badge count above 99 shows "99+" |
 | Selectable Card, Stat Tile | The card's `elevation` always applies. With `selected: check`, `selectedStroke` is the ring around the check mark |
@@ -216,6 +216,7 @@ first and is the reference for anything not listed here.
 | Tab Bar | `glyphSize` is the size of every item's Icon. `restColor` colours the glyph and the label of an item that is not selected, and `restWeight: regular` draws that label at weight 400. The item keeps the width of the bolder label, so nothing moves when it is selected |
 | Tab Bar | `inset` and `besideGap` are for a `floating` bar on a Screen Scaffold: the bar, with its round button when there is one, stays `inset` from both sides of the screen, whatever `padX` is, with `besideGap` between the two. A `docked` bar ignores both |
 | Tab Bar | `fill: fade` is for a `docked` bar, which then has no fill, line or shadow. The page scrolls under it, as under a floating one, and fades out above it into `bgSubtle`: from nothing 2 times `touch` above the bar's top edge, in a straight line to 100% at that edge. From there to the bottom of the screen, the home indicator's area too, it is opaque `bgSubtle`, so nothing of the page shows between or behind the icons and labels. The colour is `bgSubtle` in every style and mode, also when the page's own fill is `bg`. The fade is drawn over the page and under the bar's items and the floating slot. It takes no taps. A `floating` bar with `fade` counts as `bg` |
+| Tab Bar | `behind: fade` is for a `floating` bar on a Screen Scaffold: the page fades out behind the bar, so no sharp piece of it stands in the gap beside the round button, at the sides or under the bar. The fade is as wide as the screen. It starts `xxl` above the bar's top edge at 0%, goes in a straight line to 90% at that edge, and in another straight line to 100% at the bottom of the screen, the home indicator's area included. The colour is the Screen Scaffold's own `fill`, `bg` or `bgSubtle`, at those opacities, so at 0% it is that colour and not black. It has straight edges and no blur, line or shadow. It is drawn over the page and under the bar, its round button and the floating slot. It takes no taps, a screen reader does not know it, and it is the same with `glass`, with its fallback and with `solid`. The end of the page and whatever has focus come clear of the fade, not only of the bar: the room under them is counted from `xxl` above the bar. The page does not jump when the keyboard hides the bar: bar and fade go together. A `docked` bar, and a bar outside a Screen Scaffold, ignore it |
 | Tabs, Tab Bar | Selected `pill` fills with `accentSoft` for `accent` and `surfaceSunken` for `text` and `primary`. Selected `block` fills with `accent`, `surfaceInverse` and `primary`. The Tabs pill uses the `full` radius |
 | Meter | `segments` is a whole number of dashes, 8 when left out; they share the width equally, `xs` apart, and the value lights the nearest whole number of them. `kind: bar` ignores it. `valueText` takes the place of the percentage, in the same style; an empty one shows nothing there, and a screen reader still hears the percentage |
 | Meter, Progress Bar, Progress Ring | The value is a fraction from 0 to 1. The ring draws in `accentText`; its small size shows no label |
@@ -458,61 +459,105 @@ solid, because the page does not scroll under it: over its own fill the shapes
 show their rim and little else, over a `wash` or with `fill: transparent` more.
 `check` fails a style that sets glass on anything else.
 
-**When it is drawn.** A surface is glass when all of these hold, and otherwise it
-is its fallback:
+**When it is drawn.** Every surface with the setting takes these steps in this
+order, and the first that applies decides:
 
-1. Its setting is `glass`.
-2. The settings its catalogue entry names under `needs` have one of the values
-   given there. They leave out every fill with content in another colour than
-   `text`. A Toolbar has the placement `bottom`.
-3. It is not inside another glass surface.
-4. The person has not asked for less transparency or more contrast.
-5. The platform can draw it. On Android it always can, so there is nothing to test there.
+1. **Resolve the setting.** With `solid` it is solid. With `glass` it goes on only
+   if the settings its catalogue entry names under `needs` have one of the values given
+   there, and a Toolbar has the placement `bottom`; otherwise it counts as `solid`.
+   `needs` looks at the setting as the style writes it. A floating Tab Bar with
+   `fill: fade` draws as `bg`, and is still not glass.
+2. **Find what it stands in.** Something presented over the page by itself (a Menu,
+   Context Menu, Popover, Bottom Sheet, Dialog, Modal, Snackbar) starts afresh, also when it
+   was opened from a glass surface: it is not inside that surface and may be glass.
+3. **Inside glass it is a wash**, whatever its own `material` says.
+4. **Otherwise it is glass**, unless the person has asked for less transparency or more
+   contrast, or the platform cannot draw it: then it is its fallback.
 
 This is one function on each platform, with a test for each line.
 
+**Solid** here names a material: a surface drawn with its own fill, line and shadow. It
+does not say that the colour is opaque. `surfaceSunken` is see-through in Linear's and Spotify's dark modes
+and in Wise, and then shows what it lies on, as it always has.
+
 **The fallback** is the component exactly as with `solid`: its own fill, `stroke`
-and `elevation`. The fallback is where 4.5 to 1 is guaranteed: `check` fails a
-style that sets glass when `text`, `textMuted` or `accentText` is under it there.
+and `elevation`, its own colours for text, and the contrast every solid surface has
+("Contrast" below).
 
 | | Glass | Goes to the fallback |
 | --- | --- | --- |
-| iOS 26 and later | The system's regular glass in the component's own shape, and the see-through fill between the glass and the content: at 60% on a Tab Bar, Floating Dock, Toolbar, Floating Action Button and the Top Bar's buttons, at 80% on a Mini Player, Snackbar, Menu, Context Menu, Popover and Bottom Sheet. No `stroke` or `elevation` of the component: glass brings its rim and its shadow. Docked glass runs on `lg` past the bottom of the screen, so its rim does not show there | Reduce Transparency, Increase Contrast |
+| iOS 26 and later | The system's regular glass in the component's own shape, and the see-through fill between the glass and the content. No `stroke` or `elevation` of the component: glass brings its rim and its shadow. Docked glass runs on `lg` past the bottom of the screen, so its rim does not show there | Reduce Transparency, Increase Contrast |
 | iOS before 26 | None | Always |
-| Web | The see-through fill at 84%, over what is behind it blurred by 20 units and at 160% saturation; the rim; the component's `elevation`, which a browser draws outside the shape only | `prefers-reduced-transparency: reduce`, `prefers-contrast: more`, `forced-colors: active`, no `backdrop-filter` |
-| Android | The see-through fill at 92%, without blur; the rim; no shadow, since it would show through the fill | The system's contrast setting (Android 14 and later) at medium or high |
+| Web | The see-through fill, over what is behind it blurred by 20 units and at 160% saturation; the rim; the component's `elevation`, which a browser draws outside the shape only | `prefers-reduced-transparency: reduce`, `prefers-contrast: more`, `forced-colors: active`, no `backdrop-filter` |
+| Android | The see-through fill, without blur; the rim; no shadow, since it would show through the fill | The system's contrast setting (Android 14 and later) at medium or high |
 
-- **The see-through fill** is the component's own fill, first laid over `bg` when
-  it is see-through itself, and then drawn at the opacity the table gives for the
-  platform. It differs because what lies under it does: the system's glass on iOS, a
-  blur on the web, the page itself on Android. iOS has two, the lower one where the
-  content is glyphs and short labels, the higher one where there is text to read.
-- **How well it reads on the web.** The 84% was measured over the playground's
-  backdrop, which is the hardest content the tool draws and not every page there
-  can be. In OpenCode and Linear, light and dark, the worst pixel leaves small
-  `textMuted` and `accentText` at about 4.2 to 1 and `text` above 8. A style is
-  not held to 4.5 on glass, since what lies under it can be anything.
-- **How well it reads on iOS.** Measured over the same backdrop on iOS 27.2 simulators,
-  at the worst pixel. At 60% `text` stays above 7 to 1 on the bar itself, and on the selected
-  `pill` it can fall to about 5.3, in Linear's dark mode. A `textMuted` label on the bar can fall
-  to about 3.1 there, so a style with a glass Tab Bar does better with `restColor: text`;
-  no style here has the other. At 80% small `accentText` and `textMuted` reach about 4.5,
-  except `textMuted` on OpenCode's dark Popover, at about 3.9, where the solid fill gives
-  4.8. Here too a style is not held to 4.5 on glass: the fallback is where that is guaranteed.
-- **The rim** is a `hairline` in `text` at 10%, inside the shape. It takes the
-  place of the component's `stroke`, also when that is `none`. An edge that lies on
-  the screen's edge has none: a docked Tab Bar or Toolbar has its rim at the top only, a
-  Bottom Sheet has none at the bottom.
+**The see-through fill** is the component's own fill, first laid over `bg` when it is
+see-through itself, and then drawn at a strength. What the surface holds decides the
+strength, not which component it is:
+
+| What it holds | Which surfaces | iOS | Web | Android |
+| --- | --- | --- | --- | --- |
+| Glyphs only | Tab Bar with labels `none`, Floating Dock, Floating Action Button with label `icon`, Toolbar with only Icon Buttons without a label, the shapes round a Top Bar's icon buttons | 65% | 84% | 92% |
+| Words | Tab Bar with labels `always` or `selected`, Floating Action Button with label `extended`, Toolbar with any word in it, Mini Player, Snackbar, Menu, Context Menu, Popover, Bottom Sheet | 84% | 84% | 92% |
+
+A number, a time and a count beside a glyph are words. A Badge is not: it stands on its own
+fill. Changing between the two, as when an action with a label joins a Toolbar, changes the
+strength at once.
+
+**What is drawn on glass**
+
+- **Every word is `text`**, whatever role it has on the solid component: a caption that is
+  `textMuted`, a value that is `textSubtle`, the action of a Snackbar, a destructive item of a Menu,
+  a placeholder, a Link. An action keeps its weight, so it is still told from the message.
+- **Every glyph is `text`** too. The one exception is the glyph of a destructive item, which
+  stays `danger`: the word beside it says the same, so nobody depends on the colour.
+- **What stands on a fill of its own keeps its own colours**: a `solid` or `soft` Button, a
+  Badge, an Avatar, the dot of a Status Label, a Switch, a selected item on `accentSoft` or
+  `accent`. Its contrast is that of its fill.
+- **Disabled** content is `text` at `disabledOpacity` and is not held to a contrast.
+- **On the fallback every colour is the component's own again.**
+
+This is one function on each platform, from a role and "word" or "glyph" to the role that is
+drawn on glass, with a test.
+
+**What is guaranteed.** On glass, words reach 4.5 : 1 and glyphs 3 : 1 over any content at
+all. `tool.mjs check` calculates it for every style, theme and mode, and for every platform:
+
+1. the component's fill over `bg`;
+2. that, at the strength of the table, over opaque white and over opaque black. Every other
+   colour lies between them. A blur, a saturation and the system's glass get no credit, although they only help;
+3. on it nothing, the 6% wash and the 12% wash of what is selected, and `text` on that.
+   The worst of the six counts. A Floating Action Button has nothing but its plain fill.
+
+`check` fails a style that sets glass where one of these is under its limit, and names the
+component, the role, the state, the mode and the platform. The strengths are the lowest that pass, tried in steps of 5 and of 4:
+at 60% the glyphs of a dark `surfaceSunken` fall to 2.80 on what is selected, at 65% the worst of the
+styles that set glass is 3.17; at 80% words on a dark `surfaceRaised` fall to 4.22, at 84% the worst is 4.68.
+
+A theme in which this cannot hold at any strength worth the name cannot have glass. Wise's
+Green, dark, is the one here: its `text` is a green of middle lightness and has 5.9 : 1 on its solid
+`surfaceRaised`, so already at 92% a selected word falls to 3.78. Wise's Green, light, falls short in one
+place, a selected glyph in a Top Bar on iOS, at 2.86. The style sets no glass. Every
+other style and theme could have it on every component.
+
+**What is only measured.** How it looks: that the blur is calm, that the bar is told from the page, that
+the rim shows. Over the playground's backdrop, at the worst pixel, contrast is higher
+than the calculation says, since the backdrop is neither white nor black.
+
+- **The rim** is a `hairline` in `text` at 10%, inside the shape, on the web and on Android. On
+  iOS the system draws the highlights of its glass and owns them, so nothing is added and nothing here
+  applies to them. The rim takes the place of the component's `stroke`, also when that is `none`.
+  An edge that touches the screen's edge has none: a docked Tab Bar or Toolbar has its
+  rim at the top only, and so does a Bottom Sheet as wide as the screen, sides included. A
+  narrower one, as on a tablet, keeps it at its top and both sides.
 - **No tint.** Glass has no colour setting, and on iOS the system's glass is not tinted:
   the see-through fill is a layer on it. A button that needs a colour is solid.
-- **Text and icons** have the colours they have on the fallback.
 - **No glass on glass.** Whatever stands inside a glass surface is drawn on it as a
   wash. A `tonal`, `surface`, `raised` or `sunken` fill, the disc or capsule of a
   button and an own `material` become `text` at 6%, without a line or a shadow;
   what is selected, such as the `pill` of a Tab Bar, `text` at 12%. `solid` and
   `soft` fills, `accentSoft`, status colours and pictures stay as they are. Inside a fallback everything
-  has its usual fill. Something that opens over a glass surface, such as a Menu
-  over a Tab Bar, is not inside it and may be glass.
+  has its usual fill.
 - **Lines inside glass.** An outlined or filled field, an empty Checkbox and an empty Radio keep
   their own line, since it shows where they are; only their fill becomes the wash.
 - **Press and focus** are the style's own, on the whole shape. The system's
@@ -525,14 +570,36 @@ style that sets glass when `text`, `textMuted` or `accentText` is under it there
   blur the same picture and may flow together while they move. At rest each keeps
   its own shape and the gap between them. A joined capsule is one piece of glass
   with its actions in it. On iOS a group is one `GlassEffectContainer`, with a
-  `spacing` that does not join shapes at rest. When only one of two neighbours is
-  glass there is no group. On the web and on Android a group needs nothing.
+  `spacing` that does not join shapes at rest. A container round one shape, or round none, is
+  allowed when it changes nothing on screen. When only one of two neighbours is
+  glass they are not drawn as a group. On the web and on Android a group needs nothing.
 - **The page runs under it.** A glass bar at the bottom of a Screen Scaffold, a
   docked Tab Bar and a Toolbar too, lies over the page: the page scrolls under
   it, and can scroll its last part, and whatever has focus, clear of it, as with
   a floating Tab Bar. The bar still covers the home indicator's area when it is docked. The
   same holds for its fallback, so nothing moves when the person changes a system
   setting. The arrow of a Popover is part of its glass.
+
+## Contrast
+
+`tool.mjs check` holds every style, theme and mode to this, and fails what is under it.
+There are no warnings: a pair is held to a limit or is not named here. Words are small unless they are at least
+24 units, or 18.66 and at least 700 in weight.
+
+- **Small words reach 4.5 : 1** on everything they can stand on.
+  - `text`, `textMuted`, `accentText` and `danger` are words anywhere, so they are held on `bg`,
+    `bgSubtle`, `surface`, `surfaceRaised` and `surfaceSunken`.
+  - `textSubtle` is a style's faintest text. It is held on the same five grounds wherever a setting
+    puts it on words: `color` of Section Header, `valueColor` of List Item, `eyebrowColor` of Page
+    Header, and on the bar's own fill `restColor` of Tab Bar. A style whose `textSubtle` is under it uses
+    another role there; the role is then for glyphs and marks only.
+  - A label on a fill is held against that fill: `onPrimary`, `onAccent`, `onAccentSoft`, `textInverse` on
+    `surfaceInverse`, the `on` role of each status colour, and each status colour on its own soft fill.
+  - The selected label of a Tab Bar, a Navigation Rail and Tabs is held on what its `indicator` draws.
+  - A placeholder is held on the fill of its field.
+- **Large words, and glyphs that nothing else explains, reach 3 : 1.**
+- `textDisabled` and what is disabled are held to nothing, nor is a mark that repeats what words say.
+- On glass "What is guaranteed" above holds instead.
 
 ## Keyboard focus
 

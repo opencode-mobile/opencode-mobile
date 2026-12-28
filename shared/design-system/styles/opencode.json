@@ -9,7 +9,7 @@
       "light": {
         "bg": "#F8F8F8", "bgSubtle": "#F0F0F0",
         "surface": "#FFFFFF", "surfaceRaised": "#FFFFFF", "surfaceSunken": "#EFEFEF", "surfaceInverse": "#171717",
-        "text": "#171717", "textMuted": "#6F6F6F", "textSubtle": "#8F8F8F", "textDisabled": "#C7C7C7", "textInverse": "#FFFFFF",
+        "text": "#171717", "textMuted": "#6C6C6C", "textSubtle": "#8F8F8F", "textDisabled": "#C7C7C7", "textInverse": "#FFFFFF",
         "border": "#E5E5E5", "borderStrong": "#C7C7C7",
         "primary": "#171717", "onPrimary": "#FFFFFF",
         "accent": "#1456F7", "onAccent": "#FFFFFF", "accentSoft": "#E8EEFF", "onAccentSoft": "#1456F7", "accentText": "#1456F7",
@@ -28,7 +28,7 @@
         "accent": "#8BA8FF", "onAccent": "#0B1430", "accentSoft": "#161C2E", "onAccentSoft": "#C0D4FB", "accentText": "#8BA8FF",
         "success": "#4EC97A", "onSuccess": "#121212", "successSoft": "#12261A",
         "warning": "#E0B04A", "onWarning": "#121212", "warningSoft": "#2A2210",
-        "danger": "#E85A5A", "onDanger": "#121212", "dangerSoft": "#2A1414",
+        "danger": "#EC7878", "onDanger": "#121212", "dangerSoft": "#2A1414",
         "info": "#B4A6E0", "onInfo": "#121212", "infoSoft": "#1E1A2C",
         "focus": "#8BA8FF", "scrim": "#00000099", "shadow": "#000000", "overlay": "#FFFFFF"
       }
@@ -58,7 +58,7 @@
         "accent": "#C4D08A", "onAccent": "#12100C", "accentSoft": "#1C2014", "onAccentSoft": "#C4D08A", "accentText": "#C4D08A",
         "success": "#7AB86A", "onSuccess": "#12100C", "successSoft": "#142014",
         "warning": "#E0B04A", "onWarning": "#12100C", "warningSoft": "#3B311D",
-        "danger": "#E06A5A", "onDanger": "#12100C", "dangerSoft": "#241414",
+        "danger": "#E37A6B", "onDanger": "#12100C", "dangerSoft": "#241414",
         "info": "#A8B8A0", "onInfo": "#12100C", "infoSoft": "#32322A",
         "focus": "#C4D08A", "scrim": "#00000099", "shadow": "#000000", "overlay": "#FFFFFF"
       }
@@ -115,10 +115,10 @@
         "text": "#F4EEF2", "textMuted": "#C4B8C0", "textSubtle": "#8A8088", "textDisabled": "#5A5458", "textInverse": "#141214",
         "border": "#2C282C", "borderStrong": "#403C40",
         "primary": "#FF4EC4", "onPrimary": "#141214",
-        "accent": "#FF4EC4", "onAccent": "#141214", "accentSoft": "#3A1830", "onAccentSoft": "#FF6AD4", "accentText": "#FF4EC4",
+        "accent": "#FF4EC4", "onAccent": "#141214", "accentSoft": "#3A1830", "onAccentSoft": "#FF6AD4", "accentText": "#FF5FCA",
         "success": "#3DFF9A", "onSuccess": "#141214", "successSoft": "#102018",
         "warning": "#FFC04A", "onWarning": "#141214", "warningSoft": "#423625",
-        "danger": "#FF5A90", "onDanger": "#141214", "dangerSoft": "#241018",
+        "danger": "#FF699A", "onDanger": "#141214", "dangerSoft": "#241018",
         "info": "#D080FF", "onInfo": "#141214", "infoSoft": "#3A2C42",
         "focus": "#FF4EC4", "scrim": "#00000099", "shadow": "#000000", "overlay": "#FFFFFF"
       }
@@ -148,7 +148,7 @@
         "accent": "#39FF14", "onAccent": "#101210", "accentSoft": "#142814", "onAccentSoft": "#39FF14", "accentText": "#39FF14",
         "success": "#39FF14", "onSuccess": "#101210", "successSoft": "#102010",
         "warning": "#FFB000", "onWarning": "#101210", "warningSoft": "#3D3414",
-        "danger": "#FF3A3A", "onDanger": "#101210", "dangerSoft": "#201010",
+        "danger": "#FF7171", "onDanger": "#101210", "dangerSoft": "#201010",
         "info": "#6AFFC0", "onInfo": "#101210", "infoSoft": "#254033",
         "focus": "#39FF14", "scrim": "#00000099", "shadow": "#000000", "overlay": "#FFFFFF"
       }
