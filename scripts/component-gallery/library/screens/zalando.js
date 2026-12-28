@@ -108,20 +108,20 @@
 
   /** One kept thing. List Item takes neither a large picture nor several lines and buttons, so the screen lays it out. */
   const was = (ctx, words, value, off) => row(ctx, [text(ctx, "overline", words, "muted"), `<s class="screen-was">${text(ctx, "overline", value, "muted")}</s>`, text(ctx, "overline", off, "danger")], "xs");
-  const keptRow = (ctx, { maker, name, now, was: before, off, lowest, art, size, gone }) => `<div class="screen-zalando-kept">${ctx.withSettings("image", { radius: "xs" }).render("image", { source: art, ratio: "tall", fit: "contain", accessibilityLabel: name })}<div>${group(ctx, [
+  const keptRow = (ctx, { maker, name, now, was: before, off, lowest, art, size, gone }) => `<div class="screen-zalando-kept">${ctx.withSettings("image", { radius: "xs" }).render("image", { source: art, ratio: "free", fit: "contain", accessibilityLabel: name })}<div>${group(ctx, [
     group(ctx, [text(ctx, "label", maker), text(ctx, "caption", name)], "none"),
     lowest ? group(ctx, [text(ctx, "body", now, "danger"), was(ctx, "Before:", before, off), was(ctx, "Lowest this month:", ...lowest)], "none")
       : before ? row(ctx, [text(ctx, "bodyStrong", now, "danger"), `<s class="screen-was">${text(ctx, "body", before, "muted")}</s>`]) : text(ctx, "bodyStrong", now),
     ...(lowest ? [] : [text(ctx, "caption", size, "muted")]),
     gone ? `<div>${ctx.render("tag", { look: "quiet", tone: "danger", label: "All gone" })}</div>` : row(ctx, [ctx.render("tag", { look: "plain", label: "Regular" }), text(ctx, "caption", "With you by Friday")], "xs"),
-  ])}</div><div class="end">${quiet(ctx, "more", `More about ${name}`)}<div>${ctx.render("iconButton", { emphasis: "secondary", look: "quiet", size: "match", glyph: "bell", accessibilityLabel: `Tell me when ${name} gets cheaper` })}${gone ? "" : ctx.render("iconButton", { emphasis: "primary", size: "match", glyph: "bag", accessibilityLabel: `Put ${name} in the bag` })}</div></div></div>`;
+  ], "xs")}</div><div class="end">${quiet(ctx, "more", `More about ${name}`)}<div>${ctx.render("iconButton", { emphasis: "secondary", look: "quiet", size: "match", glyph: "bell", accessibilityLabel: `Tell me when ${name} gets cheaper` })}${gone ? "" : ctx.render("iconButton", { emphasis: "primary", size: "match", glyph: "bag", accessibilityLabel: `Put ${name} in the bag` })}</div></div></div>`;
   defineScreen({
     id: "refZalandoList",
     title: "Kept things",
     summary: "Made for Zalando, light. Rows with a tall picture, a price with what it was and buttons at the end, and a tip between them.",
     on: { Dismiss: () => {} },
     render(ctx) {
-      const list = (items) => wide(ctx, rows(ctx, items.map((x) => keptRow(ctx, x))));
+      const list = (items) => wide(ctx, ctx.stack([rows(ctx, items.map((x) => keptRow(ctx, x))), ctx.render("divider")], { gap: "none" }));
       return screen(ctx, {
         look: "roomy",
         topBar: ctx.render("topBar", { look: "ruled", leading: "back", title: "Kept", actions: [] }),

@@ -11,7 +11,9 @@
 .screen-zalando-mosaic[data-kind="board"] { grid-template: repeat(3, minmax(0, 1fr)) / 4fr 1fr; aspect-ratio: 9 / 10; }
 .ds-root .screen-zalando-mosaic > .ds-image { inline-size: 100%; block-size: 100%; min-block-size: 0; aspect-ratio: auto; }
 .ds-root .screen-zalando-mosaic[data-kind="board"] > .ds-image { background: var(--ds-color-bg); }
-.screen-zalando-kept { display: grid; grid-template-columns: calc(var(--ds-size-touch) * 2 + var(--ds-space-xs)) minmax(0, 1fr) auto; gap: var(--ds-space-lg); align-items: start; padding-block: var(--ds-space-xxs); }
+.screen-zalando-kept { display: grid; grid-template-columns: calc(var(--ds-size-touch) * 2 + var(--ds-space-xs)) minmax(0, 1fr) auto; gap: var(--ds-space-lg); align-items: start; }
+/* The picture fills the row from line to line. */
+.ds-root .screen-zalando-kept > .ds-image { block-size: 100%; min-block-size: calc(var(--ds-size-touch) * 3 - var(--ds-space-xxs)); padding: 0; aspect-ratio: auto; }
 .screen-zalando-kept > div { padding-block-start: var(--ds-space-sm); }
 .screen-zalando-kept > .end { display: grid; align-content: space-between; justify-items: center; block-size: 100%; }
 .screen-zalando-kept > .end > div { display: grid; }

@@ -838,7 +838,7 @@ View in `zalando`, light. Follows the layout of a list under the third tab in th
 
 1. Top Bar, look `ruled`, with `back` and a title.
 2. Chips, `single`, three, the first chosen.
-3. Edge to Edge, a plain List Group of two things, each laid out by the screen: a tall Image, Texts for maker, name and price, then the old price and the size or two lines about earlier prices, a Tag, look `plain`, with the delivery, and at the end Icon Buttons `more`, `bell`, secondary with look `quiet`, and, primary, `bag`, the last two `match` and touching.
+3. Edge to Edge, a plain List Group of two things, each laid out by the screen, with a Divider under the last: an Image as high as the row, Texts for maker, name and price, then the old price and the size or two lines about earlier prices, a Tag, look `plain`, with the delivery, and at the end Icon Buttons `more`, `bell`, secondary with look `quiet`, and, primary, `bag`, the last two `match` and touching.
 4. Inline Notice, `neutral`, dismissible, with a picture and a link.
 5. Two more things. Of the first there is none left: a Tag, look `quiet`, `danger`, and no `bag` button.
 
