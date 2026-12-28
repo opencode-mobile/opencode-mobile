@@ -24,6 +24,11 @@
 .ds-field::after { content: ""; position: absolute; inset: 0; border: var(--width) solid var(--line); border-radius: inherit; pointer-events: none; }
 .ds-field[data-set-field="outlined"] { background-color: var(--ds-color-surface); }
 .ds-field[data-set-field="filled"] { background-color: var(--ds-color-surfaceSunken); --line: var(--ds-color-border); --width: var(--ds-field-stroke); }
+.ds-textInput[data-set-field-fill="surface"] { background-color: var(--ds-color-surface); }
+.ds-textInput[data-set-field-fill="bg"] { background-color: var(--ds-color-bg); }
+.ds-textInput[data-set-field-fill="deep"] { background-color: var(--ds-color-bgDeep); }
+.ds-textInput[data-set-field-fill][data-set-field="underlined"] { background: none; }
+.ds-searchField[data-set-align="center"][data-state="empty"] > .ds-field-control:placeholder-shown { text-align: center; }
 /* Chips stand in it, so it is a ground. */
 .ds-inputChips[data-set-field="filled"] { background-color: var(--ds-ground-surfaceSunken); }
 .ds-field[data-set-field="underlined"] { border-radius: 0; }

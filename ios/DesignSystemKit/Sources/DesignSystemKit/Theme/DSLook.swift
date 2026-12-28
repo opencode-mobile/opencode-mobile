@@ -176,3 +176,28 @@ public struct DSPageSectionLook: DSLook {
     public static let tight = Self(name: "tight")
     public static let roomy = Self(name: "roomy")
 }
+
+public struct DSButtonGroupLook: DSLook {
+    public let name: String
+    public init(name: String) { self.name = name }
+
+    public static let common: [Self] = [.joined]
+    public static let joined = Self(name: "joined")
+}
+
+public struct DSTextInputLook: DSLook {
+    public let name: String
+    public init(name: String) { self.name = name }
+
+    public static let common: [Self] = [.quiet]
+    public static let quiet = Self(name: "quiet")
+}
+
+public struct DSCardLook: DSLook {
+    public let name: String
+    public init(name: String) { self.name = name }
+
+    public static let common: [Self] = [.quiet, .tight]
+    public static let quiet = Self(name: "quiet")
+    public static let tight = Self(name: "tight")
+}

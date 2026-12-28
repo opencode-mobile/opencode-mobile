@@ -9,6 +9,8 @@ enum CatalogPending {
         "screenScaffold.washReach: regular",
         "screenScaffold.washReach: short",
         "screenScaffold.washReach: page",
+        "button.words: shown",
+        "button.words: hidden",
     ]
     static let content: Set<String> = [
         "miniPlayer.tint",
@@ -25,12 +27,31 @@ enum CatalogPending {
         "topBar.leadingGap",
         "iconButton.secondaryStrength",
         "tabBar.height",
+        "tabs.indicatorWidth",
+        "tabs.edge",
+        "tabs.itemHeight",
+        "button.outlineColor",
+        "iconButton.outlineColor",
+        "avatar.sizeTiny",
+        "divider.thickness",
+        "textInput.fieldFill",
+        "searchField.align",
+        "card.fill",
     ]
     /// New words of a setting that is read already.
     static let settingValues: Set<String> = [
+        "tabs.indicator: none",
+        "button.primaryColor: selection",
+    ]
+    /// What has looks and does not take one yet. No test sees it: whoever draws one takes it off by hand.
+    static let looks: Set<String> = [
+        "buttonGroup",
+        "textInput",
+        "card",
     ]
     /// Owed too, but no test can see it. Whoever draws it takes it off by hand.
     static let byHand: Set<String> = [
+        "screenScaffold.pageRadius",
     ]
 
     /// The options of a variant, or the words of a setting, that are drawn: `drawn(values, of: "badge.kind")`.

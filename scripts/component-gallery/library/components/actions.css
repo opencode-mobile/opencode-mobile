@@ -18,6 +18,9 @@
 .ds-button-content { display: inline-flex; align-items: center; justify-content: center; gap: var(--ds-space-sm); min-width: 0; }
 .ds-button[data-state="loading"] .ds-button-content { visibility: hidden; }
 
+/* Only its glyph shows; the label is still its name. */
+.ds-button[data-words="hidden"]:has(> .ds-button-content > .ds-glyph) > .ds-button-content > span { position: absolute; white-space: nowrap; clip-path: inset(50%); }
+
 /* Icon Button */
 .ds-iconButton { display: inline-grid; place-items: center; --side: var(--ds-iconButton-size); flex: none; width: var(--side); height: var(--side); }
 /* On glass a glyph without its word is in the text colour, and one with its label below stays red. */

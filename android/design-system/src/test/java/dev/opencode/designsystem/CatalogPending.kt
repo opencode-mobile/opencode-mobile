@@ -14,6 +14,8 @@ internal object CatalogPending {
             "screenScaffold.washReach: regular",
             "screenScaffold.washReach: short",
             "screenScaffold.washReach: page",
+            "button.words: shown",
+            "button.words: hidden",
         )
 
     val content = setOf("miniPlayer.tint", "mediaHeader.tint")
@@ -30,16 +32,36 @@ internal object CatalogPending {
             "topBar.leadingGap",
             "iconButton.secondaryStrength",
             "tabBar.height",
+            "tabs.indicatorWidth",
+            "tabs.edge",
+            "tabs.itemHeight",
+            "button.outlineColor",
+            "iconButton.outlineColor",
+            "avatar.sizeTiny",
+            "divider.thickness",
+            "textInput.fieldFill",
+            "searchField.align",
+            "screenScaffold.pageRadius",
+            "card.fill",
         )
 
     /** New words of a setting that is read already. No test here sees them: whoever draws one takes it off by hand. */
-    val settingValues = emptySet<String>()
+    val settingValues =
+        setOf(
+            "tabs.indicator: none",
+            "button.primaryColor: selection",
+        )
 
     /** Owed too, but no test can see it. Whoever draws it takes it off by hand. */
     val byHand = emptySet<String>()
 
     /** What has looks and does not take one yet. */
-    val looks = emptySet<String>()
+    val looks =
+        setOf(
+            "buttonGroup",
+            "textInput",
+            "card",
+        )
 
     /** The options of a variant that are drawn: `drawn(options, "badge.kind")`. */
     fun drawn(

@@ -7,6 +7,7 @@
   /* ---------- Card ---------- */
   define({
     id: "card",
+    settings: [{ key: "fill" }],
     sample: { title: "Cabin by the lake", body: "Sleeps four, with a stove and a small boat." },
     wide: true,
     extra: [
@@ -18,7 +19,7 @@
     // card, so buttons inside stay buttons of their own.
     render(p, ctx) {
       const s = ctx.settings("card"), raised = p.emphasis === "raised", off = p.state === "disabled";
-      const look = { fill: { plain: "surface", raised: "raised", tonal: "tonal" }[p.emphasis], stroke: s.stroke, radius: s.radius, elevation: raised ? s.elevation : "none", press: p.pressable || p.state === "pressed" };
+      const look = { fill: { plain: s.fill, raised: "raised", tonal: "tonal" }[p.emphasis], stroke: s.stroke, radius: s.radius, elevation: raised ? s.elevation : "none", press: p.pressable || p.state === "pressed" };
       const media = p.media === "top" ? `<div class="ds-card-media">${p.mediaContent ?? `<span class="ds-card-placeholder">${ctx.icon("image", "large")}</span>`}</div>` : "";
       const title = !p.title ? "" : p.pressable ? `<button type="button" ${ctx.look({ class: "ds-card-hit", text: "heading" })}${off ? " disabled" : ""}>${esc(p.title)}</button>` : `<span ${ctx.look({ text: "heading" })}>${esc(p.title)}</span>`;
       const buttons = Array.isArray(p.actions) ? p.actions.map((a) => ctx.render("button", { size: "compact", ...a })).join("") : p.actions;

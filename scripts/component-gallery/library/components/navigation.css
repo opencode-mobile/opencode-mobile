@@ -189,6 +189,15 @@
 .ds-tabs[data-set-indicator="pill"] .ds-tabs-item { min-block-size: var(--ds-size-controlMd); border-radius: var(--ds-radius-full); }
 .ds-tabs[data-set-indicator="pill"] [aria-selected="true"] { background-color: var(--soft); color: var(--on-soft); }
 .ds-tabs[data-set-indicator="block"] [aria-selected="true"] { background-color: var(--solid); color: var(--on-solid); }
+/* A lower item keeps its touch area: the row has the room for it and gives it back outside. */
+.ds-tabs:is([data-set-item-height="controlSm"], [data-set-item-height="controlMd"]) > .ds-tabs-list { --room: calc(max(0px, var(--ds-size-touch) - var(--tall)) / 2); margin-block: calc(var(--room) * -1); padding-block: var(--room); box-shadow: none; background: linear-gradient(var(--ds-color-border), var(--ds-color-border)) 0 calc(100% - var(--room)) / 100% var(--ds-tabs-rule) no-repeat; }
+.ds-tabs[data-set-item-height="controlSm"] { --tall: var(--ds-size-controlSm); }
+.ds-tabs[data-set-item-height="controlMd"] { --tall: var(--ds-size-controlMd); }
+.ds-tabs.ds-tabs:is([data-set-item-height="controlSm"], [data-set-item-height="controlMd"]) .ds-tabs-item { min-block-size: var(--tall); }
+.ds-tabs[data-width="scroll"][data-set-edge="label"]:is([data-set-indicator="underline"], [data-set-indicator="none"]) .ds-tabs-item:first-child { padding-inline-start: 0; }
+.ds-tabs[data-width="scroll"][data-set-edge="label"]:is([data-set-indicator="underline"], [data-set-indicator="none"]) .ds-tabs-item:last-child { padding-inline-end: 0; }
+.ds-tabs[data-set-indicator="underline"][data-set-indicator-width="label"] [aria-selected="true"]::after { content: none; }
+.ds-tabs[data-set-indicator="underline"][data-set-indicator-width="label"] [aria-selected="true"] > span:first-child { align-self: stretch; display: block; align-content: center; background: linear-gradient(var(--mark), var(--mark)) bottom / 100% var(--ds-stroke-thick) no-repeat; }
 .ds-tabs > [role="tabpanel"] { padding-block: var(--ds-space-lg); }
 .ds-root .ds-tabs-item:focus-visible { outline-offset: calc(var(--ds-focus-width) * -1); }
 

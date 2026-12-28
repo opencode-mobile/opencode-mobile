@@ -17,6 +17,7 @@
         "warning": "#785800", "onWarning": "#FFFFFF", "warningSoft": "#FFF3C0",
         "danger": "#BC0117", "onDanger": "#FFFFFF", "dangerSoft": "#FCEEEA",
         "info": "#115BCA", "onInfo": "#FFFFFF", "infoSoft": "#EEF0FB",
+        "bgDeep": "#E5EBEE", "textSoft": "#333D42",
         "focus": "#01668D", "scrim": "#00000099", "shadow": "#000000", "overlay": "#000000"
       },
       "dark": {
@@ -30,6 +31,7 @@
         "warning": "#FFBF0B", "onWarning": "#000000", "warningSoft": "#3F2D00",
         "danger": "#FF8773", "onDanger": "#000000", "dangerSoft": "#650405",
         "info": "#90A9FD", "onInfo": "#000000", "infoSoft": "#0A2F6C",
+        "bgDeep": "#000000", "textSoft": "#C5D7DF",
         "focus": "#02B9FB", "scrim": "#00000099", "shadow": "#000000", "overlay": "#FFFFFF"
       }
     }
@@ -39,10 +41,12 @@
     "title":      { "family": "sans", "size": 24, "weight": 700, "lineHeight": 28, "tracking": -0.004, "case": "none" },
     "heading":    { "family": "sans", "size": 18, "weight": 700, "lineHeight": 24, "tracking": 0, "case": "none" },
     "body":       { "family": "sans", "size": 14, "weight": 400, "lineHeight": 20, "tracking": 0, "case": "none" },
+    "bodyTight": { "family": "sans", "size": 14, "weight": 400, "lineHeight": 16, "tracking": 0, "case": "none" },
     "bodyStrong": { "family": "sans", "size": 16, "weight": 600, "lineHeight": 20, "tracking": 0, "case": "none" },
     "label":      { "family": "sans", "size": 14, "weight": 600, "lineHeight": 20, "tracking": 0, "case": "none" },
     "labelSmall": { "family": "sans", "size": 12, "weight": 600, "lineHeight": 16, "tracking": 0, "case": "none" },
     "caption":    { "family": "sans", "size": 12, "weight": 400, "lineHeight": 16, "tracking": 0, "case": "none" },
+    "micro": { "family": "sans", "size": 10, "weight": 500, "lineHeight": 12, "tracking": 0, "case": "none" },
     "overline":   { "family": "sans", "size": 12, "weight": 600, "lineHeight": 16, "tracking": 0.025, "case": "none" },
     "code":       { "family": "mono", "size": 14, "weight": 400, "lineHeight": 20, "tracking": 0, "case": "none" }
   },
@@ -63,10 +67,10 @@
     "surface": { "radius": "lg", "stroke": "none", "elevation": "low" },
     "divider": { "stroke": "hairline", "line": "solid", "color": "border" },
     "image": { "radius": "lg", "stroke": "none" },
-    "avatar": { "radius": "full", "fill": "tonal", "stroke": "none", "text": "labelSmall" },
+    "avatar": { "radius": "full", "fill": "tonal", "stroke": "none", "text": "labelSmall", "sizeTiny": "iconLg" },
     "skeleton": { "radius": "xs", "animation": "pulse" },
     "button": { "radius": "full", "height": "controlLg", "heightCompact": "controlSm", "padX": "lg", "text": "label", "primaryFill": "solid", "primaryColor": "primary", "secondaryFill": "outline", "tertiaryFill": "ghost", "dangerFill": "solid", "stroke": "hairline", "elevation": "none" },
-    "iconButton": { "radius": "full", "size": "controlMd", "sizeCompact": "controlSm", "primaryColor": "primary", "secondaryFill": "outline", "stroke": "hairline", "elevation": "none", "sizeLabelled": "controlMd" },
+    "iconButton": { "radius": "full", "size": "controlMd", "sizeCompact": "controlSm", "primaryColor": "primary", "secondaryFill": "outline", "stroke": "hairline", "elevation": "none", "sizeLabelled": "controlMd", "outlineColor": "faint" },
     "buttonGroup": { "join": "separate", "gap": "sm", "scrollHeight": "controlSm" },
     "splitButton": { "separator": "hairline" },
     "fab": { "radius": "full", "color": "surface", "elevation": "mid", "stroke": "none" },
@@ -78,7 +82,7 @@
     "pullToRefresh": { "placement": "over", "indicator": "spinner", "color": "accent" },
     "inputChips": { "fill": "tonal", "stroke": "none" },
     "textInput": { "field": "outlined", "radius": "xl", "stroke": "hairline", "focusStroke": "hairline", "height": "controlLg", "padX": "lg", "text": "body" },
-    "searchField": { "field": "outlined", "radius": "full", "quietRadius": "full", "stroke": "hairline", "height": "controlLg", "quietHeight": "controlMd", "clear": "plain", "trailingRule": "hairline" },
+    "searchField": { "field": "outlined", "radius": "full", "quietRadius": "full", "stroke": "hairline", "height": "controlLg", "quietHeight": "controlMd", "clear": "plain", "trailingRule": "hairline", "align": "center" },
     "formField": { "labelText": "label", "helperText": "caption", "gap": "sm" },
     "switch": { "radius": "full", "stroke": "none", "onColor": "primary", "thumb": "inset", "thumbColor": "content" },
     "checkbox": { "radius": "xs", "stroke": "thick", "onColor": "primary", "mark": "check" },
@@ -122,12 +126,12 @@
     "emptyState": { "align": "center", "iconContainer": "none", "titleText": "heading" },
     "statusStack": { "gap": "sm", "collapsed": "list" },
     "statusLabel": { "marker": "dot", "text": "caption" },
-    "topBar": { "titleAlign": "start", "titleText": "heading", "largeTitleText": "title", "fill": "bg", "rule": "hairline", "ruleAlways": "false", "actionGlyph": "iconMd" },
-    "tabBar": { "fill": "bg", "indicator": "none", "container": "docked", "radius": "none", "stroke": "hairline", "elevation": "none", "text": "caption", "selectedColor": "text", "selectedGlyph": "solid", "glyphSize": "iconLg" },
+    "topBar": { "titleAlign": "start", "titleText": "heading", "largeTitleText": "title", "fill": "bg", "rule": "hairline", "ruleAlways": "false", "actionGlyph": "iconMd", "actionGap": "sm" },
+    "tabBar": { "fill": "bg", "indicator": "none", "container": "docked", "radius": "none", "stroke": "hairline", "elevation": "none", "text": "micro", "selectedColor": "text", "selectedGlyph": "solid", "glyphSize": "iconLg" },
     "navigationRail": { "indicator": "bar", "barColor": "accent", "radius": "xs", "itemHeight": "touch", "gap": "none", "text": "label", "selectedColor": "text", "selectedGlyph": "solid", "fill": "surface", "stroke": "none" },
     "navigationDrawer": { "radius": "none", "stroke": "none", "elevation": "high" },
     "splitPane": { "stroke": "none", "handle": "bar", "activeColor": "text" },
-    "tabs": { "indicator": "underline", "text": "label", "rule": "hairline", "selectedColor": "text" },
+    "tabs": { "indicator": "underline", "text": "label", "rule": "hairline", "selectedColor": "text", "indicatorWidth": "label", "edge": "label", "itemHeight": "controlMd" },
     "miniPlayer": { "radius": "sm", "elevation": "low", "inset": "sm", "gap": "md", "pictureRadius": "xs", "actionSize": "controlMd", "progressTrack": "line" },
     "breadcrumbs": { "separator": "chevron", "text": "overline" },
     "toolbar": { "fill": "bg", "stroke": "none", "elevation": "none" },
@@ -138,13 +142,22 @@
     "menu": { "radius": "sm", "stroke": "none", "elevation": "mid", "itemHeight": "touch", "text": "body" },
     "popover": { "radius": "sm", "stroke": "none", "elevation": "mid", "arrow": "true", "pad": "md" },
     "tooltip": { "radius": "sm", "fill": "inverse", "stroke": "none", "text": "caption" },
-    "screenScaffold": { "padX": "screen", "fill": "bg" },
+    "screenScaffold": { "padX": "screen", "fill": "bg", "pageRadius": "lg" },
     "flowLayout": { "gap": "sm" },
     "grid": { "gap": "sm" },
     "splitRow": { "gap": "sm", "gapTight": "xs", "between": "md" },
     "bottomFade": { "height": "xxl" }
   },
   "looks": {
+    "card": {
+      "quiet": { "fill": "bg", "stroke": "none", "radius": "md" }
+    },
+    "textInput": {
+      "quiet": { "field": "filled", "fieldFill": "deep", "stroke": "none" }
+    },
+    "buttonGroup": {
+      "joined": { "join": "attached" }
+    },
     "listItem": {
       "reddit.news": { "trailingPicture": "controlMd" },
       "reddit.app": { "titleText": "labelSmall" }
@@ -153,8 +166,8 @@
       "strong": { "secondaryFill": "tonal", "stroke": "none" },
       "quiet": { "secondaryColor": "textMuted", "tertiaryColor": "textMuted" },
       "accent": { "tertiaryColor": "accent" },
-      "reddit.count": { "text": "labelSmall", "padX": "md" },
-      "reddit.voted": { "text": "labelSmall", "padX": "md", "secondaryColor": "accent" },
+      "reddit.count": { "text": "labelSmall", "padX": "md", "outlineColor": "faint" },
+      "reddit.voted": { "text": "labelSmall", "padX": "md", "secondaryColor": "accent", "outlineColor": "faint" },
       "reddit.fill": { "secondaryFill": "tonal", "stroke": "none", "text": "labelSmall", "padX": "md" },
       "reddit.quiet": { "tertiaryColor": "textMuted", "text": "labelSmall", "padX": "sm" },
       "reddit.snug": { "padX": "md" }
@@ -175,7 +188,7 @@
       "reddit.page": { "text": "bodyStrong" }
     },
     "surface": {
-      "reddit.row": { "radius": "md", "elevation": "none", "pad": "md" }
+      "reddit.row": { "radius": "md", "elevation": "low", "pad": "md" }
     },
     "pageSection": {
       "reddit.list": { "padY": "none" }
@@ -184,6 +197,7 @@
       "small": { "radius": "sm" }
     },
     "divider": {
+      "reddit.band": { "thickness": "band", "color": "bgDeep" },
       "strong": { "color": "borderStrong" }
     }
   }

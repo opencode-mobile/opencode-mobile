@@ -430,6 +430,7 @@
     sample: { accessibilityLabel: "Trip" },
     wide: true,
     extra: [{ title: "trailingIcon", items: [{ label: "", props: { selected: 0, items: [{ label: "Planned", trailingIcon: "filter" }, { label: "Walked" }, { label: "Wished for" }] } }] }, { title: "with panels", items: [{ label: "", props: { width: "fill", items: [{ label: "Route", panel: "Harbour, lighthouse, mill." }, { label: "Packing", panel: "Tent, lamp, two flasks." }, { label: "Budget", panel: "Forty for food, twenty for the ferry." }] } }] }],
+    settings: [{ key: "indicatorWidth", with: { indicator: "underline" } }, { key: "edge", props: { width: "scroll" }, with: { indicator: "underline" } }, { key: "itemHeight" }],
     compare: [{ width: "fill" }, { width: "scroll", selected: 1 }],
     // items: [{ label, trailingIcon, panel }]. `panel` is optional text shown while its tab is selected.
     render(p, ctx) {

@@ -24,6 +24,7 @@
 .ds-divider[data-set-line="dashed"] { --line: var(--ds-divider-stroke) dashed var(--ds-divider-color); }
 .ds-divider[data-set-line="dotted"] { --line: var(--ds-divider-stroke) dotted var(--ds-divider-color); }
 .ds-divider[data-axis="horizontal"] { border-block-start: var(--line); }
+.ds-divider[data-axis="horizontal"][data-set-thickness="band"] { border: 0; block-size: var(--ds-space-sm); background: var(--ds-divider-color); }
 .ds-divider[data-axis="vertical"] { align-self: stretch; min-block-size: calc(var(--ds-size-controlLg) + var(--ds-divider-inset)); border-inline-start: var(--line); }
 .ds-divider[data-axis="horizontal"]:is([data-inset="start"], [data-inset="both"]) { margin-inline-start: var(--ds-divider-inset); }
 .ds-divider[data-axis="horizontal"][data-inset="both"] { margin-inline-end: var(--ds-divider-inset); }
@@ -54,7 +55,7 @@
 .ds-avatar[data-size="mini"] { --side: var(--ds-units-16); }
 :is(.ds-avatar, .ds-avatar-badged)[data-size="small"] { --side: var(--ds-size-controlSm); }
 /* Beside a line of small text. A glyph in it leaves a rim of the circle round it. */
-.ds-avatar[data-size="tiny"] { --side: var(--ds-size-iconMd); }
+.ds-avatar[data-size="tiny"] { --side: var(--ds-avatar-sizeTiny); }
 .ds-avatar[data-size="tiny"] > .ds-glyph { scale: 0.75; }
 :is(.ds-avatar, .ds-avatar-badged)[data-size="large"] { --side: var(--ds-size-controlLg); }
 /* For the head of a page. */

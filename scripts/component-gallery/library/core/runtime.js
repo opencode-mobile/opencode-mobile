@@ -144,7 +144,7 @@
     const v = {};
     for (const [role, value] of Object.entries(colors)) v[`--ds-color-${role}`] = value;
     // What a glass surface with this fill is filled with. A fill that is see-through itself is laid over the page first.
-    for (const role of ["bg", "surface", "surfaceRaised", "surfaceSunken"]) {
+    for (const role of ["bg", "bgSubtle", "surface", "surfaceRaised", "surfaceSunken"]) {
       v[`--ds-glass-${role}`] = fade(over(colors[role], colors.bg), GLASS_FILL);
       v[`--ds-solid-${role}`] = colors[role]; // The colour roles turn into washes on glass, and what opens over it needs its own again.
       v[`--ds-opaque-${role}`] = over(colors[role], colors.bg); // A ground lets nothing through, nor does a field on glass.
@@ -196,7 +196,7 @@
   /* ---------- Fills ---------- */
   const STATUS = ["success", "warning", "danger", "info"];
   /** The colour role of the fills that become a wash on glass, and that glass can be made of. */
-  const GROUNDS = { bg: "bg", surface: "surface", raised: "surfaceRaised", sunken: "surfaceSunken" };
+  const GROUNDS = { bg: "bg", subtle: "bgSubtle", surface: "surface", raised: "surfaceRaised", sunken: "surfaceSunken" };
   /** The components that other components or words of any role stand on. Their fill is opaque, however deep they stand. A part that is a ground says so in look(). */
   const GROUND_COMPONENTS = new Set(["surface", "card", "selectableCard", "statTile", "accordion", "inlineNotice", "banner", "snackbar", "codeSnippet", "miniPlayer", "toolbar", "floatingDock", "tabBar"]);
   /** README, "Words that mean the same everywhere". Returns { bg, fg, line, stroke, underline } as CSS values and a stroke step. */
@@ -204,7 +204,7 @@
     const none = "transparent", on = (t) => color("on" + t[0].toUpperCase() + t.slice(1));
     // `accent` is a fill colour; accentText is the one that stays readable on a background.
     // Words in the danger tone have a red of their own; its line is painted.
-    const word = { accent: "accentText", danger: "dangerText" }[tone] ?? tone, own = tone === "neutral" ? null : ink(word), line = tone === "neutral" ? null : color(tone === "accent" ? "accentText" : tone);
+    const word = { accent: "accentText", selection: "accentText", danger: "dangerText" }[tone] ?? tone, own = tone === "neutral" ? null : ink(word), line = tone === "neutral" ? null : color(["accent", "selection"].includes(tone) ? "accentText" : tone);
     const box = (bg, fg) => ({ bg, fg, line: color("border"), stroke, underline: false });
     switch (fill) {
       case "solid": { const t = tone === "neutral" ? "primary" : tone; // A transparent border shows the fill under it, press tint included.
@@ -216,6 +216,7 @@
       case "soft": return box(color("accentSoft"), color("onAccentSoft"));
       case "outline": return { bg: none, fg: own ?? color("text"), line: line ?? color("borderStrong"), stroke: style.stroke[stroke] < style.stroke.thin ? "thin" : stroke, underline: false };
       case "bg": return box(color("bg"), color("text"));
+      case "subtle": return box(color("bgSubtle"), color("text"));
       case "surface": return box(color("surface"), color("text"));
       case "raised": return box(color("surfaceRaised"), color("text"));
       case "sunken": return box(color("surfaceSunken"), color("text"));
@@ -253,10 +254,11 @@
     const on = (glass) => (glass ? createContext({ ...same, inside: true }) : ctx);
 
     /** class, data and style attributes for one element. All values are catalogue words, never CSS. */
-    function look({ class: name = "", fill, tone, stroke = "none", radius = "none", elevation = "none", text, press = false, glass = false, ground = false, vars: own } = {}) {
+    function look({ class: name = "", fill, tone, stroke = "none", radius = "none", elevation = "none", text, press = false, glass = false, ground = false, line, vars: own } = {}) {
       const classes = [name], vars = { ...own }, data = {};
       if (fill) {
         const f = resolveFill(style, fill, tone, stroke), role = GROUNDS[fill] ?? (fill === "tonal" && (tone ?? "neutral") === "neutral" ? "surfaceSunken" : undefined);
+        if (line) f.line = color(line);
         if (ground && role) f.bg = `var(--ds-ground-${role})`;
         classes.push("ds-box");
         if (f.underline) classes.push("ds-underline");

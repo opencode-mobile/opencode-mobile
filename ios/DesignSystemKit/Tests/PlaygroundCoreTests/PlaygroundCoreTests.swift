@@ -201,9 +201,9 @@ struct SpecimenPlanTests {
 
     @Test func hasABlockForEachVariantInTheOrderOfTheFile() throws {
         let button = try plan("button")
-        #expect(button.variants.map(\.title) == ["emphasis", "size", "width"])
+        #expect(button.variants.map(\.title) == ["emphasis", "size", "width", "words"])
         #expect(button.variants[0].items.map(\.caption) == ["primary", "secondary", "tertiary", "danger"])
-        #expect(button.variants[1].items[1].props == SpecimenProps(variants: ["emphasis": "primary", "size": "compact", "width": "hug"], state: "enabled"))
+        #expect(button.variants[1].items[1].props == SpecimenProps(variants: ["emphasis": "primary", "size": "compact", "width": "hug", "words": "shown"], state: "enabled"))
     }
 
     @Test func statesUseTheDefaultVariant() throws {

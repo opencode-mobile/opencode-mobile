@@ -58,7 +58,8 @@
         "stroke": { "type": "stroke", "default": "hairline" },
         "line": { "options": ["solid", "dashed", "dotted"], "default": "solid" },
         "inset": { "type": "space", "default": "lg", "note": "How far an inset divider stops short of the edge" },
-        "color": { "type": "color", "default": "border" }
+        "color": { "type": "color", "default": "border" },
+        "thickness": { "options": ["line", "band"], "default": "line", "note": "`band` is `sm` tall, filled with `color`" }
       } },
     { "id": "image", "title": "Image", "group": "primitives", "wave": 2,
       "summary": "A picture with a placeholder while it loads or fails.",
@@ -79,7 +80,8 @@
         "radius": { "type": "radius", "default": "full" },
         "stroke": { "type": "stroke", "default": "none" },
         "fill": { "options": ["tonal", "solid", "outline"], "default": "tonal" },
-        "text": { "type": "text", "default": "label" }
+        "text": { "type": "text", "default": "label" },
+        "sizeTiny": { "type": "size", "default": "iconMd", "note": "`size: tiny`" }
       } },
     {
       "id": "avatarGroup", "title": "Avatar Group", "group": "primitives", "wave": 2,
@@ -111,7 +113,7 @@
 
     { "id": "button", "title": "Button", "group": "actions", "wave": 1,
       "summary": "Starts an action.",
-      "variants": { "emphasis": ["primary", "secondary", "tertiary", "danger"], "size": ["regular", "compact", "medium", "mini"], "width": ["hug", "fill"] },
+      "variants": { "emphasis": ["primary", "secondary", "tertiary", "danger"], "size": ["regular", "compact", "medium", "mini"], "width": ["hug", "fill"], "words": ["shown", "hidden"] },
       "states": ["enabled", "pressed", "focused", "disabled", "loading"],
       "content": ["label", "leadingIcon", "trailingIcon"],
       "looks": ["quiet", "strong", "accent", "onPicture"],
@@ -122,7 +124,7 @@
         "padX": { "type": "space", "default": "lg" },
         "text": { "type": "text", "default": "label" },
         "primaryFill": { "options": ["solid", "outline"], "default": "solid" },
-        "primaryColor": { "options": ["primary", "accent"], "default": "primary" },
+        "primaryColor": { "options": ["primary", "accent", "selection"], "default": "primary" },
         "secondaryFill": { "options": ["outline", "tonal", "surface", "soft"], "default": "outline", "note": "`soft` fills `accentSoft` with the label in `onAccentSoft`" },
         "tertiaryFill": { "options": ["ghost", "underline"], "default": "ghost" },
         "dangerFill": { "options": ["solid", "tonal", "outline"], "default": "solid" },
@@ -131,7 +133,8 @@
         "secondaryColor": { "options": ["text", "textMuted", "accent"], "default": "text", "note": "The label and the glyphs of a `secondary` button whose fill is `outline`, `tonal` or `surface`. `accent` is `accentText`" },
         "tertiaryColor": { "options": ["text", "textMuted", "accent"], "default": "text", "note": "The same of a `tertiary` button" },
         "heightMini": { "type": "size", "default": "iconLg", "note": "`size: mini`" },
-        "heightMedium": { "type": "size", "default": "controlMd", "note": "`size: medium`" }
+        "heightMedium": { "type": "size", "default": "controlMd", "note": "`size: medium`" },
+        "outlineColor": { "options": ["strong", "faint"], "default": "strong", "note": "The line of `secondaryFill: outline`: `borderStrong` or `border`" }
       } },
     { "id": "iconButton", "title": "Icon Button", "group": "actions", "wave": 1,
       "summary": "A button that shows an icon, with its label below when asked.",
@@ -154,13 +157,15 @@
         "stroke": { "type": "stroke", "default": "thin" },
         "elevation": { "type": "elevation", "default": "none" },
         "sizeMini": { "type": "size", "default": "iconLg", "note": "`size: mini`. `match` is as tall as a regular Button, `large` is 64 units" },
-        "secondaryStrength": { "options": ["full", "half"], "default": "full", "note": "`half` lets what is behind through the fill of a `secondary` button: for a look on pictures" }
+        "secondaryStrength": { "options": ["full", "half"], "default": "full", "note": "`half` lets what is behind through the fill of a `secondary` button: for a look on pictures" },
+        "outlineColor": { "options": ["strong", "faint"], "default": "strong", "note": "The line of `secondaryFill: outline`: `borderStrong` or `border`" }
       } },
     { "id": "buttonGroup", "title": "Button Group", "group": "actions", "wave": 2,
       "summary": "Buttons that belong together.",
       "variants": { "axis": ["row", "stack"], "distribution": ["hug", "fill"], "layout": ["wrap", "scroll"] },
       "states": ["enabled"],
       "content": ["buttons"],
+      "looks": ["joined"],
       "style": {
         "gap": { "type": "space", "default": "sm" },
         "join": { "options": ["separate", "attached"], "default": "separate" },
@@ -225,6 +230,7 @@
       "variants": { "kind": ["plain", "secure", "number", "email"], "adornment": ["none", "leadingIcon", "trailingIcon", "clear"] },
       "states": ["empty", "filled", "focused", "disabled", "error", "readOnly"],
       "content": ["value", "placeholder", "leadingIcon", "trailingIcon", "trailing"],
+      "looks": ["quiet"],
       "style": {
         "field": { "options": ["outlined", "filled", "underlined"], "default": "outlined" },
         "radius": { "type": "radius", "default": "sm" },
@@ -233,7 +239,8 @@
         "height": { "type": "size", "default": "controlLg" },
         "padX": { "type": "space", "default": "md" },
         "text": { "type": "text", "default": "body" },
-        "trailingRule": { "type": "stroke", "default": "none", "note": "A line between the field's text and `trailing`" }
+        "trailingRule": { "type": "stroke", "default": "none", "note": "A line between the field's text and `trailing`" },
+        "fieldFill": { "options": ["auto", "surface", "bg", "deep"], "default": "auto", "note": "`auto` is `surfaceSunken` for a `filled` field and `surface` for an `outlined` one. `deep` is `bgDeep`" }
       } },
     { "id": "textArea", "title": "Text Area", "group": "inputs", "wave": 2,
       "summary": "Several lines of text that grow with the content.",
@@ -255,7 +262,8 @@
         "height": { "type": "size", "default": "controlMd" },
         "quietHeight": { "type": "size", "default": "controlMd", "note": "The height of `tone: quiet`. A style that sets `height` sets this too, to the same size unless the quiet field differs" },
         "clear": { "options": ["plain", "filled"], "default": "plain", "note": "`filled` draws the clear button as a disc in `textMuted` with the cross cut out" },
-        "trailingRule": { "type": "stroke", "default": "none", "note": "A line between the field's text and `trailing`" }
+        "trailingRule": { "type": "stroke", "default": "none", "note": "A line between the field's text and `trailing`" },
+        "align": { "options": ["start", "center"], "default": "start", "note": "The placeholder of an empty field" }
       } },
     { "id": "formField", "title": "Form Field", "group": "inputs", "wave": 1,
       "summary": "A label, helper text and error message around any input.",
@@ -557,11 +565,13 @@
       "variants": { "emphasis": ["plain", "raised", "tonal"], "media": ["none", "top"] },
       "states": ["enabled", "pressed", "disabled"],
       "content": ["media", "title", "body", "content", "actions"],
+      "looks": ["quiet", "tight"],
       "style": {
         "radius": { "type": "radius", "default": "md" },
         "stroke": { "type": "stroke", "default": "hairline" },
         "elevation": { "type": "elevation", "default": "low", "note": "Applies to the raised emphasis" },
-        "pad": { "type": "space", "default": "lg" }
+        "pad": { "type": "space", "default": "lg" },
+        "fill": { "options": ["surface", "bg", "subtle"], "default": "surface", "note": "Of the `plain` emphasis. `subtle` is `bgSubtle`" }
       } },
     { "id": "selectableCard", "title": "Selectable Card", "group": "data", "wave": 2,
       "summary": "A card that is one of several choices.",
@@ -925,12 +935,15 @@
       "content": ["items"],
       "looks": ["title"],
       "style": {
-        "indicator": { "options": ["underline", "pill", "block"], "default": "underline" },
+        "indicator": { "options": ["underline", "pill", "block", "none"], "default": "underline" },
         "text": { "type": "text", "default": "label" },
         "rule": { "type": "stroke", "default": "hairline" },
         "padX": { "type": "space", "default": "lg", "note": "Padding at both sides of an item, with `width: scroll`" },
         "gap": { "type": "space", "default": "xs", "note": "Between items, with `indicator: pill`" },
-        "selectedColor": { "options": ["text", "accent", "primary"], "default": "text" }
+        "selectedColor": { "options": ["text", "accent", "primary"], "default": "text" },
+        "indicatorWidth": { "options": ["item", "label"], "default": "item", "note": "The line of `indicator: underline`: as wide as the item, or as its words" },
+        "edge": { "options": ["item", "label"], "default": "item", "note": "What stands on the text edge with `width: scroll`, and `indicator` `underline` or `none`: the first item, or its words" },
+        "itemHeight": { "options": ["auto", "controlSm", "controlMd"], "default": "auto", "note": "`auto` is `touch`, or `controlMd` with `indicator: pill`. The touch area stays `touch`" }
       } },
     { "id": "navigationRail", "title": "Navigation Rail", "group": "navigation", "wave": 2,
       "summary": "The main places of an app down the side of a wide window.",
@@ -1149,7 +1162,8 @@
       "looks": ["tight", "roomy"],
       "style": {
         "padX": { "type": "space", "default": "screen" },
-        "fill": { "options": ["bg", "bgSubtle"], "default": "bg" }
+        "fill": { "options": ["bg", "bgSubtle"], "default": "bg" },
+        "pageRadius": { "type": "radius", "default": "none", "note": "The top corners of the page under a Top Bar with `fill: surface`" }
       } },
     { "id": "readableColumn", "title": "Readable Column", "group": "layout", "wave": 2,
       "summary": "Keeps content at a readable width on wide screens.",

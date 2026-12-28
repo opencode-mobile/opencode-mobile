@@ -245,3 +245,40 @@ value class DSPageSectionLook private constructor(
         fun own(name: String) = DSPageSectionLook(name)
     }
 }
+
+/** A look of `DSButtonGroup`. */
+@JvmInline
+value class DSButtonGroupLook private constructor(
+    override val name: String,
+) : DSLook {
+    companion object {
+        val joined = DSButtonGroupLook("joined")
+
+        fun own(name: String) = DSButtonGroupLook(name)
+    }
+}
+
+/** A look of `DSTextInput`. */
+@JvmInline
+value class DSTextInputLook private constructor(
+    override val name: String,
+) : DSLook {
+    companion object {
+        val quiet = DSTextInputLook("quiet")
+
+        fun own(name: String) = DSTextInputLook(name)
+    }
+}
+
+/** A look of `DSCard`. */
+@JvmInline
+value class DSCardLook private constructor(
+    override val name: String,
+) : DSLook {
+    companion object {
+        val quiet = DSCardLook("quiet")
+        val tight = DSCardLook("tight")
+
+        fun own(name: String) = DSCardLook(name)
+    }
+}
