@@ -9,6 +9,10 @@
   defineGlyph("app.shelf", { solid: true, filled: [2], paths: ["M4 3.5v17", "M10 3.5v17", "M15.5 3.8 21 7v13.5h-5.5z"] });
   defineGlyph("app.saved", { solid: true, shape: true, filled: [0, 1], paths: ["M12 1.5a10.5 10.5 0 1 0 0 21a10.5 10.5 0 1 0 0-21z", "M6.9 12.3 10.7 16.1 17.4 9.4 15.8 7.8 10.7 12.9 8.5 10.7z"] });
   defineGlyph("app.filter", { paths: ["M2.5 7H5", "M5 7a3 3 0 1 0 6 0a3 3 0 1 0-6 0", "M11 7h10.5", "M2.5 17H13", "M13 17a3 3 0 1 0 6 0a3 3 0 1 0-6 0", "M19 17h2.5"] });
+  defineGlyph("app.previous", { solid: true, filled: [0, 1], paths: ["M21 3v18L7 12.6v-1.2z", "M3.6 3v18"] });
+  defineGlyph("app.next", { solid: true, filled: [0, 1], paths: ["M3 3v18l14-8.4v-1.2z", "M20.4 3v18"] });
+  defineGlyph("app.again", { paths: ["M8.5 18.5H6a3.5 3.5 0 0 1-3.5-3.5V7A3.5 3.5 0 0 1 6 3.5h12A3.5 3.5 0 0 1 21.5 7v8a3.5 3.5 0 0 1-3.5 3.5h-5.5", "m15.5 15.2-3.3 3.3 3.3 3.3"] });
+  defineGlyph("app.upNext", { paths: ["M5.8 3.5h12.4a2.5 2.5 0 0 1 0 5H5.8a2.5 2.5 0 0 1 0-5z", "M3.3 14.5h17.4", "M3.3 20.5h17.4"] });
 
   const playButton = (ctx, state) => ctx.render("iconButton", { emphasis: "primary", glyphFill: "solid", ...(state.playing ? { glyph: "pause", accessibilityLabel: "Pause" } : { glyph: "play", accessibilityLabel: "Play" }) });
   const play = (screen, button) => { screen.state.playing = !screen.state.playing; screen.swap(button, playButton(screen.ctx, screen.state)); };
@@ -174,11 +178,16 @@
       content: blocks(ctx, [
         `<div class="screen-spotify-cover">${ctx.render("image", { look: "large", source: LIGHTHOUSE_COVER, ratio: "square", accessibilityLabel: "Cover" })}</div>`,
         ctx.stack([
-          split(ctx, [ctx.stack([text(ctx, "heading", "Kettle Weather"), text(ctx, "body", "The Slow Lamps", "muted")], { gap: "none" })], [saveButton(ctx, !state.unsaved)]),
-          ctx.stack([ctx.render("slider", { value: 0, range: [0, 251], accessibilityLabel: "Place in the song" }), split(ctx, [text(ctx, "caption", "0:00", "muted")], [text(ctx, "caption", "4:11", "muted")])], { gap: "none" }),
-          `<div class="screen-spotify-transport">${clear(ctx, "shuffle", "Shuffle")}${clear(ctx, "previousTrack", "Previous", "solid")}${bigPlay(ctx, state)}${clear(ctx, "nextTrack", "Next", "solid")}${clear(ctx, "loop", "Repeat")}</div>`,
-          split(ctx, [clear(ctx, "devices", "Devices")], [clear(ctx, "app.nodes", "Share"), clear(ctx, "queue", "Queue")], { glyphEdge: "both", endGap: "none" }),
-        ], { gap: "sm" }),
+          group(ctx, [
+            split(ctx, [ctx.stack([text(ctx, "heading", "Kettle Weather"), text(ctx, "body", "The Slow Lamps", "muted")], { gap: "none" })], [saveButton(ctx, !state.unsaved)]),
+            ctx.stack([
+              ctx.render("slider", { value: 0, range: [0, 251], accessibilityLabel: "Place in the song" }),
+              split(ctx, [text(ctx, "caption", "0:00", "muted")], [text(ctx, "caption", "4:11", "muted")]),
+              `<div class="screen-spotify-transport">${clear(ctx, "shuffle", "Shuffle")}${clear(ctx, "app.previous", "Previous", "solid")}${bigPlay(ctx, state)}${clear(ctx, "app.next", "Next", "solid")}${clear(ctx, "app.again", "Repeat")}</div>`,
+            ], { gap: "none" }),
+          ]),
+          split(ctx, [clear(ctx, "devices", "Devices")], [clear(ctx, "app.nodes", "Share"), clear(ctx, "app.upNext", "Queue")], { glyphEdge: "both", endGap: "none" }),
+        ], { gap: "lg" }),
         ctx.render("card", { emphasis: "plain", title: "", body: "", content: group(ctx, [text(ctx, "bodyStrong", "Recorded in a shed"), text(ctx, "body", "Four neighbours, one harmonium and a roof that joins in when it rains.", "muted")]), actions: [] }),
       ]),
     }),

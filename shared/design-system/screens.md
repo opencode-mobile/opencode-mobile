@@ -432,14 +432,14 @@ Screen Scaffold, no top bar, a Tab Bar (Home `home` selected, Find `search`, She
 
 View in `spotify`, dark. Drawn on the web only. Follows the layout of the player in the Spotify mobile app. The layout follows a picture of the app, which shows only the head of the last card.
 
-Screen Scaffold, look `roomy`, `wash` `#4F7D76`, in light mode `#C4DAD3`, `washReach` `page`, since words stand on it. Top Bar, look `small`, with the subtitle over the title: Icon Button compact, a wide chevron of the screen's own, "Close the player" in the leading place, title "Rainy Kitchen", subtitle "Side two, third song", action `moreVertical` "More". No bottom bar. Parts are `xl` apart, the lines of part 2 `sm`.
+Screen Scaffold, look `roomy`, `wash` `#4F7D76`, in light mode `#C4DAD3`, `washReach` `page`, since words stand on it. Top Bar, look `small`, with the subtitle over the title: Icon Button compact, a wide chevron of the screen's own, "Close the player" in the leading place, title "Rainy Kitchen", subtitle "Side two, third song", action `moreVertical` "More". No bottom bar. Parts are `xl` apart, the lines of part 2 `sm`, with nothing between the times and the buttons under them and `lg` before the last line.
 
 1. Image, look `large`, ratio `square`: a drawing of our own, a lighthouse before a low moon, with `xxl` and `lg` more room above it and `xxl` and `sm` below.
 2. Four lines:
    - Split Row. Start: Text heading "Kettle Weather" and, right under it, Text body muted "The Slow Lamps". End: Icon Button primary compact `check` "Saved", or tertiary compact, look `strong`, `plusCircle` "Save".
    - Slider at 0 of 251, "Place in the song", with a Split Row right under it: Text caption muted "0:00" and "4:11".
-   - Five Icon Buttons, look `strong`, spread over the width with the outer glyphs on the page edge: tertiary `shuffle` "Shuffle", `previousTrack` "Previous", solid, primary `large` `play` "Play", solid, which turns into `pause` "Pause", tertiary `nextTrack` "Next", solid, `loop` "Repeat".
-   - Split Row, `glyphEdge` `both`, `endGap` `none`, of Icon Buttons tertiary, look `strong`: `devices` "Devices"; the three joined dots of `refSpotifyMix` "Share", `queue` "Queue".
+   - Five Icon Buttons, look `strong`, spread over the width with the outer glyphs on the page edge: tertiary `shuffle` "Shuffle", a glyph of the screen's own (a sharp triangle and a line) "Previous", solid, primary `large` `play` "Play", solid, which turns into `pause` "Pause", tertiary its mirror image "Next", solid, a glyph of the screen's own (a frame that runs back into itself) "Repeat".
+   - Split Row, `glyphEdge` `both`, `endGap` `none`, of Icon Buttons tertiary, look `strong`: `devices` "Devices"; the three joined dots of `refSpotifyMix` "Share", a glyph of the screen's own (a pill over two lines) "Queue".
 3. Card, emphasis `plain`: Text bodyStrong "Recorded in a shed" and Text body muted "Four neighbours, one harmonium and a roof that joins in when it rains."
 
 ### `refSpotifyLiked`: Saved songs
