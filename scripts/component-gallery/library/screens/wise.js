@@ -174,7 +174,7 @@
     summary: "Made for Wise, dark. A drawing, a loud title, four steps and one button that stays in place.",
     render: (ctx) => screen(ctx, {
       topBar: ctx.render("topBar", { title: "", leading: "back", leadingAction: { emphasis: "secondary", look: "accent" }, actions: [] }),
-      bottomBar: ctx.render("toolbar", { accessibilityLabel: "Begin", content: ctx.render("buttonGroup", { distribution: "fill", accessibilityLabel: "Begin", buttons: [{ label: "Fold one" }] }) }),
+      bottomBar: ctx.withSettings("toolbar", { fill: "surface" }).render("toolbar", { accessibilityLabel: "Begin", content: ctx.render("buttonGroup", { distribution: "fill", accessibilityLabel: "Begin", buttons: [{ label: "Fold one" }] }) }),
       content: ctx.stack([
         `<div class="screen-wise-drawing" data-small>${ctx.render("image", { source: LANTERNS, ratio: "wide", fit: "contain", accessibilityLabel: "Three paper lanterns over the water" })}</div>`,
         ctx.stack([middle(text(ctx, "display", "Light up the old quay tonight")),

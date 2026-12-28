@@ -160,7 +160,7 @@
     "tabs": { "indicator": "underline", "text": "label", "rule": "hairline", "selectedColor": "accent" },
     "miniPlayer": { "radius": "sm", "progressColor": "primary" },
     "breadcrumbs": { "separator": "slash", "text": "caption", "color": "accent" },
-    "toolbar": { "fill": "surface", "stroke": "none", "elevation": "none" },
+    "toolbar": { "fill": "bg", "stroke": "none", "elevation": "none" },
     "floatingDock": { "radius": "full", "fill": "surface", "stroke": "none", "elevation": "mid" },
     "bottomSheet": { "radius": "xl", "grabber": "bar", "stroke": "none", "elevation": "high", "titleText": "title" },
     "dialog": { "radius": "xl", "stroke": "none", "elevation": "high", "align": "start", "actions": "stack", "titleText": "title" },
