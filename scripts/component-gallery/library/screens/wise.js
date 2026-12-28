@@ -126,7 +126,7 @@
   const features = (ctx, list) => ctx.stack(list.map(([glyph, title, body = ""]) => ctx.render("featureItem", { glyph, title, body })), { gap: "xl" });
   const answer = (ctx, title, items) => ctx.stack([ctx.render("sectionHeader", { title }), ...items], { gap: "xl" });
   /** A row in a card of its own. The library has no dashed outline for the card. */
-  const offer = (ctx) => ([glyph, title, subtitle]) => ctx.render("card", { emphasis: "plain", title: "", body: "", content: ctx.render("listItem", { look: "wise.offer", lines: "three", title, subtitle, trailing: "chevron", leadingSlot: ctx.render("avatar", { size: "large", content: "icon", glyph, accessibilityLabel: "", badge: { kind: "glyph", glyph: "plus", tone: "accent", accessibilityLabel: "Not joined" }, badgePlace: "bottom" }) }) });
+  const offer = (ctx) => ([glyph, title, subtitle]) => ctx.render("card", { emphasis: "plain", title: "", body: "", content: ctx.render("listItem", { look: "wise.offer", lines: "three", title, subtitle, trailing: "chevron", leadingSlot: ctx.withSettings("avatar", { fill: "outline" }).render("avatar", { size: "large", content: "icon", glyph, accessibilityLabel: "", badge: { kind: "glyph", glyph: "plus", tone: "accent", accessibilityLabel: "Not joined" }, badgePlace: "bottom" }) }) });
   /** Words and buttons over a picture take the dark colours, whatever the mode. */
   /** The page itself as a panel with round corners, over the end of what is before it. Bottom Sheet always covers a whole screen. */
   const rising = (ctx, content) => `<div class="screen-wise-rise">${content}</div>`;
@@ -139,7 +139,7 @@
       topBar: ctx.render("topBar", { size: "large", title: "Chip in", actions: [] }),
       bottomBar: moneyTabs(ctx, 3),
       content: column(ctx, [
-        ctx.render("chips", { selection: "single", layout: "wrap", selected: [0], accessibilityLabel: "How often", items: ["Weekly", "Now and then", "Once"].map((label) => ({ label })) }),
+        ctx.render("chips", { look: "wise.ways", selection: "single", layout: "wrap", selected: [0], accessibilityLabel: "How often", items: ["Weekly", "Now and then", "Once"].map((label) => ({ label })) }),
         ...[["users", "Picnic pot", "Everyone who walked puts in the same for bread and cheese."], ["coins", "Saturday coins", "A little something for the children, every week."], ["banknote", "Mooring", "Settle with the harbour when the boat is in."], ["music", "Choir box", "Five euros aside after each rehearsal."], ["sun", "Lantern club", "Stay a member from one autumn to the next."], ["gift", "Surprises", "Hidden from the others until the day."]].map(offer(ctx)),
       ]),
     }),
@@ -153,14 +153,16 @@
       topBar: ctx.render("topBar", { title: "", actions: [] }),
       placement: "spread",
       content: ctx.stack([
-        ctx.render("pageHeader", { eyebrow: "", glyph: "", title: "May we count your steps on the coast path?", subtitle: "Steps tell us which stretch wears out first. We add them up once a week and never look at who walked." }),
-        answer(ctx, "With your steps", [features(ctx, [["map", "Holes are filled sooner", "The crew goes where most feet have been, often before the rain does."]])]),
-        answer(ctx, "Without them", [features(ctx, [["calendar", "We look twice a year", "Someone walks the whole path in spring and in autumn, with a notebook."]])]),
-      ], { gap: "xl" }),
-      foot: column(ctx, [
+        ctx.render("pageHeader", { eyebrow: "", glyph: "", title: "May we count your steps on the coast path from now on, day and night?", subtitle: "Steps tell us which stretch wears out first. We add them up once a week and never look at who walked, or at what hour they did." }),
+        ctx.stack([
+          answer(ctx, "With your steps", [features(ctx, [["map", "Holes are filled sooner", "The crew goes where most feet have been, often before the rain does. You can stop counting on any day."]])]),
+          answer(ctx, "Without them", [features(ctx, [["calendar", "We look twice a year", "Someone walks the whole path in spring and in autumn, with a notebook, and may miss a hole or two."]])]),
+        ], { gap: "xl" }),
+      ], { gap: "lg" }),
+      foot: ctx.stack([
         middle(ctx.render("link", { before: "The long answer is in the ", label: "path notes", after: "." })),
-        ctx.render("buttonGroup", { axis: "stack", distribution: "fill", accessibilityLabel: "Your answer", buttons: [{ label: "Count mine" }, { label: "Rather not", emphasis: "tertiary", look: "accent" }] }),
-      ]),
+        ctx.stack([ctx.render("button", { width: "fill", label: "Count mine" }), ctx.render("button", { width: "fill", label: "Rather not", emphasis: "tertiary", look: "accent" })], { gap: "lg" }),
+      ], { gap: "xl" }),
     }),
   });
 
@@ -174,9 +176,9 @@
       topBar: ctx.render("topBar", { title: "", leading: "back", leadingAction: { emphasis: "secondary", look: "accent" }, actions: [] }),
       bottomBar: ctx.render("toolbar", { accessibilityLabel: "Begin", content: ctx.render("buttonGroup", { distribution: "fill", accessibilityLabel: "Begin", buttons: [{ label: "Fold one" }] }) }),
       content: ctx.stack([
-        `<div class="screen-wise-drawing">${ctx.render("image", { source: LANTERNS, ratio: "wide", fit: "contain", accessibilityLabel: "Three paper lanterns over the water" })}</div>`,
-        middle(text(ctx, "display", "Light up the quay")),
-        features(ctx, [["palette", "Pick a colour for your street"], ["edit", "Write a wish inside, as long as it fits on one line"], ["pin", "Hang it by the water before eight"], ["camera", "Find it again in the morning pictures"]]),
+        `<div class="screen-wise-drawing" data-small>${ctx.render("image", { source: LANTERNS, ratio: "wide", fit: "contain", accessibilityLabel: "Three paper lanterns over the water" })}</div>`,
+        ctx.stack([middle(text(ctx, "display", "Light up the old quay tonight")),
+        features(ctx, [["palette", "Pick a colour for your street"], ["edit", "Write a wish inside, as long as it fits on one line"], ["pin", "Hang it by the water before eight"], ["camera", "Find it again in the morning pictures"]])], { gap: "xxl" }),
       ], { gap: "xl" }),
     }),
   });
@@ -190,17 +192,15 @@
       const action = ([glyph, accessibilityLabel, emphasis = "secondary"]) => ctx.render("iconButton", { emphasis, label: "below", glyph, accessibilityLabel });
       return screen(ctx, {
         content: ctx.stack([
-          ctx.render("mediaHeader", { leading: "back", title: "Heron Isle", subtitle: "Three days on", avatar: { size: "xl", content: "image", source: "sample:5", initials: "", accessibilityLabel: "" }, picture: ctx.render("image", { source: "sample:2", ratio: "free", accessibilityLabel: "The island at dusk" }) }),
-          middle(group(ctx, [
+          ctx.stack([ctx.render("mediaHeader", { leading: "back", title: "Heron Isle", subtitle: "Three days on", avatar: { size: "xl", content: "image", source: "sample:5", initials: "", accessibilityLabel: "" }, picture: ctx.render("image", { source: "sample:2", ratio: "free", accessibilityLabel: "The island at dusk" }) }), middle(group(ctx, [
             ctx.render("select", { shape: "chip", state: "filled", value: "Walking money", options: ["Walking money", "Boat fund"], accessibilityLabel: "Pay from" }),
             row(ctx, [text(ctx, "body", "Left for the trip", "muted"), ctx.render("iconButton", { emphasis: "tertiary", size: "compact", glyph: "info", accessibilityLabel: "About this amount" })], "none"),
             text(ctx, "title", "64 EUR"),
-          ])),
-          ctx.render("grid", { columns: "three", items: [["pin", "Huts near by"], ["plus", "Put some in", "primary"], ["users", "Share a bill"]].map(action) }),
-          ctx.render("divider"),
-          features(ctx, [["moon", "Pack a torch", "The north path has no lamps, and it is dark by six."]]),
-          group(ctx, [...[features(ctx, [["clock", "The last boat leaves at nine", "It does not wait. Whoever misses it gets soup and a bunk from the harbour master."]])], ctx.render("link", { placement: "standalone", label: "See every sailing" })]),
-        ], { gap: "xl" }),
+          ]))], { gap: "none" }),
+          ctx.stack([ctx.render("grid", { columns: "three", items: [["pin", "Huts near by"], ["plus", "Put some in", "primary"], ["users", "Share a bill"]].map(action) }), ctx.render("divider", { look: "strong" })], { gap: "xl" }),
+          ctx.stack([features(ctx, [["moon", "Pack a torch", "The north path has no lamps, and it is dark by six."]]),
+          group(ctx, [...[features(ctx, [["clock", "The last boat leaves at nine", "It does not wait. Whoever misses it gets soup and a bunk from the harbour master."]])], ctx.render("link", { placement: "standalone", label: "See every sailing" })])], { gap: "xl" }),
+        ], { gap: "xxl" }),
       });
     },
   });
@@ -212,21 +212,22 @@
     title: "Boat fund",
     summary: "Made for Wise, dark. A card tucked behind the page, one large amount, cards under it and a dock of four actions.",
     render(ctx) {
-      const box = (title, items) => ctx.render("card", { emphasis: "plain", title: "", body: "", content: group(ctx, [text(ctx, "overline", title, "muted"), ...items]) });
-      const habit = ([leadingContent, title, subtitle]) => ctx.render("listItem", { look: "disc", lines: "three", leading: "icon", leadingContent, title, subtitle, trailing: "chevron" });
+      const box = (title, items, gap = "lg") => ctx.render("card", { emphasis: "plain", title: "", body: "", content: group(ctx, [text(ctx, "overline", title, "muted"), ...items], gap) });
+      const disc = (glyph) => ctx.render("avatar", { size: "small", content: "icon", glyph, accessibilityLabel: "" });
+      const habit = ([leadingContent, title, subtitle]) => ctx.render("listItem", { look: "wise.habit", lines: "three", leadingSlot: disc(leadingContent), title, subtitle, trailing: "chevron" });
       return screen(ctx, {
         wash: ctx.colors.surfaceRaised,
         topBar: ctx.render("topBar", { title: "", leading: "back", leadingAction: { emphasis: "secondary", look: "accent" }, actions: [small(ctx, "Pocket", "primary", { trailingIcon: "plus" })] }),
         floatingCenter: ctx.render("floatingDock", { accessibilityLabel: "Boat fund", actions: [["plus", "Put in"], ["lock", "Lock up"], ["users", "Split it"], ["chart", "Look back"]].map(([glyph, label]) => ({ glyph, label })) }),
-        content: wide(ctx, `<div class="screen-wise-behind">${ctx.render("surface", { level: "sunken", pressable: true, content: middle(row(ctx, [text(ctx, "bodyStrong", "Share the key"), ctx.render("icon", { glyph: "plusCircle" })])) })}</div>${rising(ctx, column(ctx, [
+        content: wide(ctx, `<div class="screen-wise-behind">${ctx.render("surface", { level: "raised", pressable: true, content: middle(row(ctx, [text(ctx, "overline", "Share the key"), ctx.render("icon", { glyph: "plusCircle" })])) })}</div>${rising(ctx, column(ctx, [
           middle(group(ctx, [
-            row(ctx, [ctx.render("avatar", { size: "tiny", initials: "B", accessibilityLabel: "" }), text(ctx, "body", "Boat fund")]),
+            row(ctx, [ctx.render("avatar", { size: "tiny", initials: "B", accessibilityLabel: "" }), text(ctx, "overline", "Boat fund")], "xs"),
             text(ctx, "display", "312.50 EUR"),
-            small(ctx, "Three savers", "secondary", { look: "quiet", leadingIcon: "users" }),
+            small(ctx, "Three savers", "secondary", { look: "wise.fine", leadingIcon: "users" }),
           ])),
-          ctx.render("card", { emphasis: "plain", title: "", body: "", content: ctx.render("listItem", { lines: "three", title: "A sail from small change", subtitle: "Round up every coffee and keep the rest here.", leadingSlot: `<div class="screen-wise-drawing">${ctx.render("image", { source: SAIL, ratio: "square", fit: "contain", accessibilityLabel: "" })}</div>` }) }),
-          text(ctx, "caption", "Nothing is rounded up on Sundays. Stop whenever you like.", "muted"),
-          box("This month", [row(ctx, [ctx.render("avatar", { content: "icon", glyph: "clock", accessibilityLabel: "" }), text(ctx, "bodyStrong", "The boat is still ashore")], "lg")]),
+          ctx.render("card", { emphasis: "plain", title: "", body: "", content: ctx.render("listItem", { look: "wise.offer", lines: "three", title: "A sail from small change", subtitle: "Round up every coffee and keep the rest here.", leadingSlot: `<div class="screen-wise-drawing">${ctx.render("image", { source: SAIL, ratio: "square", fit: "contain", accessibilityLabel: "" })}</div>` }) }),
+          text(ctx, "caption", "Nothing is rounded up on Sundays, or while the boat is out. Stop whenever you like.", "muted"),
+          box("This month", [row(ctx, [disc("clock"), text(ctx, "bodyStrong", "The boat is still ashore")], "lg")], "xl"),
           box("Habits", [group(ctx, [["calendarClock", "Friday five", "Five euros come here at the end of every week."], ["moon", "Winter rest", "No saving while the boat is out of the water."], ["target", "New mast", "Tells you when half of it is paid."]].map(habit), "none")]),
         ]))}`),
       });

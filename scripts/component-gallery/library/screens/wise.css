@@ -15,4 +15,5 @@
 .screen-wise-behind > .ds-surface { padding-block: var(--ds-space-xl) calc(var(--ds-space-xl) + var(--ds-space-xl)); }
 /* A drawing on nothing. */
 .ds-root .screen-wise-drawing > .ds-image { background: none; }
+.screen-wise-drawing[data-small] { inline-size: calc(var(--ds-size-touch) * 6); max-inline-size: 100%; margin-inline: auto; }
 .ds-listItem-leading > .screen-wise-drawing { inline-size: var(--ds-size-controlLg); }
