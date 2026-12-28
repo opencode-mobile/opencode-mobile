@@ -2,7 +2,7 @@
 # Screenshots of DS Playground pages, one per style and mode.
 #
 # Usage: scripts/design-system/capture-android.sh --out <dir> [--styles a,b] [--modes light,dark] [--tall <dp>] [--width <dp>]
-#          [--size phone|wide] [--rtl] [--controls] [--keyboard] <page>...
+#          [--size phone|wide] [--rtl] [--contrast] [--controls] [--keyboard] <page>...
 #
 # A page is a catalogue id (button), foundations, components, screens, compare, compare:<catalogue id>,
 # screen:<id>, screen:<id>:<overlay> or compare:screen:<id>. The screens are home, route, stats, guide, walks, plan, settings,
@@ -24,6 +24,9 @@
 # --tall makes the screen that many dp high, so a long page fits in one picture. <page>@<dp> does it for one page.
 # The device's own screen size comes back afterwards. Pages read left to right, or right to left with --rtl.
 #
+# --contrast turns the system's contrast up, which draws glass solid (Android 14 and later), and adds -contrast to the file's name
+# after the page.
+#
 # The status bar shows 09:41, full signal and a full battery, and nothing else (System UI demo mode).
 #
 # Build the debug APK first, from android/:
@@ -36,11 +39,11 @@ apk="${root}/android/design-system-playground/build/outputs/apk/debug/design-sys
 app="dev.opencode.designsystem.playground"
 
 usage() {
-  sed -n '4,25s/^# \{0,1\}//p' "${BASH_SOURCE[0]}" >&2
+  sed -n '4,28s/^# \{0,1\}//p' "${BASH_SOURCE[0]}" >&2
   exit 2
 }
 
-out="" styles="" modes="light" tall=0 width=0 size=phone bare=true keyboard=false direction=ltr on_device=0
+out="" styles="" modes="light" tall=0 width=0 size=phone bare=true keyboard=false direction=ltr contrast=false on_device=0
 pages=()
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -58,6 +61,10 @@ while [[ $# -gt 0 ]]; do
       ;;
     --rtl)
       direction=rtl
+      shift
+      ;;
+    --contrast)
+      contrast=true
       shift
       ;;
     --controls)
@@ -110,6 +117,7 @@ if [[ "${on_device}" -eq 0 ]]; then
   [[ "${direction}" == ltr ]] || extra+=(--rtl)
   [[ "${bare}" == true ]] || extra+=(--controls)
   [[ "${keyboard}" == false ]] || extra+=(--keyboard)
+  [[ "${contrast}" == false ]] || extra+=(--contrast)
   exec "${root}/scripts/with-device.sh" android -- "${BASH_SOURCE[0]}" --on-device ${extra[@]+"${extra[@]}"} \
     --out "$(cd "${out}" && pwd)" --styles "${styles}" --modes "${modes}" --tall "${tall}" --width "${width}" --size "${size}" "${pages[@]}"
 fi
@@ -174,6 +182,7 @@ cleanup() {
   on settings delete global sysui_demo_allowed >/dev/null || true
   on cmd statusbar send-disable-flag none || true
   on settings delete global hide_error_dialogs >/dev/null || true
+  on settings delete secure contrast_level >/dev/null || true
   on "wm size reset; wm density reset" || true
   # The next run boots left to right again.
   store_direction ltr
@@ -194,6 +203,11 @@ on input keyevent KEYCODE_WAKEUP
 on wm dismiss-keyguard >/dev/null
 # The launcher can crash on a very long screen, and its dialog would dim the page.
 on settings put global hide_error_dialogs 1
+if [[ "${contrast}" == true ]]; then
+  on settings put secure contrast_level 1.0
+else
+  on settings delete secure contrast_level >/dev/null
+fi
 
 screen=""
 # Changes the display only when it differs from the last page's.
@@ -247,6 +261,7 @@ launch() {
 
 suffix=""
 [[ "${size}" == phone ]] || suffix="-wide"
+[[ "${contrast}" == false ]] || suffix+="-contrast"
 for entry in "${pages[@]}"; do
   page="${entry%@*}"
   height="${tall}"
