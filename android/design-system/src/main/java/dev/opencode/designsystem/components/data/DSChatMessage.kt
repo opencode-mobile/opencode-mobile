@@ -33,9 +33,11 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.actions.DSButton
 import dev.opencode.designsystem.components.actions.DSButtonEmphasis
@@ -60,6 +62,8 @@ import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.spec.DSTypeRole
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
+import kotlin.math.ceil
+import kotlin.math.floor
 
 enum class DSChatMessageKind { sent, received, reply }
 
@@ -301,9 +305,28 @@ private fun Words(
     } else if (text != null) {
         // Selecting takes the focus, which on a keyboard is for the controls only.
         val inputs = LocalInputModeManager.current
-        SelectionContainer(Modifier.focusProperties { canFocus = inputs.inputMode == InputMode.Touch }) { DSLabel(text, type) }
+        SelectionContainer(Modifier.focusProperties { canFocus = inputs.inputMode == InputMode.Touch }) {
+            val lines = remember { Lines() }
+            DSLabel(text, type, if (hugs) Modifier.hugsLines(lines) else Modifier, onTextLayout = { lines.layout = it })
+        }
     }
 }
+
+/** The lines of a text, known once it is measured. */
+private class Lines {
+    var layout: TextLayoutResult? = null
+}
+
+/** As wide as the longest of the [lines], where a text that wraps would take all the width it was given. */
+private fun Modifier.hugsLines(lines: Lines): Modifier =
+    layout { measurable, constraints ->
+        val content = measurable.measure(constraints)
+        val all = lines.layout?.let { text -> (0 until text.lineCount).map { text.getLineLeft(it) to text.getLineRight(it) } }.orEmpty()
+        val left = floor(all.minOfOrNull { it.first } ?: 0f).toInt().coerceIn(0, content.width)
+        val right = ceil(all.maxOfOrNull { it.second } ?: content.width.toFloat()).toInt().coerceIn(left, content.width)
+        val width = constraints.constrainWidth(right - left)
+        layout(width, content.height) { content.place(-left, 0) }
+    }
 
 /** No wider than the content would be on lines without an end, for content that fills what it is given. */
 private fun Modifier.hugsWords(): Modifier =

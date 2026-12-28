@@ -131,13 +131,13 @@ fun DSClampedContent(
             Modifier
                 .fillMaxWidth()
                 .nestedScroll(NoConnection, dispatcher)
+                .then(if (clamp.isCut) Modifier.clipToBounds() else Modifier)
+                .then(if (clamp.isCut && fades) Modifier.fadesOut { fade.toPx() * (1 - clamp.open) } else Modifier)
                 .layout { measurable, constraints ->
                     val whole = measurable.measure(constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity))
                     clamp.measured(whole.height, limit, spare, byLines = !fades)
                     layout(whole.width, clamp.shown()) { whole.place(0, 0) }
-                }.then(if (clamp.isCut) Modifier.clipToBounds() else Modifier)
-                .then(if (clamp.isCut && fades) Modifier.fadesOut({ fade.toPx() * (1 - clamp.open) }, { clamp.shown() }) else Modifier)
-                .then(ClampElement(clamp)),
+                }.then(ClampElement(clamp)),
         ) { content() }
         if (clamp.isLong && (!expanded || lessLabel != null)) {
             val button = DSTheme.component("button")
@@ -173,14 +173,11 @@ fun DSClampedContent(
 }
 
 /** Fades the drawing itself out, whatever is behind it, over the last [reach] of what shows. */
-private fun Modifier.fadesOut(
-    reach: Density.() -> Float,
-    shown: () -> Int,
-): Modifier =
+private fun Modifier.fadesOut(reach: Density.() -> Float): Modifier =
     graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
         drawContent()
         val over = reach()
-        val end = shown().toFloat()
+        val end = size.height
         if (over > 0f) {
             val brush = Brush.verticalGradient(listOf(Color.Black, Color.Transparent), startY = end - over, endY = end)
             drawRect(brush, blendMode = BlendMode.DstIn)

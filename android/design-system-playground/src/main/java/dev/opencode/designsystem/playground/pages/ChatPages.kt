@@ -257,6 +257,7 @@ private fun Thread(
                 earlier = DSChatThreadEarlier("Earlier messages") {},
                 loadingEarlier = loading,
                 newBelow = newBelow,
+                opensAt = "today".takeIf { newBelow },
                 accessibilityLabel = "Conversation with Robin",
             )
         }

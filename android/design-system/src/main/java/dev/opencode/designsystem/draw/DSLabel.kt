@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
@@ -32,6 +33,7 @@ internal fun DSLabel(
     align: TextAlign = TextAlign.Unspecified,
     /** `Ltr` for a number with its sign, `Content` for words that may be one. Otherwise the layout's own. */
     direction: TextDirection = TextDirection.Unspecified,
+    onTextLayout: ((TextLayoutResult) -> Unit)? = null,
 ) {
     BasicText(
         text = type.cased(text),
@@ -47,6 +49,7 @@ internal fun DSLabel(
             ),
         maxLines = maxLines,
         overflow = TextOverflow.Ellipsis,
+        onTextLayout = onTextLayout,
     )
 }
 

@@ -114,6 +114,8 @@ class DSChatThreadEarlier(
  * come, unless the person has scrolled up. A round button called [newLabel] then leads back to what is new; [newBelow] says so
  * where only the words of the last message have changed. With `top` it is as tall as its messages, and the page round it scrolls.
  *
+ * [opensAt] is the key of the item to open at in place of the end, such as the first that nobody has read yet.
+ *
  * [earlier] asks for the messages before these, and gives way to a spinner while [loadingEarlier]. A screen reader hears a list called
  * [accessibilityLabel]. The field to write in is not a part of it.
  */
@@ -126,6 +128,7 @@ fun DSChatThread(
     earlier: DSChatThreadEarlier? = null,
     loadingEarlier: Boolean = false,
     newBelow: Boolean = false,
+    opensAt: String? = null,
     accessibilityLabel: String? = null,
 ) {
     val style = DSTheme.component("chatThread")
@@ -160,8 +163,10 @@ fun DSChatThread(
         }
         return
     }
-    val list = rememberLazyListState((items.size - 1).coerceAtLeast(0) + if (hasHead) 1 else 0, PAST_THE_END)
-    val place = remember(list) { ThreadPlace(list) }
+    val opening = items.indexOfFirst { it.key == opensAt }
+    val first = if (opening >= 0) opening else (items.size - 1).coerceAtLeast(0)
+    val list = rememberLazyListState(first + if (hasHead) 1 else 0, if (opening >= 0) 0 else PAST_THE_END)
+    val place = remember(list) { ThreadPlace(list, startsAway = opening >= 0) }
     place.Follow(items, hasHead)
     val covered = LocalDSCovered.current
     val room = DSTheme.space
@@ -290,11 +295,12 @@ internal fun joins(
 @Stable
 private class ThreadPlace(
     val list: LazyListState,
+    startsAway: Boolean,
 ) {
     var coordinates: LayoutCoordinates? = null
 
     /** The person has scrolled up from the end, and nothing moves under them. */
-    var isAway by mutableStateOf(false)
+    var isAway by mutableStateOf(startsAway)
         private set
 
     /** The last item when they did. */
@@ -340,8 +346,10 @@ private class ThreadPlace(
             }
         }
         LaunchedEffect(this, keys.lastOrNull()) {
-            var moved = false
+            // Opened in the middle, it may still show its end.
+            var moved = isAway
             snapshotFlow { Triple(list.isScrollInProgress, belowView(), list.layoutInfo.viewportSize) }.collect { (moves, below) ->
+                if (list.layoutInfo.visibleItemsInfo.isEmpty()) return@collect
                 if (moves || moved) {
                     note(keys.lastOrNull())
                 } else if (!isAway && below > 0f) {
