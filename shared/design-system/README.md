@@ -11,7 +11,8 @@ renderer has a bug.
 | `icons.json` | The glyph set as stroke paths on a 24 unit grid, generated from Lucide by `scripts/design-system/icons.mjs`, which draws two itself: `circle` and `priority` |
 | `renderers.md` | How each custom renderer a style names is drawn |
 | `screens.md` | The sample screens every playground builds, with their exact content |
-| `playground.md` | What the three playgrounds share: areas, controls, the Components and Compare pages |
+| `screens.json` | The same screens as data: title, group, the mode to judge each in, and which are drawn on the web only |
+| `playground.md` | What the three playgrounds share: areas, controls, the Components, Screens and Compare pages |
 | `samples/` | The texts Rendered Markdown is shown with, and what they parse to |
 | `styles/manifest.json` | The styles that ship, in display order, and the default |
 | `styles/<id>.json` | One style: colour themes, typography, shape, spacing, size, stroke, elevation, motion, press and focus behaviour, per-component settings |
@@ -762,7 +763,7 @@ by them.
 2. Fill every colour role for `light` and `dark` in each theme.
 3. Set the token scales, then override component settings where the defaults
    do not give the look.
-4. Add the id to `styles/manifest.json`.
+4. Add the id to `styles/manifest.json`. Screens that follow its app go into `screens.md` and `screens.json`, in a group of their own.
 5. Run `node scripts/design-system/tool.mjs sync` and `check`.
 6. Add it to "Shipped styles" above.
 

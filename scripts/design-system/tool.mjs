@@ -6,6 +6,7 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, write
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
+import { screenErrors } from "./screens.mjs";
 import { GLASS, contrast, faintWords, shown, unreadableGlass } from "./contrast.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -28,7 +29,7 @@ function samples() {
 /** The files a renderer loads, relative to the spec folder. */
 function bundle() {
   const styles = readdirSync(join(source, "styles")).filter((f) => f.endsWith(".json")).sort();
-  return ["catalog.json", "icons.json", SAMPLES, ...styles.map((f) => join("styles", f))];
+  return ["catalog.json", "icons.json", "screens.json", SAMPLES, ...styles.map((f) => join("styles", f))];
 }
 
 function sync() {
@@ -194,6 +195,9 @@ function check() {
       }
     }
   }
+
+  const listed = manifest.styles.filter((id) => existsSync(join(source, "styles", `${id}.json`))).map((id) => read(join(source, "styles", `${id}.json`)));
+  errors.push(...screenErrors(read(join(source, "screens.json")).screens, readFileSync(join(source, "screens.md"), "utf8"), listed));
 
   for (const target of targets) {
     if (!existsSync(target)) continue;

@@ -18,7 +18,7 @@ The tool is everything that is not being shown: the bars, the controls and
 their panel, the component list and its search, page titles, descriptions,
 headings, captions, the settings table and Compare's names. **It looks the same
 in every style and theme.** Only what is shown changes with them: specimens,
-sample screens, the values on Foundations, Compare's columns.
+sample screens, the values on Foundations, Compare's A and B.
 
 - **It has no colour.** The tool is neutral: near black in dark mode, white in
   light mode, so every colour on a page belongs to the style. The only colour it
@@ -35,7 +35,7 @@ sample screens, the values on Foundations, Compare's columns.
   specimens of one group (one option, such as `size`) lie on one stage with their
   captions, 32 apart in a row and 24 between rows. On a window under 700 units it
   runs from side to side, with 16 at its sides and the edge above and below only.
-  In Compare a style's column is one stage under its name.
+  In Compare each of A and B is one stage under its bar.
 - **Behind glass there is something to see.** A specimen whose `material` is `glass`
   in the selected style lies on a backdrop, which reaches 24 past it on every
   side: bars like lines of text, `sm` thick, `md` apart, in `textSubtle`, by turns 100, 80
@@ -95,7 +95,7 @@ bar at the top is 48 tall. Only the chosen pill and the open panel have a shadow
 ### In the apps
 
 - The navigation bar, the tab bar with the four areas, the style strip, the
-  component list with its group labels and search field, the Screens list, page
+  component list with its group labels and search field, the Screens list and its groups, page
   headers, the section tabs, option names, captions and the settings table are
   the tool. They take the colours, the text and the corners above.
 - They may be the platform's own controls (a system bar, a list, a menu, a text
@@ -121,6 +121,8 @@ bar at the top is 48 tall. Only the chosen pill and the open panel have a shadow
   Control: one track, the chosen style a raised pill. The pill carries that
   style's theme by name with a small chevron, "Hex · Graphite", and opens the
   themes of that style only.
+- Where the styles do not fit on one line, the track wraps onto more lines, and in the apps, where it is a
+  strip, it scrolls sideways with the chosen style in view. No style is ever out of reach.
 - Where the track fills the width of a phone, the theme is a second row on the
   same track, under the styles: "Hex theme" at the start, "Graphite" with the
   chevron at the end. It is never above the styles, and never outside the track.
@@ -140,7 +142,7 @@ bar at the top is 48 tall. Only the chosen pill and the open panel have a shadow
   line, or on a phone by a heading.
 - Mode is one button that switches light and dark (`sun` and `moon`).
 - **Text size and direction change only what is on a stage**: specimens, sample
-  screens, Compare's columns and Foundations' samples. The tool keeps its own
+  screens, Compare's A and B and Foundations' samples. The tool keeps its own
   size and stays left to right, because its words are English. Captions are the
   tool's and keep their size. On a right-to-left stage they stand under their
   specimens, from the right.
@@ -225,33 +227,67 @@ against `bg`, as "4.6 : 1".
   whoever cannot swipe the component list is the way to any page. The web has no
   such thing.
 
+## Screens
+
+- The screens come in groups, one at a time: **Generic**, the invented app's own screens, and
+  one group for each style that has screens of its own, named as the style. `screens.json` says which
+  group a screen is in. Generic is first, then the styles in the manifest's order. A style without
+  screens has no group.
+- **The control.** On a window at least 900 units wide on the web, or 840 in the apps, the groups are a list
+  beside the page, drawn as the component list is, with the number of screens at the end of
+  each row in `faint`. On a narrower one they are one Select, "Screens of", over the page. Its
+  field and each of its choices show the name and the number, "Spotify · 3". A number counts every
+  screen of the group, web-only ones too. A screen reader hears "Spotify, 3 screens".
+- **Choosing a style's group also chooses that style**, in the theme it was last shown in, so its
+  screens open looking like the app they follow. The Style control shows the new style at once, and a
+  screen reader hears both: "Spotify, 3 screens, shown in Spotify". On a window where the Style control is behind a button,
+  the style's name beside that button changes. Mode stays, as it belongs to the preview. Each
+  screen's description names the mode it was made for.
+- The Style control still changes the style afterwards, and that does not change the group: Spotify's
+  screens in Wise are one choice away. Choosing a group of the list again, the chosen one too, brings its style back.
+  Choosing Generic leaves the style alone.
+- Only choosing does this. A link, an address, Back or a restart shows the group and the style they name.
+  An address that names a group and no style opens in the style of the group.
+- The group is kept: on the web in the address as `group`, by its id, and in the apps across restarts, like the
+  style. With nothing kept it is Generic. Opening a screen by its address makes its group the one the Screens
+  area shows next, and leaves the style alone.
+- A page of the group shows its screens in the file's order, as before: pictures on the web, a list in the apps.
+- **Web-only screens** (`webOnly` in `screens.json`). The apps show such a group like any other, with its number, and
+  choosing it chooses its style. In place of the screens stands one line, `body` in `muted`:
+  "These screens are drawn on the web only." In a group that has both, the line stands under the screens and says "1 more screen is drawn
+  on the web only", or "2 more screens are". An app asked for such a screen by its id opens the group with that line, and its capture script stops with
+  "`<id>` is drawn on the web only". An app's own test holds that it draws every screen of `screens.json` that is not `webOnly`, and no other.
+
 ## Compare
 
-- A window at least 700 units wide shows every style in columns, 280 units or
-  wider, scrolling sideways when they do not fit. Over each stays the style's name
-  and, where the style has several themes, its own choice of theme.
-- A narrower window shows two styles, A and B. One row holds two Selects that
-  choose them (A starts as the current style, B as the next in the list) and a
-  Segmented Control with the two style names that picks which one is drawn,
-  full width, with the theme of the style shown in its pill, or on a second row of
+- Compare shows two styles, **A and B**, and never more. A starts as the current style, B as the next
+  in the list. Choosing the style the other one has swaps the two. Choosing A or B does not change
+  the current style. Changing the current style with the Style control makes it A.
+- **On a window at least 700 units wide** they stand side by side, each half of the width. Over each stays a bar with its
+  Select, its own choice of theme where the style has several, and the two step buttons. The two lie in one page and scroll
+  together, and the same specimen starts at the same height in both.
+- **On a narrower window** one of them is drawn, full width. One row holds two Selects that choose A and B, and a
+  Segmented Control with the two style names picks which one is drawn, with the theme of the style shown in its pill, or on a second row of
   the track where the pill has no room for it. Where that does not fit on one line, as on a phone, the switch
   moves to a line of its own below, across the full width, and the Select for
   what is compared may join the other two on the line above it. Switching keeps
   the scroll position, so the same specimen stays under the thumb.
+- **The step buttons**, `chevronLeft` "Previous style" and `chevronRight` "Next style", go through the styles in
+  the manifest's order, round the end, and pass over the style the other side has. Side by side each side
+  has its own pair, right after its Select. On a narrow window there is one pair, at both ends of the switch, and it changes the style
+  that is drawn. In right-to-left nothing changes, since the tool stays left to right. Focus stays on the button, and a screen reader hears
+  the new name.
 - What is compared is chosen with a Select: "Overview" or any built component.
   A component shows its page's Variants and States, in the same blocks and with
   the same captions.
-- Every style draws in the theme it was last shown in. Choosing a theme over a
-  column does not change the current style. Mode, text size and direction are
-  shared. Choosing A or B does not change the current style. Choosing
-  the style the other one has swaps the two. Changing the current style with the
-  Style control makes it A.
-- In the columns every style keeps its own state. In the narrow window A and B
-  are one page seen in two styles, so a switch turned on in A is on in B.
-- The narrow window opens with what was done in the column of the style it
-  shows, and works on a copy of it. Going back to columns, the style that was
-  shown last gets that copy, if anything was done in it. Every other column is as
-  it was left, however often A and B were switched.
+- Every style draws in the theme it was last shown in. Choosing a theme for A or B
+  does not change the current style. Mode, text size and direction are shared.
+- **A and B are one page seen in two styles**, at every width. There is one state: a switch turned on in A is on in B, text typed
+  in one stands in the other, and an overlay that is opened is open in both. Side by side the other one follows at once,
+  without a movement of its own. What belongs to a hand stays where the hand is: focus, a press, the pointer, a drag until it ends, and how far something inside
+  a specimen is scrolled. Changing A, B, or the width of the window keeps the state. Leaving Compare, or
+  choosing something else to compare, ends it.
+- On the web `a` and `b` are in the address, by the styles' ids.
 - Overview is the same list everywhere, top to bottom: Buttons primary
   "Continue" and secondary "Cancel" in a row; Text Input, label "Email", value
   "robin@example.com"; Search Field, placeholder "Search routes"; a row of
@@ -299,7 +335,7 @@ against `bg`, as "4.6 : 1".
   under the page's title and across the page. It is scaled down to fit the window in both directions, to half
   its size at the least. A window under 900 units has no "Size": it shows the
   phone form and says that the wide one needs a window at least 900 units wide.
-  Compare styles draws the chosen form for every style, and the Screens page the
+  Compare styles draws the chosen form for A and B, and the Screens page the
   one a screen opens in, the wide one at half its size.
 - **Captures.** All three scripts take `--size phone|wide`, `phone` when it is
   left out. `wide` fails for a screen that has no wide form, and adds `-wide` to
@@ -325,19 +361,19 @@ against `bg`, as "4.6 : 1".
   and without its description, so the phone frame starts high. While the
   panel is open Tab stays in it and its button, and Escape closes it and returns
   focus to the button. When a change of size puts the controls behind that button,
-  keyboard focus that was on one of them, or on the theme of a Compare column
+  keyboard focus that was on one of them, or on a control of a Compare side
   that is no longer shown, goes to the button. When they come back, focus on the
   button goes to the chosen style. The page stays where it was read.
 - Nothing reaches past the window's edge at 390 units wide, at 200% of the
   browser's text or of the preview's, page
   titles use the tool's `title` under 900 units so they do not break inside a
   word, and the bar that stays in view takes at most a quarter of the height.
-- Only the web has "Compare styles" on a sample screen. In the apps, switching
-  the style on the screen itself shows the same; Android's Screens page also
-  lists every screen side by side in all styles. On the web it shows the screen
-  in every style side by side on a window at least 900 units wide. On a narrower
-  one it has Compare's A and B, with the phone frame as wide as the window
-  allows.
+- Only the web has "Compare styles" on a sample screen. It shows that screen in A and B by the rules of
+  Compare: the same two, the same Selects and step buttons, one state, an overlay open in both. Side by side it needs a window at least
+  900 units wide; on a narrower one it has the switch, with the phone frame as wide as the window
+  allows. Each frame scrolls by itself. Two wide forms that do not fit side by side at half their size stand one above the other.
+  The apps have no such page: switching the style on the screen itself shows the same, with its state kept, and
+  neither app shows a screen in several styles at once.
 - Opening a page moves focus to its heading, and a section's tab moves it to the
   heading of its section, so the next Tab goes on from there. The phones on the
   Screens page are pictures: nothing in them takes focus. An overlay keeps focus

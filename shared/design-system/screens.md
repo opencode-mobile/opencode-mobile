@@ -8,6 +8,24 @@ invented content of their own. Nothing here is real data.
 
 Ids are used in links and captures as `screen:<id>`.
 
+**Groups.** `screens.json`, beside this file, lists every screen as data: its `id`, `title` and `group`. A group is
+`generic`, the screens of the invented app, or the id of the style whose app the screen follows. Nothing reads
+the group off the id. A screen of a style's group also has the `mode` to judge it in, and `theme` where the screen names one. `wide: true` marks a screen with two forms, and `webOnly: true` one that only the web draws. The
+order in the file is the order within a group. "Screens" in `playground.md` says how the groups are shown.
+`tool.mjs check` fails when this file and `screens.json` disagree on a title, a style, a mode, a theme or on what is drawn on the web only.
+
+| Group | Screens |
+| --- | --- |
+| Generic | `signIn`, `home`, `route`, `stats`, `guide`, `walks`, `plan`, `settings`, `offline`, `photos`, `verify`, `saved`, `overlays` |
+| Hex | `refHex` |
+| Linear | `refLinear`, `refLinearReviews`, `refLinearIssues`, `refLinearInbox`, `refLinearHome` |
+| Spotify | `refSpotify`, `refSpotifySearch`, `refSpotifyHome` |
+| Wise | `refWise`, `refWiseRecipients`, `refWiseHome`, `refWiseCurrency`, `refWiseInterest` |
+| Reddit | `refRedditFeed`, `refRedditThread`, `refRedditSearch` (web only) |
+| Bolt | `refBoltHome`, `refBoltChoose`, `refBoltRide` (web only) |
+| Trade Republic | `refTradeRepublicHome`, `refTradeRepublicItem`, `refTradeRepublicLog` (web only) |
+| Zalando | `refZalandoHome`, `refZalandoFind`, `refZalandoList`, `refZalandoItem` (web only) |
+
 ## `signIn`: Sign in
 
 Screen Scaffold, no top bar, content centred in a Readable Column, `narrow`.
@@ -298,7 +316,11 @@ These screens test how close a style comes to the app it is modelled on. Each
 follows the layout of one real app's screen, with invented content and no logo,
 photo or artwork from the app. Nobody's name, number or messages are copied from
 a screenshot. Judge each in the style and mode it names; it still has to render
-in every style. Galleries show them in their own group.
+in every style. Each belongs to the group of that style.
+
+"Drawn on the web only" means that no app builds the screen or tests it. The screen and its
+components are ordinary ones, so an app can take it up later: it draws the screen and `webOnly` goes from
+`screens.json`.
 
 ### `refLinear`: Project page
 
@@ -375,7 +397,7 @@ A Section Header and the Carousel after it are `sm` apart. The accessibility lab
 
 **Mini Player**, the same on both Spotify screens: picture `sample:6`, title "Night Ferry", subtitle "Low Tide Club", accessibility label "Now playing, Night Ferry, Low Tide Club", actions `devices` "Devices", `plusCircle` "Add", `play` (solid) "Play", progress 0.3.
 
-### `refSpotifyHome`: Home
+### `refSpotifyHome`: Music home
 
 View in `spotify`, dark. Follows the layout of the Home tab in the Spotify mobile app.
 
@@ -419,7 +441,7 @@ Screen Scaffold with Top Bar (size `large`, title "Recipients", leading content 
 2. Section Header "All accounts", with a plain List Group of List Items, two lines, each with a leading Avatar large (initials) and a trailing chevron: "Mara Pryce" / "Card ending in 4410", "MP"; "Robin Oakes" / "robin@example.com", "RO"; "Tomas Faris" / "Card ending in 2087", "TF"; "Olive Marsh" / "Harbour Bank · 5521", "OM"; "Hugo Varga" / "Northern Savings · 3306", "HV".
 3. The scaffold's `foot`: Inline Notice, tone `neutral`, dismissible, media `sample:5`, no title, body "Find the friends who already walk with Trail.", action link "Open your contacts".
 
-### `refWiseHome`: Home
+### `refWiseHome`: Money home
 
 View in `wise`, dark. Follows the layout of the Home tab in the Wise mobile app.
 
@@ -495,7 +517,7 @@ Screen Scaffold with Top Bar (leading `back`, actions `search`, `sliders`, `more
 1. A byline, Text heading and the actions, as on `refRedditFeed`. An Edge to Edge Divider.
 2. The replies, four levels deep. A reply is a byline without a button (the name muted, a Tag "Author" where it applies), Text body, and a Split Row with, at its end, Icon Buttons tertiary compact `more`, `compose`, `gift`, `chevronUp`, the votes as Text labelSmall (accent when voted, else muted) and `chevronDown`. The replies to it stand under it beside a vertical Divider, `md` from it. "4 more replies" is a Button tertiary compact, `plusCircle`.
 
-### `refRedditSearch`: Search the Reddit mobile app
+### `refRedditSearch`: Search a discussion app
 
 View in `reddit`, light. Drawn on the web only. Follows the layout of the search results of the Reddit mobile app.
 

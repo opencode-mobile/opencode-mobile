@@ -412,6 +412,11 @@ test("the see-through fill is the component's own, laid over the page and then a
   assert.equal(vars["--ds-glass-surface"], "rgba(25, 25, 25, 0.84)");
   assert.equal(vars["--ds-glass-surfaceSunken"], "rgba(32, 32, 32, 0.84)");
 });
+test("the web draws every screen of screens.json, under the same title, and no other", () => {
+  const byId = (one, other) => one.id.localeCompare(other.id), named = (list) => [...list].map(({ id, title }) => ({ id, title })).sort(byId);
+  assert.deepEqual(plain(named(lib.screens.values())), plain(named(sandbox.DS_SPEC.screens)));
+});
+
 test("the web draws glass at the strength that is checked", () => {
   for (const holds of ["words", "glyphs"]) assert.match(lib.createContext({ style: "linear", mode: "dark" }).vars["--ds-glass-surface"], new RegExp(`, ${STRENGTH.web[holds]}\\)$`));
 });
