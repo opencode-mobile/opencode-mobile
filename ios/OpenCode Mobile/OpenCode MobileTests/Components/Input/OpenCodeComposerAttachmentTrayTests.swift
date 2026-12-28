@@ -21,14 +21,13 @@ struct OpenCodeComposerAttachmentTrayTests {
         #expect(visible(100) == 136)
     }
 
-    /// The composer's height with `count` attachments when the screen offers `height`.
-    private func composerHeight(count: Int, offered height: CGFloat) -> CGFloat {
+    private func composer(count: Int, text: String = "") -> some View {
         let attachments = (0 ..< count).map {
             OpenCodeAttachmentPresentation(id: "\($0)", filename: "shot-\($0).png", variant: .image)
         }
-        let composer = OpenCodeSessionComposer(
+        return OpenCodeSessionComposer(
             state: .prompt(.init(
-                text: "",
+                text: text,
                 attachments: attachments,
                 selectedModelLabel: .verbatim("Model"),
                 selectedModeLabel: "Build",
@@ -40,7 +39,12 @@ struct OpenCodeComposerAttachmentTrayTests {
             )),
             onAction: { _ in }
         )
-        return UIHostingController(rootView: composer.ignoresSafeArea())
+        .ignoresSafeArea()
+    }
+
+    /// The composer's height with `count` attachments when the screen offers `height`.
+    private func composerHeight(count: Int, text: String = "", offered height: CGFloat) -> CGFloat {
+        UIHostingController(rootView: composer(count: count, text: text))
             .sizeThatFits(in: CGSize(width: 390, height: height)).height
     }
 
@@ -55,6 +59,30 @@ struct OpenCodeComposerAttachmentTrayTests {
         #expect(composerHeight(count: 14, offered: offered) <= offered + 0.5)
     }
 
+    /// The text field keeps its full height, for one line and at its five-line limit.
+    @Test(arguments: ["", "1\n2\n3\n4\n5\n6\n7"])
+    func shortScreen_leavesTheTextFieldItsHeight(text: String) throws {
+        let withoutAttachments = composerHeight(count: 0, text: text, offered: 800)
+        let roomy = try measured(count: 14, text: text, offered: 800)
+        let tight = try measured(count: 14, text: text, offered: withoutAttachments + 60)
+        #expect(roomy.field > 0)
+        #expect(abs(tight.field - roomy.field) < 1, "field \(tight.field), was \(roomy.field)")
+        #expect(tight.tray < roomy.tray - 1, "tray \(tight.tray), was \(roomy.tray)")
+    }
+
+    private func measured(count: Int, text: String, offered height: CGFloat) throws -> (field: CGFloat, tray: CGFloat) {
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: height))
+        window.rootViewController = UIHostingController(rootView: composer(count: count, text: text))
+        window.isHidden = false
+        defer { window.isHidden = true }
+        window.layoutIfNeeded()
+        let scrollViews = Self.scrollViews(in: window)
+        let field = try #require(scrollViews.first { $0 is UITextView })
+        // The model chips scroll too, but sideways.
+        let tray = try #require(scrollViews.first { !($0 is UITextView) && $0.contentSize.height > 500 })
+        return (field.bounds.height, tray.bounds.height)
+    }
+
     @Test func manyAttachments_scrollAndFollowANewOne() async throws {
         let model = TrayModel(count: 14)
         // Without a scene SwiftUI never runs the scroll animation.
@@ -66,7 +94,7 @@ struct OpenCodeComposerAttachmentTrayTests {
         defer { window.isHidden = true }
         window.layoutIfNeeded()
 
-        let scrollView = try #require(Self.scrollView(in: window))
+        let scrollView = try #require(Self.scrollViews(in: window).first)
         #expect(scrollView.isScrollEnabled)
         #expect(scrollView.contentSize.height > scrollView.bounds.height * 3)
         #expect(scrollView.contentOffset.y < 1)
@@ -88,12 +116,8 @@ struct OpenCodeComposerAttachmentTrayTests {
             && abs(scrollView.contentOffset.y + scrollView.bounds.height - scrollView.contentSize.height) < 1
     }
 
-    private static func scrollView(in view: UIView) -> UIScrollView? {
-        if let scrollView = view as? UIScrollView { return scrollView }
-        for subview in view.subviews {
-            if let found = scrollView(in: subview) { return found }
-        }
-        return nil
+    private static func scrollViews(in view: UIView) -> [UIScrollView] {
+        (view as? UIScrollView).map { [$0] } ?? view.subviews.flatMap(scrollViews(in:))
     }
 }
 
