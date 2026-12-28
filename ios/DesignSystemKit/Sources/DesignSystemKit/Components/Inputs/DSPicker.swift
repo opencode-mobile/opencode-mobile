@@ -246,47 +246,116 @@ struct DSPickerRowLayout: Layout {
 
 // MARK: Wheel
 
+/// How many rows a wheel shows.
+enum DSWheelRoom {
+    /// Nil where it does not turn and all its options stand under each other. Wheels side by side go on turning.
+    static func rows(room: CGFloat, row: CGFloat, hasWheelBeside: Bool) -> Int? {
+        [5, 3].first { CGFloat($0) * row <= room + 0.5 } ?? (hasWheelBeside ? 1 : nil)
+    }
+}
+
+extension EnvironmentValues {
+    @Entry var dsHasWheelBeside = false
+}
+
 private struct DSPickerWheel<Value: Hashable>: View {
     let options: [DSPickerOption<Value>]
     @Binding var selection: Value?
     let label: String
+    @State private var line: CGFloat = 0
+    @FocusState private var isFocused: Bool
+    @Environment(\.dsTheme) private var theme
+    @Environment(\.dsScrollRoom) private var scrollRoom
+    @Environment(\.dsHasWheelBeside) private var hasWheelBeside
+    @State private var window = CGFloat.infinity
+
+    var body: some View {
+        let height = max(theme.size.touch, line + theme.space.sm)
+        let rows = DSWheelRoom.rows(room: min(scrollRoom ?? window, window), row: height, hasWheelBeside: hasWheelBeside)
+        DSPickerWheelForm(options: options, selection: $selection, label: label, rows: rows, height: height, isFocused: $isFocused)
+            // Laid out anew on its choice: where the last one stood is no choice of the new one.
+            .id(rows)
+            .background {
+                Text(verbatim: " ").dsTextStyle(theme.component("picker").text("titleText")).hidden().accessibilityHidden(true)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { line = $0 }
+            }
+            .dsReadsWindowHeight { window = $0 }
+            .sensoryFeedback(.selection, trigger: selection)
+            // The new one is another control, so it has to be given the focus.
+            .onChange(of: rows) { if isFocused { Task { isFocused = true } } }
+    }
+}
+
+/// A wheel with so many rows, or without them all options.
+private struct DSPickerWheelForm<Value: Hashable>: View {
+    let options: [DSPickerOption<Value>]
+    @Binding var selection: Value?
+    let label: String
+    let rows: Int?
+    let height: CGFloat
+    @FocusState.Binding var isFocused: Bool
     /// The option in the middle, while the wheel turns too.
     @State private var middle: Int?
-    @State private var line: CGFloat = 0
     @State private var typed = ""
-    @FocusState private var isFocused: Bool
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsPreviewState) private var previewState
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
 
-    private static var shown: CGFloat { 5 }
-
     var body: some View {
-        let style = theme.component("picker")
-        let mark = style.option("selection", as: DSPickerSelection.self)
-        let height = max(theme.size.touch, line + theme.space.sm)
-        ScrollView(.vertical, showsIndicators: false) {
+        let style = theme.component("picker"), mark = style.option("selection", as: DSPickerSelection.self)
+        if let rows { wheel(rows, mark, style) } else { standing(mark, style) }
+    }
+
+    /// All options under each other, where there is no room to turn. The keys are those of the wheel.
+    private func standing(_ mark: DSPickerSelection, _ style: DSComponentStyle) -> some View {
+        VStack(spacing: 0) {
+            ForEach(options.indices, id: \.self) { index in
+                let isChosen = index == chosen
+                Button { selection = options[index].value } label: {
+                    label(index, isChosen: isChosen, mark, style).frame(minHeight: height)
+                        .overlay { if isChosen, mark == .outline { outline(style) } }
+                }
+                .buttonStyle(DSInsetPressableStyle(box: DSBox(isChosen ? bandFill(mark) : theme.fill(.ghost), radius: style.radius("radius"))))
+                .disabled(!options[index].isEnabled)
+                .accessibilityAddTraits(isChosen ? .isSelected : [])
+                .environment(\.dsPreviewState, isChosen && isFocused ? .focused : isChosen ? previewState : nil)
+                .dsShowsItself(isChosen && isFocused)
+            }
+        }
+        .dsTouchGap(vertical: 0)
+        .dsKeyStop($isFocused) { key in
+            switch key.key {
+            case .upArrow, .downArrow, .pageUp, .pageDown, .home, .end: press(key)
+            default: key.characters.first.map { $0.isLetter || $0.isNumber } == true && key.modifiers.isDisjoint(with: [.command, .control, .option])
+                ? find(key.characters) : .ignored
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(label)
+    }
+
+    private func wheel(_ rows: Int, _ mark: DSPickerSelection, _ style: DSComponentStyle) -> some View {
+        // The middle row is never faded.
+        let shown = CGFloat(rows), faded = min(0.35, (1 - 1 / shown) / 2)
+        return ScrollView(.vertical, showsIndicators: false) {
             VStack(spacing: 0) {
-                ForEach(options.indices, id: \.self) { index in row(index, height: height, mark, style) }
+                ForEach(options.indices, id: \.self) { index in row(index, mark, style) }
             }
             .scrollTargetLayout()
             .dsFocusMark(.restsItself)
         }
-        .contentMargins(.vertical, (Self.shown - 1) / 2 * height, for: .scrollContent)
+        .contentMargins(.vertical, (shown - 1) / 2 * height, for: .scrollContent)
         .scrollTargetBehavior(.viewAligned)
         .scrollPosition(id: $middle, anchor: .center)
-        .frame(height: height * Self.shown)
+        .frame(height: height * shown)
         .mask {
             LinearGradient(stops: [
-                .init(color: .clear, location: 0), .init(color: .black, location: 0.35), .init(color: .black, location: 0.65), .init(color: .clear, location: 1),
+                .init(color: rows == 1 ? .black : .clear, location: 0), .init(color: .black, location: faded), .init(color: .black, location: 1 - faded),
+                .init(color: rows == 1 ? .black : .clear, location: 1),
             ], startPoint: .top, endPoint: .bottom)
         }
         .background { band(mark, style).frame(height: height).dsFocusMark(.heart) }
-        .background {
-            Text(verbatim: " ").dsTextStyle(style.text("titleText")).hidden().accessibilityHidden(true)
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { line = $0 }
-        }
         .dsDimsWhenDisabled()
         .onAppear { if middle == nil { middle = chosen } }
         .onChange(of: selection) { if middle != chosen { turn(to: chosen, isAtOnce: isFocused) } }
@@ -296,7 +365,6 @@ private struct DSPickerWheel<Value: Hashable>: View {
             do { try await Task.sleep(for: .milliseconds(150)) } catch { return } // Still turning.
             settle()
         }
-        .sensoryFeedback(.selection, trigger: selection)
         .focusable(isEnabled)
         .focused($isFocused)
         .focusEffectDisabled()
@@ -314,25 +382,36 @@ private struct DSPickerWheel<Value: Hashable>: View {
 
     private var chosen: Int { options.firstIndex { $0.value == selection } ?? options.firstIndex(where: \.isEnabled) ?? 0 }
 
-    private func row(_ index: Int, height: CGFloat, _ mark: DSPickerSelection, _ style: DSComponentStyle) -> some View {
-        let isChosen = index == middle ?? chosen
-        return Text(options[index].label)
-            .dsTextStyle(style.text("titleText"))
-            .lineLimit(1)
-            .foregroundStyle(!isChosen ? theme.colors.textMuted : mark == .fill ? theme.colors.onAccentSoft : theme.colors.text)
+    private func row(_ index: Int, _ mark: DSPickerSelection, _ style: DSComponentStyle) -> some View {
+        label(index, isChosen: index == middle ?? chosen, mark, style)
             .opacity(options[index].isEnabled ? 1 : theme.state.disabledOpacity)
-            .padding(.horizontal, theme.space.lg)
-            .frame(maxWidth: .infinity)
             .frame(height: height)
             .contentShape(Rectangle())
             .onTapGesture { if options[index].isEnabled { choose(index) } }
     }
 
+    private func label(_ index: Int, isChosen: Bool, _ mark: DSPickerSelection, _ style: DSComponentStyle) -> some View {
+        Text(options[index].label)
+            .dsTextStyle(style.text("titleText"))
+            .lineLimit(1)
+            .foregroundStyle(!isChosen ? theme.colors.textMuted : mark == .fill ? theme.colors.onAccentSoft : theme.colors.text)
+            .padding(.horizontal, theme.space.lg)
+            .frame(maxWidth: .infinity)
+    }
+
+    private func bandFill(_ mark: DSPickerSelection) -> DSFillStyle {
+        mark == .check ? theme.selected(theme.fill(.sunken)) : theme.fill(mark == .fill ? .soft : .ghost)
+    }
+
+    private func outline(_ style: DSComponentStyle) -> some View {
+        dsShape(style.radius("radius")).strokeBorder(theme.marks.accentText, lineWidth: theme.stroke.thick)
+    }
+
     private func band(_ mark: DSPickerSelection, _ style: DSComponentStyle) -> some View {
-        let shape = dsShape(style.radius("radius")), fill = mark == .check ? theme.selected(theme.fill(.sunken)) : theme.fill(mark == .fill ? .soft : .ghost)
+        let shape = dsShape(style.radius("radius"))
         return Color.clear
-            .modifier(DSBoxModifier(box: DSBox(fill, radius: style.radius("radius")), isPressed: previewState == .pressed, scales: false))
-            .overlay { if mark == .outline { shape.strokeBorder(theme.marks.accentText, lineWidth: theme.stroke.thick) } }
+            .modifier(DSBoxModifier(box: DSBox(bandFill(mark), radius: style.radius("radius")), isPressed: previewState == .pressed, scales: false))
+            .overlay { if mark == .outline { outline(style) } }
             .overlay { if isFocused || previewState == .focused { shape.strokeBorder(theme.colors.focus, lineWidth: theme.state.focusWidth) } }
             .accessibilityHidden(true)
     }

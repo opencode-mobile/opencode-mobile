@@ -393,6 +393,7 @@ private struct DSRangeMonth: View {
                 year
             }
         }
+        .environment(\.dsHasWheelBeside, true)
         .onKeyPress(.return) {
             close()
             return .handled

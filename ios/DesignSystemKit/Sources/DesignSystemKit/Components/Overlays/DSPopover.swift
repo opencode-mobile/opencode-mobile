@@ -108,18 +108,18 @@ private struct DSPopoverStage<Content: View>: View {
     var body: some View {
         GeometryReader { area in
             let origin = area.frame(in: .global).origin
+            let place = anchor.offsetBy(dx: -origin.x, dy: -origin.y)
+            let placement = DSAnchoredPlacement(
+                edge: edge == .above ? .top : .bottom, alignment: align.placement, gap: theme.popoverGap, margin: theme.space.screen,
+                isRightToLeft: layoutDirection == .rightToLeft
+            )
             DSOverlayLayer(
                 scrim: .clear, alignment: .topLeading, transition: .opacity, onTapOutside: onDismiss, onEscape: onDismiss,
                 dismissLabel: dismissLabel, closesOnDrag: true, isInstantWhenReduced: true
             ) {
-                DSAnchoredRoomLayout(
-                    placement: DSAnchoredPlacement(
-                        edge: edge == .above ? .top : .bottom, alignment: align.placement, gap: theme.popoverGap, margin: theme.space.screen,
-                        isRightToLeft: layoutDirection == .rightToLeft
-                    ),
-                    anchor: anchor.offsetBy(dx: -origin.x, dy: -origin.y)
-                ) {
+                DSAnchoredRoomLayout(placement: placement, anchor: place) {
                     DSPopoverPanel(label: label, anchor: anchor, space: .global, content: content)
+                        .environment(\.dsScrollRoom, placement.room(anchor: place, in: CGRect(origin: .zero, size: area.size)))
                 }
             }
         }

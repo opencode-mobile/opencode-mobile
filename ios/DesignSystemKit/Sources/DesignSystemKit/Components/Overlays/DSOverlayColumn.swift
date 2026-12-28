@@ -30,6 +30,9 @@ struct DSOverlayColumn<Head: View, Content: View, Foot: View>: View {
         }
     }
 
+    /// How tall the part that scrolls may be, whatever is in it.
+    private func body(_ rolls: Bool) -> CGFloat? { room > 0 ? max(0, room - (rolls ? 0 : fixed.values.reduce(0, +))) : nil }
+
     private func scroller(_ rolls: Bool) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
@@ -38,6 +41,7 @@ struct DSOverlayColumn<Head: View, Content: View, Foot: View>: View {
                 if rolls { part(.foot) }
             }
             .dsReadsFromTop(label)
+            .environment(\.dsScrollRoom, body(rolls))
         }
         .scrollBounceBehavior(.basedOnSize)
     }

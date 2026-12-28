@@ -254,6 +254,9 @@ struct DSAnchoredPlacement {
         )
     }
 
+    /// How tall an overlay that is made shorter may be.
+    func room(anchor: CGRect, in area: CGRect) -> CGFloat { max(0, anchor.minY - area.minY - gap * 2, area.maxY - anchor.maxY - gap * 2) }
+
     private func left(of width: CGFloat, anchor: CGRect, in area: CGRect) -> CGFloat {
         let x = switch alignment {
         case .center: anchor.midX - width / 2
