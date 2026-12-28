@@ -22,7 +22,7 @@ order in the file is the order within a group. "Screens" in `playground.md` says
 | Spotify | `refSpotify`, `refSpotifySearch`, `refSpotifyHome`; `refSpotifyMix`, `refSpotifyPlaying`, `refSpotifyLiked`, `refSpotifyCreate` (web only) |
 | Wise | `refWise`, `refWiseRecipients`, `refWiseHome`, `refWiseCurrency`, `refWiseInterest`; `refWisePayments`, `refWiseConsent`, `refWiseIntro`, `refWiseGuide`, `refWiseAccount` (web only) |
 | Reddit | `refRedditFeed`, `refRedditThread`, `refRedditSearch` (web only) |
-| Bolt | `refBoltHome`, `refBoltChoose`, `refBoltRide` (web only) |
+| Bolt | `refBoltHome`, `refBoltChoose`, `refBoltRide`, `refBoltActivity`, `refBoltAccount`, `refBoltRoute` (web only) |
 | Trade Republic | `refTradeRepublicHome`, `refTradeRepublicItem`, `refTradeRepublicLog`, `refTradeRepublicBrowse`, `refTradeRepublicProfile`, `refTradeRepublicPin` (web only) |
 | Zalando | `refZalandoHome`, `refZalandoFind`, `refZalandoList`, `refZalandoBoards`, `refZalandoAccount`, `refZalandoItem` (web only) |
 
@@ -660,13 +660,13 @@ Screen Scaffold with Top Bar (leading `back`, `search` with a value and icon `no
 
 ### `refBoltHome`: Travel home
 
-View in `bolt`, light. Drawn on the web only. Follows the layout of the home screen of the Bolt mobile app.
+View in `bolt`, light. Drawn on the web only. Follows a picture of the home screen of the Bolt mobile app.
 
-Screen Scaffold with the Tab Bar (Start `home` selected, Trips `calendar`, Me `user`) and no Top Bar.
+Screen Scaffold with the Tab Bar (Start `home` selected, Trips `note`, Me `user`) and no Top Bar.
 
-1. Inline Notice, neutral, glyph `bell`, with a dismiss button.
+1. Edge to Edge, `scroll`: Carousel, `peek`, items 340 wide, of two Inline Notices, info, `bell` and `gift`, each with a dismiss button.
 2. Text title "Out before the rain?".
-3. Grid of three: Media Tiles, `wide`, `center`, each with a drawn vehicle.
+3. Grid of two: four sunken Surfaces, corner `sm`, each round a Media Tile, `wide`, `center`, with a drawn vehicle.
 4. Action Tile, `inline`, `search`, "Pick a place to go", no caption.
 5. A plain List Group of three List Items, two lines, with leading icons.
 
@@ -689,6 +689,35 @@ The map of `refBoltChoose`. At its top a raised Surface with a Split Row: Status
 2. List Item with the driver: Avatar large, title icon `star`, subtitle, Tag with the plate.
 3. Grid of three Icon Buttons, secondary, label `below`: `phone`, `send`, `shield`.
 4. Step List with two stops, the first current. Then how to pay with the price, and Button secondary, `fill`, "Cancel the car". Edge to Edge Dividers between the parts.
+
+### `refBoltActivity`: Trips so far
+
+View in `bolt`, light. Drawn on the web only. Follows a picture of the list of past trips of the Bolt mobile app.
+
+Screen Scaffold with a large Top Bar, "Trips", action `sliders`, and the Tab Bar of `refBoltHome` with Trips selected.
+
+1. Card, plain, media `top`: the map of `refBoltChoose`; under it a List Item, two lines, with a square Image of a drawn vehicle and a trailing value, and one Button, compact, secondary, "Row again".
+2. Four List Items of the same kind with a Divider between each two.
+
+### `refBoltAccount`: Me
+
+View in `bolt`, light. Drawn on the web only. Follows a picture of the account page of the Bolt mobile app; the rows after the ninth were not seen.
+
+Screen Scaffold with a large Top Bar, "Me", without actions, and the Tab Bar of `refBoltHome` with Me selected.
+
+1. Split Row: Text heading over a row with an Icon `star`, solid, accent, Text label and an Icon `info`; at the end a large Avatar `camera`.
+2. Six List Items, one line, with a large Icon, muted, and a chevron: `user`, `card`, `compose`, `shield`, `pin`, `settings`. A Divider between each two.
+3. A band from edge to edge, `sm` high, drawn by the screen.
+4. Three List Items, two lines, `heart`, `bookmark`, `gift`; the second has a Badge, count 2, accent, before its chevron.
+
+### `refBoltRoute`: Where from, where to
+
+View in `bolt`, light. Drawn on the web only. Follows a picture of the route entry of the Bolt mobile app.
+
+Screen Scaffold with a Top Bar, leading `close`, "A trip for later".
+
+1. Two Text Inputs, leading icons `circle` and `pin`, the first filled, the second focused and empty; after each an Icon Button, tertiary: `plus` "Add a stop", `transfer` "Turn the trip around".
+2. Seven List Items, two lines, with a large Icon, muted, and a trailing value that says how far it is. A Divider between each two.
 
 ### `refTradeRepublicHome`: What you own
 

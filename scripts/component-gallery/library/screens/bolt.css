@@ -14,3 +14,9 @@
 .screen-grabber { display: block; inline-size: var(--ds-size-controlSm); block-size: var(--ds-space-xs); margin: 0 auto var(--ds-space-md); border-radius: var(--ds-radius-full); background: var(--ds-color-borderStrong); }
 .screen-car { inline-size: calc(var(--ds-size-controlLg) * 2); }
 .ds-root .screen-car > .ds-image { background: none; }
+/* A map in a card, a way to travel in one block, the band between two parts, and a field with a button after it. */
+.screen-bolt-mapBox { position: relative; aspect-ratio: 8 / 3; }
+.ds-root .screen-bolt-way > .ds-surface { block-size: 100%; padding: var(--ds-space-sm); }
+.screen-bolt-band { block-size: var(--ds-space-sm); background: var(--ds-color-surfaceSunken); }
+.screen-bolt-end { display: flex; align-items: center; gap: var(--ds-space-xs); }
+.screen-bolt-end > .ds-field { flex: 1; min-inline-size: 0; }
