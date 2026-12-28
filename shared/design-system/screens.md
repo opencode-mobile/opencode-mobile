@@ -559,10 +559,10 @@ View in `linear`, dark. Drawn on the web only. Follows the layout of the sheet o
 
 `refLinearIssue` under an open Bottom Sheet, `edge` `floating`, detent `content`, title "At a glance", `headEnd` an Icon Button `close` "Close", no actions. Its content, `lg` apart:
 
-1. A plain List Group of four List Items, look `roomy` as all rows of the sheet, one line, with a leading Icon: "Next up" `circle`, "Soon" `priority`, "Odile" with a tiny Avatar, "No day picked yet" `calendar`, muted.
-2. Section Header "What it touches", `sm` over a Flow Layout of three Buttons, compact, secondary, `circle`, and an Icon Button `plus`, compact, secondary.
-3. Section Header "Where it belongs" with no gap to its rows: "Trail watch" `mobile` accent, with an Icon Button `chevronRight`, compact, secondary, at the end; "Not in a season yet" `circleDashed`, muted.
-4. Section Header "Goes with", same rows: "Tie it to another page" `plus`, muted.
+1. A plain List Group of four List Items, look `roomy` as all rows of the sheet, one line, with a leading Icon: "Next up" `circle`, "Soon" `priority`, "Odile" with a tiny Avatar, "No day picked yet" `calendar`, `faint` with its glyph.
+2. Section Header "What it touches", `sm` over a Flow Layout of four Buttons, compact, secondary, each with a `leadingDot` in its own colour ("Rain", "Ferries", "Bells", "Wrist"), and an Icon Button `plus`, compact, secondary.
+3. Section Header "Where it belongs" with no gap to its rows: "Trail watch" `mobile` accent, with an Icon Button `chevronRight`, compact, secondary, at the end; "Not in a season yet" `circleDashed`, `faint`.
+4. Section Header "Goes with", same rows: "Tie it to another page" `plus`, `faint`.
 5. Section Header "Close to this", same rows: "Umbrella count at the start" and "Dry places on the map", `circle`.
 
 ### `refLinearChat`: Ask the assistant
@@ -727,7 +727,7 @@ View in `bolt`, light. Drawn on the web only. Follows a picture of the list of p
 
 Screen Scaffold, look `roomy`, with a large Top Bar, "Trips", action `sliders`, and the Tab Bar of `refBoltHome` with Trips selected.
 
-1. Card, plain, media `top`: the map of `refBoltChoose`; under it a List Item, look `bolt.last`, two lines, with a square Image of a drawn vehicle and Text body muted with the price at its end, and one Button, look `bolt.small`, compact, secondary, "Row again".
+1. Card, look `tight`, plain, media `top`: the map of `refBoltChoose`; under it a List Item, look `bolt.last`, two lines, with a square Image of a drawn vehicle and Text body muted with the price at its end, and one Button, look `bolt.small`, compact, secondary, "Row again".
 2. A List Group, look `ruled`, of four List Items of the same kind, look `bolt.past`.
 
 ### `refBoltAccount`: Me
@@ -785,11 +785,11 @@ View in `traderepublic`, light. Drawn on the web only. Follows the layout of an 
 
 View in `traderepublic`, dark. Drawn on the web only. Follows a picture of the page for finding things in the Trade Republic mobile app; what the last cards hold is partly covered there and unverified.
 
-Screen Scaffold without bars. In `floatingBar` a Search Field, "Try soup", and an Icon Button `filter`, look `traderepublic.foot`, secondary, over a Bottom Fade.
+Screen Scaffold without bars. In `floatingBar` a Search Field, "Try soup", and an Icon Button `filter`, look `traderepublic.filter`, secondary, over a Bottom Fade.
 
 1. Page Header with a title only. Edge to Edge, `scroll`: Chips, single selection, scrolling: "Harbour" selected, "Hills", "Odd ones".
 2. Edge to Edge, `scroll`: Carousel, `peek`, items 140 wide: Text caption muted over Text caption and a change.
-3. Section "Heard on the pier": a Carousel, `peek`, items 108 wide, of Cards, `tonal`, each with a mini Avatar, a small Charts `sparkline`, Text labelSmall and a change.
+3. Section "Heard on the pier": a Carousel, `peek`, items 108 wide, of Cards, look `traderepublic.tile`, plain, each with a mini Avatar, a small Charts `sparkline`, Text labelSmall and a change.
 4. Section "Workshops and boats": an illustration, drawn by the screen: nine blocks sized by worth and coloured by their change, each with an arrow up or down. Its label counts the blocks that are up and down and names the largest. After it, for a screen reader, a list with the nine names and signed changes; under it Text caption muted.
 5. Section "Odd ones": a Carousel, `peek`, items 264 wide, of Cards, `tonal`, with two Split Rows.
 
@@ -800,8 +800,8 @@ View in `traderepublic`, dark. Drawn on the web only. Follows a picture of the p
 The scaffold, the buttons and items 1 and 2 of `refTradeRepublicHome`, with neither page chosen.
 
 1. Page Header: eyebrow "Just you", title "Odile Marsh".
-2. Edge to Edge, `scroll`: Carousel, `peek`, items 132 wide, of three Cards, `tonal`: Text bodyStrong muted over an Avatar Group, Text bodyStrong, or a large Icon `mail`, muted.
-3. Section "In the back room": a plain List Group of four List Items, look `disc`, two lines, with a leading icon: `phone`, `file`, `folder`, `settings`.
+2. Edge to Edge, `scroll`: Carousel, `peek`, items 132 wide, of three Cards, look `traderepublic.tile`, plain: Text bodyStrong muted over a small Avatar Group, Text bodyStrong, or a tiny Avatar `mail`.
+3. Section "In the back room": a plain List Group of four List Items, look `traderepublic.entry`, two lines, with a leading tiny Avatar: `phone`, `file`, `folder`, `settings`. The first has the tone `link`.
 
 ### `refTradeRepublicPin`: Unlock with a code
 
