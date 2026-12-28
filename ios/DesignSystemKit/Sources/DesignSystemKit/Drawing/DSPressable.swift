@@ -23,9 +23,10 @@ struct DSPressableBody<Label: View>: View {
 
     var body: some View {
         label
+            .dsDimsWhenDisabled(box.isGlass)
             .modifier(DSBoxModifier(box: box, isPressed: isPressed))
             .dsFocusRing(radius: box.radius, squareEdges: box.squareEdges, isFocused: isFocused)
-            .dsDimsWhenDisabled(isGlass: box.isGlass)
+            .dsDimsWhenDisabled(!box.isGlass)
             .dsTouchTarget()
             .focusEffectDisabled()
             .animation(theme.motion.animation(.quick), value: isPressed)
@@ -94,14 +95,15 @@ public extension View {
     }
 
     /// The style's disabled opacity while `isEnabled` is false. Nested components dim only once.
-    func dsDimsWhenDisabled() -> some View { modifier(DSDisabledModifier(isGlass: false)) }
+    func dsDimsWhenDisabled() -> some View { dsDimsWhenDisabled(true) }
 
     /// Takes no input while `isBusy`, without looking disabled.
     func dsBusy(_ isBusy: Bool) -> some View { modifier(DSBusyModifier(isBusy: isBusy)) }
 }
 
 extension View {
-    func dsDimsWhenDisabled(isGlass: Bool) -> some View { modifier(DSDisabledModifier(isGlass: isGlass)) }
+    /// Faint glass would show the page sharply, so a surface that is glass dims what stands on it and not itself.
+    func dsDimsWhenDisabled(_ isOn: Bool) -> some View { modifier(DSDisabledModifier(isOn: isOn)) }
 
     /// One layer, or the parts of a faint view show through each other. Glass in a layer has nothing behind it to show.
     @ViewBuilder func dsLayer(isGlass: Bool) -> some View { if isGlass { self } else { compositingGroup() } }
@@ -133,16 +135,16 @@ private struct DSFocusRingModifier: ViewModifier {
 }
 
 private struct DSDisabledModifier: ViewModifier {
-    let isGlass: Bool
+    let isOn: Bool
     @Environment(\.dsTheme) private var theme
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.dsSkipsDimming) private var skips
 
     func body(content: Content) -> some View {
         content
-            .environment(\.dsSkipsDimming, skips || !isEnabled)
-            .dsLayer(isGlass: isGlass)
-            .opacity(isEnabled || skips ? 1 : theme.state.disabledOpacity)
+            .environment(\.dsSkipsDimming, skips || isOn && !isEnabled)
+            .dsLayer(isGlass: !isOn)
+            .opacity(!isOn || isEnabled || skips ? 1 : theme.state.disabledOpacity)
     }
 }
 

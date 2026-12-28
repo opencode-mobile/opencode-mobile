@@ -89,6 +89,7 @@ public struct DSTabBar<ID: Hashable>: View {
                 } else if !floats {
                     Color.clear.dsBox(DSBox(fill(style), radius: theme.shape.none, elevation: style.elevation("elevation")).glass(isGlass))
                         .dsGlassStaysBehind()
+                        .padding(.bottom, isGlass ? -placement.overhang : 0)
                         .ignoresSafeArea(edges: [.bottom, .horizontal])
                 }
             }
@@ -134,19 +135,15 @@ extension DSTheme {
     }
 }
 
-/// The page's end behind a bar without a fill: nothing above the bar, most of it at the bar's edge and all of it at the
-/// bottom of the screen.
+/// The page's end above a bar without a fill. From the bar's top edge down nothing of the page shows.
 private struct DSTabBarFade: View {
     @Environment(\.dsTheme) private var theme
 
     var body: some View {
         let reach = theme.size.touch * 2, color = theme.colors.bgSubtle
-        GeometryReader { area in
-            LinearGradient(stops: [
-                Gradient.Stop(color: color.opacity(0), location: 0),
-                Gradient.Stop(color: color.opacity(0.8), location: min(1, reach / max(1, area.size.height))),
-                Gradient.Stop(color: color, location: 1),
-            ], startPoint: .top, endPoint: .bottom)
+        VStack(spacing: 0) {
+            LinearGradient(colors: [color.opacity(0), color], startPoint: .top, endPoint: .bottom).frame(height: reach)
+            color
         }
         .padding(.top, -reach)
         .ignoresSafeArea(edges: [.bottom, .horizontal])

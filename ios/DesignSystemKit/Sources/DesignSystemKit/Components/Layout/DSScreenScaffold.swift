@@ -196,14 +196,14 @@ public struct DSScreenScaffold<
         let tabBar = theme.component("tabBar"), floats = tabBar.option("container", as: DSTabBarContainer.self) == .floating
         let inset = floats ? tabBar.space("inset") : padX, besideGap = tabBar.space("besideGap")
         if hasSide {
-            bottomBar.environment(\.dsHidesTabBar, true)
+            bottomBar.environment(\.dsHidesTabBar, true).environment(\.dsBarPlacement, DSBarPlacement(overhang: theme.space.lg))
         } else if BesideTabBar.self == EmptyView.self {
-            bottomBar.environment(\.dsBarPlacement, DSBarPlacement(margin: inset, bottomGap: gap))
+            bottomBar.environment(\.dsBarPlacement, DSBarPlacement(margin: inset, bottomGap: gap, overhang: theme.space.lg))
         } else {
             // Over a docked bar, which keeps this much free under it.
             let room = theme.size.controlLg + theme.space.sm * 2 + padX
             DSBarWithButton(gap: floats ? besideGap : nil) {
-                bottomBar.environment(\.dsBarPlacement, DSBarPlacement(margin: inset, trailing: floats ? 0 : room))
+                bottomBar.environment(\.dsBarPlacement, DSBarPlacement(margin: inset, trailing: floats ? 0 : room, overhang: theme.space.lg))
                 // It lies on a docked bar.
                 besideTabBar.padding(.trailing, inset).dsOnGlass(!floats && tabBar.isGlass("material", in: glassRoom))
             }
@@ -378,12 +378,14 @@ private struct DSScreenInset: ViewModifier {
     }
 }
 
-/// The room a floating bar keeps around itself. Nothing outside a scaffold.
+/// Where a bar stands on its screen, and the room a floating one keeps around itself. Nothing outside a scaffold.
 struct DSBarPlacement {
     var margin: CGFloat = 0
     /// The room at the end when a button stands there.
     var trailing: CGFloat?
     var bottomGap: CGFloat = 0
+    /// How far docked glass runs on below the screen, which leaves the rim of its bottom edge out of sight.
+    var overhang: CGFloat = 0
 }
 
 extension EnvironmentValues {

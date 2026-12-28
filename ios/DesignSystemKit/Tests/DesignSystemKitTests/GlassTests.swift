@@ -96,6 +96,28 @@ struct GlassTests {
         #expect(DSSelectionColors(.text, theme: theme).pill.background == theme.colors.surfaceSunken)
     }
 
+    @Test func aDisabledSurfaceOfGlassDimsWhatStandsOnItOnce() throws {
+        func square(_ dims: Bool...) throws -> CGImage {
+            let view = dims.reduce(AnyView(Color.red.frame(width: 20, height: 20))) { AnyView($0.dsDimsWhenDisabled($1)) }
+            return try picture(view.disabled(true), theme: theme)
+        }
+        // The content, then the surface: solid is dimmed as a whole, glass only in its content.
+        #expect(try !differ(square(false, true), square(true, false)))
+        #expect(try !differ(square(true), square(true, false)))
+        #expect(try differ(square(false), square(true)))
+    }
+
+    @Test func emptyFieldsKeepTheirLineOnGlass() throws {
+        let glass = theme.onGlass
+        for (name, view) in [
+            ("checkbox", AnyView(DSCheckbox("Done", isChecked: .constant(false)))),
+            ("field", AnyView(DSTextInput(text: .constant("")))),
+        ] {
+            let onGlass = glass.with(colors: glass.colors.replacing([.border: .red, .borderStrong: .red]), isOnGlass: true)
+            #expect(try differ(picture(view, width: 200, theme: glass), picture(view, width: 200, theme: onGlass)), "\(name)")
+        }
+    }
+
     @Test func coloursStayAsTheyAreOnGlass() {
         let glass = theme.onGlass
         for (fill, tone) in [(DSFill.solid, DSTone.accent), (.soft, .neutral), (.tonal, .accent), (.tonal, .danger)] {

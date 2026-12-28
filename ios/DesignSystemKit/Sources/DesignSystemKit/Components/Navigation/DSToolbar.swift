@@ -11,6 +11,7 @@ public struct DSToolbar: View {
     private let content: AnyView?
     @Environment(\.dsTheme) private var theme
     @DSGlassReader private var glassRoom
+    @Environment(\.dsBarPlacement) private var place
 
     public init(_ actions: [DSBarAction], placement: Placement = .bottom, accessibilityLabel: String? = nil) {
         self.actions = actions
@@ -68,6 +69,7 @@ public struct DSToolbar: View {
                 .background {
                     Color.clear.dsBox(DSBox(fill(background, 0), radius: theme.shape.none, elevation: elevation).glass(isGlass))
                         .dsGlassStaysBehind()
+                        .padding(.bottom, isGlass ? -place.overhang : 0)
                         .ignoresSafeArea(edges: [.bottom, .horizontal])
                 }
         }

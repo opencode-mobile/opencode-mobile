@@ -81,9 +81,10 @@ public struct DSMiniPlayer: View {
             .frame(height: style.size("pictureSize") + padding * 2)
             .background { strip(box) }
             .modifier(MiniPlayerProgress(bar: bar(style), alignment: place(style) == .top ? .top : .bottom, box: box, inset: place(style) == .inset ? padding : nil))
+            .dsDimsWhenDisabled(box.isGlass)
             .modifier(DSBoxModifier(box: box, isPressed: isPressed))
             .dsFocusRing(radius: box.radius, isFocused: isFocused)
-            .dsDimsWhenDisabled(isGlass: box.isGlass)
+            .dsDimsWhenDisabled(!box.isGlass)
             .animation(theme.motion.animation(.quick), value: isPressed)
         }
         .accessibilityElement(children: .contain)

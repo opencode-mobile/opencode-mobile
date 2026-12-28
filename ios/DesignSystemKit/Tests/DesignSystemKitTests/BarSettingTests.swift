@@ -49,6 +49,14 @@ struct BarSettingTests {
     }
 
     /// Selecting an item changes its weight and not its width.
+    @Test func nothingShowsThroughABarThatFadesThePageAboveIt() throws {
+        let fading = theme.overriding("tabBar", ["container": "docked", "fill": "fade"])
+        let bar = DSTabBar([DSTabBarItem(id: 1, glyph: .home, label: "Home"), DSTabBarItem(id: 2, glyph: .user, label: "Me")], selection: .constant(1))
+        func over(_ page: Color, room: CGFloat = 0) throws -> CGImage { try picture(bar.padding(.top, room).background(page).clipped(), width: 320, theme: fading) }
+        #expect(try !differ(over(.red), over(.green)))
+        #expect(try differ(over(.red, room: 20), over(.green, room: 20)))
+    }
+
     @Test func aLighterLabelKeepsItsRoom() throws {
         func width(_ weight: String, selected: Int) throws -> Int {
             let bar = DSTabBar([DSTabBarItem(id: 0, glyph: .home, label: "Everything"), DSTabBarItem(id: 1, glyph: .user, label: "Recipients")], selection: .constant(selected))
