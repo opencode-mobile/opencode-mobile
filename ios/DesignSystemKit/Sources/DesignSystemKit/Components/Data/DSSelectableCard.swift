@@ -63,7 +63,7 @@ public struct DSSelectableCard: View {
             if look == .fill { fill = theme.fill(.tonal, tone: .accent, stroke: stroke) }
             let ring = style.stroke("selectedStroke")
             if ring > 0 {
-                fill.border = theme.colors.accentText
+                fill.border = theme.marks.accentText
                 fill.borderWidth = ring
             }
         }

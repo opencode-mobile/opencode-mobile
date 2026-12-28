@@ -221,7 +221,7 @@ public struct DSReorderableList<Item: Identifiable, Row: View>: View {
                 dsShape(style.radius("liftRadius")).fill(theme.colors.surfaceSunken)
                     .frame(height: slot.height).padding(.horizontal, -theme.space.sm).offset(y: slot.minY).accessibilityHidden(true)
             case .line:
-                Rectangle().fill(theme.colors.accentText).frame(height: theme.stroke.thick).offset(y: slot.minY).accessibilityHidden(true)
+                Rectangle().fill(theme.marks.accentText).frame(height: theme.stroke.thick).offset(y: slot.minY).accessibilityHidden(true)
             }
         }
     }

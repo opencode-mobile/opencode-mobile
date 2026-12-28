@@ -38,18 +38,19 @@ public struct DSSnackbar: View {
         let style = theme.component("snackbar")
         let word = style.fill("fill")
         let fill = theme.fill(word, stroke: style.stroke("stroke"))
+        let isGlass = style.isGlass("material", in: glassRoom)
         HStack(spacing: theme.space.md) {
             if tone != .neutral { chip.allowsHitTesting(false) }
             DSBannerWords(gap: theme.space.md, lineGap: theme.space.sm, least: theme.size.touch * 2, hugs: true, reach: theme.space.sm) {
                 Text(message).dsTextStyle(theme.type.body).allowsHitTesting(false)
                 DSLongestWord(message, theme.type.body)
-                if action == .button { button(color: word == .surface ? theme.colors.accentText : fill.content) }
+                if action == .button { button(color: word == .surface ? (isGlass ? theme.onGlass : theme).colors.accentText : fill.content) }
             }
         }
         .padding(.vertical, theme.space.sm)
         .padding(.horizontal, theme.space.lg)
         .frame(minHeight: theme.size.controlLg)
-        .dsBox(DSBox(fill, radius: style.radius("radius"), elevation: style.elevation("elevation"), takesTaps: false).glass(style.isGlass("material", in: glassRoom), of: style))
+        .dsBox(DSBox(fill, radius: style.radius("radius"), elevation: style.elevation("elevation"), takesTaps: false).glass(isGlass, holds: .words))
         .accessibilityElement(children: .contain)
         .modifier(DSSnackbarPosition(phase: phase))
     }

@@ -111,14 +111,14 @@ public struct DSIconButton: View {
         case .secondary: theme.fill(style.fill("secondaryFill"), stroke: stroke).withContent(style.color("secondaryColor"))
         // In a bar it has the bar's own colour.
         case .tertiary: barLook != nil || keepsGlyphColor ? theme.fill(.ghost) : theme.fill(.ghost).recoloured(style.color("tertiaryColor"))
-        case .danger: theme.fill(.ghost).recoloured(theme.colors.danger)
+        case .danger: theme.fill(.ghost).recoloured(theme.content(.dangerText, .glyph))
         }
         if let barLook, barLook.circle != nil {
             // A primary action keeps its colour, or it would no longer stand out. In a capsule the capsule has the fill.
             var circle = barLook.isInCapsule ? theme.fill(.ghost) : theme.fill(.sunken, stroke: barLook.stroke)
             if emphasis == .primary { circle = fill }
             if emphasis == .danger { circle.content = fill.content }
-            return DSBox(circle, radius: theme.shape.full).glass(barLook.isGlass && !barLook.isInCapsule && emphasis != .primary, of: theme.component("topBar"))
+            return DSBox(circle, radius: theme.shape.full).glass(barLook.isGlass && !barLook.isInCapsule && emphasis != .primary, holds: .glyphs)
         }
         if let cell { return DSBox(.plain(cell.color), radius: style.radius("radius")) }
         return DSBox(fill, radius: style.radius("radius"), elevation: style.elevation("elevation"))

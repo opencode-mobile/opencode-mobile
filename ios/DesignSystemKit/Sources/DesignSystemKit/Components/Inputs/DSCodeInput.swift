@@ -22,7 +22,7 @@ public struct DSCodeInput: View {
     @State private var ownFocus = false
     /// The value the error was about. The first change clears it.
     @State private var wrongValue: String?
-    @Environment(\.dsTheme) private var theme
+    @DSFieldTheme private var theme
     @Environment(\.dsPreviewState) private var previewState
     @Environment(\.dsFormContext) private var form
 
@@ -111,7 +111,7 @@ public struct DSCodeInput: View {
 
 /// Where the next digit goes.
 private struct DSCaret: View {
-    @Environment(\.dsTheme) private var theme
+    @DSFieldTheme private var theme
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
 
     var body: some View {

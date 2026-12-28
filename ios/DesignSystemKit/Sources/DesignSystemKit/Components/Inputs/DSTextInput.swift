@@ -19,7 +19,7 @@ public struct DSTextInput: View {
     private let clearLabel: String
     private let label: String?
     @FocusState private var isFocused: Bool
-    @Environment(\.dsTheme) private var theme
+    @DSFieldTheme private var theme
     @Environment(\.dsPreviewState) private var previewState
     @Environment(\.dsFormContext) private var form
 

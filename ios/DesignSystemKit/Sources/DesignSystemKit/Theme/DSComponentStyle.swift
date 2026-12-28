@@ -18,6 +18,8 @@ public struct DSComponentStyle: Sendable {
     /// draws one component's configuration.
     public var renderer: String? { theme.style.components[id]?["renderer"] }
 
+    var refusesGlass: Bool { theme.refusesGlass(id) }
+
     public func radius(_ key: String) -> CGFloat { step(key, DSRadiusStep.self).map { theme.shape[$0] } ?? 0 }
     public func stroke(_ key: String) -> CGFloat { step(key, DSStrokeStep.self).map { theme.stroke[$0] } ?? 0 }
     public func elevation(_ key: String) -> DSElevation { step(key, DSElevationLevel.self).map { theme.elevation[$0] } ?? .none }

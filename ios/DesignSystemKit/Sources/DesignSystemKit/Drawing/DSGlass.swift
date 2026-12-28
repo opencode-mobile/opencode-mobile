@@ -20,22 +20,45 @@ struct DSGlassRoom: Equatable {
 }
 
 extension DSComponentStyle {
-    /// "When it is drawn" in the spec's section on glass. The settings a material needs count already in its value.
+    /// "When it is drawn" in the spec's section on glass, in its order: the setting and the place, then what is around, then
+    /// whether it could be read, then the person and the system. Where this is false inside glass the surface is a wash, by the colours of `onGlass`, and
+    /// elsewhere it is solid. The settings a material needs count already in its value.
     /// `isInPlace` is false where the component is never glass, such as a Toolbar in the page.
     func isGlass(_ key: String, isInPlace: Bool = true, in room: DSGlassRoom) -> Bool {
         option(key, as: DSMaterial.self) == .glass && isInPlace
-            && !room.isOnGlass && !room.reducesTransparency && !room.increasesContrast && room.canDraw
+            && !room.isOnGlass && !refusesGlass && !room.reducesTransparency && !room.increasesContrast && room.canDraw
     }
+}
 
-    /// How strong the component's own fill lies on the system's glass, which alone lets so much through that small text over
-    /// a strong colour is hard to read. Bars and buttons hold glyphs and short labels in `text`, and can show more of the page.
-    /// At 0.8 muted and accent text reaches a contrast of 4.5 over the playground's backdrop wherever its fill leaves room.
-    var glassFillOpacity: Double {
-        switch id {
-        case "tabBar", "floatingDock", "toolbar", "fab", "topBar": 0.6
-        default: 0.8
+/// What a surface of glass holds. It decides how strong the surface's own fill lies on the system's glass.
+///
+/// The numbers are those of the spec: the lowest at which `text` can be read over white and over black, with no credit for the
+/// glass. `tool.mjs check` calculates them.
+enum DSGlassContent: CaseIterable {
+    case glyphs
+    /// A number, a time and a count beside a glyph too. A Badge stands on a fill of its own.
+    case words
+
+    var fillOpacity: Double {
+        switch self {
+        case .glyphs: 0.65
+        case .words: 0.84
         }
     }
+}
+
+enum DSMark: CaseIterable { case word, glyph }
+
+extension DSColorRole {
+    /// The role that is drawn on glass for a word or a glyph that has this one on a solid surface. Only the glyph of something
+    /// destructive keeps its colour, since the word beside it says the same.
+    func onGlass(_ mark: DSMark) -> DSColorRole { self == .dangerText && mark == .glyph ? .dangerText : .text }
+}
+
+/// Whether there are words inside, for a surface that takes any content.
+struct DSHoldsWords: PreferenceKey {
+    static var defaultValue: Bool { false }
+    static func reduce(value: inout Bool, nextValue: () -> Bool) { value = value || nextValue() }
 }
 
 /// The room of the view it is in.
@@ -102,10 +125,10 @@ struct DSGlassFill: Equatable {
     let opacity: Double
 
     /// Nil for a surface without a fill.
-    init?(_ color: Color?, of component: DSComponentStyle) {
+    init?(_ color: Color?, holds content: DSGlassContent) {
         guard let color else { return nil }
         self.color = color
-        opacity = component.glassFillOpacity
+        opacity = content.fillOpacity
     }
 }
 
@@ -133,8 +156,23 @@ extension DSTheme {
     var onGlass: DSTheme {
         guard !isOnGlass else { return self }
         let wash = colors.text.opacity(Self.washOpacity)
-        return with(colors: colors.replacing([.surface: wash, .surfaceRaised: wash, .surfaceSunken: wash]), isOnGlass: true)
+        var changes: [DSColorRole: Color] = [.surface: wash, .surfaceRaised: wash, .surfaceSunken: wash]
+        // Roles that are only for words and glyphs. The others are fills too: `content(_:_:)` tells them apart.
+        for role in [DSColorRole.textMuted, .textSubtle, .accentText] { changes[role] = colors[role.onGlass(.word)] }
+        return with(colors: colors.replacing(changes), isOnGlass: true)
     }
+
+    /// Whether the spec refuses glass for a component here, since what stands on it could not be read. It is solid then,
+    /// whatever its setting says. The shapes round the buttons of a Top Bar go by `topBar`.
+    public func refusesGlass(_ component: String) -> Bool {
+        library.refusedGlass[style.id]?[colorTheme.id]?[isDark ? "dark" : "light"]?[component]?.contains("ios") ?? false
+    }
+
+    /// The same theme for what is presented over the page by itself, also from a surface of glass.
+    var offGlass: DSTheme { isOnGlass ? with(colors: marks, isOnGlass: false) : self }
+
+    /// The colour of a word or a glyph that has `role` on a solid surface.
+    func content(_ role: DSColorRole, _ mark: DSMark) -> Color { colors[isOnGlass ? role.onGlass(mark) : role] }
 
     /// Whether `background` is a neutral fill on glass, which has no line and no shadow.
     func isWash(_ background: Color?) -> Bool {

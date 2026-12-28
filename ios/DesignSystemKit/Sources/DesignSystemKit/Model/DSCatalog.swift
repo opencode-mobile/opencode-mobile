@@ -9,6 +9,8 @@ public struct DSCatalog: Decodable, Sendable {
     }
 
     public let groups: [Group]
+    /// The role that stands in for one that a theme leaves out.
+    let colorFallback: [String: String]
     public private(set) var components: [DSCatalogComponent]
 
     public func component(_ id: String) -> DSCatalogComponent? {

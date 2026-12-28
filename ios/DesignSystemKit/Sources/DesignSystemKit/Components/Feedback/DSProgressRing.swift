@@ -48,7 +48,7 @@ public struct DSProgressRing: View {
             if fraction > 0 {
                 Circle()
                     .trim(from: 0, to: fraction)
-                    .stroke(theme.colors.accentText, style: StrokeStyle(lineWidth: stroke, lineCap: cap))
+                    .stroke(theme.marks.accentText, style: StrokeStyle(lineWidth: stroke, lineCap: cap))
                     .rotationEffect(.degrees(-90))
                     .padding(stroke / 2)
                     .animation(reducesMotion ? nil : theme.motion.animation(.standard), value: fraction)

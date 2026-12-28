@@ -82,7 +82,7 @@ private struct DefaultSwitch: View {
     private var track: DSFillStyle {
         guard !configuration.isOn else { return configuration.onFill }
         return DSFillStyle(
-            background: theme.colors.textSubtle,
+            background: theme.marks.textSubtle,
             content: theme.colors.text,
             border: configuration.stroke > 0 ? theme.colors.borderStrong : nil,
             borderWidth: configuration.stroke

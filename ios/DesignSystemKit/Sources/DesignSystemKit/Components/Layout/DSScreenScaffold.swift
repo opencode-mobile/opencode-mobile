@@ -130,7 +130,7 @@ public struct DSScreenScaffold<
                 .accessibilityElement(children: .contain)
                 .safeAreaInset(edge: .bottom, spacing: 0) {
                     // A part of the room the page keeps free, so its last part scrolls clear of any height.
-                    DSBottomParts(covered: covered, isBarRaised: !barStays, gap: gap, floatingGap: theme.space.lg) {
+                    DSBottomParts(covered: covered, isBarRaised: !barStays, gap: gap, floatingGap: theme.space.lg, fade: fade) {
                         floating(hasSide: hasSide)
                             .environment(\.dsPageEnd, covered > 0 ? safeEnd - room(covered: covered, gap: gap) : nil)
                             .padding(.horizontal, padX)
@@ -147,8 +147,9 @@ public struct DSScreenScaffold<
                             }
                             // The bar's own fill goes on under the keyboard, which has round corners.
                             .safeAreaPadding(.bottom, barStays ? 0 : covered)
+                            .background { if fade > 0 { DSPageFade(reach: fade) } }
                             // The page fades out under what floats too.
-                            .zIndex(theme.tabBarFades ? -1 : 0)
+                            .zIndex(theme.tabBarFades || fade > 0 ? -1 : 0)
                     }
                 }
         }
@@ -159,8 +160,11 @@ public struct DSScreenScaffold<
 
     /// The room that the bars and the keyboard take from the page.
     private func room(covered: CGFloat, gap: CGFloat) -> CGFloat {
-        DSBottomParts.room(bar: barHeight + (barStays ? 0 : covered), strip: stripHeight, gap: gap, covered: covered, isBarRaised: !barStays)
+        DSBottomParts.room(bar: barHeight + (barStays ? 0 : covered), strip: stripHeight, gap: gap, covered: covered, isBarRaised: !barStays, fade: fade)
     }
+
+    /// How far above a floating Tab Bar the page starts to fade out behind it. Only a Tab Bar stays under the keyboard.
+    private var fade: CGFloat { barStays && theme.pageFadesBehindTabBar ? theme.space.xxl : 0 }
 
     private func floating(hasSide: Bool) -> some View {
         VStack(alignment: .trailing, spacing: theme.space.md) {
@@ -257,10 +261,28 @@ public struct DSScreenScaffold<
         guard hasButton else { return theme.space.xl }
         let height = floatingHeight + (hasSide ? sideHeight + (floatingHeight > 0 && sideHeight > 0 ? theme.space.md : 0) : 0)
         let space = max(theme.size.controlLg + theme.space.xxl, height + theme.space.lg + theme.space.xl)
-        guard covered > 0 else { return space }
-        // The control stays where it is, and the keyboard has covered some of it or all.
+        // The control stands on the bars. The fade behind them, or the keyboard, has taken some of its room or all.
         let rise = room(covered: covered, gap: gap) - barHeight - gap - stripHeight
         return max(theme.space.xl, space - rise)
+    }
+}
+
+/// The page's end behind a floating Tab Bar and everything beside it, in the page's own colour.
+private struct DSPageFade: View {
+    /// Above the bar.
+    let reach: CGFloat
+    @Environment(\.dsTheme) private var theme
+
+    var body: some View {
+        let color = theme.component("screenScaffold").color("fill"), most = color.opacity(0.9)
+        VStack(spacing: 0) {
+            LinearGradient(colors: [color.opacity(0), most], startPoint: .top, endPoint: .bottom).frame(height: reach)
+            LinearGradient(colors: [most, color], startPoint: .top, endPoint: .bottom)
+        }
+        .padding(.top, -reach)
+        .ignoresSafeArea(edges: [.bottom, .horizontal])
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 

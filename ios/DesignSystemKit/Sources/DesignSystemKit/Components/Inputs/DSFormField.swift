@@ -50,7 +50,7 @@ public struct DSFormField<Input: View>: View {
             switch requirement {
             case .none: EmptyView()
             case .required:
-                Text(verbatim: "*").dsTextStyle(style.text("labelText")).foregroundStyle(theme.colors.danger)
+                Text(verbatim: "*").dsTextStyle(style.text("labelText")).foregroundStyle(theme.content(.dangerText, .word))
                     .accessibilityLabel(requirementLabel)
             case .optional:
                 Spacer(minLength: 0)
@@ -72,7 +72,7 @@ public struct DSFormField<Input: View>: View {
                 }
                 Text(message).dsTextStyle(text)
             }
-            .foregroundStyle(error == nil ? theme.colors.textMuted : theme.colors.danger)
+            .foregroundStyle(error == nil ? theme.colors.textMuted : theme.content(.dangerText, .word))
             .accessibilityElement(children: .combine)
         }
     }

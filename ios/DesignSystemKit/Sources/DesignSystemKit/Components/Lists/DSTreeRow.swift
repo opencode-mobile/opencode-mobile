@@ -271,7 +271,7 @@ private struct DSTreeRowButton: View {
                     if look.indicator == .start { chevron(quiet).opacity(state == nil ? 0 : 1).padding(.trailing, theme.space.xs - gap) }
                     if let glyph = item.glyph {
                         DSIcon(glyph, fill: item.tone == nil ? .outline : .solid)
-                            .environment(\.dsContentColor, selection == .tonal ? fill.content : item.tone.map(theme.text) ?? theme.colors.textMuted)
+                            .environment(\.dsContentColor, selection == .tonal ? fill.content : item.tone.map { theme.content($0.textRole, .glyph) } ?? theme.colors.textMuted)
                     }
                     Text(item.title)
                         .dsTextStyle(style.text("text"))

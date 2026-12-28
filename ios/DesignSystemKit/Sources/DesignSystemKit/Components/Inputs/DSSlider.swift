@@ -166,7 +166,7 @@ private struct DefaultSlider: View {
                 track(filledTo: inset + configuration.fraction * length)
                 if let steps = configuration.steps {
                     ForEach(0 ..< steps, id: \.self) { step in
-                        Rectangle().fill(theme.colors.textSubtle)
+                        Rectangle().fill(theme.marks.textSubtle)
                             .frame(height: DSTrack.slim.thickness * 3)
                             .dsCentered(at: inset + CGFloat(step) / CGFloat(steps - 1) * length, width: theme.stroke.thick)
                     }

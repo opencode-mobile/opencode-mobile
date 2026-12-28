@@ -68,13 +68,15 @@ public struct DSMiniPlayer: View {
     public var body: some View {
         let style = theme.component("miniPlayer")
         let fill = theme.fill(self.fill(style), stroke: style.stroke("stroke"))
-        let box = DSBox(fill, radius: style.radius("radius"), elevation: style.elevation("elevation")).glass(style.isGlass("material", in: glassRoom), of: style)
+        let isGlass = style.isGlass("material", in: glassRoom)
+        let box = DSBox(fill, radius: style.radius("radius"), elevation: style.elevation("elevation")).glass(isGlass, holds: .words)
+        let muted = self.fill(style) == .inverse ? fill.content.opacity(Self.inverseMuted) : (isGlass ? theme.onGlass : theme).colors.textMuted
         let padding = style.space("padding")
         DSPressPhase(isPressed: isPressed) { isPressed in
             ViewThatFits(in: .horizontal) {
-                line(style, fill, actions)
-                if actions.count > 2 { line(style, fill, shown(2)) }
-                if actions.count > 1 { line(style, fill, shown(1)) }
+                line(style, fill, muted, actions)
+                if actions.count > 2 { line(style, fill, muted, shown(2)) }
+                if actions.count > 1 { line(style, fill, muted, shown(1)) }
             }
             .padding(.horizontal, padding)
             .frame(maxWidth: .infinity)
@@ -123,11 +125,11 @@ public struct DSMiniPlayer: View {
             .accessibilitySortPriority(2)
     }
 
-    private func line(_ style: DSComponentStyle, _ fill: DSFillStyle, _ actions: [DSMiniPlayerAction]) -> some View {
+    private func line(_ style: DSComponentStyle, _ fill: DSFillStyle, _ muted: Color, _ actions: [DSMiniPlayerAction]) -> some View {
         let gap = style.space("gap"), picture = style.size("pictureSize"), side = style.size("actionSize")
         return HStack(spacing: gap) {
             DSBarePicture(source: source).frame(width: picture, height: picture).clipShape(dsShape(style.radius("pictureRadius")))
-            words(style, fill)
+            words(style, fill, muted)
                 .frame(minWidth: Self.words, idealWidth: Self.words, maxWidth: .infinity, alignment: .leading)
                 // The strip's height, also when the actions are taller.
                 .frame(height: picture + style.space("padding") * 2)
@@ -144,15 +146,13 @@ public struct DSMiniPlayer: View {
         }
     }
 
-    private func words(_ style: DSComponentStyle, _ fill: DSFillStyle) -> some View {
-        let isInverse = style.option("fill", as: Fill.self) == .inverse
+    private func words(_ style: DSComponentStyle, _ fill: DSFillStyle, _ muted: Color) -> some View {
         let name = Text(title).dsTextStyle(style.text("titleText")).foregroundStyle(fill.content)
         return ViewThatFits(in: .vertical) {
             if let subtitle {
                 VStack(alignment: .leading, spacing: 0) {
                     name
-                    Text(subtitle).dsTextStyle(style.text("subtitleText"))
-                        .foregroundStyle(isInverse ? fill.content.opacity(Self.inverseMuted) : theme.colors.textMuted)
+                    Text(subtitle).dsTextStyle(style.text("subtitleText")).foregroundStyle(muted)
                 }
             }
             name

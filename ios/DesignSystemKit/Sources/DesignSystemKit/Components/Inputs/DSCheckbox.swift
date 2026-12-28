@@ -50,7 +50,7 @@ public struct DSCheckbox: View {
         var fill = DSFillStyle(background: theme.colors.surface, content: theme.colors.text, border: theme.colors.borderStrong, borderWidth: line)
         if value != .unchecked {
             if mark == .fill {
-                fill.content = theme.text(tone)
+                fill.content = theme.marks[tone.paintRole]
                 fill.border = fill.content
             } else {
                 fill = theme.fill(.solid, tone: tone, stroke: line)

@@ -183,7 +183,7 @@ private struct DSPickerList<Value: Hashable>: View {
             .frame(minHeight: max(style.size("rowHeight"), theme.size.touch))
             .overlay {
                 if isSelected, mark == .outline {
-                    DSBoxShape(radius: radius, squareEdges: corners).strokeBorder(theme.colors.accentText, lineWidth: theme.stroke.thick)
+                    DSBoxShape(radius: radius, squareEdges: corners).strokeBorder(theme.marks.accentText, lineWidth: theme.stroke.thick)
                 }
             }
         }
@@ -333,7 +333,7 @@ private struct DSPickerWheel<Value: Hashable>: View {
         return shape
             .fill(mark == .check ? theme.colors.surfaceSunken : mark == .fill ? theme.colors.accentSoft : .clear)
             .overlay { shape.fill(theme.colors.text).opacity(previewState == .pressed ? theme.flatPressOverlay : 0) }
-            .overlay { if mark == .outline { shape.strokeBorder(theme.colors.accentText, lineWidth: theme.stroke.thick) } }
+            .overlay { if mark == .outline { shape.strokeBorder(theme.marks.accentText, lineWidth: theme.stroke.thick) } }
             .overlay { if isFocused || previewState == .focused { shape.strokeBorder(theme.colors.focus, lineWidth: theme.state.focusWidth) } }
             .accessibilityHidden(true)
     }

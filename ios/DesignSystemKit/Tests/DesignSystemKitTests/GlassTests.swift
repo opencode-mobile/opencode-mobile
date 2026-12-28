@@ -38,8 +38,43 @@ struct GlassTests {
     @Test func notInsideAnotherGlassSurface() {
         #expect(!isGlass("menu", ["material": "glass"], in: DSGlassRoom(isOnGlass: true)))
         #expect(theme.onGlass.isOnGlass && !theme.isOnGlass)
-        // What opens over it starts with a theme of its own.
-        #expect(!DSTheme(style: theme.onGlass.style, dark: true).isOnGlass)
+    }
+
+    /// A Menu opened from a glass bar is not inside that bar.
+    @Test func whatIsPresentedByItselfStartsAfresh() throws {
+        let away = theme.onGlass.offGlass
+        #expect(!away.isOnGlass && DSColorRole.allCases.allSatisfy { away.colors[$0] == theme.colors[$0] })
+        let anchor = Color.clear.frame(width: 60, height: 40)
+        func opened(_ theme: DSTheme) throws -> CGImage {
+            try picture(anchor.modifier(DSOverlayPresenter(isPresented: .constant(true), speed: .quick) { ThemeProbe() }).environment(\.dsTheme, theme))
+        }
+        #expect(try differ(opened(theme), picture(anchor)), "it is open")
+        #expect(try !differ(opened(theme), opened(theme.onGlass)))
+    }
+
+    private struct ThemeProbe: View {
+        @Environment(\.dsTheme) private var theme
+        var body: some View { theme.isOnGlass ? Color.red : theme.colors.surfaceRaised }
+    }
+
+    /// A floating bar with it draws as `bg`, and is still not glass.
+    @Test func aFadeIsNeverGlassWhateverItsContainer() {
+        for container in ["docked", "floating"] { #expect(!isGlass("tabBar", ["material": "glass", "container": container, "fill": "fade"]), "\(container)") }
+    }
+
+    /// Where the spec's own file refuses it, for the component as a whole and on this platform only.
+    @Test func notWhereItCouldNotBeRead() throws {
+        let wise = try #require(DSLibrary.shared.style("wise"))
+        func draws(_ id: String, dark: Bool, theme: String = "green") -> Bool {
+            let key = id == "topBar" ? "actionMaterial" : "material"
+            let theme = DSTheme(style: wise, themeID: theme, dark: dark).overriding(id, [key: "glass", "actionFill": "tonal"].filter { $0.key == key || id == "topBar" })
+            return theme.component(id).isGlass(key, in: DSGlassRoom())
+        }
+        #expect(!draws("menu", dark: true) && draws("menu", dark: false))
+        #expect(!draws("topBar", dark: true) && !draws("topBar", dark: false))
+        #expect(DSTheme(style: wise, themeID: "green", dark: true).refusesGlass("floatingDock"))
+        for other in wise.themes where other.id != "green" { #expect(draws("menu", dark: true, theme: other.id), "\(other.id)") }
+        #expect(!theme.refusesGlass("menu"))
     }
 
     @Test func notWhenAPersonWantsLessTransparencyOrMoreContrast() {
@@ -66,39 +101,112 @@ struct GlassTests {
     }
 
     @Test func aBoxOfGlassKeepsItsFillForTheLayerOnTheGlass() {
-        let box = DSBox(theme.fill(.raised, stroke: 3), radius: 12), menu = theme.component("menu")
-        #expect(box.glass(true, of: menu).glassFill?.color == theme.colors.surfaceRaised)
-        #expect(box.glass(true, of: menu).glassFill?.opacity == 0.8 && box.glass(true, of: theme.component("fab")).glassFill?.opacity == 0.6)
-        #expect(box.glass(false, of: menu).glassFill == nil && box.glass(false, of: menu).fill.background == theme.colors.surfaceRaised)
+        let box = DSBox(theme.fill(.raised, stroke: 3), radius: 12)
+        #expect(box.glass(true, holds: .words).glassFill?.color == theme.colors.surfaceRaised)
+        #expect(box.glass(false, holds: .words).glassFill == nil && box.glass(false, holds: .words).fill.background == theme.colors.surfaceRaised)
     }
 
-    /// Every component that can be glass is named here, so a new one has to choose.
-    @Test func barsAndButtonsShowMoreOfThePageThanWhatHoldsText() {
-        let strengths = [
-            "tabBar": 0.6, "floatingDock": 0.6, "toolbar": 0.6, "fab": 0.6, "topBar": 0.6,
-            "miniPlayer": 0.8, "snackbar": 0.8, "menu": 0.8, "contextMenu": 0.8, "popover": 0.8, "bottomSheet": 0.8,
-        ]
-        let canBeGlass = DSLibrary.shared.catalog.components.map(\.id).filter { id in
-            theme.component(id).settings.contains { ["material", "actionMaterial"].contains($0.key) }
+    /// The numbers of the spec, which `tool.mjs check` calculates with.
+    @Test func whatASurfaceHoldsDecidesItsStrength() {
+        #expect(DSGlassContent.glyphs.fillOpacity == 0.65 && DSGlassContent.words.fillOpacity == 0.84)
+        let box = DSBox(theme.fill(.raised), radius: 12)
+        #expect(box.glass(true, holds: .glyphs).glassFill?.opacity == 0.65 && box.glass(true, holds: .words).glassFill?.opacity == 0.84)
+    }
+
+    @Test func aToolbarKnowsWhetherThereAreWordsInIt() throws {
+        func holdsWords(_ view: some View) throws -> Bool {
+            var found = false
+            let probe = view.backgroundPreferenceValue(DSHoldsWords.self) { hasWords in
+                let _ = found = hasWords
+                Color.clear
+            }
+            _ = try picture(probe, width: 320, theme: theme)
+            return found
         }
-        #expect(Set(canBeGlass) == Set(strengths.keys))
-        for (id, strength) in strengths { #expect(theme.component(id).glassFillOpacity == strength, "\(id)") }
+        let icon = DSIconButton(.more, accessibilityLabel: "More") {}
+        #expect(try !holdsWords(HStack { icon; icon }))
+        #expect(try !holdsWords(HStack { icon; DSBadge(kind: .count, count: 3) }), "a Badge has a fill of its own")
+        #expect(try holdsWords(HStack { icon; DSButton("Save") {} }))
+        #expect(try holdsWords(DSIconButton(.more, accessibilityLabel: "More", label: .below) {}))
+    }
+
+    // MARK: Colours
+
+    @Test func wordsOnGlassAreTextAndOnlyADestructiveGlyphKeepsItsColour() {
+        let glass = theme.onGlass
+        for role in [DSColorRole.text, .textMuted, .textSubtle, .accentText, .primary, .success, .warning, .dangerText, .info] {
+            #expect(role.onGlass(.word) == .text, "\(role)")
+            #expect(role.onGlass(.glyph) == (role == .dangerText ? .dangerText : .text), "\(role)")
+            #expect(glass.content(role, .word) == theme.colors.text && theme.content(role, .word) == theme.colors[role], "\(role)")
+        }
+        for role in [DSColorRole.textMuted, .textSubtle, .accentText] { #expect(glass.colors[role] == theme.colors.text, "\(role)") }
+    }
+
+    @Test func whatHasAFillOfItsOwnKeepsItsColoursOnGlass() {
+        let glass = theme.onGlass
+        for role in [DSColorRole.primary, .onPrimary, .accent, .onAccent, .accentSoft, .onAccentSoft, .danger, .onDanger, .dangerSoft, .surfaceInverse, .textInverse] {
+            #expect(glass.colors[role] == theme.colors[role], "\(role)")
+        }
+        for tone in DSStatusLabel.Tone.allCases { #expect(glass.marker(tone) == theme.marker(tone), "the dot of \(tone)") }
+        #expect(DSSelectionColors(.accent, theme: glass).bar == theme.colors.accentText && DSSelectionColors(.accent, theme: glass).line == theme.colors.text)
+    }
+
+    /// Drawn on glass, a word looks the same whatever role it has on a solid surface.
+    @Test func everyToneOfWordsLooksTheSameOnGlass() throws {
+        func words(_ view: some View) throws -> CGImage { try picture(view.environment(\.dsTheme, theme.onGlass)) }
+        let plain = try words(DSText("Harbour"))
+        for tone in [DSText.Tone.muted, .subtle, .accent, .danger] { #expect(try !differ(plain, words(DSText("Harbour", tone: tone))), "\(tone)") }
+        #expect(try differ(words(DSIcon(.trash)), words(DSIcon(.trash, tone: .danger))))
+    }
+
+    /// Nothing of the glass shows through a field, and what is in it does not stand on glass.
+    @Test func aFieldKeepsItsOwnFillAndColoursOnGlass() throws {
+        for kind in ["filled", "outlined", "underlined"] {
+            var settings = theme
+            for id in ["textInput", "textArea", "searchField", "select"] { settings = settings.overriding(id, ["field": kind]) }
+            func looks(_ view: some View, over ground: Color, on theme: DSTheme) throws -> CGImage {
+                try picture(view.environment(\.dsTheme, theme).padding(8).background(ground), width: 300, theme: settings)
+            }
+            let options = ["a", "b"].map { DSInputOption($0, label: $0) }
+            let fields: [(String, AnyView)] = [
+                ("text input", AnyView(DSTextInput(text: .constant(""), placeholder: "Name"))),
+                ("text area", AnyView(DSTextArea(text: .constant(""), placeholder: "Notes"))),
+                ("search field", AnyView(DSSearchField(text: .constant(""), placeholder: "Search", clearLabel: "Clear"))),
+                ("select", AnyView(DSSelect(options, selection: .constant(nil), placeholder: "Choose"))),
+                ("code input", AnyView(DSCodeInput(value: .constant("12"), length: .four))),
+                ("input chips", AnyView(DSInputChips(tokens: .constant([DSInputToken("Ada")]), placeholder: "Add") { $0 })),
+            ]
+            for (name, field) in fields {
+                let solid = try looks(field, over: theme.colors.bg, on: settings)
+                #expect(try !differ(solid, looks(field, over: theme.colors.bg, on: settings.onGlass)), "\(name), \(kind)")
+            }
+        }
+    }
+
+    @Test func redWordsHaveARedOfTheirOwn() throws {
+        let opencode = DSTheme(style: DSLibrary.shared.defaultStyle, dark: true)
+        #expect(opencode.colors.dangerText != opencode.colors.danger)
+        #expect(opencode.text(.danger) == opencode.colors.dangerText && opencode.onSoft(.danger) == opencode.colors.dangerText)
+        #expect(opencode.solid(.danger) == opencode.colors.danger && opencode.marker(.danger) == opencode.colors.danger)
+        #expect(opencode.fill(.outline, tone: .danger).border == opencode.colors.danger)
+        // A theme that names none has one red.
+        #expect(theme.colors.dangerText == theme.colors.danger)
     }
 
     @Test func theLayerOnTheGlassIsTheFillAndLetsTheRestThrough() throws {
         // Over black, a white fill shows as much as it covers.
-        let fill = try #require(DSGlassFill(.white, of: theme.component("tabBar")))
+        let fill = try #require(DSGlassFill(.white, holds: .glyphs))
         let layer = DSSeeThroughFill(fill: fill, shape: Rectangle()).frame(width: 20, height: 20)
         let white = try picture(layer.background(.black), theme: theme)
-        let expected = try picture(Color(white: 0.6).frame(width: 20, height: 20), theme: theme)
+        let expected = try picture(Color(white: 0.65).frame(width: 20, height: 20), theme: theme)
         #expect(try !differ(white, expected))
     }
 
     @Test func aBoxOfGlassHasNothingOfItsOwnAndKeepsItsRoom() {
-        let box = DSBox(theme.fill(.raised, stroke: 3), radius: 12, elevation: theme.elevation.mid), menu = theme.component("menu"), glass = box.glass(true, of: menu)
+        let box = DSBox(theme.fill(.raised, stroke: 3), radius: 12, elevation: theme.elevation.mid), glass = box.glass(true, holds: .words)
         #expect(glass.isGlass && glass.fill.background == nil && glass.fill.border == nil && glass.elevation.isNone)
         #expect(glass.fill.borderWidth == 3 && glass.radius == 12 && glass.fill.content == box.fill.content)
-        #expect(!box.glass(false, of: menu).isGlass)
+        #expect(!box.glass(false, holds: .words).isGlass)
     }
 
     @Test func aNeutralFillOnGlassIsAWashWithoutALine() {
@@ -122,15 +230,10 @@ struct GlassTests {
         #expect(try differ(square(false), square(true)))
     }
 
-    @Test func emptyFieldsKeepTheirLineOnGlass() throws {
-        let glass = theme.onGlass
-        for (name, view) in [
-            ("checkbox", AnyView(DSCheckbox("Done", isChecked: .constant(false)))),
-            ("field", AnyView(DSTextInput(text: .constant("")))),
-        ] {
-            let onGlass = glass.with(colors: glass.colors.replacing([.border: .red, .borderStrong: .red]), isOnGlass: true)
-            #expect(try differ(picture(view, width: 200, theme: glass), picture(view, width: 200, theme: onGlass)), "\(name)")
-        }
+    @Test func anEmptyBoxKeepsItsLineOnGlass() throws {
+        let glass = theme.onGlass, red = glass.with(colors: glass.colors.replacing([.border: .red, .borderStrong: .red]), isOnGlass: true)
+        let box = DSCheckbox("Done", isChecked: .constant(false))
+        #expect(try differ(picture(box, width: 200, theme: glass), picture(box, width: 200, theme: red)))
     }
 
     @Test func coloursStayAsTheyAreOnGlass() {

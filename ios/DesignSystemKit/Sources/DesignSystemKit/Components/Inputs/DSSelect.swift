@@ -99,6 +99,7 @@ private struct DSSelectTrigger: View {
     }
 
     private var field: some View {
+        let theme = theme.offGlass
         let look = DSFieldLook(input: theme.component("select"))
         return HStack(spacing: theme.space.sm) {
             Text(text)

@@ -160,8 +160,16 @@ import Testing
 }
 
 struct KeyboardRoomTests {
-    private func room(bar: CGFloat = 60, strip: CGFloat = 0, covered: CGFloat, isBarRaised: Bool = false) -> CGFloat {
-        DSBottomParts.room(bar: bar + (isBarRaised ? covered : 0), strip: strip, gap: strip > 0 ? 8 : 0, covered: covered, isBarRaised: isBarRaised)
+    private func room(bar: CGFloat = 60, strip: CGFloat = 0, covered: CGFloat, isBarRaised: Bool = false, fade: CGFloat = 0) -> CGFloat {
+        DSBottomParts.room(bar: bar + (isBarRaised ? covered : 0), strip: strip, gap: strip > 0 ? 8 : 0, covered: covered, isBarRaised: isBarRaised, fade: fade)
+    }
+
+    /// The end of the page comes clear of the fade behind a floating bar. A strip in the fade is taller than it.
+    @Test func aFadeKeepsItsRoomWhileTheBarIsThere() {
+        #expect(room(covered: 0, fade: 32) == 92)
+        #expect(room(strip: 50, covered: 0, fade: 32) == 118)
+        #expect(room(covered: 20, fade: 32) == 92)
+        #expect(room(covered: 300, fade: 32) == 300)
     }
 
     @Test func thePageEndsAtTheKeyboardWhenItCoversTheBars() {

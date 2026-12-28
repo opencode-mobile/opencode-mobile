@@ -49,14 +49,14 @@ public struct DSStatTile: View {
     @ViewBuilder private func numbers(_ style: DSComponentStyle) -> some View {
         Text(value).dsTextStyle(style.text("valueText"))
         if let delta, trend != .none {
-            let color = trend == .up ? theme.colors.success : theme.colors.danger
+            let role: DSColorRole = trend == .up ? .success : .dangerText
             let drop = theme.size.iconSm * iconScale / 2
             HStack(spacing: 0) {
                 DSIcon(trend == .up ? .chevronUp : .chevronDown, size: .small)
                 Text(delta).dsTextStyle(theme.type.labelSmall)
             }
-            .foregroundStyle(color)
-            .environment(\.dsContentColor, color)
+            .foregroundStyle(theme.content(role, .word))
+            .environment(\.dsContentColor, theme.content(role, .glyph))
             // The arrow stands on the value's baseline, which puts the small text at the height of the digits.
             .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + drop }
         }

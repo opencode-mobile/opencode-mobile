@@ -36,14 +36,18 @@ struct DSBottomParts: Layout {
     let gap: CGFloat
     /// Between what floats and the bars.
     let floatingGap: CGFloat
+    /// How far above the bar the page starts to fade out.
+    var fade: CGFloat = 0
 
     /// The room for a bar and a strip of these heights. The keyboard covers them where they stand; one that still shows
     /// for more than half keeps its room.
-    static func room(bar: CGFloat, strip: CGFloat, gap: CGFloat, covered: CGFloat, isBarRaised: Bool) -> CGFloat {
-        guard covered > 0 else { return bar + gap + strip }
+    static func room(bar: CGFloat, strip: CGFloat, gap: CGFloat, covered: CGFloat, isBarRaised: Bool, fade: CGFloat = 0) -> CGFloat {
+        // What stands in the fade already keeps the page clear of it.
+        let all = bar + max(gap + strip, fade)
+        guard covered > 0 else { return all }
         if isBarRaised { return bar }
-        if strip > 0, bar + gap + strip / 2 > covered { return bar + gap + strip }
-        return bar / 2 > covered ? bar : covered
+        if strip > 0, bar + gap + strip / 2 > covered { return all }
+        return bar / 2 > covered ? max(bar + fade, covered) : covered
     }
 
     private func heights(_ subviews: Subviews, _ width: CGFloat?) -> (strip: CGFloat, bar: CGFloat) {
@@ -54,7 +58,7 @@ struct DSBottomParts: Layout {
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
         let heights = heights(subviews, proposal.width)
         let width = proposal.width ?? subviews.map { $0.sizeThatFits(.unspecified).width }.max() ?? 0
-        return CGSize(width: width, height: Self.room(bar: heights.bar, strip: heights.strip, gap: gap, covered: covered, isBarRaised: isBarRaised))
+        return CGSize(width: width, height: Self.room(bar: heights.bar, strip: heights.strip, gap: gap, covered: covered, isBarRaised: isBarRaised, fade: fade))
     }
 
     func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {

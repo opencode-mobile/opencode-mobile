@@ -68,8 +68,8 @@ public struct DSTabBar<ID: Hashable>: View {
         let floats = style.option("container", as: DSTabBarContainer.self) == .floating
         let fades = theme.tabBarFades, isGlass = style.isGlass("material", in: glassRoom)
         let padding = isPadded ? theme.space.xs : 0
-        let floating = DSBox(fill(style, stroke: stroke), radius: style.radius("radius"), elevation: style.elevation("elevation")).glass(isGlass, of: style)
-        return row(style, spacing: floats ? theme.space.xxs : 0)
+        let floating = DSBox(fill(style, stroke: stroke), radius: style.radius("radius"), elevation: style.elevation("elevation")).glass(isGlass, holds: labels == .none ? .glyphs : .words)
+        return row(spacing: floats ? theme.space.xxs : 0)
             .dsOnGlass(isGlass)
             .padding(floats ? theme.space.xs : padding)
             // A docked bar runs on under a button beside its items.
@@ -87,7 +87,7 @@ public struct DSTabBar<ID: Hashable>: View {
                 if fades {
                     DSTabBarFade()
                 } else if !floats {
-                    Color.clear.dsBox(DSBox(fill(style), radius: theme.shape.none, elevation: style.elevation("elevation")).glass(isGlass, of: style))
+                    Color.clear.dsBox(DSBox(fill(style), radius: theme.shape.none, elevation: style.elevation("elevation")).glass(isGlass, holds: labels == .none ? .glyphs : .words))
                         .dsGlassStaysBehind()
                         .padding(.bottom, isGlass ? -placement.overhang : 0)
                         .ignoresSafeArea(edges: [.bottom, .horizontal])
@@ -104,10 +104,10 @@ public struct DSTabBar<ID: Hashable>: View {
         return fill
     }
 
-    private func row(_ style: DSComponentStyle, spacing: CGFloat) -> some View {
+    private func row(spacing: CGFloat) -> some View {
         HStack(spacing: spacing) {
             ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
-                DSTabBarButton(item: item, isSelected: item.id == selection, labels: labels, style: style) { selection = item.id }
+                DSTabBarButton(item: item, isSelected: item.id == selection, labels: labels) { selection = item.id }
                     .dsPreviewState(previewState, onItem: index)
             }
         }
@@ -123,6 +123,7 @@ public struct DSTabBar<ID: Hashable>: View {
 
 private enum DSTabBarIndicator: String, CaseIterable { case none, pill, bar, block }
 enum DSTabBarContainer: String, CaseIterable { case docked, floating }
+private enum DSTabBarBehind: String, CaseIterable { case page, fade }
 private enum DSTabBarFill: String, CaseIterable { case surface, bg, fade }
 private enum DSTabBarGlyphSize: String, CaseIterable { case iconMd, iconLg }
 private enum DSTabBarRestWeight: String, CaseIterable { case same, regular }
@@ -132,6 +133,14 @@ extension DSTheme {
     var tabBarFades: Bool {
         let style = component("tabBar")
         return style.option("fill", as: DSTabBarFill.self) == .fade && style.option("container", as: DSTabBarContainer.self) == .docked
+    }
+}
+
+extension DSTheme {
+    /// Whether the page fades out behind a floating Tab Bar on a Screen Scaffold, and in the gaps round it.
+    var pageFadesBehindTabBar: Bool {
+        let style = component("tabBar")
+        return style.option("behind", as: DSTabBarBehind.self) == .fade && style.option("container", as: DSTabBarContainer.self) == .floating
     }
 }
 
@@ -156,10 +165,11 @@ private struct DSTabBarButton<ID: Hashable>: View {
     let item: DSTabBarItem<ID>
     let isSelected: Bool
     let labels: DSTabBarLabels
-    let style: DSComponentStyle
     let action: () -> Void
     @Environment(\.dsTheme) private var theme
     @DSIconScale private var iconScale
+
+    private var style: DSComponentStyle { theme.component("tabBar") }
 
     var body: some View {
         let colors = DSSelectionColors(style.option("selectedColor", as: DSSelectionColors.Word.self), theme: theme)
@@ -181,7 +191,7 @@ private struct DSTabBarButton<ID: Hashable>: View {
             .frame(maxWidth: .infinity, minHeight: theme.size.row, maxHeight: .infinity)
             .overlay(alignment: .top) {
                 if isSelected, indicator == .bar {
-                    dsShape(radius).fill(colors.line).frame(height: theme.stroke.thick).padding(.horizontal, theme.space.md)
+                    dsShape(radius).fill(colors.bar).frame(height: theme.stroke.thick).padding(.horizontal, theme.space.md)
                 }
             }
         }

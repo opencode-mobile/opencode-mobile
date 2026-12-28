@@ -17,7 +17,7 @@ public struct DSSearchField: View {
     private let label: String?
     private let onSubmit: () -> Void
     @FocusState private var isFocused: Bool
-    @Environment(\.dsTheme) private var theme
+    @DSFieldTheme private var theme
     @Environment(\.dsPreviewState) private var previewState
 
     /// `clearLabel` names the clear button. Without a label of its own the field is read by its placeholder.

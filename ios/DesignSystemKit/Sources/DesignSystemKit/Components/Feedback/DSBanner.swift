@@ -36,7 +36,7 @@ public struct DSBanner: View {
         let word = style.fill("fill")
         let fill = theme.fill(word, tone: word == .surface ? .neutral : tone.fillTone, stroke: style.stroke("stroke"))
         HStack(spacing: theme.space.md) {
-            DSIcon(glyph).environment(\.dsContentColor, word == .solid ? fill.content : theme.text(tone.fillTone))
+            DSIcon(glyph).environment(\.dsContentColor, word == .solid ? fill.content : theme.glyph(tone.fillTone, on: fill))
             DSBannerWords(gap: theme.space.md, lineGap: theme.space.sm) {
                 Text(message).dsTextStyle(theme.type.caption)
                 DSLongestWord(message, theme.type.caption)

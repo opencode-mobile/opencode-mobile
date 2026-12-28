@@ -142,7 +142,7 @@ private struct DSToneLine: ViewModifier {
         case nil: content
         case .muted: content.opacity(0.7)
         case .success: content.foregroundStyle(theme.colors.success).background(theme.colors.successSoft)
-        case .danger: content.foregroundStyle(theme.colors.danger).background(theme.colors.dangerSoft)
+        case .danger: content.foregroundStyle(theme.colors.dangerText).background(theme.colors.dangerSoft)
         }
     }
 }

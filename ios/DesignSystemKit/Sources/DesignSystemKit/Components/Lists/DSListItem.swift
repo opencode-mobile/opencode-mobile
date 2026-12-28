@@ -273,11 +273,11 @@ private struct DSRowChromeModifier: ViewModifier {
         switch chrome.selection {
         case .bar:
             Rectangle()
-                .fill(theme.colors.accentText)
+                .fill(theme.marks.accentText)
                 .frame(width: theme.stroke.thick * 2)
                 .frame(maxWidth: .infinity, alignment: .leading)
         case .outline:
-            DSRowCornerReader(freeRadius: chrome.radius) { shape($0).strokeBorder(theme.colors.accentText, lineWidth: theme.stroke.thick) }
+            DSRowCornerReader(freeRadius: chrome.radius) { shape($0).strokeBorder(theme.marks.accentText, lineWidth: theme.stroke.thick) }
         case .tonal, .text, nil: EmptyView()
         }
     }

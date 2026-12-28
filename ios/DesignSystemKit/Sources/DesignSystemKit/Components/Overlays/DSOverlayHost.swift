@@ -15,6 +15,12 @@ public extension View {
         maxSize: CGSize? = nil, @ViewBuilder controls: () -> some View, @ViewBuilder front: () -> some View = { EmptyView() }
     ) -> some View { DSOverlayHost(maxSize: maxSize, controls: controls(), front: front(), content: self) }
 
+    /// Overlays opened inside stay in one of `count` equal parts of the `dsOverlayHost` around, side by side, so the same thing
+    /// can be open in each.
+    func dsOverlayPane(_ index: Int, of count: Int) -> some View {
+        environment(\.dsOverlayPane, count > 1 ? DSOverlayPane(index: index, count: count) : nil)
+    }
+
     /// Lets the components in this view move keyboard focus: to the next control when one goes away, to the divider when a
     /// pane closes. Put it once round an app's root view. A view with `dsOverlayHost` has it already.
     ///
@@ -86,7 +92,7 @@ private struct DSOverlayHostLayers<Content: View>: View {
             .dsBusy(isCovered)
             .dsHidesContent(isCovered)
             .overlayPreferenceValue(DSHostedOverlays.self) { overlays in
-                ZStack { ForEach(overlays) { $0.view } }
+                ZStack { ForEach(overlays) { overlay in overlay.view.modifier(DSInPane(pane: overlay.pane)) } }
                     .onChange(of: overlays.map(\.id)) {
                         // Before the page is disabled, while the button that opened the overlay still has focus.
                         onChange(!overlays.isEmpty)
@@ -99,6 +105,27 @@ private struct DSOverlayHostLayers<Content: View>: View {
 struct DSHostedOverlay: Identifiable {
     let id: Namespace.ID
     let view: AnyView
+    var pane: DSOverlayPane?
+}
+
+struct DSOverlayPane: Equatable {
+    let index, count: Int
+}
+
+private struct DSInPane: ViewModifier {
+    let pane: DSOverlayPane?
+
+    func body(content: Content) -> some View {
+        if let pane {
+            GeometryReader { area in
+                let width = area.size.width / CGFloat(pane.count)
+                // Cut, or one on its way in would show beside its part.
+                content.frame(width: width, height: area.size.height).clipped().offset(x: width * CGFloat(pane.index))
+            }
+        } else {
+            content
+        }
+    }
 }
 
 struct DSHostedOverlays: PreferenceKey {
@@ -108,6 +135,7 @@ struct DSHostedOverlays: PreferenceKey {
 
 extension EnvironmentValues {
     @Entry var dsHasOverlayHost = false
+    @Entry var dsOverlayPane: DSOverlayPane?
 }
 
 /// Marks the control behind which it lies as the one that gets keyboard focus when its overlay opens.

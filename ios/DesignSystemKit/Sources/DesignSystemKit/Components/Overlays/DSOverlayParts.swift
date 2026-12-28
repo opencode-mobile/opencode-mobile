@@ -122,6 +122,7 @@ struct DSOverlayPresenter<Overlay: View>: ViewModifier {
     @Namespace private var id
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsHasOverlayHost) private var hasHost
+    @Environment(\.dsOverlayPane) private var pane
 
     func body(content: Content) -> some View {
         host(content)
@@ -134,11 +135,12 @@ struct DSOverlayPresenter<Overlay: View>: ViewModifier {
             isPresented: $isPresented, speed: speed, isInstantWhenReduced: isInstantWhenReduced, isModal: !hasHost,
             unmount: { mount(false) }, overlay: overlay
         )
-            .environment(\.dsTheme, theme)
+            // Not inside the surface it was opened from, which may be glass.
+            .environment(\.dsTheme, theme.offGlass)
             .dsTheme(style: theme.style, themeID: theme.colorTheme.id, dark: theme.isDark)
         if hasHost {
             content.transformPreference(DSHostedOverlays.self) { overlays in
-                if isMounted { overlays.append(DSHostedOverlay(id: id, view: AnyView(stage))) }
+                if isMounted { overlays.append(DSHostedOverlay(id: id, view: AnyView(stage), pane: pane)) }
             }
         } else {
             #if os(iOS)

@@ -62,7 +62,7 @@ private struct DSRadioRing: View {
         let showsDot = isSelected && style.option("mark", as: Mark.self) == .dot
         let side = theme.size.iconLg * scale
         Circle()
-            .fill(showsDot ? theme.text(tone) : .clear)
+            .fill(showsDot ? theme.marks[tone.paintRole] : .clear)
             .frame(width: (side - 2 * line) / 2, height: (side - 2 * line) / 2)
             .frame(width: side, height: side)
             // Always a circle, whatever the style's radii.
@@ -76,7 +76,7 @@ private struct DSRadioRing: View {
         return DSFillStyle(
             background: theme.colors.surface,
             content: theme.colors.text,
-            border: showsDot ? theme.text(tone) : theme.colors.borderStrong,
+            border: showsDot ? theme.marks[tone.paintRole] : theme.colors.borderStrong,
             borderWidth: line
         )
     }

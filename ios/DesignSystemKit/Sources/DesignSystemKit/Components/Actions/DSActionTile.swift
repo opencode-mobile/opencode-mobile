@@ -105,7 +105,7 @@ public struct DSActionTile: View {
         let style = theme.component("actionTile")
         let stroke = style.stroke("stroke")
         var fill = theme.fill(isSelected ? .tonal : style.fill("fill"), tone: isSelected ? .accent : .neutral, stroke: stroke)
-        if isSelected, stroke > 0 { fill.border = theme.colors.accentText }
+        if isSelected, stroke > 0 { fill.border = theme.marks.accentText }
         return DSBox(fill, radius: style.radius("radius"), elevation: style.elevation("elevation"))
     }
 }

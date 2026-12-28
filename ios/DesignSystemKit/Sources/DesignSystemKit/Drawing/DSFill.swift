@@ -12,6 +12,24 @@ public enum DSTone: String, Sendable, CaseIterable {
     case neutral, primary, accent, success, warning, danger, info
 }
 
+extension DSTone {
+    /// The role of words in this tone.
+    var textRole: DSColorRole {
+        switch self {
+        case .neutral: .text
+        case .accent: .accentText
+        case .primary: .primary
+        case .success: .success
+        case .warning: .warning
+        case .danger: .dangerText
+        case .info: .info
+        }
+    }
+
+    /// The role of what is painted in this tone: a line, a dot, a bar.
+    var paintRole: DSColorRole { self == .danger ? .danger : textRole }
+}
+
 /// A fill turned into colours.
 public struct DSFillStyle: Sendable {
     public var background: Color?
@@ -38,8 +56,8 @@ public extension DSTheme {
         case .sunken: return bordered(colors.surfaceSunken, colors.text)
         case .inverse: return bordered(colors.surfaceInverse, colors.textInverse)
         case .outline:
-            let border = tone == .neutral ? colors.borderStrong : text(tone)
-            return DSFillStyle(background: nil, content: text(tone), border: border, borderWidth: max(width, stroke.thin))
+            let border = tone == .neutral ? colors.borderStrong : marks[tone.paintRole]
+            return DSFillStyle(background: nil, content: content(tone.textRole, .word), border: border, borderWidth: max(width, stroke.thin))
         case .ghost, .underline:
             let content = tone == .accent ? colors.accentText : colors.text
             return DSFillStyle(background: nil, content: content, border: nil, borderWidth: 0, isUnderlined: fill == .underline)
@@ -59,12 +77,11 @@ public extension DSTheme {
     }
 
     /// The tone as text or an icon on `bg` or a surface.
-    func text(_ tone: DSTone) -> Color {
-        switch tone {
-        case .neutral: colors.text
-        case .accent: colors.accentText
-        case .primary, .success, .warning, .danger, .info: solid(tone)
-        }
+    func text(_ tone: DSTone) -> Color { colors[tone.textRole] }
+
+    /// The glyph of a tone on `fill`, which may have a ground of its own on glass.
+    func glyph(_ tone: DSTone, on fill: DSFillStyle) -> Color {
+        fill.background == nil || isWash(fill.background) ? content(tone.textRole, .glyph) : text(tone)
     }
 
     /// Content on `solid(_:)`.
@@ -96,7 +113,7 @@ public extension DSTheme {
         switch tone {
         case .neutral, .primary: colors.text
         case .accent: colors.onAccentSoft
-        case .success, .warning, .danger, .info: solid(tone)
+        case .success, .warning, .danger, .info: text(tone)
         }
     }
 }

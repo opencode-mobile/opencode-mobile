@@ -27,6 +27,7 @@ public struct DSBadge: View {
         let stroke = style.stroke("stroke")
         content(style, stroke: stroke)
             .dsBox(DSBox(theme.fill(.solid, tone: fillTone, stroke: stroke), radius: style.radius("radius")))
+            .transformPreference(DSHoldsWords.self) { $0 = false }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(label ?? Self.text(count, locale: locale))
             .accessibilityHidden(kind == .dot && label == nil)

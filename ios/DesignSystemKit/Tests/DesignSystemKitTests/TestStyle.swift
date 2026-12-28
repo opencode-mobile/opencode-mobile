@@ -10,7 +10,9 @@ func testStyle(_ changes: [String: Any]) throws -> DSStyle {
     var file = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
     let accent = ["accent": "#5E6AD2", "onAccent": "#FFFFFF", "accentText": "#5E6AD2"]
     file["themes"] = try #require(file["themes"] as? [[String: Any]]).map { merged($0, ["light": accent, "dark": accent.merging(["accentText": "#B9C0F5"]) { $1 }]) }
-    return try JSONDecoder().decode(DSStyle.self, from: JSONSerialization.data(withJSONObject: merged(file, changes)))
+    let decoder = JSONDecoder()
+    decoder.userInfo[.colorFallback] = DSLibrary.shared.catalog.colorFallback
+    return try decoder.decode(DSStyle.self, from: JSONSerialization.data(withJSONObject: merged(file, changes)))
 }
 
 private func merged(_ base: [String: Any], _ changes: [String: Any]) -> [String: Any] {

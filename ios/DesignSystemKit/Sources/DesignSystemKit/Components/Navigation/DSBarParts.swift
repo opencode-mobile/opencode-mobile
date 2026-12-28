@@ -88,8 +88,10 @@ extension DSBarActionButton {
 struct DSSelectionColors {
     enum Word: String, CaseIterable { case text, accent, primary }
 
-    /// The selected label, and the line of a `bar` or `underline` indicator.
+    /// The selected label.
     let line: Color
+    /// The line of a `bar` or `underline` indicator.
+    let bar: Color
     let pill: DSFillStyle
     let block: DSFillStyle
 
@@ -97,16 +99,19 @@ struct DSSelectionColors {
         switch word {
         case .text:
             line = theme.colors.text
+            bar = line
             pill = theme.selected(theme.fill(.tonal))
             block = theme.fill(.inverse)
         case .accent:
             line = theme.colors.accentText
+            bar = theme.marks.accentText
             pill = theme.fill(.tonal, tone: .accent)
             block = theme.fill(.solid, tone: .accent)
         case .primary:
-            line = theme.colors.primary
+            line = theme.content(.primary, .word)
+            bar = theme.marks.primary
             var soft = theme.selected(theme.fill(.tonal))
-            soft.content = theme.colors.primary
+            soft.content = line
             pill = soft
             block = theme.fill(.solid, tone: .primary)
         }

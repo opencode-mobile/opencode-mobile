@@ -5,7 +5,7 @@ import Testing
 /// `child` extends `parent`; the style under test overrides both in different ways.
 struct SettingResolutionTests {
     private static let catalog = """
-    { "version": 9, "futureField": true, "groups": [], "components": [
+    { "version": 9, "futureField": true, "groups": [], "colorFallback": { "dangerText": "danger" }, "components": [
       { "id": "parent", "title": "Parent", "group": "g", "wave": 1, "summary": "",
         "style": { "radius": { "type": "radius", "default": "md" }, "gap": { "type": "space", "default": "lg" },
                    "stroke": { "type": "stroke", "default": "thin" }, "fill": { "options": ["solid", "outline"], "default": "solid" } } },

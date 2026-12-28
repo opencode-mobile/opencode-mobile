@@ -57,7 +57,7 @@ private struct DSTooltipPresenter: ViewModifier {
             }
             // Added to what is inside: this element may hold others with a hint.
             .transformAnchorPreference(key: DSTooltipRequests.self, value: .bounds) { requests, bounds in
-                if isShown { requests.append(DSTooltipRequest(id: id, text: text, edge: edge, bounds: bounds, theme: theme)) }
+                if isShown { requests.append(DSTooltipRequest(id: id, text: text, edge: edge, bounds: bounds, theme: theme.offGlass)) }
             }
     }
 }

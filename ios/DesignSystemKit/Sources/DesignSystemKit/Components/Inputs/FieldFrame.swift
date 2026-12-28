@@ -48,6 +48,14 @@ struct DSFieldLook {
     }
 }
 
+/// The theme inside a field. On glass a field has a solid fill of its own, so nothing in it stands on the glass.
+@propertyWrapper
+struct DSFieldTheme: DynamicProperty {
+    @Environment(\.dsTheme) private var theme
+
+    var wrappedValue: DSTheme { theme.offGlass }
+}
+
 struct DSFieldStatus {
     var isActive = false
     var isError = false
@@ -80,7 +88,8 @@ private struct DSFieldTap: ViewModifier {
 private struct DSFieldFrame: ViewModifier {
     let look: DSFieldLook
     let status: DSFieldStatus
-    @Environment(\.dsTheme) private var theme
+    @DSFieldTheme private var theme
+    @Environment(\.dsTheme) private var outside
 
     func body(content: Content) -> some View {
         let width = lineWidth
@@ -96,6 +105,9 @@ private struct DSFieldFrame: ViewModifier {
                 }
             }
             .modifier(DSBoxModifier(box: DSBox(fill, radius: look.radius), isPressed: status.isPressed))
+            // No glass shows through a field, also one that has no fill or a see-through one.
+            .background { if outside.isOnGlass { dsShape(look.radius).fill(theme.colors.bg).accessibilityHidden(true) } }
+            .environment(\.dsTheme, theme)
             .overlay {
                 // `focus` can match the inverse fill, so this field has the ring outside itself instead of a line.
                 if look.field == .inverse { Color.clear.dsFocusRing(radius: look.radius, isFocused: status.isActive).allowsHitTesting(false) }

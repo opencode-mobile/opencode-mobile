@@ -49,7 +49,7 @@ public struct DSButton: View {
         Button { if !isLoading { action() } } label: {
             let height = size == .compact ? barHeight ?? style.size("heightCompact") : style.size("height")
             let words = HStack(spacing: theme.space.sm) {
-                if let leadingIcon { DSIcon(leadingIcon, size: iconSize) }
+                if let leadingIcon { icon(leadingIcon, iconSize) }
                 DSWholeWords {
                     Text(label).dsTextStyle(style.text("text")).multilineTextAlignment(.center)
                     ForEach(Array(label.split(whereSeparator: \.isWhitespace).enumerated()), id: \.offset) {
@@ -57,7 +57,7 @@ public struct DSButton: View {
                     }
                 }
                 // First in line for room: otherwise the row offers the words only half of it, and they break.
-                if let trailingIcon { DSIcon(trailingIcon, size: iconSize).layoutPriority(1) }
+                if let trailingIcon { icon(trailingIcon, iconSize).layoutPriority(1) }
             }
             .opacity(isLoading ? 0 : 1)
             .overlay { if isLoading { DSSpinner(size: size == .regular ? .medium : .small) } }
@@ -67,7 +67,7 @@ public struct DSButton: View {
             if let barGlyph, let glyph = leadingIcon ?? trailingIcon {
                 DSDroppedLabel {
                     words
-                    DSIcon(glyph, size: barGlyph).opacity(isLoading ? 0 : 1)
+                    icon(glyph, barGlyph).opacity(isLoading ? 0 : 1)
                         .overlay { if isLoading { DSSpinner(size: .small) } }
                         .dsIconFrame(height)
                 }
@@ -81,6 +81,12 @@ public struct DSButton: View {
         .accessibilityLabel(label)
         .layoutValue(key: DSHasLabel.self, value: true)
         .layoutValue(key: DSLabelDrop.self, value: leadingIcon ?? trailingIcon == nil ? nil : emphasis == .primary ? .last : .first)
+    }
+
+    /// On glass the words of a destructive button without a fill are `text`, and its glyph stays red.
+    @ViewBuilder private func icon(_ glyph: DSGlyph, _ size: DSIcon.Size) -> some View {
+        let isRed = emphasis == .danger && theme.isOnGlass && theme.component("button").fill("dangerFill") == .outline
+        DSIcon(glyph, size: size, tone: isRed ? .danger : .default)
     }
 
     private func secondaryFill(_ style: DSComponentStyle) -> DSFill {

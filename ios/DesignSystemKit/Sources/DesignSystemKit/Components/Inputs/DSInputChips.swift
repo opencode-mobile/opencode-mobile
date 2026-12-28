@@ -28,7 +28,7 @@ public struct DSInputChips: View {
     @State private var isFocused = false
     /// The chip the keyboard is on.
     @State private var held: Int?
-    @Environment(\.dsTheme) private var theme
+    @DSFieldTheme private var theme
     @Environment(\.dsPreviewState) private var previewState
     @Environment(\.dsFormContext) private var form
 

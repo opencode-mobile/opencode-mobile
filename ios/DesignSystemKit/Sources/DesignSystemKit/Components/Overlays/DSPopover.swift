@@ -161,7 +161,7 @@ private struct DSPopoverPanel<Content: View>: View {
             GeometryReader { panel in
                 let shape = DSPopoverShape(radius: radius, tip: tip(panel.frame(in: space)))
                 if isGlass {
-                    Color.clear.dsGlass(true, fill: DSGlassFill(fill.background, of: style), in: shape).dsGlassStaysBehind()
+                    Color.clear.dsGlass(true, fill: DSGlassFill(fill.background, holds: .words), in: shape).dsGlassStaysBehind()
                 } else {
                     ZStack {
                         if let background = fill.background { shape.fill(background) }

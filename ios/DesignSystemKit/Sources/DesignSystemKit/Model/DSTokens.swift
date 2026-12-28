@@ -12,7 +12,7 @@ public enum DSColorRole: String, DSToken {
     case accent, onAccent, accentSoft, onAccentSoft, accentText
     case success, onSuccess, successSoft
     case warning, onWarning, warningSoft
-    case danger, onDanger, dangerSoft
+    case danger, onDanger, dangerSoft, dangerText
     case info, onInfo, infoSoft
     case focus, scrim, shadow, overlay
 }
@@ -34,7 +34,13 @@ struct DSCodingKey: CodingKey {
     init?(intValue: Int) { nil }
 }
 
-/// One value for every step of a scale. Decoding ignores unknown steps and fails on a missing one.
+extension CodingUserInfoKey {
+    /// The catalogue's `colorFallback`: which role a theme's value comes from when it leaves one out.
+    static let colorFallback = CodingUserInfoKey(rawValue: "colorFallback")!
+}
+
+/// One value for every step of a scale. Decoding ignores unknown steps and fails on a missing one, unless the catalogue names
+/// another colour for it.
 public struct DSScale<Step: DSToken, Value: Sendable>: Sendable {
     private let values: [Step: Value]
 
@@ -53,8 +59,10 @@ extension DSScale: Decodable where Value: Decodable {
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: DSCodingKey.self)
         var values: [Step: Value] = [:]
+        let fallback = Step.self == DSColorRole.self ? decoder.userInfo[.colorFallback] as? [String: String] ?? [:] : [:]
         for step in Step.allCases {
-            values[step] = try container.decode(Value.self, forKey: DSCodingKey(stringValue: step.rawValue))
+            let key = DSCodingKey(stringValue: step.rawValue), other = fallback[step.rawValue].map(DSCodingKey.init(stringValue:))
+            values[step] = try container.decode(Value.self, forKey: container.contains(key) ? key : other ?? key)
         }
         self.values = values
     }
@@ -88,7 +96,9 @@ public extension DSScale where Step == DSColorRole {
     var warning: Value { self[.warning] }
     var onWarning: Value { self[.onWarning] }
     var warningSoft: Value { self[.warningSoft] }
+    /// For what is painted. Words and glyphs are `dangerText`.
     var danger: Value { self[.danger] }
+    var dangerText: Value { self[.dangerText] }
     var onDanger: Value { self[.onDanger] }
     var dangerSoft: Value { self[.dangerSoft] }
     var info: Value { self[.info] }

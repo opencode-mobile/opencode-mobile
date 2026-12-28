@@ -30,11 +30,11 @@ public struct DSBox: Sendable {
     }
 
     /// This box as glass, with its fill see-through and without a line or a shadow of its own, or the same box as its fallback.
-    /// `component` decides how strong the fill is.
-    func glass(_ isGlass: Bool, of component: DSComponentStyle) -> DSBox {
+    /// What it holds decides how strong the fill is.
+    func glass(_ isGlass: Bool, holds content: DSGlassContent) -> DSBox {
         var box = self
         box.glass = isGlass
-        box.glassFill = isGlass ? DSGlassFill(fill.background, of: component) : nil
+        box.glassFill = isGlass ? DSGlassFill(fill.background, holds: content) : nil
         if isGlass { (box.fill.background, box.fill.border, box.elevation) = (nil, nil, .none) }
         return box
     }

@@ -55,13 +55,14 @@ public struct DSMenu: View {
         let stroke = style.stroke("stroke")
         let radius = style.radius("radius")
         let inset = min(theme.space.xs, radius)
+        let isGlass = style.isGlass("material", in: glassRoom), inside = isGlass ? theme.onGlass : theme
         DSHug(minWidth: theme.size.touch * 4.5, fillsWidth: fillsWidth) {
             ScrollView {
                 VStack(spacing: 0) {
                     ForEach(sections.indices, id: \.self) { section in
                         if section > 0 { DSDivider().padding(.vertical, inset) }
                         ForEach(sections[section].indices, id: \.self) { place in
-                            row(sections[section][place], style)
+                            row(sections[section][place], style, inside)
                                 .dsPreviewState(previewState, onItem: section == 0 ? place : 0)
                         }
                     }
@@ -73,17 +74,18 @@ public struct DSMenu: View {
         }
         .padding(stroke)
         .dsBox(DSBox(theme.fill(.raised, stroke: stroke), radius: radius, elevation: style.elevation("elevation"), clipsContent: true)
-            .glass(style.isGlass("material", in: glassRoom), of: style))
+            .glass(isGlass, holds: .words))
         .accessibilityElement(children: .contain)
     }
 
-    private func row(_ item: Item, _ style: DSComponentStyle) -> some View {
-        Button {
+    private func row(_ item: Item, _ style: DSComponentStyle, _ theme: DSTheme) -> some View {
+        let role: DSColorRole = item.variant == .danger ? .dangerText : .text
+        return Button {
             item.action()
             onDismiss()
         } label: {
             HStack(spacing: theme.space.md) {
-                if let glyph = item.glyph { DSIcon(glyph) }
+                if let glyph = item.glyph { DSIcon(glyph).environment(\.dsContentColor, theme.content(role, .glyph)) }
                 Text(item.label)
                     .dsTextStyle(style.text("text"))
                     .multilineTextAlignment(.leading)
@@ -95,7 +97,7 @@ public struct DSMenu: View {
             .frame(minHeight: style.size("itemHeight"))
         }
         .buttonStyle(DSInsetPressableStyle(box: DSBox(
-            .plain(item.variant == .danger ? theme.colors.danger : theme.colors.text),
+            .plain(theme.content(role, .word)),
             radius: theme.shape.none
         )))
         .disabled(!item.isEnabled)

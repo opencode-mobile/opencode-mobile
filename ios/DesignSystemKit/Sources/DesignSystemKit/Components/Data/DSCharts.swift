@@ -136,7 +136,7 @@ private struct DSChartColors {
         self.theme = theme
         rest = style.option("restColor", as: Rest.self)
         switch style.option("color", as: Main.self) {
-        case .accent: (fill, line) = (theme.colors.accent, theme.colors.accentText)
+        case .accent: (fill, line) = (theme.colors.accent, theme.marks.accentText)
         case .primary: (fill, line) = (theme.colors.primary, theme.colors.primary)
         case .text: (fill, line) = (theme.colors.text, theme.colors.text)
         }
@@ -161,7 +161,7 @@ private struct DSChartColors {
     @ViewBuilder func part(_ index: Int) -> some View {
         let place = index % Self.strengths.count
         switch theme.component("charts").option("parts", as: Parts.self) {
-        case .mixed: [theme.colors.accent, theme.colors.warning, theme.colors.info, theme.colors.success, theme.colors.textSubtle][place]
+        case .mixed: [theme.colors.accent, theme.colors.warning, theme.colors.info, theme.colors.success, theme.marks.textSubtle][place]
         case .tints: tint(Self.strengths[place])
         }
     }

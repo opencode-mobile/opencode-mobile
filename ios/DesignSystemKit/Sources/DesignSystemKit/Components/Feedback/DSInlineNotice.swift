@@ -71,7 +71,7 @@ public struct DSInlineNotice: View {
         let fill = fill(style)
         let radius = style.radius("radius")
         let accent = style.option("accent", as: Accent.self)
-        let mark = isSolid ? fill.content : theme.text(tone.fillTone)
+        let mark = isSolid ? fill.content : theme.glyph(tone.fillTone, on: fill)
         // The border covers the bar's outer edge, so the bar starts inside it.
         let border = fill.border == nil ? 0 : fill.borderWidth
         let barWidth = accent == .bar ? theme.stroke.thick * 2 + border : 0
@@ -106,7 +106,7 @@ public struct DSInlineNotice: View {
         }
         .background(alignment: .leading) {
             Color.clear
-                .overlay(alignment: .leading) { Rectangle().fill(mark).frame(width: barWidth) }
+                .overlay(alignment: .leading) { Rectangle().fill(isSolid ? fill.content : theme.marks[tone.fillTone.paintRole]).frame(width: barWidth) }
                 .clipShape(dsShape(radius))
                 .accessibilityHidden(true)
         }

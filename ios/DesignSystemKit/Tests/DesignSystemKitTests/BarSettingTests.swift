@@ -48,7 +48,13 @@ struct BarSettingTests {
         #expect(!theme.overriding("tabBar", ["container": "floating", "fill": "fade"]).tabBarFades)
     }
 
-    /// Selecting an item changes its weight and not its width.
+    @Test func thePageFadesOnlyBehindAFloatingBar() {
+        #expect(theme.overriding("tabBar", ["container": "floating", "behind": "fade"]).pageFadesBehindTabBar)
+        #expect(!theme.overriding("tabBar", ["container": "docked", "behind": "fade"]).pageFadesBehindTabBar)
+        #expect(!theme.overriding("tabBar", ["container": "floating"]).pageFadesBehindTabBar)
+        #expect(DSLibrary.shared.styles.filter { DSTheme(style: $0).pageFadesBehindTabBar }.map(\.id) == ["linear"])
+    }
+
     @Test func nothingShowsThroughABarThatFadesThePageAboveIt() throws {
         let fading = theme.overriding("tabBar", ["container": "docked", "fill": "fade"])
         let bar = DSTabBar([DSTabBarItem(id: 1, glyph: .home, label: "Home"), DSTabBarItem(id: 2, glyph: .user, label: "Me")], selection: .constant(1))
@@ -57,6 +63,7 @@ struct BarSettingTests {
         #expect(try differ(over(.red, room: 20), over(.green, room: 20)))
     }
 
+    /// Selecting an item changes its weight and not its width.
     @Test func aLighterLabelKeepsItsRoom() throws {
         func width(_ weight: String, selected: Int) throws -> Int {
             let bar = DSTabBar([DSTabBarItem(id: 0, glyph: .home, label: "Everything"), DSTabBarItem(id: 1, glyph: .user, label: "Recipients")], selection: .constant(selected))

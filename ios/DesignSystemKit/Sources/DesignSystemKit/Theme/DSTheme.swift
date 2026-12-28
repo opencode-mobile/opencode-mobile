@@ -8,6 +8,8 @@ public struct DSTheme: Equatable, Sendable {
     public let colorTheme: DSColorTheme
     public let isDark: Bool
     public private(set) var colors: DSScale<DSColorRole, Color>
+    /// The style's own colours, on glass too, for what is neither a word nor a glyph: a track, a line that shows what is selected.
+    let marks: DSScale<DSColorRole, Color>
     /// Whether this is the theme of what stands inside a surface of glass.
     private(set) var isOnGlass = false
 
@@ -18,7 +20,8 @@ public struct DSTheme: Equatable, Sendable {
         let colorTheme = style.themes.first { $0.id == themeID } ?? style.themes[0]
         self.colorTheme = colorTheme
         isDark = dark
-        colors = (dark ? colorTheme.dark : colorTheme.light).mapValues(\.color)
+        marks = (dark ? colorTheme.dark : colorTheme.light).mapValues(\.color)
+        colors = marks
     }
 
     public var type: DSScale<DSTextRole, DSTextStyle> { style.typography }

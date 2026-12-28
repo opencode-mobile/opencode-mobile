@@ -293,7 +293,7 @@ public struct DSTopBar: View {
             }
         }
         .dsTouchGap(horizontal: 0)
-        .dsBox(DSBox(theme.fill(.sunken, stroke: look.stroke), radius: theme.shape.full).glass(look.isGlass, of: theme.component("topBar")))
+        .dsBox(DSBox(theme.fill(.sunken, stroke: look.stroke), radius: theme.shape.full).glass(look.isGlass, holds: .glyphs))
     }
 }
 

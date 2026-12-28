@@ -93,7 +93,7 @@ public struct DSTabs<ID: Hashable>: View {
                     if indicator == .pill, let icon { DSTabsMarkLine(icon: icon) }
                 }
                 .overlay(alignment: .bottom) {
-                    if isSelected, indicator == .underline { Rectangle().fill(colors.line).frame(height: theme.stroke.thick) }
+                    if isSelected, indicator == .underline { Rectangle().fill(colors.bar).frame(height: theme.stroke.thick) }
                 }
         }
         .buttonStyle(DSInsetPressableStyle(box: DSBox(fill, radius: indicator == .pill ? theme.shape.full : theme.shape.none)))

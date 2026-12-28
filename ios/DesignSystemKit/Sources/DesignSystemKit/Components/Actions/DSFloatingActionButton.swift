@@ -61,7 +61,7 @@ public struct DSFloatingActionButton: View {
             .padding(.trailing, label == .extended ? (isSmall || glyph == nil || fills ? space.lg : space.xl) : 0)
             .frame(minWidth: side, maxWidth: fills ? .infinity : nil, minHeight: side)
         }
-        .buttonStyle(.dsPressable(DSBox(fill, radius: style.radius("radius"), elevation: style.elevation("elevation")).glass(style.isGlass("material", in: glassRoom), of: style)))
+        .buttonStyle(.dsPressable(DSBox(fill, radius: style.radius("radius"), elevation: style.elevation("elevation")).glass(style.isGlass("material", in: glassRoom), holds: label == .extended ? .words : .glyphs)))
         .accessibilityLabel(labelContent)
     }
 

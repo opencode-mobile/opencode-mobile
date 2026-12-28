@@ -35,7 +35,7 @@ public struct DSStatusLabel: View {
                 .padding(.horizontal, theme.space.sm)
                 .dsBox(DSBox(fill, radius: theme.shape.full))
             case .none:
-                DSPulse(isOn: isWorking) { text.foregroundStyle(theme.marker(tone)) }
+                DSPulse(isOn: isWorking) { text.foregroundStyle(theme.content(tone == .neutral ? .textMuted : tone.fillTone.textRole, .word)) }
             }
         }
         .accessibilityElement(children: .combine)
@@ -69,6 +69,6 @@ private extension DSStatusLabel.Tone {
 }
 
 extension DSTheme {
-    /// The colour of a state's dot, and of words that take its colour.
-    func marker(_ tone: DSStatusLabel.Tone) -> Color { tone == .neutral ? colors.textMuted : text(tone.fillTone) }
+    /// The colour of a state's dot.
+    func marker(_ tone: DSStatusLabel.Tone) -> Color { tone == .neutral ? marks.textMuted : marks[tone.fillTone.paintRole] }
 }

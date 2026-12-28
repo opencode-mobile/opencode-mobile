@@ -39,10 +39,10 @@ public struct DSIcon: View {
         case .default: contentColor ?? theme.colors.text
         case .muted: theme.colors.textMuted
         case .accent: theme.colors.accentText
-        case .success: theme.colors.success
-        case .warning: theme.colors.warning
-        case .danger: theme.colors.danger
-        case .info: theme.colors.info
+        case .success: theme.content(.success, .glyph)
+        case .warning: theme.content(.warning, .glyph)
+        case .danger: theme.content(.dangerText, .glyph)
+        case .info: theme.content(.info, .glyph)
         case .inverse: theme.colors.textInverse
         }
     }

@@ -91,7 +91,7 @@ public struct DSStepList: View {
         let color = switch step.state {
         case .done, .current: theme.colors.text
         case .upcoming: theme.colors.textMuted
-        case .failed: theme.colors.danger
+        case .failed: theme.content(.dangerText, .word)
         }
         return Text(step.title).dsTextStyle(style).foregroundStyle(color)
     }

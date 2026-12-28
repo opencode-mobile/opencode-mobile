@@ -27,6 +27,7 @@ private struct DSTextStyleModifier: ViewModifier {
             .font(style.font(size: size))
             .tracking(style.tracking * size)
             .textCase(style.case == .upper ? .uppercase : nil)
+            .preference(key: DSHoldsWords.self, value: true)
             .modifier(DSLineHeight(
                 height: style.lineHeight * size / style.size,
                 fontSize: size,

@@ -30,7 +30,7 @@ public struct DSText: View {
         case .muted: theme.colors.textMuted
         case .subtle: theme.colors.textSubtle
         case .accent: theme.colors.accentText
-        case .danger: theme.colors.danger
+        case .danger: theme.content(.dangerText, .word)
         case .inverse: theme.colors.textInverse
         }
     }

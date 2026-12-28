@@ -174,7 +174,7 @@ struct DSNavigationItem<ID: Hashable>: View {
                     if isSelected, indicator == .bar {
                         GeometryReader { area in
                             Rectangle()
-                                .fill(style.option("barColor", as: BarColor.self) == .accent ? theme.colors.accentText : colors.line)
+                                .fill(style.option("barColor", as: BarColor.self) == .accent ? theme.marks.accentText : colors.bar)
                                 .frame(width: theme.space.xs, height: area.size.height * 0.6)
                                 .padding(.top, area.size.height * 0.2)
                                 .padding(.leading, -side)

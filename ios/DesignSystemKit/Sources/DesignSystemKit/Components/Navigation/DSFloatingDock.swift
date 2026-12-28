@@ -22,7 +22,7 @@ public struct DSFloatingDock: View {
         }
         .dsTouchGap(horizontal: theme.space.sm)
         .padding(theme.space.sm + stroke)
-        .dsBox(DSBox(fill, radius: style.radius("radius"), elevation: style.elevation("elevation")).glass(style.isGlass("material", in: glassRoom), of: style))
+        .dsBox(DSBox(fill, radius: style.radius("radius"), elevation: style.elevation("elevation")).glass(style.isGlass("material", in: glassRoom), holds: .glyphs))
         .accessibilityElement(children: .contain)
         .accessibilityLabel(label ?? "")
     }
@@ -50,7 +50,7 @@ private struct DSDockButton: View {
         let stroke = style.stroke("stroke")
         return switch action.emphasis {
         case .tertiary: .plain(dock.content)
-        case .danger: .plain(theme.colors.danger)
+        case .danger: .plain(theme.content(.dangerText, .glyph))
         // The inverse fill is the primary colour in most styles, so the two swap.
         case .primary where isInverse: theme.fill(.surface, stroke: stroke)
         case .primary: theme.fill(.solid, tone: style.tone("primaryColor"), stroke: stroke)

@@ -6,6 +6,8 @@ public final class DSLibrary: Sendable {
     public let styles: [DSStyle]
     public let defaultStyle: DSStyle
     let glyphs: [DSGlyph: DSGlyphDrawing]
+    /// Where glass could not be read: the platforms by style, theme, mode and component.
+    let refusedGlass: [String: [String: [String: [String: [String]]]]]
 
     /// The bundled library. The spec is part of the package, so failing to read it is a build mistake.
     public static let shared: DSLibrary = {
@@ -20,25 +22,34 @@ public final class DSLibrary: Sendable {
     }
 
     init(folder: URL) throws {
+        let decoder = JSONDecoder()
         func read<T: Decodable>(_ type: T.Type, _ path: String) throws -> T {
-            try JSONDecoder().decode(type, from: Data(contentsOf: folder.appending(path: path)))
+            try decoder.decode(type, from: Data(contentsOf: folder.appending(path: path)))
         }
+        var catalog = try read(DSCatalog.self, "catalog.json")
+        try catalog.restoreOrder(from: Data(contentsOf: folder.appending(path: "catalog.json")))
+        decoder.userInfo[.colorFallback] = catalog.colorFallback
         let manifest = try read(Manifest.self, "styles/manifest.json")
         let styles = try manifest.styles.map { try read(DSStyle.self, "styles/\($0).json") }
         guard let defaultStyle = styles.first(where: { $0.id == manifest.default }) ?? styles.first else {
             throw CocoaError(.fileReadCorruptFile)
         }
-        var catalog = try read(DSCatalog.self, "catalog.json")
-        try catalog.restoreOrder(from: Data(contentsOf: folder.appending(path: "catalog.json")))
         self.catalog = catalog
         self.styles = styles
         self.defaultStyle = defaultStyle
         glyphs = try read(IconFile.self, "icons.json").drawings()
+        refusedGlass = try read(GlassFile.self, "glass.json").refused
     }
 
     /// A file of the spec's samples, such as `markdown`. It is for playgrounds and tests.
     public static func sample(_ name: String) throws -> Data {
         guard let file = Bundle.module.url(forResource: "design-system/samples/\(name)", withExtension: "json") else { throw CocoaError(.fileNoSuchFile) }
+        return try Data(contentsOf: file)
+    }
+
+    /// The list of the spec's sample screens, for playgrounds and tests.
+    public static func screens() throws -> Data {
+        guard let file = Bundle.module.url(forResource: "design-system/screens", withExtension: "json") else { throw CocoaError(.fileNoSuchFile) }
         return try Data(contentsOf: file)
     }
 
@@ -48,6 +59,8 @@ public final class DSLibrary: Sendable {
         let `default`: String
         let styles: [String]
     }
+
+    private struct GlassFile: Decodable { let refused: [String: [String: [String: [String: [String]]]]] }
 
     private struct IconFile: Decodable {
         struct Entry: Decodable {

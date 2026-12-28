@@ -66,8 +66,8 @@ public struct DSToolbar: View {
                     Rectangle().fill(theme.colors.border).frame(height: stroke).opacity(isGlass || theme.isOnGlass ? 0 : 1).ignoresSafeArea(edges: .horizontal).accessibilityHidden(true)
                 }
                 // One shape out to the edges of the screen, or its shadow would show under the buttons.
-                .background {
-                    Color.clear.dsBox(DSBox(fill(background, 0), radius: theme.shape.none, elevation: elevation).glass(isGlass, of: style))
+                .backgroundPreferenceValue(DSHoldsWords.self) { hasWords in
+                    Color.clear.dsBox(DSBox(fill(background, 0), radius: theme.shape.none, elevation: elevation).glass(isGlass, holds: hasWords ? .words : .glyphs))
                         .dsGlassStaysBehind()
                         .padding(.bottom, isGlass ? -place.overhang : 0)
                         .ignoresSafeArea(edges: [.bottom, .horizontal])
