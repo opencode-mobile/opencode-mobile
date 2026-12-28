@@ -46,6 +46,7 @@ import dev.opencode.designsystem.draw.DSForcedState
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSInteractionState
 import dev.opencode.designsystem.draw.DSTone
+import dev.opencode.designsystem.draw.LocalDSOnPicture
 import dev.opencode.designsystem.draw.OnFill
 import dev.opencode.designsystem.draw.dsContainer
 import dev.opencode.designsystem.draw.dsDisabled
@@ -236,7 +237,7 @@ internal fun BarActionButton(
     val glyphSize = look?.glyphSize ?: DSTheme.size.iconSm
     action.anchor {
         Box(contentAlignment = Alignment.Center) {
-            if (look != null && action.hasOwnLook()) {
+            if (look != null && (action.hasOwnLook() || LocalDSOnPicture.current)) {
                 CompositionLocalProvider(LocalDSOnBar provides false) {
                     SizedIconButton(
                         glyph = action.glyph,

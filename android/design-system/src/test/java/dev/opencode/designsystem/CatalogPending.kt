@@ -6,10 +6,7 @@ package dev.opencode.designsystem
  * Android still owes. The web and iOS have lists of their own.
  */
 internal object CatalogPending {
-    val components =
-        setOf(
-            "mediaHeader",
-        )
+    val components = emptySet<String>()
 
     val options = emptySet<String>()
 
@@ -24,7 +21,7 @@ internal object CatalogPending {
     val byHand = emptySet<String>()
 
     /** What has looks and does not take one yet. */
-    val looks = setOf("tabs")
+    val looks = emptySet<String>()
 
     /** The options of a variant that are drawn: `drawn(options, "badge.kind")`. */
     fun drawn(

@@ -24,6 +24,8 @@ import dev.opencode.designsystem.components.lists.DSListItemLeading
 import dev.opencode.designsystem.components.lists.DSListItemLines
 import dev.opencode.designsystem.components.lists.DSListItemTrailing
 import dev.opencode.designsystem.components.navigation.DSBarAction
+import dev.opencode.designsystem.components.navigation.DSTabs
+import dev.opencode.designsystem.components.navigation.DSTabsItem
 import dev.opencode.designsystem.components.navigation.DSTopBar
 import dev.opencode.designsystem.components.primitives.DSDivider
 import dev.opencode.designsystem.components.primitives.DSImage
@@ -41,10 +43,12 @@ import dev.opencode.designsystem.spec.DSIconButtonLook
 import dev.opencode.designsystem.spec.DSImageLook
 import dev.opencode.designsystem.spec.DSListGroupLook
 import dev.opencode.designsystem.spec.DSListItemLook
+import dev.opencode.designsystem.spec.DSMediaHeaderLook
 import dev.opencode.designsystem.spec.DSModalLook
 import dev.opencode.designsystem.spec.DSPageSectionLook
 import dev.opencode.designsystem.spec.DSScreenScaffoldLook
 import dev.opencode.designsystem.spec.DSSurfaceLook
+import dev.opencode.designsystem.spec.DSTabsLook
 import dev.opencode.designsystem.spec.DSTagLook
 import dev.opencode.designsystem.spec.DSTopBarLook
 import dev.opencode.designsystem.theme.DSTheme
@@ -127,6 +131,11 @@ val lookSpecimens: Map<String, LookSpecimen> =
             },
         "bottomSheet" to { look, _ -> LookedSheet(look?.let(DSBottomSheetLook::own)) },
         "modal" to { look, _ -> LookedModal(look?.let(DSModalLook::own)) },
+        "mediaHeader" to { look, _ -> HeadedPage(look = look?.let(DSMediaHeaderLook::own)) },
+        "tabs" to
+            { look, _ ->
+                DSTabs(listOf("Places", "Trips", "Saved").map { DSTabsItem(it) }, 0, {}, look = look?.let(DSTabsLook::own))
+            },
         "screenScaffold" to { look, _ -> FloatingScaffold(look = look?.let(DSScreenScaffoldLook::own)) },
         "pageSection" to { look, _ -> SectionedPage(look = look?.let(DSPageSectionLook::own)) },
         "tag" to

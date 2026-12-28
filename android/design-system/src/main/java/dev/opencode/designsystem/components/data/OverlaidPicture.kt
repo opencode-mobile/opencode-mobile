@@ -72,6 +72,8 @@ internal fun OverlaidPicture(
     name: String? = null,
     /** How far words that are under the picture stand in from its sides. */
     outside: Dp = DSTheme.space.none,
+    /** The height at the top that something else stands on, which words keep clear of. */
+    topRoom: Dp = DSTheme.space.none,
 ) {
     var shape by remember { mutableStateOf<Shape>(RectangleShape) }
     val apart = DSTheme.space.sm
@@ -138,7 +140,7 @@ internal fun OverlaidPicture(
             overlayPlaces(
                 height = height,
                 words = inside?.height ?: 0,
-                topRow = tops.maxOf { it?.height ?: 0 },
+                topRow = maxOf(tops.maxOf { it?.height ?: 0 }, topRoom.roundToPx()),
                 bottomRow = maxOf(bottoms.maxOf { it?.height ?: 0 }, if (atTop) pill?.height ?: 0 else dots?.height ?: 0),
                 padTop = padTop.roundToPx(),
                 padBottom = padBottom.roundToPx(),

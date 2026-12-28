@@ -41,6 +41,7 @@ import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.scrollsAcross
 import dev.opencode.designsystem.draw.showsFocus
 import dev.opencode.designsystem.spec.DSGlyph
+import dev.opencode.designsystem.spec.DSTabsLook
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.dsShape
 import kotlinx.coroutines.flow.first
@@ -63,9 +64,10 @@ fun DSTabs(
     modifier: Modifier = Modifier,
     width: DSTabsWidth = DSTabsWidth.scroll,
     accessibilityLabel: String? = null,
+    look: DSTabsLook? = null,
 ) {
     val scrollInset = LocalDSEdgeInset.current
-    val style = DSTheme.component("tabs")
+    val style = DSTheme.component("tabs", look)
     val indicator = style.option("indicator")
     val pill = indicator == "pill"
     val colors = selectedColors(style.option("selectedColor"))

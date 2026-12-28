@@ -15,6 +15,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.actions.DSButton
 import dev.opencode.designsystem.components.actions.DSButtonEmphasis
@@ -38,6 +39,9 @@ import dev.opencode.designsystem.components.navigation.DSBarButton
 import dev.opencode.designsystem.components.navigation.DSBarItem
 import dev.opencode.designsystem.components.navigation.DSFloatingDock
 import dev.opencode.designsystem.components.navigation.DSForcedItem
+import dev.opencode.designsystem.components.navigation.DSMediaHeader
+import dev.opencode.designsystem.components.navigation.DSMediaHeaderHeight
+import dev.opencode.designsystem.components.navigation.DSMediaHeaderTitlePlace
 import dev.opencode.designsystem.components.navigation.DSMiniPlayer
 import dev.opencode.designsystem.components.navigation.DSMiniPlayerAction
 import dev.opencode.designsystem.components.navigation.DSPageHeader
@@ -55,7 +59,9 @@ import dev.opencode.designsystem.components.navigation.DSTopBar
 import dev.opencode.designsystem.components.navigation.DSTopBarLeading
 import dev.opencode.designsystem.components.navigation.DSTopBarSize
 import dev.opencode.designsystem.components.primitives.DSAvatar
+import dev.opencode.designsystem.components.primitives.DSAvatarSize
 import dev.opencode.designsystem.components.primitives.DSIconFill
+import dev.opencode.designsystem.components.primitives.DSImage
 import dev.opencode.designsystem.components.primitives.DSSamplePicture
 import dev.opencode.designsystem.components.primitives.DSText
 import dev.opencode.designsystem.draw.DSInteractionState
@@ -67,6 +73,7 @@ import dev.opencode.designsystem.playground.SpecimenProps
 import dev.opencode.designsystem.playground.WideSpecimen
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.spec.DSIconButtonLook
+import dev.opencode.designsystem.spec.DSMediaHeaderLook
 import dev.opencode.designsystem.theme.DSTheme
 
 private val wide: (SpecimenProps) -> Boolean = { true }
@@ -92,6 +99,10 @@ val NavigationPages: PageMap =
         "tabBar" to
             ComponentSample(wide, holdsStates = true, extra = { DottedTabBar() }, settings = { TabBarSettings() }) {
                 SecondItem(it.state) { SampleTabBar(it.variant("labels"), if (it.state == "selected") 1 else 0) }
+            },
+        "mediaHeader" to
+            ComponentSample(wide, extra = { MediaHeaders() }, settings = { MediaHeaderSettings() }) {
+                HeadedPage(it.variant("height"), it.variant("titlePlace"), isScrolled = it.state == "scrolled")
             },
         "tabs" to
             ComponentSample(wide, holdsStates = true, extra = { TabExtras() }) {
@@ -352,6 +363,55 @@ private fun ownIconLook(): DSIconButtonLook =
             .keys
             .firstOrNull() ?: DSIconButtonLook.quiet.name,
     )
+
+@Composable
+private fun MediaHeaders() {
+    Block("with an Avatar") {
+        WideSpecimen("over") { HeadedPage(hasAvatar = true) }
+        WideSpecimen("under") { HeadedPage(DSMediaHeaderHeight.short, DSMediaHeaderTitlePlace.under, hasAvatar = true) }
+    }
+    Block("a long title") {
+        WideSpecimen("moves out when it takes too much") {
+            HeadedPage(DSMediaHeaderHeight.short, title = "The long way round the lighthouse and home by the old canal")
+        }
+    }
+}
+
+@Composable
+private fun MediaHeaderSettings() {
+    SettingSection("mediaHeader", "pageRadius", values = listOf("none", "lg", "xl")) { HeadedPage() }
+    SettingSection("mediaHeader", "titleText", values = listOf("title", "display")) { HeadedPage() }
+    SettingSection("mediaHeader", "subtitleText", values = listOf("caption", "body")) { HeadedPage() }
+}
+
+/** A page that scrolls under its picture, from its top or from where the picture has gone. */
+@Composable
+internal fun HeadedPage(
+    height: DSMediaHeaderHeight = DSMediaHeaderHeight.regular,
+    titlePlace: DSMediaHeaderTitlePlace = DSMediaHeaderTitlePlace.over,
+    title: String = "Walks by the sea",
+    hasAvatar: Boolean = false,
+    isScrolled: Boolean = false,
+    look: DSMediaHeaderLook? = null,
+) = ChromeFrame(height = 640.dp, page = {}) {
+    val start = with(LocalDensity.current) { 420.dp.roundToPx() }
+    val scroll = rememberScrollState(if (isScrolled) start else 0)
+    DSScreenScaffold(scroll = scroll) {
+        DSMediaHeader(
+            picture = { DSImage(DSSamplePicture.all[3], "A bay between two hills") },
+            title = title,
+            subtitle = "Twelve routes, most of them flat",
+            avatar = if (hasAvatar) ({ DSAvatar("WS", size = DSAvatarSize.large) }) else null,
+            height = height,
+            titlePlace = titlePlace,
+            leading = DSTopBarLeading.back,
+            leadingLabel = "Back",
+            actions = listOf(DSBarAction(DSGlyph.bookmark, "Save") {}, DSBarAction(DSGlyph.share, "Share") {}),
+            look = look,
+        )
+        repeat(3) { SampleRows() }
+    }
+}
 
 @Composable
 private fun TopBarSettings() {

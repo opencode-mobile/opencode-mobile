@@ -77,6 +77,8 @@ import dev.opencode.designsystem.components.actions.LocalSwipedRows
 import dev.opencode.designsystem.components.actions.SwipedRows
 import dev.opencode.designsystem.components.actions.closesSwipedRow
 import dev.opencode.designsystem.components.navigation.DSPlacesFocus
+import dev.opencode.designsystem.components.navigation.HeaderPlace
+import dev.opencode.designsystem.components.navigation.LocalDSHeaderPlace
 import dev.opencode.designsystem.components.navigation.LocalDSPlacesFocus
 import dev.opencode.designsystem.components.overlays.LocalDSSheetHost
 import dev.opencode.designsystem.components.overlays.SheetHost
@@ -285,6 +287,7 @@ private fun ScaffoldBody(
     val besideSide = LocalDSBesideSide.current
     // Where the focus was before it went to a message.
     val back = remember { DSPaneFocus() }
+    val header = remember { HeaderPlace() }
     val corners = listOfNotNull(besideBar.takeIf { besideSide }, floating)
     // With one of the other places in use all of them are one stack, which has its own room at the end of the page.
     val stacks = floats.areUsed
@@ -325,7 +328,7 @@ private fun ScaffoldBody(
                 Modifier
                     .verticalScroll(scroll)
                     .showsFocus(scroll, stop = stop, above = {
-                        bars.top + coveredTop.intValue
+                        maxOf(bars.top, header.barHeight) + coveredTop.intValue
                     }, covered = over)
                     .then(inside)
                     .padding(
@@ -424,6 +427,8 @@ private fun ScaffoldBody(
     val swiped = remember { SwipedRows() }
     val host = remember { SheetHost() }
     val covers = host.covers
+    // The status bar's glyphs are light on the picture, which draws in the dark colours.
+    if (header.isUsed) StatusBarIcons(Color.Black.takeIf { underStatusBar && !header.isPast })
     SideEffect {
         back.used = true
         host.hasPlaces = bottomBar != null && kind.stays && !besideSide
@@ -437,6 +442,7 @@ private fun ScaffoldBody(
         LocalDSToEdge provides if (placement == DSScreenScaffoldPlacement.fill) 0.dp else padX,
         LocalDSCovered provides { 0 },
         LocalDSSheetHost provides host,
+        LocalDSHeaderPlace provides header.takeIf { scrolls && placement != DSScreenScaffoldPlacement.fill },
         LocalDSWashed provides (wash != null),
         LocalDSContentColor provides DSTheme.colors.text,
     ) {
@@ -469,11 +475,12 @@ private fun ScaffoldBody(
                     },
                     { if (stacks) floats.bar?.let { Behind(covers) { InPlace(4f) { FloatingRow(fields, it) } } } },
                     { host.Sheet(onOpen = back::save, onClosed = back::restore) },
+                    { if (header.isUsed) Behind(covers) { InOrder(true, -1.5f) { header.Bar() } } },
                 ),
             modifier =
                 modifier
                     .fillMaxSize()
-                    .then(if (stacks) Modifier.semantics { isTraversalGroup = true } else Modifier)
+                    .then(if (stacks || header.isUsed) Modifier.semantics { isTraversalGroup = true } else Modifier)
                     // Not so for a scaffold in a frame, or under something else.
                     .onGloballyPositioned { underStatusBar = it.fillsTop() }
                     .closesSwipedRow(swiped)
@@ -487,6 +494,10 @@ private fun ScaffoldBody(
             val (strips, notices, spots, fades) = parts.drop(STRIP)
             val (rows, starts, centers, ends, lows) = parts.drop(FLOATS)
             val sheets = parts[SHEET]
+            val pinned = parts[HEADER].map { it.measure(Constraints(maxWidth = constraints.maxWidth, minWidth = constraints.maxWidth)) }
+            val pinnedHeight = pinned.maxOfOrNull { it.height } ?: 0
+            header.barHeight = pinnedHeight
+            header.pageHeight = constraints.maxHeight
             val width = constraints.maxWidth
             val height = constraints.maxHeight
             val loose = Constraints(minWidth = width, maxWidth = width, maxHeight = height)
@@ -512,9 +523,10 @@ private fun ScaffoldBody(
                 )
             // The row under the Top Bar, clear of the status bar where there is none.
             val upper = rows.map { it.measure(Constraints(across, across, 0, height)) }
-            val upperTop =
-                headHeight + space.sm.roundToPx() + if (hasTopBar) 0 else (top.getTop(this) - bars.used.getTop(this)).coerceAtLeast(0)
+            val status = if (hasTopBar) 0 else (top.getTop(this) - bars.used.getTop(this)).coerceAtLeast(0)
+            val upperTop = maxOf(headHeight + status, pinnedHeight) + space.sm.roundToPx()
             coveredTop.intValue = upper.maxOfOrNull { it.height + space.sm.roundToPx() } ?: 0
+            header.top = coveredTop.intValue + status + (if (hasTopBar) space.md else space.xl).roundToPx()
             val single = Constraints(maxWidth = across, maxHeight = places.corner)
             val gap = space.sm.roundToPx()
             val first = starts.map { it.measure(single) }.firstOrNull()
@@ -559,6 +571,7 @@ private fun ScaffoldBody(
                 // The first to be placed is the first to get the focus, and still the topmost.
                 head.forEach { it.place(0, 0, zIndex = 1f) }
                 val side = padX.roundToPx()
+                pinned.forEach { it.place(0, 0, zIndex = 1f) }
                 upper.forEach { it.place(side, upperTop, zIndex = 1f) }
                 body.forEach { it.place(0, headHeight) }
 
@@ -753,6 +766,7 @@ private val WASH_HEIGHT = 320.dp
 private const val STRIP = 5
 private const val FLOATS = 9
 private const val SHEET = 14
+private const val HEADER = 15
 
 /** What stands in the floating places beside `floating`. */
 @Immutable

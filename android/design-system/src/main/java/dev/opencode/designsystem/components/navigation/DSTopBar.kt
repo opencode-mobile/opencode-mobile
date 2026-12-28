@@ -142,7 +142,21 @@ fun DSTopBar(
             DSTopBarLeading.close -> DSGlyph.close
             DSTopBarLeading.menu -> DSGlyph.menu.takeUnless { LocalDSBesideSide.current }
         }
-    val button = glyph?.let { DSBarAction(it, leadingLabel.orEmpty(), leadingEmphasis, look = leadingLook, onClick = onLeading) }
+    val header = LocalDSHeaderButton.current
+    val button =
+        glyph?.let {
+            DSBarAction(
+                it,
+                leadingLabel.orEmpty(),
+                leadingEmphasis,
+                look = leadingLook,
+                anchor =
+                    header ?: { inside ->
+                        inside()
+                    },
+                onClick = onLeading,
+            )
+        }
     val isBare = button != null && buttons.isBare(button)
     // A title may stand closer to a glyph without a circle, since the button has room around it. A Search Field may not.
     val closeGlyph = leadingContent == null && isBare && search == null
@@ -203,7 +217,7 @@ fun DSTopBar(
                         }
                         val type = style.text("titleText")
                         val readable = if (large && status == null) Modifier.onlyWhenReadable(title, type) else Modifier
-                        val hidden = if (large && !scrolled) Modifier.clearAndSetSemantics {} else Modifier
+                        val hidden = if ((large && !scrolled) || header != null) Modifier.clearAndSetSemantics {} else Modifier
                         BarTitle(
                             title = title,
                             subtitle = subtitle,
