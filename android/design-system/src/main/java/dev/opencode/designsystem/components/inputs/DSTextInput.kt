@@ -54,8 +54,9 @@ fun DSTextInput(
     trailing: (@Composable () -> Unit)? = null,
     look: DSTextInputLook? = null,
 ) {
-    val style = DSTheme.component("textInput", look)
-    val look = style.inputLook(fills = true)
+    val row = LocalFieldRow.current
+    val style = row?.style ?: DSTheme.component("textInput", look)
+    val look = row?.look ?: style.inputLook(fills = true)
     val press = rememberInputPress(enabled)
     val space = DSTheme.space
     val size = DSTheme.size

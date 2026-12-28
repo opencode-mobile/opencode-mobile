@@ -114,8 +114,16 @@ private fun SelectTrigger(
         }
         return
     }
-    val look = style.inputLook()
+    val row = LocalFieldRow.current
+    row?.Tells(isInUse = isOpen, isWrong = wrong)
+    val look = row?.look ?: style.inputLook()
     val colors = DSTheme.colors
+    val frame =
+        if (row == null) {
+            Modifier.fieldFrame(look, focused = isOpen || press.focused, isError = wrong, press = press)
+        } else {
+            Modifier.rowFrame(row, ring = press.focused, press = press)
+        }
     Row(
         modifier =
             modifier
@@ -129,7 +137,7 @@ private fun SelectTrigger(
                     role = Role.DropdownList,
                     onClick = onOpen,
                 ).dsDisabled(!press.enabled)
-                .fieldFrame(look, focused = isOpen || press.focused, isError = wrong, press = press)
+                .then(frame)
                 .defaultMinSize(minHeight = look.height)
                 .padding(horizontal = look.padX),
         horizontalArrangement = Arrangement.spacedBy(DSTheme.space.sm),
@@ -139,8 +147,8 @@ private fun SelectTrigger(
             leading?.let { SelectLeading(inChip = false, it) }
             DSLabel(
                 text = value ?: placeholder,
-                type = style.text("text"),
-                modifier = Modifier.weight(1f),
+                type = (row?.style ?: style).text("text"),
+                modifier = Modifier.weight(1f).padding(vertical = if (row == null) DSTheme.space.none else DSTheme.space.sm),
                 color = if (value == null) colors.textFaint else colors.text,
                 maxLines = 1,
             )

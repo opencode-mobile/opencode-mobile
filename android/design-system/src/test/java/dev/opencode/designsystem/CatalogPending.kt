@@ -6,7 +6,7 @@ package dev.opencode.designsystem
  * Android still owes. The web and iOS have lists of their own.
  */
 internal object CatalogPending {
-    val components = setOf("fieldGroup")
+    val components = emptySet<String>()
 
     val options =
         setOf(

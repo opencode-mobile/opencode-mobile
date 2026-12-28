@@ -29,7 +29,8 @@ import dev.opencode.designsystem.theme.DSTheme
 /** What a Form Field tells the input inside it. */
 @Immutable
 internal class FormFieldInfo(
-    val label: String,
+    /** Null in a Field Group, whose fields have names of their own. */
+    val label: String?,
     val error: String?,
     val enabled: Boolean,
 )

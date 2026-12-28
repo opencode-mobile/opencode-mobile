@@ -67,17 +67,25 @@ fun DSFormField(
         }
         CompositionLocalProvider(LocalFormField provides FormFieldInfo(label, error, enabled)) { input() }
         val note = error ?: helper
-        if (note != null) {
-            val color = if (error == null) colors.textMuted else colors.dangerText
-            Row(horizontalArrangement = Arrangement.spacedBy(DSTheme.space.xs)) {
-                if (error != null) {
-                    Box(
-                        Modifier.height(helperText.lineHeight()),
-                        Alignment.Center,
-                    ) { DSGlyphMark(DSGlyph.error, DSTheme.size.iconSm, color = color) }
-                }
-                DSLabel(note, helperText, color = color)
+        if (note != null) FieldNote(note, isError = error != null)
+    }
+}
+
+/** The words under a field: help, or what is wrong with it. */
+@Composable
+internal fun FieldNote(
+    note: String,
+    isError: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val helperText = DSTheme.component("formField").text("helperText")
+    val color = if (isError) DSTheme.colors.dangerText else DSTheme.colors.textMuted
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(DSTheme.space.xs)) {
+        if (isError) {
+            Box(Modifier.height(helperText.lineHeight()), Alignment.Center) {
+                DSGlyphMark(DSGlyph.error, DSTheme.size.iconSm, color = color)
             }
         }
+        DSLabel(note, helperText, color = color)
     }
 }

@@ -33,14 +33,18 @@ import dev.opencode.designsystem.components.data.titleLines
 import dev.opencode.designsystem.components.feedback.noticeFill
 import dev.opencode.designsystem.components.inputs.DSSearchFieldTone
 import dev.opencode.designsystem.components.inputs.FieldLook
+import dev.opencode.designsystem.components.inputs.RowPlace
 import dev.opencode.designsystem.components.inputs.background
 import dev.opencode.designsystem.components.inputs.chipFill
 import dev.opencode.designsystem.components.inputs.chipGlyph
 import dev.opencode.designsystem.components.inputs.choiceFill
 import dev.opencode.designsystem.components.inputs.discColor
+import dev.opencode.designsystem.components.inputs.dividerInsets
 import dev.opencode.designsystem.components.inputs.dotColor
+import dev.opencode.designsystem.components.inputs.fieldStart
 import dev.opencode.designsystem.components.inputs.ink
 import dev.opencode.designsystem.components.inputs.inputLook
+import dev.opencode.designsystem.components.inputs.joined
 import dev.opencode.designsystem.components.inputs.lineInUse
 import dev.opencode.designsystem.components.inputs.restingLine
 import dev.opencode.designsystem.components.inputs.restingLineColor
@@ -48,6 +52,7 @@ import dev.opencode.designsystem.components.inputs.searchLook
 import dev.opencode.designsystem.components.inputs.sliderGap
 import dev.opencode.designsystem.components.inputs.sliderThumbSize
 import dev.opencode.designsystem.components.inputs.sliderTrackColor
+import dev.opencode.designsystem.components.inputs.startMark
 import dev.opencode.designsystem.components.inputs.thumbColor
 import dev.opencode.designsystem.components.inputs.wheelRows
 import dev.opencode.designsystem.components.layout.DSSplitRowGap
@@ -347,6 +352,29 @@ class SettingLooksTest {
                 look("featureItem", "iconContainer" to "outline", "outlineColor" to word) { it.featureFill() }.border
             }
         assertEquals(listOf(colors.borderStrong, colors.border), lines)
+    }
+
+    @Test
+    fun `a field group's box, its lines between rows and its rail`() {
+        val box = FieldLook("outlined", radius = 99.dp, stroke = 1.dp, focusStroke = 2.dp, height = 40.dp, padX = 16.dp).joined()
+        assertEquals(20.dp, box.radius)
+        assertEquals(16.dp, box.padX)
+        assertEquals(0.dp, look("fieldGroup", "field" to "underlined", "padX" to "lg") { it.inputLook().joined() }.padX)
+
+        val first = RowPlace(isFirst = true, isLast = false, hasRail = true)
+        val last = RowPlace(isFirst = false, isLast = true, hasRail = true)
+        val pad = style.space.lg
+        val start = look("fieldGroup") { last.fieldStart(pad) }
+        assertEquals(pad + style.size.iconSm, start)
+        assertEquals(style.size.iconSm + style.space.sm, look("fieldGroup") { last.fieldStart(0.dp) })
+        assertEquals(0.dp, look("fieldGroup") { last.copy(hasRail = false).fieldStart(pad) })
+        // From where the words start to the padding, from edge to edge, and never over the first row.
+        assertEquals(start + pad to pad, dividerInsets("inset", last, start, pad))
+        assertEquals(0.dp to 0.dp, dividerInsets("full", last, start, pad))
+        assertEquals(null, dividerInsets("none", last, start, pad))
+        assertEquals(null, dividerInsets("full", first, start, pad))
+        val marks = listOf("text", "accent").map { word -> look("fieldGroup", "startMark" to word) { it.startMark() } }
+        assertEquals(listOf(colors.text, colors.accentText), marks)
     }
 
     @Test

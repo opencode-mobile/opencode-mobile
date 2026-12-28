@@ -7,6 +7,7 @@ import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -248,6 +249,8 @@ internal fun FieldText(
     val label = accessibilityLabel ?: form?.label
     val hasFocus by press.interactions.collectIsFocusedAsState()
     val focused = press.focused || hasFocus
+    val row = LocalFieldRow.current
+    row?.Tells(isInUse = focused, isWrong = wrong)
     val focus = LocalFocusManager.current
     val align = if (centred && value.isEmpty()) TextAlign.Center else TextAlign.Unspecified
     CompositionLocalProvider(LocalTextSelectionColors provides TextSelectionColors(ink.handle, ink.selection)) {
@@ -284,8 +287,13 @@ internal fun FieldText(
                                 .dsDisabled(!press.enabled && trailing != null)
                                 // `focus` can match the inverse fill, so that field shows the ring outside itself instead of a line.
                                 .dsFocusRing(focused && look.inverse, look.shape)
-                                .fieldFrame(look, focused && !look.inverse, wrong, readOnly)
-                                .defaultMinSize(minHeight = look.height),
+                                .then(
+                                    if (row == null) {
+                                        Modifier.fieldFrame(look, focused && !look.inverse, wrong, readOnly)
+                                    } else {
+                                        Modifier.rowFrame(row, ring = readOnly && press.focused)
+                                    },
+                                ).defaultMinSize(minHeight = look.height),
                         contentAlignment = Alignment.CenterStart,
                         propagateMinConstraints = true,
                     ) {
@@ -294,7 +302,8 @@ internal fun FieldText(
                                 // Merged into the field, the way a label inside it would be; a content description would hide the value.
                                 val named = if (label == null) Modifier else Modifier.semantics { text = AnnotatedString(label) }
                                 Box(
-                                    place.then(named),
+                                    // Without a frame of its own a field needs room for text larger than its height.
+                                    place.then(named).then(if (row == null) Modifier else Modifier.padding(vertical = DSTheme.space.sm)),
                                     contentAlignment =
                                         if (lines ==
                                             null

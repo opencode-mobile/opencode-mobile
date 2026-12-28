@@ -132,6 +132,7 @@ class CatalogCoverageTest {
         val sharedReaders =
             mapOf(
                 "textInput" to listOf("FieldFrame"),
+                "fieldGroup" to listOf("FieldFrame", "DSTextInput"),
                 "slider" to listOf("DSTrack"),
                 "meter" to listOf("DSTrack"),
                 "progressBar" to listOf("DSTrack"),
