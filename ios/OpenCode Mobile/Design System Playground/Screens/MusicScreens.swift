@@ -13,7 +13,7 @@ struct MusicSearchScreen: View {
 
     private static let kinds = ["Nearby", "Acoustic", "Heard this week", "Duets", "On film"]
     private static let featuring: [(DSSamplePicture, String)] = [
-        (.three, "Harbour Hours"), (.five, "Low Tide Club Demos"), (.two, "Slow Trains"),
+        (.three, "Harbour Hours"), (.five, "Low Tide Club Live"), (.two, "Slow Trains"),
     ]
     private static let videos: [(DSSamplePicture, String)] = [(.two, "Slow Trains, on film"), (.three, "Harbour Hours, on film")]
 
