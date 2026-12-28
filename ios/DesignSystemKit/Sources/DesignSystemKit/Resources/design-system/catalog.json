@@ -78,10 +78,11 @@
       "variants": { "size": ["small", "medium", "large", "tiny", "mini", "xl", "xxl"], "content": ["initials", "icon", "image"], "badgePlace": ["top", "bottom"] },
       "states": ["enabled"],
       "content": ["initials", "glyph", "source", "badge"],
+      "looks": ["quiet"],
       "style": {
         "radius": { "type": "radius", "default": "full" },
         "stroke": { "type": "stroke", "default": "none" },
-        "fill": { "options": ["tonal", "solid", "outline"], "default": "tonal" },
+        "fill": { "options": ["tonal", "solid", "outline", "muted", "link"], "default": "tonal", "note": "`muted` is `borderStrong` with `text` on it, `link` is `link` with `bg` on it" },
         "text": { "type": "text", "default": "label" },
         "sizeTiny": { "type": "size", "default": "iconMd", "note": "`size: tiny`" },
         "outlineColor": { "options": ["strong", "faint"], "default": "strong", "note": "The line of an outline: `borderStrong` or `border`" }
@@ -449,7 +450,7 @@
 
     { "id": "listItem", "title": "List Item", "group": "lists", "wave": 1,
       "summary": "One row with a title and optional leading and trailing content.",
-      "variants": { "lines": ["one", "two", "three"], "leading": ["none", "icon", "avatar", "control"], "trailing": ["none", "chevron", "value", "control", "badge"], "leadingSize": ["regular", "large", "wide"], "tone": ["default", "muted", "accent", "danger", "faint", "link"], "toneOf": ["title", "row"] },
+      "variants": { "lines": ["one", "two", "three"], "leading": ["none", "icon", "avatar", "control"], "trailing": ["none", "chevron", "value", "control", "badge"], "leadingSize": ["regular", "large", "wide"], "tone": ["default", "muted", "accent", "danger", "faint", "link"], "toneOf": ["title", "row", "whole"] },
       "states": ["enabled", "pressed", "selected", "disabled"],
       "content": ["title", "titleIcon", "subtitle", "leading", "trailing", "meta"],
       "looks": ["plain", "disc", "tight", "roomy", "strong"],
@@ -1111,7 +1112,8 @@
         "material": { "type": "material", "default": "solid" },
         "titleText": { "type": "text", "default": "heading" },
         "padX": { "type": "space", "default": "screen", "note": "At the sides of head, content, foot and actions" },
-        "inset": { "type": "space", "default": "sm", "note": "With `edge` `floating` or `aboveBar`: how far the panel stays from every edge and from the bar" }
+        "inset": { "type": "space", "default": "sm", "note": "With `edge` `floating` or `aboveBar`: how far the panel stays from every edge and from the bar" },
+        "foot": { "options": ["edge", "clear"], "default": "edge", "note": "With `edge: floating`: `edge` is `inset` over the room of the home indicator, `clear` is `controlLg` and `inset` higher, as over a bar that floats there" }
       } },
     { "id": "dialog", "title": "Dialog", "group": "overlays", "wave": 1,
       "summary": "A question or message the user has to answer before going on.",

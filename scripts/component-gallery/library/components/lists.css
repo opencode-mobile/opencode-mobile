@@ -78,10 +78,11 @@
 .ds-listItem[data-tone="accent"] { --tone: var(--ds-ink-accentText); --tone-glyph: var(--ds-ink-accentText); }
 .ds-listItem[data-tone="danger"] { --tone: var(--ds-ink-dangerText); --tone-glyph: var(--ds-color-dangerText); }
 .ds-listItem:not([data-tone="default"], [data-set-selected="tonal"][data-state="selected"]) .ds-listItem-title { color: var(--tone); }
-.ds-listItem[data-tone-of="row"]:not([data-tone="default"], [data-set-selected="tonal"][data-state="selected"]) > .ds-listItem-leading { color: var(--tone-glyph); }
-.ds-listItem[data-tone-of="row"]:not([data-tone="default"], [data-set-selected="tonal"][data-state="selected"]) :is(.ds-listItem-trailing, .ds-listItem-trailing > .ds-icon[data-tone="default"]) { color: var(--tone); }
-.ds-listItem[data-tone-of="row"]:not([data-tone="default"], [data-set-selected="tonal"][data-state="selected"]) > .ds-listItem-leading > :is(.ds-icon[data-tone="default"], .ds-listItem-disc) { color: inherit; }
-.ds-listItem[data-tone-of="row"]:is([data-set-icon-container="tonal"], [data-set-icon-container="solid"]) > .ds-listItem-leading > .ds-listItem-disc.ds-listItem-disc.ds-listItem-disc { color: var(--disc); }
+.ds-listItem:is([data-tone-of="row"], [data-tone-of="whole"]):not([data-tone="default"], [data-set-selected="tonal"][data-state="selected"]) > .ds-listItem-leading { color: var(--tone-glyph); }
+.ds-listItem:is([data-tone-of="row"], [data-tone-of="whole"]):not([data-tone="default"], [data-set-selected="tonal"][data-state="selected"]) :is(.ds-listItem-trailing, .ds-listItem-trailing > .ds-icon[data-tone="default"]) { color: var(--tone); }
+.ds-listItem:is([data-tone-of="row"], [data-tone-of="whole"]):not([data-tone="default"], [data-set-selected="tonal"][data-state="selected"]) > .ds-listItem-leading > :is(.ds-icon[data-tone="default"], .ds-listItem-disc) { color: inherit; }
+.ds-listItem[data-tone-of="whole"]:not([data-tone="default"], [data-set-selected="tonal"][data-state="selected"]) :is(.ds-listItem-subtitle, .ds-listItem-meta) { color: var(--tone); }
+.ds-listItem:is([data-tone-of="row"], [data-tone-of="whole"]):is([data-set-icon-container="tonal"], [data-set-icon-container="solid"]) > .ds-listItem-leading > .ds-listItem-disc.ds-listItem-disc.ds-listItem-disc { color: var(--disc); }
 .ds-listItem-trailing > .ds-iconButton[data-emphasis="tertiary"] { margin-inline-end: calc((var(--ds-size-iconSm) - var(--ds-iconButton-sizeCompact)) / 2); }
 /* The row is the touch target, so a checkbox in it takes only its own width. */
 .ds-listItem-leading > .ds-choice { min-width: 0; min-height: 0; }

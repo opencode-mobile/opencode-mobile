@@ -860,3 +860,11 @@ test("a Mini Player action in the accent tone is coloured where the colour can b
   assert.ok(lib.contrast(c.colors.accentText, ground) >= 3);
   assert.doesNotMatch(lib.createContext({ style: "spotify", overrides: { miniPlayer: { fill: "inverse" } } }).render("miniPlayer", { actions: [{ glyph: "play", label: "Play", tone: "accent" }] }), /<button data-tone="accent"/);
 });
+
+test("a row in its tone as a whole colours the subtitle too, and an Avatar takes a fill by its look", () => {
+  assert.match(ctx().render("listItem", { tone: "link", toneOf: "whole", title: "Harbour desk", subtitle: "Odd questions", lines: "two" }), /data-tone-of="whole"/);
+  const avatar = (look) => ctx("traderepublic").render("avatar", { look, initials: "O" });
+  assert.match(avatar("quiet"), /--ds-box-bg:var\(--ds-color-borderStrong\)/);
+  assert.match(avatar("traderepublic.help"), /--ds-box-bg:var\(--ds-color-link\);--ds-box-fg:var\(--ds-color-bg\)/);
+  assert.match(ctx("traderepublic").render("avatarGroup", { avatars: [{ initials: "O", name: "Odile" }, { look: "quiet", initials: "T", name: "Tomas" }] }), /data-look="quiet"/);
+});

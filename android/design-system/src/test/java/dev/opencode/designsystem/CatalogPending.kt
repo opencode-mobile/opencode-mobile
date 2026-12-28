@@ -28,6 +28,7 @@ internal object CatalogPending {
             "screenScaffold.startPlace: corner",
             "screenScaffold.startPlace: side",
             "icon.tone: link",
+            "listItem.toneOf: whole",
         )
 
     val content =
@@ -91,6 +92,7 @@ internal object CatalogPending {
             "topBar.topGap",
             "topBar.belowFoot",
             "tabBar.itemPlace",
+            "bottomSheet.foot",
         )
 
     /** New words of a setting that is read already. No test here sees them: whoever draws one takes it off by hand. */
@@ -110,6 +112,8 @@ internal object CatalogPending {
             "iconButton.secondaryFill: soft",
             "iconButton.secondaryFill: inverse",
             "iconButton.tertiaryColor: link",
+            "avatar.fill: muted",
+            "avatar.fill: link",
         )
 
     /** Owed too, but no test can see it. Whoever draws it takes it off by hand. */
@@ -122,6 +126,7 @@ internal object CatalogPending {
             "textInput",
             "card",
             "carousel",
+            "avatar",
         )
 
     /** The options of a variant that are drawn: `drawn(options, "badge.kind")`. */

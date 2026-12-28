@@ -228,6 +228,8 @@
         return STATUS.includes(tone) ? box(color(tone + "Soft"), own) : box(color("surfaceSunken"), color("text"));
       case "neutral": return box(color("surfaceSunken"), own ?? color("text"));
       case "soft": return box(color("accentSoft"), color("onAccentSoft"));
+      case "muted": return box(color("borderStrong"), color("text"));
+      case "link": return box(color("link"), color("bg"));
       case "outline": return { bg: none, fg: own ?? color("text"), line: line ?? color("borderStrong"), stroke: style.stroke[stroke] < style.stroke.thin ? "thin" : stroke, underline: false };
       case "bg": return box(color("bg"), color("text"));
       case "subtle": return box(color("bgSubtle"), color("text"));

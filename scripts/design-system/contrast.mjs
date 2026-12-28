@@ -151,6 +151,8 @@ export function faintWords(style, styled) {
       const ratio = wordOnStack(colors, role, [ground], tag === "neutral" ? "surfaceSunken" : undefined);
       if (ratio < WORDS) found.push(`${where} tag.fill ${tag}: ${role} on ${ground} is ${shown(ratio)}:1, under ${WORDS}:1`);
     }
+    // The initials of an Avatar with a fill that is made for another role.
+    { const pair = { muted: ["text", "borderStrong"], link: ["bg", "link"] }[styled("avatar", "fill")]; if (pair) hold("avatar.fill ", ...pair); }
     // Words on a picture stand on a shade, whatever the picture is.
     if (known(colors, "text", "bg")) {
       const ratio = contrastOnGlass(colors, "bg", SHADE);

@@ -50,6 +50,7 @@
 @starting-style { .ds-overlay[open] > .ds-bottomSheet-panel { translate: 0 100%; } }
 /* Clear of the edges, or over a bar that stays in use. */
 .ds-bottomSheet:is([data-edge="floating"], [data-edge="aboveBar"]) { --under: calc(var(--ds-bottomSheet-inset) + var(--ds-safe-bottom, env(safe-area-inset-bottom, 0px))); --room: calc(100% - var(--under) - var(--ds-space-xl) - var(--ds-safe-top, env(safe-area-inset-top, 0px))); }
+.ds-bottomSheet[data-edge="floating"][data-set-foot="clear"] { --under: calc(var(--ds-size-controlLg) + 2 * var(--ds-bottomSheet-inset) + var(--ds-safe-bottom, env(safe-area-inset-bottom, 0px))); }
 .ds-root .ds-bottomSheet:is([data-edge="floating"], [data-edge="aboveBar"]) .ds-bottomSheet-panel { inset-block-end: var(--under); inline-size: calc(100% - 2 * var(--ds-bottomSheet-inset)); max-block-size: var(--room); border-width: var(--ds-box-stroke); border-radius: var(--ds-box-radius); }
 .ds-bottomSheet:is([data-edge="floating"], [data-edge="aboveBar"])[data-detent="full"] .ds-bottomSheet-panel { block-size: var(--room); }
 .ds-bottomSheet:is([data-edge="floating"], [data-edge="aboveBar"]) .ds-bottomSheet-panel.ds-glass::after { inset: calc(var(--ds-box-stroke) * -1); border-width: var(--ds-stroke-hairline); }

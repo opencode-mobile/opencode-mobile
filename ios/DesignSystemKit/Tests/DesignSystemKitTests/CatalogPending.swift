@@ -25,6 +25,7 @@ enum CatalogPending {
         "screenScaffold.startPlace: side",
         "avatarGroup.size: tiny",
         "icon.tone: link",
+        "listItem.toneOf: whole",
     ]
     static let content: Set<String> = [
         "miniPlayer.tint",
@@ -83,6 +84,7 @@ enum CatalogPending {
         "topBar.topGap",
         "topBar.belowFoot",
         "tabBar.itemPlace",
+        "bottomSheet.foot",
     ]
     /// New words of a setting that is read already.
     static let settingValues: Set<String> = [
@@ -100,6 +102,8 @@ enum CatalogPending {
         "iconButton.secondaryFill: soft",
         "iconButton.secondaryFill: inverse",
         "iconButton.tertiaryColor: link",
+        "avatar.fill: muted",
+        "avatar.fill: link",
     ]
     /// What has looks and does not take one yet. No test sees it: whoever draws one takes it off by hand.
     static let looks: Set<String> = [
@@ -107,6 +111,7 @@ enum CatalogPending {
         "textInput",
         "card",
         "carousel",
+        "avatar",
     ]
     /// Owed too, but no test can see it. Whoever draws it takes it off by hand.
     static let byHand: Set<String> = [

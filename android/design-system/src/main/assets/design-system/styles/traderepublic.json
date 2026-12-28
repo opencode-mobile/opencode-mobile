@@ -125,6 +125,10 @@
     "bottomFade": { "height": "xxl" }
   },
   "looks": {
+    "avatar": {
+      "traderepublic.help": { "fill": "link" },
+      "quiet": { "fill": "muted" }
+    },
     "card": {
       "quiet": { "fill": "subtle", "elevation": "none", "outset": "sm" }
     },

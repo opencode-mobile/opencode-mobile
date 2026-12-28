@@ -246,6 +246,18 @@ value class DSPageSectionLook private constructor(
     }
 }
 
+/** A look of `DSAvatar`. */
+@JvmInline
+value class DSAvatarLook private constructor(
+    override val name: String,
+) : DSLook {
+    companion object {
+        val quiet = DSAvatarLook("quiet")
+
+        fun own(name: String) = DSAvatarLook(name)
+    }
+}
+
 /** A look of `DSCarousel`. */
 @JvmInline
 value class DSCarouselLook private constructor(
