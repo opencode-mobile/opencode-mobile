@@ -36,12 +36,12 @@ export const GLASS = {
 const PAIRS = [
   ["textInverse", "surfaceInverse"],
   ["onPrimary", "primary"], ["onAccent", "accent"], ["onAccentSoft", "accentSoft"],
-  ...["success", "warning", "danger", "info"].flatMap((tone) => [[`on${tone[0].toUpperCase()}${tone.slice(1)}`, tone], [tone, `${tone}Soft`]]),
+  ...["success", "warning", "danger", "info"].flatMap((tone) => [[`on${tone[0].toUpperCase()}${tone.slice(1)}`, tone], [tone === "danger" ? "dangerText" : tone, `${tone}Soft`]]),
 ];
 /** What a page, a card or a panel can be filled with, and so what a component can stand on. */
 const GROUNDS = ["bg", "bgSubtle", "surface", "surfaceRaised", "surfaceSunken"];
 /** Words in one of these are drawn wherever a component stands: a caption, a link, a destructive label. */
-const ANYWHERE = ["text", "textMuted", "accentText", "danger"];
+const ANYWHERE = ["text", "textMuted", "accentText", "dangerText"];
 /** The settings that may put a fainter role on words, and the setting that says how large those are. */
 const FAINT = [["sectionHeader", "color", "text"], ["listItem", "valueColor", null], ["pageHeader", "eyebrowColor", "eyebrowText"]];
 
@@ -84,7 +84,14 @@ export function contrastOnGlass(colors, fill, strength, wash = 0, role = "text")
   }));
 }
 
-const eachMode = function* (style) { for (const theme of style.themes ?? []) for (const mode of ["light", "dark"]) yield [theme[mode] ?? {}, `theme ${theme.id} ${mode}`]; };
+/** A role a theme may leave out, and the one it then is: `colorFallback` in the catalogue. */
+export const FALLBACK = { dangerText: "danger" };
+const eachMode = function* (style) {
+  for (const theme of style.themes ?? []) for (const mode of ["light", "dark"]) {
+    const own = theme[mode] ?? {}, colors = { ...Object.fromEntries(Object.entries(FALLBACK).map(([role, other]) => [role, own[other]])), ...own };
+    yield [colors, `theme ${theme.id} ${mode}`, { theme: theme.id, mode }];
+  }
+};
 const known = (colors, ...roles) => roles.every((role) => /^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(colors[role] ?? ""));
 
 /** Where words of a style are too faint on something they can stand on, one message each. `styled(component, key)` looks a setting up. */
@@ -122,13 +129,36 @@ export function faintWords(style, styled) {
 /** Where `component` could not be read as glass, on one platform or more: one entry each. */
 export function unreadableGlass(style, component, styled) {
   const found = [], { fill, holds, plain } = GLASS[component], role = fill((key) => styled(component, key));
-  for (const [colors, where] of eachMode(style)) {
+  for (const [colors, where, at] of eachMode(style)) {
     if (!role || !known(colors, "text", role, "bg")) continue;
     for (const [platform, strength] of Object.entries(STRENGTH)) for (const what of holds) for (const [on, wash] of Object.entries(WASH)) {
       if (plain && wash) continue;
       const least = what === "words" ? WORDS : GLYPHS, ratio = contrastOnGlass(colors, role, strength[what], wash);
-      if (ratio < least) found.push({ where, message: `${where} ${component} cannot be glass on ${platform}: ${what} in text on ${on} (${role} at ${Math.round(strength[what] * 100)}%) can be ${shown(ratio)}:1, under ${least}:1` });
+      if (ratio < least) found.push({ ...at, platform, where, message: `${where} ${component} cannot be glass on ${platform}: ${what} in text on ${on} (${role} at ${Math.round(strength[what] * 100)}%) can be ${shown(ratio)}:1, under ${least}:1` });
     }
   }
   return found;
+}
+
+/**
+ * Where glass is refused, because `text` on it could be too faint: `{ style: { theme: { mode: { component: [platforms] } } } }`, with only what is refused.
+ * Every component that may be glass is tried as if the style set it, with the style's own settings, or the first `needs` allows where they do not fit.
+ */
+export function refusedGlass(styles, catalog) {
+  const byId = new Map(catalog.components.map((c) => [c.id, c])), refused = {};
+  const settingsOf = (id) => ({ ...(byId.get(id).extends ? settingsOf(byId.get(id).extends) : {}), ...byId.get(id).style });
+  for (const style of styles) for (const component of Object.keys(GLASS)) {
+    const needs = Object.values(settingsOf(component)).find((s) => s.type === "material").needs ?? {};
+    const styled = (id, key) => {
+      let value;
+      for (let c = byId.get(id); c && value === undefined; c = byId.get(c.extends)) value = style.components?.[c.id]?.[key];
+      value ??= settingsOf(id)[key].default;
+      return !needs[key] || needs[key].includes(value) ? value : needs[key][0];
+    };
+    for (const { theme, mode, platform } of unreadableGlass(style, component, styled)) {
+      const list = (((refused[style.id] ??= {})[theme] ??= {})[mode] ??= {})[component] ??= [];
+      if (!list.includes(platform)) list.push(platform);
+    }
+  }
+  return refused;
 }

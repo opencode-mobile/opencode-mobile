@@ -197,7 +197,10 @@ against `bg`, as "4.6 : 1".
   3. **Settings**: one row per setting, in the catalogue's order: its name, the
      current style's value, what a token step comes to (`md`, "12") and whether
      the style sets it or it is the default. The web then draws every value of
-     each setting; the other two need not.
+     each setting; the other two need not. Where `glass.json` refuses glass for this component in the theme, mode and
+     platform that is shown, the `material` row (`actionMaterial` on Top Bar) has one more line, `caption` in `muted`: "Glass is not readable enough in
+     this theme, so it is drawn solid." It stands there whatever the setting is, and a specimen drawn with `glass` is its fallback. The line is not there for a
+     fallback that the person's own system setting brings.
 - Specimens that hug their content flow in rows on the stage of their group; one
   that fills its width takes a line of its own. A specimen in an `inverse` tone
   sits on `surfaceInverse`, inside the stage. The page has nothing else: what a component accepts is read

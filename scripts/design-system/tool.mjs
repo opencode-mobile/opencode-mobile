@@ -7,7 +7,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 import { screenErrors } from "./screens.mjs";
-import { GLASS, contrast, faintWords, shown, unreadableGlass } from "./contrast.mjs";
+import { FALLBACK, GLASS, contrast, faintWords, refusedGlass, shown, unreadableGlass } from "./contrast.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const source = join(root, "shared", "design-system");
@@ -26,14 +26,22 @@ function samples() {
   return `${JSON.stringify(Object.fromEntries(files.map((f) => { const markdown = readFileSync(join(source, "samples", "markdown", f), "utf8"); return [f.slice(0, -3), { markdown, document: window.DSLibrary.markdown(markdown) }]; })), null, 1)}\n`;
 }
 
+const REFUSED = "glass.json";
+/** Where glass is refused, for every renderer to read: contrast.mjs calculates it. */
+function refused() {
+  const { styles } = read(join(source, "styles", "manifest.json"));
+  return `${JSON.stringify({ refused: refusedGlass(styles.map((id) => read(join(source, "styles", `${id}.json`))), read(join(source, "catalog.json"))) }, null, 2)}\n`;
+}
+
 /** The files a renderer loads, relative to the spec folder. */
 function bundle() {
   const styles = readdirSync(join(source, "styles")).filter((f) => f.endsWith(".json")).sort();
-  return ["catalog.json", "icons.json", "screens.json", SAMPLES, ...styles.map((f) => join("styles", f))];
+  return ["catalog.json", "icons.json", "screens.json", REFUSED, SAMPLES, ...styles.map((f) => join("styles", f))];
 }
 
 function sync() {
   writeFileSync(join(source, SAMPLES), samples());
+  writeFileSync(join(source, REFUSED), refused());
   for (const target of targets) {
     if (!existsSync(dirname(dirname(target)))) {
       console.log(`skip ${target} (library not there yet)`);
@@ -69,6 +77,7 @@ function check() {
   const catalog = read(join(source, "catalog.json"));
   const types = catalog.settingTypes;
   const groups = new Set(catalog.groups.map((g) => g.id));
+  if (JSON.stringify(catalog.colorFallback) !== JSON.stringify(FALLBACK)) errors.push("catalog: colorFallback is not FALLBACK in contrast.mjs");
   const byId = new Map();
   for (const c of catalog.components) {
     if (byId.has(c.id)) errors.push(`catalog: ${c.id} listed twice`);
@@ -112,6 +121,7 @@ function check() {
       for (const mode of ["light", "dark"]) {
         for (const role of types.color) {
           const value = theme[mode]?.[role];
+          if (!value && role in catalog.colorFallback) continue;
           if (!value) at(`theme ${theme.id} ${mode} lacks ${role}`);
           else if (!COLOR.test(value)) at(`theme ${theme.id} ${mode} ${role} is not a colour: ${value}`);
         }
@@ -196,6 +206,7 @@ function check() {
     }
   }
 
+  if (!errors.length && (!existsSync(join(source, REFUSED)) || readFileSync(join(source, REFUSED), "utf8") !== refused())) errors.push(`${REFUSED} is stale. Run: node scripts/design-system/tool.mjs sync`);
   const listed = manifest.styles.filter((id) => existsSync(join(source, "styles", `${id}.json`))).map((id) => read(join(source, "styles", `${id}.json`)));
   errors.push(...screenErrors(read(join(source, "screens.json")).screens, readFileSync(join(source, "screens.md"), "utf8"), listed));
 

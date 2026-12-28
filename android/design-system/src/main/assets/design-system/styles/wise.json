@@ -45,7 +45,7 @@
         "accent": "#163300", "onAccent": "#9FE870", "accentSoft": "#E2F6D5", "onAccentSoft": "#163300", "accentText": "#163300",
         "success": "#054D28", "onSuccess": "#E2F6D5", "successSoft": "#E2F6D5",
         "warning": "#4A3B1C", "onWarning": "#FFD11A", "warningSoft": "#FFF7D7",
-        "danger": "#951C23", "onDanger": "#FFFFFF", "dangerSoft": "#FBEAEA",
+        "danger": "#A72027", "dangerText": "#951C23", "onDanger": "#FFFFFF", "dangerSoft": "#FBEAEA",
         "info": "#054D4D", "onInfo": "#E0F7F7", "infoSoft": "#E0F7F7",
         "focus": "#163300", "scrim": "#0E0F0C66", "shadow": "#163300", "overlay": "#163300"
       },

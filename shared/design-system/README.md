@@ -8,6 +8,7 @@ renderer has a bug.
 | File | Holds |
 | --- | --- |
 | `catalog.json` | Every component: its variants, states, content, and the style settings it reads with their defaults |
+| `glass.json` | Where glass is refused because it could not be read. `sync` calculates it; nobody edits it |
 | `icons.json` | The glyph set as stroke paths on a 24 unit grid, generated from Lucide by `scripts/design-system/icons.mjs`, which draws two itself: `circle` and `priority` |
 | `renderers.md` | How each custom renderer a style names is drawn |
 | `screens.md` | The sample screens every playground builds, with their exact content |
@@ -43,7 +44,7 @@ rem). Colours are `#RRGGBB` or `#RRGGBBAA`.
 
 | Field | Meaning |
 | --- | --- |
-| `themes[].light` / `.dark` | One value for every colour role in `settingTypes.color` |
+| `themes[].light` / `.dark` | One value for every colour role in `settingTypes.color`. A role named in the catalogue's `colorFallback` may be left out, and is then the role given there |
 | `typography.<role>` | `family` (`sans`, `serif`, `mono`, `rounded`), `size`, `weight` (100 to 900), `lineHeight` (absolute), `tracking` (em), `case` (`none`, `upper`) |
 | `shape` | Corner radius per step, `none` to `full`. `full` is a pill unless the style sets it lower |
 | `spacing` | Gaps and paddings per step. `screen` is the page edge |
@@ -85,9 +86,9 @@ Fills:
 | Word | Background | Content | Border |
 | --- | --- | --- | --- |
 | `solid` | the emphasis colour (`primary`, `accent`, `danger`, a status colour; `primary` for neutral) | its `on…` colour | the component's `stroke`, when not `none`, in the colour `state.solidBorder` names: `fill` (the fill itself, so the size matches an outlined sibling) or `border` (`borderStrong`) |
-| `tonal` | the soft colour (`accentSoft`, `successSoft`, …; `surfaceSunken` for neutral) | `onAccentSoft` for accent, the status colour for a status, `text` for neutral | the component's `stroke` in `border`, when not `none` |
+| `tonal` | the soft colour (`accentSoft`, `successSoft`, …; `surfaceSunken` for neutral) | `onAccentSoft` for accent, the status colour for a status (`dangerText` for danger), `text` for neutral | the component's `stroke` in `border`, when not `none` |
 | `soft` | `accentSoft`, whatever the tone | `onAccentSoft` | the component's `stroke` in `border`, when not `none` |
-| `outline` | none | `text`, or the tone's colour (`accentText` for accent) | the component's `stroke`, at least `thin`, in `borderStrong` or the tone's colour |
+| `outline` | none | `text`, or the tone's colour (`accentText` for accent, `dangerText` for danger) | the component's `stroke`, at least `thin`, in `borderStrong` or the tone's colour |
 | `surface` | `surface` | `text` | the component's `stroke` in `border` |
 | `raised` | `surfaceRaised` | `text` | the component's `stroke` in `border` |
 | `ghost` | none | `text`, or the tone's colour (`accentText` for accent) | none |
@@ -170,7 +171,7 @@ first and is the reference for anything not listed here.
 | Link | `emphasis: quiet` draws in `textMuted` and is never underlined, whatever `color` and `underline` say, pressed included. Standalone it takes the `caption` role in place of `text`; inline it keeps the sentence's font, size and weight |
 | Floating Action Button | Regular is `controlLg` plus `sm`, small is `controlMd` |
 | Floating Action Button | `width: fill` takes all the width its place offers; in a row or a Toolbar that is what the other items leave. A regular one is then `controlLg` tall, as a Button is, and its glyph is medium. Glyph and label stay together in the middle |
-| Icon Button | `emphasis: danger` is the tertiary button with its glyph (and its spinner and pressed tint) in `danger`. In a Top Bar with `actionFill: tonal` it gets the circle like the others and keeps the colour |
+| Icon Button | `emphasis: danger` is the tertiary button with its glyph (and its spinner and pressed tint) in `dangerText`. In a Top Bar with `actionFill: tonal` it gets the circle like the others and keeps the colour |
 | Icon Button | `secondaryColor` and `tertiaryColor` colour the glyph, its spinner and its pressed tint. `tertiaryColor` is for a button on the page or in a row. In a Top Bar, a Toolbar, a Floating Dock and a Mini Player a `tertiary` glyph keeps the content colour of the bar, and on an Inline Notice with `emphasis: solid` every glyph keeps the `on` colour |
 | Icon Button | With `label: below` the `accessibilityLabel` is also drawn, as text centred `labelGap` under the shape. Shape and label are one button: one target, one element for a screen reader, one place for keyboard focus. Any tap on either presses it, and the target is at least `touch` in both directions. The pressed tint, the spinner and the focus ring are drawn on the shape only; with `press: scale` both shrink together, about their common centre |
 | Icon Button | The shape is `sizeLabelled` wide with `label: below`, or `sizeCompact` when `size` is `compact`; its glyph is the size it has without a label. `labelTone` colours the label at every emphasis: `text`, `textMuted` or `accentText`. The button is as wide as the wider of the two, never wider than its place, and stands in the middle of a Grid cell with its top on the cell's top. A label that does not fit wraps between words, all of its lines shown |
@@ -185,7 +186,7 @@ first and is the reference for anything not listed here.
 | Section Header | Its rule uses Divider's stroke and colour |
 | Card | `content` is a free slot between the body and the actions; the title is optional. Card, Selectable Card, Stat Tile, Meter and a block Code Snippet fill the width they are given; Tag, Badge and Page Indicator fit their content. A Code Snippet's copied state lasts six times `motion.slow`. A Badge count above 99 shows "99+" |
 | Selectable Card, Stat Tile | The card's `elevation` always applies. With `selected: check`, `selectedStroke` is the ring around the check mark |
-| Stat Tile | Up draws in `success`, down in `danger`. The value breaks between its words and never inside a number |
+| Stat Tile | Up draws in `success`, down in `dangerText`. The value breaks between its words and never inside a number |
 | Grid | Where a word or a number in an item is wider than its column, as with large text on a narrow phone, `two` and `three` have a column less, down to one. This is measured again when the width or the text size changes |
 | Accordion | `container: card` makes each item its own card |
 | Step List | Done markers fill with `surfaceInverse`. Markers use the `full` radius |
@@ -333,7 +334,7 @@ first and is the reference for anything not listed here.
 | Rendered Markdown | `gap` stands between blocks, `headingGap` above a heading and on both sides of a break, and `sm`, or `gap` when that is less, between a heading and what is under it. Words wrap, and a word wider than the line breaks inside. Only a code block and a Table scroll sideways, each on its own. At 200% text the room for a marker grows with the marker |
 | Rendered Markdown | A tap on a link hands its address to the caller, who decides whether and how to open it; the library opens nothing. Nothing is ever fetched: a picture is an `image` glyph and its alternative text, muted, or `imageLabel` when it has none. Its address is not in the document |
 | Rendered Markdown | A screen reader hears headings with their level, lists with their length, a quote as a quote, and a picture as `imageLabel` and its text. Its tables are read as the Table's reading says, every value with its row and its column, and links in a cell stay stops of their own. On a keyboard the stops are the links, the copy buttons, and a code block or a Table that scrolls. The text can be selected. Nothing animates |
-| Code Snippet | `tones` gives lines of a block a tone by their place: `success` and `danger` draw the line in that colour on its soft colour, across the whole block, and `muted` draws it at 0.7 opacity. The copy button copies the text alone |
+| Code Snippet | `tones` gives lines of a block a tone by their place: `success` and `danger` draw the line in that colour (`dangerText` for `danger`) on its soft colour, across the whole block, and `muted` draws it at 0.7 opacity. The copy button copies the text alone |
 | Table | **When the columns do not fit** the words wrap first: a column of words narrows to 6 times the text size, or to its longest line when that is less, and never breaks inside a word. A column with `align: number` never wraps. When that is still too wide the table scrolls sideways on its own, the first column stays at the start edge, at most 45% of the width, and the other columns of words get 10 times the text size. A hairline shows at the edge of the first column once something is under it. **The first column stays only while it leaves at least 8 times the text size beside it.** With less, as at 320 units and 200% text, it is as wide as its words need, at most the table's own width, and scrolls away with the others |
 | Table | Nothing is hidden, folded into the row or made smaller to fit. At 320 units or 200% text it is the same table that scrolls further |
 | Table | A `number` column stands at the end of its cell, with its header, and uses digits of one width. The unit stays with the number. Text columns stand at the start and at the top of their row |
@@ -472,7 +473,11 @@ order, and the first that applies decides:
    Context Menu, Popover, Bottom Sheet, Dialog, Modal, Snackbar) starts afresh, also when it
    was opened from a glass surface: it is not inside that surface and may be glass.
 3. **Inside glass it is a wash**, whatever its own `material` says.
-4. **Otherwise it is glass**, unless the person has asked for less transparency or more
+4. **Refused glass is the fallback.** `glass.json` names every style, theme, mode and component in
+   which "What is guaranteed" below does not hold, and on which platforms: `refused[style][theme][mode][component]` is a
+   list of `ios`, `web` and `android`. What is not in it is allowed. The mode is the one the surface is drawn in, and the whole component is
+   refused, whatever it holds at the moment. The shapes round a Top Bar's buttons are `topBar`.
+5. **Otherwise it is glass**, unless the person has asked for less transparency or more
    contrast, or the platform cannot draw it: then it is its fallback.
 
 This is one function on each platform, with a test for each line.
@@ -509,12 +514,16 @@ strength at once.
 
 - **Every word is `text`**, whatever role it has on the solid component: a caption that is
   `textMuted`, a value that is `textSubtle`, the action of a Snackbar, a destructive item of a Menu,
-  a placeholder, a Link. An action keeps its weight, so it is still told from the message.
+  a Link, the label, helper and error of a Form Field. An action keeps its weight, so it is still told from the message.
 - **Every glyph is `text`** too. The one exception is the glyph of a destructive item, which
-  stays `danger`: the word beside it says the same, so nobody depends on the colour.
+  is `dangerText`: the word beside it says the same, so nobody depends on the colour.
 - **What stands on a fill of its own keeps its own colours**: a `solid` or `soft` Button, a
   Badge, an Avatar, the dot of a Status Label, a Switch, a selected item on `accentSoft` or
   `accent`. Its contrast is that of its fill.
+- **A field keeps its own solid fill**, its line and its colours, so a placeholder stays muted on its own
+  ground: Text Input, Text Area, Search Field, Select as a field, Input Chips and the cells of a Code Input, in every state. The fill is the one its
+  `field` names, first laid over `bg` when it is see-through, so no glass shows through it. An `underlined` or read-only field, which has none, is
+  filled with `bg` inside glass. What stands in the field is not on glass. A Select as a `chip` is a button, and becomes a wash.
 - **Disabled** content is `text` at `disabledOpacity` and is not held to a contrast.
 - **On the fallback every colour is the component's own again.**
 
@@ -535,7 +544,8 @@ component, the role, the state, the mode and the platform. The strengths are the
 at 60% the glyphs of a dark `surfaceSunken` fall to 2.80 on what is selected, at 65% the worst of the
 styles that set glass is 3.17; at 80% words on a dark `surfaceRaised` fall to 4.22, at 84% the worst is 4.68.
 
-A theme in which this cannot hold at any strength worth the name cannot have glass. Wise's
+A theme in which this cannot hold at any strength worth the name cannot have glass, and `glass.json` refuses it
+there. A playground that is asked for glass there draws the fallback and says why ("Components" in `playground.md`). Wise's
 Green, dark, is the one here: its `text` is a green of middle lightness and has 5.9 : 1 on its solid
 `surfaceRaised`, so already at 92% a selected word falls to 3.78. Wise's Green, light, falls short in one
 place, a selected glyph in a Top Bar on iOS, at 2.86. The style sets no glass. Every
@@ -559,8 +569,8 @@ than the calculation says, since the backdrop is neither white nor black.
   what is selected, such as the `pill` of a Tab Bar, `text` at 12%. `solid` and
   `soft` fills, `accentSoft`, status colours and pictures stay as they are. Inside a fallback everything
   has its usual fill.
-- **Lines inside glass.** An outlined or filled field, an empty Checkbox and an empty Radio keep
-  their own line, since it shows where they are; only their fill becomes the wash.
+- **Lines inside glass.** An empty Checkbox and an empty Radio keep
+  their own line, since it shows where they are; only their fill becomes the wash. A field keeps both.
 - **Press and focus** are the style's own, on the whole shape. The system's
   interactive glass is not used.
 - **Disabled.** A disabled glass surface keeps its fill, blur, rim and shadow at full
@@ -588,7 +598,7 @@ There are no warnings: a pair is held to a limit or is not named here. Words are
 24 units, or 18.66 and at least 700 in weight.
 
 - **Small words reach 4.5 : 1** on everything they can stand on.
-  - `text`, `textMuted`, `accentText` and `danger` are words anywhere, so they are held on `bg`,
+  - `text`, `textMuted`, `accentText` and `dangerText` are words anywhere, so they are held on `bg`,
     `bgSubtle`, `surface`, `surfaceRaised` and `surfaceSunken`.
   - `textSubtle` is a style's faintest text. It is held on the same five grounds wherever a setting
     puts it on words: `color` of Section Header, `valueColor` of List Item, `eyebrowColor` of Page
@@ -597,9 +607,16 @@ There are no warnings: a pair is held to a limit or is not named here. Words are
   - Text with `tone: subtle` draws `textSubtle` in every style, and is held to nothing. It is for words that repeat
     what stands beside them. No sample screen uses it; a caption that says something is `muted`.
   - A label on a fill is held against that fill: `onPrimary`, `onAccent`, `onAccentSoft`, `textInverse` on
-    `surfaceInverse`, the `on` role of each status colour, and each status colour on its own soft fill.
+    `surfaceInverse`, the `on` role of each status colour, and each status colour on its own soft fill (`dangerText` on `dangerSoft`).
   - The selected label of a Tab Bar, a Navigation Rail and Tabs is held on what its `indicator` draws.
   - A placeholder is held on the fill of its field.
+- **Red has two roles.** `dangerText` is for ink: every word and every glyph in the danger tone that does not stand on a
+  `danger` fill. That is Text and Icon with `tone: danger`, a `danger` Icon Button, a `danger` Button whose `dangerFill` is not `solid`, a destructive item of a Menu, the error and the
+  required mark of a Form Field, the words and the glyph of a danger Tag, Inline Notice, Banner, Status Label or Empty State
+  on `dangerSoft` or on a surface, Stat Tile's fall, a failed step and a failed Image, and what has a danger tone in a list or a tree.
+  `danger` is for what is painted: fills, the line of a field in error, a bar at the side of a notice, dots, tracks and the marks of a chart. `onDanger` stands on it, and `check` holds that pair.
+  A theme sets `dangerText` only where its `danger` cannot be read as a word; otherwise the two are one.
+- **A brand colour that is a fill is not changed to make a label readable.** The label takes another role or setting.
 - **Large words, and glyphs that nothing else explains, reach 3 : 1.**
 - `textDisabled` and what is disabled are held to nothing, nor is a mark that repeats what words say.
 - On glass "What is guaranteed" above holds instead.
@@ -751,7 +768,7 @@ every renderer. A wave 3 component has its contract here and shows as
 | Reddit | The look of the Reddit mobile app: colours, type sizes, control sizes and most radii as that app defines them, layout and image corners from public pictures of it | One theme, light and dark. Motion and elevation are our own. In light the orange is a shade darker as words, to be read on the grey blocks |
 | Bolt | The look of the Bolt mobile app: colours, type sizes, control heights and radii as that app defines them, layout from public pictures of it | One theme, light and dark. Motion, elevation and focus are our own; one red is a shade darker to be read on its soft fill |
 | Trade Republic | The look of the Trade Republic mobile app: colours, type sizes, weights, spacing and page edge as that app defines them, button and row sizes measured on public pictures of it | One theme, light and dark; dark was not checked against a picture. Its pale greys, and green, orange and red as words, are darker here in light so that they can be read. Motion, elevation and focus are our own |
-| Zalando | The look of the Zalando mobile app: colours for light and dark, type sizes, weights, spacing, radii and control heights as that app defines them, layout from public pictures of it | One theme, light and dark; dark was not checked against a picture. The accent is black and the primary is the orange, so that only the current place is orange; in light it is darker than the app's, and in dark the red is lighter, so that both can be read as small words. Status colours other than red, elevation, motion and focus are our own |
+| Zalando | The look of the Zalando mobile app: colours for light and dark, type sizes, weights, spacing, radii and control heights as that app defines them, layout from public pictures of it | One theme, light and dark; dark was not checked against a picture. The accent is black and the primary is the orange. The orange is a fill only: as a small word it cannot be read on white, so the current place is black with a filled glyph where the app has it in orange. In dark, red words are lighter than the app's red. Status colours other than red, elevation, motion and focus are our own |
 
 Every style but OpenCode and Hex is here to show how far a style can move. They
 carry values only: colours, sizes, weights, radii and spacing. No logo, icon,

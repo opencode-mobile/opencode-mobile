@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { GLASS, STRENGTH, contrast, contrastOnGlass, faintWords, unreadableGlass } from "./contrast.mjs";
+import { GLASS, STRENGTH, contrast, contrastOnGlass, faintWords, refusedGlass, unreadableGlass } from "./contrast.mjs";
 
 const read = (path) => JSON.parse(readFileSync(new URL(`../../shared/design-system/${path}`, import.meta.url), "utf8"));
 const catalog = read("catalog.json"), byId = new Map(catalog.components.map((c) => [c.id, c]));
@@ -39,14 +39,22 @@ test("a component that may be glass is known here, and nothing else is", () => {
   assert.deepEqual(Object.keys(GLASS).sort(), may.sort());
 });
 
-test("every style could be glass wherever the catalogue allows it, but for Wise's Green", () => {
-  const failing = new Set();
-  for (const style of styles) for (const id of Object.keys(GLASS)) {
-    const needs = Object.values(settingsOf(id)).find((s) => s.type === "material").needs ?? {}, own = lookup(style);
-    const allowed = Object.fromEntries(Object.entries(needs).filter(([key, values]) => !values.includes(own(id, key))).map(([key, values]) => [key, values[0]]));
-    for (const { where } of unreadableGlass(style, id, lookup(style, { [id]: allowed }))) failing.add(`${style.id} ${where}${where.endsWith("light") ? ` ${id}` : ""}`);
-  }
-  assert.deepEqual([...failing].sort(), ["wise theme green dark", "wise theme green light topBar"]);
+test("glass is refused in Wise's Green alone, and glass.json says where", () => {
+  const refused = refusedGlass(styles, catalog), all = ["ios", "web", "android"];
+  assert.deepEqual(read("glass.json").refused, refused);
+  assert.deepEqual(Object.keys(refused), ["wise"]);
+  assert.deepEqual(Object.keys(refused.wise), ["green"]);
+  assert.deepEqual(refused.wise.green.light, { topBar: ["ios"] });
+  assert.deepEqual(refused.wise.green.dark, {
+    tabBar: all, fab: ["ios", "web"], topBar: ["ios"], miniPlayer: all, snackbar: all, floatingDock: ["ios"], toolbar: ["ios", "web"], bottomSheet: all, menu: all, contextMenu: all, popover: all,
+  });
+});
+
+test("red words are held, red fills are not, and a theme without a red for words uses its danger", () => {
+  const style = styleOf("opencode"), dark = style.themes.find((t) => t.id === "phosphor").dark;
+  assert.deepEqual(faintWords(style, lookup(style)), []);
+  delete dark.dangerText;
+  assert.ok(faintWords(style, lookup(style)).includes("theme phosphor dark dangerText on surfaceRaised is 3.40:1, under 4.5:1"));
 });
 
 test("the strengths are the lowest that pass", () => {

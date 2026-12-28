@@ -3,6 +3,8 @@
 (() => {
   if (!window.DS_SPEC) { const page = window.document?.getElementById("library"); if (page) page.textContent = "The design system did not load. Is shared/design-system readable, and is its JSON valid?"; throw new Error("No DS_SPEC: assets/design-system.js did not load"); }
   const { catalog, icons, manifest, styles, samples } = window.DS_SPEC;
+  // A role a theme leaves out is the one the catalogue names for it.
+  for (const { themes } of styles) for (const theme of themes) for (const mode of ["light", "dark"]) for (const [role, other] of Object.entries(catalog.colorFallback)) theme[mode][role] ??= theme[mode][other];
   const byId = new Map(catalog.components.map((c) => [c.id, c]));
   const glyphs = new Map(icons.glyphs.map((g) => [g.id, g]));
   const SCALES = { radius: "shape", space: "spacing", size: "size", stroke: "stroke" };
