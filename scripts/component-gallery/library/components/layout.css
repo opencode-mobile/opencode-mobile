@@ -142,8 +142,8 @@
 /* The glyph and not the button's shape stands on the row's edge. A compact button is smaller, and so is its glyph. */
 .ds-splitRow .ds-iconButton { --over: calc((var(--ds-size-iconMd) - var(--ds-iconButton-size)) / 2); }
 .ds-splitRow .ds-iconButton[data-size="compact"] { --over: calc((var(--ds-size-iconSm) - var(--ds-iconButton-sizeCompact)) / 2); }
-.ds-splitRow:is([data-glyph-edge="start"], [data-glyph-edge="both"]) > .ds-splitRow-start > .ds-iconButton:first-child { margin-inline-start: var(--over); }
-.ds-splitRow:is([data-glyph-edge="end"], [data-glyph-edge="both"]) > .ds-splitRow-end > .ds-iconButton:last-child { margin-inline-end: var(--over); }
+.ds-splitRow:is([data-glyph-edge="start"], [data-glyph-edge="both"]) > .ds-splitRow-start > .ds-iconButton:first-child { margin-inline-start: var(--over); --reach-start: max(0px, calc(var(--ds-screenScaffold-padX, 100vmax) + var(--over))); } /* Its target ends with the page. */
+.ds-splitRow:is([data-glyph-edge="end"], [data-glyph-edge="both"]) > .ds-splitRow-end > .ds-iconButton:last-child { margin-inline-end: var(--over); --reach-end: max(0px, calc(var(--ds-screenScaffold-padX, 100vmax) + var(--over))); }
 
 /* Edge to Edge. It takes back the page's padding. A row that scrolls keeps it inside its own scroll box, so its first item starts on the text edge. */
 .ds-edgeToEdge { margin-inline: calc(var(--ds-screenScaffold-padX) * -1); }
