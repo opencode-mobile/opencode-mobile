@@ -131,11 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile لاک اے</string>
     <string name="privacy_cover_unlock">انلاک کرو</string>
     <string name="servers_title">سرور</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">%1$d محفوظ سرور کنکشن</item>
-        <item quantity="other">%1$d محفوظ سرور کنکشن</item>
-    </plurals>
-    <string name="servers_saved">محفوظ</string>
     <string name="server_health_title">سرور دی صحت</string>
     <string name="server_health_now">ہُݨ</string>
     <string name="server_health_range_hour">1 گھنٹہ</string>
@@ -197,12 +192,10 @@
     <string name="server_health_status_offline">آف لائن</string>
     <string name="server_health_status_auth_failed">تصدیق ناکام</string>
     <string name="server_health_status_stopped">پیمائش بند</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">اپ ٹائم %1$s · اج %2$d دوبارہ کنکشن</item>
-        <item quantity="other">اپ ٹائم %1$s · اج %2$d دوبارہ کنکشن</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">24 گھنٹیاں وچ %1$d دوبارہ کنکشن</item>
+        <item quantity="other">24 گھنٹیاں وچ %1$d دوبارہ کنکشن</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">ناپ رہیا اے…</string>
-    <string name="server_health_details">تفصیل</string>
     <string name="server_health_open_details">سرور دی صحت کھولو</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">%1$s پہلاں</string>
@@ -890,6 +883,40 @@
     <string name="timeline_step_skill_named">مہارت %1$s</string>
     <string name="timeline_step_thought_duration">سوچ · %1$s</string>
     <string name="timeline_step_tool_named">‏%1$s %2$s</string>
+    <string name="timeline_minimal_edited_named">%1$s ایڈٹ کیتی</string>
+    <plurals name="timeline_minimal_edited_count">
+        <item quantity="one">%1$d فائل ایڈٹ کیتی</item>
+        <item quantity="other">%1$d فائلاں ایڈٹ کیتیاں</item>
+    </plurals>
+    <plurals name="timeline_minimal_ran_count">
+        <item quantity="one">%1$d کمانڈ چلائی</item>
+        <item quantity="other">%1$d کمانڈاں چلائیاں</item>
+    </plurals>
+    <string name="timeline_minimal_used_named">%1$s ورتیا</string>
+    <plurals name="timeline_minimal_used_agents_count">
+        <item quantity="one">%1$d ایجنٹ ورتیا</item>
+        <item quantity="other">%1$d ایجنٹ ورتے</item>
+    </plurals>
+    <string name="timeline_minimal_read_named">%1$s پڑھی</string>
+    <plurals name="timeline_minimal_read_count">
+        <item quantity="one">%1$d فائل پڑھی</item>
+        <item quantity="other">%1$d فائلاں پڑھیاں</item>
+    </plurals>
+    <string name="timeline_minimal_searched_named">%1$s لبھیا</string>
+    <plurals name="timeline_minimal_searched_count">
+        <item quantity="one">%1$d واری لبھیا</item>
+        <item quantity="other">%1$d واری لبھیا</item>
+    </plurals>
+    <string name="timeline_minimal_fetched_named">%1$s لیایا</string>
+    <plurals name="timeline_minimal_fetched_count">
+        <item quantity="one">%1$d صفحہ لیایا</item>
+        <item quantity="other">%1$d صفحے لیائے</item>
+    </plurals>
+    <plurals name="timeline_minimal_used_tools_count">
+        <item quantity="one">%1$d ٹول ورتیا</item>
+        <item quantity="other">%1$d ٹول ورتے</item>
+    </plurals>
+    <string name="timeline_minimal_child_running">‏%1$s: %2$s</string>
     <string name="timeline_explore_title">کھوجیا — %1$s</string>
     <string name="timeline_list_separator">‏%1$s · %2$s</string>
     <string name="timeline_role_you">تُسیں</string>
@@ -1126,6 +1153,8 @@
     <string name="session_chat_sheet_timeline_style_picker_step_rail_subtitle">ریل تے ہر قدم دی اک لائن، ایجنٹ دے کم دوران لائیو</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_title">سرگرمی کارڈ</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_subtitle">چلدے قدم اک لائیو کارڈ تے، جو خلاصے وچ سمٹ جاندا اے</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_title">سادہ</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_subtitle">قدماں دے ہر سلسلے لئی اک سادہ لائن، تفصیل بس اک ٹیپ دور</string>
     <string name="session_chat_sheet_picker_model">ماڈل</string>
     <string name="session_chat_sheet_picker_agent_mode">ایجنٹ موڈ</string>
     <string name="session_chat_sheet_picker_back_to_providers">پرووائیڈراں ول واپس</string>
@@ -1282,7 +1311,7 @@
     <string name="settings_collapse_tool_calls_title">لگاتار ٹول اکٹھے کرو</string>
     <string name="settings_collapse_tool_calls_subtitle">لگاتار ٹول کالز نوں اک خلاصہ کارڈ وچ وکھاؤ</string>
     <string name="settings_link_cards_title">لنک کارڈ</string>
-    <string name="settings_link_cards_subtitle">سنیہے دے اخیر وچ ہر ویب لنک لئی کارڈ وکھاؤ</string>
+    <string name="settings_link_cards_subtitle">سنیہے دے اخیر وچ ہر لنک کیتی پُل ریکوئسٹ تے ایشو لئی کارڈ وکھاؤ</string>
     <string name="settings_timeline_style_title">ٹائم لائن سٹائل</string>
     <string name="settings_timeline_style_standard_title">معیاری</string>
     <string name="settings_timeline_style_standard_subtitle">ایجنٹ دے سنیہیاں وچکار ٹول کارڈ تے گروپ</string>
@@ -1290,6 +1319,8 @@
     <string name="settings_timeline_style_step_rail_subtitle">ریل تے ہر قدم دی اک لائن، ایجنٹ دے کم دوران لائیو</string>
     <string name="settings_timeline_style_activity_card_title">سرگرمی کارڈ</string>
     <string name="settings_timeline_style_activity_card_subtitle">چلدے قدم اک لائیو کارڈ تے، جو خلاصے وچ سمٹ جاندا اے</string>
+    <string name="settings_timeline_style_minimal_title">سادہ</string>
+    <string name="settings_timeline_style_minimal_subtitle">قدماں دے ہر سلسلے لئی اک سادہ لائن، تفصیل بس اک ٹیپ دور</string>
     <string name="settings_follow_up_title">کم دوران گھلنا</string>
     <string name="settings_follow_up_steer">رُخ دیو</string>
     <string name="settings_follow_up_queue">قطار</string>
@@ -1710,6 +1741,10 @@
     <string name="component_composer_model_effort">ماڈل %1$s، زور %2$s</string>
     <string name="component_activity_card_working">کم ہو رہیا اے</string>
     <string name="component_activity_card_opens_activity">%1$s، سرگرمی کھولدا اے</string>
+    <plurals name="component_activity_line_failed_count">
+        <item quantity="one">%1$d ناکام</item>
+        <item quantity="other">%1$d ناکام</item>
+    </plurals>
     <string name="component_image_loading_label">%1$s، لوڈ ہو رہی اے</string>
     <string name="session_list_dock_new_session">نواں سیشن</string>
     <string name="component_composer_always_allows">ہمیشہ اجازت: %1$s</string>
@@ -1871,6 +1906,8 @@
     <string name="component_truncation_row_full_message_title">پورا سنیہا وکھاؤ</string>
     <string name="component_truncation_row_full_message_caption">%2$s وچوں %1$s اکھر وکھائے گئے</string>
     <string name="component_truncation_row_full_message_hint">پورا سنیہا کھولدا اے</string>
+    <string name="component_link_card_pull_request">پُل ریکوئسٹ · %1$s</string>
+    <string name="component_link_card_issue">ایشو · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">+%1$d ہور لنک</item>
         <item quantity="other">+%1$d ہور لنک</item>

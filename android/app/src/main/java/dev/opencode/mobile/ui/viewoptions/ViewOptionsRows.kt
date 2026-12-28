@@ -90,6 +90,7 @@ internal fun SessionChatTimelineStyle.settingsTitleRes(): Int =
         SessionChatTimelineStyle.Standard -> R.string.settings_timeline_style_standard_title
         SessionChatTimelineStyle.StepRail -> R.string.settings_timeline_style_step_rail_title
         SessionChatTimelineStyle.ActivityCard -> R.string.settings_timeline_style_activity_card_title
+        SessionChatTimelineStyle.Minimal -> R.string.settings_timeline_style_minimal_title
     }
 
 internal fun SessionChatTimelineStyle.settingsSubtitleRes(): Int =
@@ -97,6 +98,7 @@ internal fun SessionChatTimelineStyle.settingsSubtitleRes(): Int =
         SessionChatTimelineStyle.Standard -> R.string.settings_timeline_style_standard_subtitle
         SessionChatTimelineStyle.StepRail -> R.string.settings_timeline_style_step_rail_subtitle
         SessionChatTimelineStyle.ActivityCard -> R.string.settings_timeline_style_activity_card_subtitle
+        SessionChatTimelineStyle.Minimal -> R.string.settings_timeline_style_minimal_subtitle
     }
 
 internal fun FollowUpDelivery.settingsTitleRes(): Int =

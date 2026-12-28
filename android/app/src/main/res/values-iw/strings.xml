@@ -131,12 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile נעולה</string>
     <string name="privacy_cover_unlock">בטל נעילה</string>
     <string name="servers_title">שרתים</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">חיבור שמור אחד</item>
-        <item quantity="two">%1$d חיבורים שמורים</item>
-        <item quantity="other">%1$d חיבורים שמורים</item>
-    </plurals>
-    <string name="servers_saved">שמורים</string>
     <string name="server_health_title">תקינות השרת</string>
     <string name="server_health_now">עכשיו</string>
     <string name="server_health_range_hour">1 ש׳</string>
@@ -199,13 +193,11 @@
     <string name="server_health_status_offline">לא מקוון</string>
     <string name="server_health_status_auth_failed">האימות נכשל</string>
     <string name="server_health_status_stopped">לא מודד</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">זמן פעילות %1$s · חיבור מחדש אחד היום</item>
-        <item quantity="two">זמן פעילות %1$s · %2$d חיבורים מחדש היום</item>
-        <item quantity="other">זמן פעילות %1$s · %2$d חיבורים מחדש היום</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">חיבור מחדש אחד ב-24 ש׳</item>
+        <item quantity="two">%1$d חיבורים מחדש ב-24 ש׳</item>
+        <item quantity="other">%1$d חיבורים מחדש ב-24 ש׳</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">מודד…</string>
-    <string name="server_health_details">פרטים</string>
     <string name="server_health_open_details">פתח את תקינות השרת</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">לפני %1$s</string>
@@ -941,6 +933,47 @@
     <string name="timeline_step_skill_named">מיומנות %1$s</string>
     <string name="timeline_step_thought_duration">מחשבה · %1$s</string>
     <string name="timeline_step_tool_named">‏%1$s %2$s</string>
+    <string name="timeline_minimal_edited_named">ערך %1$s</string>
+    <plurals name="timeline_minimal_edited_count">
+        <item quantity="one">ערך קובץ אחד</item>
+        <item quantity="two">ערך %1$d קבצים</item>
+        <item quantity="other">ערך %1$d קבצים</item>
+    </plurals>
+    <plurals name="timeline_minimal_ran_count">
+        <item quantity="one">הריץ פקודה אחת</item>
+        <item quantity="two">הריץ %1$d פקודות</item>
+        <item quantity="other">הריץ %1$d פקודות</item>
+    </plurals>
+    <string name="timeline_minimal_used_named">השתמש ב-%1$s</string>
+    <plurals name="timeline_minimal_used_agents_count">
+        <item quantity="one">השתמש בסוכן אחד</item>
+        <item quantity="two">השתמש ב-%1$d סוכנים</item>
+        <item quantity="other">השתמש ב-%1$d סוכנים</item>
+    </plurals>
+    <string name="timeline_minimal_read_named">קרא %1$s</string>
+    <plurals name="timeline_minimal_read_count">
+        <item quantity="one">קרא קובץ אחד</item>
+        <item quantity="two">קרא %1$d קבצים</item>
+        <item quantity="other">קרא %1$d קבצים</item>
+    </plurals>
+    <string name="timeline_minimal_searched_named">חיפש %1$s</string>
+    <plurals name="timeline_minimal_searched_count">
+        <item quantity="one">חיפש פעם אחת</item>
+        <item quantity="two">חיפש פעמיים</item>
+        <item quantity="other">חיפש %1$d פעמים</item>
+    </plurals>
+    <string name="timeline_minimal_fetched_named">אחזר %1$s</string>
+    <plurals name="timeline_minimal_fetched_count">
+        <item quantity="one">אחזר דף אחד</item>
+        <item quantity="two">אחזר %1$d דפים</item>
+        <item quantity="other">אחזר %1$d דפים</item>
+    </plurals>
+    <plurals name="timeline_minimal_used_tools_count">
+        <item quantity="one">השתמש בכלי אחד</item>
+        <item quantity="two">השתמש ב-%1$d כלים</item>
+        <item quantity="other">השתמש ב-%1$d כלים</item>
+    </plurals>
+    <string name="timeline_minimal_child_running">‏%1$s: %2$s</string>
     <string name="timeline_explore_title">סרק — %1$s</string>
     <string name="timeline_list_separator">‏%1$s · %2$s</string>
     <string name="timeline_role_you">אתה</string>
@@ -1187,6 +1220,8 @@
     <string name="session_chat_sheet_timeline_style_picker_step_rail_subtitle">שורה לכל צעד על מסילה, בזמן אמת בזמן שהסוכן עובד</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_title">כרטיס פעילות</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_subtitle">הצעדים הפעילים בכרטיס חי אחד שמתקפל לסיכום</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_title">מינימלי</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_subtitle">שורה שקטה אחת לכל רצף צעדים, והפרטים במרחק הקשה אחת</string>
     <string name="session_chat_sheet_picker_model">מודל</string>
     <string name="session_chat_sheet_picker_agent_mode">מצב סוכן</string>
     <string name="session_chat_sheet_picker_back_to_providers">חזרה לספקים</string>
@@ -1354,7 +1389,7 @@
     <string name="settings_collapse_tool_calls_title">קיבוץ כלים רצופים</string>
     <string name="settings_collapse_tool_calls_subtitle">הצגת קריאות כלים רצופות ככרטיס סיכום אחד</string>
     <string name="settings_link_cards_title">כרטיסי קישורים</string>
-    <string name="settings_link_cards_subtitle">הצג כרטיס לכל קישור אינטרנט בסוף ההודעה</string>
+    <string name="settings_link_cards_subtitle">הצג בסוף ההודעה כרטיס לכל קישור ל-pull request או ל-issue</string>
     <string name="settings_timeline_style_title">סגנון ציר הזמן</string>
     <string name="settings_timeline_style_standard_title">רגיל</string>
     <string name="settings_timeline_style_standard_subtitle">כרטיסי כלים וקבוצות בין ההודעות של הסוכן</string>
@@ -1362,6 +1397,8 @@
     <string name="settings_timeline_style_step_rail_subtitle">שורה לכל צעד על מסילה, בזמן אמת בזמן שהסוכן עובד</string>
     <string name="settings_timeline_style_activity_card_title">כרטיס פעילות</string>
     <string name="settings_timeline_style_activity_card_subtitle">הצעדים הפעילים בכרטיס חי אחד שמתקפל לסיכום</string>
+    <string name="settings_timeline_style_minimal_title">מינימלי</string>
+    <string name="settings_timeline_style_minimal_subtitle">שורה שקטה אחת לכל רצף צעדים, והפרטים במרחק הקשה אחת</string>
     <string name="settings_follow_up_title">שליחה בזמן עבודה</string>
     <string name="settings_follow_up_steer">הכוונה</string>
     <string name="settings_follow_up_queue">תור</string>
@@ -1802,6 +1839,11 @@
     <string name="component_composer_model_effort">מודל %1$s, מאמץ %2$s</string>
     <string name="component_activity_card_working">עובד</string>
     <string name="component_activity_card_opens_activity">%1$s, פותח את הפעילות</string>
+    <plurals name="component_activity_line_failed_count">
+        <item quantity="one">אחד נכשל</item>
+        <item quantity="two">%1$d נכשלו</item>
+        <item quantity="other">%1$d נכשלו</item>
+    </plurals>
     <string name="component_image_loading_label">%1$s, בטעינה</string>
     <string name="session_list_dock_new_session">הפעלה חדשה</string>
     <string name="component_composer_always_allows">תמיד מאפשר: %1$s</string>
@@ -1971,6 +2013,8 @@
     <string name="component_truncation_row_full_message_title">הצג את ההודעה המלאה</string>
     <string name="component_truncation_row_full_message_caption">מוצגים %1$s מתוך %2$s תווים</string>
     <string name="component_truncation_row_full_message_hint">פותח את ההודעה כולה</string>
+    <string name="component_link_card_pull_request">Pull request · %1$s</string>
+    <string name="component_link_card_issue">Issue · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">+%1$d קישור נוסף</item>
         <item quantity="two">+%1$d קישורים נוספים</item>

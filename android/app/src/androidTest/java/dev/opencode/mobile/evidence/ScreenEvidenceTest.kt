@@ -114,7 +114,12 @@ class ScreenEvidenceTest {
         out: File,
     ) {
         setDark(false)
-        open(steps)
+        // A menu that gains a row as it opens can take the tap meant for the next one.
+        try {
+            open(steps)
+        } catch (_: StepFailure) {
+            open(steps)
+        }
         write(settledScreenshot(), File(out, "android-$name-light.png"))
         setDark(true)
         // The activity restarts, and an open sheet does not always survive that.
@@ -146,7 +151,9 @@ class ScreenEvidenceTest {
         timeoutMs: Long = STEP_TIMEOUT_MS,
         before: String? = null,
     ) {
-        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        // A long page takes many scrolls.
+        val limitMs = if (step.action.startsWith("scroll")) SCROLL_TIMEOUT_MS else timeoutMs
+        val deadline = SystemClock.uptimeMillis() + limitMs
         while (SystemClock.uptimeMillis() < deadline) {
             try {
                 val found = find(step.target)
@@ -163,8 +170,9 @@ class ScreenEvidenceTest {
                         return
                     }
                 }
-                if (step.action == "scroll") {
-                    device.findObject(By.scrollable(true))?.scroll(Direction.DOWN, SCROLL_FRACTION)
+                when (step.action) {
+                    "scroll" -> device.findObject(By.scrollable(true))?.scroll(Direction.DOWN, SCROLL_FRACTION)
+                    "scrollUp" -> device.findObject(By.scrollable(true))?.scroll(Direction.UP, SCROLL_FRACTION)
                 }
             } catch (_: StaleObjectException) {
                 // The screen changed between finding and using the element; look again.
@@ -214,6 +222,7 @@ class ScreenEvidenceTest {
 
     private companion object {
         const val STEP_TIMEOUT_MS = 20_000L
+        const val SCROLL_TIMEOUT_MS = 60_000L
         const val RESTART_TIMEOUT_MS = 3_000L
         const val POLL_MS = 100L
         const val TAP_SETTLE_MS = 250L

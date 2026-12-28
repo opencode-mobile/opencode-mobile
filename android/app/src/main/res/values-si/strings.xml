@@ -131,11 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile අගුලු දමා ඇත</string>
     <string name="privacy_cover_unlock">අගුලු හරින්න</string>
     <string name="servers_title">සේවාදායකයන්</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">සුරැකි සේවාදායක සම්බන්ධතා %1$d</item>
-        <item quantity="other">සුරැකි සේවාදායක සම්බන්ධතා %1$d</item>
-    </plurals>
-    <string name="servers_saved">සුරැකි</string>
     <string name="server_health_title">සේවාදායකයේ තත්ත්වය</string>
     <string name="server_health_now">දැන්</string>
     <string name="server_health_range_hour">පැය 1</string>
@@ -197,12 +192,10 @@
     <string name="server_health_status_offline">නොබැඳි</string>
     <string name="server_health_status_auth_failed">සත්‍යාපනය අසාර්ථකයි</string>
     <string name="server_health_status_stopped">මනින්නේ නැත</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">ක්‍රියාත්මක කාලය %1$s · අද නැවත සම්බන්ධ වීම් %2$d</item>
-        <item quantity="other">ක්‍රියාත්මක කාලය %1$s · අද නැවත සම්බන්ධ වීම් %2$d</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">පැය 24ක් තුළ නැවත සම්බන්ධ වීම් %1$d</item>
+        <item quantity="other">පැය 24ක් තුළ නැවත සම්බන්ධ වීම් %1$d</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">මනිමින්…</string>
-    <string name="server_health_details">විස්තර</string>
     <string name="server_health_open_details">සේවාදායකයේ තත්ත්වය විවෘත කරන්න</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">%1$sකට පෙර</string>
@@ -890,6 +883,40 @@
     <string name="timeline_step_skill_named">දක්ෂතාවය %1$s</string>
     <string name="timeline_step_thought_duration">සිතුවා · %1$s</string>
     <string name="timeline_step_tool_named">%1$s %2$s</string>
+    <string name="timeline_minimal_edited_named">%1$s සංස්කරණය කළා</string>
+    <plurals name="timeline_minimal_edited_count">
+        <item quantity="one">ගොනු %1$dක් සංස්කරණය කළා</item>
+        <item quantity="other">ගොනු %1$dක් සංස්කරණය කළා</item>
+    </plurals>
+    <plurals name="timeline_minimal_ran_count">
+        <item quantity="one">විධාන %1$dක් ධාවනය කළා</item>
+        <item quantity="other">විධාන %1$dක් ධාවනය කළා</item>
+    </plurals>
+    <string name="timeline_minimal_used_named">%1$s භාවිතා කළා</string>
+    <plurals name="timeline_minimal_used_agents_count">
+        <item quantity="one">නියෝජිතයන් %1$dක් භාවිතා කළා</item>
+        <item quantity="other">නියෝජිතයන් %1$dක් භාවිතා කළා</item>
+    </plurals>
+    <string name="timeline_minimal_read_named">%1$s කියෙව්වා</string>
+    <plurals name="timeline_minimal_read_count">
+        <item quantity="one">ගොනු %1$dක් කියෙව්වා</item>
+        <item quantity="other">ගොනු %1$dක් කියෙව්වා</item>
+    </plurals>
+    <string name="timeline_minimal_searched_named">%1$s සෙව්වා</string>
+    <plurals name="timeline_minimal_searched_count">
+        <item quantity="one">%1$d වතාවක් සෙව්වා</item>
+        <item quantity="other">%1$d වතාවක් සෙව්වා</item>
+    </plurals>
+    <string name="timeline_minimal_fetched_named">%1$s ලබා ගත්තා</string>
+    <plurals name="timeline_minimal_fetched_count">
+        <item quantity="one">පිටු %1$dක් ලබා ගත්තා</item>
+        <item quantity="other">පිටු %1$dක් ලබා ගත්තා</item>
+    </plurals>
+    <plurals name="timeline_minimal_used_tools_count">
+        <item quantity="one">මෙවලම් %1$dක් භාවිතා කළා</item>
+        <item quantity="other">මෙවලම් %1$dක් භාවිතා කළා</item>
+    </plurals>
+    <string name="timeline_minimal_child_running">%1$s: %2$s</string>
     <string name="timeline_explore_title">ගවේෂණය කළා — %1$s</string>
     <string name="timeline_list_separator">%1$s · %2$s</string>
     <string name="timeline_role_you">ඔබ</string>
@@ -1126,6 +1153,8 @@
     <string name="session_chat_sheet_timeline_style_picker_step_rail_subtitle">රේඛාවක සෑම පියවරකටම එක් පේළියක්, නියෝජිතයා වැඩ කරන විට සජීවීව</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_title">ක්‍රියාකාරකම් කාඩ්පත</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_subtitle">ධාවනය වන පියවර සාරාංශයකට හැකිළෙන එක් සජීවී කාඩ්පතක</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_title">සරල</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_subtitle">සෑම පියවර පෙළකටම එක් සරල පේළියක්, විස්තර එක තට්ටුවකින්</string>
     <string name="session_chat_sheet_picker_model">ආකෘතිය</string>
     <string name="session_chat_sheet_picker_agent_mode">නියෝජිත ප්‍රකාරය</string>
     <string name="session_chat_sheet_picker_back_to_providers">සපයන්නන් වෙත ආපසු</string>
@@ -1282,7 +1311,7 @@
     <string name="settings_collapse_tool_calls_title">අඛණ්ඩ මෙවලම් සමූහ කරන්න</string>
     <string name="settings_collapse_tool_calls_subtitle">අඛණ්ඩ මෙවලම් ඇමතුම් එක් සාරාංශ කාඩ්පතක් ලෙස පෙන්වන්න</string>
     <string name="settings_link_cards_title">සබැඳි කාඩ්පත්</string>
-    <string name="settings_link_cards_subtitle">පණිවිඩය අවසානයේ එක් එක් වෙබ් සබැඳිය සඳහා කාඩ්පතක් පෙන්වන්න</string>
+    <string name="settings_link_cards_subtitle">පණිවිඩය අවසානයේ එක් එක් pull request සහ issue සබැඳිය සඳහා කාඩ්පතක් පෙන්වන්න</string>
     <string name="settings_timeline_style_title">කාලරේඛා ශෛලිය</string>
     <string name="settings_timeline_style_standard_title">සම්මත</string>
     <string name="settings_timeline_style_standard_subtitle">නියෝජිතයාගේ පණිවිඩ අතර මෙවලම් කාඩ්පත් සහ කණ්ඩායම්</string>
@@ -1290,6 +1319,8 @@
     <string name="settings_timeline_style_step_rail_subtitle">රේඛාවක සෑම පියවරකටම එක් පේළියක්, නියෝජිතයා වැඩ කරන විට සජීවීව</string>
     <string name="settings_timeline_style_activity_card_title">ක්‍රියාකාරකම් කාඩ්පත</string>
     <string name="settings_timeline_style_activity_card_subtitle">ධාවනය වන පියවර සාරාංශයකට හැකිළෙන එක් සජීවී කාඩ්පතක</string>
+    <string name="settings_timeline_style_minimal_title">සරල</string>
+    <string name="settings_timeline_style_minimal_subtitle">සෑම පියවර පෙළකටම එක් සරල පේළියක්, විස්තර එක තට්ටුවකින්</string>
     <string name="settings_follow_up_title">වැඩ කරන අතරතුර යැවීම</string>
     <string name="settings_follow_up_steer">මඟ පෙන්වන්න</string>
     <string name="settings_follow_up_queue">පෝලිම</string>
@@ -1710,6 +1741,10 @@
     <string name="component_composer_model_effort">ආකෘතිය %1$s, තර්ක මට්ටම %2$s</string>
     <string name="component_activity_card_working">වැඩ කරමින්</string>
     <string name="component_activity_card_opens_activity">%1$s, ක්‍රියාකාරකම විවෘත කරයි</string>
+    <plurals name="component_activity_line_failed_count">
+        <item quantity="one">%1$dක් අසාර්ථකයි</item>
+        <item quantity="other">%1$dක් අසාර්ථකයි</item>
+    </plurals>
     <string name="component_image_loading_label">%1$s, පූරණය වෙමින්</string>
     <string name="session_list_dock_new_session">නව සැසිය</string>
     <string name="component_composer_always_allows">සැමවිටම ඉඩ දෙයි: %1$s</string>
@@ -1871,6 +1906,8 @@
     <string name="component_truncation_row_full_message_title">සම්පූර්ණ පණිවිඩය පෙන්වන්න</string>
     <string name="component_truncation_row_full_message_caption">අක්ෂර %2$sන් %1$sක් පෙන්වා ඇත</string>
     <string name="component_truncation_row_full_message_hint">සම්පූර්ණ පණිවිඩය විවෘත කරයි</string>
+    <string name="component_link_card_pull_request">Pull request · %1$s</string>
+    <string name="component_link_card_issue">Issue · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">තවත් සබැඳි %1$dක්</item>
         <item quantity="other">තවත් සබැඳි %1$dක්</item>

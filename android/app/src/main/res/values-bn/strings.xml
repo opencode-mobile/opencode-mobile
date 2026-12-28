@@ -131,11 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile লক করা আছে</string>
     <string name="privacy_cover_unlock">আনলক করুন</string>
     <string name="servers_title">সার্ভার</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">%1$dটি সংরক্ষিত সার্ভার সংযোগ</item>
-        <item quantity="other">%1$dটি সংরক্ষিত সার্ভার সংযোগ</item>
-    </plurals>
-    <string name="servers_saved">সংরক্ষিত</string>
     <string name="server_health_title">সার্ভারের অবস্থা</string>
     <string name="server_health_now">এখন</string>
     <string name="server_health_range_hour">১ ঘণ্টা</string>
@@ -197,12 +192,10 @@
     <string name="server_health_status_offline">অফলাইন</string>
     <string name="server_health_status_auth_failed">অথেনটিকেশন ব্যর্থ</string>
     <string name="server_health_status_stopped">পরিমাপ বন্ধ</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">আপটাইম %1$s · আজ %2$dবার পুনঃসংযোগ</item>
-        <item quantity="other">আপটাইম %1$s · আজ %2$dবার পুনঃসংযোগ</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">২৪ ঘণ্টায় %1$dটি পুনঃসংযোগ</item>
+        <item quantity="other">২৪ ঘণ্টায় %1$dটি পুনঃসংযোগ</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">পরিমাপ চলছে…</string>
-    <string name="server_health_details">বিস্তারিত</string>
     <string name="server_health_open_details">সার্ভারের অবস্থা খুলুন</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">%1$s আগে</string>
@@ -890,6 +883,40 @@
     <string name="timeline_step_skill_named">স্কিল %1$s</string>
     <string name="timeline_step_thought_duration">চিন্তা · %1$s</string>
     <string name="timeline_step_tool_named">%1$s %2$s</string>
+    <string name="timeline_minimal_edited_named">%1$s সম্পাদনা করা হয়েছে</string>
+    <plurals name="timeline_minimal_edited_count">
+        <item quantity="one">%1$dটি ফাইল সম্পাদনা করা হয়েছে</item>
+        <item quantity="other">%1$dটি ফাইল সম্পাদনা করা হয়েছে</item>
+    </plurals>
+    <plurals name="timeline_minimal_ran_count">
+        <item quantity="one">%1$dটি কমান্ড চালানো হয়েছে</item>
+        <item quantity="other">%1$dটি কমান্ড চালানো হয়েছে</item>
+    </plurals>
+    <string name="timeline_minimal_used_named">%1$s ব্যবহার করা হয়েছে</string>
+    <plurals name="timeline_minimal_used_agents_count">
+        <item quantity="one">%1$dটি এজেন্ট ব্যবহার করা হয়েছে</item>
+        <item quantity="other">%1$dটি এজেন্ট ব্যবহার করা হয়েছে</item>
+    </plurals>
+    <string name="timeline_minimal_read_named">%1$s পড়া হয়েছে</string>
+    <plurals name="timeline_minimal_read_count">
+        <item quantity="one">%1$dটি ফাইল পড়া হয়েছে</item>
+        <item quantity="other">%1$dটি ফাইল পড়া হয়েছে</item>
+    </plurals>
+    <string name="timeline_minimal_searched_named">%1$s খোঁজা হয়েছে</string>
+    <plurals name="timeline_minimal_searched_count">
+        <item quantity="one">%1$d বার খোঁজা হয়েছে</item>
+        <item quantity="other">%1$d বার খোঁজা হয়েছে</item>
+    </plurals>
+    <string name="timeline_minimal_fetched_named">%1$s আনা হয়েছে</string>
+    <plurals name="timeline_minimal_fetched_count">
+        <item quantity="one">%1$dটি পৃষ্ঠা আনা হয়েছে</item>
+        <item quantity="other">%1$dটি পৃষ্ঠা আনা হয়েছে</item>
+    </plurals>
+    <plurals name="timeline_minimal_used_tools_count">
+        <item quantity="one">%1$dটি টুল ব্যবহার করা হয়েছে</item>
+        <item quantity="other">%1$dটি টুল ব্যবহার করা হয়েছে</item>
+    </plurals>
+    <string name="timeline_minimal_child_running">%1$s: %2$s</string>
     <string name="timeline_explore_title">খুঁজে দেখা হয়েছে — %1$s</string>
     <string name="timeline_list_separator">%1$s · %2$s</string>
     <string name="timeline_role_you">আপনি</string>
@@ -1126,6 +1153,8 @@
     <string name="session_chat_sheet_timeline_style_picker_step_rail_subtitle">রেলে প্রতি ধাপে একটি লাইন, এজেন্ট কাজ করার সময় লাইভ</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_title">অ্যাক্টিভিটি কার্ড</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_subtitle">চলমান ধাপগুলো একটি লাইভ কার্ডে, যা পরে সারাংশে ভাঁজ হয়ে যায়</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_title">মিনিমাল</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_subtitle">ধাপের প্রতিটি ধারার জন্য একটি সাদামাটা লাইন, বিস্তারিত মাত্র এক ট্যাপ দূরে</string>
     <string name="session_chat_sheet_picker_model">মডেল</string>
     <string name="session_chat_sheet_picker_agent_mode">এজেন্ট মোড</string>
     <string name="session_chat_sheet_picker_back_to_providers">প্রদানকারীতে ফিরে যান</string>
@@ -1282,7 +1311,7 @@
     <string name="settings_collapse_tool_calls_title">পরপর টুল একত্র করুন</string>
     <string name="settings_collapse_tool_calls_subtitle">পরপর টুল কলগুলো একটি সারসংক্ষেপ কার্ডে দেখান</string>
     <string name="settings_link_cards_title">লিংক কার্ড</string>
-    <string name="settings_link_cards_subtitle">বার্তার শেষে প্রতিটি ওয়েব লিংকের জন্য একটি কার্ড দেখান</string>
+    <string name="settings_link_cards_subtitle">বার্তার শেষে লিংক করা প্রতিটি পুল রিকোয়েস্ট ও ইস্যুর জন্য একটি কার্ড দেখান</string>
     <string name="settings_timeline_style_title">টাইমলাইন স্টাইল</string>
     <string name="settings_timeline_style_standard_title">স্ট্যান্ডার্ড</string>
     <string name="settings_timeline_style_standard_subtitle">এজেন্টের বার্তার মাঝে টুল কার্ড ও গ্রুপ</string>
@@ -1290,6 +1319,8 @@
     <string name="settings_timeline_style_step_rail_subtitle">রেলে প্রতি ধাপে একটি লাইন, এজেন্ট কাজ করার সময় লাইভ</string>
     <string name="settings_timeline_style_activity_card_title">অ্যাক্টিভিটি কার্ড</string>
     <string name="settings_timeline_style_activity_card_subtitle">চলমান ধাপগুলো একটি লাইভ কার্ডে, যা পরে সারাংশে ভাঁজ হয়ে যায়</string>
+    <string name="settings_timeline_style_minimal_title">মিনিমাল</string>
+    <string name="settings_timeline_style_minimal_subtitle">ধাপের প্রতিটি ধারার জন্য একটি সাদামাটা লাইন, বিস্তারিত মাত্র এক ট্যাপ দূরে</string>
     <string name="settings_follow_up_title">কাজ চলাকালীন পাঠানো</string>
     <string name="settings_follow_up_steer">দিকনির্দেশ দিন</string>
     <string name="settings_follow_up_queue">সারি</string>
@@ -1710,6 +1741,10 @@
     <string name="component_composer_model_effort">মডেল %1$s, যুক্তির মাত্রা %2$s</string>
     <string name="component_activity_card_working">কাজ চলছে</string>
     <string name="component_activity_card_opens_activity">%1$s, অ্যাক্টিভিটি খোলে</string>
+    <plurals name="component_activity_line_failed_count">
+        <item quantity="one">%1$dটি ব্যর্থ</item>
+        <item quantity="other">%1$dটি ব্যর্থ</item>
+    </plurals>
     <string name="component_image_loading_label">%1$s, লোড হচ্ছে</string>
     <string name="session_list_dock_new_session">নতুন সেশন</string>
     <string name="component_composer_always_allows">সবসময় অনুমতি দেয়: %1$s</string>
@@ -1871,6 +1906,8 @@
     <string name="component_truncation_row_full_message_title">পুরো বার্তা দেখান</string>
     <string name="component_truncation_row_full_message_caption">%2$sটি অক্ষরের মধ্যে %1$sটি দেখানো হচ্ছে</string>
     <string name="component_truncation_row_full_message_hint">পুরো বার্তা খোলে</string>
+    <string name="component_link_card_pull_request">পুল রিকোয়েস্ট · %1$s</string>
+    <string name="component_link_card_issue">ইস্যু · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">আরও +%1$dটি লিংক</item>
         <item quantity="other">আরও +%1$dটি লিংক</item>

@@ -131,11 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile ލޮކްކޮށްފައި</string>
     <string name="privacy_cover_unlock">އަންލޮކްކުރޭ</string>
     <string name="servers_title">ސަރވަރތައް</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">%1$d ރައްކާކުރި ސަރވަރ ކަނެކްޝަން</item>
-        <item quantity="other">%1$d ރައްކާކުރި ސަރވަރ ކަނެކްޝަން</item>
-    </plurals>
-    <string name="servers_saved">ރައްކާކުރެވިފައިވާ</string>
     <string name="server_health_title">ސަރވަރުގެ ހާލަތު</string>
     <string name="server_health_now">މިހާރު</string>
     <string name="server_health_range_hour">1 ގަޑި</string>
@@ -197,12 +192,10 @@
     <string name="server_health_status_offline">އޮފްލައިން</string>
     <string name="server_health_status_auth_failed">އޮތެންޓިކޭޝަން ފެއިލް</string>
     <string name="server_health_status_stopped">މިން ނުކުރޭ</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">އަޕްޓައިމް %1$s · މިއަދު %2$d ފަހަރު އަލުން ގުޅުނު</item>
-        <item quantity="other">އަޕްޓައިމް %1$s · މިއަދު %2$d ފަހަރު އަލުން ގުޅުނު</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">24 ގަޑިއިރު ތެރޭ %1$d ފަހަރު އަލުން ގުޅުނު</item>
+        <item quantity="other">24 ގަޑިއިރު ތެރޭ %1$d ފަހަރު އަލުން ގުޅުނު</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">މިންކުރަނީ…</string>
-    <string name="server_health_details">ތަފްސީލު</string>
     <string name="server_health_open_details">ސަރވަރުގެ ހާލަތު ހުޅުވާ</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">%1$s ކުރިން</string>
@@ -890,6 +883,40 @@
     <string name="timeline_step_skill_named">ހުނަރު %1$s</string>
     <string name="timeline_step_thought_duration">ވިސްނުން · %1$s</string>
     <string name="timeline_step_tool_named">‏%1$s %2$s</string>
+    <string name="timeline_minimal_edited_named">%1$s އެޑިޓްކުރި</string>
+    <plurals name="timeline_minimal_edited_count">
+        <item quantity="one">ފައިލް %1$d އެޑިޓްކުރި</item>
+        <item quantity="other">ފައިލް %1$d އެޑިޓްކުރި</item>
+    </plurals>
+    <plurals name="timeline_minimal_ran_count">
+        <item quantity="one">އަމުރު %1$d ރަންކުރި</item>
+        <item quantity="other">އަމުރު %1$d ރަންކުރި</item>
+    </plurals>
+    <string name="timeline_minimal_used_named">%1$s ބޭނުންކުރި</string>
+    <plurals name="timeline_minimal_used_agents_count">
+        <item quantity="one">އޭޖެންޓު %1$d ބޭނުންކުރި</item>
+        <item quantity="other">އޭޖެންޓު %1$d ބޭނުންކުރި</item>
+    </plurals>
+    <string name="timeline_minimal_read_named">%1$s ކިޔި</string>
+    <plurals name="timeline_minimal_read_count">
+        <item quantity="one">ފައިލް %1$d ކިޔި</item>
+        <item quantity="other">ފައިލް %1$d ކިޔި</item>
+    </plurals>
+    <string name="timeline_minimal_searched_named">%1$s ހޯދި</string>
+    <plurals name="timeline_minimal_searched_count">
+        <item quantity="one">%1$d ފަހަރު ހޯދި</item>
+        <item quantity="other">%1$d ފަހަރު ހޯދި</item>
+    </plurals>
+    <string name="timeline_minimal_fetched_named">%1$s ގެނައި</string>
+    <plurals name="timeline_minimal_fetched_count">
+        <item quantity="one">ސަފްހާ %1$d ގެނައި</item>
+        <item quantity="other">ސަފްހާ %1$d ގެނައި</item>
+    </plurals>
+    <plurals name="timeline_minimal_used_tools_count">
+        <item quantity="one">ޓޫލް %1$d ބޭނުންކުރި</item>
+        <item quantity="other">ޓޫލް %1$d ބޭނުންކުރި</item>
+    </plurals>
+    <string name="timeline_minimal_child_running">‏%1$s: %2$s</string>
     <string name="timeline_explore_title">ބަލައިފި — %1$s</string>
     <string name="timeline_list_separator">‏%1$s · %2$s</string>
     <string name="timeline_role_you">ތިބާ</string>
@@ -1126,6 +1153,8 @@
     <string name="session_chat_sheet_timeline_style_picker_step_rail_subtitle">ރޭލެއްގައި ކޮންމެ ފިޔަވަޅަކަށް އެއް ލައިން، އޭޖެންޓު މަސައްކަތްކުރަމުންދަނިކޮށް ލައިވްކޮށް</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_title">އެކްޓިވިޓީ ކާޑު</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_subtitle">ދުވަމުންދާ ފިޔަވަޅުތައް ޚުލާޞާއަކަށް ބަދަލުވާ އެއް ލައިވް ކާޑެއްގައި</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_title">މިނިމަލް</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_subtitle">ފިޔަވަޅުތަކުގެ ކޮންމެ ސިލްސިލާއަކަށް އެއް ސާދާ ލައިން، ތަފްސީލު އެއް ޓެޕަކުން</string>
     <string name="session_chat_sheet_picker_model">މޮޑެލް</string>
     <string name="session_chat_sheet_picker_agent_mode">އޭޖެންޓު މޯޑް</string>
     <string name="session_chat_sheet_picker_back_to_providers">ޕްރޮވައިޑަރުންނަށް ފަހަތަށް</string>
@@ -1282,7 +1311,7 @@
     <string name="settings_collapse_tool_calls_title">ފަހަތުފަހަތަށް އަންނަ ޓޫލްތައް ގްރޫޕްކުރޭ</string>
     <string name="settings_collapse_tool_calls_subtitle">ފަހަތުފަހަތަށް އަންނަ ޓޫލް ކޯލްތައް އެއް ޚުލާސާ ކާޑެއްގައި ދައްކާ</string>
     <string name="settings_link_cards_title">ލިންކް ކާޑުތައް</string>
-    <string name="settings_link_cards_subtitle">މެސެޖުގެ ނިޔަލުގައި ކޮންމެ ވެބް ލިންކަކަށް ކާޑެއް ދައްކާ</string>
+    <string name="settings_link_cards_subtitle">މެސެޖުގެ ނިޔަލުގައި ކޮންމެ ޕުލް ރިކުއެސްޓަކާއި issue އެއްގެ ލިންކަކަށް ކާޑެއް ދައްކާ</string>
     <string name="settings_timeline_style_title">ޓައިމްލައިން ސްޓައިލް</string>
     <string name="settings_timeline_style_standard_title">ސްޓޭންޑަޑް</string>
     <string name="settings_timeline_style_standard_subtitle">އޭޖެންޓުގެ މެސެޖުތަކުގެ ދެމެދުގައި ޓޫލް ކާޑުތަކާއި ގްރޫޕުތައް</string>
@@ -1290,6 +1319,8 @@
     <string name="settings_timeline_style_step_rail_subtitle">ރޭލެއްގައި ކޮންމެ ފިޔަވަޅަކަށް އެއް ލައިން، އޭޖެންޓު މަސައްކަތްކުރަމުންދަނިކޮށް ލައިވްކޮށް</string>
     <string name="settings_timeline_style_activity_card_title">އެކްޓިވިޓީ ކާޑު</string>
     <string name="settings_timeline_style_activity_card_subtitle">ދުވަމުންދާ ފިޔަވަޅުތައް ޚުލާޞާއަކަށް ބަދަލުވާ އެއް ލައިވް ކާޑެއްގައި</string>
+    <string name="settings_timeline_style_minimal_title">މިނިމަލް</string>
+    <string name="settings_timeline_style_minimal_subtitle">ފިޔަވަޅުތަކުގެ ކޮންމެ ސިލްސިލާއަކަށް އެއް ސާދާ ލައިން، ތަފްސީލު އެއް ޓެޕަކުން</string>
     <string name="settings_follow_up_title">މަސައްކަތްކުރަމުންދާއިރު ފޮނުވުން</string>
     <string name="settings_follow_up_steer">މަގުދެއްކުން</string>
     <string name="settings_follow_up_queue">ކިޔޫ</string>
@@ -1710,6 +1741,10 @@
     <string name="component_composer_model_effort">މޮޑެލް %1$s، މަސައްކަތު މިންވަރު %2$s</string>
     <string name="component_activity_card_working">މަސައްކަތްކުރަނީ</string>
     <string name="component_activity_card_opens_activity">%1$s، އެކްޓިވިޓީ ހުޅުވާ</string>
+    <plurals name="component_activity_line_failed_count">
+        <item quantity="one">%1$d ފެއިލްވެއްޖެ</item>
+        <item quantity="other">%1$d ފެއިލްވެއްޖެ</item>
+    </plurals>
     <string name="component_image_loading_label">%1$s، ލޯޑުކުރަނީ</string>
     <string name="session_list_dock_new_session">އައު ސެޝަން</string>
     <string name="component_composer_always_allows">އަބަދުވެސް ހުއްދަ ދޭ: %1$s</string>
@@ -1871,6 +1906,8 @@
     <string name="component_truncation_row_full_message_title">ފުރިހަމަ މެސެޖު ދައްކާ</string>
     <string name="component_truncation_row_full_message_caption">%2$s އަކުރުން %1$s ދައްކާފައި</string>
     <string name="component_truncation_row_full_message_hint">މުޅި މެސެޖު ހުޅުވޭ</string>
+    <string name="component_link_card_pull_request">ޕުލް ރިކުއެސްޓް · %1$s</string>
+    <string name="component_link_card_issue">Issue · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">+%1$d އިތުރު ލިންކް</item>
         <item quantity="other">+%1$d އިތުރު ލިންކް</item>

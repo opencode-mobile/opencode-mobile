@@ -237,7 +237,7 @@ import Testing
         #expect(preferences.timelineStyle == .standard)
         #expect(defaults.string(forKey: "timelineStyle") == "standard")
         #expect(SessionChatTimelineStyle.fromWire("chips") == .standard)
-        #expect(SessionChatTimelineStyle.allCases == [.standard, .stepRail, .activityCard])
+        #expect(SessionChatTimelineStyle.allCases == [.standard, .stepRail, .activityCard, .minimal])
     }
 
     @Test func timelineStyle_migratesStoredChipFalseToStandard() {
@@ -297,6 +297,22 @@ import Testing
         #expect(preferences.timelineStyle == .standard)
         #expect(defaults.object(forKey: "timelineStyle") == nil)
         #expect(defaults.object(forKey: "chipTimeline") == nil)
+    }
+
+    @Test func timelineStyle_minimalRoundTripsAndDrawsTheActivityCardAsALine() {
+        let defaults = freshDefaults("minimal")
+        let preferences = SessionChatDisplayPreferences(defaults: defaults)
+        #expect(preferences.timelineStyle != .minimal, "never a default")
+        preferences.setTimelineStyle(.minimal)
+
+        #expect(SessionChatTimelineStyle.fromWire("minimal") == .minimal)
+        #expect(defaults.string(forKey: "timelineStyle") == "minimal")
+        let reloaded = SessionChatDisplayPreferences(defaults: defaults)
+        #expect(reloaded.timelineStyle == .minimal)
+        #expect(reloaded.activityCardTimeline)
+        #expect(!reloaded.stepRailTimeline)
+        #expect(SessionChatTimelineStyle.allCases.filter { $0.activityCardStyle == .minimal } == [.minimal])
+        #expect(SessionChatTimelineStyle.minimal.settingsTitle.resolved == "Minimal")
     }
 
     @Test func timelineStyle_activityCardWireValueRoundTrips() {

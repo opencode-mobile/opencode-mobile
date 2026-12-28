@@ -131,15 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile مقفل</string>
     <string name="privacy_cover_unlock">فتح القفل</string>
     <string name="servers_title">الخوادم</string>
-    <plurals name="servers_profile_count">
-        <item quantity="zero">لا توجد اتصالات خوادم محفوظة</item>
-        <item quantity="one">اتصال خادم محفوظ واحد</item>
-        <item quantity="two">اتصالا خادم محفوظان</item>
-        <item quantity="few">%1$d اتصالات خوادم محفوظة</item>
-        <item quantity="many">%1$d اتصال خادم محفوظًا</item>
-        <item quantity="other">%1$d اتصال خادم محفوظ</item>
-    </plurals>
-    <string name="servers_saved">المحفوظة</string>
     <string name="server_health_title">صحة الخادم</string>
     <string name="server_health_now">الآن</string>
     <string name="server_health_range_hour">1 س</string>
@@ -205,16 +196,14 @@
     <string name="server_health_status_offline">غير متصل</string>
     <string name="server_health_status_auth_failed">فشلت المصادقة</string>
     <string name="server_health_status_stopped">لا يتم القياس</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="zero">وقت التشغيل %1$s · لا توجد إعادات اتصال اليوم</item>
-        <item quantity="one">وقت التشغيل %1$s · إعادة اتصال واحدة اليوم</item>
-        <item quantity="two">وقت التشغيل %1$s · إعادتا اتصال اليوم</item>
-        <item quantity="few">وقت التشغيل %1$s · %2$d إعادات اتصال اليوم</item>
-        <item quantity="many">وقت التشغيل %1$s · %2$d إعادة اتصال اليوم</item>
-        <item quantity="other">وقت التشغيل %1$s · %2$d إعادة اتصال اليوم</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="zero">لا توجد إعادات اتصال خلال 24 س</item>
+        <item quantity="one">إعادة اتصال واحدة خلال 24 س</item>
+        <item quantity="two">إعادتا اتصال خلال 24 س</item>
+        <item quantity="few">%1$d إعادات اتصال خلال 24 س</item>
+        <item quantity="many">%1$d إعادة اتصال خلال 24 س</item>
+        <item quantity="other">%1$d إعادة اتصال خلال 24 س</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">جارٍ القياس…</string>
-    <string name="server_health_details">التفاصيل</string>
     <string name="server_health_open_details">فتح صحة الخادم</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">قبل %1$s</string>
@@ -1094,6 +1083,68 @@
     <string name="timeline_step_skill_named">المهارة %1$s</string>
     <string name="timeline_step_thought_duration">تفكير · %1$s</string>
     <string name="timeline_step_tool_named">‏%1$s %2$s</string>
+    <string name="timeline_minimal_edited_named">تم تعديل %1$s</string>
+    <plurals name="timeline_minimal_edited_count">
+        <item quantity="zero">لم يتم تعديل أي ملف</item>
+        <item quantity="one">تم تعديل ملف واحد</item>
+        <item quantity="two">تم تعديل ملفين</item>
+        <item quantity="few">تم تعديل %1$d ملفات</item>
+        <item quantity="many">تم تعديل %1$d ملفًا</item>
+        <item quantity="other">تم تعديل %1$d ملف</item>
+    </plurals>
+    <plurals name="timeline_minimal_ran_count">
+        <item quantity="zero">لم يتم تشغيل أي أمر</item>
+        <item quantity="one">تم تشغيل أمر واحد</item>
+        <item quantity="two">تم تشغيل أمرين</item>
+        <item quantity="few">تم تشغيل %1$d أوامر</item>
+        <item quantity="many">تم تشغيل %1$d أمرًا</item>
+        <item quantity="other">تم تشغيل %1$d أمر</item>
+    </plurals>
+    <string name="timeline_minimal_used_named">تم استخدام %1$s</string>
+    <plurals name="timeline_minimal_used_agents_count">
+        <item quantity="zero">لم يتم استخدام أي وكيل</item>
+        <item quantity="one">تم استخدام وكيل واحد</item>
+        <item quantity="two">تم استخدام وكيلين</item>
+        <item quantity="few">تم استخدام %1$d وكلاء</item>
+        <item quantity="many">تم استخدام %1$d وكيلًا</item>
+        <item quantity="other">تم استخدام %1$d وكيل</item>
+    </plurals>
+    <string name="timeline_minimal_read_named">تمت قراءة %1$s</string>
+    <plurals name="timeline_minimal_read_count">
+        <item quantity="zero">لم تتم قراءة أي ملف</item>
+        <item quantity="one">تمت قراءة ملف واحد</item>
+        <item quantity="two">تمت قراءة ملفين</item>
+        <item quantity="few">تمت قراءة %1$d ملفات</item>
+        <item quantity="many">تمت قراءة %1$d ملفًا</item>
+        <item quantity="other">تمت قراءة %1$d ملف</item>
+    </plurals>
+    <string name="timeline_minimal_searched_named">تم البحث عن %1$s</string>
+    <plurals name="timeline_minimal_searched_count">
+        <item quantity="zero">لم يتم البحث</item>
+        <item quantity="one">تم البحث مرة واحدة</item>
+        <item quantity="two">تم البحث مرتين</item>
+        <item quantity="few">تم البحث %1$d مرات</item>
+        <item quantity="many">تم البحث %1$d مرة</item>
+        <item quantity="other">تم البحث %1$d مرة</item>
+    </plurals>
+    <string name="timeline_minimal_fetched_named">تم جلب %1$s</string>
+    <plurals name="timeline_minimal_fetched_count">
+        <item quantity="zero">لم يتم جلب أي صفحة</item>
+        <item quantity="one">تم جلب صفحة واحدة</item>
+        <item quantity="two">تم جلب صفحتين</item>
+        <item quantity="few">تم جلب %1$d صفحات</item>
+        <item quantity="many">تم جلب %1$d صفحة</item>
+        <item quantity="other">تم جلب %1$d صفحة</item>
+    </plurals>
+    <plurals name="timeline_minimal_used_tools_count">
+        <item quantity="zero">لم يتم استخدام أي أداة</item>
+        <item quantity="one">تم استخدام أداة واحدة</item>
+        <item quantity="two">تم استخدام أداتين</item>
+        <item quantity="few">تم استخدام %1$d أدوات</item>
+        <item quantity="many">تم استخدام %1$d أداة</item>
+        <item quantity="other">تم استخدام %1$d أداة</item>
+    </plurals>
+    <string name="timeline_minimal_child_running">‏%1$s: %2$s</string>
     <string name="timeline_explore_title">تم الاستكشاف — %1$s</string>
     <string name="timeline_list_separator">‏%1$s · %2$s</string>
     <string name="timeline_role_you">أنت</string>
@@ -1370,6 +1421,8 @@
     <string name="session_chat_sheet_timeline_style_picker_step_rail_subtitle">سطر لكل خطوة على مسار، مباشر أثناء عمل الوكيل</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_title">بطاقة النشاط</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_subtitle">الخطوات الجارية على بطاقة مباشرة واحدة تُطوى في ملخص</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_title">مبسّط</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_subtitle">سطر هادئ واحد لكل سلسلة خطوات، والتفاصيل على بُعد نقرة</string>
     <string name="session_chat_sheet_picker_model">النموذج</string>
     <string name="session_chat_sheet_picker_agent_mode">وضع الوكيل</string>
     <string name="session_chat_sheet_picker_back_to_providers">العودة إلى الموفرين</string>
@@ -1570,7 +1623,7 @@
     <string name="settings_collapse_tool_calls_title">تجميع الأدوات المتتالية</string>
     <string name="settings_collapse_tool_calls_subtitle">عرض استدعاءات الأدوات المتتالية في بطاقة ملخص واحدة</string>
     <string name="settings_link_cards_title">بطاقات الروابط</string>
-    <string name="settings_link_cards_subtitle">عرض بطاقة لكل رابط ويب في نهاية الرسالة</string>
+    <string name="settings_link_cards_subtitle">عرض بطاقة في نهاية الرسالة لكل رابط إلى طلب سحب أو بلاغ</string>
     <string name="settings_timeline_style_title">نمط المخطط الزمني</string>
     <string name="settings_timeline_style_standard_title">قياسي</string>
     <string name="settings_timeline_style_standard_subtitle">بطاقات الأدوات ومجموعاتها بين رسائل الوكيل</string>
@@ -1578,6 +1631,8 @@
     <string name="settings_timeline_style_step_rail_subtitle">سطر لكل خطوة على مسار، مباشر أثناء عمل الوكيل</string>
     <string name="settings_timeline_style_activity_card_title">بطاقة النشاط</string>
     <string name="settings_timeline_style_activity_card_subtitle">الخطوات الجارية على بطاقة مباشرة واحدة تُطوى في ملخص</string>
+    <string name="settings_timeline_style_minimal_title">مبسّط</string>
+    <string name="settings_timeline_style_minimal_subtitle">سطر هادئ واحد لكل سلسلة خطوات، والتفاصيل على بُعد نقرة</string>
     <string name="settings_follow_up_title">الإرسال أثناء العمل</string>
     <string name="settings_follow_up_steer">توجيه</string>
     <string name="settings_follow_up_queue">قائمة الانتظار</string>
@@ -2078,6 +2133,14 @@
     <string name="component_composer_model_effort">النموذج %1$s، مستوى التفكير %2$s</string>
     <string name="component_activity_card_working">جارٍ العمل</string>
     <string name="component_activity_card_opens_activity">%1$s، يفتح النشاط</string>
+    <plurals name="component_activity_line_failed_count">
+        <item quantity="zero">لم تفشل أي خطوة</item>
+        <item quantity="one">فشلت خطوة واحدة</item>
+        <item quantity="two">فشلت خطوتان</item>
+        <item quantity="few">فشلت %1$d خطوات</item>
+        <item quantity="many">فشلت %1$d خطوة</item>
+        <item quantity="other">فشلت %1$d خطوة</item>
+    </plurals>
     <string name="component_image_loading_label">%1$s، جارٍ التحميل</string>
     <string name="session_list_dock_new_session">جلسة جديدة</string>
     <string name="component_composer_always_allows">يسمح دائمًا بـ: %1$s</string>
@@ -2271,6 +2334,8 @@
     <string name="component_truncation_row_full_message_title">إظهار الرسالة كاملة</string>
     <string name="component_truncation_row_full_message_caption">يُعرض %1$s من %2$s حرفًا</string>
     <string name="component_truncation_row_full_message_hint">يفتح الرسالة كاملة</string>
+    <string name="component_link_card_pull_request">طلب سحب · %1$s</string>
+    <string name="component_link_card_issue">بلاغ · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="zero">+%1$d روابط أخرى</item>
         <item quantity="one">+%1$d رابط آخر</item>

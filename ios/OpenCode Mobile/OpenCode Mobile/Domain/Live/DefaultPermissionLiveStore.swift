@@ -32,6 +32,10 @@ final class DefaultPermissionLiveStore: PermissionLiveStore {
         }
     }
 
+    func currentPermissions(directory: String) -> [PermissionRequest]? {
+        cache[directory]?.currentValue
+    }
+
     func invalidate(directory: String?) {
         let keys: [ProjectionKey]
         if let directory {

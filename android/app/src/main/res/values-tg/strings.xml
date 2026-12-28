@@ -131,11 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile қулф аст</string>
     <string name="privacy_cover_unlock">Кушодани қулф</string>
     <string name="servers_title">Серверҳо</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">%1$d пайвастшавии сервер</item>
-        <item quantity="other">%1$d пайвастшавии сервер</item>
-    </plurals>
-    <string name="servers_saved">Нигоҳ дошташуда</string>
     <string name="server_health_title">Ҳолати сервер</string>
     <string name="server_health_now">ҳоло</string>
     <string name="server_health_range_hour">1 соат</string>
@@ -197,12 +192,10 @@
     <string name="server_health_status_offline">Офлайн</string>
     <string name="server_health_status_auth_failed">Аутентификатсия ноком шуд</string>
     <string name="server_health_status_stopped">Андоза гирифта намешавад</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">Вақти кор %1$s · имрӯз %2$d пайвастшавии дубора</item>
-        <item quantity="other">Вақти кор %1$s · имрӯз %2$d пайвастшавии дубора</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">%1$d пайвастшавии дубора дар 24 соат</item>
+        <item quantity="other">%1$d пайвастшавии дубора дар 24 соат</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">Андоза гирифта мешавад…</string>
-    <string name="server_health_details">Тафсилот</string>
     <string name="server_health_open_details">Кушодани ҳолати сервер</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">%1$s пеш</string>
@@ -890,6 +883,40 @@
     <string name="timeline_step_skill_named">Маҳорати %1$s</string>
     <string name="timeline_step_thought_duration">Андеша · %1$s</string>
     <string name="timeline_step_tool_named">%1$s %2$s</string>
+    <string name="timeline_minimal_edited_named">Таҳрир шуд: %1$s</string>
+    <plurals name="timeline_minimal_edited_count">
+        <item quantity="one">%1$d файл таҳрир шуд</item>
+        <item quantity="other">%1$d файл таҳрир шуд</item>
+    </plurals>
+    <plurals name="timeline_minimal_ran_count">
+        <item quantity="one">%1$d фармон иҷро шуд</item>
+        <item quantity="other">%1$d фармон иҷро шуд</item>
+    </plurals>
+    <string name="timeline_minimal_used_named">Истифода шуд: %1$s</string>
+    <plurals name="timeline_minimal_used_agents_count">
+        <item quantity="one">%1$d агент истифода шуд</item>
+        <item quantity="other">%1$d агент истифода шуд</item>
+    </plurals>
+    <string name="timeline_minimal_read_named">Хонда шуд: %1$s</string>
+    <plurals name="timeline_minimal_read_count">
+        <item quantity="one">%1$d файл хонда шуд</item>
+        <item quantity="other">%1$d файл хонда шуд</item>
+    </plurals>
+    <string name="timeline_minimal_searched_named">Ҷустуҷӯ шуд: %1$s</string>
+    <plurals name="timeline_minimal_searched_count">
+        <item quantity="one">%1$d маротиба ҷустуҷӯ шуд</item>
+        <item quantity="other">%1$d маротиба ҷустуҷӯ шуд</item>
+    </plurals>
+    <string name="timeline_minimal_fetched_named">Гирифта шуд: %1$s</string>
+    <plurals name="timeline_minimal_fetched_count">
+        <item quantity="one">%1$d саҳифа гирифта шуд</item>
+        <item quantity="other">%1$d саҳифа гирифта шуд</item>
+    </plurals>
+    <plurals name="timeline_minimal_used_tools_count">
+        <item quantity="one">%1$d абзор истифода шуд</item>
+        <item quantity="other">%1$d абзор истифода шуд</item>
+    </plurals>
+    <string name="timeline_minimal_child_running">%1$s: %2$s</string>
     <string name="timeline_explore_title">Баррасӣ шуд — %1$s</string>
     <string name="timeline_list_separator">%1$s · %2$s</string>
     <string name="timeline_role_you">Шумо</string>
@@ -1126,6 +1153,8 @@
     <string name="session_chat_sheet_timeline_style_picker_step_rail_subtitle">Як сатр барои ҳар қадам дар хат, ҳангоми кори агент зинда</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_title">Корти фаъолият</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_subtitle">Қадамҳои ҷорӣ дар як корти зинда, ки ба хулоса печонида мешавад</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_title">Минималӣ</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_subtitle">Як сатри оддӣ барои ҳар силсилаи қадамҳо, тафсилот бо як ламс</string>
     <string name="session_chat_sheet_picker_model">Модел</string>
     <string name="session_chat_sheet_picker_agent_mode">Реҷаи агент</string>
     <string name="session_chat_sheet_picker_back_to_providers">Бозгашт ба таъминкунандагон</string>
@@ -1282,7 +1311,7 @@
     <string name="settings_collapse_tool_calls_title">Гурӯҳбандии абзорҳои пай дар пай</string>
     <string name="settings_collapse_tool_calls_subtitle">Даъватҳои пай дар пайи абзорҳоро ҳамчун як корти хулоса нишон додан</string>
     <string name="settings_link_cards_title">Кортҳои пайванд</string>
-    <string name="settings_link_cards_subtitle">Дар охири паём барои ҳар пайванди веб корт нишон додан</string>
+    <string name="settings_link_cards_subtitle">Дар охири паём барои ҳар пайванди pull request ва issue корт нишон додан</string>
     <string name="settings_timeline_style_title">Услуби хатти вақт</string>
     <string name="settings_timeline_style_standard_title">Стандартӣ</string>
     <string name="settings_timeline_style_standard_subtitle">Корт ва гурӯҳҳои абзорҳо миёни паёмҳои агент</string>
@@ -1290,6 +1319,8 @@
     <string name="settings_timeline_style_step_rail_subtitle">Як сатр барои ҳар қадам дар хат, ҳангоми кори агент зинда</string>
     <string name="settings_timeline_style_activity_card_title">Корти фаъолият</string>
     <string name="settings_timeline_style_activity_card_subtitle">Қадамҳои ҷорӣ дар як корти зинда, ки ба хулоса печонида мешавад</string>
+    <string name="settings_timeline_style_minimal_title">Минималӣ</string>
+    <string name="settings_timeline_style_minimal_subtitle">Як сатри оддӣ барои ҳар силсилаи қадамҳо, тафсилот бо як ламс</string>
     <string name="settings_follow_up_title">Фиристодан ҳангоми кор</string>
     <string name="settings_follow_up_steer">Роҳнамоӣ</string>
     <string name="settings_follow_up_queue">Навбат</string>
@@ -1710,6 +1741,10 @@
     <string name="component_composer_model_effort">Модел %1$s, сатҳи мулоҳиза %2$s</string>
     <string name="component_activity_card_working">Кор мекунад</string>
     <string name="component_activity_card_opens_activity">%1$s, фаъолиятро мекушояд</string>
+    <plurals name="component_activity_line_failed_count">
+        <item quantity="one">%1$d ноком шуд</item>
+        <item quantity="other">%1$d ноком шуд</item>
+    </plurals>
     <string name="component_image_loading_label">%1$s, бор мешавад</string>
     <string name="session_list_dock_new_session">Сессияи нав</string>
     <string name="component_composer_always_allows">Ҳамеша иҷозат медиҳад: %1$s</string>
@@ -1871,6 +1906,8 @@
     <string name="component_truncation_row_full_message_title">Намоиши паёми пурра</string>
     <string name="component_truncation_row_full_message_caption">%1$s аз %2$s аломат нишон дода шуд</string>
     <string name="component_truncation_row_full_message_hint">Тамоми паёмро мекушояд</string>
+    <string name="component_link_card_pull_request">Pull request · %1$s</string>
+    <string name="component_link_card_issue">Issue · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">Боз %1$d пайванд</item>
         <item quantity="other">Боз %1$d пайванд</item>

@@ -88,21 +88,21 @@ object ThemeResolver {
         tokens["markdown-h1"] = textStrong(ink, isDark)
         tokens["markdown-h2"] = textStrong(ink, isDark)
         tokens["markdown-h3"] = textStrong(ink, isDark)
-        // Links use body-strong + bold/underline chrome, not interactive accent.
+        // Links read as text with a quiet underline, not interactive accent.
         tokens["markdown-link-text"] = textStrong(ink, isDark)
-        tokens["markdown-link-underline"] = textStrong(ink, isDark)
+        tokens["markdown-link-underline"] = mix(neutral, ink, if (isDark) 0.54f else 0.45f)
         tokens["markdown-code-text"] = textStrong(ink, isDark)
-        // Match desktop session-ui: color-mix(text, 8%, transparent). Native
-        // attributed backgrounds have no CSS padding, so keep the same 8% tint.
+        // Match desktop session-ui: color-mix(text, 8%, transparent).
         tokens["markdown-code-bg"] = if (isDark) "#FFFFFF14" else "#00000014"
         tokens["markdown-quote-text"] = mix(ink, neutral, if (isDark) 0.42f else 0.45f)
-        // Quote bar matches desktop muted border, not interactive accent.
-        tokens["markdown-quote-bar"] = tokens.getValue("border-weak-base")
+        tokens["markdown-code-border"] = mix(neutral, ink, if (isDark) 0.13f else 0.16f)
+        // Neutral, but strong enough to see on a bubble, unlike the app's weak borders.
+        tokens["markdown-quote-bar"] = mix(neutral, ink, if (isDark) 0.38f else 0.34f)
         tokens["markdown-list-marker"] = mix(ink, neutral, if (isDark) 0.42f else 0.45f)
         tokens["markdown-image"] = mix(ink, neutral, if (isDark) 0.58f else 0.62f)
-        tokens["markdown-hr"] = mix(neutral, ink, if (isDark) 0.03f else 0.07f)
+        tokens["markdown-hr"] = mix(neutral, ink, if (isDark) 0.22f else 0.2f)
         tokens["markdown-strong"] = textStrong(ink, isDark)
-        tokens["markdown-em"] = mix(ink, neutral, if (isDark) 0.42f else 0.45f)
+        tokens["markdown-em"] = textStrong(ink, isDark)
 
         // Apply overrides
         for ((key, value) in overrides) {

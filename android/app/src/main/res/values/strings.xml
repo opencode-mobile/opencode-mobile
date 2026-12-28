@@ -166,11 +166,6 @@
     <string name="privacy_cover_unlock">Unlock</string>
 
     <string name="servers_title">Servers</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">%1$d Connection Profile</item>
-        <item quantity="other">%1$d Connection Profiles</item>
-    </plurals>
-    <string name="servers_saved">Saved</string>
     <string name="server_health_title">Server health</string>
     <string name="server_health_now">now</string>
     <string name="server_health_range_hour">1 h</string>
@@ -232,12 +227,11 @@
     <string name="server_health_status_offline">Offline</string>
     <string name="server_health_status_auth_failed">Auth failed</string>
     <string name="server_health_status_stopped">Not measuring</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">Uptime %1$s · %2$d reconnect today</item>
-        <item quantity="other">Uptime %1$s · %2$d reconnects today</item>
+    <!-- End of the active server's status line on the Servers page, after "Live · 236 ms · ". %1$d is how many times the live connection dropped and came back in the last 24 hours. Keep it short. -->
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">%1$d reconnect in 24 h</item>
+        <item quantity="other">%1$d reconnects in 24 h</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">Measuring…</string>
-    <string name="server_health_details">Details</string>
     <string name="server_health_open_details">Open server health</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">%1$s ago</string>
@@ -1005,6 +999,53 @@
     <string name="timeline_step_thought_duration">Thought · %1$s</string>
     <!-- %1$s is a tool title (LSP, Plan), %2$s its argument. -->
     <string name="timeline_step_tool_named">%1$s %2$s</string>
+    <!-- Part of the Minimal timeline's one-line summary of what the agent did, such as "Edited 2 files · Ran 2 commands". %1$s is the name of the one file it changed. -->
+    <string name="timeline_minimal_edited_named">Edited %1$s</string>
+    <!-- Part of the Minimal timeline's one-line summary of what the agent did, such as "Edited 2 files · Ran 2 commands". %1$d is how many files it changed. -->
+    <plurals name="timeline_minimal_edited_count">
+        <item quantity="one">Edited %1$d file</item>
+        <item quantity="other">Edited %1$d files</item>
+    </plurals>
+    <!-- Part of the Minimal timeline's one-line summary of what the agent did, such as "Edited 2 files · Ran 2 commands". %1$d is how many shell commands it ran. -->
+    <plurals name="timeline_minimal_ran_count">
+        <item quantity="one">Ran %1$d command</item>
+        <item quantity="other">Ran %1$d commands</item>
+    </plurals>
+    <!-- Part of the Minimal timeline's one-line summary of what the agent did, such as "Ran 2 commands · Used Explore". %1$s is the name of the subagent it used. -->
+    <string name="timeline_minimal_used_named">Used %1$s</string>
+    <!-- Part of the Minimal timeline's one-line summary of what the agent did, such as "Ran 2 commands · Used 3 agents". %1$d is how many subagents it used. -->
+    <plurals name="timeline_minimal_used_agents_count">
+        <item quantity="one">Used %1$d agent</item>
+        <item quantity="other">Used %1$d agents</item>
+    </plurals>
+    <!-- Part of the Minimal timeline's one-line summary of what the agent did, such as "Edited 2 files · Read orders.json". Past tense. %1$s is the name of the one file it read. -->
+    <string name="timeline_minimal_read_named">Read %1$s</string>
+    <!-- Part of the Minimal timeline's one-line summary of what the agent did, such as "Edited 2 files · Read 3 files". Past tense. %1$d is how many files it read. -->
+    <plurals name="timeline_minimal_read_count">
+        <item quantity="one">Read %1$d file</item>
+        <item quantity="other">Read %1$d files</item>
+    </plurals>
+    <!-- Part of the Minimal timeline's one-line summary of what the agent did. %1$s is the text or file pattern it searched for. -->
+    <string name="timeline_minimal_searched_named">Searched %1$s</string>
+    <!-- Part of the Minimal timeline's one-line summary of what the agent did. %1$d is how many searches it made in the project's files or on the web. -->
+    <plurals name="timeline_minimal_searched_count">
+        <item quantity="one">Searched %1$d time</item>
+        <item quantity="other">Searched %1$d times</item>
+    </plurals>
+    <!-- Part of the Minimal timeline's one-line summary of what the agent did. %1$s is the host of the web page it loaded, such as example.com. -->
+    <string name="timeline_minimal_fetched_named">Fetched %1$s</string>
+    <!-- Part of the Minimal timeline's one-line summary of what the agent did. %1$d is how many web pages it loaded. -->
+    <plurals name="timeline_minimal_fetched_count">
+        <item quantity="one">Fetched %1$d page</item>
+        <item quantity="other">Fetched %1$d pages</item>
+    </plurals>
+    <!-- Part of the Minimal timeline's one-line summary of what the agent did. %1$d is how many other tools it used, such as skills or MCP tools. -->
+    <plurals name="timeline_minimal_used_tools_count">
+        <item quantity="one">Used %1$d tool</item>
+        <item quantity="other">Used %1$d tools</item>
+    </plurals>
+    <!-- Minimal timeline line for a subagent that is still running. %1$s is its name, %2$s what it is doing now, such as "Explore: Searching roundTotal". -->
+    <string name="timeline_minimal_child_running">%1$s: %2$s</string>
     <!-- %1$s is a list of counts, such as 4 reads · 2 greps. -->
     <string name="timeline_explore_title">Explored — %1$s</string>
     <!-- Joins two parts of a list. -->
@@ -1205,7 +1246,7 @@
     <string name="session_chat_goal_resume_failed_reason">Couldn’t resume the goal: %1$s</string>
     <string name="session_chat_goal_clear_failed">Couldn’t clear the goal</string>
     <string name="session_chat_goal_clear_failed_reason">Couldn’t clear the goal: %1$s</string>
-    <!-- Snackbar after the Timeline Style picker; the argument is the chosen style's name (Standard, Step Rail, Activity Card). -->
+    <!-- Snackbar after the Timeline Style picker; the argument is the chosen style's name (Standard, Step Rail, Activity Card, Minimal). -->
     <string name="session_chat_timeline_style_notice">Timeline: %1$s. Change it any time in Settings.</string>
     <!-- Snackbar after the branch pill copied the branch name. -->
     <string name="session_chat_branch_copied">Branch name copied</string>
@@ -1273,6 +1314,10 @@
     <string name="session_chat_sheet_timeline_style_picker_step_rail_subtitle">One line per step on a rail, live while the agent works</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_title">Activity Card</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_subtitle">Running steps on one live card that folds into a summary</string>
+    <!-- Name of a timeline style that shows each run of the agent's steps as one quiet line of text. -->
+    <string name="session_chat_sheet_timeline_style_picker_minimal_title">Minimal</string>
+    <!-- Describes the Minimal timeline style. -->
+    <string name="session_chat_sheet_timeline_style_picker_minimal_subtitle">One quiet line for each run of steps, with details a tap away</string>
     <string name="session_chat_sheet_picker_model">Model</string>
     <string name="session_chat_sheet_picker_agent_mode">Agent mode</string>
     <string name="session_chat_sheet_picker_back_to_providers">Back to providers</string>
@@ -1478,9 +1523,9 @@
     </plurals>
     <string name="settings_collapse_tool_calls_title">Group back-to-back tools</string>
     <string name="settings_collapse_tool_calls_subtitle">Show consecutive tool calls as one summary card</string>
-    <!-- Settings toggle: when on, each web link in a Session Chat message also shows as a tappable card at the end of that message. -->
+    <!-- Settings toggle: when on, each GitHub pull request or issue linked in a Session Chat message also shows as a tappable card at the end of that message. -->
     <string name="settings_link_cards_title">Link Cards</string>
-    <string name="settings_link_cards_subtitle">Show a card for each web link at the end of a message</string>
+    <string name="settings_link_cards_subtitle">Show a card for each linked pull request and issue at the end of a message</string>
     <string name="settings_timeline_style_title">Timeline Style</string>
     <string name="settings_timeline_style_standard_title">Standard</string>
     <string name="settings_timeline_style_standard_subtitle">Tool cards and groups between the agent\'s messages</string>
@@ -1488,6 +1533,10 @@
     <string name="settings_timeline_style_step_rail_subtitle">One line per step on a rail, live while the agent works</string>
     <string name="settings_timeline_style_activity_card_title">Activity Card</string>
     <string name="settings_timeline_style_activity_card_subtitle">Running steps on one live card that folds into a summary</string>
+    <!-- Name of a timeline style that shows each run of the agent's steps as one quiet line of text. -->
+    <string name="settings_timeline_style_minimal_title">Minimal</string>
+    <!-- Describes the Minimal timeline style. -->
+    <string name="settings_timeline_style_minimal_subtitle">One quiet line for each run of steps, with details a tap away</string>
     <string name="settings_follow_up_title">Send while working</string>
     <string name="settings_follow_up_steer">Steer</string>
     <string name="settings_follow_up_queue">Queue</string>
@@ -1993,6 +2042,11 @@
     <string name="component_activity_card_working">Working</string>
     <!-- %1$s describes the activity row. -->
     <string name="component_activity_card_opens_activity">%1$s, opens activity</string>
+    <!-- After the Minimal timeline's summary of what the agent did, as in "Ran 2 commands · 1 failed". %1$d is how many of the steps failed. -->
+    <plurals name="component_activity_line_failed_count">
+        <item quantity="one">%1$d failed</item>
+        <item quantity="other">%1$d failed</item>
+    </plurals>
     <!-- %1$s describes the image. -->
     <string name="component_image_loading_label">%1$s, loading</string>
     <string name="session_list_dock_new_session">New session</string>
@@ -2185,6 +2239,10 @@
     <string name="component_truncation_row_full_message_title">Show full message</string>
     <string name="component_truncation_row_full_message_caption">%1$s of %2$s characters shown</string>
     <string name="component_truncation_row_full_message_hint">Opens the whole message</string>
+    <!-- Second line of the card for a link to a GitHub pull request; the first line is its name. %1$s is the site, such as github.com. -->
+    <string name="component_link_card_pull_request">Pull request · %1$s</string>
+    <!-- Second line of the card for a link to a GitHub issue; the first line is its name. %1$s is the site, such as github.com. -->
+    <string name="component_link_card_issue">Issue · %1$s</string>
     <!-- Row under a message's first three link cards; a tap shows the rest. %1$d is how many links are hidden. -->
     <plurals name="component_link_cards_more">
         <item quantity="one">+%1$d more link</item>

@@ -131,10 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile ကို လော့ခ်ချထားသည်</string>
     <string name="privacy_cover_unlock">လော့ခ်ဖွင့်ရန်</string>
     <string name="servers_title">ဆာဗာများ</string>
-    <plurals name="servers_profile_count">
-        <item quantity="other">ဆာဗာချိတ်ဆက်မှု %1$d ခု</item>
-    </plurals>
-    <string name="servers_saved">သိမ်းထားသည်</string>
     <string name="server_health_title">ဆာဗာ အခြေအနေ</string>
     <string name="server_health_now">ယခု</string>
     <string name="server_health_range_hour">၁ နာရီ</string>
@@ -195,11 +191,9 @@
     <string name="server_health_status_offline">အော့ဖ်လိုင်း</string>
     <string name="server_health_status_auth_failed">အထောက်အထားစိစစ်မှု မအောင်မြင်</string>
     <string name="server_health_status_stopped">မတိုင်းတာနေပါ</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="other">လည်ပတ်ချိန် %1$s · ယနေ့ ပြန်ချိတ်မှု %2$d ကြိမ်</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="other">၂၄ နာရီအတွင်း ပြန်ချိတ်မှု %1$d ကြိမ်</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">တိုင်းတာနေသည်…</string>
-    <string name="server_health_details">အသေးစိတ်</string>
     <string name="server_health_open_details">ဆာဗာ အခြေအနေ ဖွင့်ရန်</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">လွန်ခဲ့သော %1$s</string>
@@ -839,6 +833,33 @@
     <string name="timeline_step_skill_named">Skill %1$s</string>
     <string name="timeline_step_thought_duration">စဉ်းစားခဲ့သည် · %1$s</string>
     <string name="timeline_step_tool_named">%1$s %2$s</string>
+    <string name="timeline_minimal_edited_named">%1$s ကို ပြင်ခဲ့သည်</string>
+    <plurals name="timeline_minimal_edited_count">
+        <item quantity="other">ဖိုင် %1$d ခု ပြင်ခဲ့သည်</item>
+    </plurals>
+    <plurals name="timeline_minimal_ran_count">
+        <item quantity="other">အမိန့် %1$d ခု လုပ်ဆောင်ခဲ့သည်</item>
+    </plurals>
+    <string name="timeline_minimal_used_named">%1$s ကို သုံးခဲ့သည်</string>
+    <plurals name="timeline_minimal_used_agents_count">
+        <item quantity="other">အေးဂျင့် %1$d ခု သုံးခဲ့သည်</item>
+    </plurals>
+    <string name="timeline_minimal_read_named">%1$s ကို ဖတ်ခဲ့သည်</string>
+    <plurals name="timeline_minimal_read_count">
+        <item quantity="other">ဖိုင် %1$d ခု ဖတ်ခဲ့သည်</item>
+    </plurals>
+    <string name="timeline_minimal_searched_named">%1$s ကို ရှာခဲ့သည်</string>
+    <plurals name="timeline_minimal_searched_count">
+        <item quantity="other">%1$d ကြိမ် ရှာခဲ့သည်</item>
+    </plurals>
+    <string name="timeline_minimal_fetched_named">%1$s ကို ရယူခဲ့သည်</string>
+    <plurals name="timeline_minimal_fetched_count">
+        <item quantity="other">စာမျက်နှာ %1$d ခု ရယူခဲ့သည်</item>
+    </plurals>
+    <plurals name="timeline_minimal_used_tools_count">
+        <item quantity="other">ကိရိယာ %1$d ခု သုံးခဲ့သည်</item>
+    </plurals>
+    <string name="timeline_minimal_child_running">%1$s: %2$s</string>
     <string name="timeline_explore_title">လေ့လာခဲ့သည် — %1$s</string>
     <string name="timeline_list_separator">%1$s · %2$s</string>
     <string name="timeline_role_you">သင်</string>
@@ -1065,6 +1086,8 @@
     <string name="session_chat_sheet_timeline_style_picker_step_rail_subtitle">လမ်းကြောင်းပေါ်တွင် အဆင့်တစ်ခုလျှင် စာကြောင်းတစ်ကြောင်း၊ အေးဂျင့်အလုပ်လုပ်နေစဉ် တိုက်ရိုက်ပြသည်</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_title">လုပ်ဆောင်ချက်ကတ်</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_subtitle">လုပ်ဆောင်နေသောအဆင့်များကို တိုက်ရိုက်ကတ်တစ်ခုတည်းတွင်ပြပြီး အနှစ်ချုပ်အဖြစ် ခေါက်သိမ်းသည်</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_title">ရိုးရှင်း</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_subtitle">အဆင့်အတွဲတစ်ခုစီအတွက် ရိုးရှင်းသော စာကြောင်းတစ်ကြောင်း၊ အသေးစိတ်ကို တစ်ချက်နှိပ်ရုံဖြင့် ကြည့်နိုင်သည်</string>
     <string name="session_chat_sheet_picker_model">မော်ဒယ်</string>
     <string name="session_chat_sheet_picker_agent_mode">အေးဂျင့်မုဒ်</string>
     <string name="session_chat_sheet_picker_back_to_providers">ဝန်ဆောင်မှုပေးသူများသို့ ပြန်သွားရန်</string>
@@ -1210,7 +1233,7 @@
     <string name="settings_collapse_tool_calls_title">ဆက်တိုက်ကိရိယာများကို အုပ်စုဖွဲ့ရန်</string>
     <string name="settings_collapse_tool_calls_subtitle">ဆက်တိုက်ကိရိယာခေါ်ဆိုမှုများကို အနှစ်ချုပ်ကတ်တစ်ခုအဖြစ် ပြရန်</string>
     <string name="settings_link_cards_title">လင့်ခ်ကတ်များ</string>
-    <string name="settings_link_cards_subtitle">မက်ဆေ့ချ်အဆုံးတွင် ဝဘ်လင့်ခ်တစ်ခုစီအတွက် ကတ်တစ်ခု ပြရန်</string>
+    <string name="settings_link_cards_subtitle">မက်ဆေ့ချ်အဆုံးတွင် pull request နှင့် issue လင့်ခ်တစ်ခုစီအတွက် ကတ်တစ်ခု ပြရန်</string>
     <string name="settings_timeline_style_title">အချိန်ကြောင်းပုံစံ</string>
     <string name="settings_timeline_style_standard_title">စံ</string>
     <string name="settings_timeline_style_standard_subtitle">အေးဂျင့်၏ မက်ဆေ့ချ်များကြားရှိ ကိရိယာကတ်များနှင့် အုပ်စုများ</string>
@@ -1218,6 +1241,8 @@
     <string name="settings_timeline_style_step_rail_subtitle">လမ်းကြောင်းပေါ်တွင် အဆင့်တစ်ခုလျှင် စာကြောင်းတစ်ကြောင်း၊ အေးဂျင့်အလုပ်လုပ်နေစဉ် တိုက်ရိုက်ပြသည်</string>
     <string name="settings_timeline_style_activity_card_title">လုပ်ဆောင်ချက်ကတ်</string>
     <string name="settings_timeline_style_activity_card_subtitle">လုပ်ဆောင်နေသောအဆင့်များကို တိုက်ရိုက်ကတ်တစ်ခုတည်းတွင်ပြပြီး အနှစ်ချုပ်အဖြစ် ခေါက်သိမ်းသည်</string>
+    <string name="settings_timeline_style_minimal_title">ရိုးရှင်း</string>
+    <string name="settings_timeline_style_minimal_subtitle">အဆင့်အတွဲတစ်ခုစီအတွက် ရိုးရှင်းသော စာကြောင်းတစ်ကြောင်း၊ အသေးစိတ်ကို တစ်ချက်နှိပ်ရုံဖြင့် ကြည့်နိုင်သည်</string>
     <string name="settings_follow_up_title">အလုပ်လုပ်နေစဉ် ပို့ခြင်း</string>
     <string name="settings_follow_up_steer">လမ်းညွှန်ခြင်း</string>
     <string name="settings_follow_up_queue">တန်းစီခြင်း</string>
@@ -1618,6 +1643,9 @@
     <string name="component_composer_model_effort">မော်ဒယ် %1$s၊ အားထုတ်မှု %2$s</string>
     <string name="component_activity_card_working">လုပ်ဆောင်နေသည်</string>
     <string name="component_activity_card_opens_activity">%1$s၊ လုပ်ဆောင်မှုကို ဖွင့်သည်</string>
+    <plurals name="component_activity_line_failed_count">
+        <item quantity="other">%1$d ခု မအောင်မြင်ပါ</item>
+    </plurals>
     <string name="component_image_loading_label">%1$s၊ ဖွင့်နေသည်</string>
     <string name="session_list_dock_new_session">ဆက်ရှင်အသစ်</string>
     <string name="component_composer_always_allows">အမြဲခွင့်ပြုသည်- %1$s</string>
@@ -1771,6 +1799,8 @@
     <string name="component_truncation_row_full_message_title">မက်ဆေ့ချ်အပြည့်အစုံ ပြရန်</string>
     <string name="component_truncation_row_full_message_caption">စာလုံး %2$s လုံးအနက် %1$s လုံး ပြထားသည်</string>
     <string name="component_truncation_row_full_message_hint">မက်ဆေ့ချ်တစ်ခုလုံးကို ဖွင့်သည်</string>
+    <string name="component_link_card_pull_request">Pull request · %1$s</string>
+    <string name="component_link_card_issue">Issue · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="other">နောက်ထပ် လင့်ခ် %1$d ခု</item>
     </plurals>

@@ -131,11 +131,6 @@
     <string name="privacy_cover_locked_label">Az OpenCode Mobile zárolva van</string>
     <string name="privacy_cover_unlock">Feloldás</string>
     <string name="servers_title">Kiszolgálók</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">%1$d mentett kiszolgálókapcsolat</item>
-        <item quantity="other">%1$d mentett kiszolgálókapcsolat</item>
-    </plurals>
-    <string name="servers_saved">Mentett</string>
     <string name="server_health_title">Kiszolgáló állapota</string>
     <string name="server_health_now">most</string>
     <string name="server_health_range_hour">1 ó</string>
@@ -197,12 +192,10 @@
     <string name="server_health_status_offline">Offline</string>
     <string name="server_health_status_auth_failed">Hitelesítés sikertelen</string>
     <string name="server_health_status_stopped">Nincs mérés</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">Üzemidő %1$s · %2$d újracsatlakozás ma</item>
-        <item quantity="other">Üzemidő %1$s · %2$d újracsatlakozás ma</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">%1$d újracsatlakozás 24 ó alatt</item>
+        <item quantity="other">%1$d újracsatlakozás 24 ó alatt</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">Mérés…</string>
-    <string name="server_health_details">Részletek</string>
     <string name="server_health_open_details">Kiszolgáló állapotának megnyitása</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">%1$s ezelőtt</string>
@@ -890,6 +883,40 @@
     <string name="timeline_step_skill_named">Képesség: %1$s</string>
     <string name="timeline_step_thought_duration">Gondolkodás · %1$s</string>
     <string name="timeline_step_tool_named">%1$s %2$s</string>
+    <string name="timeline_minimal_edited_named">Szerkesztve: %1$s</string>
+    <plurals name="timeline_minimal_edited_count">
+        <item quantity="one">%1$d fájl szerkesztve</item>
+        <item quantity="other">%1$d fájl szerkesztve</item>
+    </plurals>
+    <plurals name="timeline_minimal_ran_count">
+        <item quantity="one">%1$d parancs futtatva</item>
+        <item quantity="other">%1$d parancs futtatva</item>
+    </plurals>
+    <string name="timeline_minimal_used_named">Használva: %1$s</string>
+    <plurals name="timeline_minimal_used_agents_count">
+        <item quantity="one">%1$d ügynök használva</item>
+        <item quantity="other">%1$d ügynök használva</item>
+    </plurals>
+    <string name="timeline_minimal_read_named">Elolvasva: %1$s</string>
+    <plurals name="timeline_minimal_read_count">
+        <item quantity="one">%1$d fájl elolvasva</item>
+        <item quantity="other">%1$d fájl elolvasva</item>
+    </plurals>
+    <string name="timeline_minimal_searched_named">Keresve: %1$s</string>
+    <plurals name="timeline_minimal_searched_count">
+        <item quantity="one">%1$d keresés végrehajtva</item>
+        <item quantity="other">%1$d keresés végrehajtva</item>
+    </plurals>
+    <string name="timeline_minimal_fetched_named">Lekérve: %1$s</string>
+    <plurals name="timeline_minimal_fetched_count">
+        <item quantity="one">%1$d oldal lekérve</item>
+        <item quantity="other">%1$d oldal lekérve</item>
+    </plurals>
+    <plurals name="timeline_minimal_used_tools_count">
+        <item quantity="one">%1$d eszköz használva</item>
+        <item quantity="other">%1$d eszköz használva</item>
+    </plurals>
+    <string name="timeline_minimal_child_running">%1$s: %2$s</string>
     <string name="timeline_explore_title">Átvizsgálva — %1$s</string>
     <string name="timeline_list_separator">%1$s · %2$s</string>
     <string name="timeline_role_you">Te</string>
@@ -1126,6 +1153,8 @@
     <string name="session_chat_sheet_timeline_style_picker_step_rail_subtitle">Lépésenként egy sor egy sínen, élőben, amíg az ügynök dolgozik</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_title">Tevékenységkártya</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_subtitle">A futó lépések egy élő kártyán, amely összefoglalóvá záródik</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_title">Minimál</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_subtitle">Egyetlen visszafogott sor minden lépéssorozathoz, a részletek egy koppintásnyira</string>
     <string name="session_chat_sheet_picker_model">Modell</string>
     <string name="session_chat_sheet_picker_agent_mode">Ügynök módja</string>
     <string name="session_chat_sheet_picker_back_to_providers">Vissza a szolgáltatókhoz</string>
@@ -1282,7 +1311,7 @@
     <string name="settings_collapse_tool_calls_title">Egymás utáni eszközök csoportosítása</string>
     <string name="settings_collapse_tool_calls_subtitle">Egymás utáni eszközhívások megjelenítése egyetlen összefoglaló kártyán</string>
     <string name="settings_link_cards_title">Linkkártyák</string>
-    <string name="settings_link_cards_subtitle">Kártya megjelenítése az üzenet végén minden webes linkhez</string>
+    <string name="settings_link_cards_subtitle">Kártya megjelenítése az üzenet végén minden belinkelt pull requesthez és issue-hoz</string>
     <string name="settings_timeline_style_title">Idővonal stílusa</string>
     <string name="settings_timeline_style_standard_title">Normál</string>
     <string name="settings_timeline_style_standard_subtitle">Eszközkártyák és csoportok az ügynök üzenetei között</string>
@@ -1290,6 +1319,8 @@
     <string name="settings_timeline_style_step_rail_subtitle">Lépésenként egy sor egy sínen, élőben, amíg az ügynök dolgozik</string>
     <string name="settings_timeline_style_activity_card_title">Tevékenységkártya</string>
     <string name="settings_timeline_style_activity_card_subtitle">A futó lépések egy élő kártyán, amely összefoglalóvá záródik</string>
+    <string name="settings_timeline_style_minimal_title">Minimál</string>
+    <string name="settings_timeline_style_minimal_subtitle">Egyetlen visszafogott sor minden lépéssorozathoz, a részletek egy koppintásnyira</string>
     <string name="settings_follow_up_title">Küldés munka közben</string>
     <string name="settings_follow_up_steer">Irányítás</string>
     <string name="settings_follow_up_queue">Sorba állítás</string>
@@ -1710,6 +1741,10 @@
     <string name="component_composer_model_effort">Modell: %1$s, érvelési szint: %2$s</string>
     <string name="component_activity_card_working">Dolgozik</string>
     <string name="component_activity_card_opens_activity">%1$s, megnyitja a tevékenységet</string>
+    <plurals name="component_activity_line_failed_count">
+        <item quantity="one">%1$d sikertelen</item>
+        <item quantity="other">%1$d sikertelen</item>
+    </plurals>
     <string name="component_image_loading_label">%1$s, betöltés folyamatban</string>
     <string name="session_list_dock_new_session">Új munkamenet</string>
     <string name="component_composer_always_allows">Mindig engedélyezi: %1$s</string>
@@ -1871,6 +1906,8 @@
     <string name="component_truncation_row_full_message_title">Teljes üzenet megjelenítése</string>
     <string name="component_truncation_row_full_message_caption">%1$s/%2$s karakter látható</string>
     <string name="component_truncation_row_full_message_hint">Megnyitja a teljes üzenetet</string>
+    <string name="component_link_card_pull_request">Pull request · %1$s</string>
+    <string name="component_link_card_issue">Issue · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">További %1$d link</item>
         <item quantity="other">További %1$d link</item>

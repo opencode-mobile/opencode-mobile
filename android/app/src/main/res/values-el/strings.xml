@@ -131,11 +131,6 @@
     <string name="privacy_cover_locked_label">Το OpenCode Mobile είναι κλειδωμένο</string>
     <string name="privacy_cover_unlock">Ξεκλείδωμα</string>
     <string name="servers_title">Διακομιστές</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">%1$d αποθηκευμένη σύνδεση διακομιστή</item>
-        <item quantity="other">%1$d αποθηκευμένες συνδέσεις διακομιστή</item>
-    </plurals>
-    <string name="servers_saved">Αποθηκευμένοι</string>
     <string name="server_health_title">Κατάσταση διακομιστή</string>
     <string name="server_health_now">τώρα</string>
     <string name="server_health_range_hour">1 ώ</string>
@@ -197,12 +192,10 @@
     <string name="server_health_status_offline">Εκτός σύνδεσης</string>
     <string name="server_health_status_auth_failed">Αποτυχία ταυτοποίησης</string>
     <string name="server_health_status_stopped">Χωρίς μέτρηση</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">Χρόνος λειτουργίας %1$s · %2$d επανασύνδεση σήμερα</item>
-        <item quantity="other">Χρόνος λειτουργίας %1$s · %2$d επανασυνδέσεις σήμερα</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">%1$d επανασύνδεση σε 24 ώ</item>
+        <item quantity="other">%1$d επανασυνδέσεις σε 24 ώ</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">Μέτρηση…</string>
-    <string name="server_health_details">Λεπτομέρειες</string>
     <string name="server_health_open_details">Άνοιγμα κατάστασης διακομιστή</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">πριν από %1$s</string>
@@ -890,6 +883,40 @@
     <string name="timeline_step_skill_named">Δεξιότητα %1$s</string>
     <string name="timeline_step_thought_duration">Σκέψη · %1$s</string>
     <string name="timeline_step_tool_named">%1$s %2$s</string>
+    <string name="timeline_minimal_edited_named">Έγινε επεξεργασία: %1$s</string>
+    <plurals name="timeline_minimal_edited_count">
+        <item quantity="one">Έγινε επεξεργασία %1$d αρχείου</item>
+        <item quantity="other">Έγινε επεξεργασία %1$d αρχείων</item>
+    </plurals>
+    <plurals name="timeline_minimal_ran_count">
+        <item quantity="one">Εκτελέστηκε %1$d εντολή</item>
+        <item quantity="other">Εκτελέστηκαν %1$d εντολές</item>
+    </plurals>
+    <string name="timeline_minimal_used_named">Χρησιμοποιήθηκε %1$s</string>
+    <plurals name="timeline_minimal_used_agents_count">
+        <item quantity="one">Χρησιμοποιήθηκε %1$d πράκτορας</item>
+        <item quantity="other">Χρησιμοποιήθηκαν %1$d πράκτορες</item>
+    </plurals>
+    <string name="timeline_minimal_read_named">Διαβάστηκε %1$s</string>
+    <plurals name="timeline_minimal_read_count">
+        <item quantity="one">Διαβάστηκε %1$d αρχείο</item>
+        <item quantity="other">Διαβάστηκαν %1$d αρχεία</item>
+    </plurals>
+    <string name="timeline_minimal_searched_named">Αναζητήθηκε %1$s</string>
+    <plurals name="timeline_minimal_searched_count">
+        <item quantity="one">Έγινε αναζήτηση %1$d φορά</item>
+        <item quantity="other">Έγινε αναζήτηση %1$d φορές</item>
+    </plurals>
+    <string name="timeline_minimal_fetched_named">Λήφθηκε %1$s</string>
+    <plurals name="timeline_minimal_fetched_count">
+        <item quantity="one">Λήφθηκε %1$d σελίδα</item>
+        <item quantity="other">Λήφθηκαν %1$d σελίδες</item>
+    </plurals>
+    <plurals name="timeline_minimal_used_tools_count">
+        <item quantity="one">Χρησιμοποιήθηκε %1$d εργαλείο</item>
+        <item quantity="other">Χρησιμοποιήθηκαν %1$d εργαλεία</item>
+    </plurals>
+    <string name="timeline_minimal_child_running">%1$s: %2$s</string>
     <string name="timeline_explore_title">Εξερεύνηση — %1$s</string>
     <string name="timeline_list_separator">%1$s · %2$s</string>
     <string name="timeline_role_you">Εσείς</string>
@@ -1126,6 +1153,8 @@
     <string name="session_chat_sheet_timeline_style_picker_step_rail_subtitle">Μία γραμμή ανά βήμα σε μια ράγα, ζωντανά ενώ εργάζεται ο πράκτορας</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_title">Κάρτα δραστηριότητας</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_subtitle">Τα βήματα που εκτελούνται σε μία ζωντανή κάρτα που συμπτύσσεται σε σύνοψη</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_title">Μινιμαλιστικό</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_subtitle">Μία διακριτική γραμμή για κάθε σειρά βημάτων, με τις λεπτομέρειες ένα πάτημα μακριά</string>
     <string name="session_chat_sheet_picker_model">Μοντέλο</string>
     <string name="session_chat_sheet_picker_agent_mode">Λειτουργία πράκτορα</string>
     <string name="session_chat_sheet_picker_back_to_providers">Πίσω στους παρόχους</string>
@@ -1282,7 +1311,7 @@
     <string name="settings_collapse_tool_calls_title">Ομαδοποίηση διαδοχικών εργαλείων</string>
     <string name="settings_collapse_tool_calls_subtitle">Εμφάνιση διαδοχικών κλήσεων εργαλείων ως μία κάρτα σύνοψης</string>
     <string name="settings_link_cards_title">Κάρτες συνδέσμων</string>
-    <string name="settings_link_cards_subtitle">Εμφάνιση κάρτας για κάθε σύνδεσμο ιστού στο τέλος του μηνύματος</string>
+    <string name="settings_link_cards_subtitle">Εμφάνιση κάρτας στο τέλος του μηνύματος για κάθε σύνδεσμο προς pull request ή issue</string>
     <string name="settings_timeline_style_title">Στυλ χρονολογίου</string>
     <string name="settings_timeline_style_standard_title">Τυπικό</string>
     <string name="settings_timeline_style_standard_subtitle">Κάρτες και ομάδες εργαλείων ανάμεσα στα μηνύματα του πράκτορα</string>
@@ -1290,6 +1319,8 @@
     <string name="settings_timeline_style_step_rail_subtitle">Μία γραμμή ανά βήμα σε ράγα, ζωντανά όσο εργάζεται ο πράκτορας</string>
     <string name="settings_timeline_style_activity_card_title">Κάρτα δραστηριότητας</string>
     <string name="settings_timeline_style_activity_card_subtitle">Τα βήματα σε εξέλιξη σε μία ζωντανή κάρτα που συμπτύσσεται σε σύνοψη</string>
+    <string name="settings_timeline_style_minimal_title">Μινιμαλιστικό</string>
+    <string name="settings_timeline_style_minimal_subtitle">Μία διακριτική γραμμή για κάθε σειρά βημάτων, με τις λεπτομέρειες ένα πάτημα μακριά</string>
     <string name="settings_follow_up_title">Αποστολή κατά την εργασία</string>
     <string name="settings_follow_up_steer">Καθοδήγηση</string>
     <string name="settings_follow_up_queue">Ουρά</string>
@@ -1710,6 +1741,10 @@
     <string name="component_composer_model_effort">Μοντέλο %1$s, επίπεδο συλλογισμού %2$s</string>
     <string name="component_activity_card_working">Σε εξέλιξη</string>
     <string name="component_activity_card_opens_activity">%1$s, ανοίγει τη δραστηριότητα</string>
+    <plurals name="component_activity_line_failed_count">
+        <item quantity="one">%1$d απέτυχε</item>
+        <item quantity="other">%1$d απέτυχαν</item>
+    </plurals>
     <string name="component_image_loading_label">%1$s, φόρτωση</string>
     <string name="session_list_dock_new_session">Νέα συνεδρία</string>
     <string name="component_composer_always_allows">Επιτρέπεται πάντα: %1$s</string>
@@ -1871,6 +1906,8 @@
     <string name="component_truncation_row_full_message_title">Εμφάνιση πλήρους μηνύματος</string>
     <string name="component_truncation_row_full_message_caption">Εμφανίζονται %1$s από %2$s χαρακτήρες</string>
     <string name="component_truncation_row_full_message_hint">Ανοίγει ολόκληρο το μήνυμα</string>
+    <string name="component_link_card_pull_request">Pull request · %1$s</string>
+    <string name="component_link_card_issue">Issue · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">+%1$d ακόμη σύνδεσμος</item>
         <item quantity="other">+%1$d ακόμη σύνδεσμοι</item>

@@ -1575,8 +1575,16 @@ final class SessionChatViewModel {
             SessionChatDisplayPreferences.shared.collapseConsecutiveToolCalls
         )
         timeline.updateStepRailTimeline(SessionChatDisplayPreferences.shared.stepRailTimeline)
-        timeline.updateActivityCardTimeline(SessionChatDisplayPreferences.shared.activityCardTimeline)
+        updateActivityCardTimeline()
         observeCollapsePreference()
+    }
+
+    private func updateActivityCardTimeline() {
+        let preferences = SessionChatDisplayPreferences.shared
+        timeline.updateActivityCardTimeline(
+            preferences.activityCardTimeline,
+            style: preferences.timelineStyle.activityCardStyle
+        )
     }
 
     /// Re-projects an open timeline when the collapse preference flips while
@@ -1586,8 +1594,7 @@ final class SessionChatViewModel {
         let generation = collapsePreferenceGeneration
         withObservationTracking {
             _ = SessionChatDisplayPreferences.shared.collapseConsecutiveToolCalls
-            _ = SessionChatDisplayPreferences.shared.stepRailTimeline
-            _ = SessionChatDisplayPreferences.shared.activityCardTimeline
+            _ = SessionChatDisplayPreferences.shared.timelineStyle
         } onChange: { [weak self] in
             Task { @MainActor in
                 guard let self, self.collapsePreferenceGeneration == generation else { return }
@@ -1595,9 +1602,7 @@ final class SessionChatViewModel {
                     SessionChatDisplayPreferences.shared.collapseConsecutiveToolCalls
                 )
                 self.timeline.updateStepRailTimeline(SessionChatDisplayPreferences.shared.stepRailTimeline)
-                self.timeline.updateActivityCardTimeline(
-                    SessionChatDisplayPreferences.shared.activityCardTimeline
-                )
+                self.updateActivityCardTimeline()
                 self.publishUiState()
                 self.observeCollapsePreference()
             }

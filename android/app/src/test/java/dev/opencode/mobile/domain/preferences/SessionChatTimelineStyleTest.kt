@@ -1,6 +1,8 @@
 package dev.opencode.mobile.domain.preferences
 
+import dev.opencode.mobile.ui.sessionchat.SessionChatActivityCardStyle
 import dev.opencode.mobile.ui.sessionchat.SessionChatTimelineStyleOption
+import dev.opencode.mobile.ui.sessionchat.activityCardStyle
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -230,10 +232,11 @@ class SessionChatTimelineStyleTest {
                 SessionChatTimelineStyle.ActivityCard,
                 SessionChatTimelineStyle.Standard,
                 SessionChatTimelineStyle.StepRail,
+                SessionChatTimelineStyle.Minimal,
             ),
             options.map { it.style },
         )
-        assertEquals(listOf("Recommended", "Current", null), options.map { it.tag })
+        assertEquals(listOf("Recommended", "Current", null, null), options.map { it.tag })
     }
 
     @Test
@@ -245,25 +248,51 @@ class SessionChatTimelineStyleTest {
             )
 
         assertEquals(
-            listOf(SessionChatTimelineStyle.ActivityCard, SessionChatTimelineStyle.Standard, SessionChatTimelineStyle.StepRail),
+            listOf(
+                SessionChatTimelineStyle.ActivityCard,
+                SessionChatTimelineStyle.Standard,
+                SessionChatTimelineStyle.StepRail,
+                SessionChatTimelineStyle.Minimal,
+            ),
             options.map { it.style },
         )
-        assertEquals(listOf("Recommended", null, null), options.map { it.tag })
+        assertEquals(listOf("Recommended", null, null, null), options.map { it.tag })
     }
 
     @Test
-    fun entries_areStandardStepRailActivityCard() {
+    fun entries_areStandardStepRailActivityCardMinimal() {
         assertEquals(
-            listOf(SessionChatTimelineStyle.Standard, SessionChatTimelineStyle.StepRail, SessionChatTimelineStyle.ActivityCard),
+            listOf(
+                SessionChatTimelineStyle.Standard,
+                SessionChatTimelineStyle.StepRail,
+                SessionChatTimelineStyle.ActivityCard,
+                SessionChatTimelineStyle.Minimal,
+            ),
             SessionChatTimelineStyle.entries,
         )
         assertEquals(SessionChatTimelineStyle.entries, SessionChatDisplayPreferences.availableTimelineStyles)
     }
 
     @Test
+    fun minimal_isStoredAndDrawsTheActivityCardAsALine() {
+        launch(existingInstall = false)
+        assertTrue("never a default", SessionChatDisplayPreferences.timelineStylePreference != SessionChatTimelineStyle.Minimal)
+        SessionChatDisplayPreferences.updateTimelineStyle(SessionChatTimelineStyle.Minimal)
+        launch(existingInstall = true)
+
+        assertEquals(SessionChatTimelineStyle.Minimal, SessionChatDisplayPreferences.timelineStyle)
+        assertTrue(SessionChatDisplayPreferences.activityCardTimeline)
+        assertFalse(SessionChatDisplayPreferences.stepRailTimeline)
+        assertEquals(
+            listOf(SessionChatTimelineStyle.Minimal),
+            SessionChatTimelineStyle.entries.filter { it.activityCardStyle == SessionChatActivityCardStyle.Minimal },
+        )
+    }
+
+    @Test
     fun wireValues_roundTrip() {
         SessionChatTimelineStyle.entries.forEach { assertEquals(it, SessionChatTimelineStyle.fromWire(it.wireValue)) }
-        assertEquals(listOf("standard", "step_rail", "activity_card"), SessionChatTimelineStyle.entries.map { it.wireValue })
+        assertEquals(listOf("standard", "step_rail", "activity_card", "minimal"), SessionChatTimelineStyle.entries.map { it.wireValue })
         assertEquals(SessionChatTimelineStyle.ActivityCard, SessionChatTimelineStyle.fromWire("activity_card"))
     }
 

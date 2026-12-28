@@ -17,7 +17,7 @@ final class ScreenEvidenceUITests: XCTestCase {
     }
 
     private struct Step: Decodable {
-        enum Action: String, Decodable { case tap, scroll, wait }
+        enum Action: String, Decodable { case tap, scroll, scrollUp, wait }
         let action: Action
         let target: String
     }
@@ -28,6 +28,8 @@ final class ScreenEvidenceUITests: XCTestCase {
 
     private static let stepTimeout: TimeInterval = 20
     private static let restyleTimeout: TimeInterval = 3
+    /// A long page takes many drags, each of which waits for the app to settle.
+    private static let scrollTimeout: TimeInterval = 90
 
     @MainActor
     func testCapture() throws {
@@ -102,8 +104,9 @@ final class ScreenEvidenceUITests: XCTestCase {
 
     /// `ready` is the text that shows the next screen is up, so it must not be on this one.
     @MainActor
-    private func perform(_ step: Step, before ready: String? = nil, timeout: TimeInterval = ScreenEvidenceUITests.stepTimeout, in app: XCUIApplication) throws {
-        let deadline = Date().addingTimeInterval(timeout)
+    private func perform(_ step: Step, before ready: String? = nil, timeout: TimeInterval? = nil, in app: XCUIApplication) throws {
+        let isScroll = step.action == .scroll || step.action == .scrollUp
+        let deadline = Date().addingTimeInterval(timeout ?? (isScroll ? Self.scrollTimeout : Self.stepTimeout))
         while Date() < deadline {
             if let element = find(step.target, in: app, hittable: step.action != .wait) {
                 guard step.action == .tap else { return }
@@ -114,13 +117,21 @@ final class ScreenEvidenceUITests: XCTestCase {
                 element.tap()
                 return
             }
-            if step.action == .scroll {
-                app.swipeUp(velocity: .slow)
-            } else {
-                RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+            switch step.action {
+            case .scroll: drag(in: app, from: 0.8, to: 0.4)
+            case .scrollUp: drag(in: app, from: 0.4, to: 0.8)
+            case .tap, .wait: RunLoop.current.run(until: Date().addingTimeInterval(0.1))
             }
         }
         throw StepFailure(message: "\(step.action.rawValue) \"\(step.target)\" timed out")
+    }
+
+    /// Drags between two heights of the screen. `swipeUp` starts mid-screen, above a sheet at half height.
+    @MainActor
+    private func drag(in app: XCUIApplication, from startY: CGFloat, to endY: CGFloat) {
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: startY))
+        let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: endY))
+        start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0)
     }
 
     /// An element whose label or identifier is `target`, else one whose label starts with it:

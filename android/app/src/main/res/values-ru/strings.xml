@@ -131,13 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile заблокирован</string>
     <string name="privacy_cover_unlock">Разблокировать</string>
     <string name="servers_title">Серверы</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">%1$d сохранённое подключение</item>
-        <item quantity="few">%1$d сохранённых подключения</item>
-        <item quantity="many">%1$d сохранённых подключений</item>
-        <item quantity="other">%1$d сохранённого подключения</item>
-    </plurals>
-    <string name="servers_saved">Сохранённые</string>
     <string name="server_health_title">Состояние сервера</string>
     <string name="server_health_now">сейчас</string>
     <string name="server_health_range_hour">1 ч</string>
@@ -201,14 +194,12 @@
     <string name="server_health_status_offline">Офлайн</string>
     <string name="server_health_status_auth_failed">Ошибка входа</string>
     <string name="server_health_status_stopped">Не измеряется</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">Время работы %1$s · %2$d переподключение сегодня</item>
-        <item quantity="few">Время работы %1$s · %2$d переподключения сегодня</item>
-        <item quantity="many">Время работы %1$s · %2$d переподключений сегодня</item>
-        <item quantity="other">Время работы %1$s · %2$d переподключения сегодня</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">%1$d переподключение за 24 ч</item>
+        <item quantity="few">%1$d переподключения за 24 ч</item>
+        <item quantity="many">%1$d переподключений за 24 ч</item>
+        <item quantity="other">%1$d переподключения за 24 ч</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">Измерение…</string>
-    <string name="server_health_details">Подробнее</string>
     <string name="server_health_open_details">Открыть состояние сервера</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">%1$s назад</string>
@@ -992,6 +983,54 @@
     <string name="timeline_step_skill_named">Навык %1$s</string>
     <string name="timeline_step_thought_duration">Размышление · %1$s</string>
     <string name="timeline_step_tool_named">%1$s %2$s</string>
+    <string name="timeline_minimal_edited_named">Изменено: %1$s</string>
+    <plurals name="timeline_minimal_edited_count">
+        <item quantity="one">Изменён %1$d файл</item>
+        <item quantity="few">Изменено %1$d файла</item>
+        <item quantity="many">Изменено %1$d файлов</item>
+        <item quantity="other">Изменено %1$d файла</item>
+    </plurals>
+    <plurals name="timeline_minimal_ran_count">
+        <item quantity="one">Выполнена %1$d команда</item>
+        <item quantity="few">Выполнено %1$d команды</item>
+        <item quantity="many">Выполнено %1$d команд</item>
+        <item quantity="other">Выполнено %1$d команды</item>
+    </plurals>
+    <string name="timeline_minimal_used_named">Использован %1$s</string>
+    <plurals name="timeline_minimal_used_agents_count">
+        <item quantity="one">Использован %1$d агент</item>
+        <item quantity="few">Использовано %1$d агента</item>
+        <item quantity="many">Использовано %1$d агентов</item>
+        <item quantity="other">Использовано %1$d агента</item>
+    </plurals>
+    <string name="timeline_minimal_read_named">Прочитано: %1$s</string>
+    <plurals name="timeline_minimal_read_count">
+        <item quantity="one">Прочитан %1$d файл</item>
+        <item quantity="few">Прочитано %1$d файла</item>
+        <item quantity="many">Прочитано %1$d файлов</item>
+        <item quantity="other">Прочитано %1$d файла</item>
+    </plurals>
+    <string name="timeline_minimal_searched_named">Выполнен поиск: %1$s</string>
+    <plurals name="timeline_minimal_searched_count">
+        <item quantity="one">Выполнен %1$d поиск</item>
+        <item quantity="few">Выполнено %1$d поиска</item>
+        <item quantity="many">Выполнено %1$d поисков</item>
+        <item quantity="other">Выполнено %1$d поиска</item>
+    </plurals>
+    <string name="timeline_minimal_fetched_named">Загружено: %1$s</string>
+    <plurals name="timeline_minimal_fetched_count">
+        <item quantity="one">Загружена %1$d страница</item>
+        <item quantity="few">Загружено %1$d страницы</item>
+        <item quantity="many">Загружено %1$d страниц</item>
+        <item quantity="other">Загружено %1$d страницы</item>
+    </plurals>
+    <plurals name="timeline_minimal_used_tools_count">
+        <item quantity="one">Использован %1$d инструмент</item>
+        <item quantity="few">Использовано %1$d инструмента</item>
+        <item quantity="many">Использовано %1$d инструментов</item>
+        <item quantity="other">Использовано %1$d инструмента</item>
+    </plurals>
+    <string name="timeline_minimal_child_running">%1$s: %2$s</string>
     <string name="timeline_explore_title">Изучено — %1$s</string>
     <string name="timeline_list_separator">%1$s · %2$s</string>
     <string name="timeline_role_you">Вы</string>
@@ -1248,6 +1287,8 @@
     <string name="session_chat_sheet_timeline_style_picker_step_rail_subtitle">Каждый шаг — строка на шкале, обновляется по ходу работы агента</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_title">Карточка активности</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_subtitle">Текущие шаги на одной карточке, которая затем сворачивается в сводку</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_title">Минимальный</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_subtitle">Одна лаконичная строка на каждую серию шагов, подробности — в одно касание</string>
     <string name="session_chat_sheet_picker_model">Модель</string>
     <string name="session_chat_sheet_picker_agent_mode">Режим агента</string>
     <string name="session_chat_sheet_picker_back_to_providers">Назад к провайдерам</string>
@@ -1426,7 +1467,7 @@
     <string name="settings_collapse_tool_calls_title">Группировать инструменты подряд</string>
     <string name="settings_collapse_tool_calls_subtitle">Показывать идущие подряд вызовы инструментов одной сводной карточкой</string>
     <string name="settings_link_cards_title">Карточки ссылок</string>
-    <string name="settings_link_cards_subtitle">Показывать карточку для каждой веб-ссылки в конце сообщения</string>
+    <string name="settings_link_cards_subtitle">Показывать в конце сообщения карточку для каждой ссылки на pull request или issue</string>
     <string name="settings_timeline_style_title">Стиль ленты</string>
     <string name="settings_timeline_style_standard_title">Стандартный</string>
     <string name="settings_timeline_style_standard_subtitle">Карточки и группы инструментов между сообщениями агента</string>
@@ -1434,6 +1475,8 @@
     <string name="settings_timeline_style_step_rail_subtitle">Каждый шаг — строка на шкале, обновляется по ходу работы агента</string>
     <string name="settings_timeline_style_activity_card_title">Карточка активности</string>
     <string name="settings_timeline_style_activity_card_subtitle">Текущие шаги на одной карточке, которая затем сворачивается в сводку</string>
+    <string name="settings_timeline_style_minimal_title">Минимальный</string>
+    <string name="settings_timeline_style_minimal_subtitle">Одна лаконичная строка на каждую серию шагов, подробности — в одно касание</string>
     <string name="settings_follow_up_title">Отправка во время работы</string>
     <string name="settings_follow_up_steer">Направить</string>
     <string name="settings_follow_up_queue">В очередь</string>
@@ -1894,6 +1937,12 @@
     <string name="component_composer_model_effort">Модель %1$s, уровень рассуждения %2$s</string>
     <string name="component_activity_card_working">Работает</string>
     <string name="component_activity_card_opens_activity">%1$s, открывает активность</string>
+    <plurals name="component_activity_line_failed_count">
+        <item quantity="one">%1$d с ошибкой</item>
+        <item quantity="few">%1$d с ошибкой</item>
+        <item quantity="many">%1$d с ошибкой</item>
+        <item quantity="other">%1$d с ошибкой</item>
+    </plurals>
     <string name="component_image_loading_label">%1$s, загрузка</string>
     <string name="session_list_dock_new_session">Новая сессия</string>
     <string name="component_composer_always_allows">Будет разрешено всегда: %1$s</string>
@@ -2071,6 +2120,8 @@
     <string name="component_truncation_row_full_message_title">Показать сообщение целиком</string>
     <string name="component_truncation_row_full_message_caption">Показано символов: %1$s из %2$s</string>
     <string name="component_truncation_row_full_message_hint">Открывает сообщение целиком</string>
+    <string name="component_link_card_pull_request">Pull request · %1$s</string>
+    <string name="component_link_card_issue">Issue · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">Ещё %1$d ссылка</item>
         <item quantity="few">Ещё %1$d ссылки</item>

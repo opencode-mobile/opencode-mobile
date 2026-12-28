@@ -131,10 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile ຖືກລັອກ</string>
     <string name="privacy_cover_unlock">ປົດລັອກ</string>
     <string name="servers_title">ເຊີບເວີ</string>
-    <plurals name="servers_profile_count">
-        <item quantity="other">%1$d ການເຊື່ອມຕໍ່ເຊີບເວີ</item>
-    </plurals>
-    <string name="servers_saved">ບັນທຶກແລ້ວ</string>
     <string name="server_health_title">ສຸຂະພາບເຊີບເວີ</string>
     <string name="server_health_now">ຕອນນີ້</string>
     <string name="server_health_range_hour">1 ຊມ</string>
@@ -195,11 +191,9 @@
     <string name="server_health_status_offline">ອອຟລາຍ</string>
     <string name="server_health_status_auth_failed">ຢືນຢັນບໍ່ສຳເລັດ</string>
     <string name="server_health_status_stopped">ບໍ່ໄດ້ວັດ</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="other">ເວລາເຮັດວຽກ %1$s · ເຊື່ອມຕໍ່ຄືນ %2$d ຄັ້ງມື້ນີ້</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="other">ເຊື່ອມຕໍ່ຄືນ %1$d ຄັ້ງໃນ 24 ຊມ</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">ກຳລັງວັດ…</string>
-    <string name="server_health_details">ລາຍລະອຽດ</string>
     <string name="server_health_open_details">ເປີດສຸຂະພາບເຊີບເວີ</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">%1$s ກ່ອນ</string>
@@ -839,6 +833,33 @@
     <string name="timeline_step_skill_named">ທັກສະ %1$s</string>
     <string name="timeline_step_thought_duration">ຄິດ · %1$s</string>
     <string name="timeline_step_tool_named">%1$s %2$s</string>
+    <string name="timeline_minimal_edited_named">ແກ້ໄຂ %1$s ແລ້ວ</string>
+    <plurals name="timeline_minimal_edited_count">
+        <item quantity="other">ແກ້ໄຂ %1$d ໄຟລ໌ແລ້ວ</item>
+    </plurals>
+    <plurals name="timeline_minimal_ran_count">
+        <item quantity="other">ແລ່ນ %1$d ຄຳສັ່ງແລ້ວ</item>
+    </plurals>
+    <string name="timeline_minimal_used_named">ໃຊ້ %1$s ແລ້ວ</string>
+    <plurals name="timeline_minimal_used_agents_count">
+        <item quantity="other">ໃຊ້ %1$d ຕົວແທນແລ້ວ</item>
+    </plurals>
+    <string name="timeline_minimal_read_named">ອ່ານ %1$s ແລ້ວ</string>
+    <plurals name="timeline_minimal_read_count">
+        <item quantity="other">ອ່ານ %1$d ໄຟລ໌ແລ້ວ</item>
+    </plurals>
+    <string name="timeline_minimal_searched_named">ຊອກຫາ %1$s ແລ້ວ</string>
+    <plurals name="timeline_minimal_searched_count">
+        <item quantity="other">ຊອກຫາແລ້ວ %1$d ຄັ້ງ</item>
+    </plurals>
+    <string name="timeline_minimal_fetched_named">ດຶງຂໍ້ມູນ %1$s ແລ້ວ</string>
+    <plurals name="timeline_minimal_fetched_count">
+        <item quantity="other">ດຶງຂໍ້ມູນ %1$d ໜ້າແລ້ວ</item>
+    </plurals>
+    <plurals name="timeline_minimal_used_tools_count">
+        <item quantity="other">ໃຊ້ %1$d ເຄື່ອງມືແລ້ວ</item>
+    </plurals>
+    <string name="timeline_minimal_child_running">%1$s: %2$s</string>
     <string name="timeline_explore_title">ສຳຫຼວດແລ້ວ — %1$s</string>
     <string name="timeline_list_separator">%1$s · %2$s</string>
     <string name="timeline_role_you">ທ່ານ</string>
@@ -1065,6 +1086,8 @@
     <string name="session_chat_sheet_timeline_style_picker_step_rail_subtitle">ຂັ້ນຕອນລະແຖວເທິງລາງ, ອັບເດດສົດໆຕອນຕົວແທນເຮັດວຽກ</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_title">Activity Card</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_subtitle">ຂັ້ນຕອນທີ່ກຳລັງແລ່ນຢູ່ໃນບັດສົດໃບດຽວ ແລ້ວຍຸບເປັນສະຫຼຸບ</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_title">Minimal</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_subtitle">ແຖວລຽບງ່າຍແຖວດຽວຕໍ່ຂັ້ນຕອນທີ່ຕໍ່ເນື່ອງກັນແຕ່ລະຊຸດ, ເບິ່ງລາຍລະອຽດໄດ້ດ້ວຍການແຕະດຽວ</string>
     <string name="session_chat_sheet_picker_model">ຕົວແບບ</string>
     <string name="session_chat_sheet_picker_agent_mode">ໂໝດຕົວແທນ</string>
     <string name="session_chat_sheet_picker_back_to_providers">ກັບໄປຜູ້ໃຫ້ບໍລິການ</string>
@@ -1210,7 +1233,7 @@
     <string name="settings_collapse_tool_calls_title">ຈັດກຸ່ມເຄື່ອງມືທີ່ຕໍ່ເນື່ອງກັນ</string>
     <string name="settings_collapse_tool_calls_subtitle">ສະແດງການເອີ້ນເຄື່ອງມືທີ່ຕໍ່ເນື່ອງກັນເປັນບັດສະຫຼຸບດຽວ</string>
     <string name="settings_link_cards_title">ບັດລິ້ງ</string>
-    <string name="settings_link_cards_subtitle">ສະແດງບັດສຳລັບແຕ່ລະລິ້ງເວັບຢູ່ທ້າຍຂໍ້ຄວາມ</string>
+    <string name="settings_link_cards_subtitle">ສະແດງບັດສຳລັບແຕ່ລະລິ້ງ pull request ແລະ issue ຢູ່ທ້າຍຂໍ້ຄວາມ</string>
     <string name="settings_timeline_style_title">ຮູບແບບໄທມ໌ລາຍ</string>
     <string name="settings_timeline_style_standard_title">ມາດຕະຖານ</string>
     <string name="settings_timeline_style_standard_subtitle">ບັດເຄື່ອງມືແລະກຸ່ມລະຫວ່າງຂໍ້ຄວາມຂອງຕົວແທນ</string>
@@ -1218,6 +1241,8 @@
     <string name="settings_timeline_style_step_rail_subtitle">ຂັ້ນຕອນລະແຖວເທິງລາງ, ອັບເດດສົດໆຕອນຕົວແທນເຮັດວຽກ</string>
     <string name="settings_timeline_style_activity_card_title">Activity Card</string>
     <string name="settings_timeline_style_activity_card_subtitle">ຂັ້ນຕອນທີ່ກຳລັງແລ່ນຢູ່ໃນບັດສົດໃບດຽວ ແລ້ວຍຸບເປັນສະຫຼຸບ</string>
+    <string name="settings_timeline_style_minimal_title">Minimal</string>
+    <string name="settings_timeline_style_minimal_subtitle">ແຖວລຽບງ່າຍແຖວດຽວຕໍ່ຂັ້ນຕອນທີ່ຕໍ່ເນື່ອງກັນແຕ່ລະຊຸດ, ເບິ່ງລາຍລະອຽດໄດ້ດ້ວຍການແຕະດຽວ</string>
     <string name="settings_follow_up_title">ການສົ່ງຂະນະເຮັດວຽກ</string>
     <string name="settings_follow_up_steer">ຊີ້ນຳ</string>
     <string name="settings_follow_up_queue">ຄິວ</string>
@@ -1618,6 +1643,9 @@
     <string name="component_composer_model_effort">ຕົວແບບ %1$s, ລະດັບການໃຫ້ເຫດຜົນ %2$s</string>
     <string name="component_activity_card_working">ກຳລັງເຮັດວຽກ</string>
     <string name="component_activity_card_opens_activity">%1$s, ເປີດກິດຈະກຳ</string>
+    <plurals name="component_activity_line_failed_count">
+        <item quantity="other">ບໍ່ສຳເລັດ %1$d ລາຍການ</item>
+    </plurals>
     <string name="component_image_loading_label">%1$s, ກຳລັງໂຫຼດ</string>
     <string name="session_list_dock_new_session">ເຊດຊັນໃໝ່</string>
     <string name="component_composer_always_allows">ອະນຸຍາດສະເໝີ: %1$s</string>
@@ -1771,6 +1799,8 @@
     <string name="component_truncation_row_full_message_title">ສະແດງຂໍ້ຄວາມທັງໝົດ</string>
     <string name="component_truncation_row_full_message_caption">ສະແດງ %1$s ຈາກ %2$s ຕົວອັກສອນ</string>
     <string name="component_truncation_row_full_message_hint">ເປີດຂໍ້ຄວາມທັງໝົດ</string>
+    <string name="component_link_card_pull_request">Pull request · %1$s</string>
+    <string name="component_link_card_issue">Issue · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="other">+ອີກ %1$d ລິ້ງ</item>
     </plurals>

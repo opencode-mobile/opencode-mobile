@@ -601,10 +601,14 @@ class SessionChatViewModel
             }
             viewModelScope.launch {
                 snapshotFlow {
-                    SessionChatDisplayPreferences.stepRailTimeline to SessionChatDisplayPreferences.activityCardTimeline
+                    Triple(
+                        SessionChatDisplayPreferences.stepRailTimeline,
+                        SessionChatDisplayPreferences.activityCardTimeline,
+                        SessionChatDisplayPreferences.timelineStyle.activityCardStyle,
+                    )
                 }.distinctUntilChanged()
-                    .collect { (stepRail, activityCard) ->
-                        timeline.updateStepTimelines(stepRail = stepRail, activityCard = activityCard)
+                    .collect { (stepRail, activityCard, cardStyle) ->
+                        timeline.updateStepTimelines(stepRail = stepRail, activityCard = activityCard, cardStyle = cardStyle)
                     }
             }
         }

@@ -131,11 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile është i kyçur</string>
     <string name="privacy_cover_unlock">Shkyç</string>
     <string name="servers_title">Serverat</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">%1$d lidhje serveri e ruajtur</item>
-        <item quantity="other">%1$d lidhje serveri të ruajtura</item>
-    </plurals>
-    <string name="servers_saved">Të ruajtura</string>
     <string name="server_health_title">Gjendja e serverit</string>
     <string name="server_health_now">tani</string>
     <string name="server_health_range_hour">1 orë</string>
@@ -197,12 +192,10 @@
     <string name="server_health_status_offline">Jashtë linje</string>
     <string name="server_health_status_auth_failed">Vërtetimi dështoi</string>
     <string name="server_health_status_stopped">Nuk po matet</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">Koha e funksionimit %1$s · %2$d rilidhje sot</item>
-        <item quantity="other">Koha e funksionimit %1$s · %2$d rilidhje sot</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">%1$d rilidhje në 24 orë</item>
+        <item quantity="other">%1$d rilidhje në 24 orë</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">Po matet…</string>
-    <string name="server_health_details">Detaje</string>
     <string name="server_health_open_details">Hap gjendjen e serverit</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">%1$s më parë</string>
@@ -890,6 +883,40 @@
     <string name="timeline_step_skill_named">Shkathtësia %1$s</string>
     <string name="timeline_step_thought_duration">Mendoi · %1$s</string>
     <string name="timeline_step_tool_named">%1$s %2$s</string>
+    <string name="timeline_minimal_edited_named">U ndryshua %1$s</string>
+    <plurals name="timeline_minimal_edited_count">
+        <item quantity="one">U ndryshua %1$d skedar</item>
+        <item quantity="other">U ndryshuan %1$d skedarë</item>
+    </plurals>
+    <plurals name="timeline_minimal_ran_count">
+        <item quantity="one">U ekzekutua %1$d komandë</item>
+        <item quantity="other">U ekzekutuan %1$d komanda</item>
+    </plurals>
+    <string name="timeline_minimal_used_named">U përdor %1$s</string>
+    <plurals name="timeline_minimal_used_agents_count">
+        <item quantity="one">U përdor %1$d agjent</item>
+        <item quantity="other">U përdorën %1$d agjentë</item>
+    </plurals>
+    <string name="timeline_minimal_read_named">U lexua %1$s</string>
+    <plurals name="timeline_minimal_read_count">
+        <item quantity="one">U lexua %1$d skedar</item>
+        <item quantity="other">U lexuan %1$d skedarë</item>
+    </plurals>
+    <string name="timeline_minimal_searched_named">U kërkua %1$s</string>
+    <plurals name="timeline_minimal_searched_count">
+        <item quantity="one">U kërkua %1$d herë</item>
+        <item quantity="other">U kërkua %1$d herë</item>
+    </plurals>
+    <string name="timeline_minimal_fetched_named">U mor %1$s</string>
+    <plurals name="timeline_minimal_fetched_count">
+        <item quantity="one">U mor %1$d faqe</item>
+        <item quantity="other">U morën %1$d faqe</item>
+    </plurals>
+    <plurals name="timeline_minimal_used_tools_count">
+        <item quantity="one">U përdor %1$d mjet</item>
+        <item quantity="other">U përdorën %1$d mjete</item>
+    </plurals>
+    <string name="timeline_minimal_child_running">%1$s: %2$s</string>
     <string name="timeline_explore_title">Eksploroi — %1$s</string>
     <string name="timeline_list_separator">%1$s · %2$s</string>
     <string name="timeline_role_you">Ti</string>
@@ -1126,6 +1153,8 @@
     <string name="session_chat_sheet_timeline_style_picker_step_rail_subtitle">Një rresht për çdo hap në një shinë, drejtpërdrejt ndërsa agjenti punon</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_title">Karta e aktivitetit</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_subtitle">Hapat në ekzekutim në një kartë të vetme që mbyllet në përmbledhje</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_title">Minimal</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_subtitle">Një rresht i thjeshtë për çdo varg hapash, me detajet një prekje larg</string>
     <string name="session_chat_sheet_picker_model">Modeli</string>
     <string name="session_chat_sheet_picker_agent_mode">Mënyra e agjentit</string>
     <string name="session_chat_sheet_picker_back_to_providers">Kthehu te ofruesit</string>
@@ -1282,7 +1311,7 @@
     <string name="settings_collapse_tool_calls_title">Grupo mjetet e njëpasnjëshme</string>
     <string name="settings_collapse_tool_calls_subtitle">Shfaq thirrjet e njëpasnjëshme të mjeteve si një kartë përmbledhëse</string>
     <string name="settings_link_cards_title">Kartat e lidhjeve</string>
-    <string name="settings_link_cards_subtitle">Shfaq një kartë për çdo lidhje uebi në fund të mesazhit</string>
+    <string name="settings_link_cards_subtitle">Shfaq një kartë në fund të mesazhit për çdo lidhje drejt një pull request ose issue</string>
     <string name="settings_timeline_style_title">Stili i rrjedhës</string>
     <string name="settings_timeline_style_standard_title">Standard</string>
     <string name="settings_timeline_style_standard_subtitle">Karta mjetesh dhe grupe midis mesazheve të agjentit</string>
@@ -1290,6 +1319,8 @@
     <string name="settings_timeline_style_step_rail_subtitle">Një rresht për çdo hap në një shinë, drejtpërdrejt ndërsa agjenti punon</string>
     <string name="settings_timeline_style_activity_card_title">Karta e aktivitetit</string>
     <string name="settings_timeline_style_activity_card_subtitle">Hapat në ekzekutim në një kartë të vetme që mbyllet në përmbledhje</string>
+    <string name="settings_timeline_style_minimal_title">Minimal</string>
+    <string name="settings_timeline_style_minimal_subtitle">Një rresht i thjeshtë për çdo varg hapash, me detajet një prekje larg</string>
     <string name="settings_follow_up_title">Dërgimi gjatë punës</string>
     <string name="settings_follow_up_steer">Drejto</string>
     <string name="settings_follow_up_queue">Në radhë</string>
@@ -1710,6 +1741,10 @@
     <string name="component_composer_model_effort">Modeli %1$s, niveli i arsyetimit %2$s</string>
     <string name="component_activity_card_working">Po punon</string>
     <string name="component_activity_card_opens_activity">%1$s, hap aktivitetin</string>
+    <plurals name="component_activity_line_failed_count">
+        <item quantity="one">%1$d dështoi</item>
+        <item quantity="other">%1$d dështuan</item>
+    </plurals>
     <string name="component_image_loading_label">%1$s, po ngarkohet</string>
     <string name="session_list_dock_new_session">Sesion i ri</string>
     <string name="component_composer_always_allows">Lejon gjithmonë: %1$s</string>
@@ -1871,6 +1906,8 @@
     <string name="component_truncation_row_full_message_title">Shfaq mesazhin e plotë</string>
     <string name="component_truncation_row_full_message_caption">%1$s nga %2$s shkronja të shfaqura</string>
     <string name="component_truncation_row_full_message_hint">Hap mesazhin e plotë</string>
+    <string name="component_link_card_pull_request">Pull request · %1$s</string>
+    <string name="component_link_card_issue">Issue · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">Edhe %1$d lidhje</item>
         <item quantity="other">Edhe %1$d lidhje</item>

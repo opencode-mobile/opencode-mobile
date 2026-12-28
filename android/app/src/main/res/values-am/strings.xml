@@ -131,11 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile ተቆልፏል</string>
     <string name="privacy_cover_unlock">ክፈት</string>
     <string name="servers_title">አገልጋዮች</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">%1$d የተቀመጠ የአገልጋይ ግንኙነት</item>
-        <item quantity="other">%1$d የተቀመጡ የአገልጋይ ግንኙነቶች</item>
-    </plurals>
-    <string name="servers_saved">የተቀመጡ</string>
     <string name="server_health_title">የአገልጋይ ጤና</string>
     <string name="server_health_now">አሁን</string>
     <string name="server_health_range_hour">1 ሰዓት</string>
@@ -197,12 +192,10 @@
     <string name="server_health_status_offline">ከመስመር ውጭ</string>
     <string name="server_health_status_auth_failed">ማረጋገጥ አልተሳካም</string>
     <string name="server_health_status_stopped">አይለካም</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">የሥራ ጊዜ %1$s · ዛሬ %2$d ዳግም ግንኙነት</item>
-        <item quantity="other">የሥራ ጊዜ %1$s · ዛሬ %2$d ዳግም ግንኙነቶች</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">በ24 ሰዓት ውስጥ %1$d ዳግም ግንኙነት</item>
+        <item quantity="other">በ24 ሰዓት ውስጥ %1$d ዳግም ግንኙነቶች</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">በመለካት ላይ…</string>
-    <string name="server_health_details">ዝርዝሮች</string>
     <string name="server_health_open_details">የአገልጋይ ጤናን ይክፈቱ</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">ከ%1$s በፊት</string>
@@ -890,6 +883,40 @@
     <string name="timeline_step_skill_named">ክህሎት %1$s</string>
     <string name="timeline_step_thought_duration">አስቧል · %1$s</string>
     <string name="timeline_step_tool_named">%1$s %2$s</string>
+    <string name="timeline_minimal_edited_named">%1$s ታርሟል</string>
+    <plurals name="timeline_minimal_edited_count">
+        <item quantity="one">%1$d ፋይል ታርሟል</item>
+        <item quantity="other">%1$d ፋይሎች ታርመዋል</item>
+    </plurals>
+    <plurals name="timeline_minimal_ran_count">
+        <item quantity="one">%1$d ትዕዛዝ ተፈጽሟል</item>
+        <item quantity="other">%1$d ትዕዛዞች ተፈጽመዋል</item>
+    </plurals>
+    <string name="timeline_minimal_used_named">%1$s ጥቅም ላይ ውሏል</string>
+    <plurals name="timeline_minimal_used_agents_count">
+        <item quantity="one">%1$d ወኪል ጥቅም ላይ ውሏል</item>
+        <item quantity="other">%1$d ወኪሎች ጥቅም ላይ ውለዋል</item>
+    </plurals>
+    <string name="timeline_minimal_read_named">%1$s ተነብቧል</string>
+    <plurals name="timeline_minimal_read_count">
+        <item quantity="one">%1$d ፋይል ተነብቧል</item>
+        <item quantity="other">%1$d ፋይሎች ተነብበዋል</item>
+    </plurals>
+    <string name="timeline_minimal_searched_named">%1$s ተፈልጓል</string>
+    <plurals name="timeline_minimal_searched_count">
+        <item quantity="one">%1$d ጊዜ ተፈልጓል</item>
+        <item quantity="other">%1$d ጊዜ ተፈልጓል</item>
+    </plurals>
+    <string name="timeline_minimal_fetched_named">%1$s መጥቷል</string>
+    <plurals name="timeline_minimal_fetched_count">
+        <item quantity="one">%1$d ገጽ መጥቷል</item>
+        <item quantity="other">%1$d ገጾች መጥተዋል</item>
+    </plurals>
+    <plurals name="timeline_minimal_used_tools_count">
+        <item quantity="one">%1$d መሣሪያ ጥቅም ላይ ውሏል</item>
+        <item quantity="other">%1$d መሣሪያዎች ጥቅም ላይ ውለዋል</item>
+    </plurals>
+    <string name="timeline_minimal_child_running">%1$s: %2$s</string>
     <string name="timeline_explore_title">ተዳሷል — %1$s</string>
     <string name="timeline_list_separator">%1$s · %2$s</string>
     <string name="timeline_role_you">እርስዎ</string>
@@ -1126,6 +1153,8 @@
     <string name="session_chat_sheet_timeline_style_picker_step_rail_subtitle">በሐዲድ ላይ ለእያንዳንዱ እርምጃ አንድ መስመር፣ ወኪሉ ሲሠራ በቀጥታ</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_title">የእንቅስቃሴ ካርድ</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_subtitle">የሚሄዱ እርምጃዎች በአንድ የቀጥታ ካርድ ላይ፣ ከዚያም ወደ ማጠቃለያ ይታጠፋል</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_title">አነስተኛ</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_subtitle">ለእያንዳንዱ የእርምጃዎች ተከታታይ አንድ ቀላል መስመር፣ ዝርዝሮች በአንድ መታ ርቀት</string>
     <string name="session_chat_sheet_picker_model">ሞዴል</string>
     <string name="session_chat_sheet_picker_agent_mode">የወኪል ሁነታ</string>
     <string name="session_chat_sheet_picker_back_to_providers">ወደ አቅራቢዎች ይመለሱ</string>
@@ -1282,7 +1311,7 @@
     <string name="settings_collapse_tool_calls_title">ተከታታይ መሣሪያዎችን በቡድን አሳይ</string>
     <string name="settings_collapse_tool_calls_subtitle">ተከታታይ የመሣሪያ ጥሪዎችን እንደ አንድ የማጠቃለያ ካርድ አሳይ</string>
     <string name="settings_link_cards_title">የሊንክ ካርዶች</string>
-    <string name="settings_link_cards_subtitle">በመልዕክቱ መጨረሻ ለእያንዳንዱ የድር ሊንክ ካርድ ያሳዩ</string>
+    <string name="settings_link_cards_subtitle">በመልዕክቱ መጨረሻ ለእያንዳንዱ የPR እና የጉዳይ ሊንክ ካርድ ያሳዩ</string>
     <string name="settings_timeline_style_title">የጊዜ መስመር ዘይቤ</string>
     <string name="settings_timeline_style_standard_title">መደበኛ</string>
     <string name="settings_timeline_style_standard_subtitle">በወኪሉ መልዕክቶች መካከል የመሣሪያ ካርዶች እና ቡድኖች</string>
@@ -1290,6 +1319,8 @@
     <string name="settings_timeline_style_step_rail_subtitle">በሐዲድ ላይ ለእያንዳንዱ እርምጃ አንድ መስመር፣ ወኪሉ ሲሠራ በቀጥታ</string>
     <string name="settings_timeline_style_activity_card_title">የእንቅስቃሴ ካርድ</string>
     <string name="settings_timeline_style_activity_card_subtitle">በሂደት ላይ ያሉ እርምጃዎች በአንድ ቀጥታ ካርድ ላይ፣ ከዚያ ወደ ማጠቃለያ ይታጠፋል</string>
+    <string name="settings_timeline_style_minimal_title">አነስተኛ</string>
+    <string name="settings_timeline_style_minimal_subtitle">ለእያንዳንዱ የእርምጃዎች ተከታታይ አንድ ቀላል መስመር፣ ዝርዝሮች በአንድ መታ ርቀት</string>
     <string name="settings_follow_up_title">በሥራ ላይ ሳለ መላክ</string>
     <string name="settings_follow_up_steer">አቅጣጫ መስጠት</string>
     <string name="settings_follow_up_queue">ወረፋ</string>
@@ -1710,6 +1741,10 @@
     <string name="component_composer_model_effort">ሞዴል %1$s፣ ጥረት %2$s</string>
     <string name="component_activity_card_working">በመሥራት ላይ</string>
     <string name="component_activity_card_opens_activity">%1$s፣ እንቅስቃሴን ይከፍታል</string>
+    <plurals name="component_activity_line_failed_count">
+        <item quantity="one">%1$d አልተሳካም</item>
+        <item quantity="other">%1$d አልተሳኩም</item>
+    </plurals>
     <string name="component_image_loading_label">%1$s፣ በመጫን ላይ</string>
     <string name="session_list_dock_new_session">አዲስ ክፍለ ጊዜ</string>
     <string name="component_composer_always_allows">ሁልጊዜ ይፈቅዳል፦ %1$s</string>
@@ -1871,6 +1906,8 @@
     <string name="component_truncation_row_full_message_title">ሙሉ መልዕክት አሳይ</string>
     <string name="component_truncation_row_full_message_caption">ከ%2$s ቁምፊዎች %1$s ታይተዋል</string>
     <string name="component_truncation_row_full_message_hint">ሙሉውን መልዕክት ይከፍታል</string>
+    <string name="component_link_card_pull_request">PR · %1$s</string>
+    <string name="component_link_card_issue">ጉዳይ · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">+%1$d ተጨማሪ ሊንክ</item>
         <item quantity="other">+%1$d ተጨማሪ ሊንኮች</item>

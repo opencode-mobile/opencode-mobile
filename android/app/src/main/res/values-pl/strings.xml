@@ -131,13 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile jest zablokowany</string>
     <string name="privacy_cover_unlock">Odblokuj</string>
     <string name="servers_title">Serwery</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">%1$d zapisane połączenie</item>
-        <item quantity="few">%1$d zapisane połączenia</item>
-        <item quantity="many">%1$d zapisanych połączeń</item>
-        <item quantity="other">%1$d zapisanego połączenia</item>
-    </plurals>
-    <string name="servers_saved">Zapisane</string>
     <string name="server_health_title">Stan serwera</string>
     <string name="server_health_now">teraz</string>
     <string name="server_health_range_hour">1 godz.</string>
@@ -201,14 +194,12 @@
     <string name="server_health_status_offline">Offline</string>
     <string name="server_health_status_auth_failed">Błąd uwierzytelniania</string>
     <string name="server_health_status_stopped">Pomiar wstrzymany</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">Czas działania %1$s · %2$d ponowne połączenie dziś</item>
-        <item quantity="few">Czas działania %1$s · %2$d ponowne połączenia dziś</item>
-        <item quantity="many">Czas działania %1$s · %2$d ponownych połączeń dziś</item>
-        <item quantity="other">Czas działania %1$s · %2$d ponownego połączenia dziś</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">%1$d ponowne połączenie w 24 godz.</item>
+        <item quantity="few">%1$d ponowne połączenia w 24 godz.</item>
+        <item quantity="many">%1$d ponownych połączeń w 24 godz.</item>
+        <item quantity="other">%1$d ponownego połączenia w 24 godz.</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">Mierzenie…</string>
-    <string name="server_health_details">Szczegóły</string>
     <string name="server_health_open_details">Otwórz stan serwera</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">%1$s temu</string>
@@ -992,6 +983,54 @@
     <string name="timeline_step_skill_named">Umiejętność %1$s</string>
     <string name="timeline_step_thought_duration">Myślenie · %1$s</string>
     <string name="timeline_step_tool_named">%1$s %2$s</string>
+    <string name="timeline_minimal_edited_named">Edytowano %1$s</string>
+    <plurals name="timeline_minimal_edited_count">
+        <item quantity="one">Edytowano %1$d plik</item>
+        <item quantity="few">Edytowano %1$d pliki</item>
+        <item quantity="many">Edytowano %1$d plików</item>
+        <item quantity="other">Edytowano %1$d pliku</item>
+    </plurals>
+    <plurals name="timeline_minimal_ran_count">
+        <item quantity="one">Uruchomiono %1$d polecenie</item>
+        <item quantity="few">Uruchomiono %1$d polecenia</item>
+        <item quantity="many">Uruchomiono %1$d poleceń</item>
+        <item quantity="other">Uruchomiono %1$d polecenia</item>
+    </plurals>
+    <string name="timeline_minimal_used_named">Użyto %1$s</string>
+    <plurals name="timeline_minimal_used_agents_count">
+        <item quantity="one">Użyto %1$d agenta</item>
+        <item quantity="few">Użyto %1$d agentów</item>
+        <item quantity="many">Użyto %1$d agentów</item>
+        <item quantity="other">Użyto %1$d agenta</item>
+    </plurals>
+    <string name="timeline_minimal_read_named">Odczytano %1$s</string>
+    <plurals name="timeline_minimal_read_count">
+        <item quantity="one">Odczytano %1$d plik</item>
+        <item quantity="few">Odczytano %1$d pliki</item>
+        <item quantity="many">Odczytano %1$d plików</item>
+        <item quantity="other">Odczytano %1$d pliku</item>
+    </plurals>
+    <string name="timeline_minimal_searched_named">Wyszukano %1$s</string>
+    <plurals name="timeline_minimal_searched_count">
+        <item quantity="one">Wyszukano %1$d raz</item>
+        <item quantity="few">Wyszukano %1$d razy</item>
+        <item quantity="many">Wyszukano %1$d razy</item>
+        <item quantity="other">Wyszukano %1$d raza</item>
+    </plurals>
+    <string name="timeline_minimal_fetched_named">Pobrano %1$s</string>
+    <plurals name="timeline_minimal_fetched_count">
+        <item quantity="one">Pobrano %1$d stronę</item>
+        <item quantity="few">Pobrano %1$d strony</item>
+        <item quantity="many">Pobrano %1$d stron</item>
+        <item quantity="other">Pobrano %1$d strony</item>
+    </plurals>
+    <plurals name="timeline_minimal_used_tools_count">
+        <item quantity="one">Użyto %1$d narzędzia</item>
+        <item quantity="few">Użyto %1$d narzędzi</item>
+        <item quantity="many">Użyto %1$d narzędzi</item>
+        <item quantity="other">Użyto %1$d narzędzia</item>
+    </plurals>
+    <string name="timeline_minimal_child_running">%1$s: %2$s</string>
     <string name="timeline_explore_title">Przeszukano — %1$s</string>
     <string name="timeline_list_separator">%1$s · %2$s</string>
     <string name="timeline_role_you">Ty</string>
@@ -1248,6 +1287,8 @@
     <string name="session_chat_sheet_timeline_style_picker_step_rail_subtitle">Jeden wiersz na krok, na żywo podczas pracy agenta</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_title">Karta aktywności</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_subtitle">Trwające kroki na jednej karcie na żywo, składanej do podsumowania</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_title">Minimalny</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_subtitle">Jeden dyskretny wiersz na każdą serię kroków, szczegóły jedno stuknięcie dalej</string>
     <string name="session_chat_sheet_picker_model">Model</string>
     <string name="session_chat_sheet_picker_agent_mode">Tryb agenta</string>
     <string name="session_chat_sheet_picker_back_to_providers">Wróć do dostawców</string>
@@ -1426,7 +1467,7 @@
     <string name="settings_collapse_tool_calls_title">Grupuj kolejne narzędzia</string>
     <string name="settings_collapse_tool_calls_subtitle">Pokazuj kolejne wywołania narzędzi jako jedną kartę podsumowania</string>
     <string name="settings_link_cards_title">Karty linków</string>
-    <string name="settings_link_cards_subtitle">Pokazuj kartę dla każdego linku na końcu wiadomości</string>
+    <string name="settings_link_cards_subtitle">Pokazuj na końcu wiadomości kartę dla każdego linku do pull requesta lub zgłoszenia</string>
     <string name="settings_timeline_style_title">Styl osi czasu</string>
     <string name="settings_timeline_style_standard_title">Standardowy</string>
     <string name="settings_timeline_style_standard_subtitle">Karty narzędzi i grupy między wiadomościami agenta</string>
@@ -1434,6 +1475,8 @@
     <string name="settings_timeline_style_step_rail_subtitle">Jeden wiersz na krok, na żywo podczas pracy agenta</string>
     <string name="settings_timeline_style_activity_card_title">Karta aktywności</string>
     <string name="settings_timeline_style_activity_card_subtitle">Trwające kroki na jednej karcie na żywo, składanej do podsumowania</string>
+    <string name="settings_timeline_style_minimal_title">Minimalny</string>
+    <string name="settings_timeline_style_minimal_subtitle">Jeden dyskretny wiersz na każdą serię kroków, szczegóły jedno stuknięcie dalej</string>
     <string name="settings_follow_up_title">Wysyłanie w trakcie pracy</string>
     <string name="settings_follow_up_steer">Steruj</string>
     <string name="settings_follow_up_queue">Kolejka</string>
@@ -1894,6 +1937,12 @@
     <string name="component_composer_model_effort">Model %1$s, poziom rozumowania %2$s</string>
     <string name="component_activity_card_working">Pracuje</string>
     <string name="component_activity_card_opens_activity">%1$s, otwiera aktywność</string>
+    <plurals name="component_activity_line_failed_count">
+        <item quantity="one">%1$d nieudany</item>
+        <item quantity="few">%1$d nieudane</item>
+        <item quantity="many">%1$d nieudanych</item>
+        <item quantity="other">%1$d nieudanego</item>
+    </plurals>
     <string name="component_image_loading_label">%1$s, wczytywanie</string>
     <string name="session_list_dock_new_session">Nowa sesja</string>
     <string name="component_composer_always_allows">Zawsze zezwala: %1$s</string>
@@ -2071,6 +2120,8 @@
     <string name="component_truncation_row_full_message_title">Pokaż całą wiadomość</string>
     <string name="component_truncation_row_full_message_caption">Pokazano %1$s z %2$s znaków</string>
     <string name="component_truncation_row_full_message_hint">Otwiera całą wiadomość</string>
+    <string name="component_link_card_pull_request">Pull request · %1$s</string>
+    <string name="component_link_card_issue">Zgłoszenie · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">+%1$d link więcej</item>
         <item quantity="few">+%1$d linki więcej</item>

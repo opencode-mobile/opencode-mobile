@@ -131,13 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile je zamknutý</string>
     <string name="privacy_cover_unlock">Odomknúť</string>
     <string name="servers_title">Servery</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">%1$d pripojenie k serveru</item>
-        <item quantity="few">%1$d pripojenia k serveru</item>
-        <item quantity="many">%1$d pripojenia k serveru</item>
-        <item quantity="other">%1$d pripojení k serveru</item>
-    </plurals>
-    <string name="servers_saved">Uložené</string>
     <string name="server_health_title">Stav servera</string>
     <string name="server_health_now">teraz</string>
     <string name="server_health_range_hour">1 h</string>
@@ -201,14 +194,12 @@
     <string name="server_health_status_offline">Offline</string>
     <string name="server_health_status_auth_failed">Overenie zlyhalo</string>
     <string name="server_health_status_stopped">Nemeria sa</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">Dostupnosť %1$s · %2$d opätovné pripojenie dnes</item>
-        <item quantity="few">Dostupnosť %1$s · %2$d opätovné pripojenia dnes</item>
-        <item quantity="many">Dostupnosť %1$s · %2$d opätovného pripojenia dnes</item>
-        <item quantity="other">Dostupnosť %1$s · %2$d opätovných pripojení dnes</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">%1$d opätovné pripojenie za 24 h</item>
+        <item quantity="few">%1$d opätovné pripojenia za 24 h</item>
+        <item quantity="many">%1$d opätovného pripojenia za 24 h</item>
+        <item quantity="other">%1$d opätovných pripojení za 24 h</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">Meria sa…</string>
-    <string name="server_health_details">Podrobnosti</string>
     <string name="server_health_open_details">Otvoriť stav servera</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">pred %1$s</string>
@@ -992,6 +983,54 @@
     <string name="timeline_step_skill_named">Zručnosť %1$s</string>
     <string name="timeline_step_thought_duration">Myslenie · %1$s</string>
     <string name="timeline_step_tool_named">%1$s %2$s</string>
+    <string name="timeline_minimal_edited_named">Upravené %1$s</string>
+    <plurals name="timeline_minimal_edited_count">
+        <item quantity="one">Upravený %1$d súbor</item>
+        <item quantity="few">Upravené %1$d súbory</item>
+        <item quantity="many">Upravené %1$d súboru</item>
+        <item quantity="other">Upravených %1$d súborov</item>
+    </plurals>
+    <plurals name="timeline_minimal_ran_count">
+        <item quantity="one">Spustený %1$d príkaz</item>
+        <item quantity="few">Spustené %1$d príkazy</item>
+        <item quantity="many">Spustené %1$d príkazu</item>
+        <item quantity="other">Spustených %1$d príkazov</item>
+    </plurals>
+    <string name="timeline_minimal_used_named">Použitý %1$s</string>
+    <plurals name="timeline_minimal_used_agents_count">
+        <item quantity="one">Použitý %1$d agent</item>
+        <item quantity="few">Použití %1$d agenti</item>
+        <item quantity="many">Použité %1$d agenta</item>
+        <item quantity="other">Použitých %1$d agentov</item>
+    </plurals>
+    <string name="timeline_minimal_read_named">Prečítané %1$s</string>
+    <plurals name="timeline_minimal_read_count">
+        <item quantity="one">Prečítaný %1$d súbor</item>
+        <item quantity="few">Prečítané %1$d súbory</item>
+        <item quantity="many">Prečítané %1$d súboru</item>
+        <item quantity="other">Prečítaných %1$d súborov</item>
+    </plurals>
+    <string name="timeline_minimal_searched_named">Hľadané %1$s</string>
+    <plurals name="timeline_minimal_searched_count">
+        <item quantity="one">Hľadané %1$d-krát</item>
+        <item quantity="few">Hľadané %1$d-krát</item>
+        <item quantity="many">Hľadané %1$d-krát</item>
+        <item quantity="other">Hľadané %1$d-krát</item>
+    </plurals>
+    <string name="timeline_minimal_fetched_named">Načítané %1$s</string>
+    <plurals name="timeline_minimal_fetched_count">
+        <item quantity="one">Načítaná %1$d stránka</item>
+        <item quantity="few">Načítané %1$d stránky</item>
+        <item quantity="many">Načítané %1$d stránky</item>
+        <item quantity="other">Načítaných %1$d stránok</item>
+    </plurals>
+    <plurals name="timeline_minimal_used_tools_count">
+        <item quantity="one">Použitý %1$d nástroj</item>
+        <item quantity="few">Použité %1$d nástroje</item>
+        <item quantity="many">Použité %1$d nástroja</item>
+        <item quantity="other">Použitých %1$d nástrojov</item>
+    </plurals>
+    <string name="timeline_minimal_child_running">%1$s: %2$s</string>
     <string name="timeline_explore_title">Preskúmané — %1$s</string>
     <string name="timeline_list_separator">%1$s · %2$s</string>
     <string name="timeline_role_you">Vy</string>
@@ -1248,6 +1287,8 @@
     <string name="session_chat_sheet_timeline_style_picker_step_rail_subtitle">Jeden riadok na krok na lište, naživo počas práce agenta</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_title">Karta aktivity</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_subtitle">Bežiace kroky na jednej živej karte, ktorá sa zloží do súhrnu</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_title">Minimálny</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_subtitle">Jeden nenápadný riadok na každú sériu krokov, podrobnosti na jedno ťuknutie</string>
     <string name="session_chat_sheet_picker_model">Model</string>
     <string name="session_chat_sheet_picker_agent_mode">Režim agenta</string>
     <string name="session_chat_sheet_picker_back_to_providers">Späť na poskytovateľov</string>
@@ -1426,7 +1467,7 @@
     <string name="settings_collapse_tool_calls_title">Zoskupiť po sebe idúce nástroje</string>
     <string name="settings_collapse_tool_calls_subtitle">Zobraziť po sebe idúce volania nástrojov ako jednu súhrnnú kartu</string>
     <string name="settings_link_cards_title">Karty odkazov</string>
-    <string name="settings_link_cards_subtitle">Zobrazovať na konci správy kartu pre každý webový odkaz</string>
+    <string name="settings_link_cards_subtitle">Zobrazovať na konci správy kartu pre každý odkaz na pull request alebo issue</string>
     <string name="settings_timeline_style_title">Štýl časovej osi</string>
     <string name="settings_timeline_style_standard_title">Štandardný</string>
     <string name="settings_timeline_style_standard_subtitle">Karty nástrojov a skupiny medzi správami agenta</string>
@@ -1434,6 +1475,8 @@
     <string name="settings_timeline_style_step_rail_subtitle">Jeden riadok na krok na lište, naživo počas práce agenta</string>
     <string name="settings_timeline_style_activity_card_title">Karta aktivity</string>
     <string name="settings_timeline_style_activity_card_subtitle">Bežiace kroky na jednej živej karte, ktorá sa zloží do súhrnu</string>
+    <string name="settings_timeline_style_minimal_title">Minimálny</string>
+    <string name="settings_timeline_style_minimal_subtitle">Jeden nenápadný riadok na každú sériu krokov, podrobnosti na jedno ťuknutie</string>
     <string name="settings_follow_up_title">Odosielanie počas práce</string>
     <string name="settings_follow_up_steer">Usmerniť</string>
     <string name="settings_follow_up_queue">Fronta</string>
@@ -1894,6 +1937,12 @@
     <string name="component_composer_model_effort">Model %1$s, úsilie %2$s</string>
     <string name="component_activity_card_working">Pracuje</string>
     <string name="component_activity_card_opens_activity">%1$s, otvorí aktivitu</string>
+    <plurals name="component_activity_line_failed_count">
+        <item quantity="one">%1$d zlyhal</item>
+        <item quantity="few">%1$d zlyhali</item>
+        <item quantity="many">%1$d zlyhalo</item>
+        <item quantity="other">%1$d zlyhalo</item>
+    </plurals>
     <string name="component_image_loading_label">%1$s, načítava sa</string>
     <string name="session_list_dock_new_session">Nová relácia</string>
     <string name="component_composer_always_allows">Vždy povolí: %1$s</string>
@@ -2071,6 +2120,8 @@
     <string name="component_truncation_row_full_message_title">Zobraziť celú správu</string>
     <string name="component_truncation_row_full_message_caption">Zobrazených %1$s z %2$s znakov</string>
     <string name="component_truncation_row_full_message_hint">Otvorí celú správu</string>
+    <string name="component_link_card_pull_request">Pull request · %1$s</string>
+    <string name="component_link_card_issue">Issue · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">+%1$d ďalší odkaz</item>
         <item quantity="few">+%1$d ďalšie odkazy</item>

@@ -131,11 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile qulflangan</string>
     <string name="privacy_cover_unlock">Qulfni ochish</string>
     <string name="servers_title">Serverlar</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">%1$d ta saqlangan ulanish</item>
-        <item quantity="other">%1$d ta saqlangan ulanish</item>
-    </plurals>
-    <string name="servers_saved">Saqlangan</string>
     <string name="server_health_title">Server holati</string>
     <string name="server_health_now">hozir</string>
     <string name="server_health_range_hour">1 soat</string>
@@ -197,12 +192,10 @@
     <string name="server_health_status_offline">Oflayn</string>
     <string name="server_health_status_auth_failed">Kirish xatosi</string>
     <string name="server_health_status_stopped">O‘lchanmayapti</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">Ishlash vaqti %1$s · bugun %2$d ta qayta ulanish</item>
-        <item quantity="other">Ishlash vaqti %1$s · bugun %2$d ta qayta ulanish</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">24 soatda %1$d ta qayta ulanish</item>
+        <item quantity="other">24 soatda %1$d ta qayta ulanish</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">O‘lchanmoqda…</string>
-    <string name="server_health_details">Tafsilotlar</string>
     <string name="server_health_open_details">Server holatini ochish</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">%1$s oldin</string>
@@ -890,6 +883,40 @@
     <string name="timeline_step_skill_named">%1$s malakasi</string>
     <string name="timeline_step_thought_duration">Mulohaza · %1$s</string>
     <string name="timeline_step_tool_named">%1$s %2$s</string>
+    <string name="timeline_minimal_edited_named">%1$s tahrirlandi</string>
+    <plurals name="timeline_minimal_edited_count">
+        <item quantity="one">%1$d ta fayl tahrirlandi</item>
+        <item quantity="other">%1$d ta fayl tahrirlandi</item>
+    </plurals>
+    <plurals name="timeline_minimal_ran_count">
+        <item quantity="one">%1$d ta buyruq bajarildi</item>
+        <item quantity="other">%1$d ta buyruq bajarildi</item>
+    </plurals>
+    <string name="timeline_minimal_used_named">%1$s ishlatildi</string>
+    <plurals name="timeline_minimal_used_agents_count">
+        <item quantity="one">%1$d ta agent ishlatildi</item>
+        <item quantity="other">%1$d ta agent ishlatildi</item>
+    </plurals>
+    <string name="timeline_minimal_read_named">%1$s o‘qildi</string>
+    <plurals name="timeline_minimal_read_count">
+        <item quantity="one">%1$d ta fayl o‘qildi</item>
+        <item quantity="other">%1$d ta fayl o‘qildi</item>
+    </plurals>
+    <string name="timeline_minimal_searched_named">%1$s qidirildi</string>
+    <plurals name="timeline_minimal_searched_count">
+        <item quantity="one">%1$d marta qidirildi</item>
+        <item quantity="other">%1$d marta qidirildi</item>
+    </plurals>
+    <string name="timeline_minimal_fetched_named">%1$s yuklab olindi</string>
+    <plurals name="timeline_minimal_fetched_count">
+        <item quantity="one">%1$d ta sahifa yuklab olindi</item>
+        <item quantity="other">%1$d ta sahifa yuklab olindi</item>
+    </plurals>
+    <plurals name="timeline_minimal_used_tools_count">
+        <item quantity="one">%1$d ta vosita ishlatildi</item>
+        <item quantity="other">%1$d ta vosita ishlatildi</item>
+    </plurals>
+    <string name="timeline_minimal_child_running">%1$s: %2$s</string>
     <string name="timeline_explore_title">O‘rganildi — %1$s</string>
     <string name="timeline_list_separator">%1$s · %2$s</string>
     <string name="timeline_role_you">Siz</string>
@@ -1126,6 +1153,8 @@
     <string name="session_chat_sheet_timeline_style_picker_step_rail_subtitle">Chiziqda har bir qadam uchun bitta qator, agent ishlayotganda jonli</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_title">Faoliyat kartasi</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_subtitle">Ishlayotgan qadamlar bitta jonli kartada, so‘ng xulosaga aylanadi</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_title">Minimal</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_subtitle">Har bir qadamlar ketma-ketligi uchun bitta sodda qator, tafsilotlar bir bosishda</string>
     <string name="session_chat_sheet_picker_model">Model</string>
     <string name="session_chat_sheet_picker_agent_mode">Agent rejimi</string>
     <string name="session_chat_sheet_picker_back_to_providers">Provayderlarga qaytish</string>
@@ -1282,7 +1311,7 @@
     <string name="settings_collapse_tool_calls_title">Ketma-ket vositalarni guruhlash</string>
     <string name="settings_collapse_tool_calls_subtitle">Ketma-ket vosita chaqiruvlarini bitta xulosa kartasida ko‘rsatish</string>
     <string name="settings_link_cards_title">Havola kartalari</string>
-    <string name="settings_link_cards_subtitle">Xabar oxirida har bir veb-havola uchun karta ko‘rsatish</string>
+    <string name="settings_link_cards_subtitle">Xabar oxirida har bir pull request va issue havolasi uchun karta ko‘rsatish</string>
     <string name="settings_timeline_style_title">Xronologiya uslubi</string>
     <string name="settings_timeline_style_standard_title">Standart</string>
     <string name="settings_timeline_style_standard_subtitle">Agent xabarlari orasida vosita kartalari va guruhlar</string>
@@ -1290,6 +1319,8 @@
     <string name="settings_timeline_style_step_rail_subtitle">Chiziqda har bir qadam uchun bitta qator, agent ishlayotganda jonli</string>
     <string name="settings_timeline_style_activity_card_title">Faoliyat kartasi</string>
     <string name="settings_timeline_style_activity_card_subtitle">Ishlayotgan qadamlar bitta jonli kartada, so‘ng xulosaga aylanadi</string>
+    <string name="settings_timeline_style_minimal_title">Minimal</string>
+    <string name="settings_timeline_style_minimal_subtitle">Har bir qadamlar ketma-ketligi uchun bitta sodda qator, tafsilotlar bir bosishda</string>
     <string name="settings_follow_up_title">Ish paytida yuborish</string>
     <string name="settings_follow_up_steer">Yo‘naltirish</string>
     <string name="settings_follow_up_queue">Navbat</string>
@@ -1710,6 +1741,10 @@
     <string name="component_composer_model_effort">Model %1$s, mulohaza darajasi %2$s</string>
     <string name="component_activity_card_working">Ishlamoqda</string>
     <string name="component_activity_card_opens_activity">%1$s, faoliyatni ochadi</string>
+    <plurals name="component_activity_line_failed_count">
+        <item quantity="one">%1$d tasi bajarilmadi</item>
+        <item quantity="other">%1$d tasi bajarilmadi</item>
+    </plurals>
     <string name="component_image_loading_label">%1$s, yuklanmoqda</string>
     <string name="session_list_dock_new_session">Yangi seans</string>
     <string name="component_composer_always_allows">Doim ruxsat beriladi: %1$s</string>
@@ -1871,6 +1906,8 @@
     <string name="component_truncation_row_full_message_title">To‘liq xabarni ko‘rsatish</string>
     <string name="component_truncation_row_full_message_caption">%2$s belgidan %1$s tasi ko‘rsatilgan</string>
     <string name="component_truncation_row_full_message_hint">Butun xabarni ochadi</string>
+    <string name="component_link_card_pull_request">Pull request · %1$s</string>
+    <string name="component_link_card_issue">Issue · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">Yana %1$d ta havola</item>
         <item quantity="other">Yana %1$d ta havola</item>

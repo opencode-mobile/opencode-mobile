@@ -7,7 +7,6 @@ enum RenderedMarkdownGalleryMocks {
         let variant: OpenCodeRenderedMarkdownVariant
         let rawMarkdown: String
         let document: NativeMarkdownDocument
-        let usesOutgoingMessage: Bool
     }
 
     private static let assistantMarkdown = """
@@ -155,6 +154,28 @@ enum RenderedMarkdownGalleryMocks {
     Body text with *emphasis*, **strong**, `inline code`, a [link](https://example.com), and https://example.com/bare.
     """
 
+    private static let listsMarkdown = """
+    1. Update the parser
+       - Keep nested items **indented**
+       - Read `- [x]` task markers
+    2. Run the checks
+       - [x] Parser tests
+       - [ ] Android and iOS screens
+         ```bash
+         scripts/evidence.sh rendered-markdown ios android
+         ```
+    3. Rename session_list_item, not ~~session list item~~
+
+    > The reviewer asked:
+    >
+    > > Do names in `shared/markdown-core` and `android/app` stay whole when a line wraps?
+
+    | File | Added | Removed |
+    | :--- | ---: | ---: |
+    | OpenCodeMarkdown.kt | 412 | 187 |
+    | Theme.kt | 9 | 7 |
+    """
+
     static func sample(_ id: String) -> Sample? {
         samples.first { $0.id == id }
     }
@@ -165,64 +186,63 @@ enum RenderedMarkdownGalleryMocks {
             label: "Assistant",
             variant: .assistantMessage,
             rawMarkdown: assistantMarkdown,
-            document: OpenCodeRenderedMarkdownParser.parse(assistantMarkdown),
-            usesOutgoingMessage: false
+            document: OpenCodeRenderedMarkdownParser.parse(assistantMarkdown)
         ),
         Sample(
-            id: "request",
-            label: "Request",
-            variant: .outgoingMessage,
-            rawMarkdown: outgoingMarkdown,
-            document: OpenCodeRenderedMarkdownParser.parse(outgoingMarkdown),
-            usesOutgoingMessage: true
-        ),
-        Sample(
-            id: "code",
-            label: "Code",
+            id: "lists",
+            label: "Lists",
             variant: .assistantMessage,
-            rawMarkdown: codeMarkdown,
-            document: OpenCodeRenderedMarkdownParser.parse(codeMarkdown),
-            usesOutgoingMessage: false
-        ),
-        Sample(
-            id: "languages",
-            label: "Languages",
-            variant: .standalone,
-            rawMarkdown: languagesMarkdown,
-            document: OpenCodeRenderedMarkdownParser.parse(languagesMarkdown),
-            usesOutgoingMessage: false
-        ),
-        Sample(
-            id: "rich",
-            label: "Rich",
-            variant: .assistantMessage,
-            rawMarkdown: richMarkdown,
-            document: OpenCodeRenderedMarkdownParser.parse(richMarkdown),
-            usesOutgoingMessage: false
-        ),
-        Sample(
-            id: "table",
-            label: "Table",
-            variant: .assistantMessage,
-            rawMarkdown: tableMarkdown,
-            document: OpenCodeRenderedMarkdownParser.parse(tableMarkdown),
-            usesOutgoingMessage: false
-        ),
-        Sample(
-            id: "diff",
-            label: "Diff",
-            variant: .standalone,
-            rawMarkdown: diffMarkdown,
-            document: OpenCodeRenderedMarkdownParser.parse(diffMarkdown),
-            usesOutgoingMessage: false
+            rawMarkdown: listsMarkdown,
+            document: OpenCodeRenderedMarkdownParser.parse(listsMarkdown)
         ),
         Sample(
             id: "headings",
             label: "Headings",
             variant: .assistantMessage,
             rawMarkdown: headingsMarkdown,
-            document: OpenCodeRenderedMarkdownParser.parse(headingsMarkdown),
-            usesOutgoingMessage: false
+            document: OpenCodeRenderedMarkdownParser.parse(headingsMarkdown)
+        ),
+        Sample(
+            id: "request",
+            label: "Request",
+            variant: .outgoingMessage,
+            rawMarkdown: outgoingMarkdown,
+            document: OpenCodeRenderedMarkdownParser.parse(outgoingMarkdown)
+        ),
+        Sample(
+            id: "code",
+            label: "Code",
+            variant: .assistantMessage,
+            rawMarkdown: codeMarkdown,
+            document: OpenCodeRenderedMarkdownParser.parse(codeMarkdown)
+        ),
+        Sample(
+            id: "languages",
+            label: "Languages",
+            variant: .standalone,
+            rawMarkdown: languagesMarkdown,
+            document: OpenCodeRenderedMarkdownParser.parse(languagesMarkdown)
+        ),
+        Sample(
+            id: "rich",
+            label: "Rich",
+            variant: .assistantMessage,
+            rawMarkdown: richMarkdown,
+            document: OpenCodeRenderedMarkdownParser.parse(richMarkdown)
+        ),
+        Sample(
+            id: "table",
+            label: "Table",
+            variant: .assistantMessage,
+            rawMarkdown: tableMarkdown,
+            document: OpenCodeRenderedMarkdownParser.parse(tableMarkdown)
+        ),
+        Sample(
+            id: "diff",
+            label: "Diff",
+            variant: .standalone,
+            rawMarkdown: diffMarkdown,
+            document: OpenCodeRenderedMarkdownParser.parse(diffMarkdown)
         )
     ]
 }

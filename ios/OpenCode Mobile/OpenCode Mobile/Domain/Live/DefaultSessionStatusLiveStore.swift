@@ -58,6 +58,10 @@ final class DefaultSessionStatusLiveStore: SessionStatusLiveStore {
         }
     }
 
+    func currentActivity(directory: String) -> SessionActivitySnapshot? {
+        cache[directory]?.currentValue
+    }
+
     func invalidate(directory: String?) async {
         let keys: [ProjectionKey]
         if let directory {

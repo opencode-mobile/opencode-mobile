@@ -956,6 +956,8 @@ private struct SessionChatMessageActionsGestureModifier: ViewModifier {
                 .environment(\.markdownCodeBlockTapAction) { code in onOpenMessageActions(.codeBlock(code)) }
                 .onLongPressGesture { onOpenMessageActions(.text) }
                 .openCodeMessageSecondaryClick(onOpenMessageActions)
+                // Without a container the label replaces that of every text and button inside.
+                .accessibilityElement(children: .contain)
                 .accessibilityLabel(Text(accessibilityLabel))
                 .accessibilityHint(Text("timeline.message.actions_hint_long_press"))
         } else {
@@ -1114,7 +1116,10 @@ private struct AssistantMessageContent: View {
                 case .stepRail(_, let block):
                     stepRail(block.withLive(block.id == stepRailState.liveRailID))
                 case .activityCard(_, let block):
-                    activityCard(block)
+                    switch block.style {
+                    case .card: activityCard(block)
+                    case .minimal: minimalLine(block)
+                    }
                 }
             }
         }
@@ -1158,6 +1163,32 @@ private struct AssistantMessageContent: View {
             onAgentTap: { id in card.steps.first { $0.id == id }.flatMap(stepAction(for:))?() },
             onOpen: { onOpenActivityCard(card.id) }
         )
+    }
+
+    /// Minimal (#1403): the run's line opens the same activity sheet; a running child session's
+    /// line pushes that session, or opens the sheet until its session is known.
+    private func minimalLine(_ card: SessionChatActivityCardBlock) -> some View {
+        let line = SessionChatMinimalLine(
+            card: card,
+            childActions: stepRailState.childActions,
+            footer: stepRailState.activityFooters[card.id]
+        )
+        let openActivity = { onOpenActivityCard(card.id) }
+        return OpenCodeActivityLineStack {
+            // One view for both states, so the line stays put when the run settles.
+            if let run = line.run {
+                OpenCodeActivityLine(text: run.text.resolved, state: run.state, onTap: openActivity)
+            }
+            ForEach(line.children) { child in
+                let openChild = card.steps.first { $0.id == child.id }.flatMap(stepAction(for:))
+                OpenCodeActivityLine(
+                    text: child.text.resolved,
+                    state: .running(startedAtMs: child.startedAtMs),
+                    destination: openChild == nil ? .activity : .childSession,
+                    onTap: openChild ?? openActivity
+                )
+            }
+        }
     }
 
     private var tapActions: SessionChatStepTapActions {

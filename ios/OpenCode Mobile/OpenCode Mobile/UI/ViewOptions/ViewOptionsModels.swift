@@ -62,6 +62,7 @@ extension SessionChatTimelineStyle {
         case .standard: "settings.timeline_style.standard.title"
         case .stepRail: "settings.timeline_style.step_rail.title"
         case .activityCard: "settings.timeline_style.activity_card.title"
+        case .minimal: "settings.timeline_style.minimal.title"
         }
     }
 
@@ -70,6 +71,7 @@ extension SessionChatTimelineStyle {
         case .standard: "settings.timeline_style.standard.subtitle"
         case .stepRail: "settings.timeline_style.step_rail.subtitle"
         case .activityCard: "settings.timeline_style.activity_card.subtitle"
+        case .minimal: "settings.timeline_style.minimal.subtitle"
         }
     }
 }

@@ -19,6 +19,7 @@ import dev.opencode.mobile.ui.componentgallery.components.MessageListGalleryMock
 import dev.opencode.mobile.ui.componentgallery.components.MessageListGalleryPreview
 import dev.opencode.mobile.ui.componentgallery.components.OutgoingMessageSample
 import dev.opencode.mobile.ui.componentgallery.components.RenderedMarkdownGalleryMocks
+import dev.opencode.mobile.ui.componentgallery.components.RenderedMarkdownSample
 import dev.opencode.mobile.ui.componentgallery.components.SHELL_ROW_GALLERY_LONG_COMMAND
 import dev.opencode.mobile.ui.componentgallery.components.SHELL_ROW_GALLERY_SHORT_COMMAND
 import dev.opencode.mobile.ui.componentgallery.components.StepRailGalleryLiveTurn
@@ -27,6 +28,8 @@ import dev.opencode.mobile.ui.componentgallery.components.ratioImage
 import dev.opencode.mobile.ui.componentgallery.components.taskRowGallerySamples
 import dev.opencode.mobile.ui.components.INLINE_DECODE_MAX_DIMENSION
 import dev.opencode.mobile.ui.components.LocalOpenCodeGalleryImageLoader
+import dev.opencode.mobile.ui.componentgallery.components.ActivityLineSample
+import dev.opencode.mobile.ui.componentgallery.components.ActivityLineSampleView
 import dev.opencode.mobile.ui.components.OpenCodeActivityCard
 import dev.opencode.mobile.ui.components.OpenCodeActivityCardSamples
 import dev.opencode.mobile.ui.components.OpenCodeActivityCardState
@@ -55,7 +58,6 @@ import dev.opencode.mobile.ui.components.OpenCodeOutgoingMessageLabel
 import dev.opencode.mobile.ui.components.OpenCodeOutgoingMessageLimit
 import dev.opencode.mobile.ui.components.OpenCodeOutgoingMessageSteering
 import dev.opencode.mobile.ui.components.OpenCodeReasoningRow
-import dev.opencode.mobile.ui.components.OpenCodeRenderedMarkdown
 import dev.opencode.mobile.ui.components.OpenCodeShellRow
 import dev.opencode.mobile.ui.components.OpenCodeStepRail
 import dev.opencode.mobile.ui.components.OpenCodeStepRailItem
@@ -98,6 +100,7 @@ internal fun chatCaptures(): List<ComponentCaptureComponent> =
         shellRowCaptures(),
         stepRailCaptures(),
         activityCardCaptures(),
+        activityLineCaptures(),
         workingIndicatorCaptures(),
         reasoningRowCaptures(),
     )
@@ -440,17 +443,7 @@ private fun renderedMarkdownCaptures(): ComponentCaptureComponent {
         id: String,
         sampleId: String,
     ) = ComponentCaptureState(id) {
-        val sample = RenderedMarkdownGalleryMocks.samples.first { it.id == sampleId }
-        if (sample.usesOutgoingMessage) {
-            OpenCodeOutgoingMessage(
-                text = sample.rawMarkdown,
-                renderedMarkdown = sample.document,
-                metadataLabel = "Build · Claude Sonnet · just now",
-                modifier = Modifier.fillMaxWidth(),
-            )
-        } else {
-            OpenCodeRenderedMarkdown(document = sample.document, variant = sample.variant, modifier = Modifier.fillMaxWidth())
-        }
+        RenderedMarkdownSample(RenderedMarkdownGalleryMocks.samples.first { it.id == sampleId })
     }
     val noSample = "The Android gallery has no rendered markdown sample for this state"
     return ComponentCaptureComponent(
@@ -465,8 +458,10 @@ private fun renderedMarkdownCaptures(): ComponentCaptureComponent {
                 state("rich", "rich"),
                 state("table", "table"),
                 state("diff", "diff"),
+                state("headings-and-inline", "headings"),
+                state("lists", "lists"),
             ),
-        skipped = listOf(ComponentCaptureSkip("headings-and-inline", noSample), ComponentCaptureSkip("role-to-token-map", noSample)),
+        skipped = listOf(ComponentCaptureSkip("role-to-token-map", noSample)),
     )
 }
 
@@ -838,6 +833,31 @@ private fun activityCardCaptures(): ComponentCaptureComponent {
                 state("settled-failed") { settled(OpenCodeActivityStatus.Failed, 7, samples.SETTLED_FAILED_NAMES) },
                 state("settled-stopped") { settled(OpenCodeActivityStatus.Interrupted, 6, samples.SETTLED_NAMES) },
                 state("with-tool-images", images = 4) { settled(OpenCodeActivityStatus.Completed, 6, samples.SETTLED_NAMES) },
+            ),
+    )
+}
+
+private fun activityLineCaptures(): ComponentCaptureComponent {
+    fun state(
+        id: String,
+        sample: ActivityLineSample,
+        images: Int = 0,
+    ) = ComponentCaptureState(id, note = if (images > 0) TOOL_IMAGES_NOTE else null) {
+        val nowMs = remember { System.currentTimeMillis() }
+        if (images > 0) WithToolImages(images) { ActivityLineSampleView(sample, nowMs) } else ActivityLineSampleView(sample, nowMs)
+    }
+    return ComponentCaptureComponent(
+        id = "activity-line",
+        states =
+            listOf(
+                state("running", ActivityLineSample.Running),
+                state("running-with-agent", ActivityLineSample.RunningWithAgent),
+                state("finished", ActivityLineSample.Finished),
+                state("finished-failed", ActivityLineSample.FinishedFailed),
+                state("long-failed", ActivityLineSample.LongFailed),
+                state("thought", ActivityLineSample.Thought),
+                state("between-messages", ActivityLineSample.BetweenMessages),
+                state("with-tool-images", ActivityLineSample.Finished, images = 2),
             ),
     )
 }

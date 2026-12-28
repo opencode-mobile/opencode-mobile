@@ -131,10 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile ถูกล็อกอยู่</string>
     <string name="privacy_cover_unlock">ปลดล็อก</string>
     <string name="servers_title">เซิร์ฟเวอร์</string>
-    <plurals name="servers_profile_count">
-        <item quantity="other">การเชื่อมต่อเซิร์ฟเวอร์ที่บันทึกไว้ %1$d รายการ</item>
-    </plurals>
-    <string name="servers_saved">บันทึกแล้ว</string>
     <string name="server_health_title">สถานะเซิร์ฟเวอร์</string>
     <string name="server_health_now">ตอนนี้</string>
     <string name="server_health_range_hour">1 ชม.</string>
@@ -195,11 +191,9 @@
     <string name="server_health_status_offline">ออฟไลน์</string>
     <string name="server_health_status_auth_failed">ยืนยันตัวตนไม่สำเร็จ</string>
     <string name="server_health_status_stopped">ไม่ได้วัด</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="other">เวลาทำงาน %1$s · วันนี้เชื่อมต่อใหม่ %2$d ครั้ง</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="other">เชื่อมต่อใหม่ %1$d ครั้งใน 24 ชม.</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">กำลังวัด…</string>
-    <string name="server_health_details">รายละเอียด</string>
     <string name="server_health_open_details">เปิดสถานะเซิร์ฟเวอร์</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">%1$s ที่แล้ว</string>
@@ -839,6 +833,33 @@
     <string name="timeline_step_skill_named">ทักษะ %1$s</string>
     <string name="timeline_step_thought_duration">คิดแล้ว · %1$s</string>
     <string name="timeline_step_tool_named">%1$s %2$s</string>
+    <string name="timeline_minimal_edited_named">แก้ไข %1$s แล้ว</string>
+    <plurals name="timeline_minimal_edited_count">
+        <item quantity="other">แก้ไข %1$d ไฟล์แล้ว</item>
+    </plurals>
+    <plurals name="timeline_minimal_ran_count">
+        <item quantity="other">รัน %1$d คำสั่งแล้ว</item>
+    </plurals>
+    <string name="timeline_minimal_used_named">ใช้ %1$s แล้ว</string>
+    <plurals name="timeline_minimal_used_agents_count">
+        <item quantity="other">ใช้ %1$d เอเจนต์แล้ว</item>
+    </plurals>
+    <string name="timeline_minimal_read_named">อ่าน %1$s แล้ว</string>
+    <plurals name="timeline_minimal_read_count">
+        <item quantity="other">อ่าน %1$d ไฟล์แล้ว</item>
+    </plurals>
+    <string name="timeline_minimal_searched_named">ค้นหา %1$s แล้ว</string>
+    <plurals name="timeline_minimal_searched_count">
+        <item quantity="other">ค้นหาแล้ว %1$d ครั้ง</item>
+    </plurals>
+    <string name="timeline_minimal_fetched_named">ดึงข้อมูล %1$s แล้ว</string>
+    <plurals name="timeline_minimal_fetched_count">
+        <item quantity="other">ดึงข้อมูล %1$d หน้าแล้ว</item>
+    </plurals>
+    <plurals name="timeline_minimal_used_tools_count">
+        <item quantity="other">ใช้ %1$d เครื่องมือแล้ว</item>
+    </plurals>
+    <string name="timeline_minimal_child_running">%1$s: %2$s</string>
     <string name="timeline_explore_title">สำรวจแล้ว — %1$s</string>
     <string name="timeline_list_separator">%1$s · %2$s</string>
     <string name="timeline_role_you">คุณ</string>
@@ -1065,6 +1086,8 @@
     <string name="session_chat_sheet_timeline_style_picker_step_rail_subtitle">หนึ่งบรรทัดต่อหนึ่งขั้นตอนบนราง อัปเดตสดขณะเอเจนต์ทำงาน</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_title">Activity Card</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_subtitle">ขั้นตอนที่กำลังทำงานแสดงในการ์ดเดียวแบบเรียลไทม์ แล้วย่อเป็นสรุป</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_title">Minimal</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_subtitle">หนึ่งบรรทัดเรียบๆ ต่อขั้นตอนที่ต่อเนื่องกันแต่ละชุด ดูรายละเอียดได้ในแตะเดียว</string>
     <string name="session_chat_sheet_picker_model">โมเดล</string>
     <string name="session_chat_sheet_picker_agent_mode">โหมดเอเจนต์</string>
     <string name="session_chat_sheet_picker_back_to_providers">กลับไปที่ผู้ให้บริการ</string>
@@ -1210,7 +1233,7 @@
     <string name="settings_collapse_tool_calls_title">จัดกลุ่มเครื่องมือที่ต่อเนื่องกัน</string>
     <string name="settings_collapse_tool_calls_subtitle">แสดงการเรียกเครื่องมือที่ต่อเนื่องกันเป็นการ์ดสรุปใบเดียว</string>
     <string name="settings_link_cards_title">การ์ดลิงก์</string>
-    <string name="settings_link_cards_subtitle">แสดงการ์ดสำหรับลิงก์เว็บแต่ละรายการที่ท้ายข้อความ</string>
+    <string name="settings_link_cards_subtitle">แสดงการ์ดสำหรับลิงก์ Pull request และ Issue แต่ละรายการที่ท้ายข้อความ</string>
     <string name="settings_timeline_style_title">รูปแบบไทม์ไลน์</string>
     <string name="settings_timeline_style_standard_title">มาตรฐาน</string>
     <string name="settings_timeline_style_standard_subtitle">การ์ดเครื่องมือและกลุ่มระหว่างข้อความของเอเจนต์</string>
@@ -1218,6 +1241,8 @@
     <string name="settings_timeline_style_step_rail_subtitle">หนึ่งบรรทัดต่อหนึ่งขั้นตอนบนราง อัปเดตสดขณะเอเจนต์ทำงาน</string>
     <string name="settings_timeline_style_activity_card_title">Activity Card</string>
     <string name="settings_timeline_style_activity_card_subtitle">ขั้นตอนที่กำลังทำงานแสดงในการ์ดเดียวแบบเรียลไทม์ แล้วย่อเป็นสรุป</string>
+    <string name="settings_timeline_style_minimal_title">Minimal</string>
+    <string name="settings_timeline_style_minimal_subtitle">หนึ่งบรรทัดเรียบๆ ต่อขั้นตอนที่ต่อเนื่องกันแต่ละชุด ดูรายละเอียดได้ในแตะเดียว</string>
     <string name="settings_follow_up_title">การส่งระหว่างทำงาน</string>
     <string name="settings_follow_up_steer">ชี้นำ</string>
     <string name="settings_follow_up_queue">คิว</string>
@@ -1618,6 +1643,9 @@
     <string name="component_composer_model_effort">โมเดล %1$s, ระดับการให้เหตุผล %2$s</string>
     <string name="component_activity_card_working">กำลังทำงาน</string>
     <string name="component_activity_card_opens_activity">%1$s, เปิดกิจกรรม</string>
+    <plurals name="component_activity_line_failed_count">
+        <item quantity="other">ล้มเหลว %1$d รายการ</item>
+    </plurals>
     <string name="component_image_loading_label">%1$s, กำลังโหลด</string>
     <string name="session_list_dock_new_session">เซสชันใหม่</string>
     <string name="component_composer_always_allows">อนุญาตเสมอ: %1$s</string>
@@ -1771,6 +1799,8 @@
     <string name="component_truncation_row_full_message_title">แสดงข้อความทั้งหมด</string>
     <string name="component_truncation_row_full_message_caption">แสดง %1$s จาก %2$s ตัวอักษร</string>
     <string name="component_truncation_row_full_message_hint">เปิดข้อความทั้งหมด</string>
+    <string name="component_link_card_pull_request">Pull request · %1$s</string>
+    <string name="component_link_card_issue">Issue · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="other">อีก %1$d ลิงก์</item>
     </plurals>

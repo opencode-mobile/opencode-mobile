@@ -579,7 +579,9 @@ struct SessionStatusLiveStoreTests {
         let eventStream = FakeForegroundEventStream()
         let store = DefaultSessionStatusLiveStore(
             sessionRepository: repository,
-            eventStream: eventStream
+            eventStream: eventStream,
+            // Held still, or on a busy machine the entry expires before it is read.
+            clock: ControllableSyncClock()
         )
 
         store.setOptimistic(directory: "/repo", sessionID: "ses-1", activity: .running)

@@ -131,10 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobileはロックされています</string>
     <string name="privacy_cover_unlock">ロック解除</string>
     <string name="servers_title">サーバー</string>
-    <plurals name="servers_profile_count">
-        <item quantity="other">保存済みのサーバー接続 %1$d件</item>
-    </plurals>
-    <string name="servers_saved">保存済み</string>
     <string name="server_health_title">サーバーの状態</string>
     <string name="server_health_now">現在</string>
     <string name="server_health_range_hour">1時間</string>
@@ -195,11 +191,9 @@
     <string name="server_health_status_offline">オフライン</string>
     <string name="server_health_status_auth_failed">認証失敗</string>
     <string name="server_health_status_stopped">計測停止中</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="other">稼働時間 %1$s · 本日の再接続 %2$d回</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="other">24時間で再接続 %1$d回</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">計測中…</string>
-    <string name="server_health_details">詳細</string>
     <string name="server_health_open_details">サーバーの状態を開く</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">%1$s前</string>
@@ -839,6 +833,33 @@
     <string name="timeline_step_skill_named">スキル %1$s</string>
     <string name="timeline_step_thought_duration">思考 · %1$s</string>
     <string name="timeline_step_tool_named">%1$s %2$s</string>
+    <string name="timeline_minimal_edited_named">%1$sを編集しました</string>
+    <plurals name="timeline_minimal_edited_count">
+        <item quantity="other">ファイル%1$d件を編集しました</item>
+    </plurals>
+    <plurals name="timeline_minimal_ran_count">
+        <item quantity="other">コマンド%1$d件を実行しました</item>
+    </plurals>
+    <string name="timeline_minimal_used_named">%1$sを使用しました</string>
+    <plurals name="timeline_minimal_used_agents_count">
+        <item quantity="other">エージェント%1$d件を使用しました</item>
+    </plurals>
+    <string name="timeline_minimal_read_named">%1$sを読み取りました</string>
+    <plurals name="timeline_minimal_read_count">
+        <item quantity="other">ファイル%1$d件を読み取りました</item>
+    </plurals>
+    <string name="timeline_minimal_searched_named">%1$sを検索しました</string>
+    <plurals name="timeline_minimal_searched_count">
+        <item quantity="other">%1$d回検索しました</item>
+    </plurals>
+    <string name="timeline_minimal_fetched_named">%1$sを取得しました</string>
+    <plurals name="timeline_minimal_fetched_count">
+        <item quantity="other">ページ%1$d件を取得しました</item>
+    </plurals>
+    <plurals name="timeline_minimal_used_tools_count">
+        <item quantity="other">ツール%1$d件を使用しました</item>
+    </plurals>
+    <string name="timeline_minimal_child_running">%1$s: %2$s</string>
     <string name="timeline_explore_title">調査済み — %1$s</string>
     <string name="timeline_list_separator">%1$s · %2$s</string>
     <string name="timeline_role_you">あなた</string>
@@ -1065,6 +1086,8 @@
     <string name="session_chat_sheet_timeline_style_picker_step_rail_subtitle">レール上にステップごとに1行、エージェントの作業中はリアルタイムで更新</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_title">アクティビティカード</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_subtitle">実行中のステップを1枚のカードにまとめ、完了後は要約に折りたたみ</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_title">ミニマル</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_subtitle">一連のステップを控えめな1行で表示。詳細はタップひとつで確認</string>
     <string name="session_chat_sheet_picker_model">モデル</string>
     <string name="session_chat_sheet_picker_agent_mode">エージェントモード</string>
     <string name="session_chat_sheet_picker_back_to_providers">プロバイダーに戻る</string>
@@ -1210,7 +1233,7 @@
     <string name="settings_collapse_tool_calls_title">連続するツールをまとめる</string>
     <string name="settings_collapse_tool_calls_subtitle">連続するツール呼び出しを1枚の概要カードで表示</string>
     <string name="settings_link_cards_title">リンクカード</string>
-    <string name="settings_link_cards_subtitle">メッセージの末尾に各Webリンクのカードを表示します</string>
+    <string name="settings_link_cards_subtitle">メッセージの末尾に、リンクされた各プルリクエストとIssueのカードを表示します</string>
     <string name="settings_timeline_style_title">タイムラインスタイル</string>
     <string name="settings_timeline_style_standard_title">標準</string>
     <string name="settings_timeline_style_standard_subtitle">エージェントのメッセージの間にツールカードとグループを表示</string>
@@ -1218,6 +1241,8 @@
     <string name="settings_timeline_style_step_rail_subtitle">レール上にステップごとに1行、エージェントの作業中はリアルタイムで更新</string>
     <string name="settings_timeline_style_activity_card_title">アクティビティカード</string>
     <string name="settings_timeline_style_activity_card_subtitle">実行中のステップを1枚のカードにまとめ、完了後は要約に折りたたみ</string>
+    <string name="settings_timeline_style_minimal_title">ミニマル</string>
+    <string name="settings_timeline_style_minimal_subtitle">一連のステップを控えめな1行で表示。詳細はタップひとつで確認</string>
     <string name="settings_follow_up_title">作業中の送信</string>
     <string name="settings_follow_up_steer">割り込み</string>
     <string name="settings_follow_up_queue">キュー</string>
@@ -1618,6 +1643,9 @@
     <string name="component_composer_model_effort">モデル %1$s、推論レベル %2$s</string>
     <string name="component_activity_card_working">作業中</string>
     <string name="component_activity_card_opens_activity">%1$s、アクティビティを開く</string>
+    <plurals name="component_activity_line_failed_count">
+        <item quantity="other">%1$d件失敗</item>
+    </plurals>
     <string name="component_image_loading_label">%1$s、読み込み中</string>
     <string name="session_list_dock_new_session">新しいセッション</string>
     <string name="component_composer_always_allows">常に許可: %1$s</string>
@@ -1771,6 +1799,8 @@
     <string name="component_truncation_row_full_message_title">メッセージ全文を表示</string>
     <string name="component_truncation_row_full_message_caption">%2$s文字中%1$s文字を表示中</string>
     <string name="component_truncation_row_full_message_hint">メッセージ全体を開きます</string>
+    <string name="component_link_card_pull_request">プルリクエスト · %1$s</string>
+    <string name="component_link_card_issue">Issue · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="other">他 %1$d 件のリンク</item>
     </plurals>

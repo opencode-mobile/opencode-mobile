@@ -32,6 +32,10 @@ final class DefaultQuestionLiveStore: QuestionLiveStore {
         }
     }
 
+    func currentQuestions(directory: String) -> [QuestionRequest]? {
+        cache[directory]?.currentValue
+    }
+
     func invalidate(directory: String?) {
         let keys: [ProjectionKey]
         if let directory {

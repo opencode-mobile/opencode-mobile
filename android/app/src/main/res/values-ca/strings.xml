@@ -131,12 +131,6 @@
     <string name="privacy_cover_locked_label">OpenCode Mobile està bloquejat</string>
     <string name="privacy_cover_unlock">Desbloqueja</string>
     <string name="servers_title">Servidors</string>
-    <plurals name="servers_profile_count">
-        <item quantity="one">%1$d connexió desada</item>
-        <item quantity="many">%1$d de connexions desades</item>
-        <item quantity="other">%1$d connexions desades</item>
-    </plurals>
-    <string name="servers_saved">Desades</string>
     <string name="server_health_title">Estat del servidor</string>
     <string name="server_health_now">ara</string>
     <string name="server_health_range_hour">1 h</string>
@@ -199,13 +193,11 @@
     <string name="server_health_status_offline">Sense connexió</string>
     <string name="server_health_status_auth_failed">Autenticació fallida</string>
     <string name="server_health_status_stopped">Sense mesurar</string>
-    <plurals name="server_health_quick_view_summary">
-        <item quantity="one">Temps d\'activitat %1$s · %2$d reconnexió avui</item>
-        <item quantity="many">Temps d\'activitat %1$s · %2$d de reconnexions avui</item>
-        <item quantity="other">Temps d\'activitat %1$s · %2$d reconnexions avui</item>
+    <plurals name="server_health_quick_view_reconnects">
+        <item quantity="one">%1$d reconnexió en 24 h</item>
+        <item quantity="many">%1$d de reconnexions en 24 h</item>
+        <item quantity="other">%1$d reconnexions en 24 h</item>
     </plurals>
-    <string name="server_health_quick_view_measuring">Mesurant…</string>
-    <string name="server_health_details">Detalls</string>
     <string name="server_health_open_details">Obre l\'estat del servidor</string>
     <string name="server_health_unknown_value">—</string>
     <string name="server_health_axis_ago">fa %1$s</string>
@@ -941,6 +933,47 @@
     <string name="timeline_step_skill_named">Habilitat %1$s</string>
     <string name="timeline_step_thought_duration">Ha pensat · %1$s</string>
     <string name="timeline_step_tool_named">%1$s %2$s</string>
+    <string name="timeline_minimal_edited_named">S\'ha editat %1$s</string>
+    <plurals name="timeline_minimal_edited_count">
+        <item quantity="one">S\'ha editat %1$d fitxer</item>
+        <item quantity="many">S\'han editat %1$d de fitxers</item>
+        <item quantity="other">S\'han editat %1$d fitxers</item>
+    </plurals>
+    <plurals name="timeline_minimal_ran_count">
+        <item quantity="one">S\'ha executat %1$d ordre</item>
+        <item quantity="many">S\'han executat %1$d d\'ordres</item>
+        <item quantity="other">S\'han executat %1$d ordres</item>
+    </plurals>
+    <string name="timeline_minimal_used_named">S\'ha utilitzat %1$s</string>
+    <plurals name="timeline_minimal_used_agents_count">
+        <item quantity="one">S\'ha utilitzat %1$d agent</item>
+        <item quantity="many">S\'han utilitzat %1$d d\'agents</item>
+        <item quantity="other">S\'han utilitzat %1$d agents</item>
+    </plurals>
+    <string name="timeline_minimal_read_named">S\'ha llegit %1$s</string>
+    <plurals name="timeline_minimal_read_count">
+        <item quantity="one">S\'ha llegit %1$d fitxer</item>
+        <item quantity="many">S\'han llegit %1$d de fitxers</item>
+        <item quantity="other">S\'han llegit %1$d fitxers</item>
+    </plurals>
+    <string name="timeline_minimal_searched_named">S\'ha cercat %1$s</string>
+    <plurals name="timeline_minimal_searched_count">
+        <item quantity="one">S\'ha cercat %1$d vegada</item>
+        <item quantity="many">S\'ha cercat %1$d de vegades</item>
+        <item quantity="other">S\'ha cercat %1$d vegades</item>
+    </plurals>
+    <string name="timeline_minimal_fetched_named">S\'ha obtingut %1$s</string>
+    <plurals name="timeline_minimal_fetched_count">
+        <item quantity="one">S\'ha obtingut %1$d pàgina</item>
+        <item quantity="many">S\'han obtingut %1$d de pàgines</item>
+        <item quantity="other">S\'han obtingut %1$d pàgines</item>
+    </plurals>
+    <plurals name="timeline_minimal_used_tools_count">
+        <item quantity="one">S\'ha utilitzat %1$d eina</item>
+        <item quantity="many">S\'han utilitzat %1$d d\'eines</item>
+        <item quantity="other">S\'han utilitzat %1$d eines</item>
+    </plurals>
+    <string name="timeline_minimal_child_running">%1$s: %2$s</string>
     <string name="timeline_explore_title">Explorat — %1$s</string>
     <string name="timeline_list_separator">%1$s · %2$s</string>
     <string name="timeline_role_you">Tu</string>
@@ -1187,6 +1220,8 @@
     <string name="session_chat_sheet_timeline_style_picker_step_rail_subtitle">Una línia per pas en un carril, en directe mentre l\'agent treballa</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_title">Targeta d\'activitat</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_subtitle">Els passos en curs en una targeta en directe que es plega en un resum</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_title">Minimalista</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_subtitle">Una línia discreta per a cada sèrie de passos, amb els detalls a un toc</string>
     <string name="session_chat_sheet_picker_model">Model</string>
     <string name="session_chat_sheet_picker_agent_mode">Mode de l\'agent</string>
     <string name="session_chat_sheet_picker_back_to_providers">Torna als proveïdors</string>
@@ -1354,7 +1389,7 @@
     <string name="settings_collapse_tool_calls_title">Agrupa les eines consecutives</string>
     <string name="settings_collapse_tool_calls_subtitle">Mostra les crides d\'eina consecutives com una sola targeta de resum</string>
     <string name="settings_link_cards_title">Targetes d’enllaços</string>
-    <string name="settings_link_cards_subtitle">Mostra una targeta per a cada enllaç web al final del missatge</string>
+    <string name="settings_link_cards_subtitle">Mostra una targeta al final del missatge per a cada enllaç a una pull request o incidència</string>
     <string name="settings_timeline_style_title">Estil de la cronologia</string>
     <string name="settings_timeline_style_standard_title">Estàndard</string>
     <string name="settings_timeline_style_standard_subtitle">Targetes i grups d\'eines entre els missatges de l\'agent</string>
@@ -1362,6 +1397,8 @@
     <string name="settings_timeline_style_step_rail_subtitle">Una línia per pas en un carril, en directe mentre l\'agent treballa</string>
     <string name="settings_timeline_style_activity_card_title">Targeta d\'activitat</string>
     <string name="settings_timeline_style_activity_card_subtitle">Els passos en execució en una targeta en directe que es plega en un resum</string>
+    <string name="settings_timeline_style_minimal_title">Minimalista</string>
+    <string name="settings_timeline_style_minimal_subtitle">Una línia discreta per a cada sèrie de passos, amb els detalls a un toc</string>
     <string name="settings_follow_up_title">Enviament mentre treballa</string>
     <string name="settings_follow_up_steer">Redirigeix</string>
     <string name="settings_follow_up_queue">Cua</string>
@@ -1802,6 +1839,11 @@
     <string name="component_composer_model_effort">Model %1$s, esforç %2$s</string>
     <string name="component_activity_card_working">Treballant</string>
     <string name="component_activity_card_opens_activity">%1$s, obre l\'activitat</string>
+    <plurals name="component_activity_line_failed_count">
+        <item quantity="one">%1$d ha fallat</item>
+        <item quantity="many">%1$d han fallat</item>
+        <item quantity="other">%1$d han fallat</item>
+    </plurals>
     <string name="component_image_loading_label">%1$s, carregant</string>
     <string name="session_list_dock_new_session">Nova sessió</string>
     <string name="component_composer_always_allows">Permet sempre: %1$s</string>
@@ -1971,6 +2013,8 @@
     <string name="component_truncation_row_full_message_title">Mostra el missatge complet</string>
     <string name="component_truncation_row_full_message_caption">%1$s de %2$s caràcters mostrats</string>
     <string name="component_truncation_row_full_message_hint">Obre el missatge sencer</string>
+    <string name="component_link_card_pull_request">Pull request · %1$s</string>
+    <string name="component_link_card_issue">Incidència · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">%1$d enllaç més</item>
         <item quantity="many">%1$d d’enllaços més</item>

@@ -51,7 +51,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -251,8 +255,9 @@ fun OpenCodeListItem(
     /** Standard rows only; Compact keeps its two fixed lines. */
     textFlow: OpenCodeListItemTextFlow = OpenCodeListItemTextFlow.SingleLine,
     /**
-     * Content below the row, inside the card and under a divider. It owns its own taps; the row
-     * click does not cover it.
+     * Content below the row, inside the card and under a divider. A selected Plain row has no
+     * divider: one highlight covers the row and its footer. It owns its own taps; the row click
+     * does not cover it.
      */
     footer: (@Composable () -> Unit)? = null,
     /**
@@ -302,8 +307,10 @@ fun OpenCodeListItem(
             style == OpenCodeListItemStyle.Card -> surfaceBase
             else -> Color.Transparent
         }
+    val highlightsFooter = isPlain && selected && footer != null
     val plainHighlightColor =
         when {
+            highlightsFooter -> Color.Transparent
             selected -> surfaceRaised
             enabled && isPressed -> surfaceRaised.copy(alpha = 0.92f)
             else -> Color.Transparent
@@ -379,6 +386,7 @@ fun OpenCodeListItem(
                     .scale(combinedScale)
                     .clip(containerShape)
                     .background(containerColor, containerShape)
+                    .then(if (highlightsFooter) Modifier.listItemSelectionBackground(surfaceRaised) else Modifier)
                     .then(
                         if (style == OpenCodeListItemStyle.Card) {
                             Modifier.border(1.dp, borderWeaker, containerShape)
@@ -400,7 +408,8 @@ fun OpenCodeListItem(
                             if (choiceSelected == null) {
                                 Modifier
                             } else {
-                                Modifier.semantics {
+                                // The chosen row may have no click to merge its text for it.
+                                Modifier.semantics(mergeDescendants = onClick == null) {
                                     role = Role.RadioButton
                                     // `this.`: the row's own `selected` parameter shadows the property.
                                     this.selected = choiceSelected
@@ -551,12 +560,26 @@ fun OpenCodeListItem(
                 }
             }
             if (footer != null) {
-                HorizontalDivider(color = borderWeaker, modifier = Modifier.padding(horizontal = 16.dp))
+                if (!highlightsFooter) {
+                    HorizontalDivider(color = borderWeaker, modifier = Modifier.padding(horizontal = 16.dp))
+                }
                 footer()
             }
         }
     }
 }
+
+/** The inset selection highlight, drawn behind everything the item holds. */
+private fun Modifier.listItemSelectionBackground(color: Color): Modifier =
+    drawBehind {
+        val inset = Offset(ListItemSelectionHorizontalInset.toPx(), ListItemSelectionVerticalInset.toPx())
+        drawRoundRect(
+            color = color,
+            topLeft = inset,
+            size = Size(size.width - inset.x * 2, size.height - inset.y * 2),
+            cornerRadius = CornerRadius(OpenCodeRadius.medium.toPx()),
+        )
+    }
 
 /**
  * The switch in the theme's ink instead of Material's primary tint: an ink track with an inverted
