@@ -335,7 +335,7 @@
     function tinted(tint, inks = [["text", 1]], shaded = []) {
       const { mix, contrast } = window.DSLibrary, page = mix(colors.bg, "#FFFFFF");
       for (let left = 10; left > 0; left--) {
-        const ground = mix(tint, page, left / 10), read = (under) => ([role, opacity]) => contrast(mix(colors[role], under, opacity), under) >= 4.5;
+        const ground = mix(tint, page, left / 10), read = (under) => ([role, opacity, least = 4.5]) => contrast(mix(colors[role], under, opacity), under) >= least;
         if (inks.every(read(ground)) && ["#FFFFFF", "#000000"].every((behind) => shaded.every(read(mix(ground, behind, SHADE))))) return ground;
       }
       return page;

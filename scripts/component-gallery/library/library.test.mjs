@@ -852,3 +852,11 @@ test("a size between two steps reaches the control it names, and a style without
   assert.equal(linear["--ds-button-textMini-glyph"], "15px");
   for (const name of ["--ds-fab-size", "--ds-slider-thumb", "--ds-button-textMini"]) assert.equal(name in plainStyle, false, name);
 });
+
+test("a Mini Player action in the accent tone is coloured where the colour can be vouched for", () => {
+  const strip = (props, style = ctx("spotify")) => style.render("miniPlayer", { title: "Night Ferry", actions: [{ glyph: "bookmark", label: "Saved", tone: "accent" }, { glyph: "play", label: "Play" }], ...props });
+  assert.equal(strip({}).match(/<button data-tone="accent"/g).length, 1);
+  const c = lib.createContext({ style: "spotify", mode: "dark" }), ground = strip({ tint: "#476B67" }, c).match(/--tint:(#[0-9A-Fa-f]{6})/)[1];
+  assert.ok(lib.contrast(c.colors.accentText, ground) >= 3);
+  assert.doesNotMatch(lib.createContext({ style: "spotify", overrides: { miniPlayer: { fill: "inverse" } } }).render("miniPlayer", { actions: [{ glyph: "play", label: "Play", tone: "accent" }] }), /<button data-tone="accent"/);
+});

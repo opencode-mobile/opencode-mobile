@@ -110,7 +110,7 @@ internal object CatalogPending {
         )
 
     /** Owed too, but no test can see it. Whoever draws it takes it off by hand. */
-    val byHand = setOf("surface.fill")
+    val byHand = setOf("surface.fill", "miniPlayer.actions.tone")
 
     /** What has looks and does not take one yet. */
     val looks =

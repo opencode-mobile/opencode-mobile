@@ -109,6 +109,7 @@ enum CatalogPending {
     static let byHand: Set<String> = [
         "screenScaffold.pageRadius",
         "surface.fill",
+        "miniPlayer.actions.tone",
     ]
 
     /// The options of a variant, or the words of a setting, that are drawn: `drawn(values, of: "badge.kind")`.

@@ -259,6 +259,7 @@
 .ds-miniPlayer-actions { display: flex; flex: none; }
 .ds-miniPlayer-actions > .ds-iconButton { --reach-start: 0px; --reach-end: 0px; inline-size: var(--ds-miniPlayer-actionSize); block-size: var(--ds-miniPlayer-actionSize); }
 .ds-root .ds-miniPlayer-actions > .ds-iconButton { color: inherit; }
+.ds-root .ds-miniPlayer .ds-miniPlayer-actions > .ds-iconButton[data-emphasis="tertiary"][data-tone="accent"] { color: var(--ds-ink-accentText); }
 .ds-miniPlayer-actions > .ds-iconButton:first-child { --reach-start: 100vmax; }
 .ds-miniPlayer-actions > .ds-iconButton:last-child { --reach-end: 100vmax; }
 .ds-miniPlayer-actions > [hidden] { display: none; }

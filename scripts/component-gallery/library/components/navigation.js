@@ -493,12 +493,14 @@
     extra: [
       { title: "progress", items: [{ label: "0", props: { progress: 0 } }, { label: "1", props: { progress: 1 } }, { label: "none", props: { progress: undefined } }] },
       { title: "actions", items: [{ label: "one", props: { actions: [{ glyph: "pause", glyphFill: "solid", label: "Pause" }] } }, { label: "two", props: { actions: [{ glyph: "plusCircle", label: "Add" }, { glyph: "pause", glyphFill: "solid", label: "Pause" }] } }] },
+      { title: "an action in the accent tone", items: ["", "#476B67"].map((tint) => ({ label: tint ? "tint" : "", props: { tint, actions: [{ glyph: "devices", label: "Devices" }, { glyph: "bookmark", glyphFill: "solid", label: "Saved", tone: "accent" }, { glyph: "play", glyphFill: "solid", label: "Play" }] } })) },
       { title: "tint", items: [{ label: "", props: { tint: "#476B67" } }] },
       { title: "long words", items: [{ label: "", props: { title: "The long way round the lighthouse", subtitle: "Slow Radio from the Northern Islands" } }] },
     ],
-    // The strip is pressed through a button that lies under its actions. actions: one to three { glyph, glyphFill, label }. The last is the main one. `tint` is a colour taken from the picture. `progress` is a fraction from 0 to 1, left out for none.
+    // The strip is pressed through a button that lies under its actions. actions: one to three { glyph, glyphFill, label, tone }. The last is the main one. `tone: "accent"` marks one that is on. `tint` is a colour taken from the picture. `progress` is a fraction from 0 to 1, left out for none.
     render(p, ctx) {
-      const s = ctx.settings("miniPlayer"), tint = p.tint && ctx.tinted(p.tint, [["text", 0.8]]), glass = !tint && ctx.glass("miniPlayer"), own = ctx.on(glass), actions = p.actions.map((a) => own.render("iconButton", { emphasis: "tertiary", glyph: a.glyph, glyphFill: a.glyphFill, accessibilityLabel: a.label }));
+      const s = ctx.settings("miniPlayer"), lit = (a) => a.tone === "accent", tint = p.tint && ctx.tinted(p.tint, [["text", 0.8], ...(p.actions.some(lit) ? [["accentText", 1, 3]] : [])]), glass = !tint && ctx.glass("miniPlayer"), own = ctx.on(glass);
+      const actions = p.actions.map((a) => { const button = own.render("iconButton", { emphasis: "tertiary", glyph: a.glyph, glyphFill: a.glyphFill, accessibilityLabel: a.label }); return lit(a) && !glass && (tint || s.fill !== "inverse") ? button.replace("<button ", "<button data-tone=\"accent\" ") : button; });
       const line = (part, role, words) => (words ? `<span ${ctx.look({ class: `ds-miniPlayer-${part}`, text: role })}>${esc(words)}</span>` : "");
       const bar = p.progress === undefined ? "" : `<div class="ds-miniPlayer-progress">${own.withSettings("progressBar", { color: s.progressColor }).render("progressBar", { value: p.progress, accessibilityLabel: p.title })}</div>`;
       return `<div ${ctx.attrs("miniPlayer", p, { fill: tint ? "raised" : s.fill, stroke: s.stroke, radius: s.radius, elevation: s.elevation, press: true, glass, ...(tint ? { vars: { "--tint": tint } } : {}) })}${tint ? " data-tinted" : ""}><button type="button" class="ds-miniPlayer-hit" aria-label="${esc(p.accessibilityLabel ?? [p.title, p.subtitle].filter(Boolean).join(", "))}"></button><img class="ds-miniPlayer-picture" src="${esc(window.DSLibrary.pictureUrl(p.source))}" alt="" draggable="false">`
