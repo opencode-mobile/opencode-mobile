@@ -10,7 +10,8 @@
           ],
           "fab": [
             "ios",
-            "web"
+            "web",
+            "android"
           ],
           "topBar": [
             "ios"
@@ -30,7 +31,8 @@
           ],
           "toolbar": [
             "ios",
-            "web"
+            "web",
+            "android"
           ],
           "bottomSheet": [
             "ios",
@@ -56,6 +58,10 @@
         "light": {
           "topBar": [
             "ios"
+          ],
+          "miniPlayer": [
+            "ios",
+            "web"
           ]
         }
       }

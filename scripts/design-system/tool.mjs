@@ -7,7 +7,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 import { screenErrors } from "./screens.mjs";
-import { FALLBACK, GLASS, contrast, faintWords, refusedGlass, shown, unreadableGlass } from "./contrast.mjs";
+import { FALLBACK, GLASS, contrast, faintLines, faintWords, refusedGlass, shown, unreadableGlass } from "./contrast.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const source = join(root, "shared", "design-system");
@@ -165,7 +165,7 @@ function check() {
       for (let c = byId.get(id); c; c = byId.get(c.extends)) if (style.components?.[c.id]?.[key] !== undefined) return style.components[c.id][key];
       return settingsOf(id)[key].default;
     };
-    faintWords(style, styled).forEach(at);
+    [...faintWords(style, styled), ...faintLines(style, styled)].forEach(at);
     // Glass. The settings it depends on must allow it, and it must be readable over anything on every platform.
     for (const { id: component } of catalog.components) {
       for (const [key, setting] of Object.entries(settingsOf(component))) {
@@ -173,7 +173,7 @@ function check() {
         for (const [other, values] of Object.entries(setting.needs ?? {})) {
           if (!values.includes(styled(component, other))) at(`${component}.${key} cannot be glass with ${other} ${styled(component, other)}, only with ${values.join(" or ")}`);
         }
-        for (const { message } of unreadableGlass(style, component, styled)) at(message);
+        for (const { message } of unreadableGlass(style, component, settingsOf(component))) at(message);
       }
     }
     for (const theme of style.themes ?? []) {

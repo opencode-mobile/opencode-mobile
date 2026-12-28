@@ -8,9 +8,9 @@
     "space": ["none", "xxs", "xs", "sm", "md", "lg", "xl", "xxl", "screen"],
     "size": ["controlSm", "controlMd", "controlLg", "touch", "row", "iconSm", "iconMd", "iconLg"],
     "text": ["display", "title", "heading", "body", "bodyStrong", "label", "labelSmall", "caption", "overline", "code"],
-    "color": ["bg", "bgSubtle", "surface", "surfaceRaised", "surfaceSunken", "surfaceInverse", "text", "textMuted", "textSubtle", "textDisabled", "textInverse", "border", "borderStrong", "primary", "onPrimary", "accent", "onAccent", "accentSoft", "onAccentSoft", "accentText", "success", "onSuccess", "successSoft", "warning", "onWarning", "warningSoft", "danger", "dangerText", "onDanger", "dangerSoft", "info", "onInfo", "infoSoft", "focus", "scrim", "shadow", "overlay"]
+    "color": ["bg", "bgSubtle", "surface", "surfaceRaised", "surfaceSunken", "surfaceInverse", "text", "textMuted", "textSubtle", "textDisabled", "textInverse", "border", "borderStrong", "borderControl", "primary", "onPrimary", "accent", "onAccent", "accentSoft", "onAccentSoft", "accentText", "success", "onSuccess", "successSoft", "warning", "onWarning", "warningSoft", "danger", "dangerText", "onDanger", "dangerSoft", "info", "onInfo", "infoSoft", "focus", "scrim", "shadow", "overlay"]
   },
-  "colorFallback": { "dangerText": "danger" },
+  "colorFallback": { "borderControl": "borderStrong", "dangerText": "danger" },
   "groups": [
     { "id": "primitives", "title": "Primitives", "hint": "The parts every other component is made of" },
     { "id": "actions", "title": "Actions", "hint": "Things you press to do something" },

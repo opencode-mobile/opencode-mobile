@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { GLASS, STRENGTH, contrast, contrastOnGlass, faintWords, refusedGlass, unreadableGlass } from "./contrast.mjs";
+import { GLASS, STRENGTH, WASH, contrast, contrastOnGlass, faintLines, faintWords, refusedGlass, stackOf, unreadableGlass, washOver, wordOnStack } from "./contrast.mjs";
 
 const read = (path) => JSON.parse(readFileSync(new URL(`../../shared/design-system/${path}`, import.meta.url), "utf8"));
 const catalog = read("catalog.json"), byId = new Map(catalog.components.map((c) => [c.id, c]));
@@ -14,6 +14,7 @@ const lookup = (style, changes = {}) => (id, key) => {
   return settingsOf(id)[key].default;
 };
 const styleOf = (id) => structuredClone(styles.find((s) => s.id === id));
+const FILLS = { bg: "bg", surface: "surface", raised: "surfaceRaised", sunken: "surfaceSunken" };
 const near = (got, wanted) => assert.ok(Math.abs(got - wanted) < 0.01, `${got} is not ${wanted}`);
 
 test("contrast is WCAG's, with what is see-through laid over the page", () => {
@@ -44,9 +45,9 @@ test("glass is refused in Wise's Green alone, and glass.json says where", () => 
   assert.deepEqual(read("glass.json").refused, refused);
   assert.deepEqual(Object.keys(refused), ["wise"]);
   assert.deepEqual(Object.keys(refused.wise), ["green"]);
-  assert.deepEqual(refused.wise.green.light, { topBar: ["ios"] });
+  assert.deepEqual(refused.wise.green.light, { topBar: ["ios"], miniPlayer: ["ios", "web"] }); // The Mini Player could be `sunken`.
   assert.deepEqual(refused.wise.green.dark, {
-    tabBar: all, fab: ["ios", "web"], topBar: ["ios"], miniPlayer: all, snackbar: all, floatingDock: ["ios"], toolbar: ["ios", "web"], bottomSheet: all, menu: all, contextMenu: all, popover: all,
+    tabBar: all, fab: all, topBar: ["ios"], miniPlayer: all, snackbar: all, floatingDock: ["ios"], toolbar: all, bottomSheet: all, menu: all, contextMenu: all, popover: all,
   });
 });
 
@@ -60,15 +61,17 @@ test("red words are held, red fills are not, and a theme without a red for words
 test("the strengths are the lowest that pass", () => {
   const shipped = styles.flatMap((style) => Object.keys(GLASS).filter((id) => Object.entries(settingsOf(id)).some(([key, s]) => s.type === "material" && lookup(style)(id, key) === "glass")).map((id) => [style, id]));
   assert.ok(shipped.length >= 5);
-  const worst = (pairs, strength) => Math.min(...pairs.flatMap(([style, id]) => style.themes.flatMap((t) => [t.light, t.dark].map((colors) => contrastOnGlass(colors, GLASS[id].fill((key) => lookup(style)(id, key)), strength, GLASS[id].plain ? 0 : 0.12)))));
+  const worst = (pairs, strength) => Math.min(...pairs.flatMap(([style, id]) => style.themes.flatMap((t) => [t.light, t.dark].map((colors) => contrastOnGlass(colors, GLASS[id].fill.setting ? FILLS[lookup(style)(id, "fill")] : GLASS[id].fill, strength, 0.12)))));
+  const floating = styles.map((s) => [s, "fab"]).filter(([s]) => s.id !== "wise");
+  assert.ok(worst(floating, STRENGTH.ios.raisedGlyphs) >= 3 && worst(floating, STRENGTH.ios.raisedGlyphs - 0.05) < 3);
   assert.ok(worst(shipped, STRENGTH.ios.glyphs) >= 3 && worst(shipped, STRENGTH.ios.glyphs - 0.05) < 3);
   const panels = styles.filter((s) => s.id === "opencode").map((s) => [s, "popover"]);
   assert.ok(worst(panels, STRENGTH.ios.words) >= 4.5 && worst(panels, STRENGTH.ios.words - 0.04) < 4.5);
 });
 
 test("glass that cannot be read is named: component, role, state, mode and platform", () => {
-  const messages = unreadableGlass(styleOf("wise"), "menu", lookup(styleOf("wise"))).map((f) => f.message);
-  assert.ok(messages.includes("theme green dark menu cannot be glass on android: words in text on what is selected (surfaceRaised at 92%) can be 3.78:1, under 4.5:1"), messages.join("\n"));
+  const messages = unreadableGlass(styleOf("wise"), "menu", settingsOf("menu")).map((f) => f.message);
+  assert.ok(messages.includes("theme green dark menu cannot be glass on android: words in text on what is selected, or pressed (surfaceRaised at 92%) can be 3.82:1, under 4.5:1"), messages.join("\n"));
 });
 
 test("faint words are found on every ground, and a role nothing puts on words is left alone", () => {
@@ -90,5 +93,81 @@ test("a selected label is held on its own indicator", () => {
   const found = (indicator) => faintWords(style, lookup(style, { tabBar: { selectedColor: "primary", indicator } })).filter((m) => m.includes("tabBar"));
   assert.match(found("none")[0], /selected label, primary on surface is 3\.\d\d:1/);
   assert.match(found("pill")[0], /selected label, primary on surfaceSunken/);
+  // The pill is see-through in dark, and Tabs may stand on any ground.
+  style.themes[0].dark.primary = "#8A8A8A";
+  const tabs = faintWords(style, lookup(style, { tabs: { selectedColor: "primary", indicator: "pill" } }));
+  assert.ok(tabs.some((m) => /dark tabs, the selected label, primary on surfaceSunken on surfaceRaised is 3\.\d\d:1/.test(m)), tabs.join("\n"));
   assert.match(found("block")[0], /selected label, onPrimary on primary/);
+});
+
+const colorsOf = (style, theme, mode) => { const own = styles.find((s) => s.id === style).themes.find((t) => t.id === theme)[mode]; return { ...own, dangerText: own.dangerText ?? own.danger }; };
+
+test("a see-through ground is the colour it makes over the page, however deep it stands", () => {
+  // A sunken Surface in a raised one, or in a panel's fallback: a Section Header and a destructive item in it.
+  for (const [style, theme, role] of [["linear", "standard", "textSubtle"], ["linear", "standard", "dangerText"], ["wise", "green", "dangerText"]]) {
+    const colors = colorsOf(style, theme, "dark");
+    for (const grounds of [["surfaceRaised", "surfaceSunken"], ["surface", "surfaceSunken"], ["surfaceSunken", "surfaceSunken"], ["surfaceRaised", "surfaceSunken", "surfaceSunken"]]) {
+      const ratio = wordOnStack(colors, role, grounds);
+      assert.ok(ratio >= 4.5, `${style} ${theme} ${role} on ${grounds}: ${ratio}`);
+      near(ratio, contrast(colors, role, "surfaceSunken"));
+    }
+  }
+});
+
+test("a control's own fill stays see-through, and is held on every ground for what stands on it", () => {
+  const colors = colorsOf("linear", "standard", "dark");
+  // In a sheet the two are told apart, which they would not be if the fill were opaque.
+  assert.notDeepEqual(stackOf(colors, ["surfaceRaised"], "surfaceSunken"), stackOf(colors, ["surfaceSunken"]));
+  for (const ground of ["bg", "surface", "surfaceRaised", "surfaceSunken"]) for (const role of ["text", "textMuted", "accentText"]) assert.ok(wordOnStack(colors, role, [ground], "surfaceSunken") >= 4.5, `${role} on ${ground}`);
+  const style = styleOf("linear");
+  style.themes[0].dark.textMuted = "#949494";
+  assert.ok(faintWords(style, lookup(style)).some((m) => m.includes("textMuted on a control's surfaceSunken on surfaceSunken is 4.")), faintWords(style, lookup(style)).join("\n"));
+});
+
+test("washes on glass do not add up: together they are the strongest of them", () => {
+  const drawn = (...washes) => washes.reduce((under, wash) => 1 - (1 - under) * (1 - washOver(under, wash)), 0);
+  const plain = WASH["the wash"], most = WASH["what is selected, or pressed"], phosphor = colorsOf("opencode", "phosphor", "dark");
+  const words = (wash) => contrastOnGlass(phosphor, "surfaceRaised", STRENGTH.web.words, wash);
+  near(1 - (1 - plain) * (1 - most), 0.1728); // What the two were when they were laid on each other: under 4.5.
+  assert.ok(words(0.1728) < 4.5);
+  for (const [name, stack, wanted] of [
+    ["Tabs with a neutral pill in a neutral Surface in a Popover", [plain, most], most],
+    ["three neutral fills in each other", [plain, plain, plain], plain],
+    ["a pressed Menu item", [most], most],
+    ["a selected item that is pressed, in a Surface", [plain, most, most], most],
+    ["a neutral Button in a pressed card", [most, plain], most],
+  ]) {
+    assert.ok(Math.abs(drawn(...stack) - wanted) < 1e-9, `${name}: ${drawn(...stack)}`);
+    assert.ok(words(drawn(...stack)) >= 4.5, `${name}: ${words(drawn(...stack))}`);
+  }
+});
+
+test("glass is refused for the worst fill a component may have, not for the one its style picked", () => {
+  const wise = styleOf("wise");
+  assert.equal(lookup(wise)("toolbar", "fill"), "bg"); // An author may put `surface` there.
+  const messages = unreadableGlass(wise, "toolbar", settingsOf("toolbar")).map((f) => f.message);
+  assert.ok(messages.some((m) => m.startsWith("theme green dark toolbar cannot be glass on android") && m.includes("(surface at 92%) can be 4.33:1")), messages.join("\n"));
+  assert.ok(refusedGlass(styles, catalog).wise.green.dark.toolbar.includes("android"));
+});
+
+test("ink that lies between the lightest and the darkest ground has no contrast to promise", () => {
+  const colors = { bg: "#808080", surface: "#808080", text: "#858585" };
+  near(contrastOnGlass(colors, "surface", 0.5), 1);
+});
+
+test("the line of an empty control is seen on everything it can stand on", () => {
+  for (const style of styles) assert.deepEqual(faintLines(style, lookup(style)), [], style.id);
+  const style = styleOf("linear");
+  delete style.themes[0].dark.borderControl; // It is then borderStrong, the line of a card.
+  assert.ok(faintLines(style, lookup(style)).includes("theme standard dark borderControl on surface is 1.76:1, under 3:1: the line of an empty control"), faintLines(style, lookup(style)).join("\n"));
+});
+
+test("a mark that is only a line, and a Switch that is off, are seen", () => {
+  const style = styleOf("linear");
+  style.themes[0].light.primary = "#C8C8C8";
+  const ring = { radioGroup: { onColor: "primary", mark: "dot" } };
+  assert.ok(faintLines(style, lookup(style, ring)).some((m) => /radioGroup, chosen, primary on bg is 1\.\d\d:1/.test(m)));
+  assert.deepEqual(faintLines(style, lookup(style, { checkbox: { onColor: "primary", mark: "check" } })), []);
+  style.themes[0].light.textSubtle = "#B0B0B0";
+  assert.ok(faintLines(style, lookup(style)).some((m) => m.includes("switch, off, its thumb (bg) on textSubtle")));
 });

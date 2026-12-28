@@ -1,35 +1,37 @@
 // What `tool.mjs check` calculates about reading: words on the grounds they can stand on, and words and glyphs on glass.
 // README, "Contrast" and "Glass", says the same in words. contrast.test.mjs beside this file tries it.
 
-/** What a small word has to reach, and what large text and a glyph have to. */
-export const WORDS = 4.5, GLYPHS = 3;
+/** What a small word has to reach, what large text and a glyph have to, and what the line of a control has to. */
+export const WORDS = 4.5, GLYPHS = 3, LINES = 3;
 /** Text this large, or this large and bold, is large text: 18 and 14 points. */
 const LARGE = 24, LARGE_BOLD = 18.66, BOLD = 700;
 
 /** How much of its own fill a glass surface keeps on each platform: README, the table in "Glass". */
 export const STRENGTH = {
-  ios: { glyphs: 0.65, words: 0.84 },
-  web: { glyphs: 0.84, words: 0.84 },
-  android: { glyphs: 0.92, words: 0.92 },
+  ios: { glyphs: 0.65, words: 0.84, raisedGlyphs: 0.7 },
+  web: { glyphs: 0.84, words: 0.84, raisedGlyphs: 0.84 },
+  android: { glyphs: 0.92, words: 0.92, raisedGlyphs: 0.92 },
 };
-/** What can stand on a glass surface: `text` on it as it is, on the wash, and on the wash of what is selected. */
-const WASH = { "the plain surface": 0, "the wash": 0.06, "what is selected": 0.12 };
+/** What can stand on a glass surface: `text` on it as it is, on the wash, and on the wash of what is selected or pressed. Washes in each other come to the strongest of them: `washOver`. */
+export const WASH = { "the plain surface": 0, "the wash": 0.06, "what is selected, or pressed": 0.12 };
+/** What has to be drawn where there is a wash of `under` already, so that the two come to `wash`. Nothing, when there is as much. */
+export const washOver = (under, wash) => Math.max(0, 1 - (1 - wash) / (1 - under));
 
 /** The colour role behind each word of a `fill` or `color` setting, on the components that may be glass. */
 const FILL_ROLE = { bg: "bg", surface: "surface", raised: "surfaceRaised", sunken: "surfaceSunken" };
-/** What a component that may be glass is filled with, and whether it holds words, glyphs, or now one and now the other. `styled(key)` looks a setting up. `plain`: nothing with a fill of its own stands on it. */
+/** What a component that may be glass is filled with, and whether it holds words, glyphs, or now one and now the other: a key of STRENGTH. `fill` is a role, or the name of the setting that picks one. */
 export const GLASS = {
-  tabBar: { fill: (styled) => FILL_ROLE[styled("fill")], holds: ["glyphs", "words"] },
-  fab: { fill: () => "surfaceRaised", holds: ["glyphs", "words"], plain: true },
-  topBar: { fill: () => "surfaceSunken", holds: ["glyphs"] },
-  miniPlayer: { fill: (styled) => FILL_ROLE[styled("fill")], holds: ["words"] },
-  snackbar: { fill: () => "surface", holds: ["words"] },
-  floatingDock: { fill: () => "surface", holds: ["glyphs"] },
-  toolbar: { fill: (styled) => FILL_ROLE[styled("fill")], holds: ["glyphs", "words"] },
-  bottomSheet: { fill: () => "surfaceRaised", holds: ["words"] },
-  menu: { fill: () => "surfaceRaised", holds: ["words"] },
-  contextMenu: { fill: () => "surfaceRaised", holds: ["words"] },
-  popover: { fill: () => "surfaceRaised", holds: ["words"] },
+  tabBar: { fill: { setting: "fill" }, holds: ["glyphs", "words"] },
+  fab: { fill: "surfaceRaised", holds: ["raisedGlyphs", "words"] },
+  topBar: { fill: "surfaceSunken", holds: ["glyphs"] },
+  miniPlayer: { fill: { setting: "fill" }, holds: ["words"] },
+  snackbar: { fill: "surface", holds: ["words"] },
+  floatingDock: { fill: "surface", holds: ["glyphs"] },
+  toolbar: { fill: { setting: "fill" }, holds: ["glyphs", "words"] },
+  bottomSheet: { fill: "surfaceRaised", holds: ["words"] },
+  menu: { fill: "surfaceRaised", holds: ["words"] },
+  contextMenu: { fill: "surfaceRaised", holds: ["words"] },
+  popover: { fill: "surfaceRaised", holds: ["words"] },
 };
 
 /** Text on background pairs the components draw in every style, small. */
@@ -40,6 +42,10 @@ const PAIRS = [
 ];
 /** What a page, a card or a panel can be filled with, and so what a component can stand on. */
 const GROUNDS = ["bg", "bgSubtle", "surface", "surfaceRaised", "surfaceSunken"];
+/** The soft fills of a notice and of what is selected. A control on one has its label in `text`. */
+const SOFT = ["accentSoft", "successSoft", "warningSoft", "dangerSoft", "infoSoft"];
+/** What may stand on a control's own `surfaceSunken`, which stays see-through: README, "A see-through ground". */
+const ON_CONTROL = ["text", "textMuted", "accentText"];
 /** Words in one of these are drawn wherever a component stands: a caption, a link, a destructive label. */
 const ANYWHERE = ["text", "textMuted", "accentText", "dangerText"];
 /** The settings that may put a fainter role on words, and the setting that says how large those are. */
@@ -69,6 +75,14 @@ export const shown = (ratio) => (Math.floor(ratio * 100) / 100).toFixed(2);
 const WHITE = [255, 255, 255, 1], BLACK = [0, 0, 0, 1];
 const faded = (color, opacity) => [color[0], color[1], color[2], color[3] * opacity];
 
+/** The opaque colour of `grounds` in each other, the outermost first: each is laid over `bg`, so the last one is what shows. A `control`'s own fill is laid over that as it is. */
+export function stackOf(colors, grounds, control) {
+  const page = composite(parseColor(colors.bg), WHITE), ground = composite(parseColor(colors[grounds.at(-1) ?? "bg"]), page);
+  return control ? composite(parseColor(colors[control]), ground) : ground;
+}
+/** WCAG contrast of `role` on what stackOf comes to. */
+export const wordOnStack = (colors, role, grounds, control) => { const under = stackOf(colors, grounds, control); return ratioOf(composite(parseColor(colors[role]), under), under); };
+
 /** WCAG contrast of two roles of one mode, alpha composited over `bg`. `opacity` fades the foreground. */
 export function contrast(colors, foreground, background, opacity = 1) {
   const under = composite(parseColor(colors[background]), composite(parseColor(colors.bg), WHITE));
@@ -78,14 +92,15 @@ export function contrast(colors, foreground, background, opacity = 1) {
 /** The least contrast of `role` on a glass `fill` that keeps `strength` of itself, with `wash` of `text` over it, whatever is behind: opaque white or opaque black, with no credit for a blur. */
 export function contrastOnGlass(colors, fill, strength, wash = 0, role = "text") {
   const own = composite(parseColor(colors[fill]), composite(parseColor(colors.bg), WHITE));
-  return Math.min(...[WHITE, BLACK].map((behind) => {
-    const surface = composite(faded(own, strength), behind), ground = composite(faded(parseColor(colors.text), wash), surface);
-    return ratioOf(composite(parseColor(colors[role]), ground), ground);
-  }));
+  const [light, dark] = [WHITE, BLACK].map((behind) => {
+    const surface = composite(faded(own, strength), behind), ground = composite(faded(parseColor(colors.text), wash), surface), ink = composite(parseColor(colors[role]), ground);
+    return { ratio: ratioOf(ink, ground), lighter: luminance(ink) > luminance(ground) };
+  });
+  return light.lighter === dark.lighter ? Math.min(light.ratio, dark.ratio) : 1; // Lighter than one and darker than the other: something between them is just as light.
 }
 
 /** A role a theme may leave out, and the one it then is: `colorFallback` in the catalogue. */
-export const FALLBACK = { dangerText: "danger" };
+export const FALLBACK = { borderControl: "borderStrong", dangerText: "danger" };
 const eachMode = function* (style) {
   for (const theme of style.themes ?? []) for (const mode of ["light", "dark"]) {
     const own = theme[mode] ?? {}, colors = { ...Object.fromEntries(Object.entries(FALLBACK).map(([role, other]) => [role, own[other]])), ...own };
@@ -106,6 +121,11 @@ export function faintWords(style, styled) {
     };
     for (const [role, ground] of PAIRS) hold("", role, ground);
     for (const role of ANYWHERE) for (const ground of GROUNDS) hold("", role, ground);
+    for (const ground of [...GROUNDS, ...SOFT]) for (const role of SOFT.includes(ground) ? ["text"] : ON_CONTROL) {
+      if (!known(colors, role, ground, "surfaceSunken", "bg")) continue;
+      const ratio = wordOnStack(colors, role, [ground], "surfaceSunken");
+      if (ratio < WORDS) found.push(`${where} ${role} on a control's surfaceSunken on ${ground} is ${shown(ratio)}:1, under ${WORDS}:1`);
+    }
     for (const [component, key, text] of FAINT) {
       const role = { accent: "accentText" }[styled(component, key)] ?? styled(component, key);
       if (ANYWHERE.includes(role)) continue;
@@ -120,21 +140,58 @@ export function faintWords(style, styled) {
         primary: ["primary", ["primary", "surfaceSunken"], ["onPrimary", "primary"]],
         text: ["text", ["text", "surfaceSunken"], ["textInverse", "surfaceInverse"]],
       }[styled(component, "selectedColor")];
-      hold(`${component}, the selected label, `, ...({ pill: soft, block: solid }[styled(component, "indicator")] ?? [plain, ground]));
+      const label = `${component}, the selected label, `, indicator = styled(component, "indicator");
+      // A neutral pill is `surfaceSunken`, which may be see-through.
+      if (indicator === "pill" && soft[1] === "surfaceSunken") for (const under of component === "tabs" ? GROUNDS : [ground]) {
+        if (!known(colors, soft[0], under, "surfaceSunken", "bg")) continue;
+        const ratio = wordOnStack(colors, soft[0], [under], "surfaceSunken");
+        if (ratio < WORDS) found.push(`${where} ${label}${soft[0]} on surfaceSunken on ${under} is ${shown(ratio)}:1, under ${WORDS}:1`);
+      } else hold(label, ...({ pill: soft, block: solid }[indicator] ?? [plain, ground]));
     }
   }
   return found;
 }
 
-/** Where `component` could not be read as glass, on one platform or more: one entry each. */
-export function unreadableGlass(style, component, styled) {
-  const found = [], { fill, holds, plain } = GLASS[component], role = fill((key) => styled(component, key));
-  for (const [colors, where, at] of eachMode(style)) {
-    if (!role || !known(colors, "text", role, "bg")) continue;
-    for (const [platform, strength] of Object.entries(STRENGTH)) for (const what of holds) for (const [on, wash] of Object.entries(WASH)) {
-      if (plain && wash) continue;
+/** Where the line, or the shape, that alone shows a control or its state is too faint, one message each: README, "Lines and shapes". */
+export function faintLines(style, styled) {
+  const found = [];
+  for (const [colors, where] of eachMode(style)) {
+    const hold = (what, role, ground, why = "") => {
+      if (!known(colors, role, ground, "surface", "bg")) return;
+      const under = stackOf(colors, [ground]), ratio = ratioOf(composite(parseColor(colors[role]), stackOf(colors, ["surface"])), under);
+      if (ratio < LINES) found.push(`${where} ${what}${role} on ${ground} is ${shown(ratio)}:1, under ${LINES}:1${why}`);
+    };
+    for (const ground of GROUNDS) {
+      hold("", "borderControl", ground, ": the line of an empty control");
+      // With a check mark in it a box says so by the mark, which is held on its fill.
+      const ink = (id) => ({ accent: "accentText" }[styled(id, "onColor")] ?? styled(id, "onColor"));
+      if (styled("checkbox", "mark") === "fill") hold("checkbox, checked, ", ink("checkbox"), ground);
+      hold("radioGroup, chosen, ", styled("radioGroup", "mark") === "fill" ? styled("radioGroup", "onColor") : ink("radioGroup"), ground);
+    }
+    if (styled("switch", "thumbColor") !== "inverse" && known(colors, "bg", "textSubtle")) {
+      const ratio = contrast(colors, "bg", "textSubtle");
+      if (ratio < LINES) found.push(`${where} switch, off, its thumb (bg) on textSubtle is ${shown(ratio)}:1, under ${LINES}:1`);
+    }
+  }
+  return found;
+}
+
+/** The roles `component` may be filled with while it is glass. An author can pick another than the style did, so all of them count. `settings` are the component's, from the catalogue. */
+function fillsOf(component, settings) {
+  const { fill } = GLASS[component];
+  if (typeof fill === "string") return [fill];
+  const needs = Object.values(settings).find((s) => s.type === "material").needs ?? {};
+  return settings[fill.setting].options.filter((value) => (needs[fill.setting] ?? [value]).includes(value)).map((value) => FILL_ROLE[value]);
+}
+
+/** Where `component` could not be read as glass with one of its fills, on one platform or more: one entry each. */
+export function unreadableGlass(style, component, settings) {
+  const found = [];
+  for (const [colors, where, at] of eachMode(style)) for (const role of fillsOf(component, settings)) {
+    if (!known(colors, "text", role, "bg")) continue;
+    for (const [platform, strength] of Object.entries(STRENGTH)) for (const what of GLASS[component].holds) for (const [on, wash] of Object.entries(WASH)) {
       const least = what === "words" ? WORDS : GLYPHS, ratio = contrastOnGlass(colors, role, strength[what], wash);
-      if (ratio < least) found.push({ ...at, platform, where, message: `${where} ${component} cannot be glass on ${platform}: ${what} in text on ${on} (${role} at ${Math.round(strength[what] * 100)}%) can be ${shown(ratio)}:1, under ${least}:1` });
+      if (ratio < least) found.push({ ...at, platform, where, message: `${where} ${component} cannot be glass on ${platform}: ${what === "words" ? what : "glyphs"} in text on ${on} (${role} at ${Math.round(strength[what] * 100)}%) can be ${shown(ratio)}:1, under ${least}:1` });
     }
   }
   return found;
@@ -142,23 +199,14 @@ export function unreadableGlass(style, component, styled) {
 
 /**
  * Where glass is refused, because `text` on it could be too faint: `{ style: { theme: { mode: { component: [platforms] } } } }`, with only what is refused.
- * Every component that may be glass is tried as if the style set it, with the style's own settings, or the first `needs` allows where they do not fit.
+ * Every component that may be glass is tried as if the style set it, with each fill that glass allows it.
  */
 export function refusedGlass(styles, catalog) {
   const byId = new Map(catalog.components.map((c) => [c.id, c])), refused = {};
   const settingsOf = (id) => ({ ...(byId.get(id).extends ? settingsOf(byId.get(id).extends) : {}), ...byId.get(id).style });
-  for (const style of styles) for (const component of Object.keys(GLASS)) {
-    const needs = Object.values(settingsOf(component)).find((s) => s.type === "material").needs ?? {};
-    const styled = (id, key) => {
-      let value;
-      for (let c = byId.get(id); c && value === undefined; c = byId.get(c.extends)) value = style.components?.[c.id]?.[key];
-      value ??= settingsOf(id)[key].default;
-      return !needs[key] || needs[key].includes(value) ? value : needs[key][0];
-    };
-    for (const { theme, mode, platform } of unreadableGlass(style, component, styled)) {
-      const list = (((refused[style.id] ??= {})[theme] ??= {})[mode] ??= {})[component] ??= [];
-      if (!list.includes(platform)) list.push(platform);
-    }
+  for (const style of styles) for (const component of Object.keys(GLASS)) for (const { theme, mode, platform } of unreadableGlass(style, component, settingsOf(component))) {
+    const list = (((refused[style.id] ??= {})[theme] ??= {})[mode] ??= {})[component] ??= [];
+    if (!list.includes(platform)) list.push(platform);
   }
   return refused;
 }

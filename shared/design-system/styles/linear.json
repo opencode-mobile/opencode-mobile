@@ -9,7 +9,7 @@
       "light": {
         "bg": "#FFFFFF", "bgSubtle": "#F8F8F8", "surface": "#F9F8F9", "surfaceRaised": "#FFFFFF", "surfaceSunken": "#F0F0F1", "surfaceInverse": "#282A30",
         "text": "#282A30", "textMuted": "#6D6C75", "textSubtle": "#6E6C74", "textDisabled": "#C4C3C8", "textInverse": "#FFFFFF",
-        "border": "#00000014", "borderStrong": "#00000033",
+        "border": "#00000014", "borderStrong": "#00000033", "borderControl": "#8B8A8B",
         "primary": "#282A30", "onPrimary": "#FFFFFF",
         "accent": "#5E6AD2", "onAccent": "#FFFFFF", "accentSoft": "#E8E9FB", "onAccentSoft": "#4450B8", "accentText": "#5561C9",
         "success": "#1C7A48", "onSuccess": "#FFFFFF", "successSoft": "#E5F4EC",
@@ -20,8 +20,8 @@
       },
       "dark": {
         "bg": "#0D0D0D", "bgSubtle": "#141414", "surface": "#191919", "surfaceRaised": "#1C1C1C", "surfaceSunken": "#FFFFFF14", "surfaceInverse": "#E4E4E4",
-        "text": "#E4E4E4", "textMuted": "#989898", "textSubtle": "#878787", "textDisabled": "#404040", "textInverse": "#090909",
-        "border": "#FFFFFF0D", "borderStrong": "#FFFFFF2E",
+        "text": "#E4E4E4", "textMuted": "#999999", "textSubtle": "#878787", "textDisabled": "#404040", "textInverse": "#090909",
+        "border": "#FFFFFF0D", "borderStrong": "#FFFFFF2E", "borderControl": "#6A6A6A",
         "primary": "#E4E4E4", "onPrimary": "#090909",
         "accent": "#5E6AD2", "onAccent": "#FFFFFF", "accentSoft": "#23264A", "onAccentSoft": "#B9C0FF", "accentText": "#828FFF",
         "success": "#4CB782", "onSuccess": "#08090A", "successSoft": "#17291F",

@@ -96,6 +96,20 @@ Fills:
 | `sunken` | `surfaceSunken` | `text` | the component's `stroke` in `border` |
 | `inverse` | `surfaceInverse` | `textInverse` | as `solid` |
 
+**A see-through ground.** A style may give `surfaceSunken`, or another surface role, some
+transparency. What it comes to then depends on what draws it:
+
+- **A ground**, which other components or words of any role stand on, is opaque: the role laid over `bg`,
+  wherever the ground stands and however deep. A sunken Surface in a raised one has the colour it has on the
+  page. Grounds are Surface, Card, Selectable Card, List Group, Accordion, Table with its header and stripes, Inline
+  Notice, Banner, Snackbar, Code Snippet, a block quote, Mini Player, Input Chips as a field, and every bar, sheet and panel.
+- **A control's or a mark's own fill** stays see-through, so that a neutral Button is told from a sheet and from a
+  sunken Surface: Button, Icon Button, Chip, Tag, Avatar, Action Tile, Stepper, the track of a Segmented Control, the pill of
+  Tabs, a field for text, the place of an Image, inline code, a disc behind a glyph. Only the component's own label stands on it, in
+  `text`, `textMuted` or `accentText`; never in `textSubtle` or `dangerText`. It lies on a ground, not on another such fill.
+
+`check` holds both ("Contrast" below), so no other nesting of see-through fills may be drawn.
+
 `accent` is a fill colour. Text and icons in the accent tone that sit on `bg`
 or a surface (links, accent text, a selected tab's label, an outline in the
 accent tone) use `accentText`, which every theme keeps readable there. A
@@ -192,15 +206,16 @@ first and is the reference for anything not listed here.
 | Step List | Done markers fill with `surfaceInverse`. Markers use the `full` radius |
 | Page Indicator | The pages that are not current draw in `textDisabled` |
 | Feature Item | `tonal` is the neutral soft fill |
-| Text Input, Search Field | `outlined` is `surface` with a `borderStrong` line of at least `thin`. `filled` is `surfaceSunken`. `underlined` is a bottom line only and ignores `radius`. On focus the line becomes `focusStroke` in `focus`, in place of the outer ring. Read-only is a dashed line with no fill. Search Field uses `thick`, `md` and `body` for focus stroke, padding and text |
+| Text Input, Search Field | `outlined` is `surface` with a `borderControl` line of at least `thin`. `filled` is `surfaceSunken`, with its `stroke` in `border`. `underlined` is a bottom line in `borderControl` only and ignores `radius`. On focus the line becomes `focusStroke` in `focus`, in place of the outer ring. Read-only is a dashed line with no fill. Search Field uses `thick`, `md` and `body` for focus stroke, padding and text |
 | Search Field | `tone: quiet` draws as a `filled` field whatever the style's `field` is, `quietHeight` tall with corners of `quietRadius` and the style's own stroke. A field shorter than `touch` still takes taps over that height |
 | Search Field | `icon: none` leaves out the leading search icon and the gap after it, so the text starts at the field's padding |
 | Search Field | `clear: filled` holds for both tones. The disc is `iconSm` wide, `textMuted`, and its edge is `sm` from the field's end (on it when `underlined`). The small cross is cut out of it, so the field's own fill shows through. On an `inverse` field the disc is `textInverse` at 0.7 opacity. The button takes the same taps as a `plain` one, and both are hidden while the field is empty |
 | Text Area | `height` sets the vertical padding, so the first line sits where a one-line field puts it |
+| Checkbox, Radio Group, Selectable Card | The line of an empty box or ring, that of `selected: check` included, is `borderControl` |
 | Radio Group | A radio is always a circle, whatever the style's radii, so it never reads as a checkbox |
 | Chips, Segmented Control | Selected chips use the accent tone. A `solid` segment uses `primary` |
 | Chips | `leading` is one component before the first chip, such as a small Avatar or an Icon Button. It stands `leadingGap` before the first chip, in the middle of the line, and belongs to the row: with `layout: scroll` it scrolls away with the chips, and with `wrap` it is the first thing on the first line. It is not one of the choices, so a screen reader reads it before the group and not in it |
-| Switch | Off is a `textSubtle` track with a `bg` thumb. With `thumbColor: inverse` the thumb is `surfaceInverse` on and off, so the style's on colour and `textSubtle` must both differ from `surfaceInverse`; the check fails a style where either is under 1.5:1 |
+| Switch | Off is a `textSubtle` track with a `bg` thumb. With `thumbColor: inverse` the thumb is `surfaceInverse` on and off, so the style's on colour and `textSubtle` must both differ from `surfaceInverse`; the check fails a style where either is under 1.5:1. The `bg` thumb is held to 3:1 on the off track |
 | Slider | `steps` counts positions, both ends included. A `square` thumb uses the `xs` radius. While dragging, a halo in the slider's colour at 0.16 opacity reaches 8 units past the thumb on every side, in the thumb's shape: a circle for `round`, otherwise a rectangle whose radius is the thumb's plus 8. It lies over the track and under the thumb. The thumb itself keeps its size |
 | Surface | `corner` replaces the style's radius for one Surface; `style` (the default) keeps it. A Surface without content has no padding, and the caller sets its size |
 | Screen Scaffold | `wash` is a colour that fades from the top edge of the screen to nothing 320 units down, drawn over the fill and behind the Top Bar and the content, and scrolling with the content. It is linear, from the full colour at the very top (behind the status bar) to the same colour at 0 opacity, the same in light and dark. A Top Bar over a wash has no fill while the page is at its top and its own fill once it is scrolled |
@@ -462,9 +477,10 @@ show their rim and little else, over a `wash` or with `fill: transparent` more.
 `check` fails a style that sets glass on anything else.
 
 **When it is drawn.** Every surface with the setting takes these steps in this
-order, and the first that applies decides:
+order. The first one only finds out what is asked for. The others say what is drawn, and of
+these the first that applies decides:
 
-1. **Resolve the setting.** With `solid` it is solid. With `glass` it goes on only
+1. **Resolve the request.** It is for `solid` or for `glass`, and for `glass` only
    if the settings its catalogue entry names under `needs` have one of the values given
    there, and a Toolbar has the placement `bottom`; otherwise it counts as `solid`.
    `needs` looks at the setting as the style writes it. A floating Tab Bar with
@@ -472,7 +488,8 @@ order, and the first that applies decides:
 2. **Find what it stands in.** Something presented over the page by itself (a Menu,
    Context Menu, Popover, Bottom Sheet, Dialog, Modal, Snackbar) starts afresh, also when it
    was opened from a glass surface: it is not inside that surface and may be glass.
-3. **Inside glass it is a wash**, whatever its own `material` says.
+3. **Inside glass it is a wash**, whatever is asked for: a neutral surface that is `solid` becomes one as well.
+   Everywhere else a request for `solid` is drawn solid, and the next two steps are for `glass`.
 4. **Refused glass is the fallback.** `glass.json` names every style, theme, mode and component in
    which "What is guaranteed" below does not hold, and on which platforms: `refused[style][theme][mode][component]` is a
    list of `ios`, `web` and `android`. What is not in it is allowed. The mode is the one the surface is drawn in, and the whole component is
@@ -483,8 +500,8 @@ order, and the first that applies decides:
 This is one function on each platform, with a test for each line.
 
 **Solid** here names a material: a surface drawn with its own fill, line and shadow. It
-does not say that the colour is opaque. `surfaceSunken` is see-through in Linear's and Spotify's dark modes
-and in Wise, and then shows what it lies on, as it always has.
+does not say that every colour on it is opaque: `surfaceSunken` is see-through in Linear's and Spotify's dark modes
+and in Wise, and "A see-through ground" above says where that shows.
 
 **The fallback** is the component exactly as with `solid`: its own fill, `stroke`
 and `elevation`, its own colours for text, and the contrast every solid surface has
@@ -503,7 +520,8 @@ strength, not which component it is:
 
 | What it holds | Which surfaces | iOS | Web | Android |
 | --- | --- | --- | --- | --- |
-| Glyphs only | Tab Bar with labels `none`, Floating Dock, Floating Action Button with label `icon`, Toolbar with only Icon Buttons without a label, the shapes round a Top Bar's icon buttons | 65% | 84% | 92% |
+| Glyphs only | Tab Bar with labels `none`, Floating Dock, Toolbar with only Icon Buttons without a label, the shapes round a Top Bar's icon buttons | 65% | 84% | 92% |
+| Glyphs only, on `surfaceRaised` | Floating Action Button with label `icon` | 70% | 84% | 92% |
 | Words | Tab Bar with labels `always` or `selected`, Floating Action Button with label `extended`, Toolbar with any word in it, Mini Player, Snackbar, Menu, Context Menu, Popover, Bottom Sheet | 84% | 84% | 92% |
 
 A number, a time and a count beside a glyph are words. A Badge is not: it stands on its own
@@ -516,41 +534,52 @@ strength at once.
   `textMuted`, a value that is `textSubtle`, the action of a Snackbar, a destructive item of a Menu,
   a Link, the label, helper and error of a Form Field. An action keeps its weight, so it is still told from the message.
 - **Every glyph is `text`** too, also an Icon in the danger tone and a danger Icon Button without a label. The one exception is the glyph of a destructive action
-  that shows its word beside it, which is `dangerText`: a Menu or Context Menu item, a danger Button that is not `solid` or `soft`, an Icon Button with its label `below`. The word says the same, so nobody depends on the colour.
-- **What stands on a fill of its own keeps its own colours**: a `solid` or `soft` Button, a
+  that shows its word beside it, which is `dangerText`: a Menu or Context Menu item, a danger Button with `dangerFill: outline`, an Icon Button with its label `below`. The word says the same, so nobody depends on the colour, and it is held to nothing.
+- **A Link is always underlined**, `thin`, whatever `underline` and `emphasis` say, inline and standalone: its colour is gone.
+- **What is selected is told by more than its ink.** Where the style draws a shape for it, that is the cue: a pill, a bar, a block,
+  a line round it, an underline, a check mark. Where it only changes ink or weight, the item gets the wash of what is selected behind it, in the shape its
+  `pill` or its pressed fill has, and its glyph is the solid drawing when it has one. That is a Tab Bar with `indicator: none`, a
+  List Item and a Tree Row with `selected: text`, and Chips with `selectedFill: outline`, whose line may be round every chip. It
+  holds for the glass surface itself and for whatever stands inside one, with labels and without.
+- **What stands on a fill of its own keeps its own colours**: a `solid` or `soft` Button, a danger Button or an Icon Button on a `tonal` fill of its tone, a
   Badge, an Avatar, the dot of a Status Label, a Switch, a selected item on `accentSoft` or
   `accent`. Its contrast is that of its fill.
 - **A field keeps its own solid fill**, its line and its colours, so a placeholder stays muted on its own
   ground: Text Input, Text Area, Search Field, Select as a field, Input Chips and the cells of a Code Input, in every state. The fill is the one its
   `field` names, first laid over `bg` when it is see-through, so no glass shows through it. An `underlined` or read-only field, which has none, is
   filled with `bg` inside glass. What stands in the field is not on glass. A Select as a `chip` is a button, and becomes a wash.
-- **An empty Checkbox and an empty Radio are fields** in this: inside glass they keep their own line and solid fill, `surface`, first laid over `bg` when it is see-through.
+- **An empty Checkbox and an empty Radio are fields** in this: inside glass they keep their own line, `borderControl`, and solid fill, `surface`, first laid over `bg` when it is see-through.
 - **Disabled** content is `text` at `disabledOpacity` and is not held to a contrast.
 - **On the fallback every colour is the component's own again.**
 
 This is one function on each platform, from a role and "word", "glyph" or "glyph beside its word" to the role that is
 drawn on glass, with a test.
 
-**What is guaranteed.** On glass, words reach 4.5 : 1 and glyphs 3 : 1 over any content at
-all. `tool.mjs check` calculates it for every style, theme and mode, and for every platform:
+**What is guaranteed.** On glass, words and glyphs in `text` reach 4.5 : 1 and 3 : 1 over any content at
+all, at rest, selected and pressed. `tool.mjs check` calculates it for every style, theme and mode, and for every platform:
 
-1. the component's fill over `bg`;
+1. the component's fill over `bg`, for each fill it may have as glass and not only the one the style
+   picked, since an author can pick another;
 2. that, at the strength of the table, over opaque white and over opaque black. Every other
    colour lies between them. A blur, a saturation and the system's glass get no credit, although they only help;
-3. on it nothing, the 6% wash and the 12% wash of what is selected, and `text` on that.
-   The worst of the six counts. A Floating Action Button has nothing but its plain fill.
+3. on it nothing, the 6% wash and the 12% wash of what is selected or pressed, and `text` on that.
+   The worst of the six counts. More than that is never drawn: "Washes do not add up" below.
+
+It says nothing of what an app draws there itself, of a picture, or of what is disabled.
 
 `check` fails a style that sets glass where one of these is under its limit, and names the
 component, the role, the state, the mode and the platform. The strengths are the lowest that pass, tried in steps of 5 and of 4:
 at 60% the glyphs of a dark `surfaceSunken` fall to 2.80 on what is selected, at 65% the worst of the
-styles that set glass is 3.17; at 80% words on a dark `surfaceRaised` fall to 4.22, at 84% the worst is 4.68.
+styles that set glass is 3.17; on `surfaceRaised` 65% leaves 2.92 and 70% leaves 3.29; at 80% words on a dark `surfaceRaised` fall to 4.22, at 84% the worst is 4.68.
 
 A theme in which this cannot hold at any strength worth the name cannot have glass, and `glass.json` refuses it
 there. A playground that is asked for glass there draws the fallback and says why ("Components" in `playground.md`). Wise's
-Green, dark, is the one here: its `text` is a green of middle lightness and has 5.9 : 1 on its solid
-`surfaceRaised`, so already at 92% a selected word falls to 3.78. Wise's Green, light, falls short in one
-place, a selected glyph in a Top Bar on iOS, at 2.86. The style sets no glass. Every
-other style and theme could have it on every component.
+Green, dark, is the one here: its `text` is a green of middle lightness and has 5.99 : 1 on its solid
+`surfaceRaised`, so already at 92% a selected word falls to 3.82. Wise's Green, light, falls short on
+`surfaceSunken` only: a selected glyph in a Top Bar on iOS, at 2.86, and a selected word in a Mini Player that is
+`sunken`, on iOS and the web, at 4.40. The style sets no glass. In every
+other style and theme every component passes, with every fill it may have. A component is refused whole: a Mini Player that is `raised`
+is its fallback there too.
 
 **What is only measured.** How it looks: that the blur is calm, that the bar is told from the page, that
 the rim shows. Over the playground's backdrop, at the worst pixel, contrast is higher
@@ -567,11 +596,17 @@ than the calculation says, since the backdrop is neither white nor black.
 - **No glass on glass.** Whatever stands inside a glass surface is drawn on it as a
   wash. A `tonal`, `surface`, `raised` or `sunken` fill, the disc or capsule of a
   button and an own `material` become `text` at 6%, without a line or a shadow;
-  what is selected, such as the `pill` of a Tab Bar, `text` at 12%. `solid` and
+  what is selected, such as the `pill` of a Tab Bar, or pressed, `text` at 12%. `solid` and
   `soft` fills, `accentSoft`, status colours and pictures stay as they are. Inside a fallback everything
   has its usual fill.
-- **Press and focus** are the style's own, on the whole shape. The system's
-  interactive glass is not used.
+- **Washes do not add up.** Under a word or a glyph on glass all washes together come to the strongest
+  of them, so to 12% at most. Where there is a wash of `u` already, one of `w` is drawn at `1 - (1 - w) / (1 - u)`, and not at all
+  when `u` is as much: a neutral fill in a neutral fill draws none, a selected or pressed item in one draws 6.4%, and
+  in what is selected or pressed nothing draws any. A Button in a Surface on glass therefore shows only its label
+  until it is pressed. What has a fill of its own is not a wash and starts again at none.
+- **Press on glass is that 12% wash**, in place of the style's overlay: on the glass surface itself, on a wash and on what has
+  no fill, whatever `pressedOverlay` is. What is selected and pressed stays as it is. `scale` and `sink` still move the shape. A press on something with a
+  fill of its own is the style's own. Focus is the style's own, round the whole shape. The system's interactive glass is not used.
 - **Disabled.** A disabled glass surface keeps its fill, blur, rim and shadow at full
   strength, and only what stands on it is drawn at `disabledOpacity`; otherwise the page would show through
   sharply. A disabled part inside a glass surface, and a disabled fallback, fade as a whole, as everywhere.
@@ -608,6 +643,8 @@ There are no warnings: a pair is held to a limit or is not named here. Words are
   - A label on a fill is held against that fill: `onPrimary`, `onAccent`, `onAccentSoft`, `textInverse` on
     `surfaceInverse`, the `on` role of each status colour, and each status colour on its own soft fill (`dangerText` on `dangerSoft`).
   - The selected label of a Tab Bar, a Navigation Rail and Tabs is held on what its `indicator` draws.
+  - On a control's own `surfaceSunken`, which may be see-through, `text`, `textMuted` and `accentText` are held over each of the five grounds, and
+    `text` also over `accentSoft` and the soft fill of each status, for a Button in a notice.
   - A placeholder is held on the fill of its field.
 - **Red has two roles.** `dangerText` is for ink: every word and every glyph in the danger tone that does not stand on a
   `danger` fill. That is Text and Icon with `tone: danger`, a `danger` Icon Button, a `danger` Button whose `dangerFill` is not `solid`, a destructive item of a Menu, the error and the
@@ -617,6 +654,18 @@ There are no warnings: a pair is held to a limit or is not named here. Words are
   A theme sets `dangerText` only where its `danger` cannot be read as a word; otherwise the two are one.
 - **A brand colour that is a fill is not changed to make a label readable.** The label takes another role or setting.
 - **Large words, and glyphs that nothing else explains, reach 3 : 1.**
+- **Lines and shapes: what alone shows a control, or its state, reaches 3 : 1** on each of the five grounds.
+  - `borderControl` is the line of a control that is nothing but its line while it is off or empty: an empty Checkbox, an empty
+    Radio, the empty ring of a Selectable Card with `selected: check`, an `outlined` or `underlined` field (Text Input, Text Area, Search Field, Select, Input Chips), and the
+    cells of a Code Input. Its own fill, `surface`, is one of the grounds. A theme sets it where its `borderStrong` does not reach that, and
+    otherwise leaves it out: it is then `borderStrong`, which stays the line of cards and dividers, of an outlined Button and of a mark, and is held to nothing.
+  - An `outlined` field is known by its line, its label and its value or placeholder. A `filled` one is known by its label and its placeholder or value, which are
+    held as words. Its fill is not held, and neither is a line it has in `border`, because a soft fill is what the style asks for.
+  - The line of a chosen Radio or of a Checkbox with `mark: fill`, and a Radio that is one disc, are held in the colour their `onColor` draws. With a check
+    mark in it a box is known by the mark. A line round what is selected is `accentText`, which is held as a word.
+  - A Switch that is off is known by its thumb: `bg` on its `textSubtle` track.
+  - An outlined Button or Chip, a Stepper, a Segmented Control and a Slider are known by their words, glyphs or thumb, and their lines and tracks are held to nothing.
+- All of this holds at rest. On a solid surface the overlay of a press is not calculated. On glass it is.
 - `textDisabled` and what is disabled are held to nothing, nor is a mark that repeats what words say.
 - On glass "What is guaranteed" above holds instead.
 
@@ -761,7 +810,7 @@ every renderer. A wave 3 component has its contract here and shows as
 | --- | --- | --- |
 | OpenCode | OpenCode Mobile's own tokens | Five themes |
 | Hex | Hex Code's own tokens, tuned against its screens | Two themes |
-| Linear | The look of the Linear mobile app: colours from linear.app's stylesheet, sizes, shapes and the dark greys measured on screenshots of the Android app | Dark is the app's look. Light uses the site's light colours and is partly our estimate |
+| Linear | The look of the Linear mobile app: colours from linear.app's stylesheet, sizes, shapes and the dark greys measured on screenshots of the Android app | Dark is the app's look. Light uses the site's light colours and is partly our estimate. In light `textSubtle` and `textMuted` are one tone (1.00 : 1 between them), because the fainter grey could not be read: size and weight tell them apart there. In dark they are two |
 | Spotify | The look of the Spotify mobile app: colours, radii and type sizes from the web player's stylesheet, layout, some sizes, the small bold text and the fills on dark measured on screenshots of the Android app | The app is dark only. The light half is our own |
 | Wise | The look of the Wise mobile app: colours, type and radii from Wise's published Neptune tokens and components, layout, the Tab Bar, the size of names and amounts, and the dark page and surface colours measured on screenshots of the Android app | Two themes, each light and dark |
 | Reddit | The look of the Reddit mobile app: colours, type sizes, control sizes and most radii as that app defines them, layout and image corners from public pictures of it | One theme, light and dark. Motion and elevation are our own. In light the orange is a shade darker as words, to be read on the grey blocks |
