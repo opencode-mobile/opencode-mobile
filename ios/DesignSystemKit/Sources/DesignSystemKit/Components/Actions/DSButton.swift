@@ -71,7 +71,7 @@ public struct DSButton: View {
         let iconSize: DSIcon.Size = size == .regular || size == .medium ? .medium : .small
         let text = isMini ? theme.type.labelSmall : style.text("text")
         let padX = isMini ? theme.space.sm : style.space("padX"), box = box(style), tall = height(style)
-        Button { if !isLoading { action() } } label: {
+        DSButtonOrRoom { if !isLoading { action() } } label: {
             let height = tall
             let words = HStack(spacing: isMini ? theme.space.xs : theme.space.sm) {
                 if let leadingIcon { icon(leadingIcon, iconSize) }

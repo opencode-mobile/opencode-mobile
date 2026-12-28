@@ -26,7 +26,19 @@ extension DSFillStyle {
     var isBare: Bool { background == nil && border == nil }
 }
 
+/// A button, or only the room it takes, where the button itself is drawn somewhere else.
+struct DSButtonOrRoom<Label: View>: View {
+    let action: () -> Void
+    @ViewBuilder let label: Label
+    @Environment(\.dsHoldsRoomOnly) private var holdsRoomOnly
+
+    var body: some View {
+        if holdsRoomOnly { label.hidden() } else { Button(action: action) { label } }
+    }
+}
+
 extension EnvironmentValues {
+    @Entry var dsHoldsRoomOnly = false
     @Entry var dsEndPlace: DSEndPlace?
     /// A size for the Icons in a slot that has one, and a colour for all of them.
     @Entry var dsGlyphSide: CGFloat?

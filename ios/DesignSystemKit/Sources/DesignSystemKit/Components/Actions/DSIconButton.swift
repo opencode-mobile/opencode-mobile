@@ -103,7 +103,7 @@ public struct DSIconButton: View {
     private var plain: some View {
         let style = style
         let (length, side) = side(style), box = settledBox(style)
-        let button = Button(action: press) {
+        let button = DSButtonOrRoom(action: press) {
             face.frame(width: side, height: side)
                 .overlay { if let badgeOffset { DSBadge().offset(badgeOffset).allowsHitTesting(false) } }
         }
@@ -129,7 +129,7 @@ public struct DSIconButton: View {
         case .accent: theme.colors.accentText
         }
         let (_, side) = side(style), box = settledBox(style)
-        return Button(action: press) { DSSquareInPlace(side: side) { face } }
+        return DSButtonOrRoom(action: press) { DSSquareInPlace(side: side) { face } }
             .buttonStyle(DSLabelledShapeStyle(
                 box: box, mark: mark(box, side: side), gap: style.space("labelGap"),
                 words: Text(label).dsTextStyle(style.text("labelText")).foregroundStyle(color)

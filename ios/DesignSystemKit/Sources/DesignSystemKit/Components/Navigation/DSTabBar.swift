@@ -228,6 +228,9 @@ struct DSBadgeFit: Equatable {
         scale = height > 0 ? fitting / height : 1
         drop = max(0, fitting - bottom)
     }
+
+    /// How much of a badge is past the end of its item, which is `room` from the badge's start.
+    static func overhang(width: CGFloat, room: CGFloat) -> CGFloat { max(0, width - room) }
 }
 
 private struct DSTabBarButton<ID: Hashable>: View {
@@ -300,10 +303,14 @@ private struct DSTabBarButton<ID: Hashable>: View {
             }
         }
         .fixedSize()
-        // It grows with the text only as long as it stays inside the bar, up from its lower corner.
-        .visualEffect { [room = roomOverItem, corner = layoutDirection == .rightToLeft ? UnitPoint.bottomTrailing : .bottomLeading] badge, place in
+        // It grows with the text only as long as it stays inside the bar, up from its lower corner. A long count that would reach into the
+        // next item moves in over its own glyph.
+        .visualEffect { [room = roomOverItem, isMirrored = layoutDirection == .rightToLeft] badge, place in
+            // SwiftUI turns the effect round in right-to-left, but not the place it is asked for.
             let fit = DSBadgeFit(height: place.size.height, usual: usual, bottom: place.frame(in: .named(DSBadgeFit.space)).maxY + room)
-            return badge.scaleEffect(fit.scale, anchor: corner).offset(y: fit.drop)
+            let item = place.bounds(of: .named(DSBadgeFit.space)), width = place.size.width
+            let over = item.map { DSBadgeFit.overhang(width: width * fit.scale, room: isMirrored ? width - $0.minX : $0.maxX) } ?? 0
+            return badge.scaleEffect(fit.scale, anchor: .bottomLeading).offset(x: -over, y: fit.drop)
         }
         .padding(.leading, side * 0.75)
         .padding(.bottom, side * 0.4)

@@ -53,8 +53,8 @@ public struct DSActionTile: View {
         }
         .buttonStyle(.dsPressable(box))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
-        // Over the tile and not in it, so each is a button of its own.
-        .overlay { if layout == .inline, trailing != nil { ended(isFront: true) } }
+        // Over the tile and not in it, so each is a button of its own, and VoiceOver comes to the tile first.
+        .modifier(DSUnderPart(isOn: layout == .inline && trailing != nil, part: ended(isFront: true)))
     }
 
     /// The inline layout with a part at its end. The tile draws all but that part, and in front of it is the same layout with only that part.
@@ -78,7 +78,7 @@ public struct DSActionTile: View {
                     .environment(\.dsGlyphInk, isSelected ? box.fill.content : theme.colors.textMuted)
                     .opacity(isFront ? 1 : 0).allowsHitTesting(isFront && !trailing.isIcon)
                     .accessibilityHidden(!isFront || trailing.isIcon)
-                    .disabled(!isFront)
+                    .environment(\.dsHoldsRoomOnly, !isFront)
                     .layoutValue(key: DSFieldPart.self, value: .trailing)
             }
             .frame(minHeight: theme.size.touch, maxHeight: fillsCell ? .infinity : nil)
@@ -148,6 +148,19 @@ public struct DSActionTile: View {
         var fill = theme.fill(isSelected ? .tonal : style.fill("fill"), tone: isSelected ? .accent : .neutral, stroke: stroke)
         if isSelected, stroke > 0 { fill.border = theme.marks.accentText }
         return DSBox(fill, radius: style.radius("radius"), elevation: style.elevation("elevation"))
+    }
+}
+
+private struct DSUnderPart<Part: View>: ViewModifier {
+    let isOn: Bool
+    let part: Part
+
+    func body(content: Content) -> some View {
+        if isOn {
+            content.accessibilitySortPriority(1).overlay { part }.accessibilityElement(children: .contain)
+        } else {
+            content
+        }
     }
 }
 

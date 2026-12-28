@@ -142,4 +142,32 @@ struct EndPartTests {
         }
         #expect(labels(host).sorted() == ["Add", "Pier"])
     }
+
+    // MARK: A long count in a bar
+
+    /// 320 wide with text twice as large, "99+" stays in its own item.
+    @Test func aLongCountStaysInItsOwnItem() throws {
+        let usual = try DSTheme(style: testStyle([:])), theme = usual.with(colors: usual.colors.replacing([.danger: .red, .onDanger: .red]), wash: nil)
+        let items = (0 ..< 5).map { DSTabBarItem(id: $0, glyph: .home, label: "Home", badge: $0 == 1 ? .count(128) : nil) }
+        for labels in DSTabBarLabels.allCases {
+            for growth in [1, 2] as [CGFloat] {
+                // With large labels only the selected item has one, and takes the room the others leave.
+                let touch = theme.size.touch, isTight = labels != .none && growth > 1
+                let widths = isTight ? DSTabPlaces(spacing: 0).widths([nil, touch * 1.5, touch, touch, touch], in: 320) : Array(repeating: 64, count: 5)
+                for direction in [LayoutDirection.leftToRight, .rightToLeft] {
+                    let bar = DSTabBar(items, selection: .constant(0), labels: labels).environment(\.layoutDirection, direction)
+                    let red = try marked(bar, theme, width: 320, growth: growth).red
+                    let start = direction == .leftToRight ? red.minX : 320 - red.maxX
+                    #expect(!red.isNull && start >= widths[0] && start + red.width <= widths[0] + widths[1] + 0.5, "\(labels), \(growth), \(direction): \(red) in \(widths)")
+                }
+            }
+        }
+        let bar = DSTopBar("Pier", actions: [
+            DSBarAction(.bell, label: "Notices", badge: DSBadge(kind: .count, count: 128)) {}, DSBarAction(.more, label: "More") {},
+        ])
+        let more = try marked(DSTopBar("Pier", actions: [DSBarAction(.stop, label: "Stop") {}, DSBarAction(.stop, label: "More") {}]),
+                              usual.with(colors: usual.colors.replacing([.text: .red]), wash: nil), width: 320, growth: 2).red
+        let red = try marked(bar, theme, width: 320, growth: 2).red
+        #expect(!red.isNull && red.maxX < more.maxX - theme.size.iconMd, "\(red), \(more)")
+    }
 }
