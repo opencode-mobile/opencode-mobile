@@ -25,6 +25,7 @@
 .ds-listItem-leading { color: var(--ds-color-textMuted); }
 .ds-listItem-leading:has(> .ds-icon + .ds-icon) { gap: var(--ds-space-xs); }
 .ds-listItem-trailing { color: var(--ds-color-textMuted); }
+.ds-listItem[data-trailing="value"][data-set-value-color="textSubtle"] .ds-listItem-trailing { color: var(--ds-color-textSubtle); }
 .ds-listItem-disc { display: grid; place-items: center; inline-size: var(--ds-size-controlMd); block-size: var(--ds-size-controlMd); border-radius: var(--ds-radius-full); color: var(--ds-color-text); }
 .ds-listItem[data-set-icon-container="tonal"] .ds-listItem-disc { background: var(--ds-color-surfaceSunken); }
 .ds-listItem[data-set-icon-container="outline"] .ds-listItem-disc { border: var(--ds-stroke-hairline) solid var(--ds-color-border); }

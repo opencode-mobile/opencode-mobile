@@ -47,7 +47,7 @@
     sample: { count: 3 },
     extra: [
       { title: "counts", items: [1, 24, 128].map((count) => ({ label: String(count), props: { kind: "count", count } })) },
-      { title: "count tones", items: ["danger", "accent", "neutral"].map((tone) => ({ label: tone, props: { kind: "count", tone } })) },
+      { title: "count tones", items: ["danger", "accent", "neutral", "info"].map((tone) => ({ label: tone, props: { kind: "count", tone } })) },
     ],
     compare: [{ kind: "dot" }, { kind: "count" }, { kind: "count", count: 128, tone: "accent" }, { kind: "count", count: 12, tone: "neutral" }],
     render(p, ctx) {

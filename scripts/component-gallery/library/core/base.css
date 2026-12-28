@@ -21,6 +21,16 @@
 .ds-root .ds-box { background-color: var(--ds-box-bg); color: var(--ds-box-fg); border: var(--ds-box-stroke) solid var(--ds-box-line); border-radius: var(--ds-box-radius); box-shadow: var(--ds-box-shadow); }
 .ds-underline { text-decoration: underline; text-decoration-thickness: var(--ds-stroke-thin); text-underline-offset: var(--ds-space-xs); }
 
+/* Glass: README, "Glass". What `look({ glass })` marks is see-through over a blurred page, with a rim in place of its line. The border keeps its width, so nothing moves. */
+.ds-root .ds-glass:not(.ds-glass :not([popover])) { background-color: var(--ds-box-glass); border-color: transparent; backdrop-filter: var(--ds-glass-blur); }
+:where(.ds-glass) { position: relative; }
+.ds-glass:not(.ds-glass :not([popover]))::after { content: ""; position: absolute; inset: calc(var(--ds-box-stroke) * -1); border: var(--ds-stroke-hairline) solid var(--ds-glass-rim); border-radius: inherit; pointer-events: none; }
+/* No glass on glass. What stands on it is a wash of the text colour, without a line or a shadow, and a darker one where it is selected. */
+.ds-glass, .ds-glass-shape { --ds-color-surface: var(--ds-wash); --ds-color-surfaceRaised: var(--ds-wash); --ds-color-surfaceSunken: var(--ds-wash); --ds-wash: color-mix(in srgb, var(--ds-color-text) 6%, transparent); --ds-wash-selected: color-mix(in srgb, var(--ds-color-text) 12%, transparent); }
+.ds-root .ds-glass .ds-ground:not([popover], .ds-glass [popover]:not(.ds-glass) *) { border-color: transparent; box-shadow: none; }
+/* What opens from it lies over it, and not on it. */
+.ds-glass [popover]:not(.ds-glass) { --ds-color-surface: var(--ds-solid-surface); --ds-color-surfaceRaised: var(--ds-solid-surfaceRaised); --ds-color-surfaceSunken: var(--ds-solid-surfaceSunken); }
+
 /* Press. data-state="pressed" holds the look for specimens. The page sets data-touched on every press, since :active is too short for a quick tap and unreliable under a finger. A press inside a nested control does not press its container. */
 .ds-press { position: relative; cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; transition: translate var(--ds-motion-quick) var(--ds-motion-easing), scale var(--ds-motion-quick) var(--ds-motion-easing), box-shadow var(--ds-motion-quick) var(--ds-motion-easing); }
 /* The touch target, centred on the shape. --reach-* stops it half way to a neighbour whose own target would overlap it. */

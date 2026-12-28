@@ -66,6 +66,10 @@
     sample: { title: "Weekend trip", actions: [{ glyph: "search", label: "Search" }, { glyph: "more", label: "More" }] },
     wide: (p) => !p.live,
     extra: [
+      { title: "below", items: [
+        { label: "Chips under a search field", make: (ctx) => ({ leading: "back", actions: [], search: { state: "empty" }, below: ctx.render("chips", { layout: "scroll", accessibilityLabel: "Kinds of place", items: ["Harbours", "Lighthouses", "Beaches", "Markets", "Viewpoints", "Gardens"].map((label) => ({ label })) }) }) },
+        { label: "large", make: (ctx) => ({ size: "large", below: ctx.render("text", { role: "caption", tone: "muted", text: "Saved on this phone" }) }) },
+      ] },
       { title: "subtitle", items: [{ label: "with a back button", props: { subtitle: "Three stops", leading: "back" } }, { label: "a long title", props: { title: "A very long title that cannot fit on one line of a phone", leading: "close" } }] },
       { title: "status", items: ["neutral", "success", "warning", "danger", "working"].map((status) => ({ label: status, props: { status, title: { neutral: "Paused", success: "Ready", warning: "Needs input", danger: "Failed", working: "Working" }[status] } })) },
       { title: "labelled Buttons", items: [
@@ -93,10 +97,13 @@
       { key: "actionGroup", note: "with a primary action", props: { leading: "back", actions: [{ glyph: "bell", label: "Alerts", badge: true }, { glyph: "more", label: "More" }, { glyph: "plus", label: "Add", emphasis: "primary" }] }, with: { actionFill: "tonal" } },
       { key: "actionGroup", note: "one action", values: ["joined"], props: { leading: "back", actions: [{ glyph: "more", label: "More" }] }, with: { actionFill: "tonal" } },
       ...["pressed", "focused"].map((state) => ({ key: "actionGroup", note: state, values: ["joined"], props: { leading: "back", actions: [{ glyph: "plus", label: "Add", state }, { glyph: "more", label: "More" }] }, with: { actionFill: "tonal" } })),
+      { key: "actionMaterial", props: { leading: "back" }, with: { actionFill: "tonal", actionGroup: "separate" } },
+      { key: "actionMaterial", note: "joined", props: { leading: "back" }, with: { actionFill: "tonal", actionGroup: "joined" } },
+      { key: "searchFill", props: { leading: "back", actions: [], search: { state: "empty" } } },
       { key: "backGlyph", props: { leading: "back" } },
     ],
     // actions: [{ glyph, label, badge, emphasis, state }] or HTML. `leadingContent` is an HTML slot that replaces the button of the `leading` variant.
-    // `search` is the props of a Search Field that stands in the title's place.
+    // `search` is the props of a Search Field that stands in the title's place. `below` is HTML of one part under the row, such as Chips.
     // `status` is a tone of Status Label, shown as its dot before the title and in the title's colour.
     render(p, ctx) {
       const s = ctx.settings("topBar"), large = p.size === "large", lead = LEADING[p.leading];
@@ -106,7 +113,8 @@
       const words = p.status ? `<span class="ds-topBar-status" data-tone="${esc(p.status)}">${dot}<span>${esc(p.title)}</span></span>` : esc(p.title);
       const title = (role, name) => (!p.title ? `<div class="ds-topBar-title ${name}"></div>` : `<div class="ds-topBar-title ${name}"><span ${ctx.look({ text: role })} role="heading" aria-level="1">${words}</span>${p.subtitle ? `<span ${ctx.look({ class: "ds-topBar-subtitle", text: "caption" })}>${esc(p.subtitle)}</span>` : ""}</div>`);
       const row = `<div class="ds-topBar-row"><div class="ds-topBar-side">${leading}</div>${p.search ? `<div class="ds-topBar-title ds-topBar-search">${ctx.render("searchField", p.search)}</div>` : title(s.titleText, "ds-topBar-small")}<div class="ds-topBar-side" data-end>${barActions(ctx, p.actions ?? [], s.actionFill === "tonal" && s.actionGroup === "joined")}</div></div>`;
-      const bar = `<header ${ctx.attrs("topBar", p)}>${row}${large && !p.search ? title(s.largeTitleText, "ds-topBar-large") : ""}</header>`;
+      const below = p.below ? `<div class="ds-topBar-below">${p.below}</div>` : "";
+      const bar = `<header ${ctx.attrs("topBar", p, { class: ctx.glass("topBar", { key: "actionMaterial" }) ? "ds-topBar-glass" : "" })}${p.search ? " data-search" : ""}>${row}${large && !p.search ? title(s.largeTitleText, "ds-topBar-large") : ""}${below}</header>`;
       if (!p.live) return bar;
       const lines = ["Pack the small tent.", "Buy two train tickets.", "Ask about the ferry.", "Charge the lamp.", "Print the map.", "Find the good flask.", "Water the plants.", "Leave a spare key.", "Check the tide times.", "Book a table for four."];
       return `<div class="ds-frame" data-crop="top"><div class="ds-frame-screen ds-topBar-live">${bar}<div class="ds-topBar-scroller" tabindex="0" role="region" aria-label="Scrolling content"><div class="ds-frame-rows">${[...lines, ...lines].map((text) => ctx.render("text", { role: "body", text })).join("")}</div></div></div></div>`;
@@ -136,17 +144,17 @@
     sample: { items: PLACES },
     wide: true,
     compare: [{}, { labels: "selected", selected: 2 }, { labels: "none" }],
-    settings: [{ key: "fill" }, { key: "selectedGlyph" }],
+    settings: [{ key: "material", with: { fill: "surface" } }, { key: "material", note: "docked", with: { fill: "surface", container: "docked" } }, { key: "fill", with: { container: "docked" } }, { key: "selectedGlyph" }, { key: "glyphSize" }, { key: "restColor" }, { key: "restWeight" }, { key: "badgeTone" }],
     extra: [{ title: "badge", items: [{ label: "a count and a dot", props: { items: PLACES.map((x, i) => (i === 2 ? { ...x, badge: true } : x)) } }] }],
     // items: [{ glyph, label, badge }]. A badge is a count, or `true` for a dot. `selected` is an index. A `ds-select` event asks before the selection moves; cancel it to keep it.
     render(p, ctx) {
-      const s = ctx.settings("tabBar"), floating = s.container === "floating";
-      const badge = (count) => optional(ctx, "badge", count === true ? { kind: "dot" } : { kind: "count", count }, () => `<span ${ctx.look({ class: "ds-tabBar-count", fill: "solid", tone: "danger", radius: "full", text: "labelSmall" })}>${esc(count)}</span>`);
+      const s = ctx.settings("tabBar"), floating = s.container === "floating", fades = s.fill === "fade" && !floating;
+      const badge = (count) => optional(ctx, "badge", { tone: s.badgeTone, ...(count === true ? { kind: "dot" } : { kind: "count", count }) }, () => `<span ${ctx.look({ class: "ds-tabBar-count", fill: "solid", tone: s.badgeTone, radius: "full", text: "labelSmall" })}>${esc(count)}</span>`);
       const items = p.items.map((item, i) => {
         const { current, state } = itemState(p, i);
-        return `<button type="button" ${ctx.look({ class: "ds-tabBar-item", press: true })}${itemAttrs(state)}${current ? ' aria-current="page"' : ""} aria-label="${esc(item.label)}${item.badge ? `, ${item.badge === true ? "" : `${esc(item.badge)} `}new` : ""}"><span class="ds-tabBar-icon">${ctx.icon(item.glyph, "medium", s.selectedGlyph)}${item.badge ? `<span class="ds-tabBar-badge">${badge(item.badge)}</span>` : ""}</span><span ${ctx.look({ class: "ds-tabBar-label", text: s.text })}>${esc(item.label)}</span></button>`;
+        return `<button type="button" ${ctx.look({ class: "ds-tabBar-item", press: true })}${itemAttrs(state)}${current ? ' aria-current="page"' : ""} aria-label="${esc(item.label)}${item.badge ? `, ${item.badge === true ? "" : `${esc(item.badge)} `}new` : ""}"><span class="ds-tabBar-icon">${ctx.icon(item.glyph, s.glyphSize === "iconLg" ? "large" : "medium", s.selectedGlyph)}${item.badge ? `<span class="ds-tabBar-badge">${badge(item.badge)}</span>` : ""}</span><span ${ctx.look({ class: "ds-tabBar-label", text: s.text })}${s.restWeight === "regular" ? ` data-words="${esc(item.label)}"` : ""}>${esc(item.label)}</span></button>`;
       });
-      return `<nav ${ctx.attrs("tabBar", container(p), { class: s.fill !== "surface" ? "ds-bar-bg" : "", fill: "surface", stroke: s.stroke, radius: floating ? s.radius : "none", elevation: s.elevation })} aria-label="Main">${items.join("")}</nav>`;
+      return `<nav ${ctx.attrs("tabBar", container(p), { fill: s.fill === "surface" ? "surface" : "bg", stroke: fades ? "none" : s.stroke, radius: floating ? s.radius : "none", elevation: fades ? "none" : s.elevation, glass: ctx.glass("tabBar") })} aria-label="Main">${items.join("")}</nav>`;
     },
     attach(el) {
       el.querySelectorAll(".ds-tabBar-item").forEach((item, i) => item.addEventListener("click", () => { if (asked(item)) this.keep.write(el, i); }));
@@ -444,7 +452,7 @@
     sample: { source: "sample:6", title: "Night Ferry", subtitle: "Low Tide Club", progress: 0.3, actions: [{ glyph: "devices", label: "Devices" }, { glyph: "plusCircle", label: "Add" }, { glyph: "play", glyphFill: "solid", label: "Play" }] },
     wide: true,
     compare: [{}, { progress: undefined }],
-    settings: [{ key: "fill" }, { key: "pictureSize", values: ["controlSm", "controlMd", "controlLg"] }, { key: "progress" }, { key: "progressTrack" }, { key: "progressColor" }],
+    settings: [{ key: "material", with: { fill: "raised" } }, { key: "fill" }, { key: "pictureSize", values: ["controlSm", "controlMd", "controlLg"] }, { key: "progress" }, { key: "progressTrack" }, { key: "progressColor" }],
     extra: [
       { title: "progress", items: [{ label: "0", props: { progress: 0 } }, { label: "1", props: { progress: 1 } }, { label: "none", props: { progress: undefined } }] },
       { title: "actions", items: [{ label: "one", props: { actions: [{ glyph: "pause", glyphFill: "solid", label: "Pause" }] } }, { label: "two", props: { actions: [{ glyph: "plusCircle", label: "Add" }, { glyph: "pause", glyphFill: "solid", label: "Pause" }] } }] },
@@ -452,10 +460,10 @@
     ],
     // The strip is pressed through a button that lies under its actions. actions: one to three { glyph, glyphFill, label }. The last is the main one. `progress` is a fraction from 0 to 1, left out for none.
     render(p, ctx) {
-      const s = ctx.settings("miniPlayer"), actions = p.actions.map((a) => ctx.render("iconButton", { emphasis: "tertiary", glyph: a.glyph, glyphFill: a.glyphFill, accessibilityLabel: a.label }));
+      const s = ctx.settings("miniPlayer"), glass = ctx.glass("miniPlayer"), own = ctx.on(glass), actions = p.actions.map((a) => own.render("iconButton", { emphasis: "tertiary", glyph: a.glyph, glyphFill: a.glyphFill, accessibilityLabel: a.label }));
       const line = (part, role, words) => (words ? `<span ${ctx.look({ class: `ds-miniPlayer-${part}`, text: role })}>${esc(words)}</span>` : "");
-      const bar = p.progress === undefined ? "" : `<div class="ds-miniPlayer-progress">${ctx.withSettings("progressBar", { color: s.progressColor }).render("progressBar", { value: p.progress, accessibilityLabel: p.title })}</div>`;
-      return `<div ${ctx.attrs("miniPlayer", p, { fill: s.fill, stroke: s.stroke, radius: s.radius, elevation: s.elevation, press: true })}><button type="button" class="ds-miniPlayer-hit" aria-label="${esc(p.accessibilityLabel ?? [p.title, p.subtitle].filter(Boolean).join(", "))}"></button><img class="ds-miniPlayer-picture" src="${esc(window.DSLibrary.pictureUrl(p.source))}" alt="" draggable="false">`
+      const bar = p.progress === undefined ? "" : `<div class="ds-miniPlayer-progress">${own.withSettings("progressBar", { color: s.progressColor }).render("progressBar", { value: p.progress, accessibilityLabel: p.title })}</div>`;
+      return `<div ${ctx.attrs("miniPlayer", p, { fill: s.fill, stroke: s.stroke, radius: s.radius, elevation: s.elevation, press: true, glass })}><button type="button" class="ds-miniPlayer-hit" aria-label="${esc(p.accessibilityLabel ?? [p.title, p.subtitle].filter(Boolean).join(", "))}"></button><img class="ds-miniPlayer-picture" src="${esc(window.DSLibrary.pictureUrl(p.source))}" alt="" draggable="false">`
         + `<div class="ds-miniPlayer-words" aria-hidden="true">${line("title", s.titleText, p.title)}${line("subtitle", s.subtitleText, p.subtitle)}</div><div class="ds-miniPlayer-actions">${actions.join("")}</div>${bar}</div>`;
     },
     // Gives the words their room: actions go from the end, except the last, and so does the subtitle when the two lines are taller than the strip.
@@ -484,11 +492,13 @@
     sample: { actions: EDIT, accessibilityLabel: "Page actions" },
     wide: (p) => p.placement !== "inline",
     compare: [{}, { placement: "inline", actions: EDIT.slice(0, 4) }],
+    settings: [{ key: "material" }],
     // actions: [{ glyph, label, emphasis, disabled }], or `content` as HTML, such as a Button Group. Inline has the corners of a Surface.
     render(p, ctx) {
       const s = ctx.settings("toolbar"), inline = p.placement === "inline";
-      const look = { class: s.fill === "bg" ? "ds-bar-bg" : "", fill: "surface", stroke: s.stroke, radius: inline ? ctx.settings("surface").radius : "none", elevation: s.elevation };
-      return `<div ${ctx.attrs("toolbar", p, look)} role="toolbar" aria-label="${esc(p.accessibilityLabel)}">${p.content ?? p.actions.map((a) => iconButton(ctx, a)).join("")}</div>`;
+      const glass = ctx.glass("toolbar", { fits: !inline }), own = ctx.on(glass);
+      const look = { glass, fill: s.fill, stroke: s.stroke, radius: inline ? ctx.settings("surface").radius : "none", elevation: s.elevation };
+      return `<div ${ctx.attrs("toolbar", p, look)} role="toolbar" aria-label="${esc(p.accessibilityLabel)}">${p.content ?? p.actions.map((a) => iconButton(own, a)).join("")}</div>`;
     },
   });
 
@@ -498,9 +508,10 @@
     sample: { actions: [{ glyph: "list", label: "List" }, { glyph: "search", label: "Search" }, { glyph: "plus", label: "Add", emphasis: "primary" }, { glyph: "bell", label: "Alerts" }], accessibilityLabel: "Quick actions" },
     extra: [{ title: "over a screen", items: [{ label: "", props: { framed: true } }] }],
     compare: [{}],
+    settings: [{ key: "material", with: { fill: "surface" } }],
     render(p, ctx) {
-      const s = ctx.settings("floatingDock");
-      const dock = `<div ${ctx.attrs("floatingDock", p, { fill: s.fill, stroke: s.stroke, radius: s.radius, elevation: s.elevation })} role="toolbar" aria-label="${esc(p.accessibilityLabel)}">${p.actions.map((a) => iconButton(ctx, a)).join("")}</div>`;
+      const s = ctx.settings("floatingDock"), glass = ctx.glass("floatingDock"), own = ctx.on(glass);
+      const dock = `<div ${ctx.attrs("floatingDock", p, { fill: s.fill, stroke: s.stroke, radius: s.radius, elevation: s.elevation, glass })} role="toolbar" aria-label="${esc(p.accessibilityLabel)}">${p.actions.map((a) => iconButton(own, a)).join("")}</div>`;
       return p.framed ? frame(ctx, `<div class="ds-floatingDock-place">${dock}</div>`, { crop: "bottom" }) : dock;
     },
   });

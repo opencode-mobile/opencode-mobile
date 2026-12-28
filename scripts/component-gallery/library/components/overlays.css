@@ -16,6 +16,7 @@
 
 /* Bottom Sheet */
 .ds-bottomSheet-panel { position: absolute; inset-block-end: 0; inset-inline: 0; display: flex; flex-direction: column; max-inline-size: calc(var(--ds-size-touch) * 12); max-block-size: calc(100% - var(--ds-space-xl)); margin-inline: auto; transition: translate var(--ds-motion-slow) var(--ds-motion-easing); }
+.ds-bottomSheet-panel.ds-glass::after { inset-block-end: 0; border-block-end-width: 0; }
 .ds-root .ds-bottomSheet-panel { border-block-end-width: 0; border-end-start-radius: 0; border-end-end-radius: 0; }
 .ds-bottomSheet[data-detent="half"] .ds-bottomSheet-panel { block-size: 50%; }
 .ds-bottomSheet[data-detent="full"] .ds-bottomSheet-panel { block-size: calc(100% - var(--ds-space-xl)); }
@@ -98,6 +99,13 @@
 .ds-popover-body { min-block-size: 0; overflow: hidden auto; padding: var(--ds-popover-pad); overflow-wrap: anywhere; }
 /* A square on its corner, half of it behind the panel's edge, with the panel's own line on its two free sides. */
 .ds-popover-arrow { position: absolute; inline-size: var(--tip); block-size: var(--tip); left: clamp(var(--ds-popover-radius), calc(var(--at, 50%) - var(--tip) / 2), calc(100% - var(--ds-popover-radius) - var(--tip))); background: inherit; border: 0 solid var(--ds-box-line); rotate: 45deg; }
+/* Of glass, the arrow is only the half outside the panel. An element that blurs hides the page from what is in it, so the panel's own glass is a layer beside the arrow, and its rim is open where the arrow stands. */
+.ds-root .ds-popover[data-set-arrow="true"] .ds-popover-panel.ds-glass { background: none; backdrop-filter: none; isolation: isolate; }
+.ds-popover[data-set-arrow="true"] .ds-popover-panel.ds-glass::before { content: ""; position: absolute; z-index: -1; inset: calc(var(--ds-popover-stroke) * -1); border-radius: inherit; background: var(--ds-box-glass); backdrop-filter: var(--ds-glass-blur); }
+.ds-popover[data-set-arrow="true"] .ds-popover-panel.ds-glass { --left: clamp(var(--ds-popover-radius), calc(var(--at, 50%) - var(--tip) / 2), calc(100% - var(--ds-popover-radius) - var(--tip))); }
+.ds-root .ds-popover-panel.ds-glass > .ds-popover-arrow { background: var(--ds-box-glass); backdrop-filter: var(--ds-glass-blur); border-color: var(--ds-glass-rim); }
+.ds-root .ds-popover-panel.ds-glass[data-side="below"] > .ds-popover-arrow { border-width: var(--ds-stroke-hairline) 0 0 var(--ds-stroke-hairline); clip-path: polygon(0 0, 100% 0, 0 100%); }
+.ds-root .ds-popover-panel.ds-glass[data-side="above"] > .ds-popover-arrow { border-width: 0 var(--ds-stroke-hairline) var(--ds-stroke-hairline) 0; clip-path: polygon(100% 0, 100% 100%, 0 100%); }
 .ds-popover-panel[data-side="below"] > .ds-popover-arrow { inset-block-start: calc(var(--tip) / -2); border-width: var(--ds-popover-stroke) 0 0 var(--ds-popover-stroke); }
 .ds-popover-panel[data-side="above"] > .ds-popover-arrow { inset-block-end: calc(var(--tip) / -2); border-width: 0 var(--ds-popover-stroke) var(--ds-popover-stroke) 0; }
 .ds-popover-panel[popover] { position: fixed; inset: auto; padding: 0; overflow: visible; transition: opacity var(--ds-motion-quick) var(--ds-motion-easing), display var(--ds-motion-quick) allow-discrete, overlay var(--ds-motion-quick) allow-discrete; }

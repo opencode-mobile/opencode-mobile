@@ -30,7 +30,7 @@
     id: "iconButton",
     sample: { glyph: "plus", accessibilityLabel: "Add" },
     compare: [{ emphasis: "primary" }, { emphasis: "secondary" }, { emphasis: "tertiary" }, { state: "loading" }],
-    settings: [{ key: "labelTone", props: { label: "below", emphasis: "secondary" } }],
+    settings: [{ key: "labelTone", props: { label: "below", emphasis: "secondary" } }, { key: "secondaryColor", props: { emphasis: "secondary" } }, { key: "tertiaryColor", props: { emphasis: "tertiary" } }],
     extra: [{ title: "label: below", items: ["primary", "secondary", "tertiary", "danger"].map((emphasis) => ({ label: emphasis, props: { label: "below", emphasis } })).concat({ label: "compact", props: { label: "below", size: "compact", emphasis: "secondary" } }, { label: "pressed", props: { label: "below", emphasis: "secondary", state: "pressed" } }, { label: "loading", props: { label: "below", state: "loading" } }, { label: "focused", props: { label: "below", emphasis: "secondary", state: "focused" } }) }, { title: "label: below, in a Grid", items: [{ label: "", props: { grid: ["Scan", "Send to a friend", "Notifications"] } }] }, { title: "glyphFill: solid", items: ["play", "bookmark"].map((glyph, i) => ({ label: glyph, props: { glyph, glyphFill: "solid", emphasis: i ? "tertiary" : "primary", accessibilityLabel: glyph } })) }],
     wide: (p) => Boolean(p.grid),
     // With `label: "below"` the accessibility label is drawn under the shape, and the button holds both. `grid` draws three of them in a Grid, for specimens.
@@ -91,13 +91,13 @@
     sample: { glyph: "plus", labelContent: "New note" },
     wide: (p) => p.width === "fill",
     compare: [{ label: "icon" }, { size: "small" }, { label: "extended" }],
-    settings: [{ key: "color", props: { label: "extended" } }, { key: "color", note: "pressed", values: ["surface"], props: { state: "pressed" } }],
+    settings: [{ key: "color", props: { label: "extended" } }, { key: "color", note: "pressed", values: ["surface"], props: { state: "pressed" } }, { key: "material", with: { color: "surface" } }, { key: "material", note: "extended", with: { color: "surface" }, props: { label: "extended" } }],
     extra: [{ title: "small, extended", items: [{ label: "", props: { size: "small", label: "extended" } }, { label: "no glyph", props: { size: "small", label: "extended", glyph: "" } }] }, { title: "extended, fill", items: ["regular", "small"].map((size) => ({ label: size, props: { size, label: "extended", width: "fill" } })) }],
     // An extended button may leave out its glyph. `label` is the variant, so the text is `labelContent`. It is the accessible name when only the icon shows.
     render(p, ctx) {
       const s = ctx.settings("fab"), extended = p.label === "extended";
       const fill = s.color === "surface" ? { fill: "raised", stroke: "hairline" } : { fill: "solid", tone: s.color, stroke: s.stroke };
-      const look = { ...fill, radius: s.radius, elevation: s.elevation, text: "label", press: true };
+      const look = { ...fill, radius: s.radius, elevation: s.elevation, text: "label", press: true, glass: ctx.glass("fab") };
       return `<button type="button" ${ctx.attrs("fab", p, look)}${extended ? "" : ` aria-label="${esc(p.labelContent)}"`}${off(p)}>${p.glyph || !extended ? ctx.icon(p.glyph, p.size === "small" || p.width === "fill" ? "medium" : "large") : ""}${extended ? `<span>${esc(p.labelContent)}</span>` : ""}</button>`;
     },
   });

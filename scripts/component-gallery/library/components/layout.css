@@ -8,15 +8,24 @@
 .ds-screenScaffold-wash + .ds-screenScaffold-topBar:has(> .ds-topBar[data-state="resting"]), .ds-screenScaffold-wash + .ds-screenScaffold-topBar > .ds-topBar[data-state="resting"] { background: none; }
 .ds-screenScaffold-topBar { flex: none; position: relative; z-index: 1; padding-block-start: var(--ds-safe-top, env(safe-area-inset-top, 0px)); }
 .ds-screenScaffold-topBar:has(> .ds-topBar[data-set-fill="surface"]) { background: var(--ds-color-surface); }
+.ds-screenScaffold-topBar:has(> .ds-topBar[data-search][data-set-search-fill="raised"]) { background: var(--ds-color-surfaceRaised); }
 /* Whichever is taller, the home indicator or the keyboard, pushes the bottom bar up. */
 .ds-screenScaffold-bottomBar { flex: none; padding-block-end: max(var(--ds-safe-bottom, env(safe-area-inset-bottom, 0px)), env(keyboard-inset-height, 0px)); }
 .ds-screenScaffold-bottomBar:has(> :is(.ds-tabBar, .ds-toolbar)[data-set-fill="surface"]) { background: var(--ds-color-surface); }
 .ds-screenScaffold-bottomBar:has(> :is(.ds-tabBar, .ds-toolbar)[data-set-fill="bg"]) { background: var(--ds-color-bg); }
+/* The page scrolls on under a docked bar that is asked to be glass, or that fades. Its fallback lies there too, so nothing moves when the person changes a system setting. The bar itself covers the room of the home indicator. */
+.ds-screenScaffold-bottomBar:has(> :is(.ds-tabBar[data-set-container="docked"]:is([data-set-material="glass"], [data-set-fill="fade"]), .ds-toolbar[data-placement="bottom"][data-set-material="glass"])) { --home: max(var(--ds-safe-bottom, env(safe-area-inset-bottom, 0px)), env(keyboard-inset-height, 0px)); position: absolute; z-index: 1; inset: auto 0 0; padding: 0; background: none; }
+.ds-root .ds-screenScaffold-bottomBar > :is(.ds-tabBar[data-set-container="docked"]:is([data-set-material="glass"], [data-set-fill="fade"]), .ds-toolbar[data-placement="bottom"][data-set-material="glass"]) { border-block-end: var(--home) solid transparent; }
+.ds-screenScaffold-bottomBar > .ds-toolbar[data-set-material="glass"] { min-block-size: calc(var(--ds-size-controlLg) + var(--home)); }
+.ds-screenScaffold:has(> .ds-screenScaffold-bottomBar > :is(.ds-tabBar[data-set-container="docked"]:is([data-set-material="glass"], [data-set-fill="fade"]), .ds-toolbar[data-placement="bottom"][data-set-material="glass"])) { --covered: var(--ds-scaffold-bar, calc(var(--ds-size-row) + var(--ds-space-xxl))); }
+/* What floats is not faded. */
+.ds-screenScaffold:has(> .ds-screenScaffold-bottomBar > .ds-tabBar[data-set-fill="fade"]) > .ds-screenScaffold-middle > .ds-screenScaffold-floating { z-index: 2; }
 /* A floating tab bar lies over the content, which scrolls on under it. */
-.ds-screenScaffold-bottomBar:has(> .ds-tabBar[data-set-container="floating"]) { --gap: var(--ds-space-md); position: absolute; z-index: 1; inset-inline: 0; inset-block-end: 0; padding: 0 var(--ds-screenScaffold-padX) max(var(--gap), var(--ds-safe-bottom, env(safe-area-inset-bottom, 0px))); background: none; }
+.ds-screenScaffold-bottomBar:has(> .ds-tabBar[data-set-container="floating"]) { --gap: var(--ds-space-md); position: absolute; z-index: 1; inset-inline: 0; inset-block-end: 0; padding: 0 var(--ds-tabBar-inset) max(var(--gap), var(--ds-safe-bottom, env(safe-area-inset-bottom, 0px))); background: none; }
 .ds-screenScaffold:has(> .ds-screenScaffold-bottomBar > .ds-tabBar[data-set-container="floating"]) { --covered: var(--ds-scaffold-bar, calc(var(--ds-size-row) + var(--ds-space-xxl))); }
 /* A button beside the tab bar, such as a round Floating Action Button. */
 .ds-screenScaffold-bottomBar:has(> .ds-tabBar + *) { display: flex; align-items: center; gap: var(--ds-space-sm); }
+.ds-screenScaffold-bottomBar:has(> .ds-tabBar[data-set-container="floating"] + *) { gap: var(--ds-tabBar-besideGap); }
 .ds-screenScaffold-bottomBar > .ds-tabBar:not(:last-child) { flex: 1; min-inline-size: 0; }
 /* A docked bar runs on under the button, edge to edge, and keeps its items clear of it. */
 .ds-screenScaffold-bottomBar:has(> .ds-tabBar[data-set-container="docked"] + *) { --beside: calc(var(--ds-size-controlLg) + 2 * var(--ds-space-sm) + var(--ds-screenScaffold-padX)); }

@@ -48,6 +48,9 @@
 /* Avatar */
 .ds-avatar { display: inline-grid; place-items: center; position: relative; flex: none; overflow: hidden; inline-size: var(--ds-size-controlMd); block-size: var(--ds-size-controlMd); white-space: nowrap; }
 .ds-avatar[data-size="small"] { inline-size: var(--ds-size-controlSm); block-size: var(--ds-size-controlSm); }
+/* Beside a line of small text. A glyph in it leaves a rim of the circle round it. */
+.ds-avatar[data-size="tiny"] { inline-size: var(--ds-size-iconMd); block-size: var(--ds-size-iconMd); }
+.ds-avatar[data-size="tiny"] > .ds-glyph { scale: 0.75; }
 .ds-avatar[data-size="large"] { inline-size: var(--ds-size-controlLg); block-size: var(--ds-size-controlLg); }
 .ds-avatar > img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; }
 /* A badge is centred on the circle's edge, half way to the top end corner. */

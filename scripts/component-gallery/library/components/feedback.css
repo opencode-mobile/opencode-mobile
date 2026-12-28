@@ -77,6 +77,7 @@
 .ds-dismiss { flex: none; display: inline-flex; margin-block: calc(var(--ds-space-sm) * -1); margin-inline-end: calc(var(--ds-space-sm) * -1); }
 .ds-root .ds-dismiss > .ds-iconButton { color: inherit; }
 .ds-root .ds-dismiss > .ds-iconButton[data-emphasis="secondary"] { color: var(--ds-color-text); }
+.ds-root .ds-dismiss > .ds-iconButton[data-emphasis="secondary"][data-set-secondary-color="accent"] { color: var(--ds-color-accentText); }
 .ds-root .ds-inlineNotice[data-emphasis="solid"] .ds-dismiss > .ds-iconButton { color: var(--on); }
 .ds-root .ds-inlineNotice[data-emphasis="solid"] .ds-dismiss > .ds-iconButton[data-emphasis="secondary"] { background-color: color-mix(in srgb, var(--on) 12%, transparent); border-color: transparent; }
 

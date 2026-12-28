@@ -5,14 +5,15 @@
 :is(:is(.ds-tabBar, .ds-tabs)[data-set-selected-color="accent"], [data-rail-selectedcolor="accent"]) { --on: var(--ds-color-accentText); --soft: var(--ds-color-accentSoft); --on-soft: var(--ds-color-onAccentSoft); --solid: var(--ds-color-accent); --on-solid: var(--ds-color-onAccent); }
 :is(:is(.ds-tabBar, .ds-tabs)[data-set-selected-color="primary"], [data-rail-selectedcolor="primary"]) { --on: var(--ds-color-primary); --on-soft: var(--ds-color-primary); --solid: var(--ds-color-primary); --on-solid: var(--ds-color-onPrimary); }
 
-/* A bar whose `fill` is bg: a surface in the page's colour. */
-.ds-root .ds-bar-bg { background-color: var(--ds-color-bg); }
+/* On glass a selected item is a wash, unless it has a colour. */
+.ds-glass:is(.ds-tabBar, .ds-tabs):not([data-set-selected-color="accent"]), .ds-glass :is(.ds-tabBar, .ds-tabs):not([data-set-selected-color="accent"]) { --soft: var(--ds-wash-selected); }
 
 /* Top Bar */
 .ds-topBar { --rule: transparent; padding: var(--ds-space-xs) var(--ds-space-screen); border-block-end: var(--ds-topBar-rule) solid var(--rule); transition: border-color var(--ds-motion-quick) var(--ds-motion-easing); }
 .ds-topBar[data-set-fill="bg"] { background: var(--ds-color-bg); }
 .ds-topBar[data-set-fill="surface"] { background: var(--ds-color-surface); }
 .ds-topBar[data-set-fill="transparent"] { background: transparent; }
+.ds-topBar[data-search][data-set-search-fill="raised"] { background: var(--ds-color-surfaceRaised); }
 .ds-topBar:is([data-state="scrolled"], [data-set-rule-always="true"]) { --rule: var(--ds-color-border); }
 .ds-topBar-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; min-block-size: var(--ds-size-controlLg); }
 .ds-topBar-side { display: flex; align-items: center; gap: var(--ds-space-xs); }
@@ -25,16 +26,21 @@
 /* In circles it is the circle that lines up with the edge. */
 .ds-topBar[data-set-action-fill="tonal"] .ds-topBar-side { --glyph: var(--ds-size-iconMd); --hang: 0px; gap: var(--ds-space-sm); }
 .ds-topBar[data-set-action-fill="tonal"] .ds-topBar-side:not([data-end]):has(> .ds-iconButton) { margin-inline-end: var(--ds-space-sm); }
-.ds-root .ds-topBar[data-set-action-fill="tonal"] .ds-iconButton { width: var(--ds-topBar-actionSize); height: var(--ds-topBar-actionSize); border-radius: var(--ds-radius-full); }
-.ds-root .ds-topBar[data-set-action-fill="tonal"] .ds-iconButton:not([data-emphasis="primary"]) { background-color: var(--ds-color-surfaceSunken); border: var(--ds-topBar-actionStroke) solid var(--ds-color-border); }
-.ds-root .ds-topBar[data-set-action-fill="tonal"] .ds-iconButton:not([data-emphasis="primary"], [data-emphasis="danger"]) { color: var(--ds-color-text); }
+.ds-root .ds-topBar[data-set-action-fill="tonal"] .ds-topBar-side .ds-iconButton { width: var(--ds-topBar-actionSize); height: var(--ds-topBar-actionSize); border-radius: var(--ds-radius-full); }
+.ds-root .ds-topBar[data-set-action-fill="tonal"] .ds-topBar-side .ds-iconButton:not([data-emphasis="primary"]) { background-color: var(--ds-color-surfaceSunken); border: var(--ds-topBar-actionStroke) solid var(--ds-color-border); }
+.ds-root .ds-topBar[data-set-action-fill="tonal"] .ds-topBar-side .ds-iconButton:not([data-emphasis="primary"], [data-emphasis="danger"]) { color: var(--ds-color-text); }
 .ds-topBar[data-set-action-glyph="iconMd"] .ds-topBar-side { --glyph: var(--ds-size-iconMd); }
 .ds-topBar[data-set-action-glyph="iconLg"] .ds-topBar-side { --glyph: var(--ds-size-iconLg); }
 .ds-topBar:is([data-set-action-fill="tonal"], [data-set-action-glyph="iconMd"], [data-set-action-glyph="iconLg"]) .ds-iconButton > .ds-glyph { width: var(--glyph); height: var(--glyph); }
 /* One capsule for the joined actions. Each is a round cell in it and the cells touch, so a press or focus stays inside its own cell. */
 .ds-topBar-group { display: flex; background: var(--ds-color-surfaceSunken); border-radius: var(--ds-radius-full); box-shadow: inset 0 0 0 var(--ds-topBar-actionStroke) var(--ds-color-border); }
 .ds-topBar-side[data-end]:has(> .ds-topBar-group) { margin-inline-start: var(--ds-space-sm); }
-.ds-root .ds-topBar[data-set-action-group="joined"] .ds-topBar-group .ds-iconButton { background-color: transparent; border-width: 0; }
+.ds-root .ds-topBar[data-set-action-group="joined"] .ds-topBar-side .ds-topBar-group .ds-iconButton { background-color: transparent; border-width: 0; }
+/* Glass is each circle, or the capsule, and never the bar. base.css says how it looks. */
+.ds-root .ds-topBar-glass:not(.ds-glass *) .ds-topBar-side :is(.ds-iconButton:not([data-emphasis="primary"], .ds-topBar-group *), .ds-topBar-group) { position: relative; background-color: var(--ds-glass-surfaceSunken); border-color: transparent; box-shadow: none; backdrop-filter: var(--ds-glass-blur); }
+.ds-topBar-glass:not(.ds-glass *) .ds-topBar-side :is(.ds-iconButton:not([data-emphasis="primary"], .ds-topBar-group *), .ds-topBar-group)::after { content: ""; position: absolute; inset: calc(var(--ds-topBar-actionStroke) * -1); border: var(--ds-stroke-hairline) solid var(--ds-glass-rim); border-radius: inherit; pointer-events: none; }
+.ds-topBar-glass:not(.ds-glass *) .ds-topBar-side .ds-topBar-group::after { inset: 0; }
+.ds-root .ds-glass .ds-topBar .ds-topBar-side :is(.ds-iconButton, .ds-topBar-group) { border-color: transparent; box-shadow: none; }
 .ds-root .ds-topBar-group .ds-iconButton:is(:focus-visible, [data-state="focused"]) { outline-offset: calc(var(--ds-focus-width) * -1); }
 /* The dot sits on the corner of the glyph, not of the button around it. */
 /* Buttons with a label keep their own look and stand level with the circles. What does not fit wraps. */
@@ -63,6 +69,11 @@
 .ds-root .ds-topBar .ds-topBar-row:has(> .ds-topBar-search) { grid-template-columns: auto minmax(0, 1fr) auto; }
 .ds-root .ds-topBar .ds-topBar-row:has(> .ds-topBar-search) > .ds-topBar-side:not([data-end]) { margin-inline-end: 0; }
 .ds-root .ds-topBar .ds-topBar-row:has(> .ds-topBar-search) > .ds-topBar-side[data-end] { margin-inline-start: 0; }
+/* One part under the row. A row that scrolls runs to both edges of the bar, as in an Edge to Edge, and starts on the page's edge. */
+.ds-topBar-below { margin-block-start: var(--ds-space-sm); margin-inline: calc(var(--ds-screenScaffold-padX) - var(--ds-space-screen)); padding-block-end: max(0px, calc(var(--ds-space-sm) - var(--ds-space-xs))); }
+.ds-topBar-below > .ds-chips[data-layout="scroll"] { margin-inline: calc(var(--ds-screenScaffold-padX) * -1); padding-inline: var(--ds-screenScaffold-padX); }
+.ds-topBar-below > .ds-buttonGroup[data-layout="scroll"] { margin-inline: calc(var(--ds-screenScaffold-padX) * -1); padding-inline: var(--ds-screenScaffold-padX); scroll-padding-inline: var(--ds-screenScaffold-padX); }
+.ds-topBar-below > .ds-tabs > .ds-tabs-list { margin-inline: calc(var(--ds-screenScaffold-padX) * -1); padding-inline: var(--ds-screenScaffold-padX); }
 .ds-topBar-badged { position: relative; display: inline-flex; }
 .ds-topBar-badge { position: absolute; display: inline-flex; inset-block-start: calc(50% - var(--glyph) / 2 - var(--ds-space-xxs)); inset-inline-start: calc(50% + var(--glyph) / 2 - var(--ds-space-xs)); translate: 0 -25%; pointer-events: none; }
 .ds-topBar-title { display: grid; min-width: 0; }
@@ -99,15 +110,29 @@
 .ds-tabBar-item { flex: 1 1 0; min-inline-size: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--ds-space-xxs); min-block-size: var(--ds-size-row); padding: var(--ds-space-xs); text-align: center; color: var(--ds-color-textMuted); }
 .ds-tabBar:is([data-set-container="floating"], [data-set-indicator="pill"]) > .ds-tabBar-item { border-radius: var(--ds-tabBar-radius); }
 .ds-tabBar[data-set-container="docked"][data-set-indicator="pill"] { padding: var(--ds-space-xs); }
-.ds-tabBar-item[aria-current] { color: var(--on); }
-.ds-tabBar[data-set-indicator="pill"] > [aria-current] { background-color: var(--soft); color: var(--on-soft); }
-.ds-tabBar[data-set-indicator="block"] > [aria-current] { background-color: var(--solid); color: var(--on-solid); }
+.ds-tabBar[data-set-rest-color="text"] > .ds-tabBar-item { color: var(--ds-color-text); }
+.ds-tabBar[data-set-rest-color="textSubtle"] > .ds-tabBar-item { color: var(--ds-color-textSubtle); }
+.ds-tabBar > .ds-tabBar-item[aria-current] { color: var(--on); }
+/* A regular label keeps the width it has when it is selected. */
+.ds-tabBar[data-set-rest-weight="regular"] > :not([aria-current]) > .ds-tabBar-label { font-weight: 400; }
+.ds-tabBar-label[data-words]::after { content: attr(data-words) / ""; display: block; block-size: 0; overflow: hidden; visibility: hidden; font: var(--words-font); }
+/* No fill, line or shadow of its own: the page goes over into bgSubtle behind it, from above its top edge to the bottom of the screen. */
+.ds-root .ds-tabBar[data-set-container="docked"][data-set-fill="fade"] { position: relative; z-index: 0; background: none; }
+.ds-tabBar[data-set-container="docked"][data-set-fill="fade"]::before { --above: calc(var(--ds-size-touch) * 2); content: ""; position: absolute; z-index: -1; inset: calc(var(--above) * -1) 0 calc(var(--home, 0px) * -1); background: linear-gradient(transparent, color-mix(in srgb, var(--ds-color-bgSubtle) 80%, transparent) var(--above), var(--ds-color-bgSubtle)); pointer-events: none; }
+/* A specimen stands alone, so its fade stops at the bar. */
+.lib-specimen-body:has(.ds-tabBar[data-set-container="docked"][data-set-fill="fade"]) { overflow: clip; }
+/* The sides and the bottom of a docked bar are the edge of the screen. */
+:is(.ds-tabBar[data-set-container="docked"], .ds-toolbar[data-placement="bottom"]).ds-glass::after { inset-inline: 0; inset-block-end: 0; border-width: var(--ds-stroke-hairline) 0 0; }
+.ds-tabBar[data-set-indicator="pill"] > .ds-tabBar-item[aria-current] { background-color: var(--soft); color: var(--on-soft); }
+.ds-tabBar[data-set-indicator="block"] > .ds-tabBar-item[aria-current] { background-color: var(--solid); color: var(--on-solid); }
 .ds-tabBar[data-set-indicator="bar"] > [aria-current]::after { content: ""; position: absolute; inset-block-start: 0; inset-inline: var(--ds-space-md); block-size: var(--ds-stroke-thick); background: var(--on); border-radius: var(--ds-tabBar-radius); }
 .ds-tabBar-item:not([aria-current]) .ds-glyph-fill { display: none; }
 .ds-tabBar-icon { position: relative; display: inline-flex; }
 .ds-tabBar-label { max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ds-tabBar[data-labels="none"] .ds-tabBar-label, .ds-tabBar[data-labels="selected"] > :not([aria-current]) .ds-tabBar-label { display: none; }
 .ds-tabBar-badge { position: absolute; inset-block-end: 40%; inset-inline-start: 75%; display: inline-flex; }
+/* A dot is much lower than a count, so it sits higher to be on the same corner. */
+.ds-tabBar-badge:has(> [data-kind="dot"]) { inset-block-end: 65%; }
 .ds-tabBar-count { min-inline-size: var(--ds-size-iconSm); padding-inline: var(--ds-space-xs); text-align: center; }
 .ds-root .ds-tabBar-item:focus-visible { outline-offset: calc(var(--ds-focus-width) * -1); }
 
@@ -223,6 +248,7 @@
 .ds-rail-label { flex: 1; min-inline-size: 0; overflow-wrap: break-word; }
 /* On the corner of the glyph, or clear of it when it is much larger. One too tall for the room above moves the glyph down, not itself. */
 .ds-rail-dot { display: none; position: absolute; inset-block-end: 40%; inset-inline-start: var(--badge-at, 75%); }
+.ds-rail-dot:has(> [data-kind="dot"]) { inset-block-end: 65%; }
 [data-width="compact"] > .ds-rail-list .ds-rail-icon:has(.ds-badge) { margin-block-start: var(--badge-over, 0px); }
 .ds-rail-end { flex: none; display: inline-flex; }
 /* Compact: the label under the glyph. */

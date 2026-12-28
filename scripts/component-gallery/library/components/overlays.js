@@ -76,13 +76,14 @@
     id: "bottomSheet",
     sample: { title: "Sort places", actions: [{ label: "Done" }] },
     compare: [{ state: "open" }],
+    settings: [{ key: "material", props: { state: "open" } }],
     extra: [{ title: "leadingAction", items: [{ label: "", props: { state: "open", ...RESET } }] }],
     // `content` is HTML. actions: [{ label, emphasis }]. `leadingAction` is one more of them, for the start of their row.
     render(p, ctx) {
       const s = ctx.settings("bottomSheet");
       const content = p.content ?? ctx.stack([["Nearest first", "By walking time"], ["Newest first", "By the day you saved it"], ["By name", "A to Z"]].flatMap(([a, b], i) => [i ? ctx.render("divider") : "", ctx.stack([ctx.render("text", { role: "body", text: a }), ctx.render("text", { role: "caption", tone: "muted", text: b })], { gap: "xxs" })]).filter(Boolean), { gap: "md" });
       const actions = p.leadingAction ? split(ctx, p.leadingAction, p.actions ?? []) : (p.actions ?? []).map((a) => ctx.render("button", { width: "fill", label: a.label, emphasis: a.emphasis ?? "primary" })).join("");
-      const panel = `<div ${ctx.look({ class: "ds-bottomSheet-panel", fill: "raised", stroke: s.stroke, radius: s.radius, elevation: s.elevation })}><div class="ds-bottomSheet-head">${s.grabber === "bar" ? '<i class="ds-bottomSheet-grabber"></i>' : ""}<span ${ctx.look({ text: s.titleText })} role="heading" aria-level="2">${esc(p.title)}</span></div><div class="ds-bottomSheet-body">${content}</div>${actions ? `<div class="ds-overlay-actions ds-bottomSheet-actions">${actions}</div>` : ""}</div>`;
+      const panel = `<div ${ctx.look({ class: "ds-bottomSheet-panel", fill: "raised", stroke: s.stroke, radius: s.radius, elevation: s.elevation, glass: ctx.glass("bottomSheet") })}><div class="ds-bottomSheet-head">${s.grabber === "bar" ? '<i class="ds-bottomSheet-grabber"></i>' : ""}<span ${ctx.look({ text: s.titleText })} role="heading" aria-level="2">${esc(p.title)}</span></div><div class="ds-bottomSheet-body">${content}</div>${actions ? `<div class="ds-overlay-actions ds-bottomSheet-actions">${actions}</div>` : ""}</div>`;
       return modal("bottomSheet", p, ctx, "Open sheet", panel);
     },
     // The head drags the sheet; past a quarter of its height it closes.
@@ -139,12 +140,13 @@
       return `<button type="button" role="${radio ? "menuitemradio" : "menuitem"}"${radio ? ` aria-checked="${item.checked}"` : ""} ${ctx.look({ class: "ds-menu-item", text: s.text, press: true })} data-state="${state}"${state === "disabled" ? ' aria-disabled="true"' : ""}${item.danger ? " data-danger" : ""}>${item.glyph ? ctx.icon(item.glyph) : ""}<span>${esc(item.label)}</span>${radio ? `<span class="ds-menu-check">${ctx.icon("check")}</span>` : ""}</button>`;
     };
     const body = sections.map((items) => `<div role="group">${items.map(row).join("")}</div>`).join(`<div class="ds-menu-divider">${ctx.render("divider")}</div>`);
-    return `<div ${ctx.look({ class: `ds-menu-panel${id === "menu" ? "" : ` ds-${id}-panel`}`, fill: "raised", stroke: s.stroke, radius: s.radius, elevation: s.elevation })} role="menu" aria-label="${esc(p.accessibilityLabel ?? "Actions")}"${extra}><div class="ds-menu-items">${body}</div></div>`;
+    return `<div ${ctx.look({ class: `ds-menu-panel${id === "menu" ? "" : ` ds-${id}-panel`}`, fill: "raised", stroke: s.stroke, radius: s.radius, elevation: s.elevation, glass: ctx.glass(id) })} role="menu" aria-label="${esc(p.accessibilityLabel ?? "Actions")}"${extra}><div class="ds-menu-items">${body}</div></div>`;
   }
   define({
     id: "menu",
     extra: [{ title: "open, by item", items: ["plain", "icon", "checked", "danger"].map((item) => ({ label: item, props: { item, state: "open" } })) }],
     compare: [{ item: "danger", state: "open" }, { item: "checked", state: "open" }],
+    settings: [{ key: "material", props: { state: "open", item: "danger" } }],
     // sections: [[{ label, glyph, checked, danger, disabled }]], or `items` for one section without dividers.
     render(p, ctx) {
       const shown = p.state === "closed" ? "closed" : "open", panel = (extra) => menuPanel(ctx, "menu", p, extra);
@@ -239,12 +241,12 @@
     id: "popover",
     sample: { label: "About the streak" },
     compare: [{ state: "open" }, { state: "open", edge: "above" }],
-    settings: [{ key: "arrow", props: { state: "open" } }, { key: "arrow", note: "above, end", props: { state: "open", edge: "above", align: "end" }, values: ["true"] }],
+    settings: [{ key: "material", props: { state: "open" } }, { key: "material", note: "with an arrow", props: { state: "open" }, with: { arrow: "true" } }, { key: "arrow", props: { state: "open" } }, { key: "arrow", note: "above, end", props: { state: "open", edge: "above", align: "end" }, values: ["true"] }],
     // `anchor` is the HTML of the button that opens it, `content` HTML too, and `label` names the panel for assistive technology.
     render(p, ctx) {
       const s = ctx.settings("popover"), open = p.state === "open";
       const content = p.content ?? ctx.stack([ctx.render("text", { role: "bodyStrong", text: "Weekly streak" }), ctx.render("text", { role: "caption", tone: "muted", text: "Walk on five days of a week to keep it going." }), ctx.render("link", { placement: "standalone", label: "How it is counted" })], { gap: "xs" });
-      const panel = (extra) => `<div ${ctx.look({ class: "ds-popover-panel", fill: "raised", stroke: s.stroke, radius: s.radius, elevation: s.elevation })} role="dialog" aria-label="${esc(p.label)}" tabindex="-1" data-side="${p.edge}"${extra}>${s.arrow === "true" ? '<i class="ds-popover-arrow"></i>' : ""}<div class="ds-popover-body">${content}</div></div>`;
+      const panel = (extra) => `<div ${ctx.look({ class: "ds-popover-panel", fill: "raised", stroke: s.stroke, radius: s.radius, elevation: s.elevation, glass: ctx.glass("popover") })} role="dialog" aria-label="${esc(p.label)}" tabindex="-1" data-side="${p.edge}"${extra}>${s.arrow === "true" ? '<i class="ds-popover-arrow"></i>' : ""}<div class="ds-popover-body">${content}</div></div>`;
       if (p.framed === false) return `<div ${ctx.attrs("popover", p, { class: "ds-anchored" })}>${panel("")}</div>`;
       const anchor = p.anchor ?? ctx.render("iconButton", { emphasis: "secondary", glyph: "info", accessibilityLabel: p.label });
       const both = `<span ${ctx.attrs("popover", p)}>${open && p.edge === "above" ? panel("") + anchor : anchor + panel(open ? "" : ' popover="auto"')}</span>`;
@@ -269,6 +271,7 @@
     wide: (p) => p.state === "closed",
     compare: [{ state: "open" }],
     settings: [{ key: "lift", props: { state: "open" } }],
+    extra: [{ title: "setting: material", items: ["solid", "glass"].map((material) => ({ label: material, props: { state: "open" }, settings: { material } })) }],
     // `target` is the HTML of the thing it belongs to. sections and items: as Menu's.
     render(p, ctx) {
       const s = ctx.settings("contextMenu"), props = { ...p, item: "danger", sections: p.sections ?? (p.items ? undefined : WALK) }, lifted = s.lift === "raised";

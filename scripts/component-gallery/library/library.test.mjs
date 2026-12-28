@@ -341,6 +341,94 @@ test("the Badges of a Navigation Rail take the style's tone", () => {
   assert.equal(tone("wise"), "danger");
 });
 
+test("the settings table can say what every setting comes to and takes, in every style", () => {
+  for (const { id: style } of lib.styles) for (const { id } of lib.catalog.components) for (const [key, setting] of Object.entries(lib.resolveSettings(ctx(style).style, id))) {
+    const where = `${style} ${id}.${key}`, { type } = setting.spec;
+    assert.equal(lib.tokenValue(ctx(style), setting) !== "", Boolean(type) && type !== "material", where);
+    assert.doesNotMatch(lib.tokenValue(ctx(style), setting) + lib.accepts(setting), /undefined/, where);
+  }
+  assert.equal(lib.accepts(lib.resolveSettings(ctx("linear").style, "tabBar").material), "solid, glass");
+});
+
+/* README, "When it is drawn": a test for each line. */
+const GLASS = { material: "glass", fits: true, inside: false, less: false, able: true };
+/** The outer element of a component in OpenCode, with `values` for its settings. */
+const drawnWith = (id, values, props) => lib.createContext({ style: "opencode" }).withSettings(id, values).render(id, props);
+const isGlass = (html) => /\bds-glass\b/.test(html);
+test("glass is drawn when nothing speaks against it", () => {
+  assert.equal(lib.drawsGlass(GLASS), true);
+  assert.ok(isGlass(drawnWith("fab", { material: "glass", color: "surface" })));
+});
+test("glass, line 1: only where the setting asks for it", () => {
+  assert.equal(lib.drawsGlass({ ...GLASS, material: "solid" }), false);
+  assert.ok(!isGlass(drawnWith("fab", { material: "solid", color: "surface" })));
+});
+test("glass, line 2: only with the settings it needs, and in a Toolbar at the bottom", () => {
+  assert.equal(lib.drawsGlass({ ...GLASS, fits: false }), false);
+  for (const [id, values] of [["fab", { color: "accent" }], ["fab", { color: "primary" }], ["snackbar", { fill: "inverse" }], ["floatingDock", { fill: "inverse" }], ["miniPlayer", { fill: "inverse" }], ["tabBar", { fill: "fade" }]]) {
+    const html = drawnWith(id, { ...values, material: "glass" });
+    assert.ok(!isGlass(html), id);
+    assert.match(html, /data-set-material="solid"/, `${id} counts as its default`);
+  }
+  assert.doesNotMatch(drawnWith("topBar", { actionMaterial: "glass", actionFill: "ghost" }), /ds-topBar-glass/);
+  assert.match(drawnWith("topBar", { actionMaterial: "glass", actionFill: "tonal" }), /ds-topBar-glass/);
+  assert.ok(isGlass(drawnWith("toolbar", { material: "glass" }, { placement: "bottom" })));
+  assert.ok(!isGlass(drawnWith("toolbar", { material: "glass" }, { placement: "inline" })));
+});
+test("glass, line 3: not inside another glass surface", () => {
+  assert.equal(lib.drawsGlass({ ...GLASS, inside: true }), false);
+  const c = lib.createContext({ style: "opencode" }).withSettings("fab", { material: "glass", color: "surface" });
+  assert.ok(isGlass(c.on(false).render("fab")));
+  assert.ok(!isGlass(c.on(true).render("fab")));
+  assert.ok(!isGlass(c.on(true).withSettings("menu", { material: "glass" }).inMode("dark").render("menu", { state: "open", framed: false })), "it stays inside through a change of settings or mode");
+});
+/** The library in a window of its own, whose person or browser is as `make` says. */
+const libraryWith = (make) => {
+  const other = { console, structuredClone, ...make };
+  other.window = other;
+  vm.createContext(other);
+  vm.runInContext(specScript(join(here, "../../..")), other);
+  for (const file of FILES) vm.runInContext(readFileSync(join(here, file), "utf8"), other, { filename: file });
+  return other.DSLibrary.createContext({ style: "opencode" });
+};
+test("glass, line 4: not for a person who asked for less transparency or more contrast", () => {
+  assert.equal(lib.drawsGlass({ ...GLASS, less: true }), false);
+  const asked = (wish) => libraryWith({ matchMedia: (query) => ({ matches: query.split(", ").includes(wish), addEventListener() {} }) });
+  for (const wish of ["(prefers-reduced-transparency: reduce)", "(prefers-contrast: more)", "(forced-colors: active)"]) assert.ok(!isGlass(asked(wish).render("floatingDock")), wish);
+  const none = asked("nothing").render("floatingDock"), fallback = asked("(prefers-contrast: more)").render("floatingDock");
+  assert.ok(isGlass(none));
+  const solid = (html) => html.replace(/ data-set-material="\w+"/, "");
+  assert.equal(solid(fallback), solid(drawnWith("floatingDock", { material: "solid" })), "the fallback is the component as with solid");
+  assert.match(fallback, /data-set-material="glass"/, "and keeps the place it has as glass");
+});
+test("glass, line 5: only in a browser that can blur what is behind", () => {
+  assert.equal(lib.drawsGlass({ ...GLASS, able: false }), false);
+  assert.ok(!isGlass(libraryWith({ CSS: { supports: () => false } }).render("floatingDock")));
+  assert.ok(isGlass(libraryWith({ CSS: { supports: () => true } }).render("floatingDock")));
+});
+test("the see-through fill is the component's own, laid over the page and then at 72%", () => {
+  const { vars } = lib.createContext({ style: "linear", mode: "dark" }); // surfaceSunken is white at 8% over #0D0D0D there.
+  assert.equal(vars["--ds-glass-surface"], "rgba(25, 25, 25, 0.72)");
+  assert.equal(vars["--ds-glass-surfaceSunken"], "rgba(32, 32, 32, 0.72)");
+});
+
+test("a Tab Bar's Badges take its badgeTone, and only a regular resting label keeps room for the bolder one", () => {
+  const items = [{ glyph: "home", label: "Home" }, { glyph: "inbox", label: "Inbox", badge: true }];
+  assert.match(drawnWith("tabBar", { badgeTone: "info" }, { items }), /ds-badge[^>]*data-tone="info"/);
+  assert.match(drawnWith("tabBar", { restWeight: "regular" }, { items }), /data-words="Inbox"/);
+  assert.doesNotMatch(drawnWith("tabBar", { restWeight: "same" }, { items }), /data-words/);
+});
+test("a tiny Avatar shows one initial and no badge", () => {
+  const html = ctx().render("avatar", { size: "tiny", initials: "RO", badge: { kind: "dot" } });
+  assert.match(html, />R<\/span>/);
+  assert.doesNotMatch(html, /ds-badge/);
+});
+test("what is below a Top Bar's row comes after it, and there is nothing without it", () => {
+  const html = ctx().render("topBar", { size: "large", below: "<b>here</b>" });
+  assert.ok(html.indexOf("ds-topBar-row") < html.indexOf('<div class="ds-topBar-below"><b>here</b></div>'));
+  assert.doesNotMatch(ctx().render("topBar"), /ds-topBar-below/);
+});
+
 /** What the web calls something else than the catalogue, and why. An exception that is no longer needed fails too. */
 const NAMED_DIFFERENTLY = {
   "emptyState.action": "The web takes the words alone, as `actionLabel`, and picks the Button's emphasis from the kind.",

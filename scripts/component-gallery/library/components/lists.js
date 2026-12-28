@@ -78,6 +78,7 @@
       { leading: "icon", leadingContent: "calendar", trailing: "value", title: "Repeat", state: "selected" },
     ],
     settings: [
+      { key: "valueColor", props: { trailing: "value" } },
       { key: "selected", props: { state: "selected", leading: "icon", trailing: "value", lines: "two", subtitle: "Along the river" } },
       { key: "selectedRadius", props: { state: "selected", leading: "icon" }, values: ["none", "sm", "lg", "full"] },
       { key: "selectedRadius", note: "pressed", props: { state: "pressed", leading: "icon" }, values: ["lg"] },

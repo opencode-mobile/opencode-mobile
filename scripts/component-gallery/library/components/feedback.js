@@ -166,12 +166,13 @@
       { title: "over a screen", items: [{ label: "shown", props: { framed: true, action: "button" } }] },
       { title: "open it", items: [{ label: "neutral", props: { trigger: true, action: "button" } }, { label: "success", props: { trigger: true, tone: "success", message: "Link copied" } }, { label: "danger", props: { trigger: true, tone: "danger", message: "Could not save", actionLabel: "Retry", action: "button" } }] },
     ],
+    settings: [{ key: "material", with: { fill: "surface" }, props: { action: "button" } }],
     compare: [{ action: "button" }, { tone: "success", message: "Link copied" }, { tone: "danger", message: "Could not save", action: "button", actionLabel: "Retry" }],
     render(p, ctx) {
       const s = ctx.settings("snackbar");
       const chip = p.tone === "neutral" ? "" : `<span ${ctx.look({ class: "ds-snackbar-chip", fill: "solid", tone: p.tone, radius: "full" })}>${ctx.icon(p.tone === "success" ? "check" : "close", "small")}</span>`;
       const action = p.action === "button" ? `<span class="ds-snackbar-action">${ctx.render("button", { emphasis: "tertiary", size: "compact", label: p.actionLabel })}</span>` : "";
-      const bar = `<div ${ctx.attrs("snackbar", p, { fill: s.fill, stroke: s.stroke, radius: s.radius, elevation: s.elevation })} ${urgency(p.tone)}>${chip}<span class="ds-snackbar-words"><span ${ctx.look({ class: "ds-snackbar-message", text: "body" })}>${esc(p.message)}</span>${action}</span></div>`;
+      const bar = `<div ${ctx.attrs("snackbar", p, { fill: s.fill, stroke: s.stroke, radius: s.radius, elevation: s.elevation, glass: ctx.glass("snackbar") })} ${urgency(p.tone)}>${chip}<span class="ds-snackbar-words"><span ${ctx.look({ class: "ds-snackbar-message", text: "body" })}>${esc(p.message)}</span>${action}</span></div>`;
       if (p.trigger) return `<div class="ds-snackbar-live">${ctx.render("button", { emphasis: "secondary", label: "Show message" })}<div class="ds-snackbar-float" popover="manual">${bar}</div></div>`;
       return p.framed || p.state !== "shown" ? frame(ctx, `<div class="ds-snackbar-dock">${bar}</div>`, { crop: "bottom" }) : bar;
     },

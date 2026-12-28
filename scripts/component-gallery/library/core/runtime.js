@@ -16,6 +16,8 @@
   const TRACKS = { slim: 4, regular: 8, chunky: 14 };
   const SMALL_THUMB = 14, HALO = 8;
   const FLAT_SINK_OVERLAY = 0.12;
+  /** How much of its own fill a glass surface keeps, and how far it blurs what is behind it. */
+  const GLASS_FILL = 0.72, GLASS_BLUR = 20;
 
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const kebab = (s) => s.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase());
@@ -28,6 +30,11 @@
   const fade = (hex, opacity) => {
     const [r, g, b, a = 255] = hex.slice(1).match(/../g).map((x) => parseInt(x, 16));
     return `rgba(${r}, ${g}, ${b}, ${+((a / 255) * opacity).toFixed(4)})`;
+  };
+  /** `hex` laid over the opaque `under`, as #RRGGBB. */
+  const over = (hex, under) => {
+    const [t, u] = [hex, under].map((x) => x.slice(1).match(/../g).map((v) => parseInt(v, 16))), a = (t[3] ?? 255) / 255;
+    return `#${[0, 1, 2].map((i) => Math.round(t[i] * a + u[i] * (1 - a)).toString(16).padStart(2, "0")).join("")}`;
   };
 
   /** A sample document of samples/markdown.json. Only what draws it fails when it is not there. */
@@ -68,16 +75,46 @@
   }
   const rendererKey = (style, id) => lineage(id).map((c) => style.components[c.id]?.renderer).find(Boolean);
 
+  /* ---------- Glass ---------- */
+  /** Whether every setting that `spec.needs` names has one of the values it works with. `values` are a component's settings, as words. */
+  const works = (spec, values) => Object.entries(spec.needs ?? {}).every(([key, allowed]) => allowed.includes(values[key]));
+  /**
+   * README, "When it is drawn": whether a surface is glass or its fallback. `material` is the setting's value, `fits` says that the other settings
+   * and the placement allow it, `inside` that it stands in another glass surface, `less` that the person asked for less transparency or more
+   * contrast, `able` that this browser can draw it.
+   */
+  const drawsGlass = ({ material, fits, inside, less, able }) => material === "glass" && fits && !inside && !less && able;
+  const LESS = ["(prefers-reduced-transparency: reduce)", "(prefers-contrast: more)", "(forced-colors: active)"].join(", ");
+  /** The query a page listens to, to draw again when the person's wish changes. Without a page, as in the checks, there is none. */
+  const lessGlass = window.matchMedia?.(LESS);
+  const canBlur = () => !window.CSS?.supports || CSS.supports("backdrop-filter", "blur(1px)");
+
   /** Specimen rows for a component's `settings`: an item for each value, whatever the style picks. `with` sets others it depends on. `note` tells two rows of one setting apart. */
   const settingRows = (id) => (components.get(id).settings ?? []).map(({ key, note, values, props = {}, with: others }) => ({
     title: `setting: ${key}${note ? `, ${note}` : ""}`,
-    items: (values ?? byId.get(id).style[key].options).map((value) => ({ label: value, props, settings: { ...others, [key]: value } })),
+    items: (values ?? byId.get(id).style[key].options ?? catalog.settingTypes[byId.get(id).style[key].type]).map((value) => ({ label: value, props, settings: { ...others, [key]: value } })),
   }));
+
+  /** What the settings table says a resolved setting comes to, as HTML, and which values it takes. A word, such as `glass`, has nothing behind it. */
+  function tokenValue(ctx, { value, spec }) {
+    if (spec.type === "color") return `<i class="lib-dot" style="background:${ctx.colors[value]}"></i> ${ctx.colors[value]}`;
+    if (spec.type === "text") { const t = ctx.style.typography[value]; return `${t.family} ${t.size}/${t.lineHeight}, ${t.weight}`; }
+    if (spec.type === "elevation") { const e = ctx.style.elevation[value]; return e.opacity ? `${e.x} ${e.y} blur ${e.blur}, ${e.opacity}` : "no shadow"; }
+    return SCALES[spec.type] ? `${ctx.style[SCALES[spec.type]][value]}` : "";
+  }
+  const accepts = ({ spec }) => (spec.type && spec.type !== "material" ? `${spec.type} step` : (spec.options ?? catalog.settingTypes.material).join(", "));
 
   /* ---------- CSS variables ---------- */
   function styleVars(style, colors) {
     const v = {};
     for (const [role, value] of Object.entries(colors)) v[`--ds-color-${role}`] = value;
+    // What a glass surface with this fill is filled with. A fill that is see-through itself is laid over the page first.
+    for (const role of ["bg", "surface", "surfaceRaised", "surfaceSunken"]) {
+      v[`--ds-glass-${role}`] = fade(over(colors[role], colors.bg), GLASS_FILL);
+      v[`--ds-solid-${role}`] = colors[role]; // The colour roles turn into washes on glass, and what opens over it needs its own again.
+    }
+    v["--ds-glass-blur"] = `blur(${GLASS_BLUR}px) saturate(160%)`;
+    v["--ds-glass-rim"] = "color-mix(in srgb, var(--ds-color-text) 10%, transparent)";
     for (const [type, scale] of Object.entries(SCALES)) for (const step of catalog.settingTypes[type]) v[`--ds-${type}-${step}`] = `${style[scale][step]}px`;
     for (const [step, units] of Object.entries(TRACKS)) v[`--ds-track-${step}`] = `${units}px`;
     v["--ds-thumb-small"] = `${SMALL_THUMB}px`;
@@ -106,7 +143,7 @@
     v["--ds-icon-stroke"] = style.icon.strokeWidth;
     // Settings that name a token step. Word settings become data-set-* attributes instead; typography uses `text` in look().
     for (const { id } of catalog.components) for (const [key, { value, spec }] of Object.entries(resolveSettings(style, id))) {
-      if (spec.type && spec.type !== "text") v[`--ds-${id}-${key}`] = `var(--ds-${spec.type}-${value})`;
+      if (spec.type && !["text", "material"].includes(spec.type)) v[`--ds-${id}-${key}`] = `var(--ds-${spec.type}-${value})`;
       else if (key === "track" && TRACKS[value]) v[`--ds-${id}-track`] = `var(--ds-track-${value})`;
     }
     return v;
@@ -114,6 +151,8 @@
 
   /* ---------- Fills ---------- */
   const STATUS = ["success", "warning", "danger", "info"];
+  /** The colour role of the fills that become a wash on glass, and that glass can be made of. */
+  const GROUNDS = { bg: "bg", surface: "surface", raised: "surfaceRaised", sunken: "surfaceSunken" };
   /** README, "Words that mean the same everywhere". Returns { bg, fg, line, stroke, underline } as CSS values and a stroke step. */
   function resolveFill(style, word, tone = "neutral", stroke = "none") {
     const none = "transparent", on = (t) => color("on" + t[0].toUpperCase() + t.slice(1));
@@ -128,6 +167,7 @@
         return STATUS.includes(tone) ? box(color(tone + "Soft"), color(tone)) : box(color("surfaceSunken"), color("text"));
       case "soft": return box(color("accentSoft"), color("onAccentSoft"));
       case "outline": return { bg: none, fg: own ?? color("text"), line: own ?? color("borderStrong"), stroke: style.stroke[stroke] < style.stroke.thin ? "thin" : stroke, underline: false };
+      case "bg": return box(color("bg"), color("text"));
       case "surface": return box(color("surface"), color("text"));
       case "raised": return box(color("surfaceRaised"), color("text"));
       case "sunken": return box(color("surfaceSunken"), color("text"));
@@ -140,7 +180,7 @@
 
   /* ---------- Context ---------- */
   /** Everything a component needs, bound to one style, theme and resolved mode ("light" or "dark"). `overrides` lies over the style's `components`. */
-  function createContext({ style: styleId, theme: themeId, mode = "light", overrides = {} } = {}) {
+  function createContext({ style: styleId, theme: themeId, mode = "light", overrides = {}, inside = false } = {}) {
     const base = styles.find((s) => s.id === styleId) ?? styles.find((s) => s.id === manifest.default) ?? styles[0];
     const style = { ...base, components: { ...base.components, ...Object.fromEntries(Object.entries(overrides).map(([id, values]) => [id, { ...base.components[id], ...values }])) } };
     const theme = style.themes.find((t) => t.id === themeId) ?? style.themes[0];
@@ -152,13 +192,22 @@
       return cache.get(id);
     };
 
+    /** What a component is asked to be made of. A value whose `needs` are not met counts as the default. */
+    const materialOf = (id, key = "material") => { const { value, spec } = resolveSettings(style, id)[key] ?? {}; return spec && (works(spec, settings(id)) ? value : spec.default); };
+    /** Whether that is drawn as glass, here and now. `fits: false` is for a placement that is always solid. */
+    const glass = (id, { key, fits = true } = {}) => drawsGlass({ material: materialOf(id, key), fits, inside, less: Boolean(lessGlass?.matches), able: canBlur() });
+    /** The ctx for what a component draws on its own surface: when that is `glass`, nothing on it is glass as well. HTML it is given was drawn before, and base.css sees to that. */
+    const on = (glass) => (glass ? createContext({ style: style.id, theme: theme.id, mode, overrides, inside: true }) : ctx);
+
     /** class, data and style attributes for one element. All values are catalogue words, never CSS. */
-    function look({ class: name = "", fill, tone, stroke = "none", radius = "none", elevation = "none", text, press = false } = {}) {
+    function look({ class: name = "", fill, tone, stroke = "none", radius = "none", elevation = "none", text, press = false, glass = false } = {}) {
       const classes = [name], vars = {}, data = {};
       if (fill) {
         const f = resolveFill(style, fill, tone, stroke);
         classes.push("ds-box");
         if (f.underline) classes.push("ds-underline");
+        if (GROUNDS[fill] || (fill === "tonal" && (tone ?? "neutral") === "neutral")) classes.push("ds-ground");
+        if (glass) { classes.push("ds-glass"); vars["--ds-box-glass"] = `var(--ds-glass-${GROUNDS[fill]})`; }
         Object.assign(vars, {
           "--ds-box-bg": f.bg, "--ds-box-fg": f.fg, "--ds-box-line": f.line, "--ds-box-stroke": `var(--ds-stroke-${f.stroke})`,
           "--ds-box-radius": `var(--ds-radius-${radius})`, "--ds-box-shadow": `var(--ds-elevation-${elevation})`,
@@ -175,7 +224,10 @@
       const c = byId.get(id), data = { "data-ds": id };
       for (const key of Object.keys(c.variants)) data[`data-${kebab(key)}`] = props[key];
       if (props.state) data["data-state"] = props.state;
-      for (const [key, { value, spec }] of Object.entries(resolveSettings(style, id))) if (spec.options) data[`data-set-${kebab(key)}`] = value;
+      for (const [key, { value, spec }] of Object.entries(resolveSettings(style, id))) {
+        if (spec.options) data[`data-set-${kebab(key)}`] = value;
+        else if (spec.type === "material") data[`data-set-${kebab(key)}`] = materialOf(id, key); // Says what is asked for. Whether it is drawn is on the surface itself, as ds-glass.
+      }
       if (props.state === "disabled") data["aria-disabled"] = "true";
       return `${look({ ...options, class: `ds-${id} ${options.class ?? ""}`.trim() })} ${Object.entries(data).map(([k, v]) => `${k}="${esc(v)}"`).join(" ")}`;
     }
@@ -209,12 +261,12 @@
     const scopeAttrs = (name = "") => `class="${`ds-root ${name}`.trim()}" data-style="${style.id}" data-theme="${theme.id}" data-mode="${mode}" style="${css(ctx.vars)}"`;
 
     /** The same style with some settings of one component changed. Draw with it inside its own `scope`. */
-    const withSettings = (id, values) => createContext({ style: style.id, theme: theme.id, mode, overrides: { ...overrides, [id]: { ...overrides[id], ...values } } });
+    const withSettings = (id, values) => createContext({ style: style.id, theme: theme.id, mode, inside, overrides: { ...overrides, [id]: { ...overrides[id], ...values } } });
 
     /** The same style in light or dark, whatever the page is in. Draw with it inside its own `scope`. */
-    const inMode = (mode) => createContext({ style: style.id, theme: theme.id, mode, overrides });
+    const inMode = (mode) => createContext({ style: style.id, theme: theme.id, mode, inside, overrides });
 
-    const ctx = { style, theme, mode, colors, vars: styleVars(style, colors), settings, look, attrs, icon, draw, render, stack, scope, withSettings, inMode };
+    const ctx = { style, theme, mode, colors, vars: styleVars(style, colors), settings, materialOf, glass, on, look, attrs, icon, draw, render, stack, scope, withSettings, inMode };
     return ctx;
   }
 
@@ -222,8 +274,7 @@
     /** How much larger than usual text is drawn in `el`. */
     textScale: (el) => (parseFloat(getComputedStyle(document.documentElement).fontSize) / 16) * (parseFloat(getComputedStyle(el).getPropertyValue("--ds-text-scale")) || 1),
     CUT_UP_TO: 1.3, // Above this text size the words of a Media Tile and a List Item are shown in full.
-    CUT_UP_TO: 1.3, // Above this text size the words of a Media Tile and a List Item are shown in full.
     catalog, icons, manifest, styles, components, screens, renderers,
-    define, defineRenderer, defineScreen, createContext, resolveSettings, settingRows, resolveFill, rendererKey, solidPath, esc, SCALES, sampleDocument, withSample,
+    define, defineRenderer, defineScreen, createContext, resolveSettings, settingRows, tokenValue, accepts, drawsGlass, lessGlass, resolveFill, rendererKey, solidPath, esc, SCALES, sampleDocument, withSample,
   };
 })();

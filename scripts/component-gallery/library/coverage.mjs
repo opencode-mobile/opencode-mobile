@@ -43,8 +43,10 @@ export function webCoverage(edit = () => {}) {
     });
   };
   const watch = (ctx) => {
-    const { settings: own, withSettings, inMode } = ctx;
+    const { settings: own, withSettings, inMode, glass, on } = ctx;
     ctx.settings = (id) => watched(id, own(id), settings, new Map());
+    ctx.glass = (id, how = {}) => { note(settings, id, how.key ?? "material"); return glass(id, how); };
+    ctx.on = (yes) => (yes ? watch(on(yes)) : ctx);
     ctx.withSettings = (...a) => watch(withSettings(...a));
     ctx.inMode = (...a) => watch(inMode(...a));
     return ctx;

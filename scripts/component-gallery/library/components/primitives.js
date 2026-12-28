@@ -81,16 +81,17 @@
   define({
     id: "avatar",
     sample: { initials: "MO", glyph: "user", source: "sample:1", accessibilityLabel: "Sample person" },
-    compare: [{ size: "small" }, { size: "medium" }, { size: "large" }, { size: "large", content: "icon" }, { size: "large", content: "image" }],
-    extra: ["icon", "image"].map((content) => ({ title: `size, ${content}`, items: ["small", "medium", "large"].map((size) => ({ label: size, props: { size, content } })) })).concat({ title: "badge", items: [{ label: "dot", props: { badge: { kind: "dot" } } }, { label: "count", props: { size: "large", badge: { kind: "count", count: 3 } } }, { label: "picture", props: { size: "large", content: "image", badge: { kind: "dot", tone: "accent" } } }] }),
+    compare: [{ size: "tiny" }, { size: "small" }, { size: "medium" }, { size: "large" }, { size: "large", content: "icon" }, { size: "large", content: "image" }],
+    extra: ["icon", "image"].map((content) => ({ title: `size, ${content}`, items: ["small", "medium", "large", "tiny"].map((size) => ({ label: size, props: { size, content } })) })).concat({ title: "badge", items: [{ label: "dot", props: { badge: { kind: "dot" } } }, { label: "count", props: { size: "large", badge: { kind: "count", count: 3 } } }, { label: "picture", props: { size: "large", content: "image", badge: { kind: "dot", tone: "accent" } } }] }),
     // `badge` is Badge props.
     // A picture sits over the initials, so they show while it loads and when it fails.
     render(p, ctx) {
       const s = ctx.settings("avatar");
-      const inside = p.content === "icon" ? ctx.icon(p.glyph, p.size) : `<span dir="auto" ${ctx.look({ text: s.text })}>${esc(p.initials)}</span>`;
+      const tiny = p.size === "tiny", initials = tiny ? [...String(p.initials ?? "")].slice(0, 1).join("") : p.initials;
+      const inside = p.content === "icon" ? ctx.icon(p.glyph, tiny ? "small" : p.size) : `<span dir="auto" ${ctx.look({ text: tiny ? "labelSmall" : s.text })}>${esc(initials)}</span>`;
       const picture = p.content === "image" ? `<img src="${esc(pictureUrl(p.source))}" alt="" draggable="false">` : "";
       const avatar = `<span ${ctx.attrs("avatar", p, { fill: s.fill, stroke: s.stroke, radius: s.radius })} role="img" aria-label="${esc(p.accessibilityLabel)}">${inside}${picture}</span>`;
-      return p.badge ? `<span class="ds-avatar-badged">${avatar}<span class="ds-avatar-badge">${ctx.render("badge", p.badge)}</span></span>` : avatar;
+      return p.badge && !tiny ? `<span class="ds-avatar-badged">${avatar}<span class="ds-avatar-badge">${ctx.render("badge", p.badge)}</span></span>` : avatar;
     },
     attach(el) {
       const img = el.querySelector("img");
