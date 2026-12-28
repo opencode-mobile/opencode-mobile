@@ -20,8 +20,11 @@
 .screen-zalando-index { padding-inline: var(--ds-screenScaffold-padX); }
 .screen-zalando-links { display: flex; gap: var(--ds-space-md); overflow: hidden; margin-inline-end: calc(var(--ds-space-lg) * -1); }
 .screen-zalando-links > * { flex: none; }
-.screen-zalando-wide { display: grid; aspect-ratio: 25 / 12; min-block-size: 0; }
-.ds-root .screen-zalando-wide > .ds-image { block-size: 100%; min-block-size: 0; }
+.screen-zalando-wide, .screen-zalando-tall { display: grid; aspect-ratio: 25 / 12; min-block-size: 0; }
+.screen-zalando-tall { aspect-ratio: 5 / 7; }
+.screen-zalando-higher { margin-block-start: calc(var(--ds-space-md) * -1); }
+.screen-zalando-higher[data-by="sm"] { margin-block-start: calc(var(--ds-space-sm) * -1); }
+.ds-root :is(.screen-zalando-wide, .screen-zalando-tall) > .ds-image { block-size: 100%; min-block-size: 0; }
 /* Three things held like cards, the middle one in front. */
 .screen-zalando-fan { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: center; }
 .ds-root .screen-zalando-fan > * { background: var(--ds-color-bg); border-radius: var(--ds-radius-sm); }

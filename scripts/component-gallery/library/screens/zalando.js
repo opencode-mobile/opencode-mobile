@@ -27,10 +27,15 @@
     { maker: "Lindqvist Bags", name: "Half moon satchel", now: "€ 96.00", art: satchel("#8c2f39", "#4f161d"), kept: true },
     { maker: "Tuesday Mill", name: "Garden jacket in wax cotton", now: "€ 110.00", art: coat("#56663f", "#333f24") },
   ];
+  /** Without a Top Bar the app starts its page nearer to the status bar. */
+  const higher = (html, by = "md") => `<div class="screen-zalando-higher" data-by="${by}">${html}</div>`;
   const shopTabs = (ctx, selected) => ctx.render("tabBar", { labels: "none", selected, items: [["home", "Today"], ["search", "Look"], ["heart", "Kept"], ["bag", "Bag"], ["user", "You"]].map(([glyph, label]) => ({ glyph, label, ...(glyph === "heart" ? { badge: 14 } : {}) })) });
   const quiet = (ctx, glyph, accessibilityLabel, size = "regular") => ctx.render("iconButton", { emphasis: "tertiary", size, glyph, accessibilityLabel });
   /** Small words with an info glyph, before them or after. */
   const noted = (ctx, words, after = false) => { const parts = [ctx.render("icon", { glyph: "info", size: "small", tone: "muted" }), text(ctx, "overline", words, "muted")]; return row(ctx, after ? parts.reverse() : parts); };
+
+  /** A Carousel with its own room between the pages. The new scope has to be told the page's padding again. */
+  const spaced = (ctx, gap, padX, draw) => { const own = ctx.withSettings("carousel", { gap }).withSettings("screenScaffold", { padX }); return own.scope(draw(own)); };
 
   /** An offer in the inverse colours, with links along its foot. */
   const offer = (ctx) => {
@@ -45,13 +50,13 @@
     render(ctx) {
       const story = (ratio, source, label) => ctx.render("image", { source, ratio, accessibilityLabel: label });
       const boxed = (title, ratio, source, label) => ctx.render("card", { emphasis: "tonal", title, body: "", content: story(ratio, source, label) });
-      const small = ({ name, art, kept }) => pictured(ctx, drawn(ctx, art, name), heart(ctx, name, kept));
+      const small = ({ name, art, kept }) => pictured(ctx, `<div class="screen-zalando-tall">${drawn(ctx, art, name, "free")}</div>`, heart(ctx, name, kept));
       return screen(ctx, {
         look: "tight",
         bottomBar: shopTabs(ctx, 0),
         floatingEdge: "attached",
         floatingStart: ctx.render("fab", { size: "small", glyph: "sparkles", labelContent: "Ask for advice" }),
-        content: ctx.stack([
+        content: higher(ctx.stack([
           group(ctx, [
             split(ctx, [text(ctx, "title", "Fresh off the rail")], [ctx.render("button", { size: "mini", emphasis: "secondary", leadingIcon: "star", label: "Regular" }), quiet(ctx, "bell", "News")], { glyphEdge: "end" }),
             noted(ctx, "Why you see these"),
@@ -60,12 +65,12 @@
           group(ctx, [
             group(ctx, [row(ctx, [text(ctx, "caption", "Lindqvist Bags"), ctx.render("button", { size: "compact", emphasis: "tertiary", look: "zalando.link", leadingIcon: "plus", label: "Get news" })], "none"), noted(ctx, "Paid for by the maker", true)], "none"),
             group(ctx, [`<div class="screen-zalando-wide">${story("free", rail("#e4dcd0", "#b9a88f", "#7a4b2c", "#e9e2d2", "#a8641c"), "Three brown coats on a rail")}</div>`,
-            ctx.render("carousel", { kind: "peek", itemWidth: 105, accessibilityLabel: "From Lindqvist Bags", pages: [WARES[4], WARES[2], WARES[1], WARES[5], WARES[3]].map(small) })], "xs"),
+            spaced(ctx, "xs", "md", (own) => own.render("carousel", { kind: "peek", itemWidth: 105, accessibilityLabel: "From Lindqvist Bags", pages: [WARES[4], WARES[2], WARES[1], WARES[5], WARES[3]].map(small) }))], "xs"),
             split(ctx, [group(ctx, [text(ctx, "body", "Lindqvist Bags"), text(ctx, "bodyStrong", "Carry less, further")], "none")], [quiet(ctx, "more", "More about this")], { glyphEdge: "end" }),
           ]),
           ctx.render("surface", { level: "sunken", content: `<div class="screen-zalando-fan">${[WARES[2], WARES[1], WARES[4]].map(({ art, name }, i) => (i === 1 ? pictured(ctx, drawn(ctx, art, name), heart(ctx, name, true)) : drawn(ctx, art, name))).join("")}</div>` }),
           `<div class="screen-feed"><div>${group(ctx, [story("tall", rail("#c9c4b8", "#8f8a7e", "#23262d", "#3c4a3a", "#6b2f2f", 90, 120), "Dark coats on a rail"), row(ctx, [ctx.render("avatar", { size: "tiny", initials: "V", accessibilityLabel: "" }), text(ctx, "caption", "verabastes")])], "sm")}</div><div>${group(ctx, [story("square", rail("#cdd8c6", "#8ea183", "#56663f", "#b98a3c", "#7a4b2c", 120, 120), "Green and ochre on a rail"), text(ctx, "label", "Seven ways with moss")], "xs")}${boxed("Slow reads", "square", rail("#b8c4cf", "#6d7c89", "#2f4a6d", "#8c2f39", "#e9e2d2", 120, 120), "Blue and red on a rail")}</div></div>`,
-        ], { gap: "lg" }),
+        ], { gap: "lg" })),
       });
     },
   });
