@@ -61,6 +61,7 @@
     { "id": "refZalandoList", "title": "Kept things", "group": "zalando", "mode": "light", "webOnly": true },
     { "id": "refZalandoBoards", "title": "Kept and sorted", "group": "zalando", "mode": "light", "webOnly": true },
     { "id": "refZalandoAccount", "title": "All about you", "group": "zalando", "mode": "light", "webOnly": true },
-    { "id": "refZalandoItem", "title": "One coat", "group": "zalando", "mode": "light", "webOnly": true }
+    { "id": "refZalandoItem", "title": "One coat", "group": "zalando", "mode": "light", "webOnly": true },
+    { "id": "refZalandoGrid", "title": "Things to buy", "group": "zalando", "mode": "light", "webOnly": true }
   ]
 }

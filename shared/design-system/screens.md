@@ -24,7 +24,7 @@ order in the file is the order within a group. "Screens" in `playground.md` says
 | Reddit | `refRedditFeed`, `refRedditThread`, `refRedditSearch`, `refRedditProfile`, `refRedditActivity` (web only) |
 | Bolt | `refBoltHome`, `refBoltChoose`, `refBoltRide`, `refBoltActivity`, `refBoltAccount`, `refBoltRoute` (web only) |
 | Trade Republic | `refTradeRepublicHome`, `refTradeRepublicItem`, `refTradeRepublicLog`, `refTradeRepublicBrowse`, `refTradeRepublicProfile`, `refTradeRepublicPin` (web only) |
-| Zalando | `refZalandoHome`, `refZalandoFind`, `refZalandoList`, `refZalandoBoards`, `refZalandoAccount`, `refZalandoItem` (web only) |
+| Zalando | `refZalandoHome`, `refZalandoFind`, `refZalandoList`, `refZalandoBoards`, `refZalandoAccount`, `refZalandoItem`, `refZalandoGrid` (web only) |
 
 ## `signIn`: Sign in
 
@@ -867,3 +867,13 @@ View in `zalando`, light. Drawn on the web only. No picture except of the size f
 5. Toolbar with Button `fill` "Add to bag" and an Icon Button `heart`.
 
 Overlay `sizes`: a Bottom Sheet with a Picker, `list`, in which the sizes that are sold out are disabled.
+
+### `refZalandoGrid`: Things to buy
+
+View in `zalando`, light. Drawn on the web only. No picture; unverified.
+
+1. Top Bar with `back`, a title, a subtitle, `sliders`, which opens the filters, and `search`.
+2. Scrolling Chips, `multiple`.
+3. Grid of two with six things for sale, as in the last Carousel of `refZalandoItem`.
+
+Overlay `filters`: a full Bottom Sheet with Chips for order, size and colour, a Slider for the highest price, a Switch, and two actions.

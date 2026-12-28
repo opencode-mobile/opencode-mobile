@@ -1,9 +1,9 @@
 (() => {
   const { defineScreen, screenParts } = window.DSLibrary;
-  const { screen, column, group, row, text, section, scrolling, wide, split, rows, drawing } = screenParts;
+  const { screen, column, group, row, text, section, scrolling, wide, split, rows, shutOnly, drawing } = screenParts;
 
   /* ---------- Zalando ---------- */
-  // Six screens of a fashion shop: a feed, where to look, what was kept as boards and as a list, the account and one thing. The garments are drawn, on nothing.
+  // Seven screens of a fashion shop: a feed, where to look, what was kept as boards and as a list, the account, one thing and a grid of things. The garments are drawn, on nothing.
   const garment = (body) => drawing(60, 80, body);
   const coat = (a, b) => garment(`<path d="M22 14l8 5 8-5 11 7 5 30-7 2-4-17 1 34H16l1-34-4 17-7-2 5-30z" fill="${a}"/><path d="M22 14l8 5 8-5-3 14-5 6-5-6z" fill="${b}"/><path d="M30 34v36" stroke="${b}" stroke-width="1.2"/><circle cx="33" cy="42" r="1.2" fill="${b}"/><circle cx="33" cy="51" r="1.2" fill="${b}"/>`);
   const jumper = (a, b) => garment(`<path d="M22 20q8 5 16 0l11 6 6 28-7 2-5-15v23H17V41l-5 15-7-2 6-28z" fill="${a}"/><path d="M17 44h26v5H17zM17 54h26v3H17z" fill="${b}"/><path d="M22 20q8 5 16 0" fill="none" stroke="${b}" stroke-width="2"/>`);
@@ -158,6 +158,30 @@
         rows(ctx, [{ lines: "two", leading: "icon", leadingContent: "gift", title: "At your door by Friday", subtitle: "Free above € 40, and free to send back" }]),
         ctx.render("accordion", { group: "multiple", state: "expanded", items: [{ title: "Cloth and care", content: "Four parts wool, one part nettle. Brush it, air it, and wash it cold once a year." }, { title: "Cut and length", content: "Straight, down to the knee, with room for a jumper." }, { title: "Who made it", content: "Sewn in Porto by a workshop of eleven." }] }),
         section(ctx, "Goes well with", [scrolling(ctx, "carousel", { kind: "peek", itemWidth: 160, accessibilityLabel: "Goes well with", pages: [WARES[3], WARES[1], WARES[4]].map((x) => wares(ctx, x)) })]),
+      ]),
+    }),
+  });
+
+  const goods = (ctx, list) => ctx.render("grid", { columns: "two", items: list.map((x) => wares(ctx, x)) });
+  const filterSheet = (ctx) => ctx.render("bottomSheet", { state: "open", framed: false, detent: "full", title: "Narrow it down", actions: [{ label: "Show 48 things" }, { label: "Start over", emphasis: "tertiary" }], content: column(ctx, [
+    group(ctx, [text(ctx, "bodyStrong", "Order"), ctx.render("chips", { selection: "single", layout: "wrap", selected: [0], accessibilityLabel: "Order", items: ["Most loved", "Newest", "Low price first"].map((label) => ({ label })) })]),
+    group(ctx, [text(ctx, "bodyStrong", "Size"), ctx.render("chips", { selection: "multiple", layout: "wrap", selected: [1, 2], accessibilityLabel: "Size", items: SIZES.map(([label]) => ({ label })) })]),
+    group(ctx, [text(ctx, "bodyStrong", "Colour"), ctx.render("chips", { selection: "multiple", layout: "wrap", selected: [0], accessibilityLabel: "Colour", items: ["Brown", "Green", "Blue", "Red", "Ochre"].map((label) => ({ label })) })]),
+    group(ctx, [split(ctx, [text(ctx, "bodyStrong", "Price")], [text(ctx, "caption", "Up to € 130")]), ctx.render("slider", { value: 65, range: [0, 200], accessibilityLabel: "Highest price" })]),
+    rows(ctx, [{ title: "Only what is reduced", trailing: "control", trailingContent: ctx.render("switch", { state: "on", accessibilityLabel: "Only what is reduced" }) }]),
+  ]) });
+  defineScreen({
+    id: "refZalandoGrid",
+    title: "Things to buy",
+    summary: "Made for Zalando, light. Two columns of things with a price and a heart, under a row of filters. The filters open a sheet.",
+    on: { "All filters": (screen) => screen.open("filters") },
+    overlays: { filters: { draw: filterSheet, on: { "Show 48 things": shutOnly, "Start over": shutOnly } } },
+    render: (ctx) => screen(ctx, {
+      topBar: ctx.render("topBar", { leading: "back", title: "Coats and layers", subtitle: "312 things", actions: [{ glyph: "sliders", label: "All filters" }, { glyph: "search", label: "Search" }] }),
+      bottomBar: shopTabs(ctx, 1),
+      content: column(ctx, [
+        scrolling(ctx, "chips", { selection: "multiple", layout: "scroll", selected: [0], accessibilityLabel: "Filters", items: ["Reduced", "Size", "Colour", "Maker", "Price"].map((label) => ({ label })) }),
+        goods(ctx, WARES),
       ]),
     }),
   });
