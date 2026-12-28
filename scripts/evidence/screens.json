@@ -86,6 +86,8 @@
       { "wait": "Git status check" },
       { "tap": "More options" },
       { "tap": "Search sessions" },
+      { "wait": "Back" },
+      { "tap": "Search" },
       { "scroll": "Check open PRs" }
     ],
     "ready": "Check open PRs"
