@@ -126,7 +126,7 @@
     "emptyState": { "align": "center", "iconContainer": "none", "titleText": "heading" },
     "statusStack": { "gap": "sm", "collapsed": "list" },
     "statusLabel": { "marker": "dot", "text": "caption" },
-    "topBar": { "titleAlign": "start", "titleText": "heading", "largeTitleText": "title", "fill": "bg", "rule": "hairline", "ruleAlways": "false", "actionGlyph": "iconMd", "actionGap": "sm" },
+    "topBar": { "titleAlign": "start", "titleText": "heading", "largeTitleText": "title", "fill": "bg", "rule": "hairline", "ruleAlways": "false", "actionGlyph": "iconMd", "actionGap": "sm", "leadingGap": "lg" },
     "tabBar": { "fill": "bg", "indicator": "none", "container": "docked", "radius": "none", "stroke": "hairline", "elevation": "none", "text": "micro", "selectedColor": "text", "selectedGlyph": "solid", "glyphSize": "iconLg" },
     "navigationRail": { "indicator": "bar", "barColor": "accent", "radius": "xs", "itemHeight": "touch", "gap": "none", "text": "label", "selectedColor": "text", "selectedGlyph": "solid", "fill": "surface", "stroke": "none" },
     "navigationDrawer": { "radius": "none", "stroke": "none", "elevation": "high" },
@@ -173,6 +173,7 @@
       "reddit.snug": { "padX": "md" }
     },
     "iconButton": {
+      "reddit.jump": { "secondaryFill": "tonal", "stroke": "none", "elevation": "mid" },
       "quiet": { "tertiaryColor": "textMuted" },
       "accent": { "tertiaryColor": "accent" }
     },

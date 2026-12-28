@@ -4,6 +4,9 @@
   // Glyphs of this app that the library has in another shape or not at all.
   defineGlyph("app.repost", { paths: ["M20 12.5A8 8 0 0 0 12 4H9.5", "m12.6 7.2L9.4 4l3.2-3.2", "M4 11.5a8 8 0 0 0 8 8.5h2.5", "m11.4 16.8 3.2 3.2-3.2 3.2"] });
   defineGlyph("app.forward", { mirror: true, paths: ["M13 4.5 21.5 12 13 19.5v-4.3c-4.8 0-7.8 1.2-10.3 4.6.6-6 4-10.4 10.3-11z"] });
+  defineGlyph("app.answer", { mirror: true, paths: ["m10 3.5-6.5 6.5 6.5 6.5", "M3.5 10H14a6.5 6.5 0 0 1 6.5 6.5v4"] });
+  defineGlyph("app.medal", { paths: ["M5 9a7 7 0 1 0 14 0a7 7 0 1 0-14 0", "m6.6 13.6-3.4 5 3.5.3 1.7 2.8 3-5.6", "m17.4 13.6 3.4 5-3.5.3-1.7 2.8-3-5.6"] });
+  defineGlyph("app.tune", { paths: ["M2.5 7H14", "M14 7a3.4 3.4 0 1 0 6.8 0a3.4 3.4 0 1 0-6.8 0", "M3.2 17a3.4 3.4 0 1 0 6.8 0a3.4 3.4 0 1 0-6.8 0", "M10 17h11.5"] });
 
   const pill = (ctx, label, leadingIcon, look) => ctx.render("button", { size: "compact", emphasis: "secondary", look, label, leadingIcon });
   /** A small bare button, with one of the looks of a style. */
@@ -55,7 +58,7 @@
   /** A comment with its replies under it, each level beside a line of its own. The first of a thread has the word on its reply button. */
   const comment = (ctx, c, first = true) => group(ctx, [
     group(ctx, [byline(ctx, c.name, c.when, c.look, { size: "small", tag: c.tag, glyph: "translate", glyphLook: "quiet", does: "Translation", inset: true }), text(ctx, "bodyTight", c.words, "soft")], "xxs"),
-    split(ctx, [], [small(ctx, "moreVertical", `More for ${c.name}`, "quiet"), first ? ctx.render("button", { size: "compact", emphasis: "tertiary", look: "reddit.quiet", leadingIcon: "reply", label: "Answer" }) : small(ctx, "reply", `Answer ${c.name}`, "quiet"), small(ctx, "award", "Give an award", "quiet"), row(ctx, [small(ctx, "blockUp", "Vote up", c.voted ? "accent" : "quiet", { glyphFill: c.voted ? "solid" : "outline" }), text(ctx, "labelSmall", c.votes, c.voted ? "accent" : "muted"), small(ctx, "blockDown", "Vote down", "quiet")], "none")]),
+    split(ctx, [], [small(ctx, "moreVertical", `More for ${c.name}`, "quiet"), first ? ctx.render("button", { size: "compact", emphasis: "tertiary", look: "reddit.quiet", leadingIcon: "app.answer", label: "Answer" }) : small(ctx, "app.answer", `Answer ${c.name}`, "quiet"), small(ctx, "app.medal", "Give an award", "quiet"), row(ctx, [small(ctx, "blockUp", "Vote up", c.voted ? "accent" : "quiet", { glyphFill: c.voted ? "solid" : "outline" }), text(ctx, "labelSmall", c.votes, c.voted ? "accent" : "muted"), small(ctx, "blockDown", "Vote down", "quiet")], "none")]),
     ...(c.replies?.length ? [`<div class="screen-thread">${ctx.render("divider", { axis: "vertical" })}${group(ctx, [...c.replies.map((r) => comment(ctx, r, false)), ...(c.more ? [row(ctx, [ctx.render("button", { size: "compact", emphasis: "tertiary", leadingIcon: "plusCircle", label: c.more })])] : [])])}</div>`] : []),
   ]);
   defineScreen({
@@ -63,9 +66,9 @@
     title: "Post and replies",
     summary: "Made for Reddit, dark. A paid post over replies four levels deep, with a field to join in.",
     render: (ctx) => screen(ctx, {
-      topBar: ctx.render("topBar", { look: "small", leading: "close", title: "g/lamps", actions: [{ glyph: "search", label: "Search in replies" }, { glyph: "sliders", label: "Sort" }, { glyph: "moreVertical", label: "More" }, ctx.render("avatar", { size: "small", ...photo("sample:5"), accessibilityLabel: "Your profile" })] }),
+      topBar: ctx.render("topBar", { look: "small", leading: "close", title: "g/lamps", actions: [{ glyph: "search", label: "Search in replies" }, { glyph: "app.tune", label: "Sort" }, { glyph: "moreVertical", label: "More" }, ctx.render("avatar", { size: "small", ...photo("sample:5"), accessibilityLabel: "Your profile" })] }),
       bottomBar: ctx.render("toolbar", { accessibilityLabel: "Reply", content: ctx.render("textInput", { look: "quiet", state: "empty", placeholder: "Say something kind", accessibilityLabel: "Your reply", adornment: "leadingIcon", leadingIcon: "plus" }) }),
-      floating: ctx.render("fab", { size: "small", glyph: "chevronDown", labelContent: "Next reply" }),
+      floating: ctx.render("iconButton", { emphasis: "secondary", look: "reddit.jump", glyph: "chevronDown", accessibilityLabel: "Next reply" }),
       content: group(ctx, [
         byline(ctx, "paperharbour", "Paid post", photo("sample:3"), { inset: true }),
         `<div class="screen-reddit-ad">${text(ctx, "bodyTight", "The night boat has new blankets. They are grey, heavy and smell faintly of soap. Bring your own cup.", "soft")}${ctx.render("image", { look: "small", source: "sample:4", ratio: "square", accessibilityLabel: "The harbour at dusk" })}</div>`,
