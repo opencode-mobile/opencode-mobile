@@ -420,13 +420,13 @@ Screen Scaffold, no top bar; the same Tab Bar with Home selected; the same Mini 
 
 View in `spotify`, dark. Drawn on the web only. Follows the layout of a list made for the listener in the Spotify mobile app. The layout follows a picture of the app; the rows under the Mini Player are our own.
 
-Screen Scaffold, no top bar, a Tab Bar (Home `home` selected, Find `search`, Shelf `library`, Make `plus`), and the Mini Player of `refSpotifySearch` with progress 0. Parts are `lg` apart.
+Screen Scaffold, no top bar, a Tab Bar (Home `home` selected, Find `search`, Shelf `library`, Make `plus`), and the Mini Player of `refSpotifySearch` with progress 0, but "Kettle Weather" / "The Slow Lamps", the drawing of `refSpotifyPlaying`, `tint` `#476B67`, in light mode `#C4DAD3`. Parts are `lg` apart.
 
-1. Media Header, height `regular`, `titlePlace` `over`: a drawing of our own (paper lanterns at night), leading `back`, action `moreVertical` "More", title "Lamplight Mix", no subtitle. The style's `foot` lets the picture run out into the page.
+1. Media Header, height `regular`, `titlePlace` `over`: a drawing of our own (paper lanterns at night), leading `back`, action `moreVertical` "More", title "Lamplight Mix", no subtitle, `tint` `#501F19`, in light mode `#F3D3CC`. The style's `foot` lets the picture run out into the tint, and that into the page.
 2. `xs` under it: Text caption muted "Quiet songs for the walk home, one lamp after another. Bring a coat, the last mile has none."; then, `md` apart and `sm` under it, with 3: a row with Avatar tiny, icon `music`, and Text label muted "Picked for Robin"; Text caption muted "1h 47m".
 3. Split Row, `endGap` `none`. Start: Image `sample:3`, ratio `tall`, 32 units wide, "Preview", and `md` after it, without a gap between them, Icon Buttons tertiary `plusCircle` "Add", `downloadCircle` "Download", a glyph of the screen's own (three joined dots) "Share". End: Icon Buttons tertiary, a glyph of the screen's own (two upright faders) "Sound", `shuffle` "Shuffle", and the play button of `refSpotify`.
 4. Edge to Edge, `scroll`: Chips, look `action`, selection `none`, scrolling, each with a leading icon: "Longer" `plus`, "Softer" `sliders`, "Song words" `note`, "Stop at ten" `clock`, "Surprise me" `sparkles`.
-5. `md` under 4, a plain List Group of List Items, two lines, each with a leading Image and a trailing Icon Button tertiary `moreVertical`: "Kettle Weather" / "The Slow Lamps, Lark" `sample:5`; "Harbour Hours" / "Low Tide Club" `sample:3`; "Fog Signal" / "Paper Harbour" `sample:4`; "Window" / "Paper Harbour" `sample:1`; "Last Ferry But One" / "Fern and Fox" `sample:6`; "Wet Boots" / "Lanterns" `sample:2`.
+5. `md` under 4, a plain List Group of List Items, two lines, each with a leading Image and a trailing Icon Button tertiary `moreVertical`: "Kettle Weather" / "The Slow Lamps", the drawing of `refSpotifyPlaying`; "Harbour Hours" / "Low Tide Club" `sample:3`; "Fog Signal" / "Paper Harbour" `sample:4`; "Window" / "Paper Harbour" `sample:1`; "Last Ferry But One" / "Fern and Fox" `sample:6`; "Wet Boots" / "Lanterns" `sample:2`.
 
 ### `refSpotifyPlaying`: Now playing
 

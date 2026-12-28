@@ -642,6 +642,8 @@
       };
       size();
       components.get("pictureOverlay").parts.settleWords(el, frame);
+      // Words that moved out under the picture stand on the tint too, which starts at the picture's edge.
+      if (el.hasAttribute("data-tinted")) new ResizeObserver(() => el.style.setProperty("--under", `${el.offsetHeight - frame.offsetHeight}px`)).observe(el);
       const [over, top] = bar.children;
       /** The bar changes with focus on the same button. */
       const show = (state) => {

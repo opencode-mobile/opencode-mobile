@@ -42,8 +42,9 @@
   const musicTabs = (ctx, selected) => ctx.render("tabBar", { selected, items: [["home", "Home"], ["search", "Find"], ["library", "Shelf"], ["plus", "Make"]].map(([glyph, label]) => ({ glyph, label })) });
   const playerAction = (state) => ({ glyphFill: "solid", ...(state.playing ? { glyph: "pause", label: "Pause" } : { glyph: "play", label: "Play" }) });
   const playPlayer = (screen, button) => { screen.state.playing = !screen.state.playing; const { label, ...action } = playerAction(screen.state); screen.swap(button, screen.ctx.render("iconButton", { emphasis: "tertiary", accessibilityLabel: label, ...action })); };
-  const NOW_PLAYING = "Now playing, Night Ferry, Low Tide Club", openPlayer = { [NOW_PLAYING]: (screen) => screen.say("Now playing · demo") };
-  const player = (ctx, state, progress = 0.3) => ctx.render("miniPlayer", { source: "sample:6", title: "Night Ferry", subtitle: "Low Tide Club", accessibilityLabel: NOW_PLAYING, progress, actions: [{ glyph: "devices", label: "Devices" }, { glyph: "plusCircle", label: "Add" }, playerAction(state)] });
+  const playing = ({ title, subtitle }) => `Now playing, ${title}, ${subtitle}`, NIGHT_FERRY = { source: "sample:6", title: "Night Ferry", subtitle: "Low Tide Club" };
+  const opens = (track) => ({ [playing(track)]: (screen) => screen.say("Now playing · demo") }), openPlayer = opens(NIGHT_FERRY);
+  const player = (ctx, state, progress = 0.3, track = NIGHT_FERRY) => ctx.render("miniPlayer", { ...track, accessibilityLabel: playing(track), progress, actions: [{ glyph: "devices", label: "Devices" }, { glyph: "plusCircle", label: "Add" }, playerAction(state)] });
   /** Parts `lg` apart, the later ones in blocks `xl` apart. */
   const blocks = (ctx, items) => ctx.stack(items, { gap: "xl" });
 
@@ -112,6 +113,8 @@
   };
   /** A wash is one colour in both modes, and words stand on this one, so light mode gets a paler one. */
   const tint = (ctx, dark, light) => (ctx.mode === "dark" ? dark : light);
+  /** What plays on two of them. The strip takes a colour out of its cover, a paler one in light mode. */
+  const KETTLE = { title: "Kettle Weather", subtitle: "The Slow Lamps" }, PLATFORM = { source: "sample:3", title: "Platform Nine", subtitle: "THE LAST BUS" };
   const plain = (ctx, glyph, accessibilityLabel, size = "regular", look) => ctx.render("iconButton", { emphasis: "tertiary", size, look, glyph, accessibilityLabel });
   /** The same in the colour of the words, for a page with a colour of its own. */
   const clear = (ctx, glyph, accessibilityLabel, glyphFill = "outline") => ctx.render("iconButton", { emphasis: "tertiary", look: "strong", glyph, glyphFill, accessibilityLabel });
@@ -125,15 +128,15 @@
   const LANTERNS_PICTURE = drawing(80, 80, `<path fill="#2B2D5B" d="M0 0h80v80H0z"/><path fill="none" stroke="#5B4B8A" stroke-width=".8" d="M-2 14q42 16 84-4M-2 40q36 14 84-2"/>${[[12, 27, 5, "#E4572E"], [30, 31, 6, "#F2A65A"], [49, 28, 5, "#C44E8A"], [66, 26, 6, "#F2A65A"], [8, 54, 6, "#F2A65A"], [25, 57, 5, "#C44E8A"], [44, 58, 7, "#E4572E"], [64, 55, 5, "#F2A65A"]].map(([x, y, r, paint]) => `<path stroke="#5B4B8A" stroke-width=".8" d="M${x} ${y - r - 6}v6"/><ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * 1.2}" fill="${paint}"/><path stroke="#1F1D3D" stroke-width=".5" opacity=".5" d="M${x} ${y - r * 1.2}v${r * 2.4}"/>`).join("")}`);
   defineScreen({
     id: "refSpotifyMix",
-    on: { Back: (screen) => screen.leave(), Play: playBoth, Pause: playBoth, ...openPlayer },
+    on: { Back: (screen) => screen.leave(), Play: playBoth, Pause: playBoth, ...opens(KETTLE) },
     title: "Evening mix",
     summary: "Made for Spotify, dark. A large title on a picture that reaches the top of the screen, tools and tracks.",
     render(ctx, view, state = {}) {
       return screen(ctx, {
         bottomBar: musicTabs(ctx, 0),
-        floating: player(ctx, state, 0),
+        floating: player(ctx, state, 0, { ...KETTLE, source: LIGHTHOUSE_COVER, tint: tint(ctx, "#476B67", "#C4DAD3") }),
         content: column(ctx, [
-          group(ctx, [ctx.render("mediaHeader", { leading: "back", title: "Lamplight Mix", subtitle: "", picture: ctx.render("image", { source: LANTERNS_PICTURE, ratio: "free", accessibilityLabel: "Paper lanterns at night" }), actions: [{ glyph: "moreVertical", label: "More" }] }),
+          group(ctx, [ctx.render("mediaHeader", { tint: tint(ctx, "#501F19", "#F3D3CC"), leading: "back", title: "Lamplight Mix", subtitle: "", picture: ctx.render("image", { source: LANTERNS_PICTURE, ratio: "free", accessibilityLabel: "Paper lanterns at night" }), actions: [{ glyph: "moreVertical", label: "More" }] }),
           group(ctx, [
             text(ctx, "caption", "Quiet songs for the walk home, one lamp after another. Bring a coat, the last mile has none.", "muted"),
             group(ctx, [
@@ -144,7 +147,7 @@
           ])], "xs"),
           group(ctx, [
             tools(ctx, "Tools", [["Longer", "plus"], ["Softer", "sliders"], ["Song words", "note"], ["Stop at ten", "clock"], ["Surprise me", "sparkles"]], { look: "action" }),
-            rows(ctx, [["Kettle Weather", "The Slow Lamps, Lark", "sample:5"], ["Harbour Hours", "Low Tide Club", "sample:3"], ["Fog Signal", "Paper Harbour", "sample:4"], ["Window", "Paper Harbour", "sample:1"], ["Last Ferry But One", "Fern and Fox", "sample:6"], ["Wet Boots", "Lanterns", "sample:2"]].map(song(ctx))),
+            rows(ctx, [["Kettle Weather", "The Slow Lamps", LIGHTHOUSE_COVER], ["Harbour Hours", "Low Tide Club", "sample:3"], ["Fog Signal", "Paper Harbour", "sample:4"], ["Window", "Paper Harbour", "sample:1"], ["Last Ferry But One", "Fern and Fox", "sample:6"], ["Wet Boots", "Lanterns", "sample:2"]].map(song(ctx))),
           ], "md"),
         ]),
       });
