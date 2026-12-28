@@ -151,7 +151,7 @@
     return ctx.render("bottomSheet", { state: "open", framed: false, edge: "floating", title: "At a glance", headEnd: [{ glyph: "close", label: "Close" }], actions: [], content: column(ctx, [
       rows(ctx, [line("circle", "Next up"), line("priority", "Soon"), { look: "roomy", title: "Odile", leadingSlot: ctx.render("avatar", { size: "tiny", content: "image", source: "sample:5", initials: "O", accessibilityLabel: "" }) }, empty("calendar", "No day picked yet")]),
       group(ctx, [ctx.render("sectionHeader", { title: "What it touches" }), ctx.render("flowLayout", { items: [...[["Rain", "#B588FF"], ["Ferries", "#6CE894"], ["Bells", "#439CFF"], ["Wrist", "#B588FF"]].map(([label, leadingDot]) => ctx.render("button", { size: "compact", emphasis: "secondary", label, leadingDot })), quick(ctx, "plus", "Name one more", "secondary")] })]),
-      dense(ctx, "Where it belongs", [{ ...line("mobile", "Trail watch", "accent"), pressable: true, trailing: "control", trailingContent: quick(ctx, "chevronRight", "Open Trail watch", "secondary") }, empty("circleDashed", "Not in a season yet")]),
+      dense(ctx, "Where it belongs", [{ ...line("mobile", "Trail watch", "accent"), look: "tight", pressable: true, trailing: "control", trailingContent: quick(ctx, "chevronRight", "Open Trail watch", "secondary") }, empty("circleDashed", "Not in a season yet")]),
       dense(ctx, "Goes with", [empty("plus", "Tie it to another page")]),
       dense(ctx, "Close to this", [line("circle", "Umbrella count at the start"), line("circle", "Dry places on the map")]),
     ]) });
