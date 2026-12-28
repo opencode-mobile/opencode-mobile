@@ -70,20 +70,20 @@ internal fun RefSpotifySearchScreen(onBack: () -> Unit) {
         Groups(DSTheme.space.md) {
             DSListGroup { row { Artist("Low Tide Club", picture = 6, followed = true) } }
             ScreenColumn {
-                Part("Featuring Low Tide Club") {
-                    val covers = listOf("Harbour Hours" to 3, "Low Tide Club Radio" to 5, "Slow Trains" to 2)
+                Part("Around Low Tide Club") {
+                    val covers = listOf("Harbour Hours" to 3, "Low Tide Club Demos" to 5, "Slow Trains" to 2)
                     PageCarousel(
-                        label = "Featuring Low Tide Club",
+                        label = "Around Low Tide Club",
                         width = DSCarouselWidth.Fixed(122.dp),
                         pages = covers.map { (name, source) -> { DSMediaTile(picture(source), tapNotice(name), title = name) } },
                     )
                 }
                 Results()
             }
-            Part("Music videos") {
-                val videos = listOf("Slow Trains, music video" to 2, "Harbour Hours, music video" to 3)
+            Part("Seen on film") {
+                val videos = listOf("Slow Trains, on film" to 2, "Harbour Hours, on film" to 3)
                 PageCarousel(
-                    label = "Music videos",
+                    label = "Seen on film",
                     width = DSCarouselWidth.Fixed(280.dp),
                     pages =
                         videos.map { (name, source) ->
@@ -105,13 +105,13 @@ internal fun RefSpotifySearchScreen(onBack: () -> Unit) {
 @Composable
 private fun KindsOfResult() {
     val notices = LocalTapNotices.current
-    val kinds = listOf("Artists", "Playlists", "Genres & Moods", "Songs", "Albums")
+    val kinds = listOf("Nearby", "Acoustic", "Heard this week", "Duets", "On film")
     DSEdgeToEdge(kind = DSEdgeToEdgeKind.scroll) {
         DSChips(
             items = kinds.map { DSChip(it) },
             onPress = { notices.demo(kinds[it]) },
             selection = DSChipsSelection.none,
-            accessibilityLabel = "Kinds of result",
+            accessibilityLabel = "Narrow the results",
         )
     }
 }
@@ -123,8 +123,8 @@ private fun Results() =
         row { Artist("Lark", picture = 4, followed = false) }
         row {
             DSListItem(
-                title = "Weekly Finds",
-                subtitle = "Playlist · Made for you",
+                title = "Pocket Finds",
+                subtitle = "Nine songs · By Robin",
                 lines = DSListItemLines.two,
                 leading = DSListItemLeading.avatar,
                 leadingContent = { DSImage(picture(1), "Cover") },
@@ -138,17 +138,17 @@ private fun Results() =
                         size = DSIconButtonSize.compact,
                     )
                 },
-                onClick = tapNotice("Weekly Finds"),
+                onClick = tapNotice("Pocket Finds"),
             )
         }
         row {
             DSListItem(
-                title = "Long winter?",
-                subtitle = "Genre",
+                title = "Wool jumpers",
+                subtitle = "A mood for winter",
                 lines = DSListItemLines.two,
                 leading = DSListItemLeading.avatar,
                 leadingContent = { DSImage(picture(6), "Cover") },
-                onClick = tapNotice("Long winter?"),
+                onClick = tapNotice("Wool jumpers"),
             )
         }
     }
@@ -176,7 +176,7 @@ private fun Artist(
         trailing = DSListItemTrailing.control,
         trailingContent = {
             DSButton(
-                label = if (follows) "Following" else "Follow",
+                label = if (follows) "Listening" else "Listen",
                 onClick = { follows = !follows },
                 emphasis = DSButtonEmphasis.secondary,
                 size = DSButtonSize.compact,

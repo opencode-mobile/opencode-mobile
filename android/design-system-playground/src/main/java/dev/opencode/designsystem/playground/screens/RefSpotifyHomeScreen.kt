@@ -37,14 +37,14 @@ import dev.opencode.designsystem.theme.DSTheme
 
 private val tiles =
     listOf(
-        "Night Ferry Radio" to 6,
-        "Weekly Finds" to 1,
+        "Night Ferry Demo" to 6,
+        "Pocket Finds" to 1,
         "Slow Trains" to 2,
         "Low Tide Club" to 3,
-        "Liked Songs" to null,
-        "Fern and Fox Mix" to 4,
+        "Good Things" to null,
+        "Fern and Fox II" to 4,
         "Paper Harbour" to 5,
-        "Two Stops Early Radio" to 1,
+        "Two Stops Early Again" to 1,
     )
 
 /** The home of a music app, made for Spotify in dark. */
@@ -56,7 +56,7 @@ internal fun RefSpotifyHomeScreen() =
                 var shown by sample("shown") { 0 }
                 DSEdgeToEdge(kind = DSEdgeToEdgeKind.scroll) {
                     DSChips(
-                        items = listOf("All", "Music", "Podcasts", "Audiobooks").map { DSChip(it) },
+                        items = listOf("Now", "Quiet", "Outdoors", "With Robin").map { DSChip(it) },
                         selected = setOf(shown),
                         onSelectedChange = { shown = it.first() },
                         accessibilityLabel = "Show",
@@ -68,15 +68,15 @@ internal fun RefSpotifyHomeScreen() =
                 DSGrid { tiles.forEach { (label, source) -> Tile(label, source) } }
             }
             YearInSound()
-            Part("Fresh this Friday") {
+            Part("For a slow Sunday") {
                 val covers =
                     listOf(
-                        "New songs from Fern and Fox and Lark" to 3,
-                        "From artists you follow, plus picks for you" to 4,
-                        "The week's quiet releases" to 2,
+                        "Fern and Fox and Lark share a kettle" to 3,
+                        "For peeling potatoes, and one more for the tea" to 4,
+                        "Three quiet ones for naps" to 2,
                     )
                 PageCarousel(
-                    label = "Fresh this Friday",
+                    label = "For a slow Sunday",
                     width = DSCarouselWidth.Fixed(164.dp),
                     pages =
                         covers.map { (words, source) -> { DSMediaTile(picture(source), tapNotice(words), caption = words) } },
@@ -111,9 +111,9 @@ private fun YearInSound() =
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             val middle = DSTextAlign.center
-            DSText("Your year in sound", role = DSTextRole.display, tone = DSTextTone.accent, align = middle, isHeading = true)
-            DSText("See which songs you and your friends share.", tone = DSTextTone.accent, align = middle)
-            Box(Modifier.padding(top = DSTheme.space.lg)) { SmallButton("Let's go", DSButtonEmphasis.primary) }
+            DSText("One song, one lamp", role = DSTextRole.display, tone = DSTextTone.accent, align = middle, isHeading = true)
+            DSText("Put both in the window and see who waves.", tone = DSTextTone.accent, align = middle)
+            Box(Modifier.padding(top = DSTheme.space.lg)) { SmallButton("Light it", DSButtonEmphasis.primary) }
         }
     }
 

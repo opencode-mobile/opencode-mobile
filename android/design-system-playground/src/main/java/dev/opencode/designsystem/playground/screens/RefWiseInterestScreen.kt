@@ -46,23 +46,23 @@ internal fun RefWiseInterestScreen(place: SampleScreenPlace) {
                 leading = DSTopBarLeading.back,
                 onLeading = place.onBack,
                 leadingLabel = "Back",
-                actions = listOf(DSBarAction(DSGlyph.info, "About interest", onClick = tapNotice("About interest"))),
+                actions = listOf(DSBarAction(DSGlyph.info, "About growth", onClick = tapNotice("About growth"))),
                 scrolled = scroll.isScrolled(),
             )
         },
         placement = DSScreenScaffoldPlacement.spread,
-        foot = { DSButton("Add money", tapNotice("Add money"), width = DSButtonWidth.fill) },
+        foot = { DSButton("Top it up", tapNotice("Top it up"), width = DSButtonWidth.fill) },
         scroll = scroll,
     ) {
         ScreenColumn {
             Column(verticalArrangement = Arrangement.spacedBy(DSTheme.space.xs)) {
-                DSText("Interest in June", tone = DSTextTone.muted)
+                DSText("Growth in June", tone = DSTextTone.muted)
                 DSText("3.42 EUR", role = DSTextRole.display)
                 DSText("0.30 EUR more than in May", tone = DSTextTone.muted)
             }
             DSCharts(
                 points = points,
-                accessibilityLabel = "Interest by month",
+                accessibilityLabel = "Growth by month",
                 chosen = points.lastIndex,
                 height = 160.dp,
                 summary = if (period == 0) "15.98 EUR in 6 months" else "23.39 EUR in 12 months",

@@ -33,9 +33,9 @@ private enum class Mark(
     val glyph: DSGlyph,
     val label: String,
 ) {
-    OnTrack(DSTagTone.success, DSGlyph.check, "On track"),
-    AtRisk(DSTagTone.warning, DSGlyph.clock, "At risk"),
-    OffTrack(DSTagTone.danger, DSGlyph.chevronDown, "Off track"),
+    OnTrack(DSTagTone.success, DSGlyph.check, "Going well"),
+    AtRisk(DSTagTone.warning, DSGlyph.clock, "Running late"),
+    OffTrack(DSTagTone.danger, DSGlyph.chevronDown, "Stalled"),
 }
 
 private class Project(
@@ -57,7 +57,7 @@ private val inProgress =
 private val discovery = listOf(Project("Clearer turn-by-turn view", DSGlyph.globe, DSIconTone.success))
 private val idea = listOf(Project("Yearly summary for guides and their groups", DSGlyph.chart, DSIconTone.muted))
 
-private val tabs = listOf("Overview", "Activity", "Projects", "Top Priority")
+private val tabs = listOf("About", "Lately", "Journeys", "Most urgent")
 private const val OPEN_TAB = 2
 private const val OPEN_PLACE = 3
 
@@ -81,7 +81,7 @@ internal fun RefLinearScreen(onBack: () -> Unit) {
             )
         },
         bottomBar = { ProjectTabBar() },
-        besideBar = { DSFloatingActionButton(DSGlyph.edit, "New issue", tapNotice("New issue")) },
+        besideBar = { DSFloatingActionButton(DSGlyph.edit, "New task", tapNotice("New task")) },
         scroll = scroll,
     ) {
         ScreenColumn {
@@ -91,12 +91,12 @@ internal fun RefLinearScreen(onBack: () -> Unit) {
                     items = tabs.map { DSTabsItem(it) },
                     selected = OPEN_TAB,
                     onSelect = tabNotices(tabs, OPEN_TAB),
-                    accessibilityLabel = "Project",
+                    accessibilityLabel = "Journey",
                 )
             }
-            Projects("In Progress", inProgress)
-            Projects("Discovery", discovery)
-            Projects("Idea", idea)
+            Projects("Under way", inProgress)
+            Projects("Finding out", discovery)
+            Projects("Hunch", idea)
         }
     }
 }
@@ -128,10 +128,10 @@ private fun Projects(
 private fun ProjectTabBar() {
     val items =
         listOf(
-            DSTabBarItem(DSGlyph.inbox, "Inbox"),
+            DSTabBarItem(DSGlyph.inbox, "Letters"),
             DSTabBarItem(DSGlyph.search, "Search"),
-            DSTabBarItem(DSGlyph.bolt, "Pulse"),
-            DSTabBarItem(DSGlyph.send, "Projects"),
+            DSTabBarItem(DSGlyph.bolt, "Buzz"),
+            DSTabBarItem(DSGlyph.send, "Journeys"),
         )
     DSTabBar(
         items = items,

@@ -106,7 +106,7 @@ val SampleScreens: List<SampleScreen> =
         SampleScreen("refWiseCurrency", "Made for Wise, light: one choice from a long list") {
             RefWiseCurrencyScreen(it)
         },
-        SampleScreen("refLinearHome", "Made for Linear, dark: the places of a team in a tree") {
+        SampleScreen("refLinearHome", "Made for Linear, dark: the places of a crew in a tree") {
             RefLinearHomeScreen()
         },
         SampleScreen("refWiseInterest", "Made for Wise, light: an amount over a chart of months") {

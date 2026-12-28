@@ -251,9 +251,9 @@ private fun Tags() {
     }
     Block("icon only") {
         SpecimenRow {
-            Specimen("success") { DSTag(DSGlyph.check, "On track", tone = DSTagTone.success) }
-            Specimen("warning") { DSTag(DSGlyph.clock, "At risk", tone = DSTagTone.warning) }
-            Specimen("danger") { DSTag(DSGlyph.close, "Off track", tone = DSTagTone.danger) }
+            Specimen("success") { DSTag(DSGlyph.check, "On time", tone = DSTagTone.success) }
+            Specimen("warning") { DSTag(DSGlyph.clock, "Running late", tone = DSTagTone.warning) }
+            Specimen("danger") { DSTag(DSGlyph.close, "Cancelled", tone = DSTagTone.danger) }
         }
     }
 }

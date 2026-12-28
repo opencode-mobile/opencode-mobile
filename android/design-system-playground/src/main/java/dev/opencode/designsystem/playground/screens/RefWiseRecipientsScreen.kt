@@ -33,9 +33,9 @@ private class Person(
 
 private val people =
     listOf(
-        Person("Mara Pryce", "Card ending in 4410", "MP"),
+        Person("Mara Pryce", "Blue card, no. 4410", "MP"),
         Person("Robin Oakes", "robin@example.com", "RO"),
-        Person("Tomas Faris", "Card ending in 2087", "TF"),
+        Person("Tomas Faris", "Blue card, no. 2087", "TF"),
         Person("Olive Marsh", "Harbour Bank · 5521", "OM"),
         Person("Hugo Varga", "Northern Savings · 3306", "HV"),
     )
@@ -47,13 +47,13 @@ internal fun RefWiseRecipientsScreen() {
     SampleScaffold(
         topBar = {
             DSTopBar(
-                title = "Recipients",
+                title = "People",
                 size = DSTopBarSize.large,
-                leadingContent = { SmallButton("Invite", leadingIcon = DSGlyph.gift) },
+                leadingContent = { SmallButton("Gifts", leadingIcon = DSGlyph.gift) },
                 actions =
                     listOf(
-                        DSBarButton("Add", DSButtonEmphasis.primary, DSGlyph.plus, onClick = tapNotice("Add")),
-                        DSBarButton("Upload", leadingIcon = DSGlyph.focus, onClick = tapNotice("Upload")),
+                        DSBarButton("New", DSButtonEmphasis.primary, DSGlyph.plus, onClick = tapNotice("New")),
+                        DSBarButton("Scan in", leadingIcon = DSGlyph.focus, onClick = tapNotice("Scan in")),
                     ),
                 scrolled = scroll.isScrolled(),
             )
@@ -65,7 +65,7 @@ internal fun RefWiseRecipientsScreen() {
     ) {
         ScreenColumn {
             Box(Modifier.fillMaxWidth(), Alignment.TopEnd) { SmallButton("Search", leadingIcon = DSGlyph.search) }
-            Part("All accounts") { DSListGroup { people.forEach { row(it.name) { PersonRow(it) } } } }
+            Part("Everyone here") { DSListGroup { people.forEach { row(it.name) { PersonRow(it) } } } }
         }
     }
 }

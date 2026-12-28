@@ -187,11 +187,11 @@ private fun ButtonGroups() {
         DSButtonGroup(saveOrDiscard, axis = DSButtonGroupAxis.stack, distribution = DSButtonGroupDistribution.fill)
     }
     Block("scroll, more than fit") {
-        val others = listOf("Add money", "Request", "Schedule").map { DSButtonGroupItem(it, {}, DSButtonEmphasis.secondary) }
+        val others = listOf("Add a stop", "Ask Mika", "Pick a day").map { DSButtonGroupItem(it, {}, DSButtonEmphasis.secondary) }
         DSButtonGroup(
             buttons =
-                listOf(DSButtonGroupItem("Send", {})) + others +
-                    DSButtonGroupItem("Upload", {}, DSButtonEmphasis.secondary, leadingIcon = DSGlyph.focus),
+                listOf(DSButtonGroupItem("Set off", {})) + others +
+                    DSButtonGroupItem("Scan", {}, DSButtonEmphasis.secondary, leadingIcon = DSGlyph.focus),
             layout = DSButtonGroupLayout.scroll,
         )
     }

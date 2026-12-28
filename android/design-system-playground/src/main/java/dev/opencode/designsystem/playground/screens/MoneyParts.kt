@@ -10,10 +10,10 @@ import dev.opencode.designsystem.spec.DSGlyph
 internal fun MoneyPlaces(selected: Int) {
     val items =
         listOf(
-            DSTabBarItem(DSGlyph.home, "Home"),
-            DSTabBarItem(DSGlyph.card, "Cards"),
-            DSTabBarItem(DSGlyph.users, "Recipients"),
-            DSTabBarItem(DSGlyph.transfer, "Payments"),
+            DSTabBarItem(DSGlyph.home, "Today"),
+            DSTabBarItem(DSGlyph.card, "Wallet"),
+            DSTabBarItem(DSGlyph.users, "People"),
+            DSTabBarItem(DSGlyph.transfer, "In & out"),
         )
     DSTabBar(items, selected, tabNotices(items.map { it.label }, selected))
 }

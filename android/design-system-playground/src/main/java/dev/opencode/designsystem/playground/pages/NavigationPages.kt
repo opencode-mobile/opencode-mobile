@@ -245,8 +245,8 @@ private fun TopBars() {
         WideSpecimen("both ends") {
             DSTopBar(
                 title = null,
-                leadingContent = { InviteButton() },
-                actions = listOf(DSBarButton("Add", DSButtonEmphasis.primary, DSGlyph.plus) {}, DSBarAction(DSGlyph.more, "More") {}),
+                leadingContent = { GiveButton() },
+                actions = listOf(DSBarButton("New", DSButtonEmphasis.primary, DSGlyph.plus) {}, DSBarAction(DSGlyph.more, "More") {}),
             )
         }
         WideSpecimen("a long title") {
@@ -256,7 +256,7 @@ private fun TopBars() {
                 leadingLabel = "Back",
                 actions =
                     listOf(
-                        DSBarButton("Add", DSButtonEmphasis.primary, DSGlyph.plus) {},
+                        DSBarButton("New", DSButtonEmphasis.primary, DSGlyph.plus) {},
                         DSBarButton("Share", leadingIcon = DSGlyph.share) {},
                     ),
             )
@@ -266,15 +266,15 @@ private fun TopBars() {
                 title = "People",
                 size = DSTopBarSize.large,
                 leadingContent = { DSAvatar("MO", accessibilityLabel = "Sample person", badge = { DSBadge() }) },
-                actions = listOf(DSBarButton("Invite", DSButtonEmphasis.primary) {}),
+                actions = listOf(DSBarButton("Say hello", DSButtonEmphasis.primary) {}),
             )
         }
         WideSpecimen("large, scrolled, no room for the title") {
             DSTopBar(
                 title = "Neighbourhood walks",
                 size = DSTopBarSize.large,
-                leadingContent = { InviteButton() },
-                actions = listOf(DSBarButton("Add", DSButtonEmphasis.primary, DSGlyph.plus) {}, DSBarButton("Upload") {}),
+                leadingContent = { GiveButton() },
+                actions = listOf(DSBarButton("New", DSButtonEmphasis.primary, DSGlyph.plus) {}, DSBarButton("Scan") {}),
                 scrolled = true,
             )
         }
@@ -282,10 +282,10 @@ private fun TopBars() {
     Block("labelled Buttons, too little room") {
         val narrow = Modifier.width(DSTheme.size.row * 5)
         val actions =
-            listOf(DSBarButton("Add", DSButtonEmphasis.primary, DSGlyph.plus) {}, DSBarButton("Upload", leadingIcon = DSGlyph.focus) {})
-        WideSpecimen("the last one drops its label") { DSTopBar(null, narrow, leadingContent = { InviteButton() }, actions = actions) }
+            listOf(DSBarButton("New", DSButtonEmphasis.primary, DSGlyph.plus) {}, DSBarButton("Scan", leadingIcon = DSGlyph.focus) {})
+        WideSpecimen("the last one drops its label") { DSTopBar(null, narrow, leadingContent = { GiveButton() }, actions = actions) }
         WideSpecimen("the primary one keeps its label longest") {
-            DSTopBar(null, Modifier.width(DSTheme.size.row * 4), leadingContent = { InviteButton() }, actions = actions)
+            DSTopBar(null, Modifier.width(DSTheme.size.row * 4), leadingContent = { GiveButton() }, actions = actions)
         }
     }
     Block("search") {
@@ -312,8 +312,8 @@ private fun KindsOfPlace() =
     }
 
 @Composable
-private fun InviteButton() =
-    DSButton("Invite", {}, emphasis = DSButtonEmphasis.secondary, size = DSButtonSize.compact, leadingIcon = DSGlyph.gift)
+private fun GiveButton() =
+    DSButton("Give", {}, emphasis = DSButtonEmphasis.secondary, size = DSButtonSize.compact, leadingIcon = DSGlyph.gift)
 
 @Composable
 private fun ScrollingTopBar(size: DSTopBarSize) {
@@ -442,8 +442,8 @@ private fun SampleTabs(
 private fun TabExtras() {
     Block("trailingIcon") {
         var selected by rememberSaveable { mutableIntStateOf(0) }
-        val items = listOf(DSTabsItem("Assigned", trailingIcon = DSGlyph.filter), DSTabsItem("Created"), DSTabsItem("Followed"))
-        DSTabs(items, selected, { selected = it }, accessibilityLabel = "Lists")
+        val items = listOf(DSTabsItem("Planned", trailingIcon = DSGlyph.filter), DSTabsItem("Walked"), DSTabsItem("Wished for"))
+        DSTabs(items, selected, { selected = it }, accessibilityLabel = "Walks")
     }
     TabsWithPanels()
 }

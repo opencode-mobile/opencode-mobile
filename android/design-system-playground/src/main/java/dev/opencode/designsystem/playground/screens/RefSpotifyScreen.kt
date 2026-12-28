@@ -55,11 +55,11 @@ private val tracks =
 
 private val tools =
     listOf(
-        DSChip("Add", DSGlyph.plus),
-        DSChip("Mix", DSGlyph.sliders),
-        DSChip("Edit", DSGlyph.list),
-        DSChip("Sort", DSGlyph.filter),
-        DSChip("Name", DSGlyph.edit),
+        DSChip("Put in", DSGlyph.plus),
+        DSChip("Tune", DSGlyph.sliders),
+        DSChip("Cue", DSGlyph.list),
+        DSChip("Sift", DSGlyph.filter),
+        DSChip("Label", DSGlyph.edit),
     )
 
 /** A playlist, made for Spotify in dark. */

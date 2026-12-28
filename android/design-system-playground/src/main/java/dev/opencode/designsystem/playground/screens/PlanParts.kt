@@ -42,7 +42,7 @@ internal fun PlanScreen(
     place: Int,
     tabs: List<DSTabsItem> = emptyList(),
     notices: TapNotices = rememberTapNotices(),
-    onNewIssue: () -> Unit = { notices.demo("New issue") },
+    onNewIssue: () -> Unit = { notices.demo("New task") },
     side: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -53,7 +53,7 @@ internal fun PlanScreen(
                 title = title,
                 actions =
                     listOf(
-                        DSBarAction(DSGlyph.compose, "New issue", onClick = onNewIssue),
+                        DSBarAction(DSGlyph.compose, "New task", onClick = onNewIssue),
                         DSBarAction(DSGlyph.more, "More", onClick = tapNotice("More")),
                     ),
                 scrolled = scroll.isScrolled(),
@@ -108,10 +108,10 @@ internal fun PlanPart(
 private fun PlanTabBar(selected: Int) {
     val items =
         listOf(
-            DSTabBarItem(DSGlyph.inbox, "Inbox", accessibilityLabel = "Inbox, new", dot = true),
-            DSTabBarItem(DSGlyph.pullRequest, "Reviews"),
-            DSTabBarItem(DSGlyph.focus, "My issues"),
-            DSTabBarItem(DSGlyph.chevronsUpDown, "Teams"),
+            DSTabBarItem(DSGlyph.inbox, "Letters", accessibilityLabel = "Letters, new", dot = true),
+            DSTabBarItem(DSGlyph.pullRequest, "Checks"),
+            DSTabBarItem(DSGlyph.focus, "My share"),
+            DSTabBarItem(DSGlyph.chevronsUpDown, "Crews"),
         )
     DSTabBar(items, selected, tabNotices(items.map { it.label }, selected), labels = DSTabBarLabels.none)
 }

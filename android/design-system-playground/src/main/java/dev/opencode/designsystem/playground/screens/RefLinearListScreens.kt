@@ -44,10 +44,10 @@ private val merged =
 /** Reviews, made for Linear in dark. */
 @Composable
 internal fun RefLinearReviewsScreen() =
-    PlanScreen("Reviews", place = 1, tabs = listOf(DSTabsItem("Created"), DSTabsItem("To review"))) {
-        PlanPart("Ready to merge", ready)
-        PlanPart("Draft", drafts)
-        PlanPart("Merged", merged)
+    PlanScreen("Checks", place = 1, tabs = listOf(DSTabsItem("From me"), DSTabsItem("To check"))) {
+        PlanPart("Ready to land", ready)
+        PlanPart("Sketches", drafts)
+        PlanPart("Landed", merged)
     }
 
 private fun issues(
@@ -67,10 +67,10 @@ private val backlog = issues(DSGlyph.circleDashed to DSIconTone.muted, "Count fa
 /** A person's issues, made for Linear in dark. */
 @Composable
 internal fun RefLinearIssuesScreen() {
-    val tabs = listOf(DSTabsItem("Assigned", trailingIcon = DSGlyph.filter), DSTabsItem("Created"), DSTabsItem("Subscribed"))
-    PlanScreen("My issues", place = 2, tabs = tabs) {
-        PlanPart("Todo", todo)
+    val tabs = listOf(DSTabsItem("My turn", trailingIcon = DSGlyph.filter), DSTabsItem("From me"), DSTabsItem("Following"))
+    PlanScreen("My share", place = 2, tabs = tabs) {
+        PlanPart("Next up", todo)
         DSEdgeToEdge { DSDivider() }
-        PlanPart("Backlog", backlog)
+        PlanPart("Someday", backlog)
     }
 }

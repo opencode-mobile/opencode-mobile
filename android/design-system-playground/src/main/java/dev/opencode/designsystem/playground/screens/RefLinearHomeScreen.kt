@@ -20,10 +20,10 @@ private fun team(
     open = open,
     items =
         listOf(
-            DSTreeRowItem("Issues", DSGlyph.focus),
-            DSTreeRowItem("Cycles", DSGlyph.refresh),
-            DSTreeRowItem("Projects", DSGlyph.send),
-            DSTreeRowItem("Views", DSGlyph.grid),
+            DSTreeRowItem("Tasks", DSGlyph.focus),
+            DSTreeRowItem("Rounds", DSGlyph.refresh),
+            DSTreeRowItem("Journeys", DSGlyph.send),
+            DSTreeRowItem("Boards", DSGlyph.grid),
             *more,
         ),
 )
@@ -32,11 +32,11 @@ private val trees =
     listOf(
         "Trail" to
             listOf(
-                DSTreeRowItem("Projects", DSGlyph.send),
-                DSTreeRowItem("Views", DSGlyph.grid),
-                DSTreeRowItem("Initiatives", DSGlyph.target),
+                DSTreeRowItem("Journeys", DSGlyph.send),
+                DSTreeRowItem("Boards", DSGlyph.grid),
+                DSTreeRowItem("Ambitions", DSGlyph.target),
             ),
-        "Favourites" to
+        "Kept close" to
             listOf(
                 DSTreeRowItem("Autumn launch", DSGlyph.send),
                 DSTreeRowItem(
@@ -50,7 +50,7 @@ private val trees =
                         ),
                 ),
             ),
-        "Your teams" to
+        "Your crews" to
             listOf(
                 team(
                     "Trail app",
@@ -73,7 +73,7 @@ fun treePlace(
 /** The places of a team, made for Linear in dark. */
 @Composable
 internal fun RefLinearHomeScreen() =
-    PlanScreen("Teams", place = 3) {
+    PlanScreen("Crews", place = 3) {
         val notices = LocalTapNotices.current
         trees.forEach { (label, items) ->
             Column {

@@ -21,8 +21,8 @@ private fun currencies(vararg list: Pair<String, String>) =
 
 private val sections =
     listOf(
-        DSPickerSection("Your currencies", currencies("€" to "EUR", "£" to "GBP", "$" to "USD", "kr" to "SEK")),
-        DSPickerSection("All currencies", currencies("Fr" to "CHF", "Kč" to "CZK", "¥" to "JPY", "zł" to "PLN")),
+        DSPickerSection("Ones you carry", currencies("€" to "EUR", "£" to "GBP", "$" to "USD", "kr" to "SEK")),
+        DSPickerSection("All the others", currencies("Fr" to "CHF", "Kč" to "CZK", "¥" to "JPY", "zł" to "PLN")),
     )
 
 /** One choice from a long list, made for Wise in light. */
@@ -34,7 +34,7 @@ internal fun RefWiseCurrencyScreen(place: SampleScreenPlace) {
     SampleScaffold(
         topBar = {
             DSTopBar(
-                title = "Choose a currency",
+                title = "Pick your money",
                 size = DSTopBarSize.large,
                 leading = DSTopBarLeading.back,
                 onLeading = place.onBack,
@@ -46,7 +46,7 @@ internal fun RefWiseCurrencyScreen(place: SampleScreenPlace) {
     ) {
         ScreenColumn {
             DSSearchField(query, { query = it }, "Clear", placeholder = "Search")
-            DSPicker(currency, { currency = it }, "Currency", sections = sections)
+            DSPicker(currency, { currency = it }, "Kind of money", sections = sections)
         }
     }
 }

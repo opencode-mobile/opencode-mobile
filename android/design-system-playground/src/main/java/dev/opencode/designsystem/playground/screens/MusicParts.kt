@@ -24,9 +24,9 @@ internal fun MusicTabBar(selected: Int) {
     val items =
         listOf(
             DSTabBarItem(DSGlyph.home, "Home"),
-            DSTabBarItem(DSGlyph.search, "Search"),
-            DSTabBarItem(DSGlyph.library, "Your Library"),
-            DSTabBarItem(DSGlyph.plus, "Create"),
+            DSTabBarItem(DSGlyph.search, "Find"),
+            DSTabBarItem(DSGlyph.library, "Shelf"),
+            DSTabBarItem(DSGlyph.plus, "Make"),
         )
     DSTabBar(items, selected, tabNotices(items.map { it.label }, selected))
 }

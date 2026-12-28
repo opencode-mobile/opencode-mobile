@@ -48,7 +48,7 @@ import dev.opencode.designsystem.theme.DSTheme
 
 private const val HIDDEN = "••••"
 private const val CARD_SHARE = 0.88f
-private val accounts = listOf("Main account" to "€128.40", "Savings" to "€0.00")
+private val accounts = listOf("Trip money" to "€128.40", "Savings" to "€9.50")
 
 /** The home of a money app, made for Wise in dark. */
 @Composable
@@ -64,7 +64,7 @@ internal fun RefWiseHomeScreen() {
                 actions =
                     listOf(
                         DSBarButton("Invite friends", DSButtonEmphasis.primary, onClick = tapNotice("Invite friends")),
-                        DSBarButton("Do more", trailingIcon = DSGlyph.plus, onClick = tapNotice("Do more")),
+                        DSBarButton("Start new", trailingIcon = DSGlyph.plus, onClick = tapNotice("Start new")),
                     ),
                 scrolled = scroll.isScrolled(),
             )
@@ -96,11 +96,11 @@ private fun Balance(
     hidden: Boolean,
     onHide: () -> Unit,
 ) = Column(verticalArrangement = Arrangement.spacedBy(DSTheme.space.xs)) {
-    DSText("Total balance", tone = DSTextTone.muted)
+    DSText("All together", tone = DSTextTone.muted)
     Line {
         DSText(if (hidden) HIDDEN else "128.40 EUR", role = DSTextRole.heading)
-        RoundButton(if (hidden) DSGlyph.eye else DSGlyph.eyeOff, if (hidden) "Show balance" else "Hide balance", onHide)
-        RoundButton(DSGlyph.chart, "Insights", tapNotice("Insights"))
+        RoundButton(if (hidden) DSGlyph.eye else DSGlyph.eyeOff, if (hidden) "Show the sum" else "Hide the sum", onHide)
+        RoundButton(DSGlyph.chart, "Trends", tapNotice("Trends"))
     }
 }
 
@@ -110,13 +110,13 @@ private fun MoneyActions() =
         DSButtonGroup(
             buttons =
                 listOf(
-                    DSButtonGroupItem("Send", tapNotice("Send")),
-                    DSButtonGroupItem("Add money", tapNotice("Add money"), DSButtonEmphasis.secondary),
-                    DSButtonGroupItem("Request", tapNotice("Request"), DSButtonEmphasis.secondary),
-                    DSButtonGroupItem("Upload", tapNotice("Upload"), DSButtonEmphasis.secondary, leadingIcon = DSGlyph.focus),
+                    DSButtonGroupItem("Pay", tapNotice("Pay")),
+                    DSButtonGroupItem("Top it up", tapNotice("Top it up"), DSButtonEmphasis.secondary),
+                    DSButtonGroupItem("Collect", tapNotice("Collect"), DSButtonEmphasis.secondary),
+                    DSButtonGroupItem("Scan in", tapNotice("Scan in"), DSButtonEmphasis.secondary, leadingIcon = DSGlyph.focus),
                 ),
             layout = DSButtonGroupLayout.scroll,
-            accessibilityLabel = "Money",
+            accessibilityLabel = "Move money",
         )
     }
 
@@ -168,7 +168,7 @@ private fun Account(
                 )
             }
         }
-        SmallButton("Account details", leadingIcon = DSGlyph.bank)
+        SmallButton("Bank numbers", leadingIcon = DSGlyph.bank)
     }
 }
 
@@ -177,7 +177,7 @@ private fun CardOffer() {
     var offered by sample("offered") { true }
     if (!offered) return
     DSInlineNotice(
-        title = "Order a Trail card",
+        title = "Carry a Trail card",
         body = "Pay with the money you keep here.",
         glyph = DSGlyph.card,
         dismissible = true,

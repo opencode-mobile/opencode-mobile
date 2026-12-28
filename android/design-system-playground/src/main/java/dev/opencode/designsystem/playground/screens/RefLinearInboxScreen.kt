@@ -51,13 +51,13 @@ private class Update(
 
 private val updates =
     listOf(
-        Update("Quieter alerts on group walks", "Trail bot finished: alerts now wait for a stop", "TR", null, "1h"),
-        Update("Filter routes by surface and climb", "Robin mentioned you in a comment", "RO", 5, "3h"),
-        Update("Make the start page easier to scan", "New project update by Robin", "RO", 5, "1d"),
-        Update("Guide pictures on the route page", "Marked as completed by Alma", "AL", 2, "2d"),
-        Update("Map opens with a jump", "Trail bot needs input: keep the old zoom?", "TR", null, "4d"),
-        Update("Autumn launch plans", "Mika replied: What do you think?", "MK", 4, "1w"),
-        Update("Saved filters", "Jo requested your review", "JO", 6, "1w"),
+        Update("Quieter alerts on group walks", "Trail bot is done: alerts now wait for a stop", "TR", null, "1h"),
+        Update("Filter routes by surface and climb", "Robin wrote your name in a reply", "RO", 5, "3h"),
+        Update("Make the start page easier to scan", "Fresh news on this from Robin", "RO", 5, "1d"),
+        Update("Guide pictures on the route page", "Alma says this one is done", "AL", 2, "2d"),
+        Update("Map opens with a jump", "Trail bot has to ask: keep the old zoom?", "TR", null, "4d"),
+        Update("Autumn launch plans", "Mika asks: What do you think?", "MK", 4, "1w"),
+        Update("Saved filters", "Jo wants you to look at it", "JO", 6, "1w"),
     )
 
 /** What is new for a person, one row swiped open, made for Linear in dark. */
@@ -66,9 +66,9 @@ internal fun RefLinearInboxScreen(place: SampleScreenPlace) {
     val notices = rememberTapNotices()
     var writing by sample("newIssue") { place.overlay == "newIssue" }
     PlanScreen(
-        title = "Inbox",
+        title = "Letters",
         place = 0,
-        tabs = listOf(DSTabsItem("Priority"), DSTabsItem("Other")),
+        tabs = listOf(DSTabsItem("Pressing"), DSTabsItem("Can wait")),
         notices = notices,
         onNewIssue = { writing = true },
         side = { PlanSide() },
@@ -94,23 +94,23 @@ internal fun RefLinearInboxScreen(place: SampleScreenPlace) {
     ScreenPanels(place) {
         NewIssue(writing, { writing = false }) { label ->
             writing = false
-            if (label == CREATE) notices.show("Issue created", DSSnackbarTone.success) else notices.demo(label)
+            if (label == CREATE) notices.show("Task added", DSSnackbarTone.success) else notices.demo(label)
         }
     }
 }
 
 private val sideItems =
     listOf(
-        DSNavigationRailItem(DSGlyph.inbox, "Inbox", badge = 1, accessibilityLabel = "Inbox, 1 new"),
-        DSNavigationRailItem(DSGlyph.focus, "My issues"),
-        DSNavigationRailItem(DSGlyph.pullRequest, "Reviews"),
-        DSNavigationRailItem(DSGlyph.bolt, "Pulse"),
-        DSNavigationRailItem(DSGlyph.star, "Favourites"),
-        DSNavigationRailItem(DSGlyph.send, "Projects"),
-        DSNavigationRailItem(DSGlyph.verified, "Releases"),
-        DSNavigationRailItem(DSGlyph.target, "Initiatives"),
-        DSNavigationRailItem(DSGlyph.grid, "Views"),
-        DSNavigationRailItem(DSGlyph.users, "Teams"),
+        DSNavigationRailItem(DSGlyph.inbox, "Letters", badge = 1, accessibilityLabel = "Letters, 1 new"),
+        DSNavigationRailItem(DSGlyph.focus, "My share"),
+        DSNavigationRailItem(DSGlyph.pullRequest, "Checks"),
+        DSNavigationRailItem(DSGlyph.bolt, "Buzz"),
+        DSNavigationRailItem(DSGlyph.star, "Kept close"),
+        DSNavigationRailItem(DSGlyph.send, "Journeys"),
+        DSNavigationRailItem(DSGlyph.verified, "Launches"),
+        DSNavigationRailItem(DSGlyph.target, "Ambitions"),
+        DSNavigationRailItem(DSGlyph.grid, "Boards"),
+        DSNavigationRailItem(DSGlyph.users, "Crews"),
         DSNavigationRailItem(DSGlyph.settings, "Settings"),
         DSNavigationRailItem(DSGlyph.search, "Search"),
     )
@@ -167,14 +167,14 @@ private fun UpdateRow(update: Update) =
         onClick = tapNotice(update.title),
     )
 
-private const val CREATE = "Create issue"
+private const val CREATE = "Add the task"
 
 private val properties =
     listOf(
-        DSChip("Todo", DSGlyph.circle),
-        DSChip("Priority", DSGlyph.priority),
-        DSChip("Assignee", DSGlyph.user),
-        DSChip("Project", DSGlyph.send),
+        DSChip("Next up", DSGlyph.circle),
+        DSChip("Urgency", DSGlyph.priority),
+        DSChip("Caretaker", DSGlyph.user),
+        DSChip("Journey", DSGlyph.send),
     )
 
 @Composable
@@ -192,14 +192,14 @@ private fun NewIssue(
     var title by sample("issueTitle") { "" }
     var detail by sample("issueDetail") { "" }
     ScreenColumn {
-        DSTextInput(title, { title = it }, placeholder = "Issue title", accessibilityLabel = "Issue title")
-        DSTextArea(detail, { detail = it }, placeholder = "Describe it", accessibilityLabel = "Description")
+        DSTextInput(title, { title = it }, placeholder = "Short name", accessibilityLabel = "Short name")
+        DSTextArea(detail, { detail = it }, placeholder = "Describe it", accessibilityLabel = "More about it")
         DSEdgeToEdge(kind = DSEdgeToEdgeKind.scroll) {
             DSChips(
                 items = properties,
                 onPress = { onTap(properties[it].label) },
                 selection = DSChipsSelection.none,
-                accessibilityLabel = "Properties",
+                accessibilityLabel = "Details",
             )
         }
     }

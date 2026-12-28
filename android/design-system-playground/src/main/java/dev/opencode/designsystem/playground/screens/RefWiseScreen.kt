@@ -57,7 +57,7 @@ internal fun RefWiseScreen() {
     SampleScaffold(
         topBar = {
             DSTopBar(
-                title = "Cards",
+                title = "Wallet",
                 size = DSTopBarSize.large,
                 actionsContent = { OrderButton() },
                 scrolled = scroll.isScrolled(),
@@ -69,25 +69,25 @@ internal fun RefWiseScreen() {
         Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(DSTheme.space.xxl), Alignment.CenterHorizontally) {
             Centered(CARD_SHARE) { BankCard() }
             Line(gap = DSTheme.space.lg) {
-                DSText("Physical card", role = DSTextRole.bodyStrong)
+                DSText("Plastic card", role = DSTextRole.bodyStrong)
                 DSText("•••• 2718", role = DSTextRole.bodyStrong)
             }
             Centered(ACTIONS_SHARE) {
                 DSGrid(columns = DSGridColumns.three) {
-                    CardAction(DSGlyph.grid, "Show PIN")
-                    CardAction(DSGlyph.card, "Card details")
-                    CardAction(DSGlyph.lock, "Freeze card")
+                    CardAction(DSGlyph.grid, "See code")
+                    CardAction(DSGlyph.card, "Card number")
+                    CardAction(DSGlyph.lock, "Put on hold")
                 }
             }
-            Part("Manage card") {
+            Part("Look after it") {
                 DSListGroup {
                     row {
                         DSListItem(
-                            title = "Manage payment methods",
+                            title = "Where it may be used",
                             leading = DSListItemLeading.icon,
                             leadingIcon = DSGlyph.settings,
                             trailing = DSListItemTrailing.chevron,
-                            onClick = tapNotice("Manage payment methods"),
+                            onClick = tapNotice("Where it may be used"),
                         )
                     }
                 }
@@ -100,8 +100,8 @@ internal fun RefWiseScreen() {
 private fun OrderButton() =
     DSFloatingActionButton(
         glyph = null,
-        labelContent = "Order a card",
-        onClick = tapNotice("Order a card"),
+        labelContent = "Add a card",
+        onClick = tapNotice("Add a card"),
         size = DSFloatingActionButtonSize.small,
         label = DSFloatingActionButtonLabel.extended,
     )
@@ -135,10 +135,10 @@ private fun CardAction(
 private fun MoneyTabBar() {
     val items =
         listOf(
-            DSTabBarItem(DSGlyph.home, "Home"),
-            DSTabBarItem(DSGlyph.card, "Card"),
-            DSTabBarItem(DSGlyph.user, "Recipients"),
-            DSTabBarItem(DSGlyph.send, "Payments"),
+            DSTabBarItem(DSGlyph.home, "Today"),
+            DSTabBarItem(DSGlyph.card, "Wallet"),
+            DSTabBarItem(DSGlyph.user, "People"),
+            DSTabBarItem(DSGlyph.send, "In & out"),
         )
     DSTabBar(items, selected = 0, onSelect = tabNotices(items.map { it.label }, selected = 0))
 }
