@@ -4,20 +4,12 @@
 // The options that still draw alike are named together, as the test prints them: a lane that draws one of them shortens the line.
 export const PENDING = {
   components: [
-    "chatMessage",
-    "chatThread",
-    "clampedContent",
-    "pictureOverlay",
-    "mediaHeader",
-    "pageSection",
   ],
   options: [
-    "carousel.indicator: below, over",
   ],
   content: [
   ],
   settings: [
-    "sectionHeader.band",
   ],
   // Owed too, but the test cannot see it. Whoever draws it takes it off by hand.
   byHand: [],

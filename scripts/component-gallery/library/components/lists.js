@@ -190,10 +190,11 @@
     sample: { title: "This week", actionContent: "See all" },
     wide: true,
     compare: [{ action: "link" }],
+    settings: [{ key: "band", props: { action: "link" } }],
     render(p, ctx) {
       const s = ctx.settings("sectionHeader");
       const action = p.action === "link" ? ctx.render("link", { label: p.actionContent, placement: "standalone" }) : "";
-      return `<div ${ctx.attrs("sectionHeader", p)}><span role="heading" aria-level="3" ${ctx.look({ class: "ds-sectionHeader-title", text: s.text })}>${esc(p.title)}</span>${action}</div>`;
+      return `<div ${ctx.attrs("sectionHeader", p, s.band === "sunken" ? { fill: "sunken", ground: true } : {})}><span role="heading" aria-level="3" ${ctx.look({ class: "ds-sectionHeader-title", text: s.text })}>${esc(p.title)}</span>${action}</div>`;
     },
   });
 

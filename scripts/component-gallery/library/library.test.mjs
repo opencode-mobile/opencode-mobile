@@ -789,3 +789,44 @@ test("a badge is part of the name of what it is on, when it says what it means",
   assert.match(ctx().render("mediaTile", { title: "Hills", caption: "", badge: { label: "New" } }), /aria-label="Hills, New"/);
   assert.doesNotMatch(ctx().render("avatar", { size: "mini", initials: "MO", badge }), /ds-badge|MO/);
 });
+
+test("a Chat Thread finds its groups by kind, sender, time and what stands between", () => {
+  const { groups } = lib.components.get("chatThread"), of = (...items) => plain(groups(items)).map((x) => x.group), at = (minutes) => minutes * 60000;
+  const sent = { kind: "sent" }, mira = { kind: "received", sender: "Mira" }, noor = { kind: "received", sender: "Noor" }, reply = { kind: "reply" };
+  assert.deepEqual(of(sent, sent, sent, mira), ["first", "middle", "last", "single"]);
+  assert.deepEqual(of(mira, noor, noor), ["single", "first", "last"]);
+  assert.deepEqual(of(reply, reply), ["single", "single"]);
+  assert.deepEqual(of(sent, { date: "Today" }, sent), ["single", undefined, "single"]);
+  assert.deepEqual(of(sent, { content: "<hr>" }, sent), ["single", undefined, "single"]);
+  assert.deepEqual(of({ ...sent, at: at(0) }, { ...sent, at: at(5) }, { ...sent, at: at(11) }), ["first", "last", "single"]);
+  assert.deepEqual(of({ ...sent, group: "single" }, sent), ["single", "last"]); // A caller that sets it is right.
+});
+
+test("a Chat Message shows its sender first and its time last, and is one element when it is plain words", () => {
+  const draw = (props) => ctx().render("chatMessage", { kind: "received", sender: "Mira", text: "On <my> way", time: "9:41", status: "Seen", ...props });
+  assert.match(draw({}), /ds-chatMessage-heard">Mira, On &lt;my&gt; way, 9:41, Seen<[\s\S]*aria-hidden="true"/);
+  assert.doesNotMatch(draw({ group: "middle" }), /ds-chatMessage-(sender|meta)/);
+  assert.match(draw({ group: "first" }), /ds-chatMessage-sender/);
+  assert.match(draw({ group: "middle", state: "failed" }), /ds-chatMessage-meta/);
+  assert.match(draw({ document: lib.markdown("On my `way`"), text: undefined }), /role="group" aria-label="Mira, 9:41, Seen"/);
+  assert.match(draw({ kind: "reply", state: "working", status: "Reading" }), /ds-chatMessage-working" role="status"[\s\S]*>Reading</);
+  assert.doesNotMatch(draw({ kind: "reply" }), /ds-box/);
+});
+
+test("what stands on a picture is drawn in the dark colours in light mode, unless it follows the theme", () => {
+  const c = lib.createContext({ style: "wise", mode: "light" }), dark = lib.createContext({ style: "wise", mode: "dark" }).colors.bg;
+  for (const [id, props] of [["pictureOverlay", {}], ["mediaHeader", {}], ["carousel", { kind: "paged", indicator: "over" }]]) assert.ok(c.render(id, props).includes(`--ds-color-bg:${dark}`), id);
+  assert.ok(!c.render("pictureOverlay", { mode: "theme" }).includes(`--ds-color-bg:${dark}`));
+  assert.doesNotMatch(c.render("carousel", { kind: "peek", indicator: "over" }), /ds-onPicture/);
+});
+
+test("a Media Header names the page once", () => {
+  for (const titlePlace of ["over", "under"]) assert.equal(ctx().render("mediaHeader", { titlePlace }).match(/role="heading"/g).length, 1);
+});
+
+test("a Section Header is a band only where the style says so, and a Page Section is named by its header", () => {
+  assert.doesNotMatch(ctx().render("sectionHeader"), /ds-box/);
+  assert.match(ctx().withSettings("sectionHeader", { band: "sunken" }).render("sectionHeader"), /ds-box ds-ground/);
+  assert.match(ctx().render("pageSection", { header: { title: "Hours & prices" }, content: "x" }), /role="group" aria-label="Hours &amp; prices"/);
+  assert.doesNotMatch(ctx().render("pageSection", { content: "x" }), /role="group"/);
+});

@@ -109,6 +109,8 @@
 .ds-root .ds-carousel-row:focus-visible { outline-offset: calc(var(--ds-focus-width) * -1); }
 .ds-carousel-item { flex: none; inline-size: var(--item); max-inline-size: 100%; min-inline-size: 0; scroll-snap-align: start; }
 .ds-carousel > .ds-pageIndicator { justify-self: center; }
+.ds-carousel[data-kind="paged"][data-indicator="over"] > .ds-carousel-row { grid-area: 1 / 1; }
+.ds-carousel[data-kind="paged"][data-indicator="over"] > .ds-onPicture-pill { grid-area: 1 / 1; place-self: end center; position: relative; margin-block-end: calc(var(--ds-space-sm) + var(--under, 0px)); pointer-events: none; }
 
 /* Page Indicator */
 .ds-pageIndicator { --on: var(--ds-color-text); display: inline-flex; align-items: center; gap: var(--ds-space-sm); font-variant-numeric: tabular-nums; }
@@ -219,3 +221,134 @@
 .ds-charts [data-part="2"] { background: var(--p2); }
 .ds-charts [data-part="3"] { background: var(--p3); }
 .ds-charts [data-part="4"] { background: var(--p4); }
+
+/* Chat Message. `--room` is what a small avatar takes at the start; a bubble's greatest width counts from the thread's edge. */
+.ds-chatMessage { --room: 0px; --share: 0.8; --most: min(calc((100% + var(--room)) * var(--share)), calc(var(--ds-size-touch) * 12), 100%); --page-text: var(--ds-color-text); --page-muted: var(--ds-ink-textMuted); --page-accent: var(--ds-ink-accentText); --page-line: var(--ds-color-border); display: flex; min-inline-size: 0; }
+.ds-chatMessage[data-large] { --share: 0.85; }
+.ds-chatMessage:has(> .ds-chatMessage-avatar) { --room: calc(var(--ds-size-controlSm) + var(--ds-space-sm)); }
+.ds-chatMessage-avatar { flex: none; inline-size: var(--room); }
+.ds-chatMessage-body { flex: 1; min-inline-size: 0; }
+/* The first line and the avatar are level, whichever is taller. */
+.ds-chatMessage[data-kind="received"] { --head: calc(var(--ds-chatMessage-padY) + var(--ds-chatMessage-stroke)); }
+.ds-chatMessage-avatar { margin-block-start: max(0px, calc(var(--head, 0px) + (1lh - var(--ds-size-controlSm)) / 2)); }
+.ds-chatMessage:has(> .ds-chatMessage-avatar > *) > .ds-chatMessage-body { padding-block-start: max(0px, calc((var(--ds-size-controlSm) - 1lh) / 2 - var(--head, 0px))); }
+.ds-chatMessage[data-above] { --room: 0px; flex-direction: column; gap: var(--ds-space-sm); }
+.ds-chatMessage[data-above] > .ds-chatMessage-avatar { inline-size: auto; margin: 0; }
+.ds-chatMessage[data-above] > .ds-chatMessage-avatar:empty { display: none; }
+.ds-root .ds-chatMessage[data-above] > .ds-chatMessage-body { flex: none; padding: 0; }
+.ds-chatMessage-inside, .ds-chatMessage-one > div { display: flex; flex-direction: column; align-items: flex-start; min-inline-size: 0; }
+.ds-chatMessage[data-kind="sent"] :is(.ds-chatMessage-inside, .ds-chatMessage-one > div) { align-items: flex-end; }
+.ds-chatMessage-one { position: relative; inline-size: 100%; }
+/* What a screen reader hears lies over the message, so its frame is the message's. */
+.ds-chatMessage-heard { position: absolute; inset: 0; overflow: hidden; opacity: 0; pointer-events: none; user-select: none; }
+.ds-chatMessage-bubble { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ds-space-sm); inline-size: 100%; min-inline-size: 0; }
+.ds-root .ds-chatMessage-bubble.ds-box { --half: calc(1lh / 2 + var(--ds-chatMessage-padY)); --round: min(var(--ds-chatMessage-radius), var(--half)); --joined: min(var(--ds-chatMessage-joinedRadius), var(--half)); inline-size: fit-content; max-inline-size: var(--most); padding: var(--ds-chatMessage-padY) var(--ds-chatMessage-padX); border-radius: var(--round); }
+.ds-root .ds-chatMessage-bubble.ds-box:has(.ds-codeSnippet[data-kind="block"], .ds-table) { inline-size: var(--most); }
+.ds-root .ds-chatMessage[data-kind="sent"]:is([data-group="middle"], [data-group="last"]) .ds-chatMessage-bubble { border-start-end-radius: var(--joined); }
+.ds-root .ds-chatMessage[data-kind="sent"]:is([data-group="first"], [data-group="middle"]) .ds-chatMessage-bubble { border-end-end-radius: var(--joined); }
+.ds-root .ds-chatMessage[data-kind="received"]:is([data-group="middle"], [data-group="last"]) .ds-chatMessage-bubble { border-start-start-radius: var(--joined); }
+.ds-root .ds-chatMessage[data-kind="received"]:is([data-group="first"], [data-group="middle"]) .ds-chatMessage-bubble { border-end-start-radius: var(--joined); }
+.ds-root .ds-chatMessage[data-set-tail="corner"][data-kind="sent"]:is([data-group="single"], [data-group="last"]) .ds-chatMessage-bubble { border-end-end-radius: min(var(--ds-radius-xs), var(--half)); }
+.ds-root .ds-chatMessage[data-set-tail="corner"][data-kind="received"]:is([data-group="single"], [data-group="last"]) .ds-chatMessage-bubble { border-end-start-radius: min(var(--ds-radius-xs), var(--half)); }
+.ds-chatMessage-text { min-inline-size: 0; white-space: pre-wrap; overflow-wrap: break-word; user-select: text; }
+.ds-chatMessage[data-measure] :is(.ds-chatMessage-text, .ds-renderedMarkdown) { overflow-wrap: normal; }
+.ds-chatMessage-sender { color: var(--ds-ink-textMuted); overflow-wrap: break-word; }
+.ds-chatMessage-attachments { display: flex; flex-wrap: wrap; gap: var(--ds-space-sm); }
+/* On a colour everything is in the colour that goes with it, and what has a ground of its own is as on the page. */
+.ds-chatMessage-bubble.ds-filled { --ds-color-text: var(--ds-box-fg); --ds-ink-textMuted: var(--ds-box-fg); --ds-ink-textSubtle: var(--ds-box-fg); --ds-ink-accentText: var(--ds-box-fg); --ds-color-border: color-mix(in srgb, var(--ds-box-fg) 30%, transparent); --ds-color-borderStrong: var(--ds-box-fg); }
+.ds-chatMessage-bubble.ds-filled .ds-link.ds-link { text-decoration-line: underline; }
+.ds-chatMessage-bubble.ds-filled .ds-markdown-code.ds-markdown-code { padding: 0; border: 0; background: none; }
+.ds-root .ds-chatMessage-bubble.ds-filled blockquote.ds-box { background: none; color: inherit; border-inline-start: calc(var(--ds-stroke-thin) * 3) solid; border-radius: 0; }
+.ds-chatMessage-bubble.ds-filled :is(.ds-codeSnippet, .ds-table, .ds-card) { --ds-color-text: var(--page-text); --ds-ink-textMuted: var(--page-muted); --ds-ink-accentText: var(--page-accent); --ds-color-border: var(--page-line); --ground: var(--ds-ground-surface); color: var(--ds-color-text); }
+.ds-root .ds-chatMessage-bubble.ds-filled :is(.ds-codeSnippet, .ds-card) { background-color: var(--ds-ground-surface); }
+.ds-chatMessage-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-space-xxs) var(--ds-space-sm); max-inline-size: 100%; margin-block-start: var(--ds-space-xs); color: var(--ds-ink-textMuted); }
+.ds-chatMessage-meta > .ds-glyph { margin-inline-end: calc(var(--ds-space-xs) * -1); }
+.ds-chatMessage[data-state="failed"] .ds-chatMessage-meta :is(.ds-glyph, span:last-child) { color: var(--ds-ink-dangerText); }
+.ds-chatMessage:not([data-kind="reply"]) .ds-chatMessage-meta { padding-inline: var(--ds-chatMessage-padX); }
+.ds-chatMessage-working { display: flex; align-items: flex-start; gap: var(--ds-space-sm); }
+.ds-chatMessage-spinner { display: flex; align-items: center; flex: none; block-size: 1lh; }
+.ds-chatMessage-working > span:last-child { min-inline-size: 0; overflow-wrap: break-word; }
+.ds-chatMessage-one + .ds-chatMessage-working, .ds-chatMessage-bubble + .ds-chatMessage-working, .ds-chatMessage-actions:not(:first-child) { margin-block-start: var(--ds-space-sm); }
+.ds-chatMessage-actions { --edge: calc((var(--ds-iconButton-sizeCompact) - var(--ds-size-iconSm)) / -2); display: flex; flex-wrap: wrap; gap: var(--ds-space-sm); max-inline-size: 100%; }
+.ds-chatMessage-actions[data-glyphs] { gap: 0; margin-inline: var(--edge); }
+.ds-chatMessage[data-kind="sent"] .ds-chatMessage-actions { justify-content: flex-end; }
+.ds-chatMessage[data-kind="received"] .ds-chatMessage-actions[data-glyphs] { margin-inline-start: calc(var(--ds-chatMessage-padX) + var(--edge)); }
+.ds-chatMessage[data-kind="sent"] .ds-chatMessage-actions[data-glyphs] { margin-inline-end: calc(var(--ds-chatMessage-padX) + var(--edge)); }
+
+/* Chat Thread */
+.ds-chatThread { position: relative; min-inline-size: 0; }
+.ds-chatThread[data-start="bottom"] { block-size: 100%; min-block-size: 0; }
+.ds-chatThread-list { display: flex; flex-direction: column; }
+.ds-chatThread[data-start="bottom"] > .ds-chatThread-list { block-size: 100%; overflow-y: auto; overscroll-behavior-y: contain; padding-block-end: var(--ds-space-sm); }
+.ds-chatThread[data-start="bottom"] > .ds-chatThread-list::before { content: ""; margin-block-start: auto; }
+.ds-root .ds-chatThread-list:focus-visible { outline-offset: calc(var(--ds-focus-width) * -1); }
+.ds-chatThread-item { flex: none; min-inline-size: 0; }
+.ds-chatThread-item + .ds-chatThread-item, .ds-chatThread-more + .ds-chatThread-item { margin-block-start: var(--ds-chatThread-gap); }
+.ds-chatThread-item + .ds-chatThread-item[data-joined] { margin-block-start: var(--ds-chatThread-groupGap); }
+.ds-chatThread-more { flex: none; display: grid; justify-items: center; padding-block-start: var(--ds-space-sm); }
+.ds-chatThread-date { display: flex; align-items: center; justify-content: center; gap: var(--ds-space-md); text-align: center; }
+.ds-chatThread-date > .ds-divider { flex: 1; min-inline-size: var(--ds-space-lg); }
+.ds-root .ds-chatThread-day { min-inline-size: 0; color: var(--ds-ink-textMuted); }
+.ds-chatThread[data-set-date-line="pill"] .ds-chatThread-day { padding: var(--ds-space-xs) var(--ds-space-md); }
+.ds-chatThread-below { position: absolute; inset-inline: 0; inset-block-end: calc(var(--ds-space-sm) + var(--over, var(--covered, 0px))); display: grid; justify-items: center; pointer-events: none; }
+.ds-chatThread-below > * { pointer-events: auto; }
+.ds-chatThread:not([data-state="newBelow"]) > .ds-chatThread-below { display: none; }
+.ds-chatThread-said { position: absolute; clip-path: inset(50%); inline-size: var(--ds-stroke-thin); block-size: var(--ds-stroke-thin); overflow: hidden; white-space: nowrap; }
+.ds-chatThread-box { block-size: calc(var(--ds-size-touch) * 6); }
+/* A page of its own: the thread is all of the page's content and keeps to its edges. */
+.ds-screenScaffold[data-placement="fill"] > .ds-screenScaffold-middle > .ds-screenScaffold-content > .ds-chatThread > .ds-chatThread-list { padding: var(--ds-space-md) var(--ds-screenScaffold-padX) calc(var(--ds-space-lg) + var(--over, var(--covered, 0px))); }
+
+/* On a picture: Picture Overlay, Media Header and the dots of a Carousel. The ground of what stands there is opaque, and glass is never drawn. */
+.ds-root.ds-onPicture, .ds-onPicture { --shade: color-mix(in srgb, var(--ds-color-bg) 80%, transparent); background: none; color: var(--ds-color-text); }
+.ds-onPicture-corner, .ds-onPicture-words { --ds-color-surfaceSunken: var(--ds-opaque-surfaceSunken); --ds-color-surface: var(--ds-opaque-surface); --ds-color-surfaceRaised: var(--ds-opaque-surfaceRaised); }
+.ds-onPicture-corner { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-space-xs); min-inline-size: 0; pointer-events: auto; }
+.ds-root .ds-onPicture-corner :is(.ds-button, .ds-iconButton):not(.ds-ground, .ds-filled) { background-color: var(--ds-opaque-surface); }
+.ds-root .ds-onPicture-corner .ds-tag:not([data-set-fill="solid"]) { background: linear-gradient(var(--ds-box-bg), var(--ds-box-bg)) var(--ds-color-bg); }
+.ds-onPicture-row { display: flex; align-items: center; justify-content: space-between; gap: var(--ds-space-sm); min-inline-size: 0; }
+.ds-onPicture-row[data-at="top"] { grid-row: 1; align-items: flex-start; }
+.ds-onPicture-row[data-at="bottom"] { grid-row: 5; align-items: flex-end; }
+.ds-onPicture-corner:is([data-at="topEnd"], [data-at="bottomEnd"]) { justify-content: flex-end; margin-inline-start: auto; }
+.ds-onPicture-row[data-measure] > * { flex: none; flex-wrap: nowrap; inline-size: max-content; }
+.ds-onPicture-row[data-tight] > .ds-onPicture-corner { flex: 1 1 0; }
+.ds-onPicture-row[data-tight] > .ds-onPicture-corner[data-fits] { flex: none; }
+/* The dots stand in the middle of the picture, whatever is beside them. */
+.ds-onPicture-row:has(> :is(.ds-onPicture-dots, .ds-onPicture-pill)) { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+.ds-onPicture-row > :is(.ds-onPicture-dots, .ds-onPicture-pill) { grid-column: 2; grid-row: 1; }
+.ds-onPicture-row > .ds-onPicture-corner[data-at="bottomEnd"] { grid-column: 3; grid-row: 1; }
+.ds-root.ds-onPicture-pill, .ds-onPicture-pill { display: flex; inline-size: fit-content; padding: var(--ds-space-xs) var(--ds-space-sm); border-radius: var(--ds-radius-full); background: var(--shade); }
+.ds-onPicture .ds-pageIndicator[data-set-shape="number"] { color: var(--ds-color-text); }
+.ds-onPicture-words { position: relative; z-index: 1; display: grid; gap: var(--ds-space-xxs); min-inline-size: 0; overflow-wrap: break-word; pointer-events: none; }
+.ds-onPicture-shade { position: relative; background: var(--shade); }
+[data-set-shade="fade"] .ds-onPicture-shade::before { content: ""; position: absolute; inset-inline: 0; inset-block-end: 100%; block-size: var(--ds-space-xxl); background: linear-gradient(to top, var(--shade), transparent); }
+
+/* Picture Overlay */
+.ds-pictureOverlay { min-inline-size: 0; }
+.ds-pictureOverlay-frame { display: grid; position: relative; isolation: isolate; overflow: hidden; border-radius: var(--ds-image-radius); }
+.ds-pictureOverlay-frame > * { grid-area: 1 / 1; min-inline-size: 0; }
+.ds-pictureOverlay-on { position: absolute; inset: 0; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto 1fr auto auto; padding: var(--ds-pictureOverlay-pad); pointer-events: none; }
+.ds-pictureOverlay-on > .ds-onPicture-words { grid-row: 4; }
+.ds-pictureOverlay-on > .ds-onPicture-shade { grid-row: 4 / 6; grid-column: 1; margin: calc(var(--ds-space-sm) * -1) calc(var(--ds-pictureOverlay-pad) * -1) calc(var(--ds-pictureOverlay-pad) * -1); }
+.ds-pictureOverlay-on > * { grid-column: 1; }
+.ds-pictureOverlay-on > .ds-onPicture-row { position: relative; z-index: 1; }
+.ds-pictureOverlay[data-words]:not([data-out], [data-words-place="top"]) .ds-onPicture-row[data-at="bottom"], .ds-pictureOverlay[data-words-place="top"]:not([data-out]) .ds-onPicture-row[data-at="top"] + .ds-onPicture-words { margin-block-start: var(--ds-space-sm); }
+.ds-pictureOverlay[data-words-place="top"] .ds-pictureOverlay-on > .ds-onPicture-words { grid-row: 2; }
+.ds-pictureOverlay[data-words-place="top"]:not([data-out]) .ds-onPicture-words + .ds-onPicture-shade + .ds-onPicture-row[data-at="top"] { margin-block-end: var(--ds-space-sm); }
+.ds-pictureOverlay[data-words-place="top"] .ds-pictureOverlay-on > .ds-onPicture-shade { grid-row: 1 / 3; margin-block: calc(var(--ds-pictureOverlay-pad) * -1) calc(var(--ds-space-sm) * -1); }
+.ds-pictureOverlay[data-words-place="top"][data-set-shade="fade"] .ds-onPicture-shade::before { inset-block: 100% auto; background: linear-gradient(var(--shade), transparent); }
+.ds-pictureOverlay[data-out] .ds-onPicture-shade { display: none; }
+.ds-pictureOverlay[data-out] > .ds-onPicture-words { padding-block-start: var(--ds-space-sm); }
+.ds-pictureOverlay[data-out] > .ds-onPicture-words > .ds-onPicture-caption { color: var(--ds-ink-textMuted); }
+.ds-pictureOverlay-hit { z-index: 1; inline-size: 100%; block-size: 100%; border-radius: inherit; }
+.ds-root .ds-pictureOverlay-hit:focus-visible { outline-offset: calc(var(--ds-focus-width) * -1); }
+.ds-pictureOverlay[data-small] { inline-size: calc(var(--ds-track-slim) * 40); max-inline-size: 100%; }
+
+/* Clamped Content */
+.ds-clampedContent { min-inline-size: 0; }
+.ds-clampedContent-window { position: relative; }
+.ds-clampedContent[data-state="collapsed"]:not([data-whole]) > .ds-clampedContent-window { max-block-size: var(--clamp); overflow: clip; }
+.ds-clampedContent[data-set-cut="fade"][data-state="collapsed"]:not([data-whole]) > .ds-clampedContent-window { mask-image: linear-gradient(to top, transparent, black var(--ds-space-xxl)); }
+.ds-clampedContent-foot { display: flex; padding-block-start: var(--ds-space-xs); }
+.ds-clampedContent-foot[hidden] { display: none; }
+.ds-clampedContent[data-set-align="center"] > .ds-clampedContent-foot { justify-content: center; }
+/* Its label, and not its shape, stands on the text edge. */
+.ds-clampedContent[data-set-align="start"] > .ds-clampedContent-foot > .ds-button { margin-inline-start: calc((var(--ds-button-padX) + var(--ds-box-stroke, 0px)) * -1); }

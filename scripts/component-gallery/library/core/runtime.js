@@ -195,7 +195,7 @@
   /** The colour role of the fills that become a wash on glass, and that glass can be made of. */
   const GROUNDS = { bg: "bg", surface: "surface", raised: "surfaceRaised", sunken: "surfaceSunken" };
   /** The components that other components or words of any role stand on. Their fill is opaque, however deep they stand. A part that is a ground says so in look(). */
-  const GROUND_COMPONENTS = new Set(["surface", "card", "selectableCard", "accordion", "inlineNotice", "banner", "snackbar", "codeSnippet", "miniPlayer", "toolbar", "floatingDock", "tabBar"]);
+  const GROUND_COMPONENTS = new Set(["surface", "card", "selectableCard", "statTile", "accordion", "inlineNotice", "banner", "snackbar", "codeSnippet", "miniPlayer", "toolbar", "floatingDock", "tabBar"]);
   /** README, "Words that mean the same everywhere". Returns { bg, fg, line, stroke, underline } as CSS values and a stroke step. */
   function resolveFill(style, fill, tone = "neutral", stroke = "none") {
     const none = "transparent", on = (t) => color("on" + t[0].toUpperCase() + t.slice(1));

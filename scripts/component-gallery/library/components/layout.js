@@ -192,4 +192,23 @@
       return p.over ? `<div class="ds-bottomFade-sample"><div tabindex="0" role="region" aria-label="Sample list">${notes(ctx)}</div>${fade}</div>` : fade;
     },
   });
+
+  define({
+    id: "pageSection",
+    wide: true,
+    extra: [
+      { title: "between two parts of a page", items: ["sunken", "surface", "subtle", "raised"].map((ground) => ({ label: ground, props: { ground, page: true } })) },
+      { title: "two after each other", items: [{ label: "", props: { page: true, two: true } }] },
+      { title: "a header as a band", items: [{ label: "", make: (ctx) => ({ page: true, ground: "surface", header: ctx.withSettings("sectionHeader", { band: "sunken" }).render("sectionHeader", { title: "Opening hours" }) }) }] },
+    ],
+    settings: [{ key: "padY", values: ["none", "sm", "lg", "xxl"], props: { page: true } }, { key: "radius", values: ["none", "md", "xl"], props: { page: true } }, { key: "stroke", props: { page: true, ground: "raised" } }],
+    // `content` is HTML and `header` is Section Header props or HTML. Without `content` it draws sample rows; `page` puts it on a sample of a page.
+    render(p, ctx) {
+      const s = ctx.settings("pageSection"), fill = { sunken: "sunken", surface: "surface", subtle: "bg", raised: "raised" }[p.ground], sample = p.content === undefined, header = p.header ?? (sample ? { title: "Opening hours" } : "");
+      const rows = () => ctx.stack([["Market hall", "8:00 to 14:00"], ["Museum", "10:00 to 18:00"]].map(([key, value]) => ctx.render("keyValueRow", { key, value })), { gap: "xs" });
+      const head = typeof header === "string" ? header : ctx.render("sectionHeader", header), name = typeof header === "string" ? /ds-sectionHeader-title[^>]*>([^<]*)</.exec(header)?.[1] : esc(header.title);
+      const section = (look = p) => `<div ${ctx.attrs("pageSection", look, { fill, stroke: s.stroke, radius: s.radius, ground: true })}${name ? ` role="group" aria-label="${name}"` : ""}>${head}${sample ? rows() : p.content}</div>`;
+      return p.page ? `<div class="ds-edgeToEdge-sample">${ctx.stack([cell(ctx, NOTES[0]), section(), ...(p.two ? [section()] : []), cell(ctx, NOTES[1])], { gap: "lg" })}</div>` : section();
+    },
+  });
 })();

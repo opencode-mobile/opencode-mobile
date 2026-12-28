@@ -583,4 +583,78 @@
       menu.addEventListener("click", () => { toggle(false); button.focus(); });
     },
   });
+
+  /* ---------- Media Header ---------- */
+  /** The tallest a `regular` one gets, how tall it is in a medium or expanded window, and the width from which that is. */
+  const MEDIA = { regular: 400, wide: 320, from: 600 };
+  define({
+    id: "mediaHeader",
+    wide: true,
+    sample: { leading: "back", title: "Walks by the sea", subtitle: "Twelve routes, most of them flat" },
+    extra: [
+      { title: "scroll it", items: [
+        { label: "over", props: { live: true } },
+        { label: "under, with an Avatar", props: { live: true, titlePlace: "under", height: "short", avatar: { initials: "WS", size: "large", accessibilityLabel: "Walks by the sea" } } },
+        { label: "tall, with an Avatar", props: { live: true, height: "tall", avatar: { initials: "WS", size: "large", accessibilityLabel: "Walks by the sea" } } },
+      ] },
+      { title: "a long title", items: [{ label: "moves out when it takes too much", props: { height: "short", title: "The long way round the lighthouse and home by the old canal" } }] },
+    ],
+    settings: [{ key: "pageRadius", values: ["none", "lg", "xl"], props: { live: true } }, { key: "titleText", values: ["title", "display"] }, { key: "subtitleText", values: ["caption", "body"] }],
+    // `picture` is HTML, usually an Image. `leading` is "back", "close", "menu", a bar action or HTML; `actions` is a list as in Top Bar and `avatar` Avatar props.
+    // It is the first thing in the content of a Screen Scaffold without a Top Bar. `live` draws it in one, for specimens.
+    render(p, ctx) {
+      if (p.live) {
+        const lines = ["Pack the small tent.", "Buy two train tickets.", "Ask about the ferry.", "Charge the lamp.", "Print the map.", "Find the good flask.", "Water the plants.", "Leave a spare key.", "Check the tide times.", "Book a table for four."];
+        const content = ctx.stack([components.get("mediaHeader").render({ ...p, live: false }, ctx), ...[...lines, ...lines].map((text) => ctx.render("text", { role: "body", text }))], { gap: "lg" });
+        return `<div class="ds-frame"><div class="ds-frame-screen">${ctx.render("screenScaffold", { content })}</div></div>`;
+      }
+      const s = ctx.settings("mediaHeader"), bare = ctx.withSettings("image", { radius: "none", stroke: "none" }), { onPicture } = components.get("pictureOverlay").parts;
+      const picture = p.picture ?? bare.render("image", { source: "sample:3", ratio: "free", accessibilityLabel: "A bay between two hills" });
+      const lead = LEADING[p.leading], back = p.leading === "back" && ctx.settings("topBar").backGlyph === "chevron" ? "chevronLeft" : lead?.[0], leading = lead ? { glyph: back, label: lead[1] } : p.leading, actions = p.actions ?? (p.picture ? [] : [{ glyph: "bookmark", label: "Save" }, { glyph: "share", label: "Share" }]);
+      const disc = (a) => (typeof a === "string" ? a : ctx.render("iconButton", { emphasis: "secondary", look: "onPicture", size: "compact", glyph: a.glyph, glyphFill: a.glyphFill, accessibilityLabel: a.label }));
+      const side = (list, end = "") => `<div class="ds-onPicture-corner ds-mediaHeader-side"${end}>${list.filter(Boolean).map(disc).join("")}</div>`;
+      // Two bars in one place: buttons on the picture, and the style's Top Bar once the picture has gone. The page's own title is the heading.
+      const top = ctx.render("topBar", { state: "scrolled", leading: "none", leadingContent: leading ? (typeof leading === "string" ? leading : iconButton(ctx, leading)) : "", actions, title: p.title, subtitle: "" }).replace('role="heading" aria-level="1"', 'aria-hidden="true"');
+      const bar = `<div class="ds-mediaHeader-bar" data-state="${p.state}">${onPicture(ctx, "ds-mediaHeader-over", side([leading]) + side(actions, " data-end"))}<div class="ds-mediaHeader-top">${top}</div></div>`;
+      const avatar = p.avatar ? ctx.render("avatar", { size: "large", ...p.avatar }) : "", over = p.titlePlace === "over";
+      const words = p.title || p.subtitle || avatar ? `<div class="ds-onPicture-words">${avatar}${p.title ? `<span ${ctx.look({ class: "ds-onPicture-title", text: s.titleText })} role="heading" aria-level="1">${esc(p.title)}</span>` : ""}${p.subtitle ? `<span ${ctx.look({ class: "ds-onPicture-caption", text: s.subtitleText })}>${esc(p.subtitle)}</span>` : ""}</div>` : "";
+      const page = s.pageRadius === "none" ? "" : '<i class="ds-mediaHeader-page" aria-hidden="true"></i>';
+      const frame = `<div class="ds-mediaHeader-frame" style="--tallest:${MEDIA.regular}px;--wide:${MEDIA.wide}px">${picture}${over && words ? onPicture(ctx, "ds-mediaHeader-on", `${words}<i class="ds-onPicture-shade" aria-hidden="true"></i>`) : ""}${page}</div>`;
+      return `<div ${ctx.attrs("mediaHeader", p)} data-set-shade="fade"${avatar ? " data-avatar" : ""}>${bar}${frame}${over ? "" : words}</div>`;
+    },
+    attach(el) {
+      const frame = el.querySelector(":scope > .ds-mediaHeader-frame"), bar = el.querySelector(":scope > .ds-mediaHeader-bar"), content = el.closest(".ds-screenScaffold-content"), scaffold = content?.closest(".ds-screenScaffold");
+      for (const side of bar.querySelectorAll(".ds-mediaHeader-side")) meet(side);
+      const size = () => {
+        const wide = (scaffold ?? el).clientWidth >= MEDIA.from;
+        el.toggleAttribute("data-wide", wide);
+        if (scaffold) el.style.setProperty("--window", `${scaffold.clientHeight}px`);
+      };
+      size();
+      components.get("pictureOverlay").parts.settleWords(el, frame);
+      const [over, top] = bar.children;
+      /** The bar changes with focus on the same button. */
+      const show = (state) => {
+        const from = state === "scrolled" ? over : top, to = state === "scrolled" ? top : over, at = [...from.querySelectorAll("button")].indexOf(document.activeElement);
+        bar.dataset.state = state;
+        el.dataset.state = state;
+        to.inert = false;
+        if (at >= 0) to.querySelectorAll("button")[at]?.focus({ preventScroll: true });
+        from.inert = true;
+      };
+      show(bar.dataset.state);
+      if (!content) return;
+      // It stays while the page scrolls, so it goes over the page and before it in reading order.
+      const middle = content.parentElement;
+      middle.querySelectorAll(":scope > .ds-mediaHeader-bar").forEach((x) => x.remove());
+      middle.prepend(bar);
+      const turn = () => { const state = frame.getBoundingClientRect().bottom <= bar.getBoundingClientRect().bottom + 0.5 ? "scrolled" : "resting"; if (state !== bar.dataset.state) show(state); };
+      const measure = () => { size(); content.style.setProperty("--ds-pinned-top", `${bar.offsetHeight}px`); turn(); };
+      measure();
+      content.addEventListener("scroll", turn, { passive: true });
+      const watch = new ResizeObserver(measure);
+      watch.observe(scaffold);
+      watch.observe(bar);
+    },
+  });
 })();

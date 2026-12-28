@@ -190,7 +190,7 @@
       if (target && overlay?.bar?.contains(target)) { close(false); if (on[nameOf(target)]) return; }
       if (!target || !el.contains(target) || target.closest(OWN_STATE) || target.closest('[aria-disabled="true"], [aria-busy="true"], .ds-tabBar-item[aria-current], .ds-rail-item[aria-current], .ds-tabs-item[aria-selected="true"]')) return;
       const name = nameOf(target), inOverlay = overlay?.host.contains(target);
-      if (!inOverlay && target.closest(".ds-topBar-side:not([data-end])") && name === "Back") return leave();
+      if (!inOverlay && target.closest(".ds-topBar-side:not([data-end]), .ds-mediaHeader-side:not([data-end])") && name === "Back") return leave();
       const does = (inOverlay ? overlay.on : on)[name] ?? (!inOverlay && target.closest(".ds-listItem-hit") ? on.row : undefined);
       if (does) return does(screen, target);
       if (inOverlay && !overlay.drawn) close();

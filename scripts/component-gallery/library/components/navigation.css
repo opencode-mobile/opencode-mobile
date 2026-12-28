@@ -330,3 +330,33 @@
 .ds-splitPane-sample > div { inline-size: calc(var(--ds-size-touch) * 15); block-size: calc(var(--ds-size-touch) * 7); border: var(--ds-stroke-thin) solid var(--ds-color-borderStrong); border-radius: var(--ds-radius-md); overflow: hidden; background: var(--ds-color-bg); }
 .ds-splitPane-sample[data-of="stacked"] > div { inline-size: min(100%, calc(var(--ds-size-touch) * 7)); }
 .ds-splitPane-list { display: grid; align-content: start; gap: var(--ds-space-sm); padding: var(--ds-space-lg); }
+
+/* Media Header. The picture runs to the page's edges and up behind the status bar. */
+.ds-mediaHeader { --shade: transparent; position: relative; min-inline-size: 0; }
+.ds-screenScaffold-content .ds-mediaHeader { margin-inline: calc(var(--ds-screenScaffold-padX) * -1); margin-block-start: calc((var(--ds-space-xl) + var(--ds-safe-top, env(safe-area-inset-top, 0px))) * -1); }
+.ds-mediaHeader-frame { display: grid; position: relative; isolation: isolate; overflow: hidden; inline-size: 100%; aspect-ratio: 1; max-block-size: min(var(--tallest), var(--window, 100vh) * 0.6); }
+.ds-mediaHeader[data-height="short"] > .ds-mediaHeader-frame { aspect-ratio: 1 / 0.56; max-block-size: calc(var(--window, 100vh) * 0.6); }
+.ds-mediaHeader[data-height="tall"] > .ds-mediaHeader-frame { aspect-ratio: 1 / 1.25; max-block-size: calc(var(--window, 100vh) * 0.6); }
+.ds-mediaHeader[data-wide] > .ds-mediaHeader-frame { aspect-ratio: auto; block-size: var(--wide); }
+.ds-mediaHeader-frame > * { grid-area: 1 / 1; min-inline-size: 0; min-block-size: 0; }
+.ds-root .ds-mediaHeader-frame > .ds-image { position: absolute; inset: 0; aspect-ratio: auto; border: 0; border-radius: 0; }
+.ds-mediaHeader-on { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr); align-content: end; padding: var(--ds-space-lg) var(--ds-screenScaffold-padX) calc(var(--ds-space-lg) + var(--ds-mediaHeader-pageRadius)); }
+.ds-mediaHeader-on > * { grid-area: 1 / 1; }
+.ds-mediaHeader-on > .ds-onPicture-shade { margin: calc(var(--ds-space-sm) * -1) calc(var(--ds-screenScaffold-padX) * -1) calc((var(--ds-space-lg) + var(--ds-mediaHeader-pageRadius)) * -1); }
+.ds-mediaHeader .ds-onPicture-words { gap: var(--ds-space-sm); justify-items: start; }
+.ds-mediaHeader > .ds-onPicture-words { padding: var(--ds-space-lg) var(--ds-screenScaffold-padX) 0; }
+.ds-mediaHeader > .ds-onPicture-words > .ds-onPicture-caption { color: var(--ds-ink-textMuted); }
+.ds-mediaHeader[data-title-place="under"][data-avatar] > .ds-onPicture-words { margin-block-start: calc(var(--ds-size-controlLg) / -2); padding-block-start: 0; }
+.ds-mediaHeader[data-out] .ds-onPicture-shade { display: none; }
+.ds-mediaHeader-page { position: relative; z-index: 2; align-self: end; block-size: var(--ds-mediaHeader-pageRadius); margin-block-end: calc(var(--ds-stroke-thin) * -1); background: var(--ds-fade-color, var(--ds-color-bg)); border-start-start-radius: var(--ds-mediaHeader-pageRadius); border-start-end-radius: var(--ds-mediaHeader-pageRadius); }
+.ds-mediaHeader-bar { position: absolute; z-index: 3; inset: 0 0 auto; display: grid; pointer-events: none; }
+.ds-mediaHeader-bar > * { grid-area: 1 / 1; min-inline-size: 0; padding-block-start: var(--ds-safe-top, env(safe-area-inset-top, 0px)); transition: opacity var(--ds-motion-quick) var(--ds-motion-easing); }
+.ds-mediaHeader-bar > [inert] { opacity: 0; }
+.ds-mediaHeader-over { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--ds-space-sm); padding-inline: var(--ds-space-screen); padding-block-end: var(--ds-space-xs); }
+.ds-mediaHeader-side { gap: var(--ds-space-sm); min-block-size: var(--ds-size-controlLg); margin-block-start: var(--ds-space-xs); }
+.ds-mediaHeader-side[data-end] { justify-content: flex-end; }
+.ds-root .ds-mediaHeader-side > .ds-iconButton { width: var(--ds-topBar-actionSize); height: var(--ds-topBar-actionSize); }
+.ds-mediaHeader-bar:not([data-state="scrolled"]) > .ds-mediaHeader-top, .ds-mediaHeader-bar > [inert] * { pointer-events: none; }
+.ds-mediaHeader-bar[data-state="scrolled"] > .ds-mediaHeader-top { pointer-events: auto; background: var(--ds-color-bg); }
+.ds-mediaHeader-bar > .ds-mediaHeader-top:has(> .ds-topBar[data-set-fill="surface"]) { background: var(--ds-ground-surface); }
+@media (prefers-reduced-motion: reduce) { .ds-mediaHeader-bar > * { transition: none; } }

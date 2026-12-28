@@ -119,6 +119,9 @@
 .ds-sectionHeader[data-set-color="accent"] > .ds-sectionHeader-title { color: var(--ds-ink-accentText); }
 .ds-sectionHeader[data-set-rule="below"] { padding-block-end: var(--ds-space-sm); border-block-end: var(--rule); }
 .ds-sectionHeader[data-set-rule="above"] { padding-block-start: var(--ds-space-sm); border-block-start: var(--rule); }
+/* A band runs to the edges of the page and leaves its words where they are. */
+.ds-sectionHeader[data-set-band="sunken"] { padding: var(--ds-space-sm) calc(var(--ds-sectionHeader-padX) + var(--ds-edge, 0px)); }
+.ds-root .ds-sectionHeader[data-set-band="sunken"] { border-inline: 0; border-radius: 0; margin-inline: calc(var(--ds-edge, 0px) * -1); }
 
 /* Key Value Row */
 .ds-keyValueRow { display: flex; align-items: baseline; justify-content: space-between; gap: var(--ds-space-xxs) var(--ds-space-lg); margin: 0; }

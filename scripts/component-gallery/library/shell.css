@@ -318,6 +318,9 @@ body { margin: 0; }
 .ds-screenScaffold[data-set-fill="bgSubtle"]:not(:has(> .ds-screenScaffold-topBar > .ds-topBar[data-set-fill="bg"])) + .lib-status { background: var(--ds-color-bgSubtle); }
 .ds-screenScaffold:has(> .ds-screenScaffold-topBar > .ds-topBar[data-set-fill="surface"]) + .lib-status { background: var(--ds-color-surface); }
 .ds-screenScaffold:has(> .ds-screenScaffold-topBar > .ds-topBar[data-search][data-set-search-fill="raised"]) + .lib-status { background: var(--ds-color-surfaceRaised); }
+/* Over a Media Header the picture shows behind the status bar, whose glyphs are light until the bar has its fill. */
+.ds-screenScaffold:has(> .ds-screenScaffold-middle > .ds-mediaHeader-bar) + .lib-status { z-index: 1; background: none; }
+.ds-screenScaffold:has(> .ds-screenScaffold-middle > .ds-mediaHeader-bar[data-state="resting"]) + .lib-status { color: #fff; }
 [data-covers] > .lib-status { z-index: 2; background: none; }
 .lib-status > svg { width: 72px; height: 13px; fill: currentColor; }
 .lib-status-case { fill: none; stroke: currentColor; opacity: .45; }

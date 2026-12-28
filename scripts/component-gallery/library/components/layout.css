@@ -159,3 +159,15 @@
 .ds-bottomFade-sample > [role="region"] { block-size: calc(var(--ds-size-row) * 4); overflow-y: auto; }
 /* On its own there is nothing to fade, so the specimen puts a plain block behind it. */
 .lib-specimen-body:has(> .ds-bottomFade) { position: relative; block-size: calc(var(--ds-size-row) * 2); background: var(--ds-color-surfaceInverse); }
+
+/* Page Section. `--ds-edge` is the page's own padding, which a part that runs to the edges takes back. */
+.ds-screenScaffold-content, .ds-edgeToEdge-sample, .ds-root .ds-pageSection { --ds-edge: var(--ds-screenScaffold-padX); }
+.ds-edgeToEdge, :where(.ds-ground:not(.ds-sectionHeader), .ds-filled, .ds-overlay, .ds-topBar-below) { --ds-edge: 0px; }
+.ds-pageSection { display: flex; flex-direction: column; gap: var(--ds-space-sm); min-inline-size: 0; margin-inline: calc(var(--ds-screenScaffold-padX) * -1); padding: var(--ds-pageSection-padY) var(--ds-screenScaffold-padX); }
+.ds-root .ds-pageSection { border-inline: 0; box-shadow: none; }
+.ds-root .ds-pageSection[data-ground="subtle"] { background-color: var(--ds-color-bgSubtle); }
+/* Two of them touch, with one line between them. */
+.ds-stack > .ds-pageSection + .ds-pageSection { margin-block-start: calc(var(--ds-stack-gap) * -1); border-block-start: 0; }
+.lib-specimen-body > .ds-pageSection { margin-inline: 0; }
+/* A header that is a band stands at the top of its section. */
+.ds-pageSection > .ds-sectionHeader[data-set-band="sunken"]:first-child { margin-block-start: calc(var(--ds-pageSection-padY) * -1); }
