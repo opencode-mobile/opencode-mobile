@@ -14,6 +14,8 @@ public struct DSModal<Content: View, Action: View>: View {
     private let actions: [DSOverlayAction]
     private let onDismiss: () -> Void
     private let action: Action
+    private let headEnd: [DSBarAction]
+    private let foot: AnyView?
     private let content: Content
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsOverlayPhase) private var phase
@@ -21,18 +23,22 @@ public struct DSModal<Content: View, Action: View>: View {
     /// - Parameters:
     ///   - leadingLabel: What VoiceOver reads for the leading button, which closes the modal.
     ///   - barAction: One icon button at the end of the bar.
+    ///   - headEnd: One to three icon buttons at the end of the bar, in place of `barAction` and `action`.
     ///   - actions: Buttons at the foot. Each runs and closes. A form has these or one action in the bar, not both.
     ///   - action: One compact Button at the end of the bar, in place of `barAction`. It closes the modal itself.
-    public init(
+    ///   - foot: Stays in view under the part that scrolls, above the `actions`.
+    public init<Foot: View>(
         _ title: String,
         leading: Leading = .close,
         leadingLabel: String,
         look: DSModalLook? = nil,
         barAction: DSBarAction? = nil,
+        headEnd: [DSBarAction] = [],
         actions: [DSOverlayAction] = [],
         onDismiss: @escaping () -> Void = {},
         @ViewBuilder action: () -> Action = { EmptyView() },
-        @ViewBuilder content: () -> Content
+        @ViewBuilder content: () -> Content,
+        @ViewBuilder foot: () -> Foot = { EmptyView() }
     ) {
         self.title = title
         self.leading = leading
@@ -43,6 +49,8 @@ public struct DSModal<Content: View, Action: View>: View {
         self.onDismiss = onDismiss
         self.action = action()
         self.content = content()
+        self.headEnd = headEnd
+        self.foot = Foot.self == EmptyView.self ? nil : AnyView(foot())
     }
 
     public var body: some View {
@@ -72,26 +80,28 @@ public struct DSModal<Content: View, Action: View>: View {
     private var widest: CGFloat { theme.size.touch * 14 }
 
     private func panel(_ style: DSComponentStyle, top: CGFloat, room: CGFloat) -> some View {
-        DSOverlayColumn(room: room, label: title, hugs: false) {
+        let padX = style.space("padX")
+        return DSOverlayColumn(room: room, label: title, hugs: false) {
             DSTopBar(
-                title, leading: leading == .close ? .close : .back, leadingLabel: leadingLabel, actions: barAction.map { [$0] } ?? [],
-                onLeading: onDismiss, actionsContent: { action }
+                title, leading: leading == .close ? .close : .back, leadingLabel: leadingLabel, actions: headEnd.isEmpty ? barAction.map { [$0] } ?? [] : headEnd,
+                onLeading: onDismiss, actionsContent: { if headEnd.isEmpty { action } }
             )
-            .environment(\.dsTheme, theme.overriding("topBar", ["fill": "transparent", "titleAlign": style.option("titleAlign")]))
+            .environment(\.dsPageMargin, padX)
+            .environment(\.dsTheme, barTheme(style))
             .environment(\.dsScreenIsScrolled, false)
             .padding(.top, top)
         } content: {
             VStack(alignment: .leading, spacing: 0) { content }
                 .frame(maxWidth: widest, alignment: .leading)
                 .padding(.top, theme.space.md)
-                .padding(.horizontal, theme.space.screen)
+                .padding(.horizontal, padX)
                 .padding(.bottom, theme.space.xl)
                 .frame(maxWidth: .infinity)
-                .environment(\.dsScreenMargin, theme.space.screen)
+                .environment(\.dsScreenMargin, padX)
                 .environment(\.dsBleed, 0)
                 .background { if phase == .shown { DSFirstFieldFocus() } }
         } foot: {
-            if !actions.isEmpty { buttons.frame(maxWidth: .infinity) }
+            if !actions.isEmpty || foot != nil { buttons(padX).frame(maxWidth: .infinity) }
         }
         .scrollDismissesKeyboard(.interactively)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -99,13 +109,19 @@ public struct DSModal<Content: View, Action: View>: View {
         .accessibilityLabel(title)
     }
 
-    private var buttons: some View {
+    private func barTheme(_ style: DSComponentStyle) -> DSTheme {
+        let theme = theme.overriding("topBar", ["fill": "transparent", "titleAlign": style.option("titleAlign")])
+        return headEnd.isEmpty ? theme : theme.overriding("topBar", ["actionMaterial": "solid"])
+    }
+
+    private func buttons(_ padX: CGFloat) -> some View {
         VStack(spacing: theme.space.sm) {
+            foot.frame(maxWidth: .infinity)
             ForEach(actions.indices, id: \.self) { actions[$0].button(or: .primary, width: .fill, onDismiss: onDismiss) }
         }
         .frame(maxWidth: widest)
         .padding(.top, theme.space.sm)
-        .padding(.horizontal, theme.space.screen)
+        .padding(.horizontal, padX)
         .padding(.bottom, theme.space.xl)
     }
 }
@@ -122,14 +138,16 @@ public extension View {
         leadingLabel: String,
         look: DSModalLook? = nil,
         barAction: DSBarAction? = nil,
+        headEnd: [DSBarAction] = [],
         actions: [DSOverlayAction] = [],
         @ViewBuilder action: @escaping () -> some View = { EmptyView() },
-        @ViewBuilder content: @escaping () -> some View
+        @ViewBuilder content: @escaping () -> some View,
+        @ViewBuilder foot: @escaping () -> some View = { EmptyView() }
     ) -> some View {
         modifier(DSOverlayPresenter(isPresented: isPresented, speed: .slow, isInstantWhenReduced: true) {
             DSModal(
-                title, leading: leading, leadingLabel: leadingLabel, look: look, barAction: barAction, actions: actions,
-                onDismiss: { isPresented.wrappedValue = false }, action: action, content: content
+                title, leading: leading, leadingLabel: leadingLabel, look: look, barAction: barAction, headEnd: headEnd, actions: actions,
+                onDismiss: { isPresented.wrappedValue = false }, action: action, content: content, foot: foot
             )
         })
     }

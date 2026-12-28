@@ -171,7 +171,7 @@ struct DSHasLabel: LayoutValueKey {
 
 /// A text, then each of its words. Its least width is that of the longest word, so a container that asks for it with
 /// a width of zero can keep the words whole.
-private struct DSWholeWords: Layout {
+struct DSWholeWords: Layout {
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
         guard proposal.width == 0 else { return subviews[0].sizeThatFits(proposal) }
         let width = subviews.dropFirst().map { $0.sizeThatFits(.unspecified).width }.max() ?? 0

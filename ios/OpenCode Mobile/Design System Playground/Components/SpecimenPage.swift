@@ -40,7 +40,9 @@ struct ExtraBlock {
     let title: String
     let items: [ExtraItem]
 
-    init(_ title: String, _ items: ExtraItem...) {
+    init(_ title: String, _ items: ExtraItem...) { self.init(title, items) }
+
+    init(_ title: String, _ items: [ExtraItem]) {
         self.title = title
         self.items = items
     }

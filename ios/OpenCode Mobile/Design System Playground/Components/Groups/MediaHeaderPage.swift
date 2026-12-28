@@ -15,6 +15,9 @@ extension NavigationPages {
         }),
     ], settings: [
         ExtraBlock("mediaHeader", setting: "pageRadius", ["none", "lg", "xl"], isWide: true) { MediaSample() },
+        ExtraBlock("mediaHeader", setting: "titleAlign", ["start", "center"], isWide: true) { MediaSample(height: .short) },
+        ExtraBlock("mediaHeader", setting: "subtitlePlace", ["below", "above"], isWide: true) { MediaSample(height: .short) },
+        ExtraBlock("mediaHeader", setting: "foot", ["edge", "page"], isWide: true) { MediaSample(height: .short) },
         ExtraBlock("mediaHeader", setting: "titleText", ["title", "display"], isWide: true) { MediaSample(height: .short) },
         ExtraBlock("mediaHeader", setting: "subtitleText", ["caption", "body"], isWide: true) { MediaSample(height: .short) },
     ]) { MediaSample(height: $0.variant("height"), titlePlace: $0.variant("titlePlace"), isScrolled: $0.state == "scrolled") }

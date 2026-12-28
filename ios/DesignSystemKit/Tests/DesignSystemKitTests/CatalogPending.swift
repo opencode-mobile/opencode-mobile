@@ -5,27 +5,10 @@ enum CatalogPending {
     static let components: Set<String> = [
     ]
     static let options: Set<String> = [
-        "bottomSheet.edge: attached",
-        "bottomSheet.edge: floating",
-        "bottomSheet.edge: aboveBar",
-        "screenScaffold.floatingEdge: inset",
-        "screenScaffold.floatingEdge: attached",
     ]
     static let content: Set<String> = [
-        "bottomSheet.headStart",
-        "bottomSheet.headEnd",
-        "bottomSheet.foot",
-        "modal.headEnd",
-        "modal.foot",
-        "screenScaffold.floatingStart",
-        "screenScaffold.floatingCenter",
-        "screenScaffold.floatingBar",
-        "screenScaffold.floatingTop",
     ]
     static let settings: Set<String> = [
-        "bottomSheet.padX",
-        "bottomSheet.inset",
-        "modal.padX",
     ]
     /// New words of a setting that is read already.
     static let settingValues: Set<String> = [

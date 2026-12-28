@@ -15,7 +15,9 @@ enum OverlaysPages {
                     ) { SheetSample() }
                 }
             }),
-        ], settings: [
+        ] + sheetParts, settings: [
+            ExtraBlock("bottomSheet", setting: "padX", ["md", "screen", "xl"], isWide: true) { sheet() },
+            ExtraBlock("bottomSheet", setting: "inset", ["xs", "sm", "lg"], isWide: true) { sheet(edge: .floating) },
             ExtraBlock(glass: "bottomSheet", isWide: true) {
                 OverlayFrame { DSBottomSheet("Sort places", actions: [DSOverlayAction("Done")], dismissLabel: "Close") { SheetSample() } }
             },
@@ -24,7 +26,7 @@ enum OverlaysPages {
             if props.state == "closed" {
                 SheetTrigger(detent: detent)
             } else {
-                OverlayFrame { DSBottomSheet("Sort places", detent: detent, actions: [DSOverlayAction("Done")], dismissLabel: "Close") { SheetSample() } }
+                OverlayFrame { DSBottomSheet("Sort places", detent: detent, edge: props.variant("edge"), actions: [DSOverlayAction("Done")], dismissLabel: "Close") { SheetSample() } }
             }
         },
         "dialog": SpecimenPage(isWide: { $0.state != "closed" }, extra: [

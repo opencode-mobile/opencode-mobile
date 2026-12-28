@@ -50,6 +50,7 @@ public struct DSTabBar<ID: Hashable>: View {
     @Environment(\.dsPreviewState) private var previewState
     @Environment(\.dsBarPlacement) private var placement
     @Environment(\.dsHidesTabBar) private var isHidden
+    @Environment(\.dsClosesSheet) private var closesSheet
 
     public init(_ items: [Item], selection: Binding<ID>, labels: Labels = .always) {
         self.items = items
@@ -130,7 +131,10 @@ public struct DSTabBar<ID: Hashable>: View {
     private func places(spacing: CGFloat, isTight: Bool) -> some View {
         DSTabPlaces(spacing: spacing) {
             ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
-                DSTabBarButton(item: item, isSelected: item.id == selection, labels: isTight ? .selected : labels) { selection = item.id }
+                DSTabBarButton(item: item, isSelected: item.id == selection, labels: isTight ? .selected : labels) {
+                    closesSheet?()
+                    selection = item.id
+                }
                     .dsPreviewState(previewState, onItem: index)
                     .layoutValue(key: DSTabPlaces.Width.self, value: isTight && item.id != selection ? theme.size.touch * (item.badge?.isCount == true ? 1.5 : 1) : nil)
             }

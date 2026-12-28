@@ -47,7 +47,8 @@ struct MediaHeaderTests {
         #expect(CGFloat(marked - plain) == theme.size.controlLg / 2 + theme.space.sm - theme.space.lg)
     }
 
-    @Test(arguments: [("titleText", "body", "title"), ("subtitleText", "caption", "heading"), ("pageRadius", "none", "xl")])
+    @Test(arguments: [("titleText", "body", "title"), ("subtitleText", "caption", "heading"), ("pageRadius", "none", "xl"), ("titleAlign", "start", "center"),
+                      ("subtitlePlace", "below", "above"), ("foot", "edge", "page")])
     func everySettingDraws(key: String, one: String, two: String) throws {
         let pictures = try [one, two].map { try picture(header(), width: 300, theme: theme.overriding("mediaHeader", [key: $0])) }
         #expect(try differ(pictures[0], pictures[1]))
@@ -59,6 +60,16 @@ struct MediaHeaderTests {
         let reds = theme.with(colors: theme.colors.replacing([.bg: .red]), wash: nil).overriding("topBar", ["fill": "bg"])
         #expect(try red(picture(header(isScrolled: true), width: 300, theme: reds)).minY == 0)
         #expect(try red(picture(header(), width: 300, theme: reds)).isNull)
+    }
+
+    @Test func thePictureRunsOutIntoThePage() throws {
+        let theme = DSTheme(style: DSLibrary.shared.defaultStyle).with(colors: theme.colors.replacing([.bg: .red]), wash: nil).overriding("mediaHeader", ["foot": "page"])
+        let page = DSMediaHeader(height: .short) { Color.blue }
+        // Only the end of it is the page's colour, and a round edge takes its place.
+        let end = try red(picture(page, width: 300, theme: theme))
+        #expect(end.maxY == 168 && end.minY > 168 - theme.space.xxl && end.width == 300)
+        let round = theme.overriding("mediaHeader", ["pageRadius": "lg"])
+        #expect(try !differ(picture(page, width: 300, theme: round), picture(page, width: 300, theme: round.overriding("mediaHeader", ["foot": "edge"]))))
     }
 
     // MARK: Top Bar

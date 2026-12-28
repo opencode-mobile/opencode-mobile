@@ -128,6 +128,7 @@ private struct DSFieldFrame: ViewModifier {
             }
             .dsAnimates(.quick, value: status.isActive)
             .dsFocusMark(.whole)
+            .preference(key: DSHasField.self, value: true)
     }
 
     private var fill: DSFillStyle {

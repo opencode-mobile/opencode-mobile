@@ -67,6 +67,8 @@ struct DSOverlayLayer<Panel: View>: View {
     var isInstantWhenReduced = false
     /// How fast the scrim fades, when that is not the panel's own speed.
     var scrimSpeed: DSMotion.Speed?
+    /// How much of the end of the area the scrim leaves free.
+    var freeEnd: CGFloat?
     @ViewBuilder let panel: Panel
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsOverlayPhase) private var phase
@@ -91,7 +93,7 @@ struct DSOverlayLayer<Panel: View>: View {
     }
 
     @ViewBuilder private var scrimLayer: some View {
-        let color = scrim.ignoresSafeArea().contentShape(Rectangle())
+        let color = scrim.ignoresSafeArea(edges: freeEnd == nil ? .all : [.top, .horizontal]).padding(.bottom, freeEnd ?? 0).contentShape(Rectangle())
         if let onTapOutside {
             color.onTapGesture(perform: onTapOutside)
                 .gesture(DragGesture().onChanged { _ in onTapOutside() }, including: closesOnDrag ? .all : .subviews)
@@ -117,11 +119,14 @@ struct DSOverlayPresenter<Overlay: View>: ViewModifier {
     let speed: DSMotion.Speed
     /// With reduced motion it opens and closes at once.
     var isInstantWhenReduced = false
+    /// Shown by the Screen Scaffold around, when it has a Tab Bar, which stays in use.
+    var isAboveBar = false
     @ViewBuilder let overlay: () -> Overlay
     @State private var isMounted = false
     @Namespace private var id
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsHasOverlayHost) private var hasHost
+    @Environment(\.dsHasBarForSheet) private var hasBar
     @Environment(\.dsOverlayPane) private var pane
 
     func body(content: Content) -> some View {
@@ -132,13 +137,17 @@ struct DSOverlayPresenter<Overlay: View>: ViewModifier {
 
     @ViewBuilder private func host(_ content: Content) -> some View {
         let stage = DSOverlayStage(
-            isPresented: $isPresented, speed: speed, isInstantWhenReduced: isInstantWhenReduced, isModal: !hasHost,
+            isPresented: $isPresented, speed: speed, isInstantWhenReduced: isInstantWhenReduced, isModal: !hasHost && !(isAboveBar && hasBar),
             unmount: { mount(false) }, overlay: overlay
         )
             // Not inside the surface it was opened from, which may be glass.
             .environment(\.dsTheme, theme.offGlass)
             .dsTheme(style: theme.style, themeID: theme.colorTheme.id, dark: theme.isDark)
-        if hasHost {
+        if isAboveBar, hasBar {
+            content.transformPreference(DSBarSheets.self) { sheets in
+                if isMounted { sheets.append(.init(overlay: DSHostedOverlay(id: id, view: AnyView(stage), pane: nil)) { isPresented = false }) }
+            }
+        } else if hasHost {
             content.transformPreference(DSHostedOverlays.self) { overlays in
                 if isMounted { overlays.append(DSHostedOverlay(id: id, view: AnyView(stage), pane: pane)) }
             }

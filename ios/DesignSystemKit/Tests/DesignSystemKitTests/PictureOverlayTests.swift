@@ -28,10 +28,11 @@ struct PictureOverlayTests {
     }
 
     @Test func cornersThatWouldTouchKeepToTheirHalf() {
-        #expect(DSPicturePlaces.cornerWidth(start: 40, end: 40, room: 200, gap: 8) == 200)
-        #expect(DSPicturePlaces.cornerWidth(start: 150, end: 60, room: 200, gap: 8) == 96)
-        #expect(DSPicturePlaces.cornerWidth(start: 190, end: 0, room: 200, gap: 8) == 200)
-        #expect(DSPicturePlaces.cornerWidth(start: 40, end: 40, between: 60, room: 200, gap: 8) == 62)
+        #expect(DSPicturePlaces.cornerWidths(start: 40, end: 40, room: 200, gap: 8) == [200, 200])
+        #expect(DSPicturePlaces.cornerWidths(start: 150, end: 60, room: 200, gap: 8) == [132, 60])
+        #expect(DSPicturePlaces.cornerWidths(start: 150, end: 160, room: 200, gap: 8) == [96, 96])
+        #expect(DSPicturePlaces.cornerWidths(start: 190, end: 0, room: 200, gap: 8) == [200, 200])
+        #expect(DSPicturePlaces.cornerWidths(start: 40, end: 40, between: 60, room: 200, gap: 8) == [62, 62])
     }
 
     @Test func wordsMoveOutWhenTheyTakeTooMuch() {

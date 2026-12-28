@@ -17,6 +17,8 @@ struct DSOverlaidPicture<Picture: View, Words: View>: View {
     var outside: CGFloat = 0
     /// The corners of a page that rises over the end of the picture by as much.
     var pageRadius: CGFloat = 0
+    /// Whether the picture runs out into the page. The words are then in the page's own mode.
+    var runsOut = false
     /// Top start, top end, bottom start and bottom end.
     var corners: [AnyView?] = []
     var hasWords = true
@@ -33,7 +35,7 @@ struct DSOverlaidPicture<Picture: View, Words: View>: View {
     var body: some View {
         let fade = fades ? theme.space.xxl : 0, isButton = action != nil
         DSOverlaidLayout(
-            atTop: wordsAtTop, padX: padX, padTop: padTop, padBottom: padBottom, gap: theme.space.sm, fade: fade, topRow: topRow, outside: outside
+            atTop: wordsAtTop, padX: padX, padTop: padTop, padBottom: padBottom, gap: theme.space.sm, fade: fade, page: pageRadius > 0 ? pageRadius : theme.space.xxl, topRow: topRow, outside: outside
         ) {
             picture
                 .onPreferenceChange(DSPictureRadius.self) { found in Task { @MainActor in radius = found } }
@@ -43,11 +45,11 @@ struct DSOverlaidPicture<Picture: View, Words: View>: View {
                 .layoutValue(key: DSOverlaidPart.self, value: .picture)
             if hasWords {
                 DSPictureShade(atTop: wordsAtTop, fade: fade, radius: radius, picture: height)
-                    .modifier(DSOnPicture(isDark: isDark))
+                    .modifier(DSOnPicture(isDark: isDark && !runsOut))
                     .layoutValue(key: DSOverlaidPart.self, value: .shade)
                 // The first, or without any height the second.
                 ViewThatFits(in: .vertical) {
-                    words(true).fixedSize(horizontal: false, vertical: true).modifier(DSOnPicture(isDark: isDark))
+                    words(true).fixedSize(horizontal: false, vertical: true).modifier(DSOnPicture(isDark: isDark && !runsOut))
                     words(false).fixedSize(horizontal: false, vertical: true)
                 }
                 .accessibilityElement(children: .contain)
@@ -55,7 +57,7 @@ struct DSOverlaidPicture<Picture: View, Words: View>: View {
                 .accessibilitySortPriority(9)
                 .layoutValue(key: DSOverlaidPart.self, value: .words)
             }
-            if pageRadius > 0 {
+            if pageRadius > 0 || runsOut {
                 DSRisingPage(radius: pageRadius).accessibilityHidden(true).allowsHitTesting(false).layoutValue(key: DSOverlaidPart.self, value: .page)
             }
             if let action {
@@ -91,15 +93,19 @@ struct DSOverlaidPicture<Picture: View, Words: View>: View {
     }
 }
 
+/// The page over the end of the picture: with round corners, or, without a radius, out of nothing.
 private struct DSRisingPage: View {
     let radius: CGFloat
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsScreenColor) private var screenColor
 
     var body: some View {
-        UnevenRoundedRectangle(topLeadingRadius: radius, topTrailingRadius: radius, style: .continuous)
-            .fill(screenColor ?? theme.colors.bg)
-            .frame(height: radius)
+        let color = screenColor ?? theme.colors.bg
+        if radius > 0 {
+            UnevenRoundedRectangle(topLeadingRadius: radius, topTrailingRadius: radius, style: .continuous).fill(color)
+        } else {
+            LinearGradient(colors: [color.opacity(0), color], startPoint: .top, endPoint: .bottom)
+        }
     }
 }
 
@@ -206,17 +212,19 @@ struct DSPicturePlaces: Equatable {
         shade = min(height, own + words + gap)
     }
 
-    /// The most that each of two corners may take: all of the room, or its own half when they would touch each other or
-    /// what is `between` them.
-    static func cornerWidth(start: CGFloat, end: CGFloat, between: CGFloat = 0, room: CGFloat, gap: CGFloat) -> CGFloat {
-        if between > 0 { return max(0, (room - between) / 2 - gap) }
-        return start > 0 && end > 0 && start + gap + end > room ? max(0, (room - gap) / 2) : room
+    /// The most that each of two corners may take. When they would touch, one that fits in its half stays whole and the other
+    /// has the rest. Beside something `between` them each has its own side.
+    static func cornerWidths(start: CGFloat, end: CGFloat, between: CGFloat = 0, room: CGFloat, gap: CGFloat) -> [CGFloat] {
+        if between > 0 { return Array(repeating: max(0, (room - between) / 2 - gap), count: 2) }
+        guard start > 0, end > 0, start + gap + end > room else { return [room, room] }
+        let half = max(0, (room - gap) / 2)
+        return start <= half ? [start, room - gap - start] : end <= half ? [room - gap - end, end] : [half, half]
     }
 }
 
 private struct DSOverlaidLayout: Layout {
     let atTop: Bool
-    let padX, padTop, padBottom, gap, fade, topRow, outside: CGFloat
+    let padX, padTop, padBottom, gap, fade, page, topRow, outside: CGFloat
 
     private struct Plan {
         var picture = CGSize.zero
@@ -238,8 +246,8 @@ private struct DSOverlaidLayout: Layout {
 
         func row(_ first: Int, between: CGFloat) -> CGFloat {
             let pair = [first, first + 1].map { part(.corner($0), subviews) }, wide = pair.map { $0?.sizeThatFits(.unspecified).width ?? 0 }
-            let most = DSPicturePlaces.cornerWidth(start: wide[0], end: wide[1], between: between, room: room, gap: gap)
-            for (index, corner) in pair.enumerated() { plan.corners[first + index] = corner?.sizeThatFits(ProposedViewSize(width: most, height: nil)) }
+            let most = DSPicturePlaces.cornerWidths(start: wide[0], end: wide[1], between: between, room: room, gap: gap)
+            for (index, corner) in pair.enumerated() { plan.corners[first + index] = corner?.sizeThatFits(ProposedViewSize(width: most[index], height: nil)) }
             return max(plan.corners[first]?.height ?? 0, plan.corners[first + 1]?.height ?? 0)
         }
         func reach(_ row: CGFloat, _ pad: CGFloat) -> CGFloat { row > 0 ? pad + row + gap : 0 }
@@ -268,7 +276,9 @@ private struct DSOverlaidLayout: Layout {
             part(which, subviews)?.place(at: CGPoint(x: bounds.minX + x, y: bounds.minY + y), anchor: anchor, proposal: ProposedViewSize(width: width, height: height))
         }
         place(.picture, x: 0, y: 0, width: width, height: height)
-        place(.page, x: 0, y: height, .bottomLeading, width: width, height: nil)
+        // Under words on the picture there is this much of it.
+        let hasWords = plan.places.map { !$0.areUnder } ?? false
+        place(.page, x: 0, y: height, .bottomLeading, width: width, height: hasWords ? min(page, padBottom) : page)
         place(.press, x: 0, y: 0, width: width, height: plan.size.height)
         for (index, size) in plan.corners {
             let isEnd = index % 2 == 1, isBottom = index > 1

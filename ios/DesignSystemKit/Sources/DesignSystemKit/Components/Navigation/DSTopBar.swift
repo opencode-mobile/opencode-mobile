@@ -30,6 +30,8 @@ public struct DSTopBar: View {
     private let actionsContent: AnyView?
     private let below: AnyView?
     var media: Media?
+    /// Set by a sheet, which wants only the actions, for this side of its title.
+    var side: HorizontalEdge?
     @Environment(\.dsTheme) private var theme
     @DSGlassReader private var glassRoom
     @Environment(\.dsScreenIsScrolled) private var screenIsScrolled
@@ -93,14 +95,25 @@ public struct DSTopBar: View {
 
     private var style: DSComponentStyle { theme.component("topBar", look: ownLook) }
 
-    public var body: some View {
+    @ViewBuilder public var body: some View {
+        if let side { buttons(side) } else { bar }
+    }
+
+    /// The actions as the head of a sheet has them.
+    private func buttons(_ side: HorizontalEdge) -> some View {
+        HStack(spacing: rowLook(isCentered: false).gap) { trailingSide }
+            .padding(.leading, side == .leading && actions.first.map { [.tertiary, .danger].contains($0.emphasis) } == true ? hang : 0)
+            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+    }
+
+    private var bar: some View {
         let align = style.option("titleAlign", as: TitleAlign.self)
-        let rule = style.stroke("rule")
+        let rule = style.stroke("rule"), style = style
         let showsRule = !isOnPicture && (isScrolled || style.option("ruleAlways") == "true")
         let ruleAbove = style.option("ruleAbove") == "true" ? rule : 0
         let showsLargeTitle = size == .large && !isScrolled && title != nil && search == nil
         let look = rowLook(isCentered: align == .center)
-        VStack(spacing: 0) {
+        return VStack(spacing: 0) {
             row(style, look: look, align: align, showsLargeTitle: showsLargeTitle)
                 .padding(.horizontal, pageMargin ?? theme.space.screen)
                 .padding(.top, theme.space.xs)
@@ -237,7 +250,7 @@ public struct DSTopBar: View {
         case .iconMd: .medium
         case .iconLg: .large
         }
-        return DSBarButtonLook(circle: hasCircles ? style.size("actionSize") : nil, stroke: style.stroke("actionStroke"), glyph: glyph, isGlass: !isOnPicture && style.isGlass("actionMaterial", in: glassRoom), isOnPicture: isOnPicture)
+        return DSBarButtonLook(circle: hasCircles ? style.size("actionSize") : nil, stroke: style.stroke("actionStroke"), glyph: glyph, isGlass: !isOnPicture && side == nil && style.isGlass("actionMaterial", in: glassRoom), isOnPicture: isOnPicture)
     }
 
     /// Moves a plain icon button out so its glyph, not its empty frame, lines up with the page edge. The
@@ -280,7 +293,7 @@ public struct DSTopBar: View {
                     capsule(joined)
                 } else if !joined.contains(index) {
                     let action = isOnPicture ? actions[index].quiet : actions[index]
-                    let hangs = index == actions.count - 1 && actionsContent == nil && [.tertiary, .danger].contains(action.emphasis)
+                    let hangs = side != .leading && index == actions.count - 1 && actionsContent == nil && [.tertiary, .danger].contains(action.emphasis)
                     DSBarActionButton(action, look: look).padding(.trailing, hangs ? hasOwnLook(action) ? bareHang : hang : 0)
                 }
             }

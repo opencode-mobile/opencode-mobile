@@ -7,7 +7,11 @@ enum LayoutPages {
     static let pages: [String: SpecimenPage] = [
         "screenScaffold": .wide(extra: [
             ExtraBlock("wash", ExtraItem(isWide: true) { SampleScaffold(wash: DSSamplePicture.two.sky) }),
-        ]) { SampleScaffold(placement: $0.variant("placement")) },
+            ExtraBlock("floating places", FloatingSample.Place.allCases.map { place in ExtraItem(place.rawValue, isWide: true) { FloatingSample(place: place) } }),
+            ExtraBlock("a field between two buttons", ExtraItem("floatingBar", isWide: true) { FloatingSample(place: nil) }),
+        ]) { props in
+            if props["floatingEdge"] == "attached" { FloatingSample(place: .floating, edge: .attached) } else { SampleScaffold(placement: props.variant("placement")) }
+        },
         "pageSection": pageSection,
         "edgeToEdge": .wide { EdgeSample(kind: $0.variant("kind"), flush: $0.variant("flush")) },
         "readableColumn": .wide { props in DSReadableColumn(width: props.variant("width")) { DSText(shore) } },
@@ -161,6 +165,47 @@ private struct SampleScaffold: View {
     }
 
     private func cell(_ text: String) -> some View { SampleCell(text: text).fixedSize(horizontal: false, vertical: true) }
+}
+
+/// A page with something in one of its floating places, in all of them, or with a row that has a field.
+private struct FloatingSample: View {
+    enum Place: String, CaseIterable { case floatingStart, floatingCenter, floating, floatingBar, floatingTop, all = "all together" }
+
+    let place: Place?
+    var edge = DSScreenScaffoldFloatingEdge.inset
+    @State private var text = ""
+
+    private func has(_ other: Place) -> Bool { place == other || place == .all }
+
+    var body: some View {
+        DSScreenScaffold(floatingEdge: edge) {
+            SampleNotes()
+        } topBar: {
+            DSTopBar("Packing list", actions: [DSBarAction(.more, label: "More") {}])
+        } floating: {
+            if has(.floating) { DSFloatingActionButton(.plus, labelContent: "Add item") {} }
+        } floatingStart: {
+            if has(.floatingStart) { round(.compose, "Write a note") }
+        } floatingCenter: {
+            if has(.floatingCenter) { round(.grid, "Show as a grid") }
+        } floatingBar: {
+            if place == nil {
+                round(.plus, "Add item")
+                DSSearchField(text: $text, placeholder: "Search the list", clearLabel: "Clear")
+                round(.camera, "Take a picture")
+            } else if has(.floatingBar) {
+                DSButton("Leave it", emphasis: .secondary, width: .fill) {}
+                DSButton("Pack it", width: .fill) {}
+            }
+        } floatingTop: {
+            if has(.floatingTop) {
+                DSSurface(level: .raised) { DSText("Two days to go", role: .label).frame(maxWidth: .infinity, alignment: .leading) }
+            }
+        }
+        .modifier(SamplePhone())
+    }
+
+    private func round(_ glyph: DSGlyph, _ label: String) -> some View { DSIconButton(glyph, accessibilityLabel: label) {} }
 }
 
 /// A phone-shaped frame around a sample screen.

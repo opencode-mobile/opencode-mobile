@@ -13,6 +13,9 @@ public enum DSMediaHeaderTitlePlace: String, CaseIterable, Sendable { case over,
 public struct DSMediaHeader<Picture: View>: View {
     public typealias Height = DSMediaHeaderHeight
     public typealias TitlePlace = DSMediaHeaderTitlePlace
+    private enum TitleAlign: String, CaseIterable { case start, center }
+    private enum SubtitlePlace: String, CaseIterable { case below, above }
+    private enum Foot: String, CaseIterable { case edge, page }
 
     private let title: String?
     private let subtitle: String?
@@ -74,6 +77,7 @@ public struct DSMediaHeader<Picture: View>: View {
             DSOverlaidPicture(
                 padX: edge, padTop: (room?.top ?? 0) + theme.space.xs, padBottom: theme.space.lg + radius,
                 topRow: leading == .none && actions.isEmpty ? 0 : theme.size.controlLg, outside: edge, pageRadius: radius,
+                runsOut: radius == 0 && style.option("foot", as: Foot.self) == .page,
                 hasWords: titlePlace == .over && hasWords
             ) {
                 DSMediaFrame(height: height, window: room?.window.height ?? 0, isWide: hasSide || (room?.window.width ?? 0) >= 600) {
@@ -98,12 +102,17 @@ public struct DSMediaHeader<Picture: View>: View {
     private var isScrolled: Bool { isMarkedScrolled || room != nil && hasPassed }
 
     private func words(_ style: DSComponentStyle, isOn: Bool) -> some View {
-        VStack(alignment: .leading, spacing: theme.space.sm) {
+        let isCentered = style.option("titleAlign", as: TitleAlign.self) == .center, isAbove = style.option("subtitlePlace", as: SubtitlePlace.self) == .above
+        let small = subtitle.map { Text($0).dsTextStyle(style.text("subtitleText")).modifier(DSPictureInk(isMuted: !isOn)) }
+        return VStack(alignment: isCentered ? .center : .leading, spacing: theme.space.sm) {
             if let avatar { DSHalfOver(isOn: titlePlace == .under) { avatar } }
-            if let title { Text(title).dsTextStyle(style.text("titleText")).modifier(DSPictureInk(isMuted: false)).accessibilityAddTraits(.isHeader) }
-            if let subtitle { Text(subtitle).dsTextStyle(style.text("subtitleText")).modifier(DSPictureInk(isMuted: !isOn)) }
+            if isAbove { small }
+            if let title { Text(title).dsTextStyle(style.text("titleText")).modifier(DSPictureInk(isMuted: false)).accessibilityAddTraits(.isHeader).accessibilitySortPriority(1) }
+            if !isAbove { small }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .multilineTextAlignment(isCentered ? .center : .leading)
+        .frame(maxWidth: .infinity, alignment: isCentered ? .center : .leading)
+        .accessibilityElement(children: .contain)
     }
 
     private var bar: some View {
