@@ -747,6 +747,7 @@ every renderer. A wave 3 component has its contract here and shows as
 | Wise | The look of the Wise mobile app: colours, type and radii from Wise's published Neptune tokens and components, layout, the Tab Bar, the size of names and amounts, and the dark page and surface colours measured on screenshots of the Android app | Two themes, each light and dark |
 | Reddit | The look of the Reddit mobile app: colours, type sizes, control sizes and most radii as that app defines them, layout and image corners from public pictures of it | One theme, light and dark. Motion and elevation are our own. In light the orange is a shade darker as words, to be read on the grey blocks |
 | Bolt | The look of the Bolt mobile app: colours, type sizes, control heights and radii as that app defines them, layout from public pictures of it | One theme, light and dark. Motion, elevation and focus are our own; one red is a shade darker to be read on its soft fill |
+| Trade Republic | The look of the Trade Republic mobile app: colours, type sizes, weights, spacing and page edge as that app defines them, button and row sizes measured on public pictures of it | One theme, light and dark; dark was not checked against a picture. Its pale greys, and green, orange and red as words, are darker here in light so that they can be read. Motion, elevation and focus are our own |
 
 Every style but OpenCode and Hex is here to show how far a style can move. They
 carry values only: colours, sizes, weights, radii and spacing. No logo, icon,

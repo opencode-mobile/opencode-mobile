@@ -32,6 +32,8 @@
 .screen-grabber { display: block; inline-size: var(--ds-size-controlSm); block-size: var(--ds-space-xs); margin: 0 auto var(--ds-space-md); border-radius: var(--ds-radius-full); background: var(--ds-color-borderStrong); }
 .screen-car { inline-size: calc(var(--ds-size-controlLg) * 2); }
 .ds-root .screen-car > .ds-image { background: none; }
+/* Trade Republic: two buttons that stay over the page, as wide as its content. */
+.ds-screenScaffold-floating:has(> .screen-pair) { inset-inline: var(--ds-screenScaffold-padX); }
 /* What live.js adds: a Snackbar above the bottom of the screen, over any overlay. */
 .live-dock { position: absolute; inset-block-end: calc(var(--above) + var(--ds-space-md)); inset-inline: var(--ds-screenScaffold-padX, var(--ds-space-screen)); display: grid; justify-items: center; pointer-events: none; }
 /* Only its button takes taps, so the row under a notice still works. */

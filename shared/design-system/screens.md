@@ -537,3 +537,31 @@ The map of `refBoltChoose`. At its top a raised Surface with a Split Row: Status
 2. List Item with the driver: Avatar large, title icon `star`, subtitle, Tag with the plate.
 3. Grid of three Icon Buttons, secondary, label `below`: `phone`, `send`, `shield`.
 4. Step List with two stops, the first current. Then how to pay with the price, and Button secondary, `fill`, "Cancel the car". Edge to Edge Dividers between the parts.
+
+### `refTradeRepublicHome`: What you own
+
+View in `traderepublic`, light. Drawn on the web only. Follows the layout of the portfolio home of the Trade Republic mobile app.
+
+Screen Scaffold without bars. In its `floating` slot a Button Group, `fill`, as wide as the content: "Look around" `search`, "Move" `chevronsUpDown`.
+
+1. Split Row: Text title "Shelf" and Text title muted "Purse"; at the end a small Avatar.
+2. Stat Tile, trend `up`. Tabs with five ranges. Charts `sparkline`, 200 tall, which follows the chosen range.
+3. Split Row: Text bodyStrong; at the end a Select, shape `chip`.
+4. A plain List Group of four List Items, two lines, with a small Avatar and, at the end, a chevron Icon and a Status Label in the colour of the sign.
+
+### `refTradeRepublicItem`: One company
+
+View in `traderepublic`, light. Drawn on the web only. The part down to the chart, and the two buttons, follow a picture; what is between them is unverified.
+
+1. Split Row: small Avatar; at the end an Icon Button `plus`, secondary, compact.
+2. Stat Tile, Tabs and Charts as on `refTradeRepublicHome`.
+3. Sections: "Yours" with Key Value Rows; "In numbers" with a Grid of two of Stat Tiles; "Who they are" with Text body muted.
+4. In the `floating` slot a Button Group, `fill`: "Buy", "Sell".
+
+### `refTradeRepublicLog`: In and out
+
+View in `traderepublic`, light. Drawn on the web only. Follows the layout of an interest page with its transactions.
+
+1. Page Header with a title and a subtitle.
+2. A plain List Group: a List Item with a Status Label, success, and three Key Value Rows.
+3. Section Header "Drops", action "All"; List Items, two lines, with a large Icon and Text bodyStrong with the amount, muted while it is still to come.
