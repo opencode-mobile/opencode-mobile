@@ -37,3 +37,22 @@ fun OpenCodeBottomFade(
                 ),
     )
 }
+
+/** How far [OpenCodeTopFade] reaches down over the content. */
+val OpenCodeTopFadeHeight = 16.dp
+
+/**
+ * Non-interactive fade out of `background-base` over the top edge of scrolling content under fixed
+ * chrome, so rows dissolve under the chrome instead of being cut.
+ */
+@Composable
+fun OpenCodeTopFade(modifier: Modifier = Modifier) {
+    val background = openCodeColor("background-base")
+    Box(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .height(OpenCodeTopFadeHeight)
+                .background(Brush.verticalGradient(listOf(background, background.copy(alpha = 0f)))),
+    )
+}
