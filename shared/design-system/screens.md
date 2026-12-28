@@ -842,7 +842,7 @@ View in `zalando`, light. Follows the layout of a list under the third tab in th
 4. Inline Notice, `neutral`, dismissible, with a picture and a link.
 5. Two more things. Of the first there is none left: a Tag, look `quiet`, `danger`, and no `bag` button.
 
-Screen Scaffold, look `roomy`.
+Screen Scaffold, look `zalando.white`.
 
 ### `refZalandoBoards`: Kept and sorted
 

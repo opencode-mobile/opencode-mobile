@@ -121,7 +121,7 @@
     render(ctx) {
       const list = (items) => wide(ctx, ctx.stack([rows(ctx, items.map((x) => keptRow(ctx, x))), ctx.render("divider")], { gap: "none" }));
       return screen(ctx, {
-        look: "roomy",
+        look: "zalando.white",
         topBar: ctx.render("topBar", { look: "ruled", leading: "back", title: "Kept", actions: [] }),
         content: column(ctx, [
           ctx.render("chips", { selection: "single", layout: "wrap", selected: [0], accessibilityLabel: "When", items: ["This winter", "For spring", "Someday"].map((label) => ({ label })) }),
