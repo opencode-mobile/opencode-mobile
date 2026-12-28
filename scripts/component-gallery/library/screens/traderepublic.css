@@ -14,5 +14,8 @@
 .screen-traderepublic-blocks .up > rect { fill: color-mix(in srgb, var(--ds-color-success) 60%, var(--ds-color-bg)); }
 .screen-traderepublic-blocks .down > rect { fill: color-mix(in srgb, var(--ds-color-danger) 60%, var(--ds-color-bg)); }
 /* The code in the middle, and the glyph of the last key under the digits. */
-.screen-traderepublic-code { display: grid; justify-items: center; gap: var(--ds-space-xl); }
+/* It stands about half way between the title and the keys. */
+.screen-traderepublic-code { display: grid; justify-items: center; gap: var(--ds-space-xl); padding-block-end: calc(var(--ds-space-xxl) * 3); }
+/* The page is one that was pulled up, and can be pulled down. */
+.screen-traderepublic-grabber { display: block; inline-size: var(--ds-size-iconLg); block-size: var(--ds-space-xs); margin: calc(var(--ds-space-xs) * -1) auto var(--ds-space-lg); border-radius: var(--ds-radius-full); background: var(--ds-color-borderStrong); }
 .screen-traderepublic-back { display: grid; place-items: center; block-size: 100%; }

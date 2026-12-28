@@ -100,7 +100,7 @@
     "snackbar": { "radius": "md", "fill": "inverse", "stroke": "none", "elevation": "mid" },
     "emptyState": { "align": "center", "iconContainer": "none", "titleText": "heading" },
     "statusStack": { "gap": "sm", "collapsed": "pile" },
-    "statusLabel": { "marker": "none", "text": "label" },
+    "statusLabel": { "marker": "none", "text": "labelSmall" },
     "topBar": { "titleAlign": "start", "titleText": "title", "largeTitleText": "title", "fill": "bg", "rule": "none", "ruleAlways": "false", "actionGlyph": "iconMd" },
     "pageHeader": { "eyebrowText": "bodyStrong" },
     "tabBar": { "fill": "bg", "indicator": "none", "container": "docked", "radius": "none", "stroke": "none", "elevation": "none", "text": "labelSmall", "selectedColor": "text", "selectedGlyph": "solid" },
@@ -126,8 +126,7 @@
   },
   "looks": {
     "card": {
-      "quiet": { "fill": "subtle", "elevation": "none", "outset": "sm" },
-      "traderepublic.tile": { "fill": "subtle", "elevation": "none" }
+      "quiet": { "fill": "subtle", "elevation": "none", "outset": "sm" }
     },
     "surface": {
       "tight": { "fill": "subtle", "elevation": "none", "outset": "sm", "pad": "sm" }

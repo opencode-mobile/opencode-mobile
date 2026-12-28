@@ -39,7 +39,7 @@
   });
   const inset = (part, html) => `<div class="screen-inset" style="--part:${part}">${html}</div>`;
   const tile = (ctx, props) => ctx.render("mediaTile", { title: "", caption: "", ...props });
-  const carousel = (ctx, itemWidth, accessibilityLabel, pages) => scrolling(ctx, "carousel", { kind: "peek", itemWidth, accessibilityLabel, pages });
+  const carousel = (ctx, itemWidth, accessibilityLabel, pages, more = {}) => scrolling(ctx, "carousel", { kind: "peek", itemWidth, accessibilityLabel, pages, ...more });
 
   /* ---------- Reddit ---------- */
   // Three screens of a discussion app: a feed of mixed posts, a post with nested replies, and search results.
