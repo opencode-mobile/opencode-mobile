@@ -43,12 +43,16 @@ enum class DSImageState { loading, loaded, failed }
 /** True in a Card's media area, where the card already draws the outline and the corners. */
 internal val LocalDSBareImage = staticCompositionLocalOf { false }
 
-/** A picture in a List Item: its [width], its [height] when it does not follow from the ratio, and which size an Avatar has beside such pictures. */
+/**
+ * A picture in a List Item: its [width], its [height] when it does not follow from the ratio, and which size an Avatar has beside such
+ * pictures. One that is [set] by the style holds over a size the caller gives the picture.
+ */
 @Immutable
 internal class DSThumbnail(
     val width: Dp,
     val height: Dp? = null,
     val avatar: DSAvatarSize? = null,
+    val set: Boolean = false,
 )
 
 /** How large a picture is in a List Item, where its corners stop at `sm`. Null where it takes the size its place gives it. */
@@ -112,7 +116,7 @@ fun DSImage(
         fill = dsFill(if (isBarePicture) "ghost" else "sunken", stroke = if (bare) DSTheme.stroke.none else style.stroke("stroke")),
         shape = shape,
         modifier =
-            modifier
+            (if (thumbnail?.set == true) Modifier.size(thumbnail.width, thumbnail.height ?: thumbnail.width).then(modifier) else modifier)
                 .clearAndSetSemantics {
                     accessibilityLabel?.let {
                         contentDescription = it

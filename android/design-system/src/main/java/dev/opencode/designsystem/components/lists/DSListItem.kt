@@ -370,7 +370,10 @@ private fun DSListItemLeadingSize.thumbnail(): DSThumbnail =
 
 /** The size of a picture at the end, or null when the caller gives it. */
 @Composable
-private fun DSComponentStyle.trailingThumbnail(): DSThumbnail? = DSTheme.size[option("trailingPicture")]?.let { DSThumbnail(it, it) }
+private fun DSComponentStyle.trailingThumbnail(): DSThumbnail? =
+    DSTheme.size[option("trailingPicture")]?.let {
+        DSThumbnail(it, it, set = true)
+    }
 
 /** Rows with the same setting or [size] start their words at one line. A wider part keeps its own width. */
 @Composable
