@@ -308,7 +308,7 @@ These screens do more than the tap notice; one that is not listed does not:
 | `refSpotifyMix`, `refSpotifyLiked` | The play buttons of the page and of the Mini Player change to `pause` and back together; a tap on the strip itself shows the tap notice "Now playing · demo". On `refSpotifyLiked`, "Close the moods" removes the row of chips over the list |
 | `refSpotifyPlaying` | The play button changes to `pause` and back. "Saved" becomes "Save" and back |
 | `refSpotifyCreate` | The sheet is open from the start and the Tab Bar stays in use. A tap beside it closes it, and so does a row or another tab, with the tap notice. "Make" in the Tab Bar opens it, or closes it when it is open |
-| `refRedditActivity` | "Leave it" removes the question. "Hide what is further away" folds the last section and becomes "Show what is further away", and back |
+| `refRedditActivity` | "Leave it" and "Put this away" remove the question. "Hide what is further away" folds the last section and becomes "Show what is further away", and back |
 | `refLinearHome` | A row with rows under it opens and closes; any other shows the tap notice |
 | `refLinearIssue` | "Note something else" opens the Bottom Sheet of `refLinearProperties`; a tap outside closes it, and a tap on anything in it closes it and shows the tap notice |
 | `refTradeRepublicHome` | A range changes the line. "This year" becomes "Today" and back, and with it the changes in the list |
@@ -423,45 +423,45 @@ View in `spotify`, dark. Drawn on the web only. Follows the layout of a list mad
 Screen Scaffold, no top bar, a Tab Bar (Home `home` selected, Find `search`, Shelf `library`, Make `plus`), and the Mini Player of `refSpotifySearch` with progress 0. Parts are `lg` apart.
 
 1. Media Header, height `regular`, `titlePlace` `over`: a drawing of our own (paper lanterns at night), leading `back`, action `moreVertical` "More", title "Lamplight Mix", no subtitle. The style's `foot` lets the picture run out into the page.
-2. `sm` apart: Text caption muted "Quiet songs for the walk home. Bring a coat."; a row with Avatar tiny, icon `music`, and Text label muted "Picked for Robin"; Text caption muted "1h 47m".
-3. Split Row, `startGap` and `endGap` `none`. Start: Image `sample:3`, ratio `tall`, 32 units wide, "Preview", then Icon Buttons tertiary `plusCircle` "Add", `downloadCircle` "Download", `share` "Share". End: Icon Buttons tertiary `sliders` "Sound", `shuffle` "Shuffle", and the play button of `refSpotify`.
+2. `xs` under it: Text caption muted "Quiet songs for the walk home, one lamp after another. Bring a coat, the last mile has none."; then, `md` apart and `sm` under it, with 3: a row with Avatar tiny, icon `music`, and Text label muted "Picked for Robin"; Text caption muted "1h 47m".
+3. Split Row, `endGap` `none`. Start: Image `sample:3`, ratio `tall`, 32 units wide, "Preview", and `md` after it, without a gap between them, Icon Buttons tertiary `plusCircle` "Add", `downloadCircle` "Download", a glyph of the screen's own (three joined dots) "Share". End: Icon Buttons tertiary, a glyph of the screen's own (two upright faders) "Sound", `shuffle` "Shuffle", and the play button of `refSpotify`.
 4. Edge to Edge, `scroll`: Chips, look `action`, selection `none`, scrolling, each with a leading icon: "Longer" `plus`, "Softer" `sliders`, "Song words" `note`, "Stop at ten" `clock`, "Surprise me" `sparkles`.
-5. Plain List Group of List Items, two lines, each with a leading Image and a trailing Icon Button tertiary compact `moreVertical`: "Kettle Weather" / "The Slow Lamps, Lark" `sample:5`; "Harbour Hours" / "Low Tide Club" `sample:3`; "Fog Signal" / "Paper Harbour" `sample:4`; "Window" / "Paper Harbour" `sample:1`; "Last Ferry But One" / "Fern and Fox" `sample:6`; "Wet Boots" / "Lanterns" `sample:2`.
+5. `md` under 4, a plain List Group of List Items, two lines, each with a leading Image and a trailing Icon Button tertiary `moreVertical`: "Kettle Weather" / "The Slow Lamps, Lark" `sample:5`; "Harbour Hours" / "Low Tide Club" `sample:3`; "Fog Signal" / "Paper Harbour" `sample:4`; "Window" / "Paper Harbour" `sample:1`; "Last Ferry But One" / "Fern and Fox" `sample:6`; "Wet Boots" / "Lanterns" `sample:2`.
 
 ### `refSpotifyPlaying`: Now playing
 
 View in `spotify`, dark. Drawn on the web only. Follows the layout of the player in the Spotify mobile app. The layout follows a picture of the app, which shows only the head of the last card.
 
-Screen Scaffold, look `roomy`, `wash` `#365C54`, in light mode `#C4DAD3`, since words stand on it. Top Bar, look `small`, with the subtitle over the title: Icon Button compact `chevronDown` "Close the player" in the leading place, title "Rainy Kitchen", subtitle "Side two, third song", action `moreVertical` "More". No bottom bar. Parts are `xl` apart, the lines of part 2 `md`.
+Screen Scaffold, look `roomy`, `wash` `#365C54`, in light mode `#C4DAD3`, since words stand on it. Top Bar, look `small`, with the subtitle over the title: Icon Button compact, a wide chevron of the screen's own, "Close the player" in the leading place, title "Rainy Kitchen", subtitle "Side two, third song", action `moreVertical` "More". No bottom bar. Parts are `xl` apart, the lines of part 2 `sm`.
 
-1. Image, look `large`, ratio `square`: a drawing of our own, a lighthouse before a low moon.
+1. Image, look `large`, ratio `square`: a drawing of our own, a lighthouse before a low moon, with `xxl` and `lg` more room above it and `xxl` and `sm` below.
 2. Four lines:
-   - Split Row. Start: Text heading "Kettle Weather" and, `xxs` under it, Text body muted "The Slow Lamps". End: Icon Button primary compact `check` "Saved", or tertiary compact, look `strong`, `plusCircle` "Save".
+   - Split Row. Start: Text heading "Kettle Weather" and, right under it, Text body muted "The Slow Lamps". End: Icon Button primary compact `check` "Saved", or tertiary compact, look `strong`, `plusCircle` "Save".
    - Slider at 0 of 251, "Place in the song", with a Split Row right under it: Text caption muted "0:00" and "4:11".
-   - Five Icon Buttons, look `strong`, spread over the width: tertiary `shuffle` "Shuffle", `previousTrack` "Previous", primary `large` `play` "Play", solid, which turns into `pause` "Pause", tertiary `nextTrack` "Next", `loop` "Repeat".
-   - Split Row, `glyphEdge` `both`, `endGap` `none`, of Icon Buttons tertiary, look `strong`: `devices` "Devices"; `share` "Share", `queue` "Queue".
-3. Card, emphasis `raised`, title "Recorded in a shed", body "Four neighbours, one harmonium and a roof that joins in when it rains."
+   - Five Icon Buttons, look `strong`, spread over the width with the outer glyphs on the page edge: tertiary `shuffle` "Shuffle", `previousTrack` "Previous", solid, primary `large` `play` "Play", solid, which turns into `pause` "Pause", tertiary `nextTrack` "Next", solid, `loop` "Repeat".
+   - Split Row, `glyphEdge` `both`, `endGap` `none`, of Icon Buttons tertiary, look `strong`: `devices` "Devices"; the three joined dots of `refSpotifyMix` "Share", `queue` "Queue".
+3. Card, emphasis `plain`: Text bodyStrong "Recorded in a shed" and Text body muted "Four neighbours, one harmonium and a roof that joins in when it rains."
 
 ### `refSpotifyLiked`: Saved songs
 
 View in `spotify`, dark. Drawn on the web only. Follows the layout of the page of saved songs in the Spotify mobile app. The layout follows a picture of the app.
 
-Screen Scaffold, `wash` `#2C3F95`, in light mode `#C9D1F7`. Top Bar, size `large`, leading `back`, an Icon Button secondary with the look `onPicture`, title "Kept for Winter", subtitle "Six hours of music". The Tab Bar of `refSpotifyMix` with Shelf selected. In `floating` the Mini Player of `refSpotifySearch` with progress 0.94, and over it in `floatingBar`: Icon Button primary compact `close` "Close the moods" and a scrolling Button Group of primary Buttons "Drizzle", "Slow", "Brass Band", "Trains", "Kitchen". They are Buttons and not Chips because the list would show through Chips. Parts are `lg` apart.
+Screen Scaffold, `wash` `#243683`, in light mode `#C9D1F7`. Top Bar, size `large`, leading `back`, an Icon Button secondary with the look `onPicture`, title "Kept for Winter", subtitle "Six hours of music". The Tab Bar of `refSpotifyMix` with Shelf selected. In `floating` the Mini Player of `refSpotifySearch` with progress 0.94, and over it in `floatingBar`: Icon Button secondary compact, look `onPicture`, `close` "Close the moods" and a scrolling Button Group of secondary Buttons, look `onPicture`, "Drizzle", "Slow", "Brass Band", "Trains", "Kitchen". They are Buttons and not Chips because the list would show through Chips, and that look is solid in every style. Parts are `lg` apart.
 
-1. Split Row, `glyphEdge` `start`, `endGap` `none`: Icon Button tertiary, look `strong`, `downloadCircle` "Download"; Icon Button tertiary, look `strong`, `shuffle` "Shuffle" and the play button of `refSpotify`.
-2. Edge to Edge, `scroll`: Chips, selection `multiple`, scrolling, each with a leading icon: "Favourites" `star`, "By mood" `sliders` selected, "Long ones" `clock`, "Played at home" `home`, "With words" `note`.
-3. Rows as on `refSpotifyMix`: "Night Ferry" / "Low Tide Club" `sample:6`; "Kettle Weather" / "The Slow Lamps", the drawing of `refSpotifyPlaying`; "Platform Nine" / "THE LAST BUS" `sample:3`; "Two Stops Early" / "Fern and Fox" `sample:1`; "Fog Signal" / "Paper Harbour" `sample:4`; "Small Brass" / "Lanterns" `sample:5`; "Harbour Hours" / "Low Tide Club" `sample:2`; "Wet Boots" / "Lanterns" `sample:3`.
+1. Split Row, `glyphEdge` `start`, `endGap` `none`: Icon Button tertiary `downloadCircle` "Download"; Icon Button tertiary `shuffle` "Shuffle" and the play button of `refSpotify`.
+2. Edge to Edge, `scroll`: Chips, look `action`, selection `multiple`, scrolling, each with a leading icon: "Favourites" `star`, "By mood" `sliders` selected, "Long ones" `clock`, "Played at home" `home`, "With words" `note`.
+3. `md` under 2, rows as on `refSpotifyMix`: "Night Ferry" / "Low Tide Club" `sample:6`; "Kettle Weather" / "The Slow Lamps", the drawing of `refSpotifyPlaying`; "Platform Nine" / "THE LAST BUS" `sample:3`; "Two Stops Early" / "Fern and Fox" `sample:1`; "Fog Signal" / "Paper Harbour" `sample:4`; "Small Brass" / "Lanterns" `sample:5`; "Harbour Hours" / "Low Tide Club" `sample:2`; "Wet Boots" / "Lanterns" `sample:3`.
 
 ### `refSpotifyCreate`: Things to make
 
 View in `spotify`, dark. Drawn on the web only. Follows the layout of the menu for making something, over the saved music, in the Spotify mobile app. The layout follows a picture of the app; the rows that the menu covers are our own.
 
-Screen Scaffold with Top Bar (Avatar small, picture `sample:5`, "Robin", in the leading place, title "On the Shelf", actions `download` "Downloads", `search` "Search the shelf", `plus` "Add", `below`: Chips, selection `none`, "Evening", "With friends", "Long drives", "Unplayed") and the Tab Bar of `refSpotifyMix` with Shelf selected. Parts are `sm` apart.
+Screen Scaffold, look `tight`, with Top Bar (look `spotify.shelf`: `titleText` `title`; Avatar small, picture `sample:5`, "Robin", in the leading place, title "On the Shelf", actions `downloadCircle` "Downloads", `search` "Search the shelf", `plus` "Add", `below`: Chips, selection `none`, "Evening", "With friends", "Long drives", "Unplayed") and the Tab Bar of `refSpotifyMix` with Shelf selected. Parts are `sm` apart.
 
-1. Split Row, `glyphEdge` `end`: Button tertiary compact `chevronsUpDown` "My own order"; Icon Button tertiary compact `grid` "Show as a grid".
+1. Split Row, `glyphEdge` `end`: Button tertiary compact, a glyph of the screen's own (a line between two arrows), "My own order"; Icon Button tertiary compact `grid` "Show as a grid".
 2. Plain List Group of nine List Items, two lines, with a leading Image, or an Avatar large for an artist: "Kept for Winter", "Lanterns", "Lamplight Mix", "Rainy Kitchen", "Harbour Hours", "Lark", "Slow Trains", "Paper Harbour", "Fog Signal".
 
-Over it, open from the start, a Bottom Sheet, `edge` `aboveBar`, detent `content`, title "Make something", without actions. Its content is a plain List Group of List Items, two lines, each with a leading Avatar large with an icon: "Song diary" / "One song a day and a line about why" `note`; "Swap box" / "Leave a song, take a song" `gift`; "Road music" / "As long as the drive, to the minute" `clock`; "Letter in songs" / "Six songs that say it for you" `mail`; "Lullaby" / "Gets quieter until it stops" `music`.
+Over it, open from the start, a Bottom Sheet, look `spotify.menu` (`grabber` `none`), `edge` `aboveBar`, detent `content`, title "Make something", without actions. Its content is a plain List Group of List Items, look `strong`, two lines, each with a leading Avatar large with an icon: "Song diary" / "One song a day and a line about why" `note`; "Swap box" / "Leave a song, take a song" `gift`; "Road music" / "As long as the drive, to the minute" `clock`; "Letter in songs" / "Six songs that say it for you" `mail`; "Lullaby" / "Gets quieter until it stops" `music`.
 
 ### `refLinearReviews`: Checks
 
@@ -635,9 +635,9 @@ View in `wise`, dark. Follows the layout of a page about one pot of money in the
 
 View in `reddit`, dark. Drawn on the web only. Follows the layout of the home feed of the Reddit mobile app. The bars, the byline, the first post and the actions follow a picture of the app; the posts of words, a link and a poll are our own and unverified.
 
-Screen Scaffold with Top Bar (leading `menu` with an accent dot, `search` with placeholder "Find a topic", no actions, `below`: Tabs, width `scroll`, "This morning" selected, "Nearby"); Tab Bar (Home `home` selected, Write `plus`, News `bell`, Me `user`).
+Screen Scaffold with Top Bar (look `reddit.feed`: `fill` `surface`, `rule` `none`; leading `menu` with an accent dot, `search` with placeholder "Find a topic", no actions, `below`: Tabs, look `reddit.feed`: `rule` `none`, width `scroll`, "This morning" selected, "Nearby"); Tab Bar (Home `home` selected, Write `plus`, News `bell`, Me `user`).
 
-Five posts, `sm` apart with an Edge to Edge Divider between them. Each post, `sm` apart: a byline (Split Row, `glyphEdge` `end`: Avatar tiny, Text labelSmall with the group, Text caption muted with the age; at the end a compact Icon Button tertiary `moreVertical`, which keeps its place at large text while the age goes under the name), Text bodyStrong with the title, what the post holds, and the actions (Split Row: Button secondary compact `blockUp` with the votes and Icon Button secondary compact `blockDown` "Vote down", `xs` apart, then Button secondary compact `comment` with the replies; at the end Icon Buttons secondary compact `refresh` "Post again" and `shareArrow` "Share").
+Five posts, `sm` apart with an Edge to Edge Divider between them. Each post, `sm` apart: a byline (Split Row, `glyphEdge` `end`: Avatar tiny, Text labelSmall with the group, Text caption muted with a dot and the age; at the end a compact Icon Button tertiary `moreVertical`, which keeps its place at large text while the age goes under the name) with, right under it, Text bodyStrong with the title, what the post holds, and the actions (Split Row: Button secondary compact, look `reddit.count` (`text` `labelSmall`, `padX` `md`), `blockUp` with the votes and Icon Button secondary compact `blockDown` "Vote down", `xs` apart, then Button secondary compact, the same look, `comment` with the replies; at the end Icon Buttons secondary compact `refresh` "Post again" and `shareArrow` "Share").
 
 What the posts hold: a gallery of two Images, ratio `tall`, with a Button primary `mini` "Add" in the byline before `moreVertical`; Text body muted; a gallery of four Images, ratio `wide`; a plain List Group with one List Item for a link; three Meters and a Text caption for a poll. A gallery is a Picture Overlay around a `paged` Carousel, `indicator` `over`, with a Tag at `topEnd` that says the page, "1 / 2", and changes with it.
 
@@ -647,8 +647,8 @@ View in `reddit`, dark. Drawn on the web only. Follows the layout of a post page
 
 Screen Scaffold with Top Bar (look `small`, leading `close`, title "g/lamps", actions `search`, `sliders`, `moreVertical` and Avatar small, picture `sample:5`), a Toolbar holding an empty Text Input, placeholder "Say something kind", leading icon `plus`, and a floating Floating Action Button small, icon only, `chevronDown` "Next reply". Parts are `sm` apart.
 
-1. A paid post: a byline, "paperharbour" / "Paid post"; a Grid of two with Text body muted and Image `sample:4`, ratio `square`; a plain List Group of one List Item, "Paper Harbour Boats" / "Timetable, tides and soup", with a leading Image `sample:3` and a trailing Button secondary compact, look `strong`, "Look inside". An Edge to Edge Divider.
-2. The replies, four levels deep. A reply is a byline with an Avatar small and, at its end, Icon Button tertiary compact, look `accent`, `translate` "Translation" (a Tag, look `plain`, info, "Author" where it applies), Text body, and a Split Row with, at its end, Icon Buttons tertiary compact, look `quiet`, `moreVertical`, `reply`, `award`, `blockUp` (solid and look `accent` when voted), the votes as Text labelSmall (accent when voted, else muted) and `blockDown`. On a reply to the post itself `reply` is a Button tertiary compact with the word "Answer". The replies to it stand under it beside a vertical Divider, look `strong`, `lg` from it. "4 more replies" is a Button tertiary compact, `plusCircle`.
+1. A paid post: a byline, "paperharbour" / "Paid post"; Text body beside Image `sample:4`, look `small`, ratio `square`, 35% of the width, `xl` apart; a plain List Group of one List Item, look `reddit.app` (`titleText` `labelSmall`), "Paper Harbour Boats" / "Timetable, tides and soup", with a leading Image `sample:3`, look `small`, 36 wide, and a trailing Button secondary compact, look `reddit.fill` (tonal, no line, `labelSmall`, `padX` `md`), "Look inside". An Edge to Edge Divider.
+2. The replies, four levels deep. A reply is a byline with an Avatar small and, at its end, Icon Button tertiary compact, look `quiet`, `translate` "Translation" (a Tag, look `plain`, info, "Author" where it applies), `xxs` under it Text body, and a Split Row with, at its end, Icon Buttons tertiary compact, look `quiet`, `moreVertical`, `reply`, `award`, `blockUp` (solid and look `accent` when voted), the votes as Text labelSmall (accent when voted, else muted) and `blockDown`. On a reply to the post itself `reply` is a Button tertiary compact, look `reddit.quiet`, with the word "Answer". The replies to it stand under it beside a vertical Divider, `lg` from it. "4 more replies" is a Button tertiary compact, `plusCircle`.
 
 ### `refRedditSearch`: Search a discussion app
 
@@ -667,24 +667,24 @@ View in `reddit`, dark. Drawn on the web only. Follows the layout of a person's 
 
 Screen Scaffold with Top Bar (Button tertiary compact "robin_oakes", trailing icon `chevronDown`, in the leading place, no title, actions `search`, `settings`, `moreVertical`) and the Tab Bar of `refRedditFeed` with Me selected. Parts are `sm` apart.
 
-1. Split Row, align `top`. Start: Avatar `xxl`, picture `sample:5`. End: Button secondary `medium` "Preview", Button primary `medium` "Invite".
+1. Split Row, align `top`. Start: Avatar `xxl`, picture `sample:5`. End: Button secondary `medium` "Edit", Button primary `medium` "Invite", both look `reddit.snug` (`padX` `md`).
 2. `xxs` apart: Text title "Robin of the Quay"; Text caption muted "On the north quay since spring".
-3. A row, `lg` apart, of Links standalone, `quiet`, trailing icon `chevronRight`: "Opening hours", "Lamp list".
+3. A row, `lg` apart, of Links standalone, trailing icon `chevronRight`: "Opening hours", "Lamp list".
 4. Four numbers spread over the width with vertical Dividers between them, each Text bodyStrong over Text caption muted: "212" / "Lamps"; "14" / "Quays"; "38" / "Walks"; "3" / "Boats". They wrap when they do not fit.
-5. Edge to Edge: Tabs, width `fill`: "Diary" selected, "Maps", "Songs", "Notes".
+5. Edge to Edge: Tabs, look `reddit.page` (`text` `bodyStrong`), width `fill`: "Diary" selected, "Maps", "Songs", "Notes".
 6. Button secondary compact, look `quiet`, `sliders` "Only with pictures".
-7. Action Tile, `inline`, `eye`, "Guests can read this page from May", no caption. An Edge to Edge Divider.
-8. Two posts as on `refRedditFeed`, one with an Image, ratio `wide`, and one with Text body muted.
+7. `lg` under it, a pressable Surface, `raised`, look `reddit.row` (`radius` `md`, `pad` `md`, no elevation), with a Split Row: Icon `eye` and Text body "Guests can read this page from May"; Icon small `chevronRight`. An Edge to Edge Divider.
+8. Two posts as on `refRedditFeed`, the votes of the first in the look `reddit.voted` (accent), one with an Image, ratio `wide`, and one with Text body muted.
 
 ### `refRedditActivity`: News
 
 View in `reddit`, dark. Drawn on the web only. Follows the layout of the page of notices in the Reddit mobile app. The layout follows a picture of the app.
 
-Screen Scaffold with Top Bar (leading `menu`, title "News", actions `moreVertical` "More", `mailOpen` "Mark all as read", `below`: Tabs, width `scroll`, "Unread" selected, "Everything") and the Tab Bar of `refRedditFeed` with News selected. The parts stand against each other without a gap. A band is a Page Section.
+Screen Scaffold with Top Bar (leading `menu` with an accent dot, title "News", actions `moreVertical` "More", `mailOpen` "Mark all as read", `below`: Tabs, look `reddit.page`, width `scroll`, "Unread" selected, "Everything") and the Tab Bar of `refRedditFeed` with News selected. The parts stand against each other without a gap. A band is a Page Section.
 
-1. A band, ground `sunken`, with a Card: title "Quiet after ten?", body "What comes in at night can wait in a pile and be there with your morning coffee.", actions Button tertiary "Leave it" and Button primary "Hold it".
-2. A band, ground `raised`, with a plain List Group of four List Items, three lines, each with a leading Avatar small and all but the last with a trailing Image, look `small`, ratio `square`, 40 units wide. The age closes the second text, after a dot.
-3. Split Row, `glyphEdge` `end`: Text heading "From further away"; Icon Button tertiary compact `chevronUp` "Hide what is further away".
+1. A band, ground `sunken`, with a Card: Text labelSmall "Quiet after ten?" with Icon Button `close` "Put this away" at its end, Text caption muted "What comes in at night can wait in a pile and be there with your morning coffee.", and at the end of a Split Row Button tertiary "Leave it" and Button primary "Hold it", compact, look `reddit.count`.
+2. A band, ground `raised`, look `reddit.list` (`padY` `none`), with a plain List Group of four List Items, three lines, each with a leading Avatar small and all but the last with a trailing Image, look `small`, ratio `square`, 40 units wide. The age closes the second text, after a dot.
+3. Split Row, `glyphEdge` `end`: Text bodyStrong "From further away"; Icon Button tertiary compact `chevronUp` "Hide what is further away".
 4. A band as in 2, with two rows. The button of 3 hides it.
 
 ### `refBoltHome`: Travel home

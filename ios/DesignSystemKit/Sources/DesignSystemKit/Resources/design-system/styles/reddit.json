@@ -123,7 +123,7 @@
     "statusStack": { "gap": "sm", "collapsed": "list" },
     "statusLabel": { "marker": "dot", "text": "caption" },
     "topBar": { "titleAlign": "start", "titleText": "heading", "largeTitleText": "title", "fill": "bg", "rule": "hairline", "ruleAlways": "false", "actionGlyph": "iconMd" },
-    "tabBar": { "fill": "bg", "indicator": "none", "container": "docked", "radius": "none", "stroke": "hairline", "elevation": "none", "text": "caption", "selectedColor": "text", "selectedGlyph": "solid" },
+    "tabBar": { "fill": "bg", "indicator": "none", "container": "docked", "radius": "none", "stroke": "hairline", "elevation": "none", "text": "caption", "selectedColor": "text", "selectedGlyph": "solid", "glyphSize": "iconLg" },
     "navigationRail": { "indicator": "bar", "barColor": "accent", "radius": "xs", "itemHeight": "touch", "gap": "none", "text": "label", "selectedColor": "text", "selectedGlyph": "solid", "fill": "surface", "stroke": "none" },
     "navigationDrawer": { "radius": "none", "stroke": "none", "elevation": "high" },
     "splitPane": { "stroke": "none", "handle": "bar", "activeColor": "text" },
@@ -146,12 +146,18 @@
   },
   "looks": {
     "listItem": {
-      "reddit.news": { "trailingPicture": "controlMd" }
+      "reddit.news": { "trailingPicture": "controlMd" },
+      "reddit.app": { "titleText": "labelSmall" }
     },
     "button": {
       "strong": { "secondaryFill": "tonal", "stroke": "none" },
       "quiet": { "secondaryColor": "textMuted", "tertiaryColor": "textMuted" },
-      "accent": { "tertiaryColor": "accent" }
+      "accent": { "tertiaryColor": "accent" },
+      "reddit.count": { "text": "labelSmall", "padX": "md" },
+      "reddit.voted": { "text": "labelSmall", "padX": "md", "secondaryColor": "accent" },
+      "reddit.fill": { "secondaryFill": "tonal", "stroke": "none", "text": "labelSmall", "padX": "md" },
+      "reddit.quiet": { "tertiaryColor": "textMuted", "text": "labelSmall", "padX": "sm" },
+      "reddit.snug": { "padX": "md" }
     },
     "iconButton": {
       "quiet": { "tertiaryColor": "textMuted" },
@@ -161,7 +167,18 @@
       "plain": { "fill": "ghost" }
     },
     "topBar": {
-      "small": { "titleText": "label" }
+      "small": { "titleText": "label" },
+      "reddit.feed": { "fill": "surface", "rule": "none" }
+    },
+    "tabs": {
+      "reddit.feed": { "rule": "none" },
+      "reddit.page": { "text": "bodyStrong" }
+    },
+    "surface": {
+      "reddit.row": { "radius": "md", "elevation": "none", "pad": "md" }
+    },
+    "pageSection": {
+      "reddit.list": { "padY": "none" }
     },
     "image": {
       "small": { "radius": "sm" }
