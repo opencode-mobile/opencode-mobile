@@ -5,7 +5,7 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.data.OverlaidPlaces
-import dev.opencode.designsystem.components.data.cornerWidth
+import dev.opencode.designsystem.components.data.cornerWidths
 import dev.opencode.designsystem.components.data.overlayPlaces
 import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.onPicture
@@ -40,11 +40,13 @@ class OnPictureTest {
 
     @Test
     fun `corners that would touch keep to their own half`() {
-        assertEquals(300, cornerWidth(start = 100, end = 192, room = 300, gap = 8))
-        assertEquals(146, cornerWidth(start = 100, end = 193, room = 300, gap = 8))
-        assertEquals(300, cornerWidth(start = 290, end = 0, room = 300, gap = 8))
+        assertEquals(300 to 300, cornerWidths(start = 100, end = 192, room = 300, gap = 8))
+        assertEquals(100 to 192, cornerWidths(start = 100, end = 193, room = 300, gap = 8))
+        assertEquals(192 to 100, cornerWidths(start = 193, end = 100, room = 300, gap = 8))
+        assertEquals(146 to 146, cornerWidths(start = 193, end = 193, room = 300, gap = 8))
+        assertEquals(300 to 300, cornerWidths(start = 290, end = 0, room = 300, gap = 8))
         // Dots in the middle keep both clear.
-        assertEquals(112, cornerWidth(start = 20, end = 20, room = 300, gap = 8, between = 60))
+        assertEquals(112 to 112, cornerWidths(start = 20, end = 20, room = 300, gap = 8, between = 60))
     }
 
     @Test

@@ -330,7 +330,7 @@ private fun Modifier.onlyWhenReadable(
 
 /** Measures one line of [type] while laying out. */
 @Composable
-private fun widths(type: DSTypeRole): MeasureScope.(String) -> Int {
+internal fun widths(type: DSTypeRole): MeasureScope.(String) -> Int {
     val measurer = rememberTextMeasurer()
     return { words ->
         measurer.measure(words, type.text, softWrap = false, maxLines = 1, density = this, layoutDirection = layoutDirection).size.width

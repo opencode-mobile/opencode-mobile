@@ -3,6 +3,7 @@ package dev.opencode.designsystem.components.primitives
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -42,6 +43,9 @@ enum class DSImageState { loading, loaded, failed }
 
 /** True in a Card's media area, where the card already draws the outline and the corners. */
 internal val LocalDSBareImage = staticCompositionLocalOf { false }
+
+/** True where the place gives a picture its size, such as a Media Header, and its ratio does not count. */
+internal val LocalDSImageFills = staticCompositionLocalOf { false }
 
 /**
  * A picture in a List Item: its [width], its [height] when it does not follow from the ratio, and which size an Avatar has beside such
@@ -88,8 +92,10 @@ fun DSImage(
     val radius = style.radius("radius")
     val picture = source?.takeIf { state == DSImageState.loaded }
     val ownRatio = picture?.intrinsicSize?.takeIf { it.isSpecified && it.width > 0f && it.height > 0f }?.let { it.width / it.height }
+    val fills = LocalDSImageFills.current
     val shaped =
-        when (ratio) {
+        when (ratio.takeUnless { fills }) {
+            null -> Modifier.fillMaxHeight()
             DSImageRatio.square -> Modifier.aspectRatio(1f)
             DSImageRatio.wide -> Modifier.aspectRatio(WIDE)
             DSImageRatio.tall -> Modifier.aspectRatio(TALL)

@@ -101,6 +101,15 @@ sealed interface DSChatThreadItem {
     ) : DSChatThreadItem
 }
 
+/**
+ * Which of these a thread keeps its place by, when [visible] are the keys of the rows that show. It is not a date: that stays at the top
+ * of its day when earlier messages of the day come in under it.
+ */
+internal fun List<DSChatThreadItem>.heldRow(visible: List<Any>): Int? {
+    val rows = withIndex().filter { it.value !is DSChatThreadItem.Date }.associate { it.value.key as Any to it.index }
+    return visible.firstNotNullOfOrNull { rows[it] }
+}
+
 /** The button that asks for earlier messages. */
 class DSChatThreadEarlier(
     val label: String,
@@ -339,10 +348,11 @@ private class ThreadPlace(
             if (was == null || list.isScrollInProgress) return@SideEffect
             if (!isAway) {
                 list.requestScrollToItem(keys.size + heads, PAST_THE_END)
-            } else if (was.firstOrNull() != keys.firstOrNull()) {
-                // The list holds on to its first row, which here can be the button above the messages.
-                val read = list.layoutInfo.visibleItemsInfo.firstOrNull { it.key in keys } ?: return@SideEffect
-                list.requestScrollToItem(keys.indexOf(read.key) + heads, -read.offset)
+            } else if (was != keys) {
+                // The list holds on to its first row, which can be the button above the messages or the date of a day that has grown.
+                val rows = list.layoutInfo.visibleItemsInfo
+                val held = items.heldRow(rows.map { it.key }) ?: return@SideEffect
+                list.requestScrollToItem(held + heads, -rows.first { it.key == keys[held] }.offset)
             }
         }
         LaunchedEffect(this, keys.lastOrNull()) {

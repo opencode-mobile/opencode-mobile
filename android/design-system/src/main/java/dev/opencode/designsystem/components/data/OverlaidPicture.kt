@@ -12,11 +12,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.RectangleShape
@@ -31,6 +33,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.draw.DSPressable
 import dev.opencode.designsystem.draw.LocalDSPictureShape
 import dev.opencode.designsystem.draw.OnPicture
@@ -39,6 +42,9 @@ import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.pictureShade
 import dev.opencode.designsystem.draw.shade
 import dev.opencode.designsystem.theme.DSTheme
+
+/** True for words that did not fit on their picture and stand under it. */
+internal val LocalDSMovedOut = staticCompositionLocalOf { false }
 
 /** The four corners of a picture, each with parts that stand beside each other. */
 internal class PictureCorners(
@@ -74,9 +80,12 @@ internal fun OverlaidPicture(
     outside: Dp = DSTheme.space.none,
     /** The height at the top that something else stands on, which words keep clear of. */
     topRoom: Dp = DSTheme.space.none,
+    /** What the picture runs out into at its lower edge: over [padBottom] under words on it, or over a fade of its own. */
+    runsInto: Color? = null,
 ) {
     var shape by remember { mutableStateOf<Shape>(RectangleShape) }
     val apart = DSTheme.space.sm
+    val ending = DSTheme.space.xxl
     val fade = if (fades) DSTheme.space.xxl else DSTheme.space.none
     val mute = if (onClick == null) Modifier else Modifier.clearAndSetSemantics {}
     val slots = listOf(corners.topStart, corners.topEnd, corners.bottomStart, corners.bottomEnd)
@@ -90,7 +99,13 @@ internal fun OverlaidPicture(
                 },
                 { if (words != null) OnPicture(dark) { Spacer(Modifier.pictureShade(DSTheme.colors.shade, fade, atTop)) } },
                 { if (words != null) OnPicture(dark) { Box(mute.semantics { traversalIndex = 1f }) { words() } } },
-                { if (words != null) Box(mute.semantics { traversalIndex = 1f }) { words() } },
+                {
+                    if (words != null) {
+                        CompositionLocalProvider(LocalDSMovedOut provides true) {
+                            Box(mute.semantics { traversalIndex = 1f }) { words() }
+                        }
+                    }
+                },
                 {
                     if (onClick != null) {
                         OnPicture(dark) {
@@ -112,6 +127,7 @@ internal fun OverlaidPicture(
                 { Corner(slots[3], dark, 5f, atEnd = true) },
                 { indicator?.let { OnPicture(dark) { Box(Modifier.semantics { traversalIndex = 6f }) { it() } } } },
                 { indicator?.let { OnPicture(dark) { Box(Modifier.semantics { traversalIndex = 6f }) { PicturePill(it) } } } },
+                { runsInto?.let { Spacer(Modifier.pictureShade(it, 0.dp, atTop = false, throughout = true)) } },
             ),
         modifier = modifier.semantics { isTraversalGroup = true },
     ) { parts, constraints ->
@@ -130,8 +146,8 @@ internal fun OverlaidPicture(
             between: Int,
         ) = listOf(parts[first].firstOrNull(), parts[first + 1].firstOrNull()).let { (start, end) ->
             val wide = listOf(start, end).map { it?.maxIntrinsicWidth(Constraints.Infinity) ?: 0 }
-            val most = cornerWidth(wide[0], wide[1], room, gap, between)
-            listOf(start, end).map { it?.measure(Constraints(maxWidth = most)) }
+            val (most, other) = cornerWidths(wide[0], wide[1], room, gap, between)
+            listOf(start?.measure(Constraints(maxWidth = most)), end?.measure(Constraints(maxWidth = other)))
         }
         val tops = pair(CORNERS, 0)
         val bottoms = pair(CORNERS + 2, maxOf(dots?.width ?: 0, pill?.width ?: 0))
@@ -159,12 +175,18 @@ internal fun OverlaidPicture(
         val under = if (inside == null || places.areUnder) null else parts[SHADE].first().measure(Constraints.fixed(width, shadeHeight))
         val press = parts[PRESS].firstOrNull()?.measure(Constraints.fixed(width, all))
         val corner = shape
+        val onIt = inside != null && !places.areUnder
+        val foot =
+            parts[FOOT].firstOrNull()?.measure(
+                Constraints.fixed(width, minOf(height, (if (onIt) padBottom else ending).roundToPx())),
+            )
         layout(width, all) {
             image.forEach { it.place(0, 0) }
             under?.placeWithLayer(0, if (atTop) 0 else height - shadeHeight) {
                 clip = true
                 this.shape = PartOf(corner, height, if (atTop) 0 else height - shadeHeight)
             }
+            foot?.place(0, height - foot.height)
             if (!places.areUnder) inside?.placeRelative(side, places.words)
             below?.placeRelative(margin, height + gap)
             press?.place(0, 0)
@@ -275,16 +297,25 @@ internal fun overlayPlaces(
     return OverlaidPlaces(areUnder, if (atTop) own else height - own - words, minOf(own + words + gap, height))
 }
 
-/** How wide each of two corners may be: as much as it asks for, or its own half when they would touch, clear of what is [between] them. */
-internal fun cornerWidth(
+/**
+ * How wide two corners may be: as much as they ask for, clear of what is [between] them. Where they would touch, one that fits in its half
+ * stays whole and the other takes the rest.
+ */
+internal fun cornerWidths(
     start: Int,
     end: Int,
     room: Int,
     gap: Int,
     between: Int = 0,
-): Int {
-    if (between > 0) return ((room - between) / 2 - gap).coerceAtLeast(0)
-    return if (start > 0 && end > 0 && start + gap + end > room) ((room - gap) / 2).coerceAtLeast(0) else room
+): Pair<Int, Int> {
+    if (between > 0) return ((room - between) / 2 - gap).coerceAtLeast(0).let { it to it }
+    if (start == 0 || end == 0 || start + gap + end <= room) return room to room
+    val half = ((room - gap) / 2).coerceAtLeast(0)
+    return when {
+        start <= half -> start to room - gap - start
+        end <= half -> room - gap - end to end
+        else -> half to half
+    }
 }
 
 private const val PICTURE = 0
@@ -295,5 +326,6 @@ private const val PRESS = 4
 private const val CORNERS = 5
 private const val DOTS = 9
 private const val PILL = 10
+private const val FOOT = 11
 
 private const val MOST_WORDS = 0.6f

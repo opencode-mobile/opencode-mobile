@@ -43,7 +43,10 @@ fun DSPictureOverlay(
     val words: @Composable () -> Unit = {
         Column(verticalArrangement = Arrangement.spacedBy(DSTheme.space.xs)) {
             title?.let { DSLabel(it, style.text("titleText"), color = DSTheme.colors.text) }
-            caption?.let { DSLabel(it, style.text("captionText"), color = DSTheme.colors.text) }
+            caption?.let {
+                val color = if (LocalDSMovedOut.current) DSTheme.colors.textMuted else DSTheme.colors.text
+                DSLabel(it, style.text("captionText"), color = color)
+            }
         }
     }
     OverlaidPicture(

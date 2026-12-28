@@ -69,14 +69,15 @@ internal fun DSIconButtonLook?.here(): DSIconButtonLook? = this ?: DSIconButtonL
 /** What words on a picture stand on, at its full strength. */
 internal val DSColors.shade: Color get() = bg.copy(alpha = SHADE)
 
-/** The shade from an edge of the picture, the lower one or the one [atTop], which runs out over its last [fade]. */
+/** The shade from an edge of the picture, the lower one or the one [atTop], which runs out over its last [fade] or [throughout]. */
 internal fun Modifier.pictureShade(
     color: Color,
     fade: Dp,
     atTop: Boolean,
+    throughout: Boolean = false,
 ): Modifier =
     drawBehind {
-        val whole = (1f - fade.toPx() / size.height.coerceAtLeast(1f)).coerceIn(0f, 1f)
+        val whole = if (throughout) 0f else (1f - fade.toPx() / size.height.coerceAtLeast(1f)).coerceIn(0f, 1f)
         val stops = arrayOf(0f to color, whole to color, 1f to color.copy(alpha = 0f))
         when {
             whole == 1f -> drawRect(color)

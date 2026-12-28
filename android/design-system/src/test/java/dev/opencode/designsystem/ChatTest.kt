@@ -1,5 +1,6 @@
 package dev.opencode.designsystem
 
+import dev.opencode.designsystem.components.data.heldRow
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.data.BubbleCorners
 import dev.opencode.designsystem.components.data.DSChatMessageGroup
@@ -104,5 +105,14 @@ class ChatTest {
         assertFalse(avatarGoesAbove(room = 300, taken = 40, word = 260))
         assertTrue(avatarGoesAbove(room = 300, taken = 40, word = 261))
         assertFalse(avatarGoesAbove(room = 300, taken = 0, word = 400))
+    }
+
+    @Test
+    fun `a thread keeps its place by a message and not by a date`() {
+        val before = DSChatThreadItem.Message("earlier", DSChatMessageKind.received) {}
+        val read = DSChatThreadItem.Message("read", DSChatMessageKind.received) {}
+        val items = listOf(DSChatThreadItem.Date("today", "Today"), before, read)
+        assertEquals(2, items.heldRow(listOf("the button", "today", "read")))
+        assertEquals(null, items.heldRow(listOf("the button", "today")))
     }
 }

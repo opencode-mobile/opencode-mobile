@@ -57,8 +57,11 @@ import dev.opencode.designsystem.draw.asGround
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.lineHeight
 import dev.opencode.designsystem.draw.outset
+import dev.opencode.designsystem.spec.DSButtonLook
 import dev.opencode.designsystem.spec.DSChatMessageLook
 import dev.opencode.designsystem.spec.DSGlyph
+import dev.opencode.designsystem.spec.DSIconButtonLook
+import dev.opencode.designsystem.spec.DSLook
 import dev.opencode.designsystem.spec.DSTypeRole
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
@@ -86,6 +89,7 @@ class DSChatMessageAction(
     val label: String,
     val glyph: DSGlyph? = null,
     val enabled: Boolean = true,
+    val look: DSLook? = null,
     val onClick: () -> Unit,
 )
 
@@ -119,12 +123,16 @@ fun DSChatMessage(
     attachments: (@Composable () -> Unit)? = null,
     content: (@Composable () -> Unit)? = null,
 ) {
+    val working = state == DSChatMessageState.working
+
+    // Only an answer is waited for.
+    @Suppress("NAME_SHADOWING")
+    val kind = if (working) DSChatMessageKind.reply else kind
     val style = DSTheme.component("chatMessage", look)
     val space = DSTheme.space
     val opens = group == DSChatMessageGroup.first || group == DSChatMessageGroup.single
     val closes = group == DSChatMessageGroup.last || group == DSChatMessageGroup.single
     val sent = kind == DSChatMessageKind.sent
-    val working = state == DSChatMessageState.working
     val isPlain = document == null && attachments == null && content == null
     val spoken =
         accessibilityLabel
@@ -167,6 +175,8 @@ fun DSChatMessage(
                 }
             }
         }
+        // The line under the bubble and the glyphs stand on the edge of the words, buttons with a label on the bubble's.
+        val edge = if (kind == DSChatMessageKind.reply) space.none else style.space("padX")
         val shows = closes || state == DSChatMessageState.failed
         Foot(
             state = state,
@@ -178,6 +188,8 @@ fun DSChatMessage(
             isRead = isPlain && hasWords,
             modifier =
                 Modifier.padding(
+                    start = edge,
+                    end = edge,
                     top =
                         if (!hasWords) {
                             space.none
@@ -188,7 +200,6 @@ fun DSChatMessage(
                         },
                 ),
         )
-        val edge = if (kind == DSChatMessageKind.reply) space.none else style.space("padX")
         if (actions.isNotEmpty()) Actions(actions, atEnd = sent, edge = edge, modifier = Modifier.padding(top = space.sm))
     }
 }
@@ -429,6 +440,7 @@ private fun Actions(
                         emphasis = DSIconButtonEmphasis.tertiary,
                         size = DSIconButtonSize.compact,
                         enabled = action.enabled,
+                        look = action.look?.let { DSIconButtonLook.own(it.name) },
                     )
                 }
             }
@@ -445,6 +457,7 @@ private fun Actions(
                         emphasis = DSButtonEmphasis.secondary,
                         size = DSButtonSize.compact,
                         enabled = it.enabled,
+                        look = it.look?.let { look -> DSButtonLook.own(look.name) },
                     )
                 }
             }

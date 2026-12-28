@@ -413,6 +413,9 @@ private fun MediaHeaders() {
 @Composable
 private fun MediaHeaderSettings() {
     SettingSection("mediaHeader", "pageRadius", values = listOf("none", "lg", "xl")) { HeadedPage() }
+    SettingSection("mediaHeader", "titleAlign") { HeadedPage(hasAvatar = true) }
+    SettingSection("mediaHeader", "subtitlePlace") { HeadedPage() }
+    SettingSection("mediaHeader", "foot", with = mapOf("pageRadius" to "none")) { HeadedPage() }
     SettingSection("mediaHeader", "titleText", values = listOf("title", "display")) { HeadedPage() }
     SettingSection("mediaHeader", "subtitleText", values = listOf("caption", "body")) { HeadedPage() }
 }

@@ -26,7 +26,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -37,7 +39,10 @@ import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.traversalIndex
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -51,6 +56,7 @@ import dev.opencode.designsystem.components.layout.pageMargin
 import dev.opencode.designsystem.components.overlays.behindSheet
 import dev.opencode.designsystem.components.overlays.outsideTap
 import dev.opencode.designsystem.components.primitives.LocalDSBareImage
+import dev.opencode.designsystem.components.primitives.LocalDSImageFills
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.LocalDSOnPicture
 import dev.opencode.designsystem.draw.OnPicture
@@ -99,73 +105,74 @@ fun DSMediaHeader(
     val space = DSTheme.space
     var ownBar by remember { mutableIntStateOf(0) }
     val barHeight = with(LocalDensity.current) { (place?.barHeight ?: ownBar).toDp() }
-    val window = with(LocalDensity.current) { (place?.pageHeight ?: LocalWindowInfo.current.containerSize.height).toDp() }
+    val density = LocalDensity.current
+    val whole = LocalWindowInfo.current.containerSize.height
     val isPast = place?.isPast ?: scrolled
     val bar: @Composable () -> Unit = { HeaderBar(isPast, title, leading, onLeading, leadingLabel, actions) }
     place?.Show(bar)
 
     val hasWords = title != null || subtitle != null || avatar != null
     val over = titlePlace == DSMediaHeaderTitlePlace.over
-    val titleType = style.text("titleText")
-    val subtitleType = style.text("subtitleText")
+    val runsOut = style.option("foot") == "page" && pageRadius == 0.dp
+    val ground = LocalDSScreenColor.current ?: DSTheme.colors.bg
+    val centered = style.option("titleAlign") == "center"
+    val words: @Composable (Boolean) -> Unit = { avatarStandsOut ->
+        HeaderWords(
+            title = title,
+            titleType = style.text("titleText"),
+            subtitle = subtitle,
+            subtitleType = style.text("subtitleText"),
+            avatar = avatar,
+            avatarStandsOut = avatarStandsOut,
+            centered = centered,
+            subtitleAbove = style.option("subtitlePlace") == "above",
+        )
+    }
     // It reaches over the page's margin and over the room at its top.
     BoxWithConstraints(modifier.reachesOut(side) { place?.top ?: 0 }) {
+        // Asked in here, where the scaffold has measured itself.
+        val window = with(density) { (place?.pageHeight ?: whole).toDp() }
         val tall = height.on(maxWidth, window)
         Column {
             Box {
                 OverlaidPicture(
                     picture = {
                         Box(
-                            Modifier.fillMaxWidth().height(tall).onGloballyPositioned {
+                            Modifier.fillMaxWidth().height(tall).clipToBounds().onGloballyPositioned {
                                 place?.pictureEnd = it.positionInWindow().y + it.size.height
                             },
                             propagateMinConstraints = true,
-                        ) { CompositionLocalProvider(LocalDSBareImage provides true, content = picture) }
+                        ) { CompositionLocalProvider(LocalDSBareImage provides true, LocalDSImageFills provides true, content = picture) }
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    dark = true,
+                    // On a picture that runs out into the page the words are the page's own.
+                    dark = !runsOut || DSTheme.isDark,
                     fades = true,
                     atTop = false,
                     padX = margin,
                     padTop = space.none,
                     padBottom = space.lg + pageRadius,
                     corners = PictureCorners(),
-                    words =
-                        if (over && hasWords) {
-                            {
-                                Column(verticalArrangement = Arrangement.spacedBy(space.sm)) {
-                                    avatar?.invoke()
-                                    HeaderWords(title, titleType, subtitle, subtitleType)
-                                }
-                            }
-                        } else {
-                            null
-                        },
+                    words = if (over && hasWords) ({ words(false) }) else null,
                     indicator = null,
                     outside = margin,
                     topRoom = barHeight,
+                    runsInto = ground.takeIf { runsOut },
                 )
                 if (pageRadius > 0.dp) {
                     val flat = CornerSize(0.dp)
-                    val color = LocalDSScreenColor.current ?: DSTheme.colors.bg
                     val upper = dsShape(pageRadius).copy(bottomStart = flat, bottomEnd = flat)
                     Spacer(
                         Modifier
-                            .padding(top = tall - pageRadius)
+                            .padding(top = (tall - pageRadius).coerceAtLeast(0.dp))
                             .fillMaxWidth()
                             .height(pageRadius)
-                            .background(color, upper),
+                            .background(ground, upper),
                     )
                 }
             }
             if (!over && hasWords) {
-                Column(
-                    Modifier.padding(horizontal = margin).padding(top = if (avatar == null) space.lg else space.none),
-                    Arrangement.spacedBy(space.sm),
-                ) {
-                    avatar?.let { Box(Modifier.halfAbove()) { it() } }
-                    HeaderWords(title, titleType, subtitle, subtitleType)
-                }
+                Box(Modifier.padding(horizontal = margin).padding(top = if (avatar == null) space.lg else space.none)) { words(true) }
             }
         }
         if (place == null) Box(Modifier.onSizeChanged { ownBar = it.height }) { bar() }
@@ -187,16 +194,34 @@ internal fun DSMediaHeaderHeight.on(
     return minOf(own, window * MOST_OF_WINDOW)
 }
 
+/** The [avatar], the title and the subtitle, in that order or with the subtitle before the title, which is read first all the same. */
 @Composable
 private fun HeaderWords(
     title: String?,
     titleType: DSTypeRole,
     subtitle: String?,
     subtitleType: DSTypeRole,
+    avatar: (@Composable () -> Unit)?,
+    avatarStandsOut: Boolean,
+    centered: Boolean,
+    subtitleAbove: Boolean,
 ) {
     val colors = DSTheme.colors
-    title?.let { DSLabel(it, titleType, Modifier.semantics { heading() }, color = colors.text) }
-    subtitle?.let { DSLabel(it, subtitleType, color = if (LocalDSOnPicture.current) colors.text else colors.textMuted) }
+    val align = if (centered) TextAlign.Center else TextAlign.Start
+    val smaller: @Composable () -> Unit = {
+        val color = if (LocalDSOnPicture.current) colors.text else colors.textMuted
+        subtitle?.let { DSLabel(it, subtitleType, Modifier.semantics { traversalIndex = 1f }, color = color, align = align) }
+    }
+    Column(
+        Modifier.then(if (centered) Modifier.fillMaxWidth() else Modifier).semantics { isTraversalGroup = true },
+        Arrangement.spacedBy(DSTheme.space.sm),
+        if (centered) Alignment.CenterHorizontally else Alignment.Start,
+    ) {
+        avatar?.let { Box(if (avatarStandsOut) Modifier.halfAbove() else Modifier) { it() } }
+        if (subtitleAbove) smaller()
+        title?.let { DSLabel(it, titleType, Modifier.semantics { heading() }, color = colors.text, align = align) }
+        if (!subtitleAbove) smaller()
+    }
 }
 
 /** The buttons on the picture and, once the page [isPast] it, the style's own Top Bar in their place. The focus stays on the same button. */
@@ -262,6 +287,8 @@ private fun DSBarItem.inHeader(
         badge = badge,
         look = if (onPicture) DSIconButtonLook.onPicture else look,
         anchor = { button -> around { item.anchor(button) } },
+        badgeContent = badgeContent,
+        badgePlace = badgePlace,
         onClick = onClick,
     )
 }

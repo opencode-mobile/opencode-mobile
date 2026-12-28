@@ -20,9 +20,6 @@ internal object CatalogPending {
 
     val settings =
         setOf(
-            "mediaHeader.titleAlign",
-            "mediaHeader.subtitlePlace",
-            "mediaHeader.foot",
             "mediaHeader.actionGlyph",
             "chips.glyphSize",
             "chips.glyphGap",

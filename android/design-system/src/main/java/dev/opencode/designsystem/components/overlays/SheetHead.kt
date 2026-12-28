@@ -30,9 +30,11 @@ import dev.opencode.designsystem.components.navigation.DSBarAction
 import dev.opencode.designsystem.components.navigation.DSBarItem
 import dev.opencode.designsystem.components.navigation.barButtonLook
 import dev.opencode.designsystem.components.navigation.buttonHang
+import dev.opencode.designsystem.components.navigation.widths
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSLabel
+import dev.opencode.designsystem.draw.cased
 import dev.opencode.designsystem.spec.DSTypeRole
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
@@ -88,6 +90,8 @@ private fun HeadRow(
     val gap = DSTheme.space.sm
     val lineGap = DSTheme.space.sm
     val touch = DSTheme.size.touch
+    val widthOf = widths(type)
+    val parts = type.cased(title).split(SPACES)
     // A drag that starts on a button stays with the button.
     val holds = Modifier.draggable(rememberDraggableState {}, Orientation.Vertical)
     CompositionLocalProvider(LocalDSOnBar provides true) {
@@ -121,7 +125,8 @@ private fun HeadRow(
                     width = width,
                     start = first?.width ?: 0,
                     end = last?.width ?: 0,
-                    word = titles.first().minIntrinsicWidth(Constraints.Infinity),
+                    // A line may not end at a hyphen, so only spaces part the words.
+                    word = parts.maxOf { widthOf(it) },
                     edge = padX.roundToPx(),
                     gap = gap.roundToPx(),
                 )
@@ -137,6 +142,8 @@ private fun HeadRow(
         }
     }
 }
+
+private val SPACES = Regex("\\s+")
 
 /** Where the title of a head starts and how wide it may be, beside the buttons or [isUnder] them. */
 internal data class HeadPlaces(
