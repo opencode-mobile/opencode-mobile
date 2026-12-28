@@ -118,7 +118,7 @@
 .ds-tabBar-label[data-words]::after { content: attr(data-words) / ""; display: block; block-size: 0; overflow: hidden; visibility: hidden; font: var(--words-font); }
 /* No fill, line or shadow of its own: the page goes over into bgSubtle behind it, from above its top edge to the bottom of the screen. */
 .ds-root .ds-tabBar[data-set-container="docked"][data-set-fill="fade"] { position: relative; z-index: 0; background: none; }
-.ds-tabBar[data-set-container="docked"][data-set-fill="fade"]::before { --above: calc(var(--ds-size-touch) * 2); content: ""; position: absolute; z-index: -1; inset: calc(var(--above) * -1) 0 calc(var(--home, 0px) * -1); background: linear-gradient(transparent, color-mix(in srgb, var(--ds-color-bgSubtle) 80%, transparent) var(--above), var(--ds-color-bgSubtle)); pointer-events: none; }
+.ds-tabBar[data-set-container="docked"][data-set-fill="fade"]::before { --above: calc(var(--ds-size-touch) * 2); content: ""; position: absolute; z-index: -1; inset: calc(var(--above) * -1) 0 calc(var(--home, 0px) * -1); background: linear-gradient(transparent, var(--ds-color-bgSubtle) var(--above)); pointer-events: none; }
 /* A specimen stands alone, so its fade stops at the bar. */
 .lib-specimen-body:has(.ds-tabBar[data-set-container="docked"][data-set-fill="fade"]) { overflow: clip; }
 /* The sides and the bottom of a docked bar are the edge of the screen. */
