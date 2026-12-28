@@ -352,7 +352,7 @@ Screen Scaffold, no top bar and no bottom bar, `wash` `#2B2D5B` (the cover's sky
 1. Image `sample:2`, ratio `square`, centred, 73% of the content width.
 2. Text title "Slow Trains"; a row with Avatar tiny, picture `sample:5`, and Text label "Robin"; a row with Icon `globe` (small, muted) and Text caption muted "1h 52m".
 3. Split Row, `startGap` `none`, `glyphEdge` `start`. Start: Icon Buttons tertiary `download` "Download", `user` "Invite", `more` "More". End: Icon Button tertiary `refresh` "Shuffle", Icon Button primary `play`, solid, "Play" (`pause`, solid, while playing).
-4. Edge to Edge, `scroll`: Chips, selection `none`, scrolling, each with a leading icon: "Far" `plus`, "Dim" `sliders`, "List" `list`, "Rest" `filter`, "Warm" `edit`.
+4. Edge to Edge, `scroll`: Chips, selection `none`, scrolling, each with a leading icon: "Put in" `plus`, "Tune" `sliders`, "Cue" `list`, "Sift" `filter`, "Label" `edit`.
 5. Plain List Group of List Items, two lines, each with a leading Image (ratio `square`, the picture given) and a trailing Icon Button tertiary compact `more`: "Platform Nine" / "THE LAST BUS" `sample:3`, selected; "Window" / "Paper Harbour" `sample:4`; "Night Ferry" / "Low Tide Club" `sample:6`; "Two Stops Early" / "Fern and Fox" `sample:1`.
 
 ### `refWise`: Passes
@@ -391,12 +391,12 @@ The overlay is a Bottom Sheet, detent `content`, title "Permission requested", `
 
 View in `spotify`, dark. Follows the layout of search results in the Spotify mobile app.
 
-Screen Scaffold with Top Bar (leading `back`, `search`: tone `quiet`, icon `none`, value "l", placeholder "Search", no actions, `below`: Chips, selection `none`, scrolling: "At sea", "Outside", "With two friends", "Snow", "Asleep"); Tab Bar (Home `home`, Find `search` selected, Shelf `library`, Make `plus`); in the floating slot the Mini Player described below. Parts are `lg` apart, a part that starts with a Section Header `md` after the one before it.
+Screen Scaffold with Top Bar (leading `back`, `search`: tone `quiet`, icon `none`, value "l", placeholder "Search", no actions, `below`: Chips, selection `none`, scrolling: "Nearby", "Acoustic", "Heard this week", "Duets", "On film"); Tab Bar (Home `home`, Find `search` selected, Shelf `library`, Make `plus`); in the floating slot the Mini Player described below. Parts are `lg` apart, a part that starts with a Section Header `md` after the one before it.
 
 1. Plain List Group, one List Item, two lines: "Low Tide Club" with `titleIcon` `verified` / "Quintet", leading Avatar large, picture `sample:6`, trailing Button secondary compact "Listening".
 2. Section Header "Around Low Tide Club".
 3. Edge to Edge, `scroll`: Carousel, `peek`, items 122 units wide, Media Tiles with a title: `sample:3` "Harbour Hours"; `sample:5` "Low Tide Club Demos"; `sample:2` "Slow Trains".
-4. Plain List Group of List Items, two lines: "Lanterns" with `verified` / "Duet", leading Avatar large, initials "L", trailing Button secondary compact "Listen"; "Lark" with `verified` / "Soloist", leading Avatar large, picture `sample:4`, trailing Button secondary compact "Listen"; "Pocket Finds" / "Nine songs · By Robin", leading Image `sample:1`, trailing Icon Button tertiary compact `plusCircle` "Add"; "Wool jumpers" / "Warm", leading Image `sample:6`.
+4. Plain List Group of List Items, two lines: "Lanterns" with `verified` / "Duet", leading Avatar large, initials "L", trailing Button secondary compact "Listen"; "Lark" with `verified` / "Soloist", leading Avatar large, picture `sample:4`, trailing Button secondary compact "Listen"; "Pocket Finds" / "Nine songs · By Robin", leading Image `sample:1`, trailing Icon Button tertiary compact `plusCircle` "Add"; "Wool jumpers" / "A mood for winter", leading Image `sample:6`.
 5. Section Header "Seen on film".
 6. Edge to Edge, `scroll`: Carousel, `peek`, items 280 units wide, Media Tiles, shape `wide`, without words, each named by its accessibility label: `sample:2` "Slow Trains, on film"; `sample:3` "Harbour Hours, on film".
 
@@ -410,7 +410,7 @@ View in `spotify`, dark. Follows the layout of the Home tab in the Spotify mobil
 
 Screen Scaffold, no top bar; the same Tab Bar with Home selected; the same Mini Player. Parts are `lg` apart, parts 3 and 4 `xl` after the one before.
 
-1. Edge to Edge, `scroll`: Chips, single selection, scrolling, with `leading` Avatar small, picture `sample:5`, accessibility label "Robin": "Lit" (selected), "Quiet", "Outdoors", "With Robin".
+1. Edge to Edge, `scroll`: Chips, single selection, scrolling, with `leading` Avatar small, picture `sample:5`, accessibility label "Robin": "Now" (selected), "Quiet", "Outdoors", "With Robin".
 2. Grid of two of Action Tiles, layout `inline`, no caption, each with a picture: "Night Ferry Demo" `sample:6`; "Pocket Finds" `sample:1`; "Slow Trains" `sample:2`; "Low Tide Club" `sample:3`; "Good Things" (no picture: glyph `heart`, solid); "Fern and Fox II" `sample:4`; "Paper Harbour" `sample:5`; "Two Stops Early Again" `sample:1`.
 3. Surface, level `sunken`, corner `lg`, at least 220 units tall, its content centred both ways, `sm` apart, with at least `xxl` of space above and below it: Text display in the accent tone "One song, one lamp"; Text body in the accent tone "Put both in the window and see who waves."; `lg` further down, Button primary compact "Light it".
 4. Section Header "For a slow Sunday".
@@ -449,7 +449,7 @@ View in `spotify`, dark. Drawn on the web only. Follows the layout of the page o
 Screen Scaffold, `wash` `#2C3F95`, in light mode `#C9D1F7`. Top Bar, size `large`, leading `back`, title "Kept for Winter", subtitle "Six hours of music". The Tab Bar of `refSpotifyMix` with Shelf selected. In the floating slot the Mini Player of `refSpotifySearch` with progress 0.94 and, `lg` above it, a row that runs to the end edge of the screen: Icon Button primary compact `close` "Close the moods" and a scrolling Button Group of primary Buttons "Drizzle", "Slow", "Brass Band", "Trains", "Kitchen". They are Buttons and not Chips because the list would show through Chips. Parts are `lg` apart.
 
 1. Split Row, `glyphEdge` `start`, `endGap` `none`: Icon Button tertiary `download` "Download"; Icon Button tertiary `transfer` "Shuffle" and the play button of `refSpotify`.
-2. Edge to Edge, `scroll`: Chips, selection `multiple`, scrolling, each with a leading icon: "Unheard" `bell`, "By mood" `sliders` selected, "Long ones" `clock`, "Sung at home" `home`, "With words" `note`.
+2. Edge to Edge, `scroll`: Chips, selection `multiple`, scrolling, each with a leading icon: "Favourites" `star`, "By mood" `sliders` selected, "Long ones" `clock`, "Played at home" `home`, "With words" `note`.
 3. Rows as on `refSpotifyMix`: "Night Ferry" / "Low Tide Club" `sample:6`; "Kettle Weather" / "The Slow Lamps", the drawing of `refSpotifyPlaying`; "Platform Nine" / "THE LAST BUS" `sample:3`; "Two Stops Early" / "Fern and Fox" `sample:1`; "Fog Signal" / "Paper Harbour" `sample:4`; "Small Brass" / "Lanterns" `sample:5`; "Harbour Hours" / "Low Tide Club" `sample:2`; "Wet Boots" / "Lanterns" `sample:3`.
 
 ### `refSpotifyCreate`: Things to make
@@ -458,7 +458,7 @@ View in `spotify`, dark. Drawn on the web only. Follows the layout of the menu f
 
 Screen Scaffold with Top Bar (Avatar small, picture `sample:5`, "Robin", in the leading place, title "On the Shelf", actions `download` "Downloads", `search` "Search the shelf", `plus` "Add", `below`: Chips, selection `none`, "Evening", "With friends", "Long drives", "Unplayed") and the Tab Bar of `refSpotifyMix` with Shelf selected. Parts are `sm` apart.
 
-1. Split Row, `glyphEdge` `end`: Button tertiary compact `chevronsUpDown` "By colour"; Icon Button tertiary compact `grid` "Show as a grid".
+1. Split Row, `glyphEdge` `end`: Button tertiary compact `chevronsUpDown` "My own order"; Icon Button tertiary compact `grid` "Show as a grid".
 2. Plain List Group of nine List Items, two lines, with a leading Image, or an Avatar large for an artist: "Kept for Winter", "Lanterns", "Lamplight Mix", "Rainy Kitchen", "Harbour Hours", "Lark", "Slow Trains", "Paper Harbour", "Fog Signal".
 
 Over it, open from the start, a Bottom Sheet, detent `content`, title "Make something", without actions. Its content is a plain List Group of List Items, two lines, each with a leading Avatar large with an icon: "Song diary" / "One song a day and a line about why" `note`; "Swap box" / "Leave a song, take a song" `gift`; "Road music" / "As long as the drive, to the minute" `clock`; "Letter in songs" / "Six songs that say it for you" `mail`; "Lullaby" / "Gets quieter until it stops" `music`.

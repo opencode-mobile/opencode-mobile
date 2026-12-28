@@ -25,7 +25,7 @@
           inset("73%", ctx.render("image", { source: "sample:2", ratio: "square", accessibilityLabel: "Playlist cover" })),
           group(ctx, [text(ctx, "title", "Slow Trains"), row(ctx, [ctx.render("avatar", { size: "tiny", content: "image", source: "sample:5", initials: "RO", accessibilityLabel: "Robin" }), text(ctx, "label", "Robin")]), row(ctx, [ctx.render("icon", { glyph: "globe", size: "small", tone: "muted" }), text(ctx, "caption", "1h 52m", "muted")])]),
           split(ctx, [button("download", "Download"), button("user", "Invite"), button("more", "More")], [button("refresh", "Shuffle"), playButton(ctx, state)], { startGap: "none", glyphEdge: "start" }),
-          scrolling(ctx, "chips", { selection: "none", layout: "scroll", accessibilityLabel: "Playlist tools", items: [["Far", "plus"], ["Dim", "sliders"], ["List", "list"], ["Rest", "filter"], ["Warm", "edit"]].map(([label, leadingIcon]) => ({ label, leadingIcon })) }),
+          scrolling(ctx, "chips", { selection: "none", layout: "scroll", accessibilityLabel: "Playlist tools", items: [["Put in", "plus"], ["Tune", "sliders"], ["Cue", "list"], ["Sift", "filter"], ["Label", "edit"]].map(([label, leadingIcon]) => ({ label, leadingIcon })) }),
           rows(ctx, [["Platform Nine", "THE LAST BUS", "sample:3"], ["Window", "Paper Harbour", "sample:4"], ["Night Ferry", "Low Tide Club", "sample:6"], ["Two Stops Early", "Fern and Fox", "sample:1"]].map(track)),
         ]),
       });
@@ -58,7 +58,7 @@
       const artist = (title, subtitle, avatar) => ({ title, titleIcon: "verified", titleIconLabel: "Verified", subtitle, pressable: true, lines: "two", leadingSlot: ctx.render("avatar", { size: "large", accessibilityLabel: title, ...avatar }), trailing: "control", trailingContent: ctx.render("button", followButton(state, title)) });
       const picture = (source) => ({ content: "image", source });
       return screen(ctx, {
-        topBar: ctx.render("topBar", { leading: "back", title: "", actions: [], search: { tone: "quiet", icon: "none", state: "filled", value: "l", placeholder: "Search" }, below: ctx.render("chips", { selection: "none", layout: "scroll", accessibilityLabel: "Good for", items: ["At sea", "Outside", "With two friends", "Snow", "Asleep"].map((label) => ({ label })) }) }),
+        topBar: ctx.render("topBar", { leading: "back", title: "", actions: [], search: { tone: "quiet", icon: "none", state: "filled", value: "l", placeholder: "Search" }, below: ctx.render("chips", { selection: "none", layout: "scroll", accessibilityLabel: "Narrow the results", items: ["Nearby", "Acoustic", "Heard this week", "Duets", "On film"].map((label) => ({ label })) }) }),
         bottomBar: musicTabs(ctx, 1),
         floating: player(ctx, state),
         // What starts with a Section Header stands closer to what is before it.
@@ -68,7 +68,7 @@
           rows(ctx, [
             artist("Lanterns", "Duet", { initials: "L" }), artist("Lark", "Soloist", picture("sample:4")),
             { title: "Pocket Finds", subtitle: "Nine songs · By Robin", pressable: true, lines: "two", leadingSlot: cover(ctx, "sample:1", "Cover"), trailing: "control", trailingContent: ctx.render("iconButton", { emphasis: "tertiary", size: "compact", glyph: "plusCircle", accessibilityLabel: "Add" }) },
-            { title: "Wool jumpers", subtitle: "Warm", lines: "two", leadingSlot: cover(ctx, "sample:6", "Cover") },
+            { title: "Wool jumpers", subtitle: "A mood for winter", lines: "two", leadingSlot: cover(ctx, "sample:6", "Cover") },
           ])]),
           section(ctx, "Seen on film", [carousel(ctx, 280, "Seen on film", [["sample:2", "Slow Trains, on film"], ["sample:3", "Harbour Hours, on film"]].map(([source, accessibilityLabel]) => tile(ctx, { source, shape: "wide", accessibilityLabel })))]),
         ], "md"),
@@ -88,7 +88,7 @@
         floating: player(ctx, state),
         content: blocks(ctx, [
           column(ctx, [
-            scrolling(ctx, "chips", { selection: "single", layout: "scroll", leading: ctx.render("avatar", { size: "small", content: "image", source: "sample:5", initials: "RO", accessibilityLabel: "Robin" }), selected: [0], accessibilityLabel: "Show", items: ["Lit", "Quiet", "Outdoors", "With Robin"].map((label) => ({ label })) }),
+            scrolling(ctx, "chips", { selection: "single", layout: "scroll", leading: ctx.render("avatar", { size: "small", content: "image", source: "sample:5", initials: "RO", accessibilityLabel: "Robin" }), selected: [0], accessibilityLabel: "Show", items: ["Now", "Quiet", "Outdoors", "With Robin"].map((label) => ({ label })) }),
             ctx.render("grid", { columns: "two", items: [["Night Ferry Demo", "sample:6"], ["Pocket Finds", "sample:1"], ["Slow Trains", "sample:2"], ["Low Tide Club", "sample:3"], ["Good Things"], ["Fern and Fox II", "sample:4"], ["Paper Harbour", "sample:5"], ["Two Stops Early Again", "sample:1"]].map(shortcut) }),
           ]),
           ctx.render("surface", { level: "sunken", corner: "lg", content: `<div class="screen-breath" style="--tall:220px">${group(ctx, [text(ctx, "display", "One song, one lamp", "accent"), text(ctx, "body", "Put both in the window and see who waves.", "accent"), ctx.render("button", { size: "compact", label: "Light it" })])}</div>` }),
@@ -180,7 +180,7 @@
         floating: (state.moods === false ? "" : moods) + player(ctx, state, 0.94),
         content: column(ctx, [
           split(ctx, [plain(ctx, "download", "Download")], [plain(ctx, "transfer", "Shuffle"), playButton(ctx, state)], { glyphEdge: "start", endGap: "none" }),
-          tools(ctx, "Show", [["Unheard", "bell"], ["By mood", "sliders"], ["Long ones", "clock"], ["Sung at home", "home"], ["With words", "note"]], { selection: "multiple", selected: [1] }),
+          tools(ctx, "Show", [["Favourites", "star"], ["By mood", "sliders"], ["Long ones", "clock"], ["Played at home", "home"], ["With words", "note"]], { selection: "multiple", selected: [1] }),
           rows(ctx, [["Night Ferry", "Low Tide Club", "sample:6"], ["Kettle Weather", "The Slow Lamps", LIGHTHOUSE_COVER], ["Platform Nine", "THE LAST BUS", "sample:3"], ["Two Stops Early", "Fern and Fox", "sample:1"], ["Fog Signal", "Paper Harbour", "sample:4"], ["Small Brass", "Lanterns", "sample:5"], ["Harbour Hours", "Low Tide Club", "sample:2"], ["Wet Boots", "Lanterns", "sample:3"]].map(song(ctx))),
         ]),
       });
@@ -204,7 +204,7 @@
         topBar: ctx.render("topBar", { title: "On the Shelf", leadingContent: ctx.render("avatar", { size: "small", content: "image", source: "sample:5", initials: "RO", accessibilityLabel: "Robin" }), actions: [{ glyph: "download", label: "Downloads" }, { glyph: "search", label: "Search the shelf" }, { glyph: "plus", label: "Add" }], below: ctx.render("chips", { selection: "none", layout: "scroll", accessibilityLabel: "Show", items: ["Evening", "With friends", "Long drives", "Unplayed"].map((label) => ({ label })) }) }),
         bottomBar: musicTabs(ctx, 2),
         content: group(ctx, [
-          split(ctx, [ctx.render("button", { size: "compact", emphasis: "tertiary", leadingIcon: "chevronsUpDown", label: "By colour" })], [plain(ctx, "grid", "Show as a grid", "compact")], { glyphEdge: "end" }),
+          split(ctx, [ctx.render("button", { size: "compact", emphasis: "tertiary", leadingIcon: "chevronsUpDown", label: "My own order" })], [plain(ctx, "grid", "Show as a grid", "compact")], { glyphEdge: "end" }),
           rows(ctx, [["Kept for Winter", "Six hours · Robin", { source: JAR_COVER }], ["Lanterns", "Four records", { initials: "L" }], ["Lamplight Mix", "Two hours · Quiet", { source: LANTERNS_PICTURE }], ["Rainy Kitchen", "One hour · Robin", { source: "sample:4" }], ["Harbour Hours", "Nine songs · Low Tide Club", { source: "sample:3" }], ["Lark", "Two records", { content: "image", source: "sample:1", initials: "L" }], ["Slow Trains", "Two hours · Robin", { source: "sample:6" }], ["Paper Harbour", "One record", { content: "image", source: "sample:5", initials: "PH" }], ["Fog Signal", "One song · Paper Harbour", { source: "sample:4" }]].map(kept)),
         ]),
       }, state.closed ? "" : createSheet(ctx));
