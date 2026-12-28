@@ -138,6 +138,9 @@
       "zalando.link": { "text": "label", "padX": "xs" },
       "zalando.block": { "text": "caption", "radius": "sm" }
     },
+    "card": {
+      "zalando.level": { "pad": "lg", "outset": "md" }
+    },
     "divider": {
       "zalando.between": { "inset": "none" }
     },
@@ -149,7 +152,7 @@
       "quiet": { "fill": "neutral" }
     },
     "topBar": {
-      "ruled": { "rule": "hairline", "ruleAlways": "true", "ruleAbove": "true" }
+      "ruled": { "rule": "hairline", "ruleAlways": "true", "ruleAbove": "true", "leadingGap": "lg" }
     },
     "screenScaffold": {
       "tight": { "padX": "md" },

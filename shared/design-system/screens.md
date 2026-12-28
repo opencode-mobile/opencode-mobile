@@ -582,7 +582,7 @@ View in `wise`, light. Follows the layout of a balance chart in the Wise mobile 
 
 Screen Scaffold with Top Bar (leading `back`, no title, action Icon Button `info` "About growth"); `placement` `spread`.
 
-1. `xs` apart: Text body muted "Growth in June"; Text display "3.42 EUR"; Text body muted "0.30 EUR more than in May".
+1. `xs` apart: Text body muted "Growth in June"; Text figure "3.42 EUR"; Text body muted "0.30 EUR more than in May".
 2. Charts, kind `bar`, height 160, label "Growth by month", summary "15.98 EUR in 6 months", the last one chosen: "Jan" 2.10, "Feb" 1.80, "Mar" 2.64, "Apr" 2.90, "May" 3.12, "Jun" 3.42; in words "2.10 EUR". For "Year" these come first: "Jul" 0.90, "Aug" 1.05, "Sep" 1.20, "Oct" 1.10, "Nov" 1.46, "Dec" 1.70, and the summary is "23.39 EUR in 12 months".
 3. Segmented Control, width `fill`, label "Period": "6 months" selected, "Year".
 4. List Group of Key Value Rows: "Rate today" / "2.14%"; "Paid out" / "Every month".
@@ -860,7 +860,7 @@ View in `zalando`, light. Follows the layout of the last tab in the Zalando mobi
 
 Screen Scaffold, look `roomy`.
 
-1. Tonal Card, `md` nearer to both edges than the page, with a line of Text and a Tag, look `plain`, Text heading, Text caption, and a `chevronRight` button. The app fills this card with a gradient of its orange.
+1. Tonal Card, look `zalando.level`, `md` nearer to both edges than the page, with a line of Text and a Tag, look `plain`, Text heading, Text caption, and a `chevronRight` button. The app fills this card with a gradient of its orange.
 2. Text display.
 3. In one line, laid out by the screen: Chips, `single`, three, the second chosen; a vertical Divider, look `zalando.between`; a secondary Button, look `zalando.plain`.
 4. A Section Header with `band` `sunken`, and a plain List Group of seven rows with a glyph and a chevron, one with a Tag, look `quiet`.

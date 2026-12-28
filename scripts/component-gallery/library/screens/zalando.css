@@ -16,8 +16,6 @@
 .screen-zalando-kept > .end { display: grid; align-content: space-between; justify-items: center; block-size: 100%; }
 .screen-zalando-kept > .end > div { display: grid; }
 .screen-zalando-choice { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-space-sm); }
-/* The level card stands nearer to the edge than the page's text. */
-.screen-zalando-level { margin-inline: calc(var(--ds-space-md) * -1); }
 /* A list that starts right under the bar, at the page's edge. */
 .screen-zalando-index { padding-inline: var(--ds-screenScaffold-padX); }
 .screen-zalando-links { display: flex; gap: var(--ds-space-md); overflow: hidden; margin-inline-end: calc(var(--ds-space-lg) * -1); }
