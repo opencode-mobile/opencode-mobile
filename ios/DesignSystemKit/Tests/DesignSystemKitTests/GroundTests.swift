@@ -74,8 +74,34 @@ struct GroundTests {
         for (words, size) in [("W", DSAvatar.Size.tiny), ("WM", .small), ("WMW", .medium)] {
             func avatar(_ text: DynamicTypeSize) throws -> CGImage { try picture(DSAvatar(words, size: size).dynamicTypeSize(text), theme: theme) }
             #expect(try avatar(.accessibility5).width == avatar(.large).width, "\(words)")
+            // Larger text than there is room for draws as large as there is room.
+            func grown(_ growth: CGFloat) throws -> CGImage { try picture(DSAvatar(words, size: size).environment(\.dsTextFit, growth), theme: theme) }
+            #expect(try !differ(grown(3), grown(5)), "\(words)")
         }
         #expect(DSAvatar.fit(1) == 0.6 && DSAvatar.fit(2) == 0.45 && DSAvatar.fit(3) == 0.36 && DSAvatar.fit(4) == 0.3)
+    }
+
+    /// The renderer of these tests does not grow anything with the text size, so the text is made as much larger here. The glyph
+    /// stays small, which leaves less room than there is on a device.
+    @Test(arguments: ["docked", "floating"], ["none", "pill"])
+    func aCountStaysInsideTheTabBarAtTheLargestTextSize(container: String, indicator: String) throws {
+        let base = try theme("opencode", dark: false).overriding("tabBar", ["container": container, "indicator": indicator, "fill": "surface", "stroke": "none", "badgeTone": "danger"])
+        let theme = base.with(colors: base.colors.replacing([.danger: .red]), wash: nil), above: CGFloat = 60
+        for labels in [DSTabBarLabels.always, .none] {
+            func badge(_ growth: CGFloat) throws -> CGRect {
+                let bar = DSTabBar([DSTabBarItem(id: 0, glyph: .home, label: "A"), DSTabBarItem(id: 1, glyph: .chart, label: "B", badge: 3)], selection: .constant(0), labels: labels)
+                return try red(picture(bar.dynamicTypeSize(.accessibility5).environment(\.dsTextFit, growth).padding(.top, above), width: 300, theme: theme))
+            }
+            let usual = try badge(1), large = try badge(2.6)
+            #expect(large.minY >= above, "\(labels)")
+            #expect(large.minY < above + 1, "\(labels): it takes all the room there is")
+            if labels == .none { #expect(large.height > usual.height, "it grows") }
+        }
+    }
+
+    @Test func aCountThatHasRoomKeepsItsSize() {
+        #expect(DSBadgeFit.scale(height: 20, bottom: 30) == 1 && DSBadgeFit.scale(height: 20, bottom: 20) == 1)
+        #expect(DSBadgeFit.scale(height: 40, bottom: 30) == 0.75)
     }
 
     @Test func aTabBarWithoutRoomKeepsOnlyTheSelectedLabel() {

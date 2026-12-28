@@ -210,12 +210,22 @@ struct DSTabPlaces: Layout {
     }
 }
 
+/// A badge on the glyph of a bar's item never crosses the top of the bar, and the bar does not grow for it.
+enum DSBadgeFit {
+    /// The room of one item.
+    static let space = "dsTabItem"
+
+    /// `bottom` is how far the badge's lower edge is under the bar's top.
+    static func scale(height: CGFloat, bottom: CGFloat) -> CGFloat { height > 0 ? min(1, max(0, bottom) / height) : 1 }
+}
+
 private struct DSTabBarButton<ID: Hashable>: View {
     let item: DSTabBarItem<ID>
     let isSelected: Bool
     let labels: DSTabBarLabels
     let action: () -> Void
     @Environment(\.dsTheme) private var theme
+    @Environment(\.layoutDirection) private var layoutDirection
     @DSIconScale private var iconScale
 
     private var style: DSComponentStyle { theme.component("tabBar") }
@@ -244,6 +254,7 @@ private struct DSTabBarButton<ID: Hashable>: View {
             }
             .padding(theme.space.xs)
             .frame(maxWidth: .infinity, minHeight: theme.size.row, maxHeight: .infinity)
+            .coordinateSpace(.named(DSBadgeFit.space))
             .overlay(alignment: .top) {
                 if isSelected, indicator == .bar {
                     dsShape(radius).fill(colors.bar).frame(height: theme.stroke.thick).padding(.horizontal, theme.space.md)
@@ -275,9 +286,19 @@ private struct DSTabBarButton<ID: Hashable>: View {
             }
         }
         .fixedSize()
+        // It grows with the text only as long as it stays inside the bar. Its lower corner stays where it is.
+        .visualEffect { [room = roomOverItem, corner = layoutDirection == .rightToLeft ? UnitPoint.bottomTrailing : .bottomLeading] badge, place in
+            badge.scaleEffect(DSBadgeFit.scale(height: place.size.height, bottom: place.frame(in: .named(DSBadgeFit.space)).maxY + room), anchor: corner)
+        }
         .padding(.leading, side * 0.75)
         .padding(.bottom, side * 0.4)
         .accessibilityHidden(true)
+    }
+
+    /// What the bar has over its items, under its edge or its line.
+    private var roomOverItem: CGFloat {
+        let floats = style.option("container", as: DSTabBarContainer.self) == .floating
+        return floats || style.option("indicator", as: DSTabBarIndicator.self) == .pill ? theme.space.xs : 0
     }
 
     private func fill(_ indicator: DSTabBarIndicator, _ colors: DSSelectionColors) -> DSFillStyle {
