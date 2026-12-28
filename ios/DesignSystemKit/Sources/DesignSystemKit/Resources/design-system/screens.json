@@ -42,6 +42,7 @@
     { "id": "refRedditFeed", "title": "Discussion feed", "group": "reddit", "mode": "dark", "webOnly": true },
     { "id": "refRedditThread", "title": "Post and replies", "group": "reddit", "mode": "dark", "webOnly": true },
     { "id": "refRedditSearch", "title": "Search a discussion app", "group": "reddit", "mode": "light", "webOnly": true },
+    { "id": "refRedditProfile", "title": "Your page", "group": "reddit", "mode": "dark", "webOnly": true },
     { "id": "refBoltHome", "title": "Travel home", "group": "bolt", "mode": "light", "webOnly": true },
     { "id": "refBoltChoose", "title": "Choose a car", "group": "bolt", "mode": "light", "webOnly": true },
     { "id": "refBoltRide", "title": "Car on its way", "group": "bolt", "mode": "light", "webOnly": true },

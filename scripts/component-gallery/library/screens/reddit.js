@@ -67,6 +67,32 @@
     }),
   });
 
+  /** One number of a person's page over what it counts. */
+  const figure = (ctx, value, label) => ctx.stack([text(ctx, "bodyStrong", value), text(ctx, "caption", label, "muted")], { gap: "none" });
+  defineScreen({
+    id: "refRedditProfile",
+    title: "Your page",
+    summary: "Made for Reddit, dark. A person, four numbers, four tabs and what they posted.",
+    render: (ctx) => screen(ctx, {
+      topBar: ctx.render("topBar", { title: "", leadingContent: ctx.render("button", { size: "compact", emphasis: "tertiary", label: "robin_oakes", trailingIcon: "chevronDown" }), actions: [{ glyph: "search", label: "Search your page" }, { glyph: "settings", label: "Settings" }, { glyph: "moreVertical", label: "More" }] }),
+      bottomBar: forumTabs(ctx, 3),
+      content: group(ctx, [
+        split(ctx, [`<div class="screen-reddit-portrait">${ctx.render("mediaTile", { shape: "circle", source: "sample:5", title: "", caption: "", accessibilityLabel: "Your picture" })}</div>`], [ctx.render("button", { size: "compact", emphasis: "secondary", label: "Change" }), ctx.render("button", { size: "compact", label: "Write" })], { align: "top" }),
+        ctx.stack([text(ctx, "title", "Robin of the Quay"), text(ctx, "caption", "p/robin_oakes · 12 readers", "muted")], { gap: "xxs" }),
+        row(ctx, [ctx.render("link", { placement: "standalone", emphasis: "quiet", label: "Add your website", trailingIcon: "chevronRight" }), ctx.render("link", { placement: "standalone", emphasis: "quiet", label: "9 ribbons", trailingIcon: "chevronRight" })], "lg"),
+        `<div class="screen-reddit-figures">${[["3.1k", "Thanks"], ["58", "Posts"], ["6y", "Here for"], ["5", "Groups"]].map(([value, label]) => figure(ctx, value, label)).join(ctx.render("divider", { axis: "vertical" }))}</div>`,
+        wide(ctx, ctx.render("tabs", { width: "fill", selected: 0, accessibilityLabel: "Your page", items: ["Posts", "Replies", "Kept", "About"].map((label) => ({ label })) })),
+        row(ctx, [pill(ctx, "Sort and filter", "sliders")]),
+        ctx.render("actionTile", { layout: "inline", glyph: "eye", label: "Everyone sees every post", caption: "" }),
+        wide(ctx, ctx.render("divider")),
+        feed(ctx, [
+          post(ctx, { name: "g/smallharbours", when: "3w", look: photo("sample:3"), title: "I counted the lamps on the north quay so that you do not have to", body: [ctx.render("image", { source: "sample:6", ratio: "wide", accessibilityLabel: "Lit windows at night" })], votes: "88", replies: "31" }),
+          post(ctx, { name: "g/slowbread", when: "2mo", look: { initials: "SB" }, title: "The apple starter: an update", body: [text(ctx, "body", "My grandmother was right.", "muted")], votes: "140", replies: "26" }),
+        ]),
+      ]),
+    }),
+  });
+
   const SAYING = "- **Taste and keeping:** most people say it stays good for longer. [“Day four and still soft.”](https://bread.example.com)\n- **Time:** many warn that the first month is slow and a little sticky.";
   defineScreen({
     id: "refRedditSearch",

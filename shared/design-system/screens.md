@@ -21,7 +21,7 @@ order in the file is the order within a group. "Screens" in `playground.md` says
 | Linear | `refLinear`, `refLinearReviews`, `refLinearIssues`, `refLinearInbox`, `refLinearHome`; web only: `refLinearIssue`, `refLinearProperties`, `refLinearChat` |
 | Spotify | `refSpotify`, `refSpotifySearch`, `refSpotifyHome`; `refSpotifyMix`, `refSpotifyPlaying`, `refSpotifyLiked`, `refSpotifyCreate` (web only) |
 | Wise | `refWise`, `refWiseRecipients`, `refWiseHome`, `refWiseCurrency`, `refWiseInterest`; `refWisePayments`, `refWiseConsent`, `refWiseIntro`, `refWiseGuide`, `refWiseAccount` (web only) |
-| Reddit | `refRedditFeed`, `refRedditThread`, `refRedditSearch` (web only) |
+| Reddit | `refRedditFeed`, `refRedditThread`, `refRedditSearch`, `refRedditProfile` (web only) |
 | Bolt | `refBoltHome`, `refBoltChoose`, `refBoltRide`, `refBoltActivity`, `refBoltAccount`, `refBoltRoute` (web only) |
 | Trade Republic | `refTradeRepublicHome`, `refTradeRepublicItem`, `refTradeRepublicLog`, `refTradeRepublicBrowse`, `refTradeRepublicProfile`, `refTradeRepublicPin` (web only) |
 | Zalando | `refZalandoHome`, `refZalandoFind`, `refZalandoList`, `refZalandoBoards`, `refZalandoAccount`, `refZalandoItem` (web only) |
@@ -657,6 +657,21 @@ Screen Scaffold with Top Bar (leading `back`, `search`: tone `quiet`, with a val
 2. Icon `bolt` with Text heading; an Avatar Group with Text body muted; Rendered Markdown with two list items; Button secondary, `fill`, "Show more".
 3. Section Header "Posts", action "See all"; two results: a byline, Text label, Text caption muted.
 4. Section Header "Groups"; a plain List Group of two List Items with an Avatar and a compact Button, "Join" or "Joined".
+
+### `refRedditProfile`: Your page
+
+View in `reddit`, dark. Drawn on the web only. Follows the layout of a person's own profile in the Reddit mobile app. The layout follows a picture of the app; the second post is our own.
+
+Screen Scaffold with Top Bar (Button tertiary compact "robin_oakes", trailing icon `chevronDown`, in the leading place, no title, actions `search`, `settings`, `moreVertical`) and the Tab Bar of `refRedditFeed` with You selected. Parts are `sm` apart.
+
+1. Split Row, align `top`. Start: Media Tile, shape `circle`, picture `sample:5`, no words, 88 units wide. End: Button secondary compact "Change", Button primary compact "Write".
+2. `xxs` apart: Text title "Robin of the Quay"; Text caption muted "p/robin_oakes · 12 readers".
+3. A row, `lg` apart, of Links standalone, `quiet`, trailing icon `chevronRight`: "Add your website", "9 ribbons".
+4. Four numbers spread over the width with vertical Dividers between them, each Text bodyStrong over Text caption muted: "3.1k" / "Thanks"; "58" / "Posts"; "6y" / "Here for"; "5" / "Groups". They wrap when they do not fit.
+5. Edge to Edge: Tabs, width `fill`: "Posts" selected, "Replies", "Kept", "About".
+6. Button secondary compact `sliders` "Sort and filter".
+7. Action Tile, `inline`, `eye`, "Everyone sees every post", no caption. An Edge to Edge Divider.
+8. Two posts as on `refRedditFeed`, one with an Image, ratio `wide`, and one with Text body muted.
 
 ### `refBoltHome`: Travel home
 
