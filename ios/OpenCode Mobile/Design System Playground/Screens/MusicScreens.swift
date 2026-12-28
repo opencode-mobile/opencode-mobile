@@ -11,21 +11,21 @@ struct MusicSearchScreen: View {
     @Environment(PlaygroundModel.self) private var model
     @Environment(\.dsTheme) private var theme
 
-    private static let kinds = ["Artists", "Playlists", "Genres & Moods", "Songs", "Albums"]
+    private static let kinds = ["Nearby", "Acoustic", "Heard this week", "Duets", "On film"]
     private static let featuring: [(DSSamplePicture, String)] = [
-        (.three, "Harbour Hours"), (.five, "Low Tide Club Radio"), (.two, "Slow Trains"),
+        (.three, "Harbour Hours"), (.five, "Low Tide Club Demos"), (.two, "Slow Trains"),
     ]
-    private static let videos: [(DSSamplePicture, String)] = [(.two, "Slow Trains, music video"), (.three, "Harbour Hours, music video")]
+    private static let videos: [(DSSamplePicture, String)] = [(.two, "Slow Trains, on film"), (.three, "Harbour Hours, on film")]
 
     var body: some View {
-        MusicScaffold(place: "Search", isPlaying: $isPlaying, notices: notices) {
+        MusicScaffold(place: "Find", isPlaying: $isPlaying, notices: notices) {
             // A part with a header is closer to the one before it.
             VStack(alignment: .leading, spacing: theme.space.md) {
-                DSListGroup { artist("Low Tide Club") { face("L", .six) } }
+                DSListGroup { artist("Low Tide Club", "Quintet") { face("L", .six) } }
                 ScreenColumn {
                     ScreenGroup {
-                        DSSectionHeader("Featuring Low Tide Club")
-                        TileRow(width: 122, label: "Featuring Low Tide Club", count: Self.featuring.count) { index in
+                        DSSectionHeader("Around Low Tide Club")
+                        TileRow(width: 122, label: "Around Low Tide Club", count: Self.featuring.count) { index in
                             let (picture, title) = Self.featuring[index]
                             return DSMediaTile(.sample(picture), title: title) { notices.tap(title) }
                         }
@@ -33,8 +33,8 @@ struct MusicSearchScreen: View {
                     results
                 }
                 ScreenGroup {
-                    DSSectionHeader("Music videos")
-                    TileRow(width: 280, label: "Music videos", count: Self.videos.count) { index in
+                    DSSectionHeader("Seen on film")
+                    TileRow(width: 280, label: "Seen on film", count: Self.videos.count) { index in
                         let (picture, name) = Self.videos[index]
                         return DSMediaTile(.sample(picture), shape: .wide, accessibilityLabel: name) { notices.tap(name) }
                     }
@@ -46,7 +46,7 @@ struct MusicSearchScreen: View {
                 leading: .back, leadingLabel: "Back", onLeading: { model.open(page: nil) },
                 below: {
                     DSEdgeToEdge(kind: .scroll) {
-                        DSChips(Self.kinds.map { DSInputOption($0, label: $0) }, accessibilityLabel: "Kinds of result") { notices.tap($0) }
+                        DSChips(Self.kinds.map { DSInputOption($0, label: $0) }, accessibilityLabel: "Narrow the results") { notices.tap($0) }
                     }
                 }
             )
@@ -55,15 +55,15 @@ struct MusicSearchScreen: View {
 
     private var results: some View {
         DSListGroup {
-            artist("Lanterns") { DSAvatar("L", size: .large) }
-            artist("Lark") { face("L", .four) }
+            artist("Lanterns", "Duet") { DSAvatar("L", size: .large) }
+            artist("Lark", "Soloist") { face("L", .four) }
             DSListItem(
-                "Weekly Finds", subtitle: "Playlist · Made for you", lines: .two, leading: .avatar, trailing: .control,
-                controlIsSeparate: true, action: { notices.tap("Weekly Finds") }
+                "Pocket Finds", subtitle: "Nine songs · By Robin", lines: .two, leading: .avatar, trailing: .control,
+                controlIsSeparate: true, action: { notices.tap("Pocket Finds") }
             ) { DSImage(.sample(.one)) } trailingContent: {
                 DSIconButton(.plusCircle, accessibilityLabel: "Add", emphasis: .tertiary, size: .compact) { notices.tap("Add") }
             }
-            DSListItem("Long winter?", subtitle: "Genre", lines: .two, leading: .avatar, action: { notices.tap("Long winter?") }, leadingContent: {
+            DSListItem("Wool jumpers", subtitle: "A mood for winter", lines: .two, leading: .avatar, action: { notices.tap("Wool jumpers") }, leadingContent: {
                 DSImage(.sample(.six))
             })
         }
@@ -73,12 +73,12 @@ struct MusicSearchScreen: View {
         DSAvatar(initials, size: .large, content: .image, source: .sample(picture))
     }
 
-    private func artist(_ name: String, @ViewBuilder face: () -> some View) -> some View {
+    private func artist(_ name: String, _ kind: String, @ViewBuilder face: () -> some View) -> some View {
         DSListItem(
-            name, titleIcon: .verified, titleIconLabel: "Verified", subtitle: "Artist", lines: .two, leading: .avatar, trailing: .control,
+            name, titleIcon: .verified, titleIconLabel: "Verified", subtitle: kind, lines: .two, leading: .avatar, trailing: .control,
             controlIsSeparate: true, action: { notices.tap(name) }, leadingContent: face
         ) {
-            DSButton(followed.contains(name) ? "Following" : "Follow", emphasis: .secondary, size: .compact) {
+            DSButton(followed.contains(name) ? "Listening" : "Listen", emphasis: .secondary, size: .compact) {
                 followed.formSymmetricDifference([name])
             }
             // Which one, for a person who hears only the button.
@@ -89,18 +89,18 @@ struct MusicSearchScreen: View {
 
 /// Follows the layout of the Home tab in the Spotify app.
 struct MusicHomeScreen: View {
-    @State private var kind: String? = "All"
+    @State private var kind: String? = "Now"
     @State private var isPlaying = false
     @State private var notices = ScreenNotices()
     @Environment(\.dsTheme) private var theme
 
     private static let mixes: [(name: String, picture: DSSamplePicture?)] = [
-        ("Night Ferry Radio", .six), ("Weekly Finds", .one), ("Slow Trains", .two), ("Low Tide Club", .three),
-        ("Liked Songs", nil), ("Fern and Fox Mix", .four), ("Paper Harbour", .five), ("Two Stops Early Radio", .one),
+        ("Night Ferry Demo", .six), ("Pocket Finds", .one), ("Slow Trains", .two), ("Low Tide Club", .three),
+        ("Good Things", nil), ("Fern and Fox II", .four), ("Paper Harbour", .five), ("Two Stops Early Again", .one),
     ]
     private static let fresh: [(DSSamplePicture, String)] = [
-        (.three, "New songs from Fern and Fox and Lark"), (.four, "From artists you follow, plus picks for you"),
-        (.two, "The week's quiet releases"),
+        (.three, "Fern and Fox and Lark share a kettle"), (.four, "For peeling potatoes, and one more for the tea"),
+        (.two, "Three quiet ones for naps"),
     ]
 
     var body: some View {
@@ -108,7 +108,7 @@ struct MusicHomeScreen: View {
             ScreenBlocks {
                 ScreenColumn {
                     DSEdgeToEdge(kind: .scroll) {
-                        DSChips(["All", "Music", "Podcasts", "Audiobooks"].map { DSInputOption($0, label: $0) }, selection: $kind, accessibilityLabel: "Show") {
+                        DSChips(["Now", "Quiet", "Outdoors", "With Robin"].map { DSInputOption($0, label: $0) }, selection: $kind, accessibilityLabel: "Show") {
                             DSAvatar("RO", size: .small, content: .image, source: .sample(.five), accessibilityLabel: "Robin")
                         }
                     }
@@ -122,9 +122,9 @@ struct MusicHomeScreen: View {
                 }
                 DSSurface(level: .sunken, corner: .lg) {
                     VStack(spacing: theme.space.sm) {
-                        DSText("Your year in sound", role: .display, tone: .accent)
-                        DSText("See which songs you and your friends share.", tone: .accent)
-                        DSButton("Let's go", size: .compact) { notices.tap("Let's go") }.padding(.top, theme.space.lg)
+                        DSText("One song, one lamp", role: .display, tone: .accent)
+                        DSText("Put both in the window and see who waves.", tone: .accent)
+                        DSButton("Light it", size: .compact) { notices.tap("Light it") }.padding(.top, theme.space.lg)
                     }
                     .multilineTextAlignment(.center)
                     .padding(.vertical, theme.space.xxl)
@@ -132,8 +132,8 @@ struct MusicHomeScreen: View {
                     .frame(maxWidth: .infinity, minHeight: 220)
                 }
                 ScreenGroup {
-                    DSSectionHeader("Fresh this Friday")
-                    TileRow(width: 164, label: "Fresh this Friday", count: Self.fresh.count) { index in
+                    DSSectionHeader("For a slow Sunday")
+                    TileRow(width: 164, label: "For a slow Sunday", count: Self.fresh.count) { index in
                         let (picture, caption) = Self.fresh[index]
                         return DSMediaTile(.sample(picture), caption: caption) { notices.tap(caption) }
                     }
@@ -180,9 +180,9 @@ private struct MusicScaffold<Content: View, TopBar: View>: View {
         DSScreenScaffold { content } topBar: { topBar } bottomBar: {
             DSTabBar([
                 DSTabBarItem(id: "Home", glyph: .home, label: "Home"),
-                DSTabBarItem(id: "Search", glyph: .search, label: "Search"),
-                DSTabBarItem(id: "Your Library", glyph: .library, label: "Your Library"),
-                DSTabBarItem(id: "Create", glyph: .plus, label: "Create"),
+                DSTabBarItem(id: "Find", glyph: .search, label: "Find"),
+                DSTabBarItem(id: "Shelf", glyph: .library, label: "Shelf"),
+                DSTabBarItem(id: "Make", glyph: .plus, label: "Make"),
             ], selection: notices.staying(on: place))
         } strip: {
             DSMiniPlayer("Night Ferry", subtitle: "Low Tide Club", source: .sample(.six), progress: 0.3, actions: [

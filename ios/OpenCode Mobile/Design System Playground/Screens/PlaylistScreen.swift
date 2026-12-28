@@ -9,8 +9,8 @@ struct PlaylistScreen: View {
     @Environment(\.dsTheme) private var theme
 
     private static let tools = [
-        DSInputOption("Add", icon: .plus), DSInputOption("Mix", icon: .sliders), DSInputOption("Edit", icon: .list),
-        DSInputOption("Sort", icon: .filter), DSInputOption("Name", icon: .edit),
+        DSInputOption("Put in", icon: .plus), DSInputOption("Tune", icon: .sliders), DSInputOption("Cue", icon: .list),
+        DSInputOption("Sift", icon: .filter), DSInputOption("Label", icon: .edit),
     ]
 
     var body: some View {

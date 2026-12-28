@@ -115,9 +115,9 @@ enum DataPages {
         ),
         ExtraBlock(
             "icon only",
-            ExtraItem("success") { DSTag(icon: .check, tone: .success, accessibilityLabel: "On track") },
-            ExtraItem("warning") { DSTag(icon: .clock, tone: .warning, accessibilityLabel: "At risk") },
-            ExtraItem("danger") { DSTag(icon: .close, tone: .danger, accessibilityLabel: "Off track") }
+            ExtraItem("success") { DSTag(icon: .check, tone: .success, accessibilityLabel: "On time") },
+            ExtraItem("warning") { DSTag(icon: .clock, tone: .warning, accessibilityLabel: "Running late") },
+            ExtraItem("danger") { DSTag(icon: .close, tone: .danger, accessibilityLabel: "Cancelled") }
         ),
     ]) { DSTag("Draft", tone: $0.variant("tone")) }
 

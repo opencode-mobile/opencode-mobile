@@ -30,7 +30,7 @@ extension SampleScreen {
         case .refWiseHome: "Made for Wise, dark. A warning, a balance, account cards and an offer."
         case .refLinearInbox: "Made for Linear, dark. Updates in two lines, one of them swiped open."
         case .refWiseCurrency: "Made for Wise, light. A large title, a search field and one choice from a long list."
-        case .refLinearHome: "Made for Linear, dark. The places of a team as a tree that opens and closes."
+        case .refLinearHome: "Made for Linear, dark. The places of a crew as a tree that opens and closes."
         case .refWiseInterest: "Made for Wise, light. An amount over a chart of six months."
         }
     }

@@ -136,8 +136,8 @@ enum ActionsPages {
         ExtraBlock("stack, fill", ExtraItem(isWide: true) { DSButtonGroup(pair, axis: .stack, distribution: .fill) }),
         ExtraBlock("scroll, more than fit", ExtraItem(isWide: true) {
             DSButtonGroup(
-                [DSButtonGroupItem("Send") {}] + ["Add money", "Request", "Schedule"].map { DSButtonGroupItem($0, emphasis: .secondary) {} }
-                    + [DSButtonGroupItem("Upload", emphasis: .secondary, leadingIcon: .focus) {}],
+                [DSButtonGroupItem("Set off") {}] + ["Add a stop", "Ask Mika", "Pick a day"].map { DSButtonGroupItem($0, emphasis: .secondary) {} }
+                    + [DSButtonGroupItem("Scan", emphasis: .secondary, leadingIcon: .focus) {}],
                 layout: .scroll
             )
         }),

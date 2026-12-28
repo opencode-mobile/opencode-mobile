@@ -23,10 +23,10 @@ struct ProjectScreen: View {
                 DSPageHeader("Open the harbour routes", eyebrow: "P-18", glyph: .globe, icon: .beside)
                 DSEdgeToEdge(kind: .scroll) {
                     DSTabs(
-                        ["Overview", "Activity", "Projects", "Top Priority"].map { DSTabsItem(id: $0, label: $0) }, selection: notices.staying(on: "Projects")
+                        ["About", "Lately", "Journeys", "Most urgent"].map { DSTabsItem(id: $0, label: $0) }, selection: notices.staying(on: "Journeys")
                     )
                 }
-                section("In Progress", [
+                section("Under way", [
                     Project(glyph: .bolt, tone: .warning, title: "Low-battery route saving"),
                     Project(glyph: .phone, tone: .default, title: "Offline maps - Coast pilot"),
                     Project(glyph: .pin, tone: .accent, title: "Live Walk Sharing with Friends"),
@@ -34,8 +34,8 @@ struct ProjectScreen: View {
                     Project(glyph: .send, tone: .accent, title: "Island launch"),
                     Project(glyph: .calendar, tone: .danger, title: "Planned Group Walks", mark: .atRisk),
                 ])
-                section("Discovery", [Project(glyph: .globe, tone: .success, title: "Clearer turn-by-turn view")])
-                section("Idea", [Project(glyph: .chart, tone: .muted, title: "Yearly summary for guides and their groups")])
+                section("Finding out", [Project(glyph: .globe, tone: .success, title: "Clearer turn-by-turn view")])
+                section("Hunch", [Project(glyph: .chart, tone: .muted, title: "Yearly summary for guides and their groups")])
             }
         } topBar: {
             DSTopBar(leading: .back, leadingLabel: "Back", actions: [
@@ -44,13 +44,13 @@ struct ProjectScreen: View {
             ]) { model.open(page: nil) }
         } bottomBar: {
             DSTabBar([
-                DSTabBarItem(id: "Inbox", glyph: .inbox, label: "Inbox"),
+                DSTabBarItem(id: "Letters", glyph: .inbox, label: "Letters"),
                 DSTabBarItem(id: "Search", glyph: .search, label: "Search"),
-                DSTabBarItem(id: "Pulse", glyph: .bolt, label: "Pulse"),
-                DSTabBarItem(id: "Projects", glyph: .send, label: "Projects"),
-            ], selection: notices.staying(on: "Projects"), labels: .none)
+                DSTabBarItem(id: "Buzz", glyph: .bolt, label: "Buzz"),
+                DSTabBarItem(id: "Journeys", glyph: .send, label: "Journeys"),
+            ], selection: notices.staying(on: "Journeys"), labels: .none)
         } besideTabBar: {
-            DSFloatingActionButton(.edit, labelContent: "New issue") { notices.tap("New issue") }
+            DSFloatingActionButton(.edit, labelContent: "New task") { notices.tap("New task") }
         } floating: {
             DSSnackbarHost(notices.host)
         }
@@ -74,9 +74,9 @@ struct ProjectScreen: View {
 
     private func tag(_ mark: Mark) -> DSTag {
         switch mark {
-        case .onTrack: DSTag(icon: .check, tone: .success, accessibilityLabel: "On track")
-        case .atRisk: DSTag(icon: .clock, tone: .warning, accessibilityLabel: "At risk")
-        case .offTrack: DSTag(icon: .chevronDown, tone: .danger, accessibilityLabel: "Off track")
+        case .onTrack: DSTag(icon: .check, tone: .success, accessibilityLabel: "Going well")
+        case .atRisk: DSTag(icon: .clock, tone: .warning, accessibilityLabel: "Running late")
+        case .offTrack: DSTag(icon: .chevronDown, tone: .danger, accessibilityLabel: "Stalled")
         }
     }
 }

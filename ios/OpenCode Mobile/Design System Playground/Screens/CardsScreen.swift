@@ -11,35 +11,35 @@ struct CardsScreen: View {
             VStack(alignment: .leading, spacing: theme.space.xxl) {
                 ScreenInset(share: 0.85) { card }
                 HStack(spacing: theme.space.lg) {
-                    DSText("Physical card", role: .bodyStrong)
+                    DSText("Plastic card", role: .bodyStrong)
                     DSText("•••• 2718", role: .bodyStrong)
                 }
                 .frame(maxWidth: .infinity)
                 ScreenInset(share: 0.9) {
                     DSGrid(columns: .three) {
-                        action(.grid, "Show PIN")
-                        action(.card, "Card details")
-                        action(.lock, "Freeze card")
+                        action(.grid, "See code")
+                        action(.card, "Card number")
+                        action(.lock, "Put on hold")
                     }
                 }
                 ScreenGroup {
-                    DSSectionHeader("Manage card")
+                    DSSectionHeader("Look after it")
                     DSListGroup {
-                        DSListItem("Manage payment methods", leading: .icon, trailing: .chevron, action: {
-                            notices.tap("Manage payment methods")
+                        DSListItem("Where it may be used", leading: .icon, trailing: .chevron, action: {
+                            notices.tap("Where it may be used")
                         }, leadingContent: { DSIcon(.settings) })
                     }
                 }
             }
         } topBar: {
-            DSTopBar("Cards", size: .large, actionsContent: { DSFloatingActionButton("Order a card", size: .small) { notices.tap("Order a card") } })
+            DSTopBar("Wallet", size: .large, actionsContent: { DSFloatingActionButton("Add a card", size: .small) { notices.tap("Add a card") } })
         } bottomBar: {
             DSTabBar([
-                DSTabBarItem(id: "Home", glyph: .home, label: "Home"),
-                DSTabBarItem(id: "Card", glyph: .card, label: "Card"),
-                DSTabBarItem(id: "Recipients", glyph: .user, label: "Recipients"),
-                DSTabBarItem(id: "Payments", glyph: .send, label: "Payments"),
-            ], selection: notices.staying(on: "Home"))
+                DSTabBarItem(id: "Today", glyph: .home, label: "Today"),
+                DSTabBarItem(id: "Wallet", glyph: .card, label: "Wallet"),
+                DSTabBarItem(id: "People", glyph: .user, label: "People"),
+                DSTabBarItem(id: "In & out", glyph: .send, label: "In & out"),
+            ], selection: notices.staying(on: "Today"))
         } floating: {
             DSSnackbarHost(notices.host)
         }

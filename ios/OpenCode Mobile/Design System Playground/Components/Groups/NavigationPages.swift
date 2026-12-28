@@ -128,30 +128,30 @@ enum NavigationPages {
             "labelled Buttons",
             ExtraItem("both ends", isWide: true) {
                 DSTopBar(actions: [DSBarAction(.more, label: "More") {}], leadingContent: {
-                    DSButton("Invite", emphasis: .secondary, size: .compact, leadingIcon: .gift) {}
-                }, actionsContent: { DSButton("Add", size: .compact, leadingIcon: .plus) {} })
+                    DSButton("Give", emphasis: .secondary, size: .compact, leadingIcon: .gift) {}
+                }, actionsContent: { DSButton("New", size: .compact, leadingIcon: .plus) {} })
             },
             ExtraItem("large", isWide: true) {
                 DSTopBar("People", size: .large, leadingContent: {
                     DSAvatar("MO", size: .medium, accessibilityLabel: "Sample person", badge: DSBadge())
-                }, actionsContent: { DSButton("Invite", size: .compact) {} })
+                }, actionsContent: { DSButton("Say hello", size: .compact) {} })
             },
             ExtraItem("labels give way", isWide: true) {
-                DSTopBar(leadingContent: { DSButton("Invite friends", emphasis: .secondary, size: .compact, leadingIcon: .gift) {} }, actionsContent: {
+                DSTopBar(leadingContent: { DSButton("Give a walk", emphasis: .secondary, size: .compact, leadingIcon: .gift) {} }, actionsContent: {
                     DSButton("Add a place", size: .compact, leadingIcon: .plus) {}
-                    DSButton("Upload a map", emphasis: .secondary, size: .compact, leadingIcon: .focus) {}
+                    DSButton("Scan a map", emphasis: .secondary, size: .compact, leadingIcon: .focus) {}
                 })
             },
             ExtraItem("a long title", isWide: true) {
                 DSTopBar("Walks along the northern coast", leading: .back, leadingLabel: "Back", actionsContent: {
-                    DSButton("Add", size: .compact, leadingIcon: .plus) {}
+                    DSButton("New", size: .compact, leadingIcon: .plus) {}
                     DSButton("Share", emphasis: .secondary, size: .compact, leadingIcon: .share) {}
                 })
             },
             ExtraItem("more than fits", isWide: true) {
-                DSTopBar("Trip", leadingContent: { DSButton("Invite friends", emphasis: .secondary, size: .compact) {} }, actionsContent: {
+                DSTopBar("Trip", leadingContent: { DSButton("Give a walk", emphasis: .secondary, size: .compact) {} }, actionsContent: {
                     DSButton("Add a place", size: .compact) {}
-                    DSButton("Upload a map", emphasis: .secondary, size: .compact) {}
+                    DSButton("Scan a map", emphasis: .secondary, size: .compact) {}
                 })
             }
         ),
@@ -159,10 +159,10 @@ enum NavigationPages {
             "collapsed",
             ExtraItem("large, scrolled, no room for the title", isWide: true) {
                 DSTopBar("Neighbourhood walks", size: .large, isScrolled: true, leadingContent: {
-                    DSButton("Invite", emphasis: .secondary, size: .compact, leadingIcon: .gift) {}
+                    DSButton("Give", emphasis: .secondary, size: .compact, leadingIcon: .gift) {}
                 }, actionsContent: {
-                    DSButton("Add", size: .compact, leadingIcon: .plus) {}
-                    DSButton("Upload", emphasis: .secondary, size: .compact) {}
+                    DSButton("New", size: .compact, leadingIcon: .plus) {}
+                    DSButton("Scan", emphasis: .secondary, size: .compact) {}
                 })
             }
         ),
@@ -300,12 +300,12 @@ private struct TabsSample: View {
 }
 
 private struct FilterTabs: View {
-    @SpecimenValue private var view = "Assigned"
+    @SpecimenValue private var view = "Planned"
 
     var body: some View {
         DSTabs([
-            DSTabsItem(id: "Assigned", label: "Assigned", trailingIcon: .filter), DSTabsItem(id: "Created", label: "Created"),
-            DSTabsItem(id: "Followed", label: "Followed"),
+            DSTabsItem(id: "Planned", label: "Planned", trailingIcon: .filter), DSTabsItem(id: "Walked", label: "Walked"),
+            DSTabsItem(id: "Wished for", label: "Wished for"),
         ], selection: $view)
     }
 }
