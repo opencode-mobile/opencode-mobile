@@ -131,7 +131,7 @@
     },
     "listItem": {
       "disc": { "iconContainer": "tonal", "iconRadius": "sm" },
-      "plain": { "iconContainer": "none" },
+      "plain": { "iconContainer": "none", "leadingGlyph": "iconLg" },
       "roomy": { "padY": "md" },
       "strong": { "titleText": "heading", "padY": "md" }
     },

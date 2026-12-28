@@ -1,7 +1,5 @@
 /* Reddit: replies beside the line of the comment they answer. */
 .screen-thread { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--ds-space-lg); }
-/* A round picture larger than the largest Avatar. */
-.screen-reddit-portrait { inline-size: calc(var(--ds-size-controlSm) * 2.75); }
 /* Numbers side by side with lines between them. */
 .screen-reddit-figures { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--ds-space-sm); }
 .screen-reddit-figures > .ds-divider { min-block-size: 0; }

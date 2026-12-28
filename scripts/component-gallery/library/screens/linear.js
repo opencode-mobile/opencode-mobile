@@ -130,15 +130,17 @@
     "**Later:**",
     "- Say how long the rain will last\n- Offer a dry place to wait on the way",
   ].join("\n\n"));
+  /** The small pills on the page itself; the ones in the sheet are larger. */
+  const fact = (ctx, label, leadingIcon) => ctx.render("button", { size: "mini", emphasis: "secondary", label, leadingIcon });
   /** The page of one issue. The bar over its end is three buttons: the library has no field made of glass. */
   const issuePage = (ctx, over = "") => screen(ctx, {
     topBar: ctx.render("topBar", { leading: "back", title: "", actions: [{ glyph: "more", label: "More" }] }),
     content: column(ctx, [
       ctx.render("pageHeader", { eyebrow: "TR-84", glyph: "", title: "One rain alert for a whole group of walkers", subtitle: "" }),
       ctx.render("listItem", { title: "Weather on the way, autumn round", leadingSlot: text(ctx, "body", "Part of", "muted") + ctx.render("icon", { glyph: "verified", tone: "accent" }) }),
-      ctx.render("surface", { level: "sunken", content: group(ctx, [
-        split(ctx, [pill(ctx, "Next up", "circle"), pill(ctx, "Soon", "priority")], [quick(ctx, "plus", "Note something else", "secondary")]),
-        ctx.render("flowLayout", { items: [pill(ctx, "Odile", "user"), pill(ctx, "Rain +2", "bookmark"), pill(ctx, "Trail watch", "devices")] }),
+      ctx.render("surface", { look: "tight", level: "sunken", content: group(ctx, [
+        split(ctx, [fact(ctx, "Next up", "circle"), fact(ctx, "Soon", "priority")], [ctx.render("iconButton", { size: "mini", emphasis: "secondary", glyph: "plus", accessibilityLabel: "Note something else" })]),
+        ctx.render("flowLayout", { items: [fact(ctx, "Odile", "user"), fact(ctx, "Rain +2", "tag"), fact(ctx, "Trail watch", "mobile")] }),
       ]) }),
       ctx.render("renderedMarkdown", { document: ISSUE }),
     ]) + ctx.render("bottomFade"),
@@ -149,7 +151,7 @@
     return ctx.render("bottomSheet", { state: "open", framed: false, title: "At a glance", actions: [], content: column(ctx, [
       rows(ctx, [line("circle", "Next up"), line("priority", "Soon"), { title: "Odile", leadingSlot: ctx.render("avatar", { size: "tiny", content: "image", source: "sample:5", initials: "O", accessibilityLabel: "" }) }, line("calendar", "No day picked yet", "muted")]),
       group(ctx, [ctx.render("sectionHeader", { title: "What it touches" }), ctx.render("flowLayout", { items: [...["Rain", "Wrist", "Bells"].map((label) => pill(ctx, label, "circle")), quick(ctx, "plus", "Name one more", "secondary")] })]),
-      dense(ctx, "Where it belongs", [{ ...line("devices", "Trail watch", "accent"), pressable: true, trailing: "control", trailingContent: quick(ctx, "chevronRight", "Open Trail watch", "secondary") }, line("circleDashed", "Not in a season yet", "muted")]),
+      dense(ctx, "Where it belongs", [{ ...line("mobile", "Trail watch", "accent"), pressable: true, trailing: "control", trailingContent: quick(ctx, "chevronRight", "Open Trail watch", "secondary") }, line("circleDashed", "Not in a season yet", "muted")]),
       dense(ctx, "Goes with", [line("plus", "Tie it to another page", "muted")]),
     ]) });
   };
@@ -173,12 +175,12 @@
     title: "Ask the assistant",
     summary: "Made for Linear, dark. A question, a plain answer with three small actions, and a field to go on.",
     render: (ctx) => screen(ctx, {
-      topBar: ctx.render("topBar", { leading: "close", title: "Rain", actions: [{ glyph: "clock", label: "Earlier talks" }, { glyph: "plus", label: "New talk" }] }),
+      topBar: ctx.render("topBar", { look: "small", leading: "close", title: "Rain", actions: [{ glyph: "history", label: "Earlier talks" }, { glyph: "plus", label: "New talk" }] }),
       content: column(ctx, [
         split(ctx, [], [ctx.render("surface", { level: "sunken", corner: "xl", content: text(ctx, "body", "Will we stay dry?") })]),
         group(ctx, [
           text(ctx, "body", "Until about two. After that the hut by the weir is the closest roof."),
-          split(ctx, [quick(ctx, "success", "Good answer"), quick(ctx, "failed", "Bad answer"), quick(ctx, "copy", "Copy the answer")], [], { startGap: "none", glyphEdge: "start" }),
+          split(ctx, [["thumbsUp", "Good answer"], ["thumbsDown", "Bad answer"], ["copy", "Copy the answer"]].map(([glyph, accessibilityLabel]) => ctx.render("iconButton", { size: "compact", emphasis: "tertiary", look: "quiet", glyph, accessibilityLabel })), [], { startGap: "none", glyphEdge: "start" }),
         ]),
       ]),
       bottomBar: `<div class="screen-linear-reply">${ctx.render("textInput", { state: "empty", placeholder: "And then?", accessibilityLabel: "Your next question" })}</div>`,

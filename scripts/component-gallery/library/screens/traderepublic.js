@@ -25,7 +25,7 @@
     next.querySelector('[aria-selected="true"]').focus({ preventScroll: true });
   }]));
   /** A change with its direction, in the colour of its sign. */
-  const change = (ctx, up, value) => row(ctx, [ctx.render("icon", { glyph: up ? "chevronUp" : "chevronDown", size: "small", tone: up ? "success" : "danger" }), ctx.render("statusLabel", { tone: up ? "success" : "danger", label: `${up ? "+" : "-"}${value}` })], "xs");
+  const change = (ctx, up, value) => row(ctx, [ctx.render("icon", { glyph: up ? "triangleUp" : "triangleDown", fill: "solid", size: "small", tone: up ? "success" : "danger" }), ctx.render("statusLabel", { tone: up ? "success" : "danger", label: `${up ? "+" : "-"}${value}` })], "xs");
   const drawnLogo = (paint, body) => drawing(48, 48, `<rect width="48" height="48" fill="${paint}"/>${body}`);
   const KITE = drawnLogo("#1f5f8b", '<path d="M24 8l12 16-12 16-12-16z" fill="#fff"/>'), LOAF = drawnLogo("#a8641c", '<path d="M10 32V22q0-8 14-8t14 8v10z" fill="#ffe9c7"/>'), WAVE = drawnLogo("#0c7c73", '<path d="M6 28q9-14 18 0t18 0" fill="none" stroke="#fff" stroke-width="5"/>'), TILE = drawnLogo("#3b3b42", '<path d="M12 12h10v10H12zM26 26h10v10H26z" fill="#fff"/>');
   /** The width of a carousel item that holds words. It grows with the text size, up to the width of the page. */
@@ -35,13 +35,13 @@
   const figures = (ctx, list) => rows(ctx, list.map(([key, value]) => ({ key, value })));
   /** A line beside or over a few words. It says nothing the words do not. */
   const smallLine = (ctx, seed, up) => `<div class="screen-traderepublic-line" aria-hidden="true">${ctx.render("charts", { kind: "sparkline", height: 20, accessibilityLabel: "", points: wander(seed, up ? 5 : -5, 24).map((value) => ({ label: "", value, text: "" })) })}</div>`;
-  const logo = (ctx, source, size = "small") => ctx.render("avatar", { size, content: "image", source, initials: "", accessibilityLabel: "" });
+  const logo = (ctx, source, size = "tiny") => ctx.render("avatar", { size, content: "image", source, initials: "", accessibilityLabel: "" });
   const holding = (ctx, [title, subtitle, source, up, value], i) => ({ lines: "two", pressable: true, title, subtitle, leadingSlot: logo(ctx, source), trailingSlot: smallLine(ctx, 31 + i, up) + change(ctx, up, value) });
   const NEWS = "Lantern week: no fees until Sunday";
-  const notice = (ctx) => `<div class="screen-traderepublic-news">${ctx.render("button", { size: "compact", emphasis: "secondary", leadingIcon: "gift", label: NEWS })}</div>`;
-  /** The names of the two pages. Tabs have one text size in a style, so these cannot be tapped. */
-  const pages = (ctx, first) => split(ctx, [text(ctx, "title", "Shelf", first ? "default" : "muted"), text(ctx, "title", "Purse", "muted")], [ctx.render("avatar", { size: "small", initials: "O", accessibilityLabel: "Odile" })]);
-  const lookAndMove = (ctx) => pairOver(ctx, "What to do", [{ label: "Find a shop", trailingIcon: "search" }, { label: "Swap jars", trailingIcon: "chevronsUpDown" }]);
+  const notice = (ctx) => `<div class="screen-traderepublic-news">${ctx.render("button", { size: "compact", emphasis: "secondary", look: "quiet", leadingIcon: "gift", label: NEWS })}</div>`;
+  /** The names of the two pages. On the page about the person neither is chosen. */
+  const pages = (ctx, first) => split(ctx, [ctx.render("tabs", { look: "title", width: "scroll", selected: first ? 0 : -1, accessibilityLabel: "Pages", items: [{ label: "Shelf" }, { label: "Purse" }] })], [ctx.render("avatar", { size: "small", initials: "O", accessibilityLabel: "Odile" })]);
+  const lookAndMove = (ctx) => pairOver(ctx, "What to do", [{ label: "Find a shop", trailingIcon: "search" }, { label: "Swap jars", trailingIcon: "swap" }]);
   const SHELF = [["Kestrel Kites", "€ 2,310.40", KITE, true, "6.02%", "0.31%"], ["Oddfellow Bakeries", "€ 1,874.15", LOAF, false, "1.37%", "0.22%"], ["Tidewater Ferries", "€ 1,102.90", WAVE, true, "0.48%", "1.05%"], ["Hundred Small Shops", "€ 3,124.62", TILE, true, "3.75%", "0.09%"]];
   const shelf = (ctx, state) => rows(ctx, SHELF.map(([title, worth, source, up, year, day], i) => holding(ctx, [title, worth, source, up, state.today ? day : year], i)));
   const since = (ctx, state) => ctx.render("button", { size: "compact", emphasis: "tertiary", trailingIcon: "chevronDown", label: state.today ? "Today" : "This year" });
@@ -63,7 +63,7 @@
         ctx.render("statTile", { label: "All shelves", value: "€ 8,412.07", trend: "up", delta: "2.14%" }),
         rangeTabs(ctx, state),
         priceLine(ctx, "Everything you own", 11, state),
-        carousel(ctx, grown(184), "In short", [["Since breakfast", "Kestrel Kites", KITE, true, "6.02%"], ["On the quay", "Tidewater", WAVE, true, "0.48%"], ["After the rain", "Oddfellow", LOAF, false, "1.37%"]].map(([label, name, source, up, value]) => group(ctx, [text(ctx, "caption", label, "muted"), row(ctx, [logo(ctx, source, "tiny"), text(ctx, "caption", name), change(ctx, up, value)], "xs")], "xs"))),
+        carousel(ctx, grown(184), "In short", [["Since breakfast", "Kestrel Kites", KITE, true, "6.02%"], ["On the quay", "Tidewater", WAVE, true, "0.48%"], ["After the rain", "Oddfellow", LOAF, false, "1.37%"]].map(([label, name, source, up, value]) => group(ctx, [text(ctx, "caption", label, "muted"), row(ctx, [logo(ctx, source), text(ctx, "caption", name), change(ctx, up, value)], "xs")], "xs"))),
         ctx.render("statusStack", { accessibilityLabel: "News", notices: [["Lanterns are lit", "Every order, every day"], ["A jar for each umbrella", "Save up under any name"], ["Slips for last year", "Ready to read and keep"]].map(([title, body]) => ({ tone: "neutral", glyph: "gift", title, body, dismissible: true })) }),
         split(ctx, [text(ctx, "bodyStrong", "On the shelf")], [since(ctx, state)]),
         shelf(ctx, state),
@@ -101,11 +101,11 @@
         ctx.render("pageHeader", { eyebrow: "", glyph: "", title: "Rainy day jar", subtitle: "For leaks and lost umbrellas" }),
         rows(ctx, [{ title: "Lid", trailingSlot: ctx.render("statusLabel", { tone: "success", label: "Open" }) }, { key: "Kept by", value: "Odile and Sam" }, { key: "Full at", value: "€ 640.00" }, { key: "Drops since May", value: "14" }]),
         section(ctx, "Drops", [rows(ctx, [
-          paid(ctx, "verified", "info", "Bottle returns", "Waits for Monday", "+ € 3.75", true),
-          paid(ctx, "verified", "info", "Choir evening", "30 April", "+ € 28.50"),
+          paid(ctx, "seal", "info", "Bottle returns", "Waits for Monday", "+ € 3.75", true),
+          paid(ctx, "seal", "info", "Choir evening", "30 April", "+ € 28.50"),
           paid(ctx, "home", "default", "Roof repair", "22 April", "- € 180.00"),
           paid(ctx, "user", "default", "From Aunt Vera", "14 April", "+ € 50.00"),
-          paid(ctx, "verified", "info", "Flea market", "31 March", "+ € 41.20"),
+          paid(ctx, "seal", "info", "Flea market", "31 March", "+ € 41.20"),
         ])], "All"),
       ], "xl"),
     }),
@@ -132,9 +132,9 @@
         ctx.render("pageHeader", { eyebrow: "", glyph: "", title: "Round the harbour", subtitle: "" }),
         scrolling(ctx, "chips", { selection: "single", selected: [0], layout: "scroll", accessibilityLabel: "What to see", items: ["Harbour", "Hills", "Odd ones"].map((label) => ({ label })) }),
         carousel(ctx, grown(140), "Indexes", [["Harbour 30", "4,118.20", true, "0.26%"], ["Upland 60", "912.75", false, "0.41%"], ["Isles 12", "2,046.10", true, "0.08%"]].map(([name, value, up, by]) => group(ctx, [text(ctx, "caption", name, "muted"), row(ctx, [text(ctx, "caption", value), change(ctx, up, by)], "xs")], "xs"))),
-        section(ctx, "Heard on the pier", [carousel(ctx, grown(112), "Heard on the pier", [["Kestrel", KITE, true, "6.02%"], ["Oddfellow", LOAF, false, "1.37%"], ["Tidewater", WAVE, true, "0.48%"], ["Old Tile", TILE, true, "2.90%"]].map(([name, source, up, by], i) => ctx.render("card", { emphasis: "tonal", title: "", body: "", content: group(ctx, [logo(ctx, source, "tiny"), smallLine(ctx, 51 + i, up), text(ctx, "bodyStrong", name), change(ctx, up, by)], "xs") })))]),
+        section(ctx, "Heard on the pier", [carousel(ctx, grown(112), "Heard on the pier", [["Kestrel", KITE, true, "6.02%"], ["Oddfellow", LOAF, false, "1.37%"], ["Tidewater", WAVE, true, "0.48%"], ["Old Tile", TILE, true, "2.90%"]].map(([name, source, up, by], i) => ctx.render("card", { emphasis: "tonal", title: "", body: "", content: group(ctx, [logo(ctx, source), smallLine(ctx, 51 + i, up), text(ctx, "bodyStrong", name), change(ctx, up, by)], "xs") })))]),
         section(ctx, "Workshops and boats", [blocks(ctx, "Workshops and boats")]),
-        section(ctx, "Odd ones", [carousel(ctx, grown(264), "Odd ones", [["Kestrel Kites", KITE, true, "64%", "36%"], ["Oddfellow Bakeries", LOAF, false, "28%", "72%"]].map(([name, source, up, more, less], i) => ctx.render("card", { emphasis: "tonal", title: "", body: "", content: group(ctx, [split(ctx, [logo(ctx, source, "tiny"), text(ctx, "bodyStrong", name)], [smallLine(ctx, 71 + i, up)]), split(ctx, [text(ctx, "caption", "Rain", "muted"), text(ctx, "caption", less)], [text(ctx, "caption", more), text(ctx, "caption", "Sun", "muted")])], "lg") })))]),
+        section(ctx, "Odd ones", [carousel(ctx, grown(264), "Odd ones", [["Kestrel Kites", KITE, true, "64%", "36%"], ["Oddfellow Bakeries", LOAF, false, "28%", "72%"]].map(([name, source, up, more, less], i) => ctx.render("card", { emphasis: "tonal", title: "", body: "", content: group(ctx, [split(ctx, [logo(ctx, source), text(ctx, "bodyStrong", name)], [smallLine(ctx, 71 + i, up)]), split(ctx, [text(ctx, "caption", "Rain", "muted"), text(ctx, "caption", less)], [text(ctx, "caption", more), text(ctx, "caption", "Sun", "muted")])], "lg") })))]),
       ], "xl") + ctx.render("bottomFade"),
       floating: `<div class="screen-pair screen-traderepublic-find">${ctx.render("searchField", { state: "empty", placeholder: "Try soup", accessibilityLabel: "Search" })}${ctx.render("iconButton", { emphasis: "secondary", glyph: "filter", accessibilityLabel: "Filter" })}</div>`,
     }),
@@ -147,7 +147,7 @@
     summary: "Made for Trade Republic, dark. A name, three small cards in a row, and a short list of odds and ends.",
     render: (ctx) => {
       const small = (label, content) => ctx.render("card", { emphasis: "tonal", title: "", body: "", content: group(ctx, [text(ctx, "bodyStrong", label, "muted"), content], "xs") });
-      const service = (glyph, title, subtitle, tone = "default") => ({ lines: "two", title, subtitle, leadingSlot: ctx.render("icon", { glyph, tone, size: "large", fill: "solid" }) });
+      const service = (leadingContent, title, subtitle) => ({ look: "disc", lines: "two", title, subtitle, leading: "icon", leadingContent });
       return screen(ctx, {
         content: group(ctx, [
           notice(ctx),
@@ -158,7 +158,7 @@
             small("Next supper", text(ctx, "bodyStrong", "Pea soup")),
             small("Postcards", ctx.render("icon", { glyph: "mail", tone: "muted", size: "large" })),
           ]),
-          section(ctx, "In the back room", [rows(ctx, [service("phone", "Harbour desk", "Odd questions welcome", "info"), service("file", "Recipes", "Soup, bread and one cake"), service("folder", "Old maps", "Drawn before the bridge"), service("settings", "Workshop", "Clamps, glue and string")])]),
+          section(ctx, "In the back room", [rows(ctx, [service("phone", "Harbour desk", "Odd questions welcome"), service("file", "Recipes", "Soup, bread and one cake"), service("folder", "Old maps", "Drawn before the bridge"), service("settings", "Workshop", "Clamps, glue and string")])]),
         ], "xl"),
         floating: lookAndMove(ctx),
       });

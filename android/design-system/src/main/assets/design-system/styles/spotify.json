@@ -154,8 +154,7 @@
       "onPicture": { "primaryColor": "primary", "secondaryFill": "surface", "tertiaryColor": "text" }
     },
     "chips": {
-      "action": { "text": "label" },
-      "onPicture": { "selectedFill": "neutral" }
+      "action": { "text": "label" }
     },
     "topBar": {
       "small": { "titleAlign": "center", "titleText": "label", "subtitlePlace": "above", "subtitleText": "labelSmall" }

@@ -2,11 +2,13 @@
   const { defineScreen, screenParts } = window.DSLibrary;
   const { screen, column, group, row, text, section, wide, scrolling, split, rows, quick } = screenParts;
 
-  const pill = (ctx, label, leadingIcon) => ctx.render("button", { size: "compact", emphasis: "secondary", label, leadingIcon });
+  const pill = (ctx, label, leadingIcon, look) => ctx.render("button", { size: "compact", emphasis: "secondary", look, label, leadingIcon });
+  /** A small bare button, with one of the looks of a style. */
+  const small = (ctx, glyph, accessibilityLabel, look, more = {}) => ctx.render("iconButton", { size: "compact", emphasis: "tertiary", look, glyph, accessibilityLabel, ...more });
   /** Who posted, where and when, over a post or a comment. `look` is an Avatar's content; `end` stands before the last button. */
-  const byline = (ctx, name, when, look, more = {}) => `<div class="screen-reddit-byline">${split(ctx, [ctx.render("avatar", { size: more.size ?? "tiny", accessibilityLabel: "", ...look }), text(ctx, "labelSmall", name), ...(more.tag ? [ctx.render("tag", { label: more.tag })] : []), text(ctx, "caption", when, "muted")], [...(more.end ?? []), quick(ctx, more.glyph ?? "moreVertical", `${more.does ?? "More"} for ${name}`)], { glyphEdge: "end" })}</div>`;
+  const byline = (ctx, name, when, look, more = {}) => `<div class="screen-reddit-byline">${split(ctx, [ctx.render("avatar", { size: more.size ?? "tiny", accessibilityLabel: "", ...look }), text(ctx, "labelSmall", name), ...(more.tag ? [ctx.render("tag", { look: "plain", tone: "info", label: more.tag })] : []), text(ctx, "caption", when, "muted")], [...(more.end ?? []), small(ctx, more.glyph ?? "moreVertical", `${more.does ?? "More"} for ${name}`, more.glyphLook)], { glyphEdge: "end" })}</div>`;
   /** The nearest to one pill with an up vote, the count and a down vote: a Button and an Icon Button, close together. */
-  const postActions = (ctx, votes, replies) => split(ctx, [row(ctx, [pill(ctx, votes, "chevronUp"), quick(ctx, "chevronDown", "Vote down", "secondary")], "xs"), pill(ctx, replies, "note")], [quick(ctx, "refresh", "Post again", "secondary"), quick(ctx, "share", "Share", "secondary")]);
+  const postActions = (ctx, votes, replies) => split(ctx, [row(ctx, [pill(ctx, votes, "blockUp"), quick(ctx, "blockDown", "Vote down", "secondary")], "xs"), pill(ctx, replies, "comment")], [quick(ctx, "refresh", "Post again", "secondary"), quick(ctx, "shareArrow", "Share", "secondary")]);
   const photo = (source) => ({ content: "image", source, initials: "" });
   const forumTabs = (ctx, selected) => ctx.render("tabBar", { selected, items: [["home", "Home"], ["plus", "Write"], ["bell", "News"], ["user", "Me"]].map(([glyph, label]) => ({ glyph, label })) });
   const post = (ctx, { name, when, look, title, body = [], votes, replies, end }) => group(ctx, [byline(ctx, name, when, look, { end }), text(ctx, "bodyStrong", title), ...body, postActions(ctx, votes, replies)]);
@@ -19,10 +21,10 @@
     render(ctx) {
       const poll = [["Under the stairs", 0.46], ["On the balcony", 0.31], ["In the hall, sorry", 0.23]].map(([label, value]) => ctx.render("meter", { kind: "bar", label, value }));
       return screen(ctx, {
-        topBar: ctx.render("topBar", { leading: "menu", title: "", search: { state: "empty", placeholder: "Find a topic" }, actions: [], below: ctx.render("tabs", { width: "scroll", selected: 0, accessibilityLabel: "Feeds", items: [{ label: "This morning" }, { label: "Nearby" }] }) }),
+        topBar: ctx.render("topBar", { leading: "menu", leadingAction: { badge: { kind: "dot", tone: "accent", accessibilityLabel: "Something new" } }, title: "", search: { state: "empty", placeholder: "Find a topic" }, actions: [], below: ctx.render("tabs", { width: "scroll", selected: 0, accessibilityLabel: "Feeds", items: [{ label: "This morning" }, { label: "Nearby" }] }) }),
         bottomBar: forumTabs(ctx, 0),
         content: feed(ctx, [
-          post(ctx, { name: "g/hillwalking", when: "4h", look: photo("sample:1"), end: [ctx.render("button", { size: "compact", label: "Add" })], title: "First clear morning in three weeks", body: [ctx.render("carousel", { kind: "paged", accessibilityLabel: "The morning", pages: [["sample:1", "Hills under a low sun"], ["sample:3", "The bay behind them"]].map(([source, accessibilityLabel]) => ctx.render("image", { source, ratio: "tall", accessibilityLabel })) })], votes: "214", replies: "81" }),
+          post(ctx, { name: "g/hillwalking", when: "4h", look: photo("sample:1"), end: [ctx.render("button", { size: "mini", label: "Add" })], title: "First clear morning in three weeks", body: [ctx.render("carousel", { kind: "paged", accessibilityLabel: "The morning", pages: [["sample:1", "Hills under a low sun"], ["sample:3", "The bay behind them"]].map(([source, accessibilityLabel]) => ctx.render("image", { source, ratio: "tall", accessibilityLabel })) })], votes: "214", replies: "81" }),
           post(ctx, { name: "g/slowbread", when: "2h", look: { initials: "SB" }, title: "Is it normal for a starter to smell of apples?", body: [text(ctx, "body", "Day nine. It doubles by lunch and then sinks again. My neighbour says to throw it out, my grandmother says to bake.", "muted")], votes: "78", replies: "42" }),
           post(ctx, { name: "g/nighttrains", when: "6h", look: photo("sample:2"), title: "Four windows, one trip north", body: [ctx.render("carousel", { kind: "paged", accessibilityLabel: "Four windows", pages: ["sample:2", "sample:4", "sample:3", "sample:6"].map((source, i) => ctx.render("image", { source, ratio: "wide", accessibilityLabel: `Window ${i + 1}` })) })], votes: "1.2k", replies: "96" }),
           post(ctx, { name: "g/smallharbours", when: "9h", look: photo("sample:3"), title: "The old ferry runs again from May", body: [ctx.render("listGroup", { header: "", footer: "", rows: [{ title: "Timetable and fares for the summer", subtitle: "harbour.example.com", lines: "two", pressable: true, leadingSlot: ctx.render("image", { source: "sample:3", ratio: "square", accessibilityLabel: "" }), trailingSlot: ctx.render("icon", { glyph: "externalLink", size: "small", tone: "muted" }) }] })], votes: "163", replies: "17" }),
@@ -44,23 +46,23 @@
   ];
   /** A comment with its replies under it, each level beside a line of its own. The first of a thread has the word on its reply button. */
   const comment = (ctx, c, first = true) => group(ctx, [
-    byline(ctx, c.name, c.when, c.look, { size: "small", tag: c.tag, glyph: "globe", does: "Translation" }),
+    byline(ctx, c.name, c.when, c.look, { size: "small", tag: c.tag, glyph: "translate", glyphLook: "accent", does: "Translation" }),
     text(ctx, "body", c.words),
-    split(ctx, [], [quick(ctx, "moreVertical", `More for ${c.name}`), first ? ctx.render("button", { size: "compact", emphasis: "tertiary", leadingIcon: "compose", label: "Answer" }) : quick(ctx, "compose", `Answer ${c.name}`), quick(ctx, "gift", "Give an award"), quick(ctx, "chevronUp", "Vote up"), text(ctx, "labelSmall", c.votes, c.voted ? "accent" : "muted"), quick(ctx, "chevronDown", "Vote down")], { endGap: "none", glyphEdge: "end" }),
-    ...(c.replies?.length ? [`<div class="screen-thread">${ctx.render("divider", { axis: "vertical" })}${group(ctx, [...c.replies.map((r) => comment(ctx, r, false)), ...(c.more ? [row(ctx, [ctx.render("button", { size: "compact", emphasis: "tertiary", leadingIcon: "plusCircle", label: c.more })])] : [])])}</div>`] : []),
+    split(ctx, [], [small(ctx, "moreVertical", `More for ${c.name}`, "quiet"), first ? ctx.render("button", { size: "compact", emphasis: "tertiary", look: "quiet", leadingIcon: "reply", label: "Answer" }) : small(ctx, "reply", `Answer ${c.name}`, "quiet"), small(ctx, "award", "Give an award", "quiet"), small(ctx, "blockUp", "Vote up", c.voted ? "accent" : "quiet", { glyphFill: c.voted ? "solid" : "outline" }), text(ctx, "labelSmall", c.votes, c.voted ? "accent" : "muted"), small(ctx, "blockDown", "Vote down", "quiet")], { endGap: "none", glyphEdge: "end" }),
+    ...(c.replies?.length ? [`<div class="screen-thread">${ctx.render("divider", { look: "strong", axis: "vertical" })}${group(ctx, [...c.replies.map((r) => comment(ctx, r, false)), ...(c.more ? [row(ctx, [ctx.render("button", { size: "compact", emphasis: "tertiary", leadingIcon: "plusCircle", label: c.more })])] : [])])}</div>`] : []),
   ]);
   defineScreen({
     id: "refRedditThread",
     title: "Post and replies",
     summary: "Made for Reddit, dark. A paid post over replies four levels deep, with a field to join in.",
     render: (ctx) => screen(ctx, {
-      topBar: ctx.render("topBar", { leading: "close", title: "g/lamps", actions: [{ glyph: "search", label: "Search in replies" }, { glyph: "sliders", label: "Sort" }, { glyph: "moreVertical", label: "More" }, ctx.render("avatar", { size: "small", ...photo("sample:5"), accessibilityLabel: "Your profile" })] }),
+      topBar: ctx.render("topBar", { look: "small", leading: "close", title: "g/lamps", actions: [{ glyph: "search", label: "Search in replies" }, { glyph: "sliders", label: "Sort" }, { glyph: "moreVertical", label: "More" }, ctx.render("avatar", { size: "small", ...photo("sample:5"), accessibilityLabel: "Your profile" })] }),
       bottomBar: ctx.render("toolbar", { accessibilityLabel: "Reply", content: ctx.render("textInput", { state: "empty", placeholder: "Say something kind", accessibilityLabel: "Your reply", adornment: "leadingIcon", leadingIcon: "plus" }) }),
       floating: ctx.render("fab", { size: "small", glyph: "chevronDown", labelContent: "Next reply" }),
       content: group(ctx, [
         byline(ctx, "paperharbour", "Paid post", photo("sample:3")),
         ctx.render("grid", { columns: "two", items: [text(ctx, "body", "The night boat has new blankets. They are grey, heavy and smell faintly of soap.", "muted"), ctx.render("image", { source: "sample:4", ratio: "square", accessibilityLabel: "The harbour at dusk" })] }),
-        rows(ctx, [{ title: "Paper Harbour Boats", subtitle: "Timetable, tides and soup", lines: "two", leadingSlot: ctx.render("image", { source: "sample:3", ratio: "square", accessibilityLabel: "" }), trailing: "control", trailingContent: ctx.render("button", { size: "compact", emphasis: "secondary", label: "Look inside" }) }]),
+        rows(ctx, [{ title: "Paper Harbour Boats", subtitle: "Timetable, tides and soup", lines: "two", leadingSlot: ctx.render("image", { source: "sample:3", ratio: "square", accessibilityLabel: "" }), trailing: "control", trailingContent: ctx.render("button", { size: "compact", emphasis: "secondary", look: "strong", label: "Look inside" }) }]),
         wide(ctx, ctx.render("divider")),
         ...REPLIES.map((c) => comment(ctx, c)),
       ]),
@@ -77,12 +79,12 @@
       topBar: ctx.render("topBar", { title: "", leadingContent: ctx.render("button", { size: "compact", emphasis: "tertiary", label: "robin_oakes", trailingIcon: "chevronDown" }), actions: [{ glyph: "search", label: "Search your page" }, { glyph: "settings", label: "Settings" }, { glyph: "moreVertical", label: "More" }] }),
       bottomBar: forumTabs(ctx, 3),
       content: group(ctx, [
-        split(ctx, [`<div class="screen-reddit-portrait">${ctx.render("mediaTile", { shape: "circle", source: "sample:5", title: "", caption: "", accessibilityLabel: "Your picture" })}</div>`], [ctx.render("button", { size: "compact", emphasis: "secondary", label: "Preview" }), ctx.render("button", { size: "compact", label: "Invite" })], { align: "top" }),
+        split(ctx, [ctx.render("avatar", { size: "xxl", ...photo("sample:5"), accessibilityLabel: "Your picture" })], [ctx.render("button", { size: "medium", emphasis: "secondary", label: "Preview" }), ctx.render("button", { size: "medium", label: "Invite" })], { align: "top" }),
         ctx.stack([text(ctx, "title", "Robin of the Quay"), text(ctx, "caption", "On the north quay since spring", "muted")], { gap: "xxs" }),
         row(ctx, [ctx.render("link", { placement: "standalone", emphasis: "quiet", label: "Opening hours", trailingIcon: "chevronRight" }), ctx.render("link", { placement: "standalone", emphasis: "quiet", label: "Lamp list", trailingIcon: "chevronRight" })], "lg"),
         `<div class="screen-reddit-figures">${[["212", "Lamps"], ["14", "Quays"], ["38", "Walks"], ["3", "Boats"]].map(([value, label]) => figure(ctx, value, label)).join(ctx.render("divider", { axis: "vertical" }))}</div>`,
         wide(ctx, ctx.render("tabs", { width: "fill", selected: 0, accessibilityLabel: "Your page", items: ["Diary", "Maps", "Songs", "Notes"].map((label) => ({ label })) })),
-        row(ctx, [pill(ctx, "Only with pictures", "sliders")]),
+        row(ctx, [pill(ctx, "Only with pictures", "sliders", "quiet")]),
         ctx.render("actionTile", { layout: "inline", glyph: "eye", label: "Guests can read this page from May", caption: "" }),
         wide(ctx, ctx.render("divider")),
         feed(ctx, [
@@ -95,7 +97,7 @@
 
   /** A part on a ground of its own, from edge to edge. */
   const band = (ctx, level, content) => wide(ctx, ctx.render("surface", { level, corner: "none", content }));
-  const news = (ctx, items) => band(ctx, "raised", rows(ctx, items.map(([title, words, look, source]) => ({ title, subtitle: words, pressable: true, lines: "three", leadingSlot: ctx.render("avatar", { size: "small", accessibilityLabel: "", ...look }), ...(source ? { trailingSlot: `<div class="screen-reddit-thumb">${ctx.render("image", { source, ratio: "square", accessibilityLabel: "" })}</div>` } : {}) }))));
+  const news = (ctx, items) => band(ctx, "raised", rows(ctx, items.map(([title, words, look, source]) => ({ title, subtitle: words, pressable: true, lines: "three", leadingSlot: ctx.render("avatar", { size: "small", accessibilityLabel: "", ...look }), ...(source ? { trailingSlot: `<div class="screen-reddit-thumb">${ctx.render("image", { look: "small", source, ratio: "square", accessibilityLabel: "" })}</div>` } : {}) }))));
   const foldButton = (ctx, folded) => quick(ctx, folded ? "chevronDown" : "chevronUp", folded ? "Show what is further away" : "Hide what is further away");
   const MORE_NEWS = [["g/nighttrains", "Which window seat has the heater? · 6d", photo("sample:2"), "sample:4"], ["g/cyclecommute", "Someone knitted a cover for the bell · 2w", { initials: "CC" }, "sample:5"]];
   const fold = (screen, button) => {
@@ -110,7 +112,7 @@
     title: "News",
     summary: "Made for Reddit, dark. A question on a band of its own, news with pictures and a section that folds.",
     render: (ctx, view, state = {}) => screen(ctx, {
-      topBar: ctx.render("topBar", { leading: "menu", title: "News", actions: [{ glyph: "moreVertical", label: "More" }, { glyph: "mail", label: "Mark all as read" }], below: ctx.render("tabs", { width: "scroll", selected: 0, accessibilityLabel: "News", items: [{ label: "Unread" }, { label: "Everything" }] }) }),
+      topBar: ctx.render("topBar", { leading: "menu", title: "News", actions: [{ glyph: "moreVertical", label: "More" }, { glyph: "mailOpen", label: "Mark all as read" }], below: ctx.render("tabs", { width: "scroll", selected: 0, accessibilityLabel: "News", items: [{ label: "Unread" }, { label: "Everything" }] }) }),
       bottomBar: forumTabs(ctx, 2),
       content: ctx.stack([
         ...(state.answered ? [] : [`<div class="screen-reddit-prompt">${band(ctx, "sunken", ctx.render("card", { title: "Quiet after ten?", body: "What comes in at night can wait in a pile and be there with your morning coffee.", actions: [{ label: "Leave it", emphasis: "tertiary" }, { label: "Hold it" }] }))}</div>`]),
@@ -135,15 +137,15 @@
       const found = (name, when, look, title, counts) => group(ctx, [byline(ctx, name, when, look), text(ctx, "label", title), text(ctx, "caption", counts, "muted")]);
       const place = (title, subtitle, look, joined) => ({ title, subtitle, pressable: true, lines: "two", leadingSlot: ctx.render("avatar", { size: "medium", accessibilityLabel: "", ...look }), trailing: "control", trailingContent: ctx.render("button", { size: "compact", emphasis: joined ? "secondary" : "primary", label: joined ? "Added" : "Add" }) });
       return screen(ctx, {
-        topBar: ctx.render("topBar", { leading: "back", title: "", search: { tone: "quiet", state: "filled", icon: "none", value: "slow bread" }, actions: [{ glyph: "bolt", label: "Sum up" }] }),
+        topBar: ctx.render("topBar", { leading: "back", title: "", search: { tone: "quiet", state: "filled", icon: "none", value: "slow bread" }, actions: [{ glyph: "sparkles", label: "Sum up" }] }),
         bottomBar: forumTabs(ctx, 0),
         content: column(ctx, [
           scrolling(ctx, "tabs", { width: "scroll", selected: 0, accessibilityLabel: "Kinds of result", items: ["Everything", "This week", "With pictures", "Answered"].map((label) => ({ label })) }),
           group(ctx, [
-            row(ctx, [ctx.render("icon", { glyph: "bolt", size: "medium" }), text(ctx, "heading", "What people say")]),
+            row(ctx, [ctx.render("icon", { glyph: "sparkles", size: "medium" }), text(ctx, "heading", "What people say")]),
             row(ctx, [ctx.render("avatarGroup", { size: "small", avatars: [{ initials: "SB", name: "g/slowbread" }, { ...photo("sample:5"), name: "g/homeovens" }, { ...photo("sample:2"), name: "g/thrift" }] }), text(ctx, "body", "From g/slowbread and 7 more", "muted")]),
             ctx.render("renderedMarkdown", { document: window.DSLibrary.markdown(SAYING), imageLabel: "Image" }),
-            ctx.render("button", { emphasis: "secondary", width: "fill", label: "Read the rest" }),
+            ctx.render("button", { emphasis: "secondary", look: "strong", width: "fill", label: "Read the rest" }),
           ]),
           wide(ctx, ctx.render("divider")),
           section(ctx, "Written about it", [feed(ctx, [

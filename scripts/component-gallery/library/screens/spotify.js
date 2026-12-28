@@ -107,7 +107,12 @@
   };
   /** A wash is one colour in both modes, and words stand on this one, so light mode gets a paler one. */
   const tint = (ctx, dark, light) => (ctx.mode === "dark" ? dark : light);
-  const plain = (ctx, glyph, accessibilityLabel, size = "regular") => ctx.render("iconButton", { emphasis: "tertiary", size, glyph, accessibilityLabel });
+  const plain = (ctx, glyph, accessibilityLabel, size = "regular", look) => ctx.render("iconButton", { emphasis: "tertiary", size, look, glyph, accessibilityLabel });
+  /** The same in the colour of the words, for a page with a colour of its own. */
+  const clear = (ctx, glyph, accessibilityLabel) => plain(ctx, glyph, accessibilityLabel, "regular", "strong");
+  /** The one main button of the player: larger, and in the colour of the words. */
+  const bigPlay = (ctx, state) => ctx.render("iconButton", { emphasis: "primary", size: "large", look: "strong", glyphFill: "solid", ...(state.playing ? { glyph: "pause", accessibilityLabel: "Pause" } : { glyph: "play", accessibilityLabel: "Play" }) });
+  const playBig = (screen, button) => { screen.state.playing = !screen.state.playing; screen.swap(button, bigPlay(screen.ctx, screen.state)); };
   const song = (ctx) => ([title, subtitle, source]) => ({ title, subtitle, pressable: true, lines: "two", leadingSlot: cover(ctx, source, "Cover"), trailing: "control", trailingContent: plain(ctx, "moreVertical", `More for ${title}`, "compact") });
   const tools = (ctx, accessibilityLabel, items, look = {}) => scrolling(ctx, "chips", { selection: "none", layout: "scroll", accessibilityLabel, items: items.map(([label, leadingIcon]) => ({ label, leadingIcon })), ...look });
 
@@ -131,8 +136,8 @@
             row(ctx, [ctx.render("avatar", { size: "tiny", content: "icon", glyph: "music", accessibilityLabel: "" }), text(ctx, "label", "Picked for Robin", "muted")]),
             text(ctx, "caption", "1h 47m", "muted"),
           ]),
-          split(ctx, [inset("32px", ctx.render("image", { source: "sample:3", ratio: "tall", accessibilityLabel: "Preview" })), plain(ctx, "plusCircle", "Add"), plain(ctx, "download", "Download"), plain(ctx, "share", "Share")], [plain(ctx, "sliders", "Sound"), plain(ctx, "transfer", "Shuffle"), playButton(ctx, state)], { startGap: "none", endGap: "none" }),
-          tools(ctx, "Tools", [["Longer", "plus"], ["Softer", "sliders"], ["Song words", "note"], ["Stop at ten", "clock"], ["Surprise me", "gift"]]),
+          split(ctx, [inset("32px", ctx.render("image", { source: "sample:3", ratio: "tall", accessibilityLabel: "Preview" })), plain(ctx, "plusCircle", "Add"), plain(ctx, "downloadCircle", "Download"), plain(ctx, "share", "Share")], [plain(ctx, "sliders", "Sound"), plain(ctx, "shuffle", "Shuffle"), playButton(ctx, state)], { startGap: "none", endGap: "none" }),
+          tools(ctx, "Tools", [["Longer", "plus"], ["Softer", "sliders"], ["Song words", "note"], ["Stop at ten", "clock"], ["Surprise me", "sparkles"]], { look: "action" }),
           rows(ctx, [["Kettle Weather", "The Slow Lamps, Lark", "sample:5"], ["Harbour Hours", "Low Tide Club", "sample:3"], ["Fog Signal", "Paper Harbour", "sample:4"], ["Window", "Paper Harbour", "sample:1"], ["Last Ferry But One", "Fern and Fox", "sample:6"], ["Wet Boots", "Lanterns", "sample:2"]].map(song(ctx))),
         ]),
       });
@@ -141,23 +146,24 @@
 
   /** A cover of our own: a lighthouse on a hill, in the colours the page takes over. */
   const LIGHTHOUSE_COVER = drawing(64, 64, `<path fill="#547F75" d="M0 0h64v64H0z"/><circle cx="32" cy="21" r="16" fill="#F3E3B5"/><path fill="#E4572E" d="M28 21h8l3 28H25z"/><path fill="#fff" d="M27.2 29h9.6l.8 7H26.4z"/><path fill="#22312D" d="M27 16h10v5H27zM32 11l6 5H26z"/><path fill="#2F4A43" d="M0 50q18-10 34-3t30-4v21H0z"/>`);
-  const saveButton = (ctx, saved) => ctx.render("iconButton", saved ? { emphasis: "primary", size: "compact", glyph: "check", accessibilityLabel: "Saved" } : { emphasis: "tertiary", size: "compact", glyph: "plusCircle", accessibilityLabel: "Save" });
+  const saveButton = (ctx, saved) => ctx.render("iconButton", saved ? { emphasis: "primary", size: "compact", glyph: "check", accessibilityLabel: "Saved" } : { emphasis: "tertiary", look: "strong", size: "compact", glyph: "plusCircle", accessibilityLabel: "Save" });
   const save = (screen, button) => { screen.state.unsaved = !screen.state.unsaved; screen.swap(button, saveButton(screen.ctx, !screen.state.unsaved)); };
   defineScreen({
     id: "refSpotifyPlaying",
-    on: { Play: play, Pause: play, Save: save, Saved: save },
+    on: { Play: playBig, Pause: playBig, Save: save, Saved: save },
     title: "Now playing",
     summary: "Made for Spotify, dark. One large cover, how far the song is and the buttons to play it.",
     render: (ctx, view, state = {}) => screen(ctx, {
+      look: "roomy",
       wash: tint(ctx, "#365C54", "#C4DAD3"),
-      topBar: ctx.render("topBar", { leadingContent: plain(ctx, "chevronDown", "Close the player", "compact"), title: "Rainy Kitchen", subtitle: "Side two, third song", actions: [{ glyph: "moreVertical", label: "More" }] }),
+      topBar: ctx.render("topBar", { look: "small", leadingContent: plain(ctx, "chevronDown", "Close the player", "compact"), title: "Rainy Kitchen", subtitle: "Side two, third song", actions: [{ glyph: "moreVertical", label: "More" }] }),
       content: blocks(ctx, [
-        cover(ctx, LIGHTHOUSE_COVER, "Cover"),
+        ctx.render("image", { look: "large", source: LIGHTHOUSE_COVER, ratio: "square", accessibilityLabel: "Cover" }),
         ctx.stack([
           split(ctx, [ctx.stack([text(ctx, "heading", "Kettle Weather"), text(ctx, "body", "The Slow Lamps", "muted")], { gap: "xxs" })], [saveButton(ctx, !state.unsaved)]),
           ctx.stack([ctx.render("slider", { value: 0, range: [0, 251], accessibilityLabel: "Place in the song" }), split(ctx, [text(ctx, "caption", "0:00", "muted")], [text(ctx, "caption", "4:11", "muted")])], { gap: "none" }),
-          `<div class="screen-spotify-transport">${plain(ctx, "transfer", "Shuffle")}${plain(ctx, "chevronLeft", "Previous")}${playButton(ctx, state)}${plain(ctx, "chevronRight", "Next")}${plain(ctx, "refresh", "Repeat")}</div>`,
-          split(ctx, [plain(ctx, "devices", "Devices")], [plain(ctx, "share", "Share"), plain(ctx, "list", "Queue")], { glyphEdge: "both", endGap: "none" }),
+          `<div class="screen-spotify-transport">${clear(ctx, "shuffle", "Shuffle")}${clear(ctx, "previousTrack", "Previous")}${bigPlay(ctx, state)}${clear(ctx, "nextTrack", "Next")}${clear(ctx, "loop", "Repeat")}</div>`,
+          split(ctx, [clear(ctx, "devices", "Devices")], [clear(ctx, "share", "Share"), clear(ctx, "queue", "Queue")], { glyphEdge: "both", endGap: "none" }),
         ], { gap: "md" }),
         ctx.render("card", { emphasis: "raised", title: "Recorded in a shed", body: "Four neighbours, one harmonium and a roof that joins in when it rains.", actions: [] }),
       ]),
@@ -179,7 +185,7 @@
         bottomBar: musicTabs(ctx, 2),
         floating: (state.moods === false ? "" : moods) + player(ctx, state, 0.94),
         content: column(ctx, [
-          split(ctx, [plain(ctx, "download", "Download")], [plain(ctx, "transfer", "Shuffle"), playButton(ctx, state)], { glyphEdge: "start", endGap: "none" }),
+          split(ctx, [clear(ctx, "downloadCircle", "Download")], [clear(ctx, "shuffle", "Shuffle"), playButton(ctx, state)], { glyphEdge: "start", endGap: "none" }),
           tools(ctx, "Show", [["Favourites", "star"], ["By mood", "sliders"], ["Long ones", "clock"], ["Played at home", "home"], ["With words", "note"]], { selection: "multiple", selected: [1] }),
           rows(ctx, [["Night Ferry", "Low Tide Club", "sample:6"], ["Kettle Weather", "The Slow Lamps", LIGHTHOUSE_COVER], ["Platform Nine", "THE LAST BUS", "sample:3"], ["Two Stops Early", "Fern and Fox", "sample:1"], ["Fog Signal", "Paper Harbour", "sample:4"], ["Small Brass", "Lanterns", "sample:5"], ["Harbour Hours", "Low Tide Club", "sample:2"], ["Wet Boots", "Lanterns", "sample:3"]].map(song(ctx))),
         ]),
