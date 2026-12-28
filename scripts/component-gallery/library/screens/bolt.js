@@ -19,6 +19,8 @@
   const lined = (ctx, items) => ctx.render("listGroup", { look: "ruled", header: "", footer: "", rows: items });
   /** The same drawing with room round it, as the small pictures of past trips have. */
   const roomy = (source) => drawing(112, 112, `<svg x="24" y="36" width="64" height="40" viewBox="0 0 64 40">${decodeURIComponent(source.slice(source.indexOf(",") + 1)).replace(/^<svg[^>]*>|<\/svg>$/g, "")}</svg>`);
+  /** The same drawing without the empty edge round it, as large as a tile takes. */
+  const near = (source, box) => source.replace(encodeURIComponent('viewBox="0 0 64 40"'), encodeURIComponent(`viewBox="${box}"`));
   const picture = (ctx, source) => ctx.render("image", { source, ratio: "square", fit: "contain", accessibilityLabel: "" });
   defineScreen({
     id: "refBoltHome",
@@ -29,8 +31,8 @@
       content: column(ctx, [
         carousel(ctx, 347, "News", [["bell", "The north quay is open again", "Boats leave from both sides"], ["gift", "A lantern for every tenth trip", "Fetch it at any pier"]].map(([glyph, title, body]) => ctx.render("inlineNotice", { tone: "info", glyph, title, body, action: "dismiss" }))),
         text(ctx, "title", "Out before the rain?"),
-        ctx.render("grid", { columns: "two", items: [["Cars", "With a driver", vehicle("#dfe4e2")], ["Boats", "Row it yourself", ROWBOAT], ["Sledges", "In the snow", SLEDGE], ["Balloons", "On calm mornings", BALLOON, { label: "New", tone: "accent", accessibilityLabel: "New" }]].map(([title, caption, source, badge]) => `<div class="screen-bolt-way">${ctx.render("surface", { level: "sunken", corner: "sm", content: ctx.render("mediaTile", { shape: "wide", align: "center", title, caption, source, badge, badgePlace: "topStart" }) })}</div>`) }),
-        ctx.render("actionTile", { layout: "inline", glyph: "search", label: "Which pier?", caption: "", trailing: ctx.render("button", { look: "bolt.later", size: "compact", emphasis: "secondary", leadingIcon: "calendarClock", label: "At dusk" }) }),
+        ctx.render("grid", { columns: "two", items: [["Cars", "With a driver", near(vehicle("#dfe4e2"), "2 6 60 33")], ["Boats", "Row it yourself", near(ROWBOAT, "2 4 60 33")], ["Sledges", "In the snow", near(SLEDGE, "3 7 58 31")], ["Balloons", "On calm mornings", near(BALLOON, "14 0 36 40"), { label: "New", tone: "accent", accessibilityLabel: "New" }]].map(([title, caption, source, badge]) => `<div class="screen-bolt-way">${ctx.render("surface", { level: "sunken", corner: "sm", content: ctx.render("mediaTile", { shape: "wide", align: "center", title, caption, source, badge, badgePlace: "topStart" }) })}</div>`) }),
+        ctx.render("surface", { level: "sunken", corner: "sm", look: "bolt.field", content: split(ctx, [ctx.render("button", { look: "bolt.search", size: "medium", emphasis: "tertiary", leadingIcon: "search", label: "Which pier?" })], [ctx.render("button", { look: "bolt.later", size: "compact", emphasis: "secondary", leadingIcon: "calendarClock", label: "At dusk" })]) }),
         rows(ctx, [placeRow("bookmark", "Lantern Museum", "4 Cooper Lane"), placeRow("music", "Harbour bandstand", "Pier 9, east side"), placeRow("gift", "Aunt Vera", "Mill Hill 27")]),
       ]),
     }),
@@ -41,7 +43,7 @@
     title: "Trips so far",
     summary: "Made for Bolt, light. The last trip in a card with its map, and the earlier ones in rows with a picture and a price.",
     render: (ctx) => {
-      const trip = (source, title, subtitle, price, look = "bolt.past") => ({ look, lines: "two", leadingSize: "large", title, subtitle, leadingSlot: picture(ctx, roomy(source)), trailingSlot: text(ctx, "body", price, "muted") });
+      const trip = (source, title, subtitle, price) => ({ look: "bolt.past", lines: "two", leadingSize: "large", title, subtitle, leadingSlot: picture(ctx, roomy(source)), trailingSlot: text(ctx, "body", price, "muted") });
       return screen(ctx, {
         look: "roomy",
         topBar: ctx.render("topBar", { size: "large", title: "Trips", actions: [{ glyph: "sliders", label: "Choose what to show" }] }),
@@ -50,8 +52,7 @@
           ctx.render("card", {
             look: "tight", emphasis: "plain", media: "top", title: "", body: "",
             mediaContent: `<div class="screen-bolt-mapBox">${streets(ctx, "Map of the trip from Mill Hill to the museum")}</div>`,
-            content: ctx.render("listItem", trip(ROWBOAT, "Rowing boat, 40 min", "This morning, 9:15", "€ 6.50", "bolt.last")),
-            actions: [{ look: "bolt.small", label: "Row again", emphasis: "secondary" }],
+            content: `<div class="screen-bolt-last">${picture(ctx, roomy(ROWBOAT))}${split(ctx, [group(ctx, [group(ctx, [text(ctx, "body", "Rowing boat, 40 min"), text(ctx, "caption", "This morning, 9:15", "muted")], "xxs"), `<div>${ctx.render("button", { look: "bolt.small", size: "compact", emphasis: "secondary", label: "Row again" })}</div>`], "md")], [text(ctx, "body", "€ 6.50", "muted")], { align: "top" })}</div>`,
           }),
           lined(ctx, [trip(ROWBOAT, "Rowing boat, 25 min", "Sunday, 16:40", "€ 4.20"), trip(SLEDGE, "Sledge, two hills", "Saturday, 11:05", "€ 3.00"), trip(vehicle("#6b7773"), "Heron, 18 min", "3 November, 20:30", "€ 9.10"), trip(vehicle("#dfe4e2", true), "Goose, 31 min", "28 October, 8:00", "€ 14.75")]),
         ]),
@@ -90,13 +91,13 @@
       return screen(ctx, {
         look: "roomy",
         topBar: ctx.render("topBar", { leading: "close", leadingAction: { look: "bolt.bare" }, title: "Crossing", actions: [] }),
-        content: column(ctx, [
+        content: group(ctx, [
           `<div class="screen-bolt-ends">${ctx.render("fieldGroup", { rail: "marks", accessibilityLabel: "The trip", fields: [
             { state: "filled", value: "Mill Hill 27", accessibilityLabel: "First pier" },
             { state: "focused", value: "", placeholder: "And then?", accessibilityLabel: "Last pier", trailing: ctx.render("iconButton", { size: "compact", emphasis: "secondary", glyph: "map", accessibilityLabel: "Point at it on the map" }) },
           ] })}<div class="screen-bolt-beside">${beside("plus", "Add a stop")}${beside("swap", "Turn the trip around")}</div></div>`,
           lined(ctx, [place("bookmark", "Lantern Museum", "4 Cooper Lane", "1.2 km"), place("music", "Harbour bandstand", "Pier 9, east side", "3.5 km"), place("gift", "Aunt Vera", "Mill Hill 31", "80 m"), place("pin", "Upper lock", "By the towpath", "5.1 km"), place("plane", "Balloon field", "Behind the orchard", "11 km"), place("music", "Choir hall", "Tanner Street 6", "2.7 km"), place("pin", "Night ferry", "Gate C, after ten", "8.4 km")]),
-        ]),
+        ], "sm"),
       });
     },
   });
