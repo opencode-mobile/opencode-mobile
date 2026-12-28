@@ -956,6 +956,8 @@ private struct SessionChatMessageActionsGestureModifier: ViewModifier {
                 .environment(\.markdownCodeBlockTapAction) { code in onOpenMessageActions(.codeBlock(code)) }
                 .onLongPressGesture { onOpenMessageActions(.text) }
                 .openCodeMessageSecondaryClick(onOpenMessageActions)
+                // Without a container the label replaces that of every text and button inside.
+                .accessibilityElement(children: .contain)
                 .accessibilityLabel(Text(accessibilityLabel))
                 .accessibilityHint(Text("timeline.message.actions_hint_long_press"))
         } else {

@@ -85,21 +85,21 @@ struct ThemeResolver {
         tokens["markdown-h1"] = textStrong(ink: ink, isDark: isDark)
         tokens["markdown-h2"] = textStrong(ink: ink, isDark: isDark)
         tokens["markdown-h3"] = textStrong(ink: ink, isDark: isDark)
-        // Links use body-strong + bold/underline chrome, not interactive accent.
+        // Links read as text with a quiet underline, not interactive accent.
         tokens["markdown-link-text"] = textStrong(ink: ink, isDark: isDark)
-        tokens["markdown-link-underline"] = textStrong(ink: ink, isDark: isDark)
+        tokens["markdown-link-underline"] = mix(neutral, ink, isDark ? 0.54 : 0.45)
         tokens["markdown-code-text"] = textStrong(ink: ink, isDark: isDark)
-        // Match desktop session-ui: color-mix(text, 8%, transparent). Native
-        // attributed backgrounds have no CSS padding, so keep the same 8% tint.
+        // Match desktop session-ui: color-mix(text, 8%, transparent).
         tokens["markdown-code-bg"] = isDark ? "#FFFFFF14" : "#00000014"
         tokens["markdown-quote-text"] = mix(ink, neutral, isDark ? 0.42 : 0.45)
-        // Quote bar matches desktop muted border, not interactive accent.
-        tokens["markdown-quote-bar"] = tokens["border-weak-base"]!
+        tokens["markdown-code-border"] = mix(neutral, ink, isDark ? 0.13 : 0.16)
+        // Neutral, but strong enough to see on a bubble, unlike the app's weak borders.
+        tokens["markdown-quote-bar"] = mix(neutral, ink, isDark ? 0.38 : 0.34)
         tokens["markdown-list-marker"] = mix(ink, neutral, isDark ? 0.42 : 0.45)
         tokens["markdown-image"] = mix(ink, neutral, isDark ? 0.58 : 0.62)
-        tokens["markdown-hr"] = mix(neutral, ink, isDark ? 0.03 : 0.07)
+        tokens["markdown-hr"] = mix(neutral, ink, isDark ? 0.22 : 0.2)
         tokens["markdown-strong"] = textStrong(ink: ink, isDark: isDark)
-        tokens["markdown-em"] = mix(ink, neutral, isDark ? 0.42 : 0.45)
+        tokens["markdown-em"] = textStrong(ink: ink, isDark: isDark)
 
         // Apply overrides
         for (key, value) in overrides {

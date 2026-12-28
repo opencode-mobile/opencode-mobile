@@ -1275,7 +1275,7 @@
     <string name="settings_collapse_tool_calls_title">Aufeinanderfolgende Tools gruppieren</string>
     <string name="settings_collapse_tool_calls_subtitle">Aufeinanderfolgende Tool-Aufrufe als eine Zusammenfassungskarte anzeigen</string>
     <string name="settings_link_cards_title">Link-Karten</string>
-    <string name="settings_link_cards_subtitle">Am Ende einer Nachricht für jeden Weblink eine Karte zeigen</string>
+    <string name="settings_link_cards_subtitle">Am Ende einer Nachricht für jeden Link zu einem Pull Request oder Issue eine Karte zeigen</string>
     <string name="settings_timeline_style_title">Zeitachsen-Stil</string>
     <string name="settings_timeline_style_standard_title">Standard</string>
     <string name="settings_timeline_style_standard_subtitle">Tool-Karten und Gruppen zwischen den Nachrichten des Agenten</string>
@@ -1864,6 +1864,8 @@
     <string name="component_truncation_row_full_message_title">Ganze Nachricht anzeigen</string>
     <string name="component_truncation_row_full_message_caption">%1$s von %2$s Zeichen angezeigt</string>
     <string name="component_truncation_row_full_message_hint">Öffnet die ganze Nachricht</string>
+    <string name="component_link_card_pull_request">Pull Request · %1$s</string>
+    <string name="component_link_card_issue">Issue · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">%1$d weiterer Link</item>
         <item quantity="other">%1$d weitere Links</item>

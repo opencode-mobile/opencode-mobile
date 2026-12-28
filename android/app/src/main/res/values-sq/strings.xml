@@ -1275,7 +1275,7 @@
     <string name="settings_collapse_tool_calls_title">Grupo mjetet e njëpasnjëshme</string>
     <string name="settings_collapse_tool_calls_subtitle">Shfaq thirrjet e njëpasnjëshme të mjeteve si një kartë përmbledhëse</string>
     <string name="settings_link_cards_title">Kartat e lidhjeve</string>
-    <string name="settings_link_cards_subtitle">Shfaq një kartë për çdo lidhje uebi në fund të mesazhit</string>
+    <string name="settings_link_cards_subtitle">Shfaq një kartë në fund të mesazhit për çdo lidhje drejt një pull request ose issue</string>
     <string name="settings_timeline_style_title">Stili i rrjedhës</string>
     <string name="settings_timeline_style_standard_title">Standard</string>
     <string name="settings_timeline_style_standard_subtitle">Karta mjetesh dhe grupe midis mesazheve të agjentit</string>
@@ -1864,6 +1864,8 @@
     <string name="component_truncation_row_full_message_title">Shfaq mesazhin e plotë</string>
     <string name="component_truncation_row_full_message_caption">%1$s nga %2$s shkronja të shfaqura</string>
     <string name="component_truncation_row_full_message_hint">Hap mesazhin e plotë</string>
+    <string name="component_link_card_pull_request">Pull request · %1$s</string>
+    <string name="component_link_card_issue">Issue · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">Edhe %1$d lidhje</item>
         <item quantity="other">Edhe %1$d lidhje</item>

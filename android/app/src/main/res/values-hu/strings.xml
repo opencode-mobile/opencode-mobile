@@ -1275,7 +1275,7 @@
     <string name="settings_collapse_tool_calls_title">Egymás utáni eszközök csoportosítása</string>
     <string name="settings_collapse_tool_calls_subtitle">Egymás utáni eszközhívások megjelenítése egyetlen összefoglaló kártyán</string>
     <string name="settings_link_cards_title">Linkkártyák</string>
-    <string name="settings_link_cards_subtitle">Kártya megjelenítése az üzenet végén minden webes linkhez</string>
+    <string name="settings_link_cards_subtitle">Kártya megjelenítése az üzenet végén minden belinkelt pull requesthez és issue-hoz</string>
     <string name="settings_timeline_style_title">Idővonal stílusa</string>
     <string name="settings_timeline_style_standard_title">Normál</string>
     <string name="settings_timeline_style_standard_subtitle">Eszközkártyák és csoportok az ügynök üzenetei között</string>
@@ -1864,6 +1864,8 @@
     <string name="component_truncation_row_full_message_title">Teljes üzenet megjelenítése</string>
     <string name="component_truncation_row_full_message_caption">%1$s/%2$s karakter látható</string>
     <string name="component_truncation_row_full_message_hint">Megnyitja a teljes üzenetet</string>
+    <string name="component_link_card_pull_request">Pull request · %1$s</string>
+    <string name="component_link_card_issue">Issue · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">További %1$d link</item>
         <item quantity="other">További %1$d link</item>

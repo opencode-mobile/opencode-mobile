@@ -1275,7 +1275,7 @@
     <string name="settings_collapse_tool_calls_title">Гурӯҳбандии абзорҳои пай дар пай</string>
     <string name="settings_collapse_tool_calls_subtitle">Даъватҳои пай дар пайи абзорҳоро ҳамчун як корти хулоса нишон додан</string>
     <string name="settings_link_cards_title">Кортҳои пайванд</string>
-    <string name="settings_link_cards_subtitle">Дар охири паём барои ҳар пайванди веб корт нишон додан</string>
+    <string name="settings_link_cards_subtitle">Дар охири паём барои ҳар пайванди pull request ва issue корт нишон додан</string>
     <string name="settings_timeline_style_title">Услуби хатти вақт</string>
     <string name="settings_timeline_style_standard_title">Стандартӣ</string>
     <string name="settings_timeline_style_standard_subtitle">Корт ва гурӯҳҳои абзорҳо миёни паёмҳои агент</string>
@@ -1864,6 +1864,8 @@
     <string name="component_truncation_row_full_message_title">Намоиши паёми пурра</string>
     <string name="component_truncation_row_full_message_caption">%1$s аз %2$s аломат нишон дода шуд</string>
     <string name="component_truncation_row_full_message_hint">Тамоми паёмро мекушояд</string>
+    <string name="component_link_card_pull_request">Pull request · %1$s</string>
+    <string name="component_link_card_issue">Issue · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">Боз %1$d пайванд</item>
         <item quantity="other">Боз %1$d пайванд</item>

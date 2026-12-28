@@ -1275,7 +1275,7 @@
     <string name="settings_collapse_tool_calls_title">लगातार टूल को समूह में रखें</string>
     <string name="settings_collapse_tool_calls_subtitle">लगातार टूल कॉल को एक सारांश कार्ड में दिखाएँ</string>
     <string name="settings_link_cards_title">लिंक कार्ड</string>
-    <string name="settings_link_cards_subtitle">संदेश के अंत में हर वेब लिंक के लिए एक कार्ड दिखाएँ</string>
+    <string name="settings_link_cards_subtitle">संदेश के अंत में लिंक किए गए हर pull request और इश्यू के लिए एक कार्ड दिखाएँ</string>
     <string name="settings_timeline_style_title">टाइमलाइन स्टाइल</string>
     <string name="settings_timeline_style_standard_title">स्टैंडर्ड</string>
     <string name="settings_timeline_style_standard_subtitle">एजेंट के संदेशों के बीच टूल कार्ड और समूह</string>
@@ -1864,6 +1864,8 @@
     <string name="component_truncation_row_full_message_title">पूरा संदेश दिखाएँ</string>
     <string name="component_truncation_row_full_message_caption">%2$s में से %1$s अक्षर दिखाए गए</string>
     <string name="component_truncation_row_full_message_hint">पूरा संदेश खोलता है</string>
+    <string name="component_link_card_pull_request">Pull request · %1$s</string>
+    <string name="component_link_card_issue">इश्यू · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">+%1$d और लिंक</item>
         <item quantity="other">+%1$d और लिंक</item>

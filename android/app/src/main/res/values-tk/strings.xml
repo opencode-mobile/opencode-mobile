@@ -1275,7 +1275,7 @@
     <string name="settings_collapse_tool_calls_title">Yzygiderli gurallary toparla</string>
     <string name="settings_collapse_tool_calls_subtitle">Yzygiderli gural çagyryşlaryny bir jemleýji kart görnüşinde görkez</string>
     <string name="settings_link_cards_title">Baglanyşyk kartlary</string>
-    <string name="settings_link_cards_subtitle">Habaryň soňunda her web baglanyşygy üçin kart görkeziň</string>
+    <string name="settings_link_cards_subtitle">Habaryň soňunda her pull request we issue baglanyşygy üçin kart görkeziň</string>
     <string name="settings_timeline_style_title">Wagt çyzygy stili</string>
     <string name="settings_timeline_style_standard_title">Adaty</string>
     <string name="settings_timeline_style_standard_subtitle">Agentiň habarlarynyň arasynda gural kartlary we toparlar</string>
@@ -1864,6 +1864,8 @@
     <string name="component_truncation_row_full_message_title">Doly habary görkez</string>
     <string name="component_truncation_row_full_message_caption">%2$s belgiden %1$s görkezilýär</string>
     <string name="component_truncation_row_full_message_hint">Doly habary açýar</string>
+    <string name="component_link_card_pull_request">Pull request · %1$s</string>
+    <string name="component_link_card_issue">Issue · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">Ýene %1$d baglanyşyk</item>
         <item quantity="other">Ýene %1$d baglanyşyk</item>

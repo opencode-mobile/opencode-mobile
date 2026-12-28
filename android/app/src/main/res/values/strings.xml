@@ -1472,9 +1472,9 @@
     </plurals>
     <string name="settings_collapse_tool_calls_title">Group back-to-back tools</string>
     <string name="settings_collapse_tool_calls_subtitle">Show consecutive tool calls as one summary card</string>
-    <!-- Settings toggle: when on, each web link in a Session Chat message also shows as a tappable card at the end of that message. -->
+    <!-- Settings toggle: when on, each GitHub pull request or issue linked in a Session Chat message also shows as a tappable card at the end of that message. -->
     <string name="settings_link_cards_title">Link Cards</string>
-    <string name="settings_link_cards_subtitle">Show a card for each web link at the end of a message</string>
+    <string name="settings_link_cards_subtitle">Show a card for each linked pull request and issue at the end of a message</string>
     <string name="settings_timeline_style_title">Timeline Style</string>
     <string name="settings_timeline_style_standard_title">Standard</string>
     <string name="settings_timeline_style_standard_subtitle">Tool cards and groups between the agent\'s messages</string>
@@ -2179,6 +2179,10 @@
     <string name="component_truncation_row_full_message_title">Show full message</string>
     <string name="component_truncation_row_full_message_caption">%1$s of %2$s characters shown</string>
     <string name="component_truncation_row_full_message_hint">Opens the whole message</string>
+    <!-- Second line of the card for a link to a GitHub pull request; the first line is its name. %1$s is the site, such as github.com. -->
+    <string name="component_link_card_pull_request">Pull request · %1$s</string>
+    <!-- Second line of the card for a link to a GitHub issue; the first line is its name. %1$s is the site, such as github.com. -->
+    <string name="component_link_card_issue">Issue · %1$s</string>
     <!-- Row under a message's first three link cards; a tap shows the rest. %1$d is how many links are hidden. -->
     <plurals name="component_link_cards_more">
         <item quantity="one">+%1$d more link</item>

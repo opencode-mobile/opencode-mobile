@@ -1346,7 +1346,7 @@
     <string name="settings_collapse_tool_calls_title">Regrouper les outils consécutifs</string>
     <string name="settings_collapse_tool_calls_subtitle">Afficher les appels d’outils consécutifs dans une seule carte de résumé</string>
     <string name="settings_link_cards_title">Cartes de liens</string>
-    <string name="settings_link_cards_subtitle">Afficher une carte pour chaque lien web à la fin du message</string>
+    <string name="settings_link_cards_subtitle">Afficher une carte à la fin du message pour chaque lien vers une pull request ou une issue</string>
     <string name="settings_timeline_style_title">Style de chronologie</string>
     <string name="settings_timeline_style_standard_title">Standard</string>
     <string name="settings_timeline_style_standard_subtitle">Cartes et groupes d’outils entre les messages de l’agent</string>
@@ -1963,6 +1963,8 @@
     <string name="component_truncation_row_full_message_title">Afficher le message complet</string>
     <string name="component_truncation_row_full_message_caption">%1$s caractères affichés sur %2$s</string>
     <string name="component_truncation_row_full_message_hint">Ouvre le message en entier</string>
+    <string name="component_link_card_pull_request">Pull request · %1$s</string>
+    <string name="component_link_card_issue">Issue · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">%1$d autre lien</item>
         <item quantity="many">%1$d d’autres liens</item>

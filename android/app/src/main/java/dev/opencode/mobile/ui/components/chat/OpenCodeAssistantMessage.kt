@@ -17,12 +17,13 @@ import dev.opencode.mobile.markdown.MarkdownDocument
 import dev.opencode.mobile.markdown.MarkdownLinkPreview
 import dev.opencode.mobile.theme.OpenCodeRadius
 import dev.opencode.mobile.theme.OpenCodeTheme
+import dev.opencode.mobile.theme.ProseTextStyle
 import dev.opencode.mobile.theme.openCodeColor
 import dev.opencode.mobile.ui.components.OpenCodeSelectionContainer
 
 private val AssistantMessageCornerRadius = OpenCodeRadius.small
 private val AssistantMessagePaddingHorizontal = 12.dp
-private val AssistantMessagePaddingVertical = 8.dp
+private val AssistantMessagePaddingVertical = 12.dp
 
 internal const val ASSISTANT_MESSAGE_EMPTY_PLACEHOLDER = "…"
 
@@ -109,11 +110,11 @@ fun OpenCodeAssistantMessage(
         }
 
     if (links.isEmpty()) {
-        AssistantMessageText(text, renderedMarkdown, isStreaming, onTextTap, bubbleModifier)
+        AssistantMessageText(text, renderedMarkdown, isStreaming, onTextTap, presentation, bubbleModifier)
     } else {
         // Link Cards end the message inside its bubble.
-        Column(modifier = bubbleModifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            AssistantMessageText(text, renderedMarkdown, isStreaming, onTextTap, Modifier)
+        Column(modifier = bubbleModifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            AssistantMessageText(text, renderedMarkdown, isStreaming, onTextTap, presentation, Modifier)
             OpenCodeLinkCards(links = links)
         }
     }
@@ -125,6 +126,7 @@ private fun AssistantMessageText(
     renderedMarkdown: MarkdownDocument?,
     isStreaming: Boolean,
     onTextTap: ((OpenCodeMessageTapTarget) -> Unit)?,
+    presentation: OpenCodeAssistantMessagePresentation,
     modifier: Modifier,
 ) {
     if (renderedMarkdown != null) {
@@ -134,6 +136,7 @@ private fun AssistantMessageText(
             isStreaming = isStreaming,
             modifier = modifier,
             onTextTap = onTextTap,
+            onAppBackground = presentation == OpenCodeAssistantMessagePresentation.Plain,
         )
     } else {
         OpenCodeSelectionContainer(modifier = Modifier.opensMessageActionsOnTextTap(onTextTap)) {
@@ -141,7 +144,7 @@ private fun AssistantMessageText(
                 text = assistantMessageDisplayText(text),
                 modifier = modifier,
                 // A message reads in its own direction, as Rendered Markdown does.
-                style = MaterialTheme.typography.bodyLarge.ownParagraphDirection(),
+                style = ProseTextStyle.ownParagraphDirection(),
                 color = openCodeColor("text-strong"),
             )
         }

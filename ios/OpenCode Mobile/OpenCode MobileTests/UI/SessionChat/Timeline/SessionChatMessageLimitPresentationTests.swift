@@ -204,7 +204,7 @@ import XCTest
 
         #expect(document.blocks.count == 1)
         guard case let .bulletList(items) = try #require(document.blocks.first),
-              case let .text(last) = try #require(items.last?.last)
+              case let .text(last) = try #require(items.last?.inlines.last)
         else {
             Issue.record("expected one list, got \(document.blocks)")
             return

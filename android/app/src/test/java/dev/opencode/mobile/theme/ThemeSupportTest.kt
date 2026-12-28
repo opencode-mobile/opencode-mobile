@@ -1,5 +1,6 @@
 package dev.opencode.mobile.theme
 
+import androidx.compose.ui.graphics.luminance
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
@@ -101,14 +102,32 @@ class ThemeSupportTest {
 
         assertEquals(light["text-strong"], light["markdown-link-text"])
         assertEquals(dark["text-strong"], dark["markdown-link-text"])
-        assertEquals(light["text-strong"], light["markdown-link-underline"])
-        assertEquals(dark["text-strong"], dark["markdown-link-underline"])
         assertTrue(light["markdown-link-text"] != light["interactive"])
         assertTrue(dark["markdown-link-text"] != dark["interactive"])
-        assertEquals(light["border-weak-base"], light["markdown-quote-bar"])
-        assertEquals(dark["border-weak-base"], dark["markdown-quote-bar"])
         assertTrue(light["markdown-quote-bar"] != light["interactive"])
         assertTrue(dark["markdown-quote-bar"] != dark["interactive"])
+    }
+
+    @Test
+    fun markdownLinesShowOnABubble() {
+        for (isDark in listOf(false, true)) {
+            val variant = sampleTheme(id = "lines").light
+            val (neutral, ink) = if (isDark) "#141414" to "#EDEDED" else "#F6F6F6" to "#171717"
+            val tokens = ThemeResolver.resolve(variant.copy(palette = variant.palette.copy(neutral = neutral, ink = ink)), isDark)
+
+            fun contrast(token: String) = contrastRatio(tokens[token]!!, tokens["surface-raised-base"]!!)
+            assertTrue("bar $isDark ${contrast("markdown-quote-bar")}", contrast("markdown-quote-bar") >= 1.8)
+            assertTrue("hr $isDark ${contrast("markdown-hr")}", contrast("markdown-hr") >= 1.3)
+            assertEquals(tokens["text-strong"], tokens["markdown-em"])
+        }
+    }
+
+    private fun contrastRatio(
+        a: String,
+        b: String,
+    ): Float {
+        val (dark, light) = listOf(a, b).map { ThemeResolver.parseHexColor(it)!!.luminance() + 0.05f }.sorted()
+        return light / dark
     }
 
     @Test

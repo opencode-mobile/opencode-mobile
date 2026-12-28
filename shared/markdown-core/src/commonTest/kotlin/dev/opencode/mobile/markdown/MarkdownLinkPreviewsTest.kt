@@ -11,99 +11,75 @@ class MarkdownLinkPreviewsTest {
     private fun links(markdown: String) = OpenCodeMarkdownParser.parse(markdown).links
 
     @Test
-    fun collectsBareAngleAndMarkdownLinksInReadingOrder() {
-        val links =
-            links("See https://example.com/a, <https://example.org/b> and [the docs](https://docs.example.net/start).")
-
-        assertEquals(
-            listOf("https://example.com/a", "https://example.org/b", "https://docs.example.net/start"),
-            links.map { it.url },
-        )
-    }
-
-    @Test
-    fun linkTextIsTheTitleWhenItSaysMoreThanTheAddress() {
-        val link = links("Read [the pull request](https://example.com/pr/7/).").single()
-
-        assertEquals("the pull request", link.title)
-        assertEquals("example.com", link.host)
-        assertEquals("example.com/pr/7", link.displayUrl)
-    }
-
-    @Test
-    fun bareAddressesAreNamedByHostWithoutWww() {
-        val link = links("Spec: https://www.example.com/docs/events").single()
-
-        assertEquals("example.com", link.title)
-        assertEquals("example.com", link.host)
-        assertEquals("example.com/docs/events", link.displayUrl)
-    }
-
-    @Test
-    fun gitHubIssuesPullRequestsAndRepositoriesGetShortNames() {
+    fun pullRequestsAndIssuesGetCardsInReadingOrder() {
         val links =
             links(
-                "https://github.com/example/app/issues/12 https://github.com/example/app/pull/34 " +
-                    "https://github.com/example/app https://github.com/example/app/blob/main/README.md",
+                "https://github.com/example/app/issues/12, <https://github.com/example/app/pull/34> " +
+                    "and [the fix](https://www.github.com/example/app/pull/56/files#diff-1).",
             )
 
+        assertEquals(listOf("example/app #12", "example/app #34", "the fix"), links.map { it.title })
         assertEquals(
-            listOf("example/app #12", "example/app #34", "example/app", "github.com"),
-            links.map { it.title },
+            listOf(MarkdownLinkKind.Issue, MarkdownLinkKind.PullRequest, MarkdownLinkKind.PullRequest),
+            links.map { it.kind },
         )
+        assertEquals("https://www.github.com/example/app/pull/56/files#diff-1", links[2].url)
+        assertEquals("github.com", links[2].host)
     }
 
     @Test
-    fun oneCardPerAddressWhateverItsSpelling() {
-        val links =
-            links("[first](https://example.com/x) then https://EXAMPLE.com/x/ and http://www.example.com/x")
-
-        assertEquals(1, links.size)
-        assertEquals("first", links.single().title)
-    }
-
-    @Test
-    fun skipsNonWebLinksAndCode() {
+    fun otherLinksStayInTheText() {
         val links =
             links(
-                "[mail](mailto:someone@example.com) [file](./README.md) `https://example.com/in-code`\n\n" +
-                    "```\nhttps://example.com/in-fence\n```",
+                "[docs](https://example.com/docs) https://github.com/example/app https://github.com/example/app/issues " +
+                    "https://github.com/example/app/blob/main/README.md https://github.com/example/app/pull/new " +
+                    "https://github.com.example.com/a/b/pull/1 https://example.com/github.com/a/b/pull/1 " +
+                    "[mail](mailto:someone@example.com) `https://github.com/example/app/pull/1`\n\n" +
+                    "```\nhttps://github.com/example/app/pull/2\n```",
             )
 
-        assertTrue(links.isEmpty())
+        assertTrue(links.isEmpty(), links.toString())
     }
 
     @Test
-    fun readsListsQuotesHeadingsAndTables() {
+    fun oneCardPerTargetWhateverItsSpelling() {
         val links =
             links(
-                "# https://example.com/h\n\n- https://example.com/l\n\n> https://example.com/q\n\n" +
-                    "| a |\n| --- |\n| https://example.com/t |",
+                "[first](https://github.com/example/app/pull/7) then https://GitHub.com/Example/app/pull/7/ " +
+                    "and http://www.github.com/example/app/pull/7/files",
             )
 
-        assertEquals(
-            listOf("example.com/h", "example.com/l", "example.com/q", "example.com/t"),
-            links.map { it.displayUrl },
-        )
+        assertEquals(listOf("first"), links.map { it.title })
     }
 
     @Test
-    fun localServerKeepsItsPort() {
-        val link = links("Schema at http://localhost:4096/doc").single()
+    fun linkTextThatIsAnAddressIsNotATitle() {
+        val link = links("[github.com/example/app/pull/7](https://github.com/example/app/pull/7)").single()
 
-        assertEquals("localhost", link.host)
-        assertEquals("localhost:4096/doc", link.displayUrl)
+        assertEquals("example/app #7", link.title)
+    }
+
+    @Test
+    fun readsEveryKindOfBlock() {
+        fun url(number: Int) = "https://github.com/example/app/issues/$number"
+        val links =
+            links(
+                "# ${url(1)}\n\n- ${url(2)}\n  - ${url(3)}\n\n> ${url(4)}\n\n~~${url(5)}~~\n\n" +
+                    "| a | b |\n| --- | --- |\n| ${url(6)} | |",
+            )
+
+        assertEquals((1..6).map { "example/app #$it" }, links.map { it.title })
     }
 
     @Test
     fun linksReachIosThroughTheDocumentJson() {
         val json =
             OpenCodeMarkdownJson.json.parseToJsonElement(
-                OpenCodeMarkdownJson.parseMarkdownJson("""{"markdown":"Open https://example.com/a"}"""),
+                OpenCodeMarkdownJson.parseMarkdownJson("""{"markdown":"Open https://github.com/example/app/pull/34"}"""),
             )
         val link = json.jsonObject.getValue("links").jsonArray.single().jsonObject
 
-        assertEquals("https://example.com/a", link.getValue("url").jsonPrimitive.content)
-        assertEquals("example.com", link.getValue("title").jsonPrimitive.content)
+        assertEquals("example/app #34", link.getValue("title").jsonPrimitive.content)
+        assertEquals("PullRequest", link.getValue("kind").jsonPrimitive.content)
     }
 }

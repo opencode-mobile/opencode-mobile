@@ -1346,7 +1346,7 @@
     <string name="settings_collapse_tool_calls_title">Grupiraj uzastopne alate</string>
     <string name="settings_collapse_tool_calls_subtitle">Prikaži uzastopne pozive alata kao jednu karticu sa sažetkom</string>
     <string name="settings_link_cards_title">Kartice poveznica</string>
-    <string name="settings_link_cards_subtitle">Prikaži karticu za svaku web-poveznicu na kraju poruke</string>
+    <string name="settings_link_cards_subtitle">Prikaži karticu na kraju poruke za svaku poveznicu na pull request ili issue</string>
     <string name="settings_timeline_style_title">Stil vremenske crte</string>
     <string name="settings_timeline_style_standard_title">Standardno</string>
     <string name="settings_timeline_style_standard_subtitle">Kartice i grupe alata između poruka agenta</string>
@@ -1963,6 +1963,8 @@
     <string name="component_truncation_row_full_message_title">Prikaži cijelu poruku</string>
     <string name="component_truncation_row_full_message_caption">Prikazano %1$s od %2$s znakova</string>
     <string name="component_truncation_row_full_message_hint">Otvara cijelu poruku</string>
+    <string name="component_link_card_pull_request">Pull request · %1$s</string>
+    <string name="component_link_card_issue">Issue · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">Još %1$d poveznica</item>
         <item quantity="few">Još %1$d poveznice</item>
