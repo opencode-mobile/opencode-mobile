@@ -51,7 +51,7 @@
   ];
   /** A comment with its replies under it, each level beside a line of its own. The first of a thread has the word on its reply button. */
   const comment = (ctx, c, first = true) => group(ctx, [
-    group(ctx, [byline(ctx, c.name, c.when, c.look, { size: "small", tag: c.tag, glyph: "translate", glyphLook: "quiet", does: "Translation", inset: true }), text(ctx, "body", c.words)], "xxs"),
+    group(ctx, [byline(ctx, c.name, c.when, c.look, { size: "small", tag: c.tag, glyph: "translate", glyphLook: "quiet", does: "Translation", inset: true }), text(ctx, "bodyTight", c.words, "soft")], "xxs"),
     split(ctx, [], [small(ctx, "moreVertical", `More for ${c.name}`, "quiet"), first ? ctx.render("button", { size: "compact", emphasis: "tertiary", look: "reddit.quiet", leadingIcon: "reply", label: "Answer" }) : small(ctx, "reply", `Answer ${c.name}`, "quiet"), small(ctx, "award", "Give an award", "quiet"), row(ctx, [small(ctx, "blockUp", "Vote up", c.voted ? "accent" : "quiet", { glyphFill: c.voted ? "solid" : "outline" }), text(ctx, "labelSmall", c.votes, c.voted ? "accent" : "muted"), small(ctx, "blockDown", "Vote down", "quiet")], "none")]),
     ...(c.replies?.length ? [`<div class="screen-thread">${ctx.render("divider", { axis: "vertical" })}${group(ctx, [...c.replies.map((r) => comment(ctx, r, false)), ...(c.more ? [row(ctx, [ctx.render("button", { size: "compact", emphasis: "tertiary", leadingIcon: "plusCircle", label: c.more })])] : [])])}</div>`] : []),
   ]);
@@ -61,13 +61,13 @@
     summary: "Made for Reddit, dark. A paid post over replies four levels deep, with a field to join in.",
     render: (ctx) => screen(ctx, {
       topBar: ctx.render("topBar", { look: "small", leading: "close", title: "g/lamps", actions: [{ glyph: "search", label: "Search in replies" }, { glyph: "sliders", label: "Sort" }, { glyph: "moreVertical", label: "More" }, ctx.render("avatar", { size: "small", ...photo("sample:5"), accessibilityLabel: "Your profile" })] }),
-      bottomBar: ctx.render("toolbar", { accessibilityLabel: "Reply", content: ctx.render("textInput", { state: "empty", placeholder: "Say something kind", accessibilityLabel: "Your reply", adornment: "leadingIcon", leadingIcon: "plus" }) }),
+      bottomBar: ctx.render("toolbar", { accessibilityLabel: "Reply", content: ctx.render("textInput", { look: "quiet", state: "empty", placeholder: "Say something kind", accessibilityLabel: "Your reply", adornment: "leadingIcon", leadingIcon: "plus" }) }),
       floating: ctx.render("fab", { size: "small", glyph: "chevronDown", labelContent: "Next reply" }),
       content: group(ctx, [
         byline(ctx, "paperharbour", "Paid post", photo("sample:3"), { inset: true }),
-        `<div class="screen-reddit-ad">${text(ctx, "body", "The night boat has new blankets. They are grey, heavy and smell faintly of soap. Bring your own cup.")}${ctx.render("image", { look: "small", source: "sample:4", ratio: "square", accessibilityLabel: "The harbour at dusk" })}</div>`,
+        `<div class="screen-reddit-ad">${text(ctx, "bodyTight", "The night boat has new blankets. They are grey, heavy and smell faintly of soap. Bring your own cup.", "soft")}${ctx.render("image", { look: "small", source: "sample:4", ratio: "square", accessibilityLabel: "The harbour at dusk" })}</div>`,
         rows(ctx, [{ look: "reddit.app", title: "Paper Harbour Boats", subtitle: "Timetable, tides and soup", lines: "two", leadingSlot: `<div class="screen-reddit-app">${ctx.render("image", { look: "small", source: "sample:3", ratio: "square", accessibilityLabel: "" })}</div>`, trailing: "control", trailingContent: ctx.render("button", { size: "compact", emphasis: "secondary", look: "reddit.fill", label: "Look inside" }) }]),
-        wide(ctx, ctx.render("divider")),
+        wide(ctx, ctx.render("divider", { look: "reddit.band" })),
         ...REPLIES.map((c) => comment(ctx, c)),
       ]),
     }),
