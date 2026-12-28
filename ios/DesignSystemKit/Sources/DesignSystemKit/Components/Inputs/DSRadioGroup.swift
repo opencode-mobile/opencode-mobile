@@ -66,7 +66,7 @@ private struct DSRadioRing: View {
             .frame(width: (side - 2 * line) / 2, height: (side - 2 * line) / 2)
             .frame(width: side, height: side)
             // Always a circle, whatever the style's radii.
-            .modifier(DSBoxModifier(box: DSBox(fill(tone, line, showsDot: showsDot), radius: side / 2), isPressed: phase.isPressed))
+            .modifier(DSBoxModifier(box: DSBox(fill(tone, line, showsDot: showsDot), radius: side / 2).solid(in: theme), isPressed: phase.isPressed))
             .dsFocusRing(radius: side / 2, isFocused: phase.isFocused)
             .dsAnimates(.quick, value: isSelected)
     }
@@ -74,7 +74,7 @@ private struct DSRadioRing: View {
     private func fill(_ tone: DSTone, _ line: CGFloat, showsDot: Bool) -> DSFillStyle {
         guard !isSelected || showsDot else { return theme.fill(.solid, tone: tone, stroke: line) }
         return DSFillStyle(
-            background: theme.colors.surface,
+            background: theme.offGlass.colors.surface,
             content: theme.colors.text,
             border: showsDot ? theme.marks[tone.paintRole] : theme.colors.borderStrong,
             borderWidth: line

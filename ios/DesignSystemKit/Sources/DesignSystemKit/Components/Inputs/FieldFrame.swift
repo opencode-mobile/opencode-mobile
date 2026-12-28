@@ -104,9 +104,7 @@ private struct DSFieldFrame: ViewModifier {
                         .accessibilityHidden(true)
                 }
             }
-            .modifier(DSBoxModifier(box: DSBox(fill, radius: look.radius), isPressed: status.isPressed))
-            // No glass shows through a field, also one that has no fill or a see-through one.
-            .background { if outside.isOnGlass { dsShape(look.radius).fill(theme.colors.bg).accessibilityHidden(true) } }
+            .modifier(DSBoxModifier(box: DSBox(fill, radius: look.radius).solid(in: outside), isPressed: status.isPressed))
             .environment(\.dsTheme, theme)
             .overlay {
                 // `focus` can match the inverse fill, so this field has the ring outside itself instead of a line.

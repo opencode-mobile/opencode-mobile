@@ -230,10 +230,27 @@ struct GlassTests {
         #expect(try differ(square(false), square(true)))
     }
 
-    @Test func anEmptyBoxKeepsItsLineOnGlass() throws {
-        let glass = theme.onGlass, red = glass.with(colors: glass.colors.replacing([.border: .red, .borderStrong: .red]), isOnGlass: true)
-        let box = DSCheckbox("Done", isChecked: .constant(false))
-        #expect(try differ(picture(box, width: 200, theme: glass), picture(box, width: 200, theme: red)))
+    /// The same pixels as off glass, whatever lies behind: with a fill that is see-through too.
+    @Test(arguments: [false, true])
+    func aCheckboxAndARadioKeepTheirFillAndLineOnGlass(dark: Bool) throws {
+        for style in DSLibrary.shared.styles {
+            let theme = DSTheme(style: style, dark: dark)
+            func mark(_ view: some View, on theme: DSTheme, over ground: Color) throws -> CGImage {
+                // Without the words, which are `text` on glass, and with room for the edge.
+                try picture(view.environment(\.dsTheme, theme).frame(width: 60, alignment: .leading).clipped().background(ground), width: 60, theme: theme)
+            }
+            let boxes: [(String, AnyView)] = [
+                ("checkbox", AnyView(DSCheckbox("", isChecked: .constant(false)))),
+                ("radio", AnyView(DSRadioGroup([DSInputOption("a", label: "")], selection: .constant(nil), accessibilityLabel: "Sort"))),
+                // Its ground does not change when it is chosen.
+                ("chosen radio", AnyView(DSRadioGroup([DSInputOption("a", label: "")], selection: .constant("a"), accessibilityLabel: "Sort"))),
+            ]
+            for (name, box) in boxes {
+                #expect(try !differ(mark(box, on: theme, over: theme.colors.bg), mark(box, on: theme.onGlass, over: theme.colors.bg)), "\(style.id) \(name)")
+            }
+        }
+        let clear = DSBox(theme.fill(.surface), radius: 4)
+        #expect(clear.solid(in: theme.onGlass).ground == theme.colors.bg && clear.solid(in: theme).ground == nil)
     }
 
     @Test func coloursStayAsTheyAreOnGlass() {

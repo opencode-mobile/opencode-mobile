@@ -47,7 +47,7 @@ public struct DSCheckbox: View {
         let mark = style.option("mark", as: Mark.self)
         let radius = style.radius("radius")
         let side = theme.size.iconLg * scale
-        var fill = DSFillStyle(background: theme.colors.surface, content: theme.colors.text, border: theme.colors.borderStrong, borderWidth: line)
+        var fill = DSFillStyle(background: theme.offGlass.colors.surface, content: theme.colors.text, border: theme.colors.borderStrong, borderWidth: line)
         if value != .unchecked {
             if mark == .fill {
                 fill.content = theme.marks[tone.paintRole]
@@ -58,7 +58,7 @@ public struct DSCheckbox: View {
         }
         return DSCheckboxMark(value: value, mark: mark.glyph, side: side - 2 * line, radius: radius / 2)
             .frame(width: side, height: side)
-            .modifier(DSBoxModifier(box: DSBox(fill, radius: radius), isPressed: phase.isPressed))
+            .modifier(DSBoxModifier(box: DSBox(fill, radius: radius).solid(in: theme), isPressed: phase.isPressed))
             .dsFocusRing(radius: radius, isFocused: phase.isFocused)
             .dsAnimates(.quick, value: value)
     }

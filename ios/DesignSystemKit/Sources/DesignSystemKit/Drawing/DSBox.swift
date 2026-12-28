@@ -20,6 +20,8 @@ public struct DSBox: Sendable {
     /// Nil for a box that never is glass.
     private(set) var glass: Bool?
     private(set) var glassFill: DSGlassFill?
+    /// Lies under the fill inside glass, so that nothing of the glass shows through.
+    private(set) var ground: Color?
 
     public init(_ fill: DSFillStyle, radius: CGFloat, elevation: DSElevation = .none, clipsContent: Bool = false, takesTaps: Bool = true) {
         self.fill = fill
@@ -36,6 +38,16 @@ public struct DSBox: Sendable {
         box.glass = isGlass
         box.glassFill = isGlass ? DSGlassFill(fill.background, holds: content) : nil
         if isGlass { (box.fill.background, box.fill.border, box.elevation) = (nil, nil, .none) }
+        return box
+    }
+}
+
+extension DSBox {
+    /// The same box where it keeps a solid fill of its own inside glass: a field, an empty Checkbox or Radio. `theme` is the one
+    /// around it. Its fill has to come from `offGlass`.
+    func solid(in theme: DSTheme) -> DSBox {
+        var box = self
+        box.ground = theme.isOnGlass ? theme.colors.bg : nil
         return box
     }
 }
@@ -85,6 +97,7 @@ struct DSBoxModifier: ViewModifier {
             .dsOnGlass(box.isGlass)
             .background {
                 ZStack {
+                    if let ground = box.ground { shape.fill(ground) }
                     if let background = box.fill.background { shape.fill(background) }
                     shape.fill(box.fill.content).opacity(overlayOpacity(sinks: sinks))
                 }
