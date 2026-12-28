@@ -1,6 +1,6 @@
 (() => {
   const { defineScreen, screenParts } = window.DSLibrary;
-  const { screen, column, group, row, text, section, scrolling, split, rows, periodControl, followPeriod, inset, carousel, wide, drawing, onPicture } = screenParts;
+  const { screen, column, group, row, text, section, scrolling, split, rows, periodControl, followPeriod, inset, carousel, wide, drawing } = screenParts;
 
   const center = (html) => `<div class="screen-center">${html}</div>`;
 
@@ -127,6 +127,8 @@
   const answer = (ctx, title, items) => ctx.stack([ctx.render("sectionHeader", { title }), ...items], { gap: "xl" });
   /** A row in a card of its own. The library has no dashed outline for the card and no small "plus" for the corner of the glyph. */
   const offer = (ctx) => ([glyph, title, subtitle]) => ctx.render("card", { emphasis: "plain", title: "", body: "", content: ctx.render("listItem", { lines: "three", title, subtitle, trailing: "chevron", leadingSlot: ctx.render("avatar", { size: "large", content: "icon", glyph, accessibilityLabel: "", badge: { kind: "dot", tone: "accent", accessibilityLabel: "Not set up yet" } }) }) });
+  /** Words and buttons over a picture take the dark colours, whatever the mode. */
+  const onPicture = (ctx, draw) => { const night = ctx.inMode("dark"); return night.scope(draw(night)); };
   /** The page itself as a panel with round corners, over the end of what is before it. Bottom Sheet always covers a whole screen. */
   const rising = (ctx, content) => `<div class="screen-wise-rise">${content}</div>`;
 

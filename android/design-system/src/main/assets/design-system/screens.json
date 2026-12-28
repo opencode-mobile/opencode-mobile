@@ -53,7 +53,9 @@
     { "id": "refTradeRepublicPin", "title": "Unlock with a code", "group": "traderepublic", "mode": "dark", "webOnly": true },
     { "id": "refZalandoHome", "title": "Shop feed", "group": "zalando", "mode": "light", "webOnly": true },
     { "id": "refZalandoFind", "title": "Where to look", "group": "zalando", "mode": "light", "webOnly": true },
-    { "id": "refZalandoList", "title": "Things to buy", "group": "zalando", "mode": "light", "webOnly": true },
+    { "id": "refZalandoList", "title": "Kept things", "group": "zalando", "mode": "light", "webOnly": true },
+    { "id": "refZalandoBoards", "title": "Kept and sorted", "group": "zalando", "mode": "light", "webOnly": true },
+    { "id": "refZalandoAccount", "title": "All about you", "group": "zalando", "mode": "light", "webOnly": true },
     { "id": "refZalandoItem", "title": "One coat", "group": "zalando", "mode": "light", "webOnly": true }
   ]
 }

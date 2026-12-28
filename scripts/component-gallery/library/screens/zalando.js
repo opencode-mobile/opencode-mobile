@@ -1,9 +1,9 @@
 (() => {
   const { defineScreen, screenParts } = window.DSLibrary;
-  const { screen, column, group, row, text, section, scrolling, wide, split, rows, shutOnly, drawing, onPicture } = screenParts;
+  const { screen, column, group, row, text, section, scrolling, wide, split, rows, drawing } = screenParts;
 
   /* ---------- Zalando ---------- */
-  // Four screens of a fashion shop: a feed, where to look, a grid of things and one thing. The garments are drawn, on nothing.
+  // Six screens of a fashion shop: a feed, where to look, what was kept as boards and as a list, the account and one thing. The garments are drawn, on nothing.
   const garment = (body) => drawing(60, 80, body);
   const coat = (a, b) => garment(`<path d="M22 14l8 5 8-5 11 7 5 30-7 2-4-17 1 34H16l1-34-4 17-7-2 5-30z" fill="${a}"/><path d="M22 14l8 5 8-5-3 14-5 6-5-6z" fill="${b}"/><path d="M30 34v36" stroke="${b}" stroke-width="1.2"/><circle cx="33" cy="42" r="1.2" fill="${b}"/><circle cx="33" cy="51" r="1.2" fill="${b}"/>`);
   const jumper = (a, b) => garment(`<path d="M22 20q8 5 16 0l11 6 6 28-7 2-5-15v23H17V41l-5 15-7-2 6-28z" fill="${a}"/><path d="M17 44h26v5H17zM17 54h26v3H17z" fill="${b}"/><path d="M22 20q8 5 16 0" fill="none" stroke="${b}" stroke-width="2"/>`);
@@ -27,24 +27,36 @@
     { maker: "Lindqvist Bags", name: "Half moon satchel", now: "€ 96.00", art: satchel("#8c2f39", "#4f161d"), kept: true },
     { maker: "Tuesday Mill", name: "Garden jacket in wax cotton", now: "€ 110.00", art: coat("#56663f", "#333f24") },
   ];
-  const shopTabs = (ctx, selected) => ctx.render("tabBar", { labels: "none", selected, items: [["home", "Today"], ["search", "Look"], ["heart", "Kept"], ["inbox", "Bag"], ["user", "You"]].map(([glyph, label]) => ({ glyph, label, ...(glyph === "inbox" ? { badge: 2 } : {}) })) });
-  const goods = (ctx, list) => ctx.render("grid", { columns: "two", items: list.map((x) => wares(ctx, x)) });
+  const shopTabs = (ctx, selected) => ctx.render("tabBar", { labels: "none", selected, items: [["home", "Today"], ["search", "Look"], ["heart", "Kept"], ["inbox", "Bag"], ["user", "You"]].map(([glyph, label]) => ({ glyph, label, ...(glyph === "heart" ? { badge: 14 } : {}) })) });
+  const quiet = (ctx, glyph, accessibilityLabel, size = "regular") => ctx.render("iconButton", { emphasis: "tertiary", size, glyph, accessibilityLabel });
+  const noted = (ctx, words) => row(ctx, [ctx.render("icon", { glyph: "info", size: "small", tone: "muted" }), text(ctx, "caption", words, "muted")], "xs");
 
   defineScreen({
     id: "refZalandoHome",
     title: "Shop feed",
-    summary: "Made for Zalando, light. Pictures of uneven height in two columns, a row of things to buy and one large picture with words on it.",
+    summary: "Made for Zalando, light. An offer with links, a maker with a wide picture and a row of things, and pictures of uneven height in two columns.",
     render(ctx) {
       const story = (ratio, source, label) => ctx.render("image", { source, ratio, accessibilityLabel: label });
       const boxed = (title, ratio, source, label) => ctx.render("card", { emphasis: "tonal", title, body: "", content: story(ratio, source, label) });
+      const small = ({ name, art, kept }) => pictured(drawn(ctx, art, name), heart(ctx, name, kept));
       return screen(ctx, {
         bottomBar: shopTabs(ctx, 0),
-        content: column(ctx, [
-          split(ctx, [text(ctx, "title", "Fresh off the rail")], [ctx.render("button", { size: "compact", emphasis: "secondary", leadingIcon: "star", label: "Regular" })]),
-          `<div class="screen-feed"><div>${group(ctx, [story("tall", rail("#c9c4b8", "#8f8a7e", "#23262d", "#3c4a3a", "#6b2f2f", 90, 120), "Dark coats on a rail"), row(ctx, [ctx.render("avatar", { size: "small", initials: "VB", accessibilityLabel: "" }), text(ctx, "caption", "verabastes")])], "sm")}${boxed("Picked with you in mind", "tall", coat("#56663f", "#333f24"), "A green jacket")}</div><div>${group(ctx, [story("square", rail("#e4dcd0", "#b9a88f", "#7a4b2c", "#e9e2d2", "#a8641c", 120, 120), "Three brown coats"), text(ctx, "label", "Seven ways with brown")], "xs")}${boxed("Slow reads", "tall", rail("#b8c4cf", "#6d7c89", "#2f4a6d", "#8c2f39", "#e9e2d2", 90, 120), "Blue and red on a rail")}</div></div>`,
-          section(ctx, "Worth a second look", [scrolling(ctx, "carousel", { kind: "peek", itemWidth: 160, accessibilityLabel: "Worth a second look", pages: WARES.slice(0, 4).map((x) => wares(ctx, x)) })], "All"),
-          wide(ctx, `<div class="screen-over">${ctx.withSettings("image", { radius: "none" }).render("image", { source: rail("#a23b2a", "#6d2419", "#e9e2d2", "#d99a2b", "#2b2b2b", 120, 160), ratio: "tall", accessibilityLabel: "A rail against a red wall" })}<div class="on-banner">${onPicture(ctx, (night) => group(night, [text(night, "display", "Red walls, warm wool"), row(night, [night.render("button", { size: "compact", leadingIcon: "plus", label: "Follow this" })])]))}</div></div>`),
-        ]),
+        floating: ctx.render("fab", { size: "small", glyph: "compose", labelContent: "Ask for advice" }),
+        content: ctx.stack([
+          group(ctx, [
+            split(ctx, [text(ctx, "title", "Fresh off the rail")], [ctx.render("button", { size: "compact", emphasis: "secondary", leadingIcon: "star", label: "Regular" }), quiet(ctx, "bell", "News")], { glyphEdge: "end" }),
+            noted(ctx, "Why you see these"),
+            ctx.render("inlineNotice", { tone: "neutral", emphasis: "solid", glyph: "gift", title: "Wool week, a third less", body: "Until the first snow, or Sunday" }),
+            scrolling(ctx, "buttonGroup", { layout: "scroll", accessibilityLabel: "Wool week", buttons: ["Jumpers", "Coats", "Scarves", "Socks", "Blankets"].map((label) => ({ label, emphasis: "secondary" })) }),
+          ]),
+          group(ctx, [
+            group(ctx, [row(ctx, [text(ctx, "body", "Lindqvist Bags"), ctx.render("button", { size: "compact", emphasis: "tertiary", leadingIcon: "plus", label: "Follow" })], "none"), noted(ctx, "Paid for by the maker")], "none"),
+            story("wide", rail("#e4dcd0", "#b9a88f", "#7a4b2c", "#e9e2d2", "#a8641c"), "Three brown coats on a rail"),
+            scrolling(ctx, "carousel", { kind: "peek", itemWidth: 108, accessibilityLabel: "From Lindqvist Bags", pages: [WARES[4], WARES[2], WARES[1], WARES[5], WARES[3]].map(small) }),
+            split(ctx, [group(ctx, [text(ctx, "body", "Lindqvist Bags"), text(ctx, "heading", "Carry less, further")], "none")], [quiet(ctx, "more", "More about this")], { glyphEdge: "end" }),
+          ]),
+          `<div class="screen-feed"><div>${group(ctx, [story("tall", rail("#c9c4b8", "#8f8a7e", "#23262d", "#3c4a3a", "#6b2f2f", 90, 120), "Dark coats on a rail"), row(ctx, [ctx.render("avatar", { size: "tiny", initials: "V", accessibilityLabel: "" }), text(ctx, "caption", "verabastes")])], "sm")}</div><div>${group(ctx, [story("square", rail("#cdd8c6", "#8ea183", "#56663f", "#b98a3c", "#7a4b2c", 120, 120), "Green and ochre on a rail"), text(ctx, "label", "Seven ways with moss")], "xs")}${boxed("Slow reads", "square", rail("#b8c4cf", "#6d7c89", "#2f4a6d", "#8c2f39", "#e9e2d2", 120, 120), "Blue and red on a rail")}</div></div>`,
+        ], { gap: "xl" }),
       });
     },
   });
@@ -52,42 +64,79 @@
   defineScreen({
     id: "refZalandoFind",
     title: "Where to look",
-    summary: "Made for Zalando, light. A search field, three departments, a short list and four large shortcuts with pictures.",
+    summary: "Made for Zalando, light. A search field, three departments and a long list of places to look.",
     render: (ctx) => screen(ctx, {
-      topBar: ctx.render("topBar", { title: "", search: { state: "empty", placeholder: "Name it, or describe it" }, actions: [{ glyph: "camera", label: "Search with a picture" }] }),
+      topBar: ctx.render("topBar", { title: "", search: { state: "empty", placeholder: "Name it, or describe it" }, actions: [{ glyph: "compose", label: "Ask for advice", emphasis: "secondary" }], below: ctx.render("tabs", { width: "fill", selected: 1, accessibilityLabel: "Department", items: ["Teens", "Adults", "Babies"].map((label) => ({ label })) }) }),
       bottomBar: shopTabs(ctx, 1),
-      content: column(ctx, [
-        wide(ctx, ctx.render("tabs", { width: "fill", selected: 0, accessibilityLabel: "Department", items: ["Grown-ups", "Teens", "Babies"].map((label) => ({ label })) })),
-        rows(ctx, [["Coats and layers"], ["Things for feet"], ["Makers A to Z"]].map(([title]) => ({ title, pressable: true, trailing: "chevron" })).concat({ title: "Last chances", pressable: true, trailing: "chevron" })),
-        ctx.render("grid", { columns: "two", items: [["Evening", rail("#2f3440", "#1d2028", "#8c2f39", "#d9b36a", "#5b6478")], ["Hiking", rail("#cdd8c6", "#8ea183", "#56663f", "#b98a3c", "#7a4b2c")], ["Small things", rail("#e8d3cc", "#c79c90", "#8c2f39", "#e9e2d2", "#a8641c")], ["Rainy days", rail("#c3d0d8", "#82929d", "#3f5d45", "#d99a2b", "#2f4a6d")]].map(([title, source]) => ctx.render("mediaTile", { shape: "wide", title, caption: "", source })) }),
-      ]),
+      content: rows(ctx, ["Just hung up", "Coats and layers", "Things for feet", "Rain and mud", "Bags", "Makers A to Z", "Mending kits", "Evenings out", "Vouchers", "Last chances", "For the hallway", "Worn before"].map((title) => ({ title, pressable: true, trailing: "chevron" }))),
     }),
+  });
+
+  /** One large picture beside a few small ones. The library has no such part. */
+  const mosaic = (ctx, [first, ...others], kind) => `<div class="screen-zalando-mosaic" data-kind="${kind}">${[first, ...others].map(({ art, name }) => ctx.withSettings("image", { radius: "xs" }).render("image", { source: art, ratio: "free", fit: "contain", accessibilityLabel: name })).join("")}</div>`;
+  /** A part of the page on a grey ground, from edge to edge. */
+  const ground = (ctx, content, kind = "") => wide(ctx, `<div class="screen-zalando-ground" data-kind="${kind}">${content}</div>`);
+  const board = (ctx, list, title, caption) => group(ctx, [ctx.render("card", { emphasis: "tonal", title: "", body: "", content: mosaic(ctx, list, "board") }), group(ctx, [text(ctx, "label", title), text(ctx, "caption", caption)], "none")]);
+  defineScreen({
+    id: "refZalandoBoards",
+    title: "Kept and sorted",
+    summary: "Made for Zalando, light. What was kept as one large picture and four small ones, a board, and boards by others on a grey ground.",
+    render: (ctx) => screen(ctx, {
+      bottomBar: shopTabs(ctx, 2),
+      floating: ctx.render("fab", { size: "small", label: "extended", glyph: "grid", labelContent: "Start a board" }),
+      content: ctx.stack([
+        group(ctx, [split(ctx, [group(ctx, [text(ctx, "title", "Kept"), text(ctx, "caption", "14 things", "muted")], "none")], [quiet(ctx, "chevronRight", "All that you kept")], { glyphEdge: "end" }), mosaic(ctx, [WARES[0], WARES[1], WARES[2], WARES[4], WARES[3]], "kept")]),
+        section(ctx, "Boards", [ctx.render("grid", { columns: "two", items: [board(ctx, [WARES[3], WARES[2], WARES[4], WARES[1]], "For the ferry", "9 things")] })]),
+        ground(ctx, group(ctx, [text(ctx, "title", "Boards by others"), text(ctx, "body", "What people pack this week"), scrolling(ctx, "carousel", { kind: "peek", itemWidth: 176, accessibilityLabel: "Boards by others", pages: [[[WARES[5], WARES[2], WARES[1], WARES[4]], "Mushroom season", "21 things"], [[WARES[4], WARES[0], WARES[3], WARES[2]], "Opera, back row", "6 things"], [[WARES[1], WARES[3], WARES[2], WARES[0]], "First boat out", "12 things"]].map((x) => board(ctx, ...x)) })])),
+      ], { gap: "xl" }),
+    }),
+  });
+
+  /** One kept thing. List Item takes neither a large picture nor several lines and buttons, so the screen lays it out. */
+  const keptRow = (ctx, { maker, name, now, was, off, art, size, gone }) => `<div class="screen-zalando-kept">${ctx.withSettings("image", { radius: "xs" }).render("image", { source: art, ratio: "tall", fit: "contain", accessibilityLabel: name })}<div>${group(ctx, [
+    group(ctx, [text(ctx, "bodyStrong", maker), text(ctx, "caption", name)], "none"),
+    was ? row(ctx, [text(ctx, "body", now, "danger"), `<s class="screen-was">${text(ctx, "caption", was, "muted")}</s>`, text(ctx, "caption", off, "danger")], "xs") : text(ctx, "body", now),
+    text(ctx, "caption", size, "muted"),
+    gone ? `<div>${ctx.render("tag", { tone: "danger", label: "All gone" })}</div>` : text(ctx, "caption", "With you by Friday"),
+  ])}</div><div class="end">${quiet(ctx, "more", `More about ${name}`)}<div>${ctx.withSettings("iconButton", { secondaryFill: "tonal" }).render("iconButton", { emphasis: "secondary", glyph: "bell", accessibilityLabel: `Tell me when ${name} gets cheaper` })}${gone ? "" : ctx.render("iconButton", { emphasis: "primary", glyph: "inbox", accessibilityLabel: `Put ${name} in the bag` })}</div></div></div>`;
+  defineScreen({
+    id: "refZalandoList",
+    title: "Kept things",
+    summary: "Made for Zalando, light. Rows with a tall picture, a price with what it was and buttons at the end, and a tip between them.",
+    on: { Dismiss: () => {} },
+    render(ctx) {
+      const list = (items) => wide(ctx, rows(ctx, items.map((x) => keptRow(ctx, x))));
+      return screen(ctx, {
+        topBar: ctx.render("topBar", { leading: "back", title: "Kept", actions: [] }),
+        content: column(ctx, [
+          ctx.render("chips", { selection: "single", layout: "wrap", selected: [0], accessibilityLabel: "Kind", items: ["To wear", "To carry", "Whole looks"].map((label) => ({ label })) }),
+          list([{ ...WARES[0], size: "Size 38" }, { ...WARES[3], size: "Size 40" }]),
+          ctx.render("inlineNotice", { tone: "neutral", dismissible: true, media: "sample:5", title: "", body: "Hang things that go together on one board.", action: "link", actionLabel: "Start a board" }),
+          list([{ ...WARES[4], size: "One size", gone: true }, { ...WARES[1], size: "Size M" }]),
+        ]),
+      });
+    },
+  });
+
+  defineScreen({
+    id: "refZalandoAccount",
+    title: "All about you",
+    summary: "Made for Zalando, light. A card with a level, a loud title, three chips beside a button, and rows under a grey band.",
+    render(ctx) {
+      const tagged = (label) => ctx.render("tag", { label }) + ctx.render("icon", { glyph: "chevronRight", size: "small", tone: "muted" });
+      return screen(ctx, {
+        bottomBar: shopTabs(ctx, 4),
+        content: column(ctx, [
+          ctx.render("card", { emphasis: "tonal", title: "", body: "", content: split(ctx, [group(ctx, [row(ctx, [text(ctx, "bodyStrong", "You are a"), ctx.render("tag", { leadingIcon: "star", label: "Regular" })]), text(ctx, "heading", "Three coats mended"), text(ctx, "caption", "Two more and the next one is on us.")], "sm")], [quiet(ctx, "chevronRight", "What a regular gets")], { glyphEdge: "end" }) }),
+          text(ctx, "display", "All about you"),
+          `<div class="screen-zalando-choice">${ctx.render("chips", { selection: "single", layout: "wrap", selected: [1], accessibilityLabel: "Department", items: ["Teens", "Mine", "Babies"].map((label) => ({ label })) })}${ctx.render("divider", { axis: "vertical" })}${ctx.render("button", { size: "compact", emphasis: "secondary", label: "Lend" })}</div>`,
+          group(ctx, [ground(ctx, ctx.render("sectionHeader", { title: "At a glance" }), "band"), rows(ctx, [["star", "Your level"], ["bell", "News for you"], ["refresh", "Mend it again", "Fresh"], ["inbox", "On its way"], ["arrowLeft", "Sent back"], ["download", "Hand it on"], ["user", "Name and address"]].map(([leadingContent, title, label]) => ({ leading: "icon", leadingContent, title, ...(label ? { trailingSlot: tagged(label) } : { trailing: "chevron" }) })))], "none"),
+        ]),
+      });
+    },
   });
 
   const SIZES = [["34", "Sold out"], ["36", ""], ["38", "Your usual size"], ["40", "Two left"], ["42", "Sold out"], ["44", ""]];
-  const filterSheet = (ctx) => ctx.render("bottomSheet", { state: "open", framed: false, detent: "full", title: "Narrow it down", actions: [{ label: "Show 48 things" }, { label: "Start over", emphasis: "tertiary" }], content: column(ctx, [
-    group(ctx, [text(ctx, "bodyStrong", "Order"), ctx.render("chips", { selection: "single", layout: "wrap", selected: [0], accessibilityLabel: "Order", items: ["Most loved", "Newest", "Low price first"].map((label) => ({ label })) })]),
-    group(ctx, [text(ctx, "bodyStrong", "Size"), ctx.render("chips", { selection: "multiple", layout: "wrap", selected: [1, 2], accessibilityLabel: "Size", items: SIZES.map(([label]) => ({ label })) })]),
-    group(ctx, [text(ctx, "bodyStrong", "Colour"), ctx.render("chips", { selection: "multiple", layout: "wrap", selected: [0], accessibilityLabel: "Colour", items: ["Brown", "Green", "Blue", "Red", "Ochre"].map((label) => ({ label })) })]),
-    group(ctx, [split(ctx, [text(ctx, "bodyStrong", "Price")], [text(ctx, "caption", "Up to € 130")]), ctx.render("slider", { value: 65, range: [0, 200], accessibilityLabel: "Highest price" })]),
-    rows(ctx, [{ title: "Only what is reduced", trailing: "control", trailingContent: ctx.render("switch", { state: "on", accessibilityLabel: "Only what is reduced" }) }]),
-  ]) });
-  defineScreen({
-    id: "refZalandoList",
-    title: "Things to buy",
-    summary: "Made for Zalando, light. Two columns of things with a price and a heart, under a row of filters. The filters open a sheet.",
-    on: { "All filters": (screen) => screen.open("filters") },
-    overlays: { filters: { draw: filterSheet, on: { "Show 48 things": shutOnly, "Start over": shutOnly } } },
-    render: (ctx) => screen(ctx, {
-      topBar: ctx.render("topBar", { leading: "back", title: "Coats and layers", subtitle: "312 things", actions: [{ glyph: "sliders", label: "All filters" }, { glyph: "search", label: "Search" }] }),
-      bottomBar: shopTabs(ctx, 1),
-      content: column(ctx, [
-        scrolling(ctx, "chips", { selection: "multiple", layout: "scroll", selected: [0], accessibilityLabel: "Filters", items: ["Reduced", "Size", "Colour", "Maker", "Price"].map((label) => ({ label })) }),
-        goods(ctx, WARES),
-      ]),
-    }),
-  });
-
   const LOOKS = [["Chestnut", "#7a4b2c", "#4c2c18"], ["Moss", "#56663f", "#333f24"], ["Night", "#2f3440", "#171a21"], ["Brick", "#a23b2a", "#6d2419"]];
   const sizeSheet = (ctx) => ctx.render("bottomSheet", { state: "open", framed: false, title: "Pick a size", content: ctx.render("picker", { accessibilityLabel: "Size", value: 2, options: SIZES.map(([label, detail]) => ({ label, detail, disabled: detail === "Sold out" })) }), actions: [{ label: "Take 38" }] });
   const pictureViewer = (ctx) => ctx.render("imageViewer", { state: "open", framed: false, title: "Long coat", current: 1, pictures: LOOKS.slice(0, 3).map(([name, a, b]) => ({ source: coat(a, b), label: `Long coat, ${name}` })) });

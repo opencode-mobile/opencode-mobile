@@ -24,7 +24,7 @@ order in the file is the order within a group. "Screens" in `playground.md` says
 | Reddit | `refRedditFeed`, `refRedditThread`, `refRedditSearch` (web only) |
 | Bolt | `refBoltHome`, `refBoltChoose`, `refBoltRide` (web only) |
 | Trade Republic | `refTradeRepublicHome`, `refTradeRepublicItem`, `refTradeRepublicLog`, `refTradeRepublicBrowse`, `refTradeRepublicProfile`, `refTradeRepublicPin` (web only) |
-| Zalando | `refZalandoHome`, `refZalandoFind`, `refZalandoList`, `refZalandoItem` (web only) |
+| Zalando | `refZalandoHome`, `refZalandoFind`, `refZalandoList`, `refZalandoBoards`, `refZalandoAccount`, `refZalandoItem` (web only) |
 
 ## `signIn`: Sign in
 
@@ -754,32 +754,51 @@ Screen Scaffold without bars, placement `spread`.
 
 ### `refZalandoHome`: Shop feed
 
-View in `zalando`, light. Drawn on the web only. The part down to the two columns follows a picture of the Zalando mobile app; the row of things and the large picture are unverified.
+View in `zalando`, light. Follows the layout of the Home tab in the Zalando mobile app. Drawn on the web only. Parts 1 and 2 follow a picture of the page as it is; the two columns follow an older public picture, and their place here is unverified.
 
-1. Split Row: Text title; at the end a secondary compact Button `star`.
-2. Two columns of uneven height, laid out by the screen: Images, tall and square, with an Avatar and a caption or a Text label under them, and tonal Cards that hold an Image.
-3. Section Header with a Carousel, `peek`, 160 wide, of things for sale. Each is put together by the screen: a tall Image, a heart Icon Button and a Tag over it, and Texts for maker, name, price and old price.
-4. Edge to Edge, a tall Image with Text display and a compact Button over its foot, in the dark colours.
+1. `sm` apart: a Split Row with Text title, a secondary compact Button `star` and a `bell` button; a muted line with an `info` glyph; an Inline Notice, `neutral` and `solid`; Edge to Edge, `scroll`, a Button Group, `scroll`, of secondary Buttons. The app has one block in two shades of its orange here, with the links inside it.
+2. A maker with a tertiary Button, a muted line, a wide Image, a Carousel, `peek`, 108 wide, of tall Images with a heart Icon Button over each, laid out by the screen, and a Split Row with two Texts and a `more` button.
+3. Two columns of uneven height, laid out by the screen: Images with an Avatar and a caption or a Text label under them, and a tonal Card that holds an Image.
 
-Tab Bar without labels: `home`, `search`, `heart`, `inbox` with a count, `user`.
+Floating Action Button, `small`, `compose`. Tab Bar without labels: `home`, `search`, `heart` with a count, `inbox`, `user`.
 
 ### `refZalandoFind`: Where to look
 
-View in `zalando`, light. Drawn on the web only. Follows a picture of the search page of the Zalando mobile app.
+View in `zalando`, light. Follows the layout of the search tab in the Zalando mobile app. Drawn on the web only.
 
-1. Top Bar with a Search Field and a `camera` button. Edge to Edge Tabs, `fill`, with three departments.
-2. A plain List Group of four rows with a chevron.
-3. Grid of two with four Media Tiles, `wide`.
+1. Top Bar with a Search Field and a secondary `compose` button; `below` it Tabs, `fill`, with three departments, the second selected.
+2. A plain List Group of twelve rows with a chevron. The app has the tenth in red.
 
-### `refZalandoList`: Things to buy
+### `refZalandoList`: Kept things
 
-View in `zalando`, light. Drawn on the web only. No picture; unverified.
+View in `zalando`, light. Follows the layout of the list of favourites in the Zalando mobile app. Drawn on the web only.
 
-1. Top Bar with `back`, a title, a subtitle, `sliders`, which opens the filters, and `search`.
-2. Scrolling Chips, `multiple`.
-3. Grid of two with six things for sale, as on `refZalandoHome`.
+1. Top Bar with `back` and a title.
+2. Chips, `single`, three, the first chosen.
+3. Edge to Edge, a plain List Group of two things, each laid out by the screen: a tall Image, Texts for maker, name, price, old price, size and delivery, and at the end Icon Buttons `more`, `bell` and, primary, `inbox`.
+4. Inline Notice, `neutral`, dismissible, with a picture and a link.
+5. Two more things. The first is sold out: a Tag, `danger`, and no `inbox` button.
 
-Overlay `filters`: a full Bottom Sheet with Chips for order, size and colour, a Slider for the highest price, a Switch, and two actions.
+### `refZalandoBoards`: Kept and sorted
+
+View in `zalando`, light. Follows the layout of the overview of favourites in the Zalando mobile app. Drawn on the web only. The end of the last part is cut off in the picture and unverified.
+
+1. Split Row with Text title, a muted caption and a `chevronRight` button; under it one large Image and four small ones, laid out by the screen.
+2. Section Header; Grid of two with one board: a tonal Card around one large Image and three small ones, laid out by the screen, with Text label and caption under it.
+3. A grey ground from edge to edge, laid out by the screen: Text title, Text body, and a Carousel, `peek`, 176 wide, of three boards.
+
+Floating Action Button, `small`, `extended`, `grid`. The same Tab Bar, `heart` selected.
+
+### `refZalandoAccount`: All about you
+
+View in `zalando`, light. Follows the layout of the account tab in the Zalando mobile app. Drawn on the web only.
+
+1. Tonal Card with a line of Text and a Tag, Text heading, Text caption, and a `chevronRight` button. The app fills this card with a gradient of its orange.
+2. Text display.
+3. In one line, laid out by the screen: Chips, `single`, three, the second chosen; a vertical Divider; a secondary compact Button.
+4. A Section Header on a grey ground from edge to edge, and a plain List Group of seven rows with a glyph and a chevron, one with a Tag.
+
+The same Tab Bar, `user` selected.
 
 ### `refZalandoItem`: One coat
 
