@@ -444,9 +444,12 @@ test("glass, line 4: not where the theme cannot be read on it, and the playgroun
   assert.ok(!wise("light").refusesGlass("topBar"), "what only iOS refuses is drawn here");
   assert.ok(!wise("dark").inMode("light").refusesGlass("menu"), "it is the mode the surface is drawn in");
 });
-test("on glass every word and glyph is `text`, and a destructive glyph is `dangerText`", () => {
+test("on glass every word and glyph is `text`, and only the glyph of a destructive action beside its word is `dangerText`", () => {
   for (const role of lib.INKS) assert.equal(lib.onGlass(role, "word"), "text", role);
-  for (const role of lib.INKS) assert.equal(lib.onGlass(role, "glyph"), role === "dangerText" ? "dangerText" : "text", role);
+  for (const role of lib.INKS) {
+    assert.equal(lib.onGlass(role, "glyph"), "text", role);
+    assert.equal(lib.onGlass(role, "glyphWithWord"), role === "dangerText" ? "dangerText" : "text", role);
+  }
   const { vars } = lib.createContext({ style: "linear" }), glass = sheet("core/base.css").match(/\n\.ds-glass \{([^}]*)\}/)[1];
   for (const role of lib.INKS) {
     assert.equal(vars[`--ds-ink-${role}`], `var(--ds-color-${role})`);
@@ -455,12 +458,19 @@ test("on glass every word and glyph is `text`, and a destructive glyph is `dange
   }
 });
 test("a component colours its words and glyphs with an ink, which glass can change", () => {
-  // These stand on a fill of their own, or are the glyph of something destructive or failed.
-  const OWN = /-soft\)|successSoft|dangerSoft|dangerText/i;
+  // These stand on a fill of their own.
+  const OWN = /-soft\)|successSoft|dangerSoft/i;
+  // The glyph of a destructive action, with its word beside it.
+  const WITH_WORD = ['.ds-menu-item[data-danger] > .ds-glyph', '.ds-root .ds-iconButton[data-emphasis="danger"] > .ds-iconButton-shape'];
   for (const file of readdirSync(join(here, "components")).filter((x) => x.endsWith(".css"))) for (const [, selector, body] of sheet(`components/${file}`).matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
     const found = body.match(new RegExp(`(?<![\\w-])color: var\\(--ds-color-(${[...lib.INKS, "danger"].join("|")})\\)`));
-    if (found) assert.match(body, OWN, `${file}: ${selector.trim()}`);
+    if (found && !WITH_WORD.includes(selector.trim())) assert.match(body, OWN, `${file}: ${selector.trim()}`);
   }
+});
+test("a danger Icon, Text and Icon Button take the ink that glass turns into `text`", () => {
+  const primitives = sheet("components/primitives.css"), actions = sheet("components/actions.css");
+  for (const part of ["text", "icon"]) assert.ok(primitives.includes(`.ds-${part}[data-tone="danger"] { color: var(--ds-ink-dangerText); }`), part);
+  assert.ok(actions.includes('.ds-root .ds-iconButton[data-emphasis="danger"] { color: var(--ds-ink-dangerText); }'));
 });
 test("words in the danger tone are `dangerText`, and what is painted is `danger`", () => {
   const { style } = lib.createContext({ style: "opencode" });

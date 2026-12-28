@@ -133,7 +133,7 @@
 .ds-emptyState[data-set-align="center"] { justify-items: center; text-align: center; }
 .ds-emptyState[data-set-align="start"] { justify-items: start; text-align: start; }
 .ds-emptyState-glyph { margin-block-end: var(--ds-space-xs); color: var(--ds-ink-textMuted); }
-.ds-emptyState[data-kind="error"] .ds-emptyState-glyph { color: var(--ds-color-dangerText); }
+.ds-emptyState[data-kind="error"] .ds-emptyState-glyph { color: var(--ds-ink-dangerText); }
 .ds-emptyState-box { display: grid; place-items: center; inline-size: calc(var(--ds-size-iconLg) * 2.5); block-size: calc(var(--ds-size-iconLg) * 2.5); }
 .ds-emptyState-body { max-inline-size: 36ch; color: var(--ds-ink-textMuted); }
 .ds-emptyState-action { margin-block-start: var(--ds-space-md); }

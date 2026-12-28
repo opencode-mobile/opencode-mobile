@@ -31,8 +31,8 @@
   /** The roles that colour words and glyphs and give way to `text` on glass. A component names them as --ds-ink-*, and what it paints as --ds-color-*. */
   const INKS = ["textMuted", "textSubtle", "accentText", "dangerText", "success", "warning", "info", "primary"];
   const ink = (role) => `var(--ds-ink-${role})`;
-  /** README, "What is drawn on glass": the role that a "word" or a "glyph" of `role` has there. */
-  const onGlass = (role, kind) => (kind === "glyph" && role === "dangerText" ? "dangerText" : "text");
+  /** README, "What is drawn on glass": the role that a "word", a "glyph" or a "glyphWithWord", one of an action beside its word, has there for `role`. */
+  const onGlass = (role, kind) => (kind === "glyphWithWord" && role === "dangerText" ? "dangerText" : "text");
   /** A #RRGGBB or #RRGGBBAA colour with its alpha multiplied by `opacity`. */
   const fade = (hex, opacity) => {
     const [r, g, b, a = 255] = hex.slice(1).match(/../g).map((x) => parseInt(x, 16));

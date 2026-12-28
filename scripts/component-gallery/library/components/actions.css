@@ -11,7 +11,8 @@
 /* Icon Button */
 .ds-iconButton { display: inline-grid; place-items: center; flex: none; width: var(--ds-iconButton-size); height: var(--ds-iconButton-size); }
 .ds-iconButton[data-size="compact"] { width: var(--ds-iconButton-sizeCompact); height: var(--ds-iconButton-sizeCompact); }
-.ds-root .ds-iconButton[data-emphasis="danger"] { color: var(--ds-color-dangerText); }
+/* On glass a glyph without its word is in the text colour, and one with its label below stays red. */
+.ds-root .ds-iconButton[data-emphasis="danger"] { color: var(--ds-ink-dangerText); }
 .ds-root .ds-iconButton[data-set-secondary-color="accent"][data-emphasis="secondary"], .ds-root .ds-iconButton[data-set-secondary-color="accent"][data-emphasis="secondary"] > .ds-iconButton-shape { color: var(--ds-ink-accentText); }
 .ds-root .ds-iconButton[data-set-tertiary-color="textMuted"][data-emphasis="tertiary"], .ds-root .ds-iconButton[data-set-tertiary-color="textMuted"][data-emphasis="tertiary"] > .ds-iconButton-shape { color: var(--ds-ink-textMuted); }
 /* On a bar, and on a notice, a plain glyph has the content colour of what it stands on. */

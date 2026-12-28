@@ -203,7 +203,7 @@
 .ds-tree-glyph[data-tone="info"] { color: var(--ds-ink-info); }
 .ds-tree-glyph[data-tone="success"] { color: var(--ds-ink-success); }
 .ds-tree-glyph[data-tone="warning"] { color: var(--ds-ink-warning); }
-.ds-tree-glyph[data-tone="danger"] { color: var(--ds-color-dangerText); }
+.ds-tree-glyph[data-tone="danger"] { color: var(--ds-ink-dangerText); }
 .ds-tree-title { flex: 1; min-inline-size: 0; overflow-wrap: break-word; }
 .ds-tree-trailing { flex: none; }
 .ds-treeRow[data-set-selected="tonal"] .ds-tree-row[data-state="selected"] { background-color: var(--ds-color-accentSoft); color: var(--ds-color-onAccentSoft); }

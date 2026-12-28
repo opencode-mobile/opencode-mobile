@@ -11,7 +11,7 @@
 .ds-icon[data-tone="warning"] { color: var(--ds-ink-warning); }
 .ds-icon[data-tone="info"] { color: var(--ds-ink-info); }
 .ds-text[data-tone="danger"] { color: var(--ds-ink-dangerText); }
-.ds-icon[data-tone="danger"] { color: var(--ds-color-dangerText); }
+.ds-icon[data-tone="danger"] { color: var(--ds-ink-dangerText); }
 :is(.ds-text, .ds-icon)[data-tone="inverse"] { color: var(--ds-color-textInverse); }
 
 /* Surface */
@@ -43,7 +43,7 @@
 .ds-image:not([data-state="loaded"]) > img, .ds-image[data-state="loaded"] > .ds-image-mark { visibility: hidden; }
 .ds-image-mark { color: var(--ds-ink-textMuted); }
 .ds-image[data-state="loading"] > .ds-image-mark { animation: ds-skeleton-pulse calc(var(--ds-motion-slow) * 5) ease-in-out infinite; }
-.ds-image-failed { color: var(--ds-color-dangerText); }
+.ds-image-failed { color: var(--ds-ink-dangerText); }
 .ds-image:not([data-state="failed"]) > .ds-image-failed, .ds-image[data-state="failed"] > .ds-image-mark:not(.ds-image-failed) { display: none; }
 
 /* Avatar */
