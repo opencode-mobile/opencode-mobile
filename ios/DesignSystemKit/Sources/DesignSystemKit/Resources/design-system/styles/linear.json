@@ -34,15 +34,15 @@
   ],
   "typography": {
     "display": { "family": "sans", "size": 28, "weight": 600, "lineHeight": 34, "tracking": -0.022, "case": "none" },
-    "title": { "family": "sans", "size": 23, "weight": 600, "lineHeight": 29, "tracking": -0.015, "case": "none" },
+    "title": { "family": "sans", "size": 24, "weight": 600, "lineHeight": 27, "tracking": 0.01, "case": "none" },
     "heading": { "family": "sans", "size": 17, "weight": 600, "lineHeight": 23, "tracking": -0.012, "case": "none" },
-    "body": { "family": "sans", "size": 16, "weight": 400, "lineHeight": 22, "tracking": -0.011, "case": "none" },
+    "body": { "family": "sans", "size": 16, "weight": 400, "lineHeight": 23, "tracking": 0.01, "case": "none" },
     "bodyStrong": { "family": "sans", "size": 16, "weight": 600, "lineHeight": 22, "tracking": -0.011, "case": "none" },
-    "label": { "family": "sans", "size": 16, "weight": 500, "lineHeight": 21, "tracking": -0.011, "case": "none" },
+    "label": { "family": "sans", "size": 16, "weight": 500, "lineHeight": 21, "tracking": 0.008, "case": "none" },
     "labelSmall": { "family": "sans", "size": 12, "weight": 500, "lineHeight": 16, "tracking": 0, "case": "none" },
     "caption": { "family": "sans", "size": 14, "weight": 400, "lineHeight": 18, "tracking": -0.01, "case": "none" },
     "overline": { "family": "sans", "size": 14.5, "weight": 500, "lineHeight": 19, "tracking": -0.01, "case": "none" },
-    "code": { "family": "mono", "size": 13, "weight": 400, "lineHeight": 20, "tracking": 0, "case": "none" }
+    "code": { "family": "mono", "size": 14, "weight": 400, "lineHeight": 22, "tracking": 0, "case": "none" }
   },
   "shape": { "none": 0, "xs": 6, "sm": 10, "md": 16, "lg": 20, "xl": 28, "full": 999 },
   "spacing": { "none": 0, "xxs": 2, "xs": 4, "sm": 8, "md": 12, "lg": 16, "xl": 22, "xxl": 28, "screen": 20 },
@@ -75,7 +75,7 @@
     "contextMenu": { "lift": "raised" },
     "pullToRefresh": { "placement": "push", "indicator": "spinner" },
     "inputChips": { "fill": "surface", "stroke": "hairline", "gap": "sm" },
-    "textInput": { "field": "filled", "radius": "md", "stroke": "hairline", "focusStroke": "thin", "height": "controlLg", "padX": "lg", "text": "body" },
+    "textInput": { "field": "filled", "radius": "xl", "stroke": "hairline", "focusStroke": "thin", "height": "controlLg", "padX": "lg", "text": "body" },
     "searchField": { "field": "filled", "radius": "full", "stroke": "hairline", "height": "touch", "quietHeight": "touch" },
     "formField": { "labelText": "overline", "helperText": "caption", "gap": "sm" },
     "switch": { "radius": "full", "stroke": "none", "onColor": "accent", "thumb": "inset" },
@@ -109,7 +109,7 @@
     "mediaTile": { "pictureRadius": "lg", "gap": "sm", "titleText": "label", "captionText": "caption", "titleLines": "two" },
     "carousel": { "gap": "sm" },
     "pageIndicator": { "shape": "dot", "radius": "full", "color": "text" },
-    "renderedMarkdown": { "h1Text": "title", "h2Text": "heading", "h3Text": "bodyStrong", "gap": "md", "headingGap": "xl", "itemGap": "xs", "indent": "xl", "marker": "dot", "markerColor": "textMuted", "quote": "bar", "inlineCode": "outline" },
+    "renderedMarkdown": { "h1Text": "title", "h2Text": "heading", "h3Text": "bodyStrong", "gap": "sm", "headingGap": "xl", "itemGap": "md", "indent": "xxl", "marker": "dot", "markerColor": "text", "quote": "bar", "inlineCode": "tonal" },
     "codeSnippet": { "radius": "md", "stroke": "hairline", "fill": "surface" },
     "spinner": { "kind": "ring", "stroke": "thick" },
     "progressBar": { "track": "slim", "radius": "full", "stroke": "none", "color": "accent", "trackColor": "sunken" },
@@ -121,7 +121,7 @@
     "statusStack": { "gap": "sm", "collapsed": "pile" },
     "statusLabel": { "marker": "dot", "text": "caption" },
     "topBar": { "titleAlign": "start", "titleText": "title", "largeTitleText": "title", "fill": "bg", "rule": "none", "ruleAlways": "false", "actionFill": "tonal", "actionStroke": "hairline", "actionSize": "touch", "actionGlyph": "iconMd", "actionGroup": "joined", "actionMaterial": "glass", "backGlyph": "chevron" },
-    "pageHeader": { "iconSize": "iconMd" },
+    "pageHeader": { "iconSize": "iconMd", "eyebrowText": "body" },
     "tabBar": { "indicator": "pill", "container": "floating", "behind": "fade", "radius": "full", "stroke": "hairline", "elevation": "mid", "text": "labelSmall", "selectedColor": "text", "selectedGlyph": "outline", "fill": "surface", "material": "glass", "inset": "xxl", "besideGap": "md", "glyphSize": "iconLg", "restColor": "text", "badgeTone": "info" },
     "navigationRail": { "indicator": "pill", "radius": "full", "itemHeight": "touch", "gap": "none", "text": "label", "restColor": "text", "selectedColor": "text", "fill": "surface", "stroke": "none", "badgeTone": "accent" },
     "navigationDrawer": { "radius": "xl", "stroke": "hairline", "elevation": "high" },
@@ -131,7 +131,7 @@
     "breadcrumbs": { "separator": "chevron", "text": "caption" },
     "toolbar": { "fill": "bg", "stroke": "none", "elevation": "none" },
     "floatingDock": { "radius": "full", "fill": "surface", "stroke": "hairline", "elevation": "mid" },
-    "bottomSheet": { "radius": "xl", "grabber": "none", "stroke": "hairline", "elevation": "high", "titleText": "heading", "inset": "lg" },
+    "bottomSheet": { "radius": "xl", "grabber": "none", "stroke": "none", "elevation": "high", "titleText": "heading", "inset": "lg" },
     "dialog": { "radius": "xl", "stroke": "hairline", "elevation": "high", "align": "start", "actions": "row", "titleText": "heading" },
     "modal": { "cover": "card", "radius": "xl", "fill": "surface", "titleAlign": "center" },
     "menu": { "radius": "xl", "stroke": "hairline", "elevation": "high", "itemHeight": "touch", "text": "body" },
@@ -149,7 +149,13 @@
       "small": { "titleText": "heading" }
     },
     "surface": {
-      "tight": { "pad": "sm" }
+      "tight": { "pad": "sm", "stroke": "none" }
+    },
+    "listItem": {
+      "roomy": { "padY": "lg" }
+    },
+    "modal": {
+      "linear.talk": { "titleAlign": "start" }
     },
     "iconButton": {
       "quiet": { "tertiaryColor": "textMuted" }
