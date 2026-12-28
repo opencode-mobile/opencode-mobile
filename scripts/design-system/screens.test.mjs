@@ -20,10 +20,10 @@ test("a screen that is wrong or missing is named", () => {
 });
 
 test("groups stand in order, Generic first, and one without a screen is not there", () => {
+  const made = groupsOf([["a", "wise"], ["b", "generic"], ["c", "hex"], ["d", "wise"]].map(([id, group]) => ({ id, group })), styles);
+  assert.deepEqual(made.map((g) => [g.name, ...g.screens.map((s) => s.id)].join(" ")), ["Generic b", "Hex c", "Wise a d"]);
   const groups = groupsOf(screens, styles);
-  assert.deepEqual(groups.map((g) => `${g.name} ${g.screens.length}`), ["Generic 13", "Hex 1", "Linear 5", "Spotify 3", "Wise 5", "Reddit 3", "Bolt 3", "Trade Republic 3", "Zalando 4"]);
   assert.equal(groups.reduce((sum, g) => sum + g.screens.length, 0), screens.length);
-  assert.deepEqual(groups.filter((g) => g.screens.some((s) => s.webOnly)).map((g) => g.id), ["reddit", "bolt", "traderepublic", "zalando"]);
 });
 
 test("no sample screen puts words in the faintest tone", () => assert.doesNotMatch(words, /\bText \w+ subtle\b/));

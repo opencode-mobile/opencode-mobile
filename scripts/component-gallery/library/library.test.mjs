@@ -118,8 +118,8 @@ test("the screens are the ones of screens.json, in groups that count them all", 
   const order = lib.styles.map((s) => s.id).filter((id) => groups.some((g) => g.id === id));
   assert.deepEqual(plain(groups.slice(1).map((g) => g.id)), plain(order));
   assert.ok(!groups.some((g) => g.id === "opencode")); // A style without screens has no group.
-  assert.equal(lib.countOf(groups.find((g) => g.id === "hex")), "1 screen");
-  assert.equal(lib.countOf(groups.find((g) => g.id === "spotify")), "3 screens");
+  assert.equal(lib.countOf({ screens: [1] }), "1 screen");
+  assert.equal(lib.countOf({ screens: [1, 2, 3] }), "3 screens");
 });
 
 test("contrast is WCAG's and rounds down", () => {

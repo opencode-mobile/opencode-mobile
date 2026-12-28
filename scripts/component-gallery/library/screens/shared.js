@@ -1,5 +1,5 @@
 // What the sample screens share. One pair of files here per group of shared/design-system/screens.json: a screen of the group "linear"
-// goes at the end of linear.js, and the little CSS it needs in linear.css. Screens show in the order of their file.
+// goes at the end of linear.js, and the little CSS it needs in linear.css. Screens show in the order of screens.json.
 // - Names: every file is a function of its own, so a name in one cannot reach or replace a name in another. A group file takes what it
 //   needs from `screenParts`, listed at the end of this file; add a name to that line of the group file when a screen needs one more.
 // - A helper that only one group uses stays in that group's file. Move it here, and into `screenParts`, once a second group needs it.
