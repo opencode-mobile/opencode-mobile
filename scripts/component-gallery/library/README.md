@@ -70,7 +70,10 @@ Optional `define` fields:
 | --- | --- |
 | `settings(id)` | `{ key: word }`, resolved in the spec's order |
 | `attrs(id, props, look?)` | Attributes for the outer element: class `ds-<id>`, `data-<variant>`, `data-state`, `data-set-<setting>` for word settings, `aria-disabled`, and `look` |
-| `look({ class, fill, tone, stroke, radius, elevation, text, press })` | Attributes for an inner part with its own fill or press behaviour |
+| `look({ class, fill, tone, stroke, radius, elevation, text, press, glass })` | Attributes for an inner part with its own fill or press behaviour. `glass` draws the fill as glass |
+| `glass(id, { key, fits })` | Whether a component's surface is glass or its fallback, here and now. `key` is the setting, `material` if left out; `fits: false` is for a placement that is always solid |
+| `on(glass)` | The `ctx` to draw a surface's content with. On glass nothing is glass again |
+| `materialOf(id, key?)` | What the setting asks for, whatever is drawn. A value whose `needs` are not met counts as the default |
 | `icon(glyph, size?, fill?)` | An inline glyph in the current text colour: `small`, `medium`, `large`. `solid` fills a glyph that has a solid form |
 | `render(id, props?)` | Another component |
 | `stack(items, { axis, gap })` | A column or a wrapping `row` |
@@ -96,6 +99,12 @@ Optional `define` fields:
   camelCase in variables and classes, as in the catalogue.
 - Use `min-height`, so larger text grows the control, and logical properties
   (`inline`, `block`), so right-to-left works.
+- A surface that may be glass is drawn with `const glass = ctx.glass(id)`,
+  `ctx.attrs(id, props, { ..., glass })` and `ctx.on(glass)` for its content.
+  `core/base.css` has the blur, the rim and the washes; a component adds nothing.
+  `shell.js` draws again when the person asks for less transparency or more
+  contrast, so no media query repeats the decision. It also puts the backdrop of
+  `playground.md` behind a specimen whose setting is `glass`.
 - `press: true` adds the touch target, the press behaviour and its held look
   for `state: "pressed"`. Focus and disabled need nothing extra.
 - When a content name equals a variant name, the content needs another prop
