@@ -916,7 +916,9 @@
         "textGap": { "type": "space", "default": "none", "note": "Between the title and the subtitle" },
         "subtitleColor": { "options": ["textMuted", "text"], "default": "textMuted" },
         "actionGap": { "options": ["auto", "sm", "md", "lg", "xl"], "default": "auto", "note": "Between two actions that share no capsule. `auto` is `xs` between bare glyphs and `sm` between circles" },
-        "leadingGap": { "options": ["auto", "md", "lg"], "default": "auto", "note": "Between what leads and the title. `auto` is as the readings say" }
+        "leadingGap": { "options": ["auto", "md", "lg"], "default": "auto", "note": "Between what leads and the title. `auto` is as the readings say" },
+        "topGap": { "type": "space", "default": "none", "note": "Between the status bar and the bar's row. A Media Header's buttons stand as much lower" },
+        "belowFoot": { "type": "space", "default": "sm", "note": "Between `below` and the bar's bottom edge" }
       } },
     {
       "id": "pageHeader", "title": "Page Header", "group": "navigation", "wave": 2,
@@ -959,7 +961,8 @@
         "badgeTone": { "options": ["danger", "accent", "info", "neutral"], "default": "danger", "note": "The tone of an item's Badge" },
         "height": { "type": "size", "default": "row" },
         "restText": { "options": ["same", "labelSmall", "caption", "micro"], "default": "same", "note": "The labels that are not selected. `same` is as `text` says" },
-        "selectedGlyphColor": { "options": ["same", "accent", "primary"], "default": "same", "note": "The glyph of the selected item with `indicator: none` or `bar`. `same` is `selectedColor`" }
+        "selectedGlyphColor": { "options": ["same", "accent", "primary"], "default": "same", "note": "The glyph of the selected item with `indicator: none` or `bar`. `same` is `selectedColor`" },
+        "itemPlace": { "options": ["center", "low"], "default": "center", "note": "Where the glyph and the label stand in the bar's height. `low` is `xs` over its bottom edge, and only where every item shows its label" }
       } },
     { "id": "tabs", "title": "Tabs", "group": "navigation", "wave": 1,
       "summary": "Switches between views inside one screen.",

@@ -80,6 +80,9 @@ enum CatalogPending {
         "screenScaffold.statusFill",
         "chips.selectedStroke",
         "avatarGroup.overlap",
+        "topBar.topGap",
+        "topBar.belowFoot",
+        "tabBar.itemPlace",
     ]
     /// New words of a setting that is read already.
     static let settingValues: Set<String> = [

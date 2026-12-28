@@ -116,6 +116,8 @@
       { key: "subtitleColor", props: { leading: "back", subtitle: "Three stops" } },
       { key: "actionGap", props: { leading: "back" } },
       { key: "leadingGap", props: { leading: "back" } },
+      { key: "topGap", values: ["none", "sm", "lg"], props: { leading: "back" } },
+      { key: "belowFoot", values: ["none", "sm", "lg"], make: (ctx) => ({ leading: "back", below: ctx.render("tabs", { items: [{ label: "Today" }, { label: "Later" }] }) }) },
       { key: "ruleAbove", props: { leading: "back" }, with: { rule: "hairline", ruleAlways: "true" } },
     ],
     // actions: [{ glyph, label, badge, emphasis, look, state }] or HTML. `leadingAction` changes the button of the `leading` variant, with the same fields.
@@ -164,7 +166,7 @@
     sample: { items: PLACES },
     wide: true,
     compare: [{}, { labels: "selected", selected: 2 }, { labels: "none" }],
-    settings: [{ key: "material", with: { fill: "surface" } }, { key: "material", note: "docked", with: { fill: "surface", container: "docked" } }, { key: "fill", with: { container: "docked" } }, { key: "selectedGlyph" }, { key: "height", values: ["controlLg", "row"] }, { key: "glyphSize" }, { key: "restColor" }, { key: "restWeight" }, { key: "selectedGlyphColor", with: { selectedColor: "text", indicator: "none" } }, { key: "restText", values: ["same", "caption", "micro"], with: { text: "label" } }, { key: "badgeTone" }],
+    settings: [{ key: "material", with: { fill: "surface" } }, { key: "material", note: "docked", with: { fill: "surface", container: "docked" } }, { key: "fill", with: { container: "docked" } }, { key: "selectedGlyph" }, { key: "height", values: ["controlLg", "row"] }, { key: "glyphSize" }, { key: "restColor" }, { key: "restWeight" }, { key: "selectedGlyphColor", with: { selectedColor: "text", indicator: "none" } }, { key: "itemPlace" }, { key: "restText", values: ["same", "caption", "micro"], with: { text: "label" } }, { key: "badgeTone" }],
     extra: [{ title: "badge", items: [{ label: "a count and a dot", props: { items: PLACES.map((x, i) => (i === 2 ? { ...x, badge: true } : x)) } }] }],
     // items: [{ glyph, label, badge }]. A badge is a count, or `true` for a dot. `selected` is an index. A `ds-select` event asks before the selection moves; cancel it to keep it.
     render(p, ctx) {

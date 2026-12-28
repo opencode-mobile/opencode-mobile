@@ -88,6 +88,9 @@ internal object CatalogPending {
             "screenScaffold.statusFill",
             "chips.selectedStroke",
             "avatarGroup.overlap",
+            "topBar.topGap",
+            "topBar.belowFoot",
+            "tabBar.itemPlace",
         )
 
     /** New words of a setting that is read already. No test here sees them: whoever draws one takes it off by hand. */

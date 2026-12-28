@@ -7,6 +7,8 @@
 
 /* Top Bar */
 .ds-topBar { --rule: transparent; padding: var(--ds-space-xs) var(--ds-screenScaffold-padX); border-block-end: var(--ds-topBar-rule) solid var(--rule); transition: border-color var(--ds-motion-quick) var(--ds-motion-easing); }
+.ds-topBar:not(.ds-topBar-loose) { padding-block-start: calc(var(--ds-space-xs) + var(--ds-topBar-topGap)); }
+.ds-root .ds-modal[data-set-cover="card"] .ds-modal-bar > .ds-topBar { padding-block-start: var(--ds-space-xs); }
 .ds-topBar[data-set-fill="bg"] { background: var(--ds-color-bg); }
 .ds-topBar[data-set-fill="surface"] { background: var(--ds-ground-surface); }
 .ds-topBar[data-set-fill="transparent"] { background: transparent; }
@@ -87,7 +89,7 @@
 .ds-root .ds-topBar .ds-topBar-row:has(> .ds-topBar-search) > .ds-topBar-side:not([data-end]) { margin-inline-end: 0; }
 .ds-root .ds-topBar .ds-topBar-row:has(> .ds-topBar-search) > .ds-topBar-side[data-end] { margin-inline-start: 0; }
 /* One part under the row. A row that scrolls runs to both edges of the bar, as in an Edge to Edge, and starts on the page's edge. */
-.ds-topBar-below { margin-block-start: var(--ds-space-sm); padding-block-end: max(0px, calc(var(--ds-space-sm) - var(--ds-space-xs))); }
+.ds-topBar-below { margin-block-start: var(--ds-space-sm); margin-block-end: calc(var(--ds-topBar-belowFoot) - var(--ds-space-xs)); }
 .ds-topBar-below > .ds-chips[data-layout="scroll"] { margin-inline: calc(var(--ds-screenScaffold-padX) * -1); padding-inline: var(--ds-screenScaffold-padX); }
 .ds-topBar-below > .ds-buttonGroup[data-layout="scroll"] { margin-inline: calc(var(--ds-screenScaffold-padX) * -1); padding-inline: var(--ds-screenScaffold-padX); scroll-padding-inline: var(--ds-screenScaffold-padX); }
 .ds-topBar-below > .ds-tabs > .ds-tabs-list { margin-inline: calc(var(--ds-screenScaffold-padX) * -1); padding-inline: var(--ds-screenScaffold-padX); }
@@ -138,6 +140,7 @@
 .ds-root .ds-tabBar[data-set-container="docked"] { border-width: 0; border-block-start-width: var(--ds-tabBar-stroke); }
 .ds-tabBar[data-set-container="floating"] { gap: var(--ds-space-xxs); padding: var(--ds-space-xs); }
 .ds-tabBar-item { flex: 1 1 0; min-inline-size: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--ds-space-xxs); min-block-size: var(--ds-tabBar-height); padding: var(--ds-space-xs); text-align: center; color: var(--ds-ink-textMuted); }
+.ds-tabBar[data-set-item-place="low"][data-labels="always"]:not([data-tight]) > .ds-tabBar-item { justify-content: flex-end; }
 .ds-tabBar:is([data-set-container="floating"], [data-set-indicator="pill"]) > .ds-tabBar-item { border-radius: var(--ds-tabBar-radius); }
 .ds-tabBar[data-set-container="docked"][data-set-indicator="pill"] { padding: var(--ds-space-xs); }
 .ds-tabBar[data-set-rest-color="text"] > .ds-tabBar-item { color: var(--ds-color-text); }
@@ -413,7 +416,7 @@
 .ds-mediaHeader-bar > * { grid-area: 1 / 1; min-inline-size: 0; padding-block-start: var(--ds-safe-top, env(safe-area-inset-top, 0px)); transition: opacity var(--ds-motion-quick) var(--ds-motion-easing); }
 .ds-mediaHeader-bar > [inert] { opacity: 0; }
 .ds-mediaHeader-over { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--ds-space-sm); padding-inline: var(--ds-space-screen); padding-block-end: var(--ds-space-xs); }
-.ds-mediaHeader-side { gap: var(--ds-space-sm); min-block-size: var(--ds-size-controlLg); margin-block-start: var(--ds-space-xs); }
+.ds-mediaHeader-side { gap: var(--ds-space-sm); min-block-size: var(--ds-size-controlLg); margin-block-start: calc(var(--ds-space-xs) + var(--ds-topBar-topGap)); }
 .ds-mediaHeader-side[data-end] { justify-content: flex-end; }
 .ds-root .ds-mediaHeader-side > .ds-iconButton { width: var(--ds-topBar-actionSize); height: var(--ds-topBar-actionSize); }
 .ds-mediaHeader-side[data-glyph="iconMd"] > .ds-iconButton > .ds-glyph { width: var(--ds-size-iconMd); height: var(--ds-size-iconMd); }
