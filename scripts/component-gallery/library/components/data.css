@@ -96,7 +96,7 @@
 .ds-carousel { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ds-space-md); }
 .ds-carousel-row { --room: calc(var(--ds-focus-width) + var(--ds-focus-offset)); display: flex; align-items: flex-start; gap: var(--ds-carousel-gap); margin: calc(var(--room) * -1); padding: var(--room); scroll-padding-inline: var(--room); overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
 .ds-root .ds-carousel-row:focus-visible { outline-offset: calc(var(--ds-focus-width) * -1); }
-.ds-carousel-item { flex: none; inline-size: var(--item); min-inline-size: 0; scroll-snap-align: start; }
+.ds-carousel-item { flex: none; inline-size: var(--item); max-inline-size: 100%; min-inline-size: 0; scroll-snap-align: start; }
 .ds-carousel > .ds-pageIndicator { justify-self: center; }
 
 /* Page Indicator */

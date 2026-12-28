@@ -688,3 +688,7 @@ test("a count on a bar's glyph grows only as far as the bar has room, and never 
   for (const room of [10, 16, 19, 28, 36, 50]) { const { scale, down } = fit(room, 36, 20); assert.ok(36 * scale - down <= room + 1e-9, `${room}: over the line`); }
   assert.doesNotMatch(readFileSync(join(here, "components/navigation.js"), "utf8"), /count\.style\.cssText/, "that would take the Badge's own colours away");
 });
+
+test("a Carousel's item is never wider than its row, where its end could not come to rest in view", () => {
+  assert.match(readFileSync(join(here, "components/data.css"), "utf8"), /\.ds-carousel-item \{[^}]*max-inline-size: 100%/);
+});
