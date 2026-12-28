@@ -7,7 +7,7 @@ the current app components and is separate.
 | File | Holds |
 | --- | --- |
 | `core/runtime.js` | `window.DSLibrary`: registry, setting resolution, CSS variables, `ctx` helpers |
-| `core/logic.js` | Decisions that need no page: contrast, component search, the A and B styles of Compare and what each keeps |
+| `core/logic.js` | Decisions that need no page: contrast, component search, the groups of screens, the A and B styles of Compare and their steps |
 | `core/markdown.js` | Reads the Markdown of `shared/markdown-core` into the same blocks, for the gallery and for `samples/markdown.json` |
 | `core/focus.js` | Keeps what has keyboard focus in view: what the CSS pins is found by itself, `cover()` is for another part that lies over a scroll area, `leave()` moves focus on before a part goes away, `settle()` says that what moves next is a new layout and not the reader, `scrolls()` for the content of an overlay, `controls()` for what takes focus |
 | `core/base.css` | Typography, fill, press, focus, disabled and glyph rules every component shares |
@@ -15,6 +15,7 @@ the current app components and is separate.
 | `screens.js`, `screens.css` | Sample screens, registered with `defineScreen` |
 | `live.js` | What taps on the sample screens do: the tap notice, overlays, the back button |
 | `keep.js` | Carries typed text, changed controls, focus and scroll place over a repaint |
+| `pair.js` | Holds A and B of Compare together: what is done in one is done in the other, except what belongs to a hand |
 | `shell.js`, `shell.css` | The pages and controls: the tool. It has its own look, the `--tool-*` values, and reads nothing of a style; what is shown lies on a `ground()`, the only place where a style's variables exist. Adding a component does not touch these |
 | `spec.mjs`, `check.mjs` | Bundle the spec into one script; render everything and lint component CSS |
 | `library.test.mjs` | Unit tests, run without a browser |
@@ -130,8 +131,9 @@ Anything that holds rows and clips needs `sm` of padding at its sides.
 ## Screens
 
 `screens.js` builds the screens of `shared/design-system/screens.md` with
-`defineScreen({ id, title, summary, group, render(ctx, view, state) })`. `group:
-"reference"` puts one under Reference screens. A screen is made of
+`defineScreen({ id, title, summary, render(ctx, view, state) })`. The group a
+screen is shown in comes from `shared/design-system/screens.json`, and a test
+keeps the two lists the same. A screen is made of
 `ctx.render(...)` calls; `screens.css` only places them. When a component cannot
 express what a screen needs, extend the component. `fixed: true` keeps a screen
 one phone high, for screens with an overlay. `overlays` shows one overlay at a
@@ -148,7 +150,8 @@ name and " · demo". `on` in `defineScreen` maps such a name to something else t
 do, with the helpers of `live.js`; `overlays` names the overlays it may open,
 `held` maps a row to the Context Menu a long press opens on it, and
 `resume` runs each time the screen is drawn, for what has to go on or listen.
-Several screens on one page each keep their own state.
+A sample screen in Compare has one `state` for both sides, and `pair.js` draws
+the other side again when it changes.
 
 ## State over a repaint
 
@@ -158,6 +161,12 @@ switch stays the third switch; a scroller returns to the part that was at its
 top. What a screen changes beyond its controls (Saved, Miles, an open sheet)
 lives in its `state`, which `render(ctx, view, state)` draws from. Leaving the
 page or pressing Reset clears both.
+
+In Compare the state read is that of the side used last, and both sides get it.
+While both are drawn `pair.js` watches that side and writes to the other, which
+is marked `data-echo`: nothing in it may take focus by itself. A component whose
+open list is neither a `dialog` nor a `popover` says so with
+`el.pop = { read, write }`.
 
 ## Touch targets
 
@@ -212,15 +221,17 @@ node scripts/design-system/capture-web.mjs --out <dir> --styles opencode,linear 
 ```
 
 Pages the capture script takes: a catalogue id, `foundations`, `components`,
-`compare`, `screens`, `screen:<id>` and `screens-compare:<id>` (one screen in
-every style, side by side).
+`compare`, `screens` (the Generic group), `screens:<group>`, `screen:<id>` and
+`screens-compare:<id>` (one screen in A and B). On the two compare pages each
+style of `--styles` is A once, with the next one as B.
 
 | Option | Does |
 | --- | --- |
 | `--only <id>` | Narrows `compare` to one component, with every variant and state |
+| `--pair <a,b>` | The two styles of a compare page, for one image of these two |
 | `--size <phone or wide>` | The wide form of a screen that has one, 1194 by 834. Default: phone |
-| `--width <px>` | Page width. Default: a phone, or a column per style on the compare pages. `compare` under 700 shows style A |
-| `--side b` | Shows style B there |
+| `--width <px>` | Page width. Default: a phone, or both sides on the compare pages. `compare` under 700 and `screens-compare` under 900 show A only |
+| `--side b` | Shows B there |
 | `--chrome` | Keeps the gallery's own bars |
 | `--view <overlay>` | The overlay the `overlays` screen shows, or an overlay of another screen that starts open, such as `newRoute` on `home` |
 | `--full` | Draws a screen at its whole length instead of one phone height |
@@ -230,5 +241,7 @@ every style, side by side).
 
 Every view is a link: `library/#page=button&style=wise&theme=green&mode=dark`.
 Compare screens are `#page=screens-compare&screen=home`. `only=<id>` narrows
-Compare to one component; `bare=1` hides the controls; `view`, `full=1`,
-`a`, `b` and `side` are the narrow Compare; `dir=rtl` and `text=160` do what the capture options above do.
+Compare to one component; `group=wise` picks the group of screens, and without a
+`style` its style too; `a` and `b` are the two styles of Compare and `side` the one
+a narrow window shows; `bare=1` hides the controls; `view`, `full=1`, `dir=rtl`
+and `text=160` do what the capture options above do.

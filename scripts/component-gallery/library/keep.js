@@ -45,8 +45,9 @@
     caret: root.contains(document.activeElement) && typeof document.activeElement.selectionStart === "number" ? [document.activeElement.selectionStart, document.activeElement.selectionEnd] : undefined,
   });
 
-  /** Puts back what read() found, after the components of `root` have their behaviour. */
-  function write(root, was) {
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  /** Puts back what read() found, after the components of `root` have their behaviour. With `changed`, only where it is not so already. */
+  function write(root, was, changed = false) {
     all(root, "input, textarea").forEach((x, i) => {
       const old = was.inputs[i];
       if (!old || (x.value === old.value && x.checked === old.checked && x.indeterminate === old.mixed)) return;
@@ -56,7 +57,7 @@
     all(root, "details").forEach((x, i) => { if (was.open[i] !== undefined) x.open = was.open[i]; });
     // One that opens parts of its own goes first, because those are counted too.
     const parts = was.parts.toSorted(([a], [b]) => !!components.get(b).keep.first - !!components.get(a).keep.first);
-    for (const [id, values] of parts) all(root, `[data-ds="${id}"]`).forEach((el, i) => { if (i < values.length) components.get(id).keep.write(el, values[i]); });
+    for (const [id, values] of parts) all(root, `[data-ds="${id}"]`).forEach((el, i) => { if (i < values.length && !(changed && same(components.get(id).keep.read(el), values[i]))) components.get(id).keep.write(el, values[i]); });
     if (was.focus >= 0) {
       const el = all(root, FOCUSABLE)[was.focus];
       el?.focus({ preventScroll: true });
@@ -66,9 +67,12 @@
     all(root, SCROLLERS).forEach((el, i) => { if (was.scrollers[i]) { writePlace(...inside(el), was.scrollers[i]); places.set(el, was.scrollers[i]); } });
   }
 
+  /** Makes `root` as the other side of a comparison is. Focus and the scrollers stay as they are. */
+  const follow = (root, was) => write(root, { ...was, focus: -1, scrollers: [] }, true);
+
   /** Where the reader is on the page: `scroller` moves it, `root` holds its parts and `line` is where in the window they start to show. */
   const readPage = ({ scroller, root, line }) => readPlace(scroller, all(root, PAGE_PARTS), line);
   const writePage = ({ scroller, root, line }, was) => writePlace(scroller, all(root, PAGE_PARTS), line, was);
 
-  window.DSLibrary.keep = { read, write, readPage, writePage, restore };
+  window.DSLibrary.keep = { read, write, follow, readPage, writePage, restore };
 })();

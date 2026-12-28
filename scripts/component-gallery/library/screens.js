@@ -548,7 +548,6 @@
 
   defineScreen({
     id: "refLinear",
-    group: "reference",
     title: "Project page",
     summary: "Made for Linear, dark. Dense plain rows under pill tabs.",
     render(ctx) {
@@ -573,7 +572,6 @@
   defineScreen({
     id: "refSpotify",
     on: { row: chooseTrack, Play: play, Pause: play },
-    group: "reference",
     title: "Playlist",
     summary: "Made for Spotify, dark. A cover, round actions, chips and tracks.",
     render(ctx, view, state = {}) {
@@ -596,7 +594,6 @@
   const payCard = (ctx) => `<div class="screen-payCard">${split(ctx, [ctx.render("icon", { glyph: "card", size: "large", tone: "inverse" })], [text(ctx, "heading", "Trail", "inverse")])}<div class="screen-chip">${ctx.render("surface", { level: "raised", corner: "xs", content: "" })}</div>${text(ctx, "label", "ROBIN OAKES", "inverse")}</div>`;
   defineScreen({
     id: "refWise",
-    group: "reference",
     title: "Cards",
     summary: "Made for Wise, light. One card, three actions and a Tab Bar.",
     render(ctx) {
@@ -622,7 +619,6 @@
   ]) });
   defineScreen({
     id: "refHex",
-    group: "reference",
     on: { Review: (screen) => screen.open("permission") },
     overlays: { permission: { draw: permissionSheet, light: true, on: { Deny: shutOnly, Always: shutOnly, "Allow once": shutOnly } } },
     title: "Talk",
@@ -664,7 +660,6 @@
   };
   defineScreen({
     id: "refSpotifySearch",
-    group: "reference",
     on: { Follow: follow, Following: follow, Play: playPlayer, Pause: playPlayer, ...openPlayer },
     title: "Search results",
     summary: "Made for Spotify, dark. A quiet search field, artists to follow and rows that scroll sideways.",
@@ -692,7 +687,6 @@
 
   defineScreen({
     id: "refSpotifyHome",
-    group: "reference",
     on: { Play: playPlayer, Pause: playPlayer, ...openPlayer },
     title: "Music home",
     summary: "Made for Spotify, dark. Picture tiles, one large invitation and a mini player.",
@@ -724,7 +718,6 @@
 
   defineScreen({
     id: "refLinearReviews",
-    group: "reference",
     title: "Reviews",
     summary: "Made for Linear, dark. Three groups of one-line rows with their age.",
     render(ctx) {
@@ -743,7 +736,6 @@
 
   defineScreen({
     id: "refLinearIssues",
-    group: "reference",
     title: "My issues",
     summary: "Made for Linear, dark. Two short groups under a tab with a filter.",
     render(ctx) {
@@ -774,7 +766,6 @@
   defineScreen({
     id: "refLinearInbox",
     sizes: ["phone", "wide"],
-    group: "reference",
     title: "Inbox",
     summary: "Made for Linear, dark. Updates in two lines, one of them swiped open.",
     on: { "New issue": (screen) => screen.open("newIssue"), Unread: (screen, button) => screen.say(`${button.closest(".ds-swipeActions").querySelector(".ds-listItem-title").textContent} is unread`) },
@@ -800,7 +791,6 @@
 
   defineScreen({
     id: "refWiseRecipients",
-    group: "reference",
     on: dismissed,
     title: "Recipients",
     summary: "Made for Wise, dark. Labelled buttons in the bar, people, and a notice at the foot.",
@@ -830,7 +820,6 @@
   };
   defineScreen({
     id: "refWiseHome",
-    group: "reference",
     on: { ...dismissed, "Hide balance": hideBalance, "Show balance": hideBalance },
     resume: ({ el }) => el.addEventListener("ds-page", (e) => window.DSLibrary.components.get("pageIndicator").show(el.querySelector(".ds-pageIndicator"), e.detail + 1)),
     title: "Money home",
@@ -855,7 +844,6 @@
   const CURRENCIES = [["Your currencies", [["€", "EUR"], ["£", "GBP"], ["$", "USD"], ["kr", "SEK"]]], ["All currencies", [["Fr", "CHF"], ["Kč", "CZK"], ["¥", "JPY"], ["zł", "PLN"]]]];
   defineScreen({
     id: "refWiseCurrency",
-    group: "reference",
     title: "Choose a currency",
     summary: "Made for Wise, light. A large title, a search field and one choice from a long list.",
     render: (ctx) => screen(ctx, {
@@ -869,7 +857,6 @@
 
   defineScreen({
     id: "refLinearHome",
-    group: "reference",
     title: "Teams",
     summary: "Made for Linear, dark. The places of a team as a tree that opens and closes.",
     render(ctx) {
@@ -894,7 +881,6 @@
   };
   defineScreen({
     id: "refWiseInterest",
-    group: "reference",
     title: "Interest",
     summary: "Made for Wise, light. An amount over a chart of six months.",
     resume: followPeriod(Object.keys(INTEREST), ({ el, ctx, state, swap }) => swap(el.querySelector(".ds-charts"), interest(ctx, state))),
@@ -926,7 +912,6 @@
   const feed = (ctx, posts) => group(ctx, posts.flatMap((html, i) => (i ? [wide(ctx, ctx.render("divider")), html] : [html])));
   defineScreen({
     id: "refRedditFeed",
-    group: "reference",
     title: "Discussion feed",
     summary: "Made for Reddit, light. Posts with a picture, words, a gallery, a link and a poll, each with votes and replies.",
     render(ctx) {
@@ -964,7 +949,6 @@
   ]);
   defineScreen({
     id: "refRedditThread",
-    group: "reference",
     title: "Post and replies",
     summary: "Made for Reddit, light. One post over replies four levels deep, with a field to join in.",
     render: (ctx) => screen(ctx, {
@@ -983,7 +967,6 @@
   const SAYING = "- **Taste and keeping:** most people say it stays good for longer. [“Day four and still soft.”](https://bread.example.com)\n- **Time:** many warn that the first month is slow and a little sticky.";
   defineScreen({
     id: "refRedditSearch",
-    group: "reference",
     title: "Search a discussion app",
     summary: "Made for Reddit, light. A summary with its sources, posts and groups to join.",
     render(ctx) {
@@ -1028,7 +1011,6 @@
   const placeRow = (glyph, title, subtitle) => ({ lines: "two", leading: "icon", leadingContent: glyph, title, subtitle });
   defineScreen({
     id: "refBoltHome",
-    group: "reference",
     title: "Travel home",
     summary: "Made for Bolt, light. Three ways to travel, a place to type where to, and the last places.",
     render: (ctx) => screen(ctx, {
@@ -1046,7 +1028,6 @@
   const CARS = [["Wren", "3 min · 4 seats · Small and quick to park", "€ 7.40", vehicle("#dfe4e2")], ["Heron", "5 min · 4 seats · Long doors, room for a cello", "€ 9.10", vehicle("#6b7773")], ["Goose", "8 min · 6 seats · Brings the whole choir", "€ 12.85", vehicle("#dfe4e2", true)], ["Kingfisher", "11 min · 4 seats · Polished every morning", "€ 18.20", vehicle("#c39a3f")]];
   defineScreen({
     id: "refBoltChoose",
-    group: "reference",
     title: "Choose a car",
     summary: "Made for Bolt, light. A sheet over a map with four cars, each with its price, how to pay and one large button.",
     render: (ctx) => screen(ctx, { placement: "fill", content: streets(ctx, "Map of the way from Mill Hill to the museum") }, ctx.render("bottomSheet", {
@@ -1062,7 +1043,6 @@
 
   defineScreen({
     id: "refBoltRide",
-    group: "reference",
     title: "Car on its way",
     summary: "Made for Bolt, light. A map, and a panel over it with the car, the driver, what you can do and the stops.",
     render: (ctx) => screen(ctx, { placement: "fill", content: `${streets(ctx, "Map with the car two streets away")}<div class="screen-overMap">${ctx.render("surface", { level: "raised", content: split(ctx, [ctx.render("statusLabel", { tone: "success", label: "Mill Hill 27" }), ctx.render("icon", { glyph: "arrowRight", size: "small", tone: "muted" }), text(ctx, "caption", "Lantern Museum")], [quick(ctx, "plus", "Add a stop")], { glyphEdge: "end" }) })}</div>${restingSheet(ctx, column(ctx, [
@@ -1110,7 +1090,6 @@
 
   defineScreen({
     id: "refTradeRepublicHome",
-    group: "reference",
     title: "What you own",
     summary: "Made for Trade Republic, light. A total with its change, a line over a time range, and a list of things owned.",
     on: followRange("Everything you own", 11),
@@ -1129,7 +1108,6 @@
 
   defineScreen({
     id: "refTradeRepublicItem",
-    group: "reference",
     title: "One company",
     summary: "Made for Trade Republic, light. A price with its change, a line over a time range, key figures, and two buttons that stay in place.",
     on: followRange("Kestrel Kites", 5),
@@ -1150,7 +1128,6 @@
   const paid = (ctx, glyph, tone, title, subtitle, amount, waiting) => ({ lines: "two", pressable: true, title, subtitle, leadingSlot: ctx.render("icon", { glyph, tone, size: "large", fill: "solid" }), trailingSlot: text(ctx, "bodyStrong", amount, waiting ? "muted" : "default") });
   defineScreen({
     id: "refTradeRepublicLog",
-    group: "reference",
     title: "In and out",
     summary: "Made for Trade Republic, light. A few facts, then a list of what came in and went out, with what is still to come in grey.",
     render: (ctx) => screen(ctx, {
@@ -1200,7 +1177,6 @@
 
   defineScreen({
     id: "refZalandoHome",
-    group: "reference",
     title: "Shop feed",
     summary: "Made for Zalando, light. Pictures of uneven height in two columns, a row of things to buy and one large picture with words on it.",
     render(ctx) {
@@ -1220,7 +1196,6 @@
 
   defineScreen({
     id: "refZalandoFind",
-    group: "reference",
     title: "Where to look",
     summary: "Made for Zalando, light. A search field, three departments, a short list and four large shortcuts with pictures.",
     render: (ctx) => screen(ctx, {
@@ -1244,7 +1219,6 @@
   ]) });
   defineScreen({
     id: "refZalandoList",
-    group: "reference",
     title: "Things to buy",
     summary: "Made for Zalando, light. Two columns of things with a price and a heart, under a row of filters. The filters open a sheet.",
     on: { "All filters": (screen) => screen.open("filters") },
@@ -1264,7 +1238,6 @@
   const pictureViewer = (ctx) => ctx.render("imageViewer", { state: "open", framed: false, title: "Long coat", current: 1, pictures: LOOKS.slice(0, 3).map(([name, a, b]) => ({ source: coat(a, b), label: `Long coat, ${name}` })) });
   defineScreen({
     id: "refZalandoItem",
-    group: "reference",
     title: "One coat",
     summary: "Made for Zalando, light. Pictures to turn, the price with what it was, colours, sizes, details to open, and one button that stays in place.",
     on: { "Add to bag": (screen) => screen.open("sizes"), "See it larger": (screen) => screen.open("viewer") },

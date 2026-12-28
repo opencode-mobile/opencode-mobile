@@ -94,15 +94,32 @@ test("what was done on a page depends on the page, not on its style or layout", 
   assert.equal(lib.pageKey(page), lib.pageKey({ ...page, style: "hex", mode: "dark", text: "200", side: "b", a: "hex" }));
   for (const other of [{ page: "screen:stats" }, { view: "menu" }, { only: "button" }]) assert.notEqual(lib.pageKey(page), lib.pageKey({ ...page, ...other }));
   assert.notEqual(lib.pageKey({ ...page, page: "screens-compare" }), lib.pageKey({ ...page, page: "screens-compare", screen: "stats" }));
+  assert.notEqual(lib.pageKey({ ...page, page: "screens", group: "wise" }), lib.pageKey({ ...page, page: "screens", group: "hex" }));
+  assert.equal(lib.pageKey({ ...page, group: "wise" }), lib.pageKey({ ...page, group: "hex" }));
 });
 
-test("A and B on a narrow window share a copy, which goes back to the style shown last", () => {
-  const columns = () => new Map([["a1", { state: { n: 1 } }], ["b1", { state: { n: 2 } }]]), done = (m) => plain(Object.fromEntries([...m].map(([k, v]) => [k, v.state.n])));
-  const shut = (m, last, edit) => { lib.carryOver([m], undefined, "a1"); lib.carryOver([m], "a1", "b1"); if (edit) m.get(lib.PAIR).state.n = edit; if (last === "a1") lib.carryOver([m], "b1", "a1"); lib.carryOver([m], last, undefined); return done(m); };
-  assert.deepEqual(shut(columns(), "a1"), { a1: 1, b1: 2 });
-  assert.deepEqual(shut(columns(), "b1"), { a1: 1, b1: 2 }); // Nothing was done, so nothing is written.
-  assert.deepEqual(shut(columns(), "a1", 9), { a1: 9, b1: 2 });
-  assert.deepEqual(shut(columns(), "b1", 9), { a1: 1, b1: 9 });
+test("the step buttons go round the styles and pass over the one the other side has", () => {
+  const ids = ["a1", "b1", "c1", "d1"], pair = { a: "a1", b: "b1" };
+  assert.equal(lib.stepStyle(ids, pair, "a", 1), "c1");
+  assert.equal(lib.stepStyle(ids, pair, "a", -1), "d1");
+  assert.equal(lib.stepStyle(ids, pair, "b", -1), "d1");
+  assert.equal(lib.stepStyle(ids, { a: "d1", b: "a1" }, "a", 1), "b1");
+  const seen = [];
+  for (let a = "a1"; !seen.includes(a); a = lib.stepStyle(ids, { a, b: "b1" }, "a", 1)) seen.push(a);
+  assert.deepEqual(seen, ["a1", "c1", "d1"]);
+});
+
+test("the screens are the ones of screens.json, in groups that count them all", () => {
+  const listed = sandbox.DS_SPEC.screens, groups = lib.groupsOf(listed, lib.styles);
+  assert.deepEqual([...lib.screens.keys()].sort(), plain(listed).map((s) => s.id).sort());
+  for (const s of listed) { assert.equal(lib.screens.get(s.id).title, s.title, s.id); assert.equal(!!lib.screens.get(s.id).sizes, !!s.wide, s.id); }
+  assert.equal(groups[0].id, "generic");
+  assert.equal(groups.reduce((n, g) => n + g.screens.length, 0), listed.length);
+  const order = lib.styles.map((s) => s.id).filter((id) => groups.some((g) => g.id === id));
+  assert.deepEqual(plain(groups.slice(1).map((g) => g.id)), plain(order));
+  assert.ok(!groups.some((g) => g.id === "opencode")); // A style without screens has no group.
+  assert.equal(lib.countOf(groups.find((g) => g.id === "hex")), "1 screen");
+  assert.equal(lib.countOf(groups.find((g) => g.id === "spotify")), "3 screens");
 });
 
 test("contrast is WCAG's and rounds down", () => {

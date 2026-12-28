@@ -133,14 +133,19 @@ body { margin: 0; }
 /* ---------- The page ---------- */
 .lib-body { display: flex; align-items: flex-start; }
 .lib-body > main { flex: 1; min-width: 0; max-width: 1120px; margin-inline: auto; padding: 32px var(--side) 96px; }
-.lib-body > main:has(.lib-columns, .lib-phone-row, .lib-phones) { max-width: none; }
+.lib-body > main:is(.lib-compare, :has(.lib-phones)) { max-width: none; }
 .lib-side { position: sticky; top: var(--bar, 0px); flex: none; width: 232px; height: calc(100vh - var(--bar, 0px)); overflow: auto; padding: 8px 8px 24px; background: var(--tool-side); border-inline-end: 1px solid var(--tool-line); }
 .lib-side h2 { margin: 16px 0 4px; padding-inline: 8px; color: var(--tool-faint); }
-.lib-side a { display: block; padding: 4px 8px; border-radius: var(--tool-control); color: var(--tool-muted); font: var(--tool-ui); text-decoration: none; }
-.lib-side a:hover { background: var(--tool-hover); color: var(--tool-text); }
-.lib-side a[aria-current] { background: var(--tool-fill); color: var(--tool-text); font-weight: 500; }
-.lib-side a:focus-visible { outline-offset: -2px; }
-.lib-tight .lib-side { display: none; }
+.lib-side :is(a, button) { display: block; padding: 4px 8px; border-radius: var(--tool-control); color: var(--tool-muted); font: var(--tool-ui); text-decoration: none; }
+.lib-side :is(a, button):hover { background: var(--tool-hover); color: var(--tool-text); }
+.lib-side :is(a, button)[aria-current] { background: var(--tool-fill); color: var(--tool-text); font-weight: 500; }
+.lib-side :is(a, button):focus-visible { outline-offset: -2px; }
+.lib-side button { display: flex; justify-content: space-between; gap: 8px; inline-size: 100%; }
+.lib-side button > span { color: var(--tool-faint); font-weight: 400; }
+.lib-tight .lib-side:not(.lib-groups) { display: none; }
+.lib-group-pick { margin-bottom: 24px; }
+/* Heard, not seen. */
+.lib-heard { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .lib-head { display: grid; gap: 4px; margin-bottom: 24px; }
 .lib-head > span { color: var(--tool-faint); }
@@ -241,16 +246,19 @@ body { margin: 0; }
 
 /* ---------- Compare ---------- */
 .lib-pick { display: flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; color: var(--tool-faint); font: var(--tool-ui); }
-.lib-compare-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 0; padding: 12px 16px; }
+.lib-compare-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 0; padding: 12px 16px; position: relative; z-index: 10; background: var(--tool-page); } /* Over an open overlay of a side. */
 .lib-tight .lib-body > main.lib-compare, .lib-body > main.lib-compare { padding: 0; }
-/* Columns: the box fills the window under the bar and scrolls both ways, so the names stay at its top. Under its name a column is one stage. */
-.lib-body > main.lib-compare:has(.lib-columns) { display: flex; flex-direction: column; height: calc(100dvh - var(--bar, 0px)); min-height: 420px; }
-.lib-columns { position: relative; flex: 1; min-height: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(280px, 1fr); grid-template-rows: repeat(var(--rows), auto) 1fr; overflow: auto; border-top: 1px solid var(--tool-line); }
-.lib-column { display: grid; grid-row: 1 / -1; grid-template: subgrid / minmax(0, 1fr); min-width: 0; }
-.lib-column:not(:last-child) { border-inline-end: 1px solid var(--tool-edge); }
-.lib-column-name { position: sticky; top: 0; z-index: 6; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 4px 8px 4px 16px; background: var(--tool-page); border-bottom: 1px solid var(--tool-edge); }
-.lib-column-name select { color: var(--tool-muted); }
-.lib-ground { display: grid; grid-row: 2 / -1; grid-template: subgrid / minmax(0, 1fr); align-items: start; padding: 0 16px; }
+/* A and B side by side: each half of the window, in rows they share, and one page that scrolls both. Under its bar a side is one stage. */
+.lib-halves { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(var(--rows), auto) 1fr; min-height: calc(100vh - var(--bar, 0px)); border-top: 1px solid var(--tool-line); }
+.lib-half { position: relative; display: grid; grid-row: 1 / -1; grid-template: subgrid / minmax(0, 1fr); min-width: 0; }
+.lib-half:not(:last-child) { border-inline-end: 1px solid var(--tool-edge); }
+.lib-side-bar { position: sticky; top: var(--bar, 0px); z-index: 10; display: flex; align-items: center; gap: 4px 8px; min-width: 0; min-height: 48px; padding: 4px 8px 4px 16px; background: var(--tool-page); border-bottom: 1px solid var(--tool-edge); }
+.lib-side-bar > label { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--tool-faint); font: var(--tool-ui); }
+.lib-side-bar > .lib-select { margin-inline-start: auto; }
+.lib-side-bar > .lib-select select { color: var(--tool-muted); }
+.lib-steps { display: flex; flex: none; }
+.lib-step { flex: none; min-width: 28px; padding-inline: 4px; }
+.lib-ground { display: grid; grid-row: 2 / -1; grid-template: subgrid / minmax(0, 1fr); align-items: start; padding: 0 16px 80px; }
 .lib .lib-ground > * { margin-top: 24px; }
 .lib-part { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; }
 /* The margin is inside it, because a row may reach into it. */
@@ -258,15 +266,24 @@ body { margin: 0; }
 .lib-part > :is(.ds-chips, .ds-stack) { justify-content: start; }
 .lib-ground > h3 { color: var(--tool-text); }
 .lib-over { color: var(--tool-muted); }
-.lib-bare .lib-body > main.lib-compare:has(.lib-columns) { height: auto; }
-.lib-bare .lib-columns { overflow: visible; }
+/* An overlay of one side covers that side, under its bar. */
+.lib-half dialog.ds-overlay { inset: var(--ds-pinned-top, 0px) auto 0 0; inline-size: 50%; block-size: auto; z-index: 9; }
+.lib-half + .lib-half dialog.ds-overlay { inset-inline: auto; left: 50%; }
+/* A sample screen in both. Two wide ones with no room side by side stand one above the other. */
+.lib-framed { grid-template-rows: auto 1fr; }
+.lib-framed .lib-phone { margin: 16px auto; }
+.lib-framed.lib-over-under { grid-template: none / minmax(0, 1fr); }
+.lib-over-under > .lib-half { grid-row: auto; grid-template: none / minmax(0, 1fr); border-inline-end: 0; }
+.lib-compare-head > .lib-picks { margin: 0; }
 /* A and B on a narrow window. */
 .lib-pair { position: sticky; top: var(--bar, 0px); z-index: 10; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 6px 16px 8px; background: var(--tool-page); border-block: 1px solid var(--tool-edge); }
 .lib-pair > label { flex: 1 1 0; display: flex; align-items: center; gap: 6px; min-width: 0; color: var(--tool-faint); font: var(--tool-ui); }
 .lib-pair > label > .lib-select { flex: 1; }
 .lib-pair > label select { inline-size: 100%; }
-.lib-pair > .lib-seg { flex: 1 0 100%; }
-.lib-pair > .lib-seg > * { flex: 1 1 0; }
+.lib-switch { display: flex; align-items: center; flex: 1 0 100%; gap: 4px; min-width: 0; }
+.lib-switch > .lib-step { min-height: 44px; min-width: 36px; }
+.lib .lib-switch > .lib-seg { flex: 1 1 0; }
+.lib-switch > .lib-seg > * { flex: 1 1 0; }
 .lib-pair .lib-on { justify-content: center; }
 .lib-pair:not(.lib-stacked) .lib-on > * { flex: none; }
 .lib-pair:not(.lib-stacked) .lib-on > .lib-theme { min-width: max-content; }
@@ -275,7 +292,7 @@ body { margin: 0; }
 .lib-pair .lib-on > button:only-child { flex: 1; }
 /* With the theme on its own row the bar is low enough to stay under a quarter of a phone's height, with large text too. */
 .lib-tight .lib-stacked :is(select, .lib-seg button) { padding-block: 0; }
-.lib-tight .lib-stacked .lib-theme > span:first-child { padding-block: 0; }
+.lib-tight .lib-stacked .lib-theme > span:first-child { padding-block: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lib-one { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; min-height: 60vh; padding: 0 16px 80px; }
 .lib .lib-one > * { margin-top: 24px; }
 .lib-compare > .lib-control { padding-inline: 8px; }
@@ -313,10 +330,6 @@ body { margin: 0; }
 .lib-aside > .lib-control > .lib-chips { margin-inline-start: -8px; }
 .lib-aside > .lib-picks { gap: 4px; margin: 8px 0 0 -8px; }
 .lib-beside > .lib-phone { flex: none; position: sticky; top: calc((var(--bar, 0px) + 16px) / var(--fit, 1)); }
-.lib-phone-row { display: flex; overflow-x: auto; }
-.lib-phone-row { margin-inline: calc(var(--side) * -1); padding-inline: calc(var(--side) - 16px); }
-.lib-phone-column { display: grid; flex: none; gap: 12px; align-content: start; padding: 8px 16px 24px; }
-.lib-phone-column > .lib-column-name { position: static; padding-inline: 8px 0; border: 0; }
 /* The whole length of a screen, for captures. */
 .lib-phone[data-full] { height: auto; min-height: 874px; }
 :is(.lib-phone, .lib-bare-screen)[data-full] .screen { block-size: auto; min-block-size: 100%; }
@@ -359,16 +372,16 @@ body { margin: 0; }
 /* For a finger everything is 44 tall, whatever it looks like. */
 .lib-tight .lib-chip::before { content: ""; position: absolute; inset: -8px 0; }
 .lib-tight .lib-select > select { min-height: 44px; }
-.lib-tight .lib-column-name { min-height: 54px; } /* The ring of its theme fits in it. */
+.lib-tight .lib-side-bar { min-height: 54px; } /* The ring of its theme fits in it. */
 .lib-tight .lib-find { max-width: none; }
 .lib-tight .lib-find > input { min-block-size: 44px; font-size: 1rem; }
 .lib-tight .lib-seg button::before { content: ""; position: absolute; inset: -2px 0; }
-.lib-tight .lib-side a { padding-block: 12px; }
+.lib-tight .lib-side :is(a, button) { padding-block: 12px; }
 @media (pointer: coarse) {
   .lib-chip::before { content: ""; position: absolute; inset: -8px 0; }
   .lib-select > select, .lib-find > input { min-height: 44px; }
-  .lib-column-name { min-height: 54px; }
-  .lib-side a { padding-block: 12px; }
+  .lib-side-bar { min-height: 54px; }
+  .lib-side :is(a, button) { padding-block: 12px; }
   /* In the bar the pill and its track stay as low as they are. Only what a finger can hit is taller, and nothing cuts it off. */
   .lib-seg button::before { content: ""; position: absolute; inset: -8px 0; }
   .lib:not(.lib-tight) .lib-seg select { margin-block: -8px; }

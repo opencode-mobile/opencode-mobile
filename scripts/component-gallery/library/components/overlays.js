@@ -4,6 +4,10 @@
 (() => {
   const { define, esc, parts, focus: { scrolls } } = window.DSLibrary;
   const { uid, frame, rove, trap, meet, hold, still } = parts;
+  /** Moves focus into what just opened, but not on the side of a comparison that only follows the other one. */
+  const enter = (el) => { if (!el?.closest("[data-echo], [data-quiet]")) el?.focus(); };
+  /** Two sides of a comparison are both open, and a modal dialog would put the other one out of reach. The one that follows opens without taking focus. */
+  const openDialog = (dialog) => { if (!dialog.closest(".lib-half")) dialog.showModal(); else if (dialog.closest("[data-echo]")) dialog.setAttribute("open", ""); else dialog.show(); };
   /** The part of each overlay that scrolls when there is not room for all of it. */
   const BODY = ".ds-bottomSheet-body, .ds-dialog-body, .ds-modal-body, .ds-popover-body";
   const measureBody = (host) => host.querySelector(BODY)?.measure?.();
@@ -29,7 +33,7 @@
     if (body) scrolls(body, el.querySelector('[role="heading"]')?.textContent);
     const dialog = el.querySelector(":scope > dialog");
     if (!dialog) return;
-    el.querySelector(":scope > .ds-button").addEventListener("click", () => { dialog.showModal(); measureBody(dialog); if (focus) dialog.querySelector(focus)?.focus(); });
+    el.querySelector(":scope > .ds-button").addEventListener("click", () => { openDialog(dialog); measureBody(dialog); if (focus) enter(dialog.querySelector(focus)); });
     dialog.addEventListener("click", (e) => { if (e.target.closest(".ds-overlay-actions button") || (light && e.target.matches(".ds-scrim"))) dialog.close(); });
     dialog.addEventListener("ds-close", () => dialog.close());
     dialog.addEventListener("keydown", (e) => trap(dialog, e));
@@ -42,14 +46,14 @@
   function place(anchor, pop, { edge, align, within, margin }) {
     const box = within?.getBoundingClientRect() ?? { left: 0, top: 0 }, k = within ? box.height / within.offsetHeight || 1 : 1, rect = anchor.getBoundingClientRect(), css = getComputedStyle(within ?? pop);
     const a = { left: (rect.left - box.left) / k, right: (rect.right - box.left) / k, top: (rect.top - box.top) / k, bottom: (rect.bottom - box.top) / k, width: rect.width / k };
-    const safe = (side) => (within ? parseFloat(css.getPropertyValue(`--ds-safe-${side}`)) || 0 : 0), W = within?.offsetWidth ?? innerWidth, H = (within?.offsetHeight ?? innerHeight) - safe("bottom");
+    const safe = (side) => (within ? parseFloat(css.getPropertyValue(`--ds-safe-${side}`)) || 0 : 0), lane = within ? undefined : anchor.closest(".lib-half")?.getBoundingClientRect(), from = lane?.left ?? 0, W = within?.offsetWidth ?? lane?.right ?? innerWidth, H = (within?.offsetHeight ?? innerHeight) - safe("bottom");
     pop.style.maxBlockSize = "";
     const w = pop.offsetWidth, gap = parseFloat(getComputedStyle(pop).marginTop), side = margin ?? gap, rtl = getComputedStyle(anchor).direction === "rtl", other = edge === "above" ? "below" : "above";
     const room = { above: a.top - safe("top") - gap * 2, below: H - a.bottom - gap * 2 };
     let h = pop.offsetHeight;
     const on = h <= room[edge] ? edge : h <= room[other] ? other : room[edge] >= room[other] ? edge : other;
     if (h > room[on]) { h = Math.max(0, room[on]); pop.style.maxBlockSize = `${h}px`; }
-    const start = rtl ? a.right - w : a.left, end = rtl ? a.left : a.right - w, x = Math.max(side, Math.min({ center: a.left + (a.width - w) / 2, start, end }[align], W - w - side));
+    const start = rtl ? a.right - w : a.left, end = rtl ? a.left : a.right - w, x = Math.max(from + side, Math.min({ center: a.left + (a.width - w) / 2, start, end }[align], W - w - side));
     pop.style.top = `${on === "above" ? a.top - h - gap * 2 : a.bottom}px`;
     pop.style.left = `${x}px`;
     pop.style.setProperty("--at", `${a.left + a.width / 2 - x}px`); // Where an arrow points at the middle of the anchor.
@@ -168,7 +172,7 @@
       menu.addEventListener("toggle", (e) => {
         const open = e.newState === "open";
         button.setAttribute("aria-expanded", open);
-        if (open) { place(button, menu, { edge: "below", align: "start" }); (menu.querySelector('[aria-checked="true"]') ?? menu.querySelector('.ds-menu-item:not([aria-disabled="true"])'))?.focus(); addEventListener("scroll", close, { once: true }); } else removeEventListener("scroll", close);
+        if (open) { place(button, menu, { edge: "below", align: "start" }); enter(menu.querySelector('[aria-checked="true"]') ?? menu.querySelector('.ds-menu-item:not([aria-disabled="true"])')); addEventListener("scroll", close, { once: true }); } else removeEventListener("scroll", close);
       });
       button.addEventListener("keydown", (e) => { if (e.key === "ArrowDown") { e.preventDefault(); menu.showPopover(); } });
       menu.addEventListener("keydown", (e) => trap(menu, e));
@@ -257,7 +261,7 @@
       const pop = el.querySelector(":scope > .ds-popover-panel[popover]"), button = el.querySelector(":scope > button");
       if (!pop || !button) return;
       button.popoverTargetElement = pop;
-      attachPopover(button, pop, { how: { ...el.dataset, margin: SCREEN(pop) }, open: () => { measureBody(pop); (pop.querySelector('button, a, input, [tabindex="0"]') ?? pop).focus(); } });
+      attachPopover(button, pop, { how: { ...el.dataset, margin: SCREEN(pop) }, open: () => { measureBody(pop); enter(pop.querySelector('button, a, input, [tabindex="0"]') ?? pop); } });
     },
     settle: (el, anchor, within) => { place(anchor, el.querySelector(".ds-popover-panel"), { ...el.dataset, within, margin: SCREEN(el) }); measureBody(el); },
   });
@@ -286,7 +290,7 @@
       rove(menu, ".ds-menu-item", { vertical: true });
       meet(menu);
       if (!target) return;
-      const button = target.querySelector("button"), close = attachPopover(button, menu, { menu: true, how: { edge: "below", align: "start" }, open: () => menu.querySelector(".ds-menu-item").focus() });
+      const button = target.querySelector("button"), close = attachPopover(button, menu, { menu: true, how: { edge: "below", align: "start" }, open: () => enter(menu.querySelector(".ds-menu-item")) });
       hold(target, (x) => x.closest("button"), () => menu.showPopover());
       menu.addEventListener("toggle", (e) => button.toggleAttribute("data-held", e.newState === "open"));
       menu.addEventListener("click", (e) => { if (e.target.closest(".ds-menu-item")) { close(); button.focus(); } });

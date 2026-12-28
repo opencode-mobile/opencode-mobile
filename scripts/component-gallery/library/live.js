@@ -11,7 +11,7 @@
   /** Open overlays of every live screen, the last one on top. A page drawn again leaves its old ones behind, which are no longer connected. */
   let opened = [];
   const within = (o) => o.host.contains(document.activeElement);
-  const top = () => (opened = opened.filter((o) => o.host.isConnected)).findLast((o) => !o.passive || within(o));
+  const top = () => (opened = opened.filter((o) => o.host.isConnected)).findLast((o) => !(o.passive || o.host.closest("[data-echo]")) || within(o));
   // Escape closes from wherever focus is, and Tab stays inside once focus is there. A passive overlay is only on show, as one of several
   // screens on a page: Escape closes it from inside, and Tab passes through.
   document.addEventListener("keydown", (e) => {
@@ -28,11 +28,13 @@
   /**
    * `el` is one drawn screen, `on` maps the name of something tappable to what tapping it does, `attach` runs the components'
    * own behaviour on new HTML and `leave` goes back. `memory` is `{ state, overlay }`: what the screen's render() draws from and the
-   * name of the open one of `overlays`. `held` maps the name of a row to the overlay that a long press on it opens. Every frame has its own, so several can be live side by side; `alone` says this is the only one.
+   * name of the open one of `overlays`. `told(said)` hears of a Snackbar that comes, as what `say` takes, or goes. It gives `{ say, hush }` for the other side of a comparison. `held` maps the name of a row to the overlay that a long press on it opens. Every frame has its own, so several can be live side by side; `alone` says this is the only one.
    */
-  function live(el, { ctx, on = {}, overlays = {}, held = {}, resume, memory, attach, leave, alone = true }) {
+  function live(el, { ctx, on = {}, overlays = {}, held = {}, resume, memory, attach, leave, told = () => {}, alone = true }) {
     const scaffold = el.querySelector(":scope > .ds-screenScaffold"), under = [scaffold, ...el.querySelectorAll(":scope > .lib-status")];
     const step = (name) => parseFloat(getComputedStyle(el).getPropertyValue(name)) || 0;
+    /** Whether this is the side of a comparison that follows the other one. */
+    const echo = () => !!el.closest("[data-echo]");
     const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
     let dock, timer, overlay, before;
 
@@ -55,8 +57,9 @@
     /* ---------- Snackbar ---------- */
     /** This frame may be drawn smaller than it is, and a rectangle is in the window's units. */
     const scale = () => el.getBoundingClientRect().height / el.offsetHeight || 1;
-    const hush = () => {
+    const hush = (quiet) => {
       clearTimeout(timer);
+      if (dock && !quiet) told();
       const had = dock?.contains(document.activeElement);
       dock?.remove();
       dock = undefined;
@@ -66,13 +69,14 @@
     /** The tap notice: the gallery speaking, not the app. */
     const demo = (name) => say(`${name} · demo`);
     /** One Snackbar at a time, above whatever is at the bottom of the screen. */
-    const say = (message, { tone = "neutral", action } = {}) => {
-      hush();
+    const say = (message, { tone = "neutral", action } = {}, quiet = false) => {
+      hush(true);
+      if (!quiet) told([message, { tone, action }]);
       const inWay = [...el.querySelectorAll(".ds-screenScaffold-bottomBar, .ds-screenScaffold-floating > :is(.ds-fab, .ds-miniPlayer), .ds-bottomSheet-panel")].filter((x) => !x.closest("[inert]")).filter((x) => x.offsetParent !== null).map((x) => x.getBoundingClientRect().top); // An overlay on its way out is inert, and a wide window has no bar.
       const bottom = el.getBoundingClientRect().bottom, gap = inWay.length ? (bottom - Math.min(...inWay)) / scale() : step("--ds-safe-bottom");
       const below = (bottom - innerHeight) / scale(); // A phone taller than the window ends out of sight.
       dock = html(`<div class="live-dock" style="--above:${Math.round(Math.max(gap, below))}px">${ctx.render("snackbar", { tone, message, ...(action ? { action: "button", actionLabel: action } : {}) })}</div>`);
-      const bar = dock.firstElementChild, wait = () => { clearTimeout(timer); timer = setTimeout(hush, action ? ACTION_TIME : NOTICE_TIME); };
+      const bar = dock.firstElementChild, wait = () => { clearTimeout(timer); timer = setTimeout(function end() { if (echo()) timer = setTimeout(end, 250); else hush(); }, action ? ACTION_TIME : NOTICE_TIME); }; // The side a person is on says when it goes.
       before = document.activeElement === document.body ? undefined : document.activeElement;
       bar.dataset.state = "entering";
       el.append(dock);
@@ -194,6 +198,7 @@
     if (drawn) show(drawn, { drawn: true, passive: !alone });
     if (memory.overlay) open(memory.overlay, true);
     resume?.(screen);
+    return { say, hush };
   }
 
   window.DSLibrary.live = live;

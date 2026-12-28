@@ -80,6 +80,7 @@
     attach(el) {
       const menu = el.querySelector(".ds-splitButton-menu");
       const open = (on) => menu.setAttribute("aria-expanded", String(on));
+      el.pop = { read: () => menu.getAttribute("aria-expanded") === "true", write: open };
       menu.addEventListener("click", () => open(menu.getAttribute("aria-expanded") !== "true"));
       menu.addEventListener("keydown", (e) => { if (e.key === "Escape") open(false); });
       menu.addEventListener("blur", () => open(false));

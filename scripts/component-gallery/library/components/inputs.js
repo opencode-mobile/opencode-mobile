@@ -125,6 +125,7 @@
         if (open) activate(Math.max(0, options.findIndex((o) => o.ariaSelected === "true")), keys);
         else button.removeAttribute("aria-activedescendant");
       };
+      el.pop = { read: () => !list.hidden, write: toggle };
       const pick = (option) => { this.keep.write(el, option.dataset.value); toggle(false); };
       button.addEventListener("click", (e) => toggle(list.hidden, e.detail === 0));
       button.addEventListener("blur", () => toggle(false));
