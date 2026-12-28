@@ -1028,7 +1028,10 @@
       "style": {
         "titleText": { "type": "text", "default": "display" },
         "subtitleText": { "type": "text", "default": "body" },
-        "pageRadius": { "type": "radius", "default": "none", "note": "The upper corners of the page, which then rises over the picture by as much" }
+        "pageRadius": { "type": "radius", "default": "none", "note": "The upper corners of the page, which then rises over the picture by as much" },
+        "titleAlign": { "options": ["start", "center"], "default": "start", "note": "The avatar, the title and the subtitle" },
+        "subtitlePlace": { "options": ["below", "above"], "default": "below", "note": "Where the subtitle stands to the title" },
+        "foot": { "options": ["edge", "page"], "default": "edge", "note": "How the picture meets the page: at a plain edge, or running out into the page's ground. Only without a `pageRadius`" }
       } },
     { "id": "bottomSheet", "title": "Bottom Sheet", "group": "overlays", "wave": 1,
       "summary": "A panel that slides up from the bottom over the screen.",

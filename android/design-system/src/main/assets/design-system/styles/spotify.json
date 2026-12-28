@@ -128,6 +128,7 @@
     "navigationDrawer": { "radius": "none", "stroke": "none", "elevation": "high" },
     "splitPane": { "stroke": "none", "handle": "bar", "activeColor": "text" },
     "tabs": { "indicator": "underline", "text": "label", "rule": "none", "selectedColor": "text" },
+    "mediaHeader": { "foot": "page" },
     "miniPlayer": { "radius": "sm", "elevation": "low", "inset": "sm", "gap": "md", "pictureRadius": "xs", "actionSize": "controlMd", "progressTrack": "line" },
     "breadcrumbs": { "separator": "chevron", "text": "overline" },
     "toolbar": { "fill": "bg", "stroke": "none", "elevation": "none" },

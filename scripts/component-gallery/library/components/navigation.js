@@ -599,7 +599,7 @@
       ] },
       { title: "a long title", items: [{ label: "moves out when it takes too much", props: { height: "short", title: "The long way round the lighthouse and home by the old canal" } }] },
     ],
-    settings: [{ key: "pageRadius", values: ["none", "lg", "xl"], props: { live: true } }, { key: "titleText", values: ["title", "display"] }, { key: "subtitleText", values: ["caption", "body"] }],
+    settings: [{ key: "pageRadius", values: ["none", "lg", "xl"], props: { live: true } }, { key: "titleText", values: ["title", "display"] }, { key: "subtitleText", values: ["caption", "body"] }, { key: "titleAlign", props: { avatar: { initials: "WS", size: "large", accessibilityLabel: "Walks by the sea" } } }, { key: "subtitlePlace" }, { key: "foot", props: { live: true } }],
     // `picture` is HTML, usually an Image. `leading` is "back", "close", "menu", a bar action or HTML; `actions` is a list as in Top Bar and `avatar` Avatar props.
     // It is the first thing in the content of a Screen Scaffold without a Top Bar. `live` draws it in one, for specimens.
     render(p, ctx) {
@@ -618,8 +618,9 @@
       const bar = `<div class="ds-mediaHeader-bar" data-state="${p.state}">${onPicture(ctx, "ds-mediaHeader-over", side([leading]) + side(actions, " data-end"))}<div class="ds-mediaHeader-top">${top}</div></div>`;
       const avatar = p.avatar ? ctx.render("avatar", { size: "large", ...p.avatar }) : "", over = p.titlePlace === "over";
       const words = p.title || p.subtitle || avatar ? `<div class="ds-onPicture-words">${avatar}${p.title ? `<span ${ctx.look({ class: "ds-onPicture-title", text: s.titleText })} role="heading" aria-level="1">${esc(p.title)}</span>` : ""}${p.subtitle ? `<span ${ctx.look({ class: "ds-onPicture-caption", text: s.subtitleText })}>${esc(p.subtitle)}</span>` : ""}</div>` : "";
-      const page = s.pageRadius === "none" ? "" : '<i class="ds-mediaHeader-page" aria-hidden="true"></i>';
-      const frame = `<div class="ds-mediaHeader-frame" style="--tallest:${MEDIA.regular}px;--wide:${MEDIA.wide}px">${picture}${over && words ? onPicture(ctx, "ds-mediaHeader-on", `${words}<i class="ds-onPicture-shade" aria-hidden="true"></i>`) : ""}${page}</div>`;
+      const fades = s.foot === "page" && s.pageRadius === "none"; // A page that rises over the picture with round corners has an edge of its own.
+      const page = s.pageRadius === "none" ? (fades ? `<i class="ds-mediaHeader-foot"${over && words ? " data-words" : ""} aria-hidden="true"></i>` : "") : '<i class="ds-mediaHeader-page" aria-hidden="true"></i>';
+      const frame = `<div class="ds-mediaHeader-frame" style="--tallest:${MEDIA.regular}px;--wide:${MEDIA.wide}px">${picture}${over && words ? onPicture(ctx, "ds-mediaHeader-on", `${words}<i class="ds-onPicture-shade" aria-hidden="true"></i>`, fades ? "theme" : undefined) : ""}${page}</div>`;
       return `<div ${ctx.attrs("mediaHeader", p)} data-set-shade="fade"${avatar ? " data-avatar" : ""}>${bar}${frame}${over ? "" : words}</div>`;
     },
     attach(el) {

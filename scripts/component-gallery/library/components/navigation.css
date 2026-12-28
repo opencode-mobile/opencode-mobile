@@ -352,6 +352,13 @@
 .ds-mediaHeader > .ds-onPicture-words { padding: var(--ds-space-lg) var(--ds-screenScaffold-padX) 0; }
 .ds-mediaHeader > .ds-onPicture-words > .ds-onPicture-caption { color: var(--ds-ink-textMuted); }
 .ds-mediaHeader[data-title-place="under"][data-avatar] > .ds-onPicture-words { margin-block-start: calc(var(--ds-size-controlLg) / -2); padding-block-start: 0; }
+/* The words are read in the order title, subtitle, wherever the subtitle stands. */
+.ds-mediaHeader[data-set-title-align="center"] .ds-onPicture-words { justify-items: center; text-align: center; }
+.ds-mediaHeader[data-set-subtitle-place="above"] .ds-onPicture-caption { order: -1; }
+.ds-mediaHeader[data-set-subtitle-place="above"] .ds-onPicture-words > :not(.ds-onPicture-title, .ds-onPicture-caption) { order: -2; }
+/* The picture runs out into the page: under the words in the room below them, without words over a longer way. */
+.ds-mediaHeader-foot { position: relative; z-index: 1; align-self: end; block-size: var(--ds-space-xxl); background: linear-gradient(to top, var(--ds-fade-color, var(--ds-color-bg)), transparent); pointer-events: none; }
+.ds-mediaHeader:not([data-out]) .ds-mediaHeader-foot[data-words] { block-size: var(--ds-space-lg); }
 .ds-mediaHeader[data-out] .ds-onPicture-shade { display: none; }
 .ds-mediaHeader-page { position: relative; z-index: 2; align-self: end; block-size: var(--ds-mediaHeader-pageRadius); margin-block-end: calc(var(--ds-stroke-thin) * -1); background: var(--ds-fade-color, var(--ds-color-bg)); border-start-start-radius: var(--ds-mediaHeader-pageRadius); border-start-end-radius: var(--ds-mediaHeader-pageRadius); }
 .ds-mediaHeader-bar { position: absolute; z-index: 3; inset: 0 0 auto; display: grid; pointer-events: none; }
