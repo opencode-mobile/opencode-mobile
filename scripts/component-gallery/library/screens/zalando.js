@@ -98,11 +98,11 @@
       look: "roomy",
       bottomBar: shopTabs(ctx, 2),
       floatingCenter: ctx.render("button", { size: "medium", look: "zalando.block", leadingIcon: "grid", label: "Tie a bundle" }),
-      content: ctx.stack([
+      content: higher(ctx.stack([
         column(ctx, [group(ctx, [split(ctx, [group(ctx, [text(ctx, "title", "Kept"), text(ctx, "caption", "14 things", "muted")], "none")], [quiet(ctx, "chevronRight", "All that you kept")], { glyphEdge: "end" }), mosaic(ctx, [WARES[0], WARES[1], WARES[2], WARES[4], WARES[3]], "kept")]),
         section(ctx, "Your bundles", [ctx.render("grid", { columns: "two", items: [board(ctx, [WARES[3], WARES[2], WARES[4], WARES[1]], "For the ferry", "9 things")] })])]),
-        ctx.render("pageSection", { ground: "subtle", content: column(ctx, [group(ctx, [text(ctx, "title", "Bundles by neighbours"), text(ctx, "caption", "Borrow an idea for the weekend")]), scrolling(ctx, "carousel", { kind: "peek", itemWidth: 176, accessibilityLabel: "Bundles by neighbours", pages: [[[WARES[5], WARES[2], WARES[1], WARES[4]], "Mushroom season", "21 things"], [[WARES[4], WARES[0], WARES[3], WARES[2]], "Opera, back row", "6 things"], [[WARES[1], WARES[3], WARES[2], WARES[0]], "First boat out", "12 things"]].map((x) => board(ctx, ...x)) })]) }),
-      ], { gap: "xxl" }),
+        ctx.render("pageSection", { ground: "subtle", content: column(ctx, [group(ctx, [text(ctx, "title", "Bundles by neighbours"), text(ctx, "caption", "Borrow an idea for the weekend")]), spaced(ctx, "lg", "xl", (own) => scrolling(own, "carousel", { kind: "peek", itemWidth: 160, accessibilityLabel: "Bundles by neighbours", pages: [[[WARES[5], WARES[2], WARES[1], WARES[4]], "Mushroom season", "21 things"], [[WARES[4], WARES[0], WARES[3], WARES[2]], "Opera, back row", "6 things"], [[WARES[1], WARES[3], WARES[2], WARES[0]], "First boat out", "12 things"]].map((x) => board(ctx, ...x)) }))]) }),
+      ], { gap: "xxl" })),
     }),
   });
 
