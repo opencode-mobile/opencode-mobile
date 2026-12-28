@@ -76,7 +76,7 @@ private struct DSRadioRing: View {
         return DSFillStyle(
             background: theme.offGlass.colors.surface,
             content: theme.colors.text,
-            border: showsDot ? theme.marks[tone.paintRole] : theme.colors.borderStrong,
+            border: showsDot ? theme.marks[tone.paintRole] : theme.colors.borderControl,
             borderWidth: line
         )
     }

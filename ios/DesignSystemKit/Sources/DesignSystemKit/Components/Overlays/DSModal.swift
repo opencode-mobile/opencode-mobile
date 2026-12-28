@@ -43,7 +43,7 @@ public struct DSModal<Content: View, Action: View>: View {
     }
 
     public var body: some View {
-        let style = theme.component("modal")
+        let style = theme.grounds.component("modal")
         let isCard = style.option("cover", as: Cover.self) == .card
         let fill = style.color("fill")
         GeometryReader { area in

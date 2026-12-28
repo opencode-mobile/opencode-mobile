@@ -37,7 +37,7 @@ public struct DSCodeSnippet: View {
 
     public var body: some View {
         let style = theme.component("codeSnippet")
-        let box = DSBox(theme.fill(style.fill("fill"), stroke: style.stroke("stroke")), radius: style.radius("radius"))
+        let box = DSBox(theme.grounds.fill(style.fill("fill"), stroke: style.stroke("stroke")), radius: style.radius("radius"))
         Group {
             switch kind {
             case .inline: inline(box)

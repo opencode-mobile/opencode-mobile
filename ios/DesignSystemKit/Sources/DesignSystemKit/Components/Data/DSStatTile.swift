@@ -27,7 +27,7 @@ public struct DSStatTile: View {
     public var body: some View {
         let style = theme.component("statTile")
         let box = DSBox(
-            theme.fill(.surface, stroke: style.stroke("stroke")),
+            theme.grounds.fill(.surface, stroke: style.stroke("stroke")),
             radius: style.radius("radius"),
             elevation: style.elevation("elevation")
         )

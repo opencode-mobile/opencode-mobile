@@ -176,7 +176,7 @@ public struct DSRenderedMarkdown: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.vertical, theme.space.md)
                     .padding(.horizontal, theme.space.lg)
-                    .dsBox(DSBox(theme.fill(.sunken), radius: theme.shape.sm))
+                    .dsBox(DSBox(theme.grounds.fill(.sunken), radius: theme.shape.sm))
             }
         }
         .accessibilityElement(children: .contain)

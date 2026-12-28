@@ -71,7 +71,7 @@ private struct DSLifted: ViewModifier {
             let style = theme.component("contextMenu")
             content
                 .padding(.horizontal, reach)
-                .dsBox(DSBox(theme.fill(.raised), radius: style.radius("radius"), elevation: style.elevation("elevation"), clipsContent: true))
+                .dsBox(DSBox(theme.grounds.fill(.raised), radius: style.radius("radius"), elevation: style.elevation("elevation"), clipsContent: true))
                 .padding(.horizontal, -reach)
         } else {
             content

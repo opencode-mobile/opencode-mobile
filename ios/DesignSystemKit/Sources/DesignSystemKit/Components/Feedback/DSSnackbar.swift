@@ -37,14 +37,14 @@ public struct DSSnackbar: View {
     public var body: some View {
         let style = theme.component("snackbar")
         let word = style.fill("fill")
-        let fill = theme.fill(word, stroke: style.stroke("stroke"))
-        let isGlass = style.isGlass("material", in: glassRoom)
+        let fill = theme.grounds.fill(word, stroke: style.stroke("stroke"))
+        let isGlass = style.isGlass("material", in: glassRoom), inside = isGlass ? theme.onGlass : theme
         HStack(spacing: theme.space.md) {
             if tone != .neutral { chip.allowsHitTesting(false) }
             DSBannerWords(gap: theme.space.md, lineGap: theme.space.sm, least: theme.size.touch * 2, hugs: true, reach: theme.space.sm) {
                 Text(message).dsTextStyle(theme.type.body).allowsHitTesting(false)
                 DSLongestWord(message, theme.type.body)
-                if action == .button { button(color: word == .surface ? (isGlass ? theme.onGlass : theme).colors.accentText : fill.content) }
+                if action == .button { button(color: word == .surface ? inside.colors.accentText : fill.content, inside) }
             }
         }
         .padding(.vertical, theme.space.sm)
@@ -63,7 +63,7 @@ public struct DSSnackbar: View {
             .accessibilityHidden(true)
     }
 
-    private func button(color: Color) -> some View {
+    private func button(color: Color, _ theme: DSTheme) -> some View {
         let fill = theme.fill(theme.component("button").fill("tertiaryFill")).recoloured(color)
         return DSMessageButton(label: actionLabel, fill: fill, padX: theme.space.sm, action: onAction)
     }

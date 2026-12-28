@@ -95,9 +95,9 @@ struct ReferenceAdditionTests {
     }
 
     @Test func buttonsThatDoNotFitGetALineOfTheirOwn() throws {
-        let bar = DSTopBar(leadingContent: { DSButton("Invite friends", size: .compact) {} }, actionsContent: {
+        let bar = DSTopBar(leadingContent: { DSButton("Give a walk", size: .compact) {} }, actionsContent: {
             DSButton("Add a place", size: .compact) {}
-            DSButton("Upload", size: .compact) {}
+            DSButton("Scan a map", size: .compact) {}
         })
         let one = try image(bar, width: 600).height, two = try image(bar, width: 300).height, three = try image(bar, width: 200).height
         #expect(one < two)

@@ -34,7 +34,7 @@ public struct DSBanner: View {
     public var body: some View {
         let style = theme.component("banner")
         let word = style.fill("fill")
-        let fill = theme.fill(word, tone: word == .surface ? .neutral : tone.fillTone, stroke: style.stroke("stroke"))
+        let fill = theme.grounds.fill(word, tone: word == .surface ? .neutral : tone.fillTone, stroke: style.stroke("stroke"))
         HStack(spacing: theme.space.md) {
             DSIcon(glyph).environment(\.dsContentColor, word == .solid ? fill.content : theme.glyph(tone.fillTone, on: fill))
             DSBannerWords(gap: theme.space.md, lineGap: theme.space.sm) {

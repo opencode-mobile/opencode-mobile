@@ -14,6 +14,7 @@ public struct DSIcon: View {
     private let label: String?
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsContentColor) private var contentColor
+    @Environment(\.dsIsChosenOnGlass) private var isChosenOnGlass
     @DSIconScale private var scale
 
     public init(_ glyph: DSGlyph, size: Size = .medium, tone: Tone = .default, fill: Fill = .outline, accessibilityLabel: String? = nil) {
@@ -25,7 +26,7 @@ public struct DSIcon: View {
     }
 
     public var body: some View {
-        DSGlyphView(glyph: glyph, size: size.length(theme) * scale, isSolid: fill == .solid)
+        DSGlyphView(glyph: glyph, size: size.length(theme) * scale, isSolid: fill == .solid || isChosenOnGlass)
             .foregroundStyle(color)
             .dsDimsWhenDisabled()
             .accessibilityElement()
@@ -46,6 +47,11 @@ public struct DSIcon: View {
         case .inverse: theme.colors.textInverse
         }
     }
+}
+
+extension EnvironmentValues {
+    /// Glyphs are the solid drawing, for something selected that has lost its colour on glass.
+    @Entry var dsIsChosenOnGlass = false
 }
 
 extension DSIcon.Size {

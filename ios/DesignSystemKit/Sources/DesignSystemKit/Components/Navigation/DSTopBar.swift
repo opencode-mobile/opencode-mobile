@@ -143,11 +143,11 @@ public struct DSTopBar: View {
     private var isScrolled: Bool { isMarkedScrolled || screenIsScrolled }
 
     private func background(_ style: DSComponentStyle) -> Color {
-        if search != nil, style.option("searchFill") == "raised" { return theme.colors.surfaceRaised }
+        if search != nil, style.option("searchFill") == "raised" { return theme.grounds.colors.surfaceRaised }
         return switch style.option("fill", as: Fill.self) {
         case _ where screenHasWash && !isScrolled: .clear
         case .bg: theme.colors.bg
-        case .surface: theme.colors.surface
+        case .surface: theme.grounds.colors.surface
         case .transparent: .clear
         }
     }

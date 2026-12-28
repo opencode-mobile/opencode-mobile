@@ -67,7 +67,7 @@ public struct DSMiniPlayer: View {
 
     public var body: some View {
         let style = theme.component("miniPlayer")
-        let fill = theme.fill(self.fill(style), stroke: style.stroke("stroke"))
+        let fill = theme.grounds.fill(self.fill(style), stroke: style.stroke("stroke"))
         let isGlass = style.isGlass("material", in: glassRoom)
         let box = DSBox(fill, radius: style.radius("radius"), elevation: style.elevation("elevation")).glass(isGlass, holds: .words)
         let muted = self.fill(style) == .inverse ? fill.content.opacity(Self.inverseMuted) : (isGlass ? theme.onGlass : theme).colors.textMuted

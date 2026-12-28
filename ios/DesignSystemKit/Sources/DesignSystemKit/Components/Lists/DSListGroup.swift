@@ -83,8 +83,8 @@ public struct DSListGroup: View {
         let stroke = style.stroke("stroke")
         let radius = style.radius("radius")
         return switch container {
-        case .card: DSBox(theme.fill(.surface, stroke: stroke), radius: radius, elevation: style.elevation("elevation"))
-        case .inset: DSBox(theme.fill(.sunken, stroke: stroke), radius: radius)
+        case .card: DSBox(theme.grounds.fill(.surface, stroke: stroke), radius: radius, elevation: style.elevation("elevation"))
+        case .inset: DSBox(theme.grounds.fill(.sunken, stroke: stroke), radius: radius)
         case .plain: nil
         }
     }
@@ -98,8 +98,8 @@ public struct DSListGroup: View {
 
     private var ground: Color? {
         switch theme.component("listGroup").option("container", as: Container.self) {
-        case .card: theme.colors.surface
-        case .inset: theme.colors.surfaceSunken
+        case .card: theme.grounds.colors.surface
+        case .inset: theme.grounds.colors.surfaceSunken
         case .plain: nil
         }
     }

@@ -111,6 +111,7 @@ struct GlassTests {
         #expect(DSGlassContent.glyphs.fillOpacity == 0.65 && DSGlassContent.words.fillOpacity == 0.84)
         let box = DSBox(theme.fill(.raised), radius: 12)
         #expect(box.glass(true, holds: .glyphs).glassFill?.opacity == 0.65 && box.glass(true, holds: .words).glassFill?.opacity == 0.84)
+        #expect(DSGlassContent.glyphsOnRaised.fillOpacity == 0.7)
     }
 
     @Test func aToolbarKnowsWhetherThereAreWordsInIt() throws {
@@ -164,7 +165,7 @@ struct GlassTests {
     @Test func aRedGlyphOnGlassHasItsWordBesideIt() throws {
         // Its painted red, as of an outline, is too pale to count here.
         let theme = DSTheme(style: DSLibrary.shared.defaultStyle, dark: true).overriding("button", ["dangerFill": "outline"]).overriding("floatingDock", ["material": "solid"]).overriding("topBar", ["actionFill": "tonal", "actionMaterial": "glass"])
-        let reds = theme.with(colors: theme.colors.replacing([.dangerText: .red]), isOnGlass: false)
+        let reds = theme.with(colors: theme.colors.replacing([.dangerText: .red]), wash: nil)
         func isRed(_ view: some View, on theme: DSTheme) throws -> Bool { try !red(picture(view.environment(\.dsDrawsGlass, true), width: 300, theme: theme)).isNull }
         let action = DSBarAction(.trash, label: "Delete", emphasis: .danger) {}
         struct MenuRow: View {
@@ -285,6 +286,134 @@ struct GlassTests {
         }
         let clear = DSBox(theme.fill(.surface), radius: 4)
         #expect(clear.solid(in: theme.onGlass).ground == theme.colors.bg && clear.solid(in: theme).ground == nil)
+    }
+
+    // MARK: Washes do not add up
+
+    /// The colour in the middle of a view that stands on glass of one colour.
+    private func middle(_ view: some View, on theme: DSTheme) throws -> [Double] {
+        let image = try picture(view.frame(width: 60, height: 60).environment(\.dsTheme, theme).background(theme.marks.surfaceRaised), theme: theme)
+        let context = try #require(CGContext(
+            data: nil, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+            space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ))
+        context.draw(image, in: CGRect(x: -image.width / 2, y: -image.height / 2, width: image.width, height: image.height))
+        let data = try #require(context.data).assumingMemoryBound(to: UInt8.self)
+        return (0 ..< 3).map { Double(data[$0]) }
+    }
+
+    private func isClose(_ one: [Double], _ two: [Double]) -> Bool { zip(one, two).allSatisfy { abs($0 - $1) <= 2 } }
+
+    /// The page of the reviewer's examples: a dark theme with a light `text`.
+    private var phosphor: DSTheme { DSTheme(style: DSLibrary.shared.defaultStyle, themeID: "phosphor", dark: true) }
+
+    @Test func threeNeutralFillsInEachOtherOnGlassAreOneWash() throws {
+        #expect(phosphor.colorTheme.id == "phosphor")
+        let clear = Color.clear.frame(width: 60, height: 60), glass = phosphor.onGlass
+        let one = try middle(clear.background(phosphor.colors.text.opacity(0.06)), on: glass)
+        #expect(try isClose(one, middle(DSSurface { clear }, on: glass)))
+        #expect(try isClose(one, middle(DSSurface { DSSurface(level: .raised) { DSSurface(level: .sunken) { clear } } }, on: glass)))
+        #expect(try !isClose(one, middle(clear, on: glass)))
+    }
+
+    /// A glass Popover with a neutral Surface, and Tabs with a neutral pill in it.
+    @Test func aSelectedPillInANeutralSurfaceOnGlassIsTheStrongestWash() throws {
+        let clear = Color.clear.frame(width: 60, height: 60), glass = phosphor.onGlass
+        struct Pill: View {
+            @Environment(\.dsTheme) private var theme
+            var body: some View { Color.clear.frame(width: 60, height: 60).dsBox(DSBox(DSSelectionColors(.text, theme: theme).pill, radius: 0)) }
+        }
+        let most = try middle(clear.background(phosphor.colors.text.opacity(0.12)), on: glass)
+        #expect(try isClose(most, middle(Pill(), on: glass)))
+        #expect(try isClose(most, middle(DSSurface { Pill() }, on: glass)))
+        #expect(DSGlassWash.plain.adding(.plain) == 0 && DSGlassWash.most.adding(.most) == 0 && DSGlassWash.most.adding(.plain) == 0)
+        #expect(abs(DSGlassWash.plain.adding(.most) - 0.0638) < 0.0001)
+    }
+
+    /// A wash made outside a neutral fill, as by a Segmented Control for its segments, is as strong as it has to be inside it.
+    @Test func aFillMadeOutsideItsPlaceStillDoesNotAddUp() {
+        let glass = theme.onGlass, inside = glass.inside(DSBox(glass.fill(.sunken), radius: 0))
+        #expect(inside.wash == .plain)
+        #expect(inside.settled(DSBox(glass.fill(.raised), radius: 0)).fill.background == theme.colors.text.opacity(0))
+        #expect(inside.settled(DSBox(glass.selected(glass.fill(.raised)), radius: 0)).fill.background == inside.selectedWash)
+        #expect(inside.inside(DSBox(glass.selected(glass.fill(.raised)), radius: 0)).wash == .most)
+    }
+
+    @Test func whatHasAFillOfItsOwnOnGlassStartsAgain() {
+        let glass = theme.onGlass
+        for fill in [DSFill.solid, .soft, .inverse] { #expect(!glass.inside(DSBox(glass.fill(fill), radius: 0)).isOnGlass, "\(fill)") }
+        #expect(!glass.inside(DSBox(glass.offGlass.fill(.surface), radius: 0).solid(in: glass)).isOnGlass, "a field")
+        #expect(glass.inside(DSBox(glass.fill(.ghost), radius: 0)).wash == DSGlassWash.none)
+        #expect(!theme.inside(DSBox(theme.fill(.raised), radius: 0), isPressed: true).isOnGlass, "nothing changes off glass")
+    }
+
+    /// A pressed Menu item, whatever the style's own press is, and something pressed on a wash.
+    @Test func aPressOnGlassIsTheStrongestWash() throws {
+        for style in DSLibrary.shared.styles {
+            let theme = DSTheme(style: style, dark: true), glass = theme.onGlass, clear = Color.clear.frame(width: 60, height: 60)
+            func pressed(_ fill: DSFillStyle) throws -> [Double] {
+                try middle(clear.modifier(DSBoxModifier(box: DSBox(fill, radius: 0), isPressed: true, scales: false)), on: glass)
+            }
+            let most = try middle(clear.background(theme.colors.text.opacity(0.12)), on: glass)
+            for (name, fill) in [("no fill", glass.fill(.ghost)), ("a wash", glass.fill(.tonal)), ("selected", glass.selected(glass.fill(.tonal)))] {
+                #expect(try isClose(most, pressed(fill)), "\(style.id), \(name)")
+            }
+            #expect(glass.inside(DSBox(glass.fill(.ghost), radius: 0), isPressed: true).wash == .most)
+        }
+    }
+
+    /// The fill of a Toolbar can be changed by whoever uses it, so a component is refused whole.
+    @Test func aToolbarWithAnotherFillIsRefusedToo() throws {
+        let wise = try #require(DSLibrary.shared.style("wise"))
+        for fill in ["bg", "surface"] {
+            let style = DSTheme(style: wise, themeID: "green", dark: true).overriding("toolbar", ["material": "glass", "fill": fill]).component("toolbar")
+            #expect(!style.isGlass("material", in: DSGlassRoom()), "\(fill)")
+        }
+    }
+
+    // MARK: A cue besides the ink
+
+    private func bar(_ selected: Int, _ labels: DSTabBarLabels, _ theme: DSTheme) throws -> CGImage {
+        // A `more` has no solid drawing.
+        let items = [DSTabBarItem(id: 0, glyph: .home, label: "Home"), DSTabBarItem(id: 1, glyph: .more, label: "More"), DSTabBarItem(id: 2, glyph: .bell, label: "News")]
+        return try picture(DSTabBar(items, selection: .constant(selected), labels: labels), width: 300, theme: theme)
+    }
+
+    @Test(arguments: ["docked", "floating"])
+    func theSelectedTabOnGlassIsToldByAShape(container: String) throws {
+        for id in ["opencode", "hex"] {
+            let style = try #require(DSLibrary.shared.style(id))
+            let theme = DSTheme(style: style, dark: true).overriding("tabBar", ["indicator": "none", "fill": "surface", "container": container, "selectedGlyph": "outline", "restWeight": "same"])
+            for labels in [DSTabBarLabels.always, .none] {
+                let bars = try (0 ..< 3).map { try bar($0, labels, theme.onGlass) }
+                #expect(try differ(bars[0], bars[1]) && differ(bars[1], bars[2]), "\(id), \(labels): it moves with the selection")
+            }
+        }
+    }
+
+    @Test func aRowAndAChipSelectedByTheirInkGetAWashOnGlass() throws {
+        let theme = theme.overriding("listItem", ["selected": "text"]).overriding("treeRow", ["selected": "text"])
+            .overriding("chips", ["selectedFill": "outline", "fill": "outline"])
+        func isTold(_ view: (Bool) -> some View) throws -> Bool { try differ(picture(view(true), width: 240, theme: theme.onGlass), picture(view(false), width: 240, theme: theme.onGlass)) }
+        #expect(try isTold { DSListItem("Harbour", isSelected: $0) {} })
+        #expect(try isTold { DSTreeRow("Harbour", kind: .leaf, isSelected: $0, words: DSTreeWords(expanded: "", collapsed: "") { _, _, _ in "" }) })
+        #expect(theme.onGlass.chipBox(theme.onGlass.component("chips"), isSelected: true).fill.background == theme.onGlass.selectedWash)
+        #expect(theme.chipBox(theme.component("chips"), isSelected: true).fill.background == nil, "off glass it is as before")
+        #expect(theme.selectedByInk(theme.fill(.ghost)).background == nil)
+    }
+
+    @Test func aLinkOnGlassIsAlwaysUnderlined() throws {
+        let theme = theme.overriding("link", ["underline": "none"]), always = theme.overriding("link", ["underline": "always"])
+        for (name, link) in [
+            ("standalone", DSLink("Harbour") {}), ("quiet", DSLink("Harbour", emphasis: .quiet) {}),
+            ("inline", DSLink("Harbour", placement: .inline, before: "To the ", after: ".") {}),
+        ] {
+            #expect(try differ(picture(link, theme: theme), picture(link, theme: always)) == (name != "quiet"), "\(name) off glass")
+            let plain = try picture(link, theme: theme), glass = try picture(link, theme: theme.onGlass)
+            #expect(try differ(plain, glass), "\(name)")
+            #expect(try !differ(glass, picture(link, theme: always.onGlass)), "\(name)")
+        }
+        #expect(DSInlineLinkLook(theme.onGlass).isUnderlined && !DSInlineLinkLook(theme).isUnderlined)
     }
 
     @Test func coloursStayAsTheyAreOnGlass() {

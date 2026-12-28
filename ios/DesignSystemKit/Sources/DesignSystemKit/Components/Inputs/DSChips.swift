@@ -132,6 +132,7 @@ public struct DSChips<Value: Hashable>: View {
                 .dsChipPadding(style)
             }
             .buttonStyle(.dsPressable(theme.chipBox(style, isSelected: isSelected)))
+            .environment(\.dsIsChosenOnGlass, isSelected && theme.isOnGlass && style.option("selectedFill") == "outline")
             // A state shown in the playground belongs to the first chip.
             .environment(\.dsPreviewState, item.value == items.first?.value ? previewState : nil)
             .accessibilityLabel(item.label)
@@ -154,7 +155,12 @@ extension DSTheme {
     func chipBox(_ style: DSComponentStyle, isSelected: Bool) -> DSBox {
         let stroke = style.stroke("stroke")
         let look: DSFillStyle = if isSelected {
-            style.option("selectedFill") == "neutral" ? selected(fill(.sunken)) : fill(style.fill("selectedFill"), tone: .accent, stroke: stroke)
+            switch style.option("selectedFill") {
+            case "neutral": selected(fill(.sunken))
+            // The line may be round every chip.
+            case "outline": selectedByInk(fill(.outline, tone: .accent, stroke: stroke))
+            default: fill(style.fill("selectedFill"), tone: .accent, stroke: stroke)
+            }
         } else {
             style.option("fill") == "ghost" ? .plain(colors.textMuted) : fill(style.fill("fill"), stroke: stroke)
         }

@@ -58,7 +58,7 @@ public struct DSSelectableCard: View {
 
     private func box(_ style: DSComponentStyle, _ look: Selected) -> DSBox {
         let stroke = style.stroke("stroke")
-        var fill = theme.fill(.surface, stroke: stroke)
+        var fill = theme.grounds.fill(.surface, stroke: stroke)
         if isSelected, look != .check {
             if look == .fill { fill = theme.fill(.tonal, tone: .accent, stroke: stroke) }
             let ring = style.stroke("selectedStroke")
@@ -90,7 +90,7 @@ private struct SelectionMark: View {
         DSFillStyle(
             background: isSelected ? theme.colors.accent : nil,
             content: isSelected ? theme.colors.onAccent : theme.colors.text,
-            border: line > 0 ? (isSelected ? theme.colors.accent : theme.colors.borderStrong) : nil,
+            border: line > 0 ? (isSelected ? theme.colors.accent : theme.colors.borderControl) : nil,
             borderWidth: line
         )
     }

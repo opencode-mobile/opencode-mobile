@@ -154,7 +154,7 @@ public struct DSReorderableList<Item: Identifiable, Row: View>: View {
     }
 
     private func face(_ item: Item, _ index: Int, _ count: Int, isLifted: Bool, _ style: DSComponentStyle) -> some View {
-        var fill = style.option("liftFill", as: Lift.self) == .tonal ? theme.fill(.soft, stroke: style.stroke("liftStroke")) : theme.fill(.raised, stroke: style.stroke("liftStroke"))
+        var fill = style.option("liftFill", as: Lift.self) == .tonal ? theme.fill(.soft, stroke: style.stroke("liftStroke")) : theme.grounds.fill(.raised, stroke: style.stroke("liftStroke"))
         if !isLifted { fill = .plain(theme.colors.text) }
         let box = DSBox(fill, radius: style.radius("liftRadius"), elevation: isLifted ? style.elevation("liftElevation") : .none)
         let words = row(item).environment(\.dsRowIsFlush, true).frame(maxWidth: .infinity, alignment: .leading)

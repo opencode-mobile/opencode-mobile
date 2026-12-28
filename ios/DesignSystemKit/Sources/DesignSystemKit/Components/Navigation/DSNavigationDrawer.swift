@@ -86,7 +86,7 @@ public struct DSNavigationDrawer<ID: Hashable, Header: View, Footer: View>: View
     private var box: some View {
         let style = theme.component("navigationDrawer")
         let stroke = style.stroke("stroke")
-        var box = DSBox(theme.fill(.raised, stroke: stroke), radius: style.radius("radius"), elevation: style.elevation("elevation"))
+        var box = DSBox(theme.grounds.fill(.raised, stroke: stroke), radius: style.radius("radius"), elevation: style.elevation("elevation"))
         box.squareEdges = .leading
         return Color.clear.dsBox(box)
             .padding([.vertical, .leading], -stroke)

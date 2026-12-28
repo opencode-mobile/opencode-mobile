@@ -56,7 +56,7 @@ public struct DSInputChips: View {
         let padY = max(theme.space.xs, (field.height - style.size("height")) / 2)
         let padX = field.field == .underlined ? 0 : field.padX
         var look = field
-        let _ = look.padX = 0
+        let _ = (look.padX, look.isGround) = (0, true)
         let isActive = isFocused || previewState == .focused
         DSTokenFlow(gap: style.space("gap"), lineGap: theme.space.xs, least: theme.size.touch * 2.5) {
             ForEach(Array(tokens.enumerated()), id: \.element.id) { index, token in chip(token, at: index, style) }

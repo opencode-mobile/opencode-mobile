@@ -16,7 +16,7 @@ public struct DSFloatingDock: View {
         let style = theme.component("floatingDock")
         let word = style.fill("fill")
         let stroke = style.stroke("stroke")
-        let fill = theme.fill(word, stroke: stroke)
+        let fill = theme.grounds.fill(word, stroke: stroke)
         HStack(spacing: theme.space.sm) {
             ForEach(actions.indices, id: \.self) { DSDockButton(action: actions[$0], dock: fill, isInverse: word == .inverse) }
         }

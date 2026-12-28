@@ -144,7 +144,7 @@ private struct DSPopoverPanel<Content: View>: View {
     var body: some View {
         let isGlass = theme.component("popover").isGlass("material", in: glassRoom)
         let style = theme.component("popover")
-        let fill = theme.fill(.raised, stroke: style.stroke("stroke"))
+        let fill = theme.grounds.fill(.raised, stroke: style.stroke("stroke"))
         let radius = style.radius("radius")
         DSHug(maxWidth: theme.size.touch * 7) {
             ScrollView {

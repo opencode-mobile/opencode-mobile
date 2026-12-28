@@ -73,7 +73,7 @@ public struct DSMenu: View {
             .scrollBounceBehavior(.basedOnSize)
         }
         .padding(stroke)
-        .dsBox(DSBox(theme.fill(.raised, stroke: stroke), radius: radius, elevation: style.elevation("elevation"), clipsContent: true)
+        .dsBox(DSBox(theme.grounds.fill(.raised, stroke: stroke), radius: radius, elevation: style.elevation("elevation"), clipsContent: true)
             .glass(isGlass, holds: .words))
         .accessibilityElement(children: .contain)
     }

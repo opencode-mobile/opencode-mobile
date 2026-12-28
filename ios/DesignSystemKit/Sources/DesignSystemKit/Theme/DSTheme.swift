@@ -10,8 +10,13 @@ public struct DSTheme: Equatable, Sendable {
     public private(set) var colors: DSScale<DSColorRole, Color>
     /// The style's own colours, on glass too, for what is neither a word nor a glyph: a track, a line that shows what is selected.
     let marks: DSScale<DSColorRole, Color>
+    /// The surface roles that let something through, laid over the page.
+    private let opaque: [DSColorRole: Color]
+    /// The wash that what is drawn with this theme already has under it on glass. Nil where it does not stand on glass.
+    private(set) var wash: DSGlassWash?
+
     /// Whether this is the theme of what stands inside a surface of glass.
-    private(set) var isOnGlass = false
+    var isOnGlass: Bool { wash != nil }
 
     /// `themeID` falls back to the style's first theme.
     public init(style: DSStyle, themeID: String? = nil, dark: Bool = false, library: DSLibrary = .shared) {
@@ -20,7 +25,9 @@ public struct DSTheme: Equatable, Sendable {
         let colorTheme = style.themes.first { $0.id == themeID } ?? style.themes[0]
         self.colorTheme = colorTheme
         isDark = dark
-        marks = (dark ? colorTheme.dark : colorTheme.light).mapValues(\.color)
+        let values = dark ? colorTheme.dark : colorTheme.light
+        marks = values.mapValues(\.color)
+        opaque = [DSColorRole.surface, .surfaceRaised, .surfaceSunken].reduce(into: [:]) { if values[$1].alpha < 1 { $0[$1] = values[$1].over(values.bg) } }
         colors = marks
     }
 
@@ -44,15 +51,19 @@ public struct DSTheme: Equatable, Sendable {
         return copy
     }
 
-    func with(colors: DSScale<DSColorRole, Color>, isOnGlass: Bool) -> DSTheme {
+    func with(colors: DSScale<DSColorRole, Color>, wash: DSGlassWash?) -> DSTheme {
         var copy = self
         copy.colors = colors
-        copy.isOnGlass = isOnGlass
+        copy.wash = wash
         return copy
     }
 
+    /// The same theme for the fill of a ground, which other components stand on: "A see-through ground" in the spec. It is opaque,
+    /// or the same colour would come out differently at every depth. A control's own fill stays as the style has it.
+    var grounds: DSTheme { isOnGlass || opaque.isEmpty ? self : with(colors: colors.replacing(opaque), wash: nil) }
+
     public static func == (lhs: DSTheme, rhs: DSTheme) -> Bool {
-        lhs.style.id == rhs.style.id && lhs.colorTheme.id == rhs.colorTheme.id && lhs.isDark == rhs.isDark && lhs.isOnGlass == rhs.isOnGlass
+        lhs.style.id == rhs.style.id && lhs.colorTheme.id == rhs.colorTheme.id && lhs.isDark == rhs.isDark && lhs.wash == rhs.wash
             && lhs.style.components == rhs.style.components
     }
 }

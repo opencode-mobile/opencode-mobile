@@ -142,7 +142,7 @@ private struct DSPickerList<Value: Hashable>: View {
             }
         }
         .dsTouchGap(vertical: 0)
-        .modifier(DSGroupBox(box: isCard ? DSBox(theme.fill(.surface, stroke: line), radius: radius) : nil))
+        .modifier(DSGroupBox(box: isCard ? DSBox(theme.grounds.fill(.surface, stroke: line), radius: radius) : nil))
     }
 
     /// The edges of a card's row that are square, where it meets the next one.
@@ -329,10 +329,9 @@ private struct DSPickerWheel<Value: Hashable>: View {
     }
 
     private func band(_ mark: DSPickerSelection, _ style: DSComponentStyle) -> some View {
-        let shape = dsShape(style.radius("radius"))
-        return shape
-            .fill(mark == .check ? theme.colors.surfaceSunken : mark == .fill ? theme.colors.accentSoft : .clear)
-            .overlay { shape.fill(theme.colors.text).opacity(previewState == .pressed ? theme.flatPressOverlay : 0) }
+        let shape = dsShape(style.radius("radius")), fill = mark == .check ? theme.selected(theme.fill(.sunken)) : theme.fill(mark == .fill ? .soft : .ghost)
+        return Color.clear
+            .modifier(DSBoxModifier(box: DSBox(fill, radius: style.radius("radius")), isPressed: previewState == .pressed, scales: false))
             .overlay { if mark == .outline { shape.strokeBorder(theme.marks.accentText, lineWidth: theme.stroke.thick) } }
             .overlay { if isFocused || previewState == .focused { shape.strokeBorder(theme.colors.focus, lineWidth: theme.state.focusWidth) } }
             .accessibilityHidden(true)

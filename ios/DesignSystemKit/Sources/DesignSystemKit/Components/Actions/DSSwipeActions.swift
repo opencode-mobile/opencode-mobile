@@ -98,7 +98,7 @@ public struct DSSwipeActions<Row: View>: View {
                 .padding(.horizontal, reach)
                 .background {
                     if let shown {
-                        DSBoxShape(radius: radius, squareEdges: shown == .leading ? .trailing : .leading).fill(rowGround ?? screenColor ?? theme.colors.bg)
+                        DSBoxShape(radius: radius, squareEdges: shown == .leading ? .trailing : .leading).fill(theme.isOnGlass ? theme.solidGround : rowGround ?? screenColor ?? theme.colors.bg)
                     }
                 }
                 .zIndex(1)

@@ -47,7 +47,7 @@ public struct DSCheckbox: View {
         let mark = style.option("mark", as: Mark.self)
         let radius = style.radius("radius")
         let side = theme.size.iconLg * scale
-        var fill = DSFillStyle(background: theme.offGlass.colors.surface, content: theme.colors.text, border: theme.colors.borderStrong, borderWidth: line)
+        var fill = DSFillStyle(background: theme.offGlass.colors.surface, content: theme.colors.text, border: theme.colors.borderControl, borderWidth: line)
         if value != .unchecked {
             if mark == .fill {
                 fill.content = theme.marks[tone.paintRole]

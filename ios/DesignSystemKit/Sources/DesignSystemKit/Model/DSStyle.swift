@@ -92,6 +92,12 @@ public struct DSColorValue: Decodable, Sendable, Equatable {
     }
 
     public var color: Color { Color(.sRGB, red: red, green: green, blue: blue, opacity: alpha) }
+
+    /// What it comes to over an opaque colour.
+    func over(_ base: DSColorValue) -> Color {
+        func mix(_ top: Double, _ under: Double) -> Double { top * alpha + under * (1 - alpha) }
+        return Color(.sRGB, red: mix(red, base.red), green: mix(green, base.green), blue: mix(blue, base.blue))
+    }
 }
 
 /// One typography role. Draw text with it through `dsTextStyle(_:)`.

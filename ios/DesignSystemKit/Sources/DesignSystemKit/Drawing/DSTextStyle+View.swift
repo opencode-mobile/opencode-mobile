@@ -15,6 +15,7 @@ private struct DSTextStyleModifier: ViewModifier {
     private let style: DSTextStyle
     @ScaledMetric private var scaled: CGFloat
     @Environment(\.dsTextFit) private var fit
+    @Environment(\.dsLargestText) private var largest
 
     init(style: DSTextStyle) {
         self.style = style
@@ -22,7 +23,7 @@ private struct DSTextStyleModifier: ViewModifier {
     }
 
     func body(content: Content) -> some View {
-        let size = scaled * fit
+        let size = min(largest, scaled * fit)
         content
             .font(style.font(size: size))
             .tracking(style.tracking * size)
@@ -39,6 +40,8 @@ private struct DSTextStyleModifier: ViewModifier {
 extension EnvironmentValues {
     /// Of the size text has: how much of it there is room for.
     @Entry var dsTextFit: CGFloat = 1
+    /// The largest size text may have, for a shape that does not grow with it.
+    @Entry var dsLargestText = CGFloat.infinity
 }
 
 extension DSTextStyle {

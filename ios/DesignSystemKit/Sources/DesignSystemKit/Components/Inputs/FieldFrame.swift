@@ -11,6 +11,8 @@ struct DSFieldLook {
     let height: CGFloat
     var padX: CGFloat
     let text: DSTextStyle
+    /// Whether other components stand in it, such as chips.
+    var isGround = false
 
     /// For one cell of a Code Input, which has no padding of its own.
     init(cell style: DSComponentStyle) {
@@ -117,8 +119,8 @@ private struct DSFieldFrame: ViewModifier {
     private var fill: DSFillStyle {
         guard !status.isReadOnly else { return theme.fill(.ghost) }
         return switch look.field {
-        case .outlined: theme.fill(.surface)
-        case .filled: theme.fill(.sunken)
+        case .outlined: (look.isGround ? theme.grounds : theme).fill(.surface)
+        case .filled: (look.isGround ? theme.grounds : theme).fill(.sunken)
         case .underlined: theme.fill(.ghost)
         case .inverse: theme.fill(.inverse)
         }
@@ -128,7 +130,7 @@ private struct DSFieldFrame: ViewModifier {
         if status.isError { return theme.colors.danger }
         if status.isActive { return theme.colors.focus }
         if status.isReadOnly { return theme.colors.textSubtle }
-        return look.field == .filled ? theme.colors.border : theme.colors.borderStrong
+        return look.field == .filled ? theme.colors.border : theme.colors.borderControl
     }
 
     private var lineWidth: CGFloat {

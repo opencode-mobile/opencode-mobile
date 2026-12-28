@@ -140,7 +140,7 @@ public struct DSTable: View {
         }
         .padding(isCard ? stroke : 0)
         // Always a box, so another style finds the table at the same place across.
-        .dsBox(isCard ? DSBox(theme.fill(.surface, stroke: stroke), radius: style.radius("radius"), clipsContent: true) : DSBox(.plain(contentColor ?? theme.colors.text), radius: 0))
+        .dsBox(isCard ? DSBox(theme.grounds.fill(.surface, stroke: stroke), radius: style.radius("radius"), clipsContent: true) : DSBox(.plain(contentColor ?? theme.colors.text), radius: 0))
         .accessibilityElement(children: .contain)
         .accessibilityLabel(label)
     }
@@ -335,7 +335,7 @@ private struct DSTableContent: View {
         let isCard = style.option("container", as: Container.self) == .card
         let hasStripes = style.option("stripes", as: Stripes.self) == .rows, hasHeaderFill = style.option("headerFill", as: HeaderFill.self) == .sunken
         return Look(
-            ground: isCard ? theme.colors.surface : cardGround ?? rowGround ?? screenColor ?? theme.colors.bg, line: style.stroke("stroke"),
+            ground: theme.isOnGlass ? (firstStays ? theme.solidGround : .clear) : isCard ? theme.grounds.colors.surface : cardGround ?? rowGround ?? screenColor ?? theme.colors.bg, line: style.stroke("stroke"),
             padY: density == .compact ? theme.space.xs : theme.space.md, padX: theme.space.md, isFlush: !isCard && !hasStripes && !hasHeaderFill,
             hasStripes: hasStripes, hasHeaderFill: hasHeaderFill, header: style.text("headerText"), text: style.text("text"), count: columns.count
         )
@@ -375,7 +375,7 @@ private struct DSTableContent: View {
         .padding(.leading, pad.leading)
         .padding(.trailing, pad.trailing)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: isNumber ? .bottomTrailing : .bottomLeading)
-        .background { if look.hasHeaderFill { theme.colors.surfaceSunken } }
+        .background { if look.hasHeaderFill { theme.grounds.colors.surfaceSunken } }
         .background(look.ground)
         .overlay(alignment: .bottom) { line(look) }
         .overlay(alignment: .trailing) { if column == 0, firstStays { edge } }
@@ -412,7 +412,7 @@ private struct DSTableContent: View {
             .padding(.leading, pad.leading)
             .padding(.trailing, pad.trailing)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: isNumber ? .topTrailing : .topLeading)
-            .background { if look.hasStripes, !row.isMultiple(of: 2) { theme.colors.surfaceSunken } }
+            .background { if look.hasStripes, !row.isMultiple(of: 2) { theme.grounds.colors.surfaceSunken } }
             .background(look.ground)
             .overlay(alignment: .bottom) { if !isLast { line(look) } }
             .overlay(alignment: .trailing) { if column == 0, firstStays { edge } }

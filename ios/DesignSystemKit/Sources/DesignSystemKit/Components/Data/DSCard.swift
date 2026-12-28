@@ -79,7 +79,7 @@ public struct DSCard<Media: View, Content: View, Actions: View>: View {
         case .tonal: .tonal
         }
         return DSBox(
-            theme.fill(fill, stroke: style.stroke("stroke")),
+            theme.grounds.fill(fill, stroke: style.stroke("stroke")),
             radius: style.radius("radius"),
             elevation: emphasis == .raised ? style.elevation("elevation") : .none,
             clipsContent: true

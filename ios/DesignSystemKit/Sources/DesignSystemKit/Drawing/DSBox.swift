@@ -20,6 +20,8 @@ public struct DSBox: Sendable {
     /// Nil for a box that never is glass.
     private(set) var glass: Bool?
     private(set) var glassFill: DSGlassFill?
+    /// How far the fill stays inside the edges.
+    var fillInset: CGFloat = 0
     /// Lies under the fill inside glass, so that nothing of the glass shows through.
     private(set) var ground: Color?
 
@@ -29,6 +31,12 @@ public struct DSBox: Sendable {
         self.elevation = fill.background == nil ? .none : elevation
         self.clipsContent = clipsContent
         self.takesTaps = takesTaps
+    }
+
+    func filled(_ background: Color) -> DSBox {
+        var box = self
+        box.fill.background = background
+        return box
     }
 
     /// This box as glass, with its fill see-through and without a line or a shadow of its own, or the same box as its fallback.
@@ -88,19 +96,22 @@ struct DSBoxModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         let shape = DSBoxShape(radius: box.radius, squareEdges: box.squareEdges)
+        let box = theme.settled(box), rest = theme.inside(box)
         let elevation = theme.isWash(box.fill.background) ? .none : box.elevation
         let sinks = isPressed && theme.state.press == .sink && !elevation.isNone
         content
             .underline(box.fill.isUnderlined)
             .foregroundStyle(box.fill.content)
             .environment(\.dsContentColor, box.fill.content)
-            .dsOnGlass(box.isGlass)
+            .dsStands(in: box, isPressed: isPressed)
             .background {
                 ZStack {
                     if let ground = box.ground { shape.fill(ground) }
                     if let background = box.fill.background { shape.fill(background) }
-                    shape.fill(box.fill.content).opacity(overlayOpacity(sinks: sinks))
+                    // On glass a press is a wash.
+                    shape.fill(rest.isOnGlass ? theme.colors.text : box.fill.content).opacity(isPressed && !sinks ? rest.pressStrength : 0)
                 }
+                .padding(box.fillInset)
                 .allowsHitTesting(box.takesTaps)
                 .accessibilityHidden(true)
             }
@@ -118,15 +129,13 @@ struct DSBoxModifier: ViewModifier {
             .offset(x: sinks ? elevation.x : 0, y: sinks ? elevation.y : 0)
             .scaleEffect(isPressed && scales ? theme.pressScale : 1)
     }
-
-    private func overlayOpacity(sinks: Bool) -> Double {
-        isPressed && !sinks ? theme.flatPressOverlay : 0
-    }
 }
 
 extension DSTheme {
     /// How strong the press tint is on something that does not sink. The spec has its own value for `sink` without a shadow.
     var flatPressOverlay: Double { state.press == .sink ? 0.12 : state.pressedOverlay }
+    /// The same for what stands on glass too, where it is a wash whatever the style says.
+    var pressStrength: Double { wash?.adding(.most) ?? flatPressOverlay }
     /// The size of something pressed.
     var pressScale: CGFloat { state.press == .scale ? motion.pressScale : 1 }
 }

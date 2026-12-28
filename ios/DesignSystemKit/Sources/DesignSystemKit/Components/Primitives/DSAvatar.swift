@@ -15,8 +15,6 @@ public struct DSAvatar: View {
     private let label: String?
     private let badge: DSBadge?
     @Environment(\.dsTheme) private var theme
-    /// Grows with the text size, so the initials fit.
-    @ScaledMetric private var textScale: CGFloat = 1
 
     /// `badge` marks something new on the edge of the avatar. It says so to VoiceOver when it has a label.
     public init(
@@ -40,7 +38,6 @@ public struct DSAvatar: View {
     public var body: some View {
         let style = theme.component("avatar")
         let fill = theme.fill(style.fill("fill"), stroke: style.stroke("stroke"))
-        let side = self.side * max(1, textScale)
         inside(style)
             .frame(width: side, height: side)
             .dsBox(DSBox(fill, radius: style.radius("radius"), clipsContent: true))
@@ -58,7 +55,7 @@ public struct DSAvatar: View {
     @ViewBuilder private func inside(_ style: DSComponentStyle) -> some View {
         switch content {
         case .initials: initialsText(style)
-        case .icon: DSIcon(glyph, size: iconSize)
+        case .icon: DSIcon(glyph, size: iconSize).environment(\.dsHoldsIconSize, true)
         case .image:
             DSImageLoader(source: source ?? .loading) { phase in
                 if case let .loaded(image) = phase {
@@ -71,7 +68,19 @@ public struct DSAvatar: View {
     }
 
     private func initialsText(_ style: DSComponentStyle) -> some View {
-        Text(size == .tiny ? String(initials.prefix(1)) : initials).dsTextStyle(size == .tiny ? theme.type.labelSmall : style.text("text")).lineLimit(1).minimumScaleFactor(0.5)
+        let words = size == .tiny ? String(initials.prefix(1)) : initials
+        return Text(words).dsTextStyle(size == .tiny ? theme.type.labelSmall : style.text("text")).lineLimit(1).minimumScaleFactor(0.5)
+            .environment(\.dsLargestText, side * Self.fit(words.count))
+    }
+
+    /// How much of the avatar's width one em may take. The avatar does not grow with the text size.
+    static func fit(_ characters: Int) -> CGFloat {
+        switch characters {
+        case ...1: 0.6
+        case 2: 0.45
+        case 3: 0.36
+        default: 0.3
+        }
     }
 
     private var side: CGFloat {

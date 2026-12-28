@@ -7,7 +7,7 @@ public enum DSColorRole: String, DSToken {
     case bg, bgSubtle
     case surface, surfaceRaised, surfaceSunken, surfaceInverse
     case text, textMuted, textSubtle, textDisabled, textInverse
-    case border, borderStrong
+    case border, borderStrong, borderControl
     case primary, onPrimary
     case accent, onAccent, accentSoft, onAccentSoft, accentText
     case success, onSuccess, successSoft
@@ -82,6 +82,8 @@ public extension DSScale where Step == DSColorRole {
     var textInverse: Value { self[.textInverse] }
     var border: Value { self[.border] }
     var borderStrong: Value { self[.borderStrong] }
+    /// The line of a control that is nothing but its line while it is off or empty.
+    var borderControl: Value { self[.borderControl] }
     var primary: Value { self[.primary] }
     var onPrimary: Value { self[.onPrimary] }
     var accent: Value { self[.accent] }

@@ -96,7 +96,8 @@ public struct DSLink: View {
     /// A quiet link is as heavy as its sentence.
     private func inlineWeight(_ style: DSComponentStyle) -> Font.Weight? { emphasis == .quiet ? nil : style.text("text").fontWeight }
 
-    private func underline(_ style: DSComponentStyle) -> Underline { emphasis == .quiet ? .none : style.option("underline", as: Underline.self) }
+    /// On glass its colour is gone, so the line has to say that it is a link.
+    private func underline(_ style: DSComponentStyle) -> Underline { theme.isOnGlass ? .always : emphasis == .quiet ? .none : style.option("underline", as: Underline.self) }
 }
 
 /// How a link in a sentence looks, for text that is put together elsewhere.
@@ -109,7 +110,7 @@ struct DSInlineLinkLook {
         let style = theme.component("link")
         color = style.color("color")
         weight = style.text("text").weight
-        isUnderlined = style.option("underline", as: DSLink.Underline.self) == .always
+        isUnderlined = theme.isOnGlass || style.option("underline", as: DSLink.Underline.self) == .always
     }
 }
 

@@ -82,7 +82,7 @@ public struct DSNavigationRail<ID: Hashable, Header: View, Footer: View>: View {
         .frame(width: length, alignment: .leading)
         .clipShape(DSTallClip())
         .background(alignment: .trailing) {
-            style.color("fill")
+            theme.grounds.component("navigationRail").color("fill")
                 .overlay(alignment: .trailing) { Rectangle().fill(theme.colors.border).frame(width: stroke) }
                 .ignoresSafeArea(edges: [.vertical, .leading])
                 .accessibilityHidden(true)

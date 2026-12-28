@@ -34,7 +34,7 @@ public struct DSToolbar: View {
         let elevation = style.elevation("elevation")
         let isInline = placement == .inline
         let isGlass = style.isGlass("material", isInPlace: !isInline, in: glassRoom)
-        let background = theme.isOnGlass ? theme.colors.surface : style.option("fill", as: Fill.self) == .bg ? theme.colors.bg : theme.colors.surface
+        let background = theme.isOnGlass ? theme.grounds.colors.surface : style.option("fill", as: Fill.self) == .bg ? theme.colors.bg : theme.grounds.colors.surface
         let row = HStack(spacing: theme.space.xs) {
             ForEach(actions.indices, id: \.self) { index in
                 DSBarActionButton(actions[index]).frame(maxWidth: isInline ? nil : .infinity)
@@ -53,14 +53,14 @@ public struct DSToolbar: View {
         .accessibilityElement(children: .contain)
         .accessibilityLabel(label ?? "")
         .environment(\.dsKeepsGlyphColor, true)
-        .dsOnGlass(isGlass)
 
         if isInline {
             row.padding(stroke)
                 .frame(minHeight: theme.size.controlLg)
                 .dsBox(DSBox(fill(background, stroke), radius: theme.component("surface").radius("radius"), elevation: elevation))
         } else {
-            row.padding(.top, stroke)
+            row.dsStands(in: DSBox(fill(background, 0), radius: 0).glass(isGlass, holds: .words))
+                .padding(.top, stroke)
                 .frame(maxWidth: .infinity, minHeight: theme.size.controlLg)
                 .overlay(alignment: .top) {
                     Rectangle().fill(theme.colors.border).frame(height: stroke).opacity(isGlass || theme.isOnGlass ? 0 : 1).ignoresSafeArea(edges: .horizontal).accessibilityHidden(true)

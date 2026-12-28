@@ -10,6 +10,8 @@ public enum DSTabBarBadge: ExpressibleByIntegerLiteral, Sendable {
 }
 
 extension DSTabBarBadge {
+    var isCount: Bool { if case .count = self { true } else { false } }
+
     var spoken: String {
         switch self {
         case let .count(count, label): label ?? count.formatted()
@@ -70,7 +72,7 @@ public struct DSTabBar<ID: Hashable>: View {
         let padding = isPadded ? theme.space.xs : 0
         let floating = DSBox(fill(style, stroke: stroke), radius: style.radius("radius"), elevation: style.elevation("elevation")).glass(isGlass, holds: labels == .none ? .glyphs : .words)
         return row(spacing: floats ? theme.space.xxs : 0)
-            .dsOnGlass(isGlass)
+            .dsStands(in: floats || fades ? DSBox(.plain(theme.colors.text), radius: 0) : floating)
             .padding(floats ? theme.space.xs : padding)
             // A docked bar runs on under a button beside its items.
             .padding(.vertical, !floats && placement.trailing != nil && !isPadded ? theme.space.xs : 0)
@@ -100,15 +102,19 @@ public struct DSTabBar<ID: Hashable>: View {
 
     private func fill(_ style: DSComponentStyle, stroke: CGFloat = 0) -> DSFillStyle {
         var fill = theme.fill(.surface, stroke: stroke)
-        if !theme.isOnGlass { fill.background = style.option("fill", as: DSTabBarFill.self) == .surface ? theme.colors.surface : theme.colors.bg }
+        if !theme.isOnGlass { fill.background = style.option("fill", as: DSTabBarFill.self) == .surface ? theme.grounds.colors.surface : theme.colors.bg }
         return fill
     }
 
     private func row(spacing: CGFloat) -> some View {
-        HStack(spacing: spacing) {
-            ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
-                DSTabBarButton(item: item, isSelected: item.id == selection, labels: labels) { selection = item.id }
-                    .dsPreviewState(previewState, onItem: index)
+        Group {
+            if labels == .none {
+                places(spacing: spacing, isTight: false)
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    places(spacing: spacing, isTight: false)
+                    places(spacing: spacing, isTight: true)
+                }
             }
         }
         .fixedSize(horizontal: false, vertical: true)
@@ -118,6 +124,17 @@ public struct DSTabBar<ID: Hashable>: View {
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isTabBar)
         .dsFocusMark(.places)
+    }
+
+    /// When a label does not fit, only the selected item has one, in the room the others leave.
+    private func places(spacing: CGFloat, isTight: Bool) -> some View {
+        DSTabPlaces(spacing: spacing) {
+            ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                DSTabBarButton(item: item, isSelected: item.id == selection, labels: isTight ? .selected : labels) { selection = item.id }
+                    .dsPreviewState(previewState, onItem: index)
+                    .layoutValue(key: DSTabPlaces.Width.self, value: isTight && item.id != selection ? theme.size.touch * (item.badge?.isCount == true ? 1.5 : 1) : nil)
+            }
+        }
     }
 }
 
@@ -161,6 +178,38 @@ private struct DSTabBarFade: View {
     }
 }
 
+/// The items beside each other. Those without a width of their own share what is left. Asked for its own width it says how
+/// much room every label needs.
+struct DSTabPlaces: Layout {
+    struct Width: LayoutValueKey { static let defaultValue: CGFloat? = nil }
+
+    let spacing: CGFloat
+
+    func widths(_ own: [CGFloat?], in width: CGFloat) -> [CGFloat] {
+        let room = max(0, width - spacing * CGFloat(max(0, own.count - 1))), fixed = own.compactMap(\.self), sum = fixed.reduce(0, +)
+        guard fixed.count < own.count else { return own.map { _ in room / CGFloat(max(1, own.count)) } }
+        // In a very narrow bar the others give way, and never the selected one.
+        let share = room / CGFloat(max(1, own.count)), scale = min(1, share * CGFloat(fixed.count) / max(1, sum))
+        let rest = (room - sum * scale) / CGFloat(own.count - fixed.count)
+        return own.map { $0.map { $0 * scale } ?? rest }
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
+        let ideal = subviews.map { $0.sizeThatFits(.unspecified).width }.max() ?? 0
+        let width = proposal.width ?? ideal * CGFloat(subviews.count) + spacing * CGFloat(max(0, subviews.count - 1))
+        let heights = zip(subviews, widths(subviews.map { $0[Width.self] }, in: width)).map { $0.sizeThatFits(ProposedViewSize(width: $1, height: nil)).height }
+        return CGSize(width: width, height: heights.max() ?? 0)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
+        var x = bounds.minX
+        for (subview, width) in zip(subviews, widths(subviews.map { $0[Width.self] }, in: bounds.width)) {
+            subview.place(at: CGPoint(x: x, y: bounds.minY), proposal: ProposedViewSize(width: width, height: bounds.height))
+            x += width + spacing
+        }
+    }
+}
+
 private struct DSTabBarButton<ID: Hashable>: View {
     let item: DSTabBarItem<ID>
     let isSelected: Bool
@@ -176,10 +225,16 @@ private struct DSTabBarButton<ID: Hashable>: View {
         let indicator = style.option("indicator", as: DSTabBarIndicator.self)
         let radius = style.radius("radius")
         // A block in a docked bar runs from edge to edge.
-        let isRound = indicator == .pill || style.option("container", as: DSTabBarContainer.self) == .floating
+        let floats = style.option("container", as: DSTabBarContainer.self) == .floating
+        // Without an indicator only the ink says which one is selected, and on glass all ink is one.
+        let isMarked = isSelected && indicator == .none && theme.isOnGlass
+        let isRound = indicator == .pill || floats || isMarked
+        var box = DSBox(isMarked ? theme.selectedByInk(.plain(colors.line)) : fill(indicator, colors), radius: isRound ? radius : theme.shape.none)
+        // In a docked bar it keeps clear of the bar's edges.
+        let _ = box.fillInset = isMarked && !floats ? theme.space.xs : 0
         Button(action: action) {
             VStack(spacing: theme.space.xxs) {
-                DSIcon(item.glyph, size: glyphSize, fill: isSelected ? style.option("selectedGlyph", as: DSIcon.Fill.self) : .outline)
+                DSIcon(item.glyph, size: glyphSize, fill: isMarked ? .solid : isSelected ? style.option("selectedGlyph", as: DSIcon.Fill.self) : .outline)
                     .overlay(alignment: .bottomLeading) {
                         if let badge = item.badge { mark(badge) }
                     }
@@ -195,7 +250,7 @@ private struct DSTabBarButton<ID: Hashable>: View {
                 }
             }
         }
-        .buttonStyle(DSInsetPressableStyle(box: DSBox(fill(indicator, colors), radius: isRound ? radius : theme.shape.none)))
+        .buttonStyle(DSInsetPressableStyle(box: box))
         .accessibilityLabel(item.label)
         .accessibilityValue(item.badge?.spoken ?? "")
         .accessibilityAddTraits(isSelected ? .isSelected : [])

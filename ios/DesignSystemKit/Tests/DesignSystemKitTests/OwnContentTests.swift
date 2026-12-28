@@ -8,7 +8,7 @@ struct OwnContentTests {
     private let theme = DSTheme(style: DSLibrary.shared.defaultStyle)
 
     @Test func anIconOnlyTagIsASquareAsHighAsATagWithText() throws {
-        let mark = try size(DSTag(icon: .check, accessibilityLabel: "On track"))
+        let mark = try size(DSTag(icon: .check, accessibilityLabel: "On time"))
         #expect(mark.width == mark.height)
         #expect(try mark.height == size(DSTag("Paid")).height)
     }

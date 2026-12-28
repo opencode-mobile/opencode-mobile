@@ -36,15 +36,38 @@ extension DSComponentStyle {
 /// glass. `tool.mjs check` calculates them.
 enum DSGlassContent: CaseIterable {
     case glyphs
+    /// On `surfaceRaised`, which is lighter in the dark.
+    case glyphsOnRaised
     /// A number, a time and a count beside a glyph too. A Badge stands on a fill of its own.
     case words
 
     var fillOpacity: Double {
         switch self {
         case .glyphs: 0.65
+        case .glyphsOnRaised: 0.7
         case .words: 0.84
         }
     }
+}
+
+/// How strong a wash of `text` is on glass. Under a word or a glyph all of them together come to the strongest, and so to `most`.
+enum DSGlassWash: CaseIterable, Comparable {
+    case none
+    /// A neutral fill.
+    case plain
+    /// What is selected or pressed.
+    case most
+
+    var strength: Double {
+        switch self {
+        case .none: 0
+        case .plain: 0.06
+        case .most: 0.12
+        }
+    }
+
+    /// How strong `other` is drawn where this one is already.
+    func adding(_ other: DSGlassWash) -> Double { self == .none ? other.strength : max(0, 1 - (1 - other.strength) / (1 - strength)) }
 }
 
 enum DSMark: CaseIterable {
@@ -92,6 +115,9 @@ public extension View {
 extension View {
     /// Everything inside stands on glass, where a neutral fill is a wash. A box of glass says so by itself.
     func dsOnGlass(_ isOn: Bool) -> some View { transformEnvironment(\.dsTheme) { if isOn { $0 = $0.onGlass } } }
+
+    /// Everything inside stands in `box`, which draws itself elsewhere, such as behind a bar.
+    func dsStands(in box: DSBox, isPressed: Bool = false) -> some View { transformEnvironment(\.dsTheme) { $0 = $0.inside(box, isPressed: isPressed) } }
 
     /// Glass shapes `gap` apart are drawn together. A container's spacing above their gap would join them at rest.
     @ViewBuilder func dsGlassGroup(gap: CGFloat) -> some View {
@@ -153,17 +179,37 @@ struct DSSeeThroughFill<S: Shape>: View {
 }
 
 extension DSTheme {
-    private static let washOpacity = 0.06
-    private static let selectedOpacity = 0.12
-
     /// The same theme for what stands on glass: a second layer there would look like a grey slab.
-    var onGlass: DSTheme {
-        guard !isOnGlass else { return self }
-        let wash = colors.text.opacity(Self.washOpacity)
-        var changes: [DSColorRole: Color] = [.surface: wash, .surfaceRaised: wash, .surfaceSunken: wash]
+    var onGlass: DSTheme { isOnGlass ? self : onGlass(over: .none) }
+
+    private func onGlass(over wash: DSGlassWash) -> DSTheme {
+        let fill = colors.text.opacity(wash.adding(.plain))
+        var changes: [DSColorRole: Color] = [.surface: fill, .surfaceRaised: fill, .surfaceSunken: fill]
         // Roles that are only for words and glyphs. The others are fills too: `content(_:_:)` tells them apart.
         for role in [DSColorRole.textMuted, .textSubtle, .accentText] { changes[role] = colors[role.onGlass(.word)] }
-        return with(colors: colors.replacing(changes), isOnGlass: true)
+        return with(colors: colors.replacing(changes), wash: wash)
+    }
+
+    /// The same theme for what stands in `box`. A wash there is not drawn a second time, and what has a fill of its own is
+    /// no glass any more.
+    func inside(_ box: DSBox, isPressed: Bool = false) -> DSTheme {
+        guard box.isGlass || isOnGlass else { return self }
+        let glass = onGlass, background = box.isGlass ? nil : box.fill.background, kind = glass.washKind(background)
+        if !box.isGlass, box.ground != nil || background != nil && kind == nil { return offGlass }
+        let wash = isPressed ? .most : max(glass.wash ?? .none, kind ?? .none)
+        return wash == glass.wash ? glass : glass.onGlass(over: wash)
+    }
+
+    /// Which wash a fill is, whatever the wash was that it was made on. Nil for any other colour.
+    private func washKind(_ background: Color?) -> DSGlassWash? {
+        guard isOnGlass, let background else { return nil }
+        return [DSGlassWash.plain, .most].first { kind in DSGlassWash.allCases.contains { background == colors.text.opacity($0.adding(kind)) } }
+    }
+
+    /// A box that is a wash, as strong as it has to be here.
+    func settled(_ box: DSBox) -> DSBox {
+        guard box.ground == nil, let kind = washKind(box.fill.background) else { return box }
+        return box.filled(colors.text.opacity((wash ?? .none).adding(kind)))
     }
 
     /// Whether the spec refuses glass for a component here, since what stands on it could not be read. It is solid then,
@@ -173,21 +219,35 @@ extension DSTheme {
     }
 
     /// The same theme for what is presented over the page by itself, also from a surface of glass.
-    var offGlass: DSTheme { isOnGlass ? with(colors: marks, isOnGlass: false) : self }
+    var offGlass: DSTheme { isOnGlass ? with(colors: marks, wash: nil) : self }
+
+    /// For something on glass that slides over something else.
+    var solidGround: Color { offGlass.grounds.colors.surfaceRaised }
 
     /// The colour of a word or a glyph that has `role` on a solid surface.
     func content(_ role: DSColorRole, _ mark: DSMark) -> Color { colors[isOnGlass ? role.onGlass(mark) : role] }
 
     /// Whether `background` is a neutral fill on glass, which has no line and no shadow.
     func isWash(_ background: Color?) -> Bool {
-        isOnGlass && (background == colors.surface || background == colors.text.opacity(Self.selectedOpacity))
+        washKind(background) != nil
+    }
+
+    /// Behind what is selected on glass.
+    var selectedWash: Color { colors.text.opacity((wash ?? .none).adding(.most)) }
+
+    /// What is selected where the style changes only its ink. On glass there is no ink to tell it by, so it gets a wash.
+    func selectedByInk(_ fill: DSFillStyle) -> DSFillStyle {
+        guard isOnGlass else { return fill }
+        var fill = fill
+        fill.background = selectedWash
+        return fill
     }
 
     /// `fill` for what is selected. Only on glass does a neutral one look different.
     func selected(_ fill: DSFillStyle) -> DSFillStyle {
         guard isWash(fill.background) else { return fill }
         var fill = fill
-        fill.background = colors.text.opacity(Self.selectedOpacity)
+        fill.background = selectedWash
         return fill
     }
 }

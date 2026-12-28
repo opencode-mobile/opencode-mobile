@@ -85,7 +85,7 @@ public struct DSAccordion: View {
             if !isCard { line(stroke) }
             ForEach(items) { item in
                 section(item, style, insets: isCard ? (theme.space.lg, 0) : (insets.content, insets.outset), radius: isCard ? max(0, radius - stroke) : radius)
-                    .modifier(DSGroupBox(box: isCard ? DSBox(theme.fill(.surface, stroke: stroke), radius: radius) : nil))
+                    .modifier(DSGroupBox(box: isCard ? DSBox(theme.grounds.fill(.surface, stroke: stroke), radius: radius) : nil))
                 if !isCard { line(stroke) }
             }
         }

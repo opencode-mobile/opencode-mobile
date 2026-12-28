@@ -77,7 +77,7 @@ public struct DSDialog: View {
         .padding(theme.space.xl)
         .frame(maxWidth: theme.size.touch * 8, alignment: alignment)
         .dsBox(DSBox(
-            theme.fill(.raised, stroke: style.stroke("stroke")),
+            theme.grounds.fill(.raised, stroke: style.stroke("stroke")),
             radius: style.radius("radius"),
             elevation: style.elevation("elevation")
         ))

@@ -263,7 +263,7 @@ private struct DSTreeRowButton: View {
     var body: some View {
         let style = theme.component("treeRow"), look = DSTreeLook(theme, iconScale), gap = style.space("gap")
         let selection = item.isSelected ? style.option("selected", as: Selection.self) : nil
-        let fill = theme.fill(selection == .tonal ? .soft : .ghost), radius = style.radius("radius")
+        let ghost = theme.fill(.ghost), fill = selection == .tonal ? theme.fill(.soft) : selection == .text ? theme.selectedByInk(ghost) : ghost, radius = style.radius("radius")
         let quiet = selection == .tonal ? fill.content : theme.colors.textMuted
         Button(action: action) {
             DSTreeIndent(indent: CGFloat(depth) * look.step) {
@@ -272,6 +272,7 @@ private struct DSTreeRowButton: View {
                     if let glyph = item.glyph {
                         DSIcon(glyph, fill: item.tone == nil ? .outline : .solid)
                             .environment(\.dsContentColor, selection == .tonal ? fill.content : item.tone.map { theme.content($0.textRole, .glyph) } ?? theme.colors.textMuted)
+                            .environment(\.dsIsChosenOnGlass, theme.isOnGlass && selection == .text)
                     }
                     Text(item.title)
                         .dsTextStyle(style.text("text"))

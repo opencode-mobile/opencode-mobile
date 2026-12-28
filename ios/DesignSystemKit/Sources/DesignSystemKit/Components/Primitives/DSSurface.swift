@@ -36,7 +36,7 @@ public struct DSSurface<Content: View>: View {
         case .inverse: .inverse
         }
         return DSBox(
-            theme.fill(fill, stroke: style.stroke("stroke")),
+            theme.grounds.fill(fill, stroke: style.stroke("stroke")),
             radius: corner.step.map { theme.shape[$0] } ?? style.radius("radius"),
             elevation: level == .raised ? style.elevation("elevation") : .none
         )

@@ -88,7 +88,7 @@ public struct DSStatusStack: View {
         let word = style.fill("fill"), radius = style.radius("radius")
         ForEach(1 ..< 3, id: \.self) { depth in
             if depth < all.count {
-                let fill = theme.fill(word, tone: word == .surface ? .neutral : all[depth].notice.tone.fillTone, stroke: style.stroke("stroke"))
+                let fill = theme.grounds.fill(word, tone: word == .surface ? .neutral : all[depth].notice.tone.fillTone, stroke: style.stroke("stroke"))
                 let line = fill.border == nil ? 0 : fill.borderWidth
                 Color.clear
                     // Its upper line is behind the notice before it.

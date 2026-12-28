@@ -19,7 +19,7 @@ public struct DSTooltip: View {
                 .padding(.horizontal, theme.space.sm + stroke)
                 .padding(.vertical, theme.space.xs + stroke)
         }
-        .dsBox(DSBox(theme.fill(style.fill("fill"), stroke: stroke), radius: style.radius("radius")))
+        .dsBox(DSBox(theme.grounds.fill(style.fill("fill"), stroke: stroke), radius: style.radius("radius")))
     }
 }
 

@@ -107,11 +107,12 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
 
     private func chrome(_ style: DSComponentStyle) -> DSRowChrome {
         let selection = isSelected ? style.option("selected", as: DSRowChrome.Selection.self) : nil
-        return DSRowChrome(
-            fill: selection == .tonal ? theme.fill(.tonal, tone: .accent) : theme.fill(.ghost),
-            selection: selection,
-            radius: style.radius("selectedRadius")
-        )
+        let fill = switch selection {
+        case .tonal: theme.fill(.tonal, tone: .accent)
+        case .text: theme.selectedByInk(theme.fill(.ghost))
+        case .bar, .outline, nil: theme.fill(.ghost)
+        }
+        return DSRowChrome(fill: fill, selection: selection, radius: style.radius("selectedRadius"))
     }
 
     private func row(_ style: DSComponentStyle, _ chrome: DSRowChrome) -> some View {
@@ -123,6 +124,7 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
                 // Beside a control, a press on the picture belongs to the area behind the row.
                 case .icon:
                     icon(style.option("iconContainer", as: DSListItemIconContainer.self), chrome, quiet).allowsHitTesting(!holdsControl)
+                        .environment(\.dsIsChosenOnGlass, theme.isOnGlass && chrome.selection == .text)
                 case .avatar: slot(leadingContent, chrome.fill.content, gap: theme.space.xs).environment(\.dsLeadsRow, true).allowsHitTesting(!holdsControl)
                 case .control: slot(leadingContent, quiet, namesControl: !controlIsSeparate).environment(\.dsLeadsRow, true)
                 }
@@ -152,7 +154,7 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
                 .dsIconFrame(theme.size.controlMd)
                 .background {
                     if container == .tonal {
-                        Circle().fill(theme.colors.surfaceSunken)
+                        DSIconDisc()
                     } else {
                         Circle().strokeBorder(theme.colors.border, lineWidth: theme.stroke.hairline)
                     }
@@ -227,6 +229,12 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
             Color.clear.modifier(DSRowChromeModifier(chrome: chrome, isPressed: false))
         }
     }
+}
+
+/// Behind the icon of a row. It has the theme of the row's own fill.
+private struct DSIconDisc: View {
+    @Environment(\.dsTheme) private var theme
+    var body: some View { Circle().fill(theme.colors.surfaceSunken) }
 }
 
 /// How far a row's fill reaches past the row on both sides, for what draws round the whole of it.

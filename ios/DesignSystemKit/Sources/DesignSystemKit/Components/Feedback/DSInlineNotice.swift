@@ -127,7 +127,7 @@ public struct DSInlineNotice: View {
     private func fill(_ style: DSComponentStyle) -> DSFillStyle {
         if isSolid { return theme.fill(tone == .neutral ? .inverse : .solid, tone: tone.fillTone) }
         let word = style.fill("fill")
-        return theme.fill(word, tone: word == .surface ? .neutral : tone.fillTone, stroke: style.stroke("stroke"))
+        return theme.grounds.fill(word, tone: word == .surface ? .neutral : tone.fillTone, stroke: style.stroke("stroke"))
     }
 
     /// What a solid notice draws its content in.

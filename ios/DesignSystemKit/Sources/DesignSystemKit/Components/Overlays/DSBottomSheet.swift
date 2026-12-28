@@ -74,7 +74,7 @@ public struct DSBottomSheet<Content: View>: View {
 
     private func box(_ style: DSComponentStyle) -> DSBox {
         DSBox(
-            theme.fill(.raised, stroke: style.stroke("stroke")),
+            theme.grounds.fill(.raised, stroke: style.stroke("stroke")),
             radius: style.radius("radius"),
             elevation: style.elevation("elevation")
         ).glass(style.isGlass("material", in: glassRoom), holds: .words)
