@@ -493,8 +493,9 @@ style that sets glass when `text`, `textMuted` or `accentText` is under it there
   `textMuted` and `accentText` at about 4.2 to 1 and `text` above 8. A style is
   not held to 4.5 on glass, since what lies under it can be anything.
 - **How well it reads on iOS.** Measured over the same backdrop on iOS 27.2 simulators,
-  at the worst pixel. At 60% `text` stays above 7 to 1. A `textMuted` label there can fall
-  to about 3.4 in dark, so a style with a glass Tab Bar does better with `restColor: text`;
+  at the worst pixel. At 60% `text` stays above 7 to 1 on the bar itself, and on the selected
+  `pill` it can fall to about 5.3, in Linear's dark mode. A `textMuted` label on the bar can fall
+  to about 3.1 there, so a style with a glass Tab Bar does better with `restColor: text`;
   no style here has the other. At 80% small `accentText` and `textMuted` reach about 4.5,
   except `textMuted` on OpenCode's dark Popover, at about 3.9, where the solid fill gives
   4.8. Here too a style is not held to 4.5 on glass: the fallback is where that is guaranteed.
