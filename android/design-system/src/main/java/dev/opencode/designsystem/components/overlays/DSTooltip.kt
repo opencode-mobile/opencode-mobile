@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -45,6 +46,7 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSLabel
+import dev.opencode.designsystem.draw.LocalDSInGlass
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.theme.DSTheme
 import kotlinx.coroutines.delay
@@ -140,13 +142,15 @@ private fun TipPopup(
     Popup(popupPositionProvider = remember(edge, gap) { TipPosition(edge, gap) }) {
         val motion = DSTheme.motion
         val opacity by rememberTransition(visible, "tooltip").animateFloat({ motion.quickSpec() }, "opacity") { if (it) 1f else 0f }
-        Tip(
-            text = text,
-            modifier =
-                Modifier
-                    .graphicsLayer { alpha = opacity.coerceIn(0f, 1f) }
-                    .semantics { liveRegion = LiveRegionMode.Polite },
-        )
+        CompositionLocalProvider(LocalDSInGlass provides false) {
+            Tip(
+                text = text,
+                modifier =
+                    Modifier
+                        .graphicsLayer { alpha = opacity.coerceIn(0f, 1f) }
+                        .semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        }
     }
 }
 

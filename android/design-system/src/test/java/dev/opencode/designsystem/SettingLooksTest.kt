@@ -1,11 +1,15 @@
 package dev.opencode.designsystem
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.actions.DSIconButtonEmphasis
+import dev.opencode.designsystem.components.actions.LocalDSOnBar
 import dev.opencode.designsystem.components.actions.fabFill
+import dev.opencode.designsystem.components.actions.iconButtonFill
 import dev.opencode.designsystem.components.actions.iconButtonLabelColor
 import dev.opencode.designsystem.components.actions.secondaryButtonFill
 import dev.opencode.designsystem.components.data.DSMediaTileShape
@@ -37,7 +41,9 @@ import dev.opencode.designsystem.components.navigation.barFill
 import dev.opencode.designsystem.components.navigation.circleFill
 import dev.opencode.designsystem.components.navigation.eyebrowColor
 import dev.opencode.designsystem.components.navigation.headerIconSize
+import dev.opencode.designsystem.components.navigation.itemText
 import dev.opencode.designsystem.components.primitives.DSIconSize
+import dev.opencode.designsystem.components.primitives.firstLetter
 import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSTone
 import dev.opencode.designsystem.draw.dsFill
@@ -53,23 +59,24 @@ class SettingLooksTest {
     private val style = sampleStyle()
     private val colors = style.themes.first().light
     private val strokes = style.stroke
+    private val solid = "actionMaterial" to "solid"
 
     @Test
     fun `a top bar's circles are tonal except for a primary action`() {
         val tonal = DSFill(colors.surfaceSunken, colors.text, colors.border)
-        assertEquals(tonal, look("topBar") { circleFill(DSIconButtonEmphasis.tertiary, 0.dp) })
-        assertEquals(tonal, look("topBar") { circleFill(DSIconButtonEmphasis.secondary, 0.dp) })
+        assertEquals(tonal, look("topBar", solid) { circleFill(DSIconButtonEmphasis.tertiary, 0.dp) })
+        assertEquals(tonal, look("topBar", solid) { circleFill(DSIconButtonEmphasis.secondary, 0.dp) })
         val primary = look("iconButton", "primaryColor" to "accent") { circleFill(DSIconButtonEmphasis.primary, 0.dp) }
         assertEquals(listOf(colors.accent, colors.onAccent), listOf(primary.background, primary.content))
     }
 
     @Test
     fun `a top bar lines its circles but not a primary one, and keeps danger red`() {
-        val lined = look("topBar") { circleFill(DSIconButtonEmphasis.tertiary, 1.dp) }
+        val lined = look("topBar", solid) { circleFill(DSIconButtonEmphasis.tertiary, 1.dp) }
         assertEquals(DSFill(colors.surfaceSunken, colors.text, colors.border, 1.dp), lined)
-        val danger = look("topBar") { circleFill(DSIconButtonEmphasis.danger, 1.dp) }
+        val danger = look("topBar", solid) { circleFill(DSIconButtonEmphasis.danger, 1.dp) }
         assertEquals(DSFill(colors.surfaceSunken, colors.danger, colors.border, 1.dp), danger)
-        assertEquals(0.dp, look("topBar") { circleFill(DSIconButtonEmphasis.primary, 1.dp) }.borderWidth)
+        assertEquals(0.dp, look("topBar", solid) { circleFill(DSIconButtonEmphasis.primary, 1.dp) }.borderWidth)
         assertEquals(strokes.thin, look("topBar", "actionFill" to "tonal", "actionStroke" to "thin") { it.barButtonLook() }.stroke)
         // A ghost action has no shape to line.
         assertEquals(0.dp, look("topBar", "actionFill" to "ghost", "actionStroke" to "thin") { it.barButtonLook() }.stroke)
@@ -81,7 +88,7 @@ class SettingLooksTest {
         val tonal = "actionFill" to "tonal"
         assertEquals(
             BarButtonLook(circled = true, side = size.controlMd, glyphSize = size.iconMd, joined = false, stroke = 0.dp),
-            look("topBar", tonal) { it.barButtonLook() },
+            look("topBar", tonal, "actionSize" to "controlMd", "actionGlyph" to "auto") { it.barButtonLook() },
         )
         assertEquals(
             BarButtonLook(circled = true, side = size.touch, glyphSize = size.iconLg, joined = true, stroke = 0.dp),
@@ -90,7 +97,7 @@ class SettingLooksTest {
         val compact = look("iconButton") { it.size("sizeCompact") }
         assertEquals(
             BarButtonLook(circled = false, side = compact, glyphSize = size.iconSm, joined = false, stroke = 0.dp),
-            look("topBar", "actionFill" to "ghost", "actionSize" to "touch", "actionGroup" to "joined") { it.barButtonLook() },
+            look("topBar", "actionFill" to "ghost", "actionGlyph" to "auto", "actionGroup" to "joined") { it.barButtonLook() },
         )
         assertEquals(size.iconLg, look("topBar", "actionFill" to "ghost", "actionGlyph" to "iconLg") { it.barButtonLook() }.glyphSize)
     }
@@ -234,6 +241,48 @@ class SettingLooksTest {
         assertEquals(colors.surface, look("tabBar", "fill" to "surface") { it.barFill(1.dp) }.background)
         assertEquals(DSFill(colors.bg, colors.text, colors.border, 1.dp), look("tabBar", "fill" to "bg") { it.barFill(1.dp) })
     }
+
+    @Test
+    fun `the page fades out behind a docked tab bar only`() {
+        fun fill(container: String) = look("tabBar", "fill" to "fade", "container" to container, "material" to "glass") { it.barFill(1.dp) }
+        assertEquals(DSFill(Color.Transparent, colors.text), fill("docked"))
+        assertEquals(DSFill(colors.bg, colors.text, colors.border, 1.dp), fill("floating"))
+    }
+
+    @Test
+    fun `a tab bar's label at rest can be regular`() {
+        val weights =
+            listOf("same", "regular").map { word ->
+                look("tabBar", "text" to "label", "restWeight" to word) { bar ->
+                    listOf(true, false).map {
+                        bar.itemText(it).text.fontWeight
+                    }
+                }
+            }
+        assertEquals(listOf(listOf(FontWeight(700), FontWeight(700)), listOf(FontWeight(700), FontWeight.Normal)), weights)
+    }
+
+    @Test
+    fun `an icon button's glyph follows its colours, and the bar's on a bar`() {
+        val accent =
+            look(
+                "iconButton",
+                "secondaryFill" to "tonal",
+                "secondaryColor" to "accent",
+            ) { it.iconButtonFill(DSIconButtonEmphasis.secondary) }
+        assertEquals(listOf(colors.surfaceSunken, colors.accentText), listOf(accent.background, accent.content))
+        val plain = { onBar: Boolean ->
+            look("iconButton", "tertiaryColor" to "textMuted") { style ->
+                var fill: DSFill? = null
+                CompositionLocalProvider(LocalDSOnBar provides onBar) { fill = style.iconButtonFill(DSIconButtonEmphasis.tertiary) }
+                fill?.content
+            }
+        }
+        assertEquals(listOf(colors.textMuted, colors.text), listOf(plain(false), plain(true)))
+    }
+
+    @Test
+    fun `a tiny avatar shows one whole character`() = assertEquals(listOf("", "R", "🚶"), listOf("", "RO", "🚶A").map { it.firstLetter() })
 
     @Test
     fun `a row's fill keeps clear of its text`() {

@@ -27,6 +27,7 @@ import dev.opencode.designsystem.draw.dsContainer
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsFocusRing
 import dev.opencode.designsystem.draw.dsPressMotion
+import dev.opencode.designsystem.draw.onGlass
 import dev.opencode.designsystem.draw.tone
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSTheme
@@ -101,9 +102,9 @@ internal fun choiceFill(
     val colors = DSTheme.colors
     val ink = colors.tone(tone).ink
     return when {
-        !on -> DSFill(colors.surface, colors.text, colors.borderStrong, line)
+        !on -> DSFill(onGlass(colors.surface), colors.text, colors.borderStrong, line)
         solid -> dsFill("solid", tone, line)
-        else -> DSFill(colors.surface, ink, ink, line)
+        else -> DSFill(onGlass(colors.surface), ink, ink, line)
     }
 }
 

@@ -21,18 +21,19 @@ import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.dsFill
+import dev.opencode.designsystem.draw.onGlass
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSTheme
 import kotlin.math.roundToInt
 
-enum class DSAvatarSize { small, medium, large }
+enum class DSAvatarSize { small, medium, large, tiny }
 
 enum class DSAvatarContent { initials, icon, image }
 
 /**
  * A person or thing as [initials], a [glyph] or a picture. The initials also show while [source] is null. Without an
  * [accessibilityLabel] it is decoration, for use next to the name. [badge] is a `DSBadge`, centred on the edge of the circle
- * half way to the top end corner.
+ * half way to the top end corner. A `tiny` one stands beside a line of small text, with one initial at most and no badge.
  */
 @Composable
 fun DSAvatar(
@@ -45,7 +46,8 @@ fun DSAvatar(
     accessibilityLabel: String? = null,
     badge: (@Composable () -> Unit)? = null,
 ) {
-    if (badge != null) {
+    val tiny = size == DSAvatarSize.tiny
+    if (badge != null && !tiny) {
         Box(modifier) {
             DSAvatar(initials, Modifier, size, content, glyph, source, accessibilityLabel)
             Box(Modifier.matchParentSize().onAvatarEdge()) { badge() }
@@ -53,12 +55,13 @@ fun DSAvatar(
         return
     }
     val style = DSTheme.component("avatar")
-    val type = style.text("text")
+    val type = if (tiny) DSTheme.type.labelSmall else style.text("text")
     val side =
         when (size) {
             DSAvatarSize.small -> DSTheme.size.controlSm
             DSAvatarSize.medium -> DSTheme.size.controlMd
             DSAvatarSize.large -> DSTheme.size.controlLg
+            DSAvatarSize.tiny -> DSTheme.size.iconMd
         }
     // Grows with the user's text size, so the initials always fit.
     val textScale =
@@ -71,7 +74,7 @@ fun DSAvatar(
     val fill = dsFill(style.option("fill"), stroke = style.stroke("stroke"))
     DSContainer(
         // Behind a picture the fill would only show as a fringe, and hide a border in its own colour.
-        fill = if (picture == null) fill else fill.copy(background = DSTheme.colors.surfaceSunken),
+        fill = if (picture == null) fill else fill.copy(background = onGlass(DSTheme.colors.surfaceSunken)),
         shape = style.shape("radius"),
         modifier =
             modifier
@@ -89,17 +92,20 @@ fun DSAvatar(
                 DSGlyphMark(
                     glyph,
                     when (size) {
-                        DSAvatarSize.small -> DSTheme.size.iconSm
+                        DSAvatarSize.small, DSAvatarSize.tiny -> DSTheme.size.iconSm
                         DSAvatarSize.medium -> DSTheme.size.iconMd
                         DSAvatarSize.large -> DSTheme.size.iconLg
                     },
                 )
             picture != null ->
                 Image(picture, contentDescription = null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            else -> DSLabel(initials, type, maxLines = 1, direction = TextDirection.ContentOrLtr)
+            else -> DSLabel(if (tiny) initials.firstLetter() else initials, type, maxLines = 1, direction = TextDirection.ContentOrLtr)
         }
     }
 }
+
+/** The first character, whole. */
+internal fun String.firstLetter(): String = if (isEmpty()) this else take(offsetByCodePoints(0, 1))
 
 /** Puts the middle of what is inside on a circle's edge at 45 degrees, towards the top end corner. */
 private fun Modifier.onAvatarEdge(): Modifier =

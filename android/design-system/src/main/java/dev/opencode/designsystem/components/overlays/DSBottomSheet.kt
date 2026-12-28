@@ -47,6 +47,7 @@ import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.dsFill
+import dev.opencode.designsystem.draw.materialFill
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.dsShape
 
@@ -88,6 +89,8 @@ private fun BoxScope.SheetPanel(
     val inline = LocalInlineOverlay.current
     val space = DSTheme.space
     val stroke = style.stroke("stroke")
+    val fill = style.materialFill("material", dsFill("raised", stroke = stroke))
+    val line = fill.borderWidth
     val flat = CornerSize(0.dp)
     var height by remember { mutableIntStateOf(0) }
     var pulled by remember { mutableFloatStateOf(0f) }
@@ -112,12 +115,12 @@ private fun BoxScope.SheetPanel(
         contentAlignment = Alignment.BottomCenter,
     ) {
         DSContainer(
-            fill = dsFill("raised", stroke = stroke),
+            fill = fill,
             shape = style.shape("radius").copy(bottomStart = flat, bottomEnd = flat),
             modifier =
                 Modifier
                     // The border goes round the top and the sides; its bottom line lies below the screen.
-                    .offset(y = stroke)
+                    .offset(y = line)
                     .widthIn(max = DSTheme.size.touch * MAX_WIDTH_TOUCHES)
                     .fillMaxWidth()
                     .then(
@@ -143,7 +146,7 @@ private fun BoxScope.SheetPanel(
         ) {
             val foot = Modifier.padding(horizontal = space.screen).padding(top = space.sm, bottom = space.xl)
             OverlayColumn(
-                modifier = Modifier.windowInsetsPadding(insets).padding(bottom = stroke),
+                modifier = Modifier.windowInsetsPadding(insets).padding(bottom = line),
                 fills = detent != DSBottomSheetDetent.content,
                 head = {
                     SheetHead(

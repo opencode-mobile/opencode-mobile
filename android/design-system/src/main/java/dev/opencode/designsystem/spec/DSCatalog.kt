@@ -43,12 +43,13 @@ class DSComponentSpec(
     val style: Map<String, DSSettingSpec> = emptyMap(),
 )
 
-/** One style setting: a step of the token scale [type], or one of [options]. */
+/** One style setting: a step of the token scale [type], or one of [options]. [needs] are the values of other settings it works with. */
 @Immutable
 @Serializable
 class DSSettingSpec(
     val type: String? = null,
     val options: List<String> = emptyList(),
     val default: String,
+    val needs: Map<String, List<String>> = emptyMap(),
     val note: String? = null,
 )

@@ -78,6 +78,7 @@ import dev.opencode.designsystem.draw.DSPressable
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsInsetFocusRing
 import dev.opencode.designsystem.draw.focusRingRoom
+import dev.opencode.designsystem.draw.onGlass
 import dev.opencode.designsystem.draw.outset
 import dev.opencode.designsystem.draw.showsFocus
 import dev.opencode.designsystem.spec.DSGlyph
@@ -171,7 +172,7 @@ fun DSTable(
     val style = DSTheme.component("table")
     val card = style.option("container") == "card"
     val stroke = style.stroke("stroke")
-    val sunken = DSTheme.colors.surfaceSunken
+    val sunken = onGlass(DSTheme.colors.surfaceSunken)
     val headerFill = if (style.option("headerFill") == "sunken") sunken else Color.Transparent
     val stripes = style.option("stripes") == "rows"
     val ground = if (card) DSTheme.colors.surface else LocalDSRowGround.current ?: LocalDSScreenColor.current ?: DSTheme.colors.bg

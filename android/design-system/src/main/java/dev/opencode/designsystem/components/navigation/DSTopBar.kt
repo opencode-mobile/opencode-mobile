@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,6 +43,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.actions.BarLabels
 import dev.opencode.designsystem.components.actions.DSIconButtonEmphasis
+import dev.opencode.designsystem.components.actions.LocalDSOnBar
 import dev.opencode.designsystem.components.feedback.DSStatusLabelTone
 import dev.opencode.designsystem.components.feedback.StatusDot
 import dev.opencode.designsystem.components.feedback.ink
@@ -73,7 +75,9 @@ enum class DSTopBarLeading { none, back, close, menu }
  * do not fit on one line, Buttons with a glyph drop their label, and then the last go on a line of their own. [actionsContent] replaces [actions], for something other than icon buttons. Without a [title] the
  * bar holds only its buttons; give the page a heading of its own. [status] is the state of what the page is about: its dot
  * stands before the title, which takes its colour and, in the row, a second line before it is cut short. [search] is a
- * `DSSearchField` that fills the row in place of the title, the subtitle and the [status], at either [size].
+ * `DSSearchField` that fills the row in place of the title, the subtitle and the [status], at either [size]. [below] is one part under
+ * them, such as Chips, which stays while the page scrolls. Put a row that scrolls sideways in a `DSEdgeToEdge` of the kind `scroll`, as on
+ * a page, so that it runs to both edges.
  */
 @Composable
 fun DSTopBar(
@@ -90,6 +94,7 @@ fun DSTopBar(
     actionsContent: (@Composable () -> Unit)? = null,
     scrolled: Boolean = false,
     search: (@Composable () -> Unit)? = null,
+    below: (@Composable () -> Unit)? = null,
 ) {
     val style = DSTheme.component("topBar")
     val centered = style.option("titleAlign") == "center"
@@ -100,6 +105,7 @@ fun DSTopBar(
         when {
             // The wash of the scaffold around shows through until the page scrolls.
             LocalDSWashed.current && !scrolled -> Color.Transparent
+            search != null && style.option("searchFill") == "raised" -> colors.surfaceRaised
             style.option("fill") == "surface" -> colors.surface
             style.option("fill") == "transparent" -> Color.Transparent
             else -> colors.bg
@@ -132,98 +138,106 @@ fun DSTopBar(
             ruleColor
         },
     ) {
-        Column(
-            Modifier
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
-                .padding(vertical = DSTheme.space.xs)
-                .padding(bottom = rule),
-        ) {
-            TopBarRow(
-                centered = centered,
-                minHeight = DSTheme.size.controlLg,
-                labels = labels,
-                // A large title has a place of its own below the row.
-                titleRoom =
-                    when {
-                        search != null ->
+        CompositionLocalProvider(LocalDSOnBar provides true) {
+            Column(
+                Modifier
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
+                    .padding(top = DSTheme.space.xs, bottom = if (below == null) DSTheme.space.xs else DSTheme.space.sm)
+                    .padding(bottom = rule),
+            ) {
+                TopBarRow(
+                    centered = centered,
+                    minHeight = DSTheme.size.controlLg,
+                    labels = labels,
+                    // A large title has a place of its own below the row.
+                    titleRoom =
+                        when {
+                            search != null ->
 
-                            fun MeasureScope.(): Int = SEARCHABLE.roundToPx()
-                        title == null || large -> null
-                        else -> readableTitle(title, style.text("titleText"), status != null)
+                                fun MeasureScope.(): Int = SEARCHABLE.roundToPx()
+                            title == null || large -> null
+                            else -> readableTitle(title, style.text("titleText"), status != null)
+                        },
+                    titleFills = search != null,
+                    gap = if (closeGlyph) DSTheme.space.xs else DSTheme.space.sm,
+                    leading = {
+                        val hang = buttonHang(buttons)
+                        when {
+                            leadingContent != null ->
+                                Box(
+                                    Modifier.padding(start = DSTheme.space.screen, end = DSTheme.space.sm),
+                                ) { BesideCircles(buttons, labels, leadingContent) }
+                            glyph != null ->
+                                Box(Modifier.padding(start = hang, end = if (closeGlyph) DSTheme.space.xs else DSTheme.space.sm)) {
+                                    BarActionButton(DSBarAction(glyph, leadingLabel.orEmpty(), onClick = onLeading), buttons)
+                                }
+                            else -> Box(Modifier.padding(start = DSTheme.space.screen))
+                        }
                     },
-                titleFills = search != null,
-                gap = if (closeGlyph) DSTheme.space.xs else DSTheme.space.sm,
-                leading = {
-                    val hang = buttonHang(buttons)
-                    when {
-                        leadingContent != null ->
-                            Box(
-                                Modifier.padding(start = DSTheme.space.screen, end = DSTheme.space.sm),
-                            ) { BesideCircles(buttons, labels, leadingContent) }
-                        glyph != null ->
-                            Box(Modifier.padding(start = hang, end = if (closeGlyph) DSTheme.space.xs else DSTheme.space.sm)) {
-                                BarActionButton(DSBarAction(glyph, leadingLabel.orEmpty(), onClick = onLeading), buttons)
-                            }
-                        else -> Box(Modifier.padding(start = DSTheme.space.screen))
+                    title = {
+                        if (search != null) {
+                            search()
+                            return@TopBarRow
+                        }
+                        val type = style.text("titleText")
+                        val readable = if (large && status == null) Modifier.onlyWhenReadable(title, type) else Modifier
+                        val hidden = if (large && !scrolled) Modifier.clearAndSetSemantics {} else Modifier
+                        BarTitle(
+                            title = title,
+                            subtitle = subtitle,
+                            status = status,
+                            type = type,
+                            centered = centered,
+                            // One nobody sees must not make the row taller.
+                            maxLines = if (status == null || (large && !scrolled)) 1 else 2,
+                            subtitleLines = 1,
+                            modifier =
+                                Modifier
+                                    .graphicsLayer { alpha = rowTitle.coerceIn(0f, 1f) }
+                                    .then(readable)
+                                    .then(hidden),
+                        )
+                    },
+                    actions = {
+                        if (actionsContent != null) {
+                            Box(Modifier.padding(start = DSTheme.space.sm, end = DSTheme.space.screen)) { actionsContent() }
+                        } else if (actions.isEmpty()) {
+                            Box(Modifier.padding(end = DSTheme.space.screen))
+                        } else {
+                            val end = if (actions.last().showsItsEdge()) DSTheme.space.screen else buttonHang(buttons)
+                            BesideCircles(
+                                buttons,
+                                labels,
+                            ) { BarActions(actions, buttons, Modifier.padding(start = DSTheme.space.sm, end = end)) }
+                        }
+                    },
+                )
+                if (large) {
+                    val motion = DSTheme.motion
+                    AnimatedVisibility(
+                        visible = !scrolled,
+                        enter = expandVertically(motion.standardSpec()) + fadeIn(motion.standardSpec()),
+                        exit = shrinkVertically(motion.standardSpec()) + fadeOut(motion.standardSpec()),
+                    ) {
+                        BarTitle(
+                            title = title,
+                            subtitle = subtitle,
+                            status = status,
+                            type = style.text("largeTitleText"),
+                            centered = centered,
+                            maxLines = Int.MAX_VALUE,
+                            subtitleLines = Int.MAX_VALUE,
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = DSTheme.space.screen)
+                                    .padding(top = DSTheme.space.xs, bottom = DSTheme.space.md),
+                        )
                     }
-                },
-                title = {
-                    if (search != null) {
-                        search()
-                        return@TopBarRow
-                    }
-                    val hidden = if (large && !scrolled) Modifier.clearAndSetSemantics {} else Modifier
-                    BarTitle(
-                        title = title,
-                        subtitle = subtitle,
-                        status = status,
-                        type = style.text("titleText"),
-                        centered = centered,
-                        // One nobody sees must not make the row taller.
-                        maxLines = if (status == null || (large && !scrolled)) 1 else 2,
-                        subtitleLines = 1,
-                        modifier =
-                            Modifier
-                                .graphicsLayer { alpha = rowTitle.coerceIn(0f, 1f) }
-                                .then(if (large && status == null) Modifier.onlyWhenReadable(title, style.text("titleText")) else Modifier)
-                                .then(hidden),
-                    )
-                },
-                actions = {
-                    if (actionsContent != null) {
-                        Box(Modifier.padding(start = DSTheme.space.sm, end = DSTheme.space.screen)) { actionsContent() }
-                    } else if (actions.isEmpty()) {
-                        Box(Modifier.padding(end = DSTheme.space.screen))
-                    } else {
-                        val end = if (actions.last().showsItsEdge()) DSTheme.space.screen else buttonHang(buttons)
-                        BesideCircles(
-                            buttons,
-                            labels,
-                        ) { BarActions(actions, buttons, Modifier.padding(start = DSTheme.space.sm, end = end)) }
-                    }
-                },
-            )
-            if (large) {
-                val motion = DSTheme.motion
-                AnimatedVisibility(
-                    visible = !scrolled,
-                    enter = expandVertically(motion.standardSpec()) + fadeIn(motion.standardSpec()),
-                    exit = shrinkVertically(motion.standardSpec()) + fadeOut(motion.standardSpec()),
-                ) {
-                    BarTitle(
-                        title = title,
-                        subtitle = subtitle,
-                        status = status,
-                        type = style.text("largeTitleText"),
-                        centered = centered,
-                        maxLines = Int.MAX_VALUE,
-                        subtitleLines = Int.MAX_VALUE,
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = DSTheme.space.screen)
-                                .padding(top = DSTheme.space.xs, bottom = DSTheme.space.md),
-                    )
+                }
+                below?.let {
+                    val margin = DSTheme.component("screenScaffold").space("padX")
+                    Box(Modifier.fillMaxWidth().padding(horizontal = margin).padding(top = DSTheme.space.sm)) { it() }
                 }
             }
         }

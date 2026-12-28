@@ -11,12 +11,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import dev.opencode.designsystem.components.actions.DSIconButtonEmphasis
+import dev.opencode.designsystem.components.actions.iconButtonFill
 import dev.opencode.designsystem.components.data.DSBadge
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSPressable
 import dev.opencode.designsystem.draw.DSTone
 import dev.opencode.designsystem.draw.dsFill
+import dev.opencode.designsystem.draw.materialFill
 import dev.opencode.designsystem.draw.rememberDSPress
 import dev.opencode.designsystem.theme.DSTheme
 
@@ -31,7 +33,7 @@ fun DSFloatingDock(
     val inverse = style.option("fill") == "inverse"
     val gap = DSTheme.space.sm
     DSContainer(
-        fill = dsFill(style.option("fill"), stroke = style.stroke("stroke")),
+        fill = style.materialFill("material", dsFill(style.option("fill"), stroke = style.stroke("stroke"))),
         shape = style.shape("radius"),
         modifier = modifier.semantics { accessibilityLabel?.let { contentDescription = it } },
         elevation = style.elevation("elevation"),
@@ -60,7 +62,7 @@ private fun DockButton(
                 // The inverse fill is the primary colour in most styles, so the button swaps with it.
                 if (inverse) solid.copy(background = colors.surface, content = colors.text) else solid
             }
-            DSIconButtonEmphasis.secondary -> dsFill(style.option("secondaryFill"), stroke = stroke)
+            DSIconButtonEmphasis.secondary -> style.iconButtonFill(action.emphasis)
             DSIconButtonEmphasis.tertiary -> dsFill("ghost").copy(content = if (inverse) colors.textInverse else colors.text)
             DSIconButtonEmphasis.danger -> dsFill("ghost").copy(content = colors.danger)
         }

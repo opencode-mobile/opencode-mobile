@@ -20,7 +20,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.translate
@@ -29,10 +31,12 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import dev.opencode.designsystem.components.data.DSBadge
 import dev.opencode.designsystem.components.data.DSBadgeKind
+import dev.opencode.designsystem.components.data.DSBadgeTone
 import dev.opencode.designsystem.components.layout.LocalDSBesideBar
 import dev.opencode.designsystem.components.layout.LocalDSBesideSide
 import dev.opencode.designsystem.components.layout.LocalDSBottomBarKind
@@ -41,7 +45,9 @@ import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.dsFill
+import dev.opencode.designsystem.draw.materialFill
 import dev.opencode.designsystem.spec.DSGlyph
+import dev.opencode.designsystem.spec.DSTypeRole
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.dsShape
@@ -62,7 +68,8 @@ class DSTabBarItem(
 
 /**
  * Switches between the main places of an app. A docked bar's fill reaches under the system navigation bar. A floating one
- * keeps clear of it and of the screen's edges, and a Screen Scaffold lets the content scroll on under it. The scaffold's
+ * keeps clear of it and of the screen's edges, and a Screen Scaffold lets the content scroll on under it, as it does under a glass bar
+ * and one that the page fades out behind. The scaffold's
  * `besideBar` button stands beside a floating bar, or on a docked one, whose items then keep clear of it. Beside the scaffold's
  * `side` it draws nothing.
  */
@@ -82,9 +89,14 @@ fun DSTabBar(
     }
     val style = DSTheme.component("tabBar")
     val floating = style.option("container") == "floating"
-    LocalDSBottomBarKind.current?.NotePlaces(floating)
-    val stroke = style.stroke("stroke")
-    val border = DSTheme.colors.border
+    val fades = !floating && style.option("fill") == "fade"
+    val kind = LocalDSBottomBarKind.current
+    // Outside a scaffold there is no page behind the bar, and what stands above it stays as it is.
+    val reach = if (kind == null) DSTheme.space.none else DSTheme.size.touch * 2
+    kind?.NotePlaces(floats = floating || fades || style.asksForGlass("material"))
+    val stroke = if (fades) DSTheme.stroke.none else style.stroke("stroke")
+    val inset = style.space("inset")
+    val fill = style.barFill(if (floating) stroke else DSTheme.stroke.none)
     val space = DSTheme.space
     val beside = LocalDSBesideBar.current
     val pill = style.option("indicator") == "pill"
@@ -110,16 +122,19 @@ fun DSTabBar(
                 )
         }
     DSContainer(
-        fill = style.barFill(if (floating) stroke else DSTheme.stroke.none),
+        fill = if (floating) fill else fill.copy(borderWidth = space.none),
         shape = if (floating) style.shape("radius") else dsShape(DSTheme.shape.none),
         modifier =
             if (floating) {
                 modifier
                     .windowInsetsPadding(WindowInsets.navigationBars)
-                    .padding(start = space.screen, end = maxOf(space.screen, beside), bottom = space.md)
+                    .padding(start = inset, end = maxOf(inset, beside), bottom = space.md)
                     .fillMaxWidth()
             } else {
-                modifier.fillMaxWidth().edgeRule(stroke, top = true) { border }
+                modifier
+                    .fillMaxWidth()
+                    .then(if (fades) Modifier.fadesThePage(DSTheme.colors.bgSubtle, reach) else Modifier)
+                    .barEdge(fill, stroke)
             },
         elevation = style.elevation("elevation"),
     ) {
@@ -139,11 +154,15 @@ fun DSTabBar(
     }
 }
 
-/** What the bar itself is filled with. [stroke] is its border; a docked bar draws a rule instead. */
+/** What the bar itself is filled with, nothing when the page fades out behind it. [stroke] is its border; a docked bar draws a rule instead. */
 @Composable
 internal fun DSComponentStyle.barFill(stroke: Dp): DSFill {
     val surface = dsFill("surface", stroke = stroke)
-    return if (option("fill") == "bg") surface.copy(background = DSTheme.colors.bg) else surface
+    return when (option("fill")) {
+        "surface" -> materialFill("material", surface)
+        "fade" if option("container") == "docked" -> DSFill(Color.Transparent, surface.content)
+        else -> materialFill("material", surface.copy(background = DSTheme.colors.bg))
+    }
 }
 
 @Composable
@@ -160,7 +179,7 @@ private fun RowScope.TabBarItem(
     val rounded = style.option("container") == "floating" || indicator == "pill"
     val content =
         when {
-            !selected -> DSTheme.colors.textMuted
+            !selected -> style.color("restColor")
             indicator == "pill" -> colors.onSoft
             indicator == "block" -> colors.onSolid
             else -> colors.on
@@ -172,6 +191,8 @@ private fun RowScope.TabBarItem(
             else -> Color.Transparent
         }
     val label = item.accessibilityLabel
+    val glyph = if (style.option("glyphSize") == "iconLg") DSTheme.size.iconLg else DSTheme.size.iconMd
+    val tone = enumValueOf<DSBadgeTone>(style.option("badgeTone"))
     EdgePressable(
         index = index,
         onClick = onClick,
@@ -200,16 +221,43 @@ private fun RowScope.TabBarItem(
             verticalArrangement = Arrangement.spacedBy(DSTheme.space.xxs, Alignment.CenterVertically),
         ) {
             Box(contentAlignment = Alignment.Center) {
-                DSGlyphMark(item.glyph, DSTheme.size.iconMd, solid = selected && style.option("selectedGlyph") == "solid")
-                item.badge?.let { DSBadge(Modifier.onGlyphCorner(DSTheme.size.iconMd, inside = true), DSBadgeKind.count, count = it) }
-                if (item.dot && item.badge == null) DSBadge(Modifier.onGlyphCorner(DSTheme.size.iconMd, inside = true))
+                DSGlyphMark(item.glyph, glyph, solid = selected && style.option("selectedGlyph") == "solid")
+                item.badge?.let { DSBadge(Modifier.onGlyphCorner(glyph, inside = true), DSBadgeKind.count, tone, it) }
+                if (item.dot && item.badge == null) DSBadge(Modifier.onGlyphCorner(glyph, inside = true), tone = tone)
             }
             if (labels == DSTabBarLabels.always || labels == DSTabBarLabels.selected && selected) {
-                DSLabel(item.label, style.text("text"), maxLines = 1, align = TextAlign.Center)
+                DSLabel(item.label, style.itemText(selected), maxLines = 1, align = TextAlign.Center)
             }
         }
     }
 }
+
+/** The type of an item's label. Items share the bar's width equally, so nothing moves when one of them gets the bolder one. */
+@Composable
+internal fun DSComponentStyle.itemText(selected: Boolean): DSTypeRole {
+    val type = text("text")
+    if (selected || option("restWeight") == "same") return type
+    return DSTypeRole(type.text.copy(fontWeight = FontWeight.Normal), type.family, type.uppercase)
+}
+
+/**
+ * The page fading out to [color] behind a docked bar: from nothing, [reach] above the bar, to most of it at the bar's top edge and all
+ * of it at the bottom of the screen.
+ */
+private fun Modifier.fadesThePage(
+    color: Color,
+    reach: Dp,
+): Modifier =
+    drawWithCache {
+        val above = reach.toPx()
+        val all = above + size.height
+        val stops = arrayOf(0f to color.copy(alpha = 0f), above / all to color.copy(alpha = FADE_AT_BAR), 1f to color)
+        val fade = Brush.verticalGradient(*stops, startY = -above, endY = size.height)
+        onDrawBehind { drawRect(fade, Offset(0f, -above), Size(size.width, all)) }
+    }
+
+/** How much of the page is gone at the bar's top edge. */
+private const val FADE_AT_BAR = 0.8f
 
 /** The `bar` indicator, on the item's top edge. */
 @Composable

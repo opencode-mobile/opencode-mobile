@@ -63,6 +63,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.draw.focusShape
+import dev.opencode.designsystem.draw.onGlass
 import dev.opencode.designsystem.draw.settle
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
@@ -439,7 +440,7 @@ private fun DSComponentStyle.dayColors(): DatePickerColors {
         selectedDayContainerColor = main(),
         todayContentColor = line,
         todayDateBorderColor = line,
-        dayInSelectionRangeContainerColor = if (soft) colors.accentSoft else colors.surfaceSunken,
+        dayInSelectionRangeContainerColor = if (soft) colors.accentSoft else onGlass(colors.surfaceSunken),
         dayInSelectionRangeContentColor = if (soft) colors.onAccentSoft else colors.text,
         dividerColor = colors.border,
     )
@@ -449,7 +450,7 @@ private fun DSComponentStyle.dayColors(): DatePickerColors {
 private fun DSComponentStyle.timeColors(): TimePickerColors {
     val colors = DSTheme.colors
     return TimePickerDefaults.colors(
-        clockDialColor = colors.surfaceSunken,
+        clockDialColor = onGlass(colors.surfaceSunken),
         clockDialSelectedContentColor = onMain(),
         clockDialContentColor = colors.text,
         selectorColor = main(),
@@ -460,7 +461,7 @@ private fun DSComponentStyle.timeColors(): TimePickerColors {
         periodSelectorSelectedContentColor = colors.onAccentSoft,
         periodSelectorContentColor = colors.textMuted,
         timeSelectorSelectedContainerColor = colors.accentSoft,
-        timeSelectorContainerColor = colors.surfaceSunken,
+        timeSelectorContainerColor = onGlass(colors.surfaceSunken),
         timeSelectorSelectedContentColor = colors.onAccentSoft,
         timeSelectorContentColor = colors.text,
     )
@@ -481,7 +482,7 @@ private fun fieldColors(): TimeInputColors {
                 focusedTextColor = colors.onAccentSoft,
                 unfocusedTextColor = colors.text,
                 focusedContainerColor = colors.accentSoft,
-                unfocusedContainerColor = colors.surfaceSunken,
+                unfocusedContainerColor = onGlass(colors.surfaceSunken),
                 cursorColor = colors.accentText,
                 focusedBorderColor = colors.focus,
                 unfocusedBorderColor = Color.Transparent,

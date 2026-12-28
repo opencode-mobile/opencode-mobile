@@ -18,6 +18,7 @@ import dev.opencode.designsystem.draw.DSPressable
 import dev.opencode.designsystem.draw.DSTone
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsNaturalWidth
+import dev.opencode.designsystem.draw.materialFill
 import dev.opencode.designsystem.draw.rememberDSPress
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSComponentStyle
@@ -92,6 +93,6 @@ fun DSFloatingActionButton(
 internal fun DSComponentStyle.fabFill(): DSFill =
     when (val color = option("color")) {
         // A light button needs its edge, whatever `stroke` says.
-        "surface" -> dsFill("raised", stroke = DSTheme.stroke.hairline)
+        "surface" -> materialFill("material", dsFill("raised", stroke = DSTheme.stroke.hairline))
         else -> dsFill("solid", DSTone.of(color), stroke("stroke"))
     }

@@ -54,6 +54,7 @@ fun DSSectionHeader(
                     when (style.option("color")) {
                         "accent" -> colors.accentText
                         "text" -> colors.text
+                        "textSubtle" -> colors.textSubtle
                         else -> colors.textMuted
                     },
             )

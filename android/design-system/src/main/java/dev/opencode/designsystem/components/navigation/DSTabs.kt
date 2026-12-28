@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
@@ -157,7 +158,7 @@ fun DSTabs(
                     DSLabel(item.label, style.text("text"), room.padding(vertical = space.xs), maxLines = 1, align = TextAlign.Center)
                     item.trailingIcon?.let {
                         if (pill) {
-                            Spacer(Modifier.width(DSTheme.stroke.hairline).fillMaxHeight().background(DSTheme.colors.borderStrong))
+                            Spacer(Modifier.size(DSTheme.stroke.hairline, DSTheme.size.iconMd).background(DSTheme.colors.borderStrong))
                         }
                         DSGlyphMark(it, DSTheme.size.iconSm)
                     }

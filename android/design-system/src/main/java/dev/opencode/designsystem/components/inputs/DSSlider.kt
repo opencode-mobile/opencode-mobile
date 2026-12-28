@@ -54,6 +54,7 @@ import dev.opencode.designsystem.draw.dsFocusRing
 import dev.opencode.designsystem.draw.dsNaturalWidth
 import dev.opencode.designsystem.draw.focusRingRoom
 import dev.opencode.designsystem.draw.focusShape
+import dev.opencode.designsystem.draw.onGlass
 import dev.opencode.designsystem.draw.tone
 import dev.opencode.designsystem.draw.trackThickness
 import dev.opencode.designsystem.theme.DSComponentStyle
@@ -166,7 +167,7 @@ fun DSSlider(
 internal fun DSComponentStyle.sliderTrackColor(): Color =
     when (option("trackColor")) {
         "border" -> DSTheme.colors.border
-        "sunken" -> DSTheme.colors.surfaceSunken
+        "sunken" -> onGlass(DSTheme.colors.surfaceSunken)
         else -> DSTheme.colors.borderStrong
     }
 

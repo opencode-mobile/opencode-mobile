@@ -38,24 +38,24 @@ internal class ScaffoldPlaces(
     val pageEnd: Int = if (isDocked) minOf(height - keyboard, bar) else height - keyboard
     val page: Int = (pageEnd - head).coerceAtLeast(0)
 
-    /** The top of the strip with the gap over it, and what lies over the page from there. */
+    /** The top of the strip with the gap over it, and what lies over the page from there, or from a bar that has gone up with the keyboard. */
     val strip: Int = barAtRest - strip
-    val covered: Int = (pageEnd - this.strip).coerceAtLeast(0)
+    val covered: Int = (pageEnd - if (rises) minOf(this.strip, bar) else this.strip).coerceAtLeast(0)
 
     /** The room that a control in the corner has, with a keyboard or without. */
     val corner: Int = ((if (isDocked) barAtRest else height) - head).coerceAtLeast(0)
 
     /** How much a control in the corner [high] lies over the page above what [covered] says. */
-    fun over(high: Int): Int = (pageEnd - (strip - high)).coerceAtLeast(0) - covered
+    fun over(high: Int): Int = (pageEnd - (strip - high) - covered).coerceAtLeast(0)
 
     /** Whether the keyboard covers all of a part that starts at [top] and does not rise. Such a part is not there. */
     fun hides(top: Int): Boolean = keyboard > 0 && top >= edge
 
     /** The lower edge of a message, over what stands at the bottom, which starts at [top]. */
-    fun message(top: Int): Int = minOf(top, pageEnd)
+    fun message(top: Int): Int = minOf(top, if (rises) minOf(pageEnd, bar) else pageEnd)
 }
 
-/** What the bar at the bottom of a scaffold says of itself. */
+/** What the bar at the bottom of a scaffold says of itself. It lies over the page also where its glass is drawn solid, so nothing moves with a system setting. */
 @Stable
 internal class BottomBarKind {
     private var staying by mutableIntStateOf(0)
@@ -76,6 +76,14 @@ internal class BottomBarKind {
                 staying--
                 if (floats) floating--
             }
+        }
+
+    /** For a bar that does not lead to places. */
+    @Composable
+    fun NoteOver(floats: Boolean) =
+        DisposableEffect(this, floats) {
+            if (floats) floating++
+            onDispose { if (floats) floating-- }
         }
 }
 

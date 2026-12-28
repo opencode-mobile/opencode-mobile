@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.Dp
 import dev.opencode.designsystem.components.data.localPercent
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
+import dev.opencode.designsystem.draw.onGlass
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSTheme
 
@@ -45,7 +46,7 @@ fun DSProgressRing(
     val sizes = DSTheme.size
     val small = size == DSProgressRingSize.small
     val large = size == DSProgressRingSize.large
-    val track = if (style.option("trackColor") == "sunken") colors.surfaceSunken else colors.border
+    val track = if (style.option("trackColor") == "sunken") onGlass(colors.surfaceSunken) else colors.border
     val stroke = maxOf(style.stroke("stroke"), DSTheme.stroke.hairline)
     val cap = if (style.option("cap") == "round") StrokeCap.Round else StrokeCap.Butt
     val fraction = progressFraction(value, complete)

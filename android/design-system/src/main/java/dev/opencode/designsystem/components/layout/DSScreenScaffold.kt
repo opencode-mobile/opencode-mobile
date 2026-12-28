@@ -75,8 +75,10 @@ import dev.opencode.designsystem.components.actions.SwipedRows
 import dev.opencode.designsystem.components.actions.closesSwipedRow
 import dev.opencode.designsystem.components.navigation.DSPlacesFocus
 import dev.opencode.designsystem.components.navigation.LocalDSPlacesFocus
+import dev.opencode.designsystem.draw.LocalDSInGlass
 import dev.opencode.designsystem.draw.ScrollStop
 import dev.opencode.designsystem.draw.holdFocus
+import dev.opencode.designsystem.draw.isGlassHere
 import dev.opencode.designsystem.draw.passesFocusOn
 import dev.opencode.designsystem.draw.scrollsWithKeys
 import dev.opencode.designsystem.draw.showsFocus
@@ -319,18 +321,26 @@ private fun ScaffoldBody(
     }
 
     // Below it the same room as below the bar, so the middles of the two line up.
-    val barFloats = DSTheme.component("tabBar").option("container") == "floating"
+    val tabBar = DSTheme.component("tabBar")
+    val barFloats = tabBar.option("container") == "floating"
+    val aside = if (barFloats) tabBar.space("inset") else padX
+    val onGlass = LocalDSInGlass.current || !barFloats && tabBar.isGlassHere("material")
     val button: @Composable () -> Unit = {
         besideBar?.takeIf { !besideSide }?.let {
             Box(
                 Modifier
                     .windowInsetsPadding(WindowInsets.navigationBars)
-                    .padding(end = padX, bottom = if (barFloats) space.md else space.none),
-            ) { it() }
+                    .padding(end = aside, bottom = if (barFloats) space.md else space.none),
+            ) {
+                // On a docked bar it stands inside the bar's glass.
+                CompositionLocalProvider(LocalDSInGlass provides onGlass, content = it)
+            }
         }
     }
     val bar: @Composable () -> Unit = {
-        val room = if (besideBar == null) space.none else DSTheme.size.controlLg + space.sm * 2 + padX
+        // The button is as wide as a regular Floating Action Button.
+        val between = if (barFloats) tabBar.space("besideGap") else space.sm
+        val room = if (besideBar == null) space.none else aside + DSTheme.size.controlLg + space.sm + between
         if (bottomBar != null) {
             // One that rises stands on the keyboard and has no system bar under it.
             Box(if (kind.stays) Modifier else Modifier.consumeWindowInsets(ime), propagateMinConstraints = true) {

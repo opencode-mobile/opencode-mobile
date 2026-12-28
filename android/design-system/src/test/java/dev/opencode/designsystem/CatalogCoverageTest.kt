@@ -72,7 +72,11 @@ class CatalogCoverageTest {
             )
 
         /** Enum entries that are no choice of the catalogue. */
-        val notInCatalogue = setOf<String>()
+        val notInCatalogue =
+            setOf(
+                // The size is Avatar's own. The group of the catalogue is not asked for this one.
+                "avatarGroup.size: tiny",
+            )
 
         /** Content with another name in Kotlin. */
         val contentNames =

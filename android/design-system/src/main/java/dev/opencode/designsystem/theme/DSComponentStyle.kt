@@ -63,6 +63,14 @@ class DSComponentStyle internal constructor(
     /** An options setting whose words are `true` and `false`. */
     fun flag(key: String): Boolean = option(key) == "true"
 
+    /** Whether the `material` setting [key] is `glass` and the settings that it needs have values it works with. */
+    fun asksForGlass(key: String): Boolean {
+        val asked = value(key) ?: return false
+        val spec = settings.getValue(key).spec
+        if (spec.type != "material") return fail("$id.$key is ${spec.type ?: "an option"}, not material") ?: false
+        return asked == "glass" && spec.needs.all { (needed, values) -> value(needed) in values }
+    }
+
     private fun <T : Any> token(
         key: String,
         type: String,

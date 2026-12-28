@@ -91,6 +91,7 @@ import dev.opencode.designsystem.draw.actionsWith
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsInsetFocusRing
 import dev.opencode.designsystem.draw.focusShape
+import dev.opencode.designsystem.draw.onGlass
 import dev.opencode.designsystem.draw.outset
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSComponentStyle
@@ -552,7 +553,7 @@ private fun Modifier.placeMark(
 ): Modifier {
     val mark = style.option("place")
     if (mark == "empty") return this
-    val sunken = DSTheme.colors.surfaceSunken
+    val sunken = onGlass(DSTheme.colors.surfaceSunken)
     val accent = DSTheme.colors.accentText
     val thick = DSTheme.stroke.thick
     val radius = style.radius("liftRadius")

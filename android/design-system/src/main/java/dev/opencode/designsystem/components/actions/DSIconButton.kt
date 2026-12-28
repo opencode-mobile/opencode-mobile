@@ -132,8 +132,14 @@ private fun IconButtonMark(
 internal fun DSComponentStyle.iconButtonFill(emphasis: DSIconButtonEmphasis): DSFill =
     when (emphasis) {
         DSIconButtonEmphasis.primary -> dsFill("solid", DSTone.of(option("primaryColor")), stroke("stroke"))
-        DSIconButtonEmphasis.secondary -> dsFill(option("secondaryFill"), DSTone.neutral, stroke("stroke"))
-        DSIconButtonEmphasis.tertiary -> dsFill("ghost")
+        DSIconButtonEmphasis.secondary -> {
+            val fill = dsFill(option("secondaryFill"), DSTone.neutral, stroke("stroke"))
+            if (option("secondaryColor") == "accent") fill.copy(content = DSTheme.colors.accentText) else fill
+        }
+        DSIconButtonEmphasis.tertiary -> {
+            val content = if (LocalDSOnBar.current) DSTheme.colors.text else color("tertiaryColor")
+            dsFill("ghost").copy(content = content)
+        }
         DSIconButtonEmphasis.danger -> dsFill("ghost").copy(content = DSTheme.colors.danger)
     }
 
@@ -206,6 +212,9 @@ internal data class GlyphRoom(
 ) : ParentDataModifier {
     override fun Density.modifyParentData(parentData: Any?): Any = this@GlyphRoom
 }
+
+/** True on a Top Bar or a Toolbar, where a plain icon button has the bar's content colour. */
+internal val LocalDSOnBar = staticCompositionLocalOf { false }
 
 /** True at the end of a List Item, where a plain icon button puts its glyph, not its circle, on the row's edge. */
 internal val LocalDSRowEnd = staticCompositionLocalOf { false }

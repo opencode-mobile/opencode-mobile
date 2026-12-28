@@ -11,19 +11,27 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import dev.opencode.designsystem.components.actions.LocalDSOnBar
+import dev.opencode.designsystem.components.layout.LocalDSBottomBarKind
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.dsFill
+import dev.opencode.designsystem.draw.materialFill
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.dsShape
 
 enum class DSToolbarPlacement { bottom, inline }
 
-/** Actions for the current screen or selection. At the `bottom` its fill reaches under the system navigation bar. */
+/**
+ * Actions for the current screen or selection. At the `bottom` its fill reaches under the system navigation bar. In a style where it is
+ * glass there, a Screen Scaffold lets the content scroll on under it.
+ */
 @Composable
 fun DSToolbar(
     actions: List<DSBarAction>,
@@ -76,14 +84,17 @@ private fun ToolbarBar(
 ) {
     val style = DSTheme.component("toolbar")
     val stroke = style.stroke("stroke")
-    val border = DSTheme.colors.border
     val surface = dsFill("surface", stroke = if (inline) stroke else DSTheme.stroke.none)
+    val own = if (style.option("fill") == "bg") surface.copy(background = DSTheme.colors.bg) else surface
+    // One in the page is always solid.
+    val fill = if (inline) own else style.materialFill("material", own)
+    LocalDSBottomBarKind.current?.NoteOver(!inline && style.asksForGlass("material"))
     DSContainer(
-        fill = if (style.option("fill") == "bg") surface.copy(background = DSTheme.colors.bg) else surface,
+        fill = if (inline) fill else fill.copy(borderWidth = 0.dp),
         shape = if (inline) DSTheme.component("surface").shape("radius") else dsShape(DSTheme.shape.none),
         modifier =
             modifier
-                .then(if (inline) Modifier else Modifier.fillMaxWidth().edgeRule(stroke, top = true) { border })
+                .then(if (inline) Modifier else Modifier.fillMaxWidth().barEdge(fill, stroke))
                 .semantics { accessibilityLabel?.let { contentDescription = it } },
         elevation = style.elevation("elevation"),
     ) {
@@ -99,6 +110,6 @@ private fun ToolbarBar(
                     ).defaultMinSize(minHeight = DSTheme.size.controlLg)
                     .padding(horizontal = padX, vertical = padY),
             contentAlignment = Alignment.Center,
-        ) { actions() }
+        ) { CompositionLocalProvider(LocalDSOnBar provides true, content = actions) }
     }
 }

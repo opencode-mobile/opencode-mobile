@@ -75,6 +75,7 @@ import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.focusRingColor
 import dev.opencode.designsystem.draw.focusShape
 import dev.opencode.designsystem.draw.lineHeight
+import dev.opencode.designsystem.draw.onGlass
 import dev.opencode.designsystem.draw.overlayOpacity
 import dev.opencode.designsystem.draw.readable
 import dev.opencode.designsystem.spec.DSGlyph
@@ -309,7 +310,7 @@ private fun Words(
     val text = markdownText(inlines, looks, calls.image, type) { onLink(it) }
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     val code = style.option("inlineCode")
-    val sunken = DSTheme.colors.surfaceSunken
+    val sunken = onGlass(DSTheme.colors.surfaceSunken)
     val border = DSTheme.colors.border
     val hairline = DSTheme.stroke.hairline
     val pad = DSTheme.space.xs

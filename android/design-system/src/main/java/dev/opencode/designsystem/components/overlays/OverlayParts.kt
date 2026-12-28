@@ -62,6 +62,7 @@ import dev.opencode.designsystem.components.actions.DSButtonEmphasis
 import dev.opencode.designsystem.components.actions.DSButtonSize
 import dev.opencode.designsystem.components.actions.DSButtonWidth
 import dev.opencode.designsystem.components.layout.DSSplitRow
+import dev.opencode.designsystem.draw.LocalDSInGlass
 import dev.opencode.designsystem.draw.ScrollStop
 import dev.opencode.designsystem.draw.passesFocusOn
 import dev.opencode.designsystem.draw.settle
@@ -168,7 +169,7 @@ internal fun OverlayWindow(
     content: @Composable BoxScope.(OverlayMotion) -> Unit,
 ) {
     if (LocalInlineOverlay.current != null) {
-        if (open) Box(Modifier.fillMaxSize()) { content(OverlayMotion(null)) }
+        if (open) Box(Modifier.fillMaxSize()) { CompositionLocalProvider(LocalDSInGlass provides false) { content(OverlayMotion(null)) } }
         return
     }
     val shown = remember { MutableTransitionState(false) }
@@ -194,7 +195,8 @@ internal fun OverlayWindow(
         val progress = transition.animateFloat({ duration.spec(motion) }, label = "overlay") { if (it) 1f else 0f }
         val dim = transition.animateFloat({ scrim.spec(motion) }, label = "scrim") { if (it) 1f else 0f }
         Box(Modifier.passesFocusOn().within(LocalOverlayArea.current).fillMaxSize()) {
-            content(remember(progress, dim) { OverlayMotion(progress, dim) })
+            // Over a glass surface is not inside it.
+            CompositionLocalProvider(LocalDSInGlass provides false) { content(remember(progress, dim) { OverlayMotion(progress, dim) }) }
         }
     }
 }

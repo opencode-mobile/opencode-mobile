@@ -64,22 +64,39 @@ internal data class DSFill(
     val border: Color = Color.Transparent,
     val borderWidth: Dp = 0.dp,
     val underline: Boolean = false,
+    val material: DSFillMaterial = DSFillMaterial.solid,
 ) {
-    /** Only a filled control casts a shadow: [elevation], or none when there is no background. */
+    /** Only a filled control casts a shadow: [elevation], or none when there is no background or it is not solid. */
     @Composable
-    fun shadow(elevation: DSElevation): DSElevation = if (background.alpha == 0f) DSTheme.elevation.none else elevation
+    fun shadow(elevation: DSElevation): DSElevation =
+        if (background.alpha == 0f || material != DSFillMaterial.solid) DSTheme.elevation.none else elevation
 }
 
 /**
  * The spec's fill words (`solid`, `tonal`, `soft`, `outline`, `surface`, `raised`, `ghost`, `underline`, `sunken`, `inverse`) for [tone].
- * [stroke] is the component's `stroke` setting.
+ * [stroke] is the component's `stroke` setting. Inside glass the surface colours are a wash.
  */
 @Composable
 internal fun dsFill(
     word: String,
     tone: DSTone = DSTone.neutral,
     stroke: Dp = 0.dp,
-): DSFill = DSTheme.colors.fill(word, tone, stroke, DSTheme.stroke, DSTheme.state.solidBorder)
+): DSFill {
+    val colors = DSTheme.colors
+    val fill = colors.fill(word, tone, stroke, DSTheme.stroke, DSTheme.state.solidBorder)
+    return if (LocalDSInGlass.current && isSurface(word, tone)) fill.wash(colors) else fill
+}
+
+/** Whether [word] is one of the surface colours, not a colour of its own. */
+private fun isSurface(
+    word: String,
+    tone: DSTone,
+): Boolean =
+    when (word) {
+        "surface", "raised", "sunken" -> true
+        "tonal" -> tone == DSTone.neutral || tone == DSTone.primary
+        else -> false
+    }
 
 internal fun DSColors.fill(
     word: String,

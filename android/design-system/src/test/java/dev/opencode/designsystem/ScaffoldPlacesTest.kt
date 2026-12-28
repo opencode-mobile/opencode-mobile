@@ -72,4 +72,14 @@ class ScaffoldPlacesTest {
         assertEquals(20, open.over(70))
         assertFalse(open.hides(930))
     }
+
+    @Test
+    fun `a glass toolbar lies over the page, on the keyboard too`() {
+        val rest = places(floats = true, rises = true)
+        assertEquals(listOf(900, 80, 920), listOf(rest.page, rest.covered, rest.bar))
+        val open = places(keyboard = 400, floats = true, rises = true)
+        assertEquals(listOf(500, 80, 520), listOf(open.page, open.covered, open.bar))
+        assertEquals(520, open.message(900))
+        assertEquals(0, open.over(70))
+    }
 }

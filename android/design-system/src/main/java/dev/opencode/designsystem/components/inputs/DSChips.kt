@@ -42,6 +42,7 @@ import dev.opencode.designsystem.draw.DSTone
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsNaturalWidth
 import dev.opencode.designsystem.draw.scrollWithRoom
+import dev.opencode.designsystem.draw.selected
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
@@ -210,7 +211,7 @@ internal fun DSComponentStyle.chipFill(selected: Boolean): DSFill {
     val word = option(if (selected) "selectedFill" else "fill")
     return when {
         // The spec's `sunken` without its border.
-        selected && word == "neutral" -> dsFill("sunken")
+        selected && word == "neutral" -> dsFill("sunken").selected()
         selected -> dsFill(word, DSTone.accent, stroke)
         word == "ghost" -> dsFill("ghost").copy(content = DSTheme.colors.textMuted)
         else -> dsFill(word, stroke = stroke)

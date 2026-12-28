@@ -48,7 +48,7 @@ internal fun Modifier.dsContainer(
         }.then(if (bordered) Modifier.border(fill.borderWidth, fill.border, shape) else Modifier)
 }
 
-/** A filled shape; without a background it casts no shadow. Text and icons inside with the `default` tone draw in the fill's content colour. */
+/** A filled shape; without a background, or as glass, it casts no shadow. Text and icons inside with the `default` tone draw in the fill's content colour. */
 @Composable
 internal fun DSContainer(
     fill: DSFill,
@@ -71,7 +71,10 @@ internal fun DSContainer(
                 ).then(if (clipContent) Modifier.clip(shape) else Modifier),
         contentAlignment = contentAlignment,
     ) {
-        CompositionLocalProvider(LocalDSContentColor provides fill.content) { content() }
+        CompositionLocalProvider(
+            LocalDSContentColor provides fill.content,
+            LocalDSInGlass provides (LocalDSInGlass.current || fill.material == DSFillMaterial.glass),
+        ) { content() }
     }
 }
 

@@ -20,7 +20,7 @@ import dev.opencode.designsystem.theme.DSTheme
 
 enum class DSBadgeKind { dot, count }
 
-enum class DSBadgeTone { danger, accent, neutral }
+enum class DSBadgeTone { danger, accent, neutral, info }
 
 /**
  * A count or a dot that marks something new. A [count] over 99 shows as 99+.

@@ -61,6 +61,7 @@ import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsFocusRing
 import dev.opencode.designsystem.draw.focusRingRoom
 import dev.opencode.designsystem.draw.focusShape
+import dev.opencode.designsystem.draw.onGlass
 import dev.opencode.designsystem.draw.overlayOpacity
 import dev.opencode.designsystem.draw.rememberDSPress
 import dev.opencode.designsystem.spec.DSColors
@@ -138,7 +139,12 @@ internal fun Modifier.fieldFrame(
 ): Modifier {
     val colors = DSTheme.colors
     val thin = DSTheme.stroke.thin
-    val background = if (readOnly) Color.Transparent else look.background(colors)
+    val background =
+        when {
+            readOnly || look.underlined -> Color.Transparent
+            look.inverse -> look.background(colors)
+            else -> onGlass(look.background(colors))
+        }
     val line =
         when {
             isError -> colors.danger

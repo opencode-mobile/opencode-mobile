@@ -108,6 +108,7 @@ fun DSListItem(
     val holdsControl = leading == DSListItemLeading.control || trailing == DSListItemTrailing.control
     val dimmed = Modifier.dsDisabled(!enabled && holdsControl)
     val quiet = if (mark == "tonal") fill.content else DSTheme.colors.textMuted
+    val value = if (mark == "tonal") fill.content else style.color("valueColor")
     // Content of the row's own, such as an Icon, is not quiet unless its tone says so.
     val own = if (mark == "tonal") fill.content else DSTheme.colors.text
     val ownLeading = leadingContent != null && (leading != DSListItemLeading.icon || leadingIcon == null)
@@ -165,7 +166,11 @@ fun DSListItem(
                     Side(
                         LocalDSRowEnd,
                         DSTheme.space.sm,
-                        if (ownTrailing) own else quiet,
+                        when {
+                            ownTrailing -> own
+                            trailing == DSListItemTrailing.value -> value
+                            else -> quiet
+                        },
                         if (trailing == DSListItemTrailing.control) Modifier.controlSide(checked) else dimmed,
                     ) {
                         when (trailing) {

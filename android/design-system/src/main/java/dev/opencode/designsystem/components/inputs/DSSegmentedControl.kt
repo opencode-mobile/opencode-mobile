@@ -48,7 +48,9 @@ import dev.opencode.designsystem.draw.DSTone
 import dev.opencode.designsystem.draw.dsContainer
 import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.draw.dsFill
+import dev.opencode.designsystem.draw.onGlass
 import dev.opencode.designsystem.draw.rememberDSPress
+import dev.opencode.designsystem.draw.selected
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.spec.DSTypeRole
 import dev.opencode.designsystem.theme.DSTheme
@@ -111,7 +113,7 @@ fun DSSegmentedControl(
         )
     val trackFill =
         DSFill(
-            background = if (track == "sunken") colors.surfaceSunken else Color.Transparent,
+            background = if (track == "sunken") onGlass(colors.surfaceSunken) else Color.Transparent,
             content = colors.text,
             border = if (track == "outline") colors.borderStrong else colors.border,
             borderWidth = line,
@@ -327,7 +329,7 @@ private fun segmentFill(
         "solid" -> dsFill("solid", DSTone.primary)
         "outline" -> dsFill("outline", DSTone.primary, stroke)
         "underline" -> dsFill("ghost")
-        else -> dsFill("raised", stroke = stroke)
+        else -> dsFill("raised", stroke = stroke).selected()
     }
 
 @Composable

@@ -51,6 +51,7 @@ import dev.opencode.designsystem.draw.DSPressable
 import dev.opencode.designsystem.draw.DSTone
 import dev.opencode.designsystem.draw.claimFocus
 import dev.opencode.designsystem.draw.dsFill
+import dev.opencode.designsystem.draw.materialFill
 import dev.opencode.designsystem.draw.outset
 import dev.opencode.designsystem.draw.rememberDSPress
 import dev.opencode.designsystem.draw.trackThickness
@@ -87,7 +88,7 @@ fun DSMiniPlayer(
     accessibilityLabel: String? = null,
 ) {
     val style = DSTheme.component("miniPlayer")
-    val fill = dsFill(style.option("fill"), stroke = style.stroke("stroke"))
+    val fill = style.materialFill("material", dsFill(style.option("fill"), stroke = style.stroke("stroke")))
     val subtitleColor = if (style.option("fill") == "inverse") fill.faded() else DSTheme.colors.textMuted
     val name = accessibilityLabel ?: listOfNotNull(title, subtitle?.ifEmpty { null }).joinToString()
     // The scaffold's strip is as wide as the page's content.

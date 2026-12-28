@@ -39,6 +39,7 @@ import dev.opencode.designsystem.components.actions.SizedIconButton
 import dev.opencode.designsystem.components.data.DSBadge
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSFill
+import dev.opencode.designsystem.draw.DSFillMaterial
 import dev.opencode.designsystem.draw.DSForcedState
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSInteractionState
@@ -49,6 +50,8 @@ import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsInsetFocusRing
 import dev.opencode.designsystem.draw.dsPressMotion
 import dev.opencode.designsystem.draw.focusShape
+import dev.opencode.designsystem.draw.materialFill
+import dev.opencode.designsystem.draw.onGlass
 import dev.opencode.designsystem.draw.rememberDSPress
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSComponentStyle
@@ -250,7 +253,7 @@ internal fun BarActionButton(
 private fun capsuleFill(emphasis: DSIconButtonEmphasis): DSFill =
     if (emphasis == DSIconButtonEmphasis.danger) dsFill("ghost").copy(content = DSTheme.colors.danger) else dsFill("ghost")
 
-/** A `primary` action keeps its own colour in the circle; the others are tonal, with a line [stroke] wide inside their edge. */
+/** A `primary` action keeps its own colour in the circle; the others are tonal, with a line [stroke] wide inside their edge, or glass. */
 @Composable
 internal fun circleFill(
     emphasis: DSIconButtonEmphasis,
@@ -259,13 +262,8 @@ internal fun circleFill(
     if (emphasis == DSIconButtonEmphasis.primary) {
         dsFill("solid", DSTone.of(DSTheme.component("iconButton").option("primaryColor")))
     } else {
-        val sunken = dsFill("sunken")
-        DSFill(
-            background = sunken.background,
-            content = if (emphasis == DSIconButtonEmphasis.danger) DSTheme.colors.danger else sunken.content,
-            border = DSTheme.colors.border,
-            borderWidth = stroke,
-        )
+        val shape = DSTheme.component("topBar").materialFill("actionMaterial", dsFill("sunken", stroke = stroke))
+        if (emphasis == DSIconButtonEmphasis.danger) shape.copy(content = DSTheme.colors.danger) else shape
     }
 
 /**
@@ -317,11 +315,12 @@ internal class SelectedColors(
 @Composable
 internal fun selectedColors(option: String): SelectedColors {
     val colors = DSTheme.colors
+    val sunken = onGlass(colors.surfaceSunken, selected = true)
     return with(colors) {
         when (option) {
             "accent" -> SelectedColors(accentText, accentSoft, onAccentSoft, accent, onAccent)
-            "primary" -> SelectedColors(primary, surfaceSunken, primary, primary, onPrimary)
-            else -> SelectedColors(text, surfaceSunken, text, surfaceInverse, textInverse)
+            "primary" -> SelectedColors(primary, sunken, primary, primary, onPrimary)
+            else -> SelectedColors(text, sunken, text, surfaceInverse, textInverse)
         }
     }
 }
@@ -379,6 +378,20 @@ internal fun EdgePressable(
         }
     }
     if (forced == null) item() else DSForcedState(forced.state, item)
+}
+
+/**
+ * The top edge of a bar at the bottom of the screen: its own rule, [stroke] wide, or the rim of a glass [fill]. The rim is drawn only
+ * there, since the other edges are the screen's.
+ */
+@Composable
+internal fun Modifier.barEdge(
+    fill: DSFill,
+    stroke: Dp,
+): Modifier {
+    val isGlass = fill.material == DSFillMaterial.glass
+    val color = if (isGlass) fill.border else DSTheme.colors.border
+    return edgeRule(if (isGlass) fill.borderWidth else stroke, top = true) { color }
 }
 
 /** A line along the top or bottom edge, over the bar's fill. The bar adds [width] of padding there. */
