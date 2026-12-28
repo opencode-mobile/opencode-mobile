@@ -128,7 +128,6 @@
   /** A row in a card of its own. The library has no dashed outline for the card. */
   const offer = (ctx) => ([glyph, title, subtitle]) => ctx.render("card", { emphasis: "plain", title: "", body: "", content: ctx.render("listItem", { look: "wise.offer", lines: "three", title, subtitle, trailing: "chevron", leadingSlot: ctx.render("avatar", { size: "large", content: "icon", glyph, accessibilityLabel: "", badge: { kind: "glyph", glyph: "plus", tone: "accent", accessibilityLabel: "Not joined" }, badgePlace: "bottom" }) }) });
   /** Words and buttons over a picture take the dark colours, whatever the mode. */
-  const onPicture = (ctx, draw) => { const night = ctx.inMode("dark"); return night.scope(draw(night)); };
   /** The page itself as a panel with round corners, over the end of what is before it. Bottom Sheet always covers a whole screen. */
   const rising = (ctx, content) => `<div class="screen-wise-rise">${content}</div>`;
 
@@ -188,11 +187,10 @@
     title: "Three days away",
     summary: "Made for Wise, dark. A picture with a title on it, and the page rising over its foot with an amount, three actions and advice.",
     render(ctx) {
-      const day = ctx.inMode("light");
       const action = ([glyph, accessibilityLabel, emphasis = "secondary"]) => ctx.render("iconButton", { emphasis, label: "below", glyph, accessibilityLabel });
-      const title = onPicture(ctx, (night) => middle(group(night, [night.render("avatar", { size: "xl", content: "image", source: "sample:5", initials: "", accessibilityLabel: "" }), text(night, "heading", "Three days on"), text(night, "display", "Heron Isle")])));
       return screen(ctx, {
-        content: wide(ctx, `<div class="screen-wise-cover">${ctx.withSettings("image", { radius: "none" }).render("image", { source: "sample:2", ratio: "square", accessibilityLabel: "The island at dusk" })}<div class="on-top">${day.scope(day.render("iconButton", { emphasis: "secondary", look: "onPicture", glyph: "arrowLeft", accessibilityLabel: "Back" }))}</div><div class="on-foot">${title}</div></div>${rising(ctx, ctx.stack([
+        content: ctx.stack([
+          ctx.render("mediaHeader", { leading: "back", title: "Heron Isle", subtitle: "Three days on", avatar: { size: "xl", content: "image", source: "sample:5", initials: "", accessibilityLabel: "" }, picture: ctx.render("image", { source: "sample:2", ratio: "free", accessibilityLabel: "The island at dusk" }) }),
           middle(group(ctx, [
             ctx.render("select", { shape: "chip", state: "filled", value: "Walking money", options: ["Walking money", "Boat fund"], accessibilityLabel: "Pay from" }),
             row(ctx, [text(ctx, "body", "Left for the trip", "muted"), ctx.render("iconButton", { emphasis: "tertiary", size: "compact", glyph: "info", accessibilityLabel: "About this amount" })], "none"),
@@ -202,7 +200,7 @@
           ctx.render("divider"),
           features(ctx, [["moon", "Pack a torch", "The north path has no lamps, and it is dark by six."]]),
           group(ctx, [...[features(ctx, [["clock", "The last boat leaves at nine", "It does not wait. Whoever misses it gets soup and a bunk from the harbour master."]])], ctx.render("link", { placement: "standalone", label: "See every sailing" })]),
-        ], { gap: "xl" }))}`),
+        ], { gap: "xl" }),
       });
     },
   });

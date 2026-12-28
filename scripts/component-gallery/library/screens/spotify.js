@@ -124,13 +124,11 @@
     title: "Evening mix",
     summary: "Made for Spotify, dark. A large title on a picture that reaches the top of the screen, tools and tracks.",
     render(ctx, view, state = {}) {
-      const dark = ctx.inMode("dark"), over = (glyph, accessibilityLabel) => dark.render("iconButton", { emphasis: "secondary", glyph, accessibilityLabel });
       return screen(ctx, {
         bottomBar: musicTabs(ctx, 0),
         floating: player(ctx, state, 0),
         content: column(ctx, [
-          // The library has no picture header: an Image, a shade and words over both. They stay dark in light mode, as the picture does.
-          wide(ctx, dark.scope(`${dark.render("image", { source: LANTERNS_PICTURE, ratio: "square", accessibilityLabel: "Paper lanterns at night" })}<div>${split(dark, [over("arrowLeft", "Back")], [over("moreVertical", "More")])}${text(dark, "display", "Lamplight Mix")}</div>`, "screen-spotify-header")),
+          ctx.render("mediaHeader", { leading: "back", title: "Lamplight Mix", subtitle: "", picture: ctx.render("image", { source: LANTERNS_PICTURE, ratio: "free", accessibilityLabel: "Paper lanterns at night" }), actions: [{ glyph: "moreVertical", label: "More" }] }),
           group(ctx, [
             text(ctx, "caption", "Quiet songs for the walk home. Bring a coat.", "muted"),
             row(ctx, [ctx.render("avatar", { size: "tiny", content: "icon", glyph: "music", accessibilityLabel: "" }), text(ctx, "label", "Picked for Robin", "muted")]),

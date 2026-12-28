@@ -1,7 +1,4 @@
-/* Zalando: things that lie on a picture, a mosaic of pictures, a grey ground, a kept thing, a feed in two uneven columns, a price that no longer holds, pictures to choose a colour by. */
-.screen-over { position: relative; }
-.screen-over > .on-end, .screen-over > .on-foot { position: absolute; inset-block-start: var(--ds-space-sm); inset-inline-end: var(--ds-space-sm); }
-.screen-over > .on-foot { inset-block: auto var(--ds-space-sm); inset-inline: var(--ds-space-sm) auto; }
+/* Zalando: a mosaic of pictures, a kept thing, a feed in two uneven columns, a price that no longer holds, pictures to choose a colour by. */
 .screen-feed { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ds-space-sm); align-items: start; }
 .screen-feed > div { display: grid; gap: var(--ds-space-lg); }
 .screen-was { color: var(--ds-color-textMuted); }
@@ -14,8 +11,6 @@
 .screen-zalando-mosaic[data-kind="board"] { grid-template: repeat(3, minmax(0, 1fr)) / 4fr 1fr; aspect-ratio: 9 / 10; }
 .ds-root .screen-zalando-mosaic > .ds-image { inline-size: 100%; block-size: 100%; min-block-size: 0; aspect-ratio: auto; }
 .ds-root .screen-zalando-mosaic[data-kind="board"] > .ds-image { background: var(--ds-color-bg); }
-.screen-zalando-ground { padding: var(--ds-space-xl) var(--ds-screenScaffold-padX); background: var(--ds-color-bgSubtle); }
-.screen-zalando-ground[data-kind="band"] { padding-block: var(--ds-space-sm); }
 .screen-zalando-kept { display: grid; grid-template-columns: calc(var(--ds-size-touch) * 2) minmax(0, 1fr) auto; gap: var(--ds-space-lg); align-items: start; padding-block: var(--ds-space-xxs); padding-inline-end: var(--ds-space-sm); }
 .screen-zalando-kept > div { padding-block-start: var(--ds-space-sm); }
 .screen-zalando-kept > .end { display: grid; align-content: space-between; justify-items: center; gap: var(--ds-space-lg); block-size: 100%; }

@@ -422,7 +422,7 @@ View in `spotify`, dark. Drawn on the web only. Follows the layout of a list mad
 
 Screen Scaffold, no top bar, a Tab Bar (Home `home` selected, Find `search`, Shelf `library`, Make `plus`), and the Mini Player of `refSpotifySearch` with progress 0. Parts are `lg` apart.
 
-1. A picture header, which the library does not have. Edge to Edge, from the top edge of the screen and under the status bar: a drawing of our own (paper lanterns at night), ratio `square`, with a shade over its lower part that ends in `bg`. Over it, at the top, a Split Row with Icon Buttons secondary `arrowLeft` "Back" and `moreVertical` "More", and at its bottom Text display "Lamplight Mix". All of it draws in the style's dark mode, in light mode too.
+1. Media Header, height `regular`, `titlePlace` `over`: a drawing of our own (paper lanterns at night), leading `back`, action `moreVertical` "More", title "Lamplight Mix", no subtitle.
 2. `sm` apart: Text caption muted "Quiet songs for the walk home. Bring a coat."; a row with Avatar tiny, icon `music`, and Text label muted "Picked for Robin"; Text caption muted "1h 47m".
 3. Split Row, `startGap` and `endGap` `none`. Start: Image `sample:3`, ratio `tall`, 32 units wide, "Preview", then Icon Buttons tertiary `plusCircle` "Add", `downloadCircle` "Download", `share` "Share". End: Icon Buttons tertiary `sliders` "Sound", `shuffle` "Shuffle", and the play button of `refSpotify`.
 4. Edge to Edge, `scroll`: Chips, look `action`, selection `none`, scrolling, each with a leading icon: "Longer" `plus`, "Softer" `sliders`, "Song words" `note`, "Stop at ten" `clock`, "Surprise me" `sparkles`.
@@ -568,8 +568,10 @@ View in `linear`, dark. Drawn on the web only. Follows the layout of the assista
 
 Screen Scaffold with Top Bar (look `small`, leading `close`, title "Rain", actions Icon Button `history` "Earlier talks", Icon Button `plus` "New talk"). At the bottom an empty Text Input, placeholder "And then?".
 
-1. Split Row with, at its end, a Surface, `sunken`, corner `xl`, holding Text body with what was asked.
-2. `sm` apart: Text body with the answer; a Split Row, `startGap` `none`, `glyphEdge` `start`, of Icon Buttons, tertiary, compact, look `quiet`, `thumbsUp`, `thumbsDown` and `copy`.
+Chat Thread, `start` `top`, label "Rain", with two Chat Messages:
+
+1. `sent`, "Will we stay dry?"
+2. `reply`, "Until about two. After that the hut by the weir is the closest roof.", with the actions `thumbsUp` "Good answer", `thumbsDown` "Bad answer" and `copy` "Copy the answer", look `quiet`.
 
 ### `refWiseInterest`: Growth
 
@@ -614,8 +616,8 @@ View in `wise`, dark. Follows the layout of a page in the Wise mobile app that i
 
 View in `wise`, dark. Follows the layout of a travel page in the Wise mobile app. Drawn on the web only. The end of the page is cut off in the picture and unverified.
 
-1. A square Image up to the top edge of the screen, laid out by the screen. On it a round `back` button, look `onPicture`, in the light colours and, in the dark colours, an Avatar, `xl`, with a picture, Text heading and Text display.
-2. The page itself, with round top corners, over the foot of the picture, laid out by the screen: a Select, `chip`; a muted line with an `info` button; Text title with the amount; a Grid of three Icon Buttons with labels, the middle one primary; a Divider; two Feature Items and a Link.
+1. Media Header, height `regular`, `titlePlace` `over`: `sample:2`, leading `back`, an Avatar, `xl`, with a picture, title "Heron Isle", subtitle "Three days on". The app has the three in the middle, the smaller line first. The style's `pageRadius` rounds the page over the foot of the picture.
+2. The page itself: a Select, `chip`; a muted line with an `info` button; Text title with the amount; a Grid of three Icon Buttons with labels, the middle one primary; a Divider; two Feature Items and a Link.
 
 `back` leaves the screen.
 
@@ -624,7 +626,7 @@ View in `wise`, dark. Follows the layout of a travel page in the Wise mobile app
 View in `wise`, dark. Follows the layout of a page about one pot of money in the Wise mobile app. Drawn on the web only. What is under the dock is cut off in the picture and unverified.
 
 1. Top Bar with `back` and a primary compact Button with a trailing `plus`, on a `wash`.
-2. A pressable Surface, `sunken`, with a label and `plusCircle`, tucked behind the page, which has round top corners as on `refWiseGuide`.
+2. A pressable Surface, `sunken`, with a label and `plusCircle`, tucked behind the page, which has round top corners, laid out by the screen.
 3. Centred: an Avatar, tiny, with the name of the account; Text display with the amount; a secondary compact Button, look `quiet`.
 4. Card with a List Item and a drawing; Text caption; Card with a heading and one line; Card with a heading and three List Items, look `disc`, with a chevron.
 5. In the scaffold's `floating` slot, in the middle: a Floating Dock with four actions. The app names them, fills the dock in its green and lets it take the width.
@@ -637,7 +639,7 @@ Screen Scaffold with Top Bar (leading `menu` with an accent dot, `search` with p
 
 Five posts, `sm` apart with an Edge to Edge Divider between them. Each post, `sm` apart: a byline (Split Row, `glyphEdge` `end`: Avatar tiny, Text labelSmall with the group, Text caption muted with the age; at the end a compact Icon Button tertiary `moreVertical`, which keeps its place at large text while the age goes under the name), Text bodyStrong with the title, what the post holds, and the actions (Split Row: Button secondary compact `blockUp` with the votes and Icon Button secondary compact `blockDown` "Vote down", `xs` apart, then Button secondary compact `comment` with the replies; at the end Icon Buttons secondary compact `refresh` "Post again" and `shareArrow` "Share").
 
-What the posts hold: a `paged` Carousel of two Images, ratio `tall`, with a Button primary `mini` "Add" in the byline before `moreVertical`; Text body muted; a `paged` Carousel of four Images; a plain List Group with one List Item for a link; three Meters and a Text caption for a poll.
+What the posts hold: a gallery of two Images, ratio `tall`, with a Button primary `mini` "Add" in the byline before `moreVertical`; Text body muted; a gallery of four Images, ratio `wide`; a plain List Group with one List Item for a link; three Meters and a Text caption for a poll. A gallery is a Picture Overlay around a `paged` Carousel, `indicator` `over`, with a Tag at `topEnd` that says the page, "1 / 2", and changes with it.
 
 ### `refRedditThread`: Post and replies
 
@@ -678,10 +680,10 @@ Screen Scaffold with Top Bar (Button tertiary compact "robin_oakes", trailing ic
 
 View in `reddit`, dark. Drawn on the web only. Follows the layout of the page of notices in the Reddit mobile app. The layout follows a picture of the app.
 
-Screen Scaffold with Top Bar (leading `menu`, title "News", actions `moreVertical` "More", `mailOpen` "Mark all as read", `below`: Tabs, width `scroll`, "Unread" selected, "Everything") and the Tab Bar of `refRedditFeed` with News selected. The parts stand against each other without a gap. A band is an Edge to Edge Surface, corner `none`.
+Screen Scaffold with Top Bar (leading `menu`, title "News", actions `moreVertical` "More", `mailOpen` "Mark all as read", `below`: Tabs, width `scroll`, "Unread" selected, "Everything") and the Tab Bar of `refRedditFeed` with News selected. The parts stand against each other without a gap. A band is a Page Section.
 
-1. A band, level `sunken`, with a Card: title "Quiet after ten?", body "What comes in at night can wait in a pile and be there with your morning coffee.", actions Button tertiary "Leave it" and Button primary "Hold it".
-2. A band, level `raised`, with a plain List Group of four List Items, three lines, each with a leading Avatar small and all but the last with a trailing Image, look `small`, ratio `square`, 40 units wide. The age closes the second text, after a dot.
+1. A band, ground `sunken`, with a Card: title "Quiet after ten?", body "What comes in at night can wait in a pile and be there with your morning coffee.", actions Button tertiary "Leave it" and Button primary "Hold it".
+2. A band, ground `raised`, with a plain List Group of four List Items, three lines, each with a leading Avatar small and all but the last with a trailing Image, look `small`, ratio `square`, 40 units wide. The age closes the second text, after a dot.
 3. Split Row, `glyphEdge` `end`: Text heading "From further away"; Icon Button tertiary compact `chevronUp` "Hide what is further away".
 4. A band as in 2, with two rows. The button of 3 hides it.
 
@@ -813,7 +815,7 @@ Screen Scaffold without bars, placement `spread`.
 View in `zalando`, light. Follows the layout of the first tab in the Zalando mobile app. Drawn on the web only. Parts 1 and 2 follow a picture of the page as it is; the two columns follow an older public picture, and their place here is unverified.
 
 1. `sm` apart: a Split Row with Text title, a secondary compact Button `star` and a `bell` button; a muted line with an `info` glyph; an Inline Notice, `neutral` and `solid`; Edge to Edge, `scroll`, a Button Group, `scroll`, of secondary Buttons. The app has one block in two shades of its orange here, with the links inside it.
-2. A maker with a tertiary Button, a muted line, a wide Image, a Carousel, `peek`, 108 wide, of tall Images with a heart Icon Button, look `onPicture`, over each, laid out by the screen, and a Split Row with two Texts and a `more` button.
+2. A maker with a tertiary Button, a muted line, a wide Image, a Carousel, `peek`, 108 wide, of Picture Overlays, mode `theme`, each a tall Image with a compact heart Icon Button, look `onPicture`, at `topEnd`, and a Split Row with two Texts and a `more` button.
 3. Two columns of uneven height, laid out by the screen: Images with an Avatar and a caption or a Text label under them, and a tonal Card that holds an Image.
 
 Screen Scaffold, look `tight`. Floating Action Button, `small`, `sparkles`. Tab Bar without labels: `home`, `search`, `heart` with a count, `bag`, `user`.
@@ -843,7 +845,7 @@ View in `zalando`, light. Follows the layout of the third tab in the Zalando mob
 
 1. Split Row with Text title, a muted caption and a `chevronRight` button; under it one large Image and four small ones, laid out by the screen.
 2. Section Header; Grid of two with one bundle: a tonal Card around one large Image and three small ones, laid out by the screen, with Text label and caption under it.
-3. A grey ground from edge to edge, laid out by the screen: Text title, Text body, and a Carousel, `peek`, 176 wide, of three bundles.
+3. Page Section, ground `subtle`: Text title, Text body, and a Carousel, `peek`, 176 wide, of three bundles.
 
 Screen Scaffold, look `roomy`. Floating Action Button, `small`, `extended`, `grid`. The same Tab Bar, `heart` selected.
 
@@ -854,7 +856,7 @@ View in `zalando`, light. Follows the layout of the last tab in the Zalando mobi
 1. Tonal Card with a line of Text and a Tag, look `plain`, Text heading, Text caption, and a `chevronRight` button. The app fills this card with a gradient of its orange.
 2. Text display.
 3. In one line, laid out by the screen: Chips, `single`, three, the second chosen; a vertical Divider; a secondary `medium` Button.
-4. A Section Header on a grey ground from edge to edge, and a plain List Group of seven rows with a glyph and a chevron, one with a Tag, look `quiet`.
+4. A Section Header with `band` `sunken`, and a plain List Group of seven rows with a glyph and a chevron, one with a Tag, look `quiet`.
 
 Screen Scaffold, look `roomy`. The same Tab Bar, `user` selected.
 
@@ -862,7 +864,7 @@ Screen Scaffold, look `roomy`. The same Tab Bar, `user` selected.
 
 View in `zalando`, light. Drawn on the web only. No picture except of the size field; the rest is unverified.
 
-1. Edge to Edge, `flush: top`, a paged Carousel of three square Images with a `zoomIn` button, look `onPicture`, over it, which opens the Image Viewer.
+1. Edge to Edge, `flush: top`, a Picture Overlay, mode `theme`, around a paged Carousel, `indicator` `over`, of three square Images, with a `zoomIn` button, look `onPicture`, at `topEnd`, which opens the Image Viewer.
 2. Maker with a Tag, name, price and old price, a star with a sentence.
 3. Four small tall Images to choose a colour by, laid out by the screen.
 4. Inline Notice, neutral; Select, `field`, empty; a List Item about delivery; Accordion, `multiple`, with three parts; a Carousel of things that go with it.

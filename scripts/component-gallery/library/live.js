@@ -184,6 +184,8 @@
     }
     // The app has nowhere to go, so a tab says what it is and the selection stays.
     el.addEventListener("ds-select", (e) => e.preventDefault());
+    // The number of the page on a gallery's picture.
+    el.addEventListener("ds-page", (e) => { const tag = e.target.closest(".ds-pictureOverlay")?.querySelector("[data-count]"); if (tag) tag.innerHTML = ctx.render("tag", { label: `${e.detail + 1} / ${tag.dataset.count}` }); });
     el.addEventListener("click", (e) => {
       const target = e.target.closest("button, a");
       // On the bar under a sheet: it closes, and the item goes where it goes. The one that opened the sheet, and the current one, only close it.

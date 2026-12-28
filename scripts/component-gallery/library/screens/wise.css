@@ -9,13 +9,6 @@
 .screen-wallet > .ds-button { justify-self: start; }
 .screen-wise-middle { display: grid; justify-items: center; text-align: center; }
 .screen-wise-middle > .ds-stack { align-items: center; justify-content: center; }
-/* A picture behind the top of the page, up to the edge of the screen, with a button and a title on it. */
-.screen-wise-cover { display: grid; margin-block-start: calc(-1 * (var(--ds-space-xl) + var(--ds-safe-top, 0px))); }
-.screen-wise-cover > * { grid-area: 1 / 1; min-inline-size: 0; }
-.screen-wise-cover > .ds-image { block-size: 100%; }
-.screen-wise-cover > .on-top { position: relative; justify-self: start; align-self: start; padding: calc(var(--ds-safe-top, 0px) + var(--ds-space-sm)) var(--ds-screenScaffold-padX) 0; }
-.screen-wise-cover > .on-foot { position: relative; align-self: end; padding: calc(var(--ds-size-touch) * 2 + var(--ds-safe-top, 0px)) var(--ds-screenScaffold-padX) calc(var(--ds-space-xxl) + var(--ds-space-lg)); background: linear-gradient(transparent, var(--ds-color-scrim)); pointer-events: none; }
-.screen-wise-cover > * > .ds-root { background: none; }
 /* The page as a panel over the end of what is before it. */
 .screen-wise-rise { position: relative; margin-block-start: calc(-1 * var(--ds-space-xl)); padding: var(--ds-space-xl) var(--ds-screenScaffold-padX) 0; border-radius: var(--ds-radius-xl) var(--ds-radius-xl) 0 0; background: var(--ds-color-bg); }
 .screen-wise-behind { padding-inline: calc(var(--ds-screenScaffold-padX) + var(--ds-space-xs)); }

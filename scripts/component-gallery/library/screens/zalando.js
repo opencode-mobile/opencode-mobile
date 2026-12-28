@@ -15,10 +15,10 @@
   const heart = (ctx, name, kept) => ctx.render("iconButton", { emphasis: "secondary", look: "onPicture", size: "compact", glyph: "heart", glyphFill: kept ? "solid" : "outline", accessibilityLabel: `${kept ? "Forget" : "Keep"} ${name}` });
   const drawn = (ctx, source, accessibilityLabel = "", ratio = "tall") => ctx.render("image", { source, ratio, fit: "contain", accessibilityLabel });
   /** A picture with a round button in its corner and a flag at its foot. */
-  const pictured = (image, corner = "", flag = "") => `<div class="screen-over">${image}${corner ? `<span class="on-end">${corner}</span>` : ""}${flag ? `<span class="on-foot">${flag}</span>` : ""}</div>`;
+  const pictured = (ctx, picture, topEnd = "", bottomStart = "") => ctx.render("pictureOverlay", { mode: "theme", picture, topEnd, bottomStart });
   const price = (ctx, now, was, role = "label") => (was ? row(ctx, [text(ctx, role, now, "danger"), `<s class="screen-was">${text(ctx, "overline", was, "muted")}</s>`], "xs") : text(ctx, role, now));
   /** One thing for sale. The library has no such card: this is Image, Icon Button, Tag and four Texts. */
-  const wares = (ctx, { maker, name, now, was, off, art, kept }) => group(ctx, [pictured(drawn(ctx, art, name), heart(ctx, name, kept), off ? ctx.render("tag", { tone: "danger", label: off }) : ""), group(ctx, [text(ctx, "label", maker), text(ctx, "caption", name), price(ctx, now, was)], "none")], "xs");
+  const wares = (ctx, { maker, name, now, was, off, art, kept }) => group(ctx, [pictured(ctx, drawn(ctx, art, name), heart(ctx, name, kept), off ? ctx.render("tag", { tone: "danger", label: off }) : ""), group(ctx, [text(ctx, "label", maker), text(ctx, "caption", name), price(ctx, now, was)], "none")], "xs");
   const WARES = [
     { maker: "Otter & Oak", name: "Long coat with horn buttons", now: "€ 129.00", was: "€ 184.00", off: "-30%", art: coat("#7a4b2c", "#4c2c18"), kept: true },
     { maker: "Tuesday Mill", name: "Striped boat jumper", now: "€ 58.50", art: jumper("#2f4a6d", "#e9e2d2") },
@@ -38,7 +38,7 @@
     render(ctx) {
       const story = (ratio, source, label) => ctx.render("image", { source, ratio, accessibilityLabel: label });
       const boxed = (title, ratio, source, label) => ctx.render("card", { emphasis: "tonal", title, body: "", content: story(ratio, source, label) });
-      const small = ({ name, art, kept }) => pictured(drawn(ctx, art, name), heart(ctx, name, kept));
+      const small = ({ name, art, kept }) => pictured(ctx, drawn(ctx, art, name), heart(ctx, name, kept));
       return screen(ctx, {
         look: "tight",
         bottomBar: shopTabs(ctx, 0),
@@ -76,8 +76,6 @@
 
   /** One large picture beside a few small ones. The library has no such part. */
   const mosaic = (ctx, [first, ...others], kind) => `<div class="screen-zalando-mosaic" data-kind="${kind}">${[first, ...others].map(({ art, name }) => ctx.withSettings("image", { radius: "xs" }).render("image", { source: art, ratio: "free", fit: "contain", accessibilityLabel: name })).join("")}</div>`;
-  /** A part of the page on a grey ground, from edge to edge. */
-  const ground = (ctx, content, kind = "") => wide(ctx, `<div class="screen-zalando-ground" data-kind="${kind}">${content}</div>`);
   const board = (ctx, list, title, caption) => group(ctx, [ctx.render("card", { emphasis: "tonal", title: "", body: "", content: mosaic(ctx, list, "board") }), group(ctx, [text(ctx, "label", title), text(ctx, "caption", caption)], "none")]);
   defineScreen({
     id: "refZalandoBoards",
@@ -90,7 +88,7 @@
       content: ctx.stack([
         group(ctx, [split(ctx, [group(ctx, [text(ctx, "title", "Kept"), text(ctx, "caption", "14 things", "muted")], "none")], [quiet(ctx, "chevronRight", "All that you kept")], { glyphEdge: "end" }), mosaic(ctx, [WARES[0], WARES[1], WARES[2], WARES[4], WARES[3]], "kept")]),
         section(ctx, "Your bundles", [ctx.render("grid", { columns: "two", items: [board(ctx, [WARES[3], WARES[2], WARES[4], WARES[1]], "For the ferry", "9 things")] })]),
-        ground(ctx, group(ctx, [text(ctx, "title", "Bundles by neighbours"), text(ctx, "body", "Borrow an idea for the weekend"), scrolling(ctx, "carousel", { kind: "peek", itemWidth: 176, accessibilityLabel: "Bundles by neighbours", pages: [[[WARES[5], WARES[2], WARES[1], WARES[4]], "Mushroom season", "21 things"], [[WARES[4], WARES[0], WARES[3], WARES[2]], "Opera, back row", "6 things"], [[WARES[1], WARES[3], WARES[2], WARES[0]], "First boat out", "12 things"]].map((x) => board(ctx, ...x)) })])),
+        ctx.render("pageSection", { ground: "subtle", content: group(ctx, [text(ctx, "title", "Bundles by neighbours"), text(ctx, "body", "Borrow an idea for the weekend"), scrolling(ctx, "carousel", { kind: "peek", itemWidth: 176, accessibilityLabel: "Bundles by neighbours", pages: [[[WARES[5], WARES[2], WARES[1], WARES[4]], "Mushroom season", "21 things"], [[WARES[4], WARES[0], WARES[3], WARES[2]], "Opera, back row", "6 things"], [[WARES[1], WARES[3], WARES[2], WARES[0]], "First boat out", "12 things"]].map((x) => board(ctx, ...x)) })]) }),
       ], { gap: "xl" }),
     }),
   });
@@ -134,7 +132,7 @@
           ctx.render("card", { emphasis: "tonal", title: "", body: "", content: split(ctx, [group(ctx, [row(ctx, [text(ctx, "bodyStrong", "You are a"), ctx.render("tag", { look: "plain", leadingIcon: "star", label: "Regular" })]), text(ctx, "heading", "Three coats mended"), text(ctx, "caption", "Two more and the next one is on us.")], "sm")], [quiet(ctx, "chevronRight", "What a regular gets")], { glyphEdge: "end" }) }),
           text(ctx, "display", "What hangs here"),
           `<div class="screen-zalando-choice">${ctx.render("chips", { selection: "single", layout: "wrap", selected: [1], accessibilityLabel: "Which one", items: ["Town", "Cabin", "Boat"].map((label) => ({ label })) })}${ctx.render("divider", { axis: "vertical" })}${ctx.render("button", { size: "medium", emphasis: "secondary", label: "Pack" })}</div>`,
-          group(ctx, [ground(ctx, ctx.render("sectionHeader", { title: "Your clothes" }), "band"), rows(ctx, [["palette", "Colours that suit you"], ["ruler", "Measurements"], ["refresh", "At the tailor", "Two there"], ["calendar", "Airing days"], ["users", "Who may borrow"], ["map", "Shops near by"], ["edit", "Washing notes"]].map(([leadingContent, title, label]) => ({ look: "zalando.way", leading: "icon", leadingContent, title, ...(label ? { trailingSlot: tagged(label) } : { trailing: "chevron" }) })))], "none"),
+          group(ctx, [ctx.withSettings("sectionHeader", { band: "sunken" }).render("sectionHeader", { title: "Your clothes" }), rows(ctx, [["palette", "Colours that suit you"], ["ruler", "Measurements"], ["refresh", "At the tailor", "Two there"], ["calendar", "Airing days"], ["users", "Who may borrow"], ["map", "Shops near by"], ["edit", "Washing notes"]].map(([leadingContent, title, label]) => ({ look: "zalando.way", leading: "icon", leadingContent, title, ...(label ? { trailingSlot: tagged(label) } : { trailing: "chevron" }) })))], "none"),
         ]),
       });
     },
@@ -154,7 +152,7 @@
       topBar: ctx.render("topBar", { leading: "back", title: "", actions: [{ glyph: "share", label: "Share" }, { glyph: "bag", label: "Bag" }] }),
       bottomBar: ctx.render("toolbar", { accessibilityLabel: "Buy", content: `<div class="screen-buy">${ctx.render("button", { width: "fill", label: "Add to bag" })}${ctx.render("iconButton", { emphasis: "tertiary", glyph: "heart", accessibilityLabel: "Keep Long coat" })}</div>` }),
       content: column(ctx, [
-        wide(ctx, pictured(ctx.withSettings("image", { radius: "none" }).render("carousel", { kind: "paged", accessibilityLabel: "Pictures of the coat", pages: LOOKS.slice(0, 3).map(([name, a, b]) => ctx.withSettings("image", { radius: "none" }).render("image", { source: coat(a, b), ratio: "square", fit: "contain", accessibilityLabel: `Long coat, ${name}` })) }), ctx.render("iconButton", { emphasis: "secondary", look: "onPicture", glyph: "zoomIn", accessibilityLabel: "See it larger" })), { flush: "top" }),
+        wide(ctx, pictured(ctx, ctx.withSettings("image", { radius: "none" }).render("carousel", { kind: "paged", indicator: "over", accessibilityLabel: "Pictures of the coat", pages: LOOKS.slice(0, 3).map(([name, a, b]) => ctx.withSettings("image", { radius: "none" }).render("image", { source: coat(a, b), ratio: "square", fit: "contain", accessibilityLabel: `Long coat, ${name}` })) }), ctx.render("iconButton", { emphasis: "secondary", look: "onPicture", glyph: "zoomIn", accessibilityLabel: "See it larger" })), { flush: "top" }),
         group(ctx, [split(ctx, [text(ctx, "bodyStrong", "Otter & Oak")], [ctx.render("tag", { tone: "danger", label: "-30%" })]), text(ctx, "body", "Long coat with horn buttons"), price(ctx, "€ 129.00", "€ 184.00", "heading"), row(ctx, [ctx.render("icon", { glyph: "star", size: "small", fill: "solid" }), text(ctx, "caption", "4.6 of 5, from 212 people")], "xs")], "xs"),
         group(ctx, [row(ctx, [text(ctx, "caption", "Colour", "muted"), text(ctx, "caption", "Chestnut")], "xs"), `<div class="screen-looks">${LOOKS.map(([name, a, b], i) => `<span${i ? "" : " data-chosen"}>${ctx.withSettings("image", { radius: "xs" }).render("image", { source: coat(a, b), ratio: "tall", fit: "contain", accessibilityLabel: name })}</span>`).join("")}</div>`]),
         ctx.render("inlineNotice", { tone: "neutral", glyph: "ruler", title: "This coat runs wide", body: "Most people went one size down." }),

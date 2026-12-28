@@ -137,6 +137,7 @@
     "menu": { "radius": "xl", "stroke": "hairline", "elevation": "high", "itemHeight": "touch", "text": "body" },
     "popover": { "radius": "lg", "stroke": "hairline", "elevation": "high", "arrow": "false", "pad": "lg" },
     "tooltip": { "radius": "sm", "fill": "surface", "stroke": "hairline", "text": "caption" },
+    "chatMessage": { "radius": "xl" },
     "screenScaffold": { "padX": "screen", "fill": "bg" },
     "flowLayout": { "gap": "sm" },
     "grid": { "gap": "sm" },

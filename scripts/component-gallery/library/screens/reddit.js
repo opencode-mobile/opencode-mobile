@@ -12,6 +12,9 @@
   const photo = (source) => ({ content: "image", source, initials: "" });
   const forumTabs = (ctx, selected) => ctx.render("tabBar", { selected, items: [["home", "Home"], ["plus", "Write"], ["bell", "News"], ["user", "Me"]].map(([glyph, label]) => ({ glyph, label })) });
   const post = (ctx, { name, when, look, title, body = [], votes, replies, end }) => group(ctx, [byline(ctx, name, when, look, { end }), text(ctx, "bodyStrong", title), ...body, postActions(ctx, votes, replies)]);
+  const pageCount = (ctx, at, count) => `<span data-count="${count}">${ctx.render("tag", { label: `${at} / ${count}` })}</span>`;
+  /** Pictures to turn, with the page's number and the dots on them. live.js keeps the number up to date. */
+  const gallery = (ctx, accessibilityLabel, ratio, pictures) => ctx.render("pictureOverlay", { picture: ctx.render("carousel", { kind: "paged", indicator: "over", accessibilityLabel, pages: pictures.map(([source, label]) => ctx.render("image", { source, ratio, accessibilityLabel: label })) }), topEnd: pageCount(ctx, 1, pictures.length) });
   /** Posts with a line from edge to edge between them. */
   const feed = (ctx, posts) => group(ctx, posts.flatMap((html, i) => (i ? [wide(ctx, ctx.render("divider")), html] : [html])));
   defineScreen({
@@ -24,9 +27,9 @@
         topBar: ctx.render("topBar", { leading: "menu", leadingAction: { badge: { kind: "dot", tone: "accent", accessibilityLabel: "Something new" } }, title: "", search: { state: "empty", placeholder: "Find a topic" }, actions: [], below: ctx.render("tabs", { width: "scroll", selected: 0, accessibilityLabel: "Feeds", items: [{ label: "This morning" }, { label: "Nearby" }] }) }),
         bottomBar: forumTabs(ctx, 0),
         content: feed(ctx, [
-          post(ctx, { name: "g/hillwalking", when: "4h", look: photo("sample:1"), end: [ctx.render("button", { size: "mini", label: "Add" })], title: "First clear morning in three weeks", body: [ctx.render("carousel", { kind: "paged", accessibilityLabel: "The morning", pages: [["sample:1", "Hills under a low sun"], ["sample:3", "The bay behind them"]].map(([source, accessibilityLabel]) => ctx.render("image", { source, ratio: "tall", accessibilityLabel })) })], votes: "214", replies: "81" }),
+          post(ctx, { name: "g/hillwalking", when: "4h", look: photo("sample:1"), end: [ctx.render("button", { size: "mini", label: "Add" })], title: "First clear morning in three weeks", body: [gallery(ctx, "The morning", "tall", [["sample:1", "Hills under a low sun"], ["sample:3", "The bay behind them"]])], votes: "214", replies: "81" }),
           post(ctx, { name: "g/slowbread", when: "2h", look: { initials: "SB" }, title: "Is it normal for a starter to smell of apples?", body: [text(ctx, "body", "Day nine. It doubles by lunch and then sinks again. My neighbour says to throw it out, my grandmother says to bake.", "muted")], votes: "78", replies: "42" }),
-          post(ctx, { name: "g/nighttrains", when: "6h", look: photo("sample:2"), title: "Four windows, one trip north", body: [ctx.render("carousel", { kind: "paged", accessibilityLabel: "Four windows", pages: ["sample:2", "sample:4", "sample:3", "sample:6"].map((source, i) => ctx.render("image", { source, ratio: "wide", accessibilityLabel: `Window ${i + 1}` })) })], votes: "1.2k", replies: "96" }),
+          post(ctx, { name: "g/nighttrains", when: "6h", look: photo("sample:2"), title: "Four windows, one trip north", body: [gallery(ctx, "Four windows", "wide", ["sample:2", "sample:4", "sample:3", "sample:6"].map((source, i) => [source, `Window ${i + 1}`]))], votes: "1.2k", replies: "96" }),
           post(ctx, { name: "g/smallharbours", when: "9h", look: photo("sample:3"), title: "The old ferry runs again from May", body: [ctx.render("listGroup", { header: "", footer: "", rows: [{ title: "Timetable and fares for the summer", subtitle: "harbour.example.com", lines: "two", pressable: true, leadingSlot: ctx.render("image", { source: "sample:3", ratio: "square", accessibilityLabel: "" }), trailingSlot: ctx.render("icon", { glyph: "externalLink", size: "small", tone: "muted" }) }] })], votes: "163", replies: "17" }),
           post(ctx, { name: "g/cyclecommute", when: "11h", look: { initials: "CC" }, title: "Where does your bike sleep?", body: [group(ctx, poll), text(ctx, "caption", "1,204 votes · 2 days left", "muted")], votes: "55", replies: "130" }),
         ]),
@@ -95,8 +98,7 @@
     }),
   });
 
-  /** A part on a ground of its own, from edge to edge. */
-  const band = (ctx, level, content) => wide(ctx, ctx.render("surface", { level, corner: "none", content }));
+  const band = (ctx, ground, content) => ctx.render("pageSection", { ground, content });
   const news = (ctx, items) => band(ctx, "raised", rows(ctx, items.map(([title, words, look, source]) => ({ look: "reddit.news", title, subtitle: words, pressable: true, lines: "three", leadingSlot: ctx.render("avatar", { size: "small", accessibilityLabel: "", ...look }), ...(source ? { trailingSlot: ctx.render("image", { look: "small", source, ratio: "square", accessibilityLabel: "" }) } : {}) }))));
   const foldButton = (ctx, folded) => quick(ctx, folded ? "chevronDown" : "chevronUp", folded ? "Show what is further away" : "Hide what is further away");
   const MORE_NEWS = [["g/nighttrains", "Which window seat has the heater? · 6d", photo("sample:2"), "sample:4"], ["g/cyclecommute", "Someone knitted a cover for the bell · 2w", { initials: "CC" }, "sample:5"]];

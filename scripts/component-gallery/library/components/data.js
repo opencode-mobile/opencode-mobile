@@ -403,7 +403,7 @@
       { key: "padX", values: ["md", "lg", "xl"], props: { kind: "sent" } }, { key: "padY", values: ["xs", "sm", "md"], props: { kind: "sent" } },
     ),
     // One of `text` and `document`; a document is what core/markdown.js makes. `content` is HTML and `attachments` a list of it, `avatar` is Avatar props.
-    // `actions` are { glyph, label } for an Icon Button or { label } for a Button. `samples` draws several messages as a thread, for specimens.
+    // `actions` are { glyph, label, look } for an Icon Button or { label } for a Button. `samples` draws several messages as a thread, for specimens.
     render(p, ctx) {
       if (p.samples) return ctx.render("chatThread", { start: "top", accessibilityLabel: "Sample", items: p.samples });
       if (p.state === "working" && p.kind !== "reply") return components.get("chatMessage").render({ ...p, kind: "reply" }, ctx); // Only an answer is waited for.
@@ -422,7 +422,7 @@
       // A message of plain words is one element for a screen reader. Any other is a group with that name.
       const name = m.accessibilityLabel ?? [m.sender, m.document ? "" : m.text, m.time, working ? "" : m.status].filter(Boolean).join(", "), plain = m.text && !m.document && !m.content && !m.attachments?.length;
       const words = plain ? `<div class="ds-chatMessage-one"><span class="ds-chatMessage-heard">${esc(name)}</span><div aria-hidden="true">${bubble}${meta}</div></div>` : bubble + meta;
-      const glyphs = m.actions?.every((a) => a.glyph), actions = m.actions?.length ? `<div class="ds-chatMessage-actions"${glyphs ? " data-glyphs" : ""}>${m.actions.map((a) => (a.glyph ? ctx.render("iconButton", { emphasis: "tertiary", size: "compact", glyph: a.glyph, accessibilityLabel: a.label }) : ctx.render("button", { emphasis: a.emphasis ?? "secondary", size: "compact", label: a.label }))).join("")}</div>` : "";
+      const glyphs = m.actions?.every((a) => a.glyph), actions = m.actions?.length ? `<div class="ds-chatMessage-actions"${glyphs ? " data-glyphs" : ""}>${m.actions.map((a) => (a.glyph ? ctx.render("iconButton", { emphasis: "tertiary", size: "compact", look: a.look, glyph: a.glyph, accessibilityLabel: a.label }) : ctx.render("button", { emphasis: a.emphasis ?? "secondary", size: "compact", label: a.label }))).join("")}</div>` : "";
       const avatar = m.avatar && p.kind !== "sent" ? `<div class="ds-chatMessage-avatar">${starts ? ctx.render("avatar", { ...m.avatar, size: "small" }) : ""}</div>` : "";
       return `<div ${ctx.attrs("chatMessage", p, { text: s.text })}${!plain && name ? ` role="group" aria-label="${esc(name)}"` : ""}>${avatar}<div class="ds-chatMessage-body"${sender ? ` data-ds-text="${s.metaText}"` : ""}><div class="ds-chatMessage-inside" data-ds-text="${s.text}">${words}${wait}${actions}</div></div></div>`;
     },

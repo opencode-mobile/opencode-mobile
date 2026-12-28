@@ -176,13 +176,10 @@
     summary: "Made for Linear, dark. A question, a plain answer with three small actions, and a field to go on.",
     render: (ctx) => screen(ctx, {
       topBar: ctx.render("topBar", { look: "small", leading: "close", title: "Rain", actions: [{ glyph: "history", label: "Earlier talks" }, { glyph: "plus", label: "New talk" }] }),
-      content: column(ctx, [
-        split(ctx, [], [ctx.render("surface", { level: "sunken", corner: "xl", content: text(ctx, "body", "Will we stay dry?") })]),
-        group(ctx, [
-          text(ctx, "body", "Until about two. After that the hut by the weir is the closest roof."),
-          split(ctx, [["thumbsUp", "Good answer"], ["thumbsDown", "Bad answer"], ["copy", "Copy the answer"]].map(([glyph, accessibilityLabel]) => ctx.render("iconButton", { size: "compact", emphasis: "tertiary", look: "quiet", glyph, accessibilityLabel })), [], { startGap: "none", glyphEdge: "start" }),
-        ]),
-      ]),
+      content: ctx.render("chatThread", { start: "top", accessibilityLabel: "Rain", items: [
+        { kind: "sent", text: "Will we stay dry?" },
+        { kind: "reply", text: "Until about two. After that the hut by the weir is the closest roof.", actions: [["thumbsUp", "Good answer"], ["thumbsDown", "Bad answer"], ["copy", "Copy the answer"]].map(([glyph, label]) => ({ glyph, label, look: "quiet" })) },
+      ] }),
       bottomBar: `<div class="screen-linear-reply">${ctx.render("textInput", { state: "empty", placeholder: "And then?", accessibilityLabel: "Your next question" })}</div>`,
     }),
   });

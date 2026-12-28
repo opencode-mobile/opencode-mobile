@@ -114,6 +114,8 @@
     "menu": { "radius": "xs", "stroke": "none", "elevation": "mid", "itemHeight": "touch", "text": "body" },
     "popover": { "radius": "xs", "stroke": "none", "elevation": "mid", "arrow": "true", "pad": "md" },
     "tooltip": { "radius": "xs", "fill": "inverse", "stroke": "none", "text": "caption" },
+    "pictureOverlay": { "pad": "sm" },
+    "pageSection": { "padY": "xl" },
     "screenScaffold": { "padX": "screen", "fill": "bg" },
     "flowLayout": { "gap": "sm" },
     "grid": { "gap": "sm" },
