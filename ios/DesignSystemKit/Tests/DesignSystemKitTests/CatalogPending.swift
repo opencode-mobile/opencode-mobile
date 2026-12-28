@@ -3,10 +3,8 @@
 /// still owes. The web and Android have lists of their own.
 enum CatalogPending {
     static let components: Set<String> = [
-        "clampedContent",
         "pictureOverlay",
         "mediaHeader",
-        "pageSection",
     ]
     static let options: Set<String> = [
         "listItem.leadingSize: regular",
@@ -51,7 +49,6 @@ enum CatalogPending {
         "listItem.trailingPicture",
         "listItem.chevronSize",
         "listItem.chevronColor",
-        "sectionHeader.band",
         "topBar.subtitlePlace",
         "topBar.subtitleText",
         "topBar.ruleAbove",

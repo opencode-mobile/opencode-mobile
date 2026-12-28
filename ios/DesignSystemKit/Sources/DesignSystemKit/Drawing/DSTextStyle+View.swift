@@ -16,6 +16,7 @@ private struct DSTextStyleModifier: ViewModifier {
     @ScaledMetric private var scaled: CGFloat
     @Environment(\.dsTextFit) private var fit
     @Environment(\.dsLargestText) private var largest
+    @Environment(\.dsCutLine) private var cut
 
     init(style: DSTextStyle) {
         self.style = style
@@ -34,6 +35,7 @@ private struct DSTextStyleModifier: ViewModifier {
                 fontSize: size,
                 metrics: style.family.metrics
             ))
+            .modifier(DSCutText(cut: cut, line: style.lineHeight * size / style.size))
     }
 }
 
