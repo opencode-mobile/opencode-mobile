@@ -356,7 +356,7 @@ private fun Words(
         modifier =
             modifier
                 .focusShape(isControl = text.hasLinkAnnotations(0, text.length))
-                .readable(text.text)
+                .readable(text.text, type.text)
                 .drawWithContent {
                     val drawn = layout
                     if (drawn != null && code != "plain") {

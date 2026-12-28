@@ -25,6 +25,8 @@ import dev.opencode.designsystem.draw.DSPressable
 import dev.opencode.designsystem.draw.DSTone
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsNaturalWidth
+import dev.opencode.designsystem.draw.here
+import dev.opencode.designsystem.draw.onPicture
 import dev.opencode.designsystem.draw.rememberDSPress
 import dev.opencode.designsystem.spec.DSButtonLook
 import dev.opencode.designsystem.spec.DSGlyph
@@ -65,7 +67,7 @@ fun DSButton(
     ButtonBody(
         label = label,
         onClick = onClick,
-        shape = DSTheme.component("button", look).shape("radius"),
+        shape = DSTheme.component("button", look.here()).shape("radius"),
         modifier = modifier,
         emphasis = emphasis,
         size = size,
@@ -101,7 +103,7 @@ internal fun ButtonBody(
     ownHeight: Dp? = null,
     look: DSButtonLook? = null,
 ) {
-    val style = DSTheme.component("button", look)
+    val style = DSTheme.component("button", look.here())
     val inMessage = LocalDSInMessage.current
     val spot = LocalDSBarSpot.current
     LocalDSRowButtons.current?.Note()
@@ -112,7 +114,7 @@ internal fun ButtonBody(
             DSButtonEmphasis.secondary -> dsFill(style.secondaryButtonFill(inMessage), DSTone.neutral, stroke)
             DSButtonEmphasis.tertiary -> dsFill(style.option("tertiaryFill"), DSTone.neutral, stroke)
             DSButtonEmphasis.danger -> dsFill(style.option("dangerFill"), DSTone.danger, stroke).copy(destructive = true)
-        }
+        }.onPicture(stroke)
     val compact = size == DSButtonSize.compact
     val iconSize = if (compact) DSTheme.size.iconSm else DSTheme.size.iconMd
     val height = spot?.height ?: ownHeight ?: style.size(if (compact) "heightCompact" else "height")

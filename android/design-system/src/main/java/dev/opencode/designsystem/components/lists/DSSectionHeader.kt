@@ -12,8 +12,12 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.actions.DSLink
+import dev.opencode.designsystem.components.layout.LocalDSToEdge
 import dev.opencode.designsystem.draw.DSLabel
+import dev.opencode.designsystem.draw.asGround
+import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsNaturalWidth
+import dev.opencode.designsystem.draw.outset
 import dev.opencode.designsystem.theme.DSTheme
 
 enum class DSSectionHeaderAction { none, link }
@@ -31,17 +35,21 @@ fun DSSectionHeader(
     val rule = style.option("rule")
     val colors = DSTheme.colors
     val linked = action == DSSectionHeaderAction.link && actionContent != null
-    Column(modifier.fillMaxWidth()) {
+    val band = style.option("band") == "sunken"
+    // The words of a band stay where they are without it.
+    val margin = if (band) LocalDSToEdge.current else 0.dp
+    val ground = dsFill(if (band) "sunken" else "ghost").asGround()
+    Column(modifier.fillMaxWidth().outset(start = margin, end = margin).background(ground.background)) {
         if (rule == "above") Rule()
         TitleRow(
             modifier =
                 Modifier
                     .dsNaturalWidth()
                     .fillMaxWidth()
-                    .padding(horizontal = style.space("padX"))
+                    .padding(horizontal = margin + style.space("padX"))
                     .padding(
-                        top = if (rule == "above") DSTheme.space.sm else DSTheme.space.xs,
-                        bottom = if (rule == "below") DSTheme.space.sm else DSTheme.space.xs,
+                        top = if (rule == "above" || band) DSTheme.space.sm else DSTheme.space.xs,
+                        bottom = if (rule == "below" || band) DSTheme.space.sm else DSTheme.space.xs,
                     ),
             leastBesideButton = { 0.dp },
             end = { if (linked) DSLink(actionContent, onAction) },

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,6 +24,7 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.role
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSGlyphMark
+import dev.opencode.designsystem.draw.LocalDSPictureShape
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.spec.DSImageLook
@@ -83,17 +85,19 @@ fun DSImage(
                     Modifier.defaultMinSize(minHeight = DSTheme.size.row * FREE_ROWS)
                 }
         }
+    val shape =
+        LocalDSImageShape.current ?: dsShape(
+            when {
+                bare -> DSTheme.shape.none
+                // A large image radius would make a picture this small a circle.
+                thumbnail || LocalDSSmallCorners.current -> minOf(radius, DSTheme.shape.sm)
+                else -> radius
+            },
+        )
+    LocalDSPictureShape.current?.let { SideEffect { it(shape) } }
     DSContainer(
         fill = dsFill("sunken", stroke = if (bare) DSTheme.stroke.none else style.stroke("stroke")),
-        shape =
-            LocalDSImageShape.current ?: dsShape(
-                when {
-                    bare -> DSTheme.shape.none
-                    // A large image radius would make a picture this small a circle.
-                    thumbnail || LocalDSSmallCorners.current -> minOf(radius, DSTheme.shape.sm)
-                    else -> radius
-                },
-            ),
+        shape = shape,
         modifier =
             modifier
                 .clearAndSetSemantics {

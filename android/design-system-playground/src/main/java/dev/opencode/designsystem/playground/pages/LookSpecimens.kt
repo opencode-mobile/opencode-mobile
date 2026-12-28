@@ -38,6 +38,7 @@ import dev.opencode.designsystem.spec.DSIconButtonLook
 import dev.opencode.designsystem.spec.DSImageLook
 import dev.opencode.designsystem.spec.DSListGroupLook
 import dev.opencode.designsystem.spec.DSListItemLook
+import dev.opencode.designsystem.spec.DSPageSectionLook
 import dev.opencode.designsystem.spec.DSSurfaceLook
 import dev.opencode.designsystem.spec.DSTagLook
 import dev.opencode.designsystem.theme.DSTheme
@@ -109,6 +110,7 @@ val lookSpecimens: Map<String, LookSpecimen> =
                     )
                 }
             },
+        "pageSection" to { look, _ -> SectionedPage(look = look?.let(DSPageSectionLook::own)) },
         "tag" to
             { look, _ ->
                 SpecimenRow { DSTagTone.entries.forEach { DSTag(it.name, tone = it, look = look?.let(DSTagLook::own)) } }

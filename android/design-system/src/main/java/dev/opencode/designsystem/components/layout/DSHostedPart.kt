@@ -50,6 +50,7 @@ fun DSHostedPart(
         LocalSwipedRows provides swiped,
         LocalDSScreenColor provides color,
         LocalDSPageMargin provides side,
+        LocalDSToEdge provides side,
         LocalDSContentColor provides DSTheme.colors.text,
     ) {
         Box(

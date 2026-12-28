@@ -35,7 +35,7 @@ internal fun DSLabel(
 ) {
     BasicText(
         text = type.cased(text),
-        modifier = modifier.readable(text).tightLines(type.text),
+        modifier = modifier.readable(text, type.text).tightLines(type.text),
         style =
             type.text.merge(
                 TextStyle(
@@ -104,4 +104,4 @@ internal fun DSTypeRole.lineHeight(): Dp = with(LocalDensity.current) { lineOf(t
  * The height of a line in pixels, as Compose draws it: the size of the letters times the role's own proportion. Large text sizes
  * scale small and large numbers differently, so the line height by itself would come out too low.
  */
-private fun Density.lineOf(type: TextStyle): Float = type.fontSize.toPx() * type.lineHeight.value / type.fontSize.value
+internal fun Density.lineOf(type: TextStyle): Float = type.fontSize.toPx() * type.lineHeight.value / type.fontSize.value

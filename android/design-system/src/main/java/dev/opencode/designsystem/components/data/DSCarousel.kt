@@ -6,6 +6,7 @@ import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -39,6 +40,8 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.layout.LocalDSEdgeInset
+import dev.opencode.designsystem.draw.OnPicture
+import dev.opencode.designsystem.draw.PicturePill
 import dev.opencode.designsystem.draw.scrollsAcross
 import dev.opencode.designsystem.draw.settle
 import dev.opencode.designsystem.theme.DSTheme
@@ -46,6 +49,9 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 enum class DSCarouselKind { paged, peek }
+
+/** Where the Page Indicator of a `paged` Carousel stands: under the row, or on its pictures. */
+enum class DSCarouselIndicator { below, over }
 
 /** How wide the items of a `peek` Carousel are. */
 @Immutable
@@ -66,6 +72,8 @@ sealed interface DSCarouselWidth {
  * first, counted from 0; at the end of the row that is the last. When something in an item gets focus, the whole item comes into
  * view.
  *
+ * With [indicator] `over` the Page Indicator stands on the lower edge of the pages, which are pictures then.
+ *
  * It runs from edge to edge in a `DSEdgeToEdge` of the kind `scroll`. [positionLabel] says the position in
  * words for a page counted from 1, such as "Page 2 of 5".
  */
@@ -78,6 +86,7 @@ fun DSCarousel(
     onFirstChange: (Int) -> Unit = {},
     accessibilityLabel: String? = null,
     positionLabel: ((Int) -> String)? = null,
+    indicator: DSCarouselIndicator = DSCarouselIndicator.below,
 ) {
     val gap = DSTheme.component("carousel").space("gap")
     val width = if (kind == DSCarouselKind.paged) DSCarouselWidth.Share(1f) else itemWidth
@@ -106,9 +115,21 @@ fun DSCarousel(
     }
     Column(modifier, Arrangement.spacedBy(DSTheme.space.md), Alignment.CenterHorizontally) {
         val label = accessibilityLabel?.let { Modifier.semantics { contentDescription = it } } ?: Modifier
-        CarouselRow(pages, label, width, gap, LocalDSEdgeInset.current, scroll, step, onePerSwipe = kind == DSCarouselKind.paged)
-        if (kind == DSCarouselKind.paged) {
-            DSPageIndicator(pages.size, first + 1, accessibilityLabel = positionLabel?.invoke(first + 1))
+        val row = @Composable {
+            CarouselRow(pages, label, width, gap, LocalDSEdgeInset.current, scroll, step, onePerSwipe = kind == DSCarouselKind.paged)
+        }
+        val position = @Composable { DSPageIndicator(pages.size, first + 1, accessibilityLabel = positionLabel?.invoke(first + 1)) }
+        when {
+            kind != DSCarouselKind.paged -> row()
+            indicator == DSCarouselIndicator.over ->
+                Box(contentAlignment = Alignment.BottomCenter) {
+                    row()
+                    Box(Modifier.padding(bottom = DSTheme.space.sm)) { OnPicture(dark = true) { PicturePill(position) } }
+                }
+            else -> {
+                row()
+                position()
+            }
         }
     }
 }

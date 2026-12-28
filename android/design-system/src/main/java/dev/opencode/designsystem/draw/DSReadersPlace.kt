@@ -5,8 +5,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.TraversableNode
+import androidx.compose.ui.node.requireDensity
 import androidx.compose.ui.node.requireLayoutCoordinates
 import androidx.compose.ui.platform.InspectorInfo
+import androidx.compose.ui.text.TextStyle
 import kotlin.math.roundToInt
 
 // "What they were reading stays at the top", rule 4 of "Keyboard focus" in the spec's README. The scroll of a page counts pixels, which
@@ -15,15 +17,21 @@ import kotlin.math.roundToInt
 internal data object WordsKey
 
 /** Marks a piece of text that a page can hold on to. [words] find it again when the page is laid out anew. */
-internal fun Modifier.readable(words: String): Modifier = this then ReadableElement(words)
+internal fun Modifier.readable(
+    words: String,
+    /** Which it is drawn in, for one who has to know its lines. */
+    type: TextStyle? = null,
+): Modifier = this then ReadableElement(words, type)
 
 private data class ReadableElement(
     val words: String,
+    val type: TextStyle?,
 ) : ModifierNodeElement<ReadableNode>() {
-    override fun create() = ReadableNode(words)
+    override fun create() = ReadableNode(words, type)
 
     override fun update(node: ReadableNode) {
         node.words = words
+        node.type = type
     }
 
     override fun InspectorInfo.inspectableProperties() {
@@ -33,6 +41,7 @@ private data class ReadableElement(
 
 internal class ReadableNode(
     var words: String,
+    var type: TextStyle?,
 ) : Modifier.Node(),
     TraversableNode {
     override val traverseKey: Any = WordsKey
@@ -45,6 +54,13 @@ internal class ReadableNode(
         val top = page.localPositionOf(own, Offset.Zero).y
         return Lines(top, top + own.size.height)
     }
+
+    /** The same, line by line. Without a [type] it counts as one. */
+    fun eachLineIn(page: LayoutCoordinates): List<Lines>? {
+        val all = linesIn(page) ?: return null
+        val line = type?.let { requireDensity().lineOf(it) } ?: return listOf(all)
+        return all.inLines(line)
+    }
 }
 
 /** The room that a piece of text takes, from top to bottom. */
@@ -52,6 +68,13 @@ internal data class Lines(
     val top: Float,
     val bottom: Float,
 )
+
+/** The lines in this room, where each is about [line] high. */
+internal fun Lines.inLines(line: Float): List<Lines> {
+    val count = ((bottom - top) / line).roundToInt().coerceAtLeast(1)
+    val each = (bottom - top) / count
+    return List(count) { Lines(top + it * each, top + (it + 1) * each) }
+}
 
 /** A piece of text near the top of a page and where it stood: its [lines], from the top of what shows. */
 internal class ReadMark(

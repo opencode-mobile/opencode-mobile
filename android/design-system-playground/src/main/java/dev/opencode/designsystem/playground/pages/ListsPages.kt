@@ -59,7 +59,7 @@ val ListsPages: PageMap =
             },
         "listGroup" to ComponentSample(wide, extra = { ValueRows() }) { TripGroup() },
         "sectionHeader" to
-            ComponentSample(wide, settings = { SettingSection("sectionHeader", "color") { DSSectionHeader("This week") } }) {
+            ComponentSample(wide, settings = { HeaderSettings() }) {
                 DSSectionHeader("This week", action = it.variant("action"), actionContent = "See all")
             },
         "keyValueRow" to
@@ -384,3 +384,6 @@ internal fun stepWords(state: DSStepState): String =
         DSStepState.upcoming -> "To do"
         DSStepState.failed -> "Failed"
     }
+
+@Composable
+private fun HeaderSettings() = listOf("color", "band").forEach { SettingSection("sectionHeader", it) { DSSectionHeader("This week") } }

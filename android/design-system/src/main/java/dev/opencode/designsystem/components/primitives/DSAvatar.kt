@@ -23,6 +23,7 @@ import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.onGlass
+import dev.opencode.designsystem.draw.overPicture
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.spec.DSTypeRole
 import dev.opencode.designsystem.theme.DSTheme
@@ -66,7 +67,7 @@ fun DSAvatar(
             DSAvatarSize.tiny -> DSTheme.size.iconMd
         }
     val picture = source?.takeIf { content == DSAvatarContent.image }
-    val fill = dsFill(style.option("fill"), stroke = style.stroke("stroke"))
+    val fill = dsFill(style.option("fill"), stroke = style.stroke("stroke")).overPicture()
     DSContainer(
         // Behind a picture the fill would only show as a fringe, and hide a border in its own colour.
         fill = if (picture == null) fill else fill.copy(background = onGlass(DSTheme.colors.surfaceSunken)),

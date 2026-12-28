@@ -8,10 +8,7 @@ package dev.opencode.designsystem
 internal object CatalogPending {
     val components =
         setOf(
-            "clampedContent",
-            "pictureOverlay",
             "mediaHeader",
-            "pageSection",
         )
 
     val options =
@@ -42,8 +39,6 @@ internal object CatalogPending {
             "badge.kind: glyph",
             "mediaTile.badgePlace: top",
             "mediaTile.badgePlace: bottom",
-            "carousel.indicator: below",
-            "carousel.indicator: over",
             "bottomSheet.edge: attached",
             "bottomSheet.edge: floating",
             "bottomSheet.edge: aboveBar",
@@ -89,7 +84,6 @@ internal object CatalogPending {
             "listItem.trailingPicture",
             "listItem.chevronSize",
             "listItem.chevronColor",
-            "sectionHeader.band",
             "topBar.subtitlePlace",
             "topBar.subtitleText",
             "topBar.ruleAbove",

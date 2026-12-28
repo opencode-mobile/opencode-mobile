@@ -20,6 +20,7 @@ import dev.opencode.designsystem.draw.DSTone
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsNaturalWidth
 import dev.opencode.designsystem.draw.lineHeight
+import dev.opencode.designsystem.draw.overPicture
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.spec.DSTagLook
 import dev.opencode.designsystem.theme.DSComponentStyle
@@ -81,4 +82,4 @@ fun DSTag(
 }
 
 @Composable
-private fun DSComponentStyle.tagFill(tone: DSTagTone): DSFill = dsFill(option("fill"), DSTone.of(tone.name), stroke("stroke"))
+private fun DSComponentStyle.tagFill(tone: DSTagTone): DSFill = dsFill(option("fill"), DSTone.of(tone.name), stroke("stroke")).overPicture()

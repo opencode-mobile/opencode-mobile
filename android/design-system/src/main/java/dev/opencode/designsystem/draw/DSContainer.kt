@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import dev.opencode.designsystem.components.layout.LocalDSToEdge
 import dev.opencode.designsystem.spec.DSElevation
 import dev.opencode.designsystem.spec.DSPressStyle
 import dev.opencode.designsystem.theme.DSTheme
@@ -77,7 +78,7 @@ internal fun DSContainer(
                 .dsDisabled(fill.staysWhenDisabled && press?.enabled == false),
         contentAlignment = contentAlignment,
     ) {
-        OnFill(fill, press) { content() }
+        OnFill(fill, press) { CompositionLocalProvider(LocalDSToEdge provides 0.dp) { content() } }
     }
 }
 

@@ -12,11 +12,11 @@ private val pagesByGroup: Map<String, PageMap> =
         "actions" to ActionsPages + SwipePages,
         "inputs" to InputsPages + EntryPages + RecordPages,
         "lists" to ListsPages + RecordPages,
-        "data" to DataPages + RecordPages + ChatPages,
+        "data" to DataPages + RecordPages + ChatPages + PicturePages,
         "feedback" to FeedbackPages + RefreshPages,
         "navigation" to NavigationPages + PathPages + SidePages,
         "overlays" to OverlaysPages + PanelPages,
-        "layout" to LayoutPages,
+        "layout" to LayoutPages + SectionPages,
     )
 
 /** Null when nobody has built the component here yet. */

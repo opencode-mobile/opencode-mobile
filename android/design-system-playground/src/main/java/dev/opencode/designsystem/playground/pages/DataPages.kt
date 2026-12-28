@@ -22,6 +22,7 @@ import dev.opencode.designsystem.components.data.DSCard
 import dev.opencode.designsystem.components.data.DSCardEmphasis
 import dev.opencode.designsystem.components.data.DSCardMedia
 import dev.opencode.designsystem.components.data.DSCarousel
+import dev.opencode.designsystem.components.data.DSCarouselIndicator
 import dev.opencode.designsystem.components.data.DSCarouselKind
 import dev.opencode.designsystem.components.data.DSCarouselWidth
 import dev.opencode.designsystem.components.data.DSCodeSnippet
@@ -111,7 +112,14 @@ val DataPages: PageMap =
                 WalkTile(shape = it.variant("shape"), align = it.variant("align"), enabled = it.enabled)
             },
         "carousel" to
-            ComponentSample(wide, extra = { CarouselWidths() }) { SampleCarousel(it.variant("kind"), DSCarouselWidth.Fixed(160.dp)) },
+            ComponentSample(wide, extra = { CarouselWidths() }) {
+                val indicator = it.variant<DSCarouselIndicator>("indicator")
+                if (indicator == DSCarouselIndicator.over) {
+                    PictureCarousel()
+                } else {
+                    SampleCarousel(it.variant("kind"), DSCarouselWidth.Fixed(160.dp))
+                }
+            },
         "pageIndicator" to
             ComponentSample(extra = { Positions() }) { DSPageIndicator(count = 5, current = 2, accessibilityLabel = "Page 2 of 5") },
         "codeSnippet" to
@@ -195,6 +203,15 @@ private fun SampleCarousel(
     accessibilityLabel = "Places to stay",
     positionLabel = { "Page $it of ${stays.size}" },
 )
+
+@Composable
+private fun PictureCarousel() =
+    DSCarousel(
+        pages = stays.map { (name, picture) -> { DSImage(DSSamplePicture.all[picture - 1], name, ratio = DSImageRatio.wide) } },
+        accessibilityLabel = "Places to stay",
+        positionLabel = { "Page $it of ${stays.size}" },
+        indicator = DSCarouselIndicator.over,
+    )
 
 @Composable
 private fun CarouselWidths() {
