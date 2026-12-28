@@ -51,7 +51,7 @@
   const playPlayer = (screen, button) => { screen.state.playing = !screen.state.playing; const { label, ...action } = playerAction(screen.state); screen.swap(button, screen.ctx.render("iconButton", { emphasis: "tertiary", accessibilityLabel: label, ...action })); };
   const playing = ({ title, subtitle }) => `Now playing, ${title}, ${subtitle}`, NIGHT_FERRY = { source: "sample:6", title: "Night Ferry", subtitle: "Low Tide Club" };
   const opens = (track) => ({ [playing(track)]: (screen) => screen.say("Now playing · demo") }), openPlayer = opens(NIGHT_FERRY);
-  const player = (ctx, state, progress = 0.3, { kept, ...track } = NIGHT_FERRY) => ctx.render("miniPlayer", { ...track, accessibilityLabel: playing(track), progress, actions: [{ glyph: "devices", label: "Devices" }, kept ? { glyph: "app.saved", glyphFill: "solid", label: "Saved" } : { glyph: "plusCircle", label: "Add" }, playerAction(state)] });
+  const player = (ctx, state, progress = 0.3, { kept, ...track } = NIGHT_FERRY) => ctx.render("miniPlayer", { ...track, accessibilityLabel: playing(track), progress, actions: [{ glyph: "devices", label: "Devices" }, kept ? { glyph: "app.saved", glyphFill: "solid", label: "Saved", tone: "accent" } : { glyph: "plusCircle", label: "Add" }, playerAction(state)] });
   /** Parts `lg` apart, the later ones in blocks `xl` apart. */
   const blocks = (ctx, items) => ctx.stack(items, { gap: "xl" });
 
