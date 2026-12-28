@@ -2,6 +2,18 @@ import SwiftUI
 
 struct BottomFadeGalleryView: View {
     var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            bottomFade
+            Text("Content under a header")
+                .font(OpenCodeTypography.body)
+                .foregroundStyle(OpenCodeColors.textStrong)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .overlay(alignment: .top) { OpenCodeTopFade() }
+        }
+        .background(OpenCodeColors.backgroundBase)
+    }
+
+    private var bottomFade: some View {
         ZStack(alignment: .bottom) {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Content under the dock")
@@ -15,7 +27,6 @@ struct BottomFadeGalleryView: View {
             .frame(height: 160)
             OpenCodeBottomFade(height: 72)
         }
-        .background(OpenCodeColors.backgroundBase)
     }
 }
 

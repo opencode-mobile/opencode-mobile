@@ -1,6 +1,7 @@
 package dev.opencode.mobile.ui.componentgallery.components
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -12,10 +13,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.opencode.mobile.ui.components.OpenCodeBottomFade
+import dev.opencode.mobile.ui.components.OpenCodeTopFade
 
 @Composable
 fun BottomFadeGalleryScreen(modifier: Modifier = Modifier) {
-    BottomFadeGallerySample(fadeHeight = 72.dp, modifier = modifier)
+    Column(modifier = modifier) {
+        BottomFadeGallerySample(fadeHeight = 72.dp)
+        Box(modifier = Modifier.fillMaxWidth()) {
+            Text(text = "Content under a header", style = MaterialTheme.typography.bodyLarge)
+            OpenCodeTopFade()
+        }
+    }
 }
 
 /** Content with the fade over its bottom edge; shared with the debug Component Capture registry. */

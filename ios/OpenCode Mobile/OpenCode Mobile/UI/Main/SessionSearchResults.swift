@@ -2,8 +2,10 @@ import SwiftUI
 
 /// Session search copy. Project names and the query stay arguments.
 enum SessionSearchCopy {
-    static func placeholder(_ scopeTitle: String) -> OpenCodeText {
-        OpenCodeText(LocalizedStringResource("session_search.placeholder", defaultValue: "Search in \(scopeTitle)"))
+    /// "Search sessions" for All projects, else "Search in" the project.
+    static func placeholder(scopeId: String, scopeTitle: String) -> OpenCodeText {
+        guard scopeId != HomeScope.allID else { return "session_search.title" }
+        return OpenCodeText(LocalizedStringResource("session_search.placeholder", defaultValue: "Search in \(scopeTitle)"))
     }
 
     static func hint(_ scopeTitle: String) -> OpenCodeText {

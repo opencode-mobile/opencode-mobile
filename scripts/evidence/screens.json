@@ -71,6 +71,25 @@
     ],
     "ready": "Filter by project"
   },
+  "all-sessions": {
+    "about": "All sessions, opened from Search sessions",
+    "steps": [
+      { "wait": "Git status check" },
+      { "tap": "More options" },
+      { "tap": "Search sessions" }
+    ],
+    "ready": "Back"
+  },
+  "all-sessions-scrolled": {
+    "about": "All sessions with rows scrolled under the project chips",
+    "steps": [
+      { "wait": "Git status check" },
+      { "tap": "More options" },
+      { "tap": "Search sessions" },
+      { "scroll": "Check open PRs" }
+    ],
+    "ready": "Check open PRs"
+  },
   "settings": {
     "about": "Settings",
     "steps": [{ "tap": "More options" }, { "tap": "Settings" }],
