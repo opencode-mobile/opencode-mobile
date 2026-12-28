@@ -68,7 +68,7 @@ final class OpenCodeQuietConnectionStatusState {
 struct OpenCodeTopBarQuietTitle: View {
     let title: OpenCodeText
     let status: OpenCodeSessionConnectionStatus
-    let height: CGFloat
+    let minHeight: CGFloat
     let onTitleClick: (() -> Void)?
     let titleMenuExpanded: Bool
 
@@ -79,13 +79,13 @@ struct OpenCodeTopBarQuietTitle: View {
     init(
         title: OpenCodeText,
         status: OpenCodeSessionConnectionStatus,
-        height: CGFloat,
+        minHeight: CGFloat,
         onTitleClick: (() -> Void)?,
         titleMenuExpanded: Bool
     ) {
         self.title = title
         self.status = status
-        self.height = height
+        self.minHeight = minHeight
         self.onTitleClick = onTitleClick
         self.titleMenuExpanded = titleMenuExpanded
         _quiet = State(initialValue: OpenCodeQuietConnectionStatusState(initial: status))
@@ -113,6 +113,21 @@ struct OpenCodeTopBarQuietTitle: View {
     }
 
     private var content: some View {
+        ZStack(alignment: .leading) {
+            // Both lines always have their room, so the content below never moves, at any text size.
+            VStack(spacing: 0) {
+                Text(verbatim: " ").font(OpenCodeTypography.title)
+                Text(verbatim: " ").font(OpenCodeTypography.caption)
+            }
+            .hidden()
+            .accessibilityHidden(true)
+            lines
+        }
+        .frame(minHeight: minHeight)
+        .contentShape(Rectangle())
+    }
+
+    private var lines: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 6) {
                 Text(openCode: title)
@@ -141,9 +156,6 @@ struct OpenCodeTopBarQuietTitle: View {
             }
         }
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.22), value: quiet.displayed)
-        // Both lines always have their room, so the content below never moves.
-        .frame(height: height, alignment: .leading)
-        .contentShape(Rectangle())
     }
 
     /// The shared lowercase status word, starting a line of its own here.

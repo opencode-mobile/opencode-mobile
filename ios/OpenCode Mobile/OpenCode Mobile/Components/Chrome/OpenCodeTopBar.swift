@@ -294,7 +294,7 @@ struct OpenCodeTopBar: View {
             OpenCodeTopBarQuietTitle(
                 title: title,
                 status: status,
-                height: topBarTitleBlockHeight,
+                minHeight: topBarTitleBlockHeight,
                 onTitleClick: onTitleClick,
                 titleMenuExpanded: titleMenuExpanded
             )
