@@ -34,9 +34,6 @@
   /** Small words with an info glyph, before them or after. */
   const noted = (ctx, words, after = false) => { const parts = [ctx.render("icon", { glyph: "info", size: "small", tone: "muted" }), text(ctx, "overline", words, "muted")]; return row(ctx, after ? parts.reverse() : parts); };
 
-  /** A Carousel with its own room between the pages. The new scope has to be told the page's padding again. */
-  const spaced = (ctx, gap, padX, draw) => { const own = ctx.withSettings("carousel", { gap }).withSettings("screenScaffold", { padX }); return own.scope(draw(own)); };
-
   /** An offer in the inverse colours, with links along its foot. */
   const offer = (ctx) => {
     const other = ctx.inMode(ctx.mode === "dark" ? "light" : "dark"), links = ["Jumpers", "Coats", "Scarves", "Socks", "Blankets", "Gloves"].map((label) => other.withSettings("link", { underline: "none" }).render("link", { placement: "standalone", label })).join("");
@@ -102,7 +99,7 @@
       content: higher(ctx.stack([
         column(ctx, [group(ctx, [split(ctx, [group(ctx, [text(ctx, "title", "Kept"), text(ctx, "caption", "14 things", "muted")], "none")], [quiet(ctx, "chevronRight", "All that you kept")], { glyphEdge: "end" }), mosaic(ctx, [WARES[0], WARES[1], WARES[2], WARES[4], WARES[3]], "kept")]),
         section(ctx, "Your bundles", [ctx.render("grid", { columns: "two", items: [board(ctx, [WARES[3], WARES[2], WARES[4], WARES[1]], "For the ferry", "9 things")] })])]),
-        ctx.render("pageSection", { ground: "subtle", content: column(ctx, [group(ctx, [text(ctx, "title", "Bundles by neighbours"), text(ctx, "caption", "Borrow an idea for the weekend")]), spaced(ctx, "lg", "xl", (own) => scrolling(own, "carousel", { kind: "peek", itemWidth: 160, accessibilityLabel: "Bundles by neighbours", pages: [[[WARES[5], WARES[2], WARES[1], WARES[4]], "Mushroom season", "21 things"], [[WARES[4], WARES[0], WARES[3], WARES[2]], "Opera, back row", "6 things"], [[WARES[1], WARES[3], WARES[2], WARES[0]], "First boat out", "12 things"]].map((x) => board(ctx, ...x)) }))]) }),
+        ctx.render("pageSection", { ground: "subtle", content: column(ctx, [group(ctx, [text(ctx, "title", "Bundles by neighbours"), text(ctx, "caption", "Borrow an idea for the weekend")]), scrolling(ctx, "carousel", { look: "roomy", kind: "peek", itemWidth: 160, accessibilityLabel: "Bundles by neighbours", pages: [[[WARES[5], WARES[2], WARES[1], WARES[4]], "Mushroom season", "21 things"], [[WARES[4], WARES[0], WARES[3], WARES[2]], "Opera, back row", "6 things"], [[WARES[1], WARES[3], WARES[2], WARES[0]], "First boat out", "12 things"]].map((x) => board(ctx, ...x)) })]) }),
       ], { gap: "xxl" })),
     }),
   });

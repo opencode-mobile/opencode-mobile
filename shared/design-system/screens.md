@@ -850,7 +850,7 @@ View in `zalando`, light. Follows the layout of the third tab in the Zalando mob
 
 1. Split Row with Text title, a muted caption and a `chevronRight` button; under it one large Image and four small ones, laid out by the screen.
 2. Section Header; Grid of two with one bundle: a Surface, `sunken`, look `tight`, around one large Image and three small ones, laid out by the screen, with Text labelSmall and overline under it.
-3. Page Section, ground `subtle`: Text title, Text caption, and a Carousel, `peek`, 160 wide, its `gap` set to `lg` for this screen, of three bundles.
+3. Page Section, ground `subtle`: Text title, Text caption, and a Carousel, `peek`, 160 wide, look `roomy`, of three bundles.
 
 Screen Scaffold, look `roomy`; the page starts `md` higher than the scaffold puts it. In `floatingCenter` a primary `medium` Button, look `zalando.block`, `grid`. The same Tab Bar, `heart` selected.
 
