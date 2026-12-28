@@ -179,7 +179,6 @@
     },
     "iconButton": {
       "reddit.link": { "tertiaryColor": "link" },
-      "reddit.jump": { "secondaryFill": "tonal", "stroke": "none", "elevation": "mid" },
       "quiet": { "tertiaryColor": "textMuted" },
       "accent": { "tertiaryColor": "accent" }
     },
