@@ -594,7 +594,7 @@ View in `wise`, dark. Follows the layout of a tab in the Wise mobile app. Drawn 
 
 1. Top Bar, `large`, without buttons.
 2. Chips, `single`, look `wise.ways`, three, the first chosen.
-3. Six Cards, `plain`, each around one List Item, look `wise.offer`, of three lines with a chevron. Its leading Avatar, large, with an outline, holds a glyph and, `bottom`, an accent Badge with a `plus`. The app has a dashed outline and no fill.
+3. Six Cards, `plain`, each around one List Item, look `wise.offer`, of three lines with a chevron. Its leading Avatar, large, with an outline, holds a glyph and, `bottom`, an accent Badge with a `plus`. The Cards have the look `quiet`: dashed, without a fill.
 
 The Tab Bar of `refWiseRecipients`, "In & out" selected.
 
@@ -620,7 +620,7 @@ View in `wise`, dark. Follows the layout of a page in the Wise mobile app that i
 View in `wise`, dark. Follows the layout of a travel page in the Wise mobile app. Drawn on the web only. The end of the page is cut off in the picture and unverified.
 
 1. Media Header, height `regular`, `titlePlace` `over`: `sample:2`, leading `back`, an Avatar, `xl`, with a picture, title "Heron Isle", subtitle "Three days on". The style puts the three in the middle, the subtitle over the title, and its `pageRadius` rounds the page over the foot of the picture.
-2. The page itself: a Select, `chip`; a muted line with a `help` button and, `xs` below it, Text title with the amount; a Grid of three Icon Buttons with labels, the middle one primary; a Divider, look `strong`; two Feature Items and a Link. `xxl` stands before the Grid and after the Divider.
+2. The page itself: a Select, `chip`, with an Avatar as its `leading`; a muted line with a `help` button and, `xs` below it, Text figure with the amount; a Grid of three Icon Buttons with labels, the middle one primary; a Divider, look `strong`; two Feature Items and a Link. `xxl` stands before the Grid and after the Divider.
 
 `back` leaves the screen.
 
@@ -630,9 +630,9 @@ View in `wise`, dark. Follows the layout of a page about one pot of money in the
 
 1. Top Bar with `back`, secondary with the look `accent`, and a primary compact Button with a trailing `plus`, on a `wash`.
 2. A pressable Surface, `raised`, with a label and `plusCircle`, tucked behind the page, which has round top corners, laid out by the screen.
-3. Centred: an Avatar, tiny, with the name of the account; Text display with the amount; a secondary compact Button, look `wise.fine`.
-4. Card with a List Item, look `wise.offer`, and a drawing; Text caption; Card with a heading and one line; Card with a heading and three List Items, look `wise.habit`, each with a small Avatar that holds a glyph and a chevron.
-5. In `floatingCenter` a Floating Dock with four actions. The app names them, fills the dock in its green and lets it take the width.
+3. Centred: an Avatar, tiny, with the name of the account; Text displayLarge with the amount; a secondary compact Button, look `wise.fine`.
+4. Card, look `wise.tip`, with a List Item, look `wise.offer`, and a drawing; Text micro; Card, look `quiet`, with a heading and one line; Card with a heading and three List Items, look `wise.habit`, each with a small Avatar that holds a glyph and a chevron.
+5. In `floatingCenter` a Floating Dock with four actions. The style names them, fills the dock in its green and lets it take the width.
 
 ### `refRedditFeed`: Discussion feed
 

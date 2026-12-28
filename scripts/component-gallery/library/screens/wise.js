@@ -111,7 +111,7 @@
       topBar: ctx.render("topBar", { title: "", leading: "back", actions: [{ glyph: "info", label: "About growth" }] }),
       placement: "spread",
       content: column(ctx, [
-        group(ctx, [text(ctx, "body", "Growth in June", "muted"), text(ctx, "display", "3.42 EUR"), text(ctx, "body", "0.30 EUR more than in May", "muted")], "xs"),
+        group(ctx, [text(ctx, "body", "Growth in June", "muted"), text(ctx, "figure", "3.42 EUR"), text(ctx, "body", "0.30 EUR more than in May", "muted")], "xs"),
         interest(ctx, state),
         periodControl(ctx, state, Object.keys(INTEREST)),
         rows(ctx, [["Rate today", "2.14%"], ["Paid out", "Every month"]].map(([key, value]) => ({ key, value }))),
@@ -125,8 +125,8 @@
   const middle = (html) => `<div class="screen-wise-middle">${html}</div>`;
   const features = (ctx, list) => ctx.stack(list.map(([glyph, title, body = ""]) => ctx.render("featureItem", { glyph, title, body })), { gap: "xl" });
   const answer = (ctx, title, items) => ctx.stack([ctx.render("sectionHeader", { title }), ...items], { gap: "xl" });
-  /** A row in a card of its own. The library has no dashed outline for the card. */
-  const offer = (ctx) => ([glyph, title, subtitle]) => ctx.render("card", { emphasis: "plain", title: "", body: "", content: ctx.render("listItem", { look: "wise.offer", lines: "three", title, subtitle, trailing: "chevron", leadingSlot: ctx.withSettings("avatar", { fill: "outline" }).render("avatar", { size: "large", content: "icon", glyph, accessibilityLabel: "", badge: { kind: "glyph", glyph: "plus", tone: "accent", accessibilityLabel: "Not joined" }, badgePlace: "bottom" }) }) });
+  /** A row in a dashed card of its own. */
+  const offer = (ctx) => ([glyph, title, subtitle]) => ctx.render("card", { look: "quiet", emphasis: "plain", title: "", body: "", content: ctx.render("listItem", { look: "wise.offer", lines: "three", title, subtitle, trailing: "chevron", leadingSlot: ctx.withSettings("avatar", { fill: "outline" }).render("avatar", { size: "large", content: "icon", glyph, accessibilityLabel: "", badge: { kind: "glyph", glyph: "plus", tone: "accent", accessibilityLabel: "Not joined" }, badgePlace: "bottom" }) }) });
   /** Words and buttons over a picture take the dark colours, whatever the mode. */
   /** The page itself as a panel with round corners, over the end of what is before it. Bottom Sheet always covers a whole screen. */
   const rising = (ctx, content) => `<div class="screen-wise-rise">${content}</div>`;
@@ -178,7 +178,7 @@
       content: ctx.stack([
         `<div class="screen-wise-drawing" data-small>${ctx.render("image", { source: LANTERNS, ratio: "wide", fit: "contain", accessibilityLabel: "Three paper lanterns over the water" })}</div>`,
         ctx.stack([middle(text(ctx, "display", "Light up the old quay tonight")),
-        features(ctx, [["palette", "Pick a colour for your street"], ["edit", "Write a wish inside, as long as it fits on one line"], ["pin", "Hang it by the water before eight"], ["camera", "Find it again in the morning pictures"]])], { gap: "xxl" }),
+        features(ctx, [["palette", "Pick a colour that your whole street can agree on"], ["edit", "Write a wish inside with a soft pencil, in any language, as long as it fits on two short lines"], ["pin", "Hang it by the water before eight"], ["camera", "Find it again the next day in the pictures of the morning"]])], { gap: "xxl" }),
       ], { gap: "xl" }),
     }),
   });
@@ -193,10 +193,10 @@
       return screen(ctx, {
         content: ctx.stack([
           ctx.stack([ctx.render("mediaHeader", { leading: "back", title: "Heron Isle", subtitle: "Three days on", avatar: { size: "xl", content: "image", source: "sample:5", initials: "", accessibilityLabel: "" }, picture: ctx.render("image", { source: "sample:2", ratio: "free", accessibilityLabel: "The island at dusk" }) }), middle(group(ctx, [
-            ctx.render("select", { shape: "chip", state: "filled", value: "Walking money", options: ["Walking money", "Boat fund"], accessibilityLabel: "Pay from" }),
+            ctx.render("select", { shape: "chip", state: "filled", value: "Walking money", leading: ctx.render("avatar", { content: "image", source: "sample:4", initials: "", accessibilityLabel: "" }), options: ["Walking money", "Boat fund"], accessibilityLabel: "Pay from" }),
             middle(group(ctx, [
               row(ctx, [text(ctx, "body", "Left for the trip", "muted"), ctx.render("iconButton", { emphasis: "tertiary", size: "compact", glyph: "help", accessibilityLabel: "About this amount" })], "none"),
-              text(ctx, "title", "64 EUR"),
+              text(ctx, "figure", "64 EUR"),
             ], "xs")),
           ]))], { gap: "none" }),
           ctx.stack([ctx.render("grid", { columns: "three", items: [["pin", "Huts near by"], ["plus", "Put some in", "primary"], ["users", "Share a bill"]].map(action) }), ctx.render("divider", { look: "strong" })], { gap: "xl" }),
@@ -214,7 +214,7 @@
     title: "Boat fund",
     summary: "Made for Wise, dark. A card tucked behind the page, one large amount, cards under it and a dock of four actions.",
     render(ctx) {
-      const box = (title, items, gap = "lg") => ctx.render("card", { emphasis: "plain", title: "", body: "", content: group(ctx, [text(ctx, "overline", title, "muted"), ...items], gap) });
+      const box = (title, items, gap = "lg", look = "") => ctx.render("card", { look, emphasis: "plain", title: "", body: "", content: group(ctx, [text(ctx, "overline", title, "muted"), ...items], gap) });
       const disc = (glyph) => ctx.render("avatar", { size: "small", content: "icon", glyph, accessibilityLabel: "" });
       const habit = ([leadingContent, title, subtitle]) => ctx.render("listItem", { look: "wise.habit", lines: "three", leadingSlot: disc(leadingContent), title, subtitle, trailing: "chevron" });
       return screen(ctx, {
@@ -224,12 +224,12 @@
         content: wide(ctx, `<div class="screen-wise-behind">${ctx.render("surface", { level: "raised", pressable: true, content: middle(row(ctx, [text(ctx, "overline", "Share the key"), ctx.render("icon", { glyph: "plusCircle" })])) })}</div>${rising(ctx, column(ctx, [
           middle(group(ctx, [
             row(ctx, [ctx.render("avatar", { size: "tiny", initials: "B", accessibilityLabel: "" }), text(ctx, "overline", "Boat fund")], "xs"),
-            text(ctx, "display", "312.50 EUR"),
+            text(ctx, "displayLarge", "312.50 EUR"),
             small(ctx, "Three savers", "secondary", { look: "wise.fine", leadingIcon: "users" }),
           ])),
-          ctx.render("card", { emphasis: "plain", title: "", body: "", content: ctx.render("listItem", { look: "wise.offer", lines: "three", title: "A sail from small change", subtitle: "Round up every coffee and keep the rest here.", leadingSlot: `<div class="screen-wise-drawing">${ctx.render("image", { source: SAIL, ratio: "square", fit: "contain", accessibilityLabel: "" })}</div>` }) }),
-          text(ctx, "caption", "Nothing is rounded up on Sundays, or while the boat is out. Stop whenever you like.", "muted"),
-          box("This month", [row(ctx, [disc("clock"), text(ctx, "bodyStrong", "The boat is still ashore")], "lg")], "xl"),
+          ctx.render("card", { look: "wise.tip", emphasis: "plain", title: "", body: "", content: ctx.render("listItem", { look: "wise.offer", lines: "three", title: "A sail from small change", subtitle: "Round up every coffee and keep the rest here.", leadingSlot: `<div class="screen-wise-drawing">${ctx.render("image", { source: SAIL, ratio: "square", fit: "contain", accessibilityLabel: "" })}</div>` }) }),
+          text(ctx, "micro", "Nothing is rounded up on Sundays, or while the boat is out. Stop whenever you like.", "muted"),
+          box("This month", [row(ctx, [disc("clock"), text(ctx, "bodyStrong", "The boat is still ashore")], "lg")], "xl", "quiet"),
           box("Habits", [group(ctx, [["calendarClock", "Friday five", "Five euros come here at the end of every week."], ["moon", "Winter rest", "No saving while the boat is out of the water."], ["target", "New mast", "Tells you when half of it is paid."]].map(habit), "none")]),
         ]))}`),
       });

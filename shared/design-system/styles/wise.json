@@ -96,7 +96,7 @@
     "surface": { "radius": "xl", "stroke": "none", "elevation": "none" },
     "divider": { "stroke": "hairline", "line": "solid", "color": "border", "inset": "none" },
     "image": { "radius": "lg", "stroke": "none" },
-    "avatar": { "radius": "full", "fill": "tonal", "stroke": "none", "text": "label", "outlineColor": "faint" },
+    "avatar": { "sizeTiny": "iconSm", "radius": "full", "fill": "tonal", "stroke": "none", "text": "label", "outlineColor": "faint" },
     "skeleton": { "radius": "sm", "animation": "shimmer" },
     "button": { "radius": "full", "height": "controlLg", "heightCompact": "controlSm", "padX": "lg", "text": "label", "primaryFill": "solid", "primaryColor": "primary", "secondaryFill": "soft", "tertiaryFill": "underline", "dangerFill": "tonal", "stroke": "none", "elevation": "none" },
     "iconButton": { "radius": "full", "size": "controlLg", "sizeCompact": "controlSm", "primaryColor": "accent", "secondaryFill": "tonal", "secondaryColor": "accent", "stroke": "none", "elevation": "none", "sizeLabelled": "row", "labelText": "overline", "labelTone": "accent" },
@@ -171,7 +171,7 @@
     "menu": { "radius": "md", "stroke": "none", "elevation": "high", "itemHeight": "touch", "text": "body" },
     "popover": { "radius": "md", "stroke": "none", "elevation": "high", "arrow": "true", "pad": "lg" },
     "tooltip": { "radius": "sm", "fill": "inverse", "stroke": "none", "text": "caption" },
-    "mediaHeader": { "pageRadius": "lg", "subtitleText": "bodyStrong", "titleAlign": "center", "subtitlePlace": "above", "actionGlyph": "iconLg" },
+    "mediaHeader": { "pageRadius": "lg", "titleText": "displayLarge", "subtitleText": "bodyStrong", "titleAlign": "center", "subtitlePlace": "above", "actionGlyph": "iconLg" },
     "screenScaffold": { "padX": "screen", "fill": "bg" },
     "flowLayout": { "gap": "sm" },
     "grid": { "gap": "sm" },
@@ -180,7 +180,8 @@
   },
   "looks": {
     "card": {
-      "quiet": { "line": "dashed", "fill": "bg", "elevation": "none" }
+      "quiet": { "line": "dashed", "fill": "bg", "elevation": "none" },
+      "wise.tip": { "line": "dashed", "fill": "bg", "elevation": "none", "pad": "md" }
     },
     "button": {
       "quiet": { "secondaryFill": "tonal" },
