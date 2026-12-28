@@ -142,6 +142,9 @@
 .ds-tabBar[data-tight] > .ds-tabBar-item:not([aria-current]):has(.ds-tabBar-badge > :not([data-kind="dot"])) { flex-basis: calc(var(--ds-size-touch) * 1.5); }
 .ds-tabBar-badge { position: absolute; inset-block-end: 40%; inset-inline-start: 75%; display: inline-flex; }
 /* A dot is much lower than a count, so it sits higher to be on the same corner. */
+/* A count that is made smaller to stay in the bar keeps its corner on the glyph. */
+.ds-tabBar-badge > * { transform-origin: left bottom; }
+.ds-tabBar-badge:dir(rtl) > * { transform-origin: right bottom; }
 .ds-tabBar-badge:has(> [data-kind="dot"]) { inset-block-end: 65%; }
 .ds-tabBar-count { min-inline-size: var(--ds-size-iconSm); padding-inline: var(--ds-space-xs); text-align: center; }
 .ds-root .ds-tabBar-item:focus-visible { outline-offset: calc(var(--ds-focus-width) * -1); }

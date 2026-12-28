@@ -679,3 +679,12 @@ test("a narrow window can bring a chosen group's style back, and Generic has non
   assert.ok(!lib.styles.some((s) => s.id === "generic"));
   assert.ok(!shell.includes("Composed only"), "not every screen is made of components alone");
 });
+
+test("a count on a bar's glyph grows only as far as the bar has room, and never under its size at 100% text", () => {
+  const fit = (...x) => plain(lib.countFit(...x));
+  assert.deepEqual(fit(40, 36, 20), { scale: 1, down: 0 }, "there is room");
+  assert.deepEqual(fit(27, 36, 20), { scale: 0.75, down: 0 }, "the largest that fits");
+  assert.deepEqual(fit(16, 40, 20), { scale: 0.5, down: 4 }, "no smaller than at 100%, and down over the glyph");
+  for (const room of [10, 16, 19, 28, 36, 50]) { const { scale, down } = fit(room, 36, 20); assert.ok(36 * scale - down <= room + 1e-9, `${room}: over the line`); }
+  assert.doesNotMatch(readFileSync(join(here, "components/navigation.js"), "utf8"), /count\.style\.cssText/, "that would take the Badge's own colours away");
+});

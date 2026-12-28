@@ -138,6 +138,9 @@
   });
 
   /* ---------- Tab Bar ---------- */
+  /** How a count stays in its bar: `room` is from the bar's line to the count's lower edge, `least` its height at 100% text. Under that it moves down instead. */
+  const countFit = (room, height, least) => { const scale = Math.min(1, Math.max(room, least) / height); return { scale, down: Math.max(0, height * scale - room) }; };
+  window.DSLibrary.countFit = countFit;
   const PLACES = [{ glyph: "home", label: "Home" }, { glyph: "inbox", label: "Inbox", badge: 3 }, { glyph: "calendar", label: "Plans" }, { glyph: "user", label: "Profile" }];
   define({
     id: "tabBar",
@@ -158,9 +161,21 @@
     },
     attach(el) {
       el.querySelectorAll(".ds-tabBar-item").forEach((item, i) => item.addEventListener("click", () => { if (asked(item)) this.keep.write(el, i); }));
-      el.fit = () => { el.toggleAttribute("data-tight", false); el.toggleAttribute("data-tight", [...el.querySelectorAll(".ds-tabBar-label")].some((x) => x.scrollWidth > x.clientWidth)); };
-      let width;
-      new ResizeObserver(() => { if (el.offsetWidth !== width) { width = el.offsetWidth; el.fit(); } }).observe(el);
+      el.fit = () => {
+        el.toggleAttribute("data-tight", false);
+        el.toggleAttribute("data-tight", [...el.querySelectorAll(".ds-tabBar-label")].some((x) => x.scrollWidth > x.clientWidth));
+        const bar = el.getBoundingClientRect(), shown = bar.height / el.offsetHeight; // A preview may be drawn smaller than it is.
+        if (!shown) return;
+        for (const place of el.querySelectorAll(".ds-tabBar-badge")) {
+          const count = place.firstElementChild, height = count.offsetHeight, pad = parseFloat(getComputedStyle(count).paddingTop) * 2;
+          if (count.dataset.kind === "dot") continue;
+          const { scale, down } = countFit((place.getBoundingClientRect().bottom - bar.top) / shown - el.clientTop, height, (height - pad) / window.DSLibrary.textScale(el) + pad);
+          count.style.scale = scale < 1 ? scale : "";
+          count.style.translate = down ? `0 ${down}px` : "";
+        }
+      };
+      let size;
+      new ResizeObserver(() => { const now = `${el.offsetWidth} ${el.offsetHeight}`; if (now !== size) { size = now; el.fit(); } }).observe(el);
       document.fonts.ready.then(el.fit);
     },
     keep: {
