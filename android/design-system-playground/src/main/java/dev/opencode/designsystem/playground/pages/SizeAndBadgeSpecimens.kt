@@ -165,5 +165,4 @@ internal fun TagFills() =
     }
 
 @Composable
-internal fun SurfacePad() =
-    SettingSection("surface", "pad", values = listOf("sm", "lg", "xl")) { DSSurface(padded = true) { DSText("Content") } }
+internal fun SurfacePad() = SettingSection("surface", "pad", values = listOf("sm", "lg", "xl")) { DSSurface { DSText("Content") } }

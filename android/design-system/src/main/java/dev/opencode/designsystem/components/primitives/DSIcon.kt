@@ -2,6 +2,7 @@ package dev.opencode.designsystem.components.primitives
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import dev.opencode.designsystem.components.actions.LocalDSTileEnd
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.spec.DSGlyph
@@ -26,10 +27,11 @@ fun DSIcon(
     accessibilityLabel: String? = null,
 ) {
     val colors = DSTheme.colors
+    val atTileEnd = LocalDSTileEnd.current
     DSGlyphMark(
         glyph = glyph,
         size =
-            when (size) {
+            when (if (atTileEnd) DSIconSize.small else size) {
                 DSIconSize.small -> DSTheme.size.iconSm
                 DSIconSize.medium -> DSTheme.size.iconMd
                 DSIconSize.large -> DSTheme.size.iconLg
@@ -46,7 +48,7 @@ fun DSIcon(
                 DSIconTone.info -> colors.info
                 DSIconTone.inverse -> colors.textInverse
             },
-        accessibilityLabel = accessibilityLabel,
+        accessibilityLabel = accessibilityLabel.takeUnless { atTileEnd },
         solid = fill == DSIconFill.solid,
     )
 }

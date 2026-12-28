@@ -15,13 +15,17 @@ import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.spec.DSTypeRole
 import dev.opencode.designsystem.theme.DSTheme
 
+/** What the middle of a row's end is on: the title's first line, or the middle of the row. */
+internal enum class RowEndAlign { title, center }
+
 /**
  * A row's [text] with what stands [before] it and at its [end]. "No word of a title breaks" in the spec's README: when the text
  * [showsWhole], these give way until its longest word fits, as [rowPlaces] says. A Button with a label or a link
  * goes first, and stands below at the start of the text and not at the end edge. [leastBesideButton] says that the end is one, and
  * how much it leaves the text at the least.
  *
- * What stands before the text or after it takes at most [mostEnd] of the row, a Button all it needs.
+ * What stands before the text or after it takes at most [mostEnd] of the row, a Button all it needs. [endAlign] places the end beside the
+ * text by its middle: on that of the title's first line, [titleLine] tall, or on that of the row. It goes at most [endReach] past the row's content.
  */
 @Composable
 internal fun TitleRow(
@@ -32,6 +36,9 @@ internal fun TitleRow(
     beforeOnTop: Boolean = false,
     textOnTop: Boolean = false,
     endOnTop: Boolean = false,
+    endAlign: RowEndAlign? = null,
+    titleLine: Dp = 0.dp,
+    endReach: Dp = 0.dp,
     before: @Composable () -> Unit = {},
     end: @Composable () -> Unit = {},
     text: @Composable () -> Unit,
@@ -95,19 +102,37 @@ internal fun TitleRow(
             room: Int,
             onTop: Boolean,
         ) = if (onTop) 0 else (room - own) / 2
-        layout(all, height) {
+        val bodyTop = head + top + middle(body.height, line, textOnTop)
+        // A row that is taller than its content still has its end in the middle.
+        val room = if (endAlign == RowEndAlign.center && textOnTop) maxOf(height, constraints.minHeight) else height
+        layout(all, room) {
             lead?.placeRelative(0, if (places.beforeIsAbove) 0 else middle(lead.height, height, beforeOnTop))
-            body.placeRelative(startX, head + top + middle(body.height, line, textOnTop))
+            body.placeRelative(startX, bodyTop)
             last?.let {
                 if (places.endIsBelow) {
                     it.placeRelative(if (button) startX else all - it.width, head + top + line + apart)
                 } else {
-                    it.placeRelative(all - it.width, head + top + middle(it.height, line, endOnTop))
+                    val y =
+                        when (endAlign) {
+                            RowEndAlign.title -> besideTitle(bodyTop, titleLine.roundToPx(), it.height, room, endReach.roundToPx())
+                            RowEndAlign.center -> (room - it.height) / 2
+                            null -> head + top + middle(it.height, line, endOnTop)
+                        }
+                    it.placeRelative(all - it.width, y)
                 }
             }
         }
     }
 }
+
+/** Where something [own] tall starts so that its middle is on that of a line [title] tall at [top], and at most [reach] outside of the [row]. */
+internal fun besideTitle(
+    top: Int,
+    title: Int,
+    own: Int,
+    row: Int,
+    reach: Int,
+): Int = (top + (title - own) / 2).coerceAtMost(row + reach - own).coerceAtLeast(-reach)
 
 /** What has given way to the words of a row. */
 internal data class RowPlaces(

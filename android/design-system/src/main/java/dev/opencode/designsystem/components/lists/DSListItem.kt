@@ -8,10 +8,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.ProvidableCompositionLocal
+import androidx.compose.runtime.ProvidedValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,19 +39,24 @@ import dev.opencode.designsystem.components.actions.DSRowButtons
 import dev.opencode.designsystem.components.actions.LocalDSRowButtons
 import dev.opencode.designsystem.components.actions.LocalDSRowEnd
 import dev.opencode.designsystem.components.inputs.LocalChoiceInRow
+import dev.opencode.designsystem.components.primitives.DSAvatarSize
+import dev.opencode.designsystem.components.primitives.DSThumbnail
 import dev.opencode.designsystem.components.primitives.LocalDSThumbnail
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSFillMaterial
+import dev.opencode.designsystem.draw.DSFixedSize
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.DSPressable
 import dev.opencode.designsystem.draw.DSTone
+import dev.opencode.designsystem.draw.LocalDSDestructive
 import dev.opencode.designsystem.draw.LocalDSThing
 import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsNaturalWidth
 import dev.opencode.designsystem.draw.focusShape
+import dev.opencode.designsystem.draw.lineHeight
 import dev.opencode.designsystem.draw.losesItsInk
 import dev.opencode.designsystem.draw.outset
 import dev.opencode.designsystem.draw.rememberDSPress
@@ -61,13 +67,21 @@ import dev.opencode.designsystem.spec.DSTypeRole
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.LocalDSContentColor
-import dev.opencode.designsystem.theme.dsShape
 
 enum class DSListItemLines { one, two, three }
 
 enum class DSListItemLeading { none, icon, avatar, control }
 
 enum class DSListItemTrailing { none, chevron, value, control, badge }
+
+/** How large a picture, a Media Tile without words or an Avatar at the start is. All rows of one list have the same. */
+enum class DSListItemLeadingSize { regular, large, wide }
+
+/** The colour of the title. It repeats what the words say, since a screen reader does not hear it. */
+enum class DSListItemTone { default, muted, accent, danger }
+
+/** What takes the tone: the title, or also the leading glyph, the trailing value and the chevron. */
+enum class DSListItemToneOf { title, row }
 
 /**
  * One row. [leadingIcon] fills the `icon` side and [trailingValue] the `value` side; an avatar, a badge or a control
@@ -76,6 +90,9 @@ enum class DSListItemTrailing { none, chevron, value, control, badge }
  * target of its own. A Button with a label goes below the text when there is no room for it beside it.
  *
  * Over 130% text the title and the subtitle are not cut short, and what stands beside them gives way to their longest word.
+ *
+ * [leadingSize] is for a picture or an Avatar in [leadingContent]. [tone] colours the title, or with [toneOf] `row` also the leading
+ * glyph, the trailing value and the chevron.
  *
  * [titleIcon] is a small mark after the title that always shows, and [titleIconLabel] says what it means.
  *
@@ -102,6 +119,9 @@ fun DSListItem(
     titleIcon: DSGlyph? = null,
     titleIconLabel: String? = null,
     look: DSListItemLook? = null,
+    leadingSize: DSListItemLeadingSize = DSListItemLeadingSize.regular,
+    tone: DSListItemTone = DSListItemTone.default,
+    toneOf: DSListItemToneOf = DSListItemToneOf.title,
 ) {
     val style = DSTheme.component("listItem", look)
     val mark = style.option("selected").takeIf { selected }
@@ -114,9 +134,16 @@ fun DSListItem(
     val holdsControl = leading == DSListItemLeading.control || trailing == DSListItemTrailing.control
     val dimmed = Modifier.dsDisabled(!enabled && holdsControl)
     val quiet = if (mark == "tonal") fill.content else DSTheme.colors.textMuted
-    val value = if (mark == "tonal") fill.content else style.color("valueColor")
+    val ink = tone.ink()
+    val rowInk = ink.takeIf { toneOf == DSListItemToneOf.row }
+    val value = if (mark == "tonal") fill.content else rowInk ?: style.color("valueColor")
+    val chevron = if (mark == "tonal") fill.content else rowInk ?: style.glyphColor("chevronColor")
+    val glyph = if (mark == "tonal") fill.content else rowInk ?: style.glyphColor("leadingColor")
+    // On glass the glyph of a row that takes something away stays red beside its words.
+    val redGlyph = tone == DSListItemTone.danger && rowInk != null
     // Content of the row's own, such as an Icon, is not quiet unless its tone says so.
     val own = if (mark == "tonal") fill.content else DSTheme.colors.text
+    val ownGlyph = if (mark == "tonal") own else rowInk ?: own
     val ownLeading = leadingContent != null && (leading != DSListItemLeading.icon || leadingIcon == null)
     val ownTrailing = trailingContent != null && trailing != DSListItemTrailing.value
     val state =
@@ -129,6 +156,14 @@ fun DSListItem(
     val whole = LocalDensity.current.fontScale > CUT_UP_TO
     val top = lines == DSListItemLines.three
     val buttons = remember { DSRowButtons() }
+    val endAlign =
+        when (style.option("trailingAlign")) {
+            "title" -> RowEndAlign.title
+            "center" -> RowEndAlign.center
+            else -> null
+        }
+    val titleType = style.text("titleText")
+    val padY = style.space("padY")
     val content: @Composable () -> Unit = {
         TitleRow(
             modifier =
@@ -137,8 +172,15 @@ fun DSListItem(
                     .selectedMark(mark, shape)
                     .fillMaxWidth()
                     .heightIn(min = maxOf(style.size("minHeight"), DSTheme.size.touch))
-                    .padding(horizontal = inset.padding, vertical = style.space("padY"))
-                    .wrapContentHeight(if (top) Alignment.Top else Alignment.CenterVertically),
+                    .padding(horizontal = inset.padding, vertical = padY)
+                    // The row itself puts its end in the middle of all its height.
+                    .then(
+                        if (top && endAlign == RowEndAlign.center) {
+                            Modifier
+                        } else {
+                            Modifier.wrapContentHeight(if (top) Alignment.Top else Alignment.CenterVertically)
+                        },
+                    ),
             showsWhole = whole,
             leastBesideButton = {
                 when {
@@ -151,18 +193,32 @@ fun DSListItem(
             beforeOnTop = top,
             textOnTop = top,
             endOnTop = top,
+            endAlign = endAlign,
+            titleLine = titleType.lineHeight(),
+            endReach = padY,
             before = {
                 Side(
-                    LocalDSThumbnail,
+                    listOf(
+                        LocalDSThumbnail provides leadingSize.thumbnail(),
+                        LocalDSDestructive provides redGlyph,
+                    ),
                     // Two icons stand closer than other things do.
                     if (leading == DSListItemLeading.icon) DSTheme.space.xs else DSTheme.space.sm,
-                    if (ownLeading) own else quiet,
-                    if (leading == DSListItemLeading.control) Modifier.controlSide(checked) else dimmed,
+                    if (ownLeading) ownGlyph else glyph,
+                    (
+                        if (leading ==
+                            DSListItemLeading.control
+                        ) {
+                            Modifier.controlSide(checked)
+                        } else {
+                            dimmed
+                        }
+                    ).then(style.leadingColumn(leadingSize)),
                 ) {
                     when (leading) {
                         DSListItemLeading.none -> null
                         DSListItemLeading.icon ->
-                            leadingIcon?.let { { LeadingIcon(it, style.iconFill(mark), solid = washed) } }
+                            leadingIcon?.let { { LeadingIcon(it, style, style.iconFill(mark, rowInk, redGlyph), solid = washed) } }
                                 ?: leadingContent
                         DSListItemLeading.avatar, DSListItemLeading.control -> leadingContent
                     }
@@ -171,11 +227,12 @@ fun DSListItem(
             end = {
                 CompositionLocalProvider(LocalDSRowButtons provides buttons) {
                     Side(
-                        LocalDSRowEnd,
+                        listOf(LocalDSRowEnd provides true, LocalDSThumbnail provides style.trailingThumbnail()),
                         DSTheme.space.sm,
                         when {
                             ownTrailing -> own
                             trailing == DSListItemTrailing.value -> value
+                            trailing == DSListItemTrailing.chevron -> chevron
                             else -> quiet
                         },
                         if (trailing == DSListItemTrailing.control) Modifier.controlSide(checked) else dimmed,
@@ -183,7 +240,7 @@ fun DSListItem(
                         when (trailing) {
                             DSListItemTrailing.none -> null
                             DSListItemTrailing.chevron -> {
-                                { DSGlyphMark(DSGlyph.chevronRight, DSTheme.size.iconSm) }
+                                { DSGlyphMark(DSGlyph.chevronRight, style.glyphSize("chevronSize")) }
                             }
                             DSListItemTrailing.value ->
                                 trailingValue?.let { { DSLabel(it, style.text("subtitleText")) } } ?: trailingContent
@@ -194,7 +251,7 @@ fun DSListItem(
             },
         ) {
             Column(dimmed) {
-                TitleAndIcon(title, style.text("titleText"), titleColor(mark, fill), whole, titleIcon, titleIconLabel)
+                TitleAndIcon(title, titleType, titleColor(mark, fill, ink), whole, titleIcon, titleIconLabel)
                 if (subtitle != null && lines != DSListItemLines.one) {
                     val type = style.text("subtitleText")
                     if (whole) {
@@ -273,15 +330,76 @@ internal fun DSComponentStyle.rowFill(mark: String?): DSFill =
 internal fun titleColor(
     mark: String?,
     fill: DSFill,
-): Color = if (mark == "text") DSTheme.colors.accentText else fill.content
+    tone: Color? = null,
+): Color =
+    when (mark) {
+        "text" -> DSTheme.colors.accentText
+        "tonal" -> fill.content
+        else -> tone ?: fill.content
+    }
 
-/** The circle behind the leading icon and the icon's colour on it, or null when the icon stands by itself. */
+/** What a row with this tone draws in, or null for its usual colours. */
 @Composable
-internal fun DSComponentStyle.iconFill(mark: String?): DSFill? {
+internal fun DSListItemTone.ink(): Color? =
+    when (this) {
+        DSListItemTone.default -> null
+        DSListItemTone.muted -> DSTheme.colors.textMuted
+        DSListItemTone.accent -> DSTheme.colors.accentText
+        DSListItemTone.danger -> DSTheme.colors.dangerText
+    }
+
+/** The colour of a glyph, where `accent` is the one for words. */
+@Composable
+internal fun DSComponentStyle.glyphColor(key: String): Color =
+    when (option(key)) {
+        "accent" -> DSTheme.colors.accentText
+        "text" -> DSTheme.colors.text
+        else -> DSTheme.colors.textMuted
+    }
+
+@Composable
+private fun DSComponentStyle.glyphSize(key: String): Dp = DSTheme.size[option(key)] ?: DSTheme.size.iconSm
+
+@Composable
+private fun DSListItemLeadingSize.thumbnail(): DSThumbnail =
+    when (this) {
+        DSListItemLeadingSize.regular -> DSThumbnail(DSTheme.size.controlLg)
+        DSListItemLeadingSize.large -> DSThumbnail(DSFixedSize.xl, DSFixedSize.xl, DSAvatarSize.xl)
+        DSListItemLeadingSize.wide -> DSThumbnail(DSFixedSize.wide, DSTheme.size.controlLg, DSAvatarSize.large)
+    }
+
+/** The size of a picture at the end, or null when the caller gives it. */
+@Composable
+private fun DSComponentStyle.trailingThumbnail(): DSThumbnail? = DSTheme.size[option("trailingPicture")]?.let { DSThumbnail(it, it) }
+
+/** Rows with the same setting or [size] start their words at one line. A wider part keeps its own width. */
+@Composable
+private fun DSComponentStyle.leadingColumn(size: DSListItemLeadingSize): Modifier {
+    // A round Avatar among wide pictures stands at the start of the same room.
+    val wide = if (size == DSListItemLeadingSize.wide) DSFixedSize.wide else 0.dp
+    val column = maxOf(DSTheme.size[option("leadingColumn")] ?: 0.dp, wide)
+    return if (column > 0.dp) Modifier.widthIn(min = column) else Modifier
+}
+
+/** The shape behind the leading icon and the icon's colour on it, or null when the icon stands by itself. */
+@Composable
+internal fun DSComponentStyle.iconFill(
+    mark: String?,
+    tone: Color? = null,
+    destructive: Boolean = false,
+): DSFill? {
     val content = if (mark == "tonal") DSTheme.colors.onAccentSoft else DSTheme.colors.text
     return when (option("iconContainer")) {
         "tonal" -> dsFill("sunken").copy(content = content)
-        "outline" -> dsFill("ghost").copy(content = content, border = DSTheme.colors.border, borderWidth = DSTheme.stroke.hairline)
+        "outline" ->
+            dsFill("ghost").copy(
+                // A ring has no fill, so the glyph in it takes the row's tone.
+                content = if (mark == "tonal") content else tone ?: content,
+                border = DSTheme.colors.border,
+                borderWidth = DSTheme.stroke.hairline,
+                destructive = destructive,
+            )
+        "solid" -> dsFill("solid", DSTone.primary)
         else -> null
     }
 }
@@ -289,32 +407,35 @@ internal fun DSComponentStyle.iconFill(mark: String?): DSFill? {
 @Composable
 private fun LeadingIcon(
     glyph: DSGlyph,
-    circle: DSFill?,
+    style: DSComponentStyle,
+    fill: DSFill?,
     solid: Boolean,
 ) {
-    if (circle == null) {
-        DSGlyphMark(glyph, DSTheme.size.iconMd, solid = solid)
+    val size = style.glyphSize("leadingGlyph")
+    if (fill == null) {
+        DSGlyphMark(glyph, size, solid = solid)
     } else {
-        DSContainer(circle, dsShape(DSTheme.shape.full), Modifier.size(DSTheme.size.controlMd), contentAlignment = Alignment.Center) {
-            DSGlyphMark(glyph, DSTheme.size.iconMd, solid = solid)
+        val side = DSTheme.size.controlMd
+        DSContainer(fill, style.shape("iconRadius"), Modifier.size(side), contentAlignment = Alignment.Center) {
+            DSGlyphMark(glyph, minOf(size, side / 2 + DSTheme.space.xs), solid = solid)
         }
     }
 }
 
 /**
  * The leading or trailing content in the row's quiet colour, nothing when there is none.
- * [place] tells what is inside which side it is on, and [gap] stands between two things there.
+ * [place] tells what is inside where it is, and [gap] stands between two things there.
  */
 @Composable
 private fun Side(
-    place: ProvidableCompositionLocal<Boolean>,
+    place: List<ProvidedValue<*>>,
     gap: Dp,
     color: Color,
     modifier: Modifier,
     content: @Composable () -> (@Composable () -> Unit)?,
 ) {
     val drawn = content() ?: return
-    CompositionLocalProvider(LocalDSContentColor provides color, LocalChoiceInRow provides true, place provides true) {
+    CompositionLocalProvider(LocalDSContentColor provides color, LocalChoiceInRow provides true, *place.toTypedArray()) {
         Row(
             modifier = modifier,
             horizontalArrangement = Arrangement.spacedBy(gap),

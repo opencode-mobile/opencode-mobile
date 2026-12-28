@@ -3,7 +3,6 @@ package dev.opencode.designsystem.playground.pages
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -67,7 +66,6 @@ val PrimitivesPages: PageMap =
                         } else {
                             null
                         },
-                    padded = true,
                 ) {
                     DSText("Content")
                 }
@@ -219,7 +217,7 @@ private fun FocusRings() {
             Specimen("iconButton") { DSFocusRing { DSIconButton(DSGlyph.plus, "Add", {}) } }
             Specimen("link") { DSFocusRing { DSLink("Read the guide", {}) } }
             Specimen("surface") {
-                DSFocusRing { DSSurface(onClick = {}) { DSText("Content", Modifier.padding(DSTheme.space.lg)) } }
+                DSFocusRing { DSSurface(onClick = {}) { DSText("Content") } }
             }
         }
     }

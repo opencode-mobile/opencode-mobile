@@ -209,6 +209,8 @@ internal fun FieldText(
     transformation: VisualTransformation = VisualTransformation.None,
     /** The lines of a field that takes several; null for one line. */
     lines: IntRange? = null,
+    /** What stands at the end inside the field, a target of its own. */
+    trailing: FieldTrailing? = null,
     arrange: @Composable (text: @Composable (Modifier) -> Unit) -> Unit,
 ) {
     val colors = DSTheme.colors
@@ -230,7 +232,8 @@ internal fun FieldText(
                     .entryField()
                     .focusShape(if (look.inverse) focusRingRoom() else 0.dp)
                     .fillMaxWidth()
-                    .dsDisabled(!press.enabled)
+                    // What stands at the end is not disabled with the field.
+                    .dsDisabled(!press.enabled && trailing == null)
                     .then(if (lines == null) Modifier else Modifier.tabMovesOn(focus))
                     .semantics { if (wrong) error(message) },
             enabled = press.takesInput,
@@ -245,30 +248,44 @@ internal fun FieldText(
             interactionSource = press.interactions,
             cursorBrush = SolidColor(ink.text),
             decorationBox = { editable ->
-                Box(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            // `focus` can match the inverse fill, so that field shows the ring outside itself instead of a line.
-                            .dsFocusRing(focused && look.inverse, look.shape)
-                            .fieldFrame(look, focused && !look.inverse, wrong, readOnly)
-                            .defaultMinSize(minHeight = look.height),
-                    contentAlignment = Alignment.CenterStart,
-                    propagateMinConstraints = true,
-                ) {
-                    InField {
-                        arrange { place ->
-                            // Merged into the field, the way a label inside it would be; a content description would hide the value.
-                            val named = if (label == null) Modifier else Modifier.semantics { text = AnnotatedString(label) }
-                            Box(place.then(named), contentAlignment = if (lines == null) Alignment.CenterStart else Alignment.TopStart) {
-                                if (value.isEmpty() && placeholder != null) {
-                                    DSLabel(placeholder, type, color = ink.placeholder, maxLines = lines?.last ?: 1)
+                val field: @Composable () -> Unit = {
+                    Box(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .dsDisabled(!press.enabled && trailing != null)
+                                // `focus` can match the inverse fill, so that field shows the ring outside itself instead of a line.
+                                .dsFocusRing(focused && look.inverse, look.shape)
+                                .fieldFrame(look, focused && !look.inverse, wrong, readOnly)
+                                .defaultMinSize(minHeight = look.height),
+                        contentAlignment = Alignment.CenterStart,
+                        propagateMinConstraints = true,
+                    ) {
+                        InField {
+                            arrange { place ->
+                                // Merged into the field, the way a label inside it would be; a content description would hide the value.
+                                val named = if (label == null) Modifier else Modifier.semantics { text = AnnotatedString(label) }
+                                Box(
+                                    place.then(named),
+                                    contentAlignment =
+                                        if (lines ==
+                                            null
+                                        ) {
+                                            Alignment.CenterStart
+                                        } else {
+                                            Alignment.TopStart
+                                        },
+                                ) {
+                                    if (value.isEmpty() && placeholder != null) {
+                                        DSLabel(placeholder, type, color = ink.placeholder, maxLines = lines?.last ?: 1)
+                                    }
+                                    editable()
                                 }
-                                editable()
                             }
                         }
                     }
                 }
+                if (trailing == null) field() else TrailingInField(trailing, look, press, field)
             },
         )
     }

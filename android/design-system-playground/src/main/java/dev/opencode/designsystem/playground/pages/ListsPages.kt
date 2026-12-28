@@ -28,7 +28,10 @@ import dev.opencode.designsystem.components.lists.DSKeyValueRowLayout
 import dev.opencode.designsystem.components.lists.DSListGroup
 import dev.opencode.designsystem.components.lists.DSListItem
 import dev.opencode.designsystem.components.lists.DSListItemLeading
+import dev.opencode.designsystem.components.lists.DSListItemLeadingSize
 import dev.opencode.designsystem.components.lists.DSListItemLines
+import dev.opencode.designsystem.components.lists.DSListItemTone
+import dev.opencode.designsystem.components.lists.DSListItemToneOf
 import dev.opencode.designsystem.components.lists.DSListItemTrailing
 import dev.opencode.designsystem.components.lists.DSSectionHeader
 import dev.opencode.designsystem.components.lists.DSStep
@@ -54,8 +57,19 @@ private val wide: (SpecimenProps) -> Boolean = { true }
 val ListsPages: PageMap =
     mapOf(
         "listItem" to
-            ComponentSample(wide, extra = { ListItemsTogether() }, settings = { ListItemSettings() }) {
-                SampleListItem(it.variant("lines"), it.variant("leading"), it.variant("trailing"), it.state == "selected", it.enabled)
+            ComponentSample(wide, extra = {
+                ListItemsTogether()
+                ListItemAdditions()
+            }, settings = {
+                ListItemSettings()
+                ListItemPlaces()
+            }) {
+                if (it["tone"] != "default" || it["toneOf"] != "title" || it["leadingSize"] != "regular") {
+                    // What these change shows on a row with a picture or a glyph.
+                    ChangedRow(it.variant("leadingSize"), it.variant("tone"), it.variant("toneOf"))
+                } else {
+                    SampleListItem(it.variant("lines"), it.variant("leading"), it.variant("trailing"), it.state == "selected", it.enabled)
+                }
             },
         "listGroup" to ComponentSample(wide, extra = { ValueRows() }) { TripGroup() },
         "sectionHeader" to
@@ -90,6 +104,25 @@ val ListsPages: PageMap =
             },
         "stepList" to ComponentSample(wide) { DSStepList(trip(DSStepState.valueOf(it.state)), ::stepWords, axis = it.variant("axis")) },
     )
+
+@Composable
+private fun ChangedRow(
+    size: DSListItemLeadingSize,
+    tone: DSListItemTone,
+    toneOf: DSListItemToneOf,
+) = DSListItem(
+    title = "Morning walk",
+    leading = if (size == DSListItemLeadingSize.regular) DSListItemLeading.icon else DSListItemLeading.avatar,
+    leadingIcon = DSGlyph.sun,
+    leadingContent = { DSImage(DSSamplePicture.all[0], null) },
+    trailing = DSListItemTrailing.value,
+    trailingValue = "Not set",
+    onClick = {},
+    leadingSize = size,
+    // `row` shows with a tone only.
+    tone = if (toneOf == DSListItemToneOf.row) DSListItemTone.danger else tone,
+    toneOf = toneOf,
+)
 
 @Composable
 private fun SampleListItem(

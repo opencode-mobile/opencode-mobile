@@ -52,20 +52,22 @@ fun DSAvatar(
     badge: (@Composable () -> Unit)? = null,
     badgePlace: DSBadgePlace = DSBadgePlace.top,
 ) {
-    val tiny = size == DSAvatarSize.tiny
-    val mini = size == DSAvatarSize.mini
-    val side = size.side()
+    // Beside large pictures in a list the faces are large too.
+    val shown = LocalDSThumbnail.current?.avatar ?: size
+    val tiny = shown == DSAvatarSize.tiny
+    val mini = shown == DSAvatarSize.mini
+    val side = shown.side()
     if (badge != null && !tiny && !mini) {
         // One thing to a screen reader: the person, then what the badge means.
         Box(modifier.semantics(mergeDescendants = true) {}) {
-            DSAvatar(initials, Modifier, size, content, glyph, source, accessibilityLabel)
+            DSAvatar(initials, Modifier, shown, content, glyph, source, accessibilityLabel)
             CornerBadge(badgePlace, side, EDGE, badge = badge)
         }
         return
     }
     val style = DSTheme.component("avatar")
     val type =
-        when (size) {
+        when (shown) {
             DSAvatarSize.tiny -> DSTheme.type.labelSmall
             DSAvatarSize.xl -> style.text("text").sizedAs(DSTheme.type.title)
             DSAvatarSize.xxl -> style.text("text").sizedAs(DSTheme.type.display)
@@ -92,7 +94,7 @@ fun DSAvatar(
             content == DSAvatarContent.icon ->
                 DSGlyphMark(
                     glyph,
-                    when (size) {
+                    when (shown) {
                         DSAvatarSize.small, DSAvatarSize.tiny -> DSTheme.size.iconSm
                         DSAvatarSize.medium -> DSTheme.size.iconMd
                         DSAvatarSize.large, DSAvatarSize.xl, DSAvatarSize.xxl -> DSTheme.size.iconLg

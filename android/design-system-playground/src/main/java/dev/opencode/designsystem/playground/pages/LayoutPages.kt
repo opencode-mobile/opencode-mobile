@@ -340,5 +340,5 @@ private fun Notes() {
 
 @Composable
 private fun Cell(text: String) {
-    DSSurface(Modifier.fillMaxWidth()) { DSText(text, Modifier.padding(DSTheme.space.lg), role = DSTextRole.label) }
+    DSSurface(Modifier.fillMaxWidth()) { DSText(text, role = DSTextRole.label) }
 }

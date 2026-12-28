@@ -64,7 +64,7 @@ internal fun RefWiseHomeScreen() {
                 actions =
                     listOf(
                         DSBarButton("Invite friends", DSButtonEmphasis.primary, onClick = tapNotice("Invite friends")),
-                        DSBarButton("Start new", trailingIcon = DSGlyph.plus, onClick = tapNotice("Start new")),
+                        DSBarButton("New", trailingIcon = DSGlyph.plus, onClick = tapNotice("New")),
                     ),
                 scrolled = scroll.isScrolled(),
             )

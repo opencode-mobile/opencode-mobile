@@ -1,7 +1,6 @@
 package dev.opencode.designsystem.playground
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -22,7 +21,6 @@ import dev.opencode.designsystem.playground.tool.ToolText
 import dev.opencode.designsystem.playground.tool.ToolType
 import dev.opencode.designsystem.playground.tool.toolSides
 import dev.opencode.designsystem.spec.DSComponentSpec
-import dev.opencode.designsystem.theme.DSTheme
 import kotlinx.coroutines.flow.first
 
 /** The variants and the state one specimen is drawn with, in the catalogue's words. */
@@ -148,7 +146,7 @@ private fun Drawn(
         }
     }
     if (props.variants["tone"] == "inverse") {
-        DSSurface(level = DSSurfaceLevel.inverse) { Box(Modifier.padding(DSTheme.space.sm)) { drawn() } }
+        DSSurface(level = DSSurfaceLevel.inverse) { drawn() }
     } else {
         drawn()
     }

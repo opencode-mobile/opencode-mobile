@@ -4,9 +4,11 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -22,6 +24,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.unit.Dp
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.LocalDSPictureShape
@@ -40,8 +43,16 @@ enum class DSImageState { loading, loaded, failed }
 /** True in a Card's media area, where the card already draws the outline and the corners. */
 internal val LocalDSBareImage = staticCompositionLocalOf { false }
 
-/** True at the start of a List Item, where a picture is `controlLg` wide and its corners stop at `sm`. */
-internal val LocalDSThumbnail = staticCompositionLocalOf { false }
+/** A picture in a List Item: its [width], its [height] when it does not follow from the ratio, and which size an Avatar has beside such pictures. */
+@Immutable
+internal class DSThumbnail(
+    val width: Dp,
+    val height: Dp? = null,
+    val avatar: DSAvatarSize? = null,
+)
+
+/** How large a picture is in a List Item, where its corners stop at `sm`. Null where it takes the size its place gives it. */
+internal val LocalDSThumbnail = staticCompositionLocalOf<DSThumbnail?> { null }
 
 /** The shape of a picture inside a component that has a setting for it, such as a Media Tile. Null for the style's own. */
 internal val LocalDSImageShape = staticCompositionLocalOf<Shape?> { null }
@@ -90,13 +101,15 @@ fun DSImage(
             when {
                 bare -> DSTheme.shape.none
                 // A large image radius would make a picture this small a circle.
-                thumbnail || LocalDSSmallCorners.current -> minOf(radius, DSTheme.shape.sm)
+                thumbnail != null || LocalDSSmallCorners.current -> minOf(radius, DSTheme.shape.sm)
                 else -> radius
             },
         )
     LocalDSPictureShape.current?.let { SideEffect { it(shape) } }
+    // Wider than it is high, such as a car: one that is shown whole stands on the row itself.
+    val isBarePicture = picture != null && fit == DSImageFit.contain && thumbnail.isWide
     DSContainer(
-        fill = dsFill("sunken", stroke = if (bare) DSTheme.stroke.none else style.stroke("stroke")),
+        fill = dsFill(if (isBarePicture) "ghost" else "sunken", stroke = if (bare) DSTheme.stroke.none else style.stroke("stroke")),
         shape = shape,
         modifier =
             modifier
@@ -106,8 +119,13 @@ fun DSImage(
                         role = Role.Image
                         if (state == DSImageState.loading) progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate
                     }
-                }.then(if (thumbnail) Modifier.width(DSTheme.size.controlLg) else Modifier.fillMaxWidth())
-                .then(shaped),
+                }.then(
+                    when {
+                        thumbnail == null -> Modifier.fillMaxWidth().then(shaped)
+                        thumbnail.height == null -> Modifier.width(thumbnail.width).then(shaped)
+                        else -> Modifier.size(thumbnail.width, thumbnail.height)
+                    },
+                ),
         contentAlignment = Alignment.Center,
         clipContent = true,
     ) {
@@ -132,6 +150,8 @@ fun DSImage(
         }
     }
 }
+
+private val DSThumbnail?.isWide: Boolean get() = this?.height != null && width > height
 
 private const val WIDE = 16f / 9f
 private const val TALL = 3f / 4f

@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
@@ -76,7 +75,7 @@ internal fun RefWiseScreen() {
                 DSGrid(columns = DSGridColumns.three) {
                     CardAction(DSGlyph.grid, "See code")
                     CardAction(DSGlyph.card, "Card number")
-                    CardAction(DSGlyph.lock, "Put on hold")
+                    CardAction(DSGlyph.lock, "Pause")
                 }
             }
             Part("Look after it") {
@@ -109,7 +108,7 @@ private fun OrderButton() =
 @Composable
 private fun BankCard() =
     DSSurface(Modifier.fillMaxWidth().aspectRatio(BANK_CARD), level = DSSurfaceLevel.inverse, corner = DSSurfaceCorner.md) {
-        Box(Modifier.fillMaxSize().padding(DSTheme.space.lg)) {
+        Box(Modifier.fillMaxSize()) {
             DSSplitRow(
                 start = { DSIcon(DSGlyph.card, size = DSIconSize.large, tone = DSIconTone.inverse) },
                 end = { DSText("Trail", role = DSTextRole.heading, tone = DSTextTone.inverse) },

@@ -19,7 +19,7 @@ enum class DSSurfaceLevel { base, raised, sunken, inverse }
 /** The corners of one surface; `style` keeps the style's own. */
 enum class DSSurfaceCorner { style, none, xs, sm, md, lg, xl }
 
-/** The container shape other components sit on. With [onClick] it is pressable. The padding is the caller's, or with [padded] the style's own. */
+/** The container shape other components sit on. With [onClick] it is pressable. It brings its own padding. */
 @Composable
 fun DSSurface(
     modifier: Modifier = Modifier,
@@ -27,7 +27,6 @@ fun DSSurface(
     corner: DSSurfaceCorner = DSSurfaceCorner.style,
     onClick: (() -> Unit)? = null,
     look: DSSurfaceLook? = null,
-    padded: Boolean = false,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val style = DSTheme.component("surface", look)
@@ -42,7 +41,7 @@ fun DSSurface(
     val elevation = if (level == DSSurfaceLevel.raised) style.elevation("elevation") else DSTheme.elevation.none
     val shape = if (corner == DSSurfaceCorner.style) style.shape("radius") else dsShape(requireNotNull(DSTheme.shape[corner.name]))
     val pad = style.space("pad")
-    val inside: @Composable BoxScope.() -> Unit = if (padded) ({ Box(Modifier.padding(pad), content = content) }) else content
+    val inside: @Composable BoxScope.() -> Unit = { Box(Modifier.padding(pad), content = content) }
     if (onClick == null) {
         DSContainer(fill, shape, modifier, elevation, content = inside)
     } else {

@@ -59,7 +59,7 @@ private val wide: (SpecimenProps) -> Boolean = { true }
 val InputsPages: PageMap =
     mapOf(
         "textInput" to
-            ComponentSample(wide) {
+            ComponentSample(wide, extra = { TextInputTrailing() }, settings = { TextInputSettings() }) {
                 val kind = it.variant<DSTextInputKind>("kind")
                 val adornment = it.variant<DSTextInputAdornment>("adornment")
                 SampleInput(
@@ -77,7 +77,13 @@ val InputsPages: PageMap =
                 SampleArea(if (it.state == "empty") "" else NOTE, it.variant("growth"), it.enabled, it.state == "error")
             },
         "searchField" to
-            ComponentSample(wide, extra = { NoSearchIcon() }, settings = { SearchFieldSettings() }) {
+            ComponentSample(wide, extra = {
+                NoSearchIcon()
+                SearchFieldTrailing()
+            }, settings = {
+                SearchFieldSettings()
+                SearchFieldRule()
+            }) {
                 SampleSearch(if (it.state == "empty") "" else "harbour", it.enabled, it.variant("tone"), it.variant("icon"))
             },
         "formField" to

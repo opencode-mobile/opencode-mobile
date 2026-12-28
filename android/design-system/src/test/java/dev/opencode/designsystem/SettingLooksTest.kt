@@ -8,12 +8,14 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.actions.DSButtonEmphasis
 import dev.opencode.designsystem.components.actions.DSIconButtonEmphasis
+import dev.opencode.designsystem.components.actions.LocalDSFieldInk
 import dev.opencode.designsystem.components.actions.LocalDSInMessage
 import dev.opencode.designsystem.components.actions.LocalDSOnBar
 import dev.opencode.designsystem.components.actions.buttonFill
 import dev.opencode.designsystem.components.actions.fabFill
 import dev.opencode.designsystem.components.actions.iconButtonFill
 import dev.opencode.designsystem.components.actions.iconButtonLabelColor
+import dev.opencode.designsystem.components.actions.inField
 import dev.opencode.designsystem.components.actions.secondaryButtonFill
 import dev.opencode.designsystem.components.data.DSMediaTileShape
 import dev.opencode.designsystem.components.data.DSTagTone
@@ -38,7 +40,11 @@ import dev.opencode.designsystem.components.inputs.thumbColor
 import dev.opencode.designsystem.components.inputs.wheelRows
 import dev.opencode.designsystem.components.layout.DSSplitRowGap
 import dev.opencode.designsystem.components.layout.gap
+import dev.opencode.designsystem.components.lists.DSListItemTone
+import dev.opencode.designsystem.components.lists.besideTitle
+import dev.opencode.designsystem.components.lists.glyphColor
 import dev.opencode.designsystem.components.lists.iconFill
+import dev.opencode.designsystem.components.lists.ink
 import dev.opencode.designsystem.components.lists.rowInset
 import dev.opencode.designsystem.components.lists.titleColor
 import dev.opencode.designsystem.components.navigation.BarButtonLook
@@ -401,6 +407,55 @@ class SettingLooksTest {
             assertEquals(DSFill(colors.surfaceSunken, ink, colors.border, 1.dp), neutral)
             assertEquals(DSFill(Color.Transparent, ink), look("tag", "fill" to "ghost", "stroke" to "thin") { it.tagFill(tone) })
         }
+    }
+
+    @Test
+    fun `a solid container is primary with its glyph on it, and only a ring takes the tone of its row`() {
+        val solid = look("listItem", "iconContainer" to "solid") { it.iconFill("tonal", colors.dangerText) }
+        assertEquals(colors.primary to colors.onPrimary, solid?.background to solid?.content)
+        val ring = look("listItem", "iconContainer" to "outline") { it.iconFill(null, colors.dangerText, destructive = true) }
+        assertEquals(colors.dangerText to true, ring?.content to ring?.destructive)
+        val tonal = look("listItem", "iconContainer" to "tonal") { it.iconFill(null, colors.dangerText) }
+        assertEquals(colors.text, tonal?.content)
+    }
+
+    @Test
+    fun `a title takes the tone of its row unless the row is selected with a colour`() {
+        val fill = DSFill(Color.Transparent, colors.onAccentSoft)
+        val inks =
+            mapOf(
+                DSListItemTone.muted to colors.textMuted,
+                DSListItemTone.accent to colors.accentText,
+                DSListItemTone.danger to colors.dangerText,
+            )
+        inks.forEach { (tone, ink) ->
+            fun title(mark: String?) = look("listItem") { titleColor(mark, fill, tone.ink()) }
+            assertEquals(listOf(ink, ink, ink), listOf(title(null), title("bar"), title("outline")))
+            assertEquals(listOf(colors.onAccentSoft, colors.accentText), listOf(title("tonal"), title("text")))
+        }
+        assertEquals(colors.onAccentSoft, look("listItem") { titleColor(null, fill, DSListItemTone.default.ink()) })
+        assertEquals(colors.accentText, look("listItem", "leadingColor" to "accent") { it.glyphColor("leadingColor") })
+    }
+
+    @Test
+    fun `the end of a row stands beside its title and not further out than its padding`() {
+        assertEquals(2, besideTitle(top = 0, title = 24, own = 20, row = 64, reach = 12))
+        assertEquals(-8, besideTitle(top = 0, title = 24, own = 40, row = 64, reach = 12))
+        assertEquals(-4, besideTitle(top = 0, title = 24, own = 40, row = 64, reach = 4))
+        assertEquals(12, besideTitle(top = 20, title = 24, own = 40, row = 40, reach = 12))
+    }
+
+    @Test
+    fun `a button without a ground of its own has the ink of an inverse field`() {
+        fun fill(emphasis: DSButtonEmphasis) =
+            look("button", "tertiaryFill" to "ghost", "secondaryFill" to "outline") { style ->
+                var fill: DSFill? = null
+                CompositionLocalProvider(LocalDSFieldInk provides colors.textInverse) { fill = style.buttonFill(emphasis).inField() }
+                requireNotNull(fill)
+            }
+        assertEquals(colors.textInverse, fill(DSButtonEmphasis.tertiary).content)
+        assertEquals(colors.textInverse, fill(DSButtonEmphasis.secondary).content)
+        assertEquals(colors.onPrimary, fill(DSButtonEmphasis.primary).content)
     }
 
     @Test

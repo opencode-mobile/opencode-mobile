@@ -13,15 +13,6 @@ internal object CatalogPending {
 
     val options =
         setOf(
-            "listItem.leadingSize: regular",
-            "listItem.leadingSize: large",
-            "listItem.leadingSize: wide",
-            "listItem.tone: default",
-            "listItem.tone: muted",
-            "listItem.tone: accent",
-            "listItem.tone: danger",
-            "listItem.toneOf: title",
-            "listItem.toneOf: row",
             "bottomSheet.edge: attached",
             "bottomSheet.edge: floating",
             "bottomSheet.edge: aboveBar",
@@ -29,9 +20,6 @@ internal object CatalogPending {
 
     val content =
         setOf(
-            "actionTile.trailing",
-            "textInput.trailing",
-            "searchField.trailing",
             "bottomSheet.headStart",
             "bottomSheet.headEnd",
             "bottomSheet.foot",
@@ -41,26 +29,13 @@ internal object CatalogPending {
 
     val settings =
         setOf(
-            "textInput.trailingRule",
-            "searchField.trailingRule",
-            "listItem.iconRadius",
-            "listItem.leadingColumn",
-            "listItem.leadingGlyph",
-            "listItem.leadingColor",
-            "listItem.trailingAlign",
-            "listItem.trailingPicture",
-            "listItem.chevronSize",
-            "listItem.chevronColor",
             "bottomSheet.padX",
             "bottomSheet.inset",
             "modal.padX",
         )
 
     /** New words of a setting that is read already. No test here sees them: whoever draws one takes it off by hand. */
-    val settingValues =
-        setOf(
-            "listItem.iconContainer: solid",
-        )
+    val settingValues = emptySet<String>()
 
     /** Owed too, but no test can see it. Whoever draws it takes it off by hand. */
     val byHand = emptySet<String>()

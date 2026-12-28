@@ -254,7 +254,7 @@ private fun LiveSnackbars() {
     var archived by rememberSaveable { mutableStateOf(false) }
     DSSurface(Modifier.fillMaxWidth()) {
         Column(
-            modifier = Modifier.padding(DSTheme.space.lg).padding(bottom = DSTheme.size.controlLg * 2),
+            modifier = Modifier.padding(bottom = DSTheme.size.controlLg * 2),
             verticalArrangement = Arrangement.spacedBy(DSTheme.space.md),
         ) {
             DSText(if (archived) "Lighthouse is in the archive" else "Lighthouse")

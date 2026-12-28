@@ -115,7 +115,10 @@ val ActionsPages: PageMap =
                 )
             },
         "actionTile" to
-            ComponentSample(extra = { PictureTiles() }) { SampleActionTile(it.variant("layout"), it.state == "selected", it.enabled) },
+            ComponentSample(extra = {
+                PictureTiles()
+                TileTrailing()
+            }) { SampleActionTile(it.variant("layout"), it.state == "selected", it.enabled) },
     )
 
 @Composable

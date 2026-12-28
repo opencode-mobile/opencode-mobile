@@ -140,8 +140,9 @@ internal fun SizedIconButton(
     side: Dp? = null,
 ) {
     val style = DSTheme.component("iconButton", look.here())
-    val side = side ?: style.side(size)
-    val fill = style.iconButtonFill(emphasis)
+    val spot = LocalDSBarSpot.current
+    val side = side ?: style.side(size).atMost(spot?.most)
+    val fill = style.iconButtonFill(emphasis).inField()
     val hangs = LocalDSRowEnd.current && (emphasis == DSIconButtonEmphasis.tertiary || emphasis == DSIconButtonEmphasis.danger)
 
     IconButtonFrame(
@@ -152,11 +153,36 @@ internal fun SizedIconButton(
         side = side,
         elevation = style.elevation("elevation"),
         press = rememberDSPress(enabled = enabled, loading = loading),
-        modifier = (if (hangs) modifier.outset(end = (side - glyphSize) / 2) else modifier).then(GlyphRoom((side - glyphSize) / 2)),
+        modifier =
+            (
+                if (hangs) {
+                    modifier.outset(
+                        end = (side - glyphSize) / 2,
+                    )
+                } else {
+                    modifier
+                }
+            ).then(GlyphRoom((side - glyphSize) / 2, fill.isBare)),
+        insetFocus = spot?.isField == true,
     ) {
         IconButtonMark(glyph, glyphSize, size, loading, glyphFill)
         badge?.let { ButtonBadge(style, fill, side, glyphSize, badgePlace, it) }
     }
+}
+
+/** Whether there is no shape at rest. */
+internal val DSFill.isBare: Boolean get() = background.alpha == 0f && borderWidth <= 0.dp
+
+internal fun Dp.atMost(most: Dp?): Dp = if (most == null) this else minOf(this, most)
+
+/** The ink of what stands on an `inverse` field without a fill of its own. Null elsewhere. */
+internal val LocalDSFieldInk = staticCompositionLocalOf<Color?> { null }
+
+/** This fill of a button, which on an `inverse` field has the field's ink where it has no ground of its own. */
+@Composable
+internal fun DSFill.inField(): DSFill {
+    val ink = LocalDSFieldInk.current
+    return if (ink == null || background.alpha > 0f) this else copy(content = ink)
 }
 
 /** How wide the shape is. */
@@ -194,7 +220,7 @@ private fun BoxScope.ButtonBadge(
 ) {
     // A container draws its border over what is in it. This one is under the badge.
     if (fill.borderWidth > 0.dp) Spacer(Modifier.matchParentSize().border(fill.borderWidth, fill.border, style.shape("radius")))
-    if (fill.background.alpha > 0f || fill.borderWidth > 0.dp) {
+    if (!fill.isBare) {
         CornerBadge(place, side, cornerInset(side, style.radius("radius")), badge = badge)
     } else {
         val past = ((DSTheme.size.touch - side) / 2).coerceAtLeast(0.dp)
@@ -305,9 +331,14 @@ private fun LabelledIconButton(
     }
 }
 
-/** Tells a Split Row how much [room] there is between a button's edge and its glyph. */
+/**
+ * Tells a Split Row or a field how much [room] there is between a button's edge and its glyph, or its glyph [alone] when its label has
+ * given way. A [bare] button has no shape at rest.
+ */
 internal data class GlyphRoom(
     val room: Dp,
+    val bare: Boolean = false,
+    val alone: Dp = room,
 ) : ParentDataModifier {
     override fun Density.modifyParentData(parentData: Any?): Any = this@GlyphRoom
 }

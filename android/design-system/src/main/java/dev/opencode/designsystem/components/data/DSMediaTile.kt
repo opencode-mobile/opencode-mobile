@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -27,6 +28,7 @@ import dev.opencode.designsystem.components.primitives.DSImage
 import dev.opencode.designsystem.components.primitives.DSImageRatio
 import dev.opencode.designsystem.components.primitives.DSImageState
 import dev.opencode.designsystem.components.primitives.LocalDSImageShape
+import dev.opencode.designsystem.components.primitives.LocalDSThumbnail
 import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.dsContainer
@@ -64,7 +66,10 @@ fun DSMediaTile(
 ) {
     val style = DSTheme.component("mediaTile")
     val words = listOfNotNull(title?.ifEmpty { null }, caption?.ifEmpty { null })
-    val corner = style.pictureCorner(shape)
+    // At the start of a List Item it is a picture like any other there.
+    val thumbnail = LocalDSThumbnail.current?.takeIf { words.isEmpty() }
+    val own = style.pictureCorner(shape)
+    val corner = if (thumbnail != null && shape != DSMediaTileShape.circle) minOf(own, DSTheme.shape.sm) else own
     val picture = dsShape(corner)
     val press = rememberDSPress(enabled = enabled)
     val whole = LocalDensity.current.fontScale > CUT_UP_TO
@@ -76,7 +81,7 @@ fun DSMediaTile(
                 .semantics { contentDescription = accessibilityLabel ?: words.joinToString() }
                 // A rounder ring would cut through the words at the bottom.
                 .dsPressable(press, onClick, if (words.isEmpty()) picture else dsShape(minOf(corner, DSTheme.shape.sm)))
-                .fillMaxWidth(),
+                .then(if (thumbnail == null) Modifier.fillMaxWidth() else Modifier.width(thumbnail.width)),
         verticalArrangement = Arrangement.spacedBy(style.space("gap")),
     ) {
         Box(if (badge == null) Modifier else Modifier.onSizeChanged { height = it.height }) {

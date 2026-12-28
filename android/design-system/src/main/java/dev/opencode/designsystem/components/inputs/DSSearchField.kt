@@ -2,7 +2,6 @@ package dev.opencode.designsystem.components.inputs
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
@@ -10,6 +9,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.outset
 import dev.opencode.designsystem.spec.DSColors
@@ -25,6 +25,7 @@ enum class DSSearchFieldIcon { search, none }
  * A text input for searching, with a search icon and a clear button. [onSearch] runs from the keyboard's search key,
  * and [clearLabel] is what a screen reader says for the clear button. A `quiet` [tone] is the filled field in every style,
  * with a height of its own. Without an [icon] the text starts at the field's padding.
+ * [trailing] is one part at the end inside the field, after the clear button, as in `DSTextInput`.
  */
 @Composable
 fun DSSearchField(
@@ -38,6 +39,7 @@ fun DSSearchField(
     accessibilityLabel: String? = placeholder,
     tone: DSSearchFieldTone = DSSearchFieldTone.default,
     icon: DSSearchFieldIcon = DSSearchFieldIcon.search,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     val style = DSTheme.component("searchField")
     val look = style.searchLook(tone)
@@ -55,9 +57,14 @@ fun DSSearchField(
         modifier = modifier,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         keyboardActions = if (onSearch == null) KeyboardActions.Default else KeyboardActions { onSearch() },
+        trailing =
+            trailing?.let {
+                val glass = if (icon == DSSearchFieldIcon.search) DSTheme.size.iconMd + DSTheme.space.sm else 0.dp
+                FieldTrailing(style.stroke("trailingRule"), look.padX + glass + DSTheme.size.iconLg + DSTheme.space.sm, it)
+            },
     ) { text ->
         Row(
-            modifier = Modifier.padding(horizontal = look.padX),
+            modifier = Modifier.fieldPadding(look.padX),
             horizontalArrangement = Arrangement.spacedBy(DSTheme.space.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -68,7 +75,7 @@ fun DSSearchField(
                 label = clearLabel,
                 enabled = press.takesInput,
                 color = if (disc) look.discColor(DSTheme.colors) else glyph,
-                modifier = if (disc) Modifier.discPlace(look) else Modifier,
+                modifier = if (disc && trailing == null) Modifier.discPlace(look) else Modifier,
                 disc = disc,
             ) { onValueChange("") }
         }

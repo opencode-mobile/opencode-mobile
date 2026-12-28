@@ -5,7 +5,6 @@ package dev.opencode.designsystem.components.inputs
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
@@ -15,6 +14,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSTheme
@@ -27,6 +27,9 @@ enum class DSTextInputAdornment { none, leadingIcon, trailingIcon, clear }
  * One line of text the user types. [adornment] says what sits next to the text; without a [leadingIcon] or
  * [trailingIcon] it is the usual icon for the [kind]. [accessibilityLabel] is not needed inside a `DSFormField`. Always
  * pass a [clearLabel] with the `clear` adornment: it is what a screen reader says for that button.
+ *
+ * [trailing] is one part at the end inside the field: a `DSIconButton`, a compact or `mini` `DSButton`, or a `DSIcon`. It is pressed by
+ * itself, and is not disabled with the field. A Button shows its glyph alone when the text would get too narrow.
  */
 @Composable
 fun DSTextInput(
@@ -45,10 +48,19 @@ fun DSTextInput(
     clearLabel: String? = null,
     imeAction: ImeAction = ImeAction.Default,
     onImeAction: (() -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     val style = DSTheme.component("textInput")
     val look = style.inputLook()
     val press = rememberInputPress(enabled)
+    val space = DSTheme.space
+    val size = DSTheme.size
+    val beside =
+        when (adornment) {
+            DSTextInputAdornment.none -> 0.dp
+            DSTextInputAdornment.leadingIcon, DSTextInputAdornment.trailingIcon -> size.iconMd + space.sm
+            DSTextInputAdornment.clear -> size.iconLg + space.sm
+        }
     val secure = kind == DSTextInputKind.secure
     FieldText(
         value = value,
@@ -69,9 +81,10 @@ fun DSTextInput(
             ),
         keyboardActions = if (onImeAction == null) KeyboardActions.Default else KeyboardActions { onImeAction() },
         transformation = if (secure) PasswordVisualTransformation() else VisualTransformation.None,
+        trailing = trailing?.let { FieldTrailing(style.stroke("trailingRule"), look.padX + beside, it) },
     ) { text ->
         Row(
-            modifier = Modifier.padding(horizontal = look.padX),
+            modifier = Modifier.fieldPadding(look.padX),
             horizontalArrangement = Arrangement.spacedBy(DSTheme.space.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {

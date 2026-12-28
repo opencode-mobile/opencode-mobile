@@ -142,20 +142,11 @@ internal fun ButtonBody(
     val style = DSTheme.component("button", look.here())
     val spot = LocalDSBarSpot.current
     LocalDSRowButtons.current?.Note()
-    val fill =
-        style
-            .buttonFill(emphasis)
-            .let {
-                if (emphasis ==
-                    DSButtonEmphasis.secondary
-                ) {
-                    it.filledOverPage()
-                } else {
-                    it
-                }
-            }.onPicture(style.stroke("stroke"))
+    val own = style.buttonFill(emphasis)
+    val grounded = if (emphasis == DSButtonEmphasis.secondary) own.filledOverPage() else own
+    val fill = grounded.onPicture(style.stroke("stroke")).inField()
     // A bar has no room for a target under a target.
-    val shown = if (size == DSButtonSize.mini && (spot != null || LocalDSOnBar.current)) DSButtonSize.compact else size
+    val shown = if (size == DSButtonSize.mini && (spot?.isField == false || LocalDSOnBar.current)) DSButtonSize.compact else size
     val mini = shown == DSButtonSize.mini
     val small = mini || shown == DSButtonSize.compact
     val space = DSTheme.space
@@ -165,7 +156,10 @@ internal fun ButtonBody(
             small -> DSTheme.size.iconSm
             else -> DSTheme.size.iconMd
         }
-    val height = spot?.height ?: ownHeight ?: style.size(shown.heightSetting)
+    val height = (spot?.height ?: ownHeight ?: style.size(shown.heightSetting)).atMost(spot?.most)
+    val inField = spot?.isField == true
+    // In a field the words, or the glyph alone, may have to line up with the field's own.
+    val room = if (inField) GlyphRoom(if (mini) space.sm else style.space("padX"), fill.isBare, (height - iconSize) / 2) else Modifier
     val side = if (mini) space.sm else style.space("padX")
     val fillWidth = if (width == DSButtonWidth.fill) FillsRow.fillMaxWidth() else Modifier
 
@@ -173,10 +167,10 @@ internal fun ButtonBody(
         onClick = onClick,
         fill = fill,
         shape = shape,
-        modifier = modifier.then(fillWidth),
+        modifier = modifier.then(fillWidth).then(room),
         elevation = style.elevation("elevation"),
         press = rememberDSPress(enabled = enabled, loading = loading),
-        joined = joined,
+        joined = joined || inField,
     ) {
         val face: @Composable () -> Unit = {
             Row(
@@ -185,8 +179,16 @@ internal fun ButtonBody(
                         .dsNaturalWidth()
                         .defaultMinSize(minHeight = height)
                         .sidePadding(side, least = if (tight) space.sm else side)
-                        .padding(vertical = if (mini) space.xxs else space.xs)
-                        .alpha(if (loading) 0f else 1f),
+                        .padding(
+                            vertical =
+                                if (inField) {
+                                    space.none
+                                } else if (mini) {
+                                    space.xxs
+                                } else {
+                                    space.xs
+                                },
+                        ).alpha(if (loading) 0f else 1f),
                 horizontalArrangement = Arrangement.spacedBy(if (mini) space.xs else space.sm, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -202,7 +204,14 @@ internal fun ButtonBody(
             }
         }
         if (spot != null) {
-            GivingWay(spot, leadingIcon ?: trailingIcon, height, primary = emphasis == DSButtonEmphasis.primary, content = face)
+            GivingWay(
+                if (inField) spot.copy(glyphSize = iconSize) else spot,
+                leadingIcon ?: trailingIcon,
+                height,
+                primary =
+                    emphasis == DSButtonEmphasis.primary,
+                content = face,
+            )
         } else {
             face()
         }

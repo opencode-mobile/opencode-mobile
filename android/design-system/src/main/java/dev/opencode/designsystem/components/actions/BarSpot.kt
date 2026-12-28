@@ -17,22 +17,34 @@ import androidx.compose.ui.unit.Dp
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.spec.DSGlyph
 
-/** Where a labelled button stands in a Top Bar, or null outside of one. */
+/** Where a labelled button stands in a Top Bar or at the end of a field, or null outside of both. */
 internal val LocalDSBarSpot = staticCompositionLocalOf<BarSpot?> { null }
 
-/** The bar's [labels], a button's [order] in it, how tall it is there (null for its own height) and how large a glyph alone is. */
+/**
+ * The bar's [labels], a button's [order] in it, how tall it is there (null for its own height) and how large a glyph alone is. In a
+ * field a button is as tall as [most], or less.
+ */
 internal data class BarSpot(
     val labels: BarLabels,
     val order: Int,
     val height: Dp?,
     val glyphSize: Dp,
-)
+    val most: Dp? = null,
+) {
+    val isField: Boolean get() = most != null
+}
 
 /** The labels of a Top Bar's buttons. Those with a glyph can give way to it. The bar decides while it measures. */
 internal class BarLabels {
     private val all = mutableListOf<BarLabel>()
 
     val isEmpty get() = all.isEmpty()
+
+    /** Whether a button has a label that cannot give way. */
+    val anyFixed get() = all.any { !it.gives }
+
+    /** Whether a button shows its glyph alone. */
+    val anyDropped get() = all.any { it.dropped }
 
     /** Whether a button still shows its label. */
     val anyLeft get() = all.any { !it.dropped }

@@ -68,15 +68,15 @@ internal fun RefSpotifyHomeScreen() =
                 DSGrid { tiles.forEach { (label, source) -> Tile(label, source) } }
             }
             YearInSound()
-            Part("For a slow Sunday") {
+            Part("Slow Sunday") {
                 val covers =
                     listOf(
                         "Fern and Fox and Lark share a kettle" to 3,
-                        "For peeling potatoes, and one more for the tea" to 4,
+                        "For peeling and for tea" to 4,
                         "Three quiet ones for naps" to 2,
                     )
                 PageCarousel(
-                    label = "For a slow Sunday",
+                    label = "Slow Sunday",
                     width = DSCarouselWidth.Fixed(164.dp),
                     pages =
                         covers.map { (words, source) -> { DSMediaTile(picture(source), tapNotice(words), caption = words) } },
@@ -106,7 +106,7 @@ private fun YearInSound() =
                 Modifier
                     .fillMaxWidth()
                     .heightIn(min = INVITATION)
-                    .padding(vertical = DSTheme.space.xxl, horizontal = DSTheme.space.lg),
+                    .padding(vertical = DSTheme.space.lg),
             verticalArrangement = Arrangement.spacedBy(DSTheme.space.sm, Alignment.CenterVertically),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -117,4 +117,4 @@ private fun YearInSound() =
         }
     }
 
-private val INVITATION = 220.dp
+private val INVITATION = 188.dp
