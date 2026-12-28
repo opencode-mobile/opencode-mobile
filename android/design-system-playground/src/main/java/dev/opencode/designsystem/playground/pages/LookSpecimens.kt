@@ -1,5 +1,7 @@
 package dev.opencode.designsystem.playground.pages
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -9,6 +11,8 @@ import dev.opencode.designsystem.components.actions.DSIconButton
 import dev.opencode.designsystem.components.actions.DSIconButtonEmphasis
 import dev.opencode.designsystem.components.actions.DSSplitButton
 import dev.opencode.designsystem.components.actions.DSSplitButtonEmphasis
+import dev.opencode.designsystem.components.data.DSChatMessage
+import dev.opencode.designsystem.components.data.DSChatMessageKind
 import dev.opencode.designsystem.components.data.DSTag
 import dev.opencode.designsystem.components.data.DSTagTone
 import dev.opencode.designsystem.components.inputs.DSChip
@@ -26,6 +30,7 @@ import dev.opencode.designsystem.components.primitives.DSSurface
 import dev.opencode.designsystem.components.primitives.DSText
 import dev.opencode.designsystem.playground.SpecimenRow
 import dev.opencode.designsystem.spec.DSButtonLook
+import dev.opencode.designsystem.spec.DSChatMessageLook
 import dev.opencode.designsystem.spec.DSChipsLook
 import dev.opencode.designsystem.spec.DSDividerLook
 import dev.opencode.designsystem.spec.DSGlyph
@@ -90,6 +95,18 @@ val lookSpecimens: Map<String, LookSpecimen> =
                 DSListGroup(look = look?.let(DSListGroupLook::own)) {
                     row { LookRow("Reminders") }
                     row { LookRow("Alerts") }
+                }
+            },
+        "chatMessage" to
+            { look, _ ->
+                Column(verticalArrangement = Arrangement.spacedBy(DSTheme.space.md)) {
+                    DSChatMessage(text = "Shall we meet at the ferry?", look = look?.let(DSChatMessageLook::own))
+                    DSChatMessage(
+                        text = "Yes, at nine",
+                        kind = DSChatMessageKind.received,
+                        sender = "Robin",
+                        look = look?.let(DSChatMessageLook::own),
+                    )
                 }
             },
         "tag" to

@@ -8,8 +8,6 @@ package dev.opencode.designsystem
 internal object CatalogPending {
     val components =
         setOf(
-            "chatMessage",
-            "chatThread",
             "clampedContent",
             "pictureOverlay",
             "mediaHeader",

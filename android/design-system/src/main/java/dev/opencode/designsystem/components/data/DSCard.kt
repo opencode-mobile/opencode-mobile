@@ -74,21 +74,23 @@ fun DSCard(
     val shape = style.shape("radius")
     val hasMedia = media == DSCardMedia.top
     val inside: @Composable () -> Unit = {
-        Column(Modifier.fillMaxWidth()) {
-            if (hasMedia) CardMedia(fill, mediaContent)
-            Column(
-                modifier = Modifier.padding(style.space("pad")),
-                verticalArrangement = Arrangement.spacedBy(DSTheme.space.xs),
-            ) {
-                title?.let { DSLabel(it, DSTheme.type.heading, if (onClick == null) Modifier.semantics { heading() } else Modifier) }
-                body?.let { DSLabel(it, DSTheme.type.body, color = DSTheme.colors.textMuted) }
-                content?.let {
-                    val gap = if (title == null && body == null) DSTheme.space.none else DSTheme.space.xs
-                    Box(Modifier.fillMaxWidth().padding(top = gap).then(if (enabled) Modifier else Modifier.inert())) {
-                        CompositionLocalProvider(LocalDSRowGround provides fill.background, content = it)
+        OutOfBubble {
+            Column(Modifier.fillMaxWidth()) {
+                if (hasMedia) CardMedia(fill, mediaContent)
+                Column(
+                    modifier = Modifier.padding(style.space("pad")),
+                    verticalArrangement = Arrangement.spacedBy(DSTheme.space.xs),
+                ) {
+                    title?.let { DSLabel(it, DSTheme.type.heading, if (onClick == null) Modifier.semantics { heading() } else Modifier) }
+                    body?.let { DSLabel(it, DSTheme.type.body, color = DSTheme.colors.textMuted) }
+                    content?.let {
+                        val gap = if (title == null && body == null) DSTheme.space.none else DSTheme.space.xs
+                        Box(Modifier.fillMaxWidth().padding(top = gap).then(if (enabled) Modifier else Modifier.inert())) {
+                            CompositionLocalProvider(LocalDSRowGround provides fill.background, content = it)
+                        }
                     }
+                    actions?.let { CardActions(enabled, it) }
                 }
-                actions?.let { CardActions(enabled, it) }
             }
         }
     }

@@ -1,5 +1,6 @@
 package dev.opencode.designsystem.components.data
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -184,7 +185,10 @@ private fun Block(
                 tones = block.lines.map { it.kind.tone },
             )
         is DSMarkdownBlock.Table -> MarkdownTable(block, style, calls)
-        DSMarkdownBlock.ThematicBreak -> DSDivider()
+        DSMarkdownBlock.ThematicBreak -> {
+            val own = LocalDSOnBubble.current
+            if (own == null) DSDivider() else Spacer(Modifier.fillMaxWidth().height(DSTheme.stroke.hairline).background(own))
+        }
         is DSMarkdownBlock.Other -> DSLabel(block.text, type)
     }
 }
@@ -204,17 +208,18 @@ private fun Quote(
     style: DSComponentStyle,
     calls: MarkdownCalls,
 ) {
-    val color = style.color("quoteColor")
+    val own = LocalDSOnBubble.current
+    val color = own ?: style.color("quoteColor")
     val words = @Composable {
         CompositionLocalProvider(LocalDSContentColor provides color) { Words(block.inlines, style.text("text"), style, calls) }
     }
-    if (style.option("quote") == "block") {
+    if (style.option("quote") == "block" && own == null) {
         DSContainer(dsFill("sunken").asGround(), dsShape(DSTheme.shape.sm), Modifier.fillMaxWidth()) {
             Box(Modifier.padding(horizontal = DSTheme.space.lg, vertical = DSTheme.space.md)) { words() }
         }
         return
     }
-    val line = DSTheme.colors.borderStrong
+    val line = own ?: DSTheme.colors.borderStrong
     val width = DSTheme.stroke.thin * 3
     Box(
         Modifier
@@ -252,7 +257,8 @@ private fun Items(
 ) {
     val indent = style.space("indent")
     val gap = style.space("itemGap")
-    val color = if (style.option("markerColor") == "accent") DSTheme.colors.accentText else style.color("markerColor")
+    val color =
+        LocalDSOnBubble.current ?: if (style.option("markerColor") == "accent") DSTheme.colors.accentText else style.color("markerColor")
     val room = DSTheme.space.xs
     Layout(
         content = {
@@ -269,10 +275,12 @@ private fun Items(
     ) { measurables, constraints ->
         val marks = measurables.filterIndexed { index, _ -> index % 2 == 0 }.map { it.measure(Constraints()) }
         val column = maxOf(indent.roundToPx(), marks.maxOfOrNull { it.width } ?: 0)
-        val rest = (constraints.maxWidth - column).coerceAtLeast(0)
+        val rest = if (constraints.hasBoundedWidth) (constraints.maxWidth - column).coerceAtLeast(0) else Constraints.Infinity
         val words = measurables.filterIndexed { index, _ -> index % 2 == 1 }.map { it.measure(Constraints(maxWidth = rest)) }
         val heights = marks.zip(words) { mark, text -> maxOf(mark.height, text.height) }
-        layout(constraints.maxWidth, heights.sum() + gap.roundToPx() * (items.size - 1).coerceAtLeast(0)) {
+        // Asked how wide it would like to be, it is as wide as its words.
+        val across = if (constraints.hasBoundedWidth) constraints.maxWidth else column + (words.maxOfOrNull { it.width } ?: 0)
+        layout(across, heights.sum() + gap.roundToPx() * (items.size - 1).coerceAtLeast(0)) {
             var y = 0
             heights.forEachIndexed { index, height ->
                 marks[index].placeRelative(0, y)
@@ -293,11 +301,24 @@ private fun MarkdownTable(
         DSTableCell.of(cell.inlines.spoken(calls.image)) {
             Words(cell.inlines, LocalDSTableText.current ?: style.text("text"), style, calls)
         }
-    DSTable(
-        columns = block.header.cells.map { DSTableColumn(cell(it)) },
-        rows = block.rows.map { row -> row.cells.map(::cell) },
-        accessibilityLabel = calls.table,
-    )
+    val table: @Composable () -> Unit = {
+        DSTable(
+            columns = block.header.cells.map { DSTableColumn(cell(it)) },
+            rows = block.rows.map { row -> row.cells.map(::cell) },
+            accessibilityLabel = calls.table,
+        )
+    }
+    // In a bubble with a colour of its own it stands on a ground that its words can be read on.
+    if (LocalDSOnBubble.current == null) {
+        table()
+    } else {
+        DSContainer(
+            dsFill("surface").asGround(),
+            dsShape(DSTheme.shape.sm),
+            Modifier.fillMaxWidth(),
+            clipContent = true,
+        ) { OutOfBubble(table) }
+    }
 }
 
 /** Words of one block in [type], where links, code and pictures keep the looks they have in every block. */
@@ -314,7 +335,8 @@ private fun Words(
     val onLink by rememberUpdatedState(calls.onLink)
     val text = markdownText(inlines, looks, calls.image, type) { onLink(it) }
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
-    val code = style.option("inlineCode")
+    // The colour of a bubble is no ground for the shape of code.
+    val code = if (LocalDSOnBubble.current == null) style.option("inlineCode") else "plain"
     val sunken = onGlass(DSTheme.colors.surfaceSunken)
     val border = DSTheme.colors.border
     val hairline = DSTheme.stroke.hairline
@@ -324,7 +346,7 @@ private fun Words(
     val state = DSTheme.state
     val keyboard = LocalInputModeManager.current.inputMode == InputMode.Keyboard
     val icon = DSTheme.size.iconSm
-    val muted = DSTheme.colors.textMuted
+    val muted = LocalDSOnBubble.current ?: DSTheme.colors.textMuted
     val pictures =
         with(LocalDensity.current) {
             Placeholder((icon + pad).toSp(), icon.toSp(), PlaceholderVerticalAlign.TextCenter)
@@ -401,16 +423,18 @@ private fun inlineLooks(
 ): InlineLooks {
     val link = DSTheme.component("link")
     val colors = DSTheme.colors
-    val color = inkOnGlass(if (link.option("color") == "text") colors.text else colors.accentText, DSMark.word)
+    val own = LocalDSOnBubble.current
+    val color = own ?: inkOnGlass(if (link.option("color") == "text") colors.text else colors.accentText, DSMark.word)
     val code = DSTheme.type.code.text
     val body = DSTheme.type.body.text
-    val own = type.text.fontWeight ?: FontWeight.Normal
-    val underline = link.linkUnderline()
+    val weight = type.text.fontWeight ?: FontWeight.Normal
+    // Without a colour of its own a link is known by its line.
+    val underline = if (own == null) link.linkUnderline() else "always"
     val pad = with(LocalDensity.current) { DSTheme.space.xs.toSp() }
     val rest =
         SpanStyle(
             color = color,
-            fontWeight = maxOf(link.text("text").text.fontWeight ?: FontWeight.Normal, own),
+            fontWeight = maxOf(link.text("text").text.fontWeight ?: FontWeight.Normal, weight),
             textDecoration = if (underlined(underline, false)) TextDecoration.Underline else TextDecoration.None,
         )
     val held =
@@ -420,7 +444,7 @@ private fun inlineLooks(
         )
     return InlineLooks(
         // A strong part of a heading keeps the heading's weight.
-        strong = if (isHeading) null else maxOf(DSTheme.type.bodyStrong.text.fontWeight ?: FontWeight.Bold, own),
+        strong = if (isHeading) null else maxOf(DSTheme.type.bodyStrong.text.fontWeight ?: FontWeight.Bold, weight),
         code =
             SpanStyle(
                 fontFamily = code.fontFamily,
@@ -428,7 +452,7 @@ private fun inlineLooks(
             ),
         codeRoom = SpanStyle(letterSpacing = pad),
         link = TextLinkStyles(rest, focusedStyle = SpanStyle(background = FOCUSED), pressedStyle = held),
-        muted = SpanStyle(color = inkOnGlass(colors.textMuted, DSMark.word)),
+        muted = SpanStyle(color = own ?: inkOnGlass(colors.textMuted, DSMark.word)),
     )
 }
 

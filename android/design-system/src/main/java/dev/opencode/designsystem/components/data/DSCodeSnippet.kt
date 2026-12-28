@@ -85,7 +85,9 @@ fun DSCodeSnippet(
     tones: List<DSCodeSnippetTone?> = emptyList(),
 ) {
     val style = DSTheme.component("codeSnippet")
-    val fill = dsFill(style.option("fill"), stroke = style.stroke("stroke"))
+    // In a bubble with a colour of its own a block has a ground that can be told from it.
+    val ground = if (LocalDSOnBubble.current != null && kind == DSCodeSnippetKind.block) "surface" else style.option("fill")
+    val fill = dsFill(ground, stroke = style.stroke("stroke"))
     val copy = rememberCopy(code)
     val done = copied || copy.done
     // Code reads left to right in every language.
@@ -94,24 +96,26 @@ fun DSCodeSnippet(
         DSCodeSnippetKind.inline -> InlineCode(code, type, style, fill, done, copyLabel, copiedLabel, copy::run, modifier)
         DSCodeSnippetKind.block ->
             DSContainer(fill.asGround(), style.shape("radius"), modifier.fillMaxWidth()) {
-                Row(Modifier.dsNaturalWidth()) {
-                    val direction = LocalLayoutDirection.current
-                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                        val tops = DSTheme.space.md
-                        BasicText(
-                            text = colouredLines(code, tones),
-                            modifier =
-                                Modifier
-                                    .weight(1f)
-                                    .lineGrounds(tones, type.lineHeight(), tops)
-                                    .scrollsAcross(rememberScrollState())
-                                    .padding(horizontal = DSTheme.space.lg, vertical = tops)
-                                    .tightLines(type.text),
-                            style = type.text.merge(TextStyle(color = inkOnGlass(LocalDSContentColor.current, DSMark.word))),
-                        )
-                    }
-                    CompositionLocalProvider(LocalLayoutDirection provides direction) {
-                        CopyButton(style, fill, done, copyLabel, copiedLabel, copy::run)
+                OutOfBubble {
+                    Row(Modifier.dsNaturalWidth()) {
+                        val direction = LocalLayoutDirection.current
+                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                            val tops = DSTheme.space.md
+                            BasicText(
+                                text = colouredLines(code, tones),
+                                modifier =
+                                    Modifier
+                                        .weight(1f)
+                                        .lineGrounds(tones, type.lineHeight(), tops)
+                                        .scrollsAcross(rememberScrollState())
+                                        .padding(horizontal = DSTheme.space.lg, vertical = tops)
+                                        .tightLines(type.text),
+                                style = type.text.merge(TextStyle(color = inkOnGlass(LocalDSContentColor.current, DSMark.word))),
+                            )
+                        }
+                        CompositionLocalProvider(LocalLayoutDirection provides direction) {
+                            CopyButton(style, fill, done, copyLabel, copiedLabel, copy::run)
+                        }
                     }
                 }
             }
