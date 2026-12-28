@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 import Testing
 import UIKit
@@ -83,7 +84,8 @@ struct OpenCodeComposerAttachmentTrayTests {
         return (field.bounds.height, tray.bounds.height)
     }
 
-    @Test func manyAttachments_scrollAndFollowANewOne() async throws {
+    /// Follows the scroll itself: how long the animation takes depends on how busy the machine is.
+    @Test(.timeLimit(.minutes(1))) func manyAttachments_scrollAndFollowANewOne() async throws {
         let model = TrayModel(count: 14)
         // Without a scene SwiftUI never runs the scroll animation.
         let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
@@ -100,15 +102,15 @@ struct OpenCodeComposerAttachmentTrayTests {
         #expect(scrollView.contentOffset.y < 1)
 
         model.count = 15
-        let clock = ContinuousClock()
-        let deadline = clock.now + .seconds(5)
-        while !Self.isAtEnd(scrollView), clock.now < deadline {
-            try await Task.sleep(for: .milliseconds(20))
+        // Buffered: the publisher's own `values` drops a change that lands between two reads, and
+        // the last one is the one that matters.
+        let (offsets, continuation) = AsyncStream.makeStream(of: CGPoint.self)
+        let observation = scrollView.publisher(for: \.contentOffset).sink { continuation.yield($0) }
+        defer { observation.cancel() }
+        for await _ in offsets where Self.isAtEnd(scrollView) {
+            break
         }
-        #expect(
-            Self.isAtEnd(scrollView),
-            "offset \(scrollView.contentOffset.y), height \(scrollView.bounds.height), content \(scrollView.contentSize.height)"
-        )
+        #expect(Self.isAtEnd(scrollView))
     }
 
     private static func isAtEnd(_ scrollView: UIScrollView) -> Bool {
