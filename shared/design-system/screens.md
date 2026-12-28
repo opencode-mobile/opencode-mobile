@@ -321,7 +321,7 @@ View in `spotify`, dark. Follows the layout of a playlist page in the Spotify mo
 Screen Scaffold, no top bar and no bottom bar, `wash` `#2B2D5B` (the cover's sky).
 
 1. Image `sample:2`, ratio `square`, centred, 73% of the content width.
-2. Text title "Slow Trains"; a row with Avatar small, picture `sample:5`, and Text bodyStrong "Robin"; a row with Icon `globe` (small, muted) and Text body muted "1h 52m".
+2. Text title "Slow Trains"; a row with Avatar tiny, picture `sample:5`, and Text label "Robin"; a row with Icon `globe` (small, muted) and Text caption muted "1h 52m".
 3. Split Row, `startGap` `none`, `glyphEdge` `start`. Start: Icon Buttons tertiary `download` "Download", `user` "Invite", `more` "More". End: Icon Button tertiary `refresh` "Shuffle", Icon Button primary `play`, solid, "Play" (`pause`, solid, while playing).
 4. Edge to Edge, `scroll`: Chips, selection `none`, scrolling, each with a leading icon: "Add" `plus`, "Mix" `sliders`, "Edit" `list`, "Sort" `filter`, "Name" `edit`.
 5. Plain List Group of List Items, two lines, each with a leading Image (ratio `square`, the picture given) and a trailing Icon Button tertiary compact `more`: "Platform Nine" / "THE LAST BUS" `sample:3`, selected; "Window" / "Paper Harbour" `sample:4`; "Night Ferry" / "Low Tide Club" `sample:6`; "Two Stops Early" / "Fern and Fox" `sample:1`.
@@ -362,15 +362,14 @@ The overlay is a Bottom Sheet, detent `content`, title "Permission requested", `
 
 View in `spotify`, dark. Follows the layout of search results in the Spotify mobile app.
 
-Screen Scaffold with Top Bar (leading `back`, `search`: tone `quiet`, icon `none`, value "l", placeholder "Search", no actions); Tab Bar (Home `home`, Search `search` selected, Your Library `library`, Create `plus`); in the floating slot the Mini Player described below. Parts are `lg` apart, a part that starts with a Section Header `xl` after the one before it.
+Screen Scaffold with Top Bar (leading `back`, `search`: tone `quiet`, icon `none`, value "l", placeholder "Search", no actions, `below`: Chips, selection `none`, scrolling: "Artists", "Playlists", "Genres & Moods", "Songs", "Albums"); Tab Bar (Home `home`, Search `search` selected, Your Library `library`, Create `plus`); in the floating slot the Mini Player described below. Parts are `lg` apart, a part that starts with a Section Header `md` after the one before it.
 
-1. Edge to Edge, `scroll`: Chips, selection `none`, scrolling: "Artists", "Playlists", "Genres & Moods", "Songs", "Albums".
-2. Plain List Group, one List Item, two lines: "Low Tide Club" with `titleIcon` `verified` / "Artist", leading Avatar large, picture `sample:6`, trailing Button secondary compact "Following".
-3. Section Header "Featuring Low Tide Club".
-4. Edge to Edge, `scroll`: Carousel, `peek`, items 122 units wide, Media Tiles with a title: `sample:3` "Harbour Hours"; `sample:5` "Low Tide Club Radio"; `sample:2` "Slow Trains".
-5. Plain List Group of List Items, two lines: "Lanterns" with `verified` / "Artist", leading Avatar large, initials "L", trailing Button secondary compact "Follow"; "Lark" with `verified` / "Artist", leading Avatar large, picture `sample:4`, trailing Button secondary compact "Follow"; "Weekly Finds" / "Playlist · Made for you", leading Image `sample:1`, trailing Icon Button tertiary compact `plusCircle` "Add"; "Long winter?" / "Genre", leading Image `sample:6`.
-6. Section Header "Music videos".
-7. Edge to Edge, `scroll`: Carousel, `peek`, items 280 units wide, Media Tiles, shape `wide`, without words, each named by its accessibility label: `sample:2` "Slow Trains, music video"; `sample:3` "Harbour Hours, music video".
+1. Plain List Group, one List Item, two lines: "Low Tide Club" with `titleIcon` `verified` / "Artist", leading Avatar large, picture `sample:6`, trailing Button secondary compact "Following".
+2. Section Header "Featuring Low Tide Club".
+3. Edge to Edge, `scroll`: Carousel, `peek`, items 122 units wide, Media Tiles with a title: `sample:3` "Harbour Hours"; `sample:5` "Low Tide Club Radio"; `sample:2` "Slow Trains".
+4. Plain List Group of List Items, two lines: "Lanterns" with `verified` / "Artist", leading Avatar large, initials "L", trailing Button secondary compact "Follow"; "Lark" with `verified` / "Artist", leading Avatar large, picture `sample:4`, trailing Button secondary compact "Follow"; "Weekly Finds" / "Playlist · Made for you", leading Image `sample:1`, trailing Icon Button tertiary compact `plusCircle` "Add"; "Long winter?" / "Genre", leading Image `sample:6`.
+5. Section Header "Music videos".
+6. Edge to Edge, `scroll`: Carousel, `peek`, items 280 units wide, Media Tiles, shape `wide`, without words, each named by its accessibility label: `sample:2` "Slow Trains, music video"; `sample:3` "Harbour Hours, music video".
 
 A Section Header and the Carousel after it are `sm` apart. The accessibility label of `verified` is "Verified".
 
@@ -427,9 +426,9 @@ View in `wise`, dark. Follows the layout of the Home tab in the Wise mobile app.
 Screen Scaffold with Top Bar (no title; leading content Avatar medium, initials "RO", accessibility label "Robin Oakes", with a Badge dot in the danger tone; actions Button primary compact "Invite friends" and Button secondary compact, trailing icon `plus`, "Do more") and the same Tab Bar with Home selected.
 
 1. Inline Notice, tone `danger`, emphasis `solid`: title "Your Trail account is paused.", body "One detail about you is still open.", action button "Finish setting up".
-2. Text body muted "Total balance"; `xs` under it one line, `sm` apart: Text title "128.40 EUR", then Icon Buttons secondary compact `eyeOff` "Hide balance" and `chart` "Insights".
+2. Text body muted "Total balance"; `xs` under it one line, `sm` apart: Text heading "128.40 EUR", then Icon Buttons secondary compact `eyeOff` "Hide balance" and `chart` "Insights".
 3. Edge to Edge, `scroll`: Button Group, layout `scroll`, accessibility label "Money": Button primary compact "Send", Buttons secondary compact "Add money", "Request" and, with leading icon `focus`, "Upload".
-4. Edge to Edge, `scroll`: Carousel, `peek`, items 88% of the content width, each a Card, emphasis `plain`, no title or body, with `xxl` of empty space above its content: a List Item, one line, "Main account", trailing chevron; a List Item, one line, "€128.40", leading Icon `globe` (small), trailing chevron; `sm` further down, Button secondary compact, leading icon `bank`, "Account details". The second Card is the same with "Savings" and "€0.00".
+4. Edge to Edge, `scroll`: Carousel, `peek`, items 88% of the content width, each a Card, emphasis `plain`, no title or body, with `xxl` of empty space above its content: a Split Row, start Text heading "Main account", end Icon `chevronRight` (small, muted); `sm` further down a List Item, one line, "€128.40", leading Icon `globe` (small), trailing chevron; `sm` further down, Button secondary compact, leading icon `bank`, "Account details". The second Card is the same with "Savings" and "€0.00".
 5. Page Indicator, two pages, the first current, centred.
 6. Inline Notice, tone `info`, dismissible, icon `card`: title "Order a Trail card", body "Pay with the money you keep here."
 
