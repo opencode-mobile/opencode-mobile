@@ -13,7 +13,7 @@
 .screen-wise-middle > .ds-stack, .screen-wise-middle > .ds-stack > .ds-stack { align-items: center; justify-content: center; }
 /* The page as a panel over the end of what is before it. */
 .screen-wise-rise { position: relative; margin-block-start: calc(-1 * var(--ds-space-xl)); padding: var(--ds-space-xl) var(--ds-screenScaffold-padX) 0; border-radius: var(--ds-radius-xl) var(--ds-radius-xl) 0 0; background: var(--ds-color-bg); }
-.screen-wise-behind { padding-inline: calc(var(--ds-screenScaffold-padX) + var(--ds-space-xs)); }
+.screen-wise-behind { padding-block-start: var(--ds-space-xs); padding-inline: calc(var(--ds-screenScaffold-padX) + var(--ds-space-xs)); }
 .screen-wise-behind > .ds-surface { padding-block: var(--ds-space-xl) calc(var(--ds-space-xl) + var(--ds-space-xl)); }
 /* A large title a little lower in its bar, and what follows close under it. */
 .ds-screenScaffold:has(.screen-wise-higher) > .ds-screenScaffold-topBar > .ds-topBar { margin-block-start: var(--ds-space-sm); }
