@@ -38,6 +38,7 @@
     ["floatingBar, a field and a Button", (ctx) => ({ floatingBar: finder(ctx) + ctx.render("button", { emphasis: "secondary", leadingIcon: "filter", label: "Only what is missing" }) })],
     ["floatingTop", (ctx) => ({ floatingTop: ctx.render("surface", { level: "raised", content: text(ctx, "label", "Two days to go") }) })],
     ["all together", (ctx) => ({ floatingTop: finder(ctx), floatingStart: round(ctx, "compose", "Ask a friend"), floatingCenter: round(ctx, "grid", "Tie a bundle"), floating: round(ctx, "plus", "Add item"), floatingBar: ctx.render("buttonGroup", { distribution: "fill", accessibilityLabel: "List", buttons: [{ label: "Share" }, { label: "Print", emphasis: "secondary" }] }) })],
+    ["start place: side", (ctx) => ({ startPlace: "side", floatingStart: round(ctx, "compose", "Ask a friend") })],
     ["attached, both corners", (ctx) => ({ floatingEdge: "attached", floatingStart: round(ctx, "compose", "Ask a friend"), floating: round(ctx, "plus", "Add item") })],
   ];
   define({
@@ -63,7 +64,8 @@
       const placed = (p.placement === "top" || p.placement === "fill") && !slots.foot ? slots.content : `<div class="ds-screenScaffold-place"><div>${slots.content}</div>${slots.foot ? `<div>${slots.foot}</div>` : ""}</div>`;
       const slot = (name) => (slots[name] ? `<div class="ds-screenScaffold-${name}">${slots[name]}</div>` : "");
       // The end corner alone stands as it always did. With another place filled, all of them are laid out together.
-      const floats = FLOATS.some((name) => name !== "floating" && slots[name]) ? `<div class="ds-screenScaffold-floats">${FLOATS.map(slot).join("")}</div>` : slot("floating");
+      const side = p.startPlace === "side" && slots.floatingStart ? slot("floatingStart") : "", places = FLOATS.filter((name) => !side || name !== "floatingStart");
+      const floats = side + (places.some((name) => name !== "floating" && slots[name]) ? `<div class="ds-screenScaffold-floats">${places.map(slot).join("")}</div>` : slot("floating"));
       const wash = p.wash ? `<div class="ds-screenScaffold-wash" style="--wash:${esc(p.wash)};height:${WASH[p.washReach]}" aria-hidden="true"></div>` : "";
       return `<div ${ctx.attrs("screenScaffold", p)}>${wash}${slot("side")}${slot("topBar")}<div class="ds-screenScaffold-middle">${slot("floatingTop")}<div class="ds-screenScaffold-content" ${fill ? 'tabindex="-1"' : `tabindex="0" role="region" aria-label="${esc(p.accessibilityLabel ?? "Content")}"`}>${placed}</div>${floats}</div>${slot("bottomBar")}</div>`;
     },

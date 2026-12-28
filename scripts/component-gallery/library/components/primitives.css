@@ -70,6 +70,17 @@
 .ds-avatar-initials { display: block; font-size: min(100%, var(--side) * var(--fit)); line-height: 1; }
 .ds-avatar > img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; }
 .ds-avatarGroup { display: inline-flex; flex: none; gap: var(--ds-avatarGroup-gap); }
+/* Each lies under the one before it, which is cut out of it with a little room, so that two of one colour stay two. */
+.ds-avatarGroup[data-over] { isolation: isolate; gap: 0; --start: 0%; --turn: 1; }
+[dir="rtl"] .ds-avatarGroup[data-over] { --start: 100%; --turn: -1; }
+.ds-avatarGroup[data-over] > .ds-avatar { z-index: 4; }
+.ds-avatarGroup[data-over] > .ds-avatar:nth-child(2) { z-index: 3; }
+.ds-avatarGroup[data-over] > .ds-avatar:nth-child(3) { z-index: 2; }
+.ds-avatarGroup[data-over] > .ds-avatar:nth-child(4) { z-index: 1; }
+.ds-avatarGroup[data-over] > .ds-avatar + .ds-avatar { margin-inline-start: calc(var(--ds-avatarGroup-overlap) * -1); }
+/* Letters and glyphs stand in the middle of what is left to see. */
+.ds-root .ds-avatarGroup[data-over] > .ds-avatar + .ds-avatar:not([data-content="image"]) { padding-inline-start: var(--ds-avatarGroup-overlap); }
+.ds-avatarGroup[data-over="round"] > .ds-avatar + .ds-avatar { mask: radial-gradient(circle calc(var(--side) / 2 + var(--ds-stroke-thin)) at calc(var(--start) + (var(--ds-avatarGroup-overlap) - var(--side) / 2) * var(--turn)) 50%, transparent 97%, var(--ds-color-text)); }
 .ds-avatar-badged { position: relative; display: inline-flex; flex: none; }
 /* A badge is centred on the circle's edge, half way to the corner at the end. */
 .ds-avatar-badge { --part: var(--side); inset-block-start: 14.6%; inset-inline-end: 14.6%; }

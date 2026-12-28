@@ -65,7 +65,7 @@
     "select": { "indicator": "chevron" },
     "picker": { "selection": "check", "container": "plain", "radius": "sm", "rowHeight": "row", "padY": "md", "separator": "divider", "titleText": "body" },
     "dateTimePicker": { "radius": "full", "selection": "fill", "color": "accent", "today": "outline", "rangeFill": "sunken", "titleText": "bodyStrong" },
-    "chips": { "radius": "full", "stroke": "hairline", "fill": "surface", "selectedFill": "outline", "height": "controlLg", "text": "body", "gap": "sm", "leadingGap": "sm" },
+    "chips": { "radius": "full", "stroke": "hairline", "fill": "surface", "selectedFill": "outline", "height": "controlLg", "text": "body", "gap": "sm", "leadingGap": "sm", "selectedStroke": "thick" },
     "codeInput": { "field": "outlined", "radius": "xs", "stroke": "hairline", "gap": "sm", "focusStroke": "thick", "height": "controlLg" },
     "listItem": { "minHeight": "row", "padX": "none", "padY": "md", "titleText": "bodyStrong", "subtitleText": "caption", "selected": "text", "selectedRadius": "sm", "iconContainer": "none" },
     "listGroup": { "container": "plain", "separator": "divider", "radius": "lg", "stroke": "none", "elevation": "none" },
@@ -98,7 +98,7 @@
     "emptyState": { "align": "center", "iconContainer": "none", "titleText": "heading" },
     "statusStack": { "gap": "sm", "collapsed": "list" },
     "statusLabel": { "marker": "none", "text": "caption" },
-    "topBar": { "titleAlign": "start", "titleText": "bodyStrong", "largeTitleText": "display", "fill": "bg", "rule": "none", "ruleAlways": "false", "actionGlyph": "iconLg" },
+    "topBar": { "titleAlign": "start", "titleText": "bodyStrong", "largeTitleText": "display", "fill": "bg", "rule": "none", "ruleAlways": "false", "actionGlyph": "iconXl" },
     "tabBar": { "fill": "bg", "indicator": "none", "container": "docked", "radius": "none", "stroke": "none", "elevation": "none", "text": "labelSmall", "selectedColor": "text", "selectedGlyph": "solid", "glyphSize": "iconLg", "badgeTone": "accent", "restColor": "text", "selectedGlyphColor": "primary" },
     "navigationRail": { "indicator": "bar", "barColor": "accent", "radius": "xs", "itemHeight": "touch", "gap": "none", "text": "label", "selectedColor": "text", "selectedGlyph": "solid", "fill": "surface", "stroke": "none" },
     "navigationDrawer": { "radius": "none", "stroke": "none", "elevation": "high" },
@@ -116,15 +116,19 @@
     "tooltip": { "radius": "xs", "fill": "inverse", "stroke": "none", "text": "caption" },
     "pictureOverlay": { "pad": "sm" },
     "pageSection": { "padY": "xl" },
-    "screenScaffold": { "padX": "screen", "fill": "bg" },
+    "screenScaffold": { "padX": "screen", "fill": "bg", "statusFill": "subtle" },
     "flowLayout": { "gap": "sm" },
     "grid": { "gap": "sm" },
     "splitRow": { "gap": "sm", "gapTight": "xs", "between": "md" },
     "bottomFade": { "height": "xxl" }
   },
   "looks": {
+    "carousel": {
+      "roomy": { "gap": "lg" },
+      "tight": { "gap": "xs" }
+    },
     "listItem": {
-      "zalando.way": { "leadingGlyph": "iconLg", "leadingColor": "text", "chevronSize": "iconLg", "chevronColor": "text" }
+      "zalando.way": { "leadingGlyph": "iconLg", "leadingColor": "text", "chevronSize": "iconXl", "chevronColor": "text" }
     },
     "iconButton": {
       "quiet": { "secondaryFill": "tonal" },
@@ -155,6 +159,7 @@
       "ruled": { "rule": "hairline", "ruleAlways": "true", "ruleAbove": "true", "leadingGap": "lg" }
     },
     "screenScaffold": {
+      "zalando.white": { "padX": "xl", "statusFill": "page" },
       "tight": { "padX": "md" },
       "roomy": { "padX": "xl" }
     }

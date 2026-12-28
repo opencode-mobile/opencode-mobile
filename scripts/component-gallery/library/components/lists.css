@@ -176,6 +176,8 @@
 .ds-featureItem-body { color: var(--ds-ink-textMuted); }
 .ds-featureItem[data-set-icon-container="none"] > .ds-featureItem-icon { color: var(--ds-ink-accentText); }
 
+.ds-root .ds-listItem[data-set-chevron-size="iconXl"] > .ds-listItem-trailing > .ds-glyph { inline-size: calc(var(--ds-size-iconLg) * 4 / 3); block-size: calc(var(--ds-size-iconLg) * 4 / 3); }
+
 /* Step List */
 .ds-stepList { --marker: calc(var(--ds-size-iconMd) + var(--ds-space-sm)); --link-color: var(--ds-color-borderStrong); --link-style: solid; display: flex; margin: 0; padding: 0; list-style: none; }
 .ds-stepList[data-set-marker="dot"] { --marker: var(--ds-space-md); }

@@ -25,6 +25,8 @@ internal object CatalogPending {
             "mediaTile.badgePlace: topStart",
             "carousel.heights: own",
             "carousel.heights: equal",
+            "screenScaffold.startPlace: corner",
+            "screenScaffold.startPlace: side",
         )
 
     val content =
@@ -35,6 +37,7 @@ internal object CatalogPending {
             "chips.leadingDot",
             "select.leading",
             "carousel.itemHeight",
+            "bottomSheet.accessibilityLabel",
         )
 
     val settings =
@@ -80,6 +83,9 @@ internal object CatalogPending {
             "tabBar.selectedGlyphColor",
             "textInput.focusColor",
             "select.indicatorColor",
+            "screenScaffold.statusFill",
+            "chips.selectedStroke",
+            "avatarGroup.overlap",
         )
 
     /** New words of a setting that is read already. No test here sees them: whoever draws one takes it off by hand. */
@@ -93,6 +99,10 @@ internal object CatalogPending {
             "iconButton.secondaryFill: subtle",
             "floatingDock.fill: primary",
             "codeInput.field: dots",
+            "listItem.chevronSize: iconXl",
+            "topBar.actionGlyph: iconXl",
+            "chips.fill: soft",
+            "iconButton.secondaryFill: soft",
         )
 
     /** Owed too, but no test can see it. Whoever draws it takes it off by hand. */
@@ -104,6 +114,7 @@ internal object CatalogPending {
             "buttonGroup",
             "textInput",
             "card",
+            "carousel",
         )
 
     /** The options of a variant that are drawn: `drawn(options, "badge.kind")`. */

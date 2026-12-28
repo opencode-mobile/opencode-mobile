@@ -267,7 +267,7 @@
 .ds-chips[data-set-glyph-size="between"]:not([data-size="mini"]) .ds-chip > .ds-glyph { --at: calc((var(--ds-size-iconSm) + var(--ds-size-iconMd)) / 2); width: var(--at); height: var(--at); }
 .ds-chips[data-set-glyph-size="iconMd"]:not([data-size="mini"]) .ds-chip > .ds-glyph { width: var(--ds-size-iconMd); height: var(--ds-size-iconMd); }
 .ds-root .ds-chip-ghost { border: var(--ds-chips-stroke) solid transparent; color: var(--ds-ink-textMuted); }
-.ds-root :is(.ds-chip:has(:checked), .ds-select[data-filled="true"] > .ds-chip) { background-color: var(--ds-on-bg); color: var(--ds-on-fg); border-color: var(--ds-on-line); border-width: max(var(--ds-box-stroke), var(--ds-chips-stroke), var(--ds-on-stroke)); }
+.ds-root :is(.ds-chip:has(:checked), .ds-select[data-filled="true"] > .ds-chip) { background-color: var(--ds-on-bg); color: var(--ds-on-fg); border-color: var(--ds-on-line); border-width: max(var(--ds-box-stroke), var(--ds-chips-stroke), var(--ds-on-stroke), var(--ds-chips-selectedStroke)); }
 
 /* ---------- Slider ---------- */
 .ds-slider { position: relative; display: grid; align-items: center; width: 100%; min-height: var(--ds-size-touch); --size: var(--ds-size-iconLg); --thumb: var(--size); --rest: var(--ds-color-borderStrong); }

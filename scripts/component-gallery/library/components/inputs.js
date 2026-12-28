@@ -333,7 +333,7 @@
     wide: true,
     sample: { items: [{ label: "Quiet", leadingIcon: "moon" }, { label: "Near water" }, { label: "Garden", leadingIcon: "sun" }, { label: "Workshop" }, { label: "Late" }], accessibilityLabel: "Filters" },
     compare: [{ selection: "multiple", layout: "wrap" }],
-    settings: [{ key: "fill" }, { key: "selectedFill" }, { key: "heightMini", props: { size: "mini" } }, { key: "leadingGap", values: ["xs", "md", "xl"], props: { leading: true } }, { key: "glyphSize" }, { key: "glyphGap", values: ["xs", "sm", "md"] }],
+    settings: [{ key: "fill" }, { key: "selectedFill" }, { key: "selectedStroke", with: { selectedFill: "outline" } }, { key: "heightMini", props: { size: "mini" } }, { key: "leadingGap", values: ["xs", "md", "xl"], props: { leading: true } }, { key: "glyphSize" }, { key: "glyphGap", values: ["xs", "sm", "md"] }],
     extra: [{ title: "mini, two lines", items: [{ label: "", props: { size: "mini", layout: "wrap", selection: "multiple", items: ["Quiet", "Near water", "Garden", "Workshop", "Late", "With a boat", "Under trees", "For four", "By the station", "Old stones"].map((label, i) => ({ label, ...(i % 3 ? {} : { leadingIcon: "check" }) })) } }] }, { title: "leading", items: [{ label: "scroll", props: { leading: true } }, { label: "wrap", props: { layout: "wrap", leading: true } }] }],
     // `items` are { label, leadingIcon }, `selected` their indexes. `leading` is HTML that stands before the first chip; `true` draws a sample. The state belongs to the first chip.
     render(p, ctx) {

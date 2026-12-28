@@ -321,6 +321,8 @@ body { margin: 0; }
 .ds-screenScaffold[data-set-fill="bgSubtle"]:not(:has(> .ds-screenScaffold-topBar > .ds-topBar[data-set-fill="bg"])) + .lib-status { background: var(--ds-color-bgSubtle); }
 .ds-screenScaffold:has(> .ds-screenScaffold-topBar > .ds-topBar[data-set-fill="surface"]) + .lib-status { background: var(--ds-color-surface); }
 .ds-screenScaffold:has(> .ds-screenScaffold-topBar > .ds-topBar[data-search][data-set-search-fill="raised"]) + .lib-status { background: var(--ds-color-surfaceRaised); }
+.ds-screenScaffold[data-set-status-fill="subtle"] + .lib-status { background: var(--ds-color-bgSubtle); }
+.ds-screenScaffold[data-set-status-fill="subtle"]:has(> .ds-screenScaffold-wash) + .lib-status { background: none; }
 /* Over a Media Header the picture shows behind the status bar, whose glyphs are light until the bar has its fill. */
 .ds-screenScaffold:has(> .ds-screenScaffold-middle > .ds-mediaHeader-bar) + .lib-status { z-index: 1; background: none; }
 .ds-screenScaffold:has(> .ds-screenScaffold-middle > .ds-mediaHeader-bar[data-state="resting"]) + .lib-status { color: #fff; }

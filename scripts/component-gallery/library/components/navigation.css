@@ -41,7 +41,8 @@
 .ds-topBar[data-set-action-fill="tonal"] .ds-topBar-side[data-end]:has(> .ds-iconButton[data-look]:is([data-emphasis="tertiary"], [data-emphasis="danger"]):last-child) { margin-inline-end: var(--bare); }
 .ds-topBar[data-set-action-glyph="iconMd"] .ds-topBar-side { --glyph: var(--ds-size-iconMd); }
 .ds-topBar[data-set-action-glyph="iconLg"] .ds-topBar-side { --glyph: var(--ds-size-iconLg); }
-.ds-topBar:is([data-set-action-fill="tonal"], [data-set-action-glyph="iconMd"], [data-set-action-glyph="iconLg"]) .ds-iconButton > .ds-glyph { width: var(--glyph); height: var(--glyph); }
+.ds-topBar[data-set-action-glyph="iconXl"] .ds-topBar-side { --glyph: calc(var(--ds-size-iconLg) * 4 / 3); }
+.ds-topBar:is([data-set-action-fill="tonal"], [data-set-action-glyph="iconMd"], [data-set-action-glyph="iconLg"], [data-set-action-glyph="iconXl"]) .ds-iconButton > .ds-glyph { width: var(--glyph); height: var(--glyph); }
 /* One capsule for the joined actions. Each is a round cell in it and the cells touch, so a press or focus stays inside its own cell. */
 .ds-topBar-group { display: flex; background: var(--ds-color-surfaceSunken); border-radius: var(--ds-radius-full); box-shadow: inset 0 0 0 var(--ds-topBar-actionStroke) var(--ds-color-border); }
 .ds-topBar-side[data-end]:has(> .ds-topBar-group) { margin-inline-start: var(--ds-space-sm); }

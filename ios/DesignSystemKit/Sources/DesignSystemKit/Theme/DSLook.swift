@@ -177,6 +177,15 @@ public struct DSPageSectionLook: DSLook {
     public static let roomy = Self(name: "roomy")
 }
 
+public struct DSCarouselLook: DSLook {
+    public let name: String
+    public init(name: String) { self.name = name }
+
+    public static let common: [Self] = [.tight, .roomy]
+    public static let tight = Self(name: "tight")
+    public static let roomy = Self(name: "roomy")
+}
+
 public struct DSButtonGroupLook: DSLook {
     public let name: String
     public init(name: String) { self.name = name }

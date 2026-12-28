@@ -2,6 +2,8 @@
 
 /* Screen Scaffold */
 .ds-screenScaffold { isolation: isolate; --ds-fade-color: var(--ds-color-bg); display: flex; flex-direction: column; position: relative; min-inline-size: 0; block-size: 100%; overflow: hidden; background: var(--ds-fade-color); color: var(--ds-color-text); }
+/* The strip behind the status bar. Under a wash or a picture up to the top edge there is none. */
+.ds-screenScaffold[data-set-status-fill="subtle"]:not(:has(> .ds-screenScaffold-wash, > .ds-screenScaffold-middle > .ds-mediaHeader-bar))::before { content: ""; position: absolute; z-index: 2; inset: 0 0 auto; block-size: var(--ds-safe-top, env(safe-area-inset-top, 0px)); background: var(--ds-color-bgSubtle); pointer-events: none; }
 .ds-screenScaffold[data-set-fill="bgSubtle"] { --ds-fade-color: var(--ds-color-bgSubtle); }
 .ds-screenScaffold-wash { position: absolute; inset: 0 0 auto; background: linear-gradient(var(--wash), transparent); pointer-events: none; }
 /* At the top of the page the bar lets the wash through. */
@@ -64,6 +66,9 @@
 .ds-screenScaffold-content:has(+ .ds-screenScaffold-floating > .ds-miniPlayer) { --over: calc(var(--covered, 0px) + max(var(--faded, 0px), var(--ds-scaffold-floating, 0px) + var(--ds-space-sm))); padding-block-end: calc(var(--over) + var(--ds-space-lg)); scroll-padding-block-end: calc(var(--over) + var(--ds-space-sm)); }
 /* More floating places than the end corner. From the bottom edge up: a strip, the row, then the corners and the middle on one line. The places take no taps; what stands in them does. */
 .ds-screenScaffold-floats { --edge: var(--ds-screenScaffold-padX); --base: calc(var(--ds-space-lg) + var(--covered, 0px) + var(--clear, 0px)); position: absolute; inset-inline: 0; inset-block-end: max(var(--base), var(--typed, 0px)); display: grid; grid-template-columns: minmax(auto, 1fr) auto minmax(auto, 1fr); align-items: end; pointer-events: none; }
+/* At the side of the page, its middle three fifths of the way down. */
+.ds-screenScaffold[data-start-place="side"] > .ds-screenScaffold-middle > .ds-screenScaffold-floatingStart { position: absolute; inset-block-start: 60%; inset-inline-start: var(--ds-screenScaffold-padX); translate: 0 -50%; }
+.ds-screenScaffold[data-start-place="side"][data-floating-edge="attached"] > .ds-screenScaffold-middle > .ds-screenScaffold-floatingStart { inset-inline-start: 0; }
 .ds-screenScaffold-floats > * > * { pointer-events: auto; }
 .ds-screenScaffold-floats > * { position: static; grid-row: 3; min-inline-size: 0; }
 .ds-screenScaffold-floats > .ds-screenScaffold-floatingStart { grid-column: 1; justify-self: start; padding-inline-start: var(--edge); }
@@ -105,7 +110,7 @@
 .ds-screenScaffold[data-floating-edge="attached"] > .ds-screenScaffold-middle > .ds-screenScaffold-floating:has(> .ds-fab) { inset-inline-end: 0; }
 .ds-screenScaffold[data-floating-edge="attached"] > .ds-screenScaffold-middle > .ds-screenScaffold-floats > :is(.ds-screenScaffold-floating, .ds-screenScaffold-floatingStart):has(> .ds-fab) { padding-inline: 0; }
 .ds-root .ds-screenScaffold[data-floating-edge="attached"] .ds-screenScaffold-floating > .ds-fab { border-start-end-radius: 0; border-end-end-radius: 0; }
-.ds-root .ds-screenScaffold[data-floating-edge="attached"] .ds-screenScaffold-floatingStart > .ds-fab { border-start-start-radius: 0; border-end-start-radius: 0; }
+.ds-root .ds-screenScaffold[data-floating-edge="attached"]:not([data-start-place="side"]) .ds-screenScaffold-floatingStart > .ds-fab { border-start-start-radius: 0; border-end-start-radius: 0; }
 /* A side stands beside everything else from top to bottom, and takes the place of the Tab Bar. In a compact window it is not there. */
 .ds-screenScaffold-side { display: none; position: absolute; z-index: 2; inset-block: 0; inset-inline-start: 0; padding-inline-start: env(safe-area-inset-left, 0px); }
 .ds-screenScaffold[data-window]:not([data-window="compact"]) { padding-inline-start: var(--ds-scaffold-side, 0px); }

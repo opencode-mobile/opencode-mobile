@@ -120,6 +120,7 @@
     id: "avatarGroup",
     sample: { avatars: ["MO", "TK", "LB"].map((initials, i) => ({ initials, name: ["Mona", "Teo", "Liv"][i] })) },
     compare: [{ size: "small" }, { size: "medium" }, { size: "large" }],
+    settings: [{ key: "gap" }, { key: "overlap", values: ["none", "xs", "sm"] }],
     extra: [
       { title: "pictures", items: [{ label: "", props: { avatars: ["sample:1", "sample:5", "sample:6"].map((source) => ({ content: "image", source, initials: "", name: "Sample person" })), accessibilityLabel: "Three sample people" } }] },
       { title: "how many", items: [1, 4, 5, 12].map((n) => ({ label: `${n}`, props: { avatars: Array.from({ length: n }, (_, i) => ({ initials: "MOTKLBAR".slice((i * 2) % 8, (i * 2) % 8 + 2), name: `Person ${i + 1}` })) } })) },
@@ -127,8 +128,8 @@
     // avatars: [{ content, initials, glyph, source, name }].
     render(p, ctx) {
       const over = p.avatars.length > AVATARS, shown = over ? p.avatars.slice(0, AVATARS - 1) : p.avatars, rest = Math.min(99, p.avatars.length - shown.length);
-      const avatars = shown.map(({ name, ...a }) => ({ ...a })).concat(over ? [{ initials: `+${rest}` }] : []);
-      return `<span ${ctx.attrs("avatarGroup", p)} role="img" aria-label="${esc(p.accessibilityLabel ?? p.avatars.map((a) => a.name).filter(Boolean).join(", "))}">${avatars.map((a) => ctx.render("avatar", { content: "initials", ...a, size: p.size, accessibilityLabel: "" })).join("")}</span>`;
+      const avatars = shown.map(({ name, ...a }) => ({ ...a })).concat(over ? [p.size === "tiny" ? { content: "icon", glyph: "more" } : { initials: `+${rest}` }] : []);
+      return `<span ${ctx.attrs("avatarGroup", p)}${ctx.settings("avatarGroup").overlap === "none" ? "" : ` data-over="${ctx.settings("avatar").radius === "full" ? "round" : "square"}"`} role="img" aria-label="${esc(p.accessibilityLabel ?? p.avatars.map((a) => a.name).filter(Boolean).join(", "))}">${avatars.map((a) => ctx.render("avatar", { content: "initials", ...a, size: p.size, accessibilityLabel: "" })).join("")}</span>`;
     },
   });
 

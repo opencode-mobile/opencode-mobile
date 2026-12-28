@@ -246,6 +246,19 @@ value class DSPageSectionLook private constructor(
     }
 }
 
+/** A look of `DSCarousel`. */
+@JvmInline
+value class DSCarouselLook private constructor(
+    override val name: String,
+) : DSLook {
+    companion object {
+        val tight = DSCarouselLook("tight")
+        val roomy = DSCarouselLook("roomy")
+
+        fun own(name: String) = DSCarouselLook(name)
+    }
+}
+
 /** A look of `DSButtonGroup`. */
 @JvmInline
 value class DSButtonGroupLook private constructor(

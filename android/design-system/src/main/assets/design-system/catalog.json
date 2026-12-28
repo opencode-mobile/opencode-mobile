@@ -89,11 +89,12 @@
     {
       "id": "avatarGroup", "title": "Avatar Group", "group": "primitives", "wave": 2,
       "summary": "A few people or things in one line, read as one.",
-      "variants": { "size": ["small", "medium", "large"] },
+      "variants": { "size": ["small", "medium", "large", "tiny"] },
       "states": ["enabled"],
       "content": ["avatars", "accessibilityLabel"],
       "style": {
-        "gap": { "type": "space", "default": "xs" }
+        "gap": { "type": "space", "default": "xs" },
+        "overlap": { "type": "space", "default": "none", "note": "How far each avatar lies under the one before it, in place of `gap`" }
       }
     },
     { "id": "skeleton", "title": "Skeleton", "group": "primitives", "wave": 2,
@@ -154,7 +155,7 @@
         "labelTone": { "options": ["default", "muted", "accent"], "default": "default" },
         "labelGap": { "type": "space", "default": "sm", "note": "Between the shape and its label" },
         "primaryColor": { "options": ["primary", "accent"], "default": "primary" },
-        "secondaryFill": { "options": ["outline", "tonal", "surface", "subtle"], "default": "tonal" },
+        "secondaryFill": { "options": ["outline", "tonal", "surface", "subtle", "soft"], "default": "tonal" },
         "secondaryColor": { "options": ["text", "accent"], "default": "text", "note": "The glyph of a `secondary` button. `accent` is `accentText`" },
         "tertiaryColor": { "options": ["text", "textMuted", "accent", "textFaint"], "default": "text", "note": "The glyph of a `tertiary` button that stands on the page" },
         "stroke": { "type": "stroke", "default": "thin" },
@@ -407,7 +408,7 @@
       "style": {
         "radius": { "type": "radius", "default": "full" },
         "stroke": { "type": "stroke", "default": "thin" },
-        "fill": { "options": ["outline", "tonal", "surface", "ghost"], "default": "outline", "note": "`ghost` draws no fill and no edge, with the label in `textMuted`" },
+        "fill": { "options": ["outline", "tonal", "surface", "ghost", "soft"], "default": "outline", "note": "`ghost` draws no fill and no edge, with the label in `textMuted`" },
         "selectedFill": { "options": ["solid", "tonal", "outline", "neutral"], "default": "solid", "note": "`neutral` fills `surfaceSunken` with the label in `text`" },
         "height": { "type": "size", "default": "controlSm" },
         "text": { "type": "text", "default": "label" },
@@ -415,7 +416,8 @@
         "leadingGap": { "type": "space", "default": "sm", "note": "Between `leading` and the first chip" },
         "heightMini": { "type": "size", "default": "iconLg", "note": "`size: mini`" },
         "glyphSize": { "options": ["iconSm", "between", "iconMd"], "default": "iconSm", "note": "`between` is half way from `iconSm` to `iconMd`" },
-        "glyphGap": { "type": "space", "default": "xs", "note": "Between the glyph and the label" }
+        "glyphGap": { "type": "space", "default": "xs", "note": "Between the glyph and the label" },
+        "selectedStroke": { "type": "stroke", "default": "none", "note": "The least width of the line round a selected chip" }
       } },
     { "id": "inputChips", "title": "Input Chips", "group": "inputs", "wave": 2, "extends": "chips",
       "summary": "A text field that turns what is typed into removable chips, such as recipients or tags.",
@@ -464,7 +466,7 @@
         "leadingColor": { "options": ["text", "textMuted", "accent", "textFaint"], "default": "textMuted", "note": "The glyph of `leading: icon` without an `iconContainer`" },
         "trailingAlign": { "options": ["auto", "title", "center"], "default": "auto", "note": "`auto` is the middle of the row, or the title's line with `lines: three`" },
         "trailingPicture": { "options": ["auto", "controlSm", "controlMd", "controlLg"], "default": "auto", "note": "The width of an Image in the trailing place. `auto` leaves it to the caller" },
-        "chevronSize": { "options": ["iconSm", "iconMd", "iconLg"], "default": "iconSm" },
+        "chevronSize": { "options": ["iconSm", "iconMd", "iconLg", "iconXl"], "default": "iconSm" },
         "chevronColor": { "options": ["text", "textMuted", "accent", "textFaint"], "default": "textMuted" },
         "textGap": { "type": "space", "default": "none", "note": "Between the title and the subtitle" },
         "leadingGap": { "options": ["auto", "sm", "lg"], "default": "auto", "note": "After the leading part. `auto` is `md`" }
@@ -687,6 +689,7 @@
       "variants": { "kind": ["paged", "peek"], "indicator": ["below", "over"], "heights": ["own", "equal"] },
       "states": ["enabled"],
       "content": ["pages", "itemWidth", "itemHeight"],
+      "looks": ["tight", "roomy"],
       "style": {
         "gap": { "type": "space", "default": "md" }
       } },
@@ -900,7 +903,7 @@
         "actionFill": { "options": ["ghost", "tonal"], "default": "ghost", "note": "`tonal` puts each icon button of the bar in a circle filled `surfaceSunken`" },
         "actionStroke": { "type": "stroke", "default": "none", "note": "With `actionFill: tonal`, a line in `border` round each action's own shape, round the capsule when joined" },
         "actionSize": { "type": "size", "default": "controlMd", "note": "With `actionFill: tonal`, the diameter of each circle and the height of a joined capsule. The touch area stays at least `touch`" },
-        "actionGlyph": { "options": ["auto", "iconMd", "iconLg"], "default": "auto", "note": "Glyph size of the bar's icon buttons. `auto` is `iconSm` when `actionFill` is `ghost` and `iconMd` when `tonal`" },
+        "actionGlyph": { "options": ["auto", "iconMd", "iconLg", "iconXl"], "default": "auto", "note": "Glyph size of the bar's icon buttons. `auto` is `iconSm` when `actionFill` is `ghost` and `iconMd` when `tonal`" },
         "actionGroup": { "options": ["separate", "joined"], "default": "separate", "note": "With `actionFill: tonal`, `joined` draws the trailing actions that are not `primary`, when there are two or more, in one capsule instead of a circle each" },
         "actionMaterial": { "type": "material", "default": "solid", "needs": {"actionFill": ["tonal"]}, "note": "Of the shapes round the bar's icon buttons, the leading one's too: each circle, or the joined capsule. The bar itself is always solid" },
         "backGlyph": { "options": ["arrow", "chevron"], "default": "arrow", "note": "The glyph of the `back` leading button: `arrowLeft` or `chevronLeft`" },
@@ -1092,7 +1095,7 @@
       "summary": "A panel that slides up from the bottom over the screen.",
       "variants": { "detent": ["content", "half", "full"], "edge": ["attached", "floating", "aboveBar"] },
       "states": ["closed", "open", "dragging"],
-      "content": ["title", "content", "actions", "leadingAction", "headStart", "headEnd", "foot"],
+      "content": ["title", "content", "actions", "leadingAction", "headStart", "headEnd", "foot", "accessibilityLabel"],
       "looks": ["tight", "roomy"],
       "style": {
         "radius": { "type": "radius", "default": "xl", "note": "Top corners" },
@@ -1188,14 +1191,15 @@
 
     { "id": "screenScaffold", "title": "Screen Scaffold", "group": "layout", "wave": 1,
       "summary": "A screen's frame: top bar, content, bottom bar, insets and keyboard.",
-      "variants": { "placement": ["top", "center", "spread", "fill"], "floatingEdge": ["inset", "attached"], "washReach": ["regular", "short", "page"] },
+      "variants": { "placement": ["top", "center", "spread", "fill"], "floatingEdge": ["inset", "attached"], "washReach": ["regular", "short", "page"], "startPlace": ["corner", "side"] },
       "states": ["enabled"],
       "content": ["topBar", "content", "foot", "bottomBar", "side", "floating", "wash", "floatingStart", "floatingCenter", "floatingBar", "floatingTop"],
       "looks": ["tight", "roomy"],
       "style": {
         "padX": { "type": "space", "default": "screen" },
         "fill": { "options": ["bg", "bgSubtle"], "default": "bg" },
-        "pageRadius": { "type": "radius", "default": "none", "note": "The top corners of the page under a Top Bar with `fill: surface`" }
+        "pageRadius": { "type": "radius", "default": "none", "note": "The top corners of the page under a Top Bar with `fill: surface`" },
+        "statusFill": { "options": ["page", "subtle"], "default": "page", "note": "What lies behind the status bar. `subtle` is `bgSubtle`" }
       } },
     { "id": "readableColumn", "title": "Readable Column", "group": "layout", "wave": 2,
       "summary": "Keeps content at a readable width on wide screens.",

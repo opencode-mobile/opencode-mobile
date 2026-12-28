@@ -8,7 +8,7 @@
 
   /* ---------- List Item ---------- */
   /** The glyph sizes a style names by its steps, as `ctx.icon` calls them. */
-  const GLYPH = { iconSm: "small", iconMd: "medium", iconLg: "large" };
+  const GLYPH = { iconSm: "small", iconMd: "medium", iconLg: "large", iconXl: "large" };
   const leadingSlot = {
     none: () => "",
     icon: (p, ctx) => { const s = ctx.settings("listItem"), glyph = ctx.icon(p.leadingContent ?? "star", GLYPH[s.leadingGlyph], "onGlass"); return s.iconContainer === "none" ? glyph : `<span class="ds-listItem-disc">${glyph}</span>`; },

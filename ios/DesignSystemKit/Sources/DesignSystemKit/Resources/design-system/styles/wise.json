@@ -189,6 +189,7 @@
       "wise.fine": { "secondaryFill": "tonal", "text": "overline" }
     },
     "iconButton": {
+      "wise.soft": { "secondaryFill": "soft" },
       "accent": { "secondaryColor": "accent", "tertiaryColor": "accent" },
       "onPicture": { "secondaryFill": "surface" }
     },
@@ -199,7 +200,7 @@
       "wise.habit": { "padY": "sm", "trailingAlign": "title", "chevronSize": "iconMd", "chevronColor": "text" }
     },
     "chips": {
-      "wise.ways": { "fill": "tonal", "selectedFill": "solid", "height": "controlSm", "text": "overline" }
+      "wise.ways": { "fill": "soft", "selectedFill": "solid", "height": "controlSm", "text": "overline" }
     },
     "divider": {
       "strong": { "color": "borderStrong" }
