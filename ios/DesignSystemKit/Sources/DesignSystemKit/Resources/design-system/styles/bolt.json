@@ -131,9 +131,10 @@
     },
     "listItem": {
       "disc": { "iconContainer": "tonal", "iconRadius": "sm" },
-      "plain": { "iconContainer": "none", "leadingGlyph": "iconLg" },
+      "plain": { "iconContainer": "none", "leadingGlyph": "iconLg", "chevronSize": "iconMd" },
       "roomy": { "padY": "md" },
-      "strong": { "titleText": "heading", "padY": "md" }
+      "strong": { "titleText": "heading", "padY": "md" },
+      "bolt.trip": { "padY": "md", "trailingAlign": "title" }
     },
     "listGroup": {
       "ruled": { "separator": "divider" }

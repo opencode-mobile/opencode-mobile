@@ -68,9 +68,9 @@
     summary: "Made for Zalando, light. A search field, three places to dress for and a long list of kinds of clothes.",
     render: (ctx) => screen(ctx, {
       look: "tight",
-      topBar: ctx.render("topBar", { title: "", search: { state: "empty", placeholder: "Find a coat" }, actions: [{ glyph: "sparkles", label: "Ask for advice", emphasis: "secondary" }], below: ctx.render("tabs", { width: "fill", selected: 1, accessibilityLabel: "Where you will wear it", items: ["Town", "Hills", "Sea"].map((label) => ({ label })) }) }),
+      topBar: ctx.render("topBar", { title: "", search: { state: "empty", placeholder: "Find a coat", trailing: ctx.render("iconButton", { look: "quiet", emphasis: "secondary", glyph: "sparkles", accessibilityLabel: "Ask for advice" }) }, actions: [], below: ctx.render("tabs", { width: "fill", selected: 1, accessibilityLabel: "Where you will wear it", items: ["Town", "Hills", "Sea"].map((label) => ({ label })) }) }),
       bottomBar: shopTabs(ctx, 1),
-      content: rows(ctx, ["Coats", "Jumpers", "Rainwear", "Walking trousers", "Boots", "Thick socks", "Hats and scarves", "Gloves", "Rucksacks", "Second layers", "Nightwear", "Mending kits"].map((title) => ({ title, pressable: true, trailing: "chevron" }))),
+      content: rows(ctx, ["Coats", "Jumpers", "Rainwear", "Walking trousers", "Boots", "Thick socks", "Hats and scarves", "Gloves", "Rucksacks", "Second layers", "Nightwear", "Mending kits", "Last pairs, half price"].map((title, i, all) => ({ look: "zalando.way", title, pressable: true, trailing: "chevron", ...(i === all.length - 1 ? { tone: "danger", toneOf: "row" } : {}) }))),
     }),
   });
 
@@ -126,7 +126,7 @@
     title: "What hangs here",
     summary: "Made for Zalando, light. A card with a level, a loud title, three chips beside a button, and rows under a grey band.",
     render(ctx) {
-      const tagged = (label) => ctx.render("tag", { look: "quiet", label }) + ctx.render("icon", { glyph: "chevronRight", size: "small", tone: "muted" });
+      const tagged = (label) => ctx.render("tag", { look: "quiet", label }) + ctx.render("icon", { glyph: "chevronRight", size: "large" });
       return screen(ctx, {
         look: "roomy",
         bottomBar: shopTabs(ctx, 4),
@@ -134,7 +134,7 @@
           ctx.render("card", { emphasis: "tonal", title: "", body: "", content: split(ctx, [group(ctx, [row(ctx, [text(ctx, "bodyStrong", "You are a"), ctx.render("tag", { look: "plain", leadingIcon: "star", label: "Regular" })]), text(ctx, "heading", "Three coats mended"), text(ctx, "caption", "Two more and the next one is on us.")], "sm")], [quiet(ctx, "chevronRight", "What a regular gets")], { glyphEdge: "end" }) }),
           text(ctx, "display", "What hangs here"),
           `<div class="screen-zalando-choice">${ctx.render("chips", { selection: "single", layout: "wrap", selected: [1], accessibilityLabel: "Which one", items: ["Town", "Cabin", "Boat"].map((label) => ({ label })) })}${ctx.render("divider", { axis: "vertical" })}${ctx.render("button", { size: "medium", emphasis: "secondary", label: "Pack" })}</div>`,
-          group(ctx, [ground(ctx, ctx.render("sectionHeader", { title: "Your clothes" }), "band"), rows(ctx, [["palette", "Colours that suit you"], ["ruler", "Measurements"], ["refresh", "At the tailor", "Two there"], ["calendar", "Airing days"], ["users", "Who may borrow"], ["map", "Shops near by"], ["edit", "Washing notes"]].map(([leadingContent, title, label]) => ({ leading: "icon", leadingContent, title, ...(label ? { trailingSlot: tagged(label) } : { trailing: "chevron" }) })))], "none"),
+          group(ctx, [ground(ctx, ctx.render("sectionHeader", { title: "Your clothes" }), "band"), rows(ctx, [["palette", "Colours that suit you"], ["ruler", "Measurements"], ["refresh", "At the tailor", "Two there"], ["calendar", "Airing days"], ["users", "Who may borrow"], ["map", "Shops near by"], ["edit", "Washing notes"]].map(([leadingContent, title, label]) => ({ look: "zalando.way", leading: "icon", leadingContent, title, ...(label ? { trailingSlot: tagged(label) } : { trailing: "chevron" }) })))], "none"),
         ]),
       });
     },

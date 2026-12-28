@@ -147,12 +147,12 @@
     floating: `<div class="screen-linear-comment">${ctx.render("fab", { label: "icon", glyph: "focus", labelContent: "Ask about this alert" })}${ctx.render("fab", { label: "extended", width: "fill", glyph: "", labelContent: "Say what you think" })}${ctx.render("fab", { label: "icon", glyph: "compose", labelContent: "Rewrite this page" })}</div>`,
   }, over);
   const properties = (ctx) => {
-    const line = (glyph, title, tone = "default") => ({ title, leadingSlot: mark(ctx, glyph, tone) });
+    const line = (glyph, title, tone = "default") => ({ title, leadingSlot: mark(ctx, glyph, tone) }), empty = (leadingContent, title) => ({ title, tone: "muted", leading: "icon", leadingContent });
     return ctx.render("bottomSheet", { state: "open", framed: false, title: "At a glance", actions: [], content: column(ctx, [
-      rows(ctx, [line("circle", "Next up"), line("priority", "Soon"), { title: "Odile", leadingSlot: ctx.render("avatar", { size: "tiny", content: "image", source: "sample:5", initials: "O", accessibilityLabel: "" }) }, line("calendar", "No day picked yet", "muted")]),
+      rows(ctx, [line("circle", "Next up"), line("priority", "Soon"), { title: "Odile", leadingSlot: ctx.render("avatar", { size: "tiny", content: "image", source: "sample:5", initials: "O", accessibilityLabel: "" }) }, empty("calendar", "No day picked yet")]),
       group(ctx, [ctx.render("sectionHeader", { title: "What it touches" }), ctx.render("flowLayout", { items: [...["Rain", "Wrist", "Bells"].map((label) => pill(ctx, label, "circle")), quick(ctx, "plus", "Name one more", "secondary")] })]),
-      dense(ctx, "Where it belongs", [{ ...line("mobile", "Trail watch", "accent"), pressable: true, trailing: "control", trailingContent: quick(ctx, "chevronRight", "Open Trail watch", "secondary") }, line("circleDashed", "Not in a season yet", "muted")]),
-      dense(ctx, "Goes with", [line("plus", "Tie it to another page", "muted")]),
+      dense(ctx, "Where it belongs", [{ ...line("mobile", "Trail watch", "accent"), pressable: true, trailing: "control", trailingContent: quick(ctx, "chevronRight", "Open Trail watch", "secondary") }, empty("circleDashed", "Not in a season yet")]),
+      dense(ctx, "Goes with", [empty("plus", "Tie it to another page")]),
     ]) });
   };
   defineScreen({

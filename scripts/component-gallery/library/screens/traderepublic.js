@@ -36,13 +36,13 @@
   /** A line beside or over a few words. It says nothing the words do not. */
   const smallLine = (ctx, seed, up) => `<div class="screen-traderepublic-line" aria-hidden="true">${ctx.render("charts", { kind: "sparkline", height: 20, accessibilityLabel: "", points: wander(seed, up ? 5 : -5, 24).map((value) => ({ label: "", value, text: "" })) })}</div>`;
   const logo = (ctx, source, size = "tiny") => ctx.render("avatar", { size, content: "image", source, initials: "", accessibilityLabel: "" });
-  const holding = (ctx, [title, subtitle, source, up, value], i) => ({ lines: "two", pressable: true, title, subtitle, leadingSlot: logo(ctx, source), trailingSlot: smallLine(ctx, 31 + i, up) + change(ctx, up, value) });
+  const holding = (ctx, [title, subtitle, source, up, value], i) => ({ look: "traderepublic.entry", lines: "two", pressable: true, title, subtitle, leadingSlot: logo(ctx, source), trailingSlot: smallLine(ctx, 31 + i, up) + change(ctx, up, value) });
   const NEWS = "Lantern week: no fees until Sunday";
   const notice = (ctx) => `<div class="screen-traderepublic-news">${ctx.render("button", { size: "compact", emphasis: "secondary", look: "quiet", leadingIcon: "gift", label: NEWS })}</div>`;
   /** The names of the two pages. On the page about the person neither is chosen. */
   const pages = (ctx, first) => split(ctx, [ctx.render("tabs", { look: "title", width: "scroll", selected: first ? 0 : -1, accessibilityLabel: "Pages", items: [{ label: "Shelf" }, { label: "Purse" }] })], [ctx.render("avatar", { size: "small", initials: "O", accessibilityLabel: "Odile" })]);
   const lookAndMove = (ctx) => pairOver(ctx, "What to do", [{ label: "Find a shop", trailingIcon: "search" }, { label: "Swap jars", trailingIcon: "swap" }]);
-  const SHELF = [["Kestrel Kites", "€ 2,310.40", KITE, true, "6.02%", "0.31%"], ["Oddfellow Bakeries", "€ 1,874.15", LOAF, false, "1.37%", "0.22%"], ["Tidewater Ferries", "€ 1,102.90", WAVE, true, "0.48%", "1.05%"], ["Hundred Small Shops", "€ 3,124.62", TILE, true, "3.75%", "0.09%"]];
+  const SHELF = [["Kestrel Kites", "€ 2,310.40", KITE, true, "6.02%", "0.31%"], ["Oddfellow Bakeries", "€ 1,874.15", LOAF, false, "1.37%", "0.22%"], ["Tidewater Ferries", "€ 1,102.90", WAVE, true, "0.48%", "1.05%"], ["Hundred Shops", "€ 3,124.62", TILE, true, "3.75%", "0.09%"]];
   const shelf = (ctx, state) => rows(ctx, SHELF.map(([title, worth, source, up, year, day], i) => holding(ctx, [title, worth, source, up, state.today ? day : year], i)));
   const since = (ctx, state) => ctx.render("button", { size: "compact", emphasis: "tertiary", trailingIcon: "chevronDown", label: state.today ? "Today" : "This year" });
   const changeSince = (screen, button) => {
@@ -91,7 +91,7 @@
     }),
   });
 
-  const paid = (ctx, glyph, tone, title, subtitle, amount, waiting) => ({ lines: "two", pressable: true, title, subtitle, leadingSlot: ctx.render("icon", { glyph, tone, size: "large", fill: "solid" }), trailingSlot: text(ctx, "bodyStrong", amount, waiting ? "muted" : "default") });
+  const paid = (ctx, glyph, tone, title, subtitle, amount, waiting) => ({ look: "traderepublic.entry", lines: "two", pressable: true, title, subtitle, leadingSlot: ctx.render("icon", { glyph, tone, size: "large", fill: "solid" }), trailingSlot: text(ctx, "bodyStrong", amount, waiting ? "muted" : "default") });
   defineScreen({
     id: "refTradeRepublicLog",
     title: "In and out",
@@ -147,7 +147,7 @@
     summary: "Made for Trade Republic, dark. A name, three small cards in a row, and a short list of odds and ends.",
     render: (ctx) => {
       const small = (label, content) => ctx.render("card", { emphasis: "tonal", title: "", body: "", content: group(ctx, [text(ctx, "bodyStrong", label, "muted"), content], "xs") });
-      const service = (leadingContent, title, subtitle) => ({ look: "disc", lines: "two", title, subtitle, leading: "icon", leadingContent });
+      const service = (leadingContent, title, subtitle, tone = "default") => ({ look: "disc", lines: "two", tone, toneOf: "row", title, subtitle, leading: "icon", leadingContent });
       return screen(ctx, {
         content: group(ctx, [
           notice(ctx),
@@ -158,7 +158,7 @@
             small("Next supper", text(ctx, "bodyStrong", "Pea soup")),
             small("Postcards", ctx.render("icon", { glyph: "mail", tone: "muted", size: "large" })),
           ]),
-          section(ctx, "In the back room", [rows(ctx, [service("phone", "Harbour desk", "Odd questions welcome"), service("file", "Recipes", "Soup, bread and one cake"), service("folder", "Old maps", "Drawn before the bridge"), service("settings", "Workshop", "Clamps, glue and string")])]),
+          section(ctx, "In the back room", [rows(ctx, [service("phone", "Harbour desk", "Odd questions welcome", "accent"), service("file", "Recipes", "Soup, bread and one cake"), service("folder", "Old maps", "Drawn before the bridge"), service("settings", "Workshop", "Clamps, glue and string")])]),
         ], "xl"),
         floating: lookAndMove(ctx),
       });

@@ -121,6 +121,9 @@
     "bottomFade": { "height": "xxl" }
   },
   "looks": {
+    "listItem": {
+      "zalando.way": { "leadingGlyph": "iconLg", "leadingColor": "text", "chevronSize": "iconLg", "chevronColor": "text" }
+    },
     "iconButton": {
       "quiet": { "secondaryFill": "tonal" },
       "strong": { "secondaryFill": "outline", "stroke": "hairline" },

@@ -78,7 +78,7 @@
     "pullToRefresh": { "placement": "over", "indicator": "spinner", "color": "accent" },
     "inputChips": { "fill": "tonal", "stroke": "none" },
     "textInput": { "field": "outlined", "radius": "xl", "stroke": "hairline", "focusStroke": "hairline", "height": "controlLg", "padX": "lg", "text": "body" },
-    "searchField": { "field": "outlined", "radius": "full", "quietRadius": "full", "stroke": "hairline", "height": "controlLg", "quietHeight": "controlMd", "clear": "plain" },
+    "searchField": { "field": "outlined", "radius": "full", "quietRadius": "full", "stroke": "hairline", "height": "controlLg", "quietHeight": "controlMd", "clear": "plain", "trailingRule": "hairline" },
     "formField": { "labelText": "label", "helperText": "caption", "gap": "sm" },
     "switch": { "radius": "full", "stroke": "none", "onColor": "primary", "thumb": "inset", "thumbColor": "content" },
     "checkbox": { "radius": "xs", "stroke": "thick", "onColor": "primary", "mark": "check" },
@@ -145,6 +145,9 @@
     "bottomFade": { "height": "xxl" }
   },
   "looks": {
+    "listItem": {
+      "reddit.news": { "trailingPicture": "controlMd" }
+    },
     "button": {
       "strong": { "secondaryFill": "tonal", "stroke": "none" },
       "quiet": { "secondaryColor": "textMuted", "tertiaryColor": "textMuted" },

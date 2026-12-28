@@ -126,7 +126,7 @@
   const features = (ctx, list) => ctx.stack(list.map(([glyph, title, body = ""]) => ctx.render("featureItem", { glyph, title, body })), { gap: "xl" });
   const answer = (ctx, title, items) => ctx.stack([ctx.render("sectionHeader", { title }), ...items], { gap: "xl" });
   /** A row in a card of its own. The library has no dashed outline for the card. */
-  const offer = (ctx) => ([glyph, title, subtitle]) => ctx.render("card", { emphasis: "plain", title: "", body: "", content: ctx.render("listItem", { look: "tight", lines: "three", title, subtitle, trailing: "chevron", leadingSlot: ctx.render("avatar", { size: "large", content: "icon", glyph, accessibilityLabel: "", badge: { kind: "glyph", glyph: "plus", tone: "accent", accessibilityLabel: "Not joined" }, badgePlace: "bottom" }) }) });
+  const offer = (ctx) => ([glyph, title, subtitle]) => ctx.render("card", { emphasis: "plain", title: "", body: "", content: ctx.render("listItem", { look: "wise.offer", lines: "three", title, subtitle, trailing: "chevron", leadingSlot: ctx.render("avatar", { size: "large", content: "icon", glyph, accessibilityLabel: "", badge: { kind: "glyph", glyph: "plus", tone: "accent", accessibilityLabel: "Not joined" }, badgePlace: "bottom" }) }) });
   /** Words and buttons over a picture take the dark colours, whatever the mode. */
   const onPicture = (ctx, draw) => { const night = ctx.inMode("dark"); return night.scope(draw(night)); };
   /** The page itself as a panel with round corners, over the end of what is before it. Bottom Sheet always covers a whole screen. */

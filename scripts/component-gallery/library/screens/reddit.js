@@ -85,7 +85,7 @@
         `<div class="screen-reddit-figures">${[["212", "Lamps"], ["14", "Quays"], ["38", "Walks"], ["3", "Boats"]].map(([value, label]) => figure(ctx, value, label)).join(ctx.render("divider", { axis: "vertical" }))}</div>`,
         wide(ctx, ctx.render("tabs", { width: "fill", selected: 0, accessibilityLabel: "Your page", items: ["Diary", "Maps", "Songs", "Notes"].map((label) => ({ label })) })),
         row(ctx, [pill(ctx, "Only with pictures", "sliders", "quiet")]),
-        ctx.render("actionTile", { layout: "inline", glyph: "eye", label: "Guests can read this page from May", caption: "" }),
+        ctx.render("actionTile", { layout: "inline", glyph: "eye", label: "Guests can read this page from May", caption: "", trailing: ctx.render("icon", { glyph: "chevronRight" }) }),
         wide(ctx, ctx.render("divider")),
         feed(ctx, [
           post(ctx, { name: "g/smallharbours", when: "5w", look: photo("sample:3"), title: "I counted the lamps on the north quay so that you do not have to", body: [ctx.render("image", { source: "sample:6", ratio: "wide", accessibilityLabel: "Lit windows at night" })], votes: "88", replies: "31" }),
@@ -97,7 +97,7 @@
 
   /** A part on a ground of its own, from edge to edge. */
   const band = (ctx, level, content) => wide(ctx, ctx.render("surface", { level, corner: "none", content }));
-  const news = (ctx, items) => band(ctx, "raised", rows(ctx, items.map(([title, words, look, source]) => ({ title, subtitle: words, pressable: true, lines: "three", leadingSlot: ctx.render("avatar", { size: "small", accessibilityLabel: "", ...look }), ...(source ? { trailingSlot: `<div class="screen-reddit-thumb">${ctx.render("image", { look: "small", source, ratio: "square", accessibilityLabel: "" })}</div>` } : {}) }))));
+  const news = (ctx, items) => band(ctx, "raised", rows(ctx, items.map(([title, words, look, source]) => ({ look: "reddit.news", title, subtitle: words, pressable: true, lines: "three", leadingSlot: ctx.render("avatar", { size: "small", accessibilityLabel: "", ...look }), ...(source ? { trailingSlot: ctx.render("image", { look: "small", source, ratio: "square", accessibilityLabel: "" }) } : {}) }))));
   const foldButton = (ctx, folded) => quick(ctx, folded ? "chevronDown" : "chevronUp", folded ? "Show what is further away" : "Hide what is further away");
   const MORE_NEWS = [["g/nighttrains", "Which window seat has the heater? · 6d", photo("sample:2"), "sample:4"], ["g/cyclecommute", "Someone knitted a cover for the bell · 2w", { initials: "CC" }, "sample:5"]];
   const fold = (screen, button) => {
@@ -137,7 +137,7 @@
       const found = (name, when, look, title, counts) => group(ctx, [byline(ctx, name, when, look), text(ctx, "label", title), text(ctx, "caption", counts, "muted")]);
       const place = (title, subtitle, look, joined) => ({ title, subtitle, pressable: true, lines: "two", leadingSlot: ctx.render("avatar", { size: "medium", accessibilityLabel: "", ...look }), trailing: "control", trailingContent: ctx.render("button", { size: "compact", emphasis: joined ? "secondary" : "primary", label: joined ? "Added" : "Add" }) });
       return screen(ctx, {
-        topBar: ctx.render("topBar", { leading: "back", title: "", search: { tone: "quiet", state: "filled", icon: "none", value: "slow bread" }, actions: [{ glyph: "sparkles", label: "Sum up" }] }),
+        topBar: ctx.render("topBar", { leading: "back", title: "", search: { tone: "quiet", state: "filled", icon: "none", value: "slow bread", trailing: ctx.render("button", { size: "compact", emphasis: "tertiary", leadingIcon: "sparkles", label: "Sum up" }) }, actions: [] }),
         bottomBar: forumTabs(ctx, 0),
         content: column(ctx, [
           scrolling(ctx, "tabs", { width: "scroll", selected: 0, accessibilityLabel: "Kinds of result", items: ["Everything", "This week", "With pictures", "Answered"].map((label) => ({ label })) }),

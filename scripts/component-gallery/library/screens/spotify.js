@@ -205,7 +205,7 @@
     title: "Things to make",
     summary: "Made for Spotify, dark. Five things to make, over the person's shelf.",
     render(ctx, view, state = {}) {
-      const kept = ([title, subtitle, look]) => ({ title, subtitle, pressable: true, lines: "two", leadingSlot: look.initials ? ctx.render("avatar", { size: "large", accessibilityLabel: "", ...look }) : cover(ctx, look.source, "Cover") });
+      const kept = ([title, subtitle, look]) => ({ title, subtitle, pressable: true, lines: "two", leadingSize: "large", leadingSlot: look.initials ? ctx.render("avatar", { size: "xl", accessibilityLabel: "", ...look }) : cover(ctx, look.source, "Cover") });
       return screen(ctx, {
         topBar: ctx.render("topBar", { title: "On the Shelf", leadingContent: ctx.render("avatar", { size: "small", content: "image", source: "sample:5", initials: "RO", accessibilityLabel: "Robin" }), actions: [{ glyph: "download", label: "Downloads" }, { glyph: "search", label: "Search the shelf" }, { glyph: "plus", label: "Add" }], below: ctx.render("chips", { selection: "none", layout: "scroll", accessibilityLabel: "Show", items: ["Evening", "With friends", "Long drives", "Unplayed"].map((label) => ({ label })) }) }),
         bottomBar: musicTabs(ctx, 2),

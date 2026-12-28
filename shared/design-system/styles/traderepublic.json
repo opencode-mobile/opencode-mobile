@@ -129,7 +129,8 @@
       "traderepublic.foot": { "radius": "md" }
     },
     "listItem": {
-      "disc": { "iconContainer": "solid" }
+      "disc": { "iconContainer": "solid" },
+      "traderepublic.entry": { "leadingColumn": "controlSm" }
     },
     "tabs": {
       "title": { "text": "title" }

@@ -184,8 +184,9 @@
       "onPicture": { "secondaryFill": "surface" }
     },
     "listItem": {
-      "disc": { "iconContainer": "tonal" },
-      "tight": { "padY": "xs" }
+      "disc": { "iconContainer": "tonal", "trailingAlign": "center", "chevronColor": "text" },
+      "tight": { "padY": "xs" },
+      "wise.offer": { "padY": "xs", "trailingAlign": "center", "chevronColor": "accent" }
     }
   }
 }
