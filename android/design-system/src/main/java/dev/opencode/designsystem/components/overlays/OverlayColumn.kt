@@ -5,11 +5,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
+import dev.opencode.designsystem.draw.LocalDSScrollRoom
 import dev.opencode.designsystem.draw.rememberScrollStop
 import dev.opencode.designsystem.draw.verticalScroll
 import dev.opencode.designsystem.theme.DSTheme
@@ -32,9 +34,20 @@ internal fun OverlayColumn(
     val whole = rememberScrollStop()
     // Written just before the column that reads it is measured. Inside a scroll there is no telling how high the place is.
     val place = remember { mutableIntStateOf(0) }
+    // What the body scrolls in: its own part, or the whole place where all scrolls as one.
+    val view = remember { mutableIntStateOf(0) }
+    val viewed = remember { { view.intValue } }
     val least = DSTheme.size.touch * LEAST_TOUCHES
     Layout(
-        contents = listOf(head, { Box(Modifier.fillMaxWidth().verticalScroll(part)) { body() } }, foot),
+        contents =
+            listOf(head, {
+                Box(Modifier.fillMaxWidth().verticalScroll(part)) {
+                    CompositionLocalProvider(
+                        LocalDSScrollRoom provides viewed,
+                        content = body,
+                    )
+                }
+            }, foot),
         modifier =
             modifier
                 .layout { measurable, constraints ->
@@ -48,6 +61,7 @@ internal fun OverlayColumn(
         val ends = feet.map { it.measure(loose) }
         val top = tops.sumOf { it.height }
         val room = bodyRoom(place.intValue, top + ends.sumOf { it.height }, least.roundToPx())
+        view.intValue = if (room.most == UNBOUNDED) place.intValue else room.left
         val main = bodies.first().measure(loose.copy(minHeight = if (fills) room.left else 0, maxHeight = room.most))
         layout(constraints.maxWidth, top + main.height + ends.sumOf { it.height }) {
             var y = 0

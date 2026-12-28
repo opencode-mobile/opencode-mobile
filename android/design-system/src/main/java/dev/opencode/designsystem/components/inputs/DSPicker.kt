@@ -85,6 +85,7 @@ import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.DSPressable
 import dev.opencode.designsystem.draw.DSTone
+import dev.opencode.designsystem.draw.LocalDSScrollRoom
 import dev.opencode.designsystem.draw.OnFill
 import dev.opencode.designsystem.draw.asGround
 import dev.opencode.designsystem.draw.dsContainer
@@ -146,24 +147,40 @@ fun DSPicker(
 ) {
     if (kind == DSPickerKind.wheel) {
         val options = sections.flatMap { it.options }
-        val rows =
-            wheelRows(
-                with(LocalDensity.current) {
-                    LocalWindowInfo.current.containerSize.height
-                        .toDp()
-                } / wheelRow(),
-            )
+        if (options.isEmpty()) return
+        val rows = wheelRowsHere()
+        val focused = remember { mutableStateOf(false) }
+        // The other form of it is another control, so the focus has to be handed over.
+        val focus = remember { FocusRequester() }
+        val had = remember(rows == null) { focused.value }
+        LaunchedEffect(rows == null) { if (had) focus.requestFocus() }
+        val noted = modifier.onFocusChanged { focused.value = it.hasFocus }
         if (rows == null) {
-            PickerList(listOf(DSPickerSection(null, options)), value ?: 0, onValueChange, accessibilityLabel, modifier, enabled)
+            StandingWheel(options, value ?: 0, onValueChange, accessibilityLabel, noted, enabled, focus)
         } else {
-            Wheel(options, value ?: 0, onValueChange, accessibilityLabel, modifier, enabled, rows)
+            Wheel(options, value ?: 0, onValueChange, accessibilityLabel, noted.focusRequester(focus), enabled, rows)
         }
     } else {
         PickerList(sections, value, onValueChange, accessibilityLabel, modifier, enabled)
     }
 }
 
-/** How many rows a wheel shows in a window as tall as [room] rows, or null where it is a list. */
+/** How many rows a wheel shows here: in the window, or in what it scrolls in when that is lower. */
+@Composable
+private fun wheelRowsHere(): Int? {
+    val row = with(LocalDensity.current) { wheelRow().toPx() }
+    val window = LocalWindowInfo.current
+    val scrollsIn = LocalDSScrollRoom.current
+    val rows by remember(row, window, scrollsIn) {
+        derivedStateOf {
+            val room = scrollsIn?.invoke()?.takeIf { it > 0 } ?: Int.MAX_VALUE
+            wheelRows(minOf(room, window.containerSize.height) / row)
+        }
+    }
+    return rows
+}
+
+/** How many rows a wheel shows where there is room for [room] of them, or null where it does not turn. */
 internal fun wheelRows(room: Float): Int? =
     when {
         room >= ROWS -> ROWS
@@ -401,7 +418,82 @@ private fun OptionParts(
     }
 }
 
-/** Five [rows], or three in a low window, that turn under a band. The one that rests in the middle is the choice. */
+/** A wheel without the room to turn: its options under each other, the choice on the band's fill. The keys are those of the wheel. */
+@Composable
+private fun StandingWheel(
+    options: List<DSPickerOption>,
+    value: Int,
+    onValueChange: (Int) -> Unit,
+    accessibilityLabel: String,
+    modifier: Modifier,
+    enabled: Boolean,
+    focus: FocusRequester,
+) {
+    val style = DSTheme.component("picker")
+    val row = wheelRow()
+    val chosen = value.coerceIn(options.indices)
+    val spots = remember(options.size) { options.map { FocusRequester() } }
+    val typed = remember { TypedLetters() }
+    var focused by remember { mutableStateOf<Int?>(null) }
+    val stop = focused ?: chosen
+    Column(
+        modifier
+            .fillMaxWidth()
+            .inputLabel(accessibilityLabel)
+            .selectableGroup()
+            .onPreviewKeyEvent { event ->
+                val at = focused ?: return@onPreviewKeyEvent false
+                val to = options.keyTarget(event.key, at) ?: event.letter?.let { typed.find(it, event, options) }
+                if (to == null || to == at && event.leavesAtEnd()) return@onPreviewKeyEvent false
+                if (event.type == KeyEventType.KeyDown && to != at) {
+                    focused = to
+                    spots[to].requestFocus()
+                    onValueChange(to)
+                }
+                true
+            },
+    ) {
+        options.forEachIndexed { index, option ->
+            val on = index == chosen
+            DSPressable(
+                onClick = { onValueChange(index) },
+                fill = if (on) style.bandFill() else dsFill("ghost"),
+                shape = style.shape("radius"),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .focusProperties { canFocus = index == (focused ?: stop) }
+                        .then(if (on) Modifier.focusRequester(focus) else Modifier)
+                        .focusRequester(spots[index])
+                        .onFocusChanged {
+                            if (it.isFocused) {
+                                focused = index
+                            } else if (focused == index) {
+                                focused = null
+                            }
+                        }.semantics { selected = on },
+                press = rememberInputPress(enabled && option.enabled),
+                role = Role.RadioButton,
+                joined = true,
+            ) {
+                Box(Modifier.heightIn(min = row).padding(horizontal = DSTheme.space.lg), Alignment.Center) {
+                    DSLabel(option.label, style.text("titleText"), color = style.wheelInk(on), maxLines = 1, align = TextAlign.Center)
+                }
+            }
+        }
+    }
+}
+
+/** The colour of an option of a wheel, [on] the band or beside it. */
+@Composable
+private fun DSComponentStyle.wheelInk(on: Boolean): Color =
+    when {
+        !on -> DSTheme.colors.textMuted
+        option("selection") == "fill" -> DSTheme.colors.onAccentSoft
+        else -> DSTheme.colors.text
+    }
+
+/** Five [rows], or three with less room, that turn under a band. The one that rests in the middle is the choice. */
 @Composable
 private fun Wheel(
     options: List<DSPickerOption>,
@@ -412,7 +504,6 @@ private fun Wheel(
     enabled: Boolean,
     rows: Int,
 ) {
-    if (options.isEmpty()) return
     val style = DSTheme.component("picker")
     val type = style.text("titleText")
     val row = wheelRow()
@@ -481,12 +572,7 @@ private fun Wheel(
         ) {
             items(options.size) { index ->
                 val on = index == middle
-                val color =
-                    when {
-                        !on -> DSTheme.colors.textMuted
-                        style.option("selection") == "fill" -> DSTheme.colors.onAccentSoft
-                        else -> DSTheme.colors.text
-                    }
+                val color = style.wheelInk(on)
                 Box(
                     Modifier
                         .fillMaxWidth()

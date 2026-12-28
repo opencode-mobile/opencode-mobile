@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -45,10 +46,12 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.draw.DSContainer
+import dev.opencode.designsystem.draw.LocalDSScrollRoom
 import dev.opencode.designsystem.draw.asGround
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsInsetFocusRing
 import dev.opencode.designsystem.draw.materialFill
+import dev.opencode.designsystem.draw.notesRoom
 import dev.opencode.designsystem.draw.rememberScrollStop
 import dev.opencode.designsystem.draw.verticalScroll
 import dev.opencode.designsystem.theme.DSTheme
@@ -158,6 +161,8 @@ private fun PopoverPanel(
     // With a control in it, the panel is no stop of its own.
     var alone by remember { mutableStateOf(false) }
     val stop = rememberScrollStop()
+    val room = remember { mutableIntStateOf(0) }
+    val viewed = remember { { room.intValue } }
     FocusOnOpen(controls, stop) {
         alone = true
         withFrameNanos {}
@@ -186,12 +191,12 @@ private fun PopoverPanel(
             Modifier
                 .padding(stroke)
                 .clip(dsShape((radius - stroke).coerceAtLeast(0.dp)))
+                .notesRoom { room.intValue = it }
                 .verticalScroll(stop)
                 .padding((style.space("pad") - stroke).coerceAtLeast(0.dp))
                 .focusRequester(controls)
                 .focusGroup(),
-            content = content,
-        )
+        ) { CompositionLocalProvider(LocalDSScrollRoom provides viewed) { content() } }
     }
 }
 
