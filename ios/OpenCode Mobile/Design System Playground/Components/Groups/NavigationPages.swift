@@ -271,8 +271,10 @@ private struct TabBarSample: View {
     let labels: DSTabBar<String>.Labels
     var hasDot = false
     @SpecimenValue var selection: String
+    @Environment(\.dsTheme) private var theme
 
     var body: some View {
+        let style = theme.component("tabBar"), fades = style.option("fill") == "fade" && style.option("container") == "docked"
         DSTabBar([
             DSTabBarItem(id: "home", glyph: .home, label: "Home"),
             DSTabBarItem(id: "inbox", glyph: .inbox, label: "Inbox", badge: 3),
@@ -280,6 +282,9 @@ private struct TabBarSample: View {
             DSTabBarItem(id: "profile", glyph: .user, label: "Profile"),
         ], selection: $selection, labels: labels)
             .overBackdrop("tabBar", isWide: true)
+            // The fade reaches this far up over a page. Here it would cover the caption above.
+            .padding(.top, fades ? theme.size.touch * 2 : 0)
+            .clipShape(Rectangle().inset(by: fades ? 0 : -100))
     }
 }
 

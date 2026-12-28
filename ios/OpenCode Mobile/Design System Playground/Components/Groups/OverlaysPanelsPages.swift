@@ -22,7 +22,7 @@ extension OverlaysPages {
             if props.state == "closed" { ModalTrigger(leading: leading) } else { OverlayFrame { tripModal(leading) } }
         },
         "popover": SpecimenPage(isWide: { $0.state != "closed" }, settings: [
-            ExtraBlock(glass: "popover", isWide: true) { StreakFrame() },
+            ExtraBlock(glass: "popover", needs: ["arrow": "true"], isWide: true) { StreakFrame() },
             ExtraBlock("popover", setting: "arrow", ["false", "true"], isWide: true) { StreakFrame() },
             ExtraBlock("arrow, above, end", ExtraItem("true", isWide: true) {
                 StreakFrame(edge: .above, align: .end).specimenSettings("popover", ["arrow": "true"])
