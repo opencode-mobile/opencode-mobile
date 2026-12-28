@@ -49,6 +49,7 @@ import dev.opencode.designsystem.draw.DSThing
 import dev.opencode.designsystem.draw.LocalDSThing
 import dev.opencode.designsystem.draw.ThingMenu
 import dev.opencode.designsystem.draw.actionsWith
+import dev.opencode.designsystem.draw.asGround
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.theme.DSTheme
 import kotlin.math.roundToInt
@@ -183,7 +184,7 @@ private fun BoxScope.LiftedThing(
 @Composable
 private fun LiftFill(modifier: Modifier) {
     val style = DSTheme.component("contextMenu")
-    DSContainer(dsFill("raised"), style.shape("radius"), modifier, elevation = style.elevation("elevation")) {}
+    DSContainer(dsFill("raised").asGround(), style.shape("radius"), modifier, elevation = style.elevation("elevation")) {}
 }
 
 /** Takes the place [bounds] has on the screen, in a layer that starts at [origin]. */

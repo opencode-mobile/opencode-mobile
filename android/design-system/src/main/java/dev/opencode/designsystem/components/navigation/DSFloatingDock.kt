@@ -17,6 +17,7 @@ import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSPressable
 import dev.opencode.designsystem.draw.DSTone
+import dev.opencode.designsystem.draw.asGround
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.forDanger
 import dev.opencode.designsystem.draw.materialFill
@@ -34,7 +35,7 @@ fun DSFloatingDock(
     val inverse = style.option("fill") == "inverse"
     val gap = DSTheme.space.sm
     DSContainer(
-        fill = style.materialFill("material", dsFill(style.option("fill"), stroke = style.stroke("stroke"))),
+        fill = style.materialFill("material", dsFill(style.option("fill"), stroke = style.stroke("stroke")).asGround()),
         shape = style.shape("radius"),
         modifier = modifier.semantics { accessibilityLabel?.let { contentDescription = it } },
         elevation = style.elevation("elevation"),

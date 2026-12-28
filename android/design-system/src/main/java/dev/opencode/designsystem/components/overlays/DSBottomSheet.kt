@@ -55,6 +55,7 @@ import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSFillMaterial
 import dev.opencode.designsystem.draw.DSLabel
+import dev.opencode.designsystem.draw.asGround
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.materialFill
 import dev.opencode.designsystem.theme.DSTheme
@@ -98,7 +99,7 @@ private fun BoxScope.SheetPanel(
     val inline = LocalInlineOverlay.current
     val space = DSTheme.space
     val stroke = style.stroke("stroke")
-    val fill = style.materialFill("material", dsFill("raised", stroke = stroke))
+    val fill = style.materialFill("material", dsFill("raised", stroke = stroke).asGround())
     val flat = CornerSize(0.dp)
     var height by remember { mutableIntStateOf(0) }
     var pulled by remember { mutableFloatStateOf(0f) }

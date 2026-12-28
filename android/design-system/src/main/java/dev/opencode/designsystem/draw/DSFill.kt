@@ -80,7 +80,7 @@ internal data class DSFill(
 
 /**
  * The spec's fill words (`solid`, `tonal`, `soft`, `outline`, `surface`, `raised`, `ghost`, `underline`, `sunken`, `inverse`) for [tone].
- * [stroke] is the component's `stroke` setting. Inside glass the surface colours are a wash.
+ * [stroke] is the component's `stroke` setting. On glass the surface colours are a wash.
  */
 @Composable
 internal fun dsFill(
@@ -90,7 +90,7 @@ internal fun dsFill(
 ): DSFill {
     val colors = DSTheme.colors
     val fill = colors.fill(word, tone, stroke, DSTheme.stroke, DSTheme.state.solidBorder)
-    return if (LocalDSGlassPlace.current != DSGlassPlace.outside && isSurface(word, tone)) fill.wash(colors) else fill
+    return if (LocalDSGlassPlace.current == DSGlassPlace.onGlass && isSurface(word, tone)) fill.wash(colors, washHere()) else fill
 }
 
 /** This fill for a danger glyph that stands alone. It is not [DSFill.destructive]: no word beside it says the same, so on glass it is `text`. */

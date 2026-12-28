@@ -61,13 +61,17 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.offset
 import dev.opencode.designsystem.components.primitives.DSIconTone
+import dev.opencode.designsystem.draw.DSFill
+import dev.opencode.designsystem.draw.DSFillMaterial
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.DSPressable
 import dev.opencode.designsystem.draw.DSTone
 import dev.opencode.designsystem.draw.claimFocus
 import dev.opencode.designsystem.draw.dsFill
+import dev.opencode.designsystem.draw.losesItsInk
 import dev.opencode.designsystem.draw.outset
+import dev.opencode.designsystem.draw.selectedOnGlass
 import dev.opencode.designsystem.draw.tone
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSComponentStyle
@@ -341,7 +345,8 @@ private fun TreeRow(
 ) {
     val style = DSTheme.component("treeRow")
     val tonal = item.selected && style.option("selected") == "tonal"
-    val fill = if (tonal) dsFill("soft") else dsFill("ghost")
+    val fill = treeRowFill(item.selected, tonal)
+    val washed = fill.material == DSFillMaterial.wash
     val muted = if (tonal) fill.content else DSTheme.colors.textMuted
     val indicator = style.option("indicator")
     val gap = style.space("gap")
@@ -388,7 +393,7 @@ private fun TreeRow(
             }
             item.glyph?.let {
                 val color = if (tonal) fill.content else item.tone.color(muted)
-                DSGlyphMark(it, DSTheme.size.iconMd, color = color, solid = item.tone != null)
+                DSGlyphMark(it, DSTheme.size.iconMd, color = color, solid = item.tone != null || washed)
                 Spacer(Modifier.width(gap))
             }
             val color = if (item.selected && !tonal) DSTheme.colors.accentText else fill.content
@@ -449,3 +454,15 @@ private fun Modifier.guide(
 
 private const val DEEPEST = 0.4f
 private const val QUARTER = 90f
+
+/** What a row is filled with. On glass a selected one that only changes its ink gets a wash. */
+@Composable
+internal fun treeRowFill(
+    selected: Boolean,
+    tonal: Boolean,
+): DSFill =
+    when {
+        tonal -> dsFill("soft")
+        selected && losesItsInk() -> selectedOnGlass()
+        else -> dsFill("ghost")
+    }

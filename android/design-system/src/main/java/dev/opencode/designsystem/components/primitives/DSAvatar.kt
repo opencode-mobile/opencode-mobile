@@ -17,12 +17,14 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.onGlass
 import dev.opencode.designsystem.spec.DSGlyph
+import dev.opencode.designsystem.spec.DSTypeRole
 import dev.opencode.designsystem.theme.DSTheme
 import kotlin.math.roundToInt
 
@@ -63,13 +65,6 @@ fun DSAvatar(
             DSAvatarSize.large -> DSTheme.size.controlLg
             DSAvatarSize.tiny -> DSTheme.size.iconMd
         }
-    // Grows with the user's text size, so the initials always fit.
-    val textScale =
-        with(LocalDensity.current) {
-            type.text.fontSize
-                .toDp()
-                .value / type.text.fontSize.value
-        }
     val picture = source?.takeIf { content == DSAvatarContent.image }
     val fill = dsFill(style.option("fill"), stroke = style.stroke("stroke"))
     DSContainer(
@@ -83,7 +78,7 @@ fun DSAvatar(
                         contentDescription = it
                         role = Role.Image
                     }
-                }.size(side * maxOf(1f, textScale)),
+                }.size(side),
         contentAlignment = Alignment.Center,
         clipContent = true,
     ) {
@@ -99,10 +94,34 @@ fun DSAvatar(
                 )
             picture != null ->
                 Image(picture, contentDescription = null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            else -> DSLabel(if (tiny) initials.firstLetter() else initials, type, maxLines = 1, direction = TextDirection.ContentOrLtr)
+            else -> {
+                val letters = if (tiny) initials.firstLetter() else initials
+                DSLabel(letters, type.fitting(letters, side), maxLines = 1, direction = TextDirection.ContentOrLtr)
+            }
         }
     }
 }
+
+/** This type, or a smaller one where [letters] would not fit in an avatar [side] across. The avatar does not grow with the text size. */
+@Composable
+private fun DSTypeRole.fitting(
+    letters: String,
+    side: Dp,
+): DSTypeRole {
+    val most =
+        with(LocalDensity.current) { (side * letterShare(CHARACTER.findAll(letters).count())).takeIf { it < text.fontSize.toDp() }?.toSp() }
+    if (most == null) return this
+    return DSTypeRole(text.copy(fontSize = most, lineHeight = most * (text.lineHeight.value / text.fontSize.value)), family, uppercase)
+}
+
+/** How much of an avatar's width one em may take, for a number of [characters]. */
+internal fun letterShare(characters: Int): Float =
+    when (characters) {
+        0, 1 -> 0.6f
+        2 -> 0.45f
+        3 -> 0.36f
+        else -> 0.3f
+    }
 
 /** The first character as a person sees it: a letter with its accents, or an emoji joined from several. */
 internal fun String.firstLetter(): String = CHARACTER.find(this)?.value.orEmpty()

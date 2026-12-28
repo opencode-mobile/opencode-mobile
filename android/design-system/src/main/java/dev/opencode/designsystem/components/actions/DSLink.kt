@@ -51,16 +51,19 @@ import dev.opencode.designsystem.draw.focusRingColor
 import dev.opencode.designsystem.draw.focusRingRoom
 import dev.opencode.designsystem.draw.focusShape
 import dev.opencode.designsystem.draw.inkOnGlass
+import dev.opencode.designsystem.draw.losesItsInk
 import dev.opencode.designsystem.draw.overlayOpacity
+import dev.opencode.designsystem.draw.pressOnWords
 import dev.opencode.designsystem.draw.rememberDSPress
 import dev.opencode.designsystem.spec.DSGlyph
+import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.LocalDSContentColor
 import dev.opencode.designsystem.theme.dsShape
 
 enum class DSLinkPlacement { inline, standalone }
 
-/** `quiet` is for a link beside the main thing: muted, small and never underlined. */
+/** `quiet` is for a link beside the main thing: muted, small and, except on glass, never underlined. */
 enum class DSLinkEmphasis { default, quiet }
 
 /**
@@ -140,12 +143,21 @@ private fun StandaloneLink(
                 text = label,
                 type = if (quiet) DSTheme.type.caption else style.text("text"),
                 modifier = Modifier.weight(1f, fill = false),
-                underline = !quiet && underlined(style.option("underline"), press.pressed),
+                underline = underlined(style.linkUnderline(quiet), press.pressed),
             )
             trailingIcon?.let { DSGlyphMark(it, DSTheme.size.iconSm) }
         }
     }
 }
+
+/** When a link is underlined. On glass it always is, since its colour is gone. */
+@Composable
+internal fun DSComponentStyle.linkUnderline(quiet: Boolean = false): String =
+    when {
+        losesItsInk() -> "always"
+        quiet -> "none"
+        else -> option("underline")
+    }
 
 /** The platform's text link does input and semantics; the focus ring is drawn around its lines here. */
 @Composable
@@ -164,7 +176,7 @@ private fun InlineLink(
     val style = DSTheme.component("link")
     val state = DSTheme.state
     val type = DSTheme.type[sentenceRole.name] ?: DSTheme.type.body
-    val underline = if (quiet) "none" else style.option("underline")
+    val underline = style.linkUnderline(quiet)
     // For forced states, and to show a quick tap long enough: a real press or focus belongs to the text link.
     val press = rememberDSPress(enabled)
     val click by rememberUpdatedState(onClick)
@@ -186,7 +198,7 @@ private fun InlineLink(
         )
     val held =
         rest.copy(
-            background = color.copy(alpha = state.overlayOpacity(DSTheme.elevation.none)),
+            background = color.copy(alpha = pressOnWords(state.overlayOpacity(DSTheme.elevation.none))),
             textDecoration = if (underlined(underline, true)) TextDecoration.Underline else TextDecoration.None,
         )
     val shown = if (press.pressed) held else rest

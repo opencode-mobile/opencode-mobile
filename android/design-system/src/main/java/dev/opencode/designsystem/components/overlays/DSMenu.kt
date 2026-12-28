@@ -40,6 +40,7 @@ import dev.opencode.designsystem.components.primitives.DSDivider
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
+import dev.opencode.designsystem.draw.asGround
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.materialFill
 import dev.opencode.designsystem.draw.rememberScrollStop
@@ -124,7 +125,7 @@ internal fun MenuPanel(
     LaunchedEffect(Unit) { if (keyboard && !inline && start != null) focus.requestFocus() }
 
     DSContainer(
-        fill = style.materialFill("material", dsFill("raised", stroke = stroke)),
+        fill = style.materialFill("material", dsFill("raised", stroke = stroke).asGround()),
         shape = style.shape("radius"),
         modifier =
             modifier

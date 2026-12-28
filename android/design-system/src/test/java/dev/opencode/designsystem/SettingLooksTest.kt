@@ -20,13 +20,16 @@ import dev.opencode.designsystem.components.inputs.DSSearchFieldTone
 import dev.opencode.designsystem.components.inputs.FieldLook
 import dev.opencode.designsystem.components.inputs.background
 import dev.opencode.designsystem.components.inputs.chipFill
+import dev.opencode.designsystem.components.inputs.choiceFill
 import dev.opencode.designsystem.components.inputs.discColor
 import dev.opencode.designsystem.components.inputs.ink
 import dev.opencode.designsystem.components.inputs.restingLine
+import dev.opencode.designsystem.components.inputs.restingLineColor
 import dev.opencode.designsystem.components.inputs.searchLook
 import dev.opencode.designsystem.components.inputs.sliderThumbSize
 import dev.opencode.designsystem.components.inputs.sliderTrackColor
 import dev.opencode.designsystem.components.inputs.thumbColor
+import dev.opencode.designsystem.components.inputs.wheelRows
 import dev.opencode.designsystem.components.layout.DSSplitRowGap
 import dev.opencode.designsystem.components.layout.gap
 import dev.opencode.designsystem.components.lists.iconFill
@@ -45,6 +48,7 @@ import dev.opencode.designsystem.components.navigation.headerIconSize
 import dev.opencode.designsystem.components.navigation.itemText
 import dev.opencode.designsystem.components.primitives.DSIconSize
 import dev.opencode.designsystem.components.primitives.firstLetter
+import dev.opencode.designsystem.components.primitives.letterShare
 import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSTone
 import dev.opencode.designsystem.draw.dsFill
@@ -98,6 +102,25 @@ class SettingLooksTest {
                 .first()
                 .light
         assertEquals(light.danger, light.dangerText)
+    }
+
+    @Test
+    fun `M18-4 - the line of an empty control is borderControl, and borderStrong in a theme without it`() {
+        val themes = bundledLibrary().styles.flatMap { it.themes }.flatMap { listOf(it.light, it.dark) }
+        val own = themes.first { it.borderControl != it.borderStrong }
+
+        fun line(field: String) = FieldLook(field, 0.dp, 1.dp, 2.dp, 40.dp, 8.dp).restingLineColor(own)
+        assertEquals(listOf(own.borderControl, own.borderControl, own.border), listOf("outlined", "underlined", "filled").map(::line))
+        assertEquals(colors.borderControl, look("checkbox") { choiceFill(on = false, solid = true, DSTone.accent, 2.dp) }.border)
+        // An outlined Button keeps the line of cards and dividers.
+        assertEquals(own.borderStrong, own.fill("outline", DSTone.neutral, 1.dp, strokes, DSSolidBorder.fill).border)
+        assertEquals("borderStrong", bundledLibrary().catalog.colorFallback["borderControl"])
+    }
+
+    @Test
+    fun `N18-5 - an avatar's letters get smaller with their number, and a wheel lower with its room`() {
+        assertEquals(listOf(0.6f, 0.45f, 0.36f, 0.3f, 0.3f), (1..5).map(::letterShare))
+        assertEquals(listOf(5, 5, 3, 3, null), listOf(9f, 5f, 4.9f, 3f, 2.9f).map(::wheelRows))
     }
 
     @Test

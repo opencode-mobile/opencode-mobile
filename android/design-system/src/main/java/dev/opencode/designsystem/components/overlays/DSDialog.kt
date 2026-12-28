@@ -29,6 +29,7 @@ import dev.opencode.designsystem.components.actions.DSButtonSize
 import dev.opencode.designsystem.components.actions.DSButtonWidth
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSLabel
+import dev.opencode.designsystem.draw.asGround
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.theme.DSTheme
 
@@ -79,7 +80,7 @@ private fun DialogPanel(
     val centered = style.option("align") == "center"
     val align = if (centered) TextAlign.Center else TextAlign.Start
     DSContainer(
-        fill = dsFill("raised", stroke = style.stroke("stroke")),
+        fill = dsFill("raised", stroke = style.stroke("stroke")).asGround(),
         shape = style.shape("radius"),
         modifier =
             Modifier

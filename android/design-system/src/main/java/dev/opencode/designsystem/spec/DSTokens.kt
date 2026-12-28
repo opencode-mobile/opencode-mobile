@@ -39,6 +39,9 @@ class DSColors internal constructor(
     val textInverse = step("textInverse")
     val border = step("border")
     val borderStrong = step("borderStrong")
+
+    /** The line of a control that is nothing but its line while it is off or empty; [borderStrong] is for cards and dividers. */
+    val borderControl = step("borderControl")
     val primary = step("primary")
     val onPrimary = step("onPrimary")
     val accent = step("accent")

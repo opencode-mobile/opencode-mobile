@@ -35,6 +35,7 @@ import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.DSPressable
+import dev.opencode.designsystem.draw.asGround
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsNaturalWidth
 import dev.opencode.designsystem.draw.outset
@@ -96,7 +97,7 @@ fun DSAccordion(
                 val open = item.id in expanded
                 val toggle = { onExpandedChange(expanded.toggled(item.id, group)) }
                 if (card) {
-                    DSContainer(dsFill("surface", stroke = stroke), dsShape(radius), Modifier.fillMaxWidth()) {
+                    DSContainer(dsFill("surface", stroke = stroke).asGround(), dsShape(radius), Modifier.fillMaxWidth()) {
                         val inner = (radius - stroke).coerceAtLeast(0.dp)
                         Section(item, open, toggle, inner, DSRowInset(0.dp, DSTheme.space.lg), Modifier.padding(stroke))
                     }

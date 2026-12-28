@@ -24,6 +24,7 @@ import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.DSPressable
 import dev.opencode.designsystem.draw.DSTone
+import dev.opencode.designsystem.draw.asGround
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsNaturalWidth
 import dev.opencode.designsystem.draw.lineHeight
@@ -52,7 +53,7 @@ fun DSSelectableCard(
     val stroke = style.stroke("stroke")
     val selectedStroke = style.stroke("selectedStroke")
     val filled = selected && look == "fill"
-    val base = if (filled) dsFill("tonal", DSTone.accent, stroke) else dsFill("surface", stroke = stroke)
+    val base = (if (filled) dsFill("tonal", DSTone.accent, stroke) else dsFill("surface", stroke = stroke)).asGround()
     val ringed = selected && look != "check" && selectedStroke > 0.dp
     val fill = if (ringed) base.copy(border = DSTheme.colors.accentText, borderWidth = selectedStroke) else base
     val heading = DSTheme.type.heading
@@ -106,7 +107,7 @@ private fun CheckMark(
         if (selected) {
             DSFill(colors.accent, colors.onAccent, colors.accent, stroke)
         } else {
-            dsFill("outline", stroke = stroke).copy(borderWidth = stroke)
+            dsFill("outline", stroke = stroke).copy(border = colors.borderControl, borderWidth = stroke)
         }
     DSContainer(
         fill = fill,

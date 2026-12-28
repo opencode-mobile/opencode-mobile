@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
+import dev.opencode.designsystem.draw.OnFill
 import dev.opencode.designsystem.draw.dsContainer
 import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.draw.dsFill
@@ -58,22 +59,24 @@ fun DSStepper(
                 .height(IntrinsicSize.Min),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        StepButton(DSGlyph.minus, decreaseLabel, value > range.first, press.takesInput, height, inner) { onValueChange(value - 1) }
-        Spacer(Modifier.width(line).fillMaxHeight().background(fill.border))
-        Box(
-            modifier = Modifier.defaultMinSize(minWidth = height).padding(horizontal = DSTheme.space.sm),
-            contentAlignment = Alignment.Center,
-        ) {
-            DSLabel(
-                text = value.toString(),
-                type = DSTheme.type.bodyStrong,
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                color = fill.content,
-                maxLines = 1,
-            )
+        OnFill(fill) {
+            StepButton(DSGlyph.minus, decreaseLabel, value > range.first, press.takesInput, height, inner) { onValueChange(value - 1) }
+            Spacer(Modifier.width(line).fillMaxHeight().background(fill.border))
+            Box(
+                modifier = Modifier.defaultMinSize(minWidth = height).padding(horizontal = DSTheme.space.sm),
+                contentAlignment = Alignment.Center,
+            ) {
+                DSLabel(
+                    text = value.toString(),
+                    type = DSTheme.type.bodyStrong,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    color = fill.content,
+                    maxLines = 1,
+                )
+            }
+            Spacer(Modifier.width(line).fillMaxHeight().background(fill.border))
+            StepButton(DSGlyph.plus, increaseLabel, value < range.last, press.takesInput, height, inner) { onValueChange(value + 1) }
         }
-        Spacer(Modifier.width(line).fillMaxHeight().background(fill.border))
-        StepButton(DSGlyph.plus, increaseLabel, value < range.last, press.takesInput, height, inner) { onValueChange(value + 1) }
     }
 }
 

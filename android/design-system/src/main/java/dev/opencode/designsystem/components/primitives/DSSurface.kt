@@ -6,6 +6,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSPressable
+import dev.opencode.designsystem.draw.asGround
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.dsShape
@@ -32,7 +33,7 @@ fun DSSurface(
             DSSurfaceLevel.raised -> dsFill("raised", stroke = stroke)
             DSSurfaceLevel.sunken -> dsFill("sunken", stroke = stroke)
             DSSurfaceLevel.inverse -> dsFill("inverse", stroke = stroke)
-        }
+        }.asGround()
     val elevation = if (level == DSSurfaceLevel.raised) style.elevation("elevation") else DSTheme.elevation.none
     val shape = if (corner == DSSurfaceCorner.style) style.shape("radius") else dsShape(requireNotNull(DSTheme.shape[corner.name]))
     if (onClick == null) {

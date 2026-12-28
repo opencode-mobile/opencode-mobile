@@ -59,6 +59,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -85,6 +86,7 @@ import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.DSPressable
 import dev.opencode.designsystem.draw.DSTone
 import dev.opencode.designsystem.draw.OnFill
+import dev.opencode.designsystem.draw.asGround
 import dev.opencode.designsystem.draw.dsContainer
 import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.draw.dsFill
@@ -143,11 +145,35 @@ fun DSPicker(
     enabled: Boolean = true,
 ) {
     if (kind == DSPickerKind.wheel) {
-        Wheel(sections.flatMap { it.options }, value ?: 0, onValueChange, accessibilityLabel, modifier, enabled)
+        val options = sections.flatMap { it.options }
+        val rows =
+            wheelRows(
+                with(LocalDensity.current) {
+                    LocalWindowInfo.current.containerSize.height
+                        .toDp()
+                } / wheelRow(),
+            )
+        if (rows == null) {
+            PickerList(listOf(DSPickerSection(null, options)), value ?: 0, onValueChange, accessibilityLabel, modifier, enabled)
+        } else {
+            Wheel(options, value ?: 0, onValueChange, accessibilityLabel, modifier, enabled, rows)
+        }
     } else {
         PickerList(sections, value, onValueChange, accessibilityLabel, modifier, enabled)
     }
 }
+
+/** How many rows a wheel shows in a window as tall as [room] rows, or null where it is a list. */
+internal fun wheelRows(room: Float): Int? =
+    when {
+        room >= ROWS -> ROWS
+        room >= FEW_ROWS -> FEW_ROWS
+        else -> null
+    }
+
+/** The height of one row of a wheel, which grows with the text. */
+@Composable
+private fun wheelRow(): Dp = maxOf(DSTheme.size.touch, DSTheme.component("picker").text("titleText").lineHeight() + DSTheme.space.sm)
 
 /** The option [by] steps on from [from] that can be chosen, or [at] when there is none that way. */
 internal fun List<DSPickerOption>.choosable(
@@ -269,7 +295,7 @@ private fun SectionRows(
     }
     if (card) {
         DSContainer(
-            dsFill("surface", stroke = stroke),
+            dsFill("surface", stroke = stroke).asGround(),
             dsShape(radius),
             Modifier.fillMaxWidth(),
         ) { Box(Modifier.padding(stroke)) { rows() } }
@@ -375,7 +401,7 @@ private fun OptionParts(
     }
 }
 
-/** Five rows that turn under a band. The one that rests in the middle is the choice. */
+/** Five [rows], or three in a low window, that turn under a band. The one that rests in the middle is the choice. */
 @Composable
 private fun Wheel(
     options: List<DSPickerOption>,
@@ -384,11 +410,12 @@ private fun Wheel(
     accessibilityLabel: String,
     modifier: Modifier,
     enabled: Boolean,
+    rows: Int,
 ) {
     if (options.isEmpty()) return
     val style = DSTheme.component("picker")
     val type = style.text("titleText")
-    val row = maxOf(DSTheme.size.touch, type.lineHeight() + DSTheme.space.sm)
+    val row = wheelRow()
     val chosen = value.coerceIn(options.indices)
     val press = rememberInputPress(enabled)
     val list = rememberLazyListState(chosen)
@@ -444,11 +471,11 @@ private fun Wheel(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .height(row * ROWS)
+                    .height(row * rows)
                     .nestedScroll(KeepScroll)
                     .fadedEnds(),
             state = list,
-            contentPadding = PaddingValues(vertical = row * (ROWS / 2)),
+            contentPadding = PaddingValues(vertical = row * (rows / 2)),
             flingBehavior = rememberSnapFlingBehavior(list, SnapPosition.Center),
             userScrollEnabled = press.takesInput,
         ) {
@@ -471,7 +498,7 @@ private fun Wheel(
                     Alignment.Center,
                 ) {
                     val words = @Composable { DSLabel(options[index].label, type, color = color, maxLines = 1, align = TextAlign.Center) }
-                    if (on) OnFill(style.bandFill(), words) else words()
+                    if (on) OnFill(style.bandFill(), content = words) else words()
                 }
             }
         }
@@ -591,6 +618,7 @@ internal fun List<DSPickerOption>.startingWith(letters: String): Int? =
     indexOfFirst { it.enabled && it.label.startsWith(letters, ignoreCase = true) }.takeIf { it >= 0 }
 
 private const val ROWS = 5
+private const val FEW_ROWS = 3
 private const val PAGE = 3
 
 /** Where a wheel has faded in, from either end. */

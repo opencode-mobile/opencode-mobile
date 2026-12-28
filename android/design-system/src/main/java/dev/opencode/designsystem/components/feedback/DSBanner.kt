@@ -21,6 +21,7 @@ import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.DSTone
+import dev.opencode.designsystem.draw.asGround
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.outset
 import dev.opencode.designsystem.draw.tone
@@ -52,7 +53,7 @@ fun DSBanner(
     val messageTone = DSTone.of(tone.name)
     val word = style.option("fill")
     val solid = word == "solid"
-    val fill = dsFill(word, if (word == "surface") DSTone.neutral else messageTone, style.stroke("stroke"))
+    val fill = dsFill(word, if (word == "surface") DSTone.neutral else messageTone, style.stroke("stroke")).asGround()
     val rule = fill.borderWidth
 
     DSContainer(

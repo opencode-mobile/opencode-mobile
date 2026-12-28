@@ -48,6 +48,7 @@ import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSGlassPlace
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.LocalDSGlassPlace
+import dev.opencode.designsystem.draw.asGround
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.theme.DSTheme
 import kotlinx.coroutines.delay
@@ -162,7 +163,7 @@ private fun Tip(
 ) {
     val style = DSTheme.component("tooltip")
     DSContainer(
-        fill = dsFill(style.option("fill"), stroke = style.stroke("stroke")),
+        fill = dsFill(style.option("fill"), stroke = style.stroke("stroke")).asGround(),
         shape = style.shape("radius"),
         modifier = modifier.widthIn(max = DSTheme.size.touch * MAX_WIDTH_TOUCHES),
     ) {

@@ -26,6 +26,7 @@ import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.DSTone
 import dev.opencode.designsystem.draw.LocalDSGlassPlace
+import dev.opencode.designsystem.draw.asGround
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsNaturalWidth
 import dev.opencode.designsystem.draw.materialFill
@@ -88,7 +89,7 @@ internal fun SnackbarBar(
     val space = DSTheme.space
     val messageTone = DSTone.of(tone.name)
     val word = style.option("fill")
-    val fill = style.materialFill("material", dsFill(word, stroke = style.stroke("stroke")))
+    val fill = style.materialFill("material", dsFill(word, stroke = style.stroke("stroke")).asGround())
     val elevation = style.elevation("elevation")
     val drop = animateFloatAsState(pose.drop, DSTheme.motion.standardSpec(), label = "drop")
     val opacity = animateFloatAsState(pose.opacity, DSTheme.motion.standardSpec(), label = "opacity")

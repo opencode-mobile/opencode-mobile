@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.layout.LocalDSEdgeInset
 import dev.opencode.designsystem.draw.DSFill
+import dev.opencode.designsystem.draw.DSFillMaterial
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.DSPress
@@ -41,8 +42,10 @@ import dev.opencode.designsystem.draw.DSPressable
 import dev.opencode.designsystem.draw.DSTone
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsNaturalWidth
+import dev.opencode.designsystem.draw.losesItsInk
 import dev.opencode.designsystem.draw.scrollWithRoom
 import dev.opencode.designsystem.draw.selected
+import dev.opencode.designsystem.draw.selectedOnGlass
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
@@ -200,7 +203,8 @@ private fun Chip(
             },
         modifier = state,
     ) { style ->
-        chip.leadingIcon?.let { DSGlyphMark(it, DSTheme.size.iconSm) }
+        val solid = isSelected && style.option("selectedFill") == "outline" && losesItsInk()
+        chip.leadingIcon?.let { DSGlyphMark(it, DSTheme.size.iconSm, solid = solid) }
         DSLabel(chip.label, style.text("text"), Modifier.weight(1f, fill = false), maxLines = 1)
     }
 }
@@ -212,6 +216,9 @@ internal fun DSComponentStyle.chipFill(selected: Boolean): DSFill {
     return when {
         // The spec's `sunken` without its border.
         selected && word == "neutral" -> dsFill("sunken").selected()
+        // On glass the line alone may be round every chip.
+        selected && word == "outline" && losesItsInk() ->
+            dsFill(word, DSTone.accent, stroke).copy(background = selectedOnGlass().background, material = DSFillMaterial.wash)
         selected -> dsFill(word, DSTone.accent, stroke)
         word == "ghost" -> dsFill("ghost").copy(content = DSTheme.colors.textMuted)
         else -> dsFill(word, stroke = stroke)

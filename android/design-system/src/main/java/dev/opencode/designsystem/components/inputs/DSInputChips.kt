@@ -147,7 +147,7 @@ fun DSInputChips(
         modifier
             .fillMaxWidth()
             .dsDisabled(!press.enabled)
-            .fieldFrame(look, press.focused || hasFocus, wrong)
+            .fieldFrame(look, press.focused || hasFocus, wrong, isGround = true)
             .defaultMinSize(minHeight = look.height)
             .semantics {
                 label?.let { contentDescription = it }

@@ -47,6 +47,7 @@ import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.DSMark
 import dev.opencode.designsystem.draw.DSPressable
+import dev.opencode.designsystem.draw.asGround
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsNaturalWidth
 import dev.opencode.designsystem.draw.inkOnGlass
@@ -92,7 +93,7 @@ fun DSCodeSnippet(
     when (kind) {
         DSCodeSnippetKind.inline -> InlineCode(code, type, style, fill, done, copyLabel, copiedLabel, copy::run, modifier)
         DSCodeSnippetKind.block ->
-            DSContainer(fill, style.shape("radius"), modifier.fillMaxWidth()) {
+            DSContainer(fill.asGround(), style.shape("radius"), modifier.fillMaxWidth()) {
                 Row(Modifier.dsNaturalWidth()) {
                     val direction = LocalLayoutDirection.current
                     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {

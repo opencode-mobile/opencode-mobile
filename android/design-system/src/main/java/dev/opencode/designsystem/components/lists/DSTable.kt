@@ -75,10 +75,13 @@ import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.DSPressable
+import dev.opencode.designsystem.draw.OnFill
+import dev.opencode.designsystem.draw.asGround
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsInsetFocusRing
 import dev.opencode.designsystem.draw.focusRingRoom
-import dev.opencode.designsystem.draw.onGlass
+import dev.opencode.designsystem.draw.ground
+import dev.opencode.designsystem.draw.groundOrWash
 import dev.opencode.designsystem.draw.outset
 import dev.opencode.designsystem.draw.showsFocus
 import dev.opencode.designsystem.spec.DSGlyph
@@ -172,10 +175,11 @@ fun DSTable(
     val style = DSTheme.component("table")
     val card = style.option("container") == "card"
     val stroke = style.stroke("stroke")
-    val sunken = onGlass(DSTheme.colors.surfaceSunken)
+    val sunken = groundOrWash(DSTheme.colors.surfaceSunken)
     val headerFill = if (style.option("headerFill") == "sunken") sunken else Color.Transparent
     val stripes = style.option("stripes") == "rows"
-    val ground = if (card) DSTheme.colors.surface else LocalDSRowGround.current ?: LocalDSScreenColor.current ?: DSTheme.colors.bg
+    val page = LocalDSRowGround.current ?: LocalDSScreenColor.current ?: DSTheme.colors.bg
+    val ground = if (card) DSTheme.colors.ground(DSTheme.colors.surface) else page
     // Without a fill of any kind the words stand on the page's own edges.
     val flush = !card && !stripes && headerFill == Color.Transparent
     val padX = DSTheme.space.md
@@ -256,7 +260,7 @@ fun DSTable(
         Grid(columns, side, size, place, scroll, if (flush) focusRingRoom() else 0.dp, cells)
     }
     if (card) {
-        DSContainer(dsFill("surface", stroke = stroke), style.shape("radius"), described, clipContent = true) { table() }
+        DSContainer(dsFill("surface", stroke = stroke).asGround(), style.shape("radius"), described, clipContent = true) { table() }
     } else {
         Box(described) { table() }
     }
@@ -415,7 +419,7 @@ private fun Cell(
                 look.stands == Alignment.TopStart -> Alignment.TopEnd
                 else -> Alignment.BottomEnd
             },
-    ) { content() }
+    ) { OnFill(DSFill(look.tint, LocalDSContentColor.current)) { content() } }
 }
 
 @Composable

@@ -61,6 +61,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.opencode.designsystem.components.actions.lineBoxes
+import dev.opencode.designsystem.components.actions.linkUnderline
 import dev.opencode.designsystem.components.actions.underlined
 import dev.opencode.designsystem.components.lists.DSTable
 import dev.opencode.designsystem.components.lists.DSTableCell
@@ -71,6 +72,7 @@ import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.DSMark
+import dev.opencode.designsystem.draw.asGround
 import dev.opencode.designsystem.draw.cased
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.focusRingColor
@@ -79,6 +81,7 @@ import dev.opencode.designsystem.draw.inkOnGlass
 import dev.opencode.designsystem.draw.lineHeight
 import dev.opencode.designsystem.draw.onGlass
 import dev.opencode.designsystem.draw.overlayOpacity
+import dev.opencode.designsystem.draw.pressOnWords
 import dev.opencode.designsystem.draw.readable
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.spec.DSTypeRole
@@ -206,7 +209,7 @@ private fun Quote(
         CompositionLocalProvider(LocalDSContentColor provides color) { Words(block.inlines, style.text("text"), style, calls) }
     }
     if (style.option("quote") == "block") {
-        DSContainer(dsFill("sunken"), dsShape(DSTheme.shape.sm), Modifier.fillMaxWidth()) {
+        DSContainer(dsFill("sunken").asGround(), dsShape(DSTheme.shape.sm), Modifier.fillMaxWidth()) {
             Box(Modifier.padding(horizontal = DSTheme.space.lg, vertical = DSTheme.space.md)) { words() }
         }
         return
@@ -402,7 +405,7 @@ private fun inlineLooks(
     val code = DSTheme.type.code.text
     val body = DSTheme.type.body.text
     val own = type.text.fontWeight ?: FontWeight.Normal
-    val underline = link.option("underline")
+    val underline = link.linkUnderline()
     val pad = with(LocalDensity.current) { DSTheme.space.xs.toSp() }
     val rest =
         SpanStyle(
@@ -412,7 +415,7 @@ private fun inlineLooks(
         )
     val held =
         SpanStyle(
-            background = color.copy(alpha = DSTheme.state.overlayOpacity(DSTheme.elevation.none)),
+            background = color.copy(alpha = pressOnWords(DSTheme.state.overlayOpacity(DSTheme.elevation.none))),
             textDecoration = if (underlined(underline, true)) TextDecoration.Underline else TextDecoration.None,
         )
     return InlineLooks(

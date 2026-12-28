@@ -102,22 +102,22 @@ fun DSSegmentedControl(
     // Under each other the segments make a shape that is too high for a pill.
     val stackedRadius = minOf(radius, style.size("height") / 2)
     val indent = line + inset
-    val look =
-        SegmentLook(
-            fill = segmentFill(indicator, stroke),
-            radius = if (indicator == "underline") 0.dp else (radius - indent).coerceAtLeast(0.dp),
-            stackedRadius = if (indicator == "underline") 0.dp else (stackedRadius - indent).coerceAtLeast(0.dp),
-            raised = indicator == "raised",
-            underline = indicator == "underline",
-            cellLine = if (cells) line else 0.dp,
-            text = style.text("text"),
-        )
     val trackFill =
         DSFill(
             background = if (track == "sunken") onGlass(colors.surfaceSunken) else Color.Transparent,
             content = colors.text,
             border = if (track == "outline") colors.borderStrong else colors.border,
             borderWidth = line,
+        )
+    val look =
+        SegmentLook(
+            fill = segmentFill(indicator, stroke, trackFill),
+            radius = if (indicator == "underline") 0.dp else (radius - indent).coerceAtLeast(0.dp),
+            stackedRadius = if (indicator == "underline") 0.dp else (stackedRadius - indent).coerceAtLeast(0.dp),
+            raised = indicator == "raised",
+            underline = indicator == "underline",
+            cellLine = if (cells) line else 0.dp,
+            text = style.text("text"),
         )
     val fill = width == DSSegmentedControlWidth.fill
     SegmentRow(
@@ -133,19 +133,21 @@ fun DSSegmentedControl(
                 .padding(indent)
                 .selectableGroup(),
     ) {
-        segments.forEachIndexed { index, segment ->
-            // The control dims as one, so its segments only stop taking input.
-            ForcedStateFor(index == 1) {
-                Segment(
-                    segment = segment,
-                    look = look,
-                    fit = fit,
-                    chosen = index == selected,
-                    takesInput = press.takesInput,
-                    first = index == 0,
-                    last = index == segments.lastIndex,
-                    icon = content == DSSegmentedControlContent.icon,
-                ) { onSelect(index) }
+        OnFill(trackFill) {
+            segments.forEachIndexed { index, segment ->
+                // The control dims as one, so its segments only stop taking input.
+                ForcedStateFor(index == 1) {
+                    Segment(
+                        segment = segment,
+                        look = look,
+                        fit = fit,
+                        chosen = index == selected,
+                        takesInput = press.takesInput,
+                        first = index == 0,
+                        last = index == segments.lastIndex,
+                        icon = content == DSSegmentedControlContent.icon,
+                    ) { onSelect(index) }
+                }
             }
         }
     }
@@ -325,12 +327,13 @@ private class SegmentLook(
 private fun segmentFill(
     indicator: String,
     stroke: Dp,
+    track: DSFill,
 ): DSFill =
     when (indicator) {
         "solid" -> dsFill("solid", DSTone.primary)
         "outline" -> dsFill("outline", DSTone.primary, stroke)
         "underline" -> dsFill("ghost")
-        else -> dsFill("raised", stroke = stroke).selected()
+        else -> dsFill("raised", stroke = stroke).selected(track)
     }
 
 @Composable
@@ -388,7 +391,7 @@ private fun Segment(
                 .padding(vertical = DSTheme.space.xxs),
         contentAlignment = Alignment.Center,
     ) {
-        OnFill(fill) {
+        OnFill(fill, press) {
             if (icon && segment.glyph != null) {
                 DSGlyphMark(segment.glyph, DSTheme.size.iconMd)
             } else {

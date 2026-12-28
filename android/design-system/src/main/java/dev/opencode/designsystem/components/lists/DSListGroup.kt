@@ -27,6 +27,7 @@ import dev.opencode.designsystem.components.primitives.DSDivider
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSLabel
+import dev.opencode.designsystem.draw.asGround
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.spec.DSElevation
 import dev.opencode.designsystem.theme.DSTheme
@@ -64,8 +65,8 @@ fun DSListGroup(
     val stroke = style.stroke("stroke")
     val block =
         when (container) {
-            "card" -> Block(dsFill("surface", stroke = stroke), style.radius("radius"), style.elevation("elevation"))
-            "inset" -> Block(dsFill("sunken", stroke = stroke), style.radius("radius"), DSTheme.elevation.none)
+            "card" -> Block(dsFill("surface", stroke = stroke).asGround(), style.radius("radius"), style.elevation("elevation"))
+            "inset" -> Block(dsFill("sunken", stroke = stroke).asGround(), style.radius("radius"), DSTheme.elevation.none)
             else -> null
         }
 

@@ -1,27 +1,39 @@
 package dev.opencode.designsystem
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.actions.DSIconButtonEmphasis
 import dev.opencode.designsystem.components.actions.iconButtonFill
 import dev.opencode.designsystem.components.actions.labelledIconButtonFill
+import dev.opencode.designsystem.components.actions.linkUnderline
+import dev.opencode.designsystem.components.feedback.noticeFill
+import dev.opencode.designsystem.components.inputs.chipFill
 import dev.opencode.designsystem.components.inputs.choiceFill
+import dev.opencode.designsystem.components.lists.rowFill
+import dev.opencode.designsystem.components.lists.treeRowFill
+import dev.opencode.designsystem.components.navigation.barFill
 import dev.opencode.designsystem.components.navigation.circleFill
 import dev.opencode.designsystem.components.navigation.selectedColors
+import dev.opencode.designsystem.components.navigation.selectedItemFill
 import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSFillMaterial
 import dev.opencode.designsystem.draw.DSGlassPlace
 import dev.opencode.designsystem.draw.DSMark
+import dev.opencode.designsystem.draw.DSPress
 import dev.opencode.designsystem.draw.DSTone
 import dev.opencode.designsystem.draw.LocalDSDestructive
 import dev.opencode.designsystem.draw.LocalDSGlassPlace
 import dev.opencode.designsystem.draw.LocalDSMoreContrast
 import dev.opencode.designsystem.draw.OnFill
+import dev.opencode.designsystem.draw.asGround
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.forDanger
+import dev.opencode.designsystem.draw.groundOrWash
 import dev.opencode.designsystem.draw.inkOnGlass
 import dev.opencode.designsystem.draw.isMoreContrast
 import dev.opencode.designsystem.draw.material
@@ -29,8 +41,12 @@ import dev.opencode.designsystem.draw.materialFill
 import dev.opencode.designsystem.draw.onGlass
 import dev.opencode.designsystem.draw.onOwnGround
 import dev.opencode.designsystem.draw.placeInside
+import dev.opencode.designsystem.draw.pressOnGlass
+import dev.opencode.designsystem.draw.pressOnWords
 import dev.opencode.designsystem.draw.roleOnGlass
 import dev.opencode.designsystem.draw.selected
+import dev.opencode.designsystem.draw.selectedOnGlass
+import dev.opencode.designsystem.draw.washOver
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.LocalDSContentColor
@@ -82,7 +98,7 @@ class GlassTest {
 
     @Test
     fun `4 - it is the fallback where it cannot be read`() {
-        val wise = bundledLibrary().style("wise").withSettings(mapOf("menu" to mapOf(glass), "fab" to mapOf(glass, "color" to "surface")))
+        val wise = bundledLibrary().style("wise").withSettings(mapOf("menu" to mapOf(glass), "floatingDock" to mapOf(glass)))
 
         fun made(
             component: String,
@@ -99,7 +115,7 @@ class GlassTest {
         assertEquals(DSFillMaterial.glass, made("menu", "green", dark = false))
         assertEquals(DSFillMaterial.glass, made("menu", wise.themes.first { it.id != "green" }.id, dark = true))
         // Refused on the other platforms only.
-        assertEquals(DSFillMaterial.glass, made("fab", "green", dark = true))
+        assertEquals(DSFillMaterial.glass, made("floatingDock", "green", dark = true))
     }
 
     @Test
@@ -255,6 +271,163 @@ class GlassTest {
         assertEquals(colors.surfaceSunken, look("tabBar") { selectedColors("text") }.soft)
     }
 
+    // Review 18.
+
+    @Test
+    fun `M18-1 - a see-through ground is the same on the page and in another ground`() {
+        listOf("linear" to null, "wise" to "green").forEach { (id, theme) ->
+            val seen = mutableListOf<DSFill>()
+            compose {
+                DSTheme(bundledLibrary().style(id), theme, dark = true) {
+                    seen += dsFill("sunken").asGround()
+                    OnFill(dsFill("raised").asGround()) { seen += dsFill("sunken").asGround() }
+                    seen += dsFill("sunken")
+                    assertEquals(DSTheme.colors.surfaceSunken.compositeOver(DSTheme.colors.bg), groundOrWash(DSTheme.colors.surfaceSunken))
+                }
+            }
+            val (page, deep, control) = seen
+            assertEquals(id, page.background, deep.background)
+            assertEquals(id, 1f, page.background.alpha)
+            // A control's own fill stays see-through.
+            assertTrue(id, control.background.alpha < 1f)
+        }
+    }
+
+    @Test
+    fun `M18-1 - a notice and a solid bar are opaque in a style with see-through surfaces`() {
+        val linear = bundledLibrary().style("linear")
+        compose {
+            DSTheme(linear, dark = true) {
+                val notice = DSTheme.component("inlineNotice").noticeFill(DSTone.neutral, solid = false)
+                val bar = withContrast(true) { DSTheme.component("tabBar").barFill(0.dp) }
+                assertEquals(listOf(1f, 1f), listOf(notice, bar).map { it.background.alpha })
+            }
+        }
+    }
+
+    @Test
+    fun `M18-2 - a toolbar of Wise Green dark is refused with the other fill too`() {
+        val wise = bundledLibrary().style("wise")
+        listOf("surface", "bg").forEach { fill ->
+            compose {
+                DSTheme(wise.withSettings(mapOf("toolbar" to mapOf(glass, "fill" to fill))), "green", dark = true) {
+                    assertEquals(fill, DSFillMaterial.solid, DSTheme.component("toolbar").material("material", DSGlassPlace.outside, false))
+                }
+            }
+        }
+    }
+
+    /** What the washes come to under a word that stands on all of the [fills], one in the other. */
+    private fun together(vararg fills: @Composable () -> Color): Float {
+        var clear = 1f
+
+        @Composable
+        fun next(at: Int) {
+            if (at == fills.size) return
+            val color = fills[at]()
+            assertEquals(colors.text, color.copy(alpha = 1f))
+            clear *= 1 - color.alpha
+            OnFill(DSFill(color, colors.text)) { next(at + 1) }
+        }
+        inside { next(0) }
+        return 1 - clear
+    }
+
+    @Test
+    fun `M18-2 - a selected pill on a neutral surface on glass comes to 12 percent`() {
+        assertEquals(0.12f, together({ dsFill("surface").background }, { selectedColors("text").soft }), ROUNDING)
+        assertEquals(0.12f, together({ dsFill("sunken").background }, { dsFill("raised").selected().background }), ROUNDING)
+        // The one that lies on a track drawn by the same control.
+        val segment = inside { dsFill("raised").selected(ground = dsFill("sunken")).background.alpha }
+        assertEquals(1 - 0.88f / 0.94f, segment, ROUNDING)
+    }
+
+    @Test
+    fun `M18-2 - neutral fills in each other come to 6 percent, and what is in a selected one draws none`() {
+        val neutral: @Composable () -> Color = { dsFill("tonal").background }
+        assertEquals(0.06f, together(neutral, neutral, neutral), ROUNDING)
+        assertEquals(0.12f, together({ selectedColors("text").soft }, neutral, neutral), ROUNDING)
+        assertEquals(listOf(0f, 0f), listOf(washOver(0.06f, 0.06f), washOver(0.06f, 0.12f)))
+    }
+
+    @Test
+    fun `M18-2 - a pressed menu item gets the 12 percent wash, whatever the style's overlay is`() {
+        assertEquals(0.12f, inside { dsFill("ghost").pressOnGlass() }!!, ROUNDING)
+        assertEquals(1 - 0.88f / 0.94f, inside { dsFill("tonal").pressOnGlass() }!!, ROUNDING)
+        // What is selected already has it.
+        assertEquals(0f, inside { selectedOnGlass().pressOnGlass() }!!, ROUNDING)
+        // The style's own where there is no glass or a fill of its own.
+        assertEquals(null, look("menu") { dsFill("ghost").pressOnGlass() })
+        assertEquals(null, inside { dsFill("solid").pressOnGlass() })
+        assertEquals(0.12f, inside { pressOnWords(0.3f) }, ROUNDING)
+        assertEquals(0.3f, look("menu") { pressOnWords(0.3f) })
+    }
+
+    @Test
+    fun `M18-2 - what is inside a pressed item draws no wash of its own`() {
+        val alphas =
+            inside {
+                val seen = mutableListOf<Float>()
+                listOf(0f, 1f).forEach { fraction ->
+                    val press =
+                        DSPress(
+                            MutableInteractionSource(),
+                            enabled = true,
+                            busy = false,
+                            loading = false,
+                            pressed = fraction > 0f,
+                            focused = false,
+                            progress = mutableFloatStateOf(fraction),
+                        )
+                    OnFill(dsFill("ghost"), press) { seen += dsFill("tonal").background.alpha }
+                }
+                seen
+            }
+        assertEquals(0.06f, alphas[0], ROUNDING)
+        assertEquals(0f, alphas[1])
+    }
+
+    @Test
+    fun `M18-2 - on a fill of its own inside glass all is drawn as on the page`() {
+        val neutral = inside { onOwn { dsFill("sunken") } }
+        assertEquals(look("menu") { dsFill("sunken") }, neutral)
+    }
+
+    @Composable
+    private fun <T> onOwn(read: @Composable () -> T): T {
+        val results = mutableListOf<T>()
+        OnFill(dsFill("soft")) { results += read() }
+        return results.single()
+    }
+
+    @Test
+    fun `M18-3 - on glass what is selected only by its ink gets the selected wash`() {
+        val strong = colors.text.copy(alpha = 0.12f)
+        val inked = "selected" to "text"
+        assertEquals(strong, look("listItem", inked) { row -> inside { row.rowFill("text") } }.background)
+        assertEquals(0f, look("listItem", inked) { it.rowFill("text") }.background.alpha)
+        assertEquals(strong, inside { treeRowFill(selected = true, tonal = false) }.background)
+        assertEquals(0f, inside { treeRowFill(selected = false, tonal = false) }.background.alpha)
+        assertEquals(strong, look("tabBar", "indicator" to "none") { bar -> inside { bar.selectedItemFill() } })
+        assertEquals(Color.Transparent, look("tabBar", "indicator" to "none") { it.selectedItemFill() })
+        assertEquals(Color.Transparent, look("tabBar", "indicator" to "bar") { bar -> inside { bar.selectedItemFill() } })
+        val chip = look("chips", "selectedFill" to "outline") { chips -> inside { chips.chipFill(selected = true) } }
+        assertEquals(listOf(strong, colors.accent), listOf(chip.background, chip.border))
+        assertEquals(DSGlassPlace.onGlass, chip.placeInside(DSGlassPlace.onGlass, colors))
+    }
+
+    @Test
+    fun `M18-3 - a link on glass is always underlined`() {
+        listOf("none", "pressed", "always").forEach { asked ->
+            val link = "underline" to asked
+            assertEquals(asked, look("link", link) { it.linkUnderline() })
+            assertEquals("none", look("link", link) { it.linkUnderline(quiet = true) })
+            listOf(false, true).forEach { quiet ->
+                assertEquals("always", look("link", link) { own -> inside { own.linkUnderline(quiet) } })
+            }
+        }
+    }
+
     @Test
     fun `only glass keeps its strength when it is disabled`() {
         assertTrue(material("menu", "raised").staysWhenDisabled)
@@ -264,7 +437,7 @@ class GlassTest {
 
     @Test
     fun `inside glass an empty checkbox or radio keeps its solid fill and its line`() {
-        val own = DSFill(colors.surface, colors.text, colors.borderStrong, 2.dp)
+        val own = DSFill(colors.surface, colors.text, colors.borderControl, 2.dp)
         assertEquals(own, inside { choiceFill(on = false, solid = true, tone = DSTone.accent, line = 2.dp) })
         assertEquals(own, look("checkbox") { choiceFill(on = false, solid = true, tone = DSTone.accent, line = 2.dp) })
         // One that only shows a mark when it is on does not lose its ground with that.
@@ -296,6 +469,11 @@ class GlassTest {
         assertEquals(colors.dangerText, fills.last().content)
         val ghost = look("topBar", "actionFill" to "ghost", "actionMaterial" to "glass") { it.asksForGlass("actionMaterial") }
         assertFalse(ghost)
+    }
+
+    private companion object {
+        /** A colour holds its alpha in 255 steps. */
+        const val ROUNDING = 0.004f
     }
 
     private fun material(

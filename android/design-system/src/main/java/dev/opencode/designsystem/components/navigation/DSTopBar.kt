@@ -54,6 +54,7 @@ import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.cased
+import dev.opencode.designsystem.draw.ground
 import dev.opencode.designsystem.draw.lineHeight
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.spec.DSTypeRole
@@ -106,8 +107,8 @@ fun DSTopBar(
         when {
             // The wash of the scaffold around shows through until the page scrolls.
             LocalDSWashed.current && !scrolled -> Color.Transparent
-            search != null && style.option("searchFill") == "raised" -> colors.surfaceRaised
-            style.option("fill") == "surface" -> colors.surface
+            search != null && style.option("searchFill") == "raised" -> colors.ground(colors.surfaceRaised)
+            style.option("fill") == "surface" -> colors.ground(colors.surface)
             style.option("fill") == "transparent" -> Color.Transparent
             else -> colors.bg
         }

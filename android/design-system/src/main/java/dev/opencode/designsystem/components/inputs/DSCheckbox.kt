@@ -106,7 +106,7 @@ internal fun choiceFill(
     val colors = DSTheme.colors
     val tones = colors.tone(tone)
     return when {
-        !on -> DSFill(onOwnGround(colors.surface), colors.text, colors.borderStrong, line)
+        !on -> DSFill(onOwnGround(colors.surface), colors.text, colors.borderControl, line)
         solid -> dsFill("solid", tone, line)
         else -> DSFill(onOwnGround(colors.surface), tones.ink, tones.line, line)
     }

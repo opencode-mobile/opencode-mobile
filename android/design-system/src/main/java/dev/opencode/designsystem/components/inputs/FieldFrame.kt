@@ -62,6 +62,7 @@ import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsFocusRing
 import dev.opencode.designsystem.draw.focusRingRoom
 import dev.opencode.designsystem.draw.focusShape
+import dev.opencode.designsystem.draw.ground
 import dev.opencode.designsystem.draw.onOwnGround
 import dev.opencode.designsystem.draw.overlayOpacity
 import dev.opencode.designsystem.draw.rememberDSPress
@@ -124,6 +125,9 @@ internal fun FieldLook.ink(colors: DSColors): FieldInk =
         FieldInk(colors.text, colors.textMuted, colors.textMuted, colors.accentText, colors.accentSoft)
     }
 
+/** The line of a field nothing is wrong with and nobody is in. Without a fill it is all there is of the field. */
+internal fun FieldLook.restingLineColor(colors: DSColors): Color = if (field == "filled") colors.border else colors.borderControl
+
 /** The look of `textInput` and the components that extend it. */
 @Composable
 internal fun DSComponentStyle.inputLook(): FieldLook =
@@ -137,17 +141,19 @@ internal fun Modifier.fieldFrame(
     isError: Boolean,
     readOnly: Boolean = false,
     press: DSPress? = null,
+    /** Other components stand in it, so nothing shows through its fill. */
+    isGround: Boolean = false,
 ): Modifier {
     val colors = DSTheme.colors
     val thin = DSTheme.stroke.thin
-    val background = onOwnGround(if (readOnly) Color.Transparent else look.background(colors))
+    val own = if (readOnly) Color.Transparent else look.background(colors)
+    val background = onOwnGround(if (isGround) colors.ground(own) else own)
     val line =
         when {
             isError -> colors.danger
             focused -> colors.focus
             readOnly -> colors.textSubtle
-            look.field == "filled" -> colors.border
-            else -> colors.borderStrong
+            else -> look.restingLineColor(colors)
         }
     val width =
         when {

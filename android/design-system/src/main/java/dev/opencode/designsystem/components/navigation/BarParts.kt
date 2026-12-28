@@ -377,7 +377,7 @@ internal fun EdgePressable(
                     .dsInsetFocusRing(press.focused, shape),
             contentAlignment = contentAlignment,
         ) {
-            OnFill(fill) { content() }
+            OnFill(fill, press) { content() }
         }
     }
     if (forced == null) item() else DSForcedState(forced.state, item)

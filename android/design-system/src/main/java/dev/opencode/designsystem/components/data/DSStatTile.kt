@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.constrainWidth
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
+import dev.opencode.designsystem.draw.asGround
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSTheme
@@ -49,7 +50,7 @@ fun DSStatTile(
 ) {
     val style = DSTheme.component("statTile")
     DSContainer(
-        fill = dsFill("surface", stroke = style.stroke("stroke")),
+        fill = dsFill("surface", stroke = style.stroke("stroke")).asGround(),
         shape = style.shape("radius"),
         modifier = modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
         elevation = style.elevation("elevation"),

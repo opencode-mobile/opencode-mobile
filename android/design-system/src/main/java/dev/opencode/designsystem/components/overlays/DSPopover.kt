@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.draw.DSContainer
+import dev.opencode.designsystem.draw.asGround
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsInsetFocusRing
 import dev.opencode.designsystem.draw.materialFill
@@ -163,7 +164,7 @@ private fun PopoverPanel(
         panel.requestFocus()
     }
     DSContainer(
-        fill = style.materialFill("material", dsFill("raised", stroke = stroke)),
+        fill = style.materialFill("material", dsFill("raised", stroke = stroke).asGround()),
         shape = if (style.flag("arrow")) ArrowShape(radius, DSTheme.space.md, at, above) else whole,
         modifier =
             modifier

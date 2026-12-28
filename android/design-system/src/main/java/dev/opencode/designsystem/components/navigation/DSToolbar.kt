@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.actions.LocalDSOnBar
 import dev.opencode.designsystem.components.layout.LocalDSBottomBarKind
 import dev.opencode.designsystem.draw.DSContainer
+import dev.opencode.designsystem.draw.asGround
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.materialFill
 import dev.opencode.designsystem.theme.DSTheme
@@ -85,7 +86,7 @@ private fun ToolbarBar(
     val style = DSTheme.component("toolbar")
     val stroke = style.stroke("stroke")
     val surface = dsFill("surface", stroke = if (inline) stroke else DSTheme.stroke.none)
-    val own = if (style.option("fill") == "bg") surface.copy(background = DSTheme.colors.bg) else surface
+    val own = if (style.option("fill") == "bg") surface.copy(background = DSTheme.colors.bg) else surface.asGround()
     val fill = style.materialFill("material", own, inPage = inline)
     LocalDSBottomBarKind.current?.NoteOver(style.asksForGlass("material", inPage = inline))
     DSContainer(

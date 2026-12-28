@@ -50,6 +50,7 @@ import dev.opencode.designsystem.components.navigation.DSTopBar
 import dev.opencode.designsystem.components.navigation.DSTopBarLeading
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSFill
+import dev.opencode.designsystem.draw.ground
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.WithSettings
 import dev.opencode.designsystem.theme.dsShape
@@ -93,7 +94,7 @@ fun DSModal(
         ModalPanel(
             title = title,
             card = card,
-            color = if (style.option("fill") == "surface") DSTheme.colors.surface else DSTheme.colors.bg,
+            color = if (style.option("fill") == "surface") DSTheme.colors.ground(DSTheme.colors.surface) else DSTheme.colors.bg,
             radius = if (card) style.radius("radius") else DSTheme.shape.none,
             motion = motion,
             onDismiss = onDismiss,

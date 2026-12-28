@@ -30,6 +30,7 @@ import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.DSPressable
+import dev.opencode.designsystem.draw.asGround
 import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.rememberDSPress
@@ -68,7 +69,7 @@ fun DSCard(
             DSCardEmphasis.plain -> dsFill("surface", stroke = stroke)
             DSCardEmphasis.raised -> dsFill("raised", stroke = stroke)
             DSCardEmphasis.tonal -> dsFill("tonal", stroke = stroke)
-        }
+        }.asGround()
     val elevation = if (emphasis == DSCardEmphasis.raised) style.elevation("elevation") else DSTheme.elevation.none
     val shape = style.shape("radius")
     val hasMedia = media == DSCardMedia.top

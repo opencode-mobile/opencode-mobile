@@ -69,6 +69,7 @@ import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
+import dev.opencode.designsystem.draw.asGround
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
@@ -131,7 +132,7 @@ fun DSNavigationRail(
     val line = DSTheme.colors.border
     val places = LocalDSPlacesFocus.current ?: remember { DSPlacesFocus() }
     DSContainer(
-        fill = DSFill(style.color("fill"), DSTheme.colors.text),
+        fill = DSFill(style.color("fill"), DSTheme.colors.text).asGround(),
         shape = dsShape(DSTheme.shape.none),
         modifier =
             modifier

@@ -41,6 +41,7 @@ import dev.opencode.designsystem.components.inputs.LocalChoiceInRow
 import dev.opencode.designsystem.components.primitives.LocalDSThumbnail
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSFill
+import dev.opencode.designsystem.draw.DSFillMaterial
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.DSPressable
@@ -50,8 +51,10 @@ import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsNaturalWidth
 import dev.opencode.designsystem.draw.focusShape
+import dev.opencode.designsystem.draw.losesItsInk
 import dev.opencode.designsystem.draw.outset
 import dev.opencode.designsystem.draw.rememberDSPress
+import dev.opencode.designsystem.draw.selectedOnGlass
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.spec.DSTypeRole
 import dev.opencode.designsystem.theme.DSComponentStyle
@@ -100,7 +103,8 @@ fun DSListItem(
 ) {
     val style = DSTheme.component("listItem")
     val mark = style.option("selected").takeIf { selected }
-    val fill = if (mark == "tonal") dsFill("tonal", DSTone.accent) else dsFill("ghost")
+    val fill = style.rowFill(mark)
+    val washed = fill.material == DSFillMaterial.wash
     val shape = if (LocalDSInBlock.current) LocalDSRowShape.current else style.shape("selectedRadius")
     val inset = rowInset()
     val placed = modifier.focusShape(isControl = false, isChosen = selected).outset(start = inset.outset, end = inset.outset)
@@ -113,7 +117,6 @@ fun DSListItem(
     val own = if (mark == "tonal") fill.content else DSTheme.colors.text
     val ownLeading = leadingContent != null && (leading != DSListItemLeading.icon || leadingIcon == null)
     val ownTrailing = trailingContent != null && trailing != DSListItemTrailing.value
-    val iconFill = style.iconFill(mark)
     val state =
         Modifier.semantics {
             if (selected) this.selected = true
@@ -156,7 +159,9 @@ fun DSListItem(
                 ) {
                     when (leading) {
                         DSListItemLeading.none -> null
-                        DSListItemLeading.icon -> leadingIcon?.let { { LeadingIcon(it, iconFill) } } ?: leadingContent
+                        DSListItemLeading.icon ->
+                            leadingIcon?.let { { LeadingIcon(it, style.iconFill(mark), solid = washed) } }
+                                ?: leadingContent
                         DSListItemLeading.avatar, DSListItemLeading.control -> leadingContent
                     }
                 }
@@ -252,6 +257,15 @@ private fun TitleAndIcon(
     }
 }
 
+/** What a row with this selected [mark] (null when it is not selected) is filled with. On glass one that only changes the title's ink gets a wash. */
+@Composable
+internal fun DSComponentStyle.rowFill(mark: String?): DSFill =
+    when {
+        mark == "tonal" -> dsFill("tonal", DSTone.accent)
+        mark == "text" && losesItsInk() -> selectedOnGlass()
+        else -> dsFill("ghost")
+    }
+
 /** The title's colour in a row with this selected [mark] (null when it is not selected) on [fill]. */
 @Composable
 internal fun titleColor(
@@ -274,12 +288,13 @@ internal fun DSComponentStyle.iconFill(mark: String?): DSFill? {
 private fun LeadingIcon(
     glyph: DSGlyph,
     circle: DSFill?,
+    solid: Boolean,
 ) {
     if (circle == null) {
-        DSGlyphMark(glyph, DSTheme.size.iconMd)
+        DSGlyphMark(glyph, DSTheme.size.iconMd, solid = solid)
     } else {
         DSContainer(circle, dsShape(DSTheme.shape.full), Modifier.size(DSTheme.size.controlMd), contentAlignment = Alignment.Center) {
-            DSGlyphMark(glyph, DSTheme.size.iconMd)
+            DSGlyphMark(glyph, DSTheme.size.iconMd, solid = solid)
         }
     }
 }

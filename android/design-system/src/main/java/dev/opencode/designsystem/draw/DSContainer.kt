@@ -28,8 +28,14 @@ internal fun Modifier.dsContainer(
     elevation: DSElevation = DSTheme.elevation.none,
     press: DSPress? = null,
 ): Modifier {
-    val tint = if (fill.content.isSpecified) fill.content else DSTheme.colors.overlay
-    val overlayOpacity = DSTheme.state.overlayOpacity(elevation)
+    val onGlass = fill.pressOnGlass()
+    val tint =
+        when {
+            onGlass != null -> DSTheme.colors.text
+            fill.content.isSpecified -> fill.content
+            else -> DSTheme.colors.overlay
+        }
+    val overlayOpacity = onGlass ?: DSTheme.state.overlayOpacity(elevation)
     val sinks = DSTheme.state.press == DSPressStyle.sink
     // A border in the fill's own colour shows only as a ring around the pressed tint. Borders take no space, so skip it.
     val bordered = fill.borderWidth > 0.dp && fill.border != fill.background
@@ -71,7 +77,7 @@ internal fun DSContainer(
                 .dsDisabled(fill.staysWhenDisabled && press?.enabled == false),
         contentAlignment = contentAlignment,
     ) {
-        OnFill(fill) { content() }
+        OnFill(fill, press) { content() }
     }
 }
 

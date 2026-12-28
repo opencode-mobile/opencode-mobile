@@ -2,6 +2,7 @@ package dev.opencode.designsystem.components.navigation
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
@@ -26,12 +28,14 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import dev.opencode.designsystem.components.data.DSBadge
@@ -44,8 +48,12 @@ import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
+import dev.opencode.designsystem.draw.asGround
+import dev.opencode.designsystem.draw.cased
 import dev.opencode.designsystem.draw.dsFill
+import dev.opencode.designsystem.draw.losesItsInk
 import dev.opencode.designsystem.draw.materialFill
+import dev.opencode.designsystem.draw.selectedOnGlass
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.spec.DSTypeRole
 import dev.opencode.designsystem.theme.DSComponentStyle
@@ -71,7 +79,7 @@ class DSTabBarItem(
  * keeps clear of it and of the screen's edges, and a Screen Scaffold lets the content scroll on under it, as it does under a glass bar
  * and one that the page fades out behind, docked or floating. The scaffold's
  * `besideBar` button stands beside a floating bar, or on a docked one, whose items then keep clear of it. Beside the scaffold's
- * `side` it draws nothing.
+ * `side` it draws nothing. When a label does not fit on its line only the selected item keeps its own.
  */
 @Composable
 fun DSTabBar(
@@ -142,26 +150,64 @@ fun DSTabBar(
             },
         elevation = style.elevation("elevation"),
     ) {
-        Row(
-            modifier =
-                inner
-                    .fillMaxWidth()
-                    .height(IntrinsicSize.Min)
-                    .then(LocalDSPlacesFocus.current?.tracker ?: Modifier)
-                    .selectableGroup(),
-            horizontalArrangement = Arrangement.spacedBy(if (floating) space.xxs else space.none),
-        ) {
-            items.forEachIndexed { index, item ->
-                TabBarItem(style, item, index, index == selected, labels) { onSelect(index) }
+        val gap = if (floating) space.xxs else space.none
+        BoxWithConstraints(inner.fillMaxWidth()) {
+            val crowded = !labelsFit(style, items, selected, labels, (maxWidth - gap * (items.size - 1)) / items.size)
+            Row(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Min)
+                        .then(LocalDSPlacesFocus.current?.tracker ?: Modifier)
+                        .selectableGroup(),
+                horizontalArrangement = Arrangement.spacedBy(gap),
+            ) {
+                items.forEachIndexed { index, item ->
+                    val chosen = index == selected
+                    TabBarItem(
+                        style = style,
+                        item = item,
+                        index = index,
+                        selected = chosen,
+                        labelled = if (crowded) chosen else labels.shows(chosen),
+                        // Without a selected item, which takes the rest, they still share the width.
+                        width = if (crowded && !chosen && selected in items.indices) crowdedWidth(item.badge != null) else null,
+                    ) { onSelect(index) }
+                }
             }
         }
     }
 }
 
+/** Whether an item draws its label. */
+private fun DSTabBarLabels.shows(selected: Boolean): Boolean = this == DSTabBarLabels.always || this == DSTabBarLabels.selected && selected
+
+/** Whether every label that is drawn fits on its line in an item as wide as [width]. */
+@Composable
+private fun labelsFit(
+    style: DSComponentStyle,
+    items: List<DSTabBarItem>,
+    selected: Int,
+    labels: DSTabBarLabels,
+    width: Dp,
+): Boolean {
+    val measurer = rememberTextMeasurer()
+    val room = with(LocalDensity.current) { (width - DSTheme.space.xs * 2).toPx() }
+    return items.withIndex().all { (index, item) ->
+        val type = style.itemText(index == selected)
+        !labels.shows(index == selected) ||
+            measurer.measure(type.cased(item.label), type.text, softWrap = false, maxLines = 1).size.width <= room
+    }
+}
+
+/** How wide an item without its label is in a bar whose labels do not all fit. A [counted] one has room for its count. */
+@Composable
+private fun crowdedWidth(counted: Boolean): Dp = if (counted) DSTheme.size.touch * 1.5f else DSTheme.size.touch
+
 /** What the bar itself is filled with, nothing when the page fades out behind it. [stroke] is its border; a docked bar draws a rule instead. */
 @Composable
 internal fun DSComponentStyle.barFill(stroke: Dp): DSFill {
-    val surface = dsFill("surface", stroke = stroke)
+    val surface = dsFill("surface", stroke = stroke).asGround()
     return when (option("fill")) {
         "surface" -> materialFill("material", surface)
         "fade" if option("container") == "docked" -> DSFill(Color.Transparent, surface.content)
@@ -175,12 +221,15 @@ private fun RowScope.TabBarItem(
     item: DSTabBarItem,
     index: Int,
     selected: Boolean,
-    labels: DSTabBarLabels,
+    labelled: Boolean,
+    /** Null for an even share of the bar. */
+    width: Dp?,
     onClick: () -> Unit,
 ) {
     val indicator = style.option("indicator")
     val colors = selectedColors(style.option("selectedColor"))
     val rounded = style.option("container") == "floating" || indicator == "pill"
+    val washed = selected && indicator == "none" && losesItsInk()
     val content =
         when {
             !selected -> style.color("restColor")
@@ -188,12 +237,7 @@ private fun RowScope.TabBarItem(
             indicator == "block" -> colors.onSolid
             else -> colors.on
         }
-    val background =
-        when {
-            selected && indicator == "pill" -> colors.soft
-            selected && indicator == "block" -> colors.solid
-            else -> Color.Transparent
-        }
+    val background = if (selected) style.selectedItemFill() else Color.Transparent
     val label = item.accessibilityLabel
     val glyph = if (style.option("glyphSize") == "iconLg") DSTheme.size.iconLg else DSTheme.size.iconMd
     val tone = enumValueOf<DSBadgeTone>(style.option("badgeTone"))
@@ -205,7 +249,7 @@ private fun RowScope.TabBarItem(
         shape = if (rounded) style.shape("radius") else dsShape(DSTheme.shape.none),
         modifier =
             Modifier
-                .weight(1f)
+                .then(if (width == null) Modifier.weight(1f) else Modifier.width(width))
                 .fillMaxHeight()
                 .chosenPlace(selected)
                 .semantics {
@@ -225,18 +269,30 @@ private fun RowScope.TabBarItem(
             verticalArrangement = Arrangement.spacedBy(DSTheme.space.xxs, Alignment.CenterVertically),
         ) {
             Box(contentAlignment = Alignment.Center) {
-                DSGlyphMark(item.glyph, glyph, solid = selected && style.option("selectedGlyph") == "solid")
+                DSGlyphMark(item.glyph, glyph, solid = washed || selected && style.option("selectedGlyph") == "solid")
                 item.badge?.let { DSBadge(Modifier.onGlyphCorner(glyph, inside = true), DSBadgeKind.count, tone, it) }
                 if (item.dot && item.badge == null) DSBadge(Modifier.onGlyphCorner(glyph, inside = true), tone = tone)
             }
-            if (labels == DSTabBarLabels.always || labels == DSTabBarLabels.selected && selected) {
+            if (labelled) {
                 DSLabel(item.label, style.itemText(selected), maxLines = 1, align = TextAlign.Center)
             }
         }
     }
 }
 
-/** The type of an item's label. Items share the bar's width equally, so nothing moves when one of them gets the bolder one. */
+/** What stands behind the selected item: the indicator when it is a shape, or on glass the wash that takes the place of a colour. */
+@Composable
+internal fun DSComponentStyle.selectedItemFill(): Color {
+    val colors = selectedColors(option("selectedColor"))
+    return when (option("indicator")) {
+        "pill" -> colors.soft
+        "block" -> colors.solid
+        "none" if losesItsInk() -> selectedOnGlass().background
+        else -> Color.Transparent
+    }
+}
+
+/** The type of an item's label. Items share the bar's width equally while the labels fit, so nothing moves when one of them gets the bolder one. */
 @Composable
 internal fun DSComponentStyle.itemText(selected: Boolean): DSTypeRole {
     val type = text("text")

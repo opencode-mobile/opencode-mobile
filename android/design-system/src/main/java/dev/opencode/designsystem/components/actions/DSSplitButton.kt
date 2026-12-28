@@ -33,10 +33,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.zIndex
 import dev.opencode.designsystem.draw.DSContainer
+import dev.opencode.designsystem.draw.DSGlassPlace
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.DSPress
 import dev.opencode.designsystem.draw.DSTone
+import dev.opencode.designsystem.draw.LocalDSGlassPlace
 import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsFocusRing
@@ -139,7 +141,8 @@ private fun Half(
     content: @Composable BoxScope.() -> Unit,
 ) {
     val tint = LocalDSContentColor.current
-    val opacity = DSTheme.state.pressedOverlay
+    // On glass the whole shape has all the wash there may be.
+    val opacity = if (LocalDSGlassPlace.current == DSGlassPlace.onGlass) 0f else DSTheme.state.pressedOverlay
     Box(
         modifier =
             modifier

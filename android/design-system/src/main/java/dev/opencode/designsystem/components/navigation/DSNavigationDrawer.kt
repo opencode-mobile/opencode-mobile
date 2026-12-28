@@ -53,6 +53,7 @@ import dev.opencode.designsystem.components.overlays.Scrim
 import dev.opencode.designsystem.components.overlays.outsideTap
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSLabel
+import dev.opencode.designsystem.draw.asGround
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.outset
 import dev.opencode.designsystem.theme.DSTheme
@@ -166,7 +167,7 @@ private fun BoxScope.DrawerPanel(
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val width = minOf(WIDTH, maxWidth - DSTheme.size.touch)
         DSContainer(
-            fill = dsFill("raised", stroke = stroke),
+            fill = dsFill("raised", stroke = stroke).asGround(),
             shape = style.shape("radius").copy(topStart = flat, bottomStart = flat),
             modifier =
                 Modifier
