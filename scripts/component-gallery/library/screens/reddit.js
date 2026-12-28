@@ -93,6 +93,39 @@
     }),
   });
 
+  /** A part on a ground of its own, from edge to edge. */
+  const band = (ctx, level, content) => wide(ctx, ctx.render("surface", { level, corner: "none", content }));
+  const news = (ctx, items) => band(ctx, "raised", rows(ctx, items.map(([title, words, look, source]) => ({ title, subtitle: words, pressable: true, lines: "three", leadingSlot: ctx.render("avatar", { size: "small", accessibilityLabel: "", ...look }), ...(source ? { trailingSlot: `<div class="screen-reddit-thumb">${ctx.render("image", { source, ratio: "square", accessibilityLabel: "" })}</div>` } : {}) }))));
+  const foldButton = (ctx, folded) => quick(ctx, folded ? "chevronDown" : "chevronUp", folded ? "Show more to read" : "Hide more to read");
+  const MORE_NEWS = [["g/nighttrains", "Which window seat has the heater? · 5d", photo("sample:2"), "sample:4"], ["g/cyclecommute", "Someone knitted a cover for the bell · 1w", { initials: "CC" }, "sample:5"]];
+  const fold = (screen, button) => {
+    screen.state.folded = !screen.state.folded;
+    screen.el.querySelector(".screen-reddit-folds").hidden = screen.state.folded;
+    screen.swap(button, foldButton(screen.ctx, screen.state.folded));
+  };
+  const dropPrompt = (screen) => { screen.state.answered = true; screen.el.querySelector(".screen-reddit-prompt").remove(); screen.refocus(); };
+  defineScreen({
+    id: "refRedditActivity",
+    on: { "Not today": dropPrompt, "Hide more to read": fold, "Show more to read": fold },
+    title: "Activity",
+    summary: "Made for Reddit, dark. A question on a band of its own, news with pictures and a section that folds.",
+    render: (ctx, view, state = {}) => screen(ctx, {
+      topBar: ctx.render("topBar", { leading: "menu", title: "What is new", actions: [{ glyph: "moreVertical", label: "More" }, { glyph: "mail", label: "Mark all as read" }], below: ctx.render("tabs", { width: "scroll", selected: 0, accessibilityLabel: "What is new", items: [{ label: "News" }, { label: "Letters" }] }) }),
+      bottomBar: forumTabs(ctx, 2),
+      content: ctx.stack([
+        ...(state.answered ? [] : [`<div class="screen-reddit-prompt">${band(ctx, "sunken", ctx.render("card", { title: "Shall we ring the bell?", body: "We can tell you when somebody answers you, or when a group you read is unusually awake.", actions: [{ label: "Not today", emphasis: "tertiary" }, { label: "Ring it" }] }))}</div>`]),
+        news(ctx, [
+          ["g/smallharbours", "The harbour master has read your list of lamps and has questions · 21h", photo("sample:3"), "sample:6"],
+          ["Since you read g/slowbread", "Is it still bread if it never quite rises? Asking for a friend with a flat loaf · 2d", { initials: "SB" }, "sample:1"],
+          ["g/hillwalking", "Fog again. Bring a whistle · 3d", photo("sample:1"), "sample:2"],
+          ["A question from the people who run this", "Four short questions about the search. It takes as long as a cup of tea · 1mo", { content: "icon", glyph: "mail" }],
+        ]),
+        split(ctx, [text(ctx, "heading", "More to read")], [foldButton(ctx, state.folded)], { glyphEdge: "end" }),
+        `<div class="screen-reddit-folds"${state.folded ? " hidden" : ""}>${news(ctx, MORE_NEWS)}</div>`,
+      ], { gap: "none" }),
+    }),
+  });
+
   const SAYING = "- **Taste and keeping:** most people say it stays good for longer. [“Day four and still soft.”](https://bread.example.com)\n- **Time:** many warn that the first month is slow and a little sticky.";
   defineScreen({
     id: "refRedditSearch",

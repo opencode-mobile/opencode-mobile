@@ -21,7 +21,7 @@ order in the file is the order within a group. "Screens" in `playground.md` says
 | Linear | `refLinear`, `refLinearReviews`, `refLinearIssues`, `refLinearInbox`, `refLinearHome`; web only: `refLinearIssue`, `refLinearProperties`, `refLinearChat` |
 | Spotify | `refSpotify`, `refSpotifySearch`, `refSpotifyHome`; `refSpotifyMix`, `refSpotifyPlaying`, `refSpotifyLiked`, `refSpotifyCreate` (web only) |
 | Wise | `refWise`, `refWiseRecipients`, `refWiseHome`, `refWiseCurrency`, `refWiseInterest`; `refWisePayments`, `refWiseConsent`, `refWiseIntro`, `refWiseGuide`, `refWiseAccount` (web only) |
-| Reddit | `refRedditFeed`, `refRedditThread`, `refRedditSearch`, `refRedditProfile` (web only) |
+| Reddit | `refRedditFeed`, `refRedditThread`, `refRedditSearch`, `refRedditProfile`, `refRedditActivity` (web only) |
 | Bolt | `refBoltHome`, `refBoltChoose`, `refBoltRide`, `refBoltActivity`, `refBoltAccount`, `refBoltRoute` (web only) |
 | Trade Republic | `refTradeRepublicHome`, `refTradeRepublicItem`, `refTradeRepublicLog`, `refTradeRepublicBrowse`, `refTradeRepublicProfile`, `refTradeRepublicPin` (web only) |
 | Zalando | `refZalandoHome`, `refZalandoFind`, `refZalandoList`, `refZalandoBoards`, `refZalandoAccount`, `refZalandoItem` (web only) |
@@ -308,6 +308,7 @@ These screens do more than the tap notice; one that is not listed does not:
 | `refSpotifyMix`, `refSpotifyLiked` | The play buttons of the page and of the Mini Player change to `pause` and back together; a tap on the strip itself shows the tap notice "Now playing · demo". On `refSpotifyLiked`, "Close the moods" removes the row of chips over the list |
 | `refSpotifyPlaying` | The play button changes to `pause` and back. "Saved" becomes "Save" and back |
 | `refSpotifyCreate` | The sheet is open from the start. A tap beside it closes it, and so does a row, with the tap notice. "Create" in the Tab Bar opens it again |
+| `refRedditActivity` | "Not today" removes the question. "Hide more to read" folds the last section and becomes "Show more to read", and back |
 | `refLinearHome` | A row with rows under it opens and closes; any other shows the tap notice |
 | `refLinearIssue` | "Add a property" opens the Bottom Sheet of `refLinearProperties`; a tap outside closes it, and a tap on anything in it closes it and shows the tap notice |
 | `refTradeRepublicHome` | A range changes the line. "This year" becomes "Today" and back, and with it the changes in the list |
@@ -672,6 +673,17 @@ Screen Scaffold with Top Bar (Button tertiary compact "robin_oakes", trailing ic
 6. Button secondary compact `sliders` "Sort and filter".
 7. Action Tile, `inline`, `eye`, "Everyone sees every post", no caption. An Edge to Edge Divider.
 8. Two posts as on `refRedditFeed`, one with an Image, ratio `wide`, and one with Text body muted.
+
+### `refRedditActivity`: Activity
+
+View in `reddit`, dark. Drawn on the web only. Follows the layout of the Inbox tab of the Reddit mobile app. The layout follows a picture of the app.
+
+Screen Scaffold with Top Bar (leading `menu`, title "What is new", actions `moreVertical` "More", `mail` "Mark all as read", `below`: Tabs, width `scroll`, "News" selected, "Letters") and the Tab Bar of `refRedditFeed` with Inbox selected. The parts stand against each other without a gap. A band is an Edge to Edge Surface, corner `none`.
+
+1. A band, level `sunken`, with a Card: title "Shall we ring the bell?", body "We can tell you when somebody answers you, or when a group you read is unusually awake.", actions Button tertiary "Not today" and Button primary "Ring it".
+2. A band, level `raised`, with a plain List Group of four List Items, three lines, each with a leading Avatar small and all but the last with a trailing Image, ratio `square`, 40 units wide. The age closes the second text, after a dot.
+3. Split Row, `glyphEdge` `end`: Text heading "More to read"; Icon Button tertiary compact `chevronUp` "Hide more to read".
+4. A band as in 2, with two rows. The button of 3 hides it.
 
 ### `refBoltHome`: Travel home
 
