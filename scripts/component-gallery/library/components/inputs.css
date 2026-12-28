@@ -20,7 +20,7 @@
 
 /* ---------- Fields ---------- */
 /* The line is a pseudo-element, so a thicker one on focus does not move the text. */
-.ds-field { position: relative; display: flex; align-items: center; gap: var(--ds-space-sm); width: 100%; min-height: var(--ds-field-height); padding-inline: var(--ds-field-pad, var(--ds-space-md)); border-radius: var(--ds-field-radius); color: var(--ds-color-text); cursor: text; --line: var(--ds-color-borderStrong); --width: max(var(--ds-field-stroke), var(--ds-stroke-thin)); }
+.ds-field { position: relative; display: flex; align-items: center; gap: var(--ds-space-sm); width: 100%; min-height: var(--ds-field-height); padding-inline: var(--ds-field-pad, var(--ds-space-md)); border-radius: var(--ds-field-radius); color: var(--ds-color-text); cursor: text; --line: var(--ds-color-borderControl); --width: max(var(--ds-field-stroke), var(--ds-stroke-thin)); }
 .ds-field::after { content: ""; position: absolute; inset: 0; border: var(--width) solid var(--line); border-radius: inherit; pointer-events: none; }
 .ds-field[data-set-field="outlined"] { background-color: var(--ds-color-surface); }
 .ds-field[data-set-field="filled"] { background-color: var(--ds-color-surfaceSunken); --line: var(--ds-color-border); --width: var(--ds-field-stroke); }
@@ -104,7 +104,7 @@
 
 /* ---------- Checkbox and Radio Group ---------- */
 .ds-choice { display: inline-flex; align-items: center; gap: var(--ds-space-sm); min-width: var(--ds-size-touch); min-height: var(--ds-size-touch); }
-.ds-checkbox-box, .ds-radioGroup-ring { display: grid; place-items: center; flex: none; width: var(--ds-size-iconLg); height: var(--ds-size-iconLg); border: var(--line-width) solid var(--ds-color-borderStrong); background-color: var(--ds-choice-empty, var(--ds-color-surface)); transition: background-color var(--ds-motion-quick) var(--ds-motion-easing), border-color var(--ds-motion-quick) var(--ds-motion-easing); }
+.ds-checkbox-box, .ds-radioGroup-ring { display: grid; place-items: center; flex: none; width: var(--ds-size-iconLg); height: var(--ds-size-iconLg); border: var(--line-width) solid var(--ds-color-borderControl); background-color: var(--ds-choice-empty, var(--ds-color-surface)); transition: background-color var(--ds-motion-quick) var(--ds-motion-easing), border-color var(--ds-motion-quick) var(--ds-motion-easing); }
 .ds-checkbox-box { --line-width: max(var(--ds-checkbox-stroke), var(--ds-stroke-thin)); border-radius: var(--ds-checkbox-radius); }
 .ds-checkbox-box > span { display: none; grid-area: 1 / 1; place-items: center; width: 100%; height: 100%; }
 .ds-checkbox-mark .ds-glyph { width: 88%; height: 88%; }

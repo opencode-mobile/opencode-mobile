@@ -43,7 +43,7 @@
 .ds-selectableCard:not([data-set-selected="check"]):has(input:checked)::after { content: ""; position: absolute; inset: calc(var(--ds-selectableCard-stroke) * -1); border: var(--ds-selectableCard-selectedStroke) solid var(--ds-color-accentText); border-radius: inherit; pointer-events: none; }
 .ds-root .ds-selectableCard[data-set-selected="fill"]:has(input:checked) { background-color: var(--ds-color-accentSoft); color: var(--ds-color-onAccentSoft); }
 .ds-selectableCard[data-set-selected="fill"]:has(input:checked) .ds-selectableCard-body { color: inherit; }
-.ds-selectableCard-check { display: grid; place-items: center; flex: none; align-self: center; margin-inline-start: auto; width: calc(var(--ds-size-iconMd) + var(--ds-space-sm)); height: calc(var(--ds-size-iconMd) + var(--ds-space-sm)); border: var(--ds-selectableCard-selectedStroke) solid var(--ds-color-borderStrong); border-radius: var(--ds-radius-full); }
+.ds-selectableCard-check { display: grid; place-items: center; flex: none; align-self: center; margin-inline-start: auto; width: calc(var(--ds-size-iconMd) + var(--ds-space-sm)); height: calc(var(--ds-size-iconMd) + var(--ds-space-sm)); border: var(--ds-selectableCard-selectedStroke) solid var(--ds-color-borderControl); border-radius: var(--ds-radius-full); }
 .ds-selectableCard-check > .ds-glyph { visibility: hidden; }
 .ds-selectableCard:has(input:checked) > .ds-selectableCard-check { background: var(--ds-color-accent); border-color: var(--ds-color-accent); color: var(--ds-color-onAccent); }
 .ds-selectableCard:has(input:checked) > .ds-selectableCard-check > .ds-glyph { visibility: visible; }
