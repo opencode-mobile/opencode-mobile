@@ -120,20 +120,27 @@ public struct DSCarousel<Page: View>: View {
         )
     }
 
-    @ViewBuilder private func item(_ index: Int) -> some View {
+    private func item(_ index: Int) -> some View {
         let content = page(index).environment(\.dsBleed, 0).environment(\.dsScreenMargin, nil)
-        switch (kind, itemWidth) {
-        case let (.peek, .units(units)): content.frame(width: units, alignment: .leading)
-        case let (.peek, .share(share)): content.containerRelativeFrame(.horizontal, alignment: .leading) { width, _ in width * share }
-        case (.paged, _): content.containerRelativeFrame(.horizontal, alignment: .leading)
-        }
+        let itemWidth = kind == .paged ? .share(1) : itemWidth
+        return content.containerRelativeFrame(.horizontal, alignment: .leading) { width, _ in itemWidth.width(in: width) }
     }
 }
 
 public enum DSCarouselKind: String, CaseIterable, Sendable { case paged, peek }
 
-/// A number of units, or a share of the width of the page's content.
-public enum DSCarouselItemWidth: Equatable, Sendable { case units(CGFloat), share(CGFloat) }
+/// A number of units, or a share of the width of the page's content. An item is never wider than that content: at rest its end
+/// would be off the screen, with what is on it.
+public enum DSCarouselItemWidth: Equatable, Sendable {
+    case units(CGFloat), share(CGFloat)
+
+    func width(in content: CGFloat) -> CGFloat {
+        switch self {
+        case let .units(units): min(units, content)
+        case let .share(share): min(share, 1) * content
+        }
+    }
+}
 
 enum DSCarouselPlace {
     /// The first item in view. At the end of the row it is the last one, which may never reach the start.
