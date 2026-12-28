@@ -102,7 +102,7 @@ final class ScreenEvidenceUITests: XCTestCase {
 
     /// `ready` is the text that shows the next screen is up, so it must not be on this one.
     @MainActor
-    private func perform(_ step: Step, before ready: String? = nil, timeout: TimeInterval = Self.stepTimeout, in app: XCUIApplication) throws {
+    private func perform(_ step: Step, before ready: String? = nil, timeout: TimeInterval = ScreenEvidenceUITests.stepTimeout, in app: XCUIApplication) throws {
         let deadline = Date().addingTimeInterval(timeout)
         while Date() < deadline {
             if let element = find(step.target, in: app, hittable: step.action != .wait) {
