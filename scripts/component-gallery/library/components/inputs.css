@@ -290,7 +290,7 @@
 .ds-slider[data-set-thumb="square"] .ds-slider-thumb { border-radius: var(--ds-radius-xs); }
 .ds-slider[data-set-thumb="bar"] .ds-slider-thumb { border-radius: var(--ds-slider-radius); }
 /* Without a border, a gap in the page colour separates the thumb from its track. */
-.ds-slider-default:not([data-lined]) > .ds-slider-thumb { box-shadow: 0 0 0 var(--ds-space-xxs) var(--ds-color-bg); }
+.ds-slider-default:not([data-lined]) > .ds-slider-thumb { box-shadow: 0 0 0 var(--ds-slider-gap, var(--ds-space-xxs)) var(--ds-color-bg); }
 /* While dragging, a halo in the thumb's shape lies over the track and under the thumb. */
 .ds-slider-halo { --out: var(--ds-halo); display: none; position: absolute; inset-block-start: calc((100% - var(--size)) / 2 - var(--out)); inset-inline-start: calc(var(--center) - var(--thumb) / 2 - var(--out)); width: calc(var(--thumb) + 2 * var(--out)); height: calc(var(--size) + 2 * var(--out)); background: var(--ds-on-bg); opacity: 0.16; pointer-events: none; }
 .ds-slider[data-set-thumb="round"] .ds-slider-halo { border-radius: 50%; }

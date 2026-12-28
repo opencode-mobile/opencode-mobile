@@ -196,7 +196,7 @@ set one.
 | `button.heightCompact` | The least height of `size: compact` | the setting of that name |
 | `button.textMini` | The words of `size: mini`. Line height and tracking lie as far between the two roles, weight and family are those of the smaller one, and the glyph grows with the words, from 12 units | `labelSmall` |
 | `fab.size` | The side of a `regular` button that does not fill the width | `controlLg` and `sm` |
-| `slider.thumb` | The thumb, whatever `thumbSize` says | `thumbSize` |
+| `slider.thumb` | The thumb, whatever `thumbSize` says. Under the 14 units of `small` it has no gap in `bg` round it: the gap would be nearly as large as the thumb, and would show on a page of another colour | `thumbSize` |
 
 The size is only what is drawn. What can be touched is still at least `touch`,
 and words still grow with the person's text size. A renderer that does not know `between`

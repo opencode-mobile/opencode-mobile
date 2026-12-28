@@ -846,6 +846,8 @@ test("a size between two steps reaches the control it names, and a style without
   const linear = ctx("linear").vars, plainStyle = ctx("opencode").vars;
   assert.equal(linear["--ds-fab-size"], "47px");
   assert.equal(ctx("spotify").vars["--ds-slider-thumb"], "9px");
+  assert.equal(ctx("spotify").vars["--ds-slider-gap"], "0px");
+  assert.equal("--ds-slider-gap" in plainStyle, false);
   assert.match(ctx("reddit").render("button", { size: "compact", look: "reddit.filter" }), /--ds-button-heightCompact:36px/);
   assert.doesNotMatch(ctx("reddit").render("button", { size: "compact" }), /heightCompact:36px/);
   assert.match(linear["--ds-button-textMini"], /^500 calc\(0\.90625rem \* var\(--ds-text-scale, 1\)\)\/calc\(/);
