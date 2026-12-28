@@ -1,15 +1,16 @@
 package dev.opencode.designsystem.playground
 
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -33,6 +34,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.layout.DSHostedPart
@@ -203,30 +206,51 @@ private fun CompareColumns(
             Row(Modifier.height(IntrinsicSize.Max), Arrangement.spacedBy(COLUMN_GAP), Alignment.CenterVertically) {
                 styles.forEach { ColumnHead(it, look, Modifier.width(column)) }
             }
-            Row(
-                Modifier
-                    .weight(1f)
-                    .dsPageScroll(scroll, edge = TOOL_RING_ROOM)
-                    .padding(top = 4.dp, bottom = 32.dp)
-                    .height(IntrinsicSize.Max),
-                Arrangement.spacedBy(COLUMN_GAP),
-            ) {
-                val shape = RoundedCornerShape(ToolRadius.stage)
-                styles.forEach { style ->
-                    DSTheme(style, look.theme(style).id, look.dark) {
+            val shape = RoundedCornerShape(ToolRadius.stage)
+
+            @Composable
+            fun Each(part: @Composable (DSStyle) -> Unit) = styles.forEach { DSTheme(it, look.theme(it).id, look.dark) { part(it) } }
+            AsTallAsTheTallest(
+                fills = { Each { Box(Modifier.background(DSTheme.colors.bg, shape)) } },
+                pages = {
+                    Each { style ->
                         CompositionLocalProvider(LocalOnStage provides true) {
-                            val stage =
-                                Modifier
-                                    .width(column)
-                                    .fillMaxHeight()
-                                    .clip(shape)
-                                    .toolEdge(shape)
-                            DSHostedPart(stage, side = 24.dp, vertical = 24.dp) { page(style) }
+                            DSHostedPart(Modifier.clip(shape), side = 24.dp, vertical = 24.dp) { page(style) }
                         }
                     }
-                }
-            }
+                },
+                edges = { Each { Box(Modifier.toolEdge(shape)) } },
+                width = column,
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .dsPageScroll(scroll, edge = TOOL_RING_ROOM)
+                        .padding(top = 4.dp, bottom = 32.dp),
+            )
         }
+    }
+}
+
+/**
+ * [pages] side by side, each of this [width], and under and over each one its fill and its edge, which reach down to the end of the
+ * tallest. A row that asks how tall a page will be cannot hold the system's calendar, which does not know.
+ */
+@Composable
+private fun AsTallAsTheTallest(
+    fills: @Composable () -> Unit,
+    pages: @Composable () -> Unit,
+    edges: @Composable () -> Unit,
+    width: Dp,
+    modifier: Modifier,
+) = Layout(listOf(fills, pages, edges), modifier) { (under, inside, over), limits ->
+    val wide = width.roundToPx()
+    val step = wide + COLUMN_GAP.roundToPx()
+    val drawn = inside.map { it.measure(Constraints.fixedWidth(wide)) }
+    val tall = maxOf(limits.minHeight, drawn.maxOf { it.height })
+    val whole = Constraints.fixed(wide, tall)
+    val parts = listOf(under.map { it.measure(whole) }, drawn, over.map { it.measure(whole) })
+    layout(step * drawn.size - COLUMN_GAP.roundToPx(), tall) {
+        parts.forEach { part -> part.forEachIndexed { index, it -> it.placeRelative(step * index, 0) } }
     }
 }
 

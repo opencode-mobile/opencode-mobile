@@ -723,7 +723,8 @@ internal fun staysOpen(
     fast: Boolean,
 ): Boolean {
     val half = abs(now) > width / 2f
-    val further = abs(now) > abs(from)
+    // Past closed it is on its way to the other side, however far open it was on the first.
+    val further = now * from < 0f || abs(now) > abs(from)
     return if (further) half || fast else half && !fast
 }
 

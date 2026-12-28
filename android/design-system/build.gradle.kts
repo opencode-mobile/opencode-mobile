@@ -15,6 +15,7 @@ android {
 
     defaultConfig {
         minSdk = 24
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     compileOptions {
@@ -57,6 +58,13 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(project(":test-guard"))
     testImplementation(libs.kotlinx.coroutines.test)
+
+    // What only a device can say: what a screen reader finds, and what each frame shows.
+    androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 }
 
 // Every unit test runs under the network block and isolation guard (android/test-guard).

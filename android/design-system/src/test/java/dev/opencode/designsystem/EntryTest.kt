@@ -80,6 +80,17 @@ class EntryTest {
     }
 
     @Test
+    fun `a row dragged past closed opens the other side past half or when fast`() {
+        for (side in listOf(1f, -1f)) {
+            assertTrue("slow", staysOpen(now = -80f * side, from = 120f * side, width = 120, fast = false))
+            assertTrue("fast", staysOpen(now = -80f * side, from = 120f * side, width = 120, fast = true))
+            assertTrue("fast and not half way", staysOpen(now = -30f * side, from = 120f * side, width = 120, fast = true))
+            assertFalse("slow and not half way", staysOpen(now = -30f * side, from = 120f * side, width = 120, fast = false))
+        }
+        assertFalse("nothing on the other side", staysOpen(now = 0f, from = 120f, width = 0, fast = true))
+    }
+
+    @Test
     fun `a row resists past its actions`() {
         assertEquals(-100f, resisted(-100f, 150), 0f)
         assertEquals(-160f, resisted(-230f, 150), 0f)

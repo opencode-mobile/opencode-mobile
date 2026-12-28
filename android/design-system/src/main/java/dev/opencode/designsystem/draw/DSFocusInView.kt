@@ -15,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusEventModifierNode
@@ -29,6 +30,8 @@ import androidx.compose.ui.focus.requestFocus
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -37,14 +40,18 @@ import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
+import androidx.compose.ui.node.DrawModifierNode
+import androidx.compose.ui.node.GlobalPositionAwareModifierNode
 import androidx.compose.ui.node.LayoutAwareModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.TraversableNode
 import androidx.compose.ui.node.TraversableNode.Companion.TraverseDescendantsAction
 import androidx.compose.ui.node.currentValueOf
+import androidx.compose.ui.node.invalidateDraw
 import androidx.compose.ui.node.requireDensity
 import androidx.compose.ui.node.requireLayoutCoordinates
 import androidx.compose.ui.node.requireLayoutDirection
+import androidx.compose.ui.node.traverseAncestors
 import androidx.compose.ui.node.traverseDescendants
 import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.platform.LocalDensity
@@ -152,6 +159,8 @@ internal class ShowsFocusNode(
     BringIntoViewModifierNode,
     FocusEventModifierNode,
     LayoutAwareModifierNode,
+    GlobalPositionAwareModifierNode,
+    DrawModifierNode,
     TraversableNode,
     CompositionLocalConsumerModifierNode {
     var scroll by mutableStateOf(scroll)
@@ -160,7 +169,12 @@ internal class ShowsFocusNode(
     /** What has focus, in the coordinates of the content, which do not move with the scroll. */
     private var asked: (() -> Rect?)? = null
     private var turn = 0
-    private var inView = false
+    private val follow = FocusFollow()
+
+    /** While this scrolls by itself, and when it has done so in a frame whose layout was over by then. */
+    private var scrolling = false
+    private var ahead = false
+    private var drawnAhead = 0f
 
     private var wide by mutableIntStateOf(0)
     private var scales by mutableIntStateOf(0)
@@ -190,8 +204,7 @@ internal class ShowsFocusNode(
                 Triple(extent, state.value, state.isScrollInProgress)
             }.collect { (extent, at, moves) ->
                 if (extent == last) {
-                    // Someone who has scrolled away from it is not pulled back by a change of size.
-                    inView = isInView()
+                    watch()
                     if (!moves && at != own) read()
                     return@collect
                 }
@@ -203,7 +216,7 @@ internal class ShowsFocusNode(
                 if (isNew) read()
                 keepReading(sized)
                 // Without a keyboard only a field has the focus, and it moves when the one on the screen takes its room.
-                if (inView && (sized || currentValueOf(LocalInputModeManager).inputMode == InputMode.Keyboard)) showAgain()
+                if (follow.isOn && (sized || byKeyboard)) keepInView()
                 own = extent.scroll.value
             }
         }
@@ -234,7 +247,7 @@ internal class ShowsFocusNode(
             .firstNotNullOfOrNull { mark ->
                 val piece = mark.node.takeIf { it.isAttached } ?: byWords[mark.words]?.singleOrNull()
                 piece?.linesIn(page)?.let { scrollBackTo(mark.lines, it) }
-            }?.let { if (it != scroll.value) scroll.scrollTo(it) }
+            }?.let { if (it != scroll.value) byItself { scroll.scrollTo(it) } }
     }
 
     private fun pieces(): List<ReadableNode> =
@@ -267,30 +280,96 @@ internal class ShowsFocusNode(
         val span = span(shape() ?: return false)
         val by = missing(span.from, span.to, span.low, span.high, startsHigh = mirrored)
         val was = scroll.value
-        if (abs(by) >= HALF_A_PIXEL) scroll.scrollBy(if (mirrored) -by else by)
-        inView = true
+        if (abs(by) >= HALF_A_PIXEL) byItself { scroll.scrollBy(if (mirrored) -by else by) }
+        follow.starts(scroll.value, scroll.maxValue)
         return scroll.value != was
     }
 
-    /** As when it got the focus: first all of the control, then what asked last, which can be the line with the cursor. */
-    private suspend fun showAgain() {
-        val last = asked ?: return
-        var control: FocusShapeNode? = null
-        traverseDescendants(FocusShapeKey) {
-            it as FocusShapeNode
-            if (it.isControl && it.hasFocus) control = it
-            TraverseDescendantsAction.ContinueTraversal
+    private suspend fun byItself(scrolls: suspend () -> Unit) {
+        scrolling = true
+        try {
+            scrolls()
+        } finally {
+            scrolling = false
+            follow.isAt(scroll.value, scroll.maxValue)
         }
-        val mine = turn
-        control?.let { node ->
-            val whole = { if (node.isAttached) boundsIn(node.requireLayoutCoordinates()) { node.shown } else null }
-            if (show(whole)) settle()
-        }
-        // The focus may have moved on meanwhile.
-        if (mine == turn && asked != null) show(last)
     }
 
-    private fun isInView(): Boolean = asked?.invoke()?.let(::span)?.let { it.to > it.low && it.from < it.high } ?: false
+    private val byKeyboard: Boolean get() = currentValueOf(LocalInputModeManager).inputMode == InputMode.Keyboard
+
+    override fun onGloballyPositioned(coordinates: LayoutCoordinates) = watch()
+
+    /** Called after every layout that moves this, its content or what has focus, before it is drawn. */
+    fun watch() {
+        if (!isAttached || scrolling) return
+        follow.sees(scroll.value, scroll.maxValue) { ago -> gap(if (mirrored) -ago else ago) }
+        if (follow.isOn && byKeyboard) keepInView()
+        if (ahead && aheadOfLayout() != drawnAhead) invalidateDraw()
+    }
+
+    /**
+     * Scrolls at once by what is missing. The layout of this frame may be over, and the scroll is laid out in the next one, so until
+     * then the content is drawn where it will be.
+     */
+    private fun keepInView() {
+        val by = gap() ?: return
+        if (abs(by) < HALF_A_PIXEL) return
+        // Someone's own scrolling that has not been noted yet still is.
+        val isNoted = scroll.value == own
+        scroll.dispatchRawDelta(if (mirrored) -by else by)
+        if (isNoted) own = scroll.value
+        follow.isAt(scroll.value, scroll.maxValue)
+        ahead = true
+        invalidateDraw()
+    }
+
+    /**
+     * How far to scroll for what has focus: first for all of the control, then for what asked last, such as the line with the cursor.
+     * [ago] is how much further along everything was, to know it from before a scroll.
+     */
+    private fun gap(ago: Int = 0): Float? {
+        val last = asked?.invoke() ?: return null
+        val whole = control()?.let { node -> boundsIn(node.requireLayoutCoordinates()) { node.shown } } ?: last
+        val first = missing(span(whole).moved(ago.toFloat()))
+        // Of something that had the focus before, and nothing has asked since.
+        if (!whole.overlaps(last)) return first
+        return first + missing(span(last).moved(ago - first))
+    }
+
+    private fun missing(span: Span): Float = missing(span.from, span.to, span.low, span.high, startsHigh = mirrored)
+
+    private fun control(): FocusShapeNode? {
+        var found: FocusShapeNode? = null
+        traverseDescendants(FocusShapeKey) {
+            it as FocusShapeNode
+            if (it.isControl && it.isWhole && it.hasFocus) found = it
+            TraverseDescendantsAction.ContinueTraversal
+        }
+        return found
+    }
+
+    override fun ContentDrawScope.draw() {
+        val by = if (ahead) aheadOfLayout() else 0f
+        drawnAhead = by
+        ahead = by != 0f
+        when {
+            by == 0f -> drawContent()
+            orientation == Orientation.Vertical -> translate(top = -by) { this@draw.drawContent() }
+            else -> translate(left = if (mirrored) by else -by) { this@draw.drawContent() }
+        }
+    }
+
+    /** How far the scroll is past the place where the content was laid out. */
+    private fun aheadOfLayout(): Float =
+        Snapshot.withoutReadObservation {
+            val content = requireLayoutCoordinates()
+            val at = content.parentCoordinates?.localPositionOf(content, Offset.Zero) ?: return@withoutReadObservation 0f
+            when {
+                orientation == Orientation.Vertical -> scroll.value + at.y
+                mirrored -> scroll.value - scroll.maxValue - at.x
+                else -> scroll.value + at.x
+            }
+        }
 
     /** A row counts its scroll from its start, which is at the right in a right-to-left layout. */
     private val mirrored: Boolean get() = orientation == Orientation.Horizontal && requireLayoutDirection() == LayoutDirection.Rtl
@@ -313,6 +392,8 @@ internal class ShowsFocusNode(
         val high: Float,
     )
 
+    private fun Span.moved(by: Float) = Span(from + by, to + by, low, high)
+
     /** Whether the first control can be seen with the content at its top. */
     private fun startsWithControl(): Boolean {
         var bottom = Float.MAX_VALUE
@@ -324,6 +405,52 @@ internal class ShowsFocusNode(
             TraverseDescendantsAction.CancelTraversal
         }
         return bottom <= scroll.viewportSize
+    }
+}
+
+/**
+ * Whether a scroll area keeps what has focus in view: rule 4 of "Keyboard focus". Only the person's own scrolling ends that, once it
+ * takes some of it out of view, and scrolling all of it into view again brings it back. Compose scrolls too, with an animation,
+ * when the room gets smaller, but only ever towards what has focus.
+ */
+internal class FocusFollow {
+    var isOn = false
+        private set
+    private var at = 0
+    private var most = 0
+
+    /** Something has got the focus and is in view. */
+    fun starts(
+        at: Int,
+        most: Int,
+    ) {
+        isOn = true
+        isAt(at, most)
+    }
+
+    /** The area has scrolled by itself. */
+    fun isAt(
+        at: Int,
+        most: Int,
+    ) {
+        this.at = at
+        this.most = most
+    }
+
+    /** The area is scrolled to [at] of [most], and [gap] is what is missing there until all of what has focus shows, or was so many pixels ago. */
+    fun sees(
+        at: Int,
+        most: Int,
+        gap: (ago: Int) -> Float?,
+    ) {
+        // Content that gets shorter takes the scroll along at its end.
+        val isPushed = at < this.at && at == most && most < this.most
+        if (at != this.at && !isPushed) {
+            val left = gap(0)?.let(::abs)
+            val before = gap(at - this.at)?.let(::abs)
+            isOn = left != null && before != null && (left < HALF_A_PIXEL || isOn && left < before)
+        }
+        isAt(at, most)
     }
 }
 
@@ -360,14 +487,16 @@ internal data object FocusShapeKey
 /**
  * Goes outside whatever takes the focus: all of this shape comes into view with it, and the [ring] round it. Of one too large for
  * the room, what asked shows, such as the line with the cursor, or the [core] in its middle. A shape that only holds a control, as
- * a row holds a button, is not one itself: [isControl]. [isChosen] is the row that is selected in a list.
+ * a row holds a button, is not one itself: [isControl]. [isChosen] is the row that is selected in a list. One that is not [isWhole]
+ * holds controls of the system's, which ask for themselves.
  */
 internal fun Modifier.focusShape(
     ring: Dp = 0.dp,
     core: Dp = Dp.Unspecified,
     isControl: Boolean = true,
     isChosen: Boolean = false,
-): Modifier = this then FocusShapeElement(ring, core, isControl, isChosen)
+    isWhole: Boolean = true,
+): Modifier = this then FocusShapeElement(ring, core, isControl, isChosen, isWhole)
 
 /** The ring of [dsFocusRing] and the room between it and the shape. */
 @Composable
@@ -378,14 +507,16 @@ private data class FocusShapeElement(
     val core: Dp,
     val isControl: Boolean,
     val isChosen: Boolean,
+    val isWhole: Boolean,
 ) : ModifierNodeElement<FocusShapeNode>() {
-    override fun create() = FocusShapeNode(ring, core, isControl, isChosen)
+    override fun create() = FocusShapeNode(ring, core, isControl, isChosen, isWhole)
 
     override fun update(node: FocusShapeNode) {
         node.ring = ring
         node.core = core
         node.isControl = isControl
         node.isChosen = isChosen
+        node.isWhole = isWhole
     }
 
     override fun InspectorInfo.inspectableProperties() {
@@ -398,12 +529,23 @@ internal class FocusShapeNode(
     var core: Dp,
     var isControl: Boolean,
     var isChosen: Boolean,
+    var isWhole: Boolean,
 ) : Modifier.Node(),
     TraversableNode,
     FocusEventModifierNode,
     FocusRequesterModifierNode,
+    GlobalPositionAwareModifierNode,
     BringIntoViewModifierNode {
     override val traverseKey: Any = FocusShapeKey
+
+    /** It can move without the page round it changing. */
+    override fun onGloballyPositioned(coordinates: LayoutCoordinates) {
+        if (!hasFocus) return
+        traverseAncestors(ShowsFocusKey) {
+            (it as ShowsFocusNode).watch()
+            true
+        }
+    }
 
     var hasFocus = false
         private set
@@ -436,6 +578,10 @@ internal class FocusShapeNode(
         childCoordinates: LayoutCoordinates,
         boundsProvider: () -> Rect?,
     ) {
+        if (!isWhole) {
+            bringIntoView { boundsIn(childCoordinates, boundsProvider) }
+            return
+        }
         bringIntoView { shown }
         val part = {
             if (core.isSpecified) {

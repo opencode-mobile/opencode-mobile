@@ -7,6 +7,7 @@ import dev.opencode.designsystem.components.navigation.RailBadgePlace
 import dev.opencode.designsystem.components.navigation.railBadgePlace
 import dev.opencode.designsystem.components.overlays.BodyRoom
 import dev.opencode.designsystem.components.overlays.bodyRoom
+import dev.opencode.designsystem.draw.FocusFollow
 import dev.opencode.designsystem.draw.Lines
 import dev.opencode.designsystem.draw.missing
 import dev.opencode.designsystem.draw.nextInOrder
@@ -84,5 +85,29 @@ class FocusInViewTest {
         assertEquals(480, scrollBackTo(was = Lines(20f, 40f), now = Lines(500f, 520f)))
         // Scrolled past a quarter of a text that now has twice the lines.
         assertEquals(550, scrollBackTo(was = Lines(-25f, 75f), now = Lines(500f, 700f)))
+    }
+
+    @Test
+    fun `only the person's own scrolling ends that what has focus stays in view`() {
+        val follow = FocusFollow()
+        assertEquals("nothing has the focus yet", false, follow.isOn)
+        follow.starts(at = 100, most = 500)
+        follow.sees(at = 100, most = 700) { 30f }
+        assertEquals("the page got longer", true, follow.isOn)
+        follow.sees(at = 60, most = 60) { 30f }
+        assertEquals("the page got shorter and took the scroll along", true, follow.isOn)
+        follow.isAt(at = 40, most = 60)
+        follow.sees(at = 40, most = 60) { 30f }
+        assertEquals("it scrolled by itself", true, follow.isOn)
+        follow.sees(at = 45, most = 60) { ago -> 12f + ago }
+        assertEquals("Compose has scrolled part of the way to it", true, follow.isOn)
+        follow.sees(at = 30, most = 60) { ago -> if (ago == 0) -15f else 0f }
+        assertEquals("the person has cut it off", false, follow.isOn)
+        follow.sees(at = 30, most = 900) { 0f }
+        assertEquals("a change of size does not bring it back", false, follow.isOn)
+        follow.sees(at = 35, most = 900) { ago -> 22f + ago }
+        assertEquals("nor does a part of the way back", false, follow.isOn)
+        follow.sees(at = 57, most = 900) { 0f }
+        assertEquals("the person has scrolled all of it into view", true, follow.isOn)
     }
 }

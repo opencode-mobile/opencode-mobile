@@ -4,7 +4,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -355,6 +356,19 @@ private fun ReorderSettings() {
     SettingSection("reorderableList", "liftRadius", values = listOf("none", "md", "xl"), content = lifted)
 }
 
+/** A choice as text, since Compare takes plain numbers for places that were scrolled to. */
+internal val PickedSaver: Saver<DSDateAndTime, Any> =
+    listSaver<DSDateAndTime, String>(
+        save = { listOf(it.value.asText(), it.end.asText(), it.time?.run { "$hour:$minute" }.orEmpty()) },
+        restore = { (value, end, time) -> DSDateAndTime(value.asDay(), end.asDay(), time.numbers(':')?.let { DSTime(it[0], it[1]) }) },
+    )
+
+private fun DSDay?.asText(): String = this?.run { "$year/$month/$day" }.orEmpty()
+
+private fun String.asDay(): DSDay? = numbers('/')?.let { DSDay(it[0], it[1], it[2]) }
+
+private fun String.numbers(between: Char): List<Int>? = takeIf { it.isNotEmpty() }?.split(between)?.map { it.toInt() }
+
 @Composable
 private fun SampleDays(
     kind: DSDateAndTimePickerKind = DSDateAndTimePickerKind.date,
@@ -365,7 +379,19 @@ private fun SampleDays(
     max: DSDay? = null,
     locale: Locale = Locale.UK,
 ) {
-    var picked by remember { mutableStateOf(DSDateAndTime(value, end.takeIf { kind == DSDateAndTimePickerKind.range }, DSTime(9, 30))) }
+    // Saved, so that Compare can take it from its columns to the single page and back.
+    var picked by rememberSaveable(stateSaver = PickedSaver) {
+        mutableStateOf(
+            DSDateAndTime(
+                value,
+                end.takeIf {
+                    kind ==
+                        DSDateAndTimePickerKind.range
+                },
+                DSTime(9, 30),
+            ),
+        )
+    }
     DSDateAndTimePicker(
         accessibilityLabel = "Day",
         onChange = { picked = it },

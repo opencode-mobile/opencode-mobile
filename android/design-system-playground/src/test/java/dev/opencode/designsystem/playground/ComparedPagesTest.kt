@@ -4,6 +4,11 @@ import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.SaverScope
+import dev.opencode.designsystem.components.inputs.DSDateAndTime
+import dev.opencode.designsystem.components.inputs.DSDay
+import dev.opencode.designsystem.components.inputs.DSTime
+import dev.opencode.designsystem.playground.pages.PickedSaver
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -62,5 +67,19 @@ class ComparedPagesTest {
     fun `scrolling is not something done`() {
         fun edits(scrolled: Int) = ComparedPage(null, Unit).apply { registry.registerProvider("scroll") { scrolled } }.edits()
         assertEquals(true, edits(0).sameAs(edits(40)))
+    }
+
+    @Test
+    fun `a chosen day, range and time come back from what is saved`() {
+        val day = DSDay(2025, 6, 14)
+        for (picked in listOf(
+            DSDateAndTime(),
+            DSDateAndTime(day),
+            DSDateAndTime(day, DSDay(2025, 7, 1), DSTime(9, 5)),
+            DSDateAndTime(time = DSTime(0, 0)),
+        )) {
+            val saved = with(PickedSaver) { SaverScope { true }.save(picked) }
+            assertEquals(picked, PickedSaver.restore(saved!!))
+        }
     }
 }

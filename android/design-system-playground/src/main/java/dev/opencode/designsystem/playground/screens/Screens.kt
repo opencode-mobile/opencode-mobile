@@ -190,12 +190,15 @@ internal fun ScreenCompare(
         Arrangement.spacedBy(COLUMN_GAP),
     ) {
         (listOf(look.style) + (look.library.styles - look.style)).forEach { style ->
-            Column(Modifier.width(COLUMN)) {
-                ColumnHead(style, look)
-                DSTheme(style, look.theme(style).id, look.dark) {
-                    ChromeFrame(height = SCREEN_HEIGHT, page = {}) {
-                        CompositionLocalProvider(LocalSampleState provides remember { SampleState() }) {
-                            screen.content(SampleScreenPlace(framed = true))
+            // The chosen style comes first, and what was done in a column goes with its style.
+            key(style.id) {
+                Column(Modifier.width(COLUMN)) {
+                    ColumnHead(style, look)
+                    DSTheme(style, look.theme(style).id, look.dark) {
+                        ChromeFrame(height = SCREEN_HEIGHT, page = {}) {
+                            CompositionLocalProvider(LocalSampleState provides remember { SampleState() }) {
+                                screen.content(SampleScreenPlace(framed = true))
+                            }
                         }
                     }
                 }

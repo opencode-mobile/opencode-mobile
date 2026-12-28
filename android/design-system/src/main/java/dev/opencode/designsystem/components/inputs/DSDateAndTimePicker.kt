@@ -36,6 +36,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -51,21 +52,28 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.draw.dsDisabled
+import dev.opencode.designsystem.draw.focusShape
 import dev.opencode.designsystem.draw.settle
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
+import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
+import java.text.DateFormat as JavaDateFormat
 
 enum class DSDateAndTimePickerKind { date, time, dateTime, range }
 
@@ -124,33 +132,76 @@ fun DSDateAndTimePicker(
     val now = DSDateAndTime(value, end.takeIf { kind == DSDateAndTimePickerKind.range }, time)
     val latest by rememberUpdatedState(now)
     val report by rememberUpdatedState(onChange)
-    val change = remember { { next: DSDateAndTime -> if (next != latest) report(next) } }
+    val takesInput by rememberUpdatedState(enabled)
+    val change = remember { { next: DSDateAndTime -> if (takesInput && next != latest) report(next) } }
     val hasTime = kind == DSDateAndTimePickerKind.time || kind == DSDateAndTimePickerKind.dateTime
+    val clock = if (locale == null) DateFormat.is24HourFormat(LocalContext.current) else shown.has24Hours()
     PickerTheme(style) {
         Column(
             modifier
                 .fillMaxWidth()
-                .semantics {
-                    contentDescription = accessibilityLabel
-                    isTraversalGroup = true
-                    if (!enabled) disabled()
-                }.then(if (enabled) Modifier else Modifier.unreachable())
+                .then(if (enabled) Modifier else Modifier.unreachable())
+                .focusShape(isControl = enabled, isWhole = false)
+                .semantics(enabled, accessibilityLabel) { now.asWords(kind, shown, clock) }
                 .dsDisabled(!enabled),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            val days = Days(value, end, min, max, today, shown)
-            when (kind) {
-                DSDateAndTimePickerKind.time -> Unit
-                DSDateAndTimePickerKind.range ->
-                    RangeOfDays(days, style.dayColors()) { from, to -> change(latest.copy(value = from, end = to)) }
-                else -> OneDay(days, style.dayColors()) { change(latest.copy(value = it)) }
-            }
-            if (hasTime) {
-                val clock = if (locale == null) DateFormat.is24HourFormat(LocalContext.current) else locale.has24Hours()
-                TimeOfDay(time ?: DSTime(0, 0), minuteStep, clock, style.timeColors(), fieldColors()) { change(latest.copy(time = it)) }
+            // Made anew, so that nothing half done goes on in a disabled one: a number being typed, or a hand on its way to its step.
+            key(enabled) {
+                val days = Days(value, end, min, max, today, shown)
+                when (kind) {
+                    DSDateAndTimePickerKind.time -> Unit
+                    DSDateAndTimePickerKind.range ->
+                        RangeOfDays(days, style.dayColors()) { from, to -> change(latest.copy(value = from, end = to)) }
+                    else -> OneDay(days, style.dayColors()) { change(latest.copy(value = it)) }
+                }
+                if (hasTime) {
+                    TimeOfDay(time ?: DSTime(0, 0), minuteStep, clock, style.timeColors(), fieldColors()) {
+                        change(latest.copy(time = it))
+                    }
+                }
             }
         }
     }
+}
+
+/**
+ * Enabled, a group with a [label] round the system's own elements. Disabled, one element with its [value]: what the system's parts
+ * offer to a screen reader or a switch would still change it.
+ */
+private fun Modifier.semantics(
+    enabled: Boolean,
+    label: String,
+    value: () -> String,
+): Modifier =
+    if (enabled) {
+        semantics {
+            contentDescription = label
+            isTraversalGroup = true
+        }
+    } else {
+        clearAndSetSemantics {
+            contentDescription = label
+            value().takeIf { it.isNotEmpty() }?.let { stateDescription = it }
+            disabled()
+        }
+    }
+
+/** The choice as [locale] writes it, such as "Saturday, 14 June 2025, 09:30". */
+private fun DSDateAndTime.asWords(
+    kind: DSDateAndTimePickerKind,
+    locale: Locale,
+    is24Hour: Boolean,
+): String {
+    val utc = TimeZone.getTimeZone("UTC")
+    val dates = JavaDateFormat.getDateInstance(JavaDateFormat.FULL, locale).apply { timeZone = utc }
+    val days = listOfNotNull(value, end).takeIf { kind != DSDateAndTimePickerKind.time }.orEmpty()
+    val hours =
+        time?.takeIf { kind == DSDateAndTimePickerKind.time || kind == DSDateAndTimePickerKind.dateTime }?.let {
+            val pattern = DateFormat.getBestDateTimePattern(locale, if (is24Hour) "Hm" else "hm")
+            SimpleDateFormat(pattern, locale).apply { timeZone = utc }.format(Date((it.hour * MINUTES + it.minute) * MINUTE_MILLIS))
+        }
+    return listOfNotNull(days.joinToString(" – ") { dates.format(Date(it.toMillis())) }.ifEmpty { null }, hours).joinToString(", ")
 }
 
 private class Days(
@@ -439,6 +490,7 @@ private fun fieldColors(): TimeInputColors {
 /** Takes no finger and no keyboard. */
 private fun Modifier.unreachable(): Modifier =
     focusProperties { onEnter = { cancelFocusChange() } }
+        .focusGroup()
         .pointerInput(Unit) {
             awaitPointerEventScope {
                 while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
@@ -485,6 +537,7 @@ private const val ERA_DAYS = 146_097L
 private const val EPOCH = 719_468L
 private const val DAY_MILLIS = 86_400_000L
 private const val MINUTES = 60
+private const val MINUTE_MILLIS = 60_000L
 
 /** The sizes the system draws its pickers in. A range has no height of its own: this shows a month and the start of the next. */
 private val PICKER_WIDTH = 360.dp

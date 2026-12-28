@@ -42,13 +42,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusTarget
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.isUnspecified
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
@@ -66,12 +70,14 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsPropertyReceiver
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.dismiss
+import androidx.compose.ui.semantics.focused
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
@@ -93,6 +99,7 @@ import dev.opencode.designsystem.components.primitives.DSImageState
 import dev.opencode.designsystem.components.primitives.LocalDSBareImage
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.claimFocus
+import dev.opencode.designsystem.draw.dsInsetFocusRing
 import dev.opencode.designsystem.draw.lineHeight
 import dev.opencode.designsystem.draw.rememberScrollStop
 import dev.opencode.designsystem.draw.verticalScroll
@@ -173,6 +180,29 @@ private fun ViewerPanel(
     val speed = DSTheme.motion.standardSpec<Float>()
     val focus = remember { FocusRequester() }
     FocusOnOpen(focus)
+    // Stands in for the bars while they are hidden.
+    val stand = remember { FocusRequester() }
+    var stands by remember { mutableStateOf(false) }
+    val topBar = remember { FocusRequester() }
+    var inBars by remember { mutableStateOf(false) }
+    var saved by remember { mutableStateOf(false) }
+    val keyboard = LocalInputModeManager.current.inputMode == InputMode.Keyboard
+
+    fun hideBars() {
+        val had = inBars
+        saved = had && topBar.saveFocusedChild()
+        bare = true
+        if (had) {
+            claimFocus()
+            stand.requestFocus()
+        }
+    }
+    LaunchedEffect(bare, keyboard) {
+        // Back to the button that had it. Without a keyboard the buttons take no focus.
+        if (bare || !stands || !keyboard) return@LaunchedEffect
+        claimFocus()
+        if (!saved || !topBar.restoreFocusedChild()) focus.requestFocus()
+    }
     FollowPages(pages, current, zoom, onCurrentChange)
 
     fun turn(to: Int) {
@@ -205,7 +235,13 @@ private fun ViewerPanel(
                 }
             },
             // Someone who cannot see the bars go would not find them again.
-            tap = { if (!quiet) bare = !bare },
+            tap = {
+                if (bare) {
+                    bare = false
+                } else if (!quiet) {
+                    hideBars()
+                }
+            },
             twice = { zoomTo(if (zoom.view.isZoomed) 1f else TWICE, it) },
         )
     Box(
@@ -246,8 +282,17 @@ private fun ViewerPanel(
             .focusRequester(focus)
             .focusGroup(),
     ) {
-        ViewerPages(pages, pictures, zoom, taps, { pulled }) {
+        val place =
+            Modifier
+                .focusRequester(stand)
+                .onFocusChanged { stands = it.isFocused }
+                // Until it has handed the focus back.
+                .focusProperties { canFocus = bare || stands }
+                .dsInsetFocusRing(stands && bare && keyboard, RectangleShape)
+                .focusTarget()
+        ViewerPages(pages, pictures, zoom, taps, { pulled }, place) {
             contentDescription = picture.label
+            if (bare) focused = stands
             if (pictures.size > 1) {
                 val last = pictures.size.toFloat()
                 stateDescription = labels.position(pages.currentPage + 1, pictures.size)
@@ -270,8 +315,14 @@ private fun ViewerPanel(
             }
         }
         if (turns) TurnButtons(pages.currentPage, pictures.size, labels, Modifier.onFocusChanged { onTurn = it.isFocused }, ::turn)
-        Bars(shown = !bare, onFocus = { bare = false }) { bar ->
-            Box(bar.align(Alignment.TopCenter).background(colors.bg.copy(alpha = BAR_OPACITY))) {
+        Bars(shown = { !bare }, onFocus = { inBars = it }) { bar ->
+            Box(
+                bar
+                    .align(Alignment.TopCenter)
+                    .focusRequester(topBar)
+                    .focusGroup()
+                    .background(colors.bg.copy(alpha = BAR_OPACITY)),
+            ) {
                 val zoomed = zoom.view.isZoomed
                 WithSettings("topBar", mapOf("fill" to "transparent")) {
                     DSTopBar(
@@ -336,10 +387,11 @@ private fun ViewerPages(
     zoom: ViewerZoom,
     touches: ViewerTouches,
     pulled: () -> Float,
+    modifier: Modifier,
     describe: SemanticsPropertyReceiver.() -> Unit,
 ) {
     val now by rememberUpdatedState(touches)
-    Box(Modifier.fillMaxSize().clearAndSetSemantics(describe)) {
+    Box(modifier.fillMaxSize().clearAndSetSemantics(describe)) {
         HorizontalPager(pages, Modifier.fillMaxSize(), userScrollEnabled = !zoom.view.isZoomed) { index ->
             Box(
                 Modifier
@@ -371,21 +423,25 @@ private fun WholePicture(picture: DSViewerPicture) {
     }
 }
 
-/** The bars over the picture. While they are not [shown] a touch goes through them. Focus on one of them calls [onFocus], to show them. */
+/** The bars over the picture. While they are not [shown] a touch goes through them, and nothing in them can have the focus. */
 @Composable
 private fun BoxScope.Bars(
-    shown: Boolean,
-    onFocus: () -> Unit,
+    shown: () -> Boolean,
+    onFocus: (Boolean) -> Unit,
     content: @Composable BoxScope.(Modifier) -> Unit,
 ) {
-    val opacity by animateFloatAsState(if (shown) 1f else 0f, DSTheme.motion.quickSpec(), label = "bars")
+    val isShown = shown()
+    val opacity by animateFloatAsState(if (isShown) 1f else 0f, DSTheme.motion.quickSpec(), label = "bars")
     content(
         Modifier
-            // Hidden ones keep the focus they have, but lie under the pictures, which then get the touches.
-            .zIndex(if (shown) 1f else -1f)
+            // Hidden ones lie under the pictures, which then get the touches.
+            .zIndex(if (isShown) 1f else -1f)
             .fillMaxWidth()
             .graphicsLayer { alpha = opacity.coerceIn(0f, 1f) }
-            .onFocusChanged { if (it.hasFocus) onFocus() }
+            .onFocusChanged { onFocus(it.hasFocus) }
+            .focusProperties { onEnter = { if (!shown()) cancelFocusChange() } }
+            .focusGroup()
+            .then(if (isShown) Modifier else Modifier.clearAndSetSemantics {})
             // Taps on a bar are not taps on the picture.
             .outsideTap {},
     )
