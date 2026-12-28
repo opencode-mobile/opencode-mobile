@@ -63,13 +63,13 @@ struct DSBarActionButton: View {
 
     var body: some View {
         action.decorate(AnyView(button))
-            .overlay { if action.hasBadge { DSBadge().offset(badgeOffset).allowsHitTesting(false) } }
             .disabled(!action.isEnabled)
     }
 
     private var button: DSIconButton {
         var button = DSIconButton(action.glyph, accessibilityLabel: action.label, emphasis: action.emphasis, size: .compact, action: action.action)
         button.barLook = look
+        if action.hasBadge { button.badgeOffset = badgeOffset }
         return button
     }
 }

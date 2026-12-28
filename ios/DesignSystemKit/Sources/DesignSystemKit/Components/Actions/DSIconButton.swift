@@ -21,6 +21,9 @@ public struct DSIconButton: View {
     var barLook: DSBarButtonLook?
     /// Set by a strip, whose buttons all have one size and the colour of what it is filled with.
     var cell: (side: CGFloat, color: Color)?
+    /// Set by a bar for a dot on the glyph: how far it is from the middle. It is part of the button, or a button of glass
+    /// would cover it.
+    var badgeOffset: CGSize?
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsKeepsGlyphColor) private var keepsGlyphColor
     @Environment(\.dsEndsRow) private var endsRow
@@ -58,7 +61,9 @@ public struct DSIconButton: View {
     private var plain: some View {
         let style = theme.component("iconButton")
         let side = cell?.side ?? barLook?.circle ?? style.size(size == .regular ? "size" : "sizeCompact")
-        let button = Button(action: press) { face.dsIconFrame(side) }
+        let button = Button(action: press) {
+            face.dsIconFrame(side).overlay { if let badgeOffset { DSBadge().offset(badgeOffset).allowsHitTesting(false) } }
+        }
         return Group {
             // The cells of a capsule touch, so a focus ring stays inside its own.
             if barLook?.isInCapsule == true {
