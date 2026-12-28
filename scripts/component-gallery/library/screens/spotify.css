@@ -2,4 +2,6 @@
 .screen-breath .ds-button { margin-block-start: var(--ds-space-lg); }
 .screen-breath > .ds-stack { align-items: center; }
 /* Five buttons spread over the width, in the same order in every language: playback does not turn round. */
-.screen-spotify-transport { direction: ltr; display: flex; align-items: center; justify-content: space-between; }
+.screen-spotify-transport { direction: ltr; display: flex; align-items: center; justify-content: space-between; margin-inline: calc((var(--ds-size-iconMd) - var(--ds-size-touch)) / 2); }
+/* The cover has room of its own above and below, so the buttons come to the thumb. */
+.screen-spotify-cover { padding-block: calc(var(--ds-space-xxl) + var(--ds-space-lg)) calc(var(--ds-space-xxl) + var(--ds-space-sm)); }

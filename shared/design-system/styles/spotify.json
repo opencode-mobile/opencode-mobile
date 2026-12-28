@@ -84,7 +84,7 @@
     "checkbox": { "radius": "xs", "stroke": "thin", "onColor": "accent", "mark": "check" },
     "radioGroup": { "stroke": "thin", "onColor": "accent", "mark": "dot" },
     "segmentedControl": { "radius": "full", "indicator": "solid", "track": "sunken", "stroke": "none", "height": "controlMd", "text": "label" },
-    "slider": { "track": "slim", "radius": "full", "thumb": "round", "stroke": "none", "color": "primary", "thumbSize": "small", "trackColor": "sunken" },
+    "slider": { "track": "slim", "radius": "full", "thumb": "round", "stroke": "none", "color": "primary", "thumbSize": "small", "trackColor": "strong" },
     "stepper": { "radius": "full", "stroke": "none", "fill": "tonal", "height": "controlMd" },
     "select": { "indicator": "chevron" },
     "picker": { "selection": "check", "container": "plain", "radius": "xs", "rowHeight": "row", "padY": "sm" },
@@ -129,7 +129,7 @@
     "splitPane": { "stroke": "none", "handle": "bar", "activeColor": "text" },
     "tabs": { "indicator": "underline", "text": "label", "rule": "none", "selectedColor": "text" },
     "mediaHeader": { "foot": "page" },
-    "miniPlayer": { "radius": "sm", "elevation": "low", "inset": "sm", "gap": "md", "pictureRadius": "xs", "actionSize": "controlMd", "progressTrack": "line" },
+    "miniPlayer": { "radius": "sm", "elevation": "low", "inset": "sm", "gap": "md", "pictureRadius": "xs", "actionSize": "controlMd", "progressTrack": "line", "progressColor": "primary" },
     "breadcrumbs": { "separator": "chevron", "text": "overline" },
     "toolbar": { "fill": "bg", "stroke": "none", "elevation": "none" },
     "floatingDock": { "radius": "full", "fill": "surface", "stroke": "none", "elevation": "high" },
@@ -158,7 +158,11 @@
       "action": { "text": "label" }
     },
     "topBar": {
-      "small": { "titleAlign": "center", "titleText": "label", "subtitlePlace": "above", "subtitleText": "labelSmall" }
+      "small": { "titleAlign": "center", "titleText": "label", "subtitlePlace": "above", "subtitleText": "labelSmall" },
+      "spotify.shelf": { "titleText": "title" }
+    },
+    "bottomSheet": {
+      "spotify.menu": { "grabber": "none" }
     },
     "listItem": {
       "strong": { "titleText": "bodyStrong", "iconContainer": "tonal" }
