@@ -17,6 +17,8 @@
   const places = (ctx, selected) => ctx.render("tabBar", { selected, items: [["home", "Start"], ["receipt", "Trips"], ["user", "Me"]].map(([glyph, label]) => ({ glyph, label })) });
   /** Rows with a line between them, which the rows on the home page do not have. */
   const lined = (ctx, items) => ctx.render("listGroup", { look: "ruled", header: "", footer: "", rows: items });
+  /** The same drawing with room round it, as the small pictures of past trips have. */
+  const roomy = (source) => drawing(112, 112, `<svg x="24" y="36" width="64" height="40" viewBox="0 0 64 40">${decodeURIComponent(source.slice(source.indexOf(",") + 1)).replace(/^<svg[^>]*>|<\/svg>$/g, "")}</svg>`);
   const picture = (ctx, source) => ctx.render("image", { source, ratio: "square", fit: "contain", accessibilityLabel: "" });
   defineScreen({
     id: "refBoltHome",
@@ -25,10 +27,10 @@
     render: (ctx) => screen(ctx, {
       bottomBar: places(ctx, 0),
       content: column(ctx, [
-        carousel(ctx, 340, "News", [["bell", "The north quay is open again", "Boats leave from both sides"], ["gift", "A lantern for every tenth trip", "Fetch it at any pier"]].map(([glyph, title, body]) => ctx.render("inlineNotice", { tone: "info", glyph, title, body, action: "dismiss" }))),
+        carousel(ctx, 347, "News", [["bell", "The north quay is open again", "Boats leave from both sides"], ["gift", "A lantern for every tenth trip", "Fetch it at any pier"]].map(([glyph, title, body]) => ctx.render("inlineNotice", { tone: "info", glyph, title, body, action: "dismiss" }))),
         text(ctx, "title", "Out before the rain?"),
         ctx.render("grid", { columns: "two", items: [["Cars", "With a driver", vehicle("#dfe4e2")], ["Boats", "Row it yourself", ROWBOAT], ["Sledges", "In the snow", SLEDGE], ["Balloons", "On calm mornings", BALLOON, { label: "New", tone: "accent", accessibilityLabel: "New" }]].map(([title, caption, source, badge]) => `<div class="screen-bolt-way">${ctx.render("surface", { level: "sunken", corner: "sm", content: ctx.render("mediaTile", { shape: "wide", align: "center", title, caption, source, badge }) })}</div>`) }),
-        ctx.render("actionTile", { layout: "inline", glyph: "search", label: "Which pier?", caption: "", trailing: ctx.render("button", { look: "onPicture", size: "compact", emphasis: "secondary", leadingIcon: "clock", label: "At dusk" }) }),
+        ctx.render("actionTile", { layout: "inline", glyph: "search", label: "Which pier?", caption: "", trailing: ctx.render("button", { look: "bolt.later", size: "compact", emphasis: "secondary", leadingIcon: "calendarClock", label: "At dusk" }) }),
         rows(ctx, [placeRow("bookmark", "Lantern Museum", "4 Cooper Lane"), placeRow("music", "Harbour bandstand", "Pier 9, east side"), placeRow("gift", "Aunt Vera", "Mill Hill 27")]),
       ]),
     }),
@@ -39,7 +41,7 @@
     title: "Trips so far",
     summary: "Made for Bolt, light. The last trip in a card with its map, and the earlier ones in rows with a picture and a price.",
     render: (ctx) => {
-      const trip = (source, title, subtitle, price) => ({ look: "bolt.trip", lines: "two", leadingSize: "large", title, subtitle, leadingSlot: picture(ctx, source), trailing: "value", trailingContent: price });
+      const trip = (source, title, subtitle, price, look = "bolt.past") => ({ look, lines: "two", leadingSize: "large", title, subtitle, leadingSlot: picture(ctx, roomy(source)), trailingSlot: text(ctx, "body", price, "muted") });
       return screen(ctx, {
         look: "roomy",
         topBar: ctx.render("topBar", { size: "large", title: "Trips", actions: [{ glyph: "sliders", label: "Choose what to show" }] }),
@@ -48,8 +50,8 @@
           ctx.render("card", {
             emphasis: "plain", media: "top", title: "", body: "",
             mediaContent: `<div class="screen-bolt-mapBox">${streets(ctx, "Map of the trip from Mill Hill to the museum")}</div>`,
-            content: ctx.render("listItem", trip(ROWBOAT, "Rowing boat, 40 min", "This morning, 9:15", "€ 6.50")),
-            actions: [{ label: "Row again", emphasis: "secondary" }],
+            content: ctx.render("listItem", trip(ROWBOAT, "Rowing boat, 40 min", "This morning, 9:15", "€ 6.50", "bolt.last")),
+            actions: [{ look: "bolt.small", label: "Row again", emphasis: "secondary" }],
           }),
           lined(ctx, [trip(ROWBOAT, "Rowing boat, 25 min", "Sunday, 16:40", "€ 4.20"), trip(SLEDGE, "Sledge, two hills", "Saturday, 11:05", "€ 3.00"), trip(vehicle("#6b7773"), "Heron, 18 min", "3 November, 20:30", "€ 9.10"), trip(vehicle("#dfe4e2", true), "Goose, 31 min", "28 October, 8:00", "€ 14.75")]),
         ]),
@@ -63,7 +65,7 @@
     summary: "Made for Bolt, light. A name with a rating, rows with a line between them, and a second block of rows after a band.",
     render: (ctx) => {
       const more = (glyph, title) => ({ look: "plain", title, leading: "icon", leadingContent: glyph, trailing: "chevron" });
-      const offer = (glyph, title, subtitle, count) => ({ ...more(glyph, title), lines: "two", subtitle, ...(count ? { trailing: "none", trailingSlot: ctx.render("badge", { kind: "count", tone: "accent", count }) + ctx.render("icon", { glyph: "chevronRight", tone: "muted", size: "medium" }) } : {}) });
+      const offer = (glyph, title, subtitle, count) => ({ ...more(glyph, title), look: "bolt.place", lines: "two", subtitle, ...(count ? { trailing: "none", trailingSlot: ctx.render("badge", { kind: "count", tone: "accent", count }) + ctx.render("icon", { glyph: "chevronRight", tone: "muted", size: "large" }) } : {}) });
       return screen(ctx, {
         look: "roomy",
         topBar: ctx.render("topBar", { size: "large", title: "Me", actions: [] }),
@@ -84,7 +86,7 @@
     summary: "Made for Bolt, light. Two fields for the ends of a trip, the second one in use, and places with how far they are.",
     render: (ctx) => {
       const end = (field, glyph, name) => `<div class="screen-bolt-end">${ctx.render("textInput", { adornment: "leadingIcon", ...field })}${ctx.render("iconButton", { emphasis: "tertiary", glyph, accessibilityLabel: name })}</div>`;
-      const place = (glyph, title, subtitle, far) => ({ look: "plain", lines: "two", title, subtitle, leading: "icon", leadingContent: glyph, trailing: "value", trailingContent: far });
+      const place = (glyph, title, subtitle, far) => ({ look: "bolt.place", lines: "two", title, subtitle, leading: "icon", leadingContent: glyph, trailing: "value", trailingContent: far });
       return screen(ctx, {
         look: "roomy",
         topBar: ctx.render("topBar", { leading: "close", leadingAction: { look: "bolt.bare" }, title: "Crossing", actions: [] }),

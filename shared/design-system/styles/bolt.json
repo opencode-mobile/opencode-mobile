@@ -123,7 +123,9 @@
   "looks": {
     "button": {
       "accent": { "secondaryFill": "soft" },
-      "onPicture": { "secondaryFill": "surface" }
+      "onPicture": { "secondaryFill": "surface" },
+      "bolt.later": { "secondaryFill": "surface", "radius": "sm", "text": "caption" },
+      "bolt.small": { "text": "label" }
     },
     "iconButton": {
       "quiet": { "tertiaryColor": "textMuted" },
@@ -131,8 +133,11 @@
       "onPicture": { "secondaryFill": "surface" }
     },
     "listItem": {
-      "disc": { "iconContainer": "tonal", "iconRadius": "sm" },
-      "plain": { "iconContainer": "none", "leadingGlyph": "iconLg", "chevronSize": "iconMd" },
+      "disc": { "iconContainer": "tonal", "iconRadius": "sm", "leadingColor": "textMuted" },
+      "plain": { "iconContainer": "none", "leadingGlyph": "iconLg", "chevronSize": "iconLg" },
+      "bolt.place": { "iconContainer": "none", "leadingGlyph": "iconLg", "chevronSize": "iconLg", "padY": "md" },
+      "bolt.past": { "padY": "lg", "trailingAlign": "title" },
+      "bolt.last": { "padY": "none", "trailingAlign": "title" },
       "roomy": { "padY": "md" },
       "strong": { "titleText": "heading", "padY": "md" },
       "bolt.trip": { "padY": "md", "trailingAlign": "title" }
