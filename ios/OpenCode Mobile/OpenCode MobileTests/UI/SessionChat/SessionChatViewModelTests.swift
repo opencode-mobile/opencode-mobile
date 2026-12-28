@@ -227,6 +227,42 @@ struct SessionChatViewModelTests {
         #expect(ordered.map(\.id) == ["root-request", "child-request", "new-child-request"])
     }
 
+    // `makeViewModel` calls `startObserving()`, and nothing below suspends: what these tests
+    // read is what the first frame paints.
+    @Test func openingRunningSession_showsTheTurnBeforeAnyStreamDelivers() {
+        let viewModel = makeViewModel(sessionStatusLiveStore: HeldStatusLiveStore(
+            snapshot: SessionActivitySnapshot(
+                entries: ["ses-1": SessionActivityEntry(activity: .running, source: .server, observedAtMs: 0)],
+                seeded: true
+            )
+        ))
+        defer { viewModel.stopObserving() }
+
+        #expect(viewModel.uiState.workingIndicatorLabel != nil)
+    }
+
+    @Test func openingSessionNeedingInput_showsItsPromptsBeforeAnyStreamDelivers() {
+        // Another session's request must not hold back the open session's own.
+        let viewModel = makeViewModel(
+            permissionLiveStore: HeldPermissionLiveStore(requests: [
+                permissionRequest(id: "permission-other", sessionID: "ses-other"),
+                permissionRequest(id: "permission-1", sessionID: "ses-1"),
+            ])
+        )
+        defer { viewModel.stopObserving() }
+
+        #expect(viewModel.uiState.permissionRequest?.id == "permission-1")
+        #expect(viewModel.uiState.permissionQueueCount == 1)
+    }
+
+    @Test func openingSession_withNothingHeld_staysIdleUntilTheStreamsDeliver() {
+        let viewModel = makeViewModel(sessionStatusLiveStore: HeldStatusLiveStore(snapshot: nil))
+        defer { viewModel.stopObserving() }
+
+        #expect(viewModel.uiState.workingIndicatorLabel == nil)
+        #expect(viewModel.uiState.permissionRequest == nil)
+    }
+
     @Test func stalePermissionResponse_refreshesAndUsesWorktree() async {
         let request = permissionRequest(id: "permission-1", sessionID: "ses-1")
         let sessionRepository = FakeChatSessionRepository(
@@ -6722,6 +6758,7 @@ struct SessionChatViewModelTests {
         sessionRepository: FakeChatSessionRepository? = nil,
         permissionLiveStore: (any PermissionLiveStore)? = nil,
         questionLiveStore: (any QuestionLiveStore)? = nil,
+        sessionStatusLiveStore: (any SessionStatusLiveStore)? = nil,
         sessionID: String = "ses-1",
         sessionTitle: String = "Title",
         serverProtocol: ServerProtocol = .v1,
@@ -6744,7 +6781,7 @@ struct SessionChatViewModelTests {
         // Mutations (send/rename/fork/new/permissions) require Connected; default fakes start Idle.
         eventStream.setConnectionState(.connected)
         let sessionRepository = sessionRepository ?? FakeChatSessionRepository()
-        let sessionStatusLiveStore = DefaultSessionStatusLiveStore(
+        let sessionStatusLiveStore = sessionStatusLiveStore ?? DefaultSessionStatusLiveStore(
             sessionRepository: sessionRepository,
             eventStream: eventStream
         )
@@ -8011,6 +8048,34 @@ private final class FakePermissionLiveStore: PermissionLiveStore {
         }
     }
 
+    func clearCache() {}
+}
+
+/// Holds a value and never delivers it through the stream.
+@MainActor
+private final class HeldPermissionLiveStore: PermissionLiveStore {
+    private let requests: [PermissionRequest]
+
+    init(requests: [PermissionRequest]) {
+        self.requests = requests
+    }
+
+    func observePermissions(directory: String) -> AsyncStream<[PermissionRequest]> { AsyncStream { _ in } }
+    func currentPermissions(directory: String) -> [PermissionRequest]? { requests }
+    func clearCache() {}
+}
+
+/// Holds a value and never delivers it through the stream.
+@MainActor
+private final class HeldStatusLiveStore: SessionStatusLiveStore {
+    private let snapshot: SessionActivitySnapshot?
+
+    init(snapshot: SessionActivitySnapshot?) {
+        self.snapshot = snapshot
+    }
+
+    func observeActivity(directory: String) -> AsyncStream<SessionActivitySnapshot> { AsyncStream { _ in } }
+    func currentActivity(directory: String) -> SessionActivitySnapshot? { snapshot }
     func clearCache() {}
 }
 
