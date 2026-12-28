@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.actions.DSButtonEmphasis
@@ -14,6 +15,7 @@ import dev.opencode.designsystem.components.actions.LocalDSInMessage
 import dev.opencode.designsystem.components.actions.LocalDSOnBar
 import dev.opencode.designsystem.components.actions.buttonFill
 import dev.opencode.designsystem.components.actions.fabFill
+import dev.opencode.designsystem.components.actions.fabSide
 import dev.opencode.designsystem.components.actions.height
 import dev.opencode.designsystem.components.actions.iconButtonFill
 import dev.opencode.designsystem.components.actions.iconButtonLabelColor
@@ -65,6 +67,7 @@ import dev.opencode.designsystem.components.lists.titleColor
 import dev.opencode.designsystem.components.navigation.BarButtonLook
 import dev.opencode.designsystem.components.navigation.CountPlace
 import dev.opencode.designsystem.components.navigation.DSBarAction
+import dev.opencode.designsystem.components.navigation.DSMediaHeaderHeight
 import dev.opencode.designsystem.components.navigation.actionGroups
 import dev.opencode.designsystem.components.navigation.backGlyph
 import dev.opencode.designsystem.components.navigation.barButtonLook
@@ -73,11 +76,13 @@ import dev.opencode.designsystem.components.navigation.barHang
 import dev.opencode.designsystem.components.navigation.between
 import dev.opencode.designsystem.components.navigation.circleFill
 import dev.opencode.designsystem.components.navigation.countPlace
+import dev.opencode.designsystem.components.navigation.dockButtonFill
 import dev.opencode.designsystem.components.navigation.eyebrowColor
 import dev.opencode.designsystem.components.navigation.fadeStops
 import dev.opencode.designsystem.components.navigation.headerIconSize
 import dev.opencode.designsystem.components.navigation.itemText
 import dev.opencode.designsystem.components.navigation.moreLeadingGap
+import dev.opencode.designsystem.components.navigation.on
 import dev.opencode.designsystem.components.navigation.pictureGlyph
 import dev.opencode.designsystem.components.navigation.pillFill
 import dev.opencode.designsystem.components.navigation.selectedColors
@@ -239,11 +244,6 @@ class SettingLooksTest {
         val edges = listOf("none", "hairline").map { stroke -> look("fab", "color" to "surface", "stroke" to stroke) { it.fabFill() } }
         assertEquals(listOf(strokes.none, strokes.hairline).map { DSFill(colors.surfaceRaised, colors.text, colors.border, it) }, edges)
         assertEquals(colors.primary, look("fab", "color" to "primary") { it.fabFill() }.background)
-    }
-
-    @Test
-    fun `a fill that is not drawn yet is a surface and does not stop a debug build`() {
-        assertEquals(colors.surface, look("button") { dsFill("primary", DSTone.neutral) }.background)
     }
 
     @Test
@@ -844,6 +844,44 @@ class SettingLooksTest {
         ) = look("tabs", "pillFill" to fill, "selectedColor" to color) { it.pillFill(selectedColors(color)) }
         assertEquals(listOf(colors.surfaceSunken, colors.bgSubtle), listOf("auto", "subtle").map { pill(it, "text") })
         assertEquals(colors.accentSoft, pill("subtle", "accent"))
+    }
+
+    @Test
+    fun `a dock in the primary colour swaps with its primary action`() {
+        assertEquals(DSFill(colors.primary, colors.onPrimary), look("floatingDock") { dsFill("primary") }.copy(border = Color.Transparent))
+        val inks = DSIconButtonEmphasis.entries.filter { it != DSIconButtonEmphasis.danger && it != DSIconButtonEmphasis.secondary }
+        val onPrimary = inks.associateWith { look("iconButton") { button -> button.dockButtonFill(it, "primary") } }
+        assertEquals(colors.onPrimary to colors.primary, onPrimary.getValue(DSIconButtonEmphasis.primary).run { background to content })
+        assertEquals(colors.onPrimary, onPrimary.getValue(DSIconButtonEmphasis.tertiary).content)
+        assertEquals(colors.text, look("iconButton") { it.dockButtonFill(DSIconButtonEmphasis.tertiary, "surface") }.content)
+    }
+
+    @Test
+    fun `a dock with labels is never glass`() {
+        val materials =
+            listOf("none", "below").map { labels ->
+                look("floatingDock", "material" to "glass", "fill" to "surface", "labels" to labels) { it.asksForGlass("material") }
+            }
+        assertEquals(listOf(true, false), materials)
+    }
+
+    @Test
+    fun `a round button and a header's picture take a size between two steps`() {
+        fun side(id: String): Pair<Dp, Dp> {
+            var sides = 0.dp to 0.dp
+            compose {
+                DSTheme(bundledLibrary().style(id), dark = true) {
+                    sides =
+                        DSTheme.component("fab").fabSide() to DSTheme.size.controlLg + DSTheme.space.sm
+                }
+            }
+            return sides
+        }
+        assertEquals(listOf(47.dp, 47.dp), listOf("linear", "zalando").map { side(it).first })
+        assertEquals(side("opencode").second, side("opencode").first)
+        assertEquals(listOf(384.dp, 400.dp), listOf(384.dp, 400.dp).map { DSMediaHeaderHeight.regular.on(412.dp, 900.dp, it) })
+        assertEquals("no taller than the page is wide", 360.dp, DSMediaHeaderHeight.regular.on(360.dp, 900.dp, 384.dp))
+        assertEquals("only a regular one", DSMediaHeaderHeight.tall.on(412.dp, 900.dp), DSMediaHeaderHeight.tall.on(412.dp, 900.dp, 384.dp))
     }
 
     /** What [read] gives for [component] in the sample style with these [settings]. */

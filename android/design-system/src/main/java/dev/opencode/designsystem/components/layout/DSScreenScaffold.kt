@@ -76,8 +76,10 @@ import androidx.compose.ui.unit.offset
 import dev.opencode.designsystem.components.actions.LocalSwipedRows
 import dev.opencode.designsystem.components.actions.SwipedRows
 import dev.opencode.designsystem.components.actions.closesSwipedRow
+import dev.opencode.designsystem.components.actions.fabSide
 import dev.opencode.designsystem.components.navigation.DSPlacesFocus
 import dev.opencode.designsystem.components.navigation.HeaderPlace
+import dev.opencode.designsystem.components.navigation.LocalDSDockInset
 import dev.opencode.designsystem.components.navigation.LocalDSHeaderPlace
 import dev.opencode.designsystem.components.navigation.LocalDSPlacesFocus
 import dev.opencode.designsystem.components.overlays.LocalDSSheetHost
@@ -404,7 +406,7 @@ private fun ScaffoldBody(
     val bar: @Composable () -> Unit = {
         // The button is as wide as a regular Floating Action Button.
         val between = if (barFloats) tabBar.space("besideGap") else space.sm
-        val room = if (besideBar == null) space.none else aside + DSTheme.size.controlLg + space.sm + between
+        val room = if (besideBar == null) space.none else aside + DSTheme.component("fab").fabSide() + between
         if (bottomBar != null) {
             // One that rises stands on the keyboard and has no system bar under it.
             Box(if (kind.stays) Modifier else Modifier.consumeWindowInsets(ime), propagateMinConstraints = true) {
@@ -463,7 +465,20 @@ private fun ScaffoldBody(
                     { if (kind.fadesBehind) Spacer(Modifier.fadesBehindBar(color, space.xxl)) },
                     { if (stacks) floats.top?.let { Behind(covers) { InPlace(-1f) { FloatingRow(RowFields(), it) } } } },
                     { if (stacks) floats.start?.let { Behind(covers) { InPlace(1f, floats.attached(atEnd = false), it) } } },
-                    { if (stacks) floats.center?.let { Behind(covers) { InPlace(2f, content = it) } } },
+                    {
+                        if (stacks) {
+                            floats.center?.let {
+                                Behind(covers) {
+                                    InPlace(2f) {
+                                        CompositionLocalProvider(
+                                            LocalDSDockInset provides padX,
+                                            content = it,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    },
                     {
                         if (stacks && corners.isNotEmpty()) {
                             Behind(covers) {

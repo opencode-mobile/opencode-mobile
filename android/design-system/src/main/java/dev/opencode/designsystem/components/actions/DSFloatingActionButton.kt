@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import dev.opencode.designsystem.components.layout.FillsRow
 import dev.opencode.designsystem.components.layout.LocalDSAttachedAtEnd
 import dev.opencode.designsystem.draw.DSFill
@@ -59,7 +60,7 @@ fun DSFloatingActionButton(
         when {
             small -> DSTheme.size.controlMd
             fills -> DSTheme.size.controlLg
-            else -> DSTheme.size.controlLg + space.sm
+            else -> style.fabSide()
         }
     val padding =
         when {
@@ -100,6 +101,10 @@ private fun RoundedCornerShape.attached(atEnd: Boolean?): RoundedCornerShape =
         true -> RoundedCornerShape(topStart = topStart, topEnd = CornerSize(0), bottomEnd = CornerSize(0), bottomStart = bottomStart)
         false -> RoundedCornerShape(topStart = CornerSize(0), topEnd = topEnd, bottomEnd = bottomEnd, bottomStart = CornerSize(0))
     }
+
+/** The side of a `regular` button that does not fill the width. */
+@Composable
+internal fun DSComponentStyle.fabSide(): Dp = sizeBetween("size") ?: (DSTheme.size.controlLg + DSTheme.space.sm)
 
 @Composable
 internal fun DSComponentStyle.fabFill(): DSFill =

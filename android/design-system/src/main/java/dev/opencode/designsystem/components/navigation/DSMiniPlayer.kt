@@ -43,10 +43,12 @@ import dev.opencode.designsystem.components.primitives.DSImage
 import dev.opencode.designsystem.components.primitives.LocalDSBareImage
 import dev.opencode.designsystem.components.primitives.LocalDSImageShape
 import dev.opencode.designsystem.draw.DSFill
+import dev.opencode.designsystem.draw.DSFillMaterial
 import dev.opencode.designsystem.draw.DSForcedState
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSInteractionState
 import dev.opencode.designsystem.draw.DSLabel
+import dev.opencode.designsystem.draw.DSOnTint
 import dev.opencode.designsystem.draw.DSPressable
 import dev.opencode.designsystem.draw.DSTone
 import dev.opencode.designsystem.draw.asGround
@@ -55,6 +57,7 @@ import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.materialFill
 import dev.opencode.designsystem.draw.outset
 import dev.opencode.designsystem.draw.rememberDSPress
+import dev.opencode.designsystem.draw.tinted
 import dev.opencode.designsystem.draw.trackThickness
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSComponentStyle
@@ -62,12 +65,16 @@ import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.LocalDSContentColor
 import dev.opencode.designsystem.theme.dsShape
 
+/** The colour of an action: `accent` is for one that is on, such as Saved. Its glyph and its label say so too. */
+enum class DSMiniPlayerActionTone { default, accent }
+
 /** One icon button of a [DSMiniPlayer]. */
 @Immutable
 class DSMiniPlayerAction(
     val glyph: DSGlyph,
     val label: String,
     val glyphFill: DSIconFill = DSIconFill.outline,
+    val tone: DSMiniPlayerActionTone = DSMiniPlayerActionTone.default,
     val onClick: () -> Unit,
 )
 
@@ -76,6 +83,9 @@ class DSMiniPlayerAction(
  * one to three [actions] runs [onClick]. The last action is the main one: the others give way to the words when there is little
  * room. A screen reader reads the title and the subtitle, or [accessibilityLabel] in their place, then the actions and the
  * [progress], a fraction from 0 to 1. Without one there is no bar.
+ *
+ * [tint] is a colour taken from the picture, for the mode the page is in. It is the ground of the strip as far as the words can be read on
+ * it: the rest is the page's own colour.
  */
 @Composable
 fun DSMiniPlayer(
@@ -87,10 +97,19 @@ fun DSMiniPlayer(
     subtitle: String? = null,
     progress: Float? = null,
     accessibilityLabel: String? = null,
+    tint: Color? = null,
 ) {
     val style = DSTheme.component("miniPlayer")
-    val fill = style.materialFill("material", dsFill(style.option("fill"), stroke = style.stroke("stroke")).asGround())
-    val subtitleColor = if (style.option("fill") == "inverse") fill.faded() else DSTheme.colors.textMuted
+    val hasAccent = actions.any { it.tone == DSMiniPlayerActionTone.accent }
+    val fill = style.stripFill(tint, hasAccent)
+    val subtitleColor =
+        when {
+            tint != null -> DSTheme.colors.text.copy(alpha = ON_TINT)
+            style.option("fill") == "inverse" -> fill.faded()
+            else -> DSTheme.colors.textMuted
+        }
+    // On inverse and on glass nothing vouches for the colour.
+    val lit = DSTheme.colors.accentText.takeIf { fill.showsAccent(style.option("fill") == "inverse" && tint == null) }
     val name = accessibilityLabel ?: listOfNotNull(title, subtitle?.ifEmpty { null }).joinToString()
     // The scaffold's strip is as wide as the page's content.
     val reach = LocalDSStripMargin.current?.let { it - style.space("inset") } ?: 0.dp
@@ -108,11 +127,26 @@ fun DSMiniPlayer(
     ) {
         // What holds the strip pressed or focused does not hold what is in it.
         DSForcedState(DSInteractionState.enabled) {
-            Strip(source, title, subtitle, actions, style, subtitleColor)
+            Strip(source, title, subtitle, actions, style, subtitleColor, lit)
             progress?.let { PlayerProgress(it, title, style) }
         }
     }
 }
+
+/** The ground of the strip: the style's, or what a [tint] makes of the page's colour, on which one that is on [hasAccent] too. */
+@Composable
+internal fun DSComponentStyle.stripFill(
+    tint: Color?,
+    hasAccent: Boolean,
+): DSFill {
+    val stroke = stroke("stroke")
+    if (tint == null) return materialFill("material", dsFill(option("fill"), stroke = stroke).asGround())
+    val colors = DSTheme.colors
+    val on = listOfNotNull(DSOnTint(colors.text.copy(alpha = ON_TINT)), DSOnTint(colors.accentText, MARK).takeIf { hasAccent })
+    return DSFill(colors.tinted(tint, on), colors.text, colors.border, stroke)
+}
+
+internal fun DSFill.showsAccent(isInverse: Boolean): Boolean = !isInverse && material == DSFillMaterial.solid
 
 private fun DSFill.faded(): Color = content.copy(alpha = content.alpha * INVERSE_MUTED)
 
@@ -124,6 +158,7 @@ private fun Strip(
     actions: List<DSMiniPlayerAction>,
     style: DSComponentStyle,
     subtitleColor: Color,
+    accent: Color?,
 ) {
     val picture = style.size("pictureSize")
     val padding = style.space("padding")
@@ -140,7 +175,7 @@ private fun Strip(
                         DSLabel(subtitle, style.text("subtitleText"), Modifier.clearAndSetSemantics {}, subtitleColor, maxLines = 1)
                     }
                 },
-                { Actions(actions, side, shown) },
+                { Actions(actions, side, shown, accent) },
             ),
         modifier = Modifier.fillMaxWidth().height(picture + padding * 2),
     ) { (pictures, titles, subtitles, buttons), constraints ->
@@ -198,6 +233,8 @@ private fun Actions(
     actions: List<DSMiniPlayerAction>,
     side: Dp,
     shown: ShownActions,
+    /** The colour of one that is on, null where it is drawn as the others. */
+    accent: Color?,
 ) {
     val main = remember { FocusRequester() }
     LaunchedEffect(shown, actions.size) {
@@ -211,10 +248,11 @@ private fun Actions(
     actions.forEachIndexed { index, action ->
         key(index) {
             val last = if (index == actions.lastIndex) Modifier.focusRequester(main) else Modifier
+            val ink = accent?.takeIf { action.tone == DSMiniPlayerActionTone.accent } ?: LocalDSContentColor.current
             IconButtonFrame(
                 accessibilityLabel = action.label,
                 onClick = action.onClick,
-                fill = dsFill("ghost").copy(content = LocalDSContentColor.current),
+                fill = dsFill("ghost").copy(content = ink),
                 shape = DSTheme.component("iconButton").shape("radius"),
                 side = side,
                 elevation = DSTheme.elevation.none,
@@ -277,6 +315,12 @@ private fun BoxScope.PlayerProgress(
 
 /** The width the words keep. */
 private val LEAST_WORDS = 96.dp
+
+/** How much of the text colour a subtitle has on a tint. */
+private const val ON_TINT = 0.8f
+
+/** The least contrast of a glyph with what is behind it. */
+private const val MARK = 3f
 
 /** How much of the content colour a subtitle has on `inverse`. */
 private const val INVERSE_MUTED = 0.7f

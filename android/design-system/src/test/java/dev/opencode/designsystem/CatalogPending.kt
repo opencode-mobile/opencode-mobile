@@ -19,31 +19,24 @@ internal object CatalogPending {
 
     val content =
         setOf(
-            "miniPlayer.tint",
-            "mediaHeader.tint",
             "bottomSheet.accessibilityLabel",
         )
 
     val settings =
         setOf(
             "screenScaffold.pageRadius",
-            "floatingDock.labels",
-            "floatingDock.width",
             "screenScaffold.statusFill",
             "bottomSheet.foot",
         )
 
     /** New words of a setting that is read already. No test here sees them: whoever draws one takes it off by hand. */
-    val settingValues =
-        setOf(
-            "floatingDock.fill: primary",
-        )
+    val settingValues = emptySet<String>()
 
     /** Owed too, but no test can see it. Whoever draws it takes it off by hand. */
-    val byHand = setOf("miniPlayer.actions.tone")
+    val byHand = emptySet<String>()
 
     /** Sizes between two steps that no component asks for yet. */
-    val between = setOf("fab.size", "mediaHeader.height")
+    val between = emptySet<String>()
 
     /** What has looks and does not take one yet. */
     val looks = emptySet<String>()

@@ -15,6 +15,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.actions.DSButton
@@ -47,6 +48,7 @@ import dev.opencode.designsystem.components.navigation.DSMediaHeaderHeight
 import dev.opencode.designsystem.components.navigation.DSMediaHeaderTitlePlace
 import dev.opencode.designsystem.components.navigation.DSMiniPlayer
 import dev.opencode.designsystem.components.navigation.DSMiniPlayerAction
+import dev.opencode.designsystem.components.navigation.DSMiniPlayerActionTone
 import dev.opencode.designsystem.components.navigation.DSPageHeader
 import dev.opencode.designsystem.components.navigation.DSPageHeaderIcon
 import dev.opencode.designsystem.components.navigation.DSPageHeaderSize
@@ -124,7 +126,7 @@ val NavigationPages: PageMap =
         "miniPlayer" to
             ComponentSample(wide, extra = { MiniPlayers() }, settings = { MiniPlayerSettings() }) { SamplePlayer() },
         "floatingDock" to
-            ComponentSample(extra = { DockOverAScreen() }, settings = { SettingSection("floatingDock", "material") { SampleDock() } }) {
+            ComponentSample(extra = { DockOverAScreen() }, settings = { DockSettings() }) {
                 SampleDock()
             },
     )
@@ -166,7 +168,10 @@ private fun SamplePlayer(
     actions: List<DSMiniPlayerAction> = playerActions,
     title: String = "Night Ferry",
     subtitle: String = "Low Tide Club",
-) = DSMiniPlayer(DSSamplePicture.all[5], title, actions, {}, subtitle = subtitle, progress = progress)
+    tint: Color? = null,
+) = DSMiniPlayer(DSSamplePicture.all[5], title, actions, {}, subtitle = subtitle, progress = progress, tint = tint)
+
+private val playerTint = Color(0xFF476B67)
 
 @Composable
 private fun MiniPlayers() {
@@ -178,6 +183,15 @@ private fun MiniPlayers() {
         WideSpecimen("one") { SamplePlayer(actions = listOf(pause)) }
         WideSpecimen("two") { SamplePlayer(actions = listOf(playerActions[1], pause)) }
     }
+    Block("an action in the accent tone") {
+        val saved = DSMiniPlayerAction(DSGlyph.bookmark, "Saved", DSIconFill.solid, DSMiniPlayerActionTone.accent) {}
+        listOf(null, playerTint).forEach { tint ->
+            WideSpecimen(if (tint == null) "plain" else "tint") {
+                SamplePlayer(actions = listOf(playerActions[0], saved, playerActions[2]), tint = tint)
+            }
+        }
+    }
+    Block("tint") { SamplePlayer(tint = playerTint) }
     Block("long words") {
         OnBackdrop { SamplePlayer(title = "The long way round the lighthouse", subtitle = "Slow Radio from the Northern Islands") }
     }
@@ -417,6 +431,15 @@ private fun MediaHeaderSettings() {
     SettingSection("mediaHeader", "titleAlign") { HeadedPage(hasAvatar = true) }
     SettingSection("mediaHeader", "subtitlePlace") { HeadedPage() }
     SettingSection("mediaHeader", "foot", with = mapOf("pageRadius" to "none")) { HeadedPage() }
+    val tinted = mapOf("pageRadius" to "none", "foot" to "page")
+    SettingSection("mediaHeader", "foot", hint = "With a tint.", values = listOf("page"), with = tinted) {
+        HeadedPage(tint = Color(0xFF501F19))
+        HeadedPage(
+            DSMediaHeaderHeight.short,
+            title = "Lighthousekeepersassociation and the long way home by the old canal",
+            tint = Color(0xFF501F19),
+        )
+    }
     SettingSection("mediaHeader", "titleText", values = listOf("title", "display")) { HeadedPage() }
     SettingSection("mediaHeader", "subtitleText", values = listOf("caption", "body")) { HeadedPage() }
 }
@@ -430,6 +453,7 @@ internal fun HeadedPage(
     hasAvatar: Boolean = false,
     isScrolled: Boolean = false,
     look: DSMediaHeaderLook? = null,
+    tint: Color? = null,
 ) = ChromeFrame(height = 640.dp, page = {}) {
     val start = with(LocalDensity.current) { 420.dp.roundToPx() }
     val scroll = rememberScrollState(if (isScrolled) start else 0)
@@ -445,6 +469,7 @@ internal fun HeadedPage(
             leadingLabel = "Back",
             actions = listOf(DSBarAction(DSGlyph.bookmark, "Save") {}, DSBarAction(DSGlyph.share, "Share") {}),
             look = look,
+            tint = tint,
         )
         repeat(3) { SampleRows() }
     }
@@ -556,6 +581,20 @@ private fun ToolbarSettings() {
         ChromeFrame(height = 300.dp, page = {}) {
             DSScreenScaffold(bottomBar = { DSToolbar(edits, accessibilityLabel = "Page actions") }) { repeat(3) { SampleRows() } }
         }
+    }
+}
+
+@Composable
+private fun DockSettings() {
+    listOf("material", "fill", "labels", "width").forEach { key -> SettingSection("floatingDock", key) { SampleDock() } }
+    SettingSection(
+        "floatingDock",
+        "width",
+        hint = "In a scaffold, with labels.",
+        with = mapOf("labels" to "below", "fill" to "primary"),
+        overAPage = true,
+    ) {
+        ChromeFrame(height = 300.dp, page = {}) { DSScreenScaffold(floatingCenter = { SampleDock() }) { repeat(3) { SampleRows() } } }
     }
 }
 

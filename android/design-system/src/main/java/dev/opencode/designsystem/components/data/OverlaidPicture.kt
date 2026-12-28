@@ -82,6 +82,8 @@ internal fun OverlaidPicture(
     topRoom: Dp = DSTheme.space.none,
     /** What the picture runs out into at its lower edge: over [padBottom] under words on it, or over a fade of its own. */
     runsInto: Color? = null,
+    /** The shade under the words where it is not the colour of the page. */
+    shade: Color? = null,
 ) {
     var shape by remember { mutableStateOf<Shape>(RectangleShape) }
     val apart = DSTheme.space.sm
@@ -97,7 +99,7 @@ internal fun OverlaidPicture(
                         Box(mute.semantics { traversalIndex = 0f }, propagateMinConstraints = true) { picture() }
                     }
                 },
-                { if (words != null) OnPicture(dark) { Spacer(Modifier.pictureShade(DSTheme.colors.shade, fade, atTop)) } },
+                { if (words != null) OnPicture(dark) { Spacer(Modifier.pictureShade(shade ?: DSTheme.colors.shade, fade, atTop)) } },
                 { if (words != null) OnPicture(dark) { Box(mute.semantics { traversalIndex = 1f }) { words() } } },
                 {
                     if (words != null) {

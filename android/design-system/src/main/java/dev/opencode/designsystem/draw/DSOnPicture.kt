@@ -67,7 +67,10 @@ internal fun DSButtonLook?.here(): DSButtonLook? = this ?: DSButtonLook.onPictur
 internal fun DSIconButtonLook?.here(): DSIconButtonLook? = this ?: DSIconButtonLook.onPicture.takeIf { LocalDSOnPicture.current }
 
 /** What words on a picture stand on, at its full strength. */
-internal val DSColors.shade: Color get() = bg.copy(alpha = SHADE)
+internal val DSColors.shade: Color get() = bg.shade()
+
+/** This ground as the shade under words on a picture. */
+internal fun Color.shade(): Color = copy(alpha = SHADE)
 
 /** The shade from an edge of the picture, the lower one or the one [atTop], which runs out over its last [fade] or [throughout]. */
 internal fun Modifier.pictureShade(

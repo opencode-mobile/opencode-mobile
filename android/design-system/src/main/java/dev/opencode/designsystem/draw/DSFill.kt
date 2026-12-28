@@ -115,9 +115,6 @@ private fun isSurface(
         else -> false
     }
 
-/** Fills that the catalogue has and this library does not draw yet. Whoever draws one takes it off. */
-private val NOT_DRAWN_YET = setOf("primary")
-
 internal fun DSColors.fill(
     word: String,
     tone: DSTone,
@@ -151,7 +148,7 @@ internal fun DSColors.fill(
         "sunken" -> DSFill(surfaceSunken, text, border, stroke)
         "bg" -> DSFill(bg, text, border, stroke)
         "inverse" -> DSFill(surfaceInverse, textInverse, border, stroke)
-        in NOT_DRAWN_YET -> DSFill(surface, text, border, stroke)
+        "primary" -> fill("solid", DSTone.primary, stroke, strokes, solidBorder)
         else -> {
             if (BuildConfig.DEBUG) error("Design system: unknown fill \"$word\"")
             Log.e("DesignSystem", "unknown fill \"$word\"")

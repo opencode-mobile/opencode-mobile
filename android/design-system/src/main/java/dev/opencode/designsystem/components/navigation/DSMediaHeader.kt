@@ -30,9 +30,14 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
@@ -43,6 +48,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
+import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -59,9 +66,13 @@ import dev.opencode.designsystem.components.overlays.outsideTap
 import dev.opencode.designsystem.components.primitives.LocalDSBareImage
 import dev.opencode.designsystem.components.primitives.LocalDSImageFills
 import dev.opencode.designsystem.draw.DSLabel
+import dev.opencode.designsystem.draw.DSOnTint
 import dev.opencode.designsystem.draw.LocalDSOnPicture
 import dev.opencode.designsystem.draw.OnPicture
 import dev.opencode.designsystem.draw.holdFocus
+import dev.opencode.designsystem.draw.shade
+import dev.opencode.designsystem.draw.tinted
+import dev.opencode.designsystem.spec.DSColors
 import dev.opencode.designsystem.spec.DSIconButtonLook
 import dev.opencode.designsystem.spec.DSMediaHeaderLook
 import dev.opencode.designsystem.spec.DSTypeRole
@@ -81,7 +92,8 @@ enum class DSMediaHeaderTitlePlace { over, under }
  * the [title].
  *
  * [avatar], [title] and [subtitle] stand on the picture or, with [titlePlace] `under`, are the first thing on the page, as they are when
- * they take too much of the picture. Outside a scaffold the bar stays on the picture; [scrolled] shows it as it is later.
+ * they take too much of the picture. Where the style lets the picture run out into the page, [tint] is what it runs out into: a colour taken
+ * from the picture, for the mode the page is in, as far as the words can be read on it. Outside a scaffold the bar stays on the picture; [scrolled] shows it as it is later.
  */
 @Composable
 fun DSMediaHeader(
@@ -98,6 +110,7 @@ fun DSMediaHeader(
     actions: List<DSBarItem> = emptyList(),
     scrolled: Boolean = false,
     look: DSMediaHeaderLook? = null,
+    tint: Color? = null,
 ) {
     val style = DSTheme.component("mediaHeader", look)
     val place = LocalDSHeaderPlace.current
@@ -118,6 +131,9 @@ fun DSMediaHeader(
     val over = titlePlace == DSMediaHeaderTitlePlace.over
     val runsOut = style.option("foot") == "page" && pageRadius == 0.dp
     val ground = LocalDSScreenColor.current ?: DSTheme.colors.bg
+    val tinted = if (runsOut && tint != null) DSTheme.colors.headerTint(tint) else null
+    val tintReach = DSTheme.size.touch * TINT_TOUCHES
+    val tallest = style.sizeBetween("height") ?: TALLEST_REGULAR
     val centered = style.option("titleAlign") == "center"
     val words: @Composable (Boolean) -> Unit = { avatarStandsOut ->
         HeaderWords(
@@ -135,8 +151,8 @@ fun DSMediaHeader(
     BoxWithConstraints(modifier.reachesOut(side) { place?.top ?: 0 }) {
         // Asked in here, where the scaffold has measured itself.
         val window = with(density) { (place?.pageHeight ?: whole).toDp() }
-        val tall = height.on(maxWidth, window)
-        Column {
+        val tall = height.on(maxWidth, window, tallest)
+        Column(if (tinted == null) Modifier else Modifier.tintBelow(tinted, tall, tintReach)) {
             Box {
                 OverlaidPicture(
                     picture = {
@@ -160,7 +176,8 @@ fun DSMediaHeader(
                     indicator = null,
                     outside = margin,
                     topRoom = barHeight,
-                    runsInto = ground.takeIf { runsOut },
+                    runsInto = (tinted ?: ground).takeIf { runsOut },
+                    shade = tinted?.shade(),
                 )
                 if (pageRadius > 0.dp) {
                     val flat = CornerSize(0.dp)
@@ -187,15 +204,42 @@ fun DSMediaHeader(
 internal fun DSComponentStyle.pictureGlyph(): Dp =
     option("actionGlyph").takeIf { it != "auto" }?.let { DSTheme.size[it] } ?: DSTheme.size.iconSm
 
+/** What a [tint] makes of the page's colour: the words are read on it, and `text` on its shade over any picture. */
+internal fun DSColors.headerTint(tint: Color): Color =
+    tinted(tint, on = listOf(DSOnTint(text), DSOnTint(textMuted)), shaded = listOf(DSOnTint(text)))
+
+/** From where to where a tint runs out into the page, from the top of the header: from the picture's own edge, wherever the words are. */
+internal fun tintSpan(
+    picture: Float,
+    reach: Float,
+): ClosedFloatingPointRange<Float> = picture..picture + reach
+
+/** [tint] running out into the page under a [picture] this high, behind what stands there. */
+private fun Modifier.tintBelow(
+    tint: Color,
+    picture: Dp,
+    reach: Dp,
+): Modifier =
+    drawBehind {
+        val span = tintSpan(picture.toPx(), reach.toPx())
+        val fade = Brush.verticalGradient(listOf(tint, tint.copy(alpha = 0f)), span.start, span.endInclusive)
+        drawRect(fade, Offset(0f, span.start), Size(size.width, span.endInclusive - span.start))
+    }
+
+/** A word that is wider than the page breaks at any letter and without a hyphen, whatever the style's font would do. */
+internal fun DSTypeRole.breaksInside(): DSTypeRole =
+    DSTypeRole(text.copy(lineBreak = LineBreak.Simple, hyphens = Hyphens.None), family, uppercase)
+
 /** How tall the picture is on a page this [width] wide in a window this [window] high. */
 internal fun DSMediaHeaderHeight.on(
     width: Dp,
     window: Dp,
+    tallest: Dp = TALLEST_REGULAR,
 ): Dp {
     if (width >= MEDIUM) return minOf(ON_WIDE, window * MOST_OF_WINDOW)
     val own =
         when (this) {
-            DSMediaHeaderHeight.regular -> minOf(width, TALLEST_REGULAR)
+            DSMediaHeaderHeight.regular -> minOf(width, tallest)
             DSMediaHeaderHeight.short -> width * SHORT
             DSMediaHeaderHeight.tall -> width * TALL
         }
@@ -218,7 +262,7 @@ private fun HeaderWords(
     val align = if (centered) TextAlign.Center else TextAlign.Start
     val smaller: @Composable () -> Unit = {
         val color = if (LocalDSOnPicture.current) colors.text else colors.textMuted
-        subtitle?.let { DSLabel(it, subtitleType, Modifier.semantics { traversalIndex = 1f }, color = color, align = align) }
+        subtitle?.let { DSLabel(it, subtitleType.breaksInside(), Modifier.semantics { traversalIndex = 1f }, color = color, align = align) }
     }
     Column(
         Modifier.then(if (centered) Modifier.fillMaxWidth() else Modifier).semantics { isTraversalGroup = true },
@@ -227,7 +271,7 @@ private fun HeaderWords(
     ) {
         avatar?.let { Box(if (avatarStandsOut) Modifier.halfAbove() else Modifier) { it() } }
         if (subtitleAbove) smaller()
-        title?.let { DSLabel(it, titleType, Modifier.semantics { heading() }, color = colors.text, align = align) }
+        title?.let { DSLabel(it, titleType.breaksInside(), Modifier.semantics { heading() }, color = colors.text, align = align) }
         if (!subtitleAbove) smaller()
     }
 }
@@ -431,6 +475,9 @@ private val ON_PICTURE =
         "actionMaterial" to "solid",
         "actionStroke" to "none",
     )
+
+/** How far a tint reaches into the page, in times `touch`. */
+private const val TINT_TOUCHES = 3
 
 private const val LEADING = -1
 private const val SHORT = 0.56f
