@@ -186,4 +186,27 @@
       });
     },
   });
+
+  const HEART_COVER = drawing(64, 64, '<path fill="#4A5FD0" d="M0 0h64v64H0z"/><path fill="#B8C4F5" d="M0 64L64 0v64z"/><path fill="#fff" d="M32 46L19 33a8 8 0 0 1 13-10 8 8 0 0 1 13 10z"/>');
+  const createSheet = (ctx) => ctx.render("bottomSheet", { state: "open", framed: false, title: "Make something", actions: [], content: rows(ctx, [["Playlist", "Start with one song and see", "music"], ["Shared playlist", "Everyone in the kitchen can add", "users"], ["Long mix", "Songs that run into each other", "sliders"], ["Meeting place", "Where your taste and a friend's cross", "target"], ["Listening room", "The same song in two houses", "devices"]].map(([title, subtitle, glyph]) => ({ title, subtitle, pressable: true, lines: "two", leadingSlot: ctx.render("avatar", { size: "large", content: "icon", glyph, accessibilityLabel: "" }) }))) });
+  defineScreen({
+    id: "refSpotifyCreate",
+    on: { Create: (screen) => screen.open("create") },
+    overlays: { create: { draw: createSheet, light: true } },
+    // The sheet is open from the start. live.js leaves such a one open whatever is tapped, so a tap beside it or on a row closes it here.
+    resume: (screen) => { const sheet = screen.state.closed ? null : screen.el.querySelector(":scope > .ds-bottomSheet"); sheet?.addEventListener("click", (e) => { if (!e.target.closest(".ds-bottomSheet-head")) screen.close(); }); },
+    title: "Create menu",
+    summary: "Made for Spotify, dark. Five things to make, over the person's library.",
+    render(ctx, view, state = {}) {
+      const kept = ([title, subtitle, look]) => ({ title, subtitle, pressable: true, lines: "two", leadingSlot: look.initials ? ctx.render("avatar", { size: "large", accessibilityLabel: "", ...look }) : cover(ctx, look.source, "Cover") });
+      return screen(ctx, {
+        topBar: ctx.render("topBar", { title: "Your Library", leadingContent: ctx.render("avatar", { size: "small", content: "image", source: "sample:5", initials: "RO", accessibilityLabel: "Robin" }), actions: [{ glyph: "download", label: "Downloads" }, { glyph: "search", label: "Search your library" }, { glyph: "plus", label: "Add" }], below: ctx.render("chips", { selection: "none", layout: "scroll", accessibilityLabel: "Show", items: ["Playlists", "Podcasts", "Albums", "Artists"].map((label) => ({ label })) }) }),
+        bottomBar: musicTabs(ctx, 2),
+        content: group(ctx, [
+          split(ctx, [ctx.render("button", { size: "compact", emphasis: "tertiary", leadingIcon: "chevronsUpDown", label: "Newest first" })], [plain(ctx, "grid", "Show as a grid", "compact")], { glyphEdge: "end" }),
+          rows(ctx, [["Songs to Keep", "Playlist · Robin", { source: HEART_COVER }], ["Lanterns", "Artist", { initials: "L" }], ["Lamplight Mix", "Playlist · Picked for Robin", { source: LANTERNS_PICTURE }], ["Rainy Kitchen", "Playlist · Robin", { source: "sample:4" }], ["Harbour Hours", "Album · Low Tide Club", { source: "sample:3" }], ["Lark", "Artist", { content: "image", source: "sample:1", initials: "L" }], ["Slow Trains", "Playlist · Robin", { source: "sample:6" }], ["Paper Harbour", "Artist", { content: "image", source: "sample:5", initials: "PH" }], ["Fog Signal", "Single · Paper Harbour", { source: "sample:4" }]].map(kept)),
+        ]),
+      }, state.closed ? "" : createSheet(ctx));
+    },
+  });
 })();

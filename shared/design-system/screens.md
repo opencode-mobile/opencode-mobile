@@ -19,7 +19,7 @@ order in the file is the order within a group. "Screens" in `playground.md` says
 | Generic | `signIn`, `home`, `route`, `stats`, `guide`, `walks`, `plan`, `settings`, `offline`, `photos`, `verify`, `saved`, `overlays` |
 | Hex | `refHex` |
 | Linear | `refLinear`, `refLinearReviews`, `refLinearIssues`, `refLinearInbox`, `refLinearHome`; web only: `refLinearIssue`, `refLinearProperties`, `refLinearChat` |
-| Spotify | `refSpotify`, `refSpotifySearch`, `refSpotifyHome`; `refSpotifyMix`, `refSpotifyPlaying`, `refSpotifyLiked` (web only) |
+| Spotify | `refSpotify`, `refSpotifySearch`, `refSpotifyHome`; `refSpotifyMix`, `refSpotifyPlaying`, `refSpotifyLiked`, `refSpotifyCreate` (web only) |
 | Wise | `refWise`, `refWiseRecipients`, `refWiseHome`, `refWiseCurrency`, `refWiseInterest`; `refWisePayments`, `refWiseConsent`, `refWiseIntro`, `refWiseGuide`, `refWiseAccount` (web only) |
 | Reddit | `refRedditFeed`, `refRedditThread`, `refRedditSearch` (web only) |
 | Bolt | `refBoltHome`, `refBoltChoose`, `refBoltRide` (web only) |
@@ -307,6 +307,7 @@ These screens do more than the tap notice; one that is not listed does not:
 | `refSpotifyHome` | The Mini Player's play button changes to `pause` and back; a tap on the strip itself shows the tap notice "Now playing · demo" |
 | `refSpotifyMix`, `refSpotifyLiked` | The play buttons of the page and of the Mini Player change to `pause` and back together; a tap on the strip itself shows the tap notice "Now playing · demo". On `refSpotifyLiked`, "Close the moods" removes the row of chips over the list |
 | `refSpotifyPlaying` | The play button changes to `pause` and back. "Saved" becomes "Save" and back |
+| `refSpotifyCreate` | The sheet is open from the start. A tap beside it closes it, and so does a row, with the tap notice. "Create" in the Tab Bar opens it again |
 | `refLinearHome` | A row with rows under it opens and closes; any other shows the tap notice |
 | `refLinearIssue` | "Add a property" opens the Bottom Sheet of `refLinearProperties`; a tap outside closes it, and a tap on anything in it closes it and shows the tap notice |
 | `refWiseInterest` | "6 months" and "Year" change the chart |
@@ -447,6 +448,17 @@ Screen Scaffold, `wash` `#2C3F95`, in light mode `#C9D1F7`. Top Bar, size `large
 1. Split Row, `glyphEdge` `start`, `endGap` `none`: Icon Button tertiary `download` "Download"; Icon Button tertiary `transfer` "Shuffle" and the play button of `refSpotify`.
 2. Edge to Edge, `scroll`: Chips, selection `multiple`, scrolling, each with a leading icon: "Put in" `plus`, "Moods" `sliders` selected, "Films" `play`, "Order" `chevronsUpDown`, "Pick" `list`.
 3. Rows as on `refSpotifyMix`: "Night Ferry" / "Low Tide Club" `sample:6`; "Kettle Weather" / "The Slow Lamps", the drawing of `refSpotifyPlaying`; "Platform Nine" / "THE LAST BUS" `sample:3`; "Two Stops Early" / "Fern and Fox" `sample:1`; "Fog Signal" / "Paper Harbour" `sample:4`; "Small Brass" / "Lanterns" `sample:5`; "Harbour Hours" / "Low Tide Club" `sample:2`; "Wet Boots" / "Lanterns" `sample:3`.
+
+### `refSpotifyCreate`: Create menu
+
+View in `spotify`, dark. Drawn on the web only. Follows the layout of the Create menu over the library in the Spotify mobile app. The layout follows a picture of the app; the rows of the library that the menu covers are our own.
+
+Screen Scaffold with Top Bar (Avatar small, picture `sample:5`, "Robin", in the leading place, title "Your Library", actions `download` "Downloads", `search` "Search your library", `plus` "Add", `below`: Chips, selection `none`, "Playlists", "Podcasts", "Albums", "Artists") and the Tab Bar of `refSpotifySearch` with Your Library selected. Parts are `sm` apart.
+
+1. Split Row, `glyphEdge` `end`: Button tertiary compact `chevronsUpDown` "Newest first"; Icon Button tertiary compact `grid` "Show as a grid".
+2. Plain List Group of nine List Items, two lines, with a leading Image, or an Avatar large for an artist: "Songs to Keep", "Lanterns", "Lamplight Mix", "Rainy Kitchen", "Harbour Hours", "Lark", "Slow Trains", "Paper Harbour", "Fog Signal".
+
+Over it, open from the start, a Bottom Sheet, detent `content`, title "Make something", without actions. Its content is a plain List Group of List Items, two lines, each with a leading Avatar large with an icon: "Playlist" / "Start with one song and see" `music`; "Shared playlist" / "Everyone in the kitchen can add" `users`; "Long mix" / "Songs that run into each other" `sliders`; "Meeting place" / "Where your taste and a friend's cross" `target`; "Listening room" / "The same song in two houses" `devices`.
 
 ### `refLinearReviews`: Reviews
 
