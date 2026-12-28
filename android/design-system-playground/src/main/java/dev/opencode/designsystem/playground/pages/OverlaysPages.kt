@@ -2,6 +2,7 @@ package dev.opencode.designsystem.playground.pages
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -15,14 +16,21 @@ import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.actions.DSButton
 import dev.opencode.designsystem.components.actions.DSButtonEmphasis
 import dev.opencode.designsystem.components.actions.DSIconButton
+import dev.opencode.designsystem.components.actions.DSIconButtonEmphasis
 import dev.opencode.designsystem.components.inputs.DSCheckbox
 import dev.opencode.designsystem.components.inputs.DSFormField
 import dev.opencode.designsystem.components.inputs.DSRadioGroup
 import dev.opencode.designsystem.components.inputs.DSSearchField
 import dev.opencode.designsystem.components.inputs.DSTextInput
+import dev.opencode.designsystem.components.layout.DSScreenScaffold
+import dev.opencode.designsystem.components.navigation.DSBarAction
 import dev.opencode.designsystem.components.navigation.DSForcedItem
+import dev.opencode.designsystem.components.navigation.DSTabBar
+import dev.opencode.designsystem.components.navigation.DSTabBarItem
+import dev.opencode.designsystem.components.navigation.DSTopBar
 import dev.opencode.designsystem.components.overlays.DSBottomSheet
 import dev.opencode.designsystem.components.overlays.DSBottomSheetDetent
+import dev.opencode.designsystem.components.overlays.DSBottomSheetEdge
 import dev.opencode.designsystem.components.overlays.DSDialog
 import dev.opencode.designsystem.components.overlays.DSDialogKind
 import dev.opencode.designsystem.components.overlays.DSInlineOverlays
@@ -41,6 +49,7 @@ import dev.opencode.designsystem.playground.Block
 import dev.opencode.designsystem.playground.ComponentSample
 import dev.opencode.designsystem.playground.SettingSection
 import dev.opencode.designsystem.playground.Specimen
+import dev.opencode.designsystem.spec.DSBottomSheetLook
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSTheme
 
@@ -48,14 +57,22 @@ val OverlaysPages: PageMap =
     mapOf(
         "bottomSheet" to
             ComponentSample(
-                extra = { Block("leadingAction") { Framed { LedSheet() } } },
+                extra = {
+                    Block("leadingAction") { Framed { LedSheet() } }
+                    SheetParts()
+                },
                 settings = { SheetSettings() },
             ) {
                 val detent = it.variant<DSBottomSheetDetent>("detent")
+                val edge = it.variant<DSBottomSheetEdge>("edge")
                 if (it.state == "closed") {
-                    Trigger("Open sheet") { open, close -> SampleSheet(detent, open, close) }
+                    Trigger("Open sheet") { open, close -> SampleSheet(detent, open, close, edge) }
+                } else if (edge == DSBottomSheetEdge.aboveBar) {
+                    SheetOverPlaces(held = true, dragging = it.state == "dragging")
                 } else {
-                    ChromeFrame(height = 460.dp) { DSInlineOverlays(dragging = it.state == "dragging") { SampleSheet(detent) } }
+                    ChromeFrame(height = 460.dp) {
+                        DSInlineOverlays(dragging = it.state == "dragging") { SampleSheet(detent, edge = edge) }
+                    }
                 }
             },
         "dialog" to
@@ -106,8 +123,78 @@ private fun LedSheet() =
         actions = listOf(DSOverlayAction("Cancel", DSButtonEmphasis.secondary) {}, DSOverlayAction("Apply") {}),
     ) { SortChoices() }
 
+/** Sorting places in a frame of its own, for the looks of the sheet. */
+@Composable
+internal fun LookedSheet(look: DSBottomSheetLook?) = Framed { SampleSheet(DSBottomSheetDetent.content, look = look) }
+
+private val closeButton = DSBarAction(DSGlyph.close, "Close", DSIconButtonEmphasis.secondary) {}
+
+@Composable
+private fun SheetParts() {
+    Block("headEnd") { Framed { HeadedSheet("Sort places") } }
+    Block("headStart and headEnd, a long word") {
+        Framed { HeadedSheet("Neighbourhoodwide-announcements", DSBarAction(DSGlyph.arrowLeft, "Back") {}) }
+    }
+    Block("foot") {
+        ChromeFrame(height = 520.dp) {
+            DSInlineOverlays { HeadedSheet("Sort places", actions = listOf(DSOverlayAction("Done") {})) { ReverseRow() } }
+        }
+    }
+    Block("aboveBar, open it and use the bar") { SheetOverPlaces() }
+}
+
+@Composable
+private fun ReverseRow() {
+    var on by rememberSaveable { mutableStateOf(false) }
+    DSCheckbox(on, { on = it }, label = "In reverse order")
+}
+
+@Composable
+private fun HeadedSheet(
+    title: String,
+    headStart: DSBarAction? = null,
+    actions: List<DSOverlayAction> = emptyList(),
+    foot: (@Composable ColumnScope.() -> Unit)? = null,
+) = DSBottomSheet(
+    open = true,
+    onDismiss = {},
+    title = title,
+    headStart = headStart,
+    headEnd = listOf(closeButton),
+    actions = actions,
+    foot = foot,
+) { SortChoices() }
+
+/** A screen with a Tab Bar that works, and a sheet over it, which is [held] open or has a button. */
+@Composable
+private fun SheetOverPlaces(
+    held: Boolean = false,
+    dragging: Boolean = false,
+) = ChromeFrame(height = 560.dp, page = {}) {
+    var place by rememberSaveable { mutableIntStateOf(0) }
+    var open by rememberSaveable { mutableStateOf(held) }
+    val names = listOf("Places", "Trips", "Saved")
+    DSScreenScaffold(
+        topBar = { DSTopBar(names[place]) },
+        bottomBar = {
+            val glyphs = listOf(DSGlyph.map, DSGlyph.calendar, DSGlyph.heart)
+            DSTabBar(names.zip(glyphs) { name, glyph -> DSTabBarItem(glyph, name) }, place, { place = it })
+        },
+    ) {
+        DSButton("Sort", { open = true }, emphasis = DSButtonEmphasis.secondary)
+        val sheet: @Composable () -> Unit = {
+            SampleSheet(DSBottomSheetDetent.content, open, { open = false }, DSBottomSheetEdge.aboveBar)
+        }
+        if (held) DSInlineOverlays(dragging) { sheet() } else sheet()
+    }
+}
+
 @Composable
 private fun SheetSettings() {
+    SettingSection("bottomSheet", "padX", values = listOf("md", "screen", "xl")) { Framed { SampleSheet(DSBottomSheetDetent.content) } }
+    SettingSection("bottomSheet", "inset", values = listOf("sm", "lg")) {
+        Framed { SampleSheet(DSBottomSheetDetent.content, edge = DSBottomSheetEdge.floating) }
+    }
     SettingSection("bottomSheet", "material") { Framed { SampleSheet(DSBottomSheetDetent.content) } }
     SettingSection("bottomSheet", "material", hint = "With things to fill in.") {
         ChromeFrame(height = 620.dp) { DSInlineOverlays { FilterSheet() } }
@@ -191,12 +278,16 @@ private fun SampleSheet(
     detent: DSBottomSheetDetent,
     open: Boolean = true,
     close: () -> Unit = {},
+    edge: DSBottomSheetEdge = DSBottomSheetEdge.attached,
+    look: DSBottomSheetLook? = null,
 ) {
     DSBottomSheet(
         open = open,
         onDismiss = close,
         title = "Sort places",
         detent = detent,
+        edge = edge,
+        look = look,
         actions = listOf(DSOverlayAction("Done", onClick = close)),
     ) {
         SortChoices()

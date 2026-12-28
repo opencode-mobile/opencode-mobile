@@ -31,6 +31,7 @@ import dev.opencode.designsystem.components.primitives.DSSamplePicture
 import dev.opencode.designsystem.components.primitives.DSSurface
 import dev.opencode.designsystem.components.primitives.DSText
 import dev.opencode.designsystem.playground.SpecimenRow
+import dev.opencode.designsystem.spec.DSBottomSheetLook
 import dev.opencode.designsystem.spec.DSButtonLook
 import dev.opencode.designsystem.spec.DSChatMessageLook
 import dev.opencode.designsystem.spec.DSChipsLook
@@ -40,6 +41,7 @@ import dev.opencode.designsystem.spec.DSIconButtonLook
 import dev.opencode.designsystem.spec.DSImageLook
 import dev.opencode.designsystem.spec.DSListGroupLook
 import dev.opencode.designsystem.spec.DSListItemLook
+import dev.opencode.designsystem.spec.DSModalLook
 import dev.opencode.designsystem.spec.DSPageSectionLook
 import dev.opencode.designsystem.spec.DSScreenScaffoldLook
 import dev.opencode.designsystem.spec.DSSurfaceLook
@@ -123,6 +125,8 @@ val lookSpecimens: Map<String, LookSpecimen> =
                     look = look?.let(DSTopBarLook::own),
                 )
             },
+        "bottomSheet" to { look, _ -> LookedSheet(look?.let(DSBottomSheetLook::own)) },
+        "modal" to { look, _ -> LookedModal(look?.let(DSModalLook::own)) },
         "screenScaffold" to { look, _ -> FloatingScaffold(look = look?.let(DSScreenScaffoldLook::own)) },
         "pageSection" to { look, _ -> SectionedPage(look = look?.let(DSPageSectionLook::own)) },
         "tag" to

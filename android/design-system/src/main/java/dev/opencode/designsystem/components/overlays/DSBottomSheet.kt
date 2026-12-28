@@ -1,10 +1,12 @@
 package dev.opencode.designsystem.components.overlays
 
 import androidx.compose.animation.core.animate
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -17,7 +19,6 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
@@ -25,6 +26,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -36,6 +38,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -44,29 +48,38 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.dismiss
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.opencode.designsystem.components.layout.LocalDSPageMargin
+import dev.opencode.designsystem.components.layout.LocalDSToEdge
 import dev.opencode.designsystem.components.lists.LocalDSFlushRows
+import dev.opencode.designsystem.components.navigation.DSBarAction
+import dev.opencode.designsystem.components.navigation.DSBarItem
 import dev.opencode.designsystem.draw.DSContainer
-import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSFillMaterial
-import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.asGround
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.materialFill
+import dev.opencode.designsystem.spec.DSBottomSheetLook
 import dev.opencode.designsystem.theme.DSTheme
-import dev.opencode.designsystem.theme.dsShape
 
 enum class DSBottomSheetDetent { content, half, full }
+
+enum class DSBottomSheetEdge { attached, floating, aboveBar }
 
 /**
  * A panel that slides up over the screen while [open]. Back, a tap beside it and pulling its head down call
  * [onDismiss]. The [content] scrolls when it is taller than the [detent] allows. A [leadingAction] stands apart from the
  * [actions], at the start of one row with them.
+ *
+ * [headStart] is one button before the title and [headEnd] up to three icon buttons, or one with a label, after it. [foot] stays in view
+ * under what scrolls, over the actions. With [edge] `floating` the panel keeps clear of the edges of the screen. With `aboveBar` it stands
+ * above the Tab Bar of the `DSScreenScaffold` whose content the sheet is written in, and the bar stays in use: a tap on an item closes
+ * the sheet and goes there. Without a Tab Bar it is `floating`.
  */
 @Composable
 fun DSBottomSheet(
@@ -76,26 +89,67 @@ fun DSBottomSheet(
     detent: DSBottomSheetDetent = DSBottomSheetDetent.content,
     actions: List<DSOverlayAction> = emptyList(),
     leadingAction: DSOverlayAction? = null,
+    edge: DSBottomSheetEdge = DSBottomSheetEdge.attached,
+    headStart: DSBarAction? = null,
+    headEnd: List<DSBarItem> = emptyList(),
+    foot: (@Composable ColumnScope.() -> Unit)? = null,
+    look: DSBottomSheetLook? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val sheet = Sheet(open, onDismiss, title, detent, actions, leadingAction, headStart, headEnd, foot, look, content)
+    val host = LocalDSSheetHost.current.takeIf { edge == DSBottomSheetEdge.aboveBar }
+    if (host != null) {
+        // The bar says that it is there once it is composed.
+        var asked by remember { mutableStateOf(false) }
+        LaunchedEffect(Unit) { asked = true }
+        if (!asked) return
+        if (host.hasPlaces) {
+            HostedOverlay(host, open, onDismiss) { motion ->
+                val end = with(LocalDensity.current) { host.scrimEnd.toDp() }
+                Box(Modifier.matchParentSize().padding(bottom = if (host.isUnderKeyboard) 0.dp else end)) { Scrim(motion, onDismiss) }
+                SheetPanel(sheet, clear = true, above = { if (host.isUnderKeyboard) null else host.bar }, motion)
+            }
+            return
+        }
+    }
     OverlayWindow(open, onDismiss, OverlaySpeed.Slow) { motion ->
         Scrim(motion, onDismiss)
-        SheetPanel(open, onDismiss, title, detent, actions, leadingAction, motion, content)
+        SheetPanel(sheet, clear = edge != DSBottomSheetEdge.attached, above = { null }, motion)
     }
 }
 
+/** What a sheet shows. */
+@Immutable
+private class Sheet(
+    val open: Boolean,
+    val onDismiss: () -> Unit,
+    val title: String,
+    val detent: DSBottomSheetDetent,
+    val actions: List<DSOverlayAction>,
+    val leadingAction: DSOverlayAction?,
+    val headStart: DSBarAction?,
+    val headEnd: List<DSBarItem>,
+    val foot: (@Composable ColumnScope.() -> Unit)?,
+    val look: DSBottomSheetLook?,
+    val content: @Composable ColumnScope.() -> Unit,
+) {
+    val hasFoot: Boolean get() = foot != null || leadingAction != null || actions.isNotEmpty()
+}
+
+/** The panel, [clear] of the edges of the screen or on them. A bar that it stands [above] is that many pixels high. */
 @Composable
 private fun BoxScope.SheetPanel(
-    open: Boolean,
-    onDismiss: () -> Unit,
-    title: String,
-    detent: DSBottomSheetDetent,
-    actions: List<DSOverlayAction>,
-    leadingAction: DSOverlayAction?,
+    sheet: Sheet,
+    clear: Boolean,
+    above: () -> Int?,
     motion: OverlayMotion,
-    content: @Composable ColumnScope.() -> Unit,
 ) {
-    val style = DSTheme.component("bottomSheet")
+    val open = sheet.open
+    val onDismiss = sheet.onDismiss
+    val title = sheet.title
+    val detent = sheet.detent
+    val style = DSTheme.component("bottomSheet", sheet.look)
+    val padX = style.space("padX")
     val inline = LocalInlineOverlay.current
     val space = DSTheme.space
     val stroke = style.stroke("stroke")
@@ -111,26 +165,47 @@ private fun BoxScope.SheetPanel(
     }
     val held = dragging || inline?.dragging == true
     val rest = if (inline?.dragging == true) DSTheme.size.controlLg else 0.dp
-    val insets = if (inline == null) WindowInsets.navigationBars.union(WindowInsets.ime) else WindowInsets(0)
+    val system = if (inline == null) WindowInsets.navigationBars.union(WindowInsets.ime) else WindowInsets(0)
+    // A panel clear of the edges is above the system's bar and the keyboard as a whole.
+    val insets = if (clear) WindowInsets(0) else system
+    val inset = if (clear) style.space("inset") else 0.dp
+    val density = LocalDensity.current
+    val bar = above()
+    // How far below the panel the screen ends, so that it comes from there.
+    val below = if (clear) (bar ?: system.getBottom(density)) + with(density) { inset.roundToPx() } else 0
+    val raised =
+        when {
+            !clear -> Modifier
+            bar != null -> Modifier.padding(bottom = with(density) { bar.toDp() })
+            else -> Modifier.windowInsetsPadding(system)
+        }
     val half = detent == DSBottomSheetDetent.half
     val dismiss by rememberUpdatedState(onDismiss)
+    val main = remember { FocusRequester() }
+    val last = remember { FocusRequester() }
+    // A button in the head is the first stop only of a sheet that has nothing else.
+    if (sheet.headStart != null || sheet.headEnd.isNotEmpty()) {
+        FocusOnOpen(main, onNone = { if (sheet.hasFoot) last.requestFocus() })
+    }
 
     BoxWithConstraints(
         modifier =
             Modifier
                 .fillMaxSize()
                 .then(if (inline == null) Modifier.windowInsetsPadding(WindowInsets.statusBars) else Modifier)
-                .padding(top = if (half) space.none else space.xl),
+                .then(raised)
+                .padding(top = if (half) space.none else space.xl)
+                .padding(start = inset, end = inset, bottom = inset),
         contentAlignment = Alignment.BottomCenter,
     ) {
         val widest = DSTheme.size.touch * MAX_WIDTH_TOUCHES
         // An edge that touches the screen's has no rim.
-        val rimOnTop = fill.material == DSFillMaterial.glass && maxWidth <= widest
-        val line = if (rimOnTop) 0.dp else fill.borderWidth
+        val rimOnTop = !clear && fill.material == DSFillMaterial.glass && maxWidth <= widest
+        val line = if (rimOnTop || clear) 0.dp else fill.borderWidth
         val radius = style.radius("radius")
         DSContainer(
             fill = if (rimOnTop) fill.copy(borderWidth = 0.dp) else fill,
-            shape = style.shape("radius").copy(bottomStart = flat, bottomEnd = flat),
+            shape = if (clear) style.shape("radius") else style.shape("radius").copy(bottomStart = flat, bottomEnd = flat),
             modifier =
                 Modifier
                     // The border goes round the top and the sides; its bottom line lies below the screen.
@@ -146,7 +221,7 @@ private fun BoxScope.SheetPanel(
                     ).onSizeChanged { height = it.height }
                     .graphicsLayer {
                         val gone = (1f - motion.fraction).coerceAtLeast(0f)
-                        translationY = rest.toPx() + pulled + gone * (height - pulled).coerceAtLeast(0f)
+                        translationY = rest.toPx() + pulled + gone * (height + below - pulled).coerceAtLeast(0f)
                     }.semantics {
                         paneTitle = title
                         dismiss {
@@ -159,13 +234,16 @@ private fun BoxScope.SheetPanel(
                     .then(if (rimOnTop) Modifier.topRim(fill.border, fill.borderWidth, radius) else Modifier),
             elevation = style.elevation("elevation"),
         ) {
-            val foot = Modifier.padding(horizontal = space.screen).padding(top = space.sm, bottom = space.xl)
+            val foot = Modifier.fillMaxWidth().padding(horizontal = padX).padding(top = space.sm, bottom = space.xl)
             OverlayColumn(
                 modifier = Modifier.windowInsetsPadding(insets).padding(bottom = line),
                 fills = detent != DSBottomSheetDetent.content,
                 head = {
                     SheetHead(
+                        style = style,
                         title = title,
+                        headStart = sheet.headStart,
+                        headEnd = sheet.headEnd,
                         held = held,
                         modifier =
                             Modifier.draggable(
@@ -181,20 +259,42 @@ private fun BoxScope.SheetPanel(
                     )
                 },
                 foot = {
-                    if (leadingAction != null) {
-                        SplitActions(leadingAction, actions, foot)
-                    } else if (actions.isNotEmpty()) {
-                        Column(foot, Arrangement.spacedBy(space.sm)) { actions.forEach { OverlayActionButton(it) } }
+                    if (sheet.hasFoot) {
+                        Column(foot.focusRequester(last).focusGroup(), Arrangement.spacedBy(space.sm)) {
+                            sheet.foot?.let { Rows(padX) { it() } }
+                            if (sheet.leadingAction != null) {
+                                SplitActions(sheet.leadingAction, sheet.actions)
+                            } else {
+                                sheet.actions.forEach { OverlayActionButton(it) }
+                            }
+                        }
                     }
                 },
             ) {
-                Column(Modifier.fillMaxWidth().padding(horizontal = space.screen).padding(top = space.xs, bottom = space.lg)) {
-                    CompositionLocalProvider(LocalDSFlushRows provides true) { content() }
-                }
+                Column(
+                    Modifier
+                        .focusRequester(main)
+                        .focusGroup()
+                        .fillMaxWidth()
+                        .padding(horizontal = padX)
+                        .padding(top = space.xs, bottom = space.lg),
+                ) { Rows(padX) { sheet.content(this) } }
             }
         }
     }
 }
+
+/** What stands in a sheet [padX] from its sides, and what reaches out to them goes that far. */
+@Composable
+private fun Rows(
+    padX: Dp,
+    content: @Composable () -> Unit,
+) = CompositionLocalProvider(
+    LocalDSFlushRows provides true,
+    LocalDSPageMargin provides padX,
+    LocalDSToEdge provides padX,
+    content = content,
+)
 
 /** A line [width] wide inside the top edge and round its corners, which ends where the sides begin. */
 private fun Modifier.topRim(
@@ -216,35 +316,6 @@ private fun Modifier.topRim(
             )
         }
     }
-
-@Composable
-private fun SheetHead(
-    title: String,
-    held: Boolean,
-    modifier: Modifier,
-) {
-    val style = DSTheme.component("bottomSheet")
-    val space = DSTheme.space
-    val colors = DSTheme.colors
-    val grabber = style.option("grabber") == "bar"
-    Column(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .padding(horizontal = space.screen)
-                .padding(top = if (grabber) space.sm else space.lg, bottom = space.md),
-        verticalArrangement = Arrangement.spacedBy(space.md),
-    ) {
-        if (grabber) {
-            DSContainer(
-                fill = DSFill(if (held) colors.textMuted else colors.borderStrong, colors.text),
-                shape = dsShape(DSTheme.shape.full),
-                modifier = Modifier.align(Alignment.CenterHorizontally).size(DSTheme.size.controlSm, space.xs),
-            ) {}
-        }
-        DSLabel(title, style.text("titleText"), Modifier.semantics { heading() })
-    }
-}
 
 private const val MAX_WIDTH_TOUCHES = 12
 private const val HALF = 0.5f

@@ -126,6 +126,7 @@ class CatalogCoverageTest {
                 "meter" to listOf("DSTrack"),
                 "progressBar" to listOf("DSTrack"),
                 "topBar" to listOf("BarParts"),
+                "bottomSheet" to listOf("SheetHead"),
                 "charts" to listOf("DSTrack"),
             )
 

@@ -78,9 +78,9 @@ val LayoutPages: PageMap =
     mapOf(
         "screenScaffold" to
             ComponentSample(wide, extra = {
-                WashedScaffold()
                 FloatingPlaces()
-            }) { SampleScaffold(it.variant("placement")) },
+                WashedScaffold()
+            }) { SampleScaffold(it.variant("placement"), edge = it.variant("floatingEdge")) },
         "readableColumn" to
             ComponentSample(wide) {
                 DSReadableColumn(width = it.variant("width")) {
@@ -292,6 +292,7 @@ private fun WashedScaffold() = Block("wash") { SampleScaffold(DSScreenScaffoldPl
 private fun SampleScaffold(
     placement: DSScreenScaffoldPlacement,
     wash: Color? = null,
+    edge: DSScreenScaffoldFloatingEdge = DSScreenScaffoldFloatingEdge.inset,
 ) = ChromeFrame(height = SCREEN_HEIGHT, page = {}) {
     val scroll = rememberScrollState()
     val scrolled by remember { derivedStateOf { scroll.value > 0 } }
@@ -306,6 +307,7 @@ private fun SampleScaffold(
             } else {
                 null
             },
+        floatingEdge = edge,
         wash = wash,
         placement = placement,
         foot = if (placement == DSScreenScaffoldPlacement.spread) ({ Cell(notes.last()) }) else null,

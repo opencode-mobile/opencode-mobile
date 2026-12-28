@@ -78,6 +78,9 @@ import dev.opencode.designsystem.components.actions.SwipedRows
 import dev.opencode.designsystem.components.actions.closesSwipedRow
 import dev.opencode.designsystem.components.navigation.DSPlacesFocus
 import dev.opencode.designsystem.components.navigation.LocalDSPlacesFocus
+import dev.opencode.designsystem.components.overlays.LocalDSSheetHost
+import dev.opencode.designsystem.components.overlays.SheetHost
+import dev.opencode.designsystem.components.overlays.behindSheet
 import dev.opencode.designsystem.draw.DSGlassPlace
 import dev.opencode.designsystem.draw.LocalDSGlassPlace
 import dev.opencode.designsystem.draw.LocalDSOverPage
@@ -419,7 +422,12 @@ private fun ScaffoldBody(
     if (wash != null) StatusBarIcons(wash.takeIf { underStatusBar && washShows })
 
     val swiped = remember { SwipedRows() }
-    SideEffect { back.used = true }
+    val host = remember { SheetHost() }
+    val covers = host.covers
+    SideEffect {
+        back.used = true
+        host.hasPlaces = bottomBar != null && kind.stays && !besideSide
+    }
     CompositionLocalProvider(
         LocalSwipedRows provides swiped,
         LocalDSFocusReturn provides back,
@@ -428,6 +436,7 @@ private fun ScaffoldBody(
         LocalDSEdgeShift provides padX - DSTheme.component("screenScaffold").space("padX"),
         LocalDSToEdge provides if (placement == DSScreenScaffoldPlacement.fill) 0.dp else padX,
         LocalDSCovered provides { 0 },
+        LocalDSSheetHost provides host,
         LocalDSWashed provides (wash != null),
         LocalDSContentColor provides DSTheme.colors.text,
     ) {
@@ -435,28 +444,31 @@ private fun ScaffoldBody(
         Layout(
             contents =
                 listOf(
-                    { if (topBar != null) InOrder(stacks, -2f, topBar) },
-                    if (placement == DSScreenScaffoldPlacement.fill) fills else page,
+                    { if (topBar != null) Behind(covers) { InOrder(stacks, -2f, topBar) } },
+                    { Behind(covers) { if (placement == DSScreenScaffoldPlacement.fill) fills() else page() } },
                     bar,
                     button,
-                    control,
-                    player,
-                    notice,
+                    { if (inCorner.isNotEmpty()) Behind(covers, control) },
+                    { if (strip != null) Behind(covers, player) },
+                    { if (message != null) Behind(covers, notice) },
                     { if (scrolls) Box(Modifier.scrollsWithKeys(stop)) },
                     { if (kind.fadesBehind) Spacer(Modifier.fadesBehindBar(color, space.xxl)) },
-                    { if (stacks) floats.top?.let { InPlace(-1f) { FloatingRow(RowFields(), it) } } },
-                    { if (stacks) floats.start?.let { InPlace(1f, floats.attached(atEnd = false), it) } },
-                    { if (stacks) floats.center?.let { InPlace(2f, content = it) } },
+                    { if (stacks) floats.top?.let { Behind(covers) { InPlace(-1f) { FloatingRow(RowFields(), it) } } } },
+                    { if (stacks) floats.start?.let { Behind(covers) { InPlace(1f, floats.attached(atEnd = false), it) } } },
+                    { if (stacks) floats.center?.let { Behind(covers) { InPlace(2f, content = it) } } },
                     {
                         if (stacks && corners.isNotEmpty()) {
-                            InPlace(3f, floats.attached(atEnd = true)) {
-                                Column(verticalArrangement = Arrangement.spacedBy(space.md), horizontalAlignment = Alignment.End) {
-                                    corners.forEach { it() }
+                            Behind(covers) {
+                                InPlace(3f, floats.attached(atEnd = true)) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(space.md), horizontalAlignment = Alignment.End) {
+                                        corners.forEach { it() }
+                                    }
                                 }
                             }
                         }
                     },
-                    { if (stacks) floats.bar?.let { InPlace(4f) { FloatingRow(fields, it) } } },
+                    { if (stacks) floats.bar?.let { Behind(covers) { InPlace(4f) { FloatingRow(fields, it) } } } },
+                    { host.Sheet(onOpen = back::save, onClosed = back::restore) },
                 ),
             modifier =
                 modifier
@@ -474,6 +486,7 @@ private fun ScaffoldBody(
             val (tops, pages, bottoms, buttons, controls) = parts
             val (strips, notices, spots, fades) = parts.drop(STRIP)
             val (rows, starts, centers, ends, lows) = parts.drop(FLOATS)
+            val sheets = parts[SHEET]
             val width = constraints.maxWidth
             val height = constraints.maxHeight
             val loose = Constraints(minWidth = width, maxWidth = width, maxHeight = height)
@@ -538,6 +551,10 @@ private fun ScaffoldBody(
                 notices.map { it.measure(Constraints(maxWidth = width, maxHeight = (lowest - headHeight).coerceAtLeast(0))) }
             val fade = fades.map { it.measure(Constraints.fixed(width, (height - places.fade).coerceAtLeast(0))) }
             val spot = spots.map { it.measure(Constraints.fixed(width, places.page)) }
+            host.bar = height - places.barAtRest
+            host.scrimEnd = if (barFloats) 0 else host.bar
+            host.isUnderKeyboard = places.hides(places.barAtRest)
+            val sheet = sheets.map { it.measure(Constraints.fixed(width, height)) }
             layout(width, height) {
                 // The first to be placed is the first to get the focus, and still the topmost.
                 head.forEach { it.place(0, 0, zIndex = 1f) }
@@ -555,9 +572,12 @@ private fun ScaffoldBody(
                 last.placeIn(width - atSide - (last?.width ?: 0), stack.endTop)
                 if (low != null && (typed || !places.hides(stack.barTop))) low.place(side, stack.barTop, zIndex = 1f)
                 if (!places.hides(places.bar)) fade.forEach { it.place(0, places.fade) }
+                sheet.forEach { it.place(0, 0, zIndex = 2f) }
+                // The bar stays in use over a sheet that stands above it.
+                val barLayer = if (sheet.isEmpty()) 0f else 3f
                 // What the keyboard covers is not placed, so that nothing in it can have the focus.
-                if (!kind.stays || !places.hides(places.bar)) foot.forEach { it.place(0, places.bar) }
-                if (!places.hides(besideTop)) beside.forEach { it.placeRelative(width - it.width, besideTop) }
+                if (!kind.stays || !places.hides(places.bar)) foot.forEach { it.place(0, places.bar, barLayer) }
+                if (!places.hides(besideTop)) beside.forEach { it.placeRelative(width - it.width, besideTop, barLayer) }
                 if (!places.hides(places.strip - overHeight)) {
                     over.forEach { it.placeRelative(width - it.width, places.strip - it.height) }
                 }
@@ -732,6 +752,7 @@ private val WASH_HEIGHT = 320.dp
 /** Which of the scaffold's parts the strip is, and which the first of the floating places. */
 private const val STRIP = 5
 private const val FLOATS = 9
+private const val SHEET = 14
 
 /** What stands in the floating places beside `floating`. */
 @Immutable
@@ -750,6 +771,13 @@ private class Floats(
 
     fun attached(atEnd: Boolean): Boolean? = atEnd.takeIf { edge == DSScreenScaffoldFloatingEdge.attached }
 }
+
+/** A part that a sheet [covers], or not. */
+@Composable
+private fun Behind(
+    covers: Boolean,
+    content: @Composable () -> Unit,
+) = Box(Modifier.behindSheet(covers), propagateMinConstraints = true) { content() }
 
 /** A screen reader reaches [content] by its [index] and not by where it stands, which is lower than what comes after it for some. */
 @Composable

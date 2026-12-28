@@ -64,10 +64,12 @@ import dev.opencode.designsystem.components.actions.DSButton
 import dev.opencode.designsystem.components.actions.DSButtonEmphasis
 import dev.opencode.designsystem.components.actions.DSButtonSize
 import dev.opencode.designsystem.components.actions.DSButtonWidth
+import dev.opencode.designsystem.components.actions.LocalDSBarSpot
 import dev.opencode.designsystem.components.layout.DSSplitRow
 import dev.opencode.designsystem.components.layout.LocalDSRowFields
 import dev.opencode.designsystem.draw.DSGlassPlace
 import dev.opencode.designsystem.draw.LocalDSGlassPlace
+import dev.opencode.designsystem.draw.LocalDSOverPage
 import dev.opencode.designsystem.draw.ScrollStop
 import dev.opencode.designsystem.draw.passesFocusOn
 import dev.opencode.designsystem.draw.settle
@@ -181,9 +183,7 @@ internal fun OverlayWindow(
     if (LocalInlineOverlay.current != null) {
         if (open) {
             Box(Modifier.fillMaxSize()) {
-                CompositionLocalProvider(LocalDSGlassPlace provides DSGlassPlace.outside) {
-                    content(OverlayMotion(null))
-                }
+                OutsideAnyPart { content(OverlayMotion(null)) }
             }
         }
         return
@@ -214,13 +214,23 @@ internal fun OverlayWindow(
         val progress = transition.animateFloat({ duration.spec(motion) }, label = "overlay") { if (it) 1f else 0f }
         val dim = transition.animateFloat({ scrim.spec(motion) }, label = "scrim") { if (it) 1f else 0f }
         Box(Modifier.passesFocusOn().within(LocalOverlayArea.current).fillMaxSize()) {
-            // Over a glass surface is not inside it.
-            CompositionLocalProvider(LocalDSGlassPlace provides DSGlassPlace.outside, LocalSaveableStateRegistry provides registry) {
-                content(remember(progress, dim) { OverlayMotion(progress, dim) })
+            CompositionLocalProvider(LocalSaveableStateRegistry provides registry) {
+                OutsideAnyPart { content(remember(progress, dim) { OverlayMotion(progress, dim) }) }
             }
         }
     }
 }
+
+/** An overlay over a glass surface or a bar is not inside it, wherever the control that opens it stands. */
+@Composable
+internal fun OutsideAnyPart(content: @Composable () -> Unit) =
+    CompositionLocalProvider(
+        LocalDSGlassPlace provides DSGlassPlace.outside,
+        LocalDSBarSpot provides null,
+        LocalDSRowFields provides null,
+        LocalDSOverPage provides false,
+        content = content,
+    )
 
 /** Lets touches outside the [area] through to the window below. Before Android 13 the topmost window takes them all. */
 @Composable

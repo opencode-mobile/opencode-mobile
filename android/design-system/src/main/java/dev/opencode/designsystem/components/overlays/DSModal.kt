@@ -44,13 +44,17 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.opencode.designsystem.components.layout.LocalDSEdgeShift
+import dev.opencode.designsystem.components.layout.LocalDSPageMargin
 import dev.opencode.designsystem.components.layout.LocalDSScreenColor
+import dev.opencode.designsystem.components.layout.LocalDSToEdge
 import dev.opencode.designsystem.components.navigation.DSBarItem
 import dev.opencode.designsystem.components.navigation.DSTopBar
 import dev.opencode.designsystem.components.navigation.DSTopBarLeading
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.ground
+import dev.opencode.designsystem.spec.DSModalLook
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.WithSettings
 import dev.opencode.designsystem.theme.dsShape
@@ -62,6 +66,9 @@ enum class DSModalLeading { close, back }
  * a tap on the page behind does not, since a form could be lost. A form ends in one [action] at the end of the bar, a
  * `DSBarButton` or a `DSBarAction`, or in the [actions] at its foot, not in both. The [content] scrolls between the two. When it
  * opens, its first text field has the focus.
+ *
+ * [headEnd] is up to three icon buttons, or one with a label, in place of the [action]. [foot] stays in view under what scrolls, over the
+ * actions.
  */
 @Composable
 fun DSModal(
@@ -72,11 +79,16 @@ fun DSModal(
     leading: DSModalLeading = DSModalLeading.close,
     action: DSBarItem? = null,
     actions: List<DSOverlayAction> = emptyList(),
+    headEnd: List<DSBarItem> = emptyList(),
+    foot: (@Composable ColumnScope.() -> Unit)? = null,
+    look: DSModalLook? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     OverlayWindow(open, onDismiss, OverlaySpeed.Slow) { motion ->
         Scrim(motion) {}
-        val style = DSTheme.component("modal")
+        val style = DSTheme.component("modal", look)
+        val padX = style.space("padX")
+        val hasFoot = foot != null || actions.isNotEmpty()
         val inline = LocalInlineOverlay.current != null
         val card = style.option("cover") == "card"
         val entry = remember { EntryField() }
@@ -108,38 +120,51 @@ fun DSModal(
                 fills = true,
                 scroll = scroll,
                 head = {
-                    WithSettings("topBar", mapOf("titleAlign" to style.option("titleAlign"), "fill" to "transparent")) {
-                        DSTopBar(
-                            title = title,
-                            leading = if (leading == DSModalLeading.back) DSTopBarLeading.back else DSTopBarLeading.close,
-                            onLeading = onDismiss,
-                            leadingLabel = leadingLabel,
-                            actions = listOfNotNull(action),
-                            scrolled = scrolled,
-                        )
+                    val solid = if (headEnd.isEmpty()) emptyMap() else mapOf("actionMaterial" to "solid")
+                    WithSettings("topBar", mapOf("titleAlign" to style.option("titleAlign"), "fill" to "transparent") + solid) {
+                        CompositionLocalProvider(LocalDSEdgeShift provides padX - space.screen) {
+                            DSTopBar(
+                                title = title,
+                                leading = if (leading == DSModalLeading.back) DSTopBarLeading.back else DSTopBarLeading.close,
+                                onLeading = onDismiss,
+                                leadingLabel = leadingLabel,
+                                actions = headEnd.ifEmpty { listOfNotNull(action) },
+                                scrolled = scrolled,
+                            )
+                        }
                     }
                 },
                 foot = {
-                    if (actions.isNotEmpty()) {
+                    if (hasFoot) {
                         Box(Modifier.fillMaxWidth(), Alignment.TopCenter) {
                             Column(
-                                width.footRoom(space.xl).padding(horizontal = space.screen).padding(top = space.sm),
+                                width.footRoom(space.xl).padding(horizontal = padX).padding(top = space.sm),
                                 Arrangement.spacedBy(space.sm),
-                            ) { actions.forEach { OverlayActionButton(it) } }
+                            ) {
+                                foot?.let { InModal(padX) { it() } }
+                                actions.forEach { OverlayActionButton(it) }
+                            }
                         }
                     }
                 },
             ) {
                 Box(Modifier.fillMaxWidth(), Alignment.TopCenter) {
-                    val foot = if (actions.isEmpty()) Modifier.footRoom(space.xl) else Modifier.padding(bottom = space.xl)
-                    Column(width.then(foot).padding(horizontal = space.screen).padding(top = space.md)) {
-                        CompositionLocalProvider(LocalEntryField provides entry) { content() }
+                    val room = if (hasFoot) Modifier.padding(bottom = space.xl) else Modifier.footRoom(space.xl)
+                    Column(width.then(room).padding(horizontal = padX).padding(top = space.md)) {
+                        CompositionLocalProvider(LocalEntryField provides entry) { InModal(padX) { content() } }
                     }
                 }
             }
         }
     }
 }
+
+/** What reaches out to the sides of a Modal goes [padX] far. */
+@Composable
+private fun InModal(
+    padX: Dp,
+    content: @Composable () -> Unit,
+) = CompositionLocalProvider(LocalDSPageMargin provides padX, LocalDSToEdge provides padX, content = content)
 
 /** Slides up over the page. A [card] starts under the status bar and shows the page over its round corners. */
 @Composable

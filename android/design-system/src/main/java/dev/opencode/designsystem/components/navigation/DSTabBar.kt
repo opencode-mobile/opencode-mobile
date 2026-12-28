@@ -48,6 +48,7 @@ import dev.opencode.designsystem.components.data.DSBadgeTone
 import dev.opencode.designsystem.components.layout.LocalDSBesideBar
 import dev.opencode.designsystem.components.layout.LocalDSBesideSide
 import dev.opencode.designsystem.components.layout.LocalDSBottomBarKind
+import dev.opencode.designsystem.components.overlays.LocalDSSheetHost
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSGlyphMark
@@ -104,6 +105,7 @@ fun DSTabBar(
     val floating = style.option("container") == "floating"
     val fades = !floating && style.option("fill") == "fade"
     val kind = LocalDSBottomBarKind.current
+    val host = LocalDSSheetHost.current
     // Outside a scaffold there is no page behind the bar, and what stands above it stays as it is.
     val reach = if (kind == null) DSTheme.space.none else DSTheme.size.touch * 2
     kind?.NotePlaces(
@@ -182,7 +184,10 @@ fun DSTabBar(
                         labelled = shows,
                         // Without a selected item, which takes the rest, they still share the width.
                         width = if (crowded && !chosen && selected in items.indices) crowdedWidth(item.badge != null) else null,
-                    ) { onSelect(index) }
+                    ) {
+                        host?.dismiss()
+                        onSelect(index)
+                    }
                 }
             }
         }

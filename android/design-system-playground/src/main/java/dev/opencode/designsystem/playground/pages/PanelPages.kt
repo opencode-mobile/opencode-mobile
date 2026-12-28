@@ -2,6 +2,7 @@ package dev.opencode.designsystem.playground.pages
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -22,6 +23,7 @@ import dev.opencode.designsystem.components.actions.DSButtonEmphasis
 import dev.opencode.designsystem.components.actions.DSIconButton
 import dev.opencode.designsystem.components.actions.DSIconButtonEmphasis
 import dev.opencode.designsystem.components.actions.DSLink
+import dev.opencode.designsystem.components.inputs.DSCheckbox
 import dev.opencode.designsystem.components.inputs.DSFormField
 import dev.opencode.designsystem.components.inputs.DSFormFieldRequirement
 import dev.opencode.designsystem.components.inputs.DSTextArea
@@ -56,6 +58,7 @@ import dev.opencode.designsystem.playground.ComponentSample
 import dev.opencode.designsystem.playground.SettingSection
 import dev.opencode.designsystem.playground.Specimen
 import dev.opencode.designsystem.spec.DSGlyph
+import dev.opencode.designsystem.spec.DSModalLook
 import dev.opencode.designsystem.theme.DSTheme
 
 internal val PanelPages: PageMap =
@@ -118,6 +121,9 @@ private fun TripModal(
     action: DSBarItem? = null,
     open: Boolean = true,
     close: () -> Unit = {},
+    headEnd: List<DSBarItem> = emptyList(),
+    foot: (@Composable ColumnScope.() -> Unit)? = null,
+    look: DSModalLook? = null,
 ) = DSModal(
     open = open,
     onDismiss = close,
@@ -125,6 +131,9 @@ private fun TripModal(
     leadingLabel = if (leading == DSModalLeading.back) "Back" else "Close",
     leading = leading,
     action = action,
+    headEnd = headEnd,
+    foot = foot,
+    look = look,
     actions = if (action == null) listOf(DSOverlayAction("Create trip", onClick = close)) else emptyList(),
 ) {
     var name by rememberSaveable { mutableStateOf("") }
@@ -138,17 +147,40 @@ private fun TripModal(
     ) { DSTextArea(note, { note = it }, placeholder = "Add a note") }
 }
 
+@Composable
+private fun RemindRow() {
+    var on by rememberSaveable { mutableStateOf(true) }
+    DSCheckbox(on, { on = it }, label = "Remind me the day before")
+}
+
 private val save = DSBarButton("Save", DSButtonEmphasis.primary) {}
 
 @Composable
 private fun ModalActions() =
     Block("action") {
+        Specimen("headEnd and foot") {
+            Framed {
+                TripModal(
+                    headEnd =
+                        listOf(
+                            DSBarAction(DSGlyph.share, "Share", DSIconButtonEmphasis.secondary) {},
+                            DSBarAction(DSGlyph.help, "Help", DSIconButtonEmphasis.secondary) {},
+                        ),
+                    foot = { RemindRow() },
+                )
+            }
+        }
         Specimen("a Button") { Framed { TripModal(action = save) } }
         Specimen("an Icon Button") { Framed { TripModal(action = DSBarAction(DSGlyph.send, "Send", DSIconButtonEmphasis.secondary) {}) } }
     }
 
+/** A new trip in a frame of its own, for the looks of the Modal. */
+@Composable
+internal fun LookedModal(look: DSModalLook?) = Framed { TripModal(look = look) }
+
 @Composable
 private fun ModalSettings() {
+    SettingSection("modal", "padX", values = listOf("md", "screen", "xl")) { Framed { TripModal() } }
     SettingSection("modal", "cover") { Framed { TripModal() } }
     SettingSection("modal", "fill") { Framed { TripModal() } }
     SettingSection("modal", "titleAlign") { Framed { TripModal(action = save) } }

@@ -11,28 +11,11 @@ internal object CatalogPending {
             "mediaHeader",
         )
 
-    val options =
-        setOf(
-            "bottomSheet.edge: attached",
-            "bottomSheet.edge: floating",
-            "bottomSheet.edge: aboveBar",
-        )
+    val options = emptySet<String>()
 
-    val content =
-        setOf(
-            "bottomSheet.headStart",
-            "bottomSheet.headEnd",
-            "bottomSheet.foot",
-            "modal.headEnd",
-            "modal.foot",
-        )
+    val content = emptySet<String>()
 
-    val settings =
-        setOf(
-            "bottomSheet.padX",
-            "bottomSheet.inset",
-            "modal.padX",
-        )
+    val settings = emptySet<String>()
 
     /** New words of a setting that is read already. No test here sees them: whoever draws one takes it off by hand. */
     val settingValues = emptySet<String>()
@@ -41,7 +24,7 @@ internal object CatalogPending {
     val byHand = emptySet<String>()
 
     /** What has looks and does not take one yet. */
-    val looks = setOf("tabs", "bottomSheet", "modal")
+    val looks = setOf("tabs")
 
     /** The options of a variant that are drawn: `drawn(options, "badge.kind")`. */
     fun drawn(

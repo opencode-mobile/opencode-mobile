@@ -187,7 +187,7 @@ fun DSTopBar(
                             button != null ->
                                 Box(
                                     Modifier.padding(
-                                        start = buttonHang(buttons, button),
+                                        start = buttonHang(buttons, button, edge),
                                         end = if (closeGlyph) DSTheme.space.xs else DSTheme.space.sm,
                                     ),
                                 ) {
@@ -228,7 +228,7 @@ fun DSTopBar(
                         } else if (actions.isEmpty()) {
                             Box(Modifier.padding(end = edge))
                         } else {
-                            val end = buttonHang(buttons, actions.last())
+                            val end = buttonHang(buttons, actions.last(), edge)
                             BesideCircles(
                                 buttons,
                                 labels,
@@ -277,13 +277,13 @@ private fun BarButtonLook.isBare(action: DSBarAction): Boolean =
     (!circled || action.hasOwnLook()) &&
         (action.emphasis == DSIconButtonEmphasis.tertiary || action.emphasis == DSIconButtonEmphasis.danger)
 
-/** The outer padding that lines what an [item] shows, its glyph or the edge of its shape, up with the page edge. */
+/** The outer padding that lines what an [item] shows, its glyph or the edge of its shape, up with the page [edge]. */
 @Composable
-private fun buttonHang(
+internal fun buttonHang(
     look: BarButtonLook,
     item: DSBarItem,
+    edge: Dp,
 ): Dp {
-    val edge = DSTheme.space.screen + LocalDSEdgeShift.current
     if (item !is DSBarAction || !look.isBare(item)) return edge
     val aroundGlyph = (look.side - look.glyphSize) / 2
     return (edge - aroundGlyph).coerceAtLeast(0.dp)
