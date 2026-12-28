@@ -66,6 +66,8 @@
   ],
   "typography": {
     "display":    { "family": "sans", "size": 40, "weight": 900, "lineHeight": 34, "tracking": -0.035, "case": "upper" },
+    "displayLarge": { "family": "sans", "size": 50, "weight": 900, "lineHeight": 42, "tracking": -0.035, "case": "upper" },
+    "figure": { "family": "sans", "size": 40, "weight": 600, "lineHeight": 44, "tracking": -0.02, "case": "none" },
     "title":      { "family": "sans", "size": 30, "weight": 600, "lineHeight": 36, "tracking": -0.02, "case": "none" },
     "heading":    { "family": "sans", "size": 22, "weight": 600, "lineHeight": 28, "tracking": -0.014, "case": "none" },
     "body":       { "family": "sans", "size": 16, "weight": 400, "lineHeight": 24, "tracking": -0.011, "case": "none" },
@@ -73,7 +75,8 @@
     "label":      { "family": "sans", "size": 16, "weight": 600, "lineHeight": 22, "tracking": -0.011, "case": "none" },
     "labelSmall": { "family": "sans", "size": 12, "weight": 600, "lineHeight": 18, "tracking": 0, "case": "none" },
     "caption":    { "family": "sans", "size": 14, "weight": 400, "lineHeight": 22, "tracking": -0.006, "case": "none" },
-    "overline":   { "family": "sans", "size": 14, "weight": 500, "lineHeight": 20, "tracking": -0.018, "case": "none" },
+    "micro": { "family": "sans", "size": 12, "weight": 400, "lineHeight": 18, "tracking": 0, "case": "none" },
+    "overline":   { "family": "sans", "size": 14, "weight": 600, "lineHeight": 20, "tracking": -0.018, "case": "none" },
     "code":       { "family": "mono", "size": 14, "weight": 400, "lineHeight": 22, "tracking": 0, "case": "none" }
   },
   "shape": { "none": 0, "xs": 5, "sm": 10, "md": 16, "lg": 24, "xl": 32, "full": 999 },
@@ -93,7 +96,7 @@
     "surface": { "radius": "xl", "stroke": "none", "elevation": "none" },
     "divider": { "stroke": "hairline", "line": "solid", "color": "border", "inset": "none" },
     "image": { "radius": "lg", "stroke": "none" },
-    "avatar": { "radius": "full", "fill": "tonal", "stroke": "none", "text": "label" },
+    "avatar": { "radius": "full", "fill": "tonal", "stroke": "none", "text": "label", "outlineColor": "faint" },
     "skeleton": { "radius": "sm", "animation": "shimmer" },
     "button": { "radius": "full", "height": "controlLg", "heightCompact": "controlSm", "padX": "lg", "text": "label", "primaryFill": "solid", "primaryColor": "primary", "secondaryFill": "soft", "tertiaryFill": "underline", "dangerFill": "tonal", "stroke": "none", "elevation": "none" },
     "iconButton": { "radius": "full", "size": "controlLg", "sizeCompact": "controlSm", "primaryColor": "accent", "secondaryFill": "tonal", "secondaryColor": "accent", "stroke": "none", "elevation": "none", "sizeLabelled": "row", "labelText": "overline", "labelTone": "accent" },
@@ -129,7 +132,7 @@
     "reorderableList": { "handle": "grip", "liftFill": "raised", "liftElevation": "mid", "liftStroke": "none", "liftRadius": "lg", "place": "sunken" },
     "accordion": { "container": "plain", "indicator": "chevron", "radius": "md", "stroke": "none" },
     "table": { "container": "plain", "stroke": "hairline", "headerText": "labelSmall", "text": "body" },
-    "featureItem": { "iconContainer": "outline", "radius": "full" },
+    "featureItem": { "iconContainer": "outline", "radius": "full", "titleText": "bodyStrong", "bodyText": "caption", "outlineColor": "faint", "lone": "center" },
     "stepList": { "marker": "icon", "connector": "line", "stroke": "thick" },
     "card": { "radius": "lg", "stroke": "hairline", "elevation": "low", "pad": "lg" },
     "selectableCard": { "selected": "check", "selectedStroke": "thin", "elevation": "none" },
@@ -160,8 +163,8 @@
     "tabs": { "indicator": "underline", "text": "label", "rule": "hairline", "selectedColor": "accent" },
     "miniPlayer": { "radius": "sm", "progressColor": "primary" },
     "breadcrumbs": { "separator": "slash", "text": "caption", "color": "accent" },
-    "toolbar": { "fill": "bg", "stroke": "none", "elevation": "none" },
-    "floatingDock": { "radius": "full", "fill": "surface", "stroke": "none", "elevation": "mid" },
+    "toolbar": { "fill": "surface", "stroke": "none", "elevation": "none" },
+    "floatingDock": { "radius": "full", "fill": "primary", "stroke": "none", "elevation": "mid", "labels": "below", "width": "fill" },
     "bottomSheet": { "radius": "xl", "grabber": "bar", "stroke": "none", "elevation": "high", "titleText": "title" },
     "dialog": { "radius": "xl", "stroke": "none", "elevation": "high", "align": "start", "actions": "stack", "titleText": "title" },
     "modal": { "cover": "full", "fill": "bg", "titleAlign": "start" },
@@ -176,6 +179,9 @@
     "bottomFade": { "height": "xxl" }
   },
   "looks": {
+    "card": {
+      "quiet": { "line": "dashed", "fill": "bg", "elevation": "none" }
+    },
     "button": {
       "quiet": { "secondaryFill": "tonal" },
       "accent": { "tertiaryColor": "accent" },

@@ -3,6 +3,7 @@
 /* Card */
 .ds-card { --corner: max(0px, calc(var(--ds-card-radius) - var(--ds-card-stroke))); display: flex; flex-direction: column; min-width: 0; }
 .ds-card { margin-inline: calc(var(--ds-card-outset) * -1); }
+.ds-root .ds-card[data-set-line="dashed"] { border-style: dashed; }
 .ds-card-media { overflow: hidden; border-block-end: var(--ds-card-stroke) solid var(--ds-color-border); border-start-start-radius: var(--corner); border-start-end-radius: var(--corner); }
 .ds-card-media > * { display: block; width: 100%; }
 .ds-card-placeholder { display: grid; place-items: center; aspect-ratio: 5 / 2; background: var(--ds-color-accentSoft); color: var(--ds-color-onAccentSoft); }
@@ -93,6 +94,11 @@
 .ds-mediaTile-badge[data-place="bottom"] { inset-block: auto 14.6%; }
 .ds-mediaTile:not([data-shape="circle"]) .ds-mediaTile-badge { position: absolute; z-index: 1; display: flex; inline-size: auto; block-size: auto; max-inline-size: calc(100% - 2 * var(--ds-space-xs)); inset-block-start: var(--ds-space-xs); inset-inline-end: var(--ds-space-xs); }
 .ds-mediaTile:not([data-shape="circle"]) .ds-mediaTile-badge[data-place="bottom"] { inset-block: auto var(--ds-space-xs); }
+/* On the start corner it stands a little out over both edges. */
+.ds-mediaTile:not([data-shape="circle"]) .ds-mediaTile-badge[data-place="topStart"] { inset-inline: calc(var(--ds-space-xs) * -1) auto; inset-block-start: calc(var(--ds-space-xs) * -1); }
+.ds-mediaTile[data-shape="circle"] .ds-mediaTile-badge[data-place="topStart"] { inset-inline: 14.6% auto; }
+.ds-root .ds-mediaTile[data-shape="wide"][data-set-picture-height="controlMd"] > .ds-mediaTile-picture > .ds-image { block-size: var(--ds-size-controlMd); aspect-ratio: auto; background: none; border-color: transparent; }
+.ds-root .ds-mediaTile[data-shape="wide"][data-set-picture-height="controlLg"] > .ds-mediaTile-picture > .ds-image { block-size: var(--ds-size-controlLg); aspect-ratio: auto; background: none; border-color: transparent; }
 .ds-root .ds-mediaTile-badge > .ds-tag { background: linear-gradient(var(--ds-box-bg), var(--ds-box-bg)) var(--ds-color-bg); }
 .ds-mediaTile-badge > .ds-tag[data-set-fill="ghost"] { padding: var(--ds-space-xxs) var(--ds-space-sm); }
 .ds-mediaTile-words { display: grid; grid-template-columns: minmax(0, 1fr); overflow-wrap: break-word; }

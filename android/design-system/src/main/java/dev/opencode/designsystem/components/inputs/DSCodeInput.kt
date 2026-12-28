@@ -159,7 +159,8 @@ private fun Cells(
     val style = DSTheme.component("codeInput")
     val look =
         FieldLook(
-            style.option("field"),
+            // `dots` is not drawn here yet, and is `filled` until it is.
+            style.option("field").let { if (it == "dots") "filled" else it },
             style.radius("radius"),
             style.stroke("stroke"),
             style.stroke("focusStroke"),

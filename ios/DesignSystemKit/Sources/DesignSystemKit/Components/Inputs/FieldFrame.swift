@@ -16,7 +16,9 @@ struct DSFieldLook {
 
     /// For one cell of a Code Input, which has no padding of its own.
     init(cell style: DSComponentStyle) {
-        self.init(style, field: style.option("field", as: Field.self), focusStroke: style.stroke("focusStroke"), padX: 0, text: style.text("text"))
+        // `dots` is not drawn here yet, and is `filled` until it is.
+        let field = style.option("field") == "dots" ? .filled : style.option("field", as: Field.self)
+        self.init(style, field: field, focusStroke: style.stroke("focusStroke"), padX: 0, text: style.text("text"))
     }
 
     /// For `textInput` and the components that extend it.

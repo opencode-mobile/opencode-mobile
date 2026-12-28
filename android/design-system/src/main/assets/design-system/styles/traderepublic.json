@@ -68,7 +68,7 @@
     "picker": { "selection": "check", "container": "plain", "radius": "sm", "rowHeight": "row", "padY": "sm" },
     "dateTimePicker": { "radius": "full", "selection": "fill", "color": "primary", "today": "outline", "rangeFill": "sunken", "titleText": "bodyStrong" },
     "chips": { "radius": "sm", "stroke": "none", "fill": "tonal", "selectedFill": "solid", "height": "controlMd", "text": "label", "gap": "sm", "leadingGap": "sm" },
-    "codeInput": { "field": "filled", "radius": "md", "stroke": "none", "gap": "sm", "text": "display" },
+    "codeInput": { "field": "dots", "radius": "md", "stroke": "none", "gap": "xl", "text": "display", "dotColor": "success" },
     "listItem": { "minHeight": "row", "padX": "none", "padY": "sm", "titleText": "bodyStrong", "subtitleText": "caption", "selected": "text", "selectedRadius": "sm", "iconContainer": "none", "textGap": "xxs" },
     "listGroup": { "container": "plain", "separator": "none", "radius": "lg", "stroke": "none", "elevation": "none" },
     "sectionHeader": { "text": "bodyStrong", "color": "text", "rule": "none", "padX": "none" },

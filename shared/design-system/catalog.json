@@ -83,7 +83,8 @@
         "stroke": { "type": "stroke", "default": "none" },
         "fill": { "options": ["tonal", "solid", "outline"], "default": "tonal" },
         "text": { "type": "text", "default": "label" },
-        "sizeTiny": { "type": "size", "default": "iconMd", "note": "`size: tiny`" }
+        "sizeTiny": { "type": "size", "default": "iconMd", "note": "`size: tiny`" },
+        "outlineColor": { "options": ["strong", "faint"], "default": "strong", "note": "The line of an outline: `borderStrong` or `border`" }
       } },
     {
       "id": "avatarGroup", "title": "Avatar Group", "group": "primitives", "wave": 2,
@@ -417,14 +418,15 @@
       "states": ["empty", "filled", "focused", "error", "disabled"],
       "content": ["value"],
       "style": {
-        "field": { "options": ["outlined", "filled", "underlined"], "default": "outlined" },
+        "field": { "options": ["outlined", "filled", "underlined", "dots"], "default": "outlined" },
         "radius": { "type": "radius", "default": "sm" },
         "stroke": { "type": "stroke", "default": "thin" },
         "focusStroke": { "type": "stroke", "default": "thick" },
         "height": { "type": "size", "default": "controlLg" },
         "gap": { "type": "space", "default": "sm" },
         "split": { "options": ["none", "middle"], "default": "none", "note": "`middle` leaves a wider gap half way" },
-        "text": { "type": "text", "default": "title" }
+        "text": { "type": "text", "default": "title" },
+        "dotColor": { "options": ["text", "success"], "default": "text", "note": "Of `field: dots`" }
       } },
 
     { "id": "listItem", "title": "List Item", "group": "lists", "wave": 1,
@@ -550,7 +552,11 @@
       "content": ["glyph", "title", "body"],
       "style": {
         "iconContainer": { "options": ["tonal", "outline", "none"], "default": "tonal" },
-        "radius": { "type": "radius", "default": "sm" }
+        "radius": { "type": "radius", "default": "sm" },
+        "outlineColor": { "options": ["strong", "faint"], "default": "strong", "note": "The line of an outline: `borderStrong` or `border`" },
+        "titleText": { "type": "text", "default": "heading" },
+        "bodyText": { "type": "text", "default": "body" },
+        "lone": { "options": ["top", "center"], "default": "top", "note": "Where a title without a body stands beside the icon" }
       } },
     { "id": "stepList", "title": "Step List", "group": "lists", "wave": 2,
       "summary": "Steps in order, each done, current or still to do.",
@@ -575,7 +581,8 @@
         "elevation": { "type": "elevation", "default": "low", "note": "Applies to the raised emphasis" },
         "pad": { "type": "space", "default": "lg" },
         "fill": { "options": ["surface", "bg", "subtle"], "default": "surface", "note": "Of the `plain` emphasis. `subtle` is `bgSubtle`" },
-        "outset": { "type": "space", "default": "none", "note": "For a look: how far it reaches out over the text edge at both sides" }
+        "outset": { "type": "space", "default": "none", "note": "For a look: how far it reaches out over the text edge at both sides" },
+        "line": { "options": ["solid", "dashed"], "default": "solid" }
       } },
     { "id": "selectableCard", "title": "Selectable Card", "group": "data", "wave": 2,
       "summary": "A card that is one of several choices.",
@@ -651,7 +658,7 @@
       } },
     { "id": "mediaTile", "title": "Media Tile", "group": "data", "wave": 2,
       "summary": "A picture over its title, pressed as one.",
-      "variants": { "shape": ["square", "wide", "circle"], "align": ["start", "center"], "badgePlace": ["top", "bottom"] },
+      "variants": { "shape": ["square", "wide", "circle"], "align": ["start", "center"], "badgePlace": ["top", "bottom", "topStart"] },
       "states": ["enabled", "pressed", "focused", "disabled"],
       "content": ["source", "title", "caption", "accessibilityLabel", "badge"],
       "style": {
@@ -659,7 +666,8 @@
         "gap": { "type": "space", "default": "sm", "note": "Between the picture and the words" },
         "titleText": { "type": "text", "default": "label" },
         "captionText": { "type": "text", "default": "caption" },
-        "titleLines": { "options": ["one", "two"], "default": "two" }
+        "titleLines": { "options": ["one", "two"], "default": "two" },
+        "pictureHeight": { "options": ["auto", "controlMd", "controlLg"], "default": "auto", "note": "Of the `wide` shape. A step shows the whole picture at that height. `auto` keeps the shape and fills it" }
       } },
     { "id": "carousel", "title": "Carousel", "group": "data", "wave": 2,
       "summary": "Pages or cards the user swipes through sideways.",
@@ -931,7 +939,8 @@
         "restWeight": { "options": ["same", "regular"], "default": "same", "note": "The labels that are not selected: as `text` says, or its size at weight 400" },
         "badgeTone": { "options": ["danger", "accent", "info", "neutral"], "default": "danger", "note": "The tone of an item's Badge" },
         "height": { "type": "size", "default": "row" },
-        "restText": { "options": ["same", "labelSmall", "caption", "micro"], "default": "same", "note": "The labels that are not selected. `same` is as `text` says" }
+        "restText": { "options": ["same", "labelSmall", "caption", "micro"], "default": "same", "note": "The labels that are not selected. `same` is as `text` says" },
+        "selectedGlyphColor": { "options": ["same", "accent", "primary"], "default": "same", "note": "The glyph of the selected item with `indicator: none` or `bar`. `same` is `selectedColor`" }
       } },
     { "id": "tabs", "title": "Tabs", "group": "navigation", "wave": 1,
       "summary": "Switches between views inside one screen.",
@@ -1033,10 +1042,12 @@
       "content": ["actions"],
       "style": {
         "radius": { "type": "radius", "default": "full" },
-        "fill": { "options": ["surface", "inverse"], "default": "surface" },
+        "fill": { "options": ["surface", "inverse", "primary"], "default": "surface" },
         "stroke": { "type": "stroke", "default": "hairline" },
         "elevation": { "type": "elevation", "default": "mid" },
-        "material": { "type": "material", "default": "solid", "needs": {"fill": ["surface"]}, "note": "`glass` works with `fill: surface` only" }
+        "material": { "type": "material", "default": "solid", "needs": {"fill": ["surface"], "labels": ["none"]}, "note": "`glass` works with `fill: surface` and `labels: none` only" },
+        "labels": { "options": ["none", "below"], "default": "none", "note": "`below` puts the label under each glyph, in `labelSmall`" },
+        "width": { "options": ["hug", "fill"], "default": "hug" }
       } },
     { "id": "splitPane", "title": "Split Pane", "group": "navigation", "wave": 2,
       "summary": "A list and what is chosen in it side by side, with a divider that moves.",

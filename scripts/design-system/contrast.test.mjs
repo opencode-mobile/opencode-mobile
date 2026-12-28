@@ -144,7 +144,7 @@ test("washes on glass do not add up: together they are the strongest of them", (
 
 test("glass is refused for the worst fill a component may have, not for the one its style picked", () => {
   const wise = styleOf("wise");
-  assert.equal(lookup(wise)("toolbar", "fill"), "bg"); // An author may put `surface` there.
+  wise.components.toolbar.fill = "bg"; // An author may put `surface` there.
   const messages = unreadableGlass(wise, "toolbar", settingsOf("toolbar")).map((f) => f.message);
   assert.ok(messages.some((m) => m.startsWith("theme green dark toolbar cannot be glass on android") && m.includes("(surface at 92%) can be 4.33:1")), messages.join("\n"));
   assert.ok(refusedGlass(styles, catalog).wise.green.dark.toolbar.includes("android"));
@@ -178,4 +178,11 @@ test("the faintest words are held at 3 : 1, and a style without the role is not 
   assert.ok(faintWords(style, lookup(style)).some((m) => m.includes("textFaint on surface is") && m.includes("under 3:1")));
   delete dark.textFaint;
   assert.ok(!faintWords(style, lookup(style)).some((m) => m.includes("textFaint")));
+});
+
+test("a filled dot of a Code Input is held at 3 : 1 as a mark", () => {
+  const style = styleOf("traderepublic");
+  assert.deepEqual(faintLines(style, lookup(style)), []);
+  for (const theme of style.themes) theme.dark.success = "#103018";
+  assert.ok(faintLines(style, lookup(style)).some((m) => m.includes("codeInput, a dot that is filled, success on bg is")));
 });

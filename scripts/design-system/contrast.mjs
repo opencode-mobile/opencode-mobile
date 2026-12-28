@@ -170,6 +170,9 @@ export function faintWords(style, styled) {
         primary: ["primary", ["primary", "surfaceSunken"], ["onPrimary", "primary"]],
         text: ["text", ["text", "surfaceSunken"], ["textInverse", "surfaceInverse"]],
       }[styled(component, "selectedColor")];
+      // Its glyph may have a colour of its own, and a glyph needs less than a word.
+      const glyph = component === "tabBar" ? { accent: "accentText", primary: "primary" }[styled(component, "selectedGlyphColor")] : undefined;
+      if (glyph) hold("tabBar.selectedGlyphColor ", glyph, ground, GLYPHS);
       const label = `${component}, the selected label, `, indicator = styled(component, "indicator");
       // A neutral pill is `surfaceSunken`, which may be see-through.
       if (indicator === "pill" && soft[1] === "surfaceSunken") for (const under of component === "tabs" ? GROUNDS : [ground]) {
@@ -197,6 +200,8 @@ export function faintLines(style, styled) {
       const ink = (id) => ({ accent: "accentText" }[styled(id, "onColor")] ?? styled(id, "onColor"));
       if (styled("checkbox", "mark") === "fill") hold("checkbox, checked, ", ink("checkbox"), ground);
       hold("radioGroup, chosen, ", styled("radioGroup", "mark") === "fill" ? styled("radioGroup", "onColor") : ink("radioGroup"), ground);
+      // A digit typed is told from one that is not by the disc alone.
+      if (styled("codeInput", "field") === "dots") hold("codeInput, a dot that is filled, ", styled("codeInput", "dotColor"), ground);
     }
     if (styled("switch", "thumbColor") !== "inverse" && known(colors, "bg", "textSubtle")) {
       const ratio = contrast(colors, "bg", "textSubtle");

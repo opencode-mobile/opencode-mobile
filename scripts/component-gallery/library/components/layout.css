@@ -68,6 +68,8 @@
 .ds-screenScaffold-floats > * { position: static; grid-row: 3; min-inline-size: 0; }
 .ds-screenScaffold-floats > .ds-screenScaffold-floatingStart { grid-column: 1; justify-self: start; padding-inline-start: var(--edge); }
 .ds-screenScaffold-floats > .ds-screenScaffold-floatingCenter { grid-column: 2; padding-inline: var(--ds-space-sm); }
+/* A dock as wide as the page stands a little in from its edges. */
+.ds-screenScaffold-floats > .ds-screenScaffold-floatingCenter.ds-screenScaffold-floatingCenter:has(> .ds-floatingDock[data-set-width="fill"]) { grid-row: 2; grid-column: 1 / -1; justify-self: stretch; padding-inline: calc(var(--edge) * 2); }
 .ds-screenScaffold-floats[data-center-above] > .ds-screenScaffold-floatingCenter { grid-row: 2; grid-column: 1 / -1; justify-self: center; max-inline-size: 100%; margin-block-end: var(--ds-space-sm); padding-inline: var(--edge); }
 .ds-screenScaffold-floats > .ds-screenScaffold-floating { grid-column: 3; justify-self: end; padding-inline-end: var(--edge); }
 .ds-screenScaffold-floats > .ds-screenScaffold-floating:has(> .ds-snackbar) { grid-row: 1; grid-column: 1 / -1; justify-self: stretch; margin-block-end: var(--ds-space-sm); padding-inline: var(--edge); }

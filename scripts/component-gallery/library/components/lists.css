@@ -168,6 +168,8 @@
 /* Feature Item */
 .ds-featureItem { display: flex; align-items: flex-start; gap: var(--ds-space-lg); }
 .ds-featureItem[data-layout="stacked"] { flex-direction: column; gap: var(--ds-space-md); }
+.ds-featureItem[data-set-lone="center"][data-layout="row"]:has(> .ds-featureItem-text > .ds-featureItem-body:empty) { align-items: center; }
+.ds-featureItem[data-set-lone="center"] .ds-featureItem-body:empty { display: none; }
 .ds-featureItem-icon { display: grid; place-items: center; flex: none; }
 .ds-featureItem-icon.ds-box { width: var(--ds-size-controlLg); height: var(--ds-size-controlLg); }
 .ds-featureItem-text { display: grid; gap: var(--ds-space-xxs); min-width: 0; }

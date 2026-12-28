@@ -275,6 +275,13 @@
 [dir="rtl"] .ds-codeInput-cells { justify-content: flex-end; }
 .ds-codeInput-cell { flex: 1 1 0; justify-content: center; min-inline-size: 0; max-inline-size: calc(var(--ds-field-height) * 1.2); padding: var(--ds-space-xs) 0; font-variant-numeric: tabular-nums; }
 .ds-codeInput[data-set-split="middle"] .ds-codeInput-cell[data-middle] { margin-inline-start: var(--ds-space-md); }
+/* Only discs, filled as the code is typed. */
+.ds-codeInput[data-set-field="dots"] > .ds-codeInput-cells { justify-content: center; min-block-size: var(--ds-size-touch); align-items: center; }
+.ds-codeInput[data-set-field="dots"] .ds-codeInput-cell { --dot: var(--ds-color-text); flex: none; inline-size: var(--ds-size-iconSm); min-block-size: 0; block-size: var(--ds-size-iconSm); padding: 0; border-radius: var(--ds-radius-full); font-size: 0; }
+.ds-codeInput[data-set-field="dots"][data-set-dot-color="success"] .ds-codeInput-cell { --dot: var(--ds-color-success); }
+.ds-codeInput[data-set-field="dots"] .ds-codeInput-cell[data-state="error"] { --dot: var(--ds-color-danger); }
+.ds-codeInput[data-set-field="dots"] .ds-codeInput-cell:not(:empty) { --line: var(--dot); background: var(--dot); }
+.ds-codeInput[data-set-field="dots"] .ds-codeInput-cell[data-caret]::before { content: none; }
 .ds-codeInput[data-state="focused"] { outline: none; }
 .ds-root .ds-codeInput-cell { outline: none; }
 .ds-codeInput-cell[data-caret]::before { content: ""; inline-size: var(--ds-stroke-thick); block-size: 1lh; background: var(--ds-color-focus); animation: ds-blink calc(var(--ds-motion-slow) * 3) step-end infinite; }

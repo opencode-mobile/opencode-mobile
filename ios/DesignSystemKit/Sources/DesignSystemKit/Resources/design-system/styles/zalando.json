@@ -99,7 +99,7 @@
     "statusStack": { "gap": "sm", "collapsed": "list" },
     "statusLabel": { "marker": "none", "text": "caption" },
     "topBar": { "titleAlign": "start", "titleText": "bodyStrong", "largeTitleText": "display", "fill": "bg", "rule": "none", "ruleAlways": "false", "actionGlyph": "iconLg" },
-    "tabBar": { "fill": "bg", "indicator": "none", "container": "docked", "radius": "none", "stroke": "none", "elevation": "none", "text": "labelSmall", "selectedColor": "text", "selectedGlyph": "solid", "glyphSize": "iconLg", "badgeTone": "accent", "restColor": "text" },
+    "tabBar": { "fill": "bg", "indicator": "none", "container": "docked", "radius": "none", "stroke": "none", "elevation": "none", "text": "labelSmall", "selectedColor": "text", "selectedGlyph": "solid", "glyphSize": "iconLg", "badgeTone": "accent", "restColor": "text", "selectedGlyphColor": "primary" },
     "navigationRail": { "indicator": "bar", "barColor": "accent", "radius": "xs", "itemHeight": "touch", "gap": "none", "text": "label", "selectedColor": "text", "selectedGlyph": "solid", "fill": "surface", "stroke": "none" },
     "navigationDrawer": { "radius": "none", "stroke": "none", "elevation": "high" },
     "splitPane": { "stroke": "none", "handle": "bar", "activeColor": "text" },

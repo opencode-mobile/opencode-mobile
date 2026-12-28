@@ -5,7 +5,7 @@
 
   /** An action with a look that the style has is drawn as that look and its own emphasis say, and not as the bar's actions are. */
   const ownLook = (ctx, a) => !!a.look && ctx.hasLook("iconButton", a.look);
-  const iconButton = (ctx, a, emphasis = "tertiary") => ctx.render("iconButton", { emphasis: a.emphasis ?? emphasis, size: "compact", glyph: a.glyph, accessibilityLabel: a.label, look: a.look, badge: a.badge === true ? { kind: "dot" } : a.badge, badgePlace: a.badgePlace ?? "top", state: a.state ?? (a.disabled ? "disabled" : "enabled") });
+  const iconButton = (ctx, a, emphasis = "tertiary", more = {}) => ctx.render("iconButton", { ...more, emphasis: a.emphasis ?? emphasis, size: "compact", glyph: a.glyph, accessibilityLabel: a.label, look: a.look, badge: a.badge === true ? { kind: "dot" } : a.badge, badgePlace: a.badgePlace ?? "top", state: a.state ?? (a.disabled ? "disabled" : "enabled") });
   /** A bar action: a button, with `badge` as Badge props or `true` for a dot, or ready HTML. */
   const barAction = (ctx, a) => (typeof a === "string" ? a : iconButton(ctx, a));
   /** The actions of a bar. Joined, every icon button that is not `primary` shares one capsule, where the first of them stood; a single one stays a circle. */
@@ -164,7 +164,7 @@
     sample: { items: PLACES },
     wide: true,
     compare: [{}, { labels: "selected", selected: 2 }, { labels: "none" }],
-    settings: [{ key: "material", with: { fill: "surface" } }, { key: "material", note: "docked", with: { fill: "surface", container: "docked" } }, { key: "fill", with: { container: "docked" } }, { key: "selectedGlyph" }, { key: "height", values: ["controlLg", "row"] }, { key: "glyphSize" }, { key: "restColor" }, { key: "restWeight" }, { key: "restText", values: ["same", "caption", "micro"], with: { text: "label" } }, { key: "badgeTone" }],
+    settings: [{ key: "material", with: { fill: "surface" } }, { key: "material", note: "docked", with: { fill: "surface", container: "docked" } }, { key: "fill", with: { container: "docked" } }, { key: "selectedGlyph" }, { key: "height", values: ["controlLg", "row"] }, { key: "glyphSize" }, { key: "restColor" }, { key: "restWeight" }, { key: "selectedGlyphColor", with: { selectedColor: "text", indicator: "none" } }, { key: "restText", values: ["same", "caption", "micro"], with: { text: "label" } }, { key: "badgeTone" }],
     extra: [{ title: "badge", items: [{ label: "a count and a dot", props: { items: PLACES.map((x, i) => (i === 2 ? { ...x, badge: true } : x)) } }] }],
     // items: [{ glyph, label, badge }]. A badge is a count, or `true` for a dot. `selected` is an index. A `ds-select` event asks before the selection moves; cancel it to keep it.
     render(p, ctx) {
@@ -546,10 +546,10 @@
     sample: { actions: [{ glyph: "list", label: "List" }, { glyph: "search", label: "Search" }, { glyph: "plus", label: "Add", emphasis: "primary" }, { glyph: "bell", label: "Alerts" }], accessibilityLabel: "Quick actions" },
     extra: [{ title: "over a screen", items: [{ label: "", props: { framed: true } }] }],
     compare: [{}],
-    settings: [{ key: "material", with: { fill: "surface" } }],
+    settings: [{ key: "material", with: { fill: "surface" } }, { key: "labels" }, { key: "width" }],
     render(p, ctx) {
-      const s = ctx.settings("floatingDock"), glass = ctx.glass("floatingDock"), own = ctx.on(glass);
-      const dock = `<div ${ctx.attrs("floatingDock", p, { fill: s.fill, stroke: s.stroke, radius: s.radius, elevation: s.elevation, glass })} role="toolbar" aria-label="${esc(p.accessibilityLabel)}">${p.actions.map((a) => iconButton(own, a)).join("")}</div>`;
+      const s = ctx.settings("floatingDock"), glass = ctx.glass("floatingDock"), on = ctx.on(glass), below = s.labels === "below", own = below ? on.withSettings("iconButton", { labelText: "labelSmall" }) : on, fill = s.fill === "primary" ? { fill: "solid", tone: "primary" } : { fill: s.fill };
+      const dock = `<div ${ctx.attrs("floatingDock", p, { ...fill, stroke: s.stroke, radius: s.radius, elevation: s.elevation, glass })} role="toolbar" aria-label="${esc(p.accessibilityLabel)}">${p.actions.map((a) => (below ? iconButton(own, { ...a, emphasis: "tertiary" }, undefined, { label: "below" }) : iconButton(own, a))).join("")}</div>`;
       return p.framed ? frame(ctx, `<div class="ds-floatingDock-place">${dock}</div>`, { crop: "bottom" }) : dock;
     },
   });

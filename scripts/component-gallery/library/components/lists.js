@@ -242,14 +242,15 @@
   /* ---------- Feature Item ---------- */
   define({
     id: "featureItem",
+    settings: [{ key: "outlineColor", with: { iconContainer: "outline" } }, { key: "lone", props: { body: "" } }],
     sample: { glyph: "bell", title: "Gentle reminders", body: "A nudge the evening before, and nothing after that." },
     wide: true,
     compare: [{}, { layout: "stacked", glyph: "globe", title: "Works offline", body: "Maps and tickets stay on your phone." }],
     render(p, ctx) {
       const s = ctx.settings("featureItem"), bare = s.iconContainer === "none";
-      const box = bare ? {} : { fill: s.iconContainer, radius: s.radius };
+      const box = bare ? {} : { fill: s.iconContainer, radius: s.radius, ...(s.iconContainer === "outline" && s.outlineColor === "faint" ? { line: "border" } : {}) };
       return `<div ${ctx.attrs("featureItem", p)}><span ${ctx.look({ class: "ds-featureItem-icon", ...box })}>${ctx.icon(p.glyph, bare ? "large" : "medium")}</span>`
-        + `<span class="ds-featureItem-text"><span ${ctx.look({ text: "heading" })}>${esc(p.title)}</span><span ${ctx.look({ class: "ds-featureItem-body", text: "body" })}>${esc(p.body)}</span></span></div>`;
+        + `<span class="ds-featureItem-text"><span ${ctx.look({ text: s.titleText })}>${esc(p.title)}</span><span ${ctx.look({ class: "ds-featureItem-body", text: s.bodyText })}>${esc(p.body)}</span></span></div>`;
     },
   });
 

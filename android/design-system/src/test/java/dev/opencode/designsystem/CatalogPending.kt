@@ -22,6 +22,7 @@ internal object CatalogPending {
             "icon.tone: faint",
             "listItem.tone: faint",
             "listItem.tone: link",
+            "mediaTile.badgePlace: topStart",
         )
 
     val content =
@@ -62,6 +63,17 @@ internal object CatalogPending {
             "tabs.pillRadius",
             "tabBar.restText",
             "modal.titleText",
+            "avatar.outlineColor",
+            "featureItem.outlineColor",
+            "featureItem.titleText",
+            "featureItem.bodyText",
+            "featureItem.lone",
+            "card.line",
+            "floatingDock.labels",
+            "floatingDock.width",
+            "mediaTile.pictureHeight",
+            "codeInput.dotColor",
+            "tabBar.selectedGlyphColor",
         )
 
     /** New words of a setting that is read already. No test here sees them: whoever draws one takes it off by hand. */
@@ -73,6 +85,8 @@ internal object CatalogPending {
             "listItem.chevronColor: textFaint",
             "iconButton.tertiaryColor: textFaint",
             "iconButton.secondaryFill: subtle",
+            "floatingDock.fill: primary",
+            "codeInput.field: dots",
         )
 
     /** Owed too, but no test can see it. Whoever draws it takes it off by hand. */

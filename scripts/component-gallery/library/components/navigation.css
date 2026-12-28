@@ -142,6 +142,8 @@
 .ds-tabBar[data-set-rest-color="text"] > .ds-tabBar-item { color: var(--ds-color-text); }
 .ds-tabBar[data-set-rest-color="textSubtle"] > .ds-tabBar-item { color: var(--ds-ink-textSubtle); }
 .ds-tabBar > .ds-tabBar-item[aria-current] { color: var(--on); }
+.ds-tabBar:is([data-set-indicator="none"], [data-set-indicator="bar"])[data-set-selected-glyph-color="accent"] > [aria-current] > .ds-tabBar-icon { color: var(--ds-ink-accentText); }
+.ds-tabBar:is([data-set-indicator="none"], [data-set-indicator="bar"])[data-set-selected-glyph-color="primary"] > [aria-current] > .ds-tabBar-icon { color: var(--ds-ink-primary); }
 /* The wash that shows the current item on glass, where the style has no indicator, keeps clear of the edges of a docked bar. */
 .ds-glass.ds-tabBar[data-set-container="docked"][data-set-indicator="none"] > .ds-tabBar-item[aria-current] { background-clip: content-box; }
 /* A regular label keeps the width it has when it is selected. */
@@ -215,6 +217,14 @@
 .ds-root .ds-floatingDock > .ds-iconButton[data-emphasis="tertiary"] { color: inherit; }
 /* The dock carries the shadow; its buttons lie flat on it. */
 .ds-root .ds-floatingDock > .ds-iconButton { box-shadow: none; }
+/* Each glyph over its word, and the press and the focus on both. */
+.ds-floatingDock[data-set-labels="below"] { padding-block: var(--ds-space-xs); }
+.ds-root .ds-floatingDock[data-set-labels="below"] > .ds-iconButton { --side: var(--ds-size-iconMd); flex: 1 1 0; gap: var(--ds-space-xxs); justify-content: center; min-block-size: var(--ds-size-touch); padding-inline: var(--ds-space-xs); border-radius: var(--ds-floatingDock-radius); }
+.ds-root .ds-floatingDock[data-set-labels="below"] > .ds-iconButton > .ds-iconButton-shape > .ds-glyph { width: var(--ds-size-iconMd); height: var(--ds-size-iconMd); }
+.ds-root .ds-floatingDock[data-set-labels="below"] > .ds-iconButton > :is(.ds-iconButton-shape, .ds-iconButton-label) { color: inherit; }
+.ds-floatingDock[data-set-width="fill"] { display: flex; inline-size: 100%; }
+.ds-floatingDock[data-set-width="fill"] > .ds-iconButton { flex: 1 1 0; }
+.ds-root .ds-floatingDock[data-set-fill="primary"] > .ds-iconButton[data-emphasis="primary"] { background-color: var(--ds-color-onPrimary); color: var(--ds-ink-primary); }
 .ds-floatingDock-place { position: absolute; inset-block-end: var(--ds-space-xl); inset-inline: 0; display: grid; justify-items: center; }
 /* An inverse dock is the primary colour in most styles, so its primary action swaps. */
 .ds-root .ds-floatingDock[data-set-fill="inverse"] > .ds-iconButton[data-emphasis="primary"] { background-color: var(--ds-color-surface); color: var(--ds-color-text); }

@@ -85,7 +85,7 @@
     "statTile": { "elevation": "none", "valueText": "title", "labelText": "caption" },
     "charts": { "color": "accent", "restColor": "border", "radius": "xs", "barEnds": "top", "gap": "xs", "stroke": "thick", "line": "smooth", "track": "regular", "parts": "tints", "labelText": "caption" },
     "meter": { "radius": "full", "track": "chunky", "stroke": "none", "color": "primary", "trackColor": "sunken" },
-    "mediaTile": { "pictureRadius": "sm", "gap": "xs", "titleText": "body", "captionText": "caption", "titleLines": "one" },
+    "mediaTile": { "pictureRadius": "sm", "gap": "xs", "titleText": "body", "captionText": "caption", "titleLines": "one", "pictureHeight": "controlMd" },
     "carousel": { "gap": "sm" },
     "pageIndicator": { "shape": "dot", "radius": "full", "color": "text" },
     "renderedMarkdown": { "h1Text": "title", "h2Text": "heading", "h3Text": "bodyStrong", "gap": "sm", "headingGap": "lg", "itemGap": "xs", "indent": "lg", "marker": "dot", "markerColor": "text", "quote": "bar", "inlineCode": "tonal" },

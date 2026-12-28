@@ -88,7 +88,7 @@
   define({
     id: "avatar",
     axes: { badgePlace: { badge: { kind: "count", count: 3 } } },
-    settings: [{ key: "sizeTiny", props: { size: "tiny" } }],
+    settings: [{ key: "sizeTiny", props: { size: "tiny" } }, { key: "outlineColor", with: { fill: "outline", stroke: "thin" } }],
     sample: { initials: "MO", glyph: "user", source: "sample:1", accessibilityLabel: "Sample person" },
     compare: [{ size: "tiny" }, { size: "small" }, { size: "medium" }, { size: "large" }, { size: "large", content: "icon" }, { size: "large", content: "image" }],
     extra: ["icon", "image"].map((content) => ({ title: `size, ${content}`, items: ["small", "medium", "large", "tiny", "mini", "xl", "xxl"].map((size) => ({ label: size, props: { size, content } })) })).concat({ title: "badge, by kind and place", items: ["top", "bottom"].flatMap((badgePlace) => [["dot", { kind: "dot" }], ["3", { kind: "count", count: 3 }], ["99+", { kind: "count", count: 128 }], ["glyph", { kind: "glyph", glyph: "plus", tone: "accent" }]].map(([label, badge]) => ({ label: `${label}, ${badgePlace}`, props: { size: "large", badge, badgePlace } }))) }, { title: "badge", items: [{ label: "dot", props: { badge: { kind: "dot" } } }, { label: "count", props: { size: "large", badge: { kind: "count", count: 3 } } }, { label: "picture", props: { size: "large", content: "image", badge: { kind: "dot", tone: "accent" } } }] }),
@@ -100,7 +100,7 @@
       const inside = p.content === "icon" || mini ? ctx.icon(p.content === "icon" ? p.glyph : "user", glyphSize) : `<span dir="auto" ${ctx.look({ text: role })}><span class="ds-avatar-initials" style="--fit:${[0.6, 0.45, 0.36][letters(initials).length - 1] ?? 0.3}">${esc(initials)}</span></span>`;
       const badge = tiny || mini ? undefined : p.badge;
       const picture = p.content === "image" ? `<img src="${esc(pictureUrl(p.source))}" alt="" draggable="false">` : "";
-      const avatar = `<span ${ctx.attrs("avatar", p, { fill: s.fill, stroke: s.stroke, radius: s.radius })} role="img" aria-label="${esc([p.accessibilityLabel, badge?.accessibilityLabel].filter(Boolean).join(", "))}">${inside}${picture}</span>`;
+      const avatar = `<span ${ctx.attrs("avatar", p, { fill: s.fill, stroke: s.stroke, radius: s.radius, ...(s.fill === "outline" && s.outlineColor === "faint" ? { line: "border" } : {}) })} role="img" aria-label="${esc([p.accessibilityLabel, badge?.accessibilityLabel].filter(Boolean).join(", "))}">${inside}${picture}</span>`;
       return badge ? `<span class="ds-avatar-badged" data-size="${p.size}" data-place="${p.badgePlace}">${avatar}<span class="ds-corner ds-avatar-badge" aria-hidden="true">${ctx.render("badge", badge)}</span></span>` : avatar;
     },
     attach(el) {

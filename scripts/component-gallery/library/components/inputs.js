@@ -423,7 +423,7 @@
     sample: { state: "filled", value: "246813", accessibilityLabel: "Code" },
     wide: true,
     compare: [{ state: "filled" }, { state: "empty", length: "four" }],
-    settings: [{ key: "field", props: { value: "246" } }, { key: "split" }, { key: "gap", values: ["xs", "sm", "md"] }],
+    settings: [{ key: "field", props: { value: "246", kind: "secure" } }, { key: "dotColor", props: { value: "246", kind: "secure" }, with: { field: "dots" } }, { key: "split" }, { key: "gap", values: ["xs", "sm", "md"] }],
     extra: [{ title: "partly filled", items: [{ label: "focused, three of six", props: { state: "focused", value: "246" } }] }],
     // One field for the browser, a screen reader, a pasted code and one sent by message; the cells only draw it. `ds-complete` tells the code when a person fills the last cell.
     render(p, ctx) {

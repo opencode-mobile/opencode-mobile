@@ -7,7 +7,7 @@
   /* ---------- Card ---------- */
   define({
     id: "card",
-    settings: [{ key: "fill" }, { key: "outset", values: ["none", "sm", "lg"] }],
+    settings: [{ key: "fill" }, { key: "line" }, { key: "outset", values: ["none", "sm", "lg"] }],
     sample: { title: "Cabin by the lake", body: "Sleeps four, with a stove and a small boat." },
     wide: true,
     extra: [
@@ -163,13 +163,13 @@
     id: "mediaTile",
     axes: { badgePlace: { badge: { kind: "count", count: 3 } } },
     sample: { source: "sample:1", title: "Hill walks", caption: "Six easy routes" },
-    settings: [{ key: "pictureRadius", values: ["none", "sm", "lg"] }, { key: "titleLines", props: { title: "Every walk that ends at a harbour" } }],
+    settings: [{ key: "pictureHeight", props: { shape: "wide" } }, { key: "pictureRadius", values: ["none", "sm", "lg"] }, { key: "titleLines", props: { title: "Every walk that ends at a harbour" } }],
     compare: [{}, { shape: "circle", align: "center", source: "sample:4", title: "Robin", caption: "" }],
     extra: [
       { title: "words", items: [{ label: "title", props: { caption: "" } }, { label: "caption", props: { title: "", caption: "Quiet routes for a rainy week, chosen for you" } }, { label: "none", props: { title: "", caption: "", accessibilityLabel: "Hills under a low sun" } }] },
       { title: "long words", items: [{ label: "", props: { source: "sample:3", title: "Every walk that ends at a harbour with a late ferry home", caption: "From places you follow, plus a few picks for you and your friends" } }] },
       { title: "circle, center", items: [{ label: "", props: { shape: "circle", align: "center", source: "sample:4", title: "Robin", caption: "Guide" } }] },
-      { title: "badge", items: ["top", "bottom"].flatMap((badgePlace) => ["square", "wide", "circle"].map((shape) => ({ label: `${shape}, ${badgePlace}`, props: { shape, badgePlace, title: "", caption: "", accessibilityLabel: "Hills", badge: { kind: "count", count: 3, accessibilityLabel: "3 new" } } }))) },
+      { title: "badge", items: ["top", "bottom", "topStart"].flatMap((badgePlace) => ["square", "wide", "circle"].map((shape) => ({ label: `${shape}, ${badgePlace}`, props: { shape, badgePlace, title: "", caption: "", accessibilityLabel: "Hills", badge: { kind: "count", count: 3, accessibilityLabel: "3 new" } } }))) },
       { title: "badge, others", items: [["dot", { kind: "dot" }], ["glyph", { kind: "glyph", glyph: "check", tone: "accent" }], ["Tag", { label: "New", tone: "accent" }], ["Tag, bottom", { label: "Last day", tone: "danger" }]].map(([label, badge]) => ({ label, props: { title: "", caption: "", accessibilityLabel: "Hills", badge, badgePlace: label.endsWith("bottom") ? "bottom" : "top" } })) },
       { title: "picture failed", items: [{ label: "", props: { source: "data:,", title: "Lost photo" } }] },
     ],
@@ -177,7 +177,7 @@
     render(p, ctx) {
       const s = ctx.settings("mediaTile"), tag = p.badge?.label !== undefined, name = [p.accessibilityLabel ?? [p.title, p.caption].filter(Boolean).join(", "), p.badge && (p.badge.accessibilityLabel ?? p.badge.label)].filter(Boolean).join(", ");
       const badge = p.badge ? `<span class="${tag ? "" : "ds-corner "}ds-mediaTile-badge" data-place="${p.badgePlace}">${ctx.render(tag ? "tag" : "badge", p.badge)}</span>` : "";
-      const picture = `<span class="ds-mediaTile-picture" aria-hidden="true">${ctx.render("image", { source: p.source, ratio: p.shape === "wide" ? "wide" : "square", accessibilityLabel: "" })}${badge}</span>`;
+      const picture = `<span class="ds-mediaTile-picture" aria-hidden="true">${ctx.render("image", { source: p.source, ratio: p.shape === "wide" ? "wide" : "square", ...(p.shape === "wide" && s.pictureHeight !== "auto" ? { fit: "contain" } : {}), accessibilityLabel: "" })}${badge}</span>`;
       const line = (part, role, words) => (words ? `<span ${ctx.look({ class: `ds-mediaTile-${part}`, text: role })}>${esc(words)}</span>` : "");
       const words = line("title", s.titleText, p.title) + line("caption", s.captionText, p.caption);
       return `<button type="button" ${ctx.attrs("mediaTile", p, { press: true })}${s.pictureRadius === "full" ? " data-full" : ""} aria-label="${esc(name)}"${p.state === "disabled" ? " disabled" : ""}>${picture}${words ? `<span class="ds-mediaTile-words">${words}</span>` : ""}</button>`;

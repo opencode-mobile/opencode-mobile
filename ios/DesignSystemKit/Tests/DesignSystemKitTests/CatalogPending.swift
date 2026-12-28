@@ -17,6 +17,7 @@ enum CatalogPending {
         "icon.tone: faint",
         "listItem.tone: faint",
         "listItem.tone: link",
+        "mediaTile.badgePlace: topStart",
     ]
     static let content: Set<String> = [
         "miniPlayer.tint",
@@ -52,6 +53,17 @@ enum CatalogPending {
         "tabs.pillRadius",
         "tabBar.restText",
         "modal.titleText",
+        "avatar.outlineColor",
+        "featureItem.outlineColor",
+        "featureItem.titleText",
+        "featureItem.bodyText",
+        "featureItem.lone",
+        "card.line",
+        "floatingDock.labels",
+        "floatingDock.width",
+        "mediaTile.pictureHeight",
+        "codeInput.dotColor",
+        "tabBar.selectedGlyphColor",
     ]
     /// New words of a setting that is read already.
     static let settingValues: Set<String> = [
@@ -61,6 +73,8 @@ enum CatalogPending {
         "listItem.chevronColor: textFaint",
         "iconButton.tertiaryColor: textFaint",
         "iconButton.secondaryFill: subtle",
+        "floatingDock.fill: primary",
+        "codeInput.field: dots",
     ]
     /// What has looks and does not take one yet. No test sees it: whoever draws one takes it off by hand.
     static let looks: Set<String> = [
