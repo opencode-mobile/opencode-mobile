@@ -170,6 +170,7 @@ class ScreenEvidenceTest {
                         return
                     }
                 }
+                if (step.action.startsWith("scroll")) closeKeyboard()
                 when (step.action) {
                     "scroll" -> page()?.scroll(Direction.DOWN, SCROLL_FRACTION)
                     "scrollUp" -> page()?.scroll(Direction.UP, SCROLL_FRACTION)
@@ -180,6 +181,14 @@ class ScreenEvidenceTest {
             SystemClock.sleep(POLL_MS)
         }
         throw StepFailure("${step.action} \"${step.target}\" timed out")
+    }
+
+    /** A drag that starts on the keyboard scrolls nothing. */
+    private fun closeKeyboard() {
+        if ("mInputShown=true" in device.executeShellCommand("dumpsys input_method")) {
+            device.pressBack()
+            SystemClock.sleep(TAP_SETTLE_MS)
+        }
     }
 
     /** The scrolling page: the tallest scrollable, not a chip row above it that scrolls sideways. */
