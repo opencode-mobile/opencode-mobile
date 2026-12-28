@@ -1,10 +1,11 @@
 // Renders every built component in every variant, state and style, and fails on an error, an unknown catalogue
 // id or a raw value in component CSS. Run by npm run gallery:check.
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 import { PENDING } from "./pending.mjs";
+import { scripts, sheets as listedSheets, unlisted } from "./sources.mjs";
 import { specScript } from "./spec.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -14,16 +15,22 @@ export function checkLibrary() {
   const errors = [], sandbox = { console };
   sandbox.window = sandbox;
   vm.createContext(sandbox);
-  const index = read("index.html"), group = readdirSync(join(here, "components")).filter((f) => f.endsWith(".js")).map((f) => `components/${f}`);
+  for (const file of unlisted) errors.push(`${file} is not in library/index.html`);
   vm.runInContext(specScript(join(here, "../../..")), sandbox);
-  for (const file of ["core/runtime.js", "core/logic.js", "core/markdown.js", "core/focus.js", ...group, "screens.js"]) {
-    if (!index.includes(`src="${file}"`)) errors.push(`${file} is not in library/index.html`);
+  for (const file of scripts) {
+    const before = new Map(sandbox.DSLibrary?.screens);
     vm.runInContext(read(file), sandbox, { filename: file });
+    if (file.startsWith("screens/")) errors.push(...misplaced(file, before));
   }
   let sheets = "";
-  for (const file of [...group.map((f) => f.replace(".js", ".css")), "core/base.css", "screens.css"]) {
+  const styledBy = new Map();
+  for (const file of listedSheets) {
     const sheet = read(file).replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, ""));
     sheets += sheet;
+    if (file.startsWith("screens/")) for (const [name] of sheet.matchAll(/(?<=\.)(?:screen|live)(?:-[\w-]+)?/g)) {
+      if ((styledBy.get(name) ?? file) !== file) errors.push(`.${name} is styled in ${styledBy.get(name)} and in ${file}`);
+      styledBy.set(name, file);
+    }
     sheet.split("\n").forEach((line, i) => {
       const raw = line.match(/#[0-9a-fA-F]{3,8}\b(?!\s*[,{.[:])|\b(rgba?|hsla?|oklch)\(|(?<![\w-])(?!0px)[\d.]+(px|r?em|m?s)\b/);
       if (raw) errors.push(`library/${file}:${i + 1} has a raw value: ${raw[0]}`);
@@ -45,6 +52,11 @@ export function checkLibrary() {
   errors.push(...unreadSettings(), ...customDrawing());
   return { errors: [...new Set(errors)], summary: `Library OK: ${components.size} of ${catalog.components.length} components, ${styles.length} styles.` };
 
+  /** Screens a file adds that belong in the file of another group. */
+  function misplaced(file, before) {
+    const { screens } = sandbox.DSLibrary, groups = new Map(sandbox.DS_SPEC.screens.map((s) => [s.id, s.group]));
+    return [...screens.keys()].filter((id) => !before.has(id) && file !== `screens/${groups.get(id)}.js`).map((id) => `${id} is in ${file}, but its group in screens.json is ${groups.get(id)}`);
+  }
   /** Every value of every setting changes the drawing: its HTML, or a CSS rule or variable made for it. */
   function unreadSettings() {
     const found = [], alike = new Set(), selectors = [...sheets.matchAll(/([^{}]+)\{/g)].map((m) => m[1]);

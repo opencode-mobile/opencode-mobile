@@ -1,10 +1,11 @@
 // What the catalogue lists for a component against what the web renderer reads of it. library.test.mjs fails on what this names.
 // It draws every component in every style, in all its variants, states and specimens, and all sample screens, and watches which props
 // and settings the drawing asks for. So a name that only stands in the source does not count as read.
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
+import { scripts, sheets as listedSheets } from "./sources.mjs";
 import { specScript } from "./spec.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -17,11 +18,10 @@ export function webCoverage(edit = () => {}) {
   const sandbox = { console, structuredClone };
   sandbox.window = sandbox;
   vm.createContext(sandbox);
-  const groups = readdirSync(join(here, "components")).map((f) => `components/${f}`);
   vm.runInContext(specScript(join(here, "../../..")), sandbox);
   edit(sandbox.DS_SPEC.catalog);
-  for (const file of ["core/runtime.js", "core/logic.js", "core/markdown.js", "core/focus.js", ...groups.filter((f) => f.endsWith(".js")), "screens.js"]) vm.runInContext(read(file), sandbox, { filename: file });
-  const sheets = ["core/base.css", ...groups.filter((f) => f.endsWith(".css"))].map(read).join("\n").replace(/\/\*[\s\S]*?\*\//g, "");
+  for (const file of scripts) vm.runInContext(read(file), sandbox, { filename: file });
+  const sheets = listedSheets.filter((f) => !f.startsWith("screens/")).map(read).join("\n").replace(/\/\*[\s\S]*?\*\//g, "");
   const selectors = [...sheets.matchAll(/([^{}]+)\{/g)].map((m) => m[1]);
   const { catalog, components, screens, styles, createContext, settingRows } = sandbox.DSLibrary;
   const entries = new Map(catalog.components.map((c) => [c.id, c])), source = new Map();

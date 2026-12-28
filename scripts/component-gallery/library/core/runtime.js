@@ -62,7 +62,10 @@
   /** Register custom drawing for a style's `renderer` key: draw({ props, settings, ctx }) returns HTML. */
   const defineRenderer = (key, draw) => { renderers.set(key, draw); };
   /** Register a sample screen: { id, title, summary, render(ctx) }. */
-  const defineScreen = (def) => { screens.set(def.id, def); };
+  const defineScreen = (def) => {
+    if (screens.has(def.id)) throw new Error(`The screen ${def.id} is defined twice`);
+    screens.set(def.id, def);
+  };
 
   /* ---------- Settings ---------- */
   const lineage = (id) => { const c = byId.get(id); return c.extends ? [c, ...lineage(c.extends)] : [c]; };

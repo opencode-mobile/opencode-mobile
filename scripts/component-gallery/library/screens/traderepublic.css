@@ -1,0 +1,2 @@
+/* Trade Republic: two buttons that stay over the page, as wide as its content. */
+.ds-screenScaffold-floating:has(> .screen-pair) { inset-inline: var(--ds-screenScaffold-padX); }

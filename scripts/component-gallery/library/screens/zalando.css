@@ -1,0 +1,13 @@
+/* Zalando: things that lie on a picture, a feed in two uneven columns, a price that no longer holds, pictures to choose a colour by. */
+.screen-over { position: relative; }
+.screen-over > .on-end, .screen-over > .on-foot { position: absolute; inset-block-start: var(--ds-space-sm); inset-inline-end: var(--ds-space-sm); }
+.screen-over > .on-foot { inset-block: auto var(--ds-space-sm); inset-inline: var(--ds-space-sm) auto; }
+.screen-over > .on-banner { position: absolute; inset: auto 0 0; padding: var(--ds-space-xxl) var(--ds-space-lg) var(--ds-space-lg); background: linear-gradient(transparent, var(--ds-color-scrim)); }
+.screen-over > .on-banner > div { background: none; }
+.screen-feed { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ds-space-sm); align-items: start; }
+.screen-feed > div { display: grid; gap: var(--ds-space-lg); }
+.screen-was { color: var(--ds-color-textMuted); }
+.screen-looks { display: flex; gap: var(--ds-space-sm); }
+.screen-looks > span { inline-size: calc(var(--ds-size-controlLg) * 1.5); padding-block-end: var(--ds-space-xs); border-block-end: var(--ds-stroke-thick) solid transparent; }
+.screen-looks > [data-chosen] { border-color: var(--ds-color-text); }
+.screen-buy { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--ds-space-sm); align-items: center; inline-size: 100%; }

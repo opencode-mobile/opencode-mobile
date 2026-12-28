@@ -1,0 +1,2 @@
+/* Reddit: replies beside the line of the comment they answer. */
+.screen-thread { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--ds-space-md); }

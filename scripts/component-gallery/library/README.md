@@ -12,11 +12,13 @@ the current app components and is separate.
 | `core/focus.js` | Keeps what has keyboard focus in view: what the CSS pins is found by itself, `cover()` is for another part that lies over a scroll area, `leave()` moves focus on before a part goes away, `settle()` says that what moves next is a new layout and not the reader, `scrolls()` for the content of an overlay, `controls()` for what takes focus |
 | `core/base.css` | Typography, fill, press, focus, disabled and glyph rules every component shares |
 | `components/<group>.js`, `.css` | The components of one catalogue group, and any custom renderers for them |
-| `screens.js`, `screens.css` | Sample screens, registered with `defineScreen` |
+| `screens/<group>.js`, `.css` | The sample screens of one group of `screens.json`, registered with `defineScreen` |
+| `screens/shared.js`, `.css` | What several groups use; its first lines say how to add a screen |
 | `live.js` | What taps on the sample screens do: the tap notice, overlays, the back button |
 | `keep.js` | Carries typed text, changed controls, focus and scroll place over a repaint |
 | `pair.js` | Holds A and B of Compare together: what is done in one is done in the other, except what belongs to a hand |
 | `shell.js`, `shell.css` | The pages and controls: the tool. It has its own look, the `--tool-*` values, and reads nothing of a style; what is shown lies on a `ground()`, the only place where a style's variables exist. Adding a component does not touch these |
+| `sources.mjs` | Which files make up the library, read from `index.html`, the only list |
 | `spec.mjs`, `check.mjs` | Bundle the spec into one script; render everything and lint component CSS |
 | `library.test.mjs` | Unit tests, run without a browser |
 
@@ -130,11 +132,11 @@ Anything that holds rows and clips needs `sm` of padding at its sides.
 
 ## Screens
 
-`screens.js` builds the screens of `shared/design-system/screens.md` with
+`screens/` builds the screens of `shared/design-system/screens.md` with
 `defineScreen({ id, title, summary, render(ctx, view, state) })`. The group a
 screen is shown in comes from `shared/design-system/screens.json`, and a test
 keeps the two lists the same. A screen is made of
-`ctx.render(...)` calls; `screens.css` only places them. When a component cannot
+`ctx.render(...)` calls; the CSS beside it only places them. When a component cannot
 express what a screen needs, extend the component. `fixed: true` keeps a screen
 one phone high, for screens with an overlay. `overlays` shows one overlay at a
 time, picked by `view`: `bottomSheet` (default), `dialog`, `menu`, `snackbar` or

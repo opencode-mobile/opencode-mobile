@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 import { PENDING } from "./pending.mjs";
 import { webCoverage } from "./coverage.mjs";
+import { scripts } from "./sources.mjs";
 import { specScript } from "./spec.mjs";
 import { STRENGTH } from "../../design-system/contrast.mjs";
 
@@ -16,8 +17,7 @@ sandbox.window = sandbox;
 sandbox.structuredClone = structuredClone;
 vm.createContext(sandbox);
 vm.runInContext(specScript(join(here, "../../..")), sandbox);
-const FILES = ["core/runtime.js", "core/logic.js", "core/markdown.js", "core/focus.js", ...["primitives", "actions", "inputs", "lists", "data", "feedback", "navigation", "overlays", "layout"].map((x) => `components/${x}.js`), "screens.js"];
-for (const file of FILES) vm.runInContext(readFileSync(join(here, file), "utf8"), sandbox, { filename: file });
+for (const file of scripts) vm.runInContext(readFileSync(join(here, file), "utf8"), sandbox, { filename: file });
 const lib = sandbox.DSLibrary, plain = (x) => JSON.parse(JSON.stringify(x));
 const ctx = (style = "linear") => lib.createContext({ style });
 
@@ -57,7 +57,7 @@ test("a spec without its samples takes down the specimens that need them, and no
   old.window = old;
   vm.createContext(old);
   vm.runInContext(`${specScript(join(here, "../../.."))}delete DS_SPEC.samples;`, old);
-  for (const file of FILES) vm.runInContext(readFileSync(join(here, file), "utf8"), old, { filename: file });
+  for (const file of scripts) vm.runInContext(readFileSync(join(here, file), "utf8"), old, { filename: file });
   const { components, screens, catalog, createContext, withSample } = old.DSLibrary, c = createContext({ style: "wise" });
   assert.equal(components.size, catalog.components.length);
   assert.equal(screens.size, lib.screens.size);
@@ -406,7 +406,7 @@ const libraryWith = (make) => {
   other.window = other;
   vm.createContext(other);
   vm.runInContext(specScript(join(here, "../../..")), other);
-  for (const file of FILES) vm.runInContext(readFileSync(join(here, file), "utf8"), other, { filename: file });
+  for (const file of scripts) vm.runInContext(readFileSync(join(here, file), "utf8"), other, { filename: file });
   return other.DSLibrary.createContext({ style: "opencode" });
 };
 const sheet = (file) => readFileSync(join(here, file), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");

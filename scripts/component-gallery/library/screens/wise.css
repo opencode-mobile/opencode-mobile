@@ -1,0 +1,9 @@
+/* Layout glue for the reference screens: a centred part, a picture narrower than the page. */
+.screen-center { display: grid; justify-items: center; text-align: center; }
+.screen-payCard { display: flex; flex-direction: column; justify-content: space-between; block-size: 100%; }
+/* 40 by 30 units. */
+.screen-chip > .ds-surface { inline-size: calc(var(--ds-track-slim) * 10); aspect-ratio: 4 / 3; }
+.screen-end { display: grid; justify-items: end; }
+/* Empty room at the top of an account card. */
+.screen-wallet { display: grid; gap: var(--ds-space-sm); grid-template-columns: minmax(0, 1fr); padding-block-start: var(--ds-space-xxl); }
+.screen-wallet > .ds-button { justify-self: start; }

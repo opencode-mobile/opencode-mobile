@@ -38,8 +38,8 @@ border or shadow, or two styles that look alike are bugs.
    screenshot is in the `design-system-style` skill.
 2. **Give it an Interaction row** there when a tap does more than show the tap
    notice.
-3. **Build it on all three** from library components only: `screens.js` on the
-   web, `screens/` and its list in `Screens.kt` on Android, `Screens/` and the
+3. **Build it on all three** from library components only: `screens/<group>.js` on
+   the web, `screens/` and its list in `Screens.kt` on Android, `Screens/` and the
    `SampleScreen` enum on iOS. When a component cannot do what the screen needs,
    change the component (`design-system-library` skill).
    - A part that takes more than a sentence to describe, several components

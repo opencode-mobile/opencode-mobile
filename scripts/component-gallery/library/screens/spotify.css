@@ -1,0 +1,3 @@
+.screen-breath { display: grid; justify-items: center; align-content: center; min-block-size: calc(var(--tall) - 2 * var(--ds-space-lg)); text-align: center; padding-block: calc(var(--ds-space-xxl) - var(--ds-space-lg)); }
+.screen-breath .ds-button { margin-block-start: var(--ds-space-lg); }
+.screen-breath > .ds-stack { align-items: center; }
