@@ -56,6 +56,7 @@ import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsNaturalWidth
 import dev.opencode.designsystem.draw.focusShape
+import dev.opencode.designsystem.draw.glyph
 import dev.opencode.designsystem.draw.lineHeight
 import dev.opencode.designsystem.draw.losesItsInk
 import dev.opencode.designsystem.draw.outset
@@ -77,11 +78,14 @@ enum class DSListItemTrailing { none, chevron, value, control, badge }
 /** How large a picture, a Media Tile without words or an Avatar at the start is. All rows of one list have the same. */
 enum class DSListItemLeadingSize { regular, large, wide }
 
-/** The colour of the title. It repeats what the words say, since a screen reader does not hear it. */
-enum class DSListItemTone { default, muted, accent, danger }
+/**
+ * The colour of the title. It repeats what the words say, since a screen reader does not hear it. `faint` is for a row that has no value
+ * yet and invites one, `link` for one that leads somewhere.
+ */
+enum class DSListItemTone { default, muted, accent, danger, faint, link }
 
-/** What takes the tone: the title, or also the leading glyph, the trailing value and the chevron. */
-enum class DSListItemToneOf { title, row }
+/** What takes the tone: the title, or also the leading glyph, the trailing value and the chevron, or all of them and the subtitle. */
+enum class DSListItemToneOf { title, row, whole }
 
 /**
  * One row. [leadingIcon] fills the `icon` side and [trailingValue] the `value` side; an avatar, a badge or a control
@@ -92,7 +96,9 @@ enum class DSListItemToneOf { title, row }
  * Over 130% text the title and the subtitle are not cut short, and what stands beside them gives way to their longest word.
  *
  * [leadingSize] is for a picture or an Avatar in [leadingContent]. [tone] colours the title, or with [toneOf] `row` also the leading
- * glyph, the trailing value and the chevron.
+ * glyph, the trailing value and the chevron, and with `whole` the subtitle and [meta] too.
+ *
+ * [meta] is one short line of its own under the subtitle, such as a time or an age, for what must not get lost at the end of a long one.
  *
  * [titleIcon] is a small mark after the title that always shows, and [titleIconLabel] says what it means.
  *
@@ -122,6 +128,7 @@ fun DSListItem(
     leadingSize: DSListItemLeadingSize = DSListItemLeadingSize.regular,
     tone: DSListItemTone = DSListItemTone.default,
     toneOf: DSListItemToneOf = DSListItemToneOf.title,
+    meta: String? = null,
 ) {
     val style = DSTheme.component("listItem", look)
     val mark = style.option("selected").takeIf { selected }
@@ -135,7 +142,8 @@ fun DSListItem(
     val dimmed = Modifier.dsDisabled(!enabled && holdsControl)
     val quiet = if (mark == "tonal") fill.content else DSTheme.colors.textMuted
     val ink = tone.ink()
-    val rowInk = ink.takeIf { toneOf == DSListItemToneOf.row }
+    val rowInk = ink.takeIf { toneOf != DSListItemToneOf.title }
+    val under = if (mark == "tonal") fill.content else ink?.takeIf { toneOf == DSListItemToneOf.whole } ?: quiet
     val value = if (mark == "tonal") fill.content else rowInk ?: style.color("valueColor")
     val chevron = if (mark == "tonal") fill.content else rowInk ?: style.glyphColor("chevronColor")
     val glyph = if (mark == "tonal") fill.content else rowInk ?: style.glyphColor("leadingColor")
@@ -196,6 +204,7 @@ fun DSListItem(
             endAlign = endAlign,
             titleLine = titleType.lineHeight(),
             endReach = padY,
+            leadGap = style.leadGap(),
             before = {
                 Side(
                     listOf(
@@ -250,16 +259,17 @@ fun DSListItem(
                 }
             },
         ) {
-            Column(dimmed) {
+            Column(dimmed, Arrangement.spacedBy(style.space("textGap"))) {
                 TitleAndIcon(title, titleType, titleColor(mark, fill, ink), whole, titleIcon, titleIconLabel)
                 if (subtitle != null && lines != DSListItemLines.one) {
                     val type = style.text("subtitleText")
                     if (whole) {
-                        AddressLabel(subtitle, type, quiet)
+                        AddressLabel(subtitle, type, under)
                     } else {
-                        DSLabel(subtitle, type, color = quiet, maxLines = if (top) 2 else 1)
+                        DSLabel(subtitle, type, color = under, maxLines = if (top) 2 else 1)
                     }
                 }
+                meta?.let { DSLabel(it, style.text("subtitleText"), color = under, maxLines = if (whole) Int.MAX_VALUE else 1) }
             }
         }
     }
@@ -346,6 +356,8 @@ internal fun DSListItemTone.ink(): Color? =
         DSListItemTone.muted -> DSTheme.colors.textMuted
         DSListItemTone.accent -> DSTheme.colors.accentText
         DSListItemTone.danger -> DSTheme.colors.dangerText
+        DSListItemTone.faint -> DSTheme.colors.textFaint
+        DSListItemTone.link -> DSTheme.colors.link
     }
 
 /** The colour of a glyph, where `accent` is the one for words. */
@@ -354,11 +366,16 @@ internal fun DSComponentStyle.glyphColor(key: String): Color =
     when (option(key)) {
         "accent" -> DSTheme.colors.accentText
         "text" -> DSTheme.colors.text
+        "textFaint" -> DSTheme.colors.textFaint
         else -> DSTheme.colors.textMuted
     }
 
+/** The room after the leading part, or null for what stands between all parts. */
 @Composable
-private fun DSComponentStyle.glyphSize(key: String): Dp = DSTheme.size[option(key)] ?: DSTheme.size.iconSm
+internal fun DSComponentStyle.leadGap(): Dp? = DSTheme.space[option("leadingGap")]
+
+@Composable
+internal fun DSComponentStyle.glyphSize(key: String): Dp = DSTheme.size.glyph(option(key)) ?: DSTheme.size.iconSm
 
 @Composable
 private fun DSListItemLeadingSize.thumbnail(): DSThumbnail =

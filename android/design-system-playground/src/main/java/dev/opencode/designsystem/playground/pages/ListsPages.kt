@@ -94,7 +94,12 @@ val ListsPages: PageMap =
                 )
             },
         "featureItem" to
-            ComponentSample(wide) {
+            ComponentSample(wide, settings = {
+                SettingSection("featureItem", "outlineColor", with = mapOf("iconContainer" to "outline")) {
+                    DSFeatureItem(DSGlyph.bell, "Gentle reminders", "A nudge the evening before, and nothing after that.")
+                }
+                SettingSection("featureItem", "lone") { DSFeatureItem(DSGlyph.bell, "Gentle reminders", "") }
+            }) {
                 DSFeatureItem(
                     glyph = DSGlyph.bell,
                     title = "Gentle reminders",
@@ -119,8 +124,10 @@ private fun ChangedRow(
     trailingValue = "Not set",
     onClick = {},
     leadingSize = size,
-    // `row` shows with a tone only.
-    tone = if (toneOf == DSListItemToneOf.row) DSListItemTone.danger else tone,
+    subtitle = "Along the river".takeIf { toneOf == DSListItemToneOf.whole },
+    lines = if (toneOf == DSListItemToneOf.whole) DSListItemLines.two else DSListItemLines.one,
+    // `row` and `whole` show with a tone only.
+    tone = if (toneOf != DSListItemToneOf.title) DSListItemTone.danger else tone,
     toneOf = toneOf,
 )
 

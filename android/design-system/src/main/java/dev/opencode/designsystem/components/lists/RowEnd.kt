@@ -39,6 +39,8 @@ internal fun TitleRow(
     endAlign: RowEndAlign? = null,
     titleLine: Dp = 0.dp,
     endReach: Dp = 0.dp,
+    /** After what stands before the text, where that differs from the rest. */
+    leadGap: Dp? = null,
     before: @Composable () -> Unit = {},
     end: @Composable () -> Unit = {},
     text: @Composable () -> Unit,
@@ -47,6 +49,7 @@ internal fun TitleRow(
     val under = DSTheme.space.sm
     Layout(contents = listOf(before, text, end), modifier = modifier) { (befores, texts, ends), constraints ->
         val gap = between.roundToPx()
+        val afterLead = (leadGap ?: between).roundToPx()
         val apart = under.roundToPx()
         val leastText = leastBesideButton()
         val button = leastText != null
@@ -64,6 +67,7 @@ internal fun TitleRow(
                     before = lead?.width ?: 0,
                     end = natural,
                     gap = gap,
+                    leadGap = afterLead,
                     word = if (showsWhole) words.minIntrinsicWidth(Constraints.Infinity) else 0,
                     leastBesideButton = leastText?.roundToPx(),
                     buttonBelow = if (showsWhole) natural else 0,
@@ -71,7 +75,7 @@ internal fun TitleRow(
             } else {
                 RowPlaces()
             }
-        val startX = if (lead == null || places.beforeIsAbove) 0 else lead.width + gap
+        val startX = if (lead == null || places.beforeIsAbove) 0 else lead.width + afterLead
         val last =
             side?.measure(
                 Constraints(
@@ -152,8 +156,9 @@ internal fun rowPlaces(
     word: Int,
     leastBesideButton: Int? = null,
     buttonBelow: Int = 0,
+    leadGap: Int = gap,
 ): RowPlaces {
-    val lead = if (before > 0) before + gap else 0
+    val lead = if (before > 0) before + leadGap else 0
     val last = if (end > 0) end + gap else 0
     val buttonGoes = leastBesideButton != null && end > 0 && width - lead - last < maxOf(word, leastBesideButton)
     val beside = if (buttonGoes) 0 else last

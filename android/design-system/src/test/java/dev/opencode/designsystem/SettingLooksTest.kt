@@ -36,7 +36,10 @@ import dev.opencode.designsystem.components.inputs.chipFill
 import dev.opencode.designsystem.components.inputs.chipGlyph
 import dev.opencode.designsystem.components.inputs.choiceFill
 import dev.opencode.designsystem.components.inputs.discColor
+import dev.opencode.designsystem.components.inputs.dotColor
 import dev.opencode.designsystem.components.inputs.ink
+import dev.opencode.designsystem.components.inputs.inputLook
+import dev.opencode.designsystem.components.inputs.lineInUse
 import dev.opencode.designsystem.components.inputs.restingLine
 import dev.opencode.designsystem.components.inputs.restingLineColor
 import dev.opencode.designsystem.components.inputs.searchLook
@@ -48,11 +51,16 @@ import dev.opencode.designsystem.components.inputs.wheelRows
 import dev.opencode.designsystem.components.layout.DSSplitRowGap
 import dev.opencode.designsystem.components.layout.gap
 import dev.opencode.designsystem.components.lists.DSListItemTone
+import dev.opencode.designsystem.components.lists.RowPlaces
 import dev.opencode.designsystem.components.lists.besideTitle
+import dev.opencode.designsystem.components.lists.featureFill
 import dev.opencode.designsystem.components.lists.glyphColor
+import dev.opencode.designsystem.components.lists.glyphSize
 import dev.opencode.designsystem.components.lists.iconFill
 import dev.opencode.designsystem.components.lists.ink
+import dev.opencode.designsystem.components.lists.leadGap
 import dev.opencode.designsystem.components.lists.rowInset
+import dev.opencode.designsystem.components.lists.rowPlaces
 import dev.opencode.designsystem.components.lists.titleColor
 import dev.opencode.designsystem.components.navigation.BarButtonLook
 import dev.opencode.designsystem.components.navigation.CountPlace
@@ -308,6 +316,37 @@ class SettingLooksTest {
             },
         )
         assertEquals(0.dp, look("chips", "selectedFill" to "neutral", "selectedStroke" to "thick") { it.chipFill(true) }.borderWidth)
+    }
+
+    @Test
+    fun `a field has the ground and the line in use that its style says`() {
+        fun ground(vararg settings: Pair<String, String>) = look("textInput", *settings) { it.inputLook(fills = true) }.background(colors)
+        val filled = "field" to "filled"
+        val grounds = listOf("auto", "surface", "bg", "deep").map { ground(filled, "fieldFill" to it) }
+        assertEquals(listOf(colors.surfaceSunken, colors.surface, colors.bg, colors.bgDeep), grounds)
+        assertEquals(Color.Transparent, ground("field" to "underlined", "fieldFill" to "deep"))
+        // Text Area and Select keep their own.
+        assertEquals(colors.surfaceSunken, look("select", filled, "fieldFill" to "deep") { it.inputLook() }.background(colors))
+        val lines = listOf("focus", "accent").map { word -> look("select", "focusColor" to word) { it.inputLook() }.lineInUse(colors) }
+        assertEquals(listOf(colors.focus, colors.accent), lines)
+        val dots = listOf("text", "success").map { word -> look("codeInput", "dotColor" to word) { it.dotColor(wrong = false) } }
+        assertEquals(listOf(colors.text, colors.success), dots)
+        assertEquals(colors.danger, look("codeInput", "dotColor" to "success") { it.dotColor(wrong = true) })
+    }
+
+    @Test
+    fun `a row's faint glyphs, its larger chevron and the room after its leading part`() {
+        assertEquals(colors.textFaint, look("listItem", "chevronColor" to "textFaint") { it.glyphColor("chevronColor") })
+        assertEquals(style.size.iconLg * 4 / 3, look("listItem", "chevronSize" to "iconXl") { it.glyphSize("chevronSize") })
+        val gaps = listOf("auto", "sm", "lg").map { word -> look("listItem", "leadingGap" to word) { it.leadGap() } }
+        assertEquals(listOf(null, style.space.sm, style.space.lg), gaps)
+        assertEquals(RowPlaces(), rowPlaces(width = 100, before = 20, end = 0, gap = 30, word = 70, leadGap = 10))
+        assertEquals(RowPlaces(beforeIsAbove = true), rowPlaces(width = 100, before = 20, end = 0, gap = 30, word = 70))
+        val lines =
+            listOf("strong", "faint").map { word ->
+                look("featureItem", "iconContainer" to "outline", "outlineColor" to word) { it.featureFill() }.border
+            }
+        assertEquals(listOf(colors.borderStrong, colors.border), lines)
     }
 
     @Test
@@ -567,6 +606,8 @@ class SettingLooksTest {
                 DSListItemTone.muted to colors.textMuted,
                 DSListItemTone.accent to colors.accentText,
                 DSListItemTone.danger to colors.dangerText,
+                DSListItemTone.faint to colors.textFaint,
+                DSListItemTone.link to colors.link,
             )
         inks.forEach { (tone, ink) ->
             fun title(mark: String?) = look("listItem") { titleColor(mark, fill, tone.ink()) }

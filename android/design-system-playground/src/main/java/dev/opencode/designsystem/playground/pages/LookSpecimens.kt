@@ -21,6 +21,7 @@ import dev.opencode.designsystem.components.data.DSTagTone
 import dev.opencode.designsystem.components.inputs.DSChip
 import dev.opencode.designsystem.components.inputs.DSChips
 import dev.opencode.designsystem.components.inputs.DSInputChips
+import dev.opencode.designsystem.components.inputs.DSTextInput
 import dev.opencode.designsystem.components.lists.DSListGroup
 import dev.opencode.designsystem.components.lists.DSListItem
 import dev.opencode.designsystem.components.lists.DSListItemLeading
@@ -59,6 +60,7 @@ import dev.opencode.designsystem.spec.DSScreenScaffoldLook
 import dev.opencode.designsystem.spec.DSSurfaceLook
 import dev.opencode.designsystem.spec.DSTabsLook
 import dev.opencode.designsystem.spec.DSTagLook
+import dev.opencode.designsystem.spec.DSTextInputLook
 import dev.opencode.designsystem.spec.DSTopBarLook
 import dev.opencode.designsystem.theme.DSTheme
 
@@ -125,6 +127,8 @@ val lookSpecimens: Map<String, LookSpecimen> =
                 val people = listOf(DSChip("Robin"), DSChip("Alma"))
                 DSInputChips(people, {}, "", {}, { "Remove $it" }, accessibilityLabel = "Friends", look = look?.let(DSChipsLook::own))
             },
+        "textInput" to
+            { look, _ -> DSTextInput("", {}, placeholder = "Name this list", look = look?.let(DSTextInputLook::own)) },
         "listItem" to { look, _ -> LookRow("Reminders", look) },
         "listGroup" to
             { look, _ ->

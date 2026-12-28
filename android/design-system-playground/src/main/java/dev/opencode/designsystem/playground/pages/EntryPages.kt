@@ -121,6 +121,7 @@ private fun PartlyFilled() =
 @Composable
 private fun CodeSettings() {
     SettingSection("codeInput", "field") { SampleCode("246") }
+    SettingSection("codeInput", "dotColor", with = mapOf("field" to "dots")) { SampleCode("246") }
     SettingSection("codeInput", "split") { SampleCode() }
     SettingSection("codeInput", "gap", values = listOf("xs", "sm", "md")) { SampleCode() }
 }

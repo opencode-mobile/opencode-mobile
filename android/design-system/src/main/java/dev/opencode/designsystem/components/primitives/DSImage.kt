@@ -58,6 +58,8 @@ internal class DSThumbnail(
     val height: Dp? = null,
     val avatar: DSAvatarSize? = null,
     val set: Boolean = false,
+    /** How wide an Avatar is, whatever its size says. */
+    val avatarSide: Dp? = null,
 )
 
 /** How large a picture is in a List Item, where its corners stop at `sm`. Null where it takes the size its place gives it. */

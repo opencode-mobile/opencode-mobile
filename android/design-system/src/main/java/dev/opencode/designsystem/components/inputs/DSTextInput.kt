@@ -17,6 +17,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.spec.DSGlyph
+import dev.opencode.designsystem.spec.DSTextInputLook
 import dev.opencode.designsystem.theme.DSTheme
 
 enum class DSTextInputKind { plain, secure, number, email }
@@ -30,6 +31,8 @@ enum class DSTextInputAdornment { none, leadingIcon, trailingIcon, clear }
  *
  * [trailing] is one part at the end inside the field: a `DSIconButton`, a compact or `mini` `DSButton`, or a `DSIcon`. It is pressed by
  * itself, and is not disabled with the field. A Button shows its glyph alone when the text would get too narrow.
+ *
+ * [look] is for a field that differs from the others, such as a `quiet` one in a panel.
  */
 @Composable
 fun DSTextInput(
@@ -49,9 +52,10 @@ fun DSTextInput(
     imeAction: ImeAction = ImeAction.Default,
     onImeAction: (() -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
+    look: DSTextInputLook? = null,
 ) {
-    val style = DSTheme.component("textInput")
-    val look = style.inputLook()
+    val style = DSTheme.component("textInput", look)
+    val look = style.inputLook(fills = true)
     val press = rememberInputPress(enabled)
     val space = DSTheme.space
     val size = DSTheme.size

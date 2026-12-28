@@ -11,6 +11,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.ParentDataModifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -18,6 +19,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.data.CornerBadge
@@ -65,7 +67,8 @@ fun DSAvatar(
     val tiny = shown == DSAvatarSize.tiny
     val mini = shown == DSAvatarSize.mini
     val style = DSTheme.component("avatar", look)
-    val side = shown.side(style)
+    val given = LocalDSThumbnail.current?.avatarSide
+    val side = given ?: shown.side(style)
     if (badge != null && !tiny && !mini) {
         // One thing to a screen reader: the person, then what the badge means.
         Box(modifier.semantics(mergeDescendants = true) {}) {
@@ -94,7 +97,8 @@ fun DSAvatar(
                         contentDescription = it
                         role = Role.Image
                     }
-                }.size(side),
+                }.then(if (given == null) Modifier else RoundMark)
+                .size(side),
         contentAlignment = Alignment.Center,
         clipContent = true,
     ) {
@@ -130,6 +134,11 @@ internal fun DSComponentStyle.avatarFill(): DSFill =
     dsFill(option("fill"), stroke = stroke("stroke")).let {
         if (option("fill") == "outline" && option("outlineColor") == "faint") it.copy(border = DSTheme.colors.border) else it
     }
+
+/** Tells the place that gives an Avatar its size that this is one. */
+internal data object RoundMark : ParentDataModifier {
+    override fun Density.modifyParentData(parentData: Any?): Any = this@RoundMark
+}
 
 /** How much of the avatar lies under the one before it in a group. */
 internal val LocalAvatarCovered = compositionLocalOf { 0.dp }

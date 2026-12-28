@@ -10,15 +10,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
 import dev.opencode.designsystem.draw.DSContainer
+import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.spec.DSGlyph
+import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
 
 enum class DSFeatureItemLayout { row, stacked }
 
-/** Explains one feature. The icon is decoration; the title and the sentence are read as one. */
+/** Explains one feature. The icon is decoration; the title and the sentence are read as one. The [body] may be empty. */
 @Composable
 fun DSFeatureItem(
     glyph: DSGlyph,
@@ -30,7 +32,16 @@ fun DSFeatureItem(
     val merged = modifier.semantics(mergeDescendants = true) {}
     when (layout) {
         DSFeatureItemLayout.row ->
-            Row(merged, horizontalArrangement = Arrangement.spacedBy(DSTheme.space.lg)) {
+            Row(
+                merged,
+                horizontalArrangement = Arrangement.spacedBy(DSTheme.space.lg),
+                verticalAlignment =
+                    if (body.isEmpty() && DSTheme.component("featureItem").option("lone") == "center") {
+                        Alignment.CenterVertically
+                    } else {
+                        Alignment.Top
+                    },
+            ) {
                 FeatureIcon(glyph)
                 FeatureText(title, body, Modifier.weight(1f, fill = false))
             }
@@ -49,13 +60,20 @@ private fun FeatureIcon(glyph: DSGlyph) {
     if (container == "none") {
         DSGlyphMark(glyph, DSTheme.size.iconLg, color = DSTheme.colors.accentText)
     } else {
-        DSContainer(dsFill(container), style.shape("radius")) {
+        DSContainer(style.featureFill(), style.shape("radius")) {
             Box(Modifier.size(DSTheme.size.controlLg), contentAlignment = Alignment.Center) {
                 DSGlyphMark(glyph, DSTheme.size.iconMd)
             }
         }
     }
 }
+
+/** What the icon stands on, with a faint line round an outlined one when the style says so. */
+@Composable
+internal fun DSComponentStyle.featureFill(): DSFill =
+    dsFill(option("iconContainer")).let {
+        if (option("iconContainer") == "outline" && option("outlineColor") == "faint") it.copy(border = DSTheme.colors.border) else it
+    }
 
 @Composable
 private fun FeatureText(
@@ -64,7 +82,8 @@ private fun FeatureText(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(DSTheme.space.xxs)) {
-        DSLabel(title, DSTheme.type.heading)
-        DSLabel(body, DSTheme.type.body, color = DSTheme.colors.textMuted)
+        val style = DSTheme.component("featureItem")
+        DSLabel(title, style.text("titleText"))
+        if (body.isNotEmpty()) DSLabel(body, style.text("bodyText"), color = DSTheme.colors.textMuted)
     }
 }

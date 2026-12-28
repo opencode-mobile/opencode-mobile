@@ -41,6 +41,7 @@ import dev.opencode.designsystem.components.inputs.DSTextInputKind
 import dev.opencode.designsystem.components.overlays.DSInlineOverlays
 import dev.opencode.designsystem.components.primitives.DSAvatar
 import dev.opencode.designsystem.components.primitives.DSAvatarContent
+import dev.opencode.designsystem.components.primitives.DSIcon
 import dev.opencode.designsystem.components.primitives.DSSamplePicture
 import dev.opencode.designsystem.draw.DSForcedState
 import dev.opencode.designsystem.draw.DSInteractionState
@@ -119,7 +120,9 @@ val InputsPages: PageMap =
                 )
             },
         "select" to
-            ComponentSample({ it["shape"] != "chip" }) {
+            ComponentSample({ it["shape"] != "chip" }, extra = { LedSelects() }, settings = {
+                SettingSection("select", "indicatorColor") { SampleSelect("Balcony") }
+            }) {
                 val select =
                     @Composable {
                         SampleSelect(if (it.state == "empty") null else "Balcony", it.variant("shape"), it.enabled, it.state == "error")
@@ -177,6 +180,7 @@ private fun SearchFieldSettings() {
             SampleSearch("harbour")
         }
     }
+    SettingSection("searchField", "align") { SampleSearch() }
     SettingSection("searchField", "clear") {
         Column(verticalArrangement = Arrangement.spacedBy(DSTheme.space.sm)) {
             SampleSearch("harbour")
@@ -451,6 +455,7 @@ private fun SampleSelect(
     enabled: Boolean = true,
     error: Boolean = false,
     accessibilityLabel: String? = "Room",
+    leading: (@Composable () -> Unit)? = null,
 ) {
     var value by rememberSaveable { mutableStateOf(initial) }
     DSSelect(
@@ -462,8 +467,19 @@ private fun SampleSelect(
         enabled = enabled,
         error = error,
         accessibilityLabel = accessibilityLabel,
+        leading = leading,
     )
 }
+
+@Composable
+private fun LedSelects() =
+    Block("leading") {
+        SpecimenRow {
+            Specimen("a picture, in a chip") { SampleSelect("Balcony", DSSelectShape.chip, leading = { SamplePerson() }) }
+            Specimen("a glyph, in a chip") { SampleSelect("Balcony", DSSelectShape.chip, leading = { DSIcon(DSGlyph.home) }) }
+        }
+        WideSpecimen("a picture, in a field") { SampleSelect("Balcony", leading = { SamplePerson() }) }
+    }
 
 private val Filters =
     listOf(DSChip("Quiet", DSGlyph.moon), DSChip("Near water"), DSChip("Garden", DSGlyph.sun), DSChip("Workshop"), DSChip("Late"))

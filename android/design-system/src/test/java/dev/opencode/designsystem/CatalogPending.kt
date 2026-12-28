@@ -13,38 +13,22 @@ internal object CatalogPending {
             "screenScaffold.washReach: regular",
             "screenScaffold.washReach: short",
             "screenScaffold.washReach: page",
-            "listItem.tone: faint",
-            "listItem.tone: link",
             "screenScaffold.startPlace: corner",
             "screenScaffold.startPlace: side",
-            "listItem.toneOf: whole",
         )
 
     val content =
         setOf(
             "miniPlayer.tint",
             "mediaHeader.tint",
-            "select.leading",
             "bottomSheet.accessibilityLabel",
-            "listItem.meta",
         )
 
     val settings =
         setOf(
-            "listItem.textGap",
-            "textInput.fieldFill",
-            "searchField.align",
             "screenScaffold.pageRadius",
-            "listItem.leadingGap",
-            "featureItem.outlineColor",
-            "featureItem.titleText",
-            "featureItem.bodyText",
-            "featureItem.lone",
             "floatingDock.labels",
             "floatingDock.width",
-            "codeInput.dotColor",
-            "textInput.focusColor",
-            "select.indicatorColor",
             "screenScaffold.statusFill",
             "bottomSheet.foot",
         )
@@ -52,11 +36,7 @@ internal object CatalogPending {
     /** New words of a setting that is read already. No test here sees them: whoever draws one takes it off by hand. */
     val settingValues =
         setOf(
-            "listItem.leadingColor: textFaint",
-            "listItem.chevronColor: textFaint",
             "floatingDock.fill: primary",
-            "codeInput.field: dots",
-            "listItem.chevronSize: iconXl",
         )
 
     /** Owed too, but no test can see it. Whoever draws it takes it off by hand. */
@@ -66,10 +46,7 @@ internal object CatalogPending {
     val between = setOf("fab.size", "mediaHeader.height")
 
     /** What has looks and does not take one yet. */
-    val looks =
-        setOf(
-            "textInput",
-        )
+    val looks = emptySet<String>()
 
     /** The options of a variant that are drawn: `drawn(options, "badge.kind")`. */
     fun drawn(

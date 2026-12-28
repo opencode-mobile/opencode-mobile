@@ -48,6 +48,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.layout.FillsRow
@@ -83,6 +84,10 @@ internal class FieldLook(
     val focusStroke: Dp,
     val height: Dp,
     val padX: Dp,
+    /** What a `filled` or `outlined` field has for a ground: `auto` is its own. */
+    val fill: String = "auto",
+    /** The line of a field in use: `focus` or `accent`. The keyboard's ring round anything else stays in `focus`. */
+    val focusColor: String = "focus",
 ) {
     val underlined = field == "underlined"
     val inverse = field == "inverse"
@@ -93,8 +98,16 @@ internal class FieldLook(
 }
 
 internal fun FieldLook.background(colors: DSColors): Color =
+    when {
+        underlined -> Color.Transparent
+        fill == "surface" -> colors.surface
+        fill == "bg" -> colors.bg
+        fill == "deep" -> colors.bgDeep
+        else -> usualBackground(colors)
+    }
+
+private fun FieldLook.usualBackground(colors: DSColors): Color =
     when (field) {
-        "underlined" -> Color.Transparent
         "filled" -> colors.surfaceSunken
         "inverse" -> colors.surfaceInverse
         else -> colors.surface
@@ -129,10 +142,22 @@ internal fun FieldLook.ink(colors: DSColors): FieldInk =
 /** The line of a field nothing is wrong with and nobody is in. Without a fill it is all there is of the field. */
 internal fun FieldLook.restingLineColor(colors: DSColors): Color = if (field == "filled") colors.border else colors.borderControl
 
-/** The look of `textInput` and the components that extend it. */
+/** The line of a field that is in use. */
+internal fun FieldLook.lineInUse(colors: DSColors): Color = if (focusColor == "accent") colors.accent else colors.focus
+
+/** The look of `textInput` and the components that extend it. Only Text Input and Field Group take their ground from `fieldFill`: [fills]. */
 @Composable
-internal fun DSComponentStyle.inputLook(): FieldLook =
-    FieldLook(option("field"), radius("radius"), stroke("stroke"), stroke("focusStroke"), size("height"), space("padX"))
+internal fun DSComponentStyle.inputLook(fills: Boolean = false): FieldLook =
+    FieldLook(
+        field = option("field"),
+        radius = radius("radius"),
+        stroke = stroke("stroke"),
+        focusStroke = stroke("focusStroke"),
+        height = size("height"),
+        padX = space("padX"),
+        fill = if (fills) option("fieldFill") else "auto",
+        focusColor = option("focusColor"),
+    )
 
 /** Background and line of a field. The line is drawn over the edge, so a thicker one on focus does not move the text. */
 @Composable
@@ -152,7 +177,7 @@ internal fun Modifier.fieldFrame(
     val line =
         when {
             isError -> colors.danger
-            focused -> colors.focus
+            focused -> look.lineInUse(colors)
             readOnly -> colors.textSubtle
             else -> look.restingLineColor(colors)
         }
@@ -211,6 +236,8 @@ internal fun FieldText(
     lines: IntRange? = null,
     /** What stands at the end inside the field, a target of its own. */
     trailing: FieldTrailing? = null,
+    /** Puts the placeholder, and the cursor beside it, in the middle. What is typed starts at the start. */
+    centred: Boolean = false,
     arrange: @Composable (text: @Composable (Modifier) -> Unit) -> Unit,
 ) {
     val colors = DSTheme.colors
@@ -222,6 +249,7 @@ internal fun FieldText(
     val hasFocus by press.interactions.collectIsFocusedAsState()
     val focused = press.focused || hasFocus
     val focus = LocalFocusManager.current
+    val align = if (centred && value.isEmpty()) TextAlign.Center else TextAlign.Unspecified
     CompositionLocalProvider(LocalTextSelectionColors provides TextSelectionColors(ink.handle, ink.selection)) {
         BasicTextField(
             value = value,
@@ -238,7 +266,7 @@ internal fun FieldText(
                     .semantics { if (wrong) error(message) },
             enabled = press.takesInput,
             readOnly = readOnly,
-            textStyle = type.text.merge(TextStyle(color = ink.text)),
+            textStyle = type.text.merge(TextStyle(color = ink.text, textAlign = align)),
             keyboardOptions = keyboardOptions,
             keyboardActions = keyboardActions,
             singleLine = lines == null,
@@ -277,7 +305,14 @@ internal fun FieldText(
                                         },
                                 ) {
                                     if (value.isEmpty() && placeholder != null) {
-                                        DSLabel(placeholder, type, color = ink.placeholder, maxLines = lines?.last ?: 1)
+                                        DSLabel(
+                                            placeholder,
+                                            type,
+                                            if (centred) Modifier.fillMaxWidth() else Modifier,
+                                            color = ink.placeholder,
+                                            maxLines = lines?.last ?: 1,
+                                            align = align,
+                                        )
                                     }
                                     editable()
                                 }

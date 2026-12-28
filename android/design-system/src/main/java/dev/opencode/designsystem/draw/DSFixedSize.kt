@@ -19,3 +19,6 @@ internal object DSFixedSize {
 
 /** A glyph a third larger than `iconLg`, for a chevron or a back arrow, whose drawing fills little of its box. */
 internal val DSSizes.iconXl: Dp get() = iconLg * 4 / 3
+
+/** The glyph size a setting names, [iconXl] among them. */
+internal fun DSSizes.glyph(step: String): Dp? = if (step == "iconXl") iconXl else this[step]

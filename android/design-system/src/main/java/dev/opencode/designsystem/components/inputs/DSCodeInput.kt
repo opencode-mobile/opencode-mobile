@@ -4,10 +4,14 @@
 package dev.opencode.designsystem.components.inputs
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicTextField
@@ -28,6 +32,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.error
@@ -53,7 +58,9 @@ import dev.opencode.designsystem.draw.InField
 import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.draw.focusShape
 import dev.opencode.designsystem.draw.lineHeight
+import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
+import dev.opencode.designsystem.theme.dsShape
 import kotlinx.coroutines.delay
 
 enum class DSCodeInputLength { six, four }
@@ -61,7 +68,7 @@ enum class DSCodeInputLength { six, four }
 enum class DSCodeInputKind { digits, secure }
 
 /**
- * A short code of digits, one in a cell. To the system it is one text field, so a pasted code, one from a message and a password
+ * A short code of digits, one in a cell, or one dot each in a style that never shows which they are. To the system it is one text field, so a pasted code, one from a message and a password
  * manager fill it at once. [onComplete] gets the code when a person fills the last cell. [accessibilityLabel] is not needed inside
  * a `DSFormField`.
  */
@@ -159,14 +166,14 @@ private fun Cells(
     val style = DSTheme.component("codeInput")
     val look =
         FieldLook(
-            // `dots` is not drawn here yet, and is `filled` until it is.
-            style.option("field").let { if (it == "dots") "filled" else it },
+            style.option("field"),
             style.radius("radius"),
             style.stroke("stroke"),
             style.stroke("focusStroke"),
             style.size("height"),
             0.dp,
         )
+    if (look.field == "dots") return Dots(shown.length, count, focused, wrong, look, style)
     val type = style.text("text").tabular()
     val here = if (focused) shown.length.coerceAtMost(count - 1) else -1
     CellRow(style.space("gap"), if (style.option("split") == "middle") DSTheme.space.md else 0.dp, look.height * WIDEST) {
@@ -186,6 +193,59 @@ private fun Cells(
         }
     }
 }
+
+/** A disc for every digit, filled once that is typed. It shows how many there are and never which. */
+@Composable
+private fun Dots(
+    typed: Int,
+    count: Int,
+    focused: Boolean,
+    wrong: Boolean,
+    look: FieldLook,
+    style: DSComponentStyle,
+) {
+    val colors = DSTheme.colors
+    val side = DSTheme.size.iconSm
+    val thin = DSTheme.stroke.thin
+    val filled = style.dotColor(wrong)
+    val split = if (style.option("split") == "middle") DSTheme.space.md else 0.dp
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = DSTheme.size.touch).clearAndSetSemantics {},
+            Arrangement.spacedBy(style.space("gap"), Alignment.CenterHorizontally),
+            Alignment.CenterVertically,
+        ) {
+            repeat(count) { index ->
+                val here = focused && index == typed
+                val line =
+                    if (wrong) {
+                        colors.danger
+                    } else if (here) {
+                        look.lineInUse(colors)
+                    } else {
+                        colors.borderControl
+                    }
+                val width = if (here) maxOf(look.focusStroke, thin) else maxOf(look.stroke, thin)
+                val shape = dsShape(DSTheme.shape.full)
+                Box(
+                    Modifier
+                        .padding(start = if (index == count / 2) split else 0.dp)
+                        .size(side)
+                        .then(if (index < typed) Modifier.background(filled, shape) else Modifier.border(width, line, shape)),
+                )
+            }
+        }
+    }
+}
+
+/** The colour of the dot of a typed digit. */
+@Composable
+internal fun DSComponentStyle.dotColor(wrong: Boolean): Color =
+    when {
+        wrong -> DSTheme.colors.danger
+        option("dotColor") == "success" -> DSTheme.colors.success
+        else -> DSTheme.colors.text
+    }
 
 /** Stands in the cell of the next digit. It starts anew with every digit [typed], and stays when animations are off. */
 @Composable

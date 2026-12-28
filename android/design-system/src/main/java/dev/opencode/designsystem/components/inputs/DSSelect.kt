@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -20,7 +21,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -29,6 +32,9 @@ import dev.opencode.designsystem.components.overlays.DSMenuItem
 import dev.opencode.designsystem.components.overlays.DSMenuItemKind
 import dev.opencode.designsystem.components.overlays.LocalInlineOverlay
 import dev.opencode.designsystem.components.overlays.MenuPanel
+import dev.opencode.designsystem.components.primitives.DSThumbnail
+import dev.opencode.designsystem.components.primitives.LocalDSThumbnail
+import dev.opencode.designsystem.components.primitives.RoundMark
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.InField
@@ -40,7 +46,10 @@ import dev.opencode.designsystem.theme.LocalDSContentColor
 
 enum class DSSelectShape { field, chip }
 
-/** A field, or a chip, that opens a menu to pick one of the [options]. [value] is null before the first choice. */
+/**
+ * A field, or a chip, that opens a menu to pick one of the [options]. [value] is null before the first choice. [leading] is one `DSAvatar`,
+ * `DSImage` or `DSIcon` before the value that shows what is chosen; the value says the same, so a screen reader skips it.
+ */
 @Composable
 fun DSSelect(
     options: List<String>,
@@ -52,6 +61,7 @@ fun DSSelect(
     enabled: Boolean = true,
     error: Boolean = false,
     accessibilityLabel: String? = null,
+    leading: (@Composable () -> Unit)? = null,
 ) {
     var open by rememberSaveable { mutableStateOf(false) }
     val field = shape == DSSelectShape.field
@@ -61,13 +71,13 @@ fun DSSelect(
         options.map { option -> DSMenuItem(option, DSMenuItemKind.checked, checked = option == value) { onValueChange(option) } }
     if (LocalInlineOverlay.current != null) {
         Column(modifier, verticalArrangement = Arrangement.spacedBy(DSTheme.space.xs)) {
-            SelectTrigger(value, placeholder, shape, isOpen = true, enabled, error, accessibilityLabel) {}
+            SelectTrigger(value, placeholder, shape, isOpen = true, enabled, error, accessibilityLabel, leading = leading) {}
             MenuPanel(listOf(items), {}, name, fillWidth)
         }
         return
     }
     DSMenu(open, { open = false }, listOf(items), name, modifier.then(fillWidth), matchAnchorWidth = field) {
-        SelectTrigger(value, placeholder, shape, open, enabled, error, accessibilityLabel) { open = true }
+        SelectTrigger(value, placeholder, shape, open, enabled, error, accessibilityLabel, leading = leading) { open = true }
     }
 }
 
@@ -81,6 +91,7 @@ private fun SelectTrigger(
     isError: Boolean,
     accessibilityLabel: String?,
     modifier: Modifier = Modifier,
+    leading: (@Composable () -> Unit)? = null,
     onOpen: () -> Unit,
 ) {
     val style = DSTheme.component("select")
@@ -94,10 +105,12 @@ private fun SelectTrigger(
             if (wrong) error(message)
         }
     val indicator = style.option("indicator")
+    val accent = DSTheme.colors.accentText.takeIf { style.option("indicatorColor") == "accent" }
     if (shape == DSSelectShape.chip) {
         ChipFrame(onOpen, value != null, press, Role.DropdownList, modifier.then(named), wrong) { chips ->
+            leading?.let { SelectLeading(inChip = true, it) }
             DSLabel(value ?: placeholder, chips.text("text"), Modifier.weight(1f, fill = false), maxLines = 1)
-            SelectIndicator(indicator, LocalDSContentColor.current)
+            SelectIndicator(indicator, accent ?: LocalDSContentColor.current)
         }
         return
     }
@@ -123,6 +136,7 @@ private fun SelectTrigger(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         InField {
+            leading?.let { SelectLeading(inChip = false, it) }
             DSLabel(
                 text = value ?: placeholder,
                 type = style.text("text"),
@@ -130,7 +144,28 @@ private fun SelectTrigger(
                 color = if (value == null) colors.textFaint else colors.text,
                 maxLines = 1,
             )
-            SelectIndicator(indicator, colors.textMuted)
+            SelectIndicator(indicator, accent ?: colors.textMuted)
+        }
+    }
+}
+
+/** What shows the choice before the value, a picture `iconLg` wide. A round one stands as far from the start of a chip as from its top. */
+@Composable
+private fun SelectLeading(
+    inChip: Boolean,
+    content: @Composable () -> Unit,
+) {
+    val side = DSTheme.size.iconLg
+    val space = DSTheme.space
+    CompositionLocalProvider(LocalDSThumbnail provides DSThumbnail(side, side, set = true, avatarSide = side)) {
+        Layout(content, Modifier.clearAndSetSemantics {}) { measurables, constraints ->
+            val mark = measurables.firstOrNull()
+            val part = mark?.measure(constraints.copy(minWidth = 0, minHeight = 0)) ?: return@Layout layout(0, 0) {}
+            val round = inChip && mark.parentData == RoundMark
+            // From the chip's `md` and `xs` round a glyph to `sm` at both sides.
+            val before = if (round) (space.sm - space.md).roundToPx() else 0
+            val after = if (round) (space.sm - space.xs).roundToPx() else 0
+            layout((part.width + before + after).coerceAtLeast(0), part.height) { part.placeRelative(before, 0) }
         }
     }
 }

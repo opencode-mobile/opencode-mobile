@@ -56,6 +56,7 @@ fun DSSearchField(
         accessibilityLabel = accessibilityLabel,
         modifier = modifier,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        centred = style.option("align") == "center",
         keyboardActions = if (onSearch == null) KeyboardActions.Default else KeyboardActions { onSearch() },
         trailing =
             trailing?.let {

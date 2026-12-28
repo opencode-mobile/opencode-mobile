@@ -32,6 +32,8 @@ import dev.opencode.designsystem.components.primitives.DSIcon
 import dev.opencode.designsystem.components.primitives.DSImage
 import dev.opencode.designsystem.components.primitives.DSImageFit
 import dev.opencode.designsystem.components.primitives.DSSamplePicture
+import dev.opencode.designsystem.draw.DSForcedState
+import dev.opencode.designsystem.draw.DSInteractionState
 import dev.opencode.designsystem.playground.Block
 import dev.opencode.designsystem.playground.SettingSection
 import dev.opencode.designsystem.playground.WideSpecimen
@@ -58,7 +60,7 @@ private fun Field(
     text: String,
     width: Dp? = null,
     enabled: Boolean = true,
-    trailing: @Composable () -> Unit,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     var value by rememberSaveable { mutableStateOf(text) }
     DSTextInput(
@@ -107,12 +109,15 @@ internal fun SearchFieldTrailing() =
     }
 
 @Composable
-internal fun TextInputSettings() =
+internal fun TextInputSettings() {
+    SettingSection("textInput", "focusColor") { DSForcedState(DSInteractionState.focused) { Field("HARBOUR") } }
+    SettingSection("textInput", "fieldFill") { Field("HARBOUR") }
     SettingSection(
         "textInput",
         "trailingRule",
         values = listOf("none", "hairline", "thick"),
     ) { Field("HARBOUR", trailing = parts[1].second) }
+}
 
 @Composable
 internal fun SearchFieldRule() =
@@ -199,7 +204,20 @@ internal fun ListItemAdditions() {
         }
     }
     Block("a picture at the end") { PictureAtEnd() }
+    Block("meta, a line of its own") { ChoirRow() }
 }
+
+@Composable
+private fun ChoirRow() =
+    DSListItem(
+        title = "Harbour choir",
+        subtitle = "Somebody has asked whether the lamps on the pier can stay lit until the last boat is in.",
+        lines = DSListItemLines.three,
+        leading = DSListItemLeading.avatar,
+        leadingContent = { DSAvatar("HC") },
+        onClick = {},
+        meta = "40 minutes ago",
+    )
 
 @Composable
 private fun PictureAtEnd() =
@@ -240,6 +258,8 @@ internal fun ListItemPlaces() {
     SettingSection("listItem", "leadingGlyph", with = container) { IconRow() }
     SettingSection("listItem", "leadingColor", with = mapOf("iconContainer" to "none")) { IconRow() }
     SettingSection("listItem", "trailingPicture") { PictureAtEnd() }
+    SettingSection("listItem", "leadingGap") { IconRow() }
+    SettingSection("listItem", "textGap", values = listOf("none", "xxs", "sm")) { ChoirRow() }
     SettingSection("listItem", "chevronSize") { IconRow() }
     SettingSection("listItem", "chevronColor") { IconRow() }
 }
