@@ -25,3 +25,5 @@ test("groups stand in order, Generic first, and one without a screen is not ther
   assert.equal(groups.reduce((sum, g) => sum + g.screens.length, 0), screens.length);
   assert.deepEqual(groups.filter((g) => g.screens.some((s) => s.webOnly)).map((g) => g.id), ["reddit", "bolt", "traderepublic", "zalando"]);
 });
+
+test("no sample screen puts words in the faintest tone", () => assert.doesNotMatch(words, /\bText \w+ subtle\b/));

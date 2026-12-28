@@ -594,6 +594,8 @@ There are no warnings: a pair is held to a limit or is not named here. Words are
     puts it on words: `color` of Section Header, `valueColor` of List Item, `eyebrowColor` of Page
     Header, and on the bar's own fill `restColor` of Tab Bar. A style whose `textSubtle` is under it uses
     another role there; the role is then for glyphs and marks only.
+  - Text with `tone: subtle` draws `textSubtle` in every style, and is held to nothing. It is for words that repeat
+    what stands beside them. No sample screen uses it; a caption that says something is `muted`.
   - A label on a fill is held against that fill: `onPrimary`, `onAccent`, `onAccentSoft`, `textInverse` on
     `surfaceInverse`, the `on` role of each status colour, and each status colour on its own soft fill.
   - The selected label of a Tab Bar, a Navigation Rail and Tabs is held on what its `indicator` draws.
