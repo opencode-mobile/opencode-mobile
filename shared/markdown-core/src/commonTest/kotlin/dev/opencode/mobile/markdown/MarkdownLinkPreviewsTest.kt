@@ -77,12 +77,28 @@ class MarkdownLinkPreviewsTest {
         assertEquals(2, links("[a](http://localhost:4096/doc) [b](http://localhost:3000/doc)").size)
     }
 
+    // Read directly: markdown treats the brackets and backslash as its own syntax.
+    @Test
+    fun unusualAddressesAreReadAsABrowserWould() {
+        fun card(address: String) = parseWebAddress(address)!!.preview("")
+        assertEquals(MarkdownLinkKind.Web, card("https://[2001:db8::1]/status").kind)
+        assertEquals("Status", card("https://[2001:db8::1]/status").title)
+        listOf("http://[::1]:4096/doc", "http://[fd12::1]/doc", "http://[fe80::1]/doc").forEach {
+            assertEquals(MarkdownLinkKind.LocalServer, card(it).kind, it)
+        }
+        assertEquals("example/app", card("""https://github.com\example\app""").title)
+    }
+
     @Test
     fun theRealSiteAlwaysShows() {
         assertCard("[x](https://github.com@example.org/a1/pull/1)", "x", "example.org › pull")
         assertCard("https://github.com.example.com/example/app/pull/1", "Pull", "github.com.example.com › example › app")
         assertCard("[x](https://github.com.signin.account.verify.example.com)", "x", "…signin.account.verify.example.com")
         assertCard("[x](https://example.com/a%E2%80%AEb-page)", "x", "example.com › a%E2%80%AEb-page")
+        assertCard("[x](https://example.com/a\u202Eb-page)", "x", "example.com › ab-page")
+        assertCard("[other.com](https://example.com/docs)", "Docs", "example.com")
+        assertCard("[README.md](https://example.com/docs)", "README.md", "example.com › docs")
+        assertEquals("example.com", links("https://docs.example.com./a").single().site)
         assertEquals("example.co.uk", links("https://docs.example.co.uk/a").single().site)
         assertEquals("example.com", links("https://docs.example.com/a").single().site)
     }

@@ -67,10 +67,11 @@ internal fun parseWebAddress(destination: String): WebAddress? {
     val authority = rest.takeWhile { it !in "/?#\\" }
     // What precedes an @ is sign-in data: it can hold a password or pose as another site.
     val hostAndPort = authority.substringAfterLast('@').lowercase().removePrefix("www.")
-    val host = if (hostAndPort.startsWith('[')) hostAndPort.substringBefore(']') + "]" else hostAndPort.substringBefore(':')
+    val host = if (hostAndPort.startsWith('[')) hostAndPort.substringBefore(']') + "]" else hostAndPort.substringBefore(':').trimEnd('.')
     if (host.isEmpty() || host.any { it.isWhitespace() || isHidden(it) }) return null
     val path = rest.substring(authority.length).takeWhile { it !in "?#" }
-    return WebAddress(url, host, hostAndPort, path, rest.substring(authority.length + path.length))
+    // Browsers read a backslash in the path as a slash.
+    return WebAddress(url, host, hostAndPort, path.replace('\\', '/'), rest.substring(authority.length + path.length))
 }
 
 /** Link texts that name nothing, in lower case. */
@@ -79,8 +80,11 @@ private val emptyLinkTexts =
 
 private val addressText = Regex("""(https?://\S*|(www\.)?[\w-]+(\.[\w-]+)+(:\d+)?/\S*|www\.\S+)""", RegexOption.IGNORE_CASE)
 
+/** A host alone, told from names such as `Node.js` and `README.md` by its ending. */
+private val bareHost = Regex("""([\w-]+\.)+(com|org|net|io|dev|app|ai|co|edu|gov|info|me)(\.[a-z]{2})?(:\d+)?""", RegexOption.IGNORE_CASE)
+
 /** Link text that is itself an address names nothing, and could name another site. */
-private fun isAddress(text: String): Boolean = addressText.matches(text)
+private fun isAddress(text: String): Boolean = addressText.matches(text) || bareHost.matches(text)
 
 private class GitHubPage(
     val name: String,
@@ -108,8 +112,12 @@ private fun gitHubPage(segments: List<String>): GitHubPage? {
     }
 }
 
+/** Loopback, link-local and unique local addresses. */
+private val localIpv6 = Regex("""^\[(::1\]|fe[89ab][0-9a-f]:|f[cd][0-9a-f]{2}:)""")
+
 private fun isLocal(host: String): Boolean {
-    if (host.startsWith('[') || '.' !in host || host.endsWith(".local") || host.endsWith(".ts.net")) return true
+    if (host.startsWith('[')) return localIpv6.containsMatchIn(host)
+    if ('.' !in host || host.endsWith(".local") || host.endsWith(".ts.net")) return true
     val parts = host.split('.').map { it.toIntOrNull() ?: return false }
     if (parts.size != 4) return false
     val (first, second) = parts
@@ -124,6 +132,7 @@ private val sharedSecondLevels = setOf("co", "com", "org", "net", "ac", "gov", "
 
 /** `example.com` for `docs.example.com`, and `example.co.uk` for `docs.example.co.uk`. */
 private fun siteName(host: String): String {
+    if (host.startsWith('[')) return host.trim('[', ']')
     val labels = host.split('.')
     if (labels.last().toIntOrNull() != null) return host
     val hasSharedEnding = labels.size > 2 && labels.last().length == 2 && labels[labels.size - 2] in sharedSecondLevels
@@ -155,7 +164,7 @@ private fun isId(word: String): Boolean {
 
 /** [segment] with its percent escapes read, or as written when they hide something or are not text. */
 private fun decoded(segment: String): String {
-    if ('%' !in segment) return segment
+    if ('%' !in segment) return segment.filterNot(::isHidden)
     val bytes = mutableListOf<Byte>()
     var index = 0
     while (index < segment.length) {
@@ -172,7 +181,7 @@ private fun decoded(segment: String): String {
         }
     }
     val text = bytes.toByteArray().decodeToString()
-    return if (text.any { it == '\uFFFD' || isHidden(it) }) segment else text
+    return if (text.any { it == '\uFFFD' || isHidden(it) }) segment.filterNot(::isHidden) else text
 }
 
 /** Control and format characters, such as the ones that reverse text to disguise an address. */
