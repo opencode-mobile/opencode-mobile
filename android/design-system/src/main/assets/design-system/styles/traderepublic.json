@@ -66,7 +66,7 @@
     "picker": { "selection": "check", "container": "plain", "radius": "sm", "rowHeight": "row", "padY": "sm" },
     "dateTimePicker": { "radius": "full", "selection": "fill", "color": "primary", "today": "outline", "rangeFill": "sunken", "titleText": "bodyStrong" },
     "chips": { "radius": "sm", "stroke": "none", "fill": "tonal", "selectedFill": "solid", "height": "controlMd", "text": "label", "gap": "sm", "leadingGap": "sm" },
-    "codeInput": { "field": "filled", "radius": "md", "stroke": "none", "gap": "sm" },
+    "codeInput": { "field": "filled", "radius": "md", "stroke": "none", "gap": "sm", "text": "display" },
     "listItem": { "minHeight": "row", "padX": "none", "padY": "sm", "titleText": "bodyStrong", "subtitleText": "caption", "selected": "text", "selectedRadius": "sm", "iconContainer": "none" },
     "listGroup": { "container": "plain", "separator": "none", "radius": "lg", "stroke": "none", "elevation": "none" },
     "sectionHeader": { "text": "bodyStrong", "color": "text", "rule": "none", "padX": "none" },
@@ -123,13 +123,15 @@
   },
   "looks": {
     "button": {
-      "quiet": { "elevation": "none" }
+      "quiet": { "elevation": "none", "tertiaryColor": "textMuted" },
+      "traderepublic.key": { "text": "display" }
     },
     "iconButton": {
-      "traderepublic.foot": { "radius": "md" }
+      "traderepublic.foot": { "radius": "md", "size": "controlLg" }
     },
     "listItem": {
       "disc": { "iconContainer": "solid" },
+      "tight": { "minHeight": "controlLg" },
       "traderepublic.entry": { "leadingColumn": "controlSm" }
     },
     "tabs": {
