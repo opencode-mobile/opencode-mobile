@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Link Cards: one card per pull request or issue linked in a message, at its end, that opens
-/// it outside the app. Past `shownBeforeMore` cards a "+N more links" row shows the rest.
+/// Link Cards: one card per web link in a message, at its end, that opens
+/// the link outside the app. Past `shownBeforeMore` cards a "+N more links" row shows the rest.
 /// Draws nothing for no links.
 struct OpenCodeLinkCards: View {
     let links: [NativeLinkPreview]
@@ -66,13 +66,13 @@ private struct OpenCodeLinkCard: View {
 
     private static let cornerRadius: CGFloat = OpenCodeRadius.small
     private static let minHeight: CGFloat = 48
-    private static let iconSize: CGFloat = 20
+    private static let tileSize: CGFloat = 30
+    private static let iconSize: CGFloat = 18
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: 12) {
-                OpenCodeIconImage(icon: icon, size: Self.iconSize)
-                    .foregroundStyle(OpenCodeColors.iconBase)
+                tile
                 VStack(alignment: .leading, spacing: 0) {
                     Text(verbatim: link.title)
                         .openCodeFont(.bodySecondary, weight: .medium)
@@ -103,17 +103,49 @@ private struct OpenCodeLinkCard: View {
         .openCodeKeyboardFocusable(.roundedRectangle(cornerRadius: Self.cornerRadius), activate: action)
     }
 
-    private var icon: OpenCodeIcon {
+    /// What the link is, or its site's letter: the same letter and color wherever that site is linked.
+    @ViewBuilder private var tile: some View {
+        let shape = RoundedRectangle(cornerRadius: OpenCodeRadius.small)
+        if let icon {
+            OpenCodeIconImage(icon: icon, size: Self.iconSize)
+                .foregroundStyle(OpenCodeColors.iconBase)
+                .frame(width: Self.tileSize, height: Self.tileSize)
+                .background(OpenCodeColors.surfaceRaisedBase, in: shape)
+        } else {
+            let accent = LetterAccent.allCases[badgeSlot(for: link.site)]
+            BadgeGlyphText(glyph: .letter(for: link.site), tint: accent.badgeTint, letterSize: 14)
+                .frame(width: Self.tileSize, height: Self.tileSize)
+                .background(accent.badgeFill, in: shape)
+        }
+    }
+
+    private var icon: OpenCodeIcon? {
         switch link.kind {
         case .pullRequest: .pullRequest
         case .issue: .issue
+        case .repository: .repository
+        case .file: .description
+        case .folder: .folder
+        case .release: .tag
+        case .commit: .commit
+        case .discussion: .messageSquare
+        case .localServer: .server
+        case .web: nil
         }
     }
 
     private var subtitle: String {
         switch link.kind {
-        case .pullRequest: String(localized: "component.link_card.pull_request", defaultValue: "Pull request · \(link.host)")
-        case .issue: String(localized: "component.link_card.issue", defaultValue: "Issue · \(link.host)")
+        case .pullRequest: String(localized: "component.link_card.pull_request", defaultValue: "Pull request · \(link.place)")
+        case .issue: String(localized: "component.link_card.issue", defaultValue: "Issue · \(link.place)")
+        case .repository: String(localized: "component.link_card.repository", defaultValue: "Repository · \(link.place)")
+        case .file: String(localized: "component.link_card.file", defaultValue: "File · \(link.place)")
+        case .folder: String(localized: "component.link_card.folder", defaultValue: "Folder · \(link.place)")
+        case .release: String(localized: "component.link_card.release", defaultValue: "Release · \(link.place)")
+        case .commit: String(localized: "component.link_card.commit", defaultValue: "Commit · \(link.place)")
+        case .discussion: String(localized: "component.link_card.discussion", defaultValue: "Discussion · \(link.place)")
+        case .localServer: String(localized: "component.link_card.local_server", defaultValue: "Local server · \(link.place)")
+        case .web: link.place
         }
     }
 }
@@ -121,17 +153,22 @@ private struct OpenCodeLinkCard: View {
 #if DEBUG
 enum OpenCodeLinkCardsPreviewData {
     static let links: [NativeLinkPreview] = [
-        link("Close the stream in the background", .pullRequest, 34),
-        link("example/app #12", .issue, 12),
-        link("example/app #13", .issue, 13),
-        link("example/app #14", .issue, 14),
-        link("example/app #35", .pullRequest, 35),
+        gitHub("Close the stream in the background", .pullRequest, "pull/34"),
+        gitHub("example/app #12", .issue, "issues/12"),
+        NativeLinkPreview(
+            url: "https://docs.example.com/guides/event-streams", title: "Event streams",
+            place: "docs.example.com › guides", site: "example.com", kind: .web
+        ),
+        gitHub("example/app", .repository, ""),
+        NativeLinkPreview(
+            url: "http://localhost:4096/doc", title: "localhost:4096",
+            place: "localhost:4096/doc", site: "localhost", kind: .localServer
+        ),
     ]
 
-    private static func link(_ title: String, _ kind: NativeLinkKind, _ number: Int) -> NativeLinkPreview {
-        let page = kind == .pullRequest ? "pull" : "issues"
-        return NativeLinkPreview(
-            url: "https://github.com/example/app/\(page)/\(number)", host: "github.com", title: title, kind: kind
+    private static func gitHub(_ title: String, _ kind: NativeLinkKind, _ page: String) -> NativeLinkPreview {
+        NativeLinkPreview(
+            url: "https://github.com/example/app/\(page)", title: title, place: "github.com", site: "github.com", kind: kind
         )
     }
 }

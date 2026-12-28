@@ -1623,7 +1623,7 @@
     <string name="settings_collapse_tool_calls_title">تجميع الأدوات المتتالية</string>
     <string name="settings_collapse_tool_calls_subtitle">عرض استدعاءات الأدوات المتتالية في بطاقة ملخص واحدة</string>
     <string name="settings_link_cards_title">بطاقات الروابط</string>
-    <string name="settings_link_cards_subtitle">عرض بطاقة في نهاية الرسالة لكل رابط إلى طلب سحب أو بلاغ</string>
+    <string name="settings_link_cards_subtitle">عرض بطاقة لكل رابط ويب في نهاية الرسالة</string>
     <string name="settings_timeline_style_title">نمط المخطط الزمني</string>
     <string name="settings_timeline_style_standard_title">قياسي</string>
     <string name="settings_timeline_style_standard_subtitle">بطاقات الأدوات ومجموعاتها بين رسائل الوكيل</string>
@@ -2336,6 +2336,13 @@
     <string name="component_truncation_row_full_message_hint">يفتح الرسالة كاملة</string>
     <string name="component_link_card_pull_request">طلب سحب · %1$s</string>
     <string name="component_link_card_issue">بلاغ · %1$s</string>
+    <string name="component_link_card_repository">مستودع · %1$s</string>
+    <string name="component_link_card_file">ملف · %1$s</string>
+    <string name="component_link_card_folder">مجلد · %1$s</string>
+    <string name="component_link_card_release">إصدار · %1$s</string>
+    <string name="component_link_card_commit">Commit · %1$s</string>
+    <string name="component_link_card_discussion">نقاش · %1$s</string>
+    <string name="component_link_card_local_server">خادم محلي · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="zero">+%1$d روابط أخرى</item>
         <item quantity="one">+%1$d رابط آخر</item>

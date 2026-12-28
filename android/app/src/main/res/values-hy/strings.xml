@@ -1311,7 +1311,7 @@
     <string name="settings_collapse_tool_calls_title">Խմբավորել հաջորդական գործիքները</string>
     <string name="settings_collapse_tool_calls_subtitle">Ցույց տալ հաջորդական գործիքների կանչերը մեկ ամփոփ քարտով</string>
     <string name="settings_link_cards_title">Հղումների քարտեր</string>
-    <string name="settings_link_cards_subtitle">Հաղորդագրության վերջում ցուցադրել քարտ pull request-ի կամ խնդրի յուրաքանչյուր հղման համար</string>
+    <string name="settings_link_cards_subtitle">Հաղորդագրության վերջում ցուցադրել քարտ յուրաքանչյուր վեբ հղման համար</string>
     <string name="settings_timeline_style_title">Ժամանակագրության ոճ</string>
     <string name="settings_timeline_style_standard_title">Ստանդարտ</string>
     <string name="settings_timeline_style_standard_subtitle">Գործիքների քարտեր և խմբեր գործակալի հաղորդագրությունների միջև</string>
@@ -1908,6 +1908,13 @@
     <string name="component_truncation_row_full_message_hint">Բացում է ամբողջ հաղորդագրությունը</string>
     <string name="component_link_card_pull_request">Pull request · %1$s</string>
     <string name="component_link_card_issue">Խնդիր · %1$s</string>
+    <string name="component_link_card_repository">Repository · %1$s</string>
+    <string name="component_link_card_file">Ֆայլ · %1$s</string>
+    <string name="component_link_card_folder">Պանակ · %1$s</string>
+    <string name="component_link_card_release">Թողարկում · %1$s</string>
+    <string name="component_link_card_commit">Commit · %1$s</string>
+    <string name="component_link_card_discussion">Քննարկում · %1$s</string>
+    <string name="component_link_card_local_server">Տեղային սերվեր · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">+%1$d այլ հղում</item>
         <item quantity="other">+%1$d այլ հղում</item>

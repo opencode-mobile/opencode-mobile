@@ -50,9 +50,12 @@ import Testing
                 + "and https://github.com/example/app/pull/34"
         )
 
-        #expect(document.links.map(\.url) == ["https://github.com/example/app/issues/12", "https://github.com/example/app/pull/34"])
-        #expect(document.links.map(\.title) == ["the bug", "example/app #34"])
-        #expect(document.links.map(\.kind) == [.issue, .pullRequest])
+        #expect(document.links.map(\.url) == [
+            "https://example.com/docs", "https://github.com/example/app/issues/12", "https://github.com/example/app/pull/34",
+        ])
+        #expect(document.links.map(\.title) == ["the docs", "the bug", "example/app #34"])
+        #expect(document.links.map(\.kind) == [.web, .issue, .pullRequest])
+        #expect(document.links.first?.place == "example.com › docs")
     }
 
     @Test func settingOn_showsTheDocumentsLinks_settingOffOrStreamingShowsNone() {

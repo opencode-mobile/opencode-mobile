@@ -5,6 +5,10 @@ lucide/arrow-up/arrow_upward:lucide_arrow_upward
 lucide/arrow-up-right/arrow_warm_up:lucide_arrow_warm_up:mirrors-in-rtl
 lucide/git-pull-request/pull_request:lucide_pull_request
 lucide/circle-dot/issue:lucide_issue
+lucide/book-marked/repository:lucide_repository
+lucide/tag/tag:lucide_tag
+lucide/git-commit-horizontal/commit:lucide_commit
+lucide/server/server:lucide_server
 lucide/link/link:lucide_link
 lucide/arrow-down/arrow_downward:lucide_arrow_downward
 lucide/check/check:lucide_check

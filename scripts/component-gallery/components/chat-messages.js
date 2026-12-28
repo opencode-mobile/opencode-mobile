@@ -147,20 +147,36 @@
   const ROLES = [["keyword", "syntax-keyword"], ["tag", "syntax-keyword", "keyword"], ["string", "syntax-string"], ["number", "syntax-number"], ["constant", "syntax-constant"], ["comment", "syntax-comment"], ["type", "syntax-type"], ["function", "syntax-function"], ["property", "syntax-property"], ["attribute", "syntax-attribute"], ["inserted", "diff-add"], ["deleted", "diff-delete"], ["warning", "syntax-diff-unknown"], ["critical", "syntax-critical"], ["variable", "plain code text", ""], ["operator", "plain code text", ""], ["punctuation", "plain code text", ""], ["plain", "plain code text", ""]];
   const rolesBlock = () => `<div class="md"><div class="md-code"><div class="md-cs"><pre>${ROLES.map(([n, t, c]) => `<span class="${c === "" ? "" : `r-${c ?? n}`}">${n.padEnd(12)}${t}</span>`).join("\n")}</pre></div></div></div>`;
 
-  /* Link Cards: GitHub pull requests and issues only. */
-  const linksIn = (src) => [...src.matchAll(/\[([^\]]+)\]\((https?:[^)]+)\)|(https?:\/\/[^\s)]*[^\s).,?!:;])/g)].flatMap((m) => {
-    const it = (m[2] ?? m[3]).match(/^https?:\/\/(?:www\.)?github\.com\/([^/]+\/[^/]+)\/(issues|pull)\/(\d+)/i);
-    return it ? [{ title: m[1] ?? `${it[1]} #${it[3]}`, pull: it[2] === "pull" }] : [];
-  });
-  const linkCards = (links, expanded = false) => {
-    const card = ({ title, pull }) => { const sub = `${pull ? "Pull request" : "Issue"} · github.com`; return `<button class="cm-link press" role="link" aria-label="${esc(title)}, ${sub}">${I(pull ? "pull_request" : "issue", 20)}<span class="cm-link-lab"><b>${esc(title)}</b><span>${sub}</span></span></button>`; };
+  /* Link Cards: enough of markdown-core's MarkdownLinkAddress.kt for the samples below. */
+  const LINK_KINDS = { pull: ["Pull request", "pull_request"], issues: ["Issue", "issue"], releases: ["Release", "tag"], repository: ["Repository", "repository"], local: ["Local server", "server"] };
+  const ACCENTS = ["red", "amber", "lime", "green", "cyan", "blue", "violet", "rose"];
+  const siteAccent = (site) => ACCENTS[[...site].reduce((h, c) => (Math.imul(h, 33) + c.charCodeAt(0)) >>> 0, 5381) % ACCENTS.length];
+  const linkIn = (address, text) => {
+    const [host, ...path] = address.replace(/^https?:\/\/(?:www\.)?/i, "").split("/").filter(Boolean);
+    const known = (kind, title, place) => ({ title: text ?? title, sub: `${LINK_KINDS[kind][0]} · ${place}`, icon: LINK_KINDS[kind][1] });
+    if (host.startsWith("localhost")) return known("local", host, [host, ...path].join("/"));
+    const repo = path.slice(0, 2).join("/");
+    if (host === "github.com" && path.length === 2) return known("repository", repo, host);
+    if (host === "github.com" && path[2] === "releases") return known("releases", path.at(-1), repo);
+    if (host === "github.com") return known(path[2], `${repo} #${path[3]}`, host);
+    const last = path.at(-1)?.replaceAll("-", " ");
+    return { title: text ?? (last ? last[0].toUpperCase() + last.slice(1) : host), sub: [host, ...(text ? path : path.slice(0, -1))].join(" › "), site: host.split(".").slice(-2).join(".") };
+  };
+  const linksIn = (src) => [...src.matchAll(/\[([^\]]+)\]\((https?:[^)]+)\)|(https?:\/\/[^\s)]*[^\s).,?!:;])/g)].map((m) => linkIn(m[2] ?? m[3], m[1]));
+  const linkTile = ({ icon, site }, ctx) => {
+    if (icon) return `<span class="cm-link-tile">${I(icon, 18)}</span>`;
+    const [fill, tint] = Kit.accent(siteAccent(site), ctx);
+    return `<span class="cm-link-tile is-letter" aria-hidden="true" style="background:${fill};color:${tint}">${esc(site[0].toUpperCase())}</span>`;
+  };
+  const linkCards = (links, expanded = false, ctx = window.Kit.ctx) => {
+    const card = (link) => `<button class="cm-link press" role="link" aria-label="${esc(link.title)}, ${esc(link.sub)}">${linkTile(link, ctx)}<span class="cm-link-lab"><b>${esc(link.title)}</b><span>${esc(link.sub)}</span></span></button>`;
     const over = links.length - 3;
     return `<div class="cm-links${expanded ? " is-open" : ""}">${links.map(card).join("")}${over > 0 ? `<button class="cm-links-more" data-cm-links>+${over} more ${over === 1 ? "link" : "links"}</button>` : ""}</div>`;
   };
   const LINKS = {
     assistant: "Found it: the event stream closes in the background, see the [docs](https://example.com/docs/events). Same as https://github.com/example/app/issues/12, fixed in [Reopen the stream](https://github.com/example/app/pull/34).",
     outgoing: "Can you check https://github.com/example/app/issues/12 and https://github.com/example/app/pull/34?",
-    many: "https://github.com/example/app/issues/12 https://github.com/example/app/issues/13 https://github.com/example/app/issues/14 https://github.com/example/app/issues/15 https://github.com/example/app/issues/16",
+    many: "https://github.com/example/app/issues/12 https://docs.example.com/guides/event-streams https://github.com/example/app https://github.com/example/app/releases/tag/v2.1.0 http://localhost:4096/doc",
   };
 
   /* Attachment */
@@ -471,11 +487,11 @@
         { title: "At the end of a message", kind: "stack", inset: true, items: [["Assistant message", {}], ["Outgoing message", { sample: "outgoing" }]] },
         { title: "More than three links", kind: "stack", inset: true, items: [["First three and a more row (tap it)", { sample: "many" }], ["All links shown", { sample: "many", expanded: true }]] },
       ],
-      tokens: [["linkCards.spacing", 8], ["linkCards.visibleCount", 3], ["linkCards.topPadding", "12, under the message text"], ["linkCard.minHeight", 48], ["linkCard.cornerRadius", 8], ["linkCard.paddingHorizontal", 12], ["linkCard.paddingVertical", 9], ["linkCard.contentSpacing", 12], ["linkCard.icon", 20], ["fill", "background-base"], ["border", "markdown-code-border"]],
-      spec: "## Intent\nOne card per GitHub pull request or issue linked in a message, so the work it names is easy to open. Other links stay in the text.\n\n## Public API\n- `links`: title, kind (pull request or issue), site, and the URL to open.\n- `onOpen`: optional. Without it a card opens the link in the browser.\n\n## Behavior\nEach linked pull request or issue gets one card, in reading order, whichever of its pages is linked. The title is the link text, or a name such as example/app #12. The second line says what it is and where. Both stay on one line. The first three cards show, and a more row reveals the rest. Nothing is loaded from the linked page.",
+      tokens: [["linkCards.spacing", 8], ["linkCards.visibleCount", 3], ["linkCards.topPadding", "12, under the message text"], ["linkCard.minHeight", 48], ["linkCard.cornerRadius", 8], ["linkCard.paddingHorizontal", 12], ["linkCard.paddingVertical", 9], ["linkCard.contentSpacing", 12], ["linkCard.tile", "30, radius 8"], ["linkCard.icon", 18], ["linkCard.letter", 14], ["fill", "background-base"], ["border", "markdown-code-border"], ["icon tile fill", "surface-raised-base"], ["letter tile", "server and project badge accents"]],
+      spec: "## Intent\nOne card per web link in a message, so a link in prose is easy to find and tap.\n\n## Public API\n- `links`: title, place, site, kind, and the URL to open.\n- `onOpen`: optional. Without it a card opens the link in the browser.\n\n## Behavior\nEach http or https link gets one card, in reading order. A pull request or issue gets one card whichever of its pages is linked. The title is the link text, or a name made from the address, such as example/app #12 or Event streams. GitHub pages and local servers show an icon and say what they are. Any other site shows its first letter, in a color that stays the same for that site, and the second line starts with its real host. Both stay on one line. The first three cards show, and a more row reveals the rest. Nothing is loaded from the linked page.",
       source: { ios: IOS + "OpenCodeLinkCards.swift", android: AND + "OpenCodeLinkCards.kt" },
       render: (p, ctx) => p.sample === "outgoing" ? Kit.use("outgoing-message", { content: "links", steering: "none", time: "" }, ctx)
-        : p.sample === "many" ? linkCards(linksIn(LINKS.many), p.expanded)
+        : p.sample === "many" ? linkCards(linksIn(LINKS.many), p.expanded, ctx)
         : `<div class="msg-in cm-in has-md has-links is-full">${md(LINKS.assistant)}${linkCards(linksIn(LINKS.assistant))}</div>`,
       mount: (s) => s.querySelectorAll("[data-cm-links]").forEach((b) => { b.onclick = () => b.parentElement.classList.add("is-open"); }) },
 

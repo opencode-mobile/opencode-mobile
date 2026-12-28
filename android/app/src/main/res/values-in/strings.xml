@@ -1233,7 +1233,7 @@
     <string name="settings_collapse_tool_calls_title">Kelompokkan alat berurutan</string>
     <string name="settings_collapse_tool_calls_subtitle">Tampilkan panggilan alat berurutan sebagai satu kartu ringkasan</string>
     <string name="settings_link_cards_title">Kartu tautan</string>
-    <string name="settings_link_cards_subtitle">Tampilkan kartu untuk setiap tautan pull request dan issue di akhir pesan</string>
+    <string name="settings_link_cards_subtitle">Tampilkan kartu untuk setiap tautan web di akhir pesan</string>
     <string name="settings_timeline_style_title">Gaya Linimasa</string>
     <string name="settings_timeline_style_standard_title">Standar</string>
     <string name="settings_timeline_style_standard_subtitle">Kartu dan grup alat di antara pesan agen</string>
@@ -1801,6 +1801,13 @@
     <string name="component_truncation_row_full_message_hint">Membuka seluruh pesan</string>
     <string name="component_link_card_pull_request">Pull request · %1$s</string>
     <string name="component_link_card_issue">Issue · %1$s</string>
+    <string name="component_link_card_repository">Repositori · %1$s</string>
+    <string name="component_link_card_file">Berkas · %1$s</string>
+    <string name="component_link_card_folder">Folder · %1$s</string>
+    <string name="component_link_card_release">Rilis · %1$s</string>
+    <string name="component_link_card_commit">Commit · %1$s</string>
+    <string name="component_link_card_discussion">Diskusi · %1$s</string>
+    <string name="component_link_card_local_server">Server lokal · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="other">%1$d tautan lainnya</item>
     </plurals>

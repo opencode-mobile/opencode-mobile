@@ -1311,7 +1311,7 @@
     <string name="settings_collapse_tool_calls_title">Ketma-ket vositalarni guruhlash</string>
     <string name="settings_collapse_tool_calls_subtitle">Ketma-ket vosita chaqiruvlarini bitta xulosa kartasida ko‘rsatish</string>
     <string name="settings_link_cards_title">Havola kartalari</string>
-    <string name="settings_link_cards_subtitle">Xabar oxirida har bir pull request va issue havolasi uchun karta ko‘rsatish</string>
+    <string name="settings_link_cards_subtitle">Xabar oxirida har bir veb-havola uchun karta ko‘rsatish</string>
     <string name="settings_timeline_style_title">Xronologiya uslubi</string>
     <string name="settings_timeline_style_standard_title">Standart</string>
     <string name="settings_timeline_style_standard_subtitle">Agent xabarlari orasida vosita kartalari va guruhlar</string>
@@ -1908,6 +1908,13 @@
     <string name="component_truncation_row_full_message_hint">Butun xabarni ochadi</string>
     <string name="component_link_card_pull_request">Pull request · %1$s</string>
     <string name="component_link_card_issue">Issue · %1$s</string>
+    <string name="component_link_card_repository">Repozitoriy · %1$s</string>
+    <string name="component_link_card_file">Fayl · %1$s</string>
+    <string name="component_link_card_folder">Papka · %1$s</string>
+    <string name="component_link_card_release">Reliz · %1$s</string>
+    <string name="component_link_card_commit">Commit · %1$s</string>
+    <string name="component_link_card_discussion">Muhokama · %1$s</string>
+    <string name="component_link_card_local_server">Mahalliy server · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">Yana %1$d ta havola</item>
         <item quantity="other">Yana %1$d ta havola</item>

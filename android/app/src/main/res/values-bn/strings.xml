@@ -1311,7 +1311,7 @@
     <string name="settings_collapse_tool_calls_title">পরপর টুল একত্র করুন</string>
     <string name="settings_collapse_tool_calls_subtitle">পরপর টুল কলগুলো একটি সারসংক্ষেপ কার্ডে দেখান</string>
     <string name="settings_link_cards_title">লিংক কার্ড</string>
-    <string name="settings_link_cards_subtitle">বার্তার শেষে লিংক করা প্রতিটি পুল রিকোয়েস্ট ও ইস্যুর জন্য একটি কার্ড দেখান</string>
+    <string name="settings_link_cards_subtitle">বার্তার শেষে প্রতিটি ওয়েব লিংকের জন্য একটি কার্ড দেখান</string>
     <string name="settings_timeline_style_title">টাইমলাইন স্টাইল</string>
     <string name="settings_timeline_style_standard_title">স্ট্যান্ডার্ড</string>
     <string name="settings_timeline_style_standard_subtitle">এজেন্টের বার্তার মাঝে টুল কার্ড ও গ্রুপ</string>
@@ -1908,6 +1908,13 @@
     <string name="component_truncation_row_full_message_hint">পুরো বার্তা খোলে</string>
     <string name="component_link_card_pull_request">পুল রিকোয়েস্ট · %1$s</string>
     <string name="component_link_card_issue">ইস্যু · %1$s</string>
+    <string name="component_link_card_repository">রিপোজিটরি · %1$s</string>
+    <string name="component_link_card_file">ফাইল · %1$s</string>
+    <string name="component_link_card_folder">ফোল্ডার · %1$s</string>
+    <string name="component_link_card_release">রিলিজ · %1$s</string>
+    <string name="component_link_card_commit">কমিট · %1$s</string>
+    <string name="component_link_card_discussion">আলোচনা · %1$s</string>
+    <string name="component_link_card_local_server">লোকাল সার্ভার · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">আরও +%1$dটি লিংক</item>
         <item quantity="other">আরও +%1$dটি লিংক</item>

@@ -1389,7 +1389,7 @@
     <string name="settings_collapse_tool_calls_title">Raggruppa strumenti consecutivi</string>
     <string name="settings_collapse_tool_calls_subtitle">Mostra le chiamate consecutive agli strumenti in un\'unica scheda di riepilogo</string>
     <string name="settings_link_cards_title">Schede dei link</string>
-    <string name="settings_link_cards_subtitle">Mostra una scheda alla fine del messaggio per ogni link a una pull request o a una issue</string>
+    <string name="settings_link_cards_subtitle">Mostra una scheda per ogni link web alla fine del messaggio</string>
     <string name="settings_timeline_style_title">Stile cronologia</string>
     <string name="settings_timeline_style_standard_title">Standard</string>
     <string name="settings_timeline_style_standard_subtitle">Schede e gruppi di strumenti tra i messaggi dell\'agente</string>
@@ -2015,6 +2015,13 @@
     <string name="component_truncation_row_full_message_hint">Apre l\'intero messaggio</string>
     <string name="component_link_card_pull_request">Pull request · %1$s</string>
     <string name="component_link_card_issue">Issue · %1$s</string>
+    <string name="component_link_card_repository">Repository · %1$s</string>
+    <string name="component_link_card_file">File · %1$s</string>
+    <string name="component_link_card_folder">Cartella · %1$s</string>
+    <string name="component_link_card_release">Release · %1$s</string>
+    <string name="component_link_card_commit">Commit · %1$s</string>
+    <string name="component_link_card_discussion">Discussione · %1$s</string>
+    <string name="component_link_card_local_server">Server locale · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">Altro %1$d link</item>
         <item quantity="many">Altri %1$d di link</item>

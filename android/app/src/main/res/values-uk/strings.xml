@@ -1467,7 +1467,7 @@
     <string name="settings_collapse_tool_calls_title">Групувати інструменти поспіль</string>
     <string name="settings_collapse_tool_calls_subtitle">Показувати послідовні виклики інструментів однією підсумковою карткою</string>
     <string name="settings_link_cards_title">Картки посилань</string>
-    <string name="settings_link_cards_subtitle">Показувати в кінці повідомлення картку для кожного посилання на pull request або issue</string>
+    <string name="settings_link_cards_subtitle">Показувати картку для кожного вебпосилання в кінці повідомлення</string>
     <string name="settings_timeline_style_title">Стиль стрічки</string>
     <string name="settings_timeline_style_standard_title">Стандартний</string>
     <string name="settings_timeline_style_standard_subtitle">Картки інструментів і групи між повідомленнями агента</string>
@@ -2122,6 +2122,13 @@
     <string name="component_truncation_row_full_message_hint">Відкриває все повідомлення</string>
     <string name="component_link_card_pull_request">Pull request · %1$s</string>
     <string name="component_link_card_issue">Issue · %1$s</string>
+    <string name="component_link_card_repository">Репозиторій · %1$s</string>
+    <string name="component_link_card_file">Файл · %1$s</string>
+    <string name="component_link_card_folder">Тека · %1$s</string>
+    <string name="component_link_card_release">Випуск · %1$s</string>
+    <string name="component_link_card_commit">Коміт · %1$s</string>
+    <string name="component_link_card_discussion">Обговорення · %1$s</string>
+    <string name="component_link_card_local_server">Локальний сервер · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">Ще %1$d посилання</item>
         <item quantity="few">Ще %1$d посилання</item>

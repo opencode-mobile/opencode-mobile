@@ -1233,7 +1233,7 @@
     <string name="settings_collapse_tool_calls_title">ဆက်တိုက်ကိရိယာများကို အုပ်စုဖွဲ့ရန်</string>
     <string name="settings_collapse_tool_calls_subtitle">ဆက်တိုက်ကိရိယာခေါ်ဆိုမှုများကို အနှစ်ချုပ်ကတ်တစ်ခုအဖြစ် ပြရန်</string>
     <string name="settings_link_cards_title">လင့်ခ်ကတ်များ</string>
-    <string name="settings_link_cards_subtitle">မက်ဆေ့ချ်အဆုံးတွင် pull request နှင့် issue လင့်ခ်တစ်ခုစီအတွက် ကတ်တစ်ခု ပြရန်</string>
+    <string name="settings_link_cards_subtitle">မက်ဆေ့ချ်အဆုံးတွင် ဝဘ်လင့်ခ်တစ်ခုစီအတွက် ကတ်တစ်ခု ပြရန်</string>
     <string name="settings_timeline_style_title">အချိန်ကြောင်းပုံစံ</string>
     <string name="settings_timeline_style_standard_title">စံ</string>
     <string name="settings_timeline_style_standard_subtitle">အေးဂျင့်၏ မက်ဆေ့ချ်များကြားရှိ ကိရိယာကတ်များနှင့် အုပ်စုများ</string>
@@ -1801,6 +1801,13 @@
     <string name="component_truncation_row_full_message_hint">မက်ဆေ့ချ်တစ်ခုလုံးကို ဖွင့်သည်</string>
     <string name="component_link_card_pull_request">Pull request · %1$s</string>
     <string name="component_link_card_issue">Issue · %1$s</string>
+    <string name="component_link_card_repository">Repository · %1$s</string>
+    <string name="component_link_card_file">ဖိုင် · %1$s</string>
+    <string name="component_link_card_folder">ဖိုလ်ဒါ · %1$s</string>
+    <string name="component_link_card_release">ထုတ်ဝေမှု · %1$s</string>
+    <string name="component_link_card_commit">Commit · %1$s</string>
+    <string name="component_link_card_discussion">ဆွေးနွေးမှု · %1$s</string>
+    <string name="component_link_card_local_server">ဒေသတွင်းဆာဗာ · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="other">နောက်ထပ် လင့်ခ် %1$d ခု</item>
     </plurals>

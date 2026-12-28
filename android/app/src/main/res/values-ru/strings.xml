@@ -1467,7 +1467,7 @@
     <string name="settings_collapse_tool_calls_title">Группировать инструменты подряд</string>
     <string name="settings_collapse_tool_calls_subtitle">Показывать идущие подряд вызовы инструментов одной сводной карточкой</string>
     <string name="settings_link_cards_title">Карточки ссылок</string>
-    <string name="settings_link_cards_subtitle">Показывать в конце сообщения карточку для каждой ссылки на pull request или issue</string>
+    <string name="settings_link_cards_subtitle">Показывать карточку для каждой веб-ссылки в конце сообщения</string>
     <string name="settings_timeline_style_title">Стиль ленты</string>
     <string name="settings_timeline_style_standard_title">Стандартный</string>
     <string name="settings_timeline_style_standard_subtitle">Карточки и группы инструментов между сообщениями агента</string>
@@ -2122,6 +2122,13 @@
     <string name="component_truncation_row_full_message_hint">Открывает сообщение целиком</string>
     <string name="component_link_card_pull_request">Pull request · %1$s</string>
     <string name="component_link_card_issue">Issue · %1$s</string>
+    <string name="component_link_card_repository">Репозиторий · %1$s</string>
+    <string name="component_link_card_file">Файл · %1$s</string>
+    <string name="component_link_card_folder">Папка · %1$s</string>
+    <string name="component_link_card_release">Релиз · %1$s</string>
+    <string name="component_link_card_commit">Коммит · %1$s</string>
+    <string name="component_link_card_discussion">Обсуждение · %1$s</string>
+    <string name="component_link_card_local_server">Локальный сервер · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">Ещё %1$d ссылка</item>
         <item quantity="few">Ещё %1$d ссылки</item>

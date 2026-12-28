@@ -1467,7 +1467,7 @@
     <string name="settings_collapse_tool_calls_title">Zoskupiť po sebe idúce nástroje</string>
     <string name="settings_collapse_tool_calls_subtitle">Zobraziť po sebe idúce volania nástrojov ako jednu súhrnnú kartu</string>
     <string name="settings_link_cards_title">Karty odkazov</string>
-    <string name="settings_link_cards_subtitle">Zobrazovať na konci správy kartu pre každý odkaz na pull request alebo issue</string>
+    <string name="settings_link_cards_subtitle">Zobrazovať na konci správy kartu pre každý webový odkaz</string>
     <string name="settings_timeline_style_title">Štýl časovej osi</string>
     <string name="settings_timeline_style_standard_title">Štandardný</string>
     <string name="settings_timeline_style_standard_subtitle">Karty nástrojov a skupiny medzi správami agenta</string>
@@ -2122,6 +2122,13 @@
     <string name="component_truncation_row_full_message_hint">Otvorí celú správu</string>
     <string name="component_link_card_pull_request">Pull request · %1$s</string>
     <string name="component_link_card_issue">Issue · %1$s</string>
+    <string name="component_link_card_repository">Repozitár · %1$s</string>
+    <string name="component_link_card_file">Súbor · %1$s</string>
+    <string name="component_link_card_folder">Priečinok · %1$s</string>
+    <string name="component_link_card_release">Vydanie · %1$s</string>
+    <string name="component_link_card_commit">Commit · %1$s</string>
+    <string name="component_link_card_discussion">Diskusia · %1$s</string>
+    <string name="component_link_card_local_server">Lokálny server · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">+%1$d ďalší odkaz</item>
         <item quantity="few">+%1$d ďalšie odkazy</item>

@@ -1311,7 +1311,7 @@
     <string name="settings_collapse_tool_calls_title">ზედიზედ ხელსაწყოების დაჯგუფება</string>
     <string name="settings_collapse_tool_calls_subtitle">ზედიზედ გამოძახებული ხელსაწყოების ჩვენება ერთ შემაჯამებელ ბარათად</string>
     <string name="settings_link_cards_title">ბმულის ბარათები</string>
-    <string name="settings_link_cards_subtitle">შეტყობინების ბოლოს თითოეული pull request-ისა და issue-ს ბმულისთვის ბარათის ჩვენება</string>
+    <string name="settings_link_cards_subtitle">შეტყობინების ბოლოს თითოეული ვებბმულისთვის ბარათის ჩვენება</string>
     <string name="settings_timeline_style_title">ქრონოლოგიის სტილი</string>
     <string name="settings_timeline_style_standard_title">სტანდარტული</string>
     <string name="settings_timeline_style_standard_subtitle">ხელსაწყოების ბარათები და ჯგუფები აგენტის შეტყობინებებს შორის</string>
@@ -1908,6 +1908,13 @@
     <string name="component_truncation_row_full_message_hint">ხსნის მთელ შეტყობინებას</string>
     <string name="component_link_card_pull_request">Pull request · %1$s</string>
     <string name="component_link_card_issue">Issue · %1$s</string>
+    <string name="component_link_card_repository">რეპოზიტორია · %1$s</string>
+    <string name="component_link_card_file">ფაილი · %1$s</string>
+    <string name="component_link_card_folder">საქაღალდე · %1$s</string>
+    <string name="component_link_card_release">გამოშვება · %1$s</string>
+    <string name="component_link_card_commit">კომიტი · %1$s</string>
+    <string name="component_link_card_discussion">განხილვა · %1$s</string>
+    <string name="component_link_card_local_server">ლოკალური სერვერი · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">+%1$d ბმული</item>
         <item quantity="other">+%1$d ბმული</item>
