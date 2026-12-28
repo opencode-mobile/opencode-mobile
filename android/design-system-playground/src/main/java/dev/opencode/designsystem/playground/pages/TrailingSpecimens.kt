@@ -182,6 +182,8 @@ internal fun ListItemAdditions() {
                 DSListItemTone.entries.forEach { tone ->
                     DSListItem(
                         title = tone.name,
+                        subtitle = "Along the river".takeIf { of == DSListItemToneOf.whole },
+                        lines = if (of == DSListItemToneOf.whole) DSListItemLines.two else DSListItemLines.one,
                         leading = DSListItemLeading.icon,
                         leadingIcon = DSGlyph.bell,
                         trailing = DSListItemTrailing.value,
