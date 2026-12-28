@@ -84,7 +84,7 @@ fun ActivityLineSampleView(
         ActivityLineSample.FinishedFailed -> line("Edited 2 files \u00B7 Ran 2 commands", OpenCodeActivityLineState.Finished(1))
         ActivityLineSample.LongFailed ->
             line(
-                "Edited 2 files \u00B7 Ran 2 commands \u00B7 Used Explore \u00B7 Read orders.json \u00B7 Searched roundTotal",
+                "Edited 2 files \u00B7 Ran 2 commands \u00B7 Used 1 agent \u00B7 Read 3 files \u00B7 Thought 5 times",
                 OpenCodeActivityLineState.Finished(1),
             )
         ActivityLineSample.Thought -> line("Thought", OpenCodeActivityLineState.Finished(0))

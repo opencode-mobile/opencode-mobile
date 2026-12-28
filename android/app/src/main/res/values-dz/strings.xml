@@ -859,6 +859,9 @@
     <plurals name="timeline_minimal_used_tools_count">
         <item quantity="other">ལག་ཆ་ %1$d ལག་ལེན་འཐབ་ཚར་ཡི</item>
     </plurals>
+    <plurals name="timeline_minimal_thought_count">
+        <item quantity="other">ཚར་ %1$d བསམ་བློ་བཏང་ཡི</item>
+    </plurals>
     <string name="timeline_minimal_child_running">%1$s: %2$s</string>
     <string name="timeline_explore_title">ཞིབ་འཚོལ་འབད་ཡི — %1$s</string>
     <string name="timeline_list_separator">%1$s · %2$s</string>

@@ -916,6 +916,10 @@
         <item quantity="one">%1$d абзор истифода шуд</item>
         <item quantity="other">%1$d абзор истифода шуд</item>
     </plurals>
+    <plurals name="timeline_minimal_thought_count">
+        <item quantity="one">%1$d маротиба андеша карда шуд</item>
+        <item quantity="other">%1$d маротиба андеша карда шуд</item>
+    </plurals>
     <string name="timeline_minimal_child_running">%1$s: %2$s</string>
     <string name="timeline_explore_title">Баррасӣ шуд — %1$s</string>
     <string name="timeline_list_separator">%1$s · %2$s</string>

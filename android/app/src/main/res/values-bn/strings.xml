@@ -916,6 +916,10 @@
         <item quantity="one">%1$dটি টুল ব্যবহার করা হয়েছে</item>
         <item quantity="other">%1$dটি টুল ব্যবহার করা হয়েছে</item>
     </plurals>
+    <plurals name="timeline_minimal_thought_count">
+        <item quantity="one">%1$d বার ভাবা হয়েছে</item>
+        <item quantity="other">%1$d বার ভাবা হয়েছে</item>
+    </plurals>
     <string name="timeline_minimal_child_running">%1$s: %2$s</string>
     <string name="timeline_explore_title">খুঁজে দেখা হয়েছে — %1$s</string>
     <string name="timeline_list_separator">%1$s · %2$s</string>

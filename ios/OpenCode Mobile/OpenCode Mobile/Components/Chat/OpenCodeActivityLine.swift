@@ -128,22 +128,18 @@ private enum ActivityLineMetrics {
     static let tapHeight: CGFloat = 44
     /// The gap between blocks of a message, so the tap target reaches the neighbours, not into them.
     static let verticalBleed: CGFloat = 8
-    /// How far the press highlight extends past the text on each side.
-    static let pressBleed: CGFloat = 8
+    static let pressedOpacity: Double = 0.5
     static let pressFadeOut: Double = 0.15
 }
 
+/// Dims the text, as a link does. A filled shape would show the tap target, which is taller than
+/// the line and touches the messages around it.
 private struct ActivityLinePressStyle: ButtonStyle {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .background {
-                RoundedRectangle(cornerRadius: OpenCodeRadius.small, style: .continuous)
-                    .fill(OpenCodeColors.surfaceBaseHover)
-                    .padding(.horizontal, -ActivityLineMetrics.pressBleed)
-                    .opacity(configuration.isPressed ? 1 : 0)
-            }
+            .opacity(configuration.isPressed ? ActivityLineMetrics.pressedOpacity : 1)
             .animation(
                 reduceMotion || configuration.isPressed ? nil : .easeOut(duration: ActivityLineMetrics.pressFadeOut),
                 value: configuration.isPressed
@@ -165,7 +161,7 @@ private struct ActivityLinePressStyle: ButtonStyle {
         }
         OpenCodeActivityLineStack {
             OpenCodeActivityLine(
-                text: "Edited 2 files \u{00B7} Ran 2 commands \u{00B7} Used Explore \u{00B7} Read orders.json",
+                text: "Edited 2 files \u{00B7} Ran 2 commands \u{00B7} Used 1 agent \u{00B7} Thought 3 times",
                 state: .finished(failedCount: 1)
             ) {}
         }

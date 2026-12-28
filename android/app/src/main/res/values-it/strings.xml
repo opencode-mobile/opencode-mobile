@@ -973,6 +973,11 @@
         <item quantity="many">%1$d di strumenti usati</item>
         <item quantity="other">%1$d strumenti usati</item>
     </plurals>
+    <plurals name="timeline_minimal_thought_count">
+        <item quantity="one">Ha ragionato %1$d volta</item>
+        <item quantity="many">Ha ragionato %1$d di volte</item>
+        <item quantity="other">Ha ragionato %1$d volte</item>
+    </plurals>
     <string name="timeline_minimal_child_running">%1$s: %2$s</string>
     <string name="timeline_explore_title">Esplorato — %1$s</string>
     <string name="timeline_list_separator">%1$s · %2$s</string>

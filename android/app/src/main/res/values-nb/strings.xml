@@ -916,6 +916,10 @@
         <item quantity="one">Brukte %1$d verktøy</item>
         <item quantity="other">Brukte %1$d verktøy</item>
     </plurals>
+    <plurals name="timeline_minimal_thought_count">
+        <item quantity="one">Tenkte %1$d gang</item>
+        <item quantity="other">Tenkte %1$d ganger</item>
+    </plurals>
     <string name="timeline_minimal_child_running">%1$s: %2$s</string>
     <string name="timeline_explore_title">Utforsket — %1$s</string>
     <string name="timeline_list_separator">%1$s · %2$s</string>

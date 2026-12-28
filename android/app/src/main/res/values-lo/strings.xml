@@ -859,6 +859,9 @@
     <plurals name="timeline_minimal_used_tools_count">
         <item quantity="other">ໃຊ້ %1$d ເຄື່ອງມືແລ້ວ</item>
     </plurals>
+    <plurals name="timeline_minimal_thought_count">
+        <item quantity="other">ຄິດແລ້ວ %1$d ຄັ້ງ</item>
+    </plurals>
     <string name="timeline_minimal_child_running">%1$s: %2$s</string>
     <string name="timeline_explore_title">ສຳຫຼວດແລ້ວ — %1$s</string>
     <string name="timeline_list_separator">%1$s · %2$s</string>

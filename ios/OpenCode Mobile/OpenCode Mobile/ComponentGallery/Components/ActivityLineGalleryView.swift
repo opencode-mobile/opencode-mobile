@@ -63,7 +63,7 @@ struct ActivityLineGalleryView: View {
             line("Edited 2 files \u{00B7} Ran 2 commands", .finished(failedCount: 1), openActivity)
         case .longFailed:
             line(
-                "Edited 2 files \u{00B7} Ran 2 commands \u{00B7} Used Explore \u{00B7} Read orders.json \u{00B7} Searched roundTotal",
+                "Edited 2 files \u{00B7} Ran 2 commands \u{00B7} Used 1 agent \u{00B7} Read 3 files \u{00B7} Thought 5 times",
                 .finished(failedCount: 1),
                 openActivity
             )

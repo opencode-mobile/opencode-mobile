@@ -916,6 +916,10 @@
         <item quantity="one">%1$d ta vosita ishlatildi</item>
         <item quantity="other">%1$d ta vosita ishlatildi</item>
     </plurals>
+    <plurals name="timeline_minimal_thought_count">
+        <item quantity="one">%1$d marta o‘ylandi</item>
+        <item quantity="other">%1$d marta o‘ylandi</item>
+    </plurals>
     <string name="timeline_minimal_child_running">%1$s: %2$s</string>
     <string name="timeline_explore_title">O‘rganildi — %1$s</string>
     <string name="timeline_list_separator">%1$s · %2$s</string>
