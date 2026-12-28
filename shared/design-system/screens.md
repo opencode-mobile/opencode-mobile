@@ -565,3 +565,44 @@ View in `traderepublic`, light. Drawn on the web only. Follows the layout of an 
 1. Page Header with a title and a subtitle.
 2. A plain List Group: a List Item with a Status Label, success, and three Key Value Rows.
 3. Section Header "Drops", action "All"; List Items, two lines, with a large Icon and Text bodyStrong with the amount, muted while it is still to come.
+
+### `refZalandoHome`: Shop feed
+
+View in `zalando`, light. Drawn on the web only. The part down to the two columns follows a picture of the Zalando mobile app; the row of things and the large picture are unverified.
+
+1. Split Row: Text title; at the end a secondary compact Button `star`.
+2. Two columns of uneven height, laid out by the screen: Images, tall and square, with an Avatar and a caption or a Text label under them, and tonal Cards that hold an Image.
+3. Section Header with a Carousel, `peek`, 160 wide, of things for sale. Each is put together by the screen: a tall Image, a heart Icon Button and a Tag over it, and Texts for maker, name, price and old price.
+4. Edge to Edge, a tall Image with Text display and a compact Button over its foot, in the dark colours.
+
+Tab Bar without labels: `home`, `search`, `heart`, `inbox` with a count, `user`.
+
+### `refZalandoFind`: Where to look
+
+View in `zalando`, light. Drawn on the web only. Follows a picture of the search page of the Zalando mobile app.
+
+1. Top Bar with a Search Field and a `camera` button. Edge to Edge Tabs, `fill`, with three departments.
+2. A plain List Group of four rows with a chevron.
+3. Grid of two with four Media Tiles, `wide`.
+
+### `refZalandoList`: Things to buy
+
+View in `zalando`, light. Drawn on the web only. No picture; unverified.
+
+1. Top Bar with `back`, a title, a subtitle, `sliders`, which opens the filters, and `search`.
+2. Scrolling Chips, `multiple`.
+3. Grid of two with six things for sale, as on `refZalandoHome`.
+
+Overlay `filters`: a full Bottom Sheet with Chips for order, size and colour, a Slider for the highest price, a Switch, and two actions.
+
+### `refZalandoItem`: One coat
+
+View in `zalando`, light. Drawn on the web only. No picture except of the size field; the rest is unverified.
+
+1. Edge to Edge, `flush: top`, a paged Carousel of three square Images with a `zoomIn` button over it, which opens the Image Viewer.
+2. Maker with a Tag, name, price and old price, a star with a sentence.
+3. Four small tall Images to choose a colour by, laid out by the screen.
+4. Inline Notice, neutral; Select, `field`, empty; a List Item about delivery; Accordion, `multiple`, with three parts; a Carousel of things that go with it.
+5. Toolbar with Button `fill` "Add to bag" and an Icon Button `heart`.
+
+Overlay `sizes`: a Bottom Sheet with a Picker, `list`, in which the sizes that are sold out are disabled.
