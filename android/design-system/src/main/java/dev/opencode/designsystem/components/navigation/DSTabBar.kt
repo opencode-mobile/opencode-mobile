@@ -64,6 +64,7 @@ import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.spec.DSTypeRole
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
+import dev.opencode.designsystem.theme.LocalDSContentColor
 import dev.opencode.designsystem.theme.dsShape
 
 enum class DSTabBarLabels { always, selected, none }
@@ -161,6 +162,7 @@ fun DSTabBar(
         BoxWithConstraints(inner.fillMaxWidth()) {
             val crowded = !labelsFit(style, items, selected, labels, (maxWidth - gap * (items.size - 1)) / items.size)
             val anyLabel = labels == DSTabBarLabels.always && !crowded || labels != DSTabBarLabels.none && selected in items.indices
+            val low = style.option("itemPlace") == "low" && labels == DSTabBarLabels.always && !crowded
             // Between the bar's edge and its items.
             val lead = if (floating || pill || beside > space.none) space.xs else space.none
             Row(
@@ -180,7 +182,8 @@ fun DSTabBar(
                         item = item,
                         index = index,
                         selected = chosen,
-                        overGlyph = roomOverGlyph(style, labelled = shows, anyLabel = anyLabel) + lead,
+                        overGlyph = roomOverGlyph(style, labelled = shows, anyLabel = anyLabel, low = low) + lead,
+                        low = low,
                         labelled = shows,
                         // Without a selected item, which takes the rest, they still share the width.
                         width = if (crowded && !chosen && selected in items.indices) crowdedWidth(item.badge != null) else null,
@@ -216,7 +219,7 @@ private fun labelsFit(
 }
 
 /**
- * How far an item's glyph is from the item's top. It is in the middle together with its label, and all are as high as the highest,
+ * How far an item's glyph is from the item's top. It is in the middle together with its label, or [low] at the item's foot, and all are as high as the highest,
  * which is one with a label when there is [anyLabel].
  */
 @Composable
@@ -224,11 +227,12 @@ private fun roomOverGlyph(
     style: DSComponentStyle,
     labelled: Boolean,
     anyLabel: Boolean,
+    low: Boolean,
 ): Dp {
     val glyph = if (style.option("glyphSize") == "iconLg") DSTheme.size.iconLg else DSTheme.size.iconMd
-    val withLabel = glyph + DSTheme.space.xxs + style.text("text").lineHeight()
-    val item = maxOf(DSTheme.size.row, (if (anyLabel) withLabel else glyph) + DSTheme.space.xs * 2)
-    return (item - if (labelled) withLabel else glyph) / 2
+    val withLabel = glyph + DSTheme.space.xxs + style.labelHeight()
+    val item = maxOf(style.size("height"), (if (anyLabel) withLabel else glyph) + DSTheme.space.xs * 2)
+    return if (low) item - withLabel - DSTheme.space.xs else (item - if (labelled) withLabel else glyph) / 2
 }
 
 /** A [count] on the corner of a glyph that is [over] the bar's top edge. It grows with the text, but stays inside the bar. */
@@ -298,6 +302,8 @@ private fun RowScope.TabBarItem(
     index: Int,
     selected: Boolean,
     labelled: Boolean,
+    /** Its glyph and label stand at its foot. */
+    low: Boolean,
     /** From the bar's top edge, or its line, to the glyph. */
     overGlyph: Dp,
     /** Null for an even share of the bar. */
@@ -315,6 +321,7 @@ private fun RowScope.TabBarItem(
             indicator == "block" -> colors.onSolid
             else -> colors.on
         }
+    val mark = if (selected && !washed) style.selectedGlyphInk() else null
     val background = if (selected) style.selectedItemFill() else Color.Transparent
     val label = item.accessibilityLabel
     val glyph = if (style.option("glyphSize") == "iconLg") DSTheme.size.iconLg else DSTheme.size.iconMd
@@ -340,19 +347,29 @@ private fun RowScope.TabBarItem(
         Column(
             modifier =
                 Modifier
-                    .defaultMinSize(minHeight = DSTheme.size.row)
+                    .defaultMinSize(minHeight = style.size("height"))
+                    .then(if (low) Modifier.fillMaxHeight() else Modifier)
                     .padding(DSTheme.space.xs)
                     .clearAndSetSemantics {},
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(DSTheme.space.xxs, Alignment.CenterVertically),
+            verticalArrangement = Arrangement.spacedBy(DSTheme.space.xxs, if (low) Alignment.Bottom else Alignment.CenterVertically),
         ) {
             Box(contentAlignment = Alignment.Center) {
-                DSGlyphMark(item.glyph, glyph, solid = washed || selected && style.option("selectedGlyph") == "solid")
+                DSGlyphMark(
+                    item.glyph,
+                    glyph,
+                    color = mark ?: LocalDSContentColor.current,
+                    solid =
+                        washed || selected && style.option("selectedGlyph") == "solid",
+                )
                 item.badge?.let { CountOnGlyph(it, tone, glyph, overGlyph) }
                 if (item.dot && item.badge == null) DSBadge(Modifier.onGlyphCorner(glyph, inside = true), tone = tone)
             }
             if (labelled) {
-                DSLabel(item.label, style.itemText(selected), maxLines = 1, align = TextAlign.Center)
+                // As high at rest as when it is chosen, so that nothing moves.
+                Box(Modifier.defaultMinSize(minHeight = style.labelHeight()), Alignment.Center) {
+                    DSLabel(item.label, style.itemText(selected), maxLines = 1, align = TextAlign.Center)
+                }
             }
         }
     }
@@ -370,10 +387,22 @@ internal fun DSComponentStyle.selectedItemFill(): Color {
     }
 }
 
+/** The colour of the selected item's glyph where it has one of its own, null for that of its label. */
+@Composable
+internal fun DSComponentStyle.selectedGlyphInk(): Color? {
+    val word = option("selectedGlyphColor")
+    if (word == "same" || option("indicator") != "none" && option("indicator") != "bar") return null
+    return selectedColors(word).on
+}
+
+/** How high the line of a label is, selected or not. */
+@Composable
+private fun DSComponentStyle.labelHeight(): Dp = maxOf(itemText(true).lineHeight(), itemText(false).lineHeight())
+
 /** The type of an item's label. Items share the bar's width equally while the labels fit, so nothing moves when one of them gets the bolder one. */
 @Composable
 internal fun DSComponentStyle.itemText(selected: Boolean): DSTypeRole {
-    val type = text("text")
+    val type = if (selected || option("restText") == "same") text("text") else requireNotNull(DSTheme.type[option("restText")])
     if (selected || option("restWeight") == "same") return type
     return DSTypeRole(type.text.copy(fontWeight = FontWeight.Normal), type.family, type.uppercase)
 }

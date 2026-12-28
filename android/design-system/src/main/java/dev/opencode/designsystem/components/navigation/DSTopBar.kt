@@ -126,8 +126,11 @@ fun DSTopBar(
             style.option("fill") == "transparent" -> Color.Transparent
             else -> colors.bg
         }
-    val buttons = style.barButtonLook()
+    val glyphSize = LocalDSBarGlyph.current
+    val buttons = style.barButtonLook().let { if (glyphSize == null) it else it.copy(glyphSize = glyphSize) }
     val subtitleType = style.text("subtitleText")
+    val subtitleColor = style.color("subtitleColor")
+    val textGap = style.space("textGap")
     val labels = remember { BarLabels() }
     val rulesAbove = style.flag("ruleAbove")
     val ruled = scrolled || style.flag("ruleAlways")
@@ -165,6 +168,8 @@ fun DSTopBar(
     val isBare = button != null && buttons.isBare(button)
     // A title may stand closer to a glyph without a circle, since the button has room around it. A Search Field may not.
     val closeGlyph = leadingContent == null && isBare && search == null
+    val hasTitle = search == null && (title != null || subtitle != null)
+    val titleGap = (if (closeGlyph) DSTheme.space.xs else DSTheme.space.sm) + if (hasTitle) style.moreLeadingGap() else 0.dp
 
     DSContainer(
         DSFill(background, colors.text),
@@ -178,8 +183,10 @@ fun DSTopBar(
                 Modifier
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
                     .then(if (rulesAbove) Modifier.edgeRule(rule, top = true) { ruleColor }.padding(top = rule) else Modifier)
-                    .padding(top = DSTheme.space.xs, bottom = if (below == null) DSTheme.space.xs else DSTheme.space.sm)
-                    .padding(bottom = rule),
+                    .padding(
+                        top = DSTheme.space.xs + style.space("topGap"),
+                        bottom = if (below == null) DSTheme.space.xs else style.space("belowFoot"),
+                    ).padding(bottom = rule),
             ) {
                 TopBarRow(
                     centered = centered,
@@ -201,13 +208,13 @@ fun DSTopBar(
                         when {
                             leadingContent != null ->
                                 Box(
-                                    Modifier.padding(start = edge, end = DSTheme.space.sm),
+                                    Modifier.padding(start = edge, end = titleGap),
                                 ) { BesideCircles(buttons, labels, leadingContent) }
                             button != null ->
                                 Box(
                                     Modifier.padding(
-                                        start = buttonHang(buttons, button, edge),
-                                        end = if (closeGlyph) DSTheme.space.xs else DSTheme.space.sm,
+                                        start = barHang(buttons, button, edge, header != null),
+                                        end = titleGap,
                                     ),
                                 ) {
                                     BarActionButton(button, buttons)
@@ -234,6 +241,8 @@ fun DSTopBar(
                             subtitleType = subtitleType,
                             subtitleAbove = style.option("subtitlePlace") == "above",
                             subtitleLines = 1,
+                            subtitleColor = subtitleColor,
+                            textGap = textGap,
                             modifier =
                                 Modifier
                                     .graphicsLayer { alpha = rowTitle.coerceIn(0f, 1f) }
@@ -247,7 +256,7 @@ fun DSTopBar(
                         } else if (actions.isEmpty()) {
                             Box(Modifier.padding(end = edge))
                         } else {
-                            val end = buttonHang(buttons, actions.last(), edge)
+                            val end = barHang(buttons, actions.last(), edge, header != null)
                             BesideCircles(
                                 buttons,
                                 labels,
@@ -271,6 +280,8 @@ fun DSTopBar(
                             maxLines = Int.MAX_VALUE,
                             subtitleType = subtitleType,
                             subtitleLines = Int.MAX_VALUE,
+                            subtitleColor = subtitleColor,
+                            textGap = textGap,
                             modifier =
                                 Modifier
                                     .fillMaxWidth()
@@ -290,6 +301,11 @@ fun DSTopBar(
 
 internal fun DSComponentStyle.backGlyph(): DSGlyph = if (option("backGlyph") == "chevron") DSGlyph.chevronLeft else DSGlyph.arrowLeft
 
+/** What the style adds to the room between what leads and the title, which is `sm`. */
+@Composable
+internal fun DSComponentStyle.moreLeadingGap(): Dp =
+    option("leadingGap").takeIf { it != "auto" }?.let { DSTheme.space[it] }?.minus(DSTheme.space.sm) ?: 0.dp
+
 /** Whether [action] shows only its glyph, with nothing around it. */
 @Composable
 private fun BarButtonLook.isBare(action: DSBarAction): Boolean =
@@ -307,6 +323,15 @@ internal fun buttonHang(
     val aroundGlyph = (look.side - look.glyphSize) / 2
     return (edge - aroundGlyph).coerceAtLeast(0.dp)
 }
+
+/** [buttonHang], or in a Media Header the [edge] for all: there every button is as wide as its circle on the picture, so that no glyph moves. */
+@Composable
+internal fun barHang(
+    look: BarButtonLook,
+    item: DSBarItem,
+    edge: Dp,
+    inHeader: Boolean,
+): Dp = if (inHeader) edge else buttonHang(look, item, edge)
 
 /**
  * Keeps the place of a [title] but draws it only when enough of it fits. Unlike a transparent one, a title that is not drawn
@@ -390,6 +415,8 @@ private fun BarTitle(
     maxLines: Int,
     subtitleType: DSTypeRole,
     subtitleLines: Int,
+    subtitleColor: Color,
+    textGap: Dp,
     modifier: Modifier = Modifier,
     subtitleAbove: Boolean = false,
 ) {
@@ -399,11 +426,11 @@ private fun BarTitle(
         if (subtitleAbove) Modifier.semantics { traversalIndex = 1f } else Modifier
     val under: @Composable () -> Unit = {
         subtitle?.let {
-            DSLabel(it, subtitleType, second, color = DSTheme.colors.textMuted, maxLines = subtitleLines, align = align)
+            DSLabel(it, subtitleType, second, color = subtitleColor, maxLines = subtitleLines, align = align)
         }
     }
     val group = if (subtitleAbove) modifier.semantics { isTraversalGroup = true } else modifier
-    Column(group, horizontalAlignment = if (centered) Alignment.CenterHorizontally else Alignment.Start) {
+    Column(group, Arrangement.spacedBy(textGap), if (centered) Alignment.CenterHorizontally else Alignment.Start) {
         if (subtitleAbove) under()
         title?.let {
             val heading = Modifier.semantics { heading() }

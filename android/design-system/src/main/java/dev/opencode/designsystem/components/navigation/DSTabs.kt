@@ -3,6 +3,7 @@ package dev.opencode.designsystem.components.navigation
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -38,10 +39,12 @@ import androidx.compose.ui.unit.Dp
 import dev.opencode.designsystem.components.layout.LocalDSEdgeInset
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
+import dev.opencode.designsystem.draw.onGlass
 import dev.opencode.designsystem.draw.scrollsAcross
 import dev.opencode.designsystem.draw.showsFocus
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.spec.DSTabsLook
+import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.dsShape
 import kotlinx.coroutines.flow.first
@@ -76,7 +79,11 @@ fun DSTabs(
     val rule = style.stroke("rule")
     val ruleColor = DSTheme.colors.border
     val mark = DSTheme.stroke.thick
-    val shape = dsShape(if (pill) DSTheme.shape.full else DSTheme.shape.none)
+    val shape = if (pill) style.shape("pillRadius") else dsShape(DSTheme.shape.none)
+    val tall = style.tabHeight()
+    // What stands on the text edge is the words, not the first item's padding.
+    val wordsAtEdge = !fill && style.option("edge") == "label" && (indicator == "underline" || indicator == "none")
+    val underWords = style.option("indicatorWidth") == "label"
 
     val scroll = rememberScrollState()
     val room = with(LocalDensity.current) { scrollInset.roundToPx() } * 2
@@ -110,19 +117,20 @@ fun DSTabs(
                             .padding(horizontal = scrollInset)
                     },
                 ).height(IntrinsicSize.Min)
-                .padding(vertical = if (pill) space.xs else space.none)
+                .padding(vertical = if (pill && style.option("itemHeight") == "auto") space.xs else space.none)
                 .selectableGroup()
                 .semantics { accessibilityLabel?.let { contentDescription = it } },
-        horizontalArrangement = Arrangement.spacedBy(if (pill) style.space("gap") else space.none),
+        horizontalArrangement = Arrangement.spacedBy(if (pill || indicator == "none") style.space("gap") else space.none),
     ) {
         items.forEachIndexed { index, item ->
             val current = index == selected
+            val padX = if (fill) space.xs else style.space("padX")
             EdgePressable(
                 index = index,
                 onClick = { onSelect(index) },
                 background =
                     when {
-                        current && pill -> colors.soft
+                        current && pill -> style.pillFill(colors)
                         current && indicator == "block" -> colors.solid
                         else -> Color.Transparent
                     },
@@ -143,21 +151,47 @@ fun DSTabs(
                             // With the room on both sides, so the first and last tab scroll to the very ends.
                             spans[index] = start..start + it.size.width + room
                         }.semantics { this.selected = current }
-                        .then(if (current && indicator == "underline") Modifier.edgeRule(mark, top = false) { colors.on } else Modifier),
+                        .then(
+                            if (current &&
+                                indicator == "underline" &&
+                                !underWords
+                            ) {
+                                Modifier.edgeRule(mark, top = false) { colors.on }
+                            } else {
+                                Modifier
+                            },
+                        ),
                 enabled = item.enabled,
                 role = Role.Tab,
             ) {
                 Row(
                     modifier =
                         Modifier
-                            .defaultMinSize(minHeight = if (pill) DSTheme.size.controlMd else DSTheme.size.touch)
+                            .defaultMinSize(minHeight = tall)
                             .height(IntrinsicSize.Min)
-                            .padding(horizontal = if (fill) space.xs else style.space("padX")),
+                            .padding(
+                                start = if (wordsAtEdge && index == 0) space.none else padX,
+                                end = if (wordsAtEdge && index == items.lastIndex) space.none else padX,
+                            ),
                     horizontalArrangement = Arrangement.spacedBy(space.sm, Alignment.CenterHorizontally),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     val room = if (fill && item.trailingIcon != null) Modifier.weight(1f, fill = false) else Modifier
-                    DSLabel(item.label, style.text("text"), room.padding(vertical = space.xs), maxLines = 1, align = TextAlign.Center)
+                    val line =
+                        if (current && indicator == "underline" && underWords) {
+                            Modifier.fillMaxHeight().edgeRule(mark, top = false) { colors.on }
+                        } else {
+                            Modifier
+                        }
+                    Box(room.then(line), Alignment.Center) {
+                        DSLabel(
+                            item.label,
+                            style.text("text"),
+                            Modifier.padding(vertical = space.xs),
+                            maxLines = 1,
+                            align = TextAlign.Center,
+                        )
+                    }
                     item.trailingIcon?.let {
                         if (pill) {
                             Spacer(Modifier.size(DSTheme.stroke.hairline, DSTheme.size.iconMd).background(DSTheme.colors.borderStrong))
@@ -169,6 +203,23 @@ fun DSTabs(
         }
     }
 }
+
+/** The least height of a tab in the page. One lower than `touch` still takes the touches around it, as every control does. */
+@Composable
+internal fun DSComponentStyle.tabHeight(): Dp =
+    when (val word = option("itemHeight")) {
+        "auto" -> if (option("indicator") == "pill") DSTheme.size.controlMd else DSTheme.size.touch
+        else -> requireNotNull(DSTheme.size[word])
+    }
+
+/** The ground of the chosen tab with a pill round it. */
+@Composable
+internal fun DSComponentStyle.pillFill(colors: SelectedColors): Color =
+    if (option("pillFill") == "subtle" && option("selectedColor") == "text") {
+        onGlass(DSTheme.colors.bgSubtle, selected = true)
+    } else {
+        colors.soft
+    }
 
 private fun Modifier.bottomRule(
     width: Dp,

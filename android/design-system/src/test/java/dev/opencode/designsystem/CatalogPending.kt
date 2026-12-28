@@ -31,24 +31,11 @@ internal object CatalogPending {
 
     val settings =
         setOf(
-            "mediaHeader.actionGlyph",
             "listItem.textGap",
-            "topBar.textGap",
-            "topBar.subtitleColor",
-            "topBar.actionGap",
-            "topBar.leadingGap",
-            "tabBar.height",
-            "tabs.indicatorWidth",
-            "tabs.edge",
-            "tabs.itemHeight",
             "textInput.fieldFill",
             "searchField.align",
             "screenScaffold.pageRadius",
             "listItem.leadingGap",
-            "tabs.pillFill",
-            "tabs.pillRadius",
-            "tabBar.restText",
-            "modal.titleText",
             "featureItem.outlineColor",
             "featureItem.titleText",
             "featureItem.bodyText",
@@ -56,26 +43,20 @@ internal object CatalogPending {
             "floatingDock.labels",
             "floatingDock.width",
             "codeInput.dotColor",
-            "tabBar.selectedGlyphColor",
             "textInput.focusColor",
             "select.indicatorColor",
             "screenScaffold.statusFill",
-            "topBar.topGap",
-            "topBar.belowFoot",
-            "tabBar.itemPlace",
             "bottomSheet.foot",
         )
 
     /** New words of a setting that is read already. No test here sees them: whoever draws one takes it off by hand. */
     val settingValues =
         setOf(
-            "tabs.indicator: none",
             "listItem.leadingColor: textFaint",
             "listItem.chevronColor: textFaint",
             "floatingDock.fill: primary",
             "codeInput.field: dots",
             "listItem.chevronSize: iconXl",
-            "topBar.actionGlyph: iconXl",
         )
 
     /** Owed too, but no test can see it. Whoever draws it takes it off by hand. */

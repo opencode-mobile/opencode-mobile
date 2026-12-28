@@ -183,6 +183,7 @@ private fun ModalSettings() {
     SettingSection("modal", "padX", values = listOf("md", "screen", "xl")) { Framed { TripModal() } }
     SettingSection("modal", "cover") { Framed { TripModal() } }
     SettingSection("modal", "fill") { Framed { TripModal() } }
+    SettingSection("modal", "titleText") { Framed { TripModal() } }
     SettingSection("modal", "titleAlign") { Framed { TripModal(action = save) } }
 }
 

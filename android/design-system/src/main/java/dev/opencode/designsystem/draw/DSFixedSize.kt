@@ -1,6 +1,8 @@
 package dev.opencode.designsystem.draw
 
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.opencode.designsystem.spec.DSSizes
 
 /** Sizes that are the library's own and the same in every style, since no step of a style's scale is near them. They do not grow with the text. */
 internal object DSFixedSize {
@@ -14,3 +16,6 @@ internal object DSFixedSize {
     val wide = 80.dp
     val xxl = 88.dp
 }
+
+/** A glyph a third larger than `iconLg`, for a chevron or a back arrow, whose drawing fills little of its box. */
+internal val DSSizes.iconXl: Dp get() = iconLg * 4 / 3

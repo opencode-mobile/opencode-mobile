@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -64,6 +65,7 @@ import dev.opencode.designsystem.draw.holdFocus
 import dev.opencode.designsystem.spec.DSIconButtonLook
 import dev.opencode.designsystem.spec.DSMediaHeaderLook
 import dev.opencode.designsystem.spec.DSTypeRole
+import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.WithSettings
 import dev.opencode.designsystem.theme.dsShape
@@ -108,7 +110,8 @@ fun DSMediaHeader(
     val density = LocalDensity.current
     val whole = LocalWindowInfo.current.containerSize.height
     val isPast = place?.isPast ?: scrolled
-    val bar: @Composable () -> Unit = { HeaderBar(isPast, title, leading, onLeading, leadingLabel, actions) }
+    val glyphSize = style.pictureGlyph()
+    val bar: @Composable () -> Unit = { HeaderBar(isPast, title, leading, onLeading, leadingLabel, actions, glyphSize) }
     place?.Show(bar)
 
     val hasWords = title != null || subtitle != null || avatar != null
@@ -179,6 +182,11 @@ fun DSMediaHeader(
     }
 }
 
+/** The glyph of the buttons on the picture: that of a compact Icon Button, or what the style sets. */
+@Composable
+internal fun DSComponentStyle.pictureGlyph(): Dp =
+    option("actionGlyph").takeIf { it != "auto" }?.let { DSTheme.size[it] } ?: DSTheme.size.iconSm
+
 /** How tall the picture is on a page this [width] wide in a window this [window] high. */
 internal fun DSMediaHeaderHeight.on(
     width: Dp,
@@ -233,6 +241,8 @@ private fun HeaderBar(
     onLeading: () -> Unit,
     leadingLabel: String?,
     actions: List<DSBarItem>,
+    /** Of the glyphs on the picture. */
+    glyphSize: Dp,
 ) {
     val focus = remember { HeaderFocus() }
     val shown by animateFloatAsState(if (isPast) 1f else 0f, DSTheme.motion.quickSpec(), label = "header")
@@ -241,7 +251,10 @@ private fun HeaderBar(
         Box(Modifier.barLayer(isOn = !isPast) { 1f - shown }) {
             OnPicture(dark = true) {
                 WithSettings("topBar", ON_PICTURE) {
-                    CompositionLocalProvider(LocalDSHeaderButton provides { focus.Place(false, LEADING, it) }) {
+                    CompositionLocalProvider(
+                        LocalDSBarGlyph provides glyphSize,
+                        LocalDSHeaderButton provides { focus.Place(false, LEADING, it) },
+                    ) {
                         DSTopBar(
                             title = null,
                             leading = leading,
@@ -329,7 +342,10 @@ private class HeaderFocus {
                         at = null
                     }
                 }.focusRequester(requester)
-                .focusGroup(),
+                .focusGroup()
+                // As wide in both bars, so that a glyph stays where it is when the bar has no circles.
+                .widthIn(min = DSTheme.component("topBar").size("actionSize")),
+            contentAlignment = Alignment.Center,
         ) { button() }
     }
 
@@ -378,6 +394,9 @@ internal class HeaderPlace {
 }
 
 internal val LocalDSHeaderPlace = staticCompositionLocalOf<HeaderPlace?> { null }
+
+/** The size of the glyphs of a Top Bar's icon buttons where its place says it and not the style. */
+internal val LocalDSBarGlyph = staticCompositionLocalOf<Dp?> { null }
 
 /** Goes round the leading button of a Top Bar that belongs to a Media Header, whose title the page has already. Null in any other. */
 internal val LocalDSHeaderButton = staticCompositionLocalOf<(@Composable (@Composable () -> Unit) -> Unit)?> { null }

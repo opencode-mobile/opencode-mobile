@@ -108,7 +108,7 @@ val NavigationPages: PageMap =
                 HeadedPage(it.variant("height"), it.variant("titlePlace"), isScrolled = it.state == "scrolled")
             },
         "tabs" to
-            ComponentSample(wide, holdsStates = true, extra = { TabExtras() }) {
+            ComponentSample(wide, holdsStates = true, extra = { TabExtras() }, settings = { TabSettings() }) {
                 SecondItem(it.state) { SampleTabs(it.variant("width"), if (it.state == "selected") 1 else 0, disabled = !it.enabled) }
             },
         "toolbar" to
@@ -413,6 +413,7 @@ private fun MediaHeaders() {
 @Composable
 private fun MediaHeaderSettings() {
     SettingSection("mediaHeader", "pageRadius", values = listOf("none", "lg", "xl")) { HeadedPage() }
+    SettingSection("mediaHeader", "actionGlyph") { HeadedPage() }
     SettingSection("mediaHeader", "titleAlign") { HeadedPage(hasAvatar = true) }
     SettingSection("mediaHeader", "subtitlePlace") { HeadedPage() }
     SettingSection("mediaHeader", "foot", with = mapOf("pageRadius" to "none")) { HeadedPage() }
@@ -502,6 +503,13 @@ private fun TopBarSettings() {
     }
     SettingSection("topBar", "searchFill") { SearchTopBar("", below = { KindsOfPlace() }) }
     SettingSection("topBar", "backGlyph") { SampleTopBar() }
+    SettingSection("topBar", "textGap", values = listOf("none", "xs", "sm")) { DSTopBar("Harbour walk", subtitle = "Playing next") }
+    SettingSection("topBar", "subtitleColor") { DSTopBar("Harbour walk", subtitle = "Playing next") }
+    listOf("actionGap", "leadingGap").forEach { key -> SettingSection("topBar", key) { SampleTopBar() } }
+    SettingSection("topBar", "topGap", values = listOf("none", "sm", "lg")) { SampleTopBar() }
+    SettingSection("topBar", "belowFoot", values = listOf("none", "sm", "lg")) {
+        DSTopBar("Weekend trip", below = { SampleTabs(DSTabsWidth.fill) })
+    }
 }
 
 private val addAction = DSBarAction(DSGlyph.plus, "Add", DSIconButtonEmphasis.primary) {}
@@ -515,9 +523,12 @@ private fun TabBarSettings() {
     SettingSection("tabBar", "material", hint = "Docked, over a screen.", with = mapOf("container" to "docked"), overAPage = true) {
         BarOnAScreen()
     }
-    listOf("selectedGlyph", "glyphSize", "restColor", "restWeight", "badgeTone").forEach { key ->
+    listOf("selectedGlyph", "glyphSize", "restColor", "restWeight", "itemPlace", "badgeTone").forEach { key ->
         SettingSection("tabBar", key) { SampleTabBar() }
     }
+    SettingSection("tabBar", "height", values = listOf("controlLg", "row")) { SampleTabBar() }
+    SettingSection("tabBar", "restText", values = listOf("same", "caption", "micro"), with = mapOf("text" to "label")) { SampleTabBar() }
+    SettingSection("tabBar", "selectedGlyphColor", with = mapOf("selectedColor" to "text", "indicator" to "none")) { SampleTabBar() }
     val floating = mapOf("container" to "floating")
     SettingSection("tabBar", "behind", hint = "Floating, with a round button.", with = floating, overAPage = true) { BarOnAScreen(true) }
     SettingSection("tabBar", "inset", hint = "Floating, with a round button.", listOf("sm", "screen", "xxl"), floating, overAPage = true) {
@@ -566,12 +577,31 @@ private fun SampleTabs(
 }
 
 @Composable
-private fun TabExtras() {
-    Block("trailingIcon") {
-        var selected by rememberSaveable { mutableIntStateOf(0) }
-        val items = listOf(DSTabsItem("Planned", trailingIcon = DSGlyph.filter), DSTabsItem("Walked"), DSTabsItem("Wished for"))
-        DSTabs(items, selected, { selected = it }, accessibilityLabel = "Walks")
+private fun TabSettings() {
+    val line = mapOf("indicator" to "underline")
+    SettingSection("tabs", "indicator") { SampleTabs(DSTabsWidth.scroll) }
+    SettingSection("tabs", "indicatorWidth", with = line) { MarkedTabs() }
+    SettingSection("tabs", "edge", with = line) { SampleTabs(DSTabsWidth.scroll) }
+    listOf("underline", "pill").forEach { indicator ->
+        SettingSection("tabs", "itemHeight", hint = "With $indicator.", with = mapOf("indicator" to indicator)) {
+            SampleTabs(DSTabsWidth.scroll)
+        }
     }
+    val pill = mapOf("indicator" to "pill", "selectedColor" to "text")
+    SettingSection("tabs", "pillFill", with = pill) { SampleTabs(DSTabsWidth.scroll) }
+    SettingSection("tabs", "pillRadius", values = listOf("sm", "lg", "full"), with = pill) { SampleTabs(DSTabsWidth.scroll) }
+}
+
+@Composable
+private fun MarkedTabs() {
+    var selected by rememberSaveable { mutableIntStateOf(0) }
+    val items = listOf(DSTabsItem("Planned", trailingIcon = DSGlyph.filter), DSTabsItem("Walked"), DSTabsItem("Wished for"))
+    DSTabs(items, selected, { selected = it }, accessibilityLabel = "Walks")
+}
+
+@Composable
+private fun TabExtras() {
+    Block("trailingIcon") { MarkedTabs() }
     TabsWithPanels()
 }
 

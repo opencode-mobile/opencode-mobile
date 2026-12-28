@@ -57,6 +57,7 @@ import dev.opencode.designsystem.draw.dsInsetFocusRing
 import dev.opencode.designsystem.draw.dsPressMotion
 import dev.opencode.designsystem.draw.focusShape
 import dev.opencode.designsystem.draw.forDanger
+import dev.opencode.designsystem.draw.iconXl
 import dev.opencode.designsystem.draw.materialFill
 import dev.opencode.designsystem.draw.onGlass
 import dev.opencode.designsystem.draw.rememberDSPress
@@ -99,14 +100,22 @@ class DSBarAction(
     val onClick: () -> Unit,
 ) : DSBarItem
 
-/** How a Top Bar draws its icon buttons: [circled] ones are [side] across, and [joined] ones share a capsule. [stroke] lines their shape. */
+/**
+ * How a Top Bar draws its icon buttons: [circled] ones are [side] across, and [joined] ones share a capsule. [stroke] lines their shape, and
+ * [gap] is the room between two shapes where the style sets it.
+ */
 internal data class BarButtonLook(
     val circled: Boolean,
     val side: Dp,
     val glyphSize: Dp,
     val joined: Boolean,
     val stroke: Dp,
+    val gap: Dp? = null,
 )
+
+/** The room between two icon buttons. Those of a Media Header stand as far apart as on its picture, where they are circles. */
+@Composable
+internal fun BarButtonLook.between(inHeader: Boolean): Dp = gap ?: if (circled || inHeader) DSTheme.space.sm else DSTheme.space.xs
 
 /** Whether a Top Bar draws this one by its own look, because the style has that look. */
 @Composable
@@ -124,10 +133,12 @@ internal fun DSComponentStyle.barButtonLook(): BarButtonLook {
             when (option("actionGlyph")) {
                 "iconMd" -> size.iconMd
                 "iconLg" -> size.iconLg
+                "iconXl" -> size.iconXl
                 else -> if (circled) size.iconMd else size.iconSm
             },
         joined = circled && option("actionGroup") == "joined",
         stroke = if (circled) stroke("actionStroke") else DSTheme.stroke.none,
+        gap = option("actionGap").takeIf { it != "auto" }?.let { DSTheme.space[it] },
     )
 }
 
@@ -163,6 +174,7 @@ internal fun BarActions(
     modifier: Modifier = Modifier,
 ) {
     val space = DSTheme.space
+    val between = look.between(inHeader = LocalDSHeaderButton.current != null)
     val forced = LocalForcedItem.current
     val button: @Composable (Int, Boolean) -> Unit = { index, inCapsule ->
         val drawn: @Composable () -> Unit = {
@@ -189,14 +201,14 @@ internal fun BarActions(
         // Labels grow with the text size, so what does not fit goes on a line of its own.
         FlowRow(
             modifier = modifier,
-            horizontalArrangement = Arrangement.spacedBy(space.sm, Alignment.End),
+            horizontalArrangement = Arrangement.spacedBy(look.gap ?: space.sm, Alignment.End),
             verticalArrangement = Arrangement.spacedBy(space.xs),
             itemVerticalAlignment = Alignment.CenterVertically,
         ) { groups() }
     } else {
         Row(
             modifier = modifier,
-            horizontalArrangement = Arrangement.spacedBy(if (look.circled) space.sm else space.xs),
+            horizontalArrangement = Arrangement.spacedBy(between),
             verticalAlignment = Alignment.CenterVertically,
         ) { groups() }
     }

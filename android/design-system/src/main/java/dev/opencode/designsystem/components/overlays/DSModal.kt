@@ -55,6 +55,7 @@ import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.ground
 import dev.opencode.designsystem.spec.DSModalLook
+import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.WithSettings
 import dev.opencode.designsystem.theme.dsShape
@@ -121,7 +122,7 @@ fun DSModal(
                 scroll = scroll,
                 head = {
                     val solid = if (headEnd.isEmpty()) emptyMap() else mapOf("actionMaterial" to "solid")
-                    WithSettings("topBar", mapOf("titleAlign" to style.option("titleAlign"), "fill" to "transparent") + solid) {
+                    WithSettings("topBar", style.barSettings() + solid) {
                         CompositionLocalProvider(LocalDSEdgeShift provides padX - space.screen) {
                             DSTopBar(
                                 title = title,
@@ -158,6 +159,15 @@ fun DSModal(
         }
     }
 }
+
+/** What the bar of a Modal has in place of the Top Bar's own settings. The bar of a card is not under the status bar and keeps no room to it. */
+internal fun DSComponentStyle.barSettings(): Map<String, String> =
+    buildMap {
+        put("titleAlign", option("titleAlign"))
+        put("fill", "transparent")
+        option("titleText").takeIf { it != "auto" }?.let { put("titleText", it) }
+        if (option("cover") == "card") put("topGap", "none")
+    }
 
 /** What reaches out to the sides of a Modal goes [padX] far. */
 @Composable

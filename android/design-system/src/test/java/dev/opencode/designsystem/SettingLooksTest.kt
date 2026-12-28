@@ -61,12 +61,21 @@ import dev.opencode.designsystem.components.navigation.actionGroups
 import dev.opencode.designsystem.components.navigation.backGlyph
 import dev.opencode.designsystem.components.navigation.barButtonLook
 import dev.opencode.designsystem.components.navigation.barFill
+import dev.opencode.designsystem.components.navigation.barHang
+import dev.opencode.designsystem.components.navigation.between
 import dev.opencode.designsystem.components.navigation.circleFill
 import dev.opencode.designsystem.components.navigation.countPlace
 import dev.opencode.designsystem.components.navigation.eyebrowColor
 import dev.opencode.designsystem.components.navigation.fadeStops
 import dev.opencode.designsystem.components.navigation.headerIconSize
 import dev.opencode.designsystem.components.navigation.itemText
+import dev.opencode.designsystem.components.navigation.moreLeadingGap
+import dev.opencode.designsystem.components.navigation.pictureGlyph
+import dev.opencode.designsystem.components.navigation.pillFill
+import dev.opencode.designsystem.components.navigation.selectedColors
+import dev.opencode.designsystem.components.navigation.selectedGlyphInk
+import dev.opencode.designsystem.components.navigation.tabHeight
+import dev.opencode.designsystem.components.overlays.barSettings
 import dev.opencode.designsystem.components.primitives.DSAvatarSize
 import dev.opencode.designsystem.components.primitives.DSIconSize
 import dev.opencode.designsystem.components.primitives.avatarFill
@@ -723,6 +732,77 @@ class SettingLooksTest {
             },
         )
         assertEquals(listOf(15.dp, 12.dp), listOf("linear", "opencode").map { id -> on(id, "button") { it.miniGlyph() } })
+    }
+
+    @Test
+    fun `a top bar's own room and its largest glyph`() {
+        val bare = look("topBar", "actionFill" to "ghost", "actionGlyph" to "iconXl", "actionGap" to "lg") { it.barButtonLook() }
+        assertEquals(listOf(style.size.iconLg * 4 / 3, style.space.lg), listOf(bare.glyphSize, bare.gap))
+        assertNull(look("topBar", "actionGap" to "auto") { it.barButtonLook() }.gap)
+        val more = listOf("auto", "md", "lg").map { word -> look("topBar", "leadingGap" to word) { it.moreLeadingGap() } }
+        assertEquals(listOf(0.dp, style.space.md - style.space.sm, style.space.lg - style.space.sm), more)
+    }
+
+    @Test
+    fun `the glyph on a header's picture is a compact icon button's or what the style sets`() {
+        val sizes = listOf("auto", "iconMd", "iconLg").map { word -> look("mediaHeader", "actionGlyph" to word) { it.pictureGlyph() } }
+        assertEquals(listOf(style.size.iconSm, style.size.iconMd, style.size.iconLg), sizes)
+    }
+
+    @Test
+    fun `a button of a media header is at one place in both bars`() {
+        val back = DSBarAction(DSGlyph.arrowLeft, "Back") {}
+        // On a page the glyph of a bare button hangs out to the edge. On the picture it is in a circle that stands there.
+        val hangs =
+            listOf(false, true).map { inHeader ->
+                look("topBar", "actionFill" to "ghost") { bar -> barHang(bar.barButtonLook(), back, 16.dp, inHeader) }
+            }
+        assertEquals(16.dp, hangs.last())
+        assertNotEquals(16.dp, hangs.first())
+        val gaps = listOf(false, true).map { inHeader -> look("topBar", "actionFill" to "ghost") { it.barButtonLook().between(inHeader) } }
+        assertEquals(listOf(style.space.xs, style.space.sm), gaps)
+    }
+
+    @Test
+    fun `a modal's bar has its own title size and no room to a status bar it is not under`() {
+        val whole = look("modal", "cover" to "full", "titleText" to "auto") { it.barSettings() }
+        assertEquals(setOf("titleAlign", "fill"), whole.keys)
+        val card = look("modal", "cover" to "card", "titleText" to "label") { it.barSettings() }
+        assertEquals(listOf("label", "none"), listOf(card["titleText"], card["topGap"]))
+    }
+
+    @Test
+    fun `a tab bar's label at rest has a role of its own`() {
+        val sizes =
+            look("tabBar", "text" to "label", "restText" to "micro") { bar -> listOf(true, false).map { bar.itemText(it).text.fontSize } }
+        assertEquals(listOf(style.type.label.text.fontSize, style.type.micro.text.fontSize), sizes)
+    }
+
+    @Test
+    fun `only a glyph without a shape behind it has a colour apart from its label's`() {
+        fun ink(
+            word: String,
+            indicator: String,
+        ) = look("tabBar", "selectedColor" to "text", "selectedGlyphColor" to word, "indicator" to indicator) { it.selectedGlyphInk() }
+        assertEquals(listOf(null, colors.accentText, colors.primary), listOf("same", "accent", "primary").map { ink(it, "none") })
+        assertEquals(listOf(colors.accentText, null, null), listOf("bar", "pill", "block").map { ink("accent", it) })
+    }
+
+    @Test
+    fun `tabs are as high as the style says and a pill can be a shade of the page`() {
+        fun height(
+            word: String,
+            indicator: String = "underline",
+        ) = look("tabs", "itemHeight" to word, "indicator" to indicator) { it.tabHeight() }
+        assertEquals(listOf(style.size.touch, style.size.controlSm), listOf("auto", "controlSm").map { height(it) })
+        assertEquals(style.size.controlMd, height("auto", "pill"))
+
+        fun pill(
+            fill: String,
+            color: String,
+        ) = look("tabs", "pillFill" to fill, "selectedColor" to color) { it.pillFill(selectedColors(color)) }
+        assertEquals(listOf(colors.surfaceSunken, colors.bgSubtle), listOf("auto", "subtle").map { pill(it, "text") })
+        assertEquals(colors.accentSoft, pill("subtle", "accent"))
     }
 
     /** What [read] gives for [component] in the sample style with these [settings]. */
