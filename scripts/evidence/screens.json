@@ -67,9 +67,9 @@
       { "wait": "Git status check" },
       { "tap": "More options" },
       { "tap": "Search sessions" },
-      { "scroll": "Migrate to Postgres 17" }
+      { "scroll": "Check open PRs" }
     ],
-    "ready": "Migrate to Postgres 17"
+    "ready": "Check open PRs"
   },
   "settings": {
     "about": "Settings",
