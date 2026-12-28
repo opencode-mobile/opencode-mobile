@@ -120,7 +120,7 @@ body { margin: 0; }
 .lib-tight .lib-controls > .lib-control:not(.lib-of-style) { margin-inline-start: -8px; }
 .lib-tight .lib-controls > .lib-control:not(.lib-of-style) > .lib-word { padding-inline-start: 8px; }
 /* The track across the window: the styles, and under them, on the same track, the themes of the chosen one. */
-.lib-tight :is(.lib-controls, .lib-stacked) .lib-seg { flex: 1 0 100%; flex-wrap: wrap; }
+.lib-tight :is(.lib-controls, .lib-stacked) .lib-seg { flex: 1 0 100%; flex-wrap: wrap; row-gap: 4px; }
 .lib-tight :is(.lib-controls, .lib-stacked) .lib-seg button { flex: 1 1 auto; min-height: 40px; padding-inline: 8px; }
 .lib-tight :is(.lib-controls, .lib-stacked) .lib-on { display: contents; }
 .lib-tight :is(.lib-controls, .lib-stacked) .lib-on > button { background: var(--tool-raised); box-shadow: var(--tool-pill); }
