@@ -675,7 +675,7 @@ Screen Scaffold with Top Bar (Button tertiary compact "robin_oakes", trailing ic
 3. A row, `lg` apart, of Buttons tertiary compact, look `reddit.lead` (`text` `caption`, `padX` `none`), trailing icon `chevronRight`: "Opening hours", "Lamp list".
 4. Four numbers spread over the width with vertical Dividers between them, each Text bodyStrong over Text micro muted: "212" / "Lamps"; "14" / "Quays"; "38" / "Walks"; "3" / "Boats". They wrap when they do not fit.
 5. Edge to Edge: Tabs, look `reddit.page` (`text` `bodyStrong`), width `fill`: "Diary" selected, "Maps", "Songs", "Notes".
-6. Button secondary compact, look `quiet`, the glyph of `refRedditThread` with two lines and rings, "Only with pictures".
+6. Button secondary compact, look `reddit.filter` (`secondaryColor` `textMuted`, `outlineColor` `strong`, 36 high), the glyph of `refRedditThread` with two lines and rings, "Only with pictures".
 7. `lg` under it, a pressable Surface, `raised`, look `reddit.row` (`radius` `md`, `pad` `md`, no elevation), with a Split Row: Icon `eye` and Text body "Guests can read this page from May"; Icon small `chevronRight`. An Edge to Edge Divider.
 8. Two posts as on `refRedditFeed`, the votes of the first in the look `reddit.voted` (accent), one with an Image, ratio `wide`, and one with Text body muted.
 
