@@ -1980,6 +1980,17 @@
     <string name="component_activity_sheet_working_count">වැඩ කරමින් %1$d</string>
     <string name="session_list_status_retrying">නැවත උත්සාහ කරමින්</string>
     <string name="component_attachment_remove">%1$s ඉවත් කරන්න</string>
+    <string name="component_composer_attachments_show_all">සියල්ල බලන්න</string>
+    <plurals name="component_composer_attachments_show_all_count">
+        <item quantity="one">සියල්ල බලන්න, ඇමුණුම් %1$d</item>
+        <item quantity="other">සියල්ල බලන්න, ඇමුණුම් %1$d</item>
+    </plurals>
+    <plurals name="component_composer_attachments_count">
+        <item quantity="one">ඇමුණුම් %1$d</item>
+        <item quantity="other">ඇමුණුම් %1$d</item>
+    </plurals>
+    <string name="component_composer_attachments_remove_all">සියල්ල ඉවත් කරන්න</string>
+    <string name="component_composer_attachments_remove_all_title">සියලු ඇමුණුම් ඉවත් කරන්නද?</string>
     <string name="component_composer_send_steer">මඟ පෙන්වීමක් ලෙස යවන්න</string>
     <string name="component_composer_next_permission">ඊළඟ අවසර ඉල්ලීම</string>
     <string name="session_list_dock_project_filter">ව්‍යාපෘති පෙරහන</string>

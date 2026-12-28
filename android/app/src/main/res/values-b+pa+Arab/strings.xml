@@ -1980,6 +1980,17 @@
     <string name="component_activity_sheet_working_count">کم جاری اے %1$d</string>
     <string name="session_list_status_retrying">فیر کوشش ہو رہی اے</string>
     <string name="component_attachment_remove">%1$s ہٹاؤ</string>
+    <string name="component_composer_attachments_show_all">سارے وکھاؤ</string>
+    <plurals name="component_composer_attachments_show_all_count">
+        <item quantity="one">سارے وکھاؤ، %1$d اٹیچمنٹ</item>
+        <item quantity="other">سارے وکھاؤ، %1$d اٹیچمنٹاں</item>
+    </plurals>
+    <plurals name="component_composer_attachments_count">
+        <item quantity="one">%1$d اٹیچمنٹ</item>
+        <item quantity="other">%1$d اٹیچمنٹاں</item>
+    </plurals>
+    <string name="component_composer_attachments_remove_all">سارے ہٹاؤ</string>
+    <string name="component_composer_attachments_remove_all_title">ساریاں اٹیچمنٹاں ہٹانیاں نیں؟</string>
     <string name="component_composer_send_steer">رُخ دین لئی گھلو</string>
     <string name="component_composer_next_permission">اجازت دی اگلی درخواست</string>
     <string name="session_list_dock_project_filter">پروجیکٹ فلٹر</string>

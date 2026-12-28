@@ -2090,6 +2090,19 @@
     <string name="component_activity_sheet_working_count">Lucrează %1$d</string>
     <string name="session_list_status_retrying">Se reîncearcă</string>
     <string name="component_attachment_remove">Elimină %1$s</string>
+    <string name="component_composer_attachments_show_all">Arată toate</string>
+    <plurals name="component_composer_attachments_show_all_count">
+        <item quantity="one">Arată toate, %1$d atașament</item>
+        <item quantity="few">Arată toate, %1$d atașamente</item>
+        <item quantity="other">Arată toate, %1$d de atașamente</item>
+    </plurals>
+    <plurals name="component_composer_attachments_count">
+        <item quantity="one">%1$d atașament</item>
+        <item quantity="few">%1$d atașamente</item>
+        <item quantity="other">%1$d de atașamente</item>
+    </plurals>
+    <string name="component_composer_attachments_remove_all">Elimină toate</string>
+    <string name="component_composer_attachments_remove_all_title">Elimini toate atașamentele?</string>
     <string name="component_composer_send_steer">Trimite ca Ghidare</string>
     <string name="component_composer_next_permission">Cererea de permisiune următoare</string>
     <string name="session_list_dock_project_filter">Filtru de proiecte</string>

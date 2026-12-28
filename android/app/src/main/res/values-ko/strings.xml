@@ -1870,6 +1870,15 @@
     <string name="component_activity_sheet_working_count">작업 중 %1$d</string>
     <string name="session_list_status_retrying">재시도 중</string>
     <string name="component_attachment_remove">%1$s 제거</string>
+    <string name="component_composer_attachments_show_all">모두 보기</string>
+    <plurals name="component_composer_attachments_show_all_count">
+        <item quantity="other">모두 보기, 첨부 %1$d개</item>
+    </plurals>
+    <plurals name="component_composer_attachments_count">
+        <item quantity="other">첨부 %1$d개</item>
+    </plurals>
+    <string name="component_composer_attachments_remove_all">모두 제거</string>
+    <string name="component_composer_attachments_remove_all_title">첨부를 모두 제거할까요?</string>
     <string name="component_composer_send_steer">방향 지시로 보내기</string>
     <string name="component_composer_next_permission">다음 권한 요청</string>
     <string name="session_list_dock_project_filter">프로젝트 필터</string>

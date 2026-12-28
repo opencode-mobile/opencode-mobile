@@ -24,6 +24,8 @@ import dev.opencode.mobile.domain.message.AttachmentDataUrl
 import dev.opencode.mobile.theme.OpenCodeSmallShape
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.IOException
 import kotlin.math.min
 
 /**
@@ -106,7 +108,18 @@ internal suspend fun loadAttachmentBytes(
         is OpenCodeAttachmentImageSource.ServerPath -> serverLoader(source)
         is OpenCodeAttachmentImageSource.DataUrl ->
             withContext(Dispatchers.Default) { AttachmentDataUrl.decode(source.dataUrl, source.mime) }
+        is OpenCodeAttachmentImageSource.LocalFile -> readLocalImage(source.path)
         null -> null
+    }
+
+/** The file's bytes, or null when it is gone (sent, removed, or cleared with the cache). */
+internal suspend fun readLocalImage(path: String): ByteArray? =
+    withContext(Dispatchers.IO) {
+        try {
+            File(path).readBytes()
+        } catch (_: IOException) {
+            null
+        }
     }
 
 /**

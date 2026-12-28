@@ -1980,6 +1980,17 @@
     <string name="component_activity_sheet_working_count">Çalışıyor · %1$d adım</string>
     <string name="session_list_status_retrying">Yeniden deniyor</string>
     <string name="component_attachment_remove">%1$s dosyasını kaldır</string>
+    <string name="component_composer_attachments_show_all">Tümünü göster</string>
+    <plurals name="component_composer_attachments_show_all_count">
+        <item quantity="one">Tümünü göster, %1$d ek</item>
+        <item quantity="other">Tümünü göster, %1$d ek</item>
+    </plurals>
+    <plurals name="component_composer_attachments_count">
+        <item quantity="one">%1$d ek</item>
+        <item quantity="other">%1$d ek</item>
+    </plurals>
+    <string name="component_composer_attachments_remove_all">Tümünü kaldır</string>
+    <string name="component_composer_attachments_remove_all_title">Tüm ekler kaldırılsın mı?</string>
     <string name="component_composer_send_steer">Yönlendirme olarak gönder</string>
     <string name="component_composer_next_permission">Sonraki izin isteği</string>
     <string name="session_list_dock_project_filter">Proje filtresi</string>

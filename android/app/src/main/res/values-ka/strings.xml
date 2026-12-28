@@ -1980,6 +1980,17 @@
     <string name="component_activity_sheet_working_count">მუშაობს %1$d</string>
     <string name="session_list_status_retrying">ხელახლა ცდა</string>
     <string name="component_attachment_remove">%1$s-ის წაშლა</string>
+    <string name="component_composer_attachments_show_all">ყველას ჩვენება</string>
+    <plurals name="component_composer_attachments_show_all_count">
+        <item quantity="one">ყველას ჩვენება, %1$d დანართი</item>
+        <item quantity="other">ყველას ჩვენება, %1$d დანართი</item>
+    </plurals>
+    <plurals name="component_composer_attachments_count">
+        <item quantity="one">%1$d დანართი</item>
+        <item quantity="other">%1$d დანართი</item>
+    </plurals>
+    <string name="component_composer_attachments_remove_all">ყველას წაშლა</string>
+    <string name="component_composer_attachments_remove_all_title">წაიშალოს ყველა დანართი?</string>
     <string name="component_composer_send_steer">გაგზავნა წარმართვად</string>
     <string name="component_composer_next_permission">შემდეგი ნებართვის მოთხოვნა</string>
     <string name="session_list_dock_project_filter">პროექტის ფილტრი</string>

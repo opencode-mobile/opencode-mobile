@@ -1980,6 +1980,17 @@
     <string name="component_activity_sheet_working_count">މަސައްކަތްކުރަނީ %1$d</string>
     <string name="session_list_status_retrying">އަލުން ޖައްސަވަނީ</string>
     <string name="component_attachment_remove">%1$s ނައްތާލާ</string>
+    <string name="component_composer_attachments_show_all">ހުރިހާ ދައްކާ</string>
+    <plurals name="component_composer_attachments_show_all_count">
+        <item quantity="one">ހުރިހާ ދައްކާ، %1$d އެޓޭޗްމަންޓް</item>
+        <item quantity="other">ހުރިހާ ދައްކާ، %1$d އެޓޭޗްމަންޓް</item>
+    </plurals>
+    <plurals name="component_composer_attachments_count">
+        <item quantity="one">%1$d އެޓޭޗްމަންޓް</item>
+        <item quantity="other">%1$d އެޓޭޗްމަންޓް</item>
+    </plurals>
+    <string name="component_composer_attachments_remove_all">ހުރިހާ އެއްޗެއް ނައްތާލާ</string>
+    <string name="component_composer_attachments_remove_all_title">ހުރިހާ އެޓޭޗްމަންޓެއް ނައްތާލަންތަ؟</string>
     <string name="component_composer_send_steer">މަގުދެއްކުމެއްގެ ގޮތުގައި ފޮނުވާ</string>
     <string name="component_composer_next_permission">ދެން އަންނަ ހުއްދައަށް އެދުން</string>
     <string name="session_list_dock_project_filter">ޕްރޮޖެކްޓް ފިލްޓަރު</string>

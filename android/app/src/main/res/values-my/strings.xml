@@ -1870,6 +1870,15 @@
     <string name="component_activity_sheet_working_count">လုပ်ဆောင်နေသည် %1$d</string>
     <string name="session_list_status_retrying">ပြန်ကြိုးစားနေသည်</string>
     <string name="component_attachment_remove">%1$s ကို ဖယ်ရှားရန်</string>
+    <string name="component_composer_attachments_show_all">အားလုံး ပြရန်</string>
+    <plurals name="component_composer_attachments_show_all_count">
+        <item quantity="other">အားလုံး ပြရန်၊ ပူးတွဲဖိုင် %1$d ခု</item>
+    </plurals>
+    <plurals name="component_composer_attachments_count">
+        <item quantity="other">ပူးတွဲဖိုင် %1$d ခု</item>
+    </plurals>
+    <string name="component_composer_attachments_remove_all">အားလုံး ဖယ်ရှားရန်</string>
+    <string name="component_composer_attachments_remove_all_title">ပူးတွဲဖိုင်အားလုံး ဖယ်ရှားမလား။</string>
     <string name="component_composer_send_steer">လမ်းညွှန်အဖြစ် ပို့ရန်</string>
     <string name="component_composer_next_permission">နောက် ခွင့်ပြုချက်တောင်းဆိုမှု</string>
     <string name="session_list_dock_project_filter">ပရောဂျက်စစ်ထုတ်မှု</string>

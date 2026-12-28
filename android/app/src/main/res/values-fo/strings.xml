@@ -1980,6 +1980,17 @@
     <string name="component_activity_sheet_working_count">Arbeiðir %1$d</string>
     <string name="session_list_status_retrying">Roynir aftur</string>
     <string name="component_attachment_remove">Tak %1$s burtur</string>
+    <string name="component_composer_attachments_show_all">Vís allar</string>
+    <plurals name="component_composer_attachments_show_all_count">
+        <item quantity="one">Vís allar, %1$d viðfesting</item>
+        <item quantity="other">Vís allar, %1$d viðfestingar</item>
+    </plurals>
+    <plurals name="component_composer_attachments_count">
+        <item quantity="one">%1$d viðfesting</item>
+        <item quantity="other">%1$d viðfestingar</item>
+    </plurals>
+    <string name="component_composer_attachments_remove_all">Tak allar burtur</string>
+    <string name="component_composer_attachments_remove_all_title">Tak allar viðfestingar burtur?</string>
     <string name="component_composer_send_steer">Send sum Stýr</string>
     <string name="component_composer_next_permission">Næsta loyvisumbøn</string>
     <string name="session_list_dock_project_filter">Verkætlanarsía</string>

@@ -2200,6 +2200,21 @@
     <string name="component_activity_sheet_working_count">Работает, шагов: %1$d</string>
     <string name="session_list_status_retrying">Повтор</string>
     <string name="component_attachment_remove">Удалить %1$s</string>
+    <string name="component_composer_attachments_show_all">Показать все</string>
+    <plurals name="component_composer_attachments_show_all_count">
+        <item quantity="one">Показать все, %1$d вложение</item>
+        <item quantity="few">Показать все, %1$d вложения</item>
+        <item quantity="many">Показать все, %1$d вложений</item>
+        <item quantity="other">Показать все, %1$d вложения</item>
+    </plurals>
+    <plurals name="component_composer_attachments_count">
+        <item quantity="one">%1$d вложение</item>
+        <item quantity="few">%1$d вложения</item>
+        <item quantity="many">%1$d вложений</item>
+        <item quantity="other">%1$d вложения</item>
+    </plurals>
+    <string name="component_composer_attachments_remove_all">Удалить все</string>
+    <string name="component_composer_attachments_remove_all_title">Удалить все вложения?</string>
     <string name="component_composer_send_steer">Отправить как «Направить»</string>
     <string name="component_composer_next_permission">Следующий запрос разрешения</string>
     <string name="session_list_dock_project_filter">Фильтр проектов</string>

@@ -236,6 +236,7 @@ object ProductAnalytics {
         const val COMPOSER_OPEN_COMMANDS = "composer_open_commands"
         const val COMPOSER_ATTACH = "composer_attach"
         const val COMPOSER_REMOVE_ATTACHMENT = "composer_remove_attachment"
+        const val COMPOSER_REMOVE_ALL_ATTACHMENTS = "composer_remove_all_attachments"
         const val COMPOSER_SEND = "composer_send"
         const val COMPOSER_ABORT = "composer_abort"
         const val COMPOSER_SELECT_SLASH_SUGGESTION = "composer_select_slash_suggestion"

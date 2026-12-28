@@ -1870,6 +1870,15 @@
     <string name="component_activity_sheet_working_count">Đang làm việc %1$d</string>
     <string name="session_list_status_retrying">Đang thử lại</string>
     <string name="component_attachment_remove">Gỡ %1$s</string>
+    <string name="component_composer_attachments_show_all">Hiện tất cả</string>
+    <plurals name="component_composer_attachments_show_all_count">
+        <item quantity="other">Hiện tất cả, %1$d tệp đính kèm</item>
+    </plurals>
+    <plurals name="component_composer_attachments_count">
+        <item quantity="other">%1$d tệp đính kèm</item>
+    </plurals>
+    <string name="component_composer_attachments_remove_all">Gỡ tất cả</string>
+    <string name="component_composer_attachments_remove_all_title">Gỡ tất cả tệp đính kèm?</string>
     <string name="component_composer_send_steer">Gửi dạng Điều hướng</string>
     <string name="component_composer_next_permission">Yêu cầu cấp quyền tiếp theo</string>
     <string name="session_list_dock_project_filter">Bộ lọc dự án</string>

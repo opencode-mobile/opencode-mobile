@@ -1870,6 +1870,15 @@
     <string name="component_activity_sheet_working_count">Bekerja %1$d</string>
     <string name="session_list_status_retrying">Mencuba semula</string>
     <string name="component_attachment_remove">Alih keluar %1$s</string>
+    <string name="component_composer_attachments_show_all">Tunjuk semua</string>
+    <plurals name="component_composer_attachments_show_all_count">
+        <item quantity="other">Tunjuk semua, %1$d lampiran</item>
+    </plurals>
+    <plurals name="component_composer_attachments_count">
+        <item quantity="other">%1$d lampiran</item>
+    </plurals>
+    <string name="component_composer_attachments_remove_all">Alih keluar semua</string>
+    <string name="component_composer_attachments_remove_all_title">Alih keluar semua lampiran?</string>
     <string name="component_composer_send_steer">Hantar sebagai Halakan</string>
     <string name="component_composer_next_permission">Permintaan kebenaran seterusnya</string>
     <string name="session_list_dock_project_filter">Penapis projek</string>

@@ -2090,6 +2090,19 @@
     <string name="component_activity_sheet_working_count">In lavorazione %1$d</string>
     <string name="session_list_status_retrying">Nuovo tentativo</string>
     <string name="component_attachment_remove">Rimuovi %1$s</string>
+    <string name="component_composer_attachments_show_all">Mostra tutti</string>
+    <plurals name="component_composer_attachments_show_all_count">
+        <item quantity="one">Mostra tutti, %1$d allegato</item>
+        <item quantity="many">Mostra tutti, %1$d di allegati</item>
+        <item quantity="other">Mostra tutti, %1$d allegati</item>
+    </plurals>
+    <plurals name="component_composer_attachments_count">
+        <item quantity="one">%1$d allegato</item>
+        <item quantity="many">%1$d di allegati</item>
+        <item quantity="other">%1$d allegati</item>
+    </plurals>
+    <string name="component_composer_attachments_remove_all">Rimuovi tutti</string>
+    <string name="component_composer_attachments_remove_all_title">Rimuovere tutti gli allegati?</string>
     <string name="component_composer_send_steer">Invia per indirizzare</string>
     <string name="component_composer_next_permission">Richiesta di autorizzazione successiva</string>
     <string name="session_list_dock_project_filter">Filtro progetti</string>

@@ -1212,6 +1212,15 @@ class SessionChatComposer(
         dropAttachment(id)
     }
 
+    fun removeAllAttachments() {
+        val ids =
+            _state.value.composer.attachments
+                .map { it.id }
+        DiagnosticLog.info(DiagnosticLogArea.Chat, "attachments remove all start count=${ids.size}")
+        ids.forEach(::removeAttachment)
+        DiagnosticLog.info(DiagnosticLogArea.Chat, "attachments remove all success count=${ids.size}")
+    }
+
     fun reportAttachmentError(rejection: AttachmentRejection) {
         _state.update { it.copy(errorMessage = rejection.text) }
         DiagnosticLog.warning(DiagnosticLogArea.Chat, "attachment rejected error=${rejection.logMessage}")

@@ -1980,6 +1980,17 @@
     <string name="component_activity_sheet_working_count">Po punon %1$d</string>
     <string name="session_list_status_retrying">Po provohet sërish</string>
     <string name="component_attachment_remove">Hiq %1$s</string>
+    <string name="component_composer_attachments_show_all">Të gjitha</string>
+    <plurals name="component_composer_attachments_show_all_count">
+        <item quantity="one">Shfaqi të gjitha, %1$d bashkëngjitje</item>
+        <item quantity="other">Shfaqi të gjitha, %1$d bashkëngjitje</item>
+    </plurals>
+    <plurals name="component_composer_attachments_count">
+        <item quantity="one">%1$d bashkëngjitje</item>
+        <item quantity="other">%1$d bashkëngjitje</item>
+    </plurals>
+    <string name="component_composer_attachments_remove_all">Hiqi të gjitha</string>
+    <string name="component_composer_attachments_remove_all_title">Të hiqen të gjitha bashkëngjitjet?</string>
     <string name="component_composer_send_steer">Dërgo si Drejto</string>
     <string name="component_composer_next_permission">Kërkesa tjetër për leje</string>
     <string name="session_list_dock_project_filter">Filtri i projekteve</string>

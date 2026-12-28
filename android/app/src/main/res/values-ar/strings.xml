@@ -2420,6 +2420,25 @@
     <string name="component_activity_sheet_working_count">قيد العمل %1$d</string>
     <string name="session_list_status_retrying">جارٍ إعادة المحاولة</string>
     <string name="component_attachment_remove">إزالة %1$s</string>
+    <string name="component_composer_attachments_show_all">عرض الكل</string>
+    <plurals name="component_composer_attachments_show_all_count">
+        <item quantity="zero">عرض الكل، لا مرفقات</item>
+        <item quantity="one">عرض الكل، مرفق واحد</item>
+        <item quantity="two">عرض الكل، مرفقان</item>
+        <item quantity="few">عرض الكل، %1$d مرفقات</item>
+        <item quantity="many">عرض الكل، %1$d مرفقًا</item>
+        <item quantity="other">عرض الكل، %1$d مرفق</item>
+    </plurals>
+    <plurals name="component_composer_attachments_count">
+        <item quantity="zero">لا مرفقات</item>
+        <item quantity="one">مرفق واحد</item>
+        <item quantity="two">مرفقان</item>
+        <item quantity="few">%1$d مرفقات</item>
+        <item quantity="many">%1$d مرفقًا</item>
+        <item quantity="other">%1$d مرفق</item>
+    </plurals>
+    <string name="component_composer_attachments_remove_all">إزالة الكل</string>
+    <string name="component_composer_attachments_remove_all_title">إزالة كل المرفقات؟</string>
     <string name="component_composer_send_steer">إرسال كتوجيه</string>
     <string name="component_composer_next_permission">طلب الإذن التالي</string>
     <string name="session_list_dock_project_filter">تصفية المشاريع</string>

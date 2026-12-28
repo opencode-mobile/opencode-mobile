@@ -232,6 +232,7 @@ enum ProductAnalytics {
         static let composerOpenCommands = "composer_open_commands"
         static let composerAttach = "composer_attach"
         static let composerRemoveAttachment = "composer_remove_attachment"
+        static let composerRemoveAllAttachments = "composer_remove_all_attachments"
         static let composerSend = "composer_send"
         static let composerAbort = "composer_abort"
         static let composerSelectSlashSuggestion = "composer_select_slash_suggestion"

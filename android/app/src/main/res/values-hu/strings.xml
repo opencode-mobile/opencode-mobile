@@ -1980,6 +1980,17 @@
     <string name="component_activity_sheet_working_count">Dolgozik: %1$d</string>
     <string name="session_list_status_retrying">Újrapróbálkozás</string>
     <string name="component_attachment_remove">%1$s eltávolítása</string>
+    <string name="component_composer_attachments_show_all">Összes</string>
+    <plurals name="component_composer_attachments_show_all_count">
+        <item quantity="one">Összes megjelenítése, %1$d melléklet</item>
+        <item quantity="other">Összes megjelenítése, %1$d melléklet</item>
+    </plurals>
+    <plurals name="component_composer_attachments_count">
+        <item quantity="one">%1$d melléklet</item>
+        <item quantity="other">%1$d melléklet</item>
+    </plurals>
+    <string name="component_composer_attachments_remove_all">Összes eltávolítása</string>
+    <string name="component_composer_attachments_remove_all_title">Eltávolítod az összes mellékletet?</string>
     <string name="component_composer_send_steer">Küldés irányításként</string>
     <string name="component_composer_next_permission">Következő engedélykérés</string>
     <string name="session_list_dock_project_filter">Projektszűrő</string>

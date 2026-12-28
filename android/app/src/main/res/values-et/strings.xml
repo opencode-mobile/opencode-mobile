@@ -1980,6 +1980,17 @@
     <string name="component_activity_sheet_working_count">Töötab %1$d</string>
     <string name="session_list_status_retrying">Proovin uuesti</string>
     <string name="component_attachment_remove">Eemalda %1$s</string>
+    <string name="component_composer_attachments_show_all">Näita kõiki</string>
+    <plurals name="component_composer_attachments_show_all_count">
+        <item quantity="one">Näita kõiki, %1$d manus</item>
+        <item quantity="other">Näita kõiki, %1$d manust</item>
+    </plurals>
+    <plurals name="component_composer_attachments_count">
+        <item quantity="one">%1$d manus</item>
+        <item quantity="other">%1$d manust</item>
+    </plurals>
+    <string name="component_composer_attachments_remove_all">Eemalda kõik</string>
+    <string name="component_composer_attachments_remove_all_title">Kas eemaldada kõik manused?</string>
     <string name="component_composer_send_steer">Saada suunamisena</string>
     <string name="component_composer_next_permission">Järgmine loataotlus</string>
     <string name="session_list_dock_project_filter">Projektifilter</string>

@@ -614,6 +614,11 @@ final class SessionChatViewModel {
         composer.removeAttachment(id: id)
     }
 
+    func removeAllAttachments() {
+        logChatAction(ProductAnalytics.Action.composerRemoveAllAttachments)
+        composer.removeAllAttachments()
+    }
+
     func addAttachmentData(_ data: Data, filename: String, declaredMime: String?) {
         composer.addAttachmentData(data, filename: filename, declaredMime: declaredMime)
     }

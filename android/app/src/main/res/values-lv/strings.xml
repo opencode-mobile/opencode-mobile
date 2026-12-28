@@ -2090,6 +2090,19 @@
     <string name="component_activity_sheet_working_count">Strādā %1$d</string>
     <string name="session_list_status_retrying">Mēģina vēlreiz</string>
     <string name="component_attachment_remove">Noņemt %1$s</string>
+    <string name="component_composer_attachments_show_all">Rādīt visus</string>
+    <plurals name="component_composer_attachments_show_all_count">
+        <item quantity="zero">Rādīt visus, %1$d pielikumu</item>
+        <item quantity="one">Rādīt visus, %1$d pielikums</item>
+        <item quantity="other">Rādīt visus, %1$d pielikumi</item>
+    </plurals>
+    <plurals name="component_composer_attachments_count">
+        <item quantity="zero">%1$d pielikumu</item>
+        <item quantity="one">%1$d pielikums</item>
+        <item quantity="other">%1$d pielikumi</item>
+    </plurals>
+    <string name="component_composer_attachments_remove_all">Noņemt visus</string>
+    <string name="component_composer_attachments_remove_all_title">Noņemt visus pielikumus?</string>
     <string name="component_composer_send_steer">Sūtīt kā virzīšanu</string>
     <string name="component_composer_next_permission">Nākamais atļaujas pieprasījums</string>
     <string name="session_list_dock_project_filter">Projektu filtrs</string>

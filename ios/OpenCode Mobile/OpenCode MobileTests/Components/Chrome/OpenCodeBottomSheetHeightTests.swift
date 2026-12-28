@@ -396,24 +396,24 @@ final class OpenCodeBottomSheetHeightTests: XCTestCase {
 
     func testCompactBodyHeightFollowsTheBodyBothWays() {
         XCTAssertEqual(
-            OpenCodeBottomSheetLayoutMath.nextContentHeight(current: 300, measured: CGSize(width: 370, height: 120), lockedScrollable: false),
+            OpenCodeBottomSheetLayoutMath.nextContentHeight(current: 300, measured: CGSize(width: 370, height: 120), availableHeight: 800, lockedScrollable: false),
             120
         )
         XCTAssertEqual(
-            OpenCodeBottomSheetLayoutMath.nextContentHeight(current: 120, measured: CGSize(width: 370, height: 300), lockedScrollable: false),
+            OpenCodeBottomSheetLayoutMath.nextContentHeight(current: 120, measured: CGSize(width: 370, height: 300), availableHeight: 800, lockedScrollable: false),
             300
         )
-        XCTAssertNil(OpenCodeBottomSheetLayoutMath.nextContentHeight(current: 120, measured: CGSize(width: 370, height: 120), lockedScrollable: false))
-        XCTAssertNil(OpenCodeBottomSheetLayoutMath.nextContentHeight(current: 120, measured: CGSize(width: 370, height: 0), lockedScrollable: false))
+        XCTAssertNil(OpenCodeBottomSheetLayoutMath.nextContentHeight(current: 120, measured: CGSize(width: 370, height: 120), availableHeight: 800, lockedScrollable: false))
+        XCTAssertNil(OpenCodeBottomSheetLayoutMath.nextContentHeight(current: 120, measured: CGSize(width: 370, height: 0), availableHeight: 800, lockedScrollable: false))
     }
 
     func testMeasureAtNoWidthIsIgnored() {
         // The first pass lays out at zero size: text wraps at no width and reads far too tall.
         XCTAssertNil(
-            OpenCodeBottomSheetLayoutMath.nextContentHeight(current: 0, measured: CGSize(width: 0, height: 775), lockedScrollable: false)
+            OpenCodeBottomSheetLayoutMath.nextContentHeight(current: 0, measured: CGSize(width: 0, height: 775), availableHeight: 800, lockedScrollable: false)
         )
         XCTAssertEqual(
-            OpenCodeBottomSheetLayoutMath.nextContentHeight(current: 0, measured: CGSize(width: 370, height: 160), lockedScrollable: false),
+            OpenCodeBottomSheetLayoutMath.nextContentHeight(current: 0, measured: CGSize(width: 370, height: 160), availableHeight: 800, lockedScrollable: false),
             160
         )
     }
@@ -421,16 +421,28 @@ final class OpenCodeBottomSheetHeightTests: XCTestCase {
     func testMeasureAtASliverOfWidthIsIgnored() {
         // A settling pass at 92 pt read a 230 pt body as 463 pt and locked the sheet at full height.
         XCTAssertNil(
-            OpenCodeBottomSheetLayoutMath.nextContentHeight(current: 0, measured: CGSize(width: 92, height: 463), lockedScrollable: false)
+            OpenCodeBottomSheetLayoutMath.nextContentHeight(current: 0, measured: CGSize(width: 92, height: 463), availableHeight: 800, lockedScrollable: false)
         )
         XCTAssertEqual(
-            OpenCodeBottomSheetLayoutMath.nextContentHeight(current: 0, measured: CGSize(width: 386, height: 230), lockedScrollable: false),
+            OpenCodeBottomSheetLayoutMath.nextContentHeight(current: 0, measured: CGSize(width: 386, height: 230), availableHeight: 800, lockedScrollable: false),
             230
         )
     }
 
+    /// "Show all" attachments in Bulgarian: the long header gave the first pass a plausible width.
+    func testMeasureBeforeTheContainerHasAHeightIsIgnored() {
+        let early = CGSize(width: 279, height: 730)
+        XCTAssertNil(
+            OpenCodeBottomSheetLayoutMath.nextContentHeight(current: 0, measured: early, availableHeight: 0, lockedScrollable: false)
+        )
+        XCTAssertEqual(
+            OpenCodeBottomSheetLayoutMath.nextContentHeight(current: 0, measured: CGSize(width: 386, height: 266), availableHeight: 866, lockedScrollable: false),
+            266
+        )
+    }
+
     func testLockedScrollableSheetStopsMeasuring() {
-        XCTAssertNil(OpenCodeBottomSheetLayoutMath.nextContentHeight(current: 900, measured: CGSize(width: 370, height: 120), lockedScrollable: true))
+        XCTAssertNil(OpenCodeBottomSheetLayoutMath.nextContentHeight(current: 900, measured: CGSize(width: 370, height: 120), availableHeight: 800, lockedScrollable: true))
     }
 
     func testHiddenOffsetSlidesTheCardJustBelowTheEdge() {

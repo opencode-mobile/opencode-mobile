@@ -6,7 +6,8 @@ import UIKit
 /// share sheet (which also saves to Photos). The caller owns the shown page: `index` in,
 /// `onIndexChange` out. A page whose item has a `fullState` shows its preview with a small
 /// progress indicator while the full picture loads, or a failure note with Retry
-/// (`onRetry`); Share waits for the full picture.
+/// (`onRetry`); Share waits for the full picture. `onRemove`, when set, adds a Remove control
+/// for the shown page (pictures not sent yet).
 struct OpenCodeImageViewer: View {
     /// Dragging the picture down this far (or flicking it) dismisses the viewer.
     static let dismissDistance: CGFloat = 120
@@ -17,6 +18,7 @@ struct OpenCodeImageViewer: View {
     let onIndexChange: (Int) -> Void
     let onDismiss: () -> Void
     let onRetry: ((String) -> Void)?
+    let onRemove: ((String) -> Void)?
 
     @State private var dragOffset: CGFloat = 0
     /// Full pictures loaded from each item's source, by item id.
@@ -28,13 +30,15 @@ struct OpenCodeImageViewer: View {
         index: Int,
         onIndexChange: @escaping (Int) -> Void,
         onDismiss: @escaping () -> Void,
-        onRetry: ((String) -> Void)? = nil
+        onRetry: ((String) -> Void)? = nil,
+        onRemove: ((String) -> Void)? = nil
     ) {
         self.items = items
         self.index = index
         self.onIndexChange = onIndexChange
         self.onDismiss = onDismiss
         self.onRetry = onRetry
+        self.onRemove = onRemove
     }
 
     private var current: Int { min(max(index, 0), max(items.count - 1, 0)) }
@@ -121,11 +125,38 @@ struct OpenCodeImageViewer: View {
             }
             .frame(maxWidth: .infinity)
             .accessibilityElement(children: .combine)
-            // Balances the close control so the label stays centred.
-            Color.clear.frame(width: 44, height: 44)
+            if let onRemove, let item = currentItem {
+                roundButton(
+                    label: LocalizedStringResource(
+                        "component.attachment.remove",
+                        defaultValue: "Remove \(item.filename ?? "")"
+                    ),
+                    action: { onRemove(item.id) }
+                ) {
+                    OpenCodeIconImage(icon: .delete, size: 20)
+                }
+            } else {
+                // Balances the close control so the label stays centred.
+                Color.clear.frame(width: 44, height: 44)
+            }
         }
         .padding(.horizontal, 12)
         .padding(.top, 8)
+        .padding(.bottom, 24)
+        // Keeps the white title and controls readable over a light picture.
+        .background {
+            LinearGradient(
+                stops: [
+                    .init(color: .black.opacity(0.75), location: 0),
+                    .init(color: .black.opacity(0.6), location: 0.75),
+                    .init(color: .clear, location: 1),
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .ignoresSafeArea()
+            .allowsHitTesting(false)
+        }
     }
 
     private var bottomBar: some View {
@@ -144,7 +175,7 @@ struct OpenCodeImageViewer: View {
     }
 
     private func roundButton<Label: View>(
-        label: LocalizedStringKey,
+        label: LocalizedStringResource,
         action: @escaping () -> Void,
         @ViewBuilder icon: () -> Label
     ) -> some View {
@@ -153,6 +184,7 @@ struct OpenCodeImageViewer: View {
                 .foregroundStyle(Color.white)
                 .frame(width: 44, height: 44)
                 .background(Color.white.opacity(0.14), in: Circle())
+                .background(Color.black.opacity(0.6), in: Circle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text(label))

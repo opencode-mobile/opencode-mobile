@@ -1666,6 +1666,7 @@ private fun SessionChatScreenBody(
                                         }
                                     }
                                     is OpenCodeSessionComposerAction.RemoveAttachment -> viewModel.removeAttachment(action.id)
+                                    OpenCodeSessionComposerAction.RemoveAllAttachments -> viewModel.removeAllAttachments()
                                     is OpenCodeSessionComposerAction.PasteContent -> attachPasted(action.content)
                                     OpenCodeSessionComposerAction.CancelRevert -> viewModel.cancelRevert()
                                     OpenCodeSessionComposerAction.ExitShellMode -> viewModel.exitShellMode()

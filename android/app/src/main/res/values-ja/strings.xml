@@ -1870,6 +1870,15 @@
     <string name="component_activity_sheet_working_count">作業中 %1$d</string>
     <string name="session_list_status_retrying">再試行中</string>
     <string name="component_attachment_remove">%1$sを削除</string>
+    <string name="component_composer_attachments_show_all">すべて表示</string>
+    <plurals name="component_composer_attachments_show_all_count">
+        <item quantity="other">すべて表示、添付%1$d件</item>
+    </plurals>
+    <plurals name="component_composer_attachments_count">
+        <item quantity="other">添付%1$d件</item>
+    </plurals>
+    <string name="component_composer_attachments_remove_all">すべて削除</string>
+    <string name="component_composer_attachments_remove_all_title">添付をすべて削除しますか？</string>
     <string name="component_composer_send_steer">「割り込み」で送信</string>
     <string name="component_composer_next_permission">次の権限リクエスト</string>
     <string name="session_list_dock_project_filter">プロジェクトの絞り込み</string>

@@ -1980,6 +1980,17 @@
     <string name="component_activity_sheet_working_count">Кор мекунад %1$d</string>
     <string name="session_list_status_retrying">Кӯшиши такрорӣ</string>
     <string name="component_attachment_remove">Хориҷ кардани %1$s</string>
+    <string name="component_composer_attachments_show_all">Ҳамаро дидан</string>
+    <plurals name="component_composer_attachments_show_all_count">
+        <item quantity="one">Ҳамаро дидан, %1$d замима</item>
+        <item quantity="other">Ҳамаро дидан, %1$d замима</item>
+    </plurals>
+    <plurals name="component_composer_attachments_count">
+        <item quantity="one">%1$d замима</item>
+        <item quantity="other">%1$d замима</item>
+    </plurals>
+    <string name="component_composer_attachments_remove_all">Хориҷ кардани ҳама</string>
+    <string name="component_composer_attachments_remove_all_title">Ҳамаи замимаҳо хориҷ карда шаванд?</string>
     <string name="component_composer_send_steer">Фиристодан ҳамчун роҳнамоӣ</string>
     <string name="component_composer_next_permission">Дархости иҷозати навбатӣ</string>
     <string name="session_list_dock_project_filter">Филтри лоиҳа</string>

@@ -303,6 +303,9 @@ sealed interface OpenCodeSessionComposerAction {
         val id: String,
     ) : OpenCodeSessionComposerAction
 
+    /** Every attachment goes; the composer has already asked for confirmation. */
+    data object RemoveAllAttachments : OpenCodeSessionComposerAction
+
     /** An image or file was pasted into the prompt; only sent while [OpenCodeSessionComposerState.Prompt.attachEnabled]. */
     data class PasteContent(
         val content: OpenCodeComposerPastedContent,
@@ -816,7 +819,7 @@ internal fun composerDictationActions(onAction: (OpenCodeSessionComposerAction) 
     )
 
 @Composable
-private fun PromptEntryContent(
+private fun ColumnScope.PromptEntryContent(
     state: OpenCodeSessionComposerState.Prompt,
     onAction: (OpenCodeSessionComposerAction) -> Unit,
     focus: OpenCodeSessionComposerFocus,
@@ -832,18 +835,32 @@ private fun PromptEntryContent(
         focus.attachPromptInput()
         onDispose { focus.detachPromptInput() }
     }
+    val attachmentReview = rememberComposerAttachmentReview()
+    val removeAttachment: (String) -> Unit = { onAction(OpenCodeSessionComposerAction.RemoveAttachment(it)) }
+    OpenCodeComposerAttachmentReview(
+        state = attachmentReview,
+        attachments = state.attachments,
+        addEnabled = state.attachEnabled,
+        onAdd = { onAction(OpenCodeSessionComposerAction.Attach) },
+        onRemove = removeAttachment,
+        onRemoveAll = { onAction(OpenCodeSessionComposerAction.RemoveAllAttachments) },
+    )
     if (state.showPendingRevert || state.attachments.isNotEmpty()) {
         Column(
-            modifier = Modifier.fillMaxWidth(),
+            // The text field and the action rows measure first; the attachments take what is left.
+            modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (state.showPendingRevert) {
                 PendingRevertChip(onCancel = { onAction(OpenCodeSessionComposerAction.CancelRevert) })
             }
-            state.attachments.forEach { attachment ->
-                OpenCodeAttachmentChip(
-                    attachment = attachment,
-                    onRemove = { onAction(OpenCodeSessionComposerAction.RemoveAttachment(it)) },
+            if (state.attachments.isNotEmpty()) {
+                OpenCodeComposerAttachmentTray(
+                    attachments = state.attachments,
+                    onOpen = attachmentReview::view,
+                    onShowAll = attachmentReview::showAll,
+                    onRemove = removeAttachment,
+                    modifier = Modifier.weight(1f, fill = false),
                 )
             }
         }

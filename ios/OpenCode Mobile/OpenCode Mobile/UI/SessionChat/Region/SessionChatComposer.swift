@@ -799,6 +799,13 @@ final class SessionChatComposer {
         discardStoredAttachments(removed)
     }
 
+    func removeAllAttachments() {
+        let ids = state.composer.attachments.map(\.id)
+        OpenCodeLog.sessionChat.info("attachments remove all start count=\(ids.count)")
+        ids.forEach { removeAttachment(id: $0) }
+        OpenCodeLog.sessionChat.info("attachments remove all success count=\(ids.count)")
+    }
+
     func addAttachmentData(_ data: Data, filename: String, declaredMime: String?) {
         do {
             let destination = uploadDestination()

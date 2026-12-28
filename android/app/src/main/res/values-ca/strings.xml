@@ -2090,6 +2090,19 @@
     <string name="component_activity_sheet_working_count">Treballant %1$d</string>
     <string name="session_list_status_retrying">Reintentant</string>
     <string name="component_attachment_remove">Elimina %1$s</string>
+    <string name="component_composer_attachments_show_all">Mostra-ho tot</string>
+    <plurals name="component_composer_attachments_show_all_count">
+        <item quantity="one">Mostra-ho tot, %1$d adjunt</item>
+        <item quantity="many">Mostra-ho tot, %1$d d’adjunts</item>
+        <item quantity="other">Mostra-ho tot, %1$d adjunts</item>
+    </plurals>
+    <plurals name="component_composer_attachments_count">
+        <item quantity="one">%1$d adjunt</item>
+        <item quantity="many">%1$d d’adjunts</item>
+        <item quantity="other">%1$d adjunts</item>
+    </plurals>
+    <string name="component_composer_attachments_remove_all">Elimina-ho tot</string>
+    <string name="component_composer_attachments_remove_all_title">Vols eliminar tots els adjunts?</string>
     <string name="component_composer_send_steer">Envia com a redirecció</string>
     <string name="component_composer_next_permission">Sol·licitud de permís següent</string>
     <string name="session_list_dock_project_filter">Filtre de projectes</string>

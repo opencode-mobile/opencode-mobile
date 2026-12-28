@@ -1980,6 +1980,17 @@
     <string name="component_activity_sheet_working_count">Ishlamoqda %1$d</string>
     <string name="session_list_status_retrying">Qayta urinilmoqda</string>
     <string name="component_attachment_remove">Olib tashlash: %1$s</string>
+    <string name="component_composer_attachments_show_all">Hammasi</string>
+    <plurals name="component_composer_attachments_show_all_count">
+        <item quantity="one">Hammasini ko‘rsatish, %1$d ta biriktirma</item>
+        <item quantity="other">Hammasini ko‘rsatish, %1$d ta biriktirma</item>
+    </plurals>
+    <plurals name="component_composer_attachments_count">
+        <item quantity="one">%1$d ta biriktirma</item>
+        <item quantity="other">%1$d ta biriktirma</item>
+    </plurals>
+    <string name="component_composer_attachments_remove_all">Hammasini olib tashlash</string>
+    <string name="component_composer_attachments_remove_all_title">Barcha biriktirmalar olib tashlansinmi?</string>
     <string name="component_composer_send_steer">Yo‘naltirish sifatida yuborish</string>
     <string name="component_composer_next_permission">Keyingi ruxsat so‘rovi</string>
     <string name="session_list_dock_project_filter">Loyiha filtri</string>

@@ -1980,6 +1980,17 @@
     <string name="component_activity_sheet_working_count">በመሥራት ላይ %1$d</string>
     <string name="session_list_status_retrying">እንደገና በመሞከር ላይ</string>
     <string name="component_attachment_remove">%1$s ያስወግዱ</string>
+    <string name="component_composer_attachments_show_all">ሁሉንም ያሳዩ</string>
+    <plurals name="component_composer_attachments_show_all_count">
+        <item quantity="one">ሁሉንም ያሳዩ፣ %1$d አባሪ</item>
+        <item quantity="other">ሁሉንም ያሳዩ፣ %1$d አባሪዎች</item>
+    </plurals>
+    <plurals name="component_composer_attachments_count">
+        <item quantity="one">%1$d አባሪ</item>
+        <item quantity="other">%1$d አባሪዎች</item>
+    </plurals>
+    <string name="component_composer_attachments_remove_all">ሁሉንም ያስወግዱ</string>
+    <string name="component_composer_attachments_remove_all_title">ሁሉም አባሪዎች ይወገዱ?</string>
     <string name="component_composer_send_steer">በአቅጣጫ መስጠት ይላኩ</string>
     <string name="component_composer_next_permission">ቀጣይ የፈቃድ ጥያቄ</string>
     <string name="session_list_dock_project_filter">የፕሮጀክት ማጣሪያ</string>

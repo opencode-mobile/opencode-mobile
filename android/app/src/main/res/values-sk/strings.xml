@@ -2200,6 +2200,21 @@
     <string name="component_activity_sheet_working_count">Pracuje: %1$d</string>
     <string name="session_list_status_retrying">Opakuje sa</string>
     <string name="component_attachment_remove">Odstrániť %1$s</string>
+    <string name="component_composer_attachments_show_all">Zobraziť všetky</string>
+    <plurals name="component_composer_attachments_show_all_count">
+        <item quantity="one">Zobraziť všetky, %1$d príloha</item>
+        <item quantity="few">Zobraziť všetky, %1$d prílohy</item>
+        <item quantity="many">Zobraziť všetky, %1$d prílohy</item>
+        <item quantity="other">Zobraziť všetky, %1$d príloh</item>
+    </plurals>
+    <plurals name="component_composer_attachments_count">
+        <item quantity="one">%1$d príloha</item>
+        <item quantity="few">%1$d prílohy</item>
+        <item quantity="many">%1$d prílohy</item>
+        <item quantity="other">%1$d príloh</item>
+    </plurals>
+    <string name="component_composer_attachments_remove_all">Odstrániť všetky</string>
+    <string name="component_composer_attachments_remove_all_title">Odstrániť všetky prílohy?</string>
     <string name="component_composer_send_steer">Odoslať ako usmernenie</string>
     <string name="component_composer_next_permission">Ďalšia žiadosť o povolenie</string>
     <string name="session_list_dock_project_filter">Filter projektov</string>
