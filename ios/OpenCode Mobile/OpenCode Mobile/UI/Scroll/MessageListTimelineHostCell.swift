@@ -15,10 +15,13 @@ final class MessageListTimelineHostCell: UICollectionViewCell {
         contentConfiguration = nil
         contentView.layer.removeAllAnimations()
         runningEases = 0
+        easeGeneration += 1
         clipsToBounds = false
     }
 
     private var runningEases = 0
+    /// Tells the eases of this row from ones cut short when the cell was reused.
+    private var easeGeneration = 0
 
     /// Draws the row `distance` lower, then eases it into its place. Eases add up, so a reply that
     /// grows again part way in keeps moving evenly. `clipped`: the row itself grew, so its new
@@ -35,8 +38,8 @@ final class MessageListTimelineHostCell: UICollectionViewCell {
         runningEases += 1
         if clipped { clipsToBounds = true }
         CATransaction.begin()
-        CATransaction.setCompletionBlock { [weak self] in
-            guard let self, runningEases > 0 else { return }
+        CATransaction.setCompletionBlock { [weak self, easeGeneration] in
+            guard let self, easeGeneration == self.easeGeneration else { return }
             runningEases -= 1
             if runningEases == 0 { clipsToBounds = false }
         }

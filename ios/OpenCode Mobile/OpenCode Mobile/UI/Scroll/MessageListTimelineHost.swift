@@ -573,6 +573,7 @@ where Item.ID == String {
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         isCoveredByNavigation = true
+        initialRowsLink?.isPaused = true
         stopFollowGlide()
         if let collectionView {
             // A pending deceleration end or idle check must not read cover
@@ -585,6 +586,7 @@ where Item.ID == String {
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         isCoveredByNavigation = false
+        initialRowsLink?.isPaused = false
         restorePreservedUnpinnedScrollPositionIfNeeded()
     }
 
@@ -856,6 +858,7 @@ where Item.ID == String {
         UIView.performWithoutAnimation {
             heldRows = captureHeldRows()
             isSettlingUpdate = true
+            holdCorrections = 0
             applySnapshot()
             // Both before this frame draws: the completion above runs on a later turn.
             if let visibleAnchor, heldRows?.followsEnd != true {
