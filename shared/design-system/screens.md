@@ -800,7 +800,7 @@ View in `traderepublic`, dark. Drawn on the web only. Follows a picture of the p
 The scaffold, the buttons and items 1 and 2 of `refTradeRepublicHome`, with neither page chosen.
 
 1. Page Header: eyebrow "Just you", title "Odile Marsh".
-2. Edge to Edge, `scroll`: Carousel, `peek`, items 128 wide and all 103 tall, of three Cards, look `quiet`, plain: Text bodyStrong muted over a small Avatar Group, Text bodyStrong, or a tiny Avatar `mail`.
+2. Edge to Edge, `scroll`: Carousel, `peek`, items 128 wide and all 103 tall, of three Cards, look `quiet`, plain: Text bodyStrong muted over a tiny Avatar Group, Text bodyStrong, or a tiny Avatar `mail`.
 3. Section "In the back room": a plain List Group of four List Items, look `traderepublic.entry`, two lines, with a leading tiny Avatar: `phone`, `file`, `folder`, `settings`. The first has the tone `link`.
 
 ### `refTradeRepublicPin`: Unlock with a code

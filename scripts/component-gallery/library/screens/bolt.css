@@ -22,7 +22,7 @@
 .ds-root .screen-bolt-last > .ds-image { inline-size: var(--ds-units-64); }
 /* The band between two parts, with the round corners of the part before it and of the part after it. */
 .screen-bolt-band { --r: var(--ds-radius-lg); position: relative; block-size: var(--ds-space-sm); background: var(--ds-color-surfaceSunken); }
-.screen-bolt-band::before, .screen-bolt-band::after { content: ""; position: absolute; inset-inline: 0; block-size: var(--r); --corner: transparent calc(var(--r) - 0.5px), var(--ds-color-surfaceSunken) var(--r); background: radial-gradient(circle at 100% var(--at), var(--corner)) left / var(--r) 100% no-repeat, radial-gradient(circle at 0 var(--at), var(--corner)) right / var(--r) 100% no-repeat; }
+.screen-bolt-band::before, .screen-bolt-band::after { content: ""; position: absolute; inset-inline: 0; block-size: var(--r); --corner: transparent calc(var(--r) - var(--ds-stroke-hairline)), var(--ds-color-surfaceSunken) var(--r); background: radial-gradient(circle at 100% var(--at), var(--corner)) left / var(--r) 100% no-repeat, radial-gradient(circle at 0 var(--at), var(--corner)) right / var(--r) 100% no-repeat; }
 .screen-bolt-band::before { --at: 0; inset-block-end: 100%; }
 .screen-bolt-band::after { --at: 100%; inset-block-start: 100%; }
 .screen-bolt-ends { display: flex; gap: var(--ds-space-md); margin-block-start: calc(var(--ds-space-md) * -1); }
