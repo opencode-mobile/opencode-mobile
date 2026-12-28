@@ -20,6 +20,8 @@
   const FLAT_SINK_OVERLAY = 0.12;
   /** How much of its own fill a glass surface keeps, and how far it blurs what is behind it. */
   const GLASS_FILL = 0.84, GLASS_BLUR = 20;
+  /** The washes on glass: a neutral fill, what is selected or pressed, and what that adds where there is a neutral one already, so that the two come to the stronger. README, "Washes do not add up". */
+  const WASH = 0.06, WASH_MOST = 0.12, WASH_REST = 1 - (1 - WASH_MOST) / (1 - WASH);
 
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const kebab = (s) => s.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase());
@@ -122,10 +124,12 @@
     for (const role of ["bg", "surface", "surfaceRaised", "surfaceSunken"]) {
       v[`--ds-glass-${role}`] = fade(over(colors[role], colors.bg), GLASS_FILL);
       v[`--ds-solid-${role}`] = colors[role]; // The colour roles turn into washes on glass, and what opens over it needs its own again.
-      v[`--ds-opaque-${role}`] = over(colors[role], colors.bg); // A field on glass lets nothing through.
+      v[`--ds-opaque-${role}`] = over(colors[role], colors.bg); // A ground lets nothing through, nor does a field on glass.
+      v[`--ds-ground-${role}`] = `var(--ds-opaque-${role})`; // What a ground is filled with: README, "A see-through ground". On glass it is a wash too.
     }
     for (const role of INKS) { v[`--ds-ink-${role}`] = color(role); v[`--ds-glass-ink-${role}`] = color(onGlass(role, "word")); }
     v["--ds-glass-blur"] = `blur(${GLASS_BLUR}px) saturate(160%)`;
+    for (const [name, wash] of [["plain", WASH], ["most", WASH_MOST], ["rest", WASH_REST]]) v[`--ds-wash-${name}`] = `color-mix(in srgb, var(--ds-color-text) ${+(wash * 100).toFixed(3)}%, transparent)`;
     v["--ds-glass-rim"] = "color-mix(in srgb, var(--ds-color-text) 10%, transparent)";
     for (const [type, scale] of Object.entries(SCALES)) for (const step of catalog.settingTypes[type]) v[`--ds-${type}-${step}`] = `${style[scale][step]}px`;
     for (const [step, units] of Object.entries(TRACKS)) v[`--ds-track-${step}`] = `${units}px`;
@@ -147,8 +151,10 @@
     v["--ds-press-scale"] = style.motion.pressScale;
     // currentColor resolves on the pressed element, so the tint is always its own content colour.
     const tint = (opacity) => `color-mix(in srgb, currentColor ${+(opacity * 100).toFixed(2)}%, transparent)`;
-    v["--ds-press-overlay"] = tint(style.state.pressedOverlay);
-    v["--ds-press-overlay-flat"] = tint(FLAT_SINK_OVERLAY);
+    v["--ds-press-tint"] = tint(style.state.pressedOverlay);
+    v["--ds-press-tint-flat"] = tint(FLAT_SINK_OVERLAY);
+    v["--ds-press-overlay"] = "var(--ds-press-tint)"; // On glass a press is a wash instead.
+    v["--ds-press-overlay-flat"] = "var(--ds-press-tint-flat)";
     v["--ds-disabled-opacity"] = style.state.disabledOpacity;
     v["--ds-focus-width"] = `${style.state.focusWidth}px`;
     v["--ds-focus-offset"] = `${style.state.focusOffset}px`;
@@ -165,6 +171,8 @@
   const STATUS = ["success", "warning", "danger", "info"];
   /** The colour role of the fills that become a wash on glass, and that glass can be made of. */
   const GROUNDS = { bg: "bg", surface: "surface", raised: "surfaceRaised", sunken: "surfaceSunken" };
+  /** The components that other components or words of any role stand on. Their fill is opaque, however deep they stand. A part that is a ground says so in look(). */
+  const GROUND_COMPONENTS = new Set(["surface", "card", "selectableCard", "accordion", "inlineNotice", "banner", "snackbar", "codeSnippet", "miniPlayer", "toolbar", "floatingDock", "tabBar"]);
   /** README, "Words that mean the same everywhere". Returns { bg, fg, line, stroke, underline } as CSS values and a stroke step. */
   function resolveFill(style, fill, tone = "neutral", stroke = "none") {
     const none = "transparent", on = (t) => color("on" + t[0].toUpperCase() + t.slice(1));
@@ -214,13 +222,14 @@
     const on = (glass) => (glass ? createContext({ style: style.id, theme: theme.id, mode, overrides, inside: true }) : ctx);
 
     /** class, data and style attributes for one element. All values are catalogue words, never CSS. */
-    function look({ class: name = "", fill, tone, stroke = "none", radius = "none", elevation = "none", text, press = false, glass = false } = {}) {
+    function look({ class: name = "", fill, tone, stroke = "none", radius = "none", elevation = "none", text, press = false, glass = false, ground = false } = {}) {
       const classes = [name], vars = {}, data = {};
       if (fill) {
-        const f = resolveFill(style, fill, tone, stroke);
+        const f = resolveFill(style, fill, tone, stroke), role = GROUNDS[fill] ?? (fill === "tonal" && (tone ?? "neutral") === "neutral" ? "surfaceSunken" : undefined);
+        if (ground && role) f.bg = `var(--ds-ground-${role})`;
         classes.push("ds-box");
         if (f.underline) classes.push("ds-underline");
-        if (GROUNDS[fill] || (fill === "tonal" && (tone ?? "neutral") === "neutral")) classes.push("ds-ground");
+        if (role) classes.push("ds-ground");
         else if (f.bg !== "transparent") classes.push("ds-filled");
         if (glass) { classes.push("ds-glass"); vars["--ds-box-glass"] = `var(--ds-glass-${GROUNDS[fill]})`; }
         Object.assign(vars, {
@@ -244,14 +253,14 @@
         else if (spec.type === "material") data[`data-set-${kebab(key)}`] = materialOf(id, key); // Says what is asked for. Whether it is drawn is on the surface itself, as ds-glass.
       }
       if (props.state === "disabled") data["aria-disabled"] = "true";
-      return `${look({ ...options, class: `ds-${id} ${options.class ?? ""}`.trim() })} ${Object.entries(data).map(([k, v]) => `${k}="${esc(v)}"`).join(" ")}`;
+      return `${look({ ground: GROUND_COMPONENTS.has(id), ...options, class: `ds-${id} ${options.class ?? ""}`.trim() })} ${Object.entries(data).map(([k, v]) => `${k}="${esc(v)}"`).join(" ")}`;
     }
 
-    /** A bare glyph in the current text colour. `size` is small, medium or large. `fill: "solid"` fills a glyph that can be solid. */
+    /** A bare glyph in the current text colour. `size` is small, medium or large. `fill: "solid"` fills a glyph that can be solid, and `"onGlass"` one that is so only where glass takes the ink from a selected item. */
     function icon(id, size = "medium", fill = "outline") {
       const g = glyphs.get(id);
       if (!g) throw new Error(`Unknown glyph: ${id}`);
-      return `<svg class="ds-glyph${g.mirror ? " ds-mirror" : ""}" data-size="${size}" viewBox="0 0 ${icons.viewBox} ${icons.viewBox}" aria-hidden="true">${fill === "solid" && g.solid ? `<path class="ds-glyph-fill" d="${solidPath(g)}"/>` : ""}${g.paths.map((d) => `<path d="${d}"/>`).join("")}</svg>`;
+      return `<svg class="ds-glyph${g.mirror ? " ds-mirror" : ""}" data-size="${size}" viewBox="0 0 ${icons.viewBox} ${icons.viewBox}" aria-hidden="true">${fill !== "outline" && g.solid ? `<path class="ds-glyph-${fill === "onGlass" ? "onGlass" : "fill"}" d="${solidPath(g)}"/>` : ""}${g.paths.map((d) => `<path d="${d}"/>`).join("")}</svg>`;
     }
 
     /** Draw a component's inside: the style's custom renderer when this page knows its key, otherwise `fallback()`. */

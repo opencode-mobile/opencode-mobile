@@ -9,7 +9,7 @@ import { PENDING } from "./pending.mjs";
 import { webCoverage } from "./coverage.mjs";
 import { scripts } from "./sources.mjs";
 import { specScript } from "./spec.mjs";
-import { STRENGTH } from "../../design-system/contrast.mjs";
+import { STRENGTH, WASH, washOver } from "../../design-system/contrast.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const sandbox = { console };
@@ -412,7 +412,7 @@ const libraryWith = (make) => {
 const sheet = (file) => readFileSync(join(here, file), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
 test("glass, line 2: what is presented over the page by itself starts afresh, also when it was opened from glass", () => {
   const c = lib.createContext({ style: "opencode" }), limits = [...sheet("core/base.css").matchAll(/@scope \(\.ds-glass\) to \(:scope :is\(([^)]*)\)\)/g)].map((m) => m[1]);
-  assert.ok(limits.length && limits.every((x) => x === limits[0]));
+  assert.deepEqual([...new Set(limits)], [limits[0], `${limits[0]}, .ds-field, .ds-filled`], "the washes also end at what has a fill of its own");
   assert.ok(sheet("components/navigation.css").includes(limits[0]), "a bar's own rule ends at the same places");
   assert.ok(sheet("core/base.css").includes(`.ds-glass :is(${limits[0]}):not(.ds-glass)`), "and there the colours are the page's again");
   // The layer of every overlay is one of them, whether it is opened, or drawn open.
@@ -424,7 +424,7 @@ test("glass, line 2: what is presented over the page by itself starts afresh, al
 });
 test("glass, line 3b: a round button over a docked glass bar is a wash on it", () => {
   const rules = sheet("components/layout.css"), on = '.ds-tabBar[data-set-container="docked"].ds-glass + .ds-fab.ds-ground';
-  assert.match(rules, new RegExp(`${on.replace(/[.[\]()+]/g, "\\$&")} \\{ background-color: var\\(--ds-wash\\)[^}]*backdrop-filter: none`));
+  assert.match(rules, new RegExp(`${on.replace(/[.[\]()+]/g, "\\$&")} \\{ background-color: var\\(--ds-wash-plain\\); --ds-press-overlay: var\\(--ds-wash-rest\\);[^}]*backdrop-filter: none`));
   assert.match(drawnWith("fab", { material: "glass", color: "surface" }), /ds-ground ds-glass/);
 });
 test("an empty Checkbox and Radio keep their own fill inside glass, as a field does", () => {
@@ -450,7 +450,7 @@ test("on glass every word and glyph is `text`, and only the glyph of a destructi
     assert.equal(lib.onGlass(role, "glyph"), "text", role);
     assert.equal(lib.onGlass(role, "glyphWithWord"), role === "dangerText" ? "dangerText" : "text", role);
   }
-  const { vars } = lib.createContext({ style: "linear" }), glass = sheet("core/base.css").match(/\n\.ds-glass \{([^}]*)\}/)[1];
+  const { vars } = lib.createContext({ style: "linear" }), glass = sheet("core/base.css").match(/\n\.ds-glass, \.ds-topBar-glass [^{]*\{([^}]*)\}/)[1]; // The shapes round a Top Bar's buttons are glass too.
   for (const role of lib.INKS) {
     assert.equal(vars[`--ds-ink-${role}`], `var(--ds-color-${role})`);
     assert.equal(vars[`--ds-glass-ink-${role}`], "var(--ds-color-text)");
@@ -502,6 +502,61 @@ test("the see-through fill is the component's own, laid over the page and then a
 test("the web draws every screen of screens.json, under the same title, and no other", () => {
   const byId = (one, other) => one.id.localeCompare(other.id), named = (list) => [...list].map(({ id, title }) => ({ id, title })).sort(byId);
   assert.deepEqual(plain(named(lib.screens.values())), plain(named(sandbox.DS_SPEC.screens)));
+});
+
+/** Inside glass, up to what is presented by itself or has a fill of its own. */
+const washes = sheet("core/base.css").match(/\.ds-field, \.ds-filled\)\) \{([\s\S]*?)\n\}/)[1].trim().split("\n").map((x) => x.trim()).filter(Boolean);
+test("the washes on glass are the ones that are checked, and do not add up", () => {
+  const { vars } = lib.createContext({ style: "opencode" }), at = (name) => Number(vars[`--ds-wash-${name}`].match(/([\d.]+)%/)[1]) / 100;
+  assert.equal(at("plain"), WASH["the wash"]);
+  assert.equal(at("most"), WASH["what is selected, or pressed"]);
+  assert.ok(Math.abs(at("rest") - washOver(at("plain"), at("most"))) < 1e-4);
+  const [inNeutral, press] = washes, inMost = washes.find((x) => x.includes("--ds-wash-selected: transparent")), fills = ["surface", "surfaceRaised", "surfaceSunken"].flatMap((r) => [`--ds-color-${r}: transparent;`, `--ds-ground-${r}: transparent;`]);
+  for (const fill of [...fills, "--ds-wash: transparent;"]) for (const rule of [inNeutral, inMost]) assert.ok(rule.includes(fill), fill);
+  assert.match(inNeutral, /\.ds-ground, .*\) \* \{.*--ds-wash-selected: var\(--ds-wash-rest\)/);
+  assert.match(press, /--ds-press-overlay: var\(--ds-wash-rest\)/);
+  assert.match(inMost, /--ds-wash-selected: transparent; --ds-press-overlay: transparent/, "nothing in what is selected or pressed draws any");
+});
+test("a danger action in a Top Bar on glass has the colour glass gives a glyph without its word, single and joined", () => {
+  const shapes = '.ds-topBar-glass .ds-topBar-side :is(.ds-iconButton:not([data-emphasis="primary"], .ds-topBar-group *), .ds-topBar-group)';
+  assert.ok(sheet("core/base.css").includes(`.ds-glass, ${shapes} { `), "the circle, or the capsule and the cells in it, take the inks of glass");
+  assert.ok(sheet("components/navigation.css").includes(`.ds-root .ds-topBar${shapes} { position: relative; background-color: var(--ds-glass-surfaceSunken);`), "and win over the fill of a solid circle");
+  const bar = (material, actionGroup) => drawnWith("topBar", { actionMaterial: material, actionFill: "tonal", actionGroup }, { title: "Trip", actions: [{ glyph: "trash", label: "Delete", emphasis: "danger" }, { glyph: "more", label: "More" }] });
+  for (const group of ["separate", "joined"]) {
+    assert.match(bar("glass", group), /class="[^"]*ds-topBar-glass/);
+    assert.doesNotMatch(bar("solid", group), /ds-topBar-glass/, "solid stays red");
+    assert.match(bar("glass", group), /ds-iconButton[^>]*data-emphasis="danger"/);
+  }
+});
+test("on glass a selected item is told by a shape, also where the style changes only its ink", () => {
+  const selected = washes.find((x) => x.includes("background-color: var(--ds-wash-selected)"));
+  for (const part of ['.ds-tabBar[data-set-indicator="none"] > [aria-current]', '.ds-listItem[data-set-selected="text"][data-state="selected"]', '.ds-treeRow[data-set-selected="text"] .ds-tree-row[data-state="selected"]']) assert.ok(selected.includes(part), part);
+  const bar = (labels) => drawnWith("tabBar", { indicator: "none", selectedGlyph: "outline", material: "glass", fill: "surface" }, { labels, items: [{ glyph: "home", label: "Home" }, { glyph: "menu", label: "More" }] });
+  for (const labels of ["always", "none"]) {
+    assert.equal(bar(labels).match(/ds-glyph-onGlass/g).length, 1, "a home can be solid, three lines cannot and have the wash alone");
+    assert.equal(bar(labels).match(/aria-current="page"/g).length, 1);
+  }
+  assert.ok(washes.some((x) => x.endsWith(".ds-glyph-onGlass { display: inline; }")) && sheet("core/base.css").includes("\n.ds-glyph-onGlass { display: none; }"), "and it is an outline everywhere else");
+});
+test("a link on glass is underlined, whatever its style says", () => {
+  assert.match(drawnWith("link", { underline: "none" }), /data-set-underline="none"/);
+  assert.ok(washes.includes(":scope .ds-link.ds-link.ds-link { text-decoration-line: underline; }"));
+});
+test("a ground is opaque and a control's own fill is as the style has it", () => {
+  const c = lib.createContext({ style: "linear", mode: "dark" }), filled = (html) => html.match(/--ds-box-bg:([^;]*);/)[1];
+  assert.equal(c.colors.surfaceSunken, "#FFFFFF14");
+  assert.equal(c.vars["--ds-ground-surfaceSunken"], "var(--ds-opaque-surfaceSunken)");
+  assert.equal(c.vars["--ds-opaque-surfaceSunken"], "#202020");
+  assert.equal(filled(c.render("surface", { level: "sunken", content: "" })), "var(--ds-ground-surfaceSunken)");
+  assert.equal(filled(c.withSettings("inlineNotice", { fill: "tonal" }).render("inlineNotice", { tone: "neutral", title: "Saved" })), "var(--ds-ground-surfaceSunken)");
+  assert.equal(filled(c.withSettings("button", { secondaryFill: "tonal" }).render("button", { emphasis: "secondary", label: "Copy" })), "var(--ds-color-surfaceSunken)");
+});
+test("the line of an empty control is borderControl, and a card keeps borderStrong", () => {
+  assert.match(sheet("components/inputs.css"), /\.ds-checkbox-box, \.ds-radioGroup-ring \{[^}]*solid var\(--ds-color-borderControl\)/);
+  assert.match(sheet("components/inputs.css"), /\n\.ds-field \{[^}]*--line: var\(--ds-color-borderControl\)/);
+  assert.match(sheet("components/data.css"), /\.ds-selectableCard-check \{[^}]*solid var\(--ds-color-borderControl\)/);
+  const { colors } = lib.createContext({ style: "zalando" });
+  assert.equal(colors.borderControl, colors.borderStrong, "a theme without one has the other");
 });
 
 test("the web draws glass at the strength that is checked", () => {

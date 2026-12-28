@@ -603,7 +603,8 @@ than the calculation says, since the backdrop is neither white nor black.
   of them, so to 12% at most. Where there is a wash of `u` already, one of `w` is drawn at `1 - (1 - w) / (1 - u)`, and not at all
   when `u` is as much: a neutral fill in a neutral fill draws none, a selected or pressed item in one draws 6.4%, and
   in what is selected or pressed nothing draws any. A Button in a Surface on glass therefore shows only its label
-  until it is pressed. What has a fill of its own is not a wash and starts again at none.
+  until it is pressed. What has a fill of its own is not a wash, and what
+  stands on it, or in a field, is drawn as on the page.
 - **Press on glass is that 12% wash**, in place of the style's overlay: on the glass surface itself, on a wash and on what has
   no fill, whatever `pressedOverlay` is. What is selected and pressed stays as it is. `scale` and `sink` still move the shape. A press on something with a
   fill of its own is the style's own. Focus is the style's own, round the whole shape. The system's interactive glass is not used.

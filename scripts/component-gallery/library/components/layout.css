@@ -7,11 +7,11 @@
 /* At the top of the page the bar lets the wash through. */
 .ds-screenScaffold-wash + .ds-screenScaffold-topBar:has(> .ds-topBar[data-state="resting"]), .ds-screenScaffold-wash + .ds-screenScaffold-topBar > .ds-topBar[data-state="resting"] { background: none; }
 .ds-screenScaffold-topBar { flex: none; position: relative; z-index: 1; padding-block-start: var(--ds-safe-top, env(safe-area-inset-top, 0px)); }
-.ds-screenScaffold-topBar:has(> .ds-topBar[data-set-fill="surface"]) { background: var(--ds-color-surface); }
-.ds-screenScaffold-topBar:has(> .ds-topBar[data-search][data-set-search-fill="raised"]) { background: var(--ds-color-surfaceRaised); }
+.ds-screenScaffold-topBar:has(> .ds-topBar[data-set-fill="surface"]) { background: var(--ds-ground-surface); }
+.ds-screenScaffold-topBar:has(> .ds-topBar[data-search][data-set-search-fill="raised"]) { background: var(--ds-ground-surfaceRaised); }
 /* Whichever is taller, the home indicator or the keyboard, pushes the bottom bar up. */
 .ds-screenScaffold-bottomBar { flex: none; padding-block-end: max(var(--ds-safe-bottom, env(safe-area-inset-bottom, 0px)), env(keyboard-inset-height, 0px)); }
-.ds-screenScaffold-bottomBar:has(> :is(.ds-tabBar, .ds-toolbar)[data-set-fill="surface"]) { background: var(--ds-color-surface); }
+.ds-screenScaffold-bottomBar:has(> :is(.ds-tabBar, .ds-toolbar)[data-set-fill="surface"]) { background: var(--ds-ground-surface); }
 .ds-screenScaffold-bottomBar:has(> :is(.ds-tabBar, .ds-toolbar)[data-set-fill="bg"]) { background: var(--ds-color-bg); }
 /* The page scrolls on under a docked bar that is asked to be glass, or that fades. Its fallback lies there too, so nothing moves when the person changes a system setting. The bar itself covers the room of the home indicator. */
 .ds-screenScaffold-bottomBar:has(> :is(.ds-tabBar[data-set-container="docked"]:is([data-set-material="glass"], [data-set-fill="fade"]), .ds-toolbar[data-placement="bottom"][data-set-material="glass"])) { --home: max(var(--ds-safe-bottom, env(safe-area-inset-bottom, 0px)), env(keyboard-inset-height, 0px)); position: absolute; z-index: 1; inset: auto 0 0; padding: 0; background: none; }
@@ -35,7 +35,7 @@
 .ds-screenScaffold-bottomBar > .ds-tabBar[data-set-container="docked"]:not(:last-child) { padding-block: var(--ds-space-xs); padding-inline-end: var(--beside); }
 .ds-screenScaffold-bottomBar > .ds-tabBar[data-set-container="docked"] + .ds-fab { inline-size: calc(var(--ds-size-controlLg) + var(--ds-space-sm)); margin-inline: calc(var(--beside) * -1) var(--ds-screenScaffold-padX); position: relative; }
 /* It stands on that bar, so when the bar is glass it is a wash on it. */
-.ds-root .ds-screenScaffold-bottomBar > .ds-tabBar[data-set-container="docked"].ds-glass + .ds-fab.ds-ground { background-color: var(--ds-wash); border-color: transparent; box-shadow: none; backdrop-filter: none; }
+.ds-root .ds-screenScaffold-bottomBar > .ds-tabBar[data-set-container="docked"].ds-glass + .ds-fab.ds-ground { background-color: var(--ds-wash-plain); --ds-press-overlay: var(--ds-wash-rest); --ds-press-overlay-flat: var(--ds-wash-rest); border-color: transparent; box-shadow: none; backdrop-filter: none; }
 .ds-root .ds-screenScaffold-bottomBar > .ds-tabBar[data-set-container="docked"].ds-glass + .ds-fab.ds-ground::after { content: none; }
 .ds-root .ds-screenScaffold-bottomBar > .ds-tabBar[data-set-container="docked"].ds-glass + .ds-fab.ds-ground[aria-disabled="true"] { opacity: var(--ds-disabled-opacity); }
 .ds-root .ds-screenScaffold-bottomBar > .ds-tabBar[data-set-container="docked"].ds-glass + .ds-fab.ds-ground[aria-disabled="true"] > * { opacity: 1; }

@@ -260,7 +260,7 @@
       const usual = { single: p.state === "selected" ? [0] : [1], multiple: p.state === "selected" ? [0, 1, 2] : [1, 2], none: [] }[p.selection], selected = p.selected ?? usual;
       const chip = (c, i) => {
         const look = chipLook(ctx, { text: s.text }) + (i === 0 && p.state === "pressed" ? ' data-state="pressed"' : "");
-        const inside = `${c.leadingIcon ? ctx.icon(c.leadingIcon, "small") : ""}<span>${esc(c.label)}</span>`, off = p.state === "disabled";
+        const inside = `${c.leadingIcon ? ctx.icon(c.leadingIcon, "small", "onGlass") : ""}<span>${esc(c.label)}</span>`, off = p.state === "disabled";
         if (p.selection === "none") return `<button type="button" ${look}${flags({ disabled: off })}>${inside}</button>`;
         return `<label ${look}><input class="ds-native" type="${p.selection === "single" ? "radio" : "checkbox"}" name="${name}"${flags({ checked: selected.includes(i), disabled: off })}>${inside}</label>`;
       };
@@ -448,7 +448,7 @@
         const i = ++n, dim = off || o.disabled;
         return `<label ${ctx.look({ class: "ds-picker-row", press: true })}${i === 0 && p.state === "pressed" ? ' data-state="pressed"' : ""}${dim && !off ? ' aria-disabled="true"' : ""}><input class="ds-native" type="radio" name="${name}"${flags({ checked: i === value, disabled: dim })}>${o.leading ? `<span class="ds-picker-leading" aria-hidden="true">${o.leading}</span>` : ""}<span class="ds-picker-words"><span class="ds-picker-text"><span data-ds-text="${s.titleText}">${esc(o.label)}</span>${o.detail ? `<span class="ds-picker-detail" data-ds-text="caption">${esc(o.detail)}</span>` : ""}</span>${s.selection === "check" ? `<span class="ds-picker-check">${ctx.icon("check")}</span>` : ""}</span></label>`;
       };
-      const card = s.container === "card" ? ctx.look({ class: "ds-picker-rows", fill: "surface", stroke: ctx.settings("listGroup").stroke, radius: s.radius }) : 'class="ds-picker-rows"';
+      const card = s.container === "card" ? ctx.look({ class: "ds-picker-rows", fill: "surface", ground: true, stroke: ctx.settings("listGroup").stroke, radius: s.radius }) : 'class="ds-picker-rows"';
       const line = s.separator === "divider" ? ctx.render("divider") : "";
       return `<div ${outer(` role="radiogroup" aria-label="${esc(p.accessibilityLabel)}"`)}>${sections.map((x) => `<div class="ds-picker-section"${x.title ? ` role="group" aria-label="${esc(x.title)}"` : ""}>${x.title ? ctx.render("sectionHeader", { title: x.title }) : ""}<div ${card}>${x.options.map(row).join(line)}</div></div>`).join("")}</div>`;
     },

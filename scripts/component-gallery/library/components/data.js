@@ -347,7 +347,7 @@
       const block = (b) => ({
         paragraph: () => `<p>${words(b.inlines)}</p>`,
         heading: () => `<div role="heading" aria-level="${b.level}" ${ctx.look({ class: "ds-markdown-heading", text: s[`h${Math.min(3, b.level)}Text`] })}>${words(b.inlines)}</div>`,
-        blockquote: () => `<blockquote ${s.quote === "block" ? ctx.look({ fill: "sunken", radius: "sm" }) : ""}>${words(b.inlines)}</blockquote>`,
+        blockquote: () => `<blockquote ${s.quote === "block" ? ctx.look({ fill: "sunken", radius: "sm", ground: true }) : ""}>${words(b.inlines)}</blockquote>`,
         bulletList: () => items("ul", b.items, () => `<span class="ds-markdown-marker" aria-hidden="true">${s.marker === "dash" ? "–" : "<i></i>"}</span>`),
         orderedList: () => items("ol", b.items, (i) => `<span class="ds-markdown-marker">${b.start + i}.</span>`, b.start === 1 ? "" : ` start="${b.start}"`),
         codeBlock: () => ctx.render("codeSnippet", { kind: "block", code: b.code }),

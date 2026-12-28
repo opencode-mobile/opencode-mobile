@@ -154,7 +154,7 @@
 
 /* Table. Cells lie on an opaque ground, because the first column and the header cover what slides under them. */
 .ds-table { --ground: var(--ds-fade-color, var(--ds-color-bg)); --padY: var(--ds-space-md); --line: var(--ds-table-stroke) solid var(--ds-color-border); min-inline-size: 0; }
-.ds-card .ds-table, .ds-table[data-set-container="card"] { --ground: var(--ds-color-surface); }
+.ds-card .ds-table, .ds-table[data-set-container="card"] { --ground: var(--ds-ground-surface); }
 .ds-table[data-density="compact"] { --padY: var(--ds-space-xs); }
 .ds-table[data-set-container="card"] { overflow: clip; }
 .ds-table[data-over] thead th { inset-block-start: 0; }
@@ -168,8 +168,8 @@
 /* `--ds-pinned-top` is how much of the top of the scroll area is under a bar, for a page that has one over it. */
 .ds-table thead th { position: sticky; z-index: 1; inset-block-start: var(--ds-pinned-top, 0); translate: 0 var(--pull, 0); vertical-align: bottom; color: var(--ds-ink-textMuted); border-block-end: var(--line); }
 .ds-table tbody tr:not(:last-child) > * { border-block-end: var(--line); }
-.ds-table[data-set-header-fill="sunken"] thead th { --tint: var(--ds-color-surfaceSunken); }
-.ds-table[data-set-stripes="rows"] tbody tr:nth-child(even) > * { --tint: var(--ds-color-surfaceSunken); }
+.ds-table[data-set-header-fill="sunken"] thead th { --tint: var(--ds-ground-surfaceSunken); }
+.ds-table[data-set-stripes="rows"] tbody tr:nth-child(even) > * { --tint: var(--ds-ground-surfaceSunken); }
 /* On the page's own ground the words keep to the page's text edge. */
 .ds-table[data-set-container="plain"][data-set-stripes="none"][data-set-header-fill="none"] tr > :first-child { padding-inline-start: 0; }
 .ds-table[data-set-container="plain"][data-set-stripes="none"][data-set-header-fill="none"] tr > :last-child { padding-inline-end: 0; }

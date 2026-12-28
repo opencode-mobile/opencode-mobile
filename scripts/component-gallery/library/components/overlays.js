@@ -87,7 +87,7 @@
       const s = ctx.settings("bottomSheet");
       const content = p.content ?? ctx.stack([["Nearest first", "By walking time"], ["Newest first", "By the day you saved it"], ["By name", "A to Z"]].flatMap(([a, b], i) => [i ? ctx.render("divider") : "", ctx.stack([ctx.render("text", { role: "body", text: a }), ctx.render("text", { role: "caption", tone: "muted", text: b })], { gap: "xxs" })]).filter(Boolean), { gap: "md" });
       const actions = p.leadingAction ? split(ctx, p.leadingAction, p.actions ?? []) : (p.actions ?? []).map((a) => ctx.render("button", { width: "fill", label: a.label, emphasis: a.emphasis ?? "primary" })).join("");
-      const panel = `<div ${ctx.look({ class: "ds-bottomSheet-panel", fill: "raised", stroke: s.stroke, radius: s.radius, elevation: s.elevation, glass: ctx.glass("bottomSheet") })}><div class="ds-bottomSheet-head">${s.grabber === "bar" ? '<i class="ds-bottomSheet-grabber"></i>' : ""}<span ${ctx.look({ text: s.titleText })} role="heading" aria-level="2">${esc(p.title)}</span></div><div class="ds-bottomSheet-body">${content}</div>${actions ? `<div class="ds-overlay-actions ds-bottomSheet-actions">${actions}</div>` : ""}</div>`;
+      const panel = `<div ${ctx.look({ class: "ds-bottomSheet-panel", ground: true, fill: "raised", stroke: s.stroke, radius: s.radius, elevation: s.elevation, glass: ctx.glass("bottomSheet") })}><div class="ds-bottomSheet-head">${s.grabber === "bar" ? '<i class="ds-bottomSheet-grabber"></i>' : ""}<span ${ctx.look({ text: s.titleText })} role="heading" aria-level="2">${esc(p.title)}</span></div><div class="ds-bottomSheet-body">${content}</div>${actions ? `<div class="ds-overlay-actions ds-bottomSheet-actions">${actions}</div>` : ""}</div>`;
       return modal("bottomSheet", p, ctx, "Open sheet", panel);
     },
     // The head drags the sheet; past a quarter of its height it closes.
@@ -121,7 +121,7 @@
     render(p, ctx) {
       const s = ctx.settings("dialog"), c = { ...DIALOG[p.kind], ...p }, stacked = s.actions === "stack", leading = c.leadingAction, title = uid(), body = uid();
       const actions = leading && !stacked ? split(ctx, leading, c.actions) : (stacked ? [...c.actions].reverse().concat(leading ? { emphasis: "secondary", ...leading } : []) : c.actions).map((a) => ctx.render("button", { label: a.label, emphasis: a.emphasis ?? "primary", size: stacked ? "regular" : "compact", width: stacked || s.align === "center" ? "fill" : "hug" })).join("");
-      const panel = `<div ${ctx.look({ class: "ds-dialog-panel", fill: "raised", stroke: s.stroke, radius: s.radius, elevation: s.elevation })} role="${p.kind === "confirm" ? "group" : "alert"}" aria-labelledby="${title}" aria-describedby="${body}"><span ${ctx.look({ text: s.titleText })} id="${title}" role="heading" aria-level="2">${esc(c.title)}</span><div class="ds-dialog-body" id="${body}">${esc(c.body)}</div><div class="ds-overlay-actions ds-dialog-actions">${actions}</div></div>`;
+      const panel = `<div ${ctx.look({ class: "ds-dialog-panel", ground: true, fill: "raised", stroke: s.stroke, radius: s.radius, elevation: s.elevation })} role="${p.kind === "confirm" ? "group" : "alert"}" aria-labelledby="${title}" aria-describedby="${body}"><span ${ctx.look({ text: s.titleText })} id="${title}" role="heading" aria-level="2">${esc(c.title)}</span><div class="ds-dialog-body" id="${body}">${esc(c.body)}</div><div class="ds-overlay-actions ds-dialog-actions">${actions}</div></div>`;
       return modal("dialog", { ...p, title: c.title }, ctx, c.open, panel);
     },
     // An alert has to be answered, so only a confirm closes from the scrim. A destructive one starts on Cancel.
@@ -250,7 +250,7 @@
     render(p, ctx) {
       const s = ctx.settings("popover"), open = p.state === "open";
       const content = p.content ?? ctx.stack([ctx.render("text", { role: "bodyStrong", text: "Weekly streak" }), ctx.render("text", { role: "caption", tone: "muted", text: "Walk on five days of a week to keep it going." }), ctx.render("link", { placement: "standalone", label: "How it is counted" })], { gap: "xs" });
-      const panel = (extra) => `<div ${ctx.look({ class: "ds-popover-panel", fill: "raised", stroke: s.stroke, radius: s.radius, elevation: s.elevation, glass: ctx.glass("popover") })} role="dialog" aria-label="${esc(p.label)}" tabindex="-1" data-side="${p.edge}"${extra}>${s.arrow === "true" ? '<i class="ds-popover-arrow"></i>' : ""}<div class="ds-popover-body">${content}</div></div>`;
+      const panel = (extra) => `<div ${ctx.look({ class: "ds-popover-panel", ground: true, fill: "raised", stroke: s.stroke, radius: s.radius, elevation: s.elevation, glass: ctx.glass("popover") })} role="dialog" aria-label="${esc(p.label)}" tabindex="-1" data-side="${p.edge}"${extra}>${s.arrow === "true" ? '<i class="ds-popover-arrow"></i>' : ""}<div class="ds-popover-body">${content}</div></div>`;
       if (p.framed === false) return `<div ${ctx.attrs("popover", p, { class: "ds-anchored" })}>${panel("")}</div>`;
       const anchor = p.anchor ?? ctx.render("iconButton", { emphasis: "secondary", glyph: "info", accessibilityLabel: p.label });
       const both = `<span ${ctx.attrs("popover", p)}>${open && p.edge === "above" ? panel("") + anchor : anchor + panel(open ? "" : ' popover="auto"')}</span>`;

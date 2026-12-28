@@ -5,16 +5,12 @@
 :is(:is(.ds-tabBar, .ds-tabs)[data-set-selected-color="accent"], [data-rail-selectedcolor="accent"]) { --on: var(--ds-ink-accentText); --mark: var(--ds-color-accentText); --soft: var(--ds-color-accentSoft); --on-soft: var(--ds-color-onAccentSoft); --solid: var(--ds-color-accent); --on-solid: var(--ds-color-onAccent); }
 :is(:is(.ds-tabBar, .ds-tabs)[data-set-selected-color="primary"], [data-rail-selectedcolor="primary"]) { --on: var(--ds-ink-primary); --mark: var(--ds-color-primary); --on-soft: var(--ds-ink-primary); --solid: var(--ds-color-primary); --on-solid: var(--ds-color-onPrimary); }
 
-/* On glass a selected item is a wash, unless it has a colour. */
-.ds-glass:is(.ds-tabBar, .ds-tabs):not([data-set-selected-color="accent"]) { --soft: var(--ds-wash-selected); }
-@scope (.ds-glass) to (:scope :is(.ds-overlay, .ds-overlay-still, .ds-anchored, .ds-select-menu, .ds-snackbar, [popover])) { :scope :is(.ds-tabBar, .ds-tabs):not([data-set-selected-color="accent"]) { --soft: var(--ds-wash-selected); } }
-
 /* Top Bar */
 .ds-topBar { --rule: transparent; padding: var(--ds-space-xs) var(--ds-space-screen); border-block-end: var(--ds-topBar-rule) solid var(--rule); transition: border-color var(--ds-motion-quick) var(--ds-motion-easing); }
 .ds-topBar[data-set-fill="bg"] { background: var(--ds-color-bg); }
-.ds-topBar[data-set-fill="surface"] { background: var(--ds-color-surface); }
+.ds-topBar[data-set-fill="surface"] { background: var(--ds-ground-surface); }
 .ds-topBar[data-set-fill="transparent"] { background: transparent; }
-.ds-topBar[data-search][data-set-search-fill="raised"] { background: var(--ds-color-surfaceRaised); }
+.ds-topBar[data-search][data-set-search-fill="raised"] { background: var(--ds-ground-surfaceRaised); }
 .ds-topBar:is([data-state="scrolled"], [data-set-rule-always="true"]) { --rule: var(--ds-color-border); }
 .ds-topBar-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; min-block-size: var(--ds-size-controlLg); }
 .ds-topBar-side { display: flex; align-items: center; gap: var(--ds-space-xs); }
@@ -37,8 +33,8 @@
 .ds-topBar-group { display: flex; background: var(--ds-color-surfaceSunken); border-radius: var(--ds-radius-full); box-shadow: inset 0 0 0 var(--ds-topBar-actionStroke) var(--ds-color-border); }
 .ds-topBar-side[data-end]:has(> .ds-topBar-group) { margin-inline-start: var(--ds-space-sm); }
 .ds-root .ds-topBar[data-set-action-group="joined"] .ds-topBar-side .ds-topBar-group .ds-iconButton { background-color: transparent; border-width: 0; }
-/* Glass is each circle, or the capsule, and never the bar. base.css says how it looks. */
-.ds-root .ds-topBar-glass .ds-topBar-side :is(.ds-iconButton:not([data-emphasis="primary"], .ds-topBar-group *), .ds-topBar-group) { position: relative; background-color: var(--ds-glass-surfaceSunken); border-color: transparent; box-shadow: none; backdrop-filter: var(--ds-glass-blur); }
+/* Glass is each circle, or the capsule, and never the bar. base.css says how it looks. The class twice, to win over the solid circle above. */
+.ds-root .ds-topBar.ds-topBar-glass .ds-topBar-side :is(.ds-iconButton:not([data-emphasis="primary"], .ds-topBar-group *), .ds-topBar-group) { position: relative; background-color: var(--ds-glass-surfaceSunken); border-color: transparent; box-shadow: none; backdrop-filter: var(--ds-glass-blur); }
 .ds-topBar-glass .ds-topBar-side :is(.ds-iconButton:not([data-emphasis="primary"], .ds-topBar-group *), .ds-topBar-group)::after { content: ""; position: absolute; inset: calc(var(--ds-topBar-actionStroke) * -1); border: var(--ds-stroke-hairline) solid var(--ds-glass-rim); border-radius: inherit; pointer-events: none; }
 .ds-topBar-glass .ds-topBar-side .ds-topBar-group::after { inset: 0; }
 /* Disabled: as base.css has it for every glass surface. */
@@ -121,6 +117,8 @@
 .ds-tabBar[data-set-rest-color="text"] > .ds-tabBar-item { color: var(--ds-color-text); }
 .ds-tabBar[data-set-rest-color="textSubtle"] > .ds-tabBar-item { color: var(--ds-ink-textSubtle); }
 .ds-tabBar > .ds-tabBar-item[aria-current] { color: var(--on); }
+/* The wash that shows the current item on glass, where the style has no indicator, keeps clear of the edges of a docked bar. */
+.ds-glass.ds-tabBar[data-set-container="docked"][data-set-indicator="none"] > .ds-tabBar-item[aria-current] { background-clip: content-box; }
 /* A regular label keeps the width it has when it is selected. */
 .ds-tabBar[data-set-rest-weight="regular"] > :not([aria-current]) > .ds-tabBar-label { font-weight: 400; }
 .ds-tabBar-label[data-words]::after { content: attr(data-words) / ""; display: block; block-size: 0; overflow: hidden; visibility: hidden; font: var(--words-font); }
@@ -236,7 +234,7 @@
 /* Only the person's own change of width moves. */
 .ds-navigationRail[data-moves] { transition: inline-size var(--ds-motion-standard) var(--ds-motion-easing); }
 .ds-navigationRail[data-set-fill="bgSubtle"] { background: var(--ds-color-bgSubtle); }
-.ds-navigationRail[data-set-fill="surface"] { background: var(--ds-color-surface); }
+.ds-navigationRail[data-set-fill="surface"] { background: var(--ds-ground-surface); }
 .ds-rail-list { flex: 1; min-block-size: 0; overflow: hidden auto; display: flex; flex-direction: column; gap: var(--ds-navigationRail-gap); padding: var(--ds-space-sm) var(--ds-space-md); scrollbar-width: none; }
 .ds-navigationRail[data-width="compact"] > .ds-rail-list { gap: max(var(--ds-navigationRail-gap), var(--ds-space-xs)); padding-inline: var(--ds-space-xs); }
 .ds-rail-list > [role="group"] { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ds-navigationRail-gap); }

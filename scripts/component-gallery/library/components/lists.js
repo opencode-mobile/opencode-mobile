@@ -9,7 +9,7 @@
   /* ---------- List Item ---------- */
   const leadingSlot = {
     none: () => "",
-    icon: (p, ctx) => { const glyph = ctx.icon(p.leadingContent ?? "star"); return ctx.settings("listItem").iconContainer === "none" ? glyph : `<span class="ds-listItem-disc">${glyph}</span>`; },
+    icon: (p, ctx) => { const glyph = ctx.icon(p.leadingContent ?? "star", "medium", "onGlass"); return ctx.settings("listItem").iconContainer === "none" ? glyph : `<span class="ds-listItem-disc">${glyph}</span>`; },
     avatar: (p, ctx) => ctx.render("avatar", { size: "medium", content: "initials", initials: p.leadingContent ?? "AB" }),
     control: (p, ctx) => p.leadingContent ?? ctx.render("checkbox", { label: "", accessibilityLabel: p.title, state: p.state === "disabled" ? "disabled" : p.state === "selected" ? "checked" : "unchecked" }),
   };
@@ -140,9 +140,9 @@
       const row = (r) => (typeof r === "string" ? r : ctx.render("key" in r ? "keyValueRow" : "listItem", r));
       // With a gap, every row is a shape of its own; otherwise the rows share one.
       const line = s.separator === "divider" ? `<div class="ds-listGroup-line" aria-hidden="true">${ctx.render("divider")}</div>` : "";
-      const rows = p.rows.map((r) => `<div role="listitem" ${ctx.look({ class: "ds-listGroup-row", ...(apart ? box : {}) })}>${row(r)}</div>`).join(line);
+      const rows = p.rows.map((r) => `<div role="listitem" ${ctx.look({ class: "ds-listGroup-row", ...(apart ? box : {}), ground: true })}>${row(r)}</div>`).join(line);
       return `<div ${ctx.attrs("listGroup", p)} role="group"${p.header ? ` aria-label="${esc(p.header)}"` : ""}>${p.header ? ctx.render("sectionHeader", { title: p.header }) : ""}`
-        + `<div role="list" ${ctx.look({ class: "ds-listGroup-rows", ...(apart ? {} : box) })}>${rows}</div>`
+        + `<div role="list" ${ctx.look({ class: "ds-listGroup-rows", ...(apart ? {} : box), ground: true })}>${rows}</div>`
         + `${p.footer ? `<span ${ctx.look({ class: "ds-listGroup-footer", text: "caption" })}>${esc(p.footer)}</span>` : ""}</div>`;
     },
   });
@@ -325,7 +325,7 @@
         const branch = n.branch ?? !!n.items, state = n.pressed ? "pressed" : n.selected ? "selected" : "";
         const open = branch && !!n.open;
         return `<button type="button" role="treeitem" tabindex="-1" ${ctx.look({ class: "ds-tree-row", text: s.text, press: true })} style="--depth:${depth}" aria-level="${depth + 1}" aria-posinset="${at}" aria-setsize="${of}"${branch ? ` aria-expanded="${open}"` : ""}${state ? ` data-state="${state}"` : ""}${n.selected ? ' aria-selected="true"' : ""}>`
-          + (s.indicator === "start" ? (branch ? chevron : '<span class="ds-tree-chevron"></span>') : "") + (n.glyph ? `<span class="ds-tree-glyph"${n.tone ? ` data-tone="${n.tone}"` : ""}>${ctx.icon(n.glyph, "medium", n.tone ? "solid" : "outline")}</span>` : "")
+          + (s.indicator === "start" ? (branch ? chevron : '<span class="ds-tree-chevron"></span>') : "") + (n.glyph ? `<span class="ds-tree-glyph"${n.tone ? ` data-tone="${n.tone}"` : ""}>${ctx.icon(n.glyph, "medium", n.tone ? "solid" : "onGlass")}</span>` : "")
           + `<span class="ds-tree-title">${esc(n.title)}</span>${n.trailing ? `<span class="ds-tree-trailing">${n.trailing}</span>` : ""}${s.indicator === "end" && branch ? chevron : ""}</button>`
           + (n.items ? `<div class="ds-tree-under" role="none" style="--depth:${depth}"><div role="none">${n.items.map((x, i) => node(x, depth + 1, i + 1, n.items.length)).join("")}</div></div>` : "");
       };
