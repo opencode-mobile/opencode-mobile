@@ -102,6 +102,9 @@ sealed interface OpenCodeButtonVariant {
 enum class OpenCodeButtonContrast {
     High,
     Low,
+
+    /** [Low] without the hairline, for icon buttons that sit beside a leading title. */
+    Quiet,
     Accent,
     Destructive,
 
@@ -360,6 +363,13 @@ internal fun openCodeButtonColors(
             container = Color.Transparent,
             border = Color.Transparent,
             content = openCodeColor(if (enabled) "text-base" else "text-weak"),
+        )
+    }
+    if (contrast == OpenCodeButtonContrast.Quiet) {
+        return OpenCodeButtonColors(
+            container = MaterialTheme.colorScheme.surfaceVariant,
+            border = Color.Transparent,
+            content = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
     val disabledAccent = lerp(openCodeColor("surface-raised-base"), openCodeColor("interactive"), 0.10f)

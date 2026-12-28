@@ -45,6 +45,7 @@ struct TopBarGalleryView: View {
     @State private var connectionStatus: OpenCodeSessionConnectionStatus = .live
     @State private var actionsEnabled = true
     @State private var titleSwitcher = false
+    @State private var quiet = false
     @State private var titleMenuExpanded = false
     @State private var duoVerticalBar = false
 
@@ -69,7 +70,8 @@ struct TopBarGalleryView: View {
     }
 
     private var subtitleAccessory: OpenCodeTopBarSubtitleAccessory? {
-        (showStatusDot || showProjectMeta || showWorktreeCheckout) ? .statusDot(connectionStatus) : nil
+        if quiet { return .quietStatus(connectionStatus) }
+        return (showStatusDot || showProjectMeta || showWorktreeCheckout) ? .statusDot(connectionStatus) : nil
     }
 
     private var subtitleLeading: OpenCodeTopBarSubtitleLeading? {
@@ -163,6 +165,11 @@ struct TopBarGalleryView: View {
                             action: { showWorktreeCheckout.toggle() }
                         )
                         OpenCodeChoiceBadge(
+                            label: "Quiet",
+                            selected: quiet,
+                            action: { quiet.toggle() }
+                        )
+                        OpenCodeChoiceBadge(
                             label: "Divider",
                             selected: showDivider,
                             action: { showDivider.toggle() }
@@ -185,7 +192,7 @@ struct TopBarGalleryView: View {
                     }
                 }
 
-                if showStatusDot || showProjectMeta || showWorktreeCheckout {
+                if quiet || showStatusDot || showProjectMeta || showWorktreeCheckout {
                     ControlGroup(title: "Connection") {
                         HStack(spacing: 8) {
                             ForEach(OpenCodeSessionConnectionStatus.allCases, id: \.self) { status in

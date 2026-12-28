@@ -875,7 +875,7 @@ struct ProjectListHomeView: View {
                 OpenCodeTopBar(
                     title: viewModel.uiState.servers.title,
                     subtitleAccessory: showsLiveUpdatesStatus
-                        ? .statusDot(viewModel.uiState.liveConnectionStatus.openCodeStatus)
+                        ? .quietStatus(viewModel.uiState.liveConnectionStatus.openCodeStatus)
                         : nil,
                     actions: homeTopBarActions,
                     onTitleClick: viewModel.uiState.servers.isSwitcher ? { viewModel.showServersSheet() } : nil,
