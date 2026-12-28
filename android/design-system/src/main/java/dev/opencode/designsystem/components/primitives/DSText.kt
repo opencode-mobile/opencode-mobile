@@ -10,7 +10,22 @@ import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.LocalDSContentColor
 
-enum class DSTextRole { display, title, heading, body, bodyStrong, label, labelSmall, caption, overline, code, displayLarge, figure, bodyTight, micro }
+enum class DSTextRole {
+    display,
+    title,
+    heading,
+    body,
+    bodyStrong,
+    label,
+    labelSmall,
+    caption,
+    overline,
+    code,
+    displayLarge,
+    figure,
+    bodyTight,
+    micro,
+}
 
 enum class DSTextTone { default, muted, subtle, accent, danger, inverse }
 
