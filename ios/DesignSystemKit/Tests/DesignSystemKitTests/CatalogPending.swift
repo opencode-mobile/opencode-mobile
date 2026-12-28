@@ -33,6 +33,7 @@ enum CatalogPending {
         "select.leading",
         "carousel.itemHeight",
         "bottomSheet.accessibilityLabel",
+        "listItem.meta",
     ]
     static let settings: Set<String> = [
         "mediaHeader.actionGlyph",

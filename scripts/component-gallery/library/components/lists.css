@@ -18,6 +18,8 @@
 .ds-root .ds-listItem .ds-listItem-hit:focus-visible { outline: none; }
 .ds-listItem:has(.ds-listItem-hit:focus-visible) { z-index: 1; outline: var(--ds-focus-width) solid var(--ds-focusRing-color); outline-offset: var(--ds-focus-offset); }
 .ds-listItem-subtitle { color: var(--ds-ink-textMuted); }
+.ds-listItem-meta { overflow: hidden; color: var(--ds-ink-textMuted); text-overflow: ellipsis; white-space: nowrap; }
+.ds-listItem[data-whole] .ds-listItem-meta { white-space: normal; }
 .ds-listItem-clamp { display: -webkit-box; overflow: hidden; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 1; line-clamp: 1; }
 .ds-listItem[data-lines="three"] .ds-listItem-clamp { -webkit-line-clamp: 2; line-clamp: 2; }
 .ds-listItem[data-lines="three"] { align-items: flex-start; }
@@ -95,7 +97,7 @@
 .ds-listItem[data-down] > .ds-listItem-trailing { margin-inline-start: auto; max-width: 100%; }
 /* Selected */
 .ds-listItem[data-set-selected="tonal"][data-state="selected"] { background-color: var(--ds-color-accentSoft); color: var(--ds-color-onAccentSoft); }
-.ds-listItem[data-set-selected="tonal"][data-state="selected"] :is(.ds-listItem-leading, .ds-listItem-trailing, .ds-listItem-subtitle), .ds-listItem[data-set-selected="tonal"][data-state="selected"]:not([data-set-icon-container="solid"]) .ds-listItem-disc { color: inherit; }
+.ds-listItem[data-set-selected="tonal"][data-state="selected"] :is(.ds-listItem-leading, .ds-listItem-trailing, .ds-listItem-subtitle, .ds-listItem-meta), .ds-listItem[data-set-selected="tonal"][data-state="selected"]:not([data-set-icon-container="solid"]) .ds-listItem-disc { color: inherit; }
 .ds-listItem[data-set-selected="text"][data-state="selected"] .ds-listItem-title { color: var(--ds-ink-accentText); }
 .ds-listItem:is([data-set-selected="bar"], [data-set-selected="outline"])[data-state="selected"]::after { content: ""; position: absolute; pointer-events: none; }
 .ds-listItem[data-set-selected="bar"][data-state="selected"]::after { inset-block: 0; inset-inline-start: 0; width: calc(var(--ds-stroke-thick) * 2); background: var(--ds-color-accentText); }

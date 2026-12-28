@@ -98,6 +98,9 @@
 :is(.ds-screenScaffold-floatingBar, .ds-screenScaffold-floatingTop) > * { flex: none; max-inline-size: 100%; }
 :is(.ds-screenScaffold-floatingBar, .ds-screenScaffold-floatingTop) > :is(.ds-field, .ds-searchField, .ds-surface, [data-width="fill"], .ds-buttonGroup:is([data-distribution="fill"], [data-layout="scroll"]), .ds-chips[data-layout="scroll"]) { flex: 1 1 0; min-inline-size: 0; }
 :is(.ds-screenScaffold-floatingBar, .ds-screenScaffold-floatingTop) > :is(.ds-buttonGroup, .ds-chips)[data-layout="scroll"] { margin-inline: 0; padding-inline: 0; }
+/* A row that scrolls runs on to the edge of the screen it is next to. Its first item still starts on the text edge and its last one ends there. */
+:is(.ds-screenScaffold-floatingBar, .ds-screenScaffold-floatingTop) > :is(.ds-buttonGroup, .ds-chips)[data-layout="scroll"]:last-child { margin-inline-end: calc(var(--ds-screenScaffold-padX) * -1); padding-inline-end: var(--ds-screenScaffold-padX); scroll-padding-inline-end: var(--ds-screenScaffold-padX); }
+:is(.ds-screenScaffold-floatingBar, .ds-screenScaffold-floatingTop) > :is(.ds-buttonGroup, .ds-chips)[data-layout="scroll"]:first-child { margin-inline-start: calc(var(--ds-screenScaffold-padX) * -1); padding-inline-start: var(--ds-screenScaffold-padX); scroll-padding-inline-start: var(--ds-screenScaffold-padX); }
 /* A Button that dropped its label is as wide as it is tall. The label stays for a screen reader. */
 :is(.ds-screenScaffold-floatingBar, .ds-screenScaffold-floatingTop) > .ds-button[data-no-label] { aspect-ratio: 1; padding: 0; }
 :is(.ds-screenScaffold-floatingBar, .ds-screenScaffold-floatingTop) > .ds-button[data-no-label] .ds-button-content > span { position: absolute; white-space: nowrap; clip-path: inset(50%); }

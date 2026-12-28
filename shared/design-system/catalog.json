@@ -448,7 +448,7 @@
       "summary": "One row with a title and optional leading and trailing content.",
       "variants": { "lines": ["one", "two", "three"], "leading": ["none", "icon", "avatar", "control"], "trailing": ["none", "chevron", "value", "control", "badge"], "leadingSize": ["regular", "large", "wide"], "tone": ["default", "muted", "accent", "danger", "faint", "link"], "toneOf": ["title", "row"] },
       "states": ["enabled", "pressed", "selected", "disabled"],
-      "content": ["title", "titleIcon", "subtitle", "leading", "trailing"],
+      "content": ["title", "titleIcon", "subtitle", "leading", "trailing", "meta"],
       "looks": ["plain", "disc", "tight", "roomy", "strong"],
       "style": {
         "minHeight": { "type": "size", "default": "row" },

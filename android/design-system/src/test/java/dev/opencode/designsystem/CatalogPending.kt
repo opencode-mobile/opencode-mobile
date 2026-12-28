@@ -38,6 +38,7 @@ internal object CatalogPending {
             "select.leading",
             "carousel.itemHeight",
             "bottomSheet.accessibilityLabel",
+            "listItem.meta",
         )
 
     val settings =

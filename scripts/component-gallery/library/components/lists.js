@@ -90,6 +90,7 @@
       { label: "trailingSlot: Tag", make: (ctx) => ({ leading: "icon", leadingContent: "home", title: "Cabin", trailingSlot: ctx.render("tag", { tone: "success", label: "", leadingIcon: "check", accessibilityLabel: "Booked" }) }) },
       { label: "titleIcon, trailing compact Button", make: (ctx) => ({ pressable: true, lines: "two", title: "Harbour choir", titleIcon: "verified", titleIconLabel: "Checked", subtitle: "Sings on Thursdays", leadingSlot: ctx.render("avatar", { size: "large", initials: "HC" }), trailing: "control", trailingContent: ctx.render("button", { size: "compact", emphasis: "secondary", label: "Join" }) }) },
       { label: "a longer Button, below the text when there is no room", make: (ctx) => ({ pressable: true, lines: "two", title: "Harbour choir", subtitle: "Sings on Thursdays", leadingSlot: ctx.render("avatar", { size: "large", initials: "HC" }), trailing: "control", trailingContent: ctx.render("button", { size: "compact", emphasis: "secondary", label: "Ask for the programme" }) }) },
+      { label: "meta, a line of its own", make: (ctx) => ({ lines: "three", title: "Harbour choir", subtitle: "Somebody has asked whether the lamps on the pier can stay lit until the last boat is in.", meta: "40 minutes ago", leadingSlot: ctx.render("avatar", { initials: "HC" }), trailingSlot: ctx.render("image", { look: "small", source: "sample:3", ratio: "square", accessibilityLabel: "" }) }) },
       { label: "titleIcon, a long title", props: { title: "Everything the harbour choir sang between spring and autumn", titleIcon: "star", titleIconLabel: "Favourite", trailing: "chevron" } },
       { label: "trailingPicture: an Image at the end", settings: { trailingPicture: "controlMd" }, make: (ctx) => ({ lines: "two", title: "Harbour at dawn", subtitle: "Twelve photos", trailingSlot: ctx.render("image", { source: "sample:3", ratio: "square", accessibilityLabel: "" }) }) },
       { label: "leadingSlot: two Icons", make: (ctx) => ({ title: "Book the ferry", leadingSlot: ctx.render("icon", { glyph: "priority", tone: "muted" }) + ctx.render("icon", { glyph: "circle" }), trailing: "value", trailingContent: "2d" }) },
@@ -123,6 +124,7 @@
     ],
     // `leadingContent` is a glyph id, initials or, for a control, HTML. `trailingContent` is a value, a count or, for a control, HTML.
     // `leadingSlot` and `trailingSlot` are HTML that only shows something, such as an Image, an Icon or a Tag, in place of what the variant draws.
+    // `meta` is one short line under the subtitle, such as a time or an age.
     // `titleIcon` is a glyph after the title and `titleIconLabel` says what it means.
     // A row that holds a control is not a button itself: pressing it presses the control. With `pressable` it is one as well, for a
     // row that opens something next to, say, a More button: the title becomes a button that covers the row, under the control.
@@ -131,13 +133,14 @@
       const tag = holdsControl ? "div" : "button", off = p.state === "disabled" && !holdsControl;
       const slot = (side, html) => (html ? `<span class="ds-listItem-${side}">${html}</span>` : "");
       const subtitle = p.lines !== "one" && p.subtitle ? `<span class="ds-listItem-subtitle"><span ${ctx.look({ class: "ds-listItem-clamp", text: s.subtitleText })}>${soft(p.subtitle)}</span></span>` : "";
+      const meta = p.meta ? `<span ${ctx.look({ class: "ds-listItem-meta", text: s.subtitleText })}>${esc(p.meta)}</span>` : "";
       const hit = p.pressable && holdsControl, title = ctx.look({ class: `ds-listItem-title${hit ? " ds-listItem-hit" : ""}`, text: s.titleText }), current = p.state === "selected" ? ' aria-current="true"' : "";
       const named = (html) => (p.titleIcon ? `<span class="ds-listItem-named">${html}<span class="ds-listItem-mark"${p.titleIconLabel ? ` role="img" aria-label="${esc(p.titleIconLabel)}"` : ""}>${ctx.icon(p.titleIcon, "small", "solid")}</span></span>` : html);
       const last = p.trailingSlot ?? trailingSlot[p.trailing](p, ctx), level = s.trailingAlign === "title", beside = /class="ds-button /.test(last);
       const trailing = last ? `<span ${ctx.look({ class: "ds-listItem-trailing", text: level ? s.titleText : undefined })}>${last}</span>` : "", wrapped = beside || (level && last);
       return `<${tag}${holdsControl ? "" : ' type="button"'} ${ctx.attrs("listItem", p, { press: true })}${off ? " disabled" : ""}${holdsControl ? "" : current}>`
         + slot("leading", p.leadingSlot ?? leadingSlot[p.leading](p, ctx))
-        + (wrapped ? `<span class="ds-listItem-${beside ? "beside" : "line"}"${beside ? ` style="--words:${WORDS}px"` : ""}>` : "") + `<span class="ds-listItem-text">${named(hit ? `<button type="button" ${title}${current}${p.state === "disabled" ? " disabled" : ""}>${esc(p.title)}</button>` : `<span ${title}>${esc(p.title)}</span>`)}${subtitle}</span>`
+        + (wrapped ? `<span class="ds-listItem-${beside ? "beside" : "line"}"${beside ? ` style="--words:${WORDS}px"` : ""}>` : "") + `<span class="ds-listItem-text">${named(hit ? `<button type="button" ${title}${current}${p.state === "disabled" ? " disabled" : ""}>${esc(p.title)}</button>` : `<span ${title}>${esc(p.title)}</span>`)}${subtitle}${meta}</span>`
         + trailing + (wrapped ? "</span>" : "") + `</${tag}>`;
     },
     attach(element) {
