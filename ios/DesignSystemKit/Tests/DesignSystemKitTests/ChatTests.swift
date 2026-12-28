@@ -205,4 +205,11 @@ struct ChatTests {
         // The line has gone, and the thread is shorter.
         #expect(place.offset(200, end: 90, starts: [1: 0]) == 90)
     }
+
+    @Test func aDateLineDoesNotHoldThePlace() {
+        // Earlier messages of its day come in under it, and it stays where it is.
+        #expect(!DSChatThreadItem.date("day", "Today").holdsPlace)
+        #expect(DSChatThreadItem.message(1, DSChatMessage(text: "Hello")).holdsPlace)
+        #expect(DSChatThreadItem.content("more") { Color.clear }.holdsPlace)
+    }
 }

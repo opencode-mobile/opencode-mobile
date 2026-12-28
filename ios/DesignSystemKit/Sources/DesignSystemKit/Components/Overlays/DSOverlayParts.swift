@@ -77,7 +77,8 @@ struct DSOverlayLayer<Panel: View>: View {
     var body: some View {
         ZStack(alignment: alignment) {
             if phase != .hidden {
-                scrimLayer.transition(scrimSpeed.map { .opacity.animation(isInstantWhenReduced && reduceMotion ? nil : theme.motion.animation($0)) } ?? .opacity)
+                // The free end takes no taps either.
+                scrimLayer.padding(.bottom, freeEnd ?? 0).transition(scrimSpeed.map { .opacity.animation(isInstantWhenReduced && reduceMotion ? nil : theme.motion.animation($0)) } ?? .opacity)
                 panel.transition(!reduceMotion ? transition : isInstantWhenReduced ? .identity : .opacity)
             }
             if phase != .still {
@@ -93,7 +94,7 @@ struct DSOverlayLayer<Panel: View>: View {
     }
 
     @ViewBuilder private var scrimLayer: some View {
-        let color = scrim.ignoresSafeArea(edges: freeEnd == nil ? .all : [.top, .horizontal]).padding(.bottom, freeEnd ?? 0).contentShape(Rectangle())
+        let color = scrim.ignoresSafeArea(edges: freeEnd == nil ? .all : [.top, .horizontal]).contentShape(Rectangle())
         if let onTapOutside {
             color.onTapGesture(perform: onTapOutside)
                 .gesture(DragGesture().onChanged { _ in onTapOutside() }, including: closesOnDrag ? .all : .subviews)

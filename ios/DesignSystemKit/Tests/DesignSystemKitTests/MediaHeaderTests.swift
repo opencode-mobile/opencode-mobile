@@ -62,6 +62,15 @@ struct MediaHeaderTests {
         #expect(try red(picture(header(), width: 300, theme: reds)).isNull)
     }
 
+    @Test func noShadeIsLeftWhenTheWordsHaveMovedOut() throws {
+        // A shade over red is not red any more.
+        let theme = DSTheme(style: DSLibrary.shared.defaultStyle).with(colors: theme.colors.replacing([.bg: .red]), wash: nil)
+        let words = Array(repeating: "The long way round the lighthouse", count: 8).joined(separator: " ")
+        let image = try picture(DSMediaHeader(words, height: .short) { Color.blue }.background(Color.red), width: 300, theme: theme)
+        #expect(image.height > 168 + 100)
+        #expect(try red(image).minY == 168)
+    }
+
     @Test func thePictureRunsOutIntoThePage() throws {
         let theme = DSTheme(style: DSLibrary.shared.defaultStyle).with(colors: theme.colors.replacing([.bg: .red]), wash: nil).overriding("mediaHeader", ["foot": "page"])
         let page = DSMediaHeader(height: .short) { Color.blue }

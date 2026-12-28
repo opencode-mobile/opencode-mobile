@@ -23,6 +23,10 @@ public struct DSChatThreadItem: Identifiable {
         DSChatThreadItem(id: AnyHashable(id), content: .date(words))
     }
 
+    /// Whether the thread can keep its place by this line. A date stays at the top of its day when earlier messages of that day
+    /// come in under it, so what is read would move.
+    var holdsPlace: Bool { if case .date = content { false } else { true } }
+
     public static func content(_ id: some Hashable, @ViewBuilder _ content: () -> some View) -> DSChatThreadItem {
         DSChatThreadItem(id: AnyHashable(id), content: .other(AnyView(content())))
     }
@@ -128,7 +132,7 @@ public struct DSChatThread: View {
                 line(item, style)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .id(item.id)
-                    .layoutValue(key: DSThreadRow.self, value: item.id)
+                    .layoutValue(key: DSThreadRow.self, value: item.holdsPlace ? item.id : nil)
                     .layoutValue(key: DSThreadGap.self, value: joins(index) ? style.space("groupGap") : style.space("gap"))
             }
         }

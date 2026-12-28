@@ -169,7 +169,10 @@ private struct DSPictureShade: View {
         let shade = theme.pictureShade
         VStack(spacing: 0) {
             if atTop { shade }
-            LinearGradient(colors: [shade.opacity(0), shade], startPoint: atTop ? .bottom : .top, endPoint: atTop ? .top : .bottom).frame(height: fade)
+            LinearGradient(colors: [shade.opacity(0), shade], startPoint: atTop ? .bottom : .top, endPoint: atTop ? .top : .bottom)
+                // Gone too when there is no room for it, under a picture whose words have left.
+                .frame(maxHeight: fade)
+                .layoutPriority(1)
             if !atTop { shade }
         }
         .clipShape(PartOfPicture(atTop: atTop, radius: radius, height: picture))
