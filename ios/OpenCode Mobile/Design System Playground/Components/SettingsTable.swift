@@ -12,7 +12,7 @@ struct SettingsTable: View {
         let style = theme.component(id)
         VStack(alignment: .leading, spacing: 0) {
             ForEach(style.settings) { setting in
-                row(setting.key, setting.value, detail: detail(setting), color: color(setting))
+                row(setting.key, setting.value, detail: detail(setting), note: note(setting), color: color(setting))
             }
             if let renderer = style.renderer { row("renderer", renderer, detail: "set by the style") }
             if style.settings.isEmpty, style.renderer == nil {
@@ -22,11 +22,12 @@ struct SettingsTable: View {
         .toolLine(.top, style.settings.isEmpty && style.renderer == nil ? .page : .line)
     }
 
-    private func row(_ key: String, _ value: String, detail: String, color: Color? = nil) -> some View {
+    private func row(_ key: String, _ value: String, detail: String, note: String? = nil, color: Color? = nil) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 16) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(key).tool(.code)
                 Text(detail).tool(.caption, .muted)
+                if let note { Text(note).tool(.caption, .muted) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if let color {
@@ -38,6 +39,12 @@ struct SettingsTable: View {
         .padding(.vertical, 10)
         .toolLine(.bottom)
         .accessibilityElement(children: .combine)
+    }
+
+    /// Whatever the setting says, since it would be the same with `glass`.
+    private func note(_ setting: DSResolvedSetting) -> String? {
+        guard setting.key == (id == "topBar" ? "actionMaterial" : "material"), theme.refusesGlass(id) else { return nil }
+        return "Glass is not readable enough in this theme, so it is drawn solid."
     }
 
     private func detail(_ setting: DSResolvedSetting) -> String {

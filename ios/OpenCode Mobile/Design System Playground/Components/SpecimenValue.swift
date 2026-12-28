@@ -2,12 +2,13 @@ import PlaygroundCore
 import SwiftUI
 
 /// A value a person changes on a specimen. On a component's page the view keeps it, like `@State`. In Compare it is
-/// in the store of the column, which outlives the view.
+/// in the store that A and B share, which outlives the view.
 @propertyWrapper
 struct SpecimenValue<Value>: DynamicProperty {
     @State private var own: Value
     @Environment(\.specimenStore) private var store
     @Environment(\.specimenPart) private var part
+    @Environment(\.compareSide) private var side
     private let place: String
 
     /// The place in the code and the part of the page tell the values apart. Two of the same view in one part need
@@ -20,7 +21,7 @@ struct SpecimenValue<Value>: DynamicProperty {
     var wrappedValue: Value {
         get { store?.value(at: "\(part) \(place)", initial: own) ?? own }
         nonmutating set {
-            if let store { store.set(newValue, at: "\(part) \(place)") } else { own = newValue }
+            if let store { store.set(newValue, at: "\(part) \(place)", by: side) } else { own = newValue }
         }
     }
 
@@ -31,6 +32,8 @@ extension EnvironmentValues {
     /// Nil outside Compare.
     @Entry var specimenStore: SpecimenStore?
     @Entry var specimenPart = ""
+    /// Which of the two sides of Compare this is. Nil elsewhere.
+    @Entry var compareSide: Int?
 }
 
 extension View {

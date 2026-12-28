@@ -161,28 +161,27 @@ extension View {
     func isPicture(_ isPicture: Bool = true) -> some View { dsBusy(isPicture).allowsHitTesting(!isPicture) }
 }
 
-/// Specimens under the name of a variant, on a stage of their own. In Compare the whole column is one.
+/// Specimens under the name of a variant, on a stage of their own. In Compare each side of the page is one.
 struct SpecimenBlock<Content: View>: View {
     let title: String?
     @ViewBuilder let content: Content
-    @Environment(\.isOnStage) private var isOnStage
+    @Environment(\.compared) private var compared
 
     var body: some View {
-        let specimens = WrapLayout(spacing: 32, lines: 24) { content }
-        VStack(alignment: .leading, spacing: isOnStage ? 16 : 8) {
-            if isOnStage {
-                name
-                specimens
-            } else {
+        VStack(alignment: .leading, spacing: compared.isEmpty ? 8 : 16) {
+            if compared.isEmpty {
                 name.toolMargins()
-                Stage { specimens }
+                Stage { WrapLayout(spacing: 32, lines: 24) { content } }
+            } else {
+                ComparedRows { name }
+                ComparedRows { content }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     @ViewBuilder private var name: some View {
-        if let title { Text(title).tool(.code, isOnStage ? .muted : .faint).accessibilityAddTraits(.isHeader) }
+        if let title { Text(title).tool(.code, compared.isEmpty ? .faint : .muted).accessibilityAddTraits(.isHeader) }
     }
 }
 

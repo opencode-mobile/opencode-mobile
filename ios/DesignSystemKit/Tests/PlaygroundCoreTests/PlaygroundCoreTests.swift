@@ -11,101 +11,161 @@ struct CompareChoiceTests {
 
     @Test func startsWithTheCurrentStyleAndTheNext() {
         let choice = CompareChoice(current: "hex", styles: styles)
-        #expect([choice.a, choice.b, choice.shown] == ["hex", "linear", "hex"])
+        #expect([choice.a, choice.b] == ["hex", "linear"] && choice.shown == .a)
         #expect(CompareChoice(current: "wise", styles: styles).b == "opencode")
     }
 
     @Test func choosingTheOtherSwapsTheTwo() {
         var choice = CompareChoice(current: "opencode", styles: styles)
-        choice.selectA("hex")
+        choice.choose("hex", for: .a)
         #expect([choice.a, choice.b] == ["hex", "opencode"])
-        choice.selectB("hex")
+        choice.choose("hex", for: .b)
         #expect([choice.a, choice.b] == ["opencode", "hex"])
-        choice.selectB("wise")
+        choice.choose("wise", for: .b)
         #expect([choice.a, choice.b] == ["opencode", "wise"])
     }
 
-    @Test func showsOneOfTheTwo() {
+    @Test func showsBothOnlyWhereThereIsRoom() {
         var choice = CompareChoice(current: "opencode", styles: styles)
-        choice.showsB = true
-        #expect(choice.shown == "hex")
-    }
-
-    private func text(_ choice: CompareChoice, _ style: String) -> String { choice.store(of: style).value(at: "email", initial: "") }
-
-    /// A and B are one copy of the specimens, whatever styles they are.
-    @Test func aNarrowPageKeepsWhatWasDone() {
-        var choice = CompareChoice(current: "opencode", styles: styles)
-        let views = choice.views(of: "opencode")
-        choice.store(of: "opencode").set("typed", at: "email")
-        choice.showsB = true
-        #expect(text(choice, "hex") == "typed")
-        choice.selectB("wise")
-        choice.selectA("linear")
-        choice.showsB = false
-        #expect(text(choice, "linear") == "typed")
-        #expect(choice.views(of: "linear") == views)
-        #expect(Set(styles.map(choice.views)).count == styles.count)
-    }
-
-    /// The narrow page works on a copy, which only the style shown last gets.
-    @Test func goingNarrowLeavesTheOtherColumnsAsTheyWere() {
-        var choice = CompareChoice(current: "opencode", styles: styles)
+        choice.shown = .b
+        #expect(choice.sides == [.b])
         choice.isWide = true
-        choice.store(of: "opencode").set("one", at: "email")
-        choice.store(of: "hex").set("two", at: "email")
-        choice.store(of: "wise").set("three", at: "email")
+        #expect(choice.sides == [.a, .b])
+    }
+
+    @Test func stepsGoRoundTheEndAndPassOverTheOtherSide() {
+        var choice = CompareChoice(current: "opencode", styles: styles)
+        func steps(_ side: CompareChoice.Side, by step: Int, _ count: Int) -> [String] {
+            (0 ..< count).map { _ in
+                choice.step(side, by: step)
+                return choice.style(of: side)
+            }
+        }
+        #expect(steps(.a, by: 1, 4) == ["linear", "spotify", "wise", "opencode"])
+        #expect(steps(.a, by: -1, 4) == ["wise", "spotify", "linear", "opencode"])
+        #expect(steps(.b, by: -1, 2) == ["wise", "spotify"])
+        #expect(choice.a == "opencode")
+    }
+
+    private func text(_ choice: CompareChoice) -> String { choice.store.value(at: "email", initial: "") }
+
+    /// A and B are one page, whatever styles they are and however wide it is.
+    @Test func whatWasDoneStaysUntilSomethingElseIsCompared() {
+        var choice = CompareChoice(current: "opencode", styles: styles)
+        choice.store.set("typed", at: "email")
+        choice.shown = .b
+        choice.choose("wise", for: .b)
+        choice.step(.a, by: 1)
+        choice.isWide = true
         choice.isWide = false
-        #expect(text(choice, "opencode") == "one")
-        choice.showsB = true
-        #expect(text(choice, "hex") == "one")
-        choice.store(of: "hex").set("narrow", at: "email")
-        choice.showsB = false
-        choice.showsB = true
-        choice.isWide = true
-        #expect(styles.map { text(choice, $0) } == ["one", "narrow", "", "", "three"])
+        #expect(text(choice) == "typed")
+        choice.subject = "button"
+        #expect(text(choice).isEmpty)
     }
 
-    @Test func aNarrowPageWhereNothingWasDoneChangesNoColumn() {
+    /// Switching on a narrow page keeps the views, and so the cursor. Side by side there are two sets.
+    @Test func aNarrowPageDrawsBothWithTheSameViews() {
         var choice = CompareChoice(current: "opencode", styles: styles)
+        let views = choice.views(of: .a)
+        choice.shown = .b
+        #expect(choice.views(of: .b) == views && choice.views(of: .a) != views)
         choice.isWide = true
-        choice.store(of: "opencode").set("one", at: "email")
-        choice.store(of: "hex").set("two", at: "email")
-        choice.isWide = false
-        choice.showsB = true
-        #expect(text(choice, "hex") == "one")
-        choice.isWide = true
-        #expect(text(choice, "hex") == "two")
+        #expect(choice.views(of: .b) == views && Set(choice.sides.map(choice.views)).count == 2)
+        choice.shown = .a
+        #expect(choice.views(of: .b) == views)
+    }
+
+    @Test func theSideThatWasTouchedIsKnown() {
+        let store = SpecimenStore()
+        store.set("typed", at: "email", by: 1)
+        #expect(store.hand == 1)
     }
 
     /// Also a range whose end is still to be chosen.
     @Test func daysAndTimesStayAcrossTheTwoForms() {
         let first = DSDay(year: 2025, month: 6, day: 14), chosen = DSDay(year: 2025, month: 7, day: 2), nine = DSTime(hour: 9, minute: 30), late = DSTime(hour: 21, minute: 5)
-        for startsWide in [true, false] {
-            for end in [chosen, nil] {
-                var choice = CompareChoice(current: "opencode", styles: styles)
-                choice.isWide = startsWide
-                let store = choice.store(of: "opencode")
-                #expect(store.value(at: "end", initial: DSDay?.some(first)) == first)
-                store.set(chosen, at: "day")
-                store.set(end, at: "end")
-                store.set(late, at: "time")
-                for _ in 0 ..< 2 {
-                    choice.isWide.toggle()
-                    let store = choice.store(of: "opencode")
-                    #expect(store.value(at: "day", initial: first) == chosen)
-                    #expect(store.value(at: "end", initial: DSDay?.some(first)) == end)
-                    #expect(store.value(at: "time", initial: nine) == late)
-                }
+        for end in [chosen, nil] {
+            var choice = CompareChoice(current: "opencode", styles: styles)
+            choice.store.set(chosen, at: "day")
+            choice.store.set(end, at: "end")
+            choice.store.set(late, at: "time")
+            for _ in 0 ..< 2 {
+                choice.isWide.toggle()
+                #expect(choice.store.value(at: "day", initial: first) == chosen)
+                #expect(choice.store.value(at: "end", initial: DSDay?.some(first)) == end)
+                #expect(choice.store.value(at: "time", initial: nine) == late)
             }
         }
     }
+}
 
-    @Test func anotherSubjectStartsAgain() {
-        var choice = CompareChoice(current: "opencode", styles: styles)
-        choice.store(of: "opencode").set("typed", at: "email")
-        choice.subject = "button"
-        #expect(text(choice, "opencode").isEmpty)
+@MainActor
+struct ScreenListTests {
+    private func model(_ values: [String: String] = [:], in name: String = "screens-\(UUID())", keeps: Bool = false) throws -> PlaygroundModel {
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { if !keeps { defaults.removePersistentDomain(forName: name) } }
+        for (key, value) in values { defaults.set(value, forKey: key) }
+        return PlaygroundModel(arguments: defaults)
+    }
+
+    @Test func everyScreenThatIsNotForTheWebAloneIsDrawn() throws {
+        let screens = try ScreenList().groups.flatMap(\.screens)
+        #expect(Set(screens.filter { !$0.isWebOnly }.map(\.id)) == Set(SampleScreen.allCases.map(\.rawValue)))
+        #expect(Set(screens.map(\.id)).count == screens.count)
+    }
+
+    @Test func genericIsFirstAndStylesWithoutScreensHaveNoGroup() throws {
+        let file = Data("""
+        { "screens": [
+          { "id": "w", "title": "W", "group": "wise", "webOnly": true }, { "id": "a", "title": "A", "group": "generic" },
+          { "id": "h1", "title": "H", "group": "hex" }, { "id": "h2", "title": "H", "group": "hex", "webOnly": true }, { "id": "h3", "title": "H", "group": "hex", "webOnly": true }
+        ] }
+        """.utf8)
+        let groups = try ScreenList(file, styles: [("hex", "Hex"), ("linear", "Linear"), ("wise", "Wise")]).groups
+        #expect(groups.map(\.id) == ["generic", "hex", "wise"])
+        #expect(groups.map(\.spoken) == ["Generic, 1 screen", "Hex, 3 screens", "Wise, 1 screen"])
+        #expect(groups.map(\.webOnlyNote) == [nil, "2 more screens are drawn on the web only", "These screens are drawn on the web only."])
+    }
+
+    @Test func theGroupsFollowTheStyles() throws {
+        let library = DSLibrary.shared, groups = try ScreenList().groups.map(\.id)
+        #expect(groups.first == "generic")
+        #expect(Array(groups.dropFirst()) == library.styles.map(\.id).filter(groups.contains))
+    }
+
+    @Test func choosingAGroupChoosesItsStyleInItsLastTheme() throws {
+        let model = try model(["dsStyle": "hex", "dsMode": "dark"]), hex = model.style
+        #expect(model.screenGroup.id == "generic")
+        model.choose(theme: hex.themes[1].id, of: hex)
+        model.choose(screenGroup: "spotify")
+        #expect(model.style.id == "spotify" && model.screenGroup.id == "spotify" && model.isDark == true)
+        model.select(hex)
+        #expect(model.screenGroup.id == "spotify", "the Style control leaves the group")
+        model.choose(screenGroup: "spotify")
+        #expect(model.style.id == "spotify", "choosing it again brings the style back")
+        model.choose(screenGroup: "hex")
+        #expect(model.themeID == hex.themes[1].id)
+        model.choose(screenGroup: "generic")
+        #expect(model.style.id == "hex" && model.screenGroup.id == "generic")
+    }
+
+    @Test func aRestartKeepsTheGroupAndTheStyle() throws {
+        let name = "screens-restart-\(UUID())"
+        defer { UserDefaults(suiteName: name)?.removePersistentDomain(forName: name) }
+        let first = try model(in: name, keeps: true), wise = try #require(first.library.style("wise"))
+        first.choose(screenGroup: "linear")
+        first.select(wise)
+        first.choose(theme: wise.themes[1].id, of: wise)
+        let second = try model(in: name, keeps: true)
+        #expect(second.screenGroup.id == "linear" && second.style.id == "wise" && second.themeID == wise.themes[1].id)
+    }
+
+    @Test func openingAScreenByItsNameShowsItsGroupNext() throws {
+        let opened = try model(["dsPage": "screen:refWise", "dsStyle": "hex"])
+        #expect(opened.page == .screen("refWise") && opened.screenGroup.id == "wise" && opened.style.id == "hex")
+        let web = try model(["dsPage": "screen:refBoltHome", "dsStyle": "hex"])
+        #expect(web.page == nil && web.area == .screens && web.screenGroup.id == "bolt" && web.style.id == "hex")
+        #expect(try model(["dsPage": "screens:bolt"]).style.id == "bolt")
     }
 }
 
@@ -255,7 +315,7 @@ struct PlaygroundModelTests {
         let other = model.compare.b
         model.select(linear)
         #expect([model.compare.a, model.compare.b] == ["linear", other])
-        model.compare.selectA("wise")
+        model.compare.choose("wise", for: .a)
         #expect(model.style.id == "linear")
     }
 
@@ -272,7 +332,7 @@ struct PlaygroundModelTests {
         let compare = try model(["dsPage": "compare:slider:b"])
         #expect(compare.area == .compare)
         #expect(compare.compare.subject == "slider")
-        #expect(compare.compare.showsB)
+        #expect(compare.compare.shown == .b)
         #expect(try model(["dsPage": "compare:overview"]).compare.subject == nil)
         #expect(try model(["dsPage": "foundations"]).area == .foundations)
     }

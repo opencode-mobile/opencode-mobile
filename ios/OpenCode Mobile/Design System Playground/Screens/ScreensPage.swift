@@ -2,59 +2,7 @@ import DesignSystemKit
 import PlaygroundCore
 import SwiftUI
 
-/// The sample screens of `shared/design-system/screens.md`, opened with `-dsPage screen:<id>`.
-enum SampleScreen: String, CaseIterable, Identifiable {
-    case signIn, home, route, stats, guide, walks, plan, settings, overlays, offline, photos, verify, saved
-    case refLinear, refSpotify, refWise, refHex
-    case refSpotifySearch, refSpotifyHome, refLinearReviews, refLinearIssues, refWiseRecipients, refWiseHome
-    case refLinearInbox, refWiseCurrency, refLinearHome, refWiseInterest
-
-    enum Group: String, CaseIterable {
-        case samples = "Sample screens"
-        case reference = "Reference screens"
-    }
-
-    var id: String { rawValue }
-
-    var group: Group {
-        switch self {
-        case .signIn, .home, .route, .stats, .guide, .walks, .plan, .settings, .overlays, .offline, .photos, .verify, .saved: .samples
-        default: .reference
-        }
-    }
-
-    var title: String {
-        switch self {
-        case .signIn: "Sign in"
-        case .home: "Routes"
-        case .route: "Route detail"
-        case .stats: "Stats"
-        case .guide: "Guide"
-        case .walks: "Walk log"
-        case .plan: "Plan a walk"
-        case .settings: "Settings"
-        case .overlays: "Overlays"
-        case .offline: "Offline maps"
-        case .photos: "Photos"
-        case .verify: "Enter a code"
-        case .saved: "Saved"
-        case .refLinear: "Project page"
-        case .refSpotify: "Playlist"
-        case .refWise: "Cards"
-        case .refHex: "Talk"
-        case .refSpotifySearch: "Search results"
-        case .refSpotifyHome: "Music home"
-        case .refLinearReviews: "Reviews"
-        case .refLinearIssues: "My issues"
-        case .refWiseRecipients: "Recipients"
-        case .refWiseHome: "Money home"
-        case .refLinearInbox: "Inbox"
-        case .refWiseCurrency: "Choose a currency"
-        case .refLinearHome: "Teams"
-        case .refWiseInterest: "Interest"
-        }
-    }
-
+extension SampleScreen {
     var summary: String {
         switch self {
         case .signIn: "A form with an error, a notice and two ways in."
@@ -86,9 +34,6 @@ enum SampleScreen: String, CaseIterable, Identifiable {
         case .refWiseInterest: "Made for Wise, light. An amount over a chart of six months."
         }
     }
-
-    /// The other screens are drawn at the size of a phone in any window.
-    var hasWideForm: Bool { self == .saved || self == .refLinearInbox }
 
     /// Captures show the overlay as an app opens it, over the window. `start` is that overlay. Without one the
     /// playground's controls choose it, and `front` shows notices over it.
@@ -132,34 +77,109 @@ private enum WindowRoom {
     static let phone = CGSize(width: 402, height: 874)
 }
 
+/// The screens of one group: the invented app's own, or those that follow the app of a style.
 struct ScreensPage: View {
-    @State private var width: CGFloat = 0
+    @Environment(PlaygroundModel.self) private var model
+
+    var body: some View {
+        GeometryReader { area in
+            if area.size.width >= WindowRoom.wide {
+                HStack(spacing: 0) {
+                    ScrollView { ScreenGroups().toolMargins().padding(.vertical, 16) }
+                        .frame(width: 280)
+                        .overlay(alignment: .trailing) { Rectangle().fill(ToolColor.line).frame(width: 1) }
+                    GroupPage(width: area.size.width - 280)
+                }
+            } else {
+                VStack(spacing: 0) {
+                    ScreenGroupSelect().toolMargins().padding(.vertical, 8).frame(maxWidth: .infinity, alignment: .leading).toolLine(.bottom)
+                    GroupPage(width: area.size.width)
+                }
+            }
+        }
+    }
+}
+
+private extension PlaygroundModel {
+    /// Shows the group in its style, and says so.
+    func open(group: ScreenList.Group) {
+        choose(screenGroup: group.id)
+        let words = library.style(group.id) == nil ? group.spoken : "\(group.spoken), shown in \(style.name)"
+        AccessibilityNotification.Announcement(words).post()
+    }
+}
+
+/// The groups beside the page, as the component list is drawn.
+private struct ScreenGroups: View {
+    @Environment(PlaygroundModel.self) private var model
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ForEach(model.screens.groups) { group in
+                let isChosen = group.id == model.screenGroup.id
+                Button { model.open(group: group) } label: {
+                    HStack(spacing: 8) {
+                        Text(group.name).tool(isChosen ? .strong : .ui).frame(maxWidth: .infinity, alignment: .leading)
+                        Text(group.screens.count.formatted()).tool(.ui, .faint)
+                    }
+                    .frame(minHeight: ToolSize.touch)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(ToolPress(outset: 8))
+                .background { if isChosen { RoundedRectangle(cornerRadius: ToolSize.control).fill(ToolColor.fill).padding(.horizontal, -8) } }
+                .toolLine(.bottom)
+                .accessibilityLabel(group.spoken)
+                .accessibilityAddTraits(isChosen ? .isSelected : [])
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Screens of")
+    }
+}
+
+private struct ScreenGroupSelect: View {
+    @Environment(PlaygroundModel.self) private var model
+
+    var body: some View {
+        ToolSelect(
+            label: "Screens of", name: "Screens of", choices: model.screens.groups.map { ToolChoice(id: $0.id, name: "\($0.name) · \($0.screens.count)", spoken: $0.spoken) },
+            value: model.screenGroup.id
+        ) { id in
+            if let group = model.screens.groups.first(where: { $0.id == id }) { model.open(group: group) }
+        }
+        .tint(ToolColor.text)
+    }
+}
+
+/// The list of one group.
+private struct GroupPage: View {
+    /// Of the room it has.
+    let width: CGFloat
     @Environment(PlaygroundModel.self) private var model
 
     private var columns: Int { width >= ToolWindow.wide ? 2 : 1 }
 
     var body: some View {
-        PageScroll(savedAs: "screens") {
-            ForEach(SampleScreen.Group.allCases, id: \.self) { group in
-                let screens = SampleScreen.allCases.filter { $0.group == group }
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(group.rawValue).tool(.label, .faint).accessibilityAddTraits(.isHeader)
-                    ForEach(Array(stride(from: 0, to: screens.count, by: columns)), id: \.self) { start in
-                        HStack(alignment: .top, spacing: 32) {
-                            ForEach(0 ..< columns, id: \.self) { column in
-                                if start + column < screens.count { row(screens[start + column]) } else { Color.clear.frame(height: 1) }
-                            }
+        let group = model.screenGroup, screens = group.screens.filter { !$0.isWebOnly }
+        PageScroll(savedAs: "screens \(group.id)", spacing: 16) {
+            VStack(spacing: 0) {
+                ForEach(Array(stride(from: 0, to: screens.count, by: columns)), id: \.self) { start in
+                    HStack(alignment: .top, spacing: 32) {
+                        ForEach(0 ..< columns, id: \.self) { column in
+                            if start + column < screens.count { row(screens[start + column]) } else { Color.clear.frame(height: 1) }
                         }
-                        .fixedSize(horizontal: false, vertical: true)
                     }
+                    .fixedSize(horizontal: false, vertical: true)
                 }
-                .toolMargins()
             }
+            .toolMargins()
+            if let note = group.webOnlyNote { Text(note).tool(.body, .muted).toolMargins() }
         }
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        // Each group has its own place.
+        .id(group.id)
     }
 
-    private func row(_ screen: SampleScreen) -> some View {
+    private func row(_ screen: ScreenList.Screen) -> some View {
         Button { model.open(page: .screen(screen.id)) } label: {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 8) {
@@ -168,7 +188,7 @@ struct ScreensPage: View {
                         Text("Wide").tool(.caption, .muted).padding(.horizontal, 6).background(ToolColor.fill, in: RoundedRectangle(cornerRadius: 4))
                     }
                 }
-                Text(screen.summary).tool(.caption, .muted)
+                Text(SampleScreen(rawValue: screen.id)?.summary ?? "").tool(.caption, .muted)
                 if screen.hasWideForm, width < WindowRoom.wide {
                     Text("Its wide form needs a window at least 840 units wide").tool(.caption, .faint)
                 }
@@ -236,7 +256,7 @@ struct ScreenPage: View {
         }
     }
 
-    private func isInColumn(_ screen: SampleScreen) -> Bool { !screen.hasWideForm && width ?? 0 >= WindowRoom.column }
+    private func isInColumn(_ screen: SampleScreen) -> Bool { !(model.screens.screen(screen.id)?.hasWideForm ?? false) && width ?? 0 >= WindowRoom.column }
 
     private var edge: some View {
         Rectangle().strokeBorder(ToolColor.edge).allowsHitTesting(false).accessibilityHidden(true)

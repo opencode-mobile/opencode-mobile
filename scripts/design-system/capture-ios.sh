@@ -4,24 +4,22 @@
 #
 # Usage: scripts/design-system/capture-ios.sh --out <dir> [--styles a,b] [--modes light,dark] [--size phone|wide] [--no-glass] <page>...
 #
-# A page is a catalogue id, foundations, components, screens, compare, compare:<id>, compare:overview:b or
-# screen:<id>, where a screen is signIn, home, route, stats, settings, overlays, offline, photos, verify,
-# refLinear, refSpotify, refWise, refHex, refSpotifySearch, refSpotifyHome, refLinearReviews, refLinearIssues,
-# refWiseRecipients, refWiseHome, refLinearInbox, refWiseCurrency, saved, guide, walks, plan, refLinearHome or
-# refWiseInterest. With an overlay open at the start:
+# A page is a catalogue id, foundations, components, screens, screens:<group>, compare, compare:<id>, compare:overview:b
+# or screen:<id>. The ids and groups are in shared/design-system/screens.json; a screen that is webOnly there is drawn on
+# the web only, and the group of such a page still opens. With an overlay open at the start:
 # screen:overlays:<bottomSheet|dialog|menu|snackbar|tooltip>, screen:refHex:bottomSheet, screen:home:newRoute,
 # screen:home:saved, screen:stats:streak, screen:offline:map, screen:photos:viewer,
 # screen:refLinearInbox:newIssue or screen:saved:menu. Add @N to start N screenfuls down a long page (button@1). A screen starts at
 # its end with @1. In file names ":" becomes "-".
 # Default styles: all in the manifest. Default modes: light.
-# --size wide draws the wide form of saved and refLinearInbox on an 11-inch iPad on its side, with "-wide" after the
-# screen's name in the file name. That simulator is created when it is missing. Default size: phone.
+# --size wide draws a page on an 11-inch iPad on its side: a screen with a wide form, a list of screens or Compare. The
+# file name has "-wide" after the page's name. That simulator is created when it is missing. Default size: phone.
 # --no-glass draws every glass surface as its fallback, as iOS before 26 does, with "-fallback" after the page's name in
 # the file name.
 set -euo pipefail
 
 usage() {
-  sed -n 's/^# \{0,1\}//; 5,20p' "${BASH_SOURCE[0]}" >&2
+  sed -n 's/^# \{0,1\}//; 5,18p' "${BASH_SOURCE[0]}" >&2
   exit 2
 }
 
@@ -67,7 +65,7 @@ capture() {
       for mode in ${modes//,/ }; do
         token="${page}-${style}-${mode}-${RANDOM}"
         name="${page//:/-}"
-        if [[ "${size}" == "wide" ]]; then name="$(sed -E 's/^(screen-[A-Za-z]+)/\1-wide/' <<<"${name}")"; fi
+        if [[ "${size}" == "wide" ]]; then name="$(sed -E 's/^(screens?-[A-Za-z]+|screens|compare(-[A-Za-z]+)?)/\1-wide/' <<<"${name}")"; fi
         if [[ "${glass}" == "off" ]]; then name="${name}-fallback"; fi
         file="${out}/ios-${name}-${style}-${mode}.png"
         xcrun simctl launch --terminate-running-process "${SIMULATOR_UDID}" "${bundle_id}" \
@@ -118,11 +116,20 @@ while [[ "${1:-}" == --* ]]; do
   shift 2
 done
 [[ -n "${out}" && $# -gt 0 ]] || usage
+for page in "$@"; do
+  [[ "${page}" == screen:* ]] || continue
+  node -e '
+    const [file, page] = process.argv.slice(1), id = page.split(/[:@]/)[1];
+    const screen = JSON.parse(require("fs").readFileSync(file)).screens.find((s) => s.id === id);
+    const problem = !screen ? "is not in screens.json" : screen.webOnly ? "is drawn on the web only" : null;
+    if (problem) { console.error(`capture-ios: ${id} ${problem}`); process.exit(1); }' \
+    "${repo_root}/shared/design-system/screens.json" "${page}"
+done
 case "${size}" in
   phone) ;;
   wide)
     for page in "$@"; do
-      if [[ ! "${page}" =~ ^screen:(saved|refLinearInbox)([:@]|$) ]]; then
+      if [[ ! "${page}" =~ ^(screen:(saved|refLinearInbox)|screens|compare)([:@]|$) ]]; then
         echo "capture-ios: ${page} has no wide form" >&2
         exit 1
       fi

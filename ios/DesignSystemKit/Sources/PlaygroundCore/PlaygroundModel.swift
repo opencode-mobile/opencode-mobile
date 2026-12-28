@@ -6,6 +6,8 @@ import Observation
 /// What the playground shows and in which style. Launch arguments set the start:
 /// `-dsStyle hex -dsTheme indigo -dsMode dark -dsPage button`.
 ///
+/// The style, its theme and the group of screens are kept for the next start. A style or a page in the arguments goes first.
+///
 /// Style, theme and mode never change what is open or its identity, so everything done on a page stays.
 @MainActor
 @Observable
@@ -19,7 +21,15 @@ public final class PlaygroundModel {
         case screen(String)
     }
 
+    /// What is kept from one start to the next.
+    private enum Kept { static let style = "keptStyle", themes = "keptThemes", group = "keptScreenGroup" }
+
     public let library: DSLibrary
+    public let screens: ScreenList
+    /// The group the Screens area shows.
+    public private(set) var screenGroup: ScreenList.Group
+    /// Nil while captures are taken, which always start the same.
+    @ObservationIgnored private let kept: UserDefaults?
     public private(set) var style: DSStyle
     /// The theme each style was last shown in. A style that is not here shows its first.
     private var themes: [String: String]
@@ -58,18 +68,34 @@ public final class PlaygroundModel {
     public init(arguments: UserDefaults = .standard, library: DSLibrary = .shared, isBuilt: (String) -> Bool = { _ in true }) {
         self.library = library
         order = ComponentOrder(ComponentSearch("", in: library.catalog, isBuilt: isBuilt))
-        let style = arguments.string(forKey: "dsStyle").flatMap(library.style) ?? library.defaultStyle
+        let screens: ScreenList
+        do { screens = try ScreenList(library) } catch { fatalError("Playground: cannot read the bundled list of screens: \(error)") }
+        self.screens = screens
+        let isCapturing = arguments.string(forKey: "dsCaptureToken") != nil
+        self.isCapturing = isCapturing
+        let kept = isCapturing ? nil : arguments
+        self.kept = kept
+        let parts = (arguments.string(forKey: "dsPage") ?? "components").split(separator: "@")
+        let names = (parts.first ?? "").split(separator: ":").map(String.init)
+
+        // `screens:<group>` opens in the style of the group, and `screen:<id>` makes its group the one that is shown next.
+        let asked = names.count < 2 ? nil : names[0] == "screens" ? names[1] : names[0] == "screen" ? screens.screen(names[1])?.group : nil
+        func group(_ id: String?) -> ScreenList.Group? { screens.groups.first { $0.id == id } }
+        screenGroup = group(asked) ?? group(kept?.string(forKey: Kept.group)) ?? screens.groups[0]
+
+        let named = arguments.string(forKey: "dsStyle").flatMap(library.style)
+        let style = named ?? (names.first == "screens" ? asked.flatMap(library.style) : nil) ?? kept?.string(forKey: Kept.style).flatMap(library.style) ?? library.defaultStyle
         self.style = style
         let theme = arguments.string(forKey: "dsTheme").flatMap { id in style.themes.first { $0.id == id } }
-        themes = theme.map { [style.id: $0.id] } ?? [:]
-        isCapturing = arguments.string(forKey: "dsCaptureToken") != nil
+        var themes = named == nil ? kept?.dictionary(forKey: Kept.themes) as? [String: String] ?? [:] : [:]
+        themes = themes.filter { id, theme in library.style(id)?.themes.contains { $0.id == theme } ?? false }
+        if let theme { themes[style.id] = theme.id }
+        self.themes = themes
         wantsLandscape = arguments.string(forKey: "dsSize") == "wide"
         hidesGlass = arguments.string(forKey: "dsGlass") == "off"
         isDark = ["light": false, "dark": true][arguments.string(forKey: "dsMode") ?? ""]
         compare = CompareChoice(current: style.id, styles: library.styles.map(\.id))
 
-        let parts = (arguments.string(forKey: "dsPage") ?? "components").split(separator: "@")
-        let names = (parts.first ?? "").split(separator: ":").map(String.init)
         startScreenful = parts.count > 1 ? Int(parts[1]) ?? 0 : 0
         let name = names.first ?? ""
         startOverlay = name == "screen" && names.count > 2 ? names[2] : nil
@@ -77,12 +103,13 @@ public final class PlaygroundModel {
         switch name {
         case "screen" where names.count > 1:
             area = .screens
-            page = .screen(names[1])
+            // One that only the web draws opens its group, which says so.
+            page = screens.screen(names[1])?.isWebOnly == true ? nil : .screen(names[1])
         // `compare`, `compare:button` or `compare:overview:b`.
         case "compare":
             area = .compare
             if names.count > 1, names[1] != "overview" { compare.subject = names[1] }
-            compare.showsB = names.last == "b"
+            if names.last == "b" { compare.shown = .b }
         default:
             if let area = Area(rawValue: name) {
                 self.area = area
@@ -105,11 +132,13 @@ public final class PlaygroundModel {
     public func choose(theme: String, of style: DSStyle) {
         guard style.themes.contains(where: { $0.id == theme }) else { return }
         themes[style.id] = theme
+        kept?.set(themes, forKey: Kept.themes)
     }
 
     public func select(_ style: DSStyle) {
         self.style = style
-        compare.selectA(style.id)
+        kept?.set(style.id, forKey: Kept.style)
+        compare.choose(style.id, for: .a)
     }
 
     /// `isDarkNow` is what the page shows, which the system decides until this is used.
@@ -143,6 +172,15 @@ public final class PlaygroundModel {
     }
 
     // MARK: Sample screens
+
+    /// A group that follows the app of a style chooses that style too, in the theme it was last shown in. Choosing the group
+    /// that is shown brings its style back.
+    public func choose(screenGroup id: String) {
+        guard let group = screens.groups.first(where: { $0.id == id }) else { return }
+        screenGroup = group
+        kept?.set(id, forKey: Kept.group)
+        if let style = library.style(id) { select(style) }
+    }
 
     /// The identity of the open screen: everything done on it lasts as long as this stays the same.
     public var screenIdentity: String {

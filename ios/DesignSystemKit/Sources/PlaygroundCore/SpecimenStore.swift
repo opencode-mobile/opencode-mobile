@@ -2,7 +2,7 @@ import Observation
 
 /// What was done on one copy of the specimens: text typed, switches turned, things opened.
 ///
-/// It lives outside the views, so Compare can show it in another style and take a copy of it.
+/// It lives outside the views, so Compare can show it in two styles.
 @MainActor
 public final class SpecimenStore {
     @Observable
@@ -12,8 +12,8 @@ public final class SpecimenStore {
     }
 
     private var boxes: [String: Box] = [:]
-    /// Whether anything was done here since it was made.
-    public private(set) var isEdited = false
+    /// The side of Compare that the last change was made on. The other one follows it at once.
+    public private(set) var hand: Int?
 
     public init() {}
 
@@ -26,15 +26,8 @@ public final class SpecimenStore {
         return box.value as? Value ?? initial
     }
 
-    public func set(_ value: some Any, at place: String) {
-        isEdited = true
+    public func set(_ value: some Any, at place: String, by hand: Int? = nil) {
+        self.hand = hand
         if let box = boxes[place] { box.value = value } else { boxes[place] = Box(value) }
-    }
-
-    /// The same values, which go their own way from here on.
-    func copy() -> SpecimenStore {
-        let copy = SpecimenStore()
-        copy.boxes = boxes.mapValues { Box($0.value) }
-        return copy
     }
 }

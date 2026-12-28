@@ -13,7 +13,7 @@ struct TalkScreen: View {
         DSScreenScaffold(placement: .center) {
             VStack(alignment: .leading, spacing: theme.space.xl) {
                 ScreenColumn {
-                    DSText("Waiting for you · Login screen rewrite", role: .caption, tone: .subtle)
+                    DSText("Waiting for you · Login screen rewrite", role: .caption, tone: .muted)
                     DSText("The auth tests need a clean database. Waiting for your approval.", role: .display)
                     DSText("Next: Then run the auth tests.", tone: .muted)
                 }
@@ -23,7 +23,7 @@ struct TalkScreen: View {
                     DSLink("Details", emphasis: .quiet, trailingIcon: .chevronRight) { notices.tap("Details") }
                 } end: {
                     DSIcon(.refresh, size: .small, tone: .muted)
-                    DSText("now", role: .code, tone: .subtle)
+                    DSText("now", role: .code, tone: .muted)
                 }
                 DSInlineNotice(
                     title: "Approval needed", body: "bun run db:reset, bun test auth", tone: .warning, action: .link, actionLabel: "Review"
@@ -64,7 +64,7 @@ private struct PermissionRequest: View {
         ScreenGroup {
             DSText("Run a command", tone: .muted)
             DSCodeSnippet("bun run db:reset\nbun test auth", kind: .block, copyLabel: "Copy", copiedLabel: "Copied")
-            DSText("Always allows bun * in this project, from now on.", role: .caption, tone: .subtle)
+            DSText("Always allows bun * in this project, from now on.", role: .caption, tone: .muted)
             DSActionTile(.mic, label: "Say what to do instead", layout: .inline) { onSpeak() }
         }
     }

@@ -84,14 +84,17 @@ public struct ToolMenuLabel: View {
 /// One of a list of names, by id.
 public struct ToolChoice: Identifiable, Equatable, Sendable {
     public let id, name: String
+    /// What VoiceOver reads.
+    let spoken: String
 
-    public init(id: String, name: String) {
+    public init(id: String, name: String, spoken: String? = nil) {
         self.id = id
         self.name = name
+        self.spoken = spoken ?? name
     }
 }
 
-/// A menu of the system with the chosen one marked.
+/// A menu of the system with the chosen one marked. Choosing that one again counts too.
 ///
 /// `reach` is how much more room a finger gets above and below the label. A menu only opens inside its own frame.
 public struct ToolMenu<Label: View>: View {
@@ -116,11 +119,9 @@ public struct ToolMenu<Label: View>: View {
 
     public var body: some View {
         Menu {
-            Picker(title, selection: Binding { chosen } set: { choose($0) }) {
-                ForEach(choices) { Text($0.name).tag($0.id) }
+            ForEach(choices) { choice in
+                Toggle(choice.name, isOn: Binding { choice.id == chosen } set: { _ in choose(choice.id) }).accessibilityLabel(choice.spoken)
             }
-            .pickerStyle(.inline)
-            .labelsHidden()
         } label: {
             label.padding(.top, reach.top).padding(.bottom, reach.bottom).contentShape(Rectangle())
         }
@@ -129,7 +130,36 @@ public struct ToolMenu<Label: View>: View {
         .padding(.top, -reach.top)
         .padding(.bottom, -reach.bottom)
         .accessibilityLabel(title)
-        .accessibilityValue(choices.first { $0.id == chosen }?.name ?? "")
+        .accessibilityValue(choices.first { $0.id == chosen }?.spoken ?? "")
+    }
+}
+
+/// A name and a field with a line round it that opens a menu.
+public struct ToolSelect: View {
+    private let label, name, value: String
+    private let choices: [ToolChoice]
+    private let choose: (String) -> Void
+
+    /// `name` is what VoiceOver reads for `label`.
+    public init(label: String, name: String, choices: [ToolChoice], value: String, choose: @escaping (String) -> Void) {
+        self.label = label
+        self.name = name
+        self.choices = choices
+        self.value = value
+        self.choose = choose
+    }
+
+    public var body: some View {
+        HStack(spacing: 8) {
+            Text(label).tool(.ui, .faint).accessibilityHidden(true)
+            ToolMenu(name, choices: choices, chosen: value, choose: choose) {
+                ToolMenuLabel(choices.first { $0.id == value }?.name ?? value)
+                    .padding(.horizontal, 10)
+                    .frame(minHeight: 32)
+                    .overlay { RoundedRectangle(cornerRadius: ToolSize.control).strokeBorder(ToolColor.edge) }
+            }
+        }
+        .fixedSize()
     }
 }
 

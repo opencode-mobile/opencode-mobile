@@ -1,82 +1,69 @@
-/// The two styles a narrow Compare page switches between, and what it compares.
+/// The two styles Compare shows, and what it shows of them.
 ///
-/// Every style has its own specimens in the columns of a wide page. A narrow page opens with those of the style it
-/// shows and works on a copy, which A and B share. Back in columns, the style shown last gets that copy if anything
-/// was done on it. All the others are as they were left.
+/// A and B are one page seen in two styles: what is done on the specimens is there once, however wide the page is and
+/// whatever styles are chosen.
 @MainActor
 public struct CompareChoice {
+    public enum Side: Int, CaseIterable, Sendable { case a, b }
+
     public private(set) var a: String
     public private(set) var b: String
-    public var showsB = false {
-        didSet { shownChanged(from: oldValue ? b : a) }
+    /// Which of the two a narrow page shows.
+    public var shown = Side.a {
+        didSet { if shown != oldValue, !isWide { isTurned.toggle() } }
     }
 
-    /// Whether the page shows columns.
-    public var isWide = false {
-        didSet { if isWide != oldValue { layoutChanged() } }
-    }
+    /// Whether the page shows both.
+    public var isWide = false
 
     /// A component id, or nil for the overview.
     public var subject: String? {
         didSet { if subject != oldValue { startAgain() } }
     }
 
-    private var places: [String: Int]
-    private var columns: [String: SpecimenStore] = [:]
-    private var narrow = SpecimenStore()
+    /// What was done on the specimens.
+    public private(set) var store = SpecimenStore()
+
+    private let styles: [String]
+    private var isTurned = false
 
     /// A is the current style, B the next in the list.
     public init(current: String, styles: [String]) {
+        self.styles = styles
         a = current
-        let place = styles.firstIndex(of: current) ?? 0
-        b = styles.isEmpty ? current : styles[(place + 1) % styles.count]
-        places = Dictionary(uniqueKeysWithValues: styles.enumerated().map { ($1, $0) })
-        startAgain()
+        b = current
+        step(.b, by: 1)
     }
 
-    public var shown: String { showsB ? b : a }
+    public func style(of side: Side) -> String { side == .a ? a : b }
 
-    /// What was done on the specimens that `style` shows.
-    public func store(of style: String) -> SpecimenStore { isWide ? columns[style] ?? narrow : narrow }
+    /// The sides on the page, from the start.
+    public var sides: [Side] { isWide ? Side.allCases : [shown] }
 
-    /// The identity of the views `style` is drawn with. A narrow page draws A and B with the same ones, so what a
-    /// component keeps to itself, such as the place of the cursor, stays too.
-    public func views(of style: String) -> Int { places[style] ?? 0 }
+    /// The identity of the views a side is drawn with. A narrow page draws A and B with the same ones, so what a component
+    /// keeps to itself, such as the place of the cursor, stays too.
+    public func views(of side: Side) -> Int { isTurned ? 1 - side.rawValue : side.rawValue }
 
     /// Choosing the style the other one has swaps the two.
-    public mutating func selectA(_ style: String) {
-        let old = shown
-        if style == b { b = a }
-        a = style
-        shownChanged(from: old)
-    }
-
-    public mutating func selectB(_ style: String) {
-        let old = shown
-        if style == a { a = b }
-        b = style
-        shownChanged(from: old)
-    }
-
-    /// Every specimen is in its first state again.
-    public mutating func startAgain() {
-        columns = places.mapValues { _ in SpecimenStore() }
-        narrow = SpecimenStore()
-    }
-
-    private mutating func layoutChanged() {
-        if isWide {
-            if narrow.isEdited { columns[shown] = narrow }
-        } else {
-            narrow = columns[shown]?.copy() ?? SpecimenStore()
+    public mutating func choose(_ style: String, for side: Side) {
+        switch side {
+        case .a:
+            if style == b { b = a }
+            a = style
+        case .b:
+            if style == a { a = b }
+            b = style
         }
     }
 
-    /// On a narrow page the views go on to the style that is shown now.
-    private mutating func shownChanged(from old: String) {
-        guard !isWide, old != shown else { return }
-        let views = places[old]
-        places[old] = places[shown]
-        places[shown] = views
+    /// Goes through the styles in their order, round the end, and passes over the one the other side has.
+    public mutating func step(_ side: Side, by step: Int) {
+        let other = style(of: side == .a ? .b : .a), left = styles.filter { $0 != other || $0 == style(of: side) }
+        guard let place = left.firstIndex(of: style(of: side)) else { return }
+        let next = left[(place + step % left.count + left.count) % left.count]
+        if side == .a { a = next } else { b = next }
     }
+
+    /// Every specimen is in its first state again.
+    public mutating func startAgain() { store = SpecimenStore() }
 }
