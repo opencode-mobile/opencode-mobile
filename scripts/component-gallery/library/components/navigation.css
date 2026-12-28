@@ -226,6 +226,10 @@
 .ds-root .ds-floatingDock[data-set-labels="below"] > .ds-iconButton { --side: var(--ds-size-iconMd); flex: 1 1 0; gap: var(--ds-space-xxs); justify-content: center; min-block-size: var(--ds-size-touch); padding-inline: var(--ds-space-xs); border-radius: var(--ds-floatingDock-radius); }
 .ds-root .ds-floatingDock[data-set-labels="below"] > .ds-iconButton > .ds-iconButton-shape > .ds-glyph { width: var(--ds-size-iconMd); height: var(--ds-size-iconMd); }
 .ds-root .ds-floatingDock[data-set-labels="below"] > .ds-iconButton > :is(.ds-iconButton-shape, .ds-iconButton-label) { color: inherit; }
+.ds-floatingDock > .ds-iconButton > .ds-iconButton-label { overflow-wrap: normal; }
+/* No room for the words: they keep their size out of sight, so that it shows when there is room again. */
+.ds-floatingDock[data-tight] > .ds-iconButton { position: relative; }
+.ds-floatingDock[data-tight] > .ds-iconButton > .ds-iconButton-label { position: absolute; inset-block-end: 0; inset-inline: var(--ds-space-xs); clip-path: inset(50%); }
 .ds-floatingDock[data-set-width="fill"] { display: flex; inline-size: 100%; }
 .ds-floatingDock[data-set-width="fill"] > .ds-iconButton { flex: 1 1 0; }
 .ds-root .ds-floatingDock[data-set-fill="primary"] > .ds-iconButton[data-emphasis="primary"] { background-color: var(--ds-color-onPrimary); color: var(--ds-ink-primary); }
