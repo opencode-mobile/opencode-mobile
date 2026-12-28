@@ -5,7 +5,7 @@ struct DSFieldLook {
     enum Field: String, CaseIterable { case outlined, filled, underlined, inverse }
 
     let field: Field
-    let radius: CGFloat
+    private(set) var radius: CGFloat
     let stroke: CGFloat
     let focusStroke: CGFloat
     let height: CGFloat
@@ -36,6 +36,13 @@ struct DSFieldLook {
         )
     }
 
+    /// With a part at its end the field can get two lines high. Then it has the corners of one line.
+    func holding(_ trailing: DSEndPart?) -> DSFieldLook {
+        var look = self
+        if trailing != nil { look.radius = min(radius, height / 2) }
+        return look
+    }
+
     private init(
         _ style: DSComponentStyle, field: Field, focusStroke: CGFloat, padX: CGFloat, text: DSTextStyle,
         radius radiusKey: String = "radius", height heightKey: String = "height"
@@ -63,6 +70,8 @@ struct DSFieldStatus {
     var isError = false
     var isReadOnly = false
     var isPressed = false
+    /// Its content fades by itself, since something in it does not.
+    var fadesApart = false
 }
 
 extension View {
@@ -92,6 +101,10 @@ private struct DSFieldFrame: ViewModifier {
     let status: DSFieldStatus
     @DSFieldTheme private var theme
     @Environment(\.dsTheme) private var outside
+    @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.dsSkipsDimming) private var skipsDimming
+
+    private var strength: Double { status.fadesApart && !isEnabled && !skipsDimming ? theme.state.disabledOpacity : 1 }
 
     func body(content: Content) -> some View {
         let width = lineWidth
@@ -102,6 +115,7 @@ private struct DSFieldFrame: ViewModifier {
                 if width > 0 {
                     DSFieldLine(radius: look.radius, isUnderline: look.field == .underlined, width: width)
                         .stroke(lineColor, style: StrokeStyle(lineWidth: width, dash: status.isReadOnly ? [width * 3, width * 3] : []))
+                        .opacity(strength)
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
                 }
@@ -117,6 +131,12 @@ private struct DSFieldFrame: ViewModifier {
     }
 
     private var fill: DSFillStyle {
+        var fill = wholeFill
+        if strength < 1 { fill.background = fill.background?.opacity(strength) }
+        return fill
+    }
+
+    private var wholeFill: DSFillStyle {
         guard !status.isReadOnly else { return theme.fill(.ghost) }
         return switch look.field {
         case .outlined: (look.isGround ? theme.grounds : theme).fill(.surface)

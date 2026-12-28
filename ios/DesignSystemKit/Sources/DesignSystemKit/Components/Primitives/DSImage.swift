@@ -19,6 +19,7 @@ public struct DSImage: View {
     @Environment(\.dsIsCardMedia) private var isCardMedia
     @Environment(\.dsLeadsRow) private var leadsRow
     @Environment(\.dsFillsFrame) private var fillsFrame
+    @Environment(\.dsRowPicture) private var rowPicture
 
     /// `cornerCap` keeps a small picture from looking round: its corners are the style's, up to that step.
     public init(
@@ -44,12 +45,12 @@ public struct DSImage: View {
         DSImageLoader(source: source) { framed($0) }
             // The card already draws the outline around its picture.
             .dsBox(DSBox(
-                theme.fill(.sunken, stroke: isCardMedia ? 0 : style.stroke("stroke")),
+                rowPicture?.isWide == true && fit == .contain ? .plain(theme.colors.text) : theme.fill(.sunken, stroke: isCardMedia ? 0 : style.stroke("stroke")),
                 radius: isCardMedia ? 0 : radius(style),
                 clipsContent: true
             ))
             .preference(key: DSPictureRadius.self, value: isCardMedia ? 0 : radius(style))
-            .frame(width: leadsRow ? theme.size.controlLg : nil)
+            .frame(width: rowPicture?.size.width ?? (leadsRow ? theme.size.controlLg : nil))
             // VoiceOver outlines what shows, not what `cover` cuts off.
             .contentShape(.accessibility, Rectangle())
             .accessibilityElement(children: .ignore)
@@ -61,13 +62,15 @@ public struct DSImage: View {
     /// A large radius would make a circle of a row's small picture.
     private func radius(_ style: DSComponentStyle) -> CGFloat {
         if let corners { return corners }
-        let cap = cornerCap ?? (leadsRow ? .sm : nil)
+        let cap = cornerCap ?? (leadsRow || rowPicture != nil ? .sm : nil)
         return cap.map { min(style.radius("radius"), theme.shape[$0]) } ?? style.radius("radius")
     }
 
     @ViewBuilder private func framed(_ phase: DSImagePhase) -> some View {
         if fillsFrame {
             Color.clear.overlay { inside(phase) }
+        } else if let rowPicture {
+            Color.clear.frame(width: rowPicture.size.width, height: rowPicture.size.height).overlay { inside(phase) }
         } else if let aspect {
             Color.clear.aspectRatio(aspect, contentMode: .fit).overlay { inside(phase) }
         } else if case .loaded = phase {
@@ -81,7 +84,7 @@ public struct DSImage: View {
         switch phase {
         case let .loaded(image):
             // Clipping hides what `cover` cuts off but leaves it touchable, over whatever is beside the picture.
-            image.resizable().aspectRatio(contentMode: fit == .cover && (aspect != nil || fillsFrame) ? .fill : .fit).allowsHitTesting(false)
+            image.resizable().aspectRatio(contentMode: fit == .cover && (aspect != nil || fillsFrame || rowPicture != nil) ? .fill : .fit).allowsHitTesting(false)
         case .loading: DSPulse { DSIcon(placeholder, size: .large, tone: .muted) }
         case .failed: DSIcon(.warning, size: .large, tone: .danger)
         }
@@ -97,7 +100,17 @@ public struct DSImage: View {
     }
 }
 
+/// The size of a picture that a List Item decides.
+struct DSRowPicture {
+    let size: CGSize
+    /// Wider than it is high.
+    var isWide = false
+    /// At the start of the row, where an Avatar follows it as well.
+    var leads = false
+}
+
 extension EnvironmentValues {
+    @Entry var dsRowPicture: DSRowPicture?
     /// Set by a Card on the picture at its top.
     @Entry var dsIsCardMedia = false
     /// Set by a Media Header, which decides itself how tall its picture is.

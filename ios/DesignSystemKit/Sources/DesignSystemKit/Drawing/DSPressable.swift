@@ -40,6 +40,8 @@ public struct DSTouchTarget: Shape {
     let minimum: CGFloat
     /// How far it may grow past each side, so targets that lie close together meet halfway.
     let reach: CGSize
+    /// The same towards the start, when that differs.
+    var startReach: CGFloat?
 
     public init(minimum: CGFloat, reach: CGSize = .dsUnlimited) {
         self.minimum = minimum
@@ -48,7 +50,9 @@ public struct DSTouchTarget: Shape {
 
     public func path(in rect: CGRect) -> Path {
         func growth(_ length: CGFloat, _ limit: CGFloat) -> CGFloat { max(0, min(limit, (minimum - length) / 2)) }
-        return Path(rect.insetBy(dx: -growth(rect.width, reach.width), dy: -growth(rect.height, reach.height)))
+        let end = growth(rect.width, reach.width), tall = growth(rect.height, reach.height)
+        let start = startReach.map { max(0, min($0, minimum - rect.width - end)) } ?? end
+        return Path(CGRect(x: rect.minX - start, y: rect.minY - tall, width: rect.width + start + end, height: rect.height + tall * 2))
     }
 }
 
@@ -59,9 +63,12 @@ public extension CGSize {
 private struct DSTouchTargetModifier: ViewModifier {
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsTouchReach) private var reach
+    @Environment(\.dsTouchReachStart) private var startReach
 
     func body(content: Content) -> some View {
-        content.contentShape(DSTouchTarget(minimum: theme.size.touch, reach: reach))
+        var target = DSTouchTarget(minimum: theme.size.touch, reach: reach)
+        target.startReach = startReach
+        return content.contentShape(target)
     }
 }
 
@@ -121,11 +128,12 @@ private struct DSFocusRingModifier: ViewModifier {
     let isFocused: Bool
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsPreviewState) private var previewState
+    @Environment(\.dsRingIsInside) private var isInside
 
     func body(content: Content) -> some View {
         content.overlay {
             if isFocused || previewState == .focused {
-                let outset = theme.state.focusOffset + theme.state.focusWidth
+                let outset = isInside ? 0 : theme.state.focusOffset + theme.state.focusWidth
                 DSBoxShape(radius: radius == 0 ? 0 : radius + outset, squareEdges: squareEdges)
                     .strokeBorder(theme.component("focusRing").color("color"), lineWidth: theme.state.focusWidth)
                     .padding(-outset)

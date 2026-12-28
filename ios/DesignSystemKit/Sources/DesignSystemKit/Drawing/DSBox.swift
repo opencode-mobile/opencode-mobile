@@ -110,6 +110,8 @@ struct DSBoxModifier: ViewModifier {
             .underline(box.fill.isUnderlined)
             .foregroundStyle(box.fill.content)
             .environment(\.dsContentColor, box.fill.content)
+            .environment(\.dsGlyphSide, nil)
+            .environment(\.dsGlyphInk, nil)
             .dsStands(in: box, isPressed: isPressed)
             .environment(\.dsOver, nil)
             .background {

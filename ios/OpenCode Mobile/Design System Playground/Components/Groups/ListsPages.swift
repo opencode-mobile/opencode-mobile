@@ -5,7 +5,7 @@ import SwiftUI
 /// Pages of the `lists` group, by catalogue id. Tables, trees and lists to put in order are in `ListsOrderPages.swift`.
 enum ListsPages {
     static let pages: [String: SpecimenPage] = [
-        "listItem": .wide(extra: [together, ownContent]) { ListItemSample(props: $0) },
+        "listItem": .wide(extra: [together, ownContent] + RowExamples.extra, settings: RowExamples.settings) { ListItemSample(props: $0) },
         "listGroup": .wide(extra: [
             ExtraBlock("rows of values", ExtraItem("Key Value Row", isWide: true) {
                 DSListGroup(header: "Booking") {
@@ -119,10 +119,14 @@ private struct ListItemSample: View {
     @SpecimenValue private var isChecked = false
 
     var body: some View {
-        let leading: DSListItemLeading = props.variant("leading"), trailing: DSListItemTrailing = props.variant("trailing")
+        let size: DSListItemLeadingSize = props.variant("leadingSize"), toneOf: DSListItemToneOf = props.variant("toneOf")
+        // A size shows on a picture, and a tone of the row on more than a title.
+        let leading: DSListItemLeading = size != .regular ? .avatar : toneOf == .row ? .icon : props.variant("leading")
+        let trailing: DSListItemTrailing = toneOf == .row ? .chevron : props.variant("trailing"), tone: DSListItemTone = props.variant("tone")
         DSListItem(
             "Morning walk", subtitle: "Along the river and back over the old bridge, before the shops open and the paths fill up.",
-            lines: props.variant("lines"), leading: leading, trailing: trailing, isSelected: props.state == "selected",
+            lines: props.variant("lines"), leading: leading, trailing: trailing,
+            leadingSize: size, tone: toneOf == .row && tone == .default ? .danger : tone, toneOf: toneOf, isSelected: props.state == "selected",
             action: { if leading == .control { isChecked.toggle() } else if trailing == .control { isOn.toggle() } }
         ) {
             switch leading {

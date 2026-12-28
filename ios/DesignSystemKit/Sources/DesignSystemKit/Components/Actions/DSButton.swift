@@ -25,6 +25,7 @@ public struct DSButton: View {
     @Environment(\.dsBarButtonHeight) private var barHeight
     @Environment(\.dsKeepsGlyphColor) private var isInBar
     @Environment(\.dsContentColor) private var contentColor
+    @Environment(\.dsEndPlace) private var endPlace
     @Environment(\.dsTheme) private var theme
 
     public init(
@@ -53,12 +54,13 @@ public struct DSButton: View {
     private var size: Size { ownSize == .mini && isInBar ? .compact : ownSize }
 
     private func height(_ style: DSComponentStyle) -> CGFloat {
-        switch size {
+        let height = switch size {
         case .regular: style.size("height")
         case .compact: barHeight ?? style.size("heightCompact")
         case .medium: style.size("heightMedium")
         case .mini: style.size("heightMini")
         }
+        return min(height, endPlace?.cap ?? height)
     }
 
     @Environment(\.dsOver) private var over
@@ -68,8 +70,9 @@ public struct DSButton: View {
         let isMini = size == .mini
         let iconSize: DSIcon.Size = size == .regular || size == .medium ? .medium : .small
         let text = isMini ? theme.type.labelSmall : style.text("text")
+        let padX = isMini ? theme.space.sm : style.space("padX"), box = box(style), tall = height(style)
         Button { if !isLoading { action() } } label: {
-            let height = height(style)
+            let height = tall
             let words = HStack(spacing: isMini ? theme.space.xs : theme.space.sm) {
                 if let leadingIcon { icon(leadingIcon, iconSize) }
                 DSWholeWords {
@@ -83,10 +86,22 @@ public struct DSButton: View {
             }
             .opacity(isLoading ? 0 : 1)
             .overlay { if isLoading { DSSpinner(size: iconSize == .medium ? .medium : .small) } }
-            .padding(.horizontal, isMini ? theme.space.sm : style.space("padX"))
+            .padding(.horizontal, padX)
             .padding(.vertical, isMini ? theme.space.xxs : theme.space.xs)
             .frame(maxWidth: width == .fill ? .infinity : nil, minHeight: height, maxHeight: fillsHeight ? .infinity : nil)
-            if let barGlyph, let glyph = leadingIcon ?? trailingIcon {
+            if endPlace != nil, let glyph = leadingIcon ?? trailingIcon {
+                let side = isMini ? DSIcon.miniSide : iconSize.length(theme)
+                DSDroppedLabel {
+                    words
+                    // A bare one keeps the word's padding after it, so that either ends where the text would.
+                    icon(glyph, iconSize).opacity(isLoading ? 0 : 1)
+                        .overlay { if isLoading { DSSpinner(size: .small) } }
+                        .frame(minWidth: box.fill.isBare ? nil : height, minHeight: height)
+                        .padding(.leading, box.fill.isBare ? max(0, (height - side) / 2) : 0)
+                        .padding(.trailing, box.fill.isBare ? padX : 0)
+                }
+                .clipped()
+            } else if let barGlyph, let glyph = leadingIcon ?? trailingIcon {
                 DSDroppedLabel {
                     words
                     DSIcon(glyph, size: barGlyph).opacity(isLoading ? 0 : 1)
@@ -98,9 +113,10 @@ public struct DSButton: View {
                 words
             }
         }
-        .buttonStyle(.dsPressable(box(style)))
+        .buttonStyle(.dsPressable(box))
         .dsLoading(isLoading)
         .accessibilityLabel(label)
+        .dsStands(in: endPlace, height: tall, isBare: box.fill.isBare, inset: padX)
         .layoutValue(key: DSHasLabel.self, value: true)
         .layoutValue(key: DSLabelDrop.self, value: leadingIcon ?? trailingIcon == nil ? nil : emphasis == .primary ? .last : .first)
     }
@@ -134,7 +150,7 @@ public struct DSButton: View {
         case .tertiary: inked(theme.fill(style.fill("tertiaryFill")), style, "tertiaryColor")
         case .danger: theme.fill(style.fill("dangerFill"), tone: .danger, stroke: stroke)
         }
-        var box = DSBox(fill, radius: style.radius("radius"), elevation: style.elevation("elevation"))
+        var box = DSBox(endPlace?.ink.map { fill.background == nil ? fill.withContent($0) : fill } ?? fill, radius: style.radius("radius"), elevation: style.elevation("elevation"))
         box.squareEdges = squareEdges
         box.isBare = emphasis == .tertiary
         return box

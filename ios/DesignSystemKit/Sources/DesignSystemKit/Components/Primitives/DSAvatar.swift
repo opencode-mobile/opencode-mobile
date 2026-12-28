@@ -10,7 +10,7 @@ public struct DSAvatar: View {
     public enum Content: String, CaseIterable, Sendable { case initials, icon, image }
 
     private let initials: String
-    private let size: Size
+    private let ownSize: Size
     private let content: Content
     private let glyph: DSGlyph
     private let source: DSImageSource?
@@ -18,6 +18,7 @@ public struct DSAvatar: View {
     private let badge: DSBadge?
     private let badgePlace: BadgePlace
     @Environment(\.dsTheme) private var theme
+    @Environment(\.dsRowPicture) private var rowPicture
 
     /// `badge` marks something new on the edge of the avatar. VoiceOver says its label after that of the avatar.
     public init(
@@ -31,7 +32,7 @@ public struct DSAvatar: View {
         badgePlace: BadgePlace = .top
     ) {
         self.initials = initials
-        self.size = size
+        ownSize = size
         self.content = content
         self.glyph = glyph
         self.source = source
@@ -52,6 +53,12 @@ public struct DSAvatar: View {
             .accessibilityHidden(label == nil && shownBadge?.label == nil)
             // Where the edge of a round one is, in every style.
             .dsBadge(shownBadge, DSBadgeSpot(kind: .edge(radius: side / 2), place: badgePlace))
+    }
+
+    /// In the leading place of a List Item with a size for it, as tall as a picture there.
+    private var size: Size {
+        guard let rowPicture, rowPicture.leads else { return ownSize }
+        return rowPicture.isWide ? .large : .xl
     }
 
     private var shownBadge: DSBadge? { [.tiny, .mini].contains(size) ? nil : badge }

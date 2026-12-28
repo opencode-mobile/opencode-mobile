@@ -11,13 +11,17 @@ enum SampleBadges {
 
 /// Glyphs the playground brings itself, as an app would.
 enum PlaygroundGlyphs {
-    static let tent = DSGlyph.own("app.playground.tent")
-    static let drop = DSGlyph.own("app.playground.drop")
+    static let scooter = DSGlyph.own("app.scooter")
+    static let compass = DSGlyph.own("app.compass")
 
     static func register() {
         do {
-            try DSGlyph.register(tent.rawValue, paths: ["M3 20 12 4l9 16Z", "M12 20l-3 0 3-6 3 6Z"], isSolid: true)
-            try DSGlyph.register(drop.rawValue, paths: ["M12 2c4 5 7 8.500 7 12a7 7 0 0 1-14 0c0-3.500 3-7 7-12Z", "M12 10c-2 2.500-3 3.500-3 5a3 3 0 0 0 6 0c0-1.500-1-2.500-3-5Z"], isShape: true)
+            try DSGlyph.register(
+                scooter.rawValue,
+                paths: ["M3 17.5a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0", "M16 17.5a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0", "M8 17.5h5a5.5 5.5 0 0 1 4.8-5.4", "M13.5 4.5H16l2.2 10.5"],
+                mirrors: true, isSolid: true, filled: [0, 1]
+            )
+            try DSGlyph.register(compass.rawValue, paths: ["M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20z", "M16.5 7.5l-3 6l-6 3l3-6z"], isShape: true)
         } catch {
             assertionFailure("Playground: \(error)")
         }

@@ -2,7 +2,14 @@ import SwiftUI
 
 public enum DSListItemLines: String, CaseIterable, Sendable { case one, two, three }
 public enum DSListItemLeading: String, CaseIterable, Sendable { case none, icon, avatar, control }
-private enum DSListItemIconContainer: String, CaseIterable { case none, tonal, outline }
+private enum DSListItemIconContainer: String, CaseIterable { case none, tonal, outline, solid }
+private enum DSListItemTrailingAlign: String, CaseIterable { case auto, title, center }
+/// The size of a picture or an Avatar at the start. `wide` is for a picture that is wider than it is high. All rows of a list have the same one.
+public enum DSListItemLeadingSize: String, CaseIterable, Sendable { case regular, large, wide }
+/// The colour of the title. It repeats what the words say, which VoiceOver does not hear from a colour.
+public enum DSListItemTone: String, CaseIterable, Sendable { case `default`, muted, accent, danger }
+/// Whether `tone` colours only the title, or the leading icon, the value and the chevron as well.
+public enum DSListItemToneOf: String, CaseIterable, Sendable { case title, row }
 public enum DSListItemTrailing: String, CaseIterable, Sendable { case none, chevron, value, control, badge }
 
 /// One row with a title and optional leading and trailing content.
@@ -19,6 +26,9 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
     public typealias Lines = DSListItemLines
     public typealias Leading = DSListItemLeading
     public typealias Trailing = DSListItemTrailing
+    public typealias LeadingSize = DSListItemLeadingSize
+    public typealias Tone = DSListItemTone
+    public typealias ToneOf = DSListItemToneOf
 
     private let title: String
     private let titleIcon: DSGlyph?
@@ -27,6 +37,9 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
     private let lines: Lines
     private let leading: Leading
     private let trailing: Trailing
+    private let leadingSize: LeadingSize
+    private let tone: Tone
+    private let toneOf: ToneOf
     private let look: DSListItemLook?
     private let controlIsSeparate: Bool
     private let isMarkedSelected: Bool
@@ -40,6 +53,7 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
     @Environment(\.dsSheetMargin) private var sheetMargin
     @Environment(\.dsPaneIsAlone) private var paneIsAlone
     @Environment(\.dsRowIsFlush) private var isFlush
+    @DSTextScale private var lineHeight
 
     /// `isSelected` shows in the first pane of a Split Pane only while the second one is beside it.
     /// `titleIcon` marks the title, such as a checked account; its label is read after the title.
@@ -51,6 +65,9 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
         lines: Lines = .one,
         leading: Leading = .none,
         trailing: Trailing = .none,
+        leadingSize: LeadingSize = .regular,
+        tone: Tone = .default,
+        toneOf: ToneOf = .title,
         look: DSListItemLook? = nil,
         controlIsSeparate: Bool = false,
         isSelected: Bool = false,
@@ -65,6 +82,9 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
         self.lines = lines
         self.leading = leading
         self.trailing = trailing
+        self.leadingSize = leadingSize
+        self.tone = tone
+        self.toneOf = toneOf
         self.look = look
         self.controlIsSeparate = controlIsSeparate
         isMarkedSelected = isSelected
@@ -120,28 +140,34 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
 
     private func row(_ style: DSComponentStyle, _ chrome: DSRowChrome) -> some View {
         let quiet = chrome.selection == .tonal ? chrome.fill.content : theme.colors.textMuted
-        return DSRowParts(space: theme.space, lead: lines == .three ? .top : .center, isTop: lines == .three) {
+        let rowInk = rowTone(chrome, .word), column = style.size("leadingColumn", or: "auto")
+        return DSRowParts(space: theme.space, lead: lines == .three ? .top : .center, isTop: lines == .three, end: end(style)) {
             Group {
                 switch leading {
                 case .none: EmptyView()
                 // Beside a control, a press on the picture belongs to the area behind the row.
                 case .icon:
-                    icon(style.option("iconContainer", as: DSListItemIconContainer.self), chrome, quiet).allowsHitTesting(!holdsControl)
+                    icon(style, chrome, quiet).allowsHitTesting(!holdsControl)
                         .environment(\.dsIsChosenOnGlass, theme.isOnGlass && chrome.selection == .text)
-                case .avatar: slot(leadingContent, chrome.fill.content, gap: theme.space.xs).environment(\.dsLeadsRow, true).allowsHitTesting(!holdsControl)
+                case .avatar:
+                    slot(leadingContent, chrome.fill.content, gap: theme.space.xs).environment(\.dsLeadsRow, true).environment(\.dsRowPicture, leadingPicture)
+                        .frame(minWidth: leadingPicture?.size.width, alignment: .leading).allowsHitTesting(!holdsControl)
                 case .control: slot(leadingContent, quiet, namesControl: !controlIsSeparate).environment(\.dsLeadsRow, true)
                 }
             }
+            .frame(minWidth: column, alignment: .leading)
             .layoutValue(key: DSRowPart.self, value: .leading)
             text(style, chrome, quiet).layoutValue(key: DSRowPart.self, value: .text)
             // One line of a title is cut short and never breaks.
             if showsAllWords { longestWord(style).layoutValue(key: DSRowPart.self, value: .word) }
             switch trailing {
             case .none: EmptyView()
-            case .control: control(quiet).environment(\.dsEndsRow, true).layoutValue(key: DSRowPart.self, value: .control)
-            case .chevron: slot(DSIcon(.chevronRight, size: .small), quiet)
-            case .value: slot(trailingContent.dsTextStyle(style.text("subtitleText")).lineLimit(titleLimit), chrome.selection == .tonal ? quiet : style.color("valueColor"))
-            case .badge: slot(trailingContent, quiet)
+            case .control: control(quiet).environment(\.dsRowPicture, trailingPicture(style)).environment(\.dsEndsRow, true).layoutValue(key: DSRowPart.self, value: .control)
+            case .chevron:
+                slot(DSIcon(.chevronRight).sized(style.size("chevronSize")), chrome.selection == .tonal ? quiet : rowInk ?? style.color("chevronColor"))
+            case .value: slot(trailingContent.dsTextStyle(style.text("subtitleText")).lineLimit(titleLimit), chrome.selection == .tonal ? quiet : rowInk ?? style.color("valueColor"))
+                .environment(\.dsRowPicture, trailingPicture(style))
+            case .badge: slot(trailingContent, quiet).environment(\.dsRowPicture, trailingPicture(style))
             }
         }
         .padding(.horizontal, insets.content)
@@ -149,19 +175,71 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
         .frame(maxWidth: .infinity, minHeight: max(style.size("minHeight"), theme.size.touch), alignment: .leading)
     }
 
-    @ViewBuilder private func icon(_ container: DSListItemIconContainer, _ chrome: DSRowChrome, _ quiet: Color) -> some View {
-        switch container {
-        case .none: slot(leadingContent, quiet)
-        case .tonal, .outline:
-            slot(leadingContent, chrome.fill.content)
+    @ViewBuilder private func icon(_ style: DSComponentStyle, _ chrome: DSRowChrome, _ quiet: Color) -> some View {
+        let container = style.option("iconContainer", as: DSListItemIconContainer.self), toned = rowTone(chrome, .glyph)
+        // The usual size is left to the Icon itself.
+        let side = style.option("leadingGlyph") == "iconMd" ? nil : style.size("leadingGlyph")
+        if container == .none {
+            slot(leadingContent, chrome.selection == .tonal ? quiet : toned ?? style.color("leadingColor")).environment(\.dsGlyphSide, side)
+        } else {
+            let solid = theme.fill(.solid, tone: .primary), shape = dsShape(style.radius("iconRadius"))
+            let ink = switch container {
+            case .solid: solid.content
+            case .outline: toned ?? chrome.fill.content
+            case .tonal, .none: chrome.fill.content
+            }
+            slot(leadingContent, ink)
+                // The container keeps a rim round the glyph.
+                .environment(\.dsGlyphSide, side.map { min($0, theme.size.controlMd / 2 + theme.space.xs) })
                 .dsIconFrame(theme.size.controlMd)
                 .background {
-                    if container == .tonal {
-                        DSIconDisc()
-                    } else {
-                        Circle().strokeBorder(theme.colors.border, lineWidth: theme.stroke.hairline)
+                    switch container {
+                    case .tonal: DSIconShape(shape: shape)
+                    case .solid: shape.fill(solid.background ?? .clear)
+                    case .outline, .none: shape.strokeBorder(theme.colors.border, lineWidth: theme.stroke.hairline)
                     }
                 }
+        }
+    }
+
+    private func titleColor(_ chrome: DSRowChrome) -> Color {
+        switch chrome.selection {
+        case .text: theme.colors.accentText
+        case .tonal: chrome.fill.content
+        case .bar, .outline, nil: ink(.word) ?? chrome.fill.content
+        }
+    }
+
+    /// The colour of `tone` for what follows the title in it.
+    private func rowTone(_ chrome: DSRowChrome, _ mark: DSMark) -> Color? { toneOf == .row && chrome.selection != .tonal ? ink(mark) : nil }
+
+    /// On glass every word has the colour of the glass, and only a destructive glyph keeps its own.
+    private func ink(_ mark: DSMark) -> Color? {
+        switch tone {
+        case .default: nil
+        case .danger: theme.content(.dangerText, mark == .glyph ? .glyphBesideItsWord : .word)
+        case .muted: theme.isOnGlass ? theme.colors.text : theme.colors.textMuted
+        case .accent: theme.isOnGlass ? theme.colors.text : theme.colors.accentText
+        }
+    }
+
+    private var leadingPicture: DSRowPicture? {
+        switch leadingSize {
+        case .regular: nil
+        case .large: DSRowPicture(size: CGSize(width: 64, height: 64), leads: true)
+        case .wide: DSRowPicture(size: CGSize(width: 80, height: theme.size.controlLg), isWide: true, leads: true)
+        }
+    }
+
+    private func trailingPicture(_ style: DSComponentStyle) -> DSRowPicture? {
+        style.size("trailingPicture", or: "auto").map { DSRowPicture(size: CGSize(width: $0, height: $0)) }
+    }
+
+    private func end(_ style: DSComponentStyle) -> DSRowEnd? {
+        switch style.option("trailingAlign", as: DSListItemTrailingAlign.self) {
+        case .auto: nil
+        case .title: .firstLine(height: lineHeight(style.text("titleText")), room: style.space("padY"))
+        case .center: lines == .three ? .middle(least: 0) : nil
         }
     }
 
@@ -171,7 +249,7 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
                 Text(title)
                     .dsTextStyle(style.text("titleText"))
                     .lineLimit(titleLimit)
-                    .foregroundStyle(chrome.selection == .text ? theme.colors.accentText : chrome.fill.content)
+                    .foregroundStyle(titleColor(chrome))
                 // The title is cut short before it.
                 if let titleIcon { DSIcon(titleIcon, size: .small, tone: .accent, fill: .solid, accessibilityLabel: titleIconLabel).fixedSize() }
             }
@@ -235,9 +313,10 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
 }
 
 /// Behind the icon of a row. It has the theme of the row's own fill.
-private struct DSIconDisc: View {
+private struct DSIconShape<Outline: Shape>: View {
+    let shape: Outline
     @Environment(\.dsTheme) private var theme
-    var body: some View { Circle().fill(theme.colors.surfaceSunken) }
+    var body: some View { shape.fill(theme.colors.surfaceSunken) }
 }
 
 /// How far a row's fill reaches past the row on both sides, for what draws round the whole of it.
@@ -335,6 +414,14 @@ struct DSRowPart: LayoutValueKey {
     static let defaultValue = Part.trailing
 }
 
+/// Where a List Item's trailing part stands beside the text, when that is not the middle of both or the top.
+enum DSRowEnd {
+    /// Its middle on that of the first line, which is this high. It may stand in the row's padding, this far.
+    case firstLine(height: CGFloat, room: CGFloat)
+    /// In the middle of a row that is at least this high, beside a text at the top.
+    case middle(least: CGFloat)
+}
+
 /// The parts of a row beside each other: a title with the text under it, and what stands before and after. So that no word
 /// breaks, a Button with a label or a link goes below the text first, at its start edge. Then the leading content goes above
 /// it, and last the rest of the trailing content below it, at the end edge.
@@ -346,6 +433,7 @@ struct DSRowParts: Layout {
     var lead = Lead.center
     /// Whether the trailing content stands at the top.
     var isTop = false
+    var end: DSRowEnd?
     /// The least width of the text beside a Button.
     var least = DSRowTextAndControl.words
 
@@ -354,6 +442,8 @@ struct DSRowParts: Layout {
         var leading: CGRect?
         var body: CGRect
         var isBelow: Bool
+        /// The height of the leading content beside the text.
+        var picture: CGFloat
         var height: CGFloat
     }
 
@@ -362,12 +452,15 @@ struct DSRowParts: Layout {
     }
 
     /// The text with what stands after it.
-    private func body(_ subviews: Subviews, word: CGFloat, isBelow: Bool) -> (views: Subviews, layout: AnyLayout) {
+    private func body(_ subviews: Subviews, word: CGFloat, isBelow: Bool, picture: CGFloat) -> (views: Subviews, layout: AnyLayout) {
         let controls = pick([.control], subviews)
+        let end: DSRowEnd? = if case .middle = end { .middle(least: picture) } else { end }
         let layout = if !controls.isEmpty {
-            AnyLayout(DSRowTextAndControl(space: space, isTop: isTop, word: word, least: least))
+            AnyLayout(DSRowTextAndControl(space: space, isTop: isTop, end: end, word: word, least: least))
         } else if isBelow {
             AnyLayout(VStackLayout(alignment: .trailing, spacing: space.sm))
+        } else if end != nil, !pick([.trailing], subviews).isEmpty {
+            AnyLayout(DSRowTextAndControl(space: space, isTop: isTop, end: end, sharesRoom: true))
         } else {
             AnyLayout(HStackLayout(alignment: isTop ? .top : .center, spacing: space.md))
         }
@@ -395,8 +488,8 @@ struct DSRowParts: Layout {
         let start = leading.map { $0.width + space.md } ?? 0
         let isAbove = leading != nil && word > 0 && !fits(width - start), x = isAbove ? 0 : start
         let isBelow = word > 0 && !fits(width - x), room = max(0, width - x)
-        let (views, layout) = body(subviews, word: word, isBelow: isBelow)
-        let text = size(views, layout, room).height, picture = leading?.height ?? 0
+        let picture = leading?.height ?? 0, (views, layout) = body(subviews, word: word, isBelow: isBelow, picture: isAbove ? 0 : picture)
+        let text = size(views, layout, room).height
         let height = isAbove ? picture + space.sm + text : max(picture, text)
         let bodyTop = isAbove ? picture + space.sm : lead == .center ? (height - text) / 2 : 0
         let leadTop: CGFloat = switch lead {
@@ -408,7 +501,7 @@ struct DSRowParts: Layout {
         return Plan(
             leading: leading.map { CGRect(origin: CGPoint(x: 0, y: leadTop), size: $0) },
             body: CGRect(x: x, y: bodyTop, width: room, height: text),
-            isBelow: isBelow, height: height
+            isBelow: isBelow, picture: isAbove ? 0 : picture, height: height
         )
     }
 
@@ -431,10 +524,10 @@ struct DSRowParts: Layout {
             pick([.leading], subviews).first?.place(at: CGPoint(x: bounds.minX, y: bounds.minY + leading.minY), proposal: .unspecified)
         }
         word?.place(at: bounds.origin, proposal: .unspecified)
-        let (views, layout) = body(subviews, word: word?.sizeThatFits(.unspecified).width ?? 0, isBelow: plan.isBelow)
+        let (views, layout) = body(subviews, word: word?.sizeThatFits(.unspecified).width ?? 0, isBelow: plan.isBelow, picture: plan.picture)
         var cache = layout.makeCache(subviews: views)
         // SwiftUI mirrors what a layout of ours places, here and inside it. A stack mirrors itself, within the room it gets.
-        let isStack = pick([.control], subviews).isEmpty
+        let isStack = pick([.control], subviews).isEmpty && (end == nil || plan.isBelow || pick([.trailing], subviews).isEmpty)
         let x = isStack && subviews.layoutDirection == .rightToLeft ? bounds.width - plan.body.maxX : plan.body.minX
         let place = CGRect(origin: CGPoint(x: bounds.minX + x, y: bounds.minY + plan.body.minY), size: plan.body.size)
         layout.placeSubviews(in: place, proposal: ProposedViewSize(width: place.width, height: place.height), subviews: views, cache: &cache)
@@ -449,9 +542,12 @@ struct DSRowTextAndControl: Layout {
 
     let space: DSScale<DSSpaceStep, CGFloat>
     let isTop: Bool
+    var end: DSRowEnd?
     /// The width of the longest word of the text, when it must not break.
     var word: CGFloat = 0
     var least = Self.words
+    /// Whether what follows a text gets no more than half of the room when both are long.
+    var sharesRoom = false
 
     /// Whether the text gets that much of `room`, beside the control or above a Button, which needs its own label's width there.
     func holds(_ word: CGFloat, in room: CGFloat, _ controls: Subviews) -> Bool {
@@ -478,19 +574,33 @@ struct DSRowTextAndControl: Layout {
         let natural = controls.map { $0.sizeThatFits(.unspecified) }
         // Other controls stay beside the text until a word of it would break.
         let isBelow = (hasButton || word > 0) && width - line(natural) - space.md < max(hasButton ? least : 0, word) - 0.01
-        let sizes = isBelow ? fitted(width) : fitted(max(0, width - space.md))
+        let free = max(0, width - space.md), ideal = subviews.first?.sizeThatFits(.unspecified).width ?? 0
+        let sizes = isBelow ? fitted(width) : fitted(sharesRoom ? max(free / 2, free - ideal) : free)
         let end = controls.isEmpty ? 0 : line(sizes) + space.md
         let room = isBelow ? width : max(0, width - end)
         let text = subviews.first?.sizeThatFits(ProposedViewSize(width: room, height: nil)).height ?? 0
         let tallest = sizes.map(\.height).max() ?? 0
-        let height = isBelow ? text + space.sm + tallest : max(text, tallest)
+        var height = isBelow ? text + space.sm + tallest : max(text, tallest), textTop = isBelow || isTop ? 0 : (height - text) / 2
+        var top: (CGFloat) -> CGFloat = { [height, isTop] in isTop ? 0 : (height - $0) / 2 }
+        switch self.end {
+        case let .firstLine(line, room) where !isBelow:
+            // What is taller than the line hangs over it, into the padding of the row and no further.
+            textTop = max(0, (tallest - line) / 2 - room)
+            height = max(textTop + text, textTop + (line + tallest) / 2 - room)
+            top = { [textTop] in textTop + (line - $0) / 2 }
+        case let .middle(least) where !isBelow:
+            height = max(height, least)
+            textTop = 0
+            top = { [height] in (height - $0) / 2 }
+        case .firstLine, .middle, nil: break
+        }
         var x = isBelow ? (hasButton ? 0 : max(0, width - line(sizes))) : room + space.md
         let frames = sizes.map { size in
             defer { x += size.width + space.sm }
-            let y = isBelow ? text + space.sm + (tallest - size.height) / 2 : isTop ? 0 : (height - size.height) / 2
+            let y = isBelow ? text + space.sm + (tallest - size.height) / 2 : top(size.height)
             return CGRect(origin: CGPoint(x: x, y: y), size: size)
         }
-        return Plan(text: CGRect(x: 0, y: isBelow || isTop ? 0 : (height - text) / 2, width: room, height: text), controls: frames, height: height)
+        return Plan(text: CGRect(x: 0, y: textTop, width: room, height: text), controls: frames, height: height)
     }
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {

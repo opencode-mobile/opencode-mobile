@@ -13,13 +13,16 @@ public struct DSActionTile: View {
     private let layout: Layout
     private let isSelected: Bool
     private let action: () -> Void
+    private let trailing: DSEndPart?
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsFillsCell) private var fillsCell
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @DSIconScale private var iconScale
+    @DSTextScale private var lineHeight
 
-    /// `source` is a picture in place of the glyph, in the `inline` layout.
-    public init(
+    /// `source` is a picture in place of the glyph, in the `inline` layout. `trailing` is one part at the end of that layout: a button that does
+    /// something else than the tile, or an Icon, which is small and only shows something.
+    public init<Trailing: View>(
         _ glyph: DSGlyph = .image,
         glyphFill: DSIcon.Fill = .outline,
         source: DSImageSource? = nil,
@@ -27,7 +30,8 @@ public struct DSActionTile: View {
         caption: String? = nil,
         layout: Layout = .stacked,
         isSelected: Bool = false,
-        action: @escaping () -> Void
+        action: @escaping () -> Void,
+        @ViewBuilder trailing: () -> Trailing = { EmptyView() }
     ) {
         self.glyph = glyph
         self.glyphFill = glyphFill
@@ -37,17 +41,54 @@ public struct DSActionTile: View {
         self.layout = layout
         self.isSelected = isSelected
         self.action = action
+        self.trailing = DSEndPart(trailing())
     }
 
     public var body: some View {
         Button(action: action) {
             switch layout {
             case .stacked: stacked
-            case .inline: if let source { pictured(source) } else { inline }
+            case .inline: if trailing != nil { ended(isFront: false) } else if let source { pictured(source) } else { inline }
             }
         }
         .buttonStyle(.dsPressable(box))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+        // Over the tile and not in it, so each is a button of its own.
+        .overlay { if layout == .inline, trailing != nil { ended(isFront: true) } }
+    }
+
+    /// The inline layout with a part at its end. The tile draws all but that part, and in front of it is the same layout with only that part.
+    @ViewBuilder private func ended(isFront: Bool) -> some View {
+        if let trailing {
+            let height = max(theme.size.touch, lineHeight(theme.type.label))
+            let row = DSTileRow(
+                gap: source == nil ? theme.space.md : theme.space.sm, below: theme.space.sm, step: theme.space.xs,
+                start: source == nil ? theme.space.md : theme.size.touch + theme.space.sm, end: theme.space.md,
+                padY: source == nil ? theme.space.md : theme.space.xs, isButton: !trailing.isIcon
+            ) {
+                Group {
+                    if source == nil { DSIcon(glyph, size: .large, fill: glyphFill).layoutValue(key: DSFieldPart.self, value: .lead) }
+                    words.layoutValue(key: DSFieldPart.self, value: .words)
+                    if isSelected { DSIcon(.check, size: .small).layoutValue(key: DSFieldPart.self, value: .after) }
+                }
+                .opacity(isFront ? 0 : 1).allowsHitTesting(!isFront).accessibilityHidden(isFront)
+                trailing.view
+                    .environment(\.dsEndPlace, DSEndPlace(height: height, edge: theme.space.md, step: theme.space.xs))
+                    .environment(\.dsGlyphSide, theme.size.iconSm)
+                    .environment(\.dsGlyphInk, isSelected ? box.fill.content : theme.colors.textMuted)
+                    .opacity(isFront ? 1 : 0).allowsHitTesting(isFront && !trailing.isIcon)
+                    .accessibilityHidden(!isFront || trailing.isIcon)
+                    .disabled(!isFront)
+                    .layoutValue(key: DSFieldPart.self, value: .trailing)
+            }
+            .frame(minHeight: theme.size.touch, maxHeight: fillsCell ? .infinity : nil)
+            if let source, !isFront {
+                row.background(alignment: .leading) { DSBarePicture(source: source).frame(width: theme.size.touch).clipped() }
+                    .clipShape(dsShape(box.radius))
+            } else {
+                row
+            }
+        }
     }
 
     private var stacked: some View {
@@ -107,5 +148,58 @@ public struct DSActionTile: View {
         var fill = theme.fill(isSelected ? .tonal : style.fill("fill"), tone: isSelected ? .accent : .neutral, stroke: stroke)
         if isSelected, stroke > 0 { fill.border = theme.marks.accentText }
         return DSBox(fill, radius: style.radius("radius"), elevation: style.elevation("elevation"))
+    }
+}
+
+/// An inline tile with a part at its end: beside the words, or below them at the end when the words would get too narrow or one of them would
+/// break.
+private struct DSTileRow: Layout {
+    static let least: CGFloat = 96
+
+    let gap: CGFloat
+    let below: CGFloat
+    let step: CGFloat
+    let start: CGFloat
+    let end: CGFloat
+    let padY: CGFloat
+    /// A button may stand in the padding above and below it.
+    let isButton: Bool
+
+    private func plan(_ subviews: Subviews, width: CGFloat) -> (frames: [CGRect], height: CGFloat) {
+        func indices(_ part: DSFieldPart.Part) -> [Int] { subviews.indices.filter { subviews[$0][DSFieldPart.self] == part } }
+        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+        let inner = max(0, width - start - end)
+        let taken = (indices(.lead) + indices(.after)).map { sizes[$0].width + gap }.reduce(0, +)
+        var frames = sizes.map { CGRect(origin: .zero, size: $0) }
+        guard let words = indices(.words).first, let last = indices(.trailing).first else { return (frames, 0) }
+        let least = max(Self.least, subviews[words].sizeThatFits(ProposedViewSize(width: 0, height: nil)).width)
+        let isBelow = inner - taken - gap - sizes[last].width < least - 0.01
+        let room = max(0, inner - taken - (isBelow ? 0 : gap + sizes[last].width))
+        frames[words].size = CGSize(width: room, height: subviews[words].sizeThatFits(ProposedViewSize(width: room, height: nil)).height)
+        let line = (indices(.lead) + indices(.after) + [words]).map { frames[$0].height }.max() ?? 0
+        let endPad = isButton ? step : padY
+        let height = isBelow ? padY + line + below + sizes[last].height + endPad : max(line + padY * 2, sizes[last].height + endPad * 2)
+        let middle = isBelow ? padY + line / 2 : height / 2
+        var x = start
+        for index in indices(.lead) + [words] + indices(.after) {
+            frames[index].origin = CGPoint(x: x, y: middle - frames[index].height / 2)
+            x += frames[index].width + gap
+        }
+        if isBelow, sizes[last].width > inner { frames[last].size = subviews[last].sizeThatFits(ProposedViewSize(width: inner, height: nil)) }
+        frames[last].origin = CGPoint(x: width - end - frames[last].width, y: isBelow ? padY + line + below : middle - frames[last].height / 2)
+        return (frames, height)
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
+        let ideal = subviews.map { $0.sizeThatFits(.unspecified).width }.reduce(0, +) + gap * CGFloat(max(0, subviews.count - 1)) + start + end
+        let width = proposal.width.flatMap { $0.isFinite ? $0 : nil } ?? ideal
+        return CGSize(width: width, height: plan(subviews, width: width).height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
+        let plan = plan(subviews, width: bounds.width), top = bounds.minY + max(0, bounds.height - plan.height) / 2
+        for (view, frame) in zip(subviews, plan.frames) {
+            view.place(at: CGPoint(x: bounds.minX + frame.minX, y: top + frame.minY), proposal: ProposedViewSize(frame.size))
+        }
     }
 }

@@ -25,10 +25,10 @@ enum PrimitivesPages {
     private static let icon = SpecimenPage(extra: [
         ExtraBlock("fill: solid", solid(.home), solid(.bell), solid(.pin), solid(.lock), solid(.play), solid(.seal)),
         ExtraBlock("a glyph of the app's own", ownGlyph(.small), ownGlyph(.medium), ownGlyph(.large)),
-        ExtraBlock("made of filled areas", ExtraItem("app.playground.drop") {
+        ExtraBlock("made of filled areas", ExtraItem("app.compass") {
             HStack(spacing: 12) {
-                ForEach(DSIcon.Size.allCases, id: \.self) { DSIcon(PlaygroundGlyphs.drop, size: $0) }
-                DSIcon(PlaygroundGlyphs.drop, size: .large, tone: .accent)
+                ForEach(DSIcon.Size.allCases, id: \.self) { DSIcon(PlaygroundGlyphs.compass, size: $0) }
+                DSIcon(PlaygroundGlyphs.compass, size: .large, tone: .accent)
             }
         }),
     ]) { DSIcon(.check, size: $0.variant("size"), tone: $0.variant("tone"), fill: $0.variant("fill")) }
@@ -37,7 +37,7 @@ enum PrimitivesPages {
     private static func ownGlyph(_ size: DSIcon.Size) -> ExtraItem {
         ExtraItem(size.rawValue) {
             HStack(spacing: 12) {
-                ForEach([DSGlyph.pin, PlaygroundGlyphs.tent], id: \.self) { glyph in
+                ForEach([DSGlyph.pin, PlaygroundGlyphs.scooter], id: \.self) { glyph in
                     DSIcon(glyph, size: size, tone: .muted)
                     DSIcon(glyph, size: size, tone: .accent, fill: .solid)
                 }

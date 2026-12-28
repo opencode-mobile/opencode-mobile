@@ -11,6 +11,9 @@ struct ListsTests {
                 "lines": DSListItemLines.allCases.map(\.rawValue),
                 "leading": DSListItemLeading.allCases.map(\.rawValue),
                 "trailing": DSListItemTrailing.allCases.map(\.rawValue),
+                "leadingSize": DSListItemLeadingSize.allCases.map(\.rawValue),
+                "tone": DSListItemTone.allCases.map(\.rawValue),
+                "toneOf": DSListItemToneOf.allCases.map(\.rawValue),
             ],
             "listGroup": [:],
             "sectionHeader": ["action": DSSectionHeader.Action.allCases.map(\.rawValue)],
@@ -124,6 +127,8 @@ struct ListsTests {
         for resolved in base.component(id).settings where !CatalogPending.settings.contains("\(id).\(resolved.key)") {
             let words = try CatalogPending.drawn(#require(resolved.setting.options ?? Self.steps[resolved.setting.type ?? ""]), of: "\(id).\(resolved.key)")
             var pictures: [Data] = []
+            // The corners of something that is there only with another setting.
+            let base = resolved.key == "iconRadius" ? base.overriding(id, ["iconContainer": "tonal"]) : base
             for word in words {
                 pictures.append(try picture(id, base.overriding(id, [resolved.key: word])))
             }
@@ -163,11 +168,13 @@ struct ListsTests {
     @ViewBuilder private func sample(_ id: String) -> some View {
         switch id {
         case "listItem":
-            // One row at its smallest height, one with a subtitle.
+            // One row at its smallest height, one with a subtitle, and one for each trailing part that has settings.
             VStack {
                 DSListItem("Morning walk", isSelected: true, action: {})
                 DSListItem("Morning walk", subtitle: "Along the river", lines: .two, leading: .icon, action: {}) { DSIcon(.star) }
                 DSListItem("Distance", trailing: .value, trailingContent: { Text("4 km") })
+                DSListItem("Distance", subtitle: "Along the river and back over the old bridge, before the shops open", lines: .three, trailing: .chevron)
+                DSListItem("Distance", trailing: .badge, trailingContent: { DSImage(.loading).frame(maxWidth: 60) })
             }
         case "listGroup":
             DSListGroup(header: "Weekend trip", footer: "Shared") {

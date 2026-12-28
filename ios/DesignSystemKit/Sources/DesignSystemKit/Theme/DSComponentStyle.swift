@@ -28,6 +28,8 @@ public struct DSComponentStyle: Sendable {
     public func elevation(_ key: String) -> DSElevation { step(key, DSElevationLevel.self).map { theme.elevation[$0] } ?? .none }
     public func space(_ key: String) -> CGFloat { step(key, DSSpaceStep.self).map { theme.space[$0] } ?? 0 }
     public func size(_ key: String) -> CGFloat { step(key, DSSizeStep.self).map { theme.size[$0] } ?? 0 }
+    /// Nil where the setting has the word `other` and names no size.
+    func size(_ key: String, or other: String) -> CGFloat? { option(key) == other ? nil : size(key) }
     public func text(_ key: String) -> DSTextStyle { theme.type[step(key, DSTextRole.self) ?? .body] }
     /// For `type: color` settings and for options that name a colour role. Where `text` is one of the
     /// options the colour is for content, so `accent` gives `accentText`.

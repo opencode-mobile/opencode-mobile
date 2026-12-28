@@ -6,7 +6,7 @@ import SwiftUI
 /// those that take names, codes and a choice in place in `InputsEntryPages.swift`, and days and times in `InputsDatePages.swift`.
 enum InputsPages {
     static let pages: [String: SpecimenPage] = [
-        "textInput": .wide { TextInputSample(props: $0) },
+        "textInput": textInput,
         "textArea": textArea,
         "searchField": searchField,
         "formField": formField,
@@ -30,7 +30,19 @@ enum InputsPages {
     Leave by eight and stop for bread on the way.
     """
 
-    private static let searchField = SpecimenPage.wide(extra: [
+    private static let textInput = SpecimenPage.wide(extra: EndParts.blocks(button: "Suggest", icon: .bolt) { text, isOff, part in
+        InputDemo(text ? "Autumn walks" : "") {
+            DSTextInput(text: $0, placeholder: "Name this list", accessibilityLabel: "Name") { part }.disabled(isOff)
+        }
+    }, settings: [
+        ExtraBlock("textInput", setting: "trailingRule", ["none", "hairline", "thick"], isWide: true) {
+            InputDemo("") { DSTextInput(text: $0, placeholder: "Name this list", accessibilityLabel: "Name") { DSButton("Suggest", emphasis: .tertiary, size: .compact) {} } }
+        },
+    ]) { TextInputSample(props: $0) }
+
+    private static let searchField = SpecimenPage.wide(extra: EndParts.blocks(button: "Near me", icon: .pin) { text, isOff, part in
+        InputDemo(text ? "harbour" : "") { DSSearchField(text: $0, placeholder: "Search places", clearLabel: "Clear", trailing: { part }).disabled(isOff) }
+    } + [
         ExtraBlock(
             "icon: none",
             ExtraItem("empty", isWide: true) { search("", icon: .none) },
@@ -43,6 +55,13 @@ enum InputsPages {
             ExtraItem("quiet", isWide: true) { search(tone: .quiet).specimenSettings("searchField", ["clear": "filled"]) },
             ExtraItem("inverse", isWide: true) { search().specimenSettings("searchField", ["clear": "filled", "field": "inverse"]) }
         ),
+        ExtraBlock("searchField", setting: "trailingRule", ["none", "hairline", "thick"], isWide: true) {
+            InputDemo("") { DSSearchField(text: $0, placeholder: "Search places", clearLabel: "Clear", trailing: { DSButton("Near me", emphasis: .tertiary, size: .compact) {} }) }
+        },
+        ExtraBlock("field: inverse, trailing", ExtraItem(isWide: true) {
+            InputDemo("harbour") { DSSearchField(text: $0, placeholder: "Search places", clearLabel: "Clear", trailing: { EndParts.camera(.tertiary) }) }
+                .specimenSettings("searchField", ["field": "inverse"])
+        }),
         ExtraBlock("searchField", setting: "quietHeight", ["controlSm", "controlMd", "controlLg"], isWide: true) { search(tone: .quiet) },
     ]) { search($0.state == "empty" ? "" : "harbour", tone: $0.variant("tone"), icon: $0.variant("icon")) }
 

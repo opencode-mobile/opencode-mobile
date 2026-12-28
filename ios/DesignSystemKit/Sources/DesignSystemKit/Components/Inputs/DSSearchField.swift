@@ -16,19 +16,23 @@ public struct DSSearchField: View {
     private let icon: Icon
     private let label: String?
     private let onSubmit: () -> Void
+    private let trailing: DSEndPart?
     @FocusState private var isFocused: Bool
     @DSFieldTheme private var theme
     @Environment(\.dsPreviewState) private var previewState
 
     /// `clearLabel` names the clear button. Without a label of its own the field is read by its placeholder.
-    public init(
+    /// `trailing` is one part inside the field at its end: an Icon Button, a compact or `mini` Button, or an Icon. A disabled field
+    /// does not disable it. Write its label: a closure after the call is `onSubmit`.
+    public init<Trailing: View>(
         text: Binding<String>,
         placeholder: String,
         clearLabel: String,
         tone: Tone = .default,
         icon: Icon = .search,
         accessibilityLabel: String? = nil,
-        onSubmit: @escaping () -> Void = {}
+        onSubmit: @escaping () -> Void = {},
+        @ViewBuilder trailing: () -> Trailing = { EmptyView() }
     ) {
         _text = text
         self.placeholder = placeholder
@@ -37,16 +41,18 @@ public struct DSSearchField: View {
         self.icon = icon
         label = accessibilityLabel
         self.onSubmit = onSubmit
+        self.trailing = DSEndPart(trailing())
     }
 
     /// How strong the placeholder and a filled clear button are on an inverse field, which has no colour role for them.
     private static let inverseMuted = 0.7
 
     public var body: some View {
-        let look = DSFieldLook(search: theme, isQuiet: tone == .quiet)
+        let look = DSFieldLook(search: theme, isQuiet: tone == .quiet).holding(trailing), style = theme.component("searchField")
         let inverse = look.field == .inverse ? theme.colors.textInverse : nil
-        HStack(spacing: theme.space.sm) {
+        DSFieldContent(look: look, trailing: trailing, hasClear: !text.isEmpty, rule: style.stroke("trailingRule")) {
             if icon == .search { DSIcon(.search, tone: inverse == nil ? .muted : .inverse).allowsHitTesting(false) }
+        } words: {
             TextField(text: $text, prompt: theme.placeholder(placeholder, color: inverse?.opacity(Self.inverseMuted))) { EmptyView() }
                 .textFieldStyle(.plain)
                 .dsTextStyle(look.text)
@@ -58,18 +64,19 @@ public struct DSSearchField: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .dsInputAccessibility(label: label, placeholder: placeholder)
                 .accessibilityAddTraits(.isSearchField)
-            if theme.component("searchField").option("clear", as: Clear.self) == .filled {
+        } after: {
+            if style.option("clear", as: Clear.self) == .filled {
                 DSFieldClearButton(text: $text, label: clearLabel, color: inverse?.opacity(Self.inverseMuted), discInset: discInset(look)) { isFocused = true }
             } else {
                 DSFieldClearButton(text: $text, label: clearLabel, color: inverse) { isFocused = true }
             }
         }
-        .dsFieldFrame(look, DSFieldStatus(isActive: isFocused || previewState == .focused))
+        .dsFieldFrame(look, DSFieldStatus(isActive: isFocused || previewState == .focused, fadesApart: trailing != nil))
         .dsFieldTap { isFocused = true }
         // Not a group for VoiceOver: Full Keyboard Access passes over a text field in one.
-        .dsDimsWhenDisabled()
+        .dsDimsWhenDisabled(trailing == nil)
     }
 
-    /// From the end of the field's content to the edge of the disc, which is `sm` from the end of the field.
-    private func discInset(_ look: DSFieldLook) -> CGFloat { look.field == .underlined ? 0 : theme.space.sm - look.padX }
+    /// From the end of the field's content to the edge of the disc, which is `sm` from the end of the field, or stands before `trailing`.
+    private func discInset(_ look: DSFieldLook) -> CGFloat { look.field == .underlined || trailing != nil ? 0 : theme.space.sm - look.padX }
 }

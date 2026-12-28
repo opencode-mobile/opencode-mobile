@@ -5,15 +5,6 @@ enum CatalogPending {
     static let components: Set<String> = [
     ]
     static let options: Set<String> = [
-        "listItem.leadingSize: regular",
-        "listItem.leadingSize: large",
-        "listItem.leadingSize: wide",
-        "listItem.tone: default",
-        "listItem.tone: muted",
-        "listItem.tone: accent",
-        "listItem.tone: danger",
-        "listItem.toneOf: title",
-        "listItem.toneOf: row",
         "bottomSheet.edge: attached",
         "bottomSheet.edge: floating",
         "bottomSheet.edge: aboveBar",
@@ -21,9 +12,6 @@ enum CatalogPending {
         "screenScaffold.floatingEdge: attached",
     ]
     static let content: Set<String> = [
-        "actionTile.trailing",
-        "textInput.trailing",
-        "searchField.trailing",
         "bottomSheet.headStart",
         "bottomSheet.headEnd",
         "bottomSheet.foot",
@@ -35,23 +23,12 @@ enum CatalogPending {
         "screenScaffold.floatingTop",
     ]
     static let settings: Set<String> = [
-        "textInput.trailingRule",
-        "searchField.trailingRule",
-        "listItem.iconRadius",
-        "listItem.leadingColumn",
-        "listItem.leadingGlyph",
-        "listItem.leadingColor",
-        "listItem.trailingAlign",
-        "listItem.trailingPicture",
-        "listItem.chevronSize",
-        "listItem.chevronColor",
         "bottomSheet.padX",
         "bottomSheet.inset",
         "modal.padX",
     ]
     /// New words of a setting that is read already.
     static let settingValues: Set<String> = [
-        "listItem.iconContainer: solid",
     ]
     /// Owed too, but no test can see it. Whoever draws it takes it off by hand.
     static let byHand: Set<String> = [

@@ -18,6 +18,7 @@ public struct DSTextInput: View {
     private let isReadOnly: Bool
     private let clearLabel: String
     private let label: String?
+    private let trailing: DSEndPart?
     @FocusState private var isFocused: Bool
     @DSFieldTheme private var theme
     @Environment(\.dsPreviewState) private var previewState
@@ -25,7 +26,9 @@ public struct DSTextInput: View {
 
     /// Without an icon of its own, an icon adornment shows the one that fits `kind`. The label falls back
     /// to the Form Field's, then to the placeholder. `clearLabel` names the button of the `clear` adornment.
-    public init(
+    /// `trailing` is one part inside the field at its end: an Icon Button, a compact or `mini` Button, or an Icon. A disabled field
+    /// does not disable it.
+    public init<Trailing: View>(
         text: Binding<String>,
         placeholder: String = "",
         kind: Kind = .plain,
@@ -35,7 +38,8 @@ public struct DSTextInput: View {
         isError: Bool = false,
         isReadOnly: Bool = false,
         clearLabel: String = "",
-        accessibilityLabel: String? = nil
+        accessibilityLabel: String? = nil,
+        @ViewBuilder trailing: () -> Trailing = { EmptyView() }
     ) {
         _text = text
         self.placeholder = placeholder
@@ -47,26 +51,30 @@ public struct DSTextInput: View {
         self.isReadOnly = isReadOnly
         self.clearLabel = clearLabel
         label = accessibilityLabel
+        self.trailing = DSEndPart(trailing())
     }
 
     public var body: some View {
-        let look = DSFieldLook(input: theme.component("textInput"))
-        HStack(spacing: theme.space.sm) {
+        let style = theme.component("textInput"), look = DSFieldLook(input: style).holding(trailing), hasClear = adornment == .clear && !isReadOnly
+        DSFieldContent(look: look, trailing: trailing, hasClear: hasClear && !text.isEmpty, rule: style.stroke("trailingRule")) {
             if adornment == .leadingIcon { icon(leadingIcon) }
+        } words: {
             control
                 .dsTextStyle(look.text)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .dsInputAccessibility(label: label, placeholder: placeholder)
+        } after: {
             if adornment == .trailingIcon { icon(trailingIcon) }
-            if adornment == .clear, !isReadOnly { DSFieldClearButton(text: $text, label: clearLabel) { isFocused = true } }
+            if hasClear { DSFieldClearButton(text: $text, label: clearLabel) { isFocused = true } }
         }
         .dsFieldFrame(look, DSFieldStatus(
             isActive: isFocused || previewState == .focused,
             isError: isError || form?.isError == true,
-            isReadOnly: isReadOnly
+            isReadOnly: isReadOnly,
+            fadesApart: trailing != nil
         ))
         .dsFieldTap { isFocused = true }
-        .dsDimsWhenDisabled()
+        .dsDimsWhenDisabled(trailing == nil)
     }
 
     @ViewBuilder private var control: some View {

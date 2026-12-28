@@ -51,6 +51,19 @@ enum ActionsPages {
                     DSActionTile(source: .sample(.four), label: "Evening walk", layout: .inline, isSelected: true) {}.specimenWidth(rows: 4)
                 }
             ),
+            ExtraBlock(
+                "trailing, inline",
+                ExtraItem("an Icon") { DSActionTile(.eye, label: "Who can read this", layout: .inline) {} trailing: { DSIcon(.chevronRight) }.specimenWidth(rows: 4) },
+                ExtraItem("a compact Button") {
+                    DSActionTile(.pin, label: "Pier", layout: .inline) {} trailing: { DSButton("Go", emphasis: .secondary, size: .compact) {} }.specimenWidth(rows: 4)
+                },
+                ExtraItem("no room beside the words") {
+                    DSActionTile(.pin, label: "Which pier do we leave from?", caption: "Any will do", layout: .inline) {} trailing: {
+                        DSButton("Leave later", emphasis: .secondary, size: .compact) {}
+                    }
+                    .specimenWidth(rows: 4)
+                }
+            ),
             ExtraBlock("glyphFill: solid", ExtraItem {
                 DSActionTile(.heart, glyphFill: .solid, label: "Favourites", layout: .inline) {}.specimenWidth(rows: 4)
             }),

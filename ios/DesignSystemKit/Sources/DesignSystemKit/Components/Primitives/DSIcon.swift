@@ -18,6 +18,8 @@ public struct DSIcon: View {
     static let miniSide: CGFloat = 12
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsContentColor) private var contentColor
+    @Environment(\.dsGlyphSide) private var slotSide
+    @Environment(\.dsGlyphInk) private var slotInk
     @Environment(\.dsIsChosenOnGlass) private var isChosenOnGlass
     @DSIconScale private var scale
 
@@ -30,7 +32,7 @@ public struct DSIcon: View {
     }
 
     public var body: some View {
-        DSGlyphView(glyph: glyph, size: (side ?? size.length(theme)) * scale, isSolid: fill == .solid || isChosenOnGlass)
+        DSGlyphView(glyph: glyph, size: (side ?? slotSide ?? size.length(theme)) * scale, isSolid: fill == .solid || isChosenOnGlass)
             .foregroundStyle(color)
             .dsDimsWhenDisabled()
             .accessibilityElement()
@@ -40,7 +42,8 @@ public struct DSIcon: View {
     }
 
     private var color: Color {
-        switch tone {
+        if let slotInk { return slotInk }
+        return switch tone {
         case .default: contentColor ?? theme.colors.text
         case .muted: theme.colors.textMuted
         case .accent: theme.colors.accentText

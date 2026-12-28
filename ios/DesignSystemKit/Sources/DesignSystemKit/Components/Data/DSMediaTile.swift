@@ -17,6 +17,7 @@ public struct DSMediaTile: View {
     private let badgePlace: BadgePlace
     private let action: () -> Void
     @Environment(\.dsTheme) private var theme
+    @Environment(\.dsRowPicture) private var rowPicture
     @Environment(\.dynamicTypeSize) private var textSize
 
     /// VoiceOver reads the title and the caption, or `accessibilityLabel` in their place. A tile without words needs one.
@@ -58,7 +59,8 @@ public struct DSMediaTile: View {
     /// `full` would make a circle of any tile, so it counts as `lg`.
     private func corner(_ style: DSComponentStyle) -> CGFloat {
         if shape == .circle { return theme.shape.full }
-        return style.option("pictureRadius") == "full" ? theme.shape.lg : style.radius("pictureRadius")
+        let corner = style.option("pictureRadius") == "full" ? theme.shape.lg : style.radius("pictureRadius")
+        return rowPicture == nil ? corner : min(corner, theme.shape.sm)
     }
 
     private func picture(_ style: DSComponentStyle) -> DSImage {
