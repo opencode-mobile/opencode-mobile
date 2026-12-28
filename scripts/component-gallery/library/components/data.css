@@ -88,6 +88,7 @@
 .ds-mediaTile[data-ds-press="flat"]:is([data-state="pressed"], [data-touched], :active) > .ds-mediaTile-picture::after { background: var(--ds-press-overlay-flat); }
 /* A badge: on the edge of a circle, and wholly inside any other picture, where it may be a Tag, on the page's ground. */
 .ds-mediaTile-badge { --part: calc(var(--ds-size-touch) * 2); inset-block-start: 14.6%; inset-inline-end: 14.6%; }
+.ds-mediaTile[data-shape="wide"] .ds-mediaTile-badge { --part: var(--ds-size-touch); }
 .ds-mediaTile-badge[data-place="bottom"] { inset-block: auto 14.6%; }
 .ds-mediaTile:not([data-shape="circle"]) .ds-mediaTile-badge { position: absolute; z-index: 1; display: flex; inline-size: auto; block-size: auto; max-inline-size: calc(100% - 2 * var(--ds-space-xs)); inset-block-start: var(--ds-space-xs); inset-inline-end: var(--ds-space-xs); }
 .ds-mediaTile:not([data-shape="circle"]) .ds-mediaTile-badge[data-place="bottom"] { inset-block: auto var(--ds-space-xs); }
