@@ -64,7 +64,7 @@
         // What starts with a Section Header stands closer to what is before it.
         content: group(ctx, [
           rows(ctx, [artist("Low Tide Club", "Quintet", picture("sample:6"))]),
-          column(ctx, [section(ctx, "Around Low Tide Club", [carousel(ctx, 122, "Around Low Tide Club", [["sample:3", "Harbour Hours"], ["sample:5", "Low Tide Club Demos"], ["sample:2", "Slow Trains"]].map(([source, title]) => tile(ctx, { source, title })))]),
+          column(ctx, [section(ctx, "Around Low Tide Club", [carousel(ctx, 122, "Around Low Tide Club", [["sample:3", "Harbour Hours"], ["sample:5", "Low Tide Club Live"], ["sample:2", "Slow Trains"]].map(([source, title]) => tile(ctx, { source, title })))]),
           rows(ctx, [
             artist("Lanterns", "Duet", { initials: "L" }), artist("Lark", "Soloist", picture("sample:4")),
             { title: "Pocket Finds", subtitle: "Nine songs · By Robin", pressable: true, lines: "two", leadingSlot: cover(ctx, "sample:1", "Cover"), trailing: "control", trailingContent: ctx.render("iconButton", { emphasis: "tertiary", size: "compact", glyph: "plusCircle", accessibilityLabel: "Add" }) },

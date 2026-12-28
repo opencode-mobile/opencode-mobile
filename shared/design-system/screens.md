@@ -395,7 +395,7 @@ Screen Scaffold with Top Bar (leading `back`, `search`: tone `quiet`, icon `none
 
 1. Plain List Group, one List Item, two lines: "Low Tide Club" with `titleIcon` `verified` / "Quintet", leading Avatar large, picture `sample:6`, trailing Button secondary compact "Listening".
 2. Section Header "Around Low Tide Club".
-3. Edge to Edge, `scroll`: Carousel, `peek`, items 122 units wide, Media Tiles with a title: `sample:3` "Harbour Hours"; `sample:5` "Low Tide Club Demos"; `sample:2` "Slow Trains".
+3. Edge to Edge, `scroll`: Carousel, `peek`, items 122 units wide, Media Tiles with a title: `sample:3` "Harbour Hours"; `sample:5` "Low Tide Club Live"; `sample:2` "Slow Trains".
 4. Plain List Group of List Items, two lines: "Lanterns" with `verified` / "Duet", leading Avatar large, initials "L", trailing Button secondary compact "Listen"; "Lark" with `verified` / "Soloist", leading Avatar large, picture `sample:4`, trailing Button secondary compact "Listen"; "Pocket Finds" / "Nine songs · By Robin", leading Image `sample:1`, trailing Icon Button tertiary compact `plusCircle` "Add"; "Wool jumpers" / "A mood for winter", leading Image `sample:6`.
 5. Section Header "Seen on film".
 6. Edge to Edge, `scroll`: Carousel, `peek`, items 280 units wide, Media Tiles, shape `wide`, without words, each named by its accessibility label: `sample:2` "Slow Trains, on film"; `sample:3` "Harbour Hours, on film".
