@@ -515,8 +515,8 @@ strength at once.
 - **Every word is `text`**, whatever role it has on the solid component: a caption that is
   `textMuted`, a value that is `textSubtle`, the action of a Snackbar, a destructive item of a Menu,
   a Link, the label, helper and error of a Form Field. An action keeps its weight, so it is still told from the message.
-- **Every glyph is `text`** too. The one exception is the glyph of a destructive item, which
-  is `dangerText`: the word beside it says the same, so nobody depends on the colour.
+- **Every glyph is `text`** too, also an Icon in the danger tone and a danger Icon Button without a label. The one exception is the glyph of a destructive action
+  that shows its word beside it, which is `dangerText`: a Menu or Context Menu item, a danger Button that is not `solid` or `soft`, an Icon Button with its label `below`. The word says the same, so nobody depends on the colour.
 - **What stands on a fill of its own keeps its own colours**: a `solid` or `soft` Button, a
   Badge, an Avatar, the dot of a Status Label, a Switch, a selected item on `accentSoft` or
   `accent`. Its contrast is that of its fill.
@@ -528,7 +528,7 @@ strength at once.
 - **Disabled** content is `text` at `disabledOpacity` and is not held to a contrast.
 - **On the fallback every colour is the component's own again.**
 
-This is one function on each platform, from a role and "word" or "glyph" to the role that is
+This is one function on each platform, from a role and "word", "glyph" or "glyph beside its word" to the role that is
 drawn on glass, with a test.
 
 **What is guaranteed.** On glass, words reach 4.5 : 1 and glyphs 3 : 1 over any content at
