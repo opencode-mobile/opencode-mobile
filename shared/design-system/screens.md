@@ -301,7 +301,7 @@ These screens do more than the tap notice; one that is not listed does not:
 | `settings` | "Units" changes its value between "Kilometres" and "Miles". "Delete account" opens a Dialog, kind `destructive`, title "Delete your account?", body "This cannot be undone.", actions "Cancel" and "Delete"; "Delete" closes it and shows the tap notice |
 | `overlays` | One overlay at a time through the screen's control. Buttons inside the open overlay only show the tap notice; the control decides what is open |
 | `refHex` | "Review" opens the Bottom Sheet "Permission requested". "Deny", "Always" and "Allow once" only close it, as does a tap outside. "Say what to do instead" closes it and shows the tap notice |
-| `refLinearInbox` | The Rail's toggle switches its width. "New issue" opens the Modal `newIssue`; "Create issue" closes it and shows a Snackbar, tone `success`, "Issue created". "Unread" shows a Snackbar with the row's title and "is unread", and the row closes |
+| `refLinearInbox` | The Rail's toggle switches its width. "New task" opens the Modal `newIssue`; "Add the task" closes it and shows a Snackbar, tone `success`, "Task added". "Unread" shows a Snackbar with the row's title and "is unread", and the row closes |
 | `refSpotify` | Tapping a track makes it the selected one. The play button changes to `pause` and back |
 | `refSpotifySearch` | "Listen" becomes "Listening" and back, and so does "Listening". The Mini Player's play button changes to `pause` and back; a tap on the strip itself shows the tap notice "Now playing · demo" |
 | `refSpotifyHome` | The Mini Player's play button changes to `pause` and back; a tap on the strip itself shows the tap notice "Now playing · demo" |
@@ -329,19 +329,19 @@ in every style. Each belongs to the group of that style.
 components are ordinary ones, so an app can take it up later: it draws the screen and `webOnly` goes from
 `screens.json`.
 
-### `refLinear`: Project page
+### `refLinear`: Journey page
 
-View in `linear`, dark. Follows the layout of a project page in the Linear mobile app.
+View in `linear`, dark. Follows the layout of a page with its parts in the Linear mobile app.
 
-Screen Scaffold with Top Bar (leading `back`, no title, actions Icon Button `plus` "Add", Icon Button `more` "More") and a bottom bar holding a Tab Bar, labels `none` (Inbox `inbox`, Search `search`, Pulse `bolt`, Projects `send` selected), with a Floating Action Button `edit`, icon only, "New issue", beside it.
+Screen Scaffold with Top Bar (leading `back`, no title, actions Icon Button `plus` "Add", Icon Button `more` "More") and a bottom bar holding a Tab Bar, labels `none` (Letters `inbox`, Search `search`, Buzz `bolt`, Journeys `send` selected), with a Floating Action Button `edit`, icon only, "New task", beside it.
 
 1. Page Header, icon `beside`: eyebrow "P-18", `globe`, title "Open the harbour routes".
-2. Edge to Edge, `scroll`: Tabs, scrolling: "Overview", "Activity", "Projects" selected, "Top Priority".
-3. Section Header "In Progress", with no gap to its rows. Plain List Group of List Items, one line, each with a leading Icon (medium, in the tone given, `solid` where the glyph can be) and a trailing Tag with an icon and no text: "Low-battery route saving" `bolt` warning, on track; "Offline maps - Coast pilot" `phone` default, on track; "Live Walk Sharing with Friends" `pin` accent, on track; "Regional ticket prices" `card` info, off track; "Island launch" `send` accent, on track; "Planned Group Walks" `calendar` danger, at risk.
-4. Section Header "Discovery", same rows: "Clearer turn-by-turn view" `globe` success, on track.
-5. Section Header "Idea", same rows: "Yearly summary for guides and their groups" `chart` muted, on track. The title is cut to one line.
+2. Edge to Edge, `scroll`: Tabs, scrolling: "About", "Lately", "Journeys" selected, "Most urgent".
+3. Section Header "Under way", with no gap to its rows. Plain List Group of List Items, one line, each with a leading Icon (medium, in the tone given, `solid` where the glyph can be) and a trailing Tag with an icon and no text: "Low-battery route saving" `bolt` warning, going well; "Offline maps - Coast pilot" `phone` default, going well; "Live Walk Sharing with Friends" `pin` accent, going well; "Regional ticket prices" `card` info, stalled; "Island launch" `send` accent, going well; "Planned Group Walks" `calendar` danger, running late.
+4. Section Header "Finding out", same rows: "Clearer turn-by-turn view" `globe` success, going well.
+5. Section Header "Hunch", same rows: "Yearly summary for guides and their groups" `chart` muted, going well. The title is cut to one line.
 
-The status Tags are success `check` "On track", warning `clock` "At risk" and danger `chevronDown` "Off track"; the text is the accessibility label.
+The status Tags are success `check` "Going well", warning `clock` "Running late" and danger `chevronDown` "Stalled"; the text is the accessibility label.
 
 ### `refSpotify`: Playlist
 
@@ -463,27 +463,27 @@ Screen Scaffold with Top Bar (Avatar small, picture `sample:5`, "Robin", in the 
 
 Over it, open from the start, a Bottom Sheet, detent `content`, title "Make something", without actions. Its content is a plain List Group of List Items, two lines, each with a leading Avatar large with an icon: "Song diary" / "One song a day and a line about why" `note`; "Swap box" / "Leave a song, take a song" `gift`; "Road music" / "As long as the drive, to the minute" `clock`; "Letter in songs" / "Six songs that say it for you" `mail`; "Lullaby" / "Gets quieter until it stops" `music`.
 
-### `refLinearReviews`: Reviews
+### `refLinearReviews`: Checks
 
-View in `linear`, dark. Follows the layout of the Reviews page in the Linear mobile app.
+View in `linear`, dark. Follows the layout of a list page in the Linear mobile app.
 
-Screen Scaffold with Top Bar (no leading button, title "Reviews", actions Icon Button `compose` "New issue", Icon Button `more` "More") and a bottom bar as on `refLinear`: Tab Bar, labels `none` (Inbox `inbox` with a dot, Reviews `pullRequest` selected, My issues `focus`, Teams `chevronsUpDown`), with a Floating Action Button `note`, icon only, "New note", beside it.
+Screen Scaffold with Top Bar (no leading button, title "Checks", actions Icon Button `compose` "New task", Icon Button `more` "More") and a bottom bar as on `refLinear`: Tab Bar, labels `none` (Letters `inbox` with a dot, Checks `pullRequest` selected, My share `focus`, Crews `chevronsUpDown`), with a Floating Action Button `note`, icon only, "New note", beside it.
 
-1. Edge to Edge, `scroll`: Tabs, scrolling: "Created" selected, "To review".
-2. Section Header "Ready to merge", with no gap to its rows. Plain List Group of List Items, one line, the title cut to one line, each with a leading Icon `pullRequest` (medium, success tone) and a trailing value: "Offline map chip that never scrolls" "9d"; "Walk Lab: say which watch is paired" "9d"; "Watch: pair again on its own after a restart" "12d"; "Show the safety notes on every route page" "3w".
-3. Section Header "Draft", same rows with Icon `pullRequestDraft`, muted: "#218 Route sharing with a live position" "18h"; "Move the route catalogue to its own service" "3mo".
-4. Section Header "Merged", same rows with Icon `pullRequest`, accent: "Stop the route timeline jumping to its end" "20h"; "#204 Keep the newest spoken words in view" "20h"; "Log route ids only, never place names" "1d"; "Open the last walk from the lock screen" "1d"; "Keep the map centred when it is turned" "2d"; "Let a saved walk finish uploading on its own" "2d".
+1. Edge to Edge, `scroll`: Tabs, scrolling: "From me" selected, "To check".
+2. Section Header "Ready to land", with no gap to its rows. Plain List Group of List Items, one line, the title cut to one line, each with a leading Icon `pullRequest` (medium, success tone) and a trailing value: "Offline map chip that never scrolls" "9d"; "Walk Lab: say which watch is paired" "9d"; "Watch: pair again on its own after a restart" "12d"; "Show the safety notes on every route page" "3w".
+3. Section Header "Sketches", same rows with Icon `pullRequestDraft`, muted: "#218 Route sharing with a live position" "18h"; "Move the route catalogue to its own service" "3mo".
+4. Section Header "Landed", same rows with Icon `pullRequest`, accent: "Stop the route timeline jumping to its end" "20h"; "#204 Keep the newest spoken words in view" "20h"; "Log route ids only, never place names" "1d"; "Open the last walk from the lock screen" "1d"; "Keep the map centred when it is turned" "2d"; "Let a saved walk finish uploading on its own" "2d".
 
-### `refLinearIssues`: My issues
+### `refLinearIssues`: My share
 
-View in `linear`, dark. Follows the layout of the My issues page in the Linear mobile app.
+View in `linear`, dark. Follows the layout of a list page in the Linear mobile app.
 
-The same Top Bar with the title "My issues", and the same bottom bar with My issues selected.
+The same Top Bar with the title "My share", and the same bottom bar with My share selected.
 
-1. Edge to Edge, `scroll`: Tabs, scrolling: "Assigned" selected, with `trailingIcon` `filter`; "Created"; "Subscribed".
-2. Section Header "Todo", with no gap to its rows. Plain List Group of List Items, one line, the title cut to one line, each with two leading Icons, `xs` apart, `priority` (muted) and `circle` (default): "Route card while it loads and when it is empty"; "Pick a map from a preview with filters"; "Polish the pace and climb numbers on a walk".
+1. Edge to Edge, `scroll`: Tabs, scrolling: "My turn" selected, with `trailingIcon` `filter`; "From me"; "Following".
+2. Section Header "Next up", with no gap to its rows. Plain List Group of List Items, one line, the title cut to one line, each with two leading Icons, `xs` apart, `priority` (muted) and `circle` (default): "Route card while it loads and when it is empty"; "Pick a map from a preview with filters"; "Polish the pace and climb numbers on a walk".
 3. Edge to Edge, `plain`: Divider.
-4. Section Header "Backlog", same rows with `priority` and `circleDashed` (muted): "Count failed syncs by their cause".
+4. Section Header "Someday", same rows with `priority` and `circleDashed` (muted): "Count failed syncs by their cause".
 
 ### `refWiseRecipients`: People
 
@@ -508,18 +508,18 @@ Screen Scaffold with Top Bar (no title; leading content Avatar medium, initials 
 5. Page Indicator, two pages, the first current, centred.
 6. Inline Notice, tone `info`, dismissible, icon `card`: title "Carry a Trail card", body "Pay with the money you keep here."
 
-### `refLinearInbox`: Inbox
+### `refLinearInbox`: Letters
 
-View in `linear`, dark. Follows the layout of the Inbox in the Linear mobile app, with one row swiped open as in its store pictures.
+View in `linear`, dark. Follows the layout of the page of updates in the Linear mobile app, with one row swiped open as in its store pictures.
 
-The Top Bar and the bottom bar of `refLinearReviews`, with the title "Inbox" and Inbox selected.
+The Top Bar and the bottom bar of `refLinearReviews`, with the title "Letters" and Letters selected.
 
-1. Edge to Edge, `scroll`: Tabs, scrolling: "Priority" selected, "Other".
-2. Plain List Group of Swipe Actions, `fullSwipe`, leading "Unread" `inbox` accent. Each holds a List Item, two lines, leading Avatar large, trailing value. The second starts `revealed`. "Quieter alerts on group walks" / "Trail bot finished: alerts now wait for a stop", initials "TR", "1h"; "Filter routes by surface and climb" / "Robin mentioned you in a comment", picture `sample:5`, "3h"; "Make the start page easier to scan" / "New project update by Robin", `sample:5`, "1d"; "Guide pictures on the route page" / "Marked as completed by Alma", `sample:2`, "2d"; "Map opens with a jump" / "Trail bot needs input: keep the old zoom?", "TR", "4d"; "Autumn launch plans" / "Mika replied: What do you think?", `sample:4`, "1w"; "Saved filters" / "Jo requested your review", `sample:6`, "1w".
+1. Edge to Edge, `scroll`: Tabs, scrolling: "Pressing" selected, "Can wait".
+2. Plain List Group of Swipe Actions, `fullSwipe`, leading "Unread" `inbox` accent. Each holds a List Item, two lines, leading Avatar large, trailing value. The second starts `revealed`. "Quieter alerts on group walks" / "Trail bot is done: alerts now wait for a stop", initials "TR", "1h"; "Filter routes by surface and climb" / "Robin wrote your name in a reply", picture `sample:5`, "3h"; "Make the start page easier to scan" / "Fresh news on this from Robin", `sample:5`, "1d"; "Guide pictures on the route page" / "Alma says this one is done", `sample:2`, "2d"; "Map opens with a jump" / "Trail bot has to ask: keep the old zoom?", "TR", "4d"; "Autumn launch plans" / "Mika asks: What do you think?", `sample:4`, "1w"; "Saved filters" / "Jo wants you to look at it", `sample:6`, "1w".
 
-It also has a wide form, which follows the same app on a tablet. The scaffold's `side` is a Navigation Rail, `expanded`, with a `toggle`. Header: a Split Row with a small Avatar "TR" and Text bodyStrong "Trail app", and at its end a compact tertiary Icon Button `sliders` "Change the sidebar". Items: `inbox` "Inbox" selected, badge 1; `focus` "My issues"; `pullRequest` "Reviews"; `bolt` "Pulse"; `star` "Favourites"; `send` "Projects"; `verified` "Releases"; `target` "Initiatives"; `grid` "Views"; `users` "Teams"; `settings` "Settings"; `search` "Search". The Tab Bar gives way to it and "New note" goes to the corner; everything else is the same.
+It also has a wide form, which follows the same app on a tablet. The scaffold's `side` is a Navigation Rail, `expanded`, with a `toggle`. Header: a Split Row with a small Avatar "TR" and Text bodyStrong "Trail app", and at its end a compact tertiary Icon Button `sliders` "Change the sidebar". Items: `inbox` "Letters" selected, badge 1; `focus` "My share"; `pullRequest` "Checks"; `bolt` "Buzz"; `star` "Kept close"; `send` "Journeys"; `verified` "Launches"; `target` "Ambitions"; `grid` "Boards"; `users` "Crews"; `settings` "Settings"; `search` "Search". The Tab Bar gives way to it and "New note" goes to the corner; everything else is the same.
 
-The overlay `newIssue` is a Modal, leading `close`, title "Trail app", action Icon Button primary `send` "Create issue", no foot actions. Its content, `lg` apart: an empty Text Input, placeholder and label "Issue title"; an empty Text Area, placeholder "Describe it", label "Description"; Edge to Edge, `scroll`, with Chips, selection `none`, scrolling, each with a leading icon: "Todo" `circle`, "Priority" `priority`, "Assignee" `user`, "Project" `send`.
+The overlay `newIssue` is a Modal, leading `close`, title "Trail app", action Icon Button primary `send` "Add the task", no foot actions. Its content, `lg` apart: an empty Text Input, placeholder and label "Short name"; an empty Text Area, placeholder "Describe it", label "More about it"; Edge to Edge, `scroll`, with Chips, selection `none`, scrolling, each with a leading icon: "Next up" `circle`, "Urgency" `priority`, "Caretaker" `user`, "Journey" `send`.
 
 ### `refWiseCurrency`: Pick your money
 
@@ -530,17 +530,17 @@ Screen Scaffold with Top Bar (size `large`, leading `back`, title "Pick your mon
 1. Search Field, placeholder "Search".
 2. Picker, kind `list`, accessibility label "Kind of money", nothing chosen, each option with a leading Avatar large with the sign as its initials. Section "Ones you carry": "€" "EUR"; "£" "GBP"; "$" "USD"; "kr" "SEK". Section "All the others": "Fr" "CHF"; "Kč" "CZK"; "¥" "JPY"; "zł" "PLN".
 
-### `refLinearHome`: Teams
+### `refLinearHome`: Crews
 
-View in `linear`, dark. Follows the layout of the sidebar page in the Linear mobile app: short lists of places, and teams that open to show their own.
+View in `linear`, dark. Follows the layout of the sidebar page in the Linear mobile app: short lists of places, and crews that open to show their own.
 
-The Top Bar and the bottom bar of `refLinearReviews`, with the title "Teams" and Teams selected. Three parts, `lg` apart, each a Section Header with no gap to a tree of Tree Rows that has the same label:
+The Top Bar and the bottom bar of `refLinearReviews`, with the title "Crews" and Crews selected. Three parts, `lg` apart, each a Section Header with no gap to a tree of Tree Rows that has the same label:
 
-1. "Trail": `send` "Projects"; `grid` "Views"; `target` "Initiatives".
-2. "Favourites": `send` "Autumn launch"; `folder` "Watch", open, with `focus` "Pairing on its own" and `focus` "Pace on the wrist".
-3. "Your teams": `folder` "Trail app", tone `accent`, open; `folder` "Maps", tone `success`, closed; `folder` "Trail watch", tone `warning`, closed. Each holds `focus` "Issues", `refresh` "Cycles", `send` "Projects" and `grid` "Views"; "Trail app" also `folder` "Archive", closed, with `send` "Spring launch".
+1. "Trail": `send` "Journeys"; `grid` "Boards"; `target` "Ambitions".
+2. "Kept close": `send` "Autumn launch"; `folder` "Watch", open, with `focus` "Pairing on its own" and `focus` "Pace on the wrist".
+3. "Your crews": `folder` "Trail app", tone `accent`, open; `folder` "Maps", tone `success`, closed; `folder` "Trail watch", tone `warning`, closed. Each holds `focus` "Tasks", `refresh` "Rounds", `send` "Journeys" and `grid` "Boards"; "Trail app" also `folder` "Archive", closed, with `send` "Spring launch".
 
-### `refLinearIssue`: One issue
+### `refLinearIssue`: One task
 
 View in `linear`, dark. Drawn on the web only. Follows the layout of an issue in the Linear mobile app.
 
@@ -551,7 +551,7 @@ Screen Scaffold with Top Bar (leading `back`, no title, action Icon Button `more
 3. Surface, `sunken`, with Buttons, compact, secondary, each with a leading icon. Split Row: "Next up" `circle`, "Soon" `priority`; at the end an Icon Button `plus`, compact, secondary. Then a Flow Layout: "Odile" `user`, "Rain +2" `bookmark`, "Trail watch" `devices`.
 4. Rendered Markdown: two paragraphs with inline code, then two strong lines, each with a list under it.
 
-### `refLinearProperties`: An issue at a glance
+### `refLinearProperties`: A task at a glance
 
 View in `linear`, dark. Drawn on the web only. Follows the layout of the sheet over an issue in the Linear mobile app, where the sheet stands clear of every edge and has a close button.
 
