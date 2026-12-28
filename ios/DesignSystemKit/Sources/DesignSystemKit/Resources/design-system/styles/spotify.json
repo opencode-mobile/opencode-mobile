@@ -143,5 +143,32 @@
     "grid": { "gap": "sm" },
     "splitRow": { "gap": "sm", "gapTight": "xs", "between": "md" },
     "bottomFade": { "height": "xxl" }
+  },
+  "looks": {
+    "button": {
+      "quiet": { "secondaryColor": "textMuted", "tertiaryColor": "textMuted" },
+      "onPicture": { "secondaryFill": "surface", "tertiaryColor": "text" }
+    },
+    "iconButton": {
+      "strong": { "primaryColor": "primary", "tertiaryColor": "text" },
+      "onPicture": { "primaryColor": "primary", "secondaryFill": "surface", "tertiaryColor": "text" }
+    },
+    "chips": {
+      "action": { "text": "label" },
+      "onPicture": { "selectedFill": "neutral" }
+    },
+    "topBar": {
+      "small": { "titleAlign": "center", "titleText": "label", "subtitlePlace": "above", "subtitleText": "labelSmall" }
+    },
+    "listItem": {
+      "strong": { "titleText": "bodyStrong", "iconContainer": "tonal" }
+    },
+    "image": {
+      "large": { "radius": "md" },
+      "square": { "radius": "none" }
+    },
+    "screenScaffold": {
+      "roomy": { "padX": "xl" }
+    }
   }
 }

@@ -59,7 +59,7 @@ test("a spec without its samples takes down the specimens that need them, and no
   vm.runInContext(`${specScript(join(here, "../../.."))}delete DS_SPEC.samples;`, old);
   for (const file of scripts) vm.runInContext(readFileSync(join(here, file), "utf8"), old, { filename: file });
   const { components, screens, catalog, createContext, withSample } = old.DSLibrary, c = createContext({ style: "wise" });
-  assert.equal(components.size, catalog.components.length);
+  assert.equal(components.size, catalog.components.length - PENDING.components.length);
   assert.equal(screens.size, lib.screens.size);
   const missing = /no sample "\w+"/;
   assert.throws(() => c.render("renderedMarkdown"), missing);
@@ -607,7 +607,7 @@ test("the web reads every variant option, content field and setting of the catal
   assert.deepEqual(pending.filter((name) => !named.includes(name)), [], "On pending.mjs, but drawn");
   assert.deepEqual(Object.keys(NAMED_DIFFERENTLY).filter((name) => !named.includes(name)), [], "Known exceptions that are no longer needed");
   assert.deepEqual(unknown, [], "Read by the web renderer, not in the catalogue");
-  assert.deepEqual(unbuilt, [], "In the catalogue, not built on the web");
+  assert.deepEqual(unbuilt.sort(), [...PENDING.components].sort(), "In the catalogue and not built on the web, against pending.mjs");
 });
 
 test("the coverage check names what is missing on either side", () => {

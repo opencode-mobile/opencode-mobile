@@ -10,7 +10,7 @@ struct DataComponentTests {
     @Test func variantsMatchTheCatalogue() throws {
         func values(_ id: String, _ axis: String) throws -> [String] {
             let component = try #require(catalog.component(id))
-            return try #require(component.variants.first { $0.id == axis }).values
+            return try CatalogPending.drawn(#require(component.variants.first { $0.id == axis }).values, of: "\(id).\(axis)")
         }
         #expect(try values("card", "emphasis") == DSCardEmphasis.allCases.map(\.rawValue))
         #expect(try values("card", "media") == DSCardMedia.allCases.map(\.rawValue))

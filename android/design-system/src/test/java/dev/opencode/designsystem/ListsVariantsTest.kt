@@ -101,10 +101,7 @@ class ListsVariantsTest {
         entries: EnumEntries<*>,
     ) = assertEquals(
         "$component.$variant",
-        library.catalog
-            .component(component)
-            ?.variants
-            ?.get(variant),
+        CatalogPending.drawn(library.catalog.component(component)?.variants?.get(variant), "$component.$variant"),
         entries.map { it.name },
     )
 }

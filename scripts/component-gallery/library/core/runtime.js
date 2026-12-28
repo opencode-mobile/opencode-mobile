@@ -186,6 +186,7 @@
       case "tonal":
         if (tone === "accent") return box(color("accentSoft"), color("onAccentSoft"));
         return STATUS.includes(tone) ? box(color(tone + "Soft"), own) : box(color("surfaceSunken"), color("text"));
+      case "neutral": return box(color("surfaceSunken"), own ?? color("text"));
       case "soft": return box(color("accentSoft"), color("onAccentSoft"));
       case "outline": return { bg: none, fg: own ?? color("text"), line: line ?? color("borderStrong"), stroke: style.stroke[stroke] < style.stroke.thin ? "thin" : stroke, underline: false };
       case "bg": return box(color("bg"), color("text"));
@@ -193,7 +194,7 @@
       case "raised": return box(color("surfaceRaised"), color("text"));
       case "sunken": return box(color("surfaceSunken"), color("text"));
       case "inverse": return box(color("surfaceInverse"), color("textInverse"));
-      case "ghost": return { ...box(none, tone === "accent" ? own : color("text")), stroke: "none" };
+      case "ghost": return { ...box(none, own ?? color("text")), stroke: "none" };
       case "underline": return { ...box(none, color("text")), stroke: "none", underline: true };
       default: throw new Error(`Unknown fill: ${fill}`);
     }

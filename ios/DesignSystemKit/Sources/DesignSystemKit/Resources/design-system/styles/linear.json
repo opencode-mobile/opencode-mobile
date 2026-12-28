@@ -142,5 +142,16 @@
     "grid": { "gap": "sm" },
     "splitRow": { "gap": "sm", "gapTight": "xs", "between": "md" },
     "bottomFade": { "height": "xxl" }
+  },
+  "looks": {
+    "topBar": {
+      "small": { "titleText": "heading" }
+    },
+    "surface": {
+      "tight": { "pad": "sm" }
+    },
+    "iconButton": {
+      "quiet": { "tertiaryColor": "textMuted" }
+    }
   }
 }

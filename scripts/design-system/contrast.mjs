@@ -48,6 +48,10 @@ const SOFT = ["accentSoft", "successSoft", "warningSoft", "dangerSoft", "infoSof
 const ON_CONTROL = ["text", "textMuted", "accentText"];
 /** Words in one of these are drawn wherever a component stands: a caption, a link, a destructive label. */
 const ANYWHERE = ["text", "textMuted", "accentText", "dangerText"];
+/** The strength of the shade under words on a picture: the fill it fades to is the mode's own `bg`. README, "Words on a picture". */
+export const SHADE = 0.8;
+/** The words of a Tag in each tone, for the fills that leave them on the neutral fill or on the ground itself. */
+const TAG_TONES = ["accentText", "success", "warning", "dangerText", "info"];
 /** The settings that may put a fainter role on words, and the setting that says how large those are. */
 const FAINT = [["sectionHeader", "color", "text"], ["listItem", "valueColor", null], ["pageHeader", "eyebrowColor", "eyebrowText"]];
 
@@ -130,6 +134,18 @@ export function faintWords(style, styled) {
       const role = { accent: "accentText" }[styled(component, key)] ?? styled(component, key);
       if (ANYWHERE.includes(role)) continue;
       for (const ground of GROUNDS) hold(`${component}.${key} `, role, ground, text && large(styled(component, text)) ? GLYPHS : WORDS);
+    }
+    // A Tag without a soft fill of its tone: its word stands on the neutral fill, or on what the Tag stands on.
+    const tag = styled("tag", "fill");
+    if (["neutral", "ghost"].includes(tag)) for (const role of TAG_TONES) for (const ground of GROUNDS) {
+      if (!known(colors, role, ground, "surfaceSunken", "bg")) continue;
+      const ratio = wordOnStack(colors, role, [ground], tag === "neutral" ? "surfaceSunken" : undefined);
+      if (ratio < WORDS) found.push(`${where} tag.fill ${tag}: ${role} on ${ground} is ${shown(ratio)}:1, under ${WORDS}:1`);
+    }
+    // Words on a picture stand on a shade, whatever the picture is.
+    if (known(colors, "text", "bg")) {
+      const ratio = contrastOnGlass(colors, "bg", SHADE);
+      if (ratio < WORDS) found.push(`${where} words on a picture (text on bg at ${SHADE * 100}%) can be ${shown(ratio)}:1, under ${WORDS}:1`);
     }
     // What is selected stands on its indicator. A Tab Bar and a Navigation Rail bring their own ground, Tabs stand on the page.
     for (const component of ["tabBar", "navigationRail", "tabs"]) {

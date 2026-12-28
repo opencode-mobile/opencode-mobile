@@ -143,5 +143,28 @@
     "grid": { "gap": "sm" },
     "splitRow": { "gap": "sm", "gapTight": "xs", "between": "md" },
     "bottomFade": { "height": "xxl" }
+  },
+  "looks": {
+    "button": {
+      "strong": { "secondaryFill": "tonal", "stroke": "none" },
+      "quiet": { "secondaryColor": "textMuted", "tertiaryColor": "textMuted" },
+      "accent": { "tertiaryColor": "accent" }
+    },
+    "iconButton": {
+      "quiet": { "tertiaryColor": "textMuted" },
+      "accent": { "tertiaryColor": "accent" }
+    },
+    "tag": {
+      "plain": { "fill": "ghost" }
+    },
+    "topBar": {
+      "small": { "titleText": "label" }
+    },
+    "image": {
+      "small": { "radius": "sm" }
+    },
+    "divider": {
+      "strong": { "color": "borderStrong" }
+    }
   }
 }

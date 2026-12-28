@@ -119,5 +119,30 @@
     "grid": { "gap": "sm" },
     "splitRow": { "gap": "sm", "gapTight": "xs", "between": "md" },
     "bottomFade": { "height": "xxl" }
+  },
+  "looks": {
+    "button": {
+      "accent": { "secondaryFill": "soft" },
+      "onPicture": { "secondaryFill": "surface" }
+    },
+    "iconButton": {
+      "quiet": { "tertiaryColor": "textMuted" },
+      "onPicture": { "secondaryFill": "surface" }
+    },
+    "listItem": {
+      "disc": { "iconContainer": "tonal", "iconRadius": "sm" },
+      "plain": { "iconContainer": "none" },
+      "roomy": { "padY": "md" },
+      "strong": { "titleText": "heading", "padY": "md" }
+    },
+    "listGroup": {
+      "ruled": { "separator": "divider" }
+    },
+    "screenScaffold": {
+      "roomy": { "padX": "xl" }
+    },
+    "bottomSheet": {
+      "roomy": { "padX": "xl" }
+    }
   }
 }

@@ -5,7 +5,13 @@ import Testing
 /// What the catalogue lists for a built component is in the package: its variant options as enums, its content as
 /// parameters of an initializer and its settings where the component reads them. A failure names what is missing.
 struct CatalogCoverageTests {
-    private static let built = DSLibrary.shared.catalog.components
+    private static let built = DSLibrary.shared.catalog.components.filter { !CatalogPending.components.contains($0.id) }
+
+    /// What is missing against what is known to be: both what is new and what is on the list and drawn after all fail.
+    private static func expect(_ missing: [String], owed: Set<String>, _ what: Comment) {
+        #expect(Set(missing).subtracting(owed).sorted() == [], what)
+        #expect(owed.subtracting(missing).sorted() == [], "in CatalogPending, but drawn")
+    }
 
     // MARK: Variants
 
@@ -18,7 +24,7 @@ struct CatalogCoverageTests {
                 extra += values.filter { !variant.values.contains($0) }.map { "\(name): \($0)" }
             }
         }
-        #expect(missing == [], "in the catalogue and not in the package")
+        Self.expect(missing, owed: CatalogPending.options, "in the catalogue and not in the package")
         #expect(extra == [], "in the package and not in the catalogue")
     }
 
@@ -107,7 +113,7 @@ struct CatalogCoverageTests {
             return component.content.map { "\(component.id).\($0)" }
                 .filter { !parameters.contains(Self.contentNames[$0] ?? String($0.split(separator: ".")[1])) }
         }
-        #expect(missing == [], "no initializer takes it")
+        Self.expect(missing, owed: CatalogPending.content, "no initializer takes it")
     }
 
     @Test func everySettingIsRead() throws {
@@ -116,7 +122,7 @@ struct CatalogCoverageTests {
             let code = sources.readers(of: component, also: Self.sharedReaders[component.id] ?? [])
             return component.settingKeys.filter { !code.contains("\"\($0)\"") }.map { "\(component.id).\($0)" }
         }
-        #expect(missing == [], "no code reads it")
+        Self.expect(missing, owed: CatalogPending.settings, "no code reads it")
     }
 
     /// Content with another name in Swift.

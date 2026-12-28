@@ -173,5 +173,19 @@
     "grid": { "gap": "sm" },
     "splitRow": { "gap": "sm", "gapTight": "xs", "between": "md" },
     "bottomFade": { "height": "xxl" }
+  },
+  "looks": {
+    "button": {
+      "quiet": { "secondaryFill": "tonal" },
+      "accent": { "tertiaryColor": "accent" }
+    },
+    "iconButton": {
+      "accent": { "secondaryColor": "accent", "tertiaryColor": "accent" },
+      "onPicture": { "secondaryFill": "surface" }
+    },
+    "listItem": {
+      "disc": { "iconContainer": "tonal" },
+      "tight": { "padY": "xs" }
+    }
   }
 }

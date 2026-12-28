@@ -15,7 +15,7 @@ struct SettingDrawingTests {
     func everyWordDrawsDifferently(id: String, key: String) throws {
         // Its page, surface and sunken colours differ, and so do accent and primary.
         let theme = try DSTheme(style: testStyle(["components": ["topBar": ["actionFill": "ghost"]]]))
-        let words = try #require(DSLibrary.shared.catalog.component(id)?.settings[key]?.options)
+        let words = try CatalogPending.drawn(#require(DSLibrary.shared.catalog.component(id)?.settings[key]?.options), of: "\(id).\(key)")
         var pictures: [Data] = []
         for word in words {
             let picture = try picture(id, theme.overriding(id, [key: word]))

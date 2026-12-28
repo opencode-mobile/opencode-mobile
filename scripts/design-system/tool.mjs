@@ -62,6 +62,8 @@ const FAMILIES = ["sans", "serif", "mono", "rounded"];
 const MOTION = ["quick", "standard", "slow", "easing", "pressScale"];
 const STATE = ["press", "pressedOverlay", "disabledOpacity", "focusWidth", "focusOffset"];
 const PRESS = ["overlay", "scale", "sink"];
+/** The name of a look, without the style's id in front of one of its own. */
+const LOOK = /^[a-z][a-zA-Z]*$/;
 const COLOR = /^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
 
 /** What a field's `field` setting fills it with. The placeholder on it is `textMuted`, or on `inverse` a faded `textInverse`. */
@@ -88,12 +90,18 @@ function check() {
       const allowed = setting.type ? types[setting.type] : setting.options;
       if (!allowed) errors.push(`catalog: ${c.id}.${key} has neither a known type nor options`);
       else if (!allowed.includes(setting.default)) errors.push(`catalog: ${c.id}.${key} default ${setting.default} is not allowed`);
+      if (key === "look" || key === "looks") errors.push(`catalog: ${c.id}.${key} is the name of a named look`);
       if (setting.type === "material" && !GLASS[c.id]) errors.push(`catalog: ${c.id}.${key} may be glass, and tool.mjs does not know what is read on it (GLASS in contrast.mjs)`);
       for (const [other, values] of Object.entries(setting.needs ?? {})) {
         const known = c.style[other] && (c.style[other].type ? types[c.style[other].type] : c.style[other].options);
         for (const value of known ? values : [undefined]) if (!known?.includes(value)) errors.push(`catalog: ${c.id}.${key} needs ${other} ${value ?? ""}, which is not there`);
       }
     }
+  }
+  for (const c of catalog.components) if (c.looks) {
+    for (const name of c.looks) if (!LOOK.test(name)) errors.push(`catalog: ${c.id} has a look with the name ${name}`);
+    if (new Set(c.looks).size < c.looks.length) errors.push(`catalog: ${c.id} lists a look twice`);
+    if (!Object.keys(c.style).length || c.variants.look || c.content.includes("look")) errors.push(`catalog: ${c.id} cannot take looks: it has no settings, or a variant or content called look`);
   }
   for (const c of catalog.components) if (c.extends && !byId.has(c.extends)) errors.push(`catalog: ${c.id} extends unknown ${c.extends}`);
 
@@ -102,6 +110,9 @@ function check() {
     const c = byId.get(id);
     return { ...(c.extends ? settingsOf(c.extends) : {}), ...(c.style ?? {}) };
   };
+
+  /** The common names of a component's looks, its parent's included, or nothing when it takes none. */
+  const looksOf = (id) => { const c = byId.get(id); return c.looks ?? (c.extends ? looksOf(c.extends) : undefined); };
 
   if (!existsSync(join(source, SAMPLES)) || readFileSync(join(source, SAMPLES), "utf8") !== samples()) errors.push(`${SAMPLES} is stale. Run: node scripts/design-system/tool.mjs sync`);
   const manifest = read(join(source, "styles", "manifest.json"));
@@ -159,22 +170,46 @@ function check() {
         else if (!(setting.type ? types[setting.type] : setting.options).includes(value)) at(`${component}.${key} cannot be ${value}`);
       }
     }
+    // Named looks: README, "Named looks". Each sets only what the component's settings allow.
+    const looks = [];
+    for (const [component, named] of Object.entries(style.looks ?? {})) {
+      const common = byId.has(component) ? looksOf(component) : undefined;
+      if (!common) { at(`looks has ${component}, which ${byId.has(component) ? "takes no looks" : "is not a component"}`); continue; }
+      const settings = settingsOf(component);
+      for (const [name, values] of Object.entries(named)) {
+        const own = name.startsWith(`${id}.`) && LOOK.test(name.slice(id.length + 1));
+        if (!common.includes(name) && !own) at(`${component} look ${name} is not a common one (${common.join(", ")}); a look of the style's own is called ${id}.<name>`);
+        if (!Object.keys(values).length) at(`${component} look ${name} sets nothing`);
+        let sound = true;
+        for (const [key, value] of Object.entries(values)) {
+          const setting = settings[key];
+          if (setting && (setting.type ? types[setting.type] : setting.options).includes(value)) continue;
+          sound = false;
+          at(setting ? `${component} look ${name}: ${key} cannot be ${value}` : `${component} look ${name}: ${key} is not a setting of that component`);
+        }
+        if (sound) looks.push({ component, name, values });
+      }
+    }
     // A placeholder has to be read on the fill its own field draws on.
     /** A setting of the style, looked up through `extends`, or its default. */
     const styled = (id, key) => {
       for (let c = byId.get(id); c; c = byId.get(c.extends)) if (style.components?.[c.id]?.[key] !== undefined) return style.components[c.id][key];
       return settingsOf(id)[key].default;
     };
-    [...faintWords(style, styled), ...faintLines(style, styled)].forEach(at);
+    const faint = new Set([...faintWords(style, styled), ...faintLines(style, styled)]);
+    faint.forEach(at);
     // Glass. The settings it depends on must allow it, and it must be readable over anything on every platform.
-    for (const { id: component } of catalog.components) {
-      for (const [key, setting] of Object.entries(settingsOf(component))) {
-        if (setting.type !== "material" || styled(component, key) !== "glass") continue;
-        for (const [other, values] of Object.entries(setting.needs ?? {})) {
-          if (!values.includes(styled(component, other))) at(`${component}.${key} cannot be glass with ${other} ${styled(component, other)}, only with ${values.join(" or ")}`);
-        }
-        for (const { message } of unreadableGlass(style, component, settingsOf(component))) at(message);
-      }
+    const glassErrors = (component, value) => Object.entries(settingsOf(component)).flatMap(([key, setting]) => {
+      if (setting.type !== "material" || value(component, key) !== "glass") return [];
+      const unmet = Object.entries(setting.needs ?? {}).filter(([other, values]) => !values.includes(value(component, other)));
+      return [...unmet.map(([other, values]) => `${component}.${key} cannot be glass with ${other} ${value(component, other)}, only with ${values.join(" or ")}`), ...unreadableGlass(style, component, settingsOf(component)).map(({ message }) => message)];
+    });
+    for (const { id: component } of catalog.components) glassErrors(component, styled).forEach(at);
+    // A look is held to all that the style itself is, as if the style set its values.
+    for (const { component, name, values } of looks) {
+      const inLook = (other, key) => (other === component && key in values ? values[key] : styled(other, key));
+      for (const message of [...faintWords(style, inLook), ...faintLines(style, inLook)]) if (!faint.has(message)) at(`${component} look ${name}: ${message}`);
+      for (const message of glassErrors(component, inLook)) at(`${component} look ${name}: ${message}`);
     }
     for (const theme of style.themes ?? []) {
       for (const mode of ["light", "dark"]) {

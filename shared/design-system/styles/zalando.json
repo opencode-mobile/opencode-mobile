@@ -119,5 +119,27 @@
     "grid": { "gap": "sm" },
     "splitRow": { "gap": "sm", "gapTight": "xs", "between": "md" },
     "bottomFade": { "height": "xxl" }
+  },
+  "looks": {
+    "iconButton": {
+      "quiet": { "secondaryFill": "tonal" },
+      "strong": { "secondaryFill": "outline", "stroke": "hairline" },
+      "onPicture": { "secondaryFill": "surface" }
+    },
+    "button": {
+      "quiet": { "secondaryFill": "tonal" },
+      "onPicture": { "secondaryFill": "surface" }
+    },
+    "tag": {
+      "plain": { "fill": "outline", "stroke": "hairline" },
+      "quiet": { "fill": "neutral" }
+    },
+    "topBar": {
+      "ruled": { "rule": "hairline", "ruleAlways": "true", "ruleAbove": "true" }
+    },
+    "screenScaffold": {
+      "tight": { "padX": "md" },
+      "roomy": { "padX": "xl" }
+    }
   }
 }

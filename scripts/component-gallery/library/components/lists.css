@@ -28,6 +28,7 @@
 .ds-listItem[data-trailing="value"][data-set-value-color="textSubtle"] .ds-listItem-trailing { color: var(--ds-ink-textSubtle); }
 .ds-listItem-disc { display: grid; place-items: center; inline-size: var(--ds-size-controlMd); block-size: var(--ds-size-controlMd); border-radius: var(--ds-radius-full); color: var(--ds-color-text); }
 .ds-listItem[data-set-icon-container="tonal"] .ds-listItem-disc { background: var(--ds-color-surfaceSunken); }
+.ds-listItem[data-set-icon-container="solid"] .ds-listItem-disc { background: var(--ds-color-primary); color: var(--ds-color-onPrimary); }
 .ds-listItem[data-set-icon-container="outline"] .ds-listItem-disc { border: var(--ds-stroke-hairline) solid var(--ds-color-border); }
 /* A picture in the leading slot is a thumbnail. A plain icon button lines its glyph up with the row's edge. */
 /* Its corners stop at `sm`, or a large image radius would make it a circle. */

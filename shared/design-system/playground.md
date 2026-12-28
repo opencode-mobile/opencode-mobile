@@ -201,6 +201,33 @@ against `bg`, as "4.6 : 1".
      platform that is shown, the `material` row (`actionMaterial` on Top Bar) has one more line, `caption` in `muted`: "Glass is not readable enough in
      this theme, so it is drawn solid." It stands there whatever the setting is, and a specimen drawn with `glass` is its fallback. The line is not there for a
      fallback that the person's own system setting brings.
+- **Named looks.** A component with `looks` in the catalogue has one more row, `look`, first in Settings. It names the looks the current style defines, the common ones in
+  the catalogue's order and then the style's own, with the settings each changes ("onPicture: secondaryFill surface"), and under them in `muted` the common names it does
+  not define: "Not in this style: quiet, strong". All three platforms draw it: the default first, then a specimen for each look that is defined, with its name as the caption, in
+  the variant its settings show in (a `secondary` button for `secondaryFill`). A look `onPicture` lies on `sample:2`. A style without any says "No looks in this style" and draws none.
+  Compare draws the default only.
+- **What the additions of a component show**, as extra examples under Variants, the same on all three:
+
+| Component | Examples |
+| --- | --- |
+| Icon | A glyph of the app's own beside a library one: each size, muted and accent, outline and solid, and one made of filled areas |
+| Avatar | Every size with initials, a glyph and a picture; a dot, a count of 3, "99+" and a glyph `plus`, each `top` and `bottom` |
+| Icon Button, Media Tile | `badge` as a dot, a count and a glyph, `top` and `bottom`; on a Media Tile a Tag too, on each shape |
+| Button, Icon Button, Chips | All sizes on one line, with a glyph and a label; `match` beside a regular Button; two lines of `mini` Chips |
+| Text Input, Search Field | `trailing` as an Icon Button, a `mini` Button and an Icon, empty and filled; one in 200 units, where the label goes |
+| Action Tile | `inline` with a chevron, and with a compact Button |
+| List Item | Three rows for each `leadingSize`; each `tone` with `title` and with `row`; `three` lines with each `trailingAlign`; an Image at the end |
+| Top Bar | One action with a look among tonal ones; a `badge` on the leading button; the subtitle above |
+| Bottom Sheet, Modal | A close button in the head; a foot with a row over the actions; the three values of `edge`, `aboveBar` over a Tab Bar that works |
+| Screen Scaffold | Each floating place alone, all together, and a `floatingBar` with a field between two round buttons |
+| Carousel | `paged` with `indicator: over` |
+| Chat Message | Each kind in a group of three; a `reply` with a heading, a list, a wide code block and actions; `failed` with its action; `working` with and without words |
+| Chat Thread | Two days: a question, a working row, an answer with code, three short messages of one person; `newBelow` in a box 6 times `touch` tall |
+| Clamped Content | Rendered Markdown at each height; one short enough to have no button; on a sunken Surface |
+| Picture Overlay | A gallery with a count and dots; a teaser with a flag, a button and words at the bottom, and at the top; one in 160 units |
+| Media Header | In a frame that scrolls: `over` and `under`, with an Avatar, each `height` |
+| Page Section | Each `ground` with rows between two parts of a page; one with a `band` header |
+
 - Specimens that hug their content flow in rows on the stage of their group; one
   that fills its width takes a line of its own. A specimen in an `inverse` tone
   sits on `surfaceInverse`, inside the stage. The page has nothing else: what a component accepts is read

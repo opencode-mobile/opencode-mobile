@@ -120,5 +120,19 @@
     "grid": { "gap": "lg" },
     "splitRow": { "gap": "sm", "gapTight": "xs", "between": "md" },
     "bottomFade": { "height": "xxl" }
+  },
+  "looks": {
+    "button": {
+      "quiet": { "elevation": "none" }
+    },
+    "iconButton": {
+      "traderepublic.foot": { "radius": "md" }
+    },
+    "listItem": {
+      "disc": { "iconContainer": "solid" }
+    },
+    "tabs": {
+      "title": { "text": "title" }
+    }
   }
 }

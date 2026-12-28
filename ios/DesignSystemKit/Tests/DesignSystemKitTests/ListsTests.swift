@@ -21,7 +21,8 @@ struct ListsTests {
         ]
         for (id, variants) in built {
             let entry = try #require(DSLibrary.shared.catalog.component(id))
-            #expect(Dictionary(uniqueKeysWithValues: entry.variants.map { ($0.id, $0.values) }) == variants, "\(id)")
+            let drawn = entry.variants.map { ($0.id, CatalogPending.drawn($0.values, of: "\(id).\($0.id)")) }.filter { !$0.1.isEmpty }
+            #expect(Dictionary(uniqueKeysWithValues: drawn) == variants, "\(id)")
         }
         #expect(DSLibrary.shared.catalog.component("stepList")?.states == DSStep.State.allCases.map(\.rawValue))
     }
@@ -120,8 +121,8 @@ struct ListsTests {
             .overriding("accordion", ["container": "card"])
         // The same settings give the same picture, so a difference below comes from the setting.
         #expect(try !picturesDiffer(picture(id, base), picture(id, base)))
-        for resolved in base.component(id).settings {
-            let words = try #require(resolved.setting.options ?? Self.steps[resolved.setting.type ?? ""])
+        for resolved in base.component(id).settings where !CatalogPending.settings.contains("\(id).\(resolved.key)") {
+            let words = try CatalogPending.drawn(#require(resolved.setting.options ?? Self.steps[resolved.setting.type ?? ""]), of: "\(id).\(resolved.key)")
             var pictures: [Data] = []
             for word in words {
                 pictures.append(try picture(id, base.overriding(id, [resolved.key: word])))

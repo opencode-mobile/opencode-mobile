@@ -40,16 +40,19 @@
       "variants": { "level": ["base", "raised", "sunken", "inverse"], "corner": ["style", "none", "xs", "sm", "md", "lg", "xl"] },
       "states": ["enabled", "pressed"],
       "content": ["content"],
+      "looks": ["tight", "roomy"],
       "style": {
         "radius": { "type": "radius", "default": "md" },
         "stroke": { "type": "stroke", "default": "hairline" },
-        "elevation": { "type": "elevation", "default": "none", "note": "Applies to the raised level" }
+        "elevation": { "type": "elevation", "default": "none", "note": "Applies to the raised level" },
+        "pad": { "type": "space", "default": "lg", "note": "Round the content. A Surface without content has none" }
       } },
     { "id": "divider", "title": "Divider", "group": "primitives", "wave": 1,
       "summary": "A line between two pieces of content.",
       "variants": { "axis": ["horizontal", "vertical"], "inset": ["none", "start", "both"] },
       "states": [],
       "content": [],
+      "looks": ["quiet", "strong"],
       "style": {
         "stroke": { "type": "stroke", "default": "hairline" },
         "line": { "options": ["solid", "dashed", "dotted"], "default": "solid" },
@@ -61,13 +64,14 @@
       "variants": { "fit": ["cover", "contain"], "ratio": ["square", "wide", "tall", "free"] },
       "states": ["loading", "loaded", "failed"],
       "content": ["source", "placeholder"],
+      "looks": ["large", "small", "square"],
       "style": {
         "radius": { "type": "radius", "default": "md" },
         "stroke": { "type": "stroke", "default": "none" }
       } },
     { "id": "avatar", "title": "Avatar", "group": "primitives", "wave": 1,
       "summary": "A person or thing as initials, an icon or a picture.",
-      "variants": { "size": ["small", "medium", "large", "tiny"], "content": ["initials", "icon", "image"] },
+      "variants": { "size": ["small", "medium", "large", "tiny", "mini", "xl", "xxl"], "content": ["initials", "icon", "image"], "badgePlace": ["top", "bottom"] },
       "states": ["enabled"],
       "content": ["initials", "glyph", "source", "badge"],
       "style": {
@@ -106,9 +110,10 @@
 
     { "id": "button", "title": "Button", "group": "actions", "wave": 1,
       "summary": "Starts an action.",
-      "variants": { "emphasis": ["primary", "secondary", "tertiary", "danger"], "size": ["regular", "compact"], "width": ["hug", "fill"] },
+      "variants": { "emphasis": ["primary", "secondary", "tertiary", "danger"], "size": ["regular", "compact", "medium", "mini"], "width": ["hug", "fill"] },
       "states": ["enabled", "pressed", "focused", "disabled", "loading"],
       "content": ["label", "leadingIcon", "trailingIcon"],
+      "looks": ["quiet", "strong", "accent", "onPicture"],
       "style": {
         "radius": { "type": "radius", "default": "sm" },
         "height": { "type": "size", "default": "controlLg" },
@@ -121,13 +126,18 @@
         "tertiaryFill": { "options": ["ghost", "underline"], "default": "ghost" },
         "dangerFill": { "options": ["solid", "tonal", "outline"], "default": "solid" },
         "stroke": { "type": "stroke", "default": "thin" },
-        "elevation": { "type": "elevation", "default": "none", "note": "Applies to primary, secondary and danger" }
+        "elevation": { "type": "elevation", "default": "none", "note": "Applies to primary, secondary and danger" },
+        "secondaryColor": { "options": ["text", "textMuted", "accent"], "default": "text", "note": "The label and the glyphs of a `secondary` button whose fill is `outline`, `tonal` or `surface`. `accent` is `accentText`" },
+        "tertiaryColor": { "options": ["text", "textMuted", "accent"], "default": "text", "note": "The same of a `tertiary` button" },
+        "heightMini": { "type": "size", "default": "iconLg", "note": "`size: mini`" },
+        "heightMedium": { "type": "size", "default": "controlMd", "note": "`size: medium`" }
       } },
     { "id": "iconButton", "title": "Icon Button", "group": "actions", "wave": 1,
       "summary": "A button that shows an icon, with its label below when asked.",
-      "variants": { "emphasis": ["primary", "secondary", "tertiary", "danger"], "size": ["regular", "compact"], "label": ["hidden", "below"] },
+      "variants": { "emphasis": ["primary", "secondary", "tertiary", "danger"], "size": ["regular", "compact", "mini", "match", "large"], "label": ["hidden", "below"], "badgePlace": ["top", "bottom"] },
       "states": ["enabled", "pressed", "focused", "disabled", "loading"],
-      "content": ["glyph", "glyphFill", "accessibilityLabel"],
+      "content": ["glyph", "glyphFill", "accessibilityLabel", "badge"],
+      "looks": ["quiet", "strong", "accent", "onPicture"],
       "style": {
         "radius": { "type": "radius", "default": "full" },
         "size": { "type": "size", "default": "controlMd" },
@@ -139,9 +149,10 @@
         "primaryColor": { "options": ["primary", "accent"], "default": "primary" },
         "secondaryFill": { "options": ["outline", "tonal", "surface"], "default": "tonal" },
         "secondaryColor": { "options": ["text", "accent"], "default": "text", "note": "The glyph of a `secondary` button. `accent` is `accentText`" },
-        "tertiaryColor": { "options": ["text", "textMuted"], "default": "text", "note": "The glyph of a `tertiary` button that stands on the page" },
+        "tertiaryColor": { "options": ["text", "textMuted", "accent"], "default": "text", "note": "The glyph of a `tertiary` button that stands on the page" },
         "stroke": { "type": "stroke", "default": "thin" },
-        "elevation": { "type": "elevation", "default": "none" }
+        "elevation": { "type": "elevation", "default": "none" },
+        "sizeMini": { "type": "size", "default": "iconLg", "note": "`size: mini`. `match` is as tall as a regular Button, `large` is 64 units" }
       } },
     { "id": "buttonGroup", "title": "Button Group", "group": "actions", "wave": 2,
       "summary": "Buttons that belong together.",
@@ -188,7 +199,7 @@
       "summary": "A square or wide tile with an icon and a label, used in grids of actions.",
       "variants": { "layout": ["stacked", "inline"] },
       "states": ["enabled", "pressed", "disabled", "selected"],
-      "content": ["glyph", "glyphFill", "source", "label", "caption"],
+      "content": ["glyph", "glyphFill", "source", "label", "caption", "trailing"],
       "style": {
         "radius": { "type": "radius", "default": "md" },
         "stroke": { "type": "stroke", "default": "hairline" },
@@ -211,7 +222,7 @@
       "summary": "One line of text the user types.",
       "variants": { "kind": ["plain", "secure", "number", "email"], "adornment": ["none", "leadingIcon", "trailingIcon", "clear"] },
       "states": ["empty", "filled", "focused", "disabled", "error", "readOnly"],
-      "content": ["value", "placeholder", "leadingIcon", "trailingIcon"],
+      "content": ["value", "placeholder", "leadingIcon", "trailingIcon", "trailing"],
       "style": {
         "field": { "options": ["outlined", "filled", "underlined"], "default": "outlined" },
         "radius": { "type": "radius", "default": "sm" },
@@ -219,7 +230,8 @@
         "focusStroke": { "type": "stroke", "default": "thick" },
         "height": { "type": "size", "default": "controlLg" },
         "padX": { "type": "space", "default": "md" },
-        "text": { "type": "text", "default": "body" }
+        "text": { "type": "text", "default": "body" },
+        "trailingRule": { "type": "stroke", "default": "none", "note": "A line between the field's text and `trailing`" }
       } },
     { "id": "textArea", "title": "Text Area", "group": "inputs", "wave": 2,
       "summary": "Several lines of text that grow with the content.",
@@ -232,7 +244,7 @@
       "summary": "A text input for searching, with a search icon and a clear button.",
       "variants": { "tone": ["default", "quiet"], "icon": ["search", "none"] },
       "states": ["empty", "filled", "focused", "disabled"],
-      "content": ["value", "placeholder"],
+      "content": ["value", "placeholder", "trailing"],
       "style": {
         "field": { "options": ["filled", "outlined", "underlined", "inverse"], "default": "filled", "note": "`inverse` fills `surfaceInverse` with text and glyphs in `textInverse`" },
         "radius": { "type": "radius", "default": "full" },
@@ -240,7 +252,8 @@
         "stroke": { "type": "stroke", "default": "none" },
         "height": { "type": "size", "default": "controlMd" },
         "quietHeight": { "type": "size", "default": "controlMd", "note": "The height of `tone: quiet`. A style that sets `height` sets this too, to the same size unless the quiet field differs" },
-        "clear": { "options": ["plain", "filled"], "default": "plain", "note": "`filled` draws the clear button as a disc in `textMuted` with the cross cut out" }
+        "clear": { "options": ["plain", "filled"], "default": "plain", "note": "`filled` draws the clear button as a disc in `textMuted` with the cross cut out" },
+        "trailingRule": { "type": "stroke", "default": "none", "note": "A line between the field's text and `trailing`" }
       } },
     { "id": "formField", "title": "Form Field", "group": "inputs", "wave": 1,
       "summary": "A label, helper text and error message around any input.",
@@ -361,9 +374,10 @@
       } },
     { "id": "chips", "title": "Chips", "group": "inputs", "wave": 1,
       "summary": "Small pills for filters and choices, one or many selected.",
-      "variants": { "selection": ["single", "multiple", "none"], "layout": ["scroll", "wrap"] },
+      "variants": { "selection": ["single", "multiple", "none"], "layout": ["scroll", "wrap"], "size": ["regular", "mini"] },
       "states": ["enabled", "selected", "pressed", "disabled"],
       "content": ["label", "leadingIcon", "leading"],
+      "looks": ["quiet", "strong", "action", "onPicture"],
       "style": {
         "radius": { "type": "radius", "default": "full" },
         "stroke": { "type": "stroke", "default": "thin" },
@@ -372,7 +386,8 @@
         "height": { "type": "size", "default": "controlSm" },
         "text": { "type": "text", "default": "label" },
         "gap": { "type": "space", "default": "sm" },
-        "leadingGap": { "type": "space", "default": "sm", "note": "Between `leading` and the first chip" }
+        "leadingGap": { "type": "space", "default": "sm", "note": "Between `leading` and the first chip" },
+        "heightMini": { "type": "size", "default": "iconLg", "note": "`size: mini`" }
       } },
     { "id": "inputChips", "title": "Input Chips", "group": "inputs", "wave": 2, "extends": "chips",
       "summary": "A text field that turns what is typed into removable chips, such as recipients or tags.",
@@ -400,9 +415,10 @@
 
     { "id": "listItem", "title": "List Item", "group": "lists", "wave": 1,
       "summary": "One row with a title and optional leading and trailing content.",
-      "variants": { "lines": ["one", "two", "three"], "leading": ["none", "icon", "avatar", "control"], "trailing": ["none", "chevron", "value", "control", "badge"] },
+      "variants": { "lines": ["one", "two", "three"], "leading": ["none", "icon", "avatar", "control"], "trailing": ["none", "chevron", "value", "control", "badge"], "leadingSize": ["regular", "large", "wide"], "tone": ["default", "muted", "accent", "danger"], "toneOf": ["title", "row"] },
       "states": ["enabled", "pressed", "selected", "disabled"],
       "content": ["title", "titleIcon", "subtitle", "leading", "trailing"],
+      "looks": ["plain", "disc", "tight", "roomy", "strong"],
       "style": {
         "minHeight": { "type": "size", "default": "row" },
         "padX": { "type": "space", "default": "lg" },
@@ -412,13 +428,22 @@
         "valueColor": { "options": ["textMuted", "textSubtle"], "default": "textMuted", "note": "Of a trailing `value`" },
         "selected": { "options": ["tonal", "bar", "outline", "text"], "default": "tonal", "note": "`text` draws no fill and turns the title `accentText`" },
         "selectedRadius": { "type": "radius", "default": "none", "note": "Corners of the selected and pressed fill of a row on the page or in a plain List Group; rows in a card or inset group keep the group's corners" },
-        "iconContainer": { "options": ["none", "tonal", "outline"], "default": "none", "note": "A `controlMd` circle behind the leading icon: filled `surfaceSunken`, or a `hairline` ring in `border`" }
+        "iconContainer": { "options": ["none", "tonal", "outline", "solid"], "default": "none", "note": "A `controlMd` circle behind the leading icon: filled `surfaceSunken`, or a `hairline` ring in `border`" },
+        "iconRadius": { "type": "radius", "default": "full", "note": "The corners of `iconContainer`" },
+        "leadingColumn": { "options": ["auto", "controlSm", "controlMd", "controlLg"], "default": "auto", "note": "The least width of the leading part. `auto` is its own" },
+        "leadingGlyph": { "options": ["iconSm", "iconMd", "iconLg"], "default": "iconMd", "note": "The size of `leading: icon`" },
+        "leadingColor": { "options": ["text", "textMuted", "accent"], "default": "textMuted", "note": "The glyph of `leading: icon` without an `iconContainer`" },
+        "trailingAlign": { "options": ["auto", "title", "center"], "default": "auto", "note": "`auto` is the middle of the row, or the title's line with `lines: three`" },
+        "trailingPicture": { "options": ["auto", "controlSm", "controlMd", "controlLg"], "default": "auto", "note": "The width of an Image in the trailing place. `auto` leaves it to the caller" },
+        "chevronSize": { "options": ["iconSm", "iconMd", "iconLg"], "default": "iconSm" },
+        "chevronColor": { "options": ["text", "textMuted", "accent"], "default": "textMuted" }
       } },
     { "id": "listGroup", "title": "List Group", "group": "lists", "wave": 1,
       "summary": "A set of rows shown as one block, with an optional header and footer.",
       "variants": {},
       "states": ["enabled"],
       "content": ["header", "rows", "footer"],
+      "looks": ["plain", "ruled"],
       "style": {
         "container": { "options": ["card", "plain", "inset"], "default": "card" },
         "separator": { "options": ["divider", "none", "gap"], "default": "divider" },
@@ -435,7 +460,8 @@
         "text": { "type": "text", "default": "overline" },
         "color": { "options": ["textMuted", "text", "accent", "textSubtle"], "default": "textMuted" },
         "rule": { "options": ["none", "below", "above"], "default": "none" },
-        "padX": { "type": "space", "default": "lg" }
+        "padX": { "type": "space", "default": "lg" },
+        "band": { "options": ["none", "sunken"], "default": "none", "note": "`sunken` draws the heading as a band from edge to edge" }
       } },
     { "id": "keyValueRow", "title": "Key Value Row", "group": "lists", "wave": 1,
       "summary": "A label and its value.",
@@ -547,17 +573,18 @@
       "variants": { "tone": ["neutral", "accent", "success", "warning", "danger", "info"] },
       "states": ["enabled"],
       "content": ["label", "leadingIcon"],
+      "looks": ["quiet", "strong", "plain", "onPicture"],
       "style": {
         "radius": { "type": "radius", "default": "xs" },
-        "fill": { "options": ["tonal", "outline", "solid"], "default": "tonal" },
+        "fill": { "options": ["tonal", "outline", "solid", "neutral", "ghost"], "default": "tonal" },
         "stroke": { "type": "stroke", "default": "none" },
         "text": { "type": "text", "default": "labelSmall" }
       } },
     { "id": "badge", "title": "Badge", "group": "data", "wave": 1,
       "summary": "A count or a dot that marks something new.",
-      "variants": { "kind": ["dot", "count"], "tone": ["danger", "accent", "neutral", "info"] },
+      "variants": { "kind": ["dot", "count", "glyph"], "tone": ["danger", "accent", "neutral", "info"] },
       "states": ["enabled"],
-      "content": ["count"],
+      "content": ["count", "glyph"],
       "style": {
         "radius": { "type": "radius", "default": "full" },
         "stroke": { "type": "stroke", "default": "none" },
@@ -605,9 +632,9 @@
       } },
     { "id": "mediaTile", "title": "Media Tile", "group": "data", "wave": 2,
       "summary": "A picture over its title, pressed as one.",
-      "variants": { "shape": ["square", "wide", "circle"], "align": ["start", "center"] },
+      "variants": { "shape": ["square", "wide", "circle"], "align": ["start", "center"], "badgePlace": ["top", "bottom"] },
       "states": ["enabled", "pressed", "focused", "disabled"],
-      "content": ["source", "title", "caption", "accessibilityLabel"],
+      "content": ["source", "title", "caption", "accessibilityLabel", "badge"],
       "style": {
         "pictureRadius": { "type": "radius", "default": "md", "note": "Of the `square` and `wide` shapes" },
         "gap": { "type": "space", "default": "sm", "note": "Between the picture and the words" },
@@ -617,7 +644,7 @@
       } },
     { "id": "carousel", "title": "Carousel", "group": "data", "wave": 2,
       "summary": "Pages or cards the user swipes through sideways.",
-      "variants": { "kind": ["paged", "peek"] },
+      "variants": { "kind": ["paged", "peek"], "indicator": ["below", "over"] },
       "states": ["enabled"],
       "content": ["pages", "itemWidth"],
       "style": {
@@ -664,6 +691,55 @@
         "inlineCode": { "options": ["tonal", "outline", "plain"], "default": "tonal" }
       } },
 
+    { "id": "chatMessage", "title": "Chat Message", "group": "data", "wave": 2,
+      "summary": "One message of a conversation: a bubble that was sent, or a plain reply.",
+      "variants": { "kind": ["sent", "received", "reply"], "group": ["single", "first", "middle", "last"] },
+      "states": ["enabled", "sending", "failed", "working"],
+      "content": ["text", "document", "content", "attachments", "sender", "avatar", "time", "status", "actions", "accessibilityLabel"],
+      "looks": ["quiet", "strong"],
+      "style": {
+        "sentFill": { "options": ["sunken", "surface", "soft", "accent", "primary"], "default": "sunken", "note": "The bubble of `sent`" },
+        "receivedFill": { "options": ["surface", "sunken", "raised"], "default": "surface", "note": "The bubble of `received`" },
+        "stroke": { "type": "stroke", "default": "none" },
+        "radius": { "type": "radius", "default": "lg" },
+        "tail": { "options": ["none", "corner"], "default": "none", "note": "`corner` makes the lower corner at the sender's side of a `single` or `last` bubble `xs`" },
+        "joinedRadius": { "type": "radius", "default": "sm", "note": "The corners at the sender's side between two bubbles of one group" },
+        "padX": { "type": "space", "default": "lg", "note": "Inside a bubble" },
+        "padY": { "type": "space", "default": "md", "note": "Inside a bubble" },
+        "text": { "type": "text", "default": "body" },
+        "metaText": { "type": "text", "default": "caption", "note": "Sender, time and status" }
+      } },
+    { "id": "chatThread", "title": "Chat Thread", "group": "data", "wave": 2,
+      "summary": "The messages of a conversation in order, with the days between them.",
+      "variants": { "start": ["bottom", "top"] },
+      "states": ["enabled", "loadingEarlier", "newBelow"],
+      "content": ["items", "earlier", "newLabel", "accessibilityLabel"],
+      "style": {
+        "gap": { "type": "space", "default": "xl", "note": "Between two groups" },
+        "groupGap": { "type": "space", "default": "xs", "note": "Between two messages of one group" },
+        "dateText": { "type": "text", "default": "caption" },
+        "dateLine": { "options": ["none", "rule", "pill"], "default": "none", "note": "What the words of a date line stand on: nothing, a line at both sides, or a neutral pill" }
+      } },
+    { "id": "clampedContent", "title": "Clamped Content", "group": "data", "wave": 2,
+      "summary": "Content cut at a height, with a button that shows the rest.",
+      "variants": { "height": ["short", "regular", "tall"] },
+      "states": ["collapsed", "expanded"],
+      "content": ["content", "moreLabel", "lessLabel"],
+      "style": {
+        "cut": { "options": ["fade", "plain"], "default": "fade", "note": "`fade` lets the last `xxl` of what shows run out into the ground" },
+        "align": { "options": ["start", "center"], "default": "start", "note": "Where the button stands" }
+      } },
+    { "id": "pictureOverlay", "title": "Picture Overlay", "group": "data", "wave": 2,
+      "summary": "A picture with named places on it for buttons, a flag, words or page dots.",
+      "variants": { "mode": ["dark", "theme"], "wordsPlace": ["bottom", "top"] },
+      "states": ["enabled"],
+      "content": ["picture", "topStart", "topEnd", "bottomStart", "bottomEnd", "title", "caption", "indicator"],
+      "style": {
+        "pad": { "type": "space", "default": "md", "note": "From the picture's edges to what stands on it" },
+        "shade": { "options": ["fade", "block"], "default": "fade", "note": "What the words stand on: a fade, or a solid strip" },
+        "titleText": { "type": "text", "default": "heading" },
+        "captionText": { "type": "text", "default": "caption" }
+      } },
     { "id": "spinner", "title": "Spinner", "group": "feedback", "wave": 1,
       "summary": "Shows that work is going on, with no known length.",
       "variants": { "size": ["small", "medium", "large"], "tone": ["default", "accent", "inverse"] },
@@ -772,6 +848,7 @@
       "variants": { "size": ["regular", "large"], "leading": ["none", "back", "close", "menu"] },
       "states": ["resting", "scrolled"],
       "content": ["title", "subtitle", "status", "search", "below", "leading", "actions"],
+      "looks": ["small", "ruled", "onPicture"],
       "style": {
         "titleAlign": { "options": ["start", "center"], "default": "start" },
         "titleText": { "type": "text", "default": "heading" },
@@ -786,7 +863,10 @@
         "actionGlyph": { "options": ["auto", "iconMd", "iconLg"], "default": "auto", "note": "Glyph size of the bar's icon buttons. `auto` is `iconSm` when `actionFill` is `ghost` and `iconMd` when `tonal`" },
         "actionGroup": { "options": ["separate", "joined"], "default": "separate", "note": "With `actionFill: tonal`, `joined` draws the trailing actions that are not `primary`, when there are two or more, in one capsule instead of a circle each" },
         "actionMaterial": { "type": "material", "default": "solid", "needs": {"actionFill": ["tonal"]}, "note": "Of the shapes round the bar's icon buttons, the leading one's too: each circle, or the joined capsule. The bar itself is always solid" },
-        "backGlyph": { "options": ["arrow", "chevron"], "default": "arrow", "note": "The glyph of the `back` leading button: `arrowLeft` or `chevronLeft`" }
+        "backGlyph": { "options": ["arrow", "chevron"], "default": "arrow", "note": "The glyph of the `back` leading button: `arrowLeft` or `chevronLeft`" },
+        "subtitlePlace": { "options": ["below", "above"], "default": "below", "note": "Where the subtitle stands to the regular title" },
+        "subtitleText": { "type": "text", "default": "caption" },
+        "ruleAbove": { "options": ["false", "true"], "default": "false", "note": "The `rule` once more on the top edge of the bar's row" }
       } },
     {
       "id": "pageHeader", "title": "Page Header", "group": "navigation", "wave": 2,
@@ -833,6 +913,7 @@
       "variants": { "width": ["scroll", "fill"] },
       "states": ["enabled", "selected", "pressed", "disabled"],
       "content": ["items"],
+      "looks": ["title"],
       "style": {
         "indicator": { "options": ["underline", "pill", "block"], "default": "underline" },
         "text": { "type": "text", "default": "label" },
@@ -938,18 +1019,32 @@
         "activeColor": { "options": ["accent", "text"], "default": "accent", "note": "The divider while it is dragged or focused" }
       } },
 
+    { "id": "mediaHeader", "title": "Media Header", "group": "navigation", "wave": 2,
+      "summary": "A picture up to the top edge of the screen, with the bar's buttons and the page's title on it.",
+      "variants": { "height": ["regular", "short", "tall"], "titlePlace": ["over", "under"] },
+      "states": ["resting", "scrolled"],
+      "content": ["picture", "leading", "actions", "avatar", "title", "subtitle"],
+      "looks": ["small"],
+      "style": {
+        "titleText": { "type": "text", "default": "display" },
+        "subtitleText": { "type": "text", "default": "body" },
+        "pageRadius": { "type": "radius", "default": "none", "note": "The upper corners of the page, which then rises over the picture by as much" }
+      } },
     { "id": "bottomSheet", "title": "Bottom Sheet", "group": "overlays", "wave": 1,
       "summary": "A panel that slides up from the bottom over the screen.",
-      "variants": { "detent": ["content", "half", "full"] },
+      "variants": { "detent": ["content", "half", "full"], "edge": ["attached", "floating", "aboveBar"] },
       "states": ["closed", "open", "dragging"],
-      "content": ["title", "content", "actions", "leadingAction"],
+      "content": ["title", "content", "actions", "leadingAction", "headStart", "headEnd", "foot"],
+      "looks": ["tight", "roomy"],
       "style": {
         "radius": { "type": "radius", "default": "xl", "note": "Top corners" },
         "grabber": { "options": ["bar", "none"], "default": "bar" },
         "stroke": { "type": "stroke", "default": "none" },
         "elevation": { "type": "elevation", "default": "high" },
         "material": { "type": "material", "default": "solid" },
-        "titleText": { "type": "text", "default": "heading" }
+        "titleText": { "type": "text", "default": "heading" },
+        "padX": { "type": "space", "default": "screen", "note": "At the sides of head, content, foot and actions" },
+        "inset": { "type": "space", "default": "sm", "note": "With `edge` `floating` or `aboveBar`: how far the panel stays from every edge and from the bar" }
       } },
     { "id": "dialog", "title": "Dialog", "group": "overlays", "wave": 1,
       "summary": "A question or message the user has to answer before going on.",
@@ -968,12 +1063,14 @@
       "summary": "A page over the app for one task, closed when it is done.",
       "variants": { "leading": ["close", "back"] },
       "states": ["closed", "open"],
-      "content": ["title", "action", "content", "actions"],
+      "content": ["title", "action", "content", "actions", "headEnd", "foot"],
+      "looks": ["tight", "roomy"],
       "style": {
         "cover": { "options": ["full", "card"], "default": "full", "note": "`card` leaves the status bar free and rounds the top corners" },
         "radius": { "type": "radius", "default": "xl", "note": "`card` only" },
         "fill": { "options": ["bg", "surface"], "default": "bg" },
-        "titleAlign": { "options": ["start", "center"], "default": "start" }
+        "titleAlign": { "options": ["start", "center"], "default": "start" },
+        "padX": { "type": "space", "default": "screen", "note": "At the sides of content, foot and actions" }
       } },
     { "id": "menu", "title": "Menu", "group": "overlays", "wave": 1,
       "summary": "A short list of actions that opens from a button.",
@@ -1032,9 +1129,10 @@
 
     { "id": "screenScaffold", "title": "Screen Scaffold", "group": "layout", "wave": 1,
       "summary": "A screen's frame: top bar, content, bottom bar, insets and keyboard.",
-      "variants": { "placement": ["top", "center", "spread", "fill"] },
+      "variants": { "placement": ["top", "center", "spread", "fill"], "floatingEdge": ["inset", "attached"] },
       "states": ["enabled"],
-      "content": ["topBar", "content", "foot", "bottomBar", "side", "floating", "wash"],
+      "content": ["topBar", "content", "foot", "bottomBar", "side", "floating", "wash", "floatingStart", "floatingCenter", "floatingBar", "floatingTop"],
+      "looks": ["tight", "roomy"],
       "style": {
         "padX": { "type": "space", "default": "screen" },
         "fill": { "options": ["bg", "bgSubtle"], "default": "bg" }
@@ -1087,6 +1185,17 @@
       "states": ["enabled"],
       "content": ["content"],
       "style": {}
-    }
+    },
+    { "id": "pageSection", "title": "Page Section", "group": "layout", "wave": 2,
+      "summary": "A part of the page from edge to edge on a ground of its own.",
+      "variants": { "ground": ["sunken", "surface", "subtle", "raised"] },
+      "states": ["enabled"],
+      "content": ["header", "content"],
+      "looks": ["tight", "roomy"],
+      "style": {
+        "padY": { "type": "space", "default": "lg", "note": "Above and below the content" },
+        "radius": { "type": "radius", "default": "none" },
+        "stroke": { "type": "stroke", "default": "none", "note": "A line in `border` at the top and at the bottom" }
+      } }
   ]
 }
