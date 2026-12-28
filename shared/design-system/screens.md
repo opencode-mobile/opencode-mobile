@@ -630,7 +630,7 @@ View in `wise`, dark. Follows the layout of a page about one pot of money in the
 
 1. Top Bar with `back`, secondary with the look `accent`, and a primary compact Button with a trailing `plus`, on a `wash`.
 2. A pressable Surface, `raised`, with a label and `plusCircle`, tucked behind the page, which has round top corners, laid out by the screen.
-3. Centred: an Avatar, tiny, with the name of the account; Text displayLarge with the amount; a secondary compact Button, look `wise.fine`.
+3. Centred: an Avatar, tiny, with the name of the account; Text displayLarge with the amount; `lg` below it, a secondary compact Button, look `wise.fine`.
 4. Card, look `wise.tip`, with a List Item, look `wise.offer`, and a drawing; Text micro; Card, look `quiet`, with a heading and one line; Card with a heading and three List Items, look `wise.habit`, each with a small Avatar that holds a glyph and a chevron.
 5. In `floatingCenter` a Floating Dock with four actions. The style names them, fills the dock in its green and lets it take the width.
 

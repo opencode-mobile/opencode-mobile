@@ -220,11 +220,10 @@
         topBar: ctx.render("topBar", { title: "", leading: "back", leadingAction: { emphasis: "secondary", look: "accent" }, actions: [small(ctx, "Pocket", "primary", { trailingIcon: "plus" })] }),
         floatingCenter: ctx.render("floatingDock", { accessibilityLabel: "Boat fund", actions: [["plus", "Put in"], ["lock", "Lock up"], ["users", "Split it"], ["chart", "Look back"]].map(([glyph, label]) => ({ glyph, label })) }),
         content: wide(ctx, `<div class="screen-wise-behind">${ctx.render("surface", { level: "raised", pressable: true, content: middle(row(ctx, [text(ctx, "overline", "Share the key"), ctx.render("icon", { glyph: "plusCircle" })])) })}</div>${rising(ctx, column(ctx, [
-          middle(group(ctx, [
+          middle(group(ctx, [group(ctx, [
             row(ctx, [ctx.render("avatar", { size: "tiny", initials: "B", accessibilityLabel: "" }), text(ctx, "overline", "Boat fund")], "xs"),
             text(ctx, "displayLarge", "312.50 EUR"),
-            small(ctx, "Three savers", "secondary", { look: "wise.fine", leadingIcon: "users" }),
-          ])),
+          ]), small(ctx, "Three savers", "secondary", { look: "wise.fine", leadingIcon: "users" })], "lg")),
           ctx.render("card", { look: "wise.tip", emphasis: "plain", title: "", body: "", content: ctx.render("listItem", { look: "wise.offer", lines: "three", title: "A sail from small change", subtitle: "Round up every coffee and keep the rest here.", leadingSlot: `<div class="screen-wise-drawing">${ctx.render("image", { source: SAIL, ratio: "square", fit: "contain", accessibilityLabel: "" })}</div>` }) }),
           text(ctx, "micro", "Nothing is rounded up on Sundays, or while the boat is out. Stop whenever you like.", "muted"),
           box("This month", [row(ctx, [disc("clock"), text(ctx, "bodyStrong", "The boat is still ashore")], "lg")], "xl", "quiet"),
