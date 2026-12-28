@@ -19,7 +19,7 @@ data class SessionChatChildActivity(
         get() = steps.size
 }
 
-/** A live activity card: the summary line, running child sessions, and the footer band. */
+/** A live activity card: the summary line, the run's child sessions, and the footer band. */
 data class SessionChatActivityLive(
     val summary: UiText,
     val agents: List<Agent>,
@@ -28,12 +28,13 @@ data class SessionChatActivityLive(
     val idleText: UiText?,
     val startedAtMs: Long?,
 ) {
-    /** A running child session; [id] is the step (part) id. */
+    /** A child session, running or finished; [id] is the step (part) id. */
     data class Agent(
         val id: String,
         val agentName: String,
-        /** What the child is doing now (app text), else its description (content). */
+        /** Running: what the child is doing now (app text). Finished: its result line. Else its description (content). */
         val action: UiText,
+        /** Running only, for the elapsed time. */
         val startedAtMs: Long?,
     )
 
@@ -123,14 +124,19 @@ object SessionChatActivityCard {
         return SessionChatActivityLive(
             summary = settledSummary(steps),
             agents =
-                runningChildren.map { step ->
-                    SessionChatActivityLive.Agent(
-                        id = step.id,
-                        agentName = agentName(step),
-                        action = childAction(step, children),
-                        startedAtMs = step.startedAtMs,
-                    )
-                },
+                // Finished children stay listed: dropping each one as it ended shrank the card under
+                // the reader, and it grew back when the run settled.
+                steps
+                    .filter { it.kind == SessionChatStepKind.ChildSession }
+                    .map { step ->
+                        val running = step.status.isInFlight
+                        SessionChatActivityLive.Agent(
+                            id = step.id,
+                            agentName = agentName(step),
+                            action = if (running) childAction(step, children) else finishedAction(step),
+                            startedAtMs = if (running) step.startedAtMs else null,
+                        )
+                    },
             current =
                 latest?.let {
                     SessionChatActivityLive.Current(
@@ -160,11 +166,10 @@ object SessionChatActivityCard {
                 block.steps
                     .filter { it.kind == SessionChatStepKind.ChildSession }
                     .map { step ->
-                        val child = step.childSession
                         SessionChatActivitySettled.Agent(
                             id = step.id,
                             agentName = agentName(step),
-                            action = UiText.verbatim(child?.result ?: child?.description ?: ""),
+                            action = finishedAction(step),
                         )
                     },
         )
@@ -290,6 +295,10 @@ object SessionChatActivityCard {
     /** A child session step's title is its agent name (server content). */
     internal fun agentName(step: SessionChatStep): String =
         (step.childSession?.agent ?: (step.title as? UiText.Verbatim)?.value.orEmpty()).replaceFirstChar { it.uppercase() }
+
+    /** A finished child's result line, else its description (content). */
+    private fun finishedAction(step: SessionChatStep): UiText =
+        UiText.verbatim(step.childSession?.result ?: step.childSession?.description ?: "")
 
     private fun childAction(
         step: SessionChatStep,

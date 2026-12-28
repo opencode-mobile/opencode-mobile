@@ -264,14 +264,18 @@ struct SessionChatActivityCardTests {
         #expect(live.summary == "4 steps · 1 read · 1 search · 1 command · 1 agent")
     }
 
-    @Test func liveCard_agentsOnlyWhileRunning() throws {
+    @Test func liveCard_keepsFinishedAgentsListed() throws {
         let card = try cards([
             child("c1", status: .running, startedAt: t0 + 10_000, sessionID: "ses-a"),
             child("c2", sessionID: "ses-b"),
         ])[0].withLive(true)
         let live = SessionChatActivityCardPresentation(card: card, childActions: [:], awaitingUser: false)
-        #expect(live.agents.map(\.id) == ["c1"])
+        #expect(live.agents.map(\.id) == ["c1", "c2"])
         #expect(live.agents.first?.agentName == "Explore")
+        // Finished: no elapsed time, and the same row the settled card shows.
+        let settled = SessionChatActivityCardPresentation(card: card.withLive(false), childActions: [:], awaitingUser: false)
+        #expect(live.agents.last?.startedAtMs == nil)
+        #expect(live.agents.last == settled.agents.last)
         // Without an observed action the row falls back to the description.
         #expect(live.agents.first?.action == "Find callers")
         #expect(live.agents.first?.startedAtMs == t0 + 10_000)
