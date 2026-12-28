@@ -111,7 +111,7 @@
   });
 
   const band = (ctx, ground, content, look) => ctx.render("pageSection", { look, ground, content });
-  const news = (ctx, items) => band(ctx, "raised", rows(ctx, items.map(([title, words, look, source]) => ({ look: "reddit.news", title, subtitle: words, pressable: true, lines: "three", leadingSlot: ctx.render("avatar", { size: "small", accessibilityLabel: "", ...look }), ...(source ? { trailingSlot: ctx.render("image", { look: "small", source, ratio: "square", accessibilityLabel: "" }) } : {}) }))), "reddit.list");
+  const news = (ctx, items) => band(ctx, "raised", rows(ctx, items.map(([title, words, look, source]) => ({ look: "reddit.news", title, subtitle: words.split(" · ")[0], meta: words.split(" · ")[1], pressable: true, lines: "three", leadingSlot: ctx.render("avatar", { size: "small", accessibilityLabel: "", ...look }), ...(source ? { trailingSlot: ctx.render("image", { look: "small", source, ratio: "square", accessibilityLabel: "" }) } : {}) }))), "reddit.list");
   const foldButton = (ctx, folded) => quick(ctx, folded ? "chevronDown" : "chevronUp", folded ? "Show what is further away" : "Hide what is further away");
   const MORE_NEWS = [["g/nighttrains", "Which window seat has the heater? · 6d", photo("sample:2"), "sample:4"], ["g/cyclecommute", "Someone knitted a cover for the bell · 2w", { initials: "CC" }, "sample:5"]];
   const fold = (screen, button) => {
