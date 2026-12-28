@@ -138,4 +138,29 @@
       });
     },
   });
+
+  /** A cover of our own: a lighthouse on a hill, in the colours the page takes over. */
+  const LIGHTHOUSE_COVER = drawing(64, 64, `<path fill="#547F75" d="M0 0h64v64H0z"/><circle cx="32" cy="21" r="16" fill="#F3E3B5"/><path fill="#E4572E" d="M28 21h8l3 28H25z"/><path fill="#fff" d="M27.2 29h9.6l.8 7H26.4z"/><path fill="#22312D" d="M27 16h10v5H27zM32 11l6 5H26z"/><path fill="#2F4A43" d="M0 50q18-10 34-3t30-4v21H0z"/>`);
+  const saveButton = (ctx, saved) => ctx.render("iconButton", saved ? { emphasis: "primary", size: "compact", glyph: "check", accessibilityLabel: "Saved" } : { emphasis: "tertiary", size: "compact", glyph: "plusCircle", accessibilityLabel: "Save" });
+  const save = (screen, button) => { screen.state.unsaved = !screen.state.unsaved; screen.swap(button, saveButton(screen.ctx, !screen.state.unsaved)); };
+  defineScreen({
+    id: "refSpotifyPlaying",
+    on: { Play: play, Pause: play, Save: save, Saved: save },
+    title: "Now playing",
+    summary: "Made for Spotify, dark. One large cover, how far the song is and the buttons to play it.",
+    render: (ctx, view, state = {}) => screen(ctx, {
+      wash: tint(ctx, "#365C54", "#C4DAD3"),
+      topBar: ctx.render("topBar", { leadingContent: plain(ctx, "chevronDown", "Close the player", "compact"), title: "Rainy Kitchen", subtitle: "From your playlist", actions: [{ glyph: "moreVertical", label: "More" }] }),
+      content: blocks(ctx, [
+        cover(ctx, LIGHTHOUSE_COVER, "Cover"),
+        ctx.stack([
+          split(ctx, [ctx.stack([text(ctx, "heading", "Kettle Weather"), text(ctx, "body", "The Slow Lamps", "muted")], { gap: "xxs" })], [saveButton(ctx, !state.unsaved)]),
+          ctx.stack([ctx.render("slider", { value: 0, range: [0, 251], accessibilityLabel: "Place in the song" }), split(ctx, [text(ctx, "caption", "0:00", "muted")], [text(ctx, "caption", "4:11", "muted")])], { gap: "none" }),
+          `<div class="screen-spotify-transport">${plain(ctx, "transfer", "Shuffle")}${plain(ctx, "chevronLeft", "Previous")}${playButton(ctx, state)}${plain(ctx, "chevronRight", "Next")}${plain(ctx, "refresh", "Repeat")}</div>`,
+          split(ctx, [plain(ctx, "devices", "Devices")], [plain(ctx, "share", "Share"), plain(ctx, "list", "Queue")], { glyphEdge: "both", endGap: "none" }),
+        ], { gap: "md" }),
+        ctx.render("card", { emphasis: "raised", title: "Who is playing", body: "Four neighbours, one harmonium and a shed with good echo.", actions: [] }),
+      ]),
+    }),
+  });
 })();

@@ -19,7 +19,7 @@ order in the file is the order within a group. "Screens" in `playground.md` says
 | Generic | `signIn`, `home`, `route`, `stats`, `guide`, `walks`, `plan`, `settings`, `offline`, `photos`, `verify`, `saved`, `overlays` |
 | Hex | `refHex` |
 | Linear | `refLinear`, `refLinearReviews`, `refLinearIssues`, `refLinearInbox`, `refLinearHome`; web only: `refLinearIssue`, `refLinearProperties`, `refLinearChat` |
-| Spotify | `refSpotify`, `refSpotifySearch`, `refSpotifyHome`; `refSpotifyMix` (web only) |
+| Spotify | `refSpotify`, `refSpotifySearch`, `refSpotifyHome`; `refSpotifyMix`, `refSpotifyPlaying` (web only) |
 | Wise | `refWise`, `refWiseRecipients`, `refWiseHome`, `refWiseCurrency`, `refWiseInterest`; `refWisePayments`, `refWiseConsent`, `refWiseIntro`, `refWiseGuide`, `refWiseAccount` (web only) |
 | Reddit | `refRedditFeed`, `refRedditThread`, `refRedditSearch` (web only) |
 | Bolt | `refBoltHome`, `refBoltChoose`, `refBoltRide` (web only) |
@@ -306,6 +306,7 @@ These screens do more than the tap notice; one that is not listed does not:
 | `refSpotifySearch` | "Follow" becomes "Following" and back, and so does "Following". The Mini Player's play button changes to `pause` and back; a tap on the strip itself shows the tap notice "Now playing · demo" |
 | `refSpotifyHome` | The Mini Player's play button changes to `pause` and back; a tap on the strip itself shows the tap notice "Now playing · demo" |
 | `refSpotifyMix` | The play buttons of the page and of the Mini Player change to `pause` and back together; a tap on the strip itself shows the tap notice "Now playing · demo" |
+| `refSpotifyPlaying` | The play button changes to `pause` and back. "Saved" becomes "Save" and back |
 | `refLinearHome` | A row with rows under it opens and closes; any other shows the tap notice |
 | `refLinearIssue` | "Add a property" opens the Bottom Sheet of `refLinearProperties`; a tap outside closes it, and a tap on anything in it closes it and shows the tap notice |
 | `refWiseInterest` | "6 months" and "Year" change the chart |
@@ -422,6 +423,20 @@ Screen Scaffold, no top bar, the Tab Bar of `refSpotifySearch` with Home selecte
 3. Split Row, `startGap` and `endGap` `none`. Start: Image `sample:3`, ratio `tall`, 32 units wide, "Preview", then Icon Buttons tertiary `plusCircle` "Add", `download` "Download", `share` "Share". End: Icon Buttons tertiary `sliders` "Mix", `transfer` "Shuffle", and the play button of `refSpotify`.
 4. Edge to Edge, `scroll`: Chips, selection `none`, scrolling, each with a leading icon: "Change" `edit`, "Films" `play`, "Pick" `list`, "Copy" `copy`, "Name" `note`.
 5. Plain List Group of List Items, two lines, each with a leading Image and a trailing Icon Button tertiary compact `moreVertical`: "Kettle Weather" / "The Slow Lamps, Lark" `sample:5`; "Harbour Hours" / "Low Tide Club" `sample:3`; "Fog Signal" / "Paper Harbour" `sample:4`; "Window" / "Paper Harbour" `sample:1`; "Last Ferry But One" / "Fern and Fox" `sample:6`; "Wet Boots" / "Lanterns" `sample:2`.
+
+### `refSpotifyPlaying`: Now playing
+
+View in `spotify`, dark. Drawn on the web only. Follows the layout of the player in the Spotify mobile app. The layout follows a picture of the app, which shows only the title of the last card; its text is our own.
+
+Screen Scaffold, `wash` `#365C54`, in light mode `#C4DAD3`, since words stand on it. Top Bar: Icon Button compact `chevronDown` "Close the player" in the leading place, title "Rainy Kitchen", subtitle "From your playlist", action `moreVertical` "More". No bottom bar. Parts are `xl` apart, the lines of part 2 `md`.
+
+1. Image, ratio `square`: a drawing of our own, a lighthouse before a low moon.
+2. Four lines:
+   - Split Row. Start: Text heading "Kettle Weather" and, `xxs` under it, Text body muted "The Slow Lamps". End: Icon Button primary compact `check` "Saved", or tertiary compact `plusCircle` "Save".
+   - Slider at 0 of 251, "Place in the song", with a Split Row right under it: Text caption muted "0:00" and "4:11".
+   - Five Icon Buttons spread over the width: tertiary `transfer` "Shuffle", `chevronLeft` "Previous", the play button of `refSpotify`, `chevronRight` "Next", `refresh` "Repeat".
+   - Split Row, `glyphEdge` `both`, `endGap` `none`, of Icon Buttons tertiary: `devices` "Devices"; `share` "Share", `list` "Queue".
+3. Card, emphasis `raised`, title "Who is playing", body "Four neighbours, one harmonium and a shed with good echo."
 
 ### `refLinearReviews`: Reviews
 

@@ -8,3 +8,5 @@
 .screen-spotify-header > .ds-image + div { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: var(--ds-space-xl); padding: calc(var(--ds-space-sm) + var(--ds-safe-top, env(safe-area-inset-top, 0px))) var(--ds-space-screen) var(--ds-space-sm); background: linear-gradient(transparent 40%, var(--ds-color-bg)); }
 /* The drawn status bar of the gallery has a ground of its own, which would cover the picture. */
 .ds-screenScaffold:has(.screen-spotify-header) + .lib-status { background: none; }
+/* Five buttons spread over the width. */
+.screen-spotify-transport { display: flex; align-items: center; justify-content: space-between; }
