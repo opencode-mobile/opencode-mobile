@@ -19,6 +19,8 @@ struct DSOverlaidPicture<Picture: View, Words: View>: View {
     var pageRadius: CGFloat = 0
     /// Whether the picture runs out into the page. The words are then in the page's own mode.
     var runsOut = false
+    /// A colour that the picture runs out into, before that runs out into the page.
+    var tint: Color?
     /// Top start, top end, bottom start and bottom end.
     var corners: [AnyView?] = []
     var hasWords = true
@@ -35,8 +37,14 @@ struct DSOverlaidPicture<Picture: View, Words: View>: View {
     var body: some View {
         let fade = fades ? theme.space.xxl : 0, isButton = action != nil
         DSOverlaidLayout(
-            atTop: wordsAtTop, padX: padX, padTop: padTop, padBottom: padBottom, gap: theme.space.sm, fade: fade, page: pageRadius > 0 ? pageRadius : theme.space.xxl, topRow: topRow, outside: outside
+            atTop: wordsAtTop, padX: padX, padTop: padTop, padBottom: padBottom, gap: theme.space.sm, fade: fade, page: pageRadius > 0 ? pageRadius : theme.space.xxl, topRow: topRow, outside: outside, tintReach: theme.size.touch * 3
         ) {
+            if let tint, runsOut {
+                // Behind what stands under the picture.
+                LinearGradient(colors: [tint, tint.opacity(0)], startPoint: .top, endPoint: .bottom)
+                    .allowsHitTesting(false).accessibilityHidden(true)
+                    .layoutValue(key: DSOverlaidPart.self, value: .tint)
+            }
             picture
                 .onPreferenceChange(DSPictureRadius.self) { found in Task { @MainActor in radius = found } }
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
@@ -44,7 +52,7 @@ struct DSOverlaidPicture<Picture: View, Words: View>: View {
                 .accessibilitySortPriority(10)
                 .layoutValue(key: DSOverlaidPart.self, value: .picture)
             if hasWords {
-                DSPictureShade(atTop: wordsAtTop, fade: fade, radius: radius, picture: height)
+                DSPictureShade(atTop: wordsAtTop, fade: fade, radius: radius, picture: height, tint: runsOut ? tint : nil)
                     .modifier(DSOnPicture(isDark: isDark && !runsOut))
                     .layoutValue(key: DSOverlaidPart.self, value: .shade)
                 // The first, or without any height the second.
@@ -58,7 +66,7 @@ struct DSOverlaidPicture<Picture: View, Words: View>: View {
                 .layoutValue(key: DSOverlaidPart.self, value: .words)
             }
             if pageRadius > 0 || runsOut {
-                DSRisingPage(radius: pageRadius).accessibilityHidden(true).allowsHitTesting(false).layoutValue(key: DSOverlaidPart.self, value: .page)
+                DSRisingPage(radius: pageRadius, tint: tint).accessibilityHidden(true).allowsHitTesting(false).layoutValue(key: DSOverlaidPart.self, value: .page)
             }
             if let action {
                 Button(action: action) { Color.clear }
@@ -96,11 +104,12 @@ struct DSOverlaidPicture<Picture: View, Words: View>: View {
 /// The page over the end of the picture: with round corners, or, without a radius, out of nothing.
 private struct DSRisingPage: View {
     let radius: CGFloat
+    let tint: Color?
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsScreenColor) private var screenColor
 
     var body: some View {
-        let color = screenColor ?? theme.colors.bg
+        let color = tint ?? screenColor ?? theme.colors.bg
         if radius > 0 {
             UnevenRoundedRectangle(topLeadingRadius: radius, topTrailingRadius: radius, style: .continuous).fill(color)
         } else {
@@ -133,7 +142,7 @@ struct DSOnPicture: ViewModifier {
 
 extension DSTheme {
     /// What lies under words on a picture: "Words on a picture" in the spec.
-    var pictureShade: Color { offGlass.colors.bg.opacity(0.8) }
+    var pictureShade: Color { offGlass.colors.bg.opacity(Self.shadeStrength) }
 }
 
 extension View {
@@ -163,10 +172,11 @@ private struct DSPictureShade: View {
     let fade: CGFloat
     /// The corners and the height of the picture, whose shape it stays in.
     let radius, picture: CGFloat
+    let tint: Color?
     @Environment(\.dsTheme) private var theme
 
     var body: some View {
-        let shade = theme.pictureShade
+        let shade = tint?.opacity(DSTheme.shadeStrength) ?? theme.pictureShade
         VStack(spacing: 0) {
             if atTop { shade }
             LinearGradient(colors: [shade.opacity(0), shade], startPoint: atTop ? .bottom : .top, endPoint: atTop ? .top : .bottom)
@@ -194,7 +204,7 @@ private struct DSPictureShade: View {
 // MARK: Places
 
 private struct DSOverlaidPart: LayoutValueKey {
-    enum Part: Equatable { case picture, shade, words, page, press, corner(Int), indicator }
+    enum Part: Equatable { case picture, tint, shade, words, page, press, corner(Int), indicator }
     static let defaultValue = Part.picture
 }
 
@@ -228,6 +238,8 @@ struct DSPicturePlaces: Equatable {
 private struct DSOverlaidLayout: Layout {
     let atTop: Bool
     let padX, padTop, padBottom, gap, fade, page, topRow, outside: CGFloat
+    /// How far a tint goes on under the picture.
+    let tintReach: CGFloat
 
     private struct Plan {
         var picture = CGSize.zero
@@ -279,6 +291,7 @@ private struct DSOverlaidLayout: Layout {
             part(which, subviews)?.place(at: CGPoint(x: bounds.minX + x, y: bounds.minY + y), anchor: anchor, proposal: ProposedViewSize(width: width, height: height))
         }
         place(.picture, x: 0, y: 0, width: width, height: height)
+        place(.tint, x: 0, y: height, width: width, height: tintReach)
         // Under words on the picture there is this much of it.
         let hasWords = plan.places.map { !$0.areUnder } ?? false
         place(.page, x: 0, y: height, .bottomLeading, width: width, height: hasWords ? min(page, padBottom) : page)

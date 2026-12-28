@@ -16,6 +16,7 @@ public struct DSMediaHeader<Picture: View>: View {
     private enum TitleAlign: String, CaseIterable { case start, center }
     private enum SubtitlePlace: String, CaseIterable { case below, above }
     private enum Foot: String, CaseIterable { case edge, page }
+    private enum ActionGlyph: String, CaseIterable { case auto, iconMd, iconLg }
 
     private let title: String?
     private let subtitle: String?
@@ -26,6 +27,7 @@ public struct DSMediaHeader<Picture: View>: View {
     private let leadingLabel: String
     private let actions: [DSBarAction]
     private let look: DSMediaHeaderLook?
+    private let tint: DSColorValue?
     private let isMarkedScrolled: Bool
     private let onLeading: () -> Void
     private let picture: Picture
@@ -40,6 +42,8 @@ public struct DSMediaHeader<Picture: View>: View {
     /// - Parameters:
     ///   - avatar: Before the title. With `under` it stands half over the picture's edge.
     ///   - leadingLabel: What VoiceOver reads for the button of `leading`.
+    ///   - tint: A colour from the picture, for the mode the page is in. Where the style lets the picture run out into the page,
+    ///     it runs out into this first, with as much of the page's own colour in it as the words need to be read.
     ///   - isScrolled: Shows the bar as it is once the picture has gone. In a Screen Scaffold it knows by itself.
     ///   - picture: Usually a `DSImage`. It fills the header, whatever its own ratio is, without corners or a line.
     public init(
@@ -51,6 +55,7 @@ public struct DSMediaHeader<Picture: View>: View {
         leading: DSTopBar.Leading = .none,
         leadingLabel: String = "",
         actions: [DSBarAction] = [],
+        tint: DSColorValue? = nil,
         look: DSMediaHeaderLook? = nil,
         isScrolled: Bool = false,
         onLeading: @escaping () -> Void = {},
@@ -65,6 +70,7 @@ public struct DSMediaHeader<Picture: View>: View {
         self.leadingLabel = leadingLabel
         self.actions = actions
         self.look = look
+        self.tint = tint
         isMarkedScrolled = isScrolled
         self.onLeading = onLeading
         self.picture = picture()
@@ -73,11 +79,13 @@ public struct DSMediaHeader<Picture: View>: View {
     public var body: some View {
         let style = theme.component("mediaHeader", look: look), radius = style.radius("pageRadius")
         let edge = margin ?? pageMargin ?? theme.component("screenScaffold").space("padX")
+        let runsOut = radius == 0 && style.option("foot", as: Foot.self) == .page
+        let ground = runsOut ? tint.map { theme.tinted($0, inks: [.init(role: .text), .init(role: .textMuted)], shaded: [.init(role: .text)]).color } : nil
         VStack(alignment: .leading, spacing: 0) {
             DSOverlaidPicture(
                 padX: edge, padTop: (room?.top ?? 0) + theme.space.xs, padBottom: theme.space.lg + radius,
                 topRow: leading == .none && actions.isEmpty ? 0 : theme.size.controlLg, outside: edge, pageRadius: radius,
-                runsOut: radius == 0 && style.option("foot", as: Foot.self) == .page,
+                runsOut: runsOut, tint: ground,
                 hasWords: titlePlace == .over && hasWords
             ) {
                 DSMediaFrame(height: height, window: room?.window.height ?? 0, isWide: hasSide || (room?.window.width ?? 0) >= 600) {
@@ -118,6 +126,11 @@ public struct DSMediaHeader<Picture: View>: View {
     private var bar: some View {
         var bar = DSTopBar(title, leading: leading, leadingLabel: leadingLabel, actions: actions, onLeading: onLeading)
         bar.media = isScrolled ? .scrolled : .onPicture
+        bar.pictureGlyph = switch theme.component("mediaHeader", look: look).option("actionGlyph", as: ActionGlyph.self) {
+        case .auto: .small
+        case .iconMd: .medium
+        case .iconLg: .large
+        }
         return bar
             .modifier(DSOnPicture(isDark: true, isOn: !isScrolled))
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { barHeight = $0 }

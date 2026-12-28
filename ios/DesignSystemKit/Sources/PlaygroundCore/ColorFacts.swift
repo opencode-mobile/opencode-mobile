@@ -16,13 +16,5 @@ public enum ColorFacts {
         return "\(String(format: "%.1f", ratio)) : 1"
     }
 
-    static func ratio(_ first: DSColorValue, _ second: DSColorValue) -> Double {
-        let lights = [luminance(first), luminance(second)].sorted()
-        return (lights[1] + 0.05) / (lights[0] + 0.05)
-    }
-
-    private static func luminance(_ color: DSColorValue) -> Double {
-        func linear(_ part: Double) -> Double { part <= 0.04045 ? part / 12.92 : pow((part + 0.055) / 1.055, 2.4) }
-        return 0.2126 * linear(color.red) + 0.7152 * linear(color.green) + 0.0722 * linear(color.blue)
-    }
+    static func ratio(_ first: DSColorValue, _ second: DSColorValue) -> Double { first.contrast(with: second) }
 }

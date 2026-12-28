@@ -56,6 +56,9 @@ enum NavigationPages {
         ]) { toolbar($0.variant("placement")) },
         "floatingDock": SpecimenPage(extra: [ExtraBlock("over a screen", ExtraItem(isWide: true) { DockFrame() })], settings: [
             ExtraBlock(glass: "floatingDock", needs: ["fill": "surface"]) { dock.overBackdrop("floatingDock") },
+            ExtraBlock("floatingDock", setting: "labels", ["none", "below"]) { dock },
+            ExtraBlock("floatingDock", setting: "width", ["hug", "fill"], isWide: true) { dock },
+            ExtraBlock("floatingDock", setting: "fill", ["surface", "inverse", "primary"]) { dock },
         ]) { _ in dock.overBackdrop("floatingDock") },
     ].merging(wide) { first, _ in first }
 
@@ -107,6 +110,8 @@ enum NavigationPages {
             ExtraItem("one", isWide: true) { PlayerSample(others: []) },
             ExtraItem("two", isWide: true) { PlayerSample(others: ["Add"]) }
         ),
+        ExtraBlock("tint", ExtraItem(isWide: true) { PlayerSample(tint: DSColorValue(hex: "#C7D8E8")) }),
+        ExtraBlock("tone: accent", ExtraItem("the first action is on", isWide: true) { PlayerSample(others: ["Saved"]) }),
         ExtraBlock("long words", ExtraItem(isWide: true) {
             PlayerSample(title: "The long way round the lighthouse", subtitle: "Slow Radio from the Northern Islands")
         }),
@@ -292,13 +297,15 @@ private struct PlayerSample: View {
     var subtitle = "Low Tide Club"
     var progress: Double? = 0.3
     var others = ["Devices", "Add"]
+    var tint: DSColorValue?
     @SpecimenValue private var isPlaying = false
 
     var body: some View {
         DSMiniPlayer(
             title, subtitle: subtitle, source: .sample(.six), progress: progress,
-            actions: others.map { DSMiniPlayerAction($0 == "Add" ? .plusCircle : .devices, label: $0) {} }
-                + [DSMiniPlayerAction(isPlaying ? .pause : .play, glyphFill: .solid, label: isPlaying ? "Pause" : "Play") { isPlaying.toggle() }]
+            actions: others.map { DSMiniPlayerAction($0 == "Add" ? .plusCircle : $0 == "Saved" ? .check : .devices, label: $0, tone: $0 == "Saved" ? .accent : .default) {} }
+                + [DSMiniPlayerAction(isPlaying ? .pause : .play, glyphFill: .solid, label: isPlaying ? "Pause" : "Play") { isPlaying.toggle() }],
+            tint: tint
         ) {}
             .overBackdrop("miniPlayer", isWide: true)
     }

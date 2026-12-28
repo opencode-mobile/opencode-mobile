@@ -13,7 +13,11 @@ extension NavigationPages {
         ExtraBlock("a long title", ExtraItem("moves out when it takes too much", isWide: true) {
             MediaSample(height: .short, title: "The long way round the lighthouse and home by the old canal, with a stop at the mill")
         }),
+        ExtraBlock("tint, with foot: page", ExtraItem("scroll it", isWide: true) {
+            MediaSample.page(tint: DSColorValue(hex: "#C7D8E8")).specimenSettings("mediaHeader", ["foot": "page", "pageRadius": "none"])
+        }),
     ], settings: [
+        ExtraBlock("mediaHeader", setting: "actionGlyph", ["auto", "iconMd", "iconLg"], isWide: true) { MediaSample(height: .short) },
         ExtraBlock("mediaHeader", setting: "pageRadius", ["none", "lg", "xl"], isWide: true) { MediaSample() },
         ExtraBlock("mediaHeader", setting: "titleAlign", ["start", "center"], isWide: true) { MediaSample(height: .short) },
         ExtraBlock("mediaHeader", setting: "subtitlePlace", ["below", "above"], isWide: true) { MediaSample(height: .short) },
@@ -30,19 +34,20 @@ struct MediaSample: View {
     var hasAvatar = false
     var isScrolled = false
     var look: DSMediaHeaderLook?
+    var tint: DSColorValue?
 
     var body: some View {
         DSMediaHeader(
             title, subtitle: "Twelve routes, most of them flat", avatar: hasAvatar ? DSAvatar("WS", size: .large) : nil, height: height, titlePlace: titlePlace,
             leading: .back, leadingLabel: "Back", actions: [DSBarAction(.bookmark, label: "Save") {}, DSBarAction(.share, label: "Share") {}],
-            look: look, isScrolled: isScrolled
+            tint: tint, look: look, isScrolled: isScrolled
         ) {
             DSImage(.sample(.three), accessibilityLabel: "A bay between two hills")
         }
     }
 
-    static func page(height: DSMediaHeaderHeight = .regular, titlePlace: DSMediaHeaderTitlePlace = .over, hasAvatar: Bool = false) -> some View {
-        SpecimenFrame(height: 560) { MediaPage(header: MediaSample(height: height, titlePlace: titlePlace, hasAvatar: hasAvatar)) }
+    static func page(height: DSMediaHeaderHeight = .regular, titlePlace: DSMediaHeaderTitlePlace = .over, hasAvatar: Bool = false, tint: DSColorValue? = nil) -> some View {
+        SpecimenFrame(height: 560) { MediaPage(header: MediaSample(height: height, titlePlace: titlePlace, hasAvatar: hasAvatar, tint: tint)) }
     }
 }
 

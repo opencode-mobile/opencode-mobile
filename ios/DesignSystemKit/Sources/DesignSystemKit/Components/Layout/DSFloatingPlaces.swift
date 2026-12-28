@@ -3,7 +3,78 @@ import SwiftUI
 /// Whether a Floating Action Button in a corner of a Screen Scaffold stands clear of the side of the screen, or touches it.
 public enum DSScreenScaffoldFloatingEdge: String, CaseIterable, Sendable { case inset, attached }
 
+/// Where `floatingStart` of a Screen Scaffold stands: in the corner at the bottom, or at the side of the page.
+public enum DSScreenScaffoldStartPlace: String, CaseIterable, Sendable { case corner, side }
+
+/// One part at the side of a page, its middle three fifths of the way down.
+struct DSSidePlace: Layout {
+    let margin: CGFloat
+    /// What the area lacks at its end of the page's whole height.
+    let below: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews _: Subviews, cache _: inout ()) -> CGSize { proposal.replacingUnspecifiedDimensions() }
+
+    func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
+        let place = CGPoint(x: bounds.minX + margin, y: bounds.minY + (bounds.height + below) * 0.6)
+        for subview in subviews { subview.place(at: place, anchor: .leading, proposal: ProposedViewSize(width: max(0, bounds.width - 2 * margin), height: nil)) }
+    }
+}
+
+/// The colour of a Top Bar filled `surface`, which shows in the corners of the page under it.
+struct DSBarGround: PreferenceKey {
+    static var defaultValue: Color? { nil }
+    static func reduce(value: inout Color?, nextValue: () -> Color?) { value = value ?? nextValue() }
+}
+
+/// What the round top corners of a page leave free.
+struct DSPageCorners: Shape {
+    let radius: CGFloat
+
+    func path(in rect: CGRect) -> Path {
+        Path(rect).subtracting(UnevenRoundedRectangle(topLeadingRadius: radius, topTrailingRadius: radius, style: .continuous).path(in: CGRect(x: rect.minX, y: rect.minY, width: rect.width, height: radius * 3)))
+    }
+}
+
+/// Set by a part that scrolls sideways. At an end of a floating row it runs on to the edge of the screen.
+struct DSScrollsSideways: LayoutValueKey {
+    static let defaultValue = false
+}
+
+/// How far a row that scrolls reaches past the text edge at its two sides, and keeps its first and last items from the edge.
+struct DSSideReach: Equatable {
+    var leading: CGFloat = 0, trailing: CGFloat = 0
+
+    init(_ both: CGFloat = 0) { leading = both; trailing = both }
+
+    /// For one that takes `frame` of a floating row this wide: past an end of that it has run on to the edge.
+    init(frame: CGRect, row: CGFloat, bleed: CGFloat, isRightToLeft: Bool) {
+        let left = frame.minX < -0.5 ? bleed : 0, right = frame.maxX > row + 0.5 ? bleed : 0
+        leading = isRightToLeft ? right : left
+        trailing = isRightToLeft ? left : right
+    }
+}
+
+/// Gives a row that scrolls the room it keeps at its two sides: that of an Edge to Edge, or of the floating row it is in.
+struct DSSideways<Content: View>: View {
+    @ViewBuilder let content: (DSSideReach) -> Content
+    @State private var own = DSSideReach()
+    @Environment(\.dsBleed) private var bleed
+    @Environment(\.dsRowBleed) private var rowBleed
+    @Environment(\.layoutDirection) private var direction
+
+    var body: some View {
+        content(rowBleed > 0 ? own : DSSideReach(bleed))
+            .onGeometryChange(for: DSSideReach.self) { [rowBleed, direction] area in
+                guard rowBleed > 0, let row = area.bounds(of: .named(DSFloatingRowLayout.space)) else { return DSSideReach() }
+                let frame = CGRect(x: -row.minX, y: 0, width: area.size.width, height: 0)
+                return DSSideReach(frame: frame, row: row.width, bleed: rowBleed, isRightToLeft: direction == .rightToLeft)
+            } action: { own = $0 }
+    }
+}
+
 extension EnvironmentValues {
+    /// How far a row that scrolls straight in a floating row may run on past its ends.
+    @Entry var dsRowBleed: CGFloat = 0
     /// The side of the screen that a Floating Action Button here touches, and how far away that is. Nil for none.
     @Entry var dsAttached: DSAttached?
 }
@@ -47,11 +118,13 @@ struct DSFloatingStack: Layout {
         var plan = Plan()
         for index in places(.bar) { plan.sizes[index] = subviews[index].sizeThatFits(ProposedViewSize(width: width, height: nil)) }
         let start = places(.start), center = places(.center), end = places(.end)
+        // One that fills its place takes all of the width, and so goes above the corners.
+        let fills = center.filter { subviews[$0].sizeThatFits(ProposedViewSize(width: 10000, height: nil)).width > 5000 }
         func widest(_ indices: [Int]) -> CGFloat { indices.map { subviews[$0].sizeThatFits(.unspecified).width }.max() ?? 0 }
         let most = DSPicturePlaces.cornerWidths(start: widest(start), end: widest(end), room: width, gap: gap)
         for index in start + center + end {
             let own = subviews[index].sizeThatFits(.unspecified), room = center.contains(index) ? width : most[start.contains(index) ? 0 : 1]
-            plan.sizes[index] = own.width <= room + 0.01 ? own : subviews[index].sizeThatFits(ProposedViewSize(width: room, height: nil))
+            plan.sizes[index] = own.width <= room + 0.01 && !fills.contains(index) ? own : subviews[index].sizeThatFits(ProposedViewSize(width: room, height: nil))
         }
         func size(_ indices: [Int]) -> CGSize {
             indices.compactMap { plan.sizes[$0] }.reduce(.zero) { CGSize(width: max($0.width, $1.width), height: max($0.height, $1.height)) }
@@ -86,12 +159,16 @@ struct DSFloatingStack: Layout {
 /// The parts of `floatingBar` or `floatingTop` beside each other. Labelled Buttons there lose their labels before a field gets
 /// too narrow.
 struct DSFloatingRow<Content: View>: View {
+    /// How far the row stands in from the edges of the screen.
+    var bleed: CGFloat = 0
     @ViewBuilder let content: Content
     @State private var hasField = false
     @Environment(\.dsTheme) private var theme
 
     var body: some View {
-        DSFloatingRowLayout(gap: theme.space.sm, leastField: hasField ? 160 : 0) { content }
+        DSFloatingRowLayout(gap: theme.space.sm, leastField: hasField ? 160 : 0, bleed: bleed) { content }
+            .coordinateSpace(.named(DSFloatingRowLayout.space))
+            .environment(\.dsRowBleed, bleed)
             .environment(\.dsBarGlyph, hasField ? .medium : nil)
             .dsTouchGap(horizontal: theme.space.sm)
             .dsGlassGroup(gap: theme.space.sm)
@@ -104,6 +181,10 @@ struct DSFloatingRowLayout: Layout {
     let gap: CGFloat
     /// What each part that takes the rest of the room needs at least.
     let leastField: CGFloat
+    /// How far a part that scrolls sideways runs on past the end of the row it stands at.
+    var bleed: CGFloat = 0
+
+    static let space = "dsFloatingRow"
 
     private func sizes(_ subviews: Subviews, width: CGFloat) -> [CGSize] {
         var sizes = subviews.map { $0.sizeThatFits(.unspecified) }
@@ -135,7 +216,9 @@ struct DSFloatingRowLayout: Layout {
     func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
         var x = bounds.minX
         for (index, size) in sizes(subviews, width: bounds.width).enumerated() {
-            subviews[index].place(at: CGPoint(x: x, y: bounds.midY), anchor: .leading, proposal: ProposedViewSize(size))
+            let reach = subviews[index][DSScrollsSideways.self] ? bleed : 0, before = index == 0 ? reach : 0, after = index == subviews.count - 1 ? reach : 0
+            let room = ProposedViewSize(width: size.width + before + after, height: size.height)
+            subviews[index].place(at: CGPoint(x: x - before, y: bounds.midY), anchor: .leading, proposal: room)
             x += size.width + gap
         }
     }

@@ -32,6 +32,8 @@ public struct DSTopBar: View {
     private let actionsContent: AnyView?
     private let below: AnyView?
     var media: Media?
+    /// Set by a Media Header, for its buttons on the picture.
+    var pictureGlyph = DSBarGlyph.small
     /// Set by a sheet, which wants only the actions, for this side of its title.
     var side: HorizontalEdge?
     /// Set by a Modal, whose bar has a text role of its own.
@@ -132,6 +134,7 @@ public struct DSTopBar: View {
         .overlay(alignment: .bottom) { line(rule, isShown: showsRule) }
         .overlay(alignment: .top) { line(ruleAbove, isShown: showsRule) }
         .background(background(style), ignoresSafeAreaEdges: [.top, .horizontal])
+        .preference(key: DSBarGround.self, value: media == nil && style.option("fill", as: Fill.self) == .surface ? theme.grounds.colors.surface : nil)
         .animation(theme.motion.animation(.quick), value: isScrolled)
         .accessibilityElement(children: .contain)
     }
@@ -253,6 +256,7 @@ public struct DSTopBar: View {
 
     private var look: DSBarButtonLook {
         let glyph: DSBarGlyph = switch style.option("actionGlyph", as: ActionGlyph.self) {
+        case _ where isOnPicture: pictureGlyph
         case .auto: hasCircles ? .medium : .small
         case .iconMd: .medium
         case .iconLg: .large

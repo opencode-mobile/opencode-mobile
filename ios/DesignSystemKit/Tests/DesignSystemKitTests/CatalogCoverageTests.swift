@@ -84,6 +84,7 @@ struct CatalogCoverageTests {
         "codeSnippet.kind": values(DSCodeSnippet.Kind.self),
         "chatMessage.kind": values(DSChatMessageKind.self), "chatMessage.group": values(DSChatMessageGroup.self),
         "chatThread.start": values(DSChatThreadStart.self), "clampedContent.height": values(DSClampedContentHeight.self),
+        "screenScaffold.washReach": values(DSScreenScaffoldWashReach.self), "screenScaffold.startPlace": values(DSScreenScaffoldStartPlace.self),
         "screenScaffold.floatingEdge": values(DSScreenScaffoldFloatingEdge.self),
         "mediaHeader.height": values(DSMediaHeaderHeight.self), "mediaHeader.titlePlace": values(DSMediaHeaderTitlePlace.self),
         "pageSection.ground": values(DSPageSectionGround.self), "carousel.indicator": values(DSCarouselIndicator.self),

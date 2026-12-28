@@ -6,9 +6,15 @@ import SwiftUI
 enum LayoutPages {
     static let pages: [String: SpecimenPage] = [
         "screenScaffold": .wide(extra: [
-            ExtraBlock("wash", ExtraItem(isWide: true) { SampleScaffold(wash: DSSamplePicture.two.sky) }),
+            ExtraBlock("wash", DSScreenScaffoldWashReach.allCases.map { reach in ExtraItem(reach.rawValue, isWide: true) { SampleScaffold(wash: DSSamplePicture.two.sky, washReach: reach) } }),
             ExtraBlock("floating places", FloatingSample.Place.allCases.map { place in ExtraItem(place.rawValue, isWide: true) { FloatingSample(place: place) } }),
             ExtraBlock("a field between two buttons", ExtraItem("floatingBar", isWide: true) { FloatingSample(place: nil) }),
+            ExtraBlock("startPlace: side", DSScreenScaffoldFloatingEdge.allCases.map { edge in ExtraItem(edge.rawValue, isWide: true) { FloatingSample(place: .floatingStart, edge: edge, startPlace: .side) } }),
+            ExtraBlock("a row that scrolls", ExtraItem("floatingBar and floatingTop", isWide: true) { ScrollingRows() }),
+        ], settings: [
+            ExtraBlock("pageRadius, under a bar with fill: surface", ExtraItem("lg", isWide: true) {
+                SampleScaffold().specimenSettings("screenScaffold", ["pageRadius": "lg"]).specimenSettings("topBar", ["fill": "surface"])
+            }),
         ]) { props in
             if props["floatingEdge"] == "attached" { FloatingSample(place: .floating, edge: .attached) } else { SampleScaffold(placement: props.variant("placement")) }
         },
@@ -148,9 +154,10 @@ private struct EdgeSample: View {
 private struct SampleScaffold: View {
     var placement = DSScreenScaffoldPlacement.top
     var wash: Color?
+    var washReach = DSScreenScaffoldWashReach.regular
 
     var body: some View {
-        DSScreenScaffold(placement: placement, wash: wash) {
+        DSScreenScaffold(placement: placement, wash: wash, washReach: washReach) {
             if placement == .top || placement == .fill { SampleNotes() } else { cell("Pack the small tent") }
         } foot: {
             if placement == .spread { cell("Leave the key next door") }
@@ -173,19 +180,20 @@ private struct FloatingSample: View {
 
     let place: Place?
     var edge = DSScreenScaffoldFloatingEdge.inset
+    var startPlace = DSScreenScaffoldStartPlace.corner
     @State private var text = ""
 
     private func has(_ other: Place) -> Bool { place == other || place == .all }
 
     var body: some View {
-        DSScreenScaffold(floatingEdge: edge) {
+        DSScreenScaffold(floatingEdge: edge, startPlace: startPlace) {
             SampleNotes()
         } topBar: {
             DSTopBar("Packing list", actions: [DSBarAction(.more, label: "More") {}])
         } floating: {
             if has(.floating) { DSFloatingActionButton(.plus, labelContent: "Add item") {} }
         } floatingStart: {
-            if has(.floatingStart) { round(.compose, "Write a note") }
+            if startPlace == .side { DSFloatingActionButton(.compose, labelContent: "Write a note") {} } else if has(.floatingStart) { round(.compose, "Write a note") }
         } floatingCenter: {
             if has(.floatingCenter) { round(.grid, "Show as a grid") }
         } floatingBar: {
@@ -206,6 +214,23 @@ private struct FloatingSample: View {
     }
 
     private func round(_ glyph: DSGlyph, _ label: String) -> some View { DSIconButton(glyph, accessibilityLabel: label) {} }
+}
+
+/// Rows that scroll straight in the floating places: alone, and after a round button.
+private struct ScrollingRows: View {
+    var body: some View {
+        DSScreenScaffold {
+            SampleNotes()
+        } topBar: {
+            DSTopBar("Packing list")
+        } floatingBar: {
+            DSIconButton(.plus, accessibilityLabel: "Add item") {}
+            DSButtonGroup(["Share", "Print", "Copy", "Send later"].map { DSButtonGroupItem($0, emphasis: .secondary) {} }, layout: .scroll, accessibilityLabel: "List")
+        } floatingTop: {
+            InputDemo(String?.some("Near water")) { DSChips(ChipsSample.filters, selection: $0, accessibilityLabel: "Sample") }
+        }
+        .modifier(SamplePhone())
+    }
 }
 
 /// A phone-shaped frame around a sample screen.

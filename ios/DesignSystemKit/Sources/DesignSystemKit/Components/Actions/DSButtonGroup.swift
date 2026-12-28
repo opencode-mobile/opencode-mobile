@@ -48,7 +48,6 @@ public struct DSButtonGroup: View {
     private let size: DSButton.Size
     private let label: String?
     @Environment(\.dsTheme) private var theme
-    @Environment(\.dsBleed) private var bleed
 
     public init(
         _ buttons: [DSButtonGroupItem],
@@ -85,6 +84,7 @@ public struct DSButtonGroup: View {
         .dsTouchGap(horizontal: axis == .row ? gap : .infinity, vertical: !scrolls && (axis == .stack || !isAttached) ? gap : .infinity)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(label ?? "")
+        .layoutValue(key: DSScrollsSideways.self, value: scrolls)
     }
 
     private var scrolls: Bool { layout == .scroll && axis == .row }
@@ -92,14 +92,15 @@ public struct DSButtonGroup: View {
     private func line(gap: CGFloat, height: CGFloat, isAttached: Bool) -> some View {
         // Room for the focus ring and the touch area, which the scroll view would cut off.
         let room = max(theme.state.focusWidth + theme.state.focusOffset, (theme.size.touch - height) / 2)
-        return ScrollView(.horizontal, showsIndicators: false) {
+        return DSSideways { reach in ScrollView(.horizontal, showsIndicators: false) {
             DSButtonRow(gap: gap, fills: false) { content(isAttached: isAttached, stretches: true) }
                 .environment(\.dsBarButtonHeight, height)
                 .padding(room)
-                .padding(.horizontal, bleed)
+                .padding(.leading, reach.leading)
+                .padding(.trailing, reach.trailing)
         }
         .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-        .padding(-room)
+        .padding(-room) }
     }
 
     private func content(isAttached: Bool, stretches: Bool) -> some View {

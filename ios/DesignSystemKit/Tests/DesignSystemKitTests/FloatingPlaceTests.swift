@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 import Testing
 @testable import DesignSystemKit
@@ -67,5 +68,81 @@ struct FloatingPlaceTests {
         // The renderer has a red sign in place of the text.
         #expect(try red(picture(row, width: 300, theme: reds)).width < 100)
         #expect(try red(picture(row.environment(\.dsOver, .page), width: 300, theme: reds)).width == 300)
+    }
+
+    // MARK: The side of the page
+
+    @Test func aStartPartAtTheSideStandsThreeFifthsDown() throws {
+        func page(_ edge: DSScreenScaffoldFloatingEdge = .inset, height: CGFloat = 20) -> some View {
+            DSScreenScaffold(floatingEdge: edge, startPlace: .side) { Color.clear } topBar: { Color.blue.frame(height: 50) } bottomBar: { Color.blue.frame(height: 50) } floatingStart: { mark(40, height) }
+        }
+        #expect(try place(page()) == CGRect(x: padX, y: 50 + 300 * 0.6 - 10, width: 40, height: 20))
+        #expect(try place(page(.attached)).minX == 0)
+        #expect(try place(page().environment(\.layoutDirection, .rightToLeft)).maxX == 300 - padX)
+    }
+
+    @Test func anAttachedStartPartAtTheSideKeepsItsCorners() throws {
+        let reds = theme.with(colors: theme.colors.replacing([.primary: .red, .onPrimary: .red]), wash: nil).overriding("fab", ["material": "solid", "color": "primary", "radius": "full", "elevation": "none"])
+        func button(_ place: DSScreenScaffoldStartPlace) throws -> CGRect {
+            let page = DSScreenScaffold(floatingEdge: .attached, startPlace: place) { Color.clear } floatingStart: { DSFloatingActionButton(.plus, labelContent: "Add") {} }
+            // What the first column of the button's drawing has of it.
+            let image = try picture(page.frame(height: 400), width: 300, theme: reds)
+            return try red(#require(image.cropping(to: CGRect(x: 0, y: 0, width: 1, height: image.height))))
+        }
+        #expect(try button(.corner).height > theme.size.controlLg)
+        #expect(try button(.side).height < theme.size.controlLg / 2)
+    }
+
+    // MARK: A row that scrolls
+
+    /// It runs on to the side of the screen that nothing stands before, and only there.
+    @Test func aScrollingPartOfARowRunsToTheEdge() throws {
+        func row(_ first: Bool, _ last: Bool, scrolls: Bool = true) throws -> CGRect {
+            let layout = DSFloatingRowLayout(gap: 8, leastField: 0, bleed: 20) {
+                if !first { Color.blue.frame(width: 40, height: 20) }
+                Color.red.frame(height: 20).layoutValue(key: DSScrollsSideways.self, value: scrolls)
+                if !last { Color.blue.frame(width: 40, height: 20) }
+            }
+            return try red(picture(layout.padding(.horizontal, 20), width: 300))
+        }
+        #expect(try row(true, true) == CGRect(x: 0, y: 0, width: 300, height: 20))
+        #expect(try row(false, true) == CGRect(x: 68, y: 0, width: 232, height: 20))
+        #expect(try row(true, false) == CGRect(x: 0, y: 0, width: 232, height: 20))
+        #expect(try row(false, false) == CGRect(x: 68, y: 0, width: 164, height: 20))
+        #expect(try row(true, true, scrolls: false) == CGRect(x: 20, y: 0, width: 260, height: 20))
+    }
+
+    @Test func itsFirstAndLastItemsKeepTheTextEdge() {
+        func reach(_ x: CGFloat, _ width: CGFloat, mirrored: Bool = false) -> [CGFloat] {
+            let reach = DSSideReach(frame: CGRect(x: x, y: 0, width: width, height: 0), row: 260, bleed: 20, isRightToLeft: mirrored)
+            return [reach.leading, reach.trailing]
+        }
+        #expect(reach(-20, 300) == [20, 20] && reach(48, 232) == [0, 20] && reach(-20, 232) == [20, 0] && reach(0, 260) == [0, 0])
+        #expect(reach(48, 232, mirrored: true) == [20, 0])
+    }
+
+    /// In a window, since the renderer does not draw what scrolls.
+    @Test(arguments: [true, false]) func chipsAndButtonsDoSoByThemselves(isTop: Bool) async throws {
+        for hasButton in [false, true] {
+            var chip = CGRect.zero
+            let chips = DSChips([DSInputOption("Quiet"), DSInputOption("Garden")], accessibilityLabel: "Kinds", action: { (_: String) in }) {
+                Color.clear.frame(width: 30, height: 20).onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { chip = $0 }
+            }
+            let row = Group { if hasButton { Color.blue.frame(width: 40, height: 20) }; chips }
+            let page = DSScreenScaffold { Color.clear } floatingBar: { if !isTop { row } } floatingTop: { if isTop { row } }
+            let host = NSHostingView(rootView: page.frame(width: 300, height: 400).drawnStill(in: theme))
+            let window = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 300, height: 400), styleMask: [], backing: .buffered, defer: false)
+            window.contentView = host
+            let start = hasButton ? padX + 40 + sm : padX
+            for _ in 0 ..< 100 where chip.minX != start {
+                host.layoutSubtreeIfNeeded()
+                try await Task.sleep(for: .milliseconds(5))
+            }
+            #expect(chip.minX == start)
+            // The part that scrolls is as wide as the room up to the far edge.
+            func scrollers(_ view: NSView) -> [NSScrollView] { ((view as? NSScrollView).map { [$0] } ?? []) + view.subviews.flatMap(scrollers) }
+            let frames = scrollers(host).map { $0.convert($0.bounds, to: host) }.filter { $0.height < 200 }
+            #expect(frames.contains { $0.maxX >= 300 && (hasButton || $0.minX <= 0) }, "\(frames)")
+        }
     }
 }

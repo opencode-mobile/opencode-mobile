@@ -6,9 +6,6 @@ enum CatalogPending {
         "fieldGroup",
     ]
     static let options: Set<String> = [
-        "screenScaffold.washReach: regular",
-        "screenScaffold.washReach: short",
-        "screenScaffold.washReach: page",
         "button.words: shown",
         "button.words: hidden",
         "listItem.tone: faint",
@@ -16,13 +13,9 @@ enum CatalogPending {
         "mediaTile.badgePlace: topStart",
         "carousel.heights: own",
         "carousel.heights: equal",
-        "screenScaffold.startPlace: corner",
-        "screenScaffold.startPlace: side",
         "listItem.toneOf: whole",
     ]
     static let content: Set<String> = [
-        "miniPlayer.tint",
-        "mediaHeader.tint",
         "button.leadingDot",
         "chips.leadingDot",
         "select.leading",
@@ -30,7 +23,6 @@ enum CatalogPending {
         "listItem.meta",
     ]
     static let settings: Set<String> = [
-        "mediaHeader.actionGlyph",
         "chips.glyphSize",
         "chips.glyphGap",
         "listItem.textGap",
@@ -44,13 +36,10 @@ enum CatalogPending {
         "surface.outset",
         "card.outset",
         "card.line",
-        "floatingDock.labels",
-        "floatingDock.width",
         "mediaTile.pictureHeight",
         "codeInput.dotColor",
         "textInput.focusColor",
         "select.indicatorColor",
-        "screenScaffold.statusFill",
         "chips.selectedStroke",
     ]
     /// New words of a setting that is read already.
@@ -60,7 +49,6 @@ enum CatalogPending {
         "listItem.chevronColor: textFaint",
         "iconButton.tertiaryColor: textFaint",
         "iconButton.secondaryFill: subtle",
-        "floatingDock.fill: primary",
         "codeInput.field: dots",
         "listItem.chevronSize: iconXl",
         "chips.fill: soft",
@@ -81,9 +69,7 @@ enum CatalogPending {
     ]
     /// Owed too, but no test can see it. Whoever draws it takes it off by hand.
     static let byHand: Set<String> = [
-        "screenScaffold.pageRadius",
         "surface.fill",
-        "miniPlayer.actions.tone",
     ]
 
     /// The options of a variant, or the words of a setting, that are drawn: `drawn(values, of: "badge.kind")`.

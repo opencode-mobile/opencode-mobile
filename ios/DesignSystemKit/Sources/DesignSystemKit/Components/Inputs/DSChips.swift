@@ -17,7 +17,6 @@ public struct DSChips<Value: Hashable>: View {
     private let onTap: (Value) -> Void
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsPreviewState) private var previewState
-    @Environment(\.dsBleed) private var bleed
 
     /// Exactly one chip selected, or none yet. `leading` is one component before the first chip, such as a small Avatar.
     /// It scrolls and wraps with the chips and is not one of the choices.
@@ -70,22 +69,23 @@ public struct DSChips<Value: Hashable>: View {
             case .scroll:
                 // Room for the focus ring and the touch area, which the scroll view would cut off.
                 let room = max(theme.state.focusWidth + theme.state.focusOffset, (theme.size.touch - style.size(size == .mini ? "heightMini" : "height")) / 2)
-                ScrollViewReader { scroll in
+                DSSideways { reach in ScrollViewReader { scroll in
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: style.space("leadingGap")) {
                             leading?.dsTouchGap(horizontal: style.space("leadingGap"))
                             group(HStack(spacing: gap) { chips(style) })
                         }
-                        .padding(room).padding(.horizontal, bleed).id(Self.row)
+                        .padding(room).padding(.leading, reach.leading).padding(.trailing, reach.trailing).id(Self.row)
                     }
                     .padding(-room)
                     // The chosen chip is in view at the start, and in a style with wider chips.
                     .onChange(of: theme.style.id, initial: true) { showSelected(in: scroll) }
-                }
+                } }
             }
         }
         .dsTouchGap(horizontal: gap, vertical: layout == .wrap ? lineGap(gap) : .infinity)
         .accessibilityElement(children: .contain)
+        .layoutValue(key: DSScrollsSideways.self, value: layout == .scroll)
     }
 
     /// What a screen reader calls by the label: the choices, without what stands before them.
