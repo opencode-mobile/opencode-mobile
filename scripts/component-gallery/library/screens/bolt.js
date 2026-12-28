@@ -48,7 +48,7 @@
         bottomBar: places(ctx, 1),
         content: column(ctx, [
           ctx.render("card", {
-            emphasis: "plain", media: "top", title: "", body: "",
+            look: "tight", emphasis: "plain", media: "top", title: "", body: "",
             mediaContent: `<div class="screen-bolt-mapBox">${streets(ctx, "Map of the trip from Mill Hill to the museum")}</div>`,
             content: ctx.render("listItem", trip(ROWBOAT, "Rowing boat, 40 min", "This morning, 9:15", "€ 6.50", "bolt.last")),
             actions: [{ look: "bolt.small", label: "Row again", emphasis: "secondary" }],
@@ -65,7 +65,7 @@
     summary: "Made for Bolt, light. A name with a rating, rows with a line between them, and a second block of rows after a band.",
     render: (ctx) => {
       const more = (glyph, title) => ({ look: "plain", title, leading: "icon", leadingContent: glyph, trailing: "chevron" });
-      const offer = (glyph, title, subtitle, count) => ({ ...more(glyph, title), look: "bolt.place", lines: "two", subtitle, ...(count ? { trailing: "none", trailingSlot: ctx.render("badge", { kind: "count", tone: "accent", count }) + ctx.render("icon", { glyph: "chevronRight", tone: "muted", size: "large" }) } : {}) });
+      const offer = (glyph, title, subtitle, count) => ({ ...more(glyph, title), look: "bolt.place", lines: "two", subtitle, ...(count ? { trailing: "none", trailingSlot: ctx.render("badge", { kind: "count", tone: "accent", count }) + ctx.render("icon", { glyph: "chevronRight", tone: "faint", size: "large" }) } : {}) });
       return screen(ctx, {
         look: "roomy",
         topBar: ctx.render("topBar", { size: "large", title: "Me", actions: [] }),
