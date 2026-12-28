@@ -210,13 +210,20 @@ struct DSTabPlaces: Layout {
     }
 }
 
-/// A badge on the glyph of a bar's item never crosses the top of the bar, and the bar does not grow for it.
-enum DSBadgeFit {
+/// A badge on the glyph of a bar's item never crosses the top of the bar, and the bar does not grow for it. It is never smaller
+/// than at the usual text size: without room for that it moves down over the glyph.
+struct DSBadgeFit: Equatable {
     /// The room of one item.
     static let space = "dsTabItem"
 
-    /// `bottom` is how far the badge's lower edge is under the bar's top.
-    static func scale(height: CGFloat, bottom: CGFloat) -> CGFloat { height > 0 ? min(1, max(0, bottom) / height) : 1 }
+    let scale, drop: CGFloat
+
+    /// `usual` is the height at the usual text size, and `bottom` how far the badge's lower edge is under the bar's top.
+    init(height: CGFloat, usual: CGFloat, bottom: CGFloat) {
+        let fitting = min(height, max(usual, bottom))
+        scale = height > 0 ? fitting / height : 1
+        drop = max(0, fitting - bottom)
+    }
 }
 
 private struct DSTabBarButton<ID: Hashable>: View {
@@ -279,6 +286,9 @@ private struct DSTabBarButton<ID: Hashable>: View {
     /// Hangs off the icon's top trailing corner without covering the middle of the glyph.
     private func mark(_ badge: DSTabBarBadge) -> some View {
         let tone = style.option("badgeTone", as: DSBadge.Tone.self), side = glyphSize.length(theme) * iconScale
+        let isCount = if case .count = badge { true } else { false }
+        // A dot does not grow with the text.
+        let usual = isCount ? theme.component("badge").text("text").lineHeight + theme.space.xxs * 2 : .infinity
         return Group {
             switch badge {
             case let .count(count, _): DSBadge(kind: .count, tone: tone, count: count)
@@ -286,9 +296,10 @@ private struct DSTabBarButton<ID: Hashable>: View {
             }
         }
         .fixedSize()
-        // It grows with the text only as long as it stays inside the bar. Its lower corner stays where it is.
+        // It grows with the text only as long as it stays inside the bar, up from its lower corner.
         .visualEffect { [room = roomOverItem, corner = layoutDirection == .rightToLeft ? UnitPoint.bottomTrailing : .bottomLeading] badge, place in
-            badge.scaleEffect(DSBadgeFit.scale(height: place.size.height, bottom: place.frame(in: .named(DSBadgeFit.space)).maxY + room), anchor: corner)
+            let fit = DSBadgeFit(height: place.size.height, usual: usual, bottom: place.frame(in: .named(DSBadgeFit.space)).maxY + room)
+            return badge.scaleEffect(fit.scale, anchor: corner).offset(y: fit.drop)
         }
         .padding(.leading, side * 0.75)
         .padding(.bottom, side * 0.4)

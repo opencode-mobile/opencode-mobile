@@ -95,13 +95,21 @@ struct GroundTests {
             let usual = try badge(1), large = try badge(2.6)
             #expect(large.minY >= above, "\(labels)")
             #expect(large.minY < above + 1, "\(labels): it takes all the room there is")
+            // An edge between two pixels counts as one more.
+            #expect(large.height >= usual.height - 1, "\(labels): never smaller than at the usual text size")
             if labels == .none { #expect(large.height > usual.height, "it grows") }
         }
     }
 
-    @Test func aCountThatHasRoomKeepsItsSize() {
-        #expect(DSBadgeFit.scale(height: 20, bottom: 30) == 1 && DSBadgeFit.scale(height: 20, bottom: 20) == 1)
-        #expect(DSBadgeFit.scale(height: 40, bottom: 30) == 0.75)
+    @Test func aCountShrinksToItsRoomAndThenMovesDown() {
+        func fit(_ height: CGFloat, _ bottom: CGFloat) -> [CGFloat] {
+            let fit = DSBadgeFit(height: height, usual: 20, bottom: bottom)
+            return [fit.scale, fit.drop]
+        }
+        #expect(fit(20, 30) == [1, 0] && fit(20, 20) == [1, 0])
+        #expect(fit(40, 30) == [0.75, 0], "the largest size that fits")
+        #expect(fit(40, 16) == [0.5, 4], "not smaller than at the usual text size")
+        #expect(fit(16, 12) == [1, 4], "with text smaller than usual")
     }
 
     @Test func aTabBarWithoutRoomKeepsOnlyTheSelectedLabel() {
