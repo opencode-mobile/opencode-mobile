@@ -32,7 +32,7 @@
         "danger": "#F3727F", "onDanger": "#000000", "dangerSoft": "#3A1D21",
         "info": "#539DF5", "onInfo": "#000000", "infoSoft": "#18283C",
         "selection": "#2E4AB8", "onSelection": "#FFFFFF",
-        "focus": "#FFFFFF", "scrim": "#000000B3", "shadow": "#000000", "overlay": "#FFFFFF"
+        "focus": "#FFFFFF", "scrim": "#000000A3", "shadow": "#000000", "overlay": "#FFFFFF"
       }
     }
   ],
@@ -151,6 +151,7 @@
   "looks": {
     "button": {
       "spotify.mood": { "primaryColor": "selection" },
+      "spotify.order": { "padX": "sm" },
       "spotify.disc": { "primaryColor": "selection", "padX": "sm" },
       "quiet": { "secondaryColor": "textMuted", "tertiaryColor": "textMuted" },
       "onPicture": { "secondaryFill": "surface", "tertiaryColor": "text" }
@@ -177,6 +178,7 @@
       "square": { "radius": "none" }
     },
     "screenScaffold": {
+      "tight": { "padX": "md" },
       "roomy": { "padX": "xl" }
     }
   }
