@@ -151,6 +151,7 @@
   "looks": {
     "button": {
       "spotify.mood": { "primaryColor": "selection" },
+      "spotify.disc": { "primaryColor": "selection", "padX": "sm" },
       "quiet": { "secondaryColor": "textMuted", "tertiaryColor": "textMuted" },
       "onPicture": { "secondaryFill": "surface", "tertiaryColor": "text" }
     },

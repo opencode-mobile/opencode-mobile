@@ -184,16 +184,18 @@
   const closeMoods = (screen) => { screen.state.moods = false; screen.el.querySelector(".ds-screenScaffold-floatingBar").remove(); screen.refocus(); };
   defineScreen({
     id: "refSpotifyLiked",
-    on: { Play: playBoth, Pause: playBoth, "Close the moods": closeMoods, ...openPlayer },
+    on: { Play: playBoth, Pause: playBoth, "Close the moods": closeMoods, ...opens(PLATFORM) },
     title: "Saved songs",
     summary: "Made for Spotify, dark. A tinted top, tracks, and a row of moods that floats over the list.",
     render(ctx, view, state = {}) {
-      const moods = ctx.render("iconButton", { emphasis: "secondary", look: "onPicture", size: "compact", glyph: "close", accessibilityLabel: "Close the moods" }) + ctx.render("buttonGroup", { layout: "scroll", accessibilityLabel: "Moods", buttons: MOODS.map((label) => ({ label, emphasis: "secondary", look: "onPicture" })) }); // Chips let the list show through them; this look is solid in every style.
+      const mood = { emphasis: "primary", look: "spotify.mood", size: "compact" }; // Buttons and not Chips: the list would show through Chips.
+      const moods = ctx.render("button", { ...mood, look: "spotify.disc", words: "hidden", leadingIcon: "close", label: "Close the moods" }) + ctx.render("buttonGroup", { layout: "scroll", accessibilityLabel: "Moods", buttons: MOODS.map((label) => ({ ...mood, label })) });
       return screen(ctx, {
         wash: tint(ctx, "#243683", "#C9D1F7"),
+        washReach: "short",
         topBar: ctx.render("topBar", { size: "large", leading: "back", leadingAction: { emphasis: "secondary", look: "onPicture" }, title: "Kept for Winter", subtitle: "Six hours of music", actions: [] }),
         bottomBar: musicTabs(ctx, 2),
-        floating: player(ctx, state, 0.94),
+        floating: player(ctx, state, 0.94, { ...PLATFORM, tint: tint(ctx, "#57100E", "#F3D3CC") }),
         floatingBar: state.moods === false ? "" : moods,
         content: column(ctx, [
           split(ctx, [plain(ctx, "downloadCircle", "Download")], [plain(ctx, "shuffle", "Shuffle"), playButton(ctx, state)], { glyphEdge: "start", endGap: "none" }),
