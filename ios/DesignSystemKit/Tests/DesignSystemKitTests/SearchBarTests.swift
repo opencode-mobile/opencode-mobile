@@ -15,7 +15,7 @@ struct SearchBarTests {
 
     private func image(_ view: some View, width: CGFloat, theme: DSTheme? = nil) throws -> CGImage {
         let theme = theme ?? self.theme
-        return try #require(ImageRenderer(content: view.frame(width: width).background(theme.colors.bg).environment(\.dsTheme, theme)).cgImage)
+        return try #require(ImageRenderer(content: view.frame(width: width).background(theme.colors.bg).drawnStill(in: theme)).cgImage)
     }
 
     private func pixels(_ image: CGImage) throws -> (CGPoint) -> [UInt8] {

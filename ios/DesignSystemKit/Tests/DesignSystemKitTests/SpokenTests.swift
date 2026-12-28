@@ -18,7 +18,7 @@ import Testing
         // SwiftUI makes the elements only for a screen reader.
         let setter = "accessibilitySetValue:forAttribute:"
         NSApplication.shared.perform(Selector(setter), with: true, with: "AXEnhancedUserInterface")
-        let host = NSHostingView(rootView: view.frame(width: 600).environment(\.dsTheme, DSTheme(style: DSLibrary.shared.defaultStyle)))
+        let host = NSHostingView(rootView: view.frame(width: 600).drawnStill(in: DSTheme(style: DSLibrary.shared.defaultStyle)))
         let window = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 600, height: 800), styleMask: .borderless, backing: .buffered, defer: false)
         window.contentView = host
         host.layoutSubtreeIfNeeded()

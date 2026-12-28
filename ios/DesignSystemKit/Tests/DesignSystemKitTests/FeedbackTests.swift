@@ -75,7 +75,7 @@ struct FeedbackTests {
             .frame(width: 320)
             .padding(40)
             .background(theme.colors.bg)
-            .environment(\.dsTheme, theme))
+            .drawnStill(in: theme))
         renderer.scale = 2
         let image = try #require(renderer.cgImage)
         return try #require(image.dataProvider?.data) as Data

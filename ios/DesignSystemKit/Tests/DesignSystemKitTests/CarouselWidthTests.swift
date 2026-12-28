@@ -18,7 +18,7 @@ struct CarouselWidthTests {
         }
         // As inside an Edge to Edge, which gives it the whole width.
         .environment(\.dsBleed, margin)
-        .frame(width: 320, height: 120).environment(\.dsTheme, DSTheme(style: DSLibrary.shared.defaultStyle))
+        .frame(width: 320, height: 120).drawnStill(in: DSTheme(style: DSLibrary.shared.defaultStyle))
         let host = NSHostingView(rootView: page)
         let window = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 320, height: 120), styleMask: [], backing: .buffered, defer: false)
         window.contentView = host

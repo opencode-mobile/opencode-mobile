@@ -107,7 +107,7 @@ public struct DSPullToRefresh<Content: View>: View {
             }
             if !hasArrow || isWorking, !isIdle {
                 DSSpinner(accessibilityLabel: isWorking ? refreshingLabel : nil)
-                    .environment(\.dsHoldsStill, !isWorking)
+                    .transformEnvironment(\.dsHoldsStill) { $0 = $0 || !isWorking }
                     .scaleEffect(isWorking ? 1 : 0.4 + 0.6 * min(1, share))
             }
         }

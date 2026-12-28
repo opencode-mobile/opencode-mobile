@@ -11,9 +11,17 @@ func picturesDiffer(_ first: Data, _ second: Data) -> Bool {
 
 // MARK: Drawn components
 
+extension View {
+    /// In `theme`, with every loop at its start: a shimmer or a spinner that runs on by the clock looks different in two drawings
+    /// of the same thing. Every drawing in a test goes through here.
+    func drawnStill(in theme: DSTheme) -> some View {
+        environment(\.dsTheme, theme).environment(\.dsHoldsStill, true)
+    }
+}
+
 @MainActor func picture(_ view: some View, width: CGFloat? = nil, theme: DSTheme? = nil) throws -> CGImage {
     let theme = theme ?? DSTheme(style: DSLibrary.shared.defaultStyle)
-    return try #require(ImageRenderer(content: view.frame(width: width).environment(\.dsTheme, theme)).cgImage)
+    return try #require(ImageRenderer(content: view.frame(width: width).drawnStill(in: theme)).cgImage)
 }
 
 func differ(_ first: CGImage, _ second: CGImage) throws -> Bool {

@@ -66,7 +66,7 @@ struct WheelRoomTests {
         for hugs in [true, false] {
             var told: CGFloat?
             let column = DSOverlayColumn(room: 400, label: "Sheet", hugs: hugs) { Color.clear.frame(height: 60) } content: { Told { told = $0 } } foot: { Color.clear.frame(height: 80) }
-            let host = NSHostingView(rootView: column.frame(width: 300, height: 400).environment(\.dsTheme, theme))
+            let host = NSHostingView(rootView: column.frame(width: 300, height: 400).drawnStill(in: theme))
             let window = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 300, height: 400), styleMask: [], backing: .buffered, defer: false)
             window.contentView = host
             for _ in 0 ..< 200 where told != 260 {
@@ -80,7 +80,7 @@ struct WheelRoomTests {
     /// The keyboard closes under a sheet or the device is turned: the wheel has more or fewer rows and nobody has chosen anything.
     @Test func theChoiceStaysWhenTheRoomChanges() async throws {
         let form = Form()
-        let host = NSHostingView(rootView: LengthSheet(form: form, lengths: lengths).environment(\.dsTheme, theme))
+        let host = NSHostingView(rootView: LengthSheet(form: form, lengths: lengths).drawnStill(in: theme))
         let window = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 240, height: 400), styleMask: [], backing: .buffered, defer: false)
         window.contentView = host
         for room in [60, 150, 400, 150, 60, 400, 60] as [CGFloat] {

@@ -154,7 +154,7 @@ struct ListsTests {
                 .frame(width: 320)
                 .padding(40)
                 .background(theme.colors.bg)
-                .environment(\.dsTheme, theme)
+                .drawnStill(in: theme)
         ).cgImage
     }
 
@@ -174,7 +174,7 @@ struct ListsTests {
                 DSListItem("Morning walk", subtitle: "Along the river", lines: .two, leading: .icon, action: {}) { DSIcon(.star) }
                 DSListItem("Distance", trailing: .value, trailingContent: { Text("4 km") })
                 DSListItem("Distance", subtitle: "Along the river and back over the old bridge, before the shops open", lines: .three, trailing: .chevron)
-                DSListItem("Distance", trailing: .badge, trailingContent: { DSImage(.sample(.one)).frame(maxWidth: 60) })
+                DSListItem("Distance", trailing: .badge, trailingContent: { DSImage(.loading).frame(maxWidth: 60) })
             }
         case "listGroup":
             DSListGroup(header: "Weekend trip", footer: "Shared") {

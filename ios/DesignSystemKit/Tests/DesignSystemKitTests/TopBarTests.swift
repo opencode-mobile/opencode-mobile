@@ -58,7 +58,7 @@ struct TopBarTests {
         let theme = theme.overriding("topBar", ["actionSize": "touch", "titleAlign": "start"])
         let bar = DSTopBar(title, subtitle: subtitle, status: status, size: size, leading: .back, isScrolled: true, actions: [more])
         return try #require(ImageRenderer(
-            content: bar.frame(width: width).background(theme.colors.bg).environment(\.dsTheme, theme)
+            content: bar.frame(width: width).background(theme.colors.bg).drawnStill(in: theme)
         ).cgImage)
     }
 
@@ -71,7 +71,7 @@ struct TopBarTests {
     }
 
     private func width(_ words: String) throws -> CGFloat {
-        let text = Text(words).dsTextStyle(theme.component("topBar").text("titleText")).fixedSize().environment(\.dsTheme, theme)
+        let text = Text(words).dsTextStyle(theme.component("topBar").text("titleText")).fixedSize().drawnStill(in: theme)
         return try CGFloat(#require(ImageRenderer(content: text).cgImage).width)
     }
 
@@ -120,7 +120,7 @@ struct TopBarTests {
     private func render(_ actions: [DSBarAction], _ words: [String: String]) -> CGImage? {
         let theme = theme.overriding("topBar", words)
         return ImageRenderer(
-            content: DSTopBar(actions: actions).frame(width: 320).background(theme.colors.bg).environment(\.dsTheme, theme)
+            content: DSTopBar(actions: actions).frame(width: 320).background(theme.colors.bg).drawnStill(in: theme)
         ).cgImage
     }
 }

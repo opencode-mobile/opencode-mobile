@@ -44,7 +44,7 @@ struct RendererTests {
 
     private func picture(_ view: some View, _ component: String, _ renderer: String?) throws -> Data {
         let theme = renderer.map { self.theme.overriding(component, ["renderer": $0]) } ?? theme
-        let image = ImageRenderer(content: view.frame(width: 200, height: 60).background(theme.colors.bg).environment(\.dsTheme, theme))
+        let image = ImageRenderer(content: view.frame(width: 200, height: 60).background(theme.colors.bg).drawnStill(in: theme))
         return try #require(image.cgImage?.dataProvider?.data) as Data
     }
 }

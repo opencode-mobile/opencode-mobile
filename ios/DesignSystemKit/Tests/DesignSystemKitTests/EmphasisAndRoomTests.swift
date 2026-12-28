@@ -8,7 +8,7 @@ struct EmphasisAndRoomTests {
     private let theme = DSTheme(style: DSLibrary.shared.defaultStyle)
 
     private func image(_ view: some View, width: CGFloat? = nil, theme: DSTheme? = nil) throws -> CGImage {
-        try #require(ImageRenderer(content: view.frame(width: width).environment(\.dsTheme, theme ?? self.theme)).cgImage)
+        try #require(ImageRenderer(content: view.frame(width: width).drawnStill(in: theme ?? self.theme)).cgImage)
     }
 
     private func picture(_ view: some View, width: CGFloat? = nil, theme: DSTheme? = nil) throws -> Data {

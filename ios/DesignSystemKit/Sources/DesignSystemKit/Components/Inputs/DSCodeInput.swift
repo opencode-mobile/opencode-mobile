@@ -113,10 +113,12 @@ public struct DSCodeInput: View {
 private struct DSCaret: View {
     @DSFieldTheme private var theme
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
+    @Environment(\.dsHoldsStill) private var holdsStill
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: reducesMotion ? 3600 : theme.motion.seconds(.slow) * 1.5)) { timeline in
-            let isOn = reducesMotion || Int(timeline.date.timeIntervalSinceReferenceDate / (theme.motion.seconds(.slow) * 1.5)).isMultiple(of: 2)
+        let isStill = reducesMotion || holdsStill
+        TimelineView(.periodic(from: .now, by: isStill ? 3600 : theme.motion.seconds(.slow) * 1.5)) { timeline in
+            let isOn = isStill || Int(timeline.date.timeIntervalSinceReferenceDate / (theme.motion.seconds(.slow) * 1.5)).isMultiple(of: 2)
             Rectangle().fill(theme.colors.focus).frame(width: theme.stroke.thick).opacity(isOn ? 1 : 0)
         }
     }

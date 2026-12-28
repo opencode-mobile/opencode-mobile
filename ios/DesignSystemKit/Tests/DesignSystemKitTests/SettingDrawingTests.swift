@@ -47,7 +47,7 @@ struct SettingDrawingTests {
     }
 
     private func render(_ id: String, _ theme: DSTheme) -> CGImage? {
-        ImageRenderer(content: specimen(id).frame(width: 320).padding(40).background(theme.colors.bg).environment(\.dsTheme, theme)).cgImage
+        ImageRenderer(content: specimen(id).frame(width: 320).padding(40).background(theme.colors.bg).drawnStill(in: theme)).cgImage
     }
 
     @ViewBuilder private func specimen(_ id: String) -> some View {

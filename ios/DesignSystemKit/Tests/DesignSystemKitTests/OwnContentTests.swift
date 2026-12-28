@@ -40,7 +40,7 @@ struct OwnContentTests {
     }
 
     private func size(_ content: some View, _ theme: DSTheme? = nil) throws -> CGSize {
-        let image = try #require(ImageRenderer(content: content.environment(\.dsTheme, theme ?? self.theme)).cgImage)
+        let image = try #require(ImageRenderer(content: content.drawnStill(in: theme ?? self.theme)).cgImage)
         return CGSize(width: image.width, height: image.height)
     }
 }

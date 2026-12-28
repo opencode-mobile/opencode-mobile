@@ -8,7 +8,7 @@ struct AdditionTests {
     private let theme = DSTheme(style: DSLibrary.shared.defaultStyle)
 
     private func size(_ view: some View, width: CGFloat? = nil) throws -> CGSize {
-        let image = try #require(ImageRenderer(content: view.frame(width: width).environment(\.dsTheme, theme)).cgImage)
+        let image = try #require(ImageRenderer(content: view.frame(width: width).drawnStill(in: theme)).cgImage)
         return CGSize(width: image.width, height: image.height)
     }
 

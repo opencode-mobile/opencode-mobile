@@ -46,7 +46,7 @@ struct GlassTests {
         #expect(!away.isOnGlass && DSColorRole.allCases.allSatisfy { away.colors[$0] == theme.colors[$0] })
         let anchor = Color.clear.frame(width: 60, height: 40)
         func opened(_ theme: DSTheme) throws -> CGImage {
-            try picture(anchor.modifier(DSOverlayPresenter(isPresented: .constant(true), speed: .quick) { ThemeProbe() }).environment(\.dsTheme, theme))
+            try picture(anchor.modifier(DSOverlayPresenter(isPresented: .constant(true), speed: .quick) { ThemeProbe() }).drawnStill(in: theme))
         }
         #expect(try differ(opened(theme), picture(anchor)), "it is open")
         #expect(try !differ(opened(theme), opened(theme.onGlass)))
@@ -155,7 +155,7 @@ struct GlassTests {
 
     /// Drawn on glass, a word looks the same whatever role it has on a solid surface.
     @Test func everyToneOfWordsLooksTheSameOnGlass() throws {
-        func words(_ view: some View) throws -> CGImage { try picture(view.environment(\.dsTheme, theme.onGlass)) }
+        func words(_ view: some View) throws -> CGImage { try picture(view.drawnStill(in: theme.onGlass)) }
         let plain = try words(DSText("Harbour"))
         for tone in [DSText.Tone.muted, .subtle, .accent, .danger] { #expect(try !differ(plain, words(DSText("Harbour", tone: tone))), "\(tone)") }
         #expect(try !differ(words(DSIcon(.trash)), words(DSIcon(.trash, tone: .danger))))
@@ -200,7 +200,7 @@ struct GlassTests {
             var settings = theme
             for id in ["textInput", "textArea", "searchField", "select"] { settings = settings.overriding(id, ["field": kind]) }
             func looks(_ view: some View, over ground: Color, on theme: DSTheme) throws -> CGImage {
-                try picture(view.environment(\.dsTheme, theme).padding(8).background(ground), width: 300, theme: settings)
+                try picture(view.drawnStill(in: theme).padding(8).background(ground), width: 300, theme: settings)
             }
             let options = ["a", "b"].map { DSInputOption($0, label: $0) }
             let fields: [(String, AnyView)] = [
@@ -272,7 +272,7 @@ struct GlassTests {
             let theme = DSTheme(style: style, dark: dark)
             func mark(_ view: some View, on theme: DSTheme, over ground: Color) throws -> CGImage {
                 // Without the words, which are `text` on glass, and with room for the edge.
-                try picture(view.environment(\.dsTheme, theme).frame(width: 60, alignment: .leading).clipped().background(ground), width: 60, theme: theme)
+                try picture(view.drawnStill(in: theme).frame(width: 60, alignment: .leading).clipped().background(ground), width: 60, theme: theme)
             }
             let boxes: [(String, AnyView)] = [
                 ("checkbox", AnyView(DSCheckbox("", isChecked: .constant(false)))),
@@ -292,7 +292,7 @@ struct GlassTests {
 
     /// The colour in the middle of a view that stands on glass of one colour.
     private func middle(_ view: some View, on theme: DSTheme) throws -> [Double] {
-        let image = try picture(view.frame(width: 60, height: 60).environment(\.dsTheme, theme).background(theme.marks.surfaceRaised), theme: theme)
+        let image = try picture(view.frame(width: 60, height: 60).drawnStill(in: theme).background(theme.marks.surfaceRaised), theme: theme)
         let context = try #require(CGContext(
             data: nil, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
             space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
