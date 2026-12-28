@@ -744,8 +744,8 @@ struct OpenCodeSessionComposer: View {
                     if prompt.showPendingRevert {
                         pendingRevertChip
                     }
-                    ForEach(prompt.attachments) { attachment in
-                        OpenCodeAttachmentChip(attachment: attachment) { id in
+                    if !prompt.attachments.isEmpty {
+                        OpenCodeComposerAttachmentTray(attachments: prompt.attachments) { id in
                             onAction(.removeAttachment(id))
                         }
                     }

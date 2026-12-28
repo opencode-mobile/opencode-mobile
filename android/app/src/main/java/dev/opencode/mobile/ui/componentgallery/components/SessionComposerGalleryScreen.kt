@@ -40,6 +40,7 @@ private enum class SessionComposerGalleryScenario(
 ) {
     Empty("Empty"),
     Prompt("Prompt"),
+    ManyAttachments("Many files"),
     SpeechModel("Mic, model 42%"),
     Mentions("Mentions"),
     Active("Active"),
@@ -147,6 +148,18 @@ fun SessionComposerGalleryScreen(modifier: Modifier = Modifier) {
                                 variant = OpenCodeAttachmentVariant.Text,
                             ),
                         ),
+                )
+            SessionComposerGalleryScenario.ManyAttachments ->
+                promptState(
+                    text = draftText,
+                    attachments =
+                        (1..14).map { index ->
+                            OpenCodeAttachmentPresentation(
+                                id = "file-$index",
+                                filename = "screenshot-$index.png",
+                                variant = OpenCodeAttachmentVariant.Image,
+                            )
+                        },
                 )
             SessionComposerGalleryScenario.Revert ->
                 promptState(

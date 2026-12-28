@@ -5,6 +5,7 @@ import SwiftUI
 enum SessionComposerGalleryScenario: String, CaseIterable, Identifiable {
     case empty
     case prompt
+    case manyAttachments
     case mentions
     case active
     case attachments
@@ -39,6 +40,7 @@ enum SessionComposerGalleryScenario: String, CaseIterable, Identifiable {
         case .mentions: "Mentions"
         case .active: "Active"
         case .attachments: "Attachments"
+        case .manyAttachments: "Many files"
         case .revert: "Revert"
         case .shell: "Shell"
         case .sideQuestion: "/btw"
@@ -157,6 +159,10 @@ struct SessionComposerGalleryFixture {
                 .init(id: "pdf", filename: "requirements.pdf", variant: .pdf),
                 .init(id: "text", filename: "notes.md", variant: .text),
             ])
+        case .manyAttachments:
+            promptState(text: draftText, attachments: (1 ... 14).map { index in
+                .init(id: "file-\(index)", filename: "screenshot-\(index).png", variant: .image)
+            })
         case .revert:
             promptState(text: "Add a dark mode toggle to Settings", showPendingRevert: true)
         case .shell:

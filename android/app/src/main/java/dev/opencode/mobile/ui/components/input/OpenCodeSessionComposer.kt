@@ -816,7 +816,7 @@ internal fun composerDictationActions(onAction: (OpenCodeSessionComposerAction) 
     )
 
 @Composable
-private fun PromptEntryContent(
+private fun ColumnScope.PromptEntryContent(
     state: OpenCodeSessionComposerState.Prompt,
     onAction: (OpenCodeSessionComposerAction) -> Unit,
     focus: OpenCodeSessionComposerFocus,
@@ -834,16 +834,18 @@ private fun PromptEntryContent(
     }
     if (state.showPendingRevert || state.attachments.isNotEmpty()) {
         Column(
-            modifier = Modifier.fillMaxWidth(),
+            // The text field and the action rows measure first; the attachments take what is left.
+            modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (state.showPendingRevert) {
                 PendingRevertChip(onCancel = { onAction(OpenCodeSessionComposerAction.CancelRevert) })
             }
-            state.attachments.forEach { attachment ->
-                OpenCodeAttachmentChip(
-                    attachment = attachment,
+            if (state.attachments.isNotEmpty()) {
+                OpenCodeComposerAttachmentTray(
+                    attachments = state.attachments,
                     onRemove = { onAction(OpenCodeSessionComposerAction.RemoveAttachment(it)) },
+                    modifier = Modifier.weight(1f, fill = false),
                 )
             }
         }
