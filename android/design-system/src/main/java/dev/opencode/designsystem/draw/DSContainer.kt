@@ -11,10 +11,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.boundingRect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.layout.LocalDSToEdge
 import dev.opencode.designsystem.spec.DSElevation
@@ -52,8 +62,54 @@ internal fun Modifier.dsContainer(
                 val opacity = overlayOpacity * (press?.fraction ?: 0f)
                 if (opacity > 0f) drawOutline(outline, tint, alpha = opacity)
             }
-        }.then(if (bordered) Modifier.border(fill.borderWidth, fill.border, shape) else Modifier)
+        }.then(
+            when {
+                !bordered -> Modifier
+                fill.dashed -> Modifier.dashedBorder(fill.borderWidth, fill.border, shape)
+                else -> Modifier.border(fill.borderWidth, fill.border, shape)
+            },
+        )
 }
+
+/** A dashed line just inside the edge of [shape]. */
+private fun Modifier.dashedBorder(
+    width: Dp,
+    color: Color,
+    shape: Shape,
+): Modifier =
+    drawWithCache {
+        val line = width.toPx()
+        val stroke = Stroke(line, pathEffect = PathEffect.dashPathEffect(floatArrayOf(line * DASH, line * GAP)))
+        val path = Path().apply { addOutline(shape.createOutline(size, layoutDirection, this@drawWithCache).inside(line / 2)) }
+        onDrawWithContent {
+            drawContent()
+            drawPath(path, color, style = stroke)
+        }
+    }
+
+/** This outline [by] pixels further in, with corners round the same points. */
+private fun Outline.inside(by: Float): Outline =
+    when (this) {
+        is Outline.Rectangle -> Outline.Rectangle(rect.deflate(by))
+        is Outline.Rounded -> {
+            fun CornerRadius.less() = CornerRadius((x - by).coerceAtLeast(0f), (y - by).coerceAtLeast(0f))
+            val from = roundRect
+            Outline.Rounded(
+                RoundRect(
+                    rect = from.boundingRect.deflate(by),
+                    topLeft = from.topLeftCornerRadius.less(),
+                    topRight = from.topRightCornerRadius.less(),
+                    bottomRight = from.bottomRightCornerRadius.less(),
+                    bottomLeft = from.bottomLeftCornerRadius.less(),
+                ),
+            )
+        }
+        is Outline.Generic -> this
+    }
+
+// The dashes of a border, in line widths, as a Divider's.
+private const val DASH = 4f
+private const val GAP = 3f
 
 /** A filled shape; without a background, or as glass, it casts no shadow. Text and icons inside with the `default` tone draw in the fill's content colour. */
 @Composable

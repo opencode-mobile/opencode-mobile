@@ -54,7 +54,7 @@ val PrimitivesPages: PageMap =
                 DSIcon(DSGlyph.check, size = it.variant("size"), tone = it.variant("tone"), fill = it.variant("fill"), enabled = it.enabled)
             },
         "surface" to
-            ComponentSample(settings = { SurfacePad() }) {
+            ComponentSample(settings = { SurfaceSettings() }) {
                 // Only a pressable one can be pressed.
                 DSSurface(
                     level = it.variant("level"),

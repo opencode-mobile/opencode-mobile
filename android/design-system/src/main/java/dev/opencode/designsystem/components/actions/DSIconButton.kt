@@ -235,7 +235,7 @@ internal fun BoxScope.ButtonBadge(
                 inBar -> DSTheme.space.xs / 2
                 else -> ((DSTheme.size.touch - side) / 2).coerceAtLeast(0.dp)
             }
-        CornerBadge(place, side, (side - glyphSize) / 2 / side, past, badge)
+        CornerBadge(place, side, (side - glyphSize) / 2 / side, past, badge = badge)
     }
 }
 

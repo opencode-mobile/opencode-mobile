@@ -2,6 +2,7 @@ package dev.opencode.designsystem.components.data
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -18,8 +19,11 @@ import dev.opencode.designsystem.spec.DSTypeRole
 import dev.opencode.designsystem.theme.DSTheme
 import kotlin.math.roundToInt
 
-/** Which corner of an Avatar, a Media Tile or an Icon Button its badge is on. It is always at the end side. */
+/** Which corner of an Avatar or an Icon Button its badge is on. It is always at the end side. */
 enum class DSBadgePlace { top, bottom }
+
+/** Which corner of a Media Tile its badge is on: at the end side, or with `topStart` a little out over the edges of the start corner. */
+enum class DSMediaTileBadgePlace { top, bottom, topStart }
 
 /** How tall a count or a Tag may grow with the text on the corner of a part. Null for one that stands by itself. */
 internal val LocalDSCornerRoom = staticCompositionLocalOf<Dp?> { null }
@@ -34,6 +38,7 @@ internal fun BoxScope.CornerBadge(
     side: Dp,
     inset: Float,
     mostPast: Dp = Dp.Infinity,
+    atStart: Boolean = false,
     badge: @Composable () -> Unit,
 ) = Box(
     Modifier.matchParentSize().layout { measurable, constraints ->
@@ -46,22 +51,31 @@ internal fun BoxScope.CornerBadge(
         val most = if (mostPast == Dp.Infinity) Int.MAX_VALUE else width + mostPast.roundToPx() - mark.width
         layout(width, constraints.maxHeight) {
             val y = if (place == DSBadgePlace.top) near else constraints.maxHeight - near
-            mark.placeRelative(minOf(far - mark.width / 2, most), y - mark.height / 2)
+            val x = if (atStart) near - mark.width / 2 else minOf(far - mark.width / 2, most)
+            mark.placeRelative(x, y - mark.height / 2)
         }
     },
 ) { CompositionLocalProvider(LocalDSCornerRoom provides side / 2, content = badge) }
 
-/** Puts the [badge] wholly inside this box, `xs` from both edges of its corner. */
+/** Puts the [badge] wholly inside this box, `xs` from both edges of its corner, or as far out over them at the start. */
 @Composable
 internal fun BoxScope.InsideBadge(
-    place: DSBadgePlace,
+    place: DSMediaTileBadgePlace,
     height: Dp,
     badge: @Composable () -> Unit,
 ) = Box(
     Modifier
-        .align(if (place == DSBadgePlace.top) Alignment.TopEnd else Alignment.BottomEnd)
-        .padding(DSTheme.space.xs),
+        .align(place.corner)
+        .then(DSTheme.space.xs.let { if (place == DSMediaTileBadgePlace.topStart) Modifier.offset(-it, -it) else Modifier.padding(it) }),
 ) { CompositionLocalProvider(LocalDSCornerRoom provides height / 2, content = badge) }
+
+internal val DSMediaTileBadgePlace.corner: Alignment
+    get() =
+        when (this) {
+            DSMediaTileBadgePlace.top -> Alignment.TopEnd
+            DSMediaTileBadgePlace.bottom -> Alignment.BottomEnd
+            DSMediaTileBadgePlace.topStart -> Alignment.TopStart
+        }
 
 /** How far a point of a rounded corner at 45 degrees is from both sides of its box, as a share of the box's [side]. */
 internal fun cornerInset(

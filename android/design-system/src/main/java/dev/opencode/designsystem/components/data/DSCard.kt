@@ -30,10 +30,14 @@ import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.DSPressable
+import dev.opencode.designsystem.draw.LocalDSCarouselItem
 import dev.opencode.designsystem.draw.asGround
+import dev.opencode.designsystem.draw.blockPlace
 import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.draw.dsFill
+import dev.opencode.designsystem.draw.inside
 import dev.opencode.designsystem.draw.rememberDSPress
+import dev.opencode.designsystem.spec.DSCardLook
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSTheme
 
@@ -46,6 +50,8 @@ enum class DSCardMedia { none, top }
  * [actions] stay buttons of their own.
  *
  * [content] is free space between the [body] and the [actions].
+ *
+ * It fills an item of a `DSCarousel` whose items are as tall as each other.
  *
  * [mediaContent] shows with [DSCardMedia.top], at the card's full width; without it the card draws a placeholder.
  */
@@ -60,36 +66,53 @@ fun DSCard(
     enabled: Boolean = true,
     mediaContent: (@Composable () -> Unit)? = null,
     actions: (@Composable () -> Unit)? = null,
+    look: DSCardLook? = null,
     content: (@Composable () -> Unit)? = null,
 ) {
-    val style = DSTheme.component("card")
+    val style = DSTheme.component("card", look)
     val stroke = style.stroke("stroke")
     val fill =
         when (emphasis) {
-            DSCardEmphasis.plain -> dsFill("surface", stroke = stroke)
+            DSCardEmphasis.plain -> dsFill(style.option("fill"), stroke = stroke)
             DSCardEmphasis.raised -> dsFill("raised", stroke = stroke)
             DSCardEmphasis.tonal -> dsFill("tonal", stroke = stroke)
-        }.asGround()
+        }.asGround().copy(dashed = style.option("line") == "dashed")
+    val place = Modifier.blockPlace(style.space("outset"))
+    val item = LocalDSCarouselItem.current.inside
     val elevation = if (emphasis == DSCardEmphasis.raised) style.elevation("elevation") else DSTheme.elevation.none
     val shape = style.shape("radius")
     val hasMedia = media == DSCardMedia.top
     val inside: @Composable () -> Unit = {
         OutOfBubble {
-            Column(Modifier.fillMaxWidth()) {
-                if (hasMedia) CardMedia(fill, mediaContent)
-                Column(
-                    modifier = Modifier.padding(style.space("pad")),
-                    verticalArrangement = Arrangement.spacedBy(DSTheme.space.xs),
-                ) {
-                    title?.let { DSLabel(it, DSTheme.type.heading, if (onClick == null) Modifier.semantics { heading() } else Modifier) }
-                    body?.let { DSLabel(it, DSTheme.type.body, color = DSTheme.colors.textMuted) }
-                    content?.let {
-                        val gap = if (title == null && body == null) DSTheme.space.none else DSTheme.space.xs
-                        Box(Modifier.fillMaxWidth().padding(top = gap).then(if (enabled) Modifier else Modifier.inert())) {
-                            CompositionLocalProvider(LocalDSRowGround provides fill.background, content = it)
+            CompositionLocalProvider(LocalDSCarouselItem provides item) {
+                Column(Modifier.fillMaxWidth()) {
+                    if (hasMedia) CardMedia(fill, mediaContent)
+                    Column(
+                        modifier = Modifier.padding(style.space("pad")),
+                        verticalArrangement = Arrangement.spacedBy(DSTheme.space.xs),
+                    ) {
+                        title?.let {
+                            DSLabel(
+                                it,
+                                DSTheme.type.heading,
+                                if (onClick ==
+                                    null
+                                ) {
+                                    Modifier.semantics { heading() }
+                                } else {
+                                    Modifier
+                                },
+                            )
                         }
+                        body?.let { DSLabel(it, DSTheme.type.body, color = DSTheme.colors.textMuted) }
+                        content?.let {
+                            val gap = if (title == null && body == null) DSTheme.space.none else DSTheme.space.xs
+                            Box(Modifier.fillMaxWidth().padding(top = gap).then(if (enabled) Modifier else Modifier.inert())) {
+                                CompositionLocalProvider(LocalDSRowGround provides fill.background, content = it)
+                            }
+                        }
+                        actions?.let { CardActions(enabled, it) }
                     }
-                    actions?.let { CardActions(enabled, it) }
                 }
             }
         }
@@ -100,6 +123,7 @@ fun DSCard(
             shape = shape,
             modifier =
                 modifier
+                    .then(place)
                     .fillMaxWidth()
                     .then(if (enabled) Modifier else Modifier.semantics { disabled() })
                     .dsDisabled(!enabled),
@@ -111,7 +135,7 @@ fun DSCard(
             onClick = onClick,
             fill = fill,
             shape = shape,
-            modifier = modifier.fillMaxWidth(),
+            modifier = modifier.then(place).fillMaxWidth(),
             elevation = elevation,
             press = rememberDSPress(enabled),
             contentAlignment = Alignment.TopStart,

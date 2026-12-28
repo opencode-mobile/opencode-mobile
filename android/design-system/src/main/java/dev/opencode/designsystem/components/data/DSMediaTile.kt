@@ -29,6 +29,7 @@ import dev.opencode.designsystem.components.primitives.DSImageRatio
 import dev.opencode.designsystem.components.primitives.DSImageState
 import dev.opencode.designsystem.components.primitives.LocalDSImageShape
 import dev.opencode.designsystem.components.primitives.LocalDSThumbnail
+import dev.opencode.designsystem.components.primitives.LocalDSWholeImage
 import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.dsContainer
@@ -47,7 +48,7 @@ enum class DSMediaTileAlign { start, center }
  * A picture over its [title] and [caption], pressed as one and as wide as its place, such as a `DSCarousel` item or a `DSGrid`
  * cell. Either line can be left out. A screen reader reads both in full, or [accessibilityLabel] in their place, which a tile
  * without words needs. [state] says how loading the picture went, as in `DSImage`. [badge] is a `DSBadge` on the edge of a `circle`, or a
- * `DSBadge` or `DSTag` inside the other shapes, in the end corner at [badgePlace].
+ * `DSBadge` or `DSTag` inside the other shapes, in the corner at [badgePlace].
  */
 @Composable
 fun DSMediaTile(
@@ -62,7 +63,7 @@ fun DSMediaTile(
     enabled: Boolean = true,
     state: DSImageState = if (source == null) DSImageState.loading else DSImageState.loaded,
     badge: (@Composable () -> Unit)? = null,
-    badgePlace: DSBadgePlace = DSBadgePlace.top,
+    badgePlace: DSMediaTileBadgePlace = DSMediaTileBadgePlace.top,
 ) {
     val style = DSTheme.component("mediaTile")
     val words = listOfNotNull(title?.ifEmpty { null }, caption?.ifEmpty { null })
@@ -85,7 +86,7 @@ fun DSMediaTile(
         verticalArrangement = Arrangement.spacedBy(style.space("gap")),
     ) {
         Box(if (badge == null) Modifier else Modifier.onSizeChanged { height = it.height }) {
-            CompositionLocalProvider(LocalDSImageShape provides picture) {
+            CompositionLocalProvider(LocalDSImageShape provides picture, LocalDSWholeImage provides style.pictureHeight(shape)) {
                 val ratio = if (shape == DSMediaTileShape.wide) DSImageRatio.wide else DSImageRatio.square
                 DSImage(source, accessibilityLabel = null, ratio = ratio, state = state)
             }
@@ -94,7 +95,9 @@ fun DSMediaTile(
             badge?.let {
                 val high = with(LocalDensity.current) { height.toDp() }
                 if (shape == DSMediaTileShape.circle) {
-                    CornerBadge(badgePlace, high, cornerInset(high.coerceAtLeast(1.dp), DSTheme.shape.full), badge = it)
+                    val edge = if (badgePlace == DSMediaTileBadgePlace.bottom) DSBadgePlace.bottom else DSBadgePlace.top
+                    val inset = cornerInset(high.coerceAtLeast(1.dp), DSTheme.shape.full)
+                    CornerBadge(edge, high, inset, atStart = badgePlace == DSMediaTileBadgePlace.topStart, badge = it)
                 } else {
                     InsideBadge(badgePlace, high, it)
                 }
@@ -133,6 +136,11 @@ internal fun DSComponentStyle.pictureCorner(shape: DSMediaTileShape): Dp {
         else -> radius
     }
 }
+
+/** How high a `wide` picture is that the style shows whole, or null for one that fills its shape. */
+@Composable
+internal fun DSComponentStyle.pictureHeight(shape: DSMediaTileShape): Dp? =
+    option("pictureHeight").takeIf { shape == DSMediaTileShape.wide && it != "auto" }?.let { DSTheme.size[it] }
 
 /** How many lines a title takes; all it needs when words are shown [whole]. */
 internal fun DSComponentStyle.titleLines(whole: Boolean): Int =

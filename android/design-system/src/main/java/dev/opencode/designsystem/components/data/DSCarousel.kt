@@ -40,10 +40,13 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.layout.LocalDSEdgeInset
+import dev.opencode.designsystem.draw.DSCarouselItem
+import dev.opencode.designsystem.draw.LocalDSCarouselItem
 import dev.opencode.designsystem.draw.OnPicture
 import dev.opencode.designsystem.draw.PicturePill
 import dev.opencode.designsystem.draw.scrollsAcross
 import dev.opencode.designsystem.draw.settle
+import dev.opencode.designsystem.spec.DSCarouselLook
 import dev.opencode.designsystem.theme.DSTheme
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -52,6 +55,9 @@ enum class DSCarouselKind { paged, peek }
 
 /** Where the Page Indicator of a `paged` Carousel stands: under the row, or on its pictures. */
 enum class DSCarouselIndicator { below, over }
+
+/** How tall the items of a Carousel are: each as its content, or all as the tallest. */
+enum class DSCarouselHeights { own, equal }
 
 /** How wide the items of a `peek` Carousel are. */
 @Immutable
@@ -74,6 +80,9 @@ sealed interface DSCarouselWidth {
  *
  * With [indicator] `over` the Page Indicator stands on the lower edge of the pages, which are pictures then.
  *
+ * With [heights] `equal` every item is as tall as the tallest and at least [itemHeight], and a Card or a Surface fills it. The row
+ * asks its items how tall they would be, so a list that makes its rows as it scrolls cannot be in one.
+ *
  * It runs from edge to edge in a `DSEdgeToEdge` of the kind `scroll`. [positionLabel] says the position in
  * words for a page counted from 1, such as "Page 2 of 5".
  */
@@ -87,8 +96,11 @@ fun DSCarousel(
     accessibilityLabel: String? = null,
     positionLabel: ((Int) -> String)? = null,
     indicator: DSCarouselIndicator = DSCarouselIndicator.below,
+    heights: DSCarouselHeights = DSCarouselHeights.own,
+    itemHeight: Dp? = null,
+    look: DSCarouselLook? = null,
 ) {
-    val gap = DSTheme.component("carousel").space("gap")
+    val gap = DSTheme.component("carousel", look).space("gap")
     val width = if (kind == DSCarouselKind.paged) DSCarouselWidth.Share(1f) else itemWidth
     val scroll = rememberScrollState()
     // Kept with a saver of its own, so that a gallery that shares states leaves it: it says how far this one is scrolled.
@@ -116,7 +128,8 @@ fun DSCarousel(
     Column(modifier, Arrangement.spacedBy(DSTheme.space.md), Alignment.CenterHorizontally) {
         val label = accessibilityLabel?.let { Modifier.semantics { contentDescription = it } } ?: Modifier
         val row = @Composable {
-            CarouselRow(pages, label, width, gap, LocalDSEdgeInset.current, scroll, step, onePerSwipe = kind == DSCarouselKind.paged)
+            val least = if (heights == DSCarouselHeights.equal) itemHeight ?: 0.dp else null
+            CarouselRow(pages, label, width, least, gap, LocalDSEdgeInset.current, scroll, step, onePerSwipe = kind == DSCarouselKind.paged)
         }
         val position = @Composable { DSPageIndicator(pages.size, first + 1, accessibilityLabel = positionLabel?.invoke(first + 1)) }
         when {
@@ -139,12 +152,15 @@ private fun CarouselRow(
     pages: List<@Composable () -> Unit>,
     modifier: Modifier,
     itemWidth: DSCarouselWidth,
+    /** The least height of items that are all as tall as each other, or null when each has its own. */
+    leastHeight: Dp?,
     gap: Dp,
     inset: Dp,
     scroll: ScrollState,
     step: MutableIntState,
     onePerSwipe: Boolean,
 ) {
+    val item = if (leastHeight == null) DSCarouselItem.own else DSCarouselItem.equal
     // The row is clipped this far outside its own edges, so the focus ring of what is in it stays whole.
     val room = DSTheme.state.focusWidth + DSTheme.state.focusOffset
     // Written while measuring the row, before the items that read it are measured.
@@ -187,7 +203,7 @@ private fun CarouselRow(
         }
     Layout(
         content = {
-            CompositionLocalProvider(LocalDSEdgeInset provides 0.dp) {
+            CompositionLocalProvider(LocalDSEdgeInset provides 0.dp, LocalDSCarouselItem provides item) {
                 pages.forEachIndexed { index, page -> Box(ItemInViewElement(index, show)) { page() } }
             }
         },
@@ -211,7 +227,12 @@ private fun CarouselRow(
         // The end of a wider one, and a button there, would come to rest off the screen.
         val across = wished.coerceAtMost(content)
         val between = gap.roundToPx()
-        val items = measurables.map { it.measure(Constraints.fixedWidth(across)) }
+        val size =
+            when (leastHeight) {
+                null -> Constraints.fixedWidth(across)
+                else -> Constraints.fixed(across, equalHeight(measurables.map { it.maxIntrinsicHeight(across) }, leastHeight.roundToPx()))
+            }
+        val items = measurables.map { it.measure(size) }
         step.intValue = across + between
         val start = edge + room.roundToPx()
         val all = items.size * across + (items.size - 1).coerceAtLeast(0) * between
@@ -220,6 +241,12 @@ private fun CarouselRow(
         }
     }
 }
+
+/** How tall every item is where the tallest of them is as tall as one of [own], and none is lower than [least]. */
+internal fun equalHeight(
+    own: List<Int>,
+    least: Int,
+): Int = maxOf(own.maxOrNull() ?: 0, least)
 
 /** Which of [count] items is first in a row [scrolled] this far, where they start [step] apart. */
 internal fun firstItem(

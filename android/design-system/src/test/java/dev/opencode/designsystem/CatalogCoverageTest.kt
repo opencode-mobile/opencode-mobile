@@ -105,7 +105,6 @@ class CatalogCoverageTest {
                 // The corner is the same choice for all that have a badge on it.
                 "avatar.badgePlace" to "DSBadgePlace",
                 "iconButton.badgePlace" to "DSBadgePlace",
-                "mediaTile.badgePlace" to "DSBadgePlace",
             )
 
         /** Enum entries that are no choice of the catalogue. */

@@ -17,9 +17,6 @@ internal object CatalogPending {
             "button.words: hidden",
             "listItem.tone: faint",
             "listItem.tone: link",
-            "mediaTile.badgePlace: topStart",
-            "carousel.heights: own",
-            "carousel.heights: equal",
             "screenScaffold.startPlace: corner",
             "screenScaffold.startPlace: side",
             "listItem.toneOf: whole",
@@ -32,7 +29,6 @@ internal object CatalogPending {
             "button.leadingDot",
             "chips.leadingDot",
             "select.leading",
-            "carousel.itemHeight",
             "bottomSheet.accessibilityLabel",
             "listItem.meta",
         )
@@ -57,10 +53,7 @@ internal object CatalogPending {
             "textInput.fieldFill",
             "searchField.align",
             "screenScaffold.pageRadius",
-            "card.fill",
             "listItem.leadingGap",
-            "surface.outset",
-            "card.outset",
             "tabs.pillFill",
             "tabs.pillRadius",
             "tabBar.restText",
@@ -69,10 +62,8 @@ internal object CatalogPending {
             "featureItem.titleText",
             "featureItem.bodyText",
             "featureItem.lone",
-            "card.line",
             "floatingDock.labels",
             "floatingDock.width",
-            "mediaTile.pictureHeight",
             "codeInput.dotColor",
             "tabBar.selectedGlyphColor",
             "textInput.focusColor",
@@ -109,7 +100,7 @@ internal object CatalogPending {
         )
 
     /** Owed too, but no test can see it. Whoever draws it takes it off by hand. */
-    val byHand = setOf("surface.fill", "miniPlayer.actions.tone")
+    val byHand = setOf("miniPlayer.actions.tone")
 
     /** Sizes between two steps that no component asks for yet. */
     val between = setOf("fab.size", "mediaHeader.height")
@@ -119,8 +110,6 @@ internal object CatalogPending {
         setOf(
             "buttonGroup",
             "textInput",
-            "card",
-            "carousel",
         )
 
     /** The options of a variant that are drawn: `drawn(options, "badge.kind")`. */

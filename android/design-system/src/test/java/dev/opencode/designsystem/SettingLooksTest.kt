@@ -23,7 +23,9 @@ import dev.opencode.designsystem.components.actions.secondaryButtonFill
 import dev.opencode.designsystem.components.data.DSMediaTileShape
 import dev.opencode.designsystem.components.data.DSTagTone
 import dev.opencode.designsystem.components.data.cornerInset
+import dev.opencode.designsystem.components.data.equalHeight
 import dev.opencode.designsystem.components.data.pictureCorner
+import dev.opencode.designsystem.components.data.pictureHeight
 import dev.opencode.designsystem.components.data.tagFill
 import dev.opencode.designsystem.components.data.titleLines
 import dev.opencode.designsystem.components.feedback.noticeFill
@@ -70,13 +72,16 @@ import dev.opencode.designsystem.components.primitives.avatarFill
 import dev.opencode.designsystem.components.primitives.firstLetter
 import dev.opencode.designsystem.components.primitives.letterShare
 import dev.opencode.designsystem.components.primitives.side
+import dev.opencode.designsystem.draw.DSCarouselItem
 import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSFillMaterial
 import dev.opencode.designsystem.draw.DSTone
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.fill
 import dev.opencode.designsystem.draw.ground
+import dev.opencode.designsystem.draw.inside
 import dev.opencode.designsystem.draw.keepsStrongTitles
+import dev.opencode.designsystem.draw.outset
 import dev.opencode.designsystem.draw.tone
 import dev.opencode.designsystem.spec.DSButtonLook
 import dev.opencode.designsystem.spec.DSGlyph
@@ -570,6 +575,41 @@ class SettingLooksTest {
         val lines = listOf("one", "two").map { word -> look("mediaTile", "titleLines" to word) { it.titleLines(whole = false) } }
         assertEquals(listOf(1, 2), lines)
         assertEquals(Int.MAX_VALUE, look("mediaTile", "titleLines" to "one") { it.titleLines(whole = true) })
+    }
+
+    @Test
+    fun `a wide tile shows its picture whole at the height the style sets`() {
+        fun height(
+            word: String,
+            shape: DSMediaTileShape,
+        ) = look("mediaTile", "pictureHeight" to word) { it.pictureHeight(shape) }
+        val wide = DSMediaTileShape.wide
+        assertEquals(
+            listOf(null, style.size.controlMd, style.size.controlLg),
+            listOf("auto", "controlMd", "controlLg").map { height(it, wide) },
+        )
+        assertNull(height("controlMd", DSMediaTileShape.square))
+    }
+
+    @Test
+    fun `the ground of a card or a surface can be the page's or a shade of it`() {
+        val grounds = listOf("surface", "bg", "subtle").map { word -> look("card") { dsFill(word, stroke = 1.dp) } }
+        assertEquals(listOf(colors.surface, colors.bg, colors.bgSubtle).map { DSFill(it, colors.text, colors.border, 1.dp) }, grounds)
+    }
+
+    @Test
+    fun `an outset counts on a page and for nothing in a carousel`() {
+        assertEquals(listOf(12.dp, 0.dp, 0.dp), DSCarouselItem.entries.map { it.outset(12.dp) })
+        // What is in a card that fills its item does not fill it once more, and is still in the carousel.
+        assertEquals(listOf(DSCarouselItem.none, DSCarouselItem.own, DSCarouselItem.own), DSCarouselItem.entries.map { it.inside })
+    }
+
+    @Test
+    fun `equal items are as tall as the tallest and never lower than asked`() {
+        assertEquals(
+            listOf(90, 120, 0),
+            listOf(equalHeight(listOf(40, 90, 60), 80), equalHeight(listOf(40, 90), 120), equalHeight(emptyList(), 0)),
+        )
     }
 
     @Test

@@ -72,6 +72,8 @@ internal data class DSFill(
     val material: DSFillMaterial = DSFillMaterial.solid,
     /** It holds a word that says something is taken away, so the glyph beside it stays red: see [roleOnGlass]. */
     val destructive: Boolean = false,
+    /** Its border is a dashed line. */
+    val dashed: Boolean = false,
 ) {
     /** Faded glass would show the page behind it sharply, so there only what stands on it fades. */
     val staysWhenDisabled: Boolean get() = material == DSFillMaterial.glass
@@ -83,7 +85,7 @@ internal data class DSFill(
 }
 
 /**
- * The spec's fill words (`solid`, `tonal`, `soft`, `muted`, `link`, `outline`, `surface`, `subtle`, `raised`, `ghost`, `underline`, `sunken`, `neutral`,
+ * The spec's fill words (`solid`, `tonal`, `soft`, `muted`, `link`, `outline`, `surface`, `subtle`, `bg`, `raised`, `ghost`, `underline`, `sunken`, `neutral`,
  * `inverse`) for [tone].
  * [stroke] is the component's `stroke` setting. On glass the surface colours are a wash.
  */
@@ -108,7 +110,7 @@ private fun isSurface(
     tone: DSTone,
 ): Boolean =
     when (word) {
-        "subtle", "surface", "raised", "sunken", "neutral" -> true
+        "surface", "raised", "sunken", "neutral", "subtle", "bg" -> true
         "tonal" -> tone == DSTone.neutral || tone == DSTone.primary
         else -> false
     }
@@ -147,6 +149,7 @@ internal fun DSColors.fill(
         "ghost" -> DSFill(Color.Transparent, colors.ink)
         "underline" -> DSFill(Color.Transparent, text, underline = true)
         "sunken" -> DSFill(surfaceSunken, text, border, stroke)
+        "bg" -> DSFill(bg, text, border, stroke)
         "inverse" -> DSFill(surfaceInverse, textInverse, border, stroke)
         in NOT_DRAWN_YET -> DSFill(surface, text, border, stroke)
         else -> {

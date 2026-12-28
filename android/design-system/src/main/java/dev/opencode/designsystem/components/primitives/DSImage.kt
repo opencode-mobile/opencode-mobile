@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
@@ -62,6 +63,9 @@ internal class DSThumbnail(
 /** How large a picture is in a List Item, where its corners stop at `sm`. Null where it takes the size its place gives it. */
 internal val LocalDSThumbnail = staticCompositionLocalOf<DSThumbnail?> { null }
 
+/** How high a picture is that its place shows whole and without a ground, such as a logo in a Media Tile. Null for any other. */
+internal val LocalDSWholeImage = staticCompositionLocalOf<Dp?> { null }
+
 /** The shape of a picture inside a component that has a setting for it, such as a Media Tile. Null for the style's own. */
 internal val LocalDSImageShape = staticCompositionLocalOf<Shape?> { null }
 
@@ -93,9 +97,10 @@ fun DSImage(
     val picture = source?.takeIf { state == DSImageState.loaded }
     val ownRatio = picture?.intrinsicSize?.takeIf { it.isSpecified && it.width > 0f && it.height > 0f }?.let { it.width / it.height }
     val fills = LocalDSImageFills.current
+    val whole = LocalDSWholeImage.current
     val shaped =
-        when (ratio.takeUnless { fills }) {
-            null -> Modifier.fillMaxHeight()
+        when (ratio.takeUnless { fills || whole != null }) {
+            null -> whole?.let { Modifier.height(it) } ?: Modifier.fillMaxHeight()
             DSImageRatio.square -> Modifier.aspectRatio(1f)
             DSImageRatio.wide -> Modifier.aspectRatio(WIDE)
             DSImageRatio.tall -> Modifier.aspectRatio(TALL)
@@ -117,7 +122,7 @@ fun DSImage(
         )
     LocalDSPictureShape.current?.let { SideEffect { it(shape) } }
     // Wider than it is high, such as a car: one that is shown whole stands on the row itself.
-    val isBarePicture = picture != null && fit == DSImageFit.contain && thumbnail.isWide
+    val isBarePicture = whole != null || picture != null && fit == DSImageFit.contain && thumbnail.isWide
     DSContainer(
         fill = dsFill(if (isBarePicture) "ghost" else "sunken", stroke = if (bare) DSTheme.stroke.none else style.stroke("stroke")),
         shape = shape,
@@ -145,7 +150,7 @@ fun DSImage(
                     painter = picture,
                     contentDescription = null,
                     modifier = Modifier.matchParentSize(),
-                    contentScale = if (fit == DSImageFit.cover) ContentScale.Crop else ContentScale.Fit,
+                    contentScale = if (fit == DSImageFit.cover && whole == null) ContentScale.Crop else ContentScale.Fit,
                 )
             state == DSImageState.failed -> DSGlyphMark(DSGlyph.warning, DSTheme.size.iconLg, color = DSTheme.colors.dangerText)
             else -> {

@@ -2,6 +2,7 @@ package dev.opencode.designsystem.playground.pages
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -19,6 +20,7 @@ import dev.opencode.designsystem.components.data.DSBadgeKind
 import dev.opencode.designsystem.components.data.DSBadgePlace
 import dev.opencode.designsystem.components.data.DSBadgeTone
 import dev.opencode.designsystem.components.data.DSMediaTile
+import dev.opencode.designsystem.components.data.DSMediaTileBadgePlace
 import dev.opencode.designsystem.components.data.DSMediaTileShape
 import dev.opencode.designsystem.components.data.DSTag
 import dev.opencode.designsystem.components.data.DSTagTone
@@ -81,7 +83,7 @@ internal fun MediaTileBadges() =
         Block("badge, ${shape.name}") {
             val tag: Pair<String, @Composable () -> Unit> = "tag" to { DSTag("New", tone = DSTagTone.success) }
             SpecimenRow {
-                DSBadgePlace.entries.forEach { place ->
+                DSMediaTileBadgePlace.entries.forEach { place ->
                     (badges + listOfNotNull(tag.takeIf { shape != DSMediaTileShape.circle })).forEach { (name, badge) ->
                         Specimen("$name, ${place.name}") {
                             DSMediaTile(
@@ -165,4 +167,8 @@ internal fun TagFills() =
     }
 
 @Composable
-internal fun SurfacePad() = SettingSection("surface", "pad", values = listOf("sm", "lg", "xl")) { DSSurface { DSText("Content") } }
+internal fun SurfaceSettings() {
+    SettingSection("surface", "pad", values = listOf("sm", "lg", "xl")) { DSSurface { DSText("Content") } }
+    SettingSection("surface", "fill") { DSSurface { DSText("Content") } }
+    SettingSection("surface", "outset", values = listOf("none", "sm", "lg")) { DSSurface(Modifier.fillMaxWidth()) { DSText("Content") } }
+}

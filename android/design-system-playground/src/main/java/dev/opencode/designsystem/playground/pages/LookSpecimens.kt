@@ -11,6 +11,7 @@ import dev.opencode.designsystem.components.actions.DSIconButton
 import dev.opencode.designsystem.components.actions.DSIconButtonEmphasis
 import dev.opencode.designsystem.components.actions.DSSplitButton
 import dev.opencode.designsystem.components.actions.DSSplitButtonEmphasis
+import dev.opencode.designsystem.components.data.DSCard
 import dev.opencode.designsystem.components.data.DSChatMessage
 import dev.opencode.designsystem.components.data.DSChatMessageKind
 import dev.opencode.designsystem.components.data.DSTag
@@ -38,6 +39,8 @@ import dev.opencode.designsystem.playground.SpecimenRow
 import dev.opencode.designsystem.spec.DSAvatarLook
 import dev.opencode.designsystem.spec.DSBottomSheetLook
 import dev.opencode.designsystem.spec.DSButtonLook
+import dev.opencode.designsystem.spec.DSCardLook
+import dev.opencode.designsystem.spec.DSCarouselLook
 import dev.opencode.designsystem.spec.DSChatMessageLook
 import dev.opencode.designsystem.spec.DSChipsLook
 import dev.opencode.designsystem.spec.DSDividerLook
@@ -63,6 +66,9 @@ typealias LookSpecimen = @Composable (look: String?, sets: Set<String>) -> Unit
 val lookSpecimens: Map<String, LookSpecimen> =
     mapOf(
         "surface" to { look, _ -> DSSurface(look = look?.let(DSSurfaceLook::own)) { DSText("Content") } },
+        "card" to
+            { look, _ -> DSCard("Cabin by the lake", body = "Sleeps four, with a stove.", look = look?.let(DSCardLook::own)) },
+        "carousel" to { look, _ -> CardCarousel(look = look?.let(DSCarouselLook::own)) },
         "divider" to { look, _ -> DSDivider(look = look?.let(DSDividerLook::own)) },
         "avatar" to
             { look, _ ->

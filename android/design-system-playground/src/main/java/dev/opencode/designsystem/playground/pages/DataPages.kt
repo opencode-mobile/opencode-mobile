@@ -11,18 +11,19 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.actions.DSButton
 import dev.opencode.designsystem.components.actions.DSButtonEmphasis
 import dev.opencode.designsystem.components.actions.DSButtonSize
 import dev.opencode.designsystem.components.data.DSBadge
 import dev.opencode.designsystem.components.data.DSBadgeKind
-import dev.opencode.designsystem.components.data.DSBadgePlace
 import dev.opencode.designsystem.components.data.DSBadgeTone
 import dev.opencode.designsystem.components.data.DSCard
 import dev.opencode.designsystem.components.data.DSCardEmphasis
 import dev.opencode.designsystem.components.data.DSCardMedia
 import dev.opencode.designsystem.components.data.DSCarousel
+import dev.opencode.designsystem.components.data.DSCarouselHeights
 import dev.opencode.designsystem.components.data.DSCarouselIndicator
 import dev.opencode.designsystem.components.data.DSCarouselKind
 import dev.opencode.designsystem.components.data.DSCarouselWidth
@@ -31,6 +32,7 @@ import dev.opencode.designsystem.components.data.DSCodeSnippetKind
 import dev.opencode.designsystem.components.data.DSCodeSnippetTone
 import dev.opencode.designsystem.components.data.DSMediaTile
 import dev.opencode.designsystem.components.data.DSMediaTileAlign
+import dev.opencode.designsystem.components.data.DSMediaTileBadgePlace
 import dev.opencode.designsystem.components.data.DSMediaTileShape
 import dev.opencode.designsystem.components.data.DSMeter
 import dev.opencode.designsystem.components.data.DSMeterKind
@@ -45,6 +47,7 @@ import dev.opencode.designsystem.components.primitives.DSImage
 import dev.opencode.designsystem.components.primitives.DSImageRatio
 import dev.opencode.designsystem.components.primitives.DSImageState
 import dev.opencode.designsystem.components.primitives.DSSamplePicture
+import dev.opencode.designsystem.components.primitives.DSSurface
 import dev.opencode.designsystem.components.primitives.DSText
 import dev.opencode.designsystem.components.primitives.DSTextRole
 import dev.opencode.designsystem.playground.Block
@@ -54,6 +57,7 @@ import dev.opencode.designsystem.playground.Specimen
 import dev.opencode.designsystem.playground.SpecimenProps
 import dev.opencode.designsystem.playground.SpecimenRow
 import dev.opencode.designsystem.playground.WideSpecimen
+import dev.opencode.designsystem.spec.DSCarouselLook
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSTheme
 
@@ -62,7 +66,7 @@ private val wide: (SpecimenProps) -> Boolean = { true }
 val DataPages: PageMap =
     mapOf(
         "card" to
-            ComponentSample(wide, extra = { Cards() }) {
+            ComponentSample(wide, extra = { Cards() }, settings = { CardSettings() }) {
                 val media = it.variant<DSCardMedia>("media")
                 DSCard(
                     title = "Cabin by the lake",
@@ -127,7 +131,7 @@ val DataPages: PageMap =
                 if (indicator == DSCarouselIndicator.over) {
                     PictureCarousel()
                 } else {
-                    SampleCarousel(it.variant("kind"), DSCarouselWidth.Fixed(160.dp))
+                    SampleCarousel(it.variant("kind"), DSCarouselWidth.Fixed(160.dp), heights = it.variant("heights"))
                 }
             },
         "pageIndicator" to
@@ -149,7 +153,7 @@ private fun WalkTile(
     label: String? = null,
     state: DSImageState = DSImageState.loaded,
     badge: (@Composable () -> Unit)? = null,
-    badgePlace: DSBadgePlace = DSBadgePlace.top,
+    badgePlace: DSMediaTileBadgePlace = DSMediaTileBadgePlace.top,
 ) = DSMediaTile(
     source = DSSamplePicture.all[picture - 1],
     onClick = {},
@@ -190,6 +194,7 @@ private fun MediaTiles() {
 @Composable
 private fun MediaTileSettings() {
     SettingSection("mediaTile", "pictureRadius", values = listOf("none", "sm", "lg")) { WalkTile() }
+    SettingSection("mediaTile", "pictureHeight") { WalkTile(shape = DSMediaTileShape.wide) }
     SettingSection("mediaTile", "titleLines") { WalkTile("Every walk that ends at a harbour") }
 }
 
@@ -200,6 +205,7 @@ private fun SampleCarousel(
     kind: DSCarouselKind,
     width: DSCarouselWidth,
     button: Boolean = false,
+    heights: DSCarouselHeights = DSCarouselHeights.own,
 ) = DSCarousel(
     pages =
         stays.map { (name, picture) ->
@@ -214,6 +220,7 @@ private fun SampleCarousel(
         },
     kind = kind,
     itemWidth = width,
+    heights = heights,
     accessibilityLabel = "Places to stay",
     positionLabel = { "Page $it of ${stays.size}" },
 )
@@ -237,6 +244,36 @@ private fun CarouselWidths() {
         WideSpecimen("120 units") { SampleCarousel(DSCarouselKind.peek, DSCarouselWidth.Fixed(120.dp)) }
         WideSpecimen("88%") { SampleCarousel(DSCarouselKind.peek, DSCarouselWidth.Share(0.88f)) }
     }
+    Block("heights, with cards") {
+        DSCarouselHeights.entries.forEach { heights -> WideSpecimen(heights.name) { CardCarousel(heights) } }
+        WideSpecimen("equal, at least 200 units") { CardCarousel(DSCarouselHeights.equal, 200.dp) }
+    }
+}
+
+@Composable
+internal fun CardCarousel(
+    heights: DSCarouselHeights = DSCarouselHeights.equal,
+    itemHeight: Dp? = null,
+    look: DSCarouselLook? = null,
+) = DSCarousel(
+    pages =
+        listOf(
+            { DSCard("Hill hut", body = "Two beds") },
+            { DSCard("Harbour room", body = "Over the water, with a stove, a desk and a small boat to take out") },
+            { DSSurface { DSText("Old town loft") } },
+        ),
+    kind = DSCarouselKind.peek,
+    itemWidth = DSCarouselWidth.Fixed(160.dp),
+    accessibilityLabel = "Places to stay",
+    heights = heights,
+    itemHeight = itemHeight,
+    look = look,
+)
+
+@Composable
+private fun CardSettings() {
+    listOf("fill", "line").forEach { key -> SettingSection("card", key) { DSCard("Cabin by the lake", body = CARD_BODY) } }
+    SettingSection("card", "outset", values = listOf("none", "sm", "lg")) { DSCard("Cabin by the lake", body = CARD_BODY) }
 }
 
 private const val CARD_BODY = "Sleeps four, with a stove and a small boat."
