@@ -78,14 +78,15 @@ public struct DSMenu: View {
         .accessibilityElement(children: .contain)
     }
 
-    private func row(_ item: Item, _ style: DSComponentStyle, _ theme: DSTheme) -> some View {
+    /// `theme` is that of the menu's inside.
+    func row(_ item: Item, _ style: DSComponentStyle, _ theme: DSTheme) -> some View {
         let role: DSColorRole = item.variant == .danger ? .dangerText : .text
         return Button {
             item.action()
             onDismiss()
         } label: {
             HStack(spacing: theme.space.md) {
-                if let glyph = item.glyph { DSIcon(glyph).environment(\.dsContentColor, theme.content(role, .glyph)) }
+                if let glyph = item.glyph { DSIcon(glyph).environment(\.dsContentColor, theme.content(role, .glyphBesideItsWord)) }
                 Text(item.label)
                     .dsTextStyle(style.text("text"))
                     .multilineTextAlignment(.leading)

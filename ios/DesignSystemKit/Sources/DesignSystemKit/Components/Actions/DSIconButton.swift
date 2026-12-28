@@ -106,12 +106,14 @@ public struct DSIconButton: View {
 
     private func box(_ style: DSComponentStyle) -> DSBox {
         let stroke = style.stroke("stroke")
+        // A button of a Top Bar is the glass itself, so it does not stand on any.
+        let inside = barLook?.isGlass == true ? theme.onGlass : theme
         let fill = switch emphasis {
         case .primary: theme.fill(.solid, tone: style.tone("primaryColor"), stroke: stroke)
         case .secondary: theme.fill(style.fill("secondaryFill"), stroke: stroke).withContent(style.color("secondaryColor"))
         // In a bar it has the bar's own colour.
         case .tertiary: barLook != nil || keepsGlyphColor ? theme.fill(.ghost) : theme.fill(.ghost).recoloured(style.color("tertiaryColor"))
-        case .danger: theme.fill(.ghost).recoloured(theme.content(.dangerText, .glyph))
+        case .danger: theme.fill(.ghost).recoloured(inside.content(.dangerText, placement == .below ? .glyphBesideItsWord : .glyph))
         }
         if let barLook, barLook.circle != nil {
             // A primary action keeps its colour, or it would no longer stand out. In a capsule the capsule has the fill.

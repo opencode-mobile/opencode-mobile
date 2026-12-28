@@ -47,12 +47,16 @@ enum DSGlassContent: CaseIterable {
     }
 }
 
-enum DSMark: CaseIterable { case word, glyph }
+enum DSMark: CaseIterable {
+    case word, glyph
+    /// The glyph of an action whose word is drawn beside it, in the same control or item.
+    case glyphBesideItsWord
+}
 
 extension DSColorRole {
-    /// The role that is drawn on glass for a word or a glyph that has this one on a solid surface. Only the glyph of something
-    /// destructive keeps its colour, since the word beside it says the same.
-    func onGlass(_ mark: DSMark) -> DSColorRole { self == .dangerText && mark == .glyph ? .dangerText : .text }
+    /// The role that is drawn on glass for a word or a glyph that has this one on a solid surface. Only the glyph of a
+    /// destructive action that shows its word keeps its colour, since the word says the same.
+    func onGlass(_ mark: DSMark) -> DSColorRole { self == .dangerText && mark == .glyphBesideItsWord ? .dangerText : .text }
 }
 
 /// Whether there are words inside, for a surface that takes any content.

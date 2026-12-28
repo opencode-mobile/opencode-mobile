@@ -132,11 +132,12 @@ struct GlassTests {
 
     // MARK: Colours
 
-    @Test func wordsOnGlassAreTextAndOnlyADestructiveGlyphKeepsItsColour() {
+    @Test func wordsOnGlassAreTextAndOnlyADestructiveGlyphBesideItsWordKeepsItsColour() {
         let glass = theme.onGlass
         for role in [DSColorRole.text, .textMuted, .textSubtle, .accentText, .primary, .success, .warning, .dangerText, .info] {
             #expect(role.onGlass(.word) == .text, "\(role)")
-            #expect(role.onGlass(.glyph) == (role == .dangerText ? .dangerText : .text), "\(role)")
+            #expect(role.onGlass(.glyph) == .text, "\(role)")
+            #expect(role.onGlass(.glyphBesideItsWord) == (role == .dangerText ? .dangerText : .text), "\(role)")
             #expect(glass.content(role, .word) == theme.colors.text && theme.content(role, .word) == theme.colors[role], "\(role)")
         }
         for role in [DSColorRole.textMuted, .textSubtle, .accentText] { #expect(glass.colors[role] == theme.colors.text, "\(role)") }
@@ -156,7 +157,40 @@ struct GlassTests {
         func words(_ view: some View) throws -> CGImage { try picture(view.environment(\.dsTheme, theme.onGlass)) }
         let plain = try words(DSText("Harbour"))
         for tone in [DSText.Tone.muted, .subtle, .accent, .danger] { #expect(try !differ(plain, words(DSText("Harbour", tone: tone))), "\(tone)") }
-        #expect(try differ(words(DSIcon(.trash)), words(DSIcon(.trash, tone: .danger))))
+        #expect(try !differ(words(DSIcon(.trash)), words(DSIcon(.trash, tone: .danger))))
+    }
+
+    /// Which drawings have something red in them, on glass and off it.
+    @Test func aRedGlyphOnGlassHasItsWordBesideIt() throws {
+        // Its painted red, as of an outline, is too pale to count here.
+        let theme = DSTheme(style: DSLibrary.shared.defaultStyle, dark: true).overriding("button", ["dangerFill": "outline"]).overriding("floatingDock", ["material": "solid"]).overriding("topBar", ["actionFill": "tonal", "actionMaterial": "glass"])
+        let reds = theme.with(colors: theme.colors.replacing([.dangerText: .red]), isOnGlass: false)
+        func isRed(_ view: some View, on theme: DSTheme) throws -> Bool { try !red(picture(view.environment(\.dsDrawsGlass, true), width: 300, theme: theme)).isNull }
+        let action = DSBarAction(.trash, label: "Delete", emphasis: .danger) {}
+        struct MenuRow: View {
+            let item: DSMenu.Item
+            @Environment(\.dsTheme) private var theme
+            var body: some View { DSMenu([[item]]).row(item, theme.component("menu"), theme) }
+        }
+        let cases: [(String, Bool, AnyView)] = [
+            ("menu item", true, AnyView(MenuRow(item: .danger("Delete", glyph: .trash) {}))),
+            ("button", true, AnyView(DSButton("Delete", emphasis: .danger, leadingIcon: .trash) {})),
+            ("labelled icon button", true, AnyView(DSIconButton(.trash, accessibilityLabel: "Delete", emphasis: .danger, label: .below) {})),
+            ("icon button", false, AnyView(DSIconButton(.trash, accessibilityLabel: "Delete", emphasis: .danger) {})),
+            ("floating dock", false, AnyView(DSFloatingDock([action]))),
+            ("icon", false, AnyView(DSIcon(.trash, tone: .danger))),
+            ("text", false, AnyView(DSText("Delete", tone: .danger))),
+            ("menu item without a glyph", false, AnyView(MenuRow(item: .danger("Delete") {}))),
+            ("button without a glyph", false, AnyView(DSButton("Delete", emphasis: .danger) {})),
+        ]
+        for (name, keepsRed, view) in cases {
+            #expect(try isRed(view, on: reds), "\(name) off glass")
+            #expect(try isRed(view, on: reds.onGlass) == keepsRed, "\(name) on glass")
+        }
+        // The shapes round the buttons of a Top Bar are the glass, and the bar is not.
+        let bar = DSTopBar("Trip", actions: [action])
+        #expect(try !isRed(bar, on: reds))
+        #expect(try isRed(bar, on: reds.overriding("topBar", ["actionMaterial": "solid"])))
     }
 
     /// Nothing of the glass shows through a field, and what is in it does not stand on glass.

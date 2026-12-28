@@ -67,7 +67,7 @@ public struct DSButton: View {
             if let barGlyph, let glyph = leadingIcon ?? trailingIcon {
                 DSDroppedLabel {
                     words
-                    icon(glyph, barGlyph).opacity(isLoading ? 0 : 1)
+                    DSIcon(glyph, size: barGlyph).opacity(isLoading ? 0 : 1)
                         .overlay { if isLoading { DSSpinner(size: .small) } }
                         .dsIconFrame(height)
                 }
@@ -83,10 +83,13 @@ public struct DSButton: View {
         .layoutValue(key: DSLabelDrop.self, value: leadingIcon ?? trailingIcon == nil ? nil : emphasis == .primary ? .last : .first)
     }
 
-    /// On glass the words of a destructive button without a fill are `text`, and its glyph stays red.
+    /// The glyph beside the label. On glass it stays red where the words of a destructive button without a fill are `text`.
     @ViewBuilder private func icon(_ glyph: DSGlyph, _ size: DSIcon.Size) -> some View {
-        let isRed = emphasis == .danger && theme.isOnGlass && theme.component("button").fill("dangerFill") == .outline
-        DSIcon(glyph, size: size, tone: isRed ? .danger : .default)
+        if emphasis == .danger, theme.isOnGlass, theme.component("button").fill("dangerFill") == .outline {
+            DSIcon(glyph, size: size).environment(\.dsContentColor, theme.content(.dangerText, .glyphBesideItsWord))
+        } else {
+            DSIcon(glyph, size: size)
+        }
     }
 
     private func secondaryFill(_ style: DSComponentStyle) -> DSFill {
