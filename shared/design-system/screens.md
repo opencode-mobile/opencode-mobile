@@ -308,7 +308,7 @@ These screens do more than the tap notice; one that is not listed does not:
 | `refSpotifyMix`, `refSpotifyLiked` | The play buttons of the page and of the Mini Player change to `pause` and back together; a tap on the strip itself shows the tap notice "Now playing · demo". On `refSpotifyLiked`, "Close the moods" removes the row of chips over the list |
 | `refSpotifyPlaying` | The play button changes to `pause` and back. "Saved" becomes "Save" and back |
 | `refSpotifyCreate` | The sheet is open from the start. A tap beside it closes it, and so does a row, with the tap notice. "Make" in the Tab Bar opens it again |
-| `refRedditActivity` | "Not today" removes the question. "Hide more to read" folds the last section and becomes "Show more to read", and back |
+| `refRedditActivity` | "Leave it" removes the question. "Hide what is further away" folds the last section and becomes "Show what is further away", and back |
 | `refLinearHome` | A row with rows under it opens and closes; any other shows the tap notice |
 | `refLinearIssue` | "Add a property" opens the Bottom Sheet of `refLinearProperties`; a tap outside closes it, and a tap on anything in it closes it and shows the tap notice |
 | `refTradeRepublicHome` | A range changes the line. "This year" becomes "Today" and back, and with it the changes in the list |
@@ -633,56 +633,56 @@ View in `wise`, dark. Follows the layout of an account page in the Wise mobile a
 
 View in `reddit`, dark. Drawn on the web only. Follows the layout of the home feed of the Reddit mobile app. The bars, the byline, the first post and the actions follow a picture of the app; the posts of words, a link and a poll are our own and unverified.
 
-Screen Scaffold with Top Bar (leading `menu`, `search` with placeholder "Find a topic", no actions, `below`: Tabs, width `scroll`, "Picked" selected, "Joined"); Tab Bar (Home `home` selected, Create `plus`, Inbox `bell`, You `user`).
+Screen Scaffold with Top Bar (leading `menu`, `search` with placeholder "Find a topic", no actions, `below`: Tabs, width `scroll`, "This morning" selected, "Nearby"); Tab Bar (Home `home` selected, Write `plus`, News `bell`, Me `user`).
 
 Five posts, `sm` apart with an Edge to Edge Divider between them. Each post, `sm` apart: a byline (Split Row, `glyphEdge` `end`: Avatar tiny, Text labelSmall with the group, Text caption muted with the age; at the end a compact Icon Button tertiary `moreVertical`), Text bodyStrong with the title, what the post holds, and the actions (Split Row: Button secondary compact `chevronUp` with the votes and Icon Button secondary compact `chevronDown` "Vote down", `xs` apart, then Button secondary compact `note` with the replies; at the end Icon Buttons secondary compact `refresh` "Post again" and `share` "Share").
 
-What the posts hold: a `paged` Carousel of two Images, ratio `tall`, with a Button primary compact "Join" in the byline before `moreVertical`; Text body muted; a `paged` Carousel of four Images; a plain List Group with one List Item for a link; three Meters and a Text caption for a poll.
+What the posts hold: a `paged` Carousel of two Images, ratio `tall`, with a Button primary compact "Add" in the byline before `moreVertical`; Text body muted; a `paged` Carousel of four Images; a plain List Group with one List Item for a link; three Meters and a Text caption for a poll.
 
 ### `refRedditThread`: Post and replies
 
 View in `reddit`, dark. Drawn on the web only. Follows the layout of a post page in the Reddit mobile app, scrolled past the post itself. The bars, the paid post and the replies follow a picture of the app; the Tag, the voted count, the fourth level and "4 more replies" are unverified.
 
-Screen Scaffold with Top Bar (leading `close`, title "g/lighthousetv", actions `search`, `sliders`, `moreVertical` and Avatar small, picture `sample:5`), a Toolbar holding an empty Text Input, placeholder "Say something kind", leading icon `plus`, and a floating Floating Action Button small, icon only, `chevronDown` "Next reply". Parts are `sm` apart.
+Screen Scaffold with Top Bar (leading `close`, title "g/lamps", actions `search`, `sliders`, `moreVertical` and Avatar small, picture `sample:5`), a Toolbar holding an empty Text Input, placeholder "Say something kind", leading icon `plus`, and a floating Floating Action Button small, icon only, `chevronDown` "Next reply". Parts are `sm` apart.
 
-1. A paid post: a byline, "paperharbour_boats" / "Paid post"; a Grid of two with Text body muted and Image `sample:4`, ratio `square`; a plain List Group of one List Item, "Paper Harbour Boats" / "Travel · 4.7 · 90k downloads", with a leading Image `sample:3` and a trailing Button secondary compact "Get the app". An Edge to Edge Divider.
+1. A paid post: a byline, "paperharbour" / "Paid post"; a Grid of two with Text body muted and Image `sample:4`, ratio `square`; a plain List Group of one List Item, "Paper Harbour Boats" / "Timetable, tides and soup", with a leading Image `sample:3` and a trailing Button secondary compact "Look inside". An Edge to Edge Divider.
 2. The replies, four levels deep. A reply is a byline with an Avatar small and, at its end, Icon Button tertiary compact `globe` "Translation" (a Tag "Author" where it applies), Text body, and a Split Row with, at its end, Icon Buttons tertiary compact `moreVertical`, `compose`, `gift`, `chevronUp`, the votes as Text labelSmall (accent when voted, else muted) and `chevronDown`. On a reply to the post itself `compose` is a Button tertiary compact with the word "Answer". The replies to it stand under it beside a vertical Divider, `lg` from it. "4 more replies" is a Button tertiary compact, `plusCircle`.
 
 ### `refRedditSearch`: Search a discussion app
 
 View in `reddit`, light. Drawn on the web only. Follows the layout of the search results of the Reddit mobile app.
 
-Screen Scaffold with Top Bar (leading `back`, `search`: tone `quiet`, with a value and icon `none`, action Button tertiary compact `bolt` "Ask") and the Tab Bar of `refRedditFeed`.
+Screen Scaffold with Top Bar (leading `back`, `search`: tone `quiet`, with a value and icon `none`, action Button tertiary compact `bolt` "Sum up") and the Tab Bar of `refRedditFeed`.
 
-1. Edge to Edge, `scroll`: Tabs: "All" selected, "Posts", "Groups", "Comments", "Media".
-2. Icon `bolt` with Text heading; an Avatar Group with Text body muted; Rendered Markdown with two list items; Button secondary, `fill`, "Show more".
-3. Section Header "Posts", action "See all"; two results: a byline, Text label, Text caption muted.
-4. Section Header "Groups"; a plain List Group of two List Items with an Avatar and a compact Button, "Join" or "Joined".
+1. Edge to Edge, `scroll`: Tabs: "Everything" selected, "This week", "With pictures", "Answered".
+2. Icon `bolt` with Text heading; an Avatar Group with Text body muted; Rendered Markdown with two list items; Button secondary, `fill`, "Read the rest".
+3. Section Header "Written about it", action "See all"; two results: a byline, Text label, Text caption muted.
+4. Section Header "Good places to ask"; a plain List Group of two List Items with an Avatar and a compact Button, "Add" or "Added".
 
 ### `refRedditProfile`: Your page
 
 View in `reddit`, dark. Drawn on the web only. Follows the layout of a person's own profile in the Reddit mobile app. The layout follows a picture of the app; the second post is our own.
 
-Screen Scaffold with Top Bar (Button tertiary compact "robin_oakes", trailing icon `chevronDown`, in the leading place, no title, actions `search`, `settings`, `moreVertical`) and the Tab Bar of `refRedditFeed` with You selected. Parts are `sm` apart.
+Screen Scaffold with Top Bar (Button tertiary compact "robin_oakes", trailing icon `chevronDown`, in the leading place, no title, actions `search`, `settings`, `moreVertical`) and the Tab Bar of `refRedditFeed` with Me selected. Parts are `sm` apart.
 
-1. Split Row, align `top`. Start: Media Tile, shape `circle`, picture `sample:5`, no words, 88 units wide. End: Button secondary compact "Change", Button primary compact "Write".
-2. `xxs` apart: Text title "Robin of the Quay"; Text caption muted "p/robin_oakes · 12 readers".
-3. A row, `lg` apart, of Links standalone, `quiet`, trailing icon `chevronRight`: "Add your website", "9 ribbons".
-4. Four numbers spread over the width with vertical Dividers between them, each Text bodyStrong over Text caption muted: "3.1k" / "Thanks"; "58" / "Posts"; "6y" / "Here for"; "5" / "Groups". They wrap when they do not fit.
-5. Edge to Edge: Tabs, width `fill`: "Posts" selected, "Replies", "Kept", "About".
-6. Button secondary compact `sliders` "Sort and filter".
-7. Action Tile, `inline`, `eye`, "Everyone sees every post", no caption. An Edge to Edge Divider.
+1. Split Row, align `top`. Start: Media Tile, shape `circle`, picture `sample:5`, no words, 88 units wide. End: Button secondary compact "Preview", Button primary compact "Invite".
+2. `xxs` apart: Text title "Robin of the Quay"; Text caption muted "On the north quay since spring".
+3. A row, `lg` apart, of Links standalone, `quiet`, trailing icon `chevronRight`: "Opening hours", "Lamp list".
+4. Four numbers spread over the width with vertical Dividers between them, each Text bodyStrong over Text caption muted: "212" / "Lamps"; "14" / "Quays"; "38" / "Walks"; "3" / "Boats". They wrap when they do not fit.
+5. Edge to Edge: Tabs, width `fill`: "Diary" selected, "Maps", "Songs", "Notes".
+6. Button secondary compact `sliders` "Only with pictures".
+7. Action Tile, `inline`, `eye`, "Guests can read this page from May", no caption. An Edge to Edge Divider.
 8. Two posts as on `refRedditFeed`, one with an Image, ratio `wide`, and one with Text body muted.
 
-### `refRedditActivity`: Activity
+### `refRedditActivity`: News
 
-View in `reddit`, dark. Drawn on the web only. Follows the layout of the Inbox tab of the Reddit mobile app. The layout follows a picture of the app.
+View in `reddit`, dark. Drawn on the web only. Follows the layout of the page of notices in the Reddit mobile app. The layout follows a picture of the app.
 
-Screen Scaffold with Top Bar (leading `menu`, title "What is new", actions `moreVertical` "More", `mail` "Mark all as read", `below`: Tabs, width `scroll`, "News" selected, "Letters") and the Tab Bar of `refRedditFeed` with Inbox selected. The parts stand against each other without a gap. A band is an Edge to Edge Surface, corner `none`.
+Screen Scaffold with Top Bar (leading `menu`, title "News", actions `moreVertical` "More", `mail` "Mark all as read", `below`: Tabs, width `scroll`, "Unread" selected, "Everything") and the Tab Bar of `refRedditFeed` with News selected. The parts stand against each other without a gap. A band is an Edge to Edge Surface, corner `none`.
 
-1. A band, level `sunken`, with a Card: title "Shall we ring the bell?", body "We can tell you when somebody answers you, or when a group you read is unusually awake.", actions Button tertiary "Not today" and Button primary "Ring it".
+1. A band, level `sunken`, with a Card: title "Quiet after ten?", body "What comes in at night can wait in a pile and be there with your morning coffee.", actions Button tertiary "Leave it" and Button primary "Hold it".
 2. A band, level `raised`, with a plain List Group of four List Items, three lines, each with a leading Avatar small and all but the last with a trailing Image, ratio `square`, 40 units wide. The age closes the second text, after a dot.
-3. Split Row, `glyphEdge` `end`: Text heading "More to read"; Icon Button tertiary compact `chevronUp` "Hide more to read".
+3. Split Row, `glyphEdge` `end`: Text heading "From further away"; Icon Button tertiary compact `chevronUp` "Hide what is further away".
 4. A band as in 2, with two rows. The button of 3 hides it.
 
 ### `refBoltHome`: Travel home
