@@ -19,7 +19,7 @@ order in the file is the order within a group. "Screens" in `playground.md` says
 | Generic | `signIn`, `home`, `route`, `stats`, `guide`, `walks`, `plan`, `settings`, `offline`, `photos`, `verify`, `saved`, `overlays` |
 | Hex | `refHex` |
 | Linear | `refLinear`, `refLinearReviews`, `refLinearIssues`, `refLinearInbox`, `refLinearHome`; web only: `refLinearIssue`, `refLinearProperties`, `refLinearChat` |
-| Spotify | `refSpotify`, `refSpotifySearch`, `refSpotifyHome`; `refSpotifyMix`, `refSpotifyPlaying` (web only) |
+| Spotify | `refSpotify`, `refSpotifySearch`, `refSpotifyHome`; `refSpotifyMix`, `refSpotifyPlaying`, `refSpotifyLiked` (web only) |
 | Wise | `refWise`, `refWiseRecipients`, `refWiseHome`, `refWiseCurrency`, `refWiseInterest`; `refWisePayments`, `refWiseConsent`, `refWiseIntro`, `refWiseGuide`, `refWiseAccount` (web only) |
 | Reddit | `refRedditFeed`, `refRedditThread`, `refRedditSearch` (web only) |
 | Bolt | `refBoltHome`, `refBoltChoose`, `refBoltRide` (web only) |
@@ -305,7 +305,7 @@ These screens do more than the tap notice; one that is not listed does not:
 | `refSpotify` | Tapping a track makes it the selected one. The play button changes to `pause` and back |
 | `refSpotifySearch` | "Follow" becomes "Following" and back, and so does "Following". The Mini Player's play button changes to `pause` and back; a tap on the strip itself shows the tap notice "Now playing · demo" |
 | `refSpotifyHome` | The Mini Player's play button changes to `pause` and back; a tap on the strip itself shows the tap notice "Now playing · demo" |
-| `refSpotifyMix` | The play buttons of the page and of the Mini Player change to `pause` and back together; a tap on the strip itself shows the tap notice "Now playing · demo" |
+| `refSpotifyMix`, `refSpotifyLiked` | The play buttons of the page and of the Mini Player change to `pause` and back together; a tap on the strip itself shows the tap notice "Now playing · demo". On `refSpotifyLiked`, "Close the moods" removes the row of chips over the list |
 | `refSpotifyPlaying` | The play button changes to `pause` and back. "Saved" becomes "Save" and back |
 | `refLinearHome` | A row with rows under it opens and closes; any other shows the tap notice |
 | `refLinearIssue` | "Add a property" opens the Bottom Sheet of `refLinearProperties`; a tap outside closes it, and a tap on anything in it closes it and shows the tap notice |
@@ -437,6 +437,16 @@ Screen Scaffold, `wash` `#365C54`, in light mode `#C4DAD3`, since words stand on
    - Five Icon Buttons spread over the width: tertiary `transfer` "Shuffle", `chevronLeft` "Previous", the play button of `refSpotify`, `chevronRight` "Next", `refresh` "Repeat".
    - Split Row, `glyphEdge` `both`, `endGap` `none`, of Icon Buttons tertiary: `devices` "Devices"; `share` "Share", `list` "Queue".
 3. Card, emphasis `raised`, title "Who is playing", body "Four neighbours, one harmonium and a shed with good echo."
+
+### `refSpotifyLiked`: Saved songs
+
+View in `spotify`, dark. Drawn on the web only. Follows the layout of the liked songs in the Spotify mobile app. The layout follows a picture of the app.
+
+Screen Scaffold, `wash` `#2C3F95`, in light mode `#C9D1F7`. Top Bar, size `large`, leading `back`, title "Songs to Keep", subtitle "96 songs". The Tab Bar of `refSpotifySearch` with Your Library selected. In the floating slot its Mini Player with progress 0.94 and, `lg` above it, a row that runs to the end edge of the screen: Icon Button primary compact `close` "Close the moods" and a scrolling Button Group of primary Buttons "Drizzle", "Slow", "Brass Band", "Trains", "Kitchen". They are Buttons and not Chips because the list would show through Chips. Parts are `lg` apart.
+
+1. Split Row, `glyphEdge` `start`, `endGap` `none`: Icon Button tertiary `download` "Download"; Icon Button tertiary `transfer` "Shuffle" and the play button of `refSpotify`.
+2. Edge to Edge, `scroll`: Chips, selection `multiple`, scrolling, each with a leading icon: "Put in" `plus`, "Moods" `sliders` selected, "Films" `play`, "Order" `chevronsUpDown`, "Pick" `list`.
+3. Rows as on `refSpotifyMix`: "Night Ferry" / "Low Tide Club" `sample:6`; "Kettle Weather" / "The Slow Lamps", the drawing of `refSpotifyPlaying`; "Platform Nine" / "THE LAST BUS" `sample:3`; "Two Stops Early" / "Fern and Fox" `sample:1`; "Fog Signal" / "Paper Harbour" `sample:4`; "Small Brass" / "Lanterns" `sample:5`; "Harbour Hours" / "Low Tide Club" `sample:2`; "Wet Boots" / "Lanterns" `sample:3`.
 
 ### `refLinearReviews`: Reviews
 

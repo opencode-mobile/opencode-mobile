@@ -163,4 +163,27 @@
       ]),
     }),
   });
+
+  const MOODS = ["Drizzle", "Slow", "Brass Band", "Trains", "Kitchen"];
+  const closeMoods = (screen) => { screen.state.moods = false; screen.el.querySelector(".screen-spotify-over-player").remove(); screen.refocus(); };
+  defineScreen({
+    id: "refSpotifyLiked",
+    on: { Play: playBoth, Pause: playBoth, "Close the moods": closeMoods, ...openPlayer },
+    title: "Saved songs",
+    summary: "Made for Spotify, dark. A tinted top, tracks, and a row of moods that floats over the list.",
+    render(ctx, view, state = {}) {
+      const moods = `<div class="screen-spotify-over-player">${ctx.render("iconButton", { emphasis: "primary", size: "compact", glyph: "close", accessibilityLabel: "Close the moods" })}${ctx.render("buttonGroup", { layout: "scroll", accessibilityLabel: "Moods", buttons: MOODS.map((label) => ({ label })) })}</div>`; // Chips let the list show through them; primary Buttons are solid in every style.
+      return screen(ctx, {
+        wash: tint(ctx, "#2C3F95", "#C9D1F7"),
+        topBar: ctx.render("topBar", { size: "large", leading: "back", title: "Songs to Keep", subtitle: "96 songs", actions: [] }),
+        bottomBar: musicTabs(ctx, 2),
+        floating: (state.moods === false ? "" : moods) + player(ctx, state, 0.94),
+        content: column(ctx, [
+          split(ctx, [plain(ctx, "download", "Download")], [plain(ctx, "transfer", "Shuffle"), playButton(ctx, state)], { glyphEdge: "start", endGap: "none" }),
+          tools(ctx, "Tools", [["Put in", "plus"], ["Moods", "sliders"], ["Films", "play"], ["Order", "chevronsUpDown"], ["Pick", "list"]], { selection: "multiple", selected: [1] }),
+          rows(ctx, [["Night Ferry", "Low Tide Club", "sample:6"], ["Kettle Weather", "The Slow Lamps", LIGHTHOUSE_COVER], ["Platform Nine", "THE LAST BUS", "sample:3"], ["Two Stops Early", "Fern and Fox", "sample:1"], ["Fog Signal", "Paper Harbour", "sample:4"], ["Small Brass", "Lanterns", "sample:5"], ["Harbour Hours", "Low Tide Club", "sample:2"], ["Wet Boots", "Lanterns", "sample:3"]].map(song(ctx))),
+        ]),
+      });
+    },
+  });
 })();
