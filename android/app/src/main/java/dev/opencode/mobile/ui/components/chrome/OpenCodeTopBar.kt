@@ -2,6 +2,14 @@ package dev.opencode.mobile.ui.components
 
 import android.content.ClipboardManager
 import android.content.Context
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -16,19 +24,26 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
@@ -42,6 +57,7 @@ import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.sp
 import dev.opencode.mobile.R
 import dev.opencode.mobile.theme.LetterAccent
@@ -59,7 +75,7 @@ private val TopBarItemSpacing = 8.dp
 private val TopBarTitleSpacing = 12.dp
 
 /** Screen-edge inset for the title when leading is None. */
-private val TopBarTitleEdgeInsetWhenNoLeading = 18.dp
+private val TopBarTitleEdgeInsetWhenNoLeading = 16.dp
 private val TopBarSubtitleSpacing = 0.dp
 
 /** A minimum: with a large system font the two lines need more, and the bar grows with them. */
@@ -68,11 +84,38 @@ private val TopBarSubtitleMetaSpacing = 6.dp
 private val TopBarLetterBadgeSize = 16.dp
 private val TopBarLetterBadgeRadius = 4.dp
 private val TopBarLetterGlyphSize = 9.sp
+private val TopBarTitleChevronSize = 18.dp
+
+/** Room the press highlight of a quiet title block keeps around its content. */
+private val TopBarQuietTitleInset = 4.dp
+private val TopBarQuietTitleSpacing = 6.dp
+private val TopBarQuietDotSize = 7.dp
+private const val TOP_BAR_STATUS_MOVE_MILLIS = 220
+private const val TOP_BAR_STATUS_FADE_IN_MILLIS = 160
+private const val TOP_BAR_STATUS_FADE_IN_DELAY_MILLIS = 80
+private const val TOP_BAR_STATUS_FADE_OUT_MILLIS = 80
 
 sealed interface OpenCodeTopBarSubtitleAccessory {
     data class StatusDot(
         val status: OpenCodeSessionConnectionStatus,
     ) : OpenCodeTopBarSubtitleAccessory
+
+    /**
+     * The dot sits after the title and only changes color. The status text appears under the
+     * title while the connection needs attention; see [OpenCodeQuietConnectionStatusState] for
+     * when. Any `subtitle` is ignored.
+     */
+    data class QuietStatus(
+        val status: OpenCodeSessionConnectionStatus,
+    ) : OpenCodeTopBarSubtitleAccessory
+}
+
+enum class OpenCodeTopBarActionStyle {
+    /** Filled circles with a hairline. */
+    Outlined,
+
+    /** The same fill without the hairline, for bars whose title should lead. */
+    Quiet,
 }
 
 sealed interface OpenCodeTopBarSubtitleLeading {
@@ -146,6 +189,7 @@ fun OpenCodeTopBar(
     showDivider: Boolean = false,
     onTitleClick: (() -> Unit)? = null,
     titleMenuExpanded: Boolean = false,
+    actionStyle: OpenCodeTopBarActionStyle = OpenCodeTopBarActionStyle.Outlined,
 ) {
     require(actions.size <= 3) { "OpenCodeTopBar supports up to 3 trailing actions." }
     require(actions.count { it is OpenCodeTopBarAction.Label } <= 1) {
@@ -176,23 +220,36 @@ fun OpenCodeTopBar(
                     } else {
                         TopBarTitleSpacing
                     }
-                TopBarTitleBlock(
-                    title = resolvedTitle,
-                    subtitle = resolvedSubtitle,
-                    subtitleLeading = resolvedLeading,
-                    subtitleAccessory = subtitleAccessory,
-                    onTitleClick = onTitleClick,
-                    titleMenuExpanded = titleMenuExpanded,
-                    modifier =
-                        Modifier
-                            .weight(1f)
-                            .padding(start = titleStartPadding),
-                )
+                if (subtitleAccessory is OpenCodeTopBarSubtitleAccessory.QuietStatus) {
+                    TopBarQuietTitleBlock(
+                        title = resolvedTitle,
+                        status = subtitleAccessory.status,
+                        onTitleClick = onTitleClick,
+                        titleMenuExpanded = titleMenuExpanded,
+                        modifier =
+                            Modifier
+                                .weight(1f)
+                                .padding(start = titleStartPadding - TopBarQuietTitleInset),
+                    )
+                } else {
+                    TopBarTitleBlock(
+                        title = resolvedTitle,
+                        subtitle = resolvedSubtitle,
+                        subtitleLeading = resolvedLeading,
+                        subtitleAccessory = subtitleAccessory,
+                        onTitleClick = onTitleClick,
+                        titleMenuExpanded = titleMenuExpanded,
+                        modifier =
+                            Modifier
+                                .weight(1f)
+                                .padding(start = titleStartPadding),
+                    )
+                }
             } else {
                 Spacer(modifier = Modifier.weight(1f))
             }
 
-            TrailingActions(actions = actions)
+            TrailingActions(actions = actions, style = actionStyle)
         }
 
         if (showDivider) {
@@ -248,6 +305,119 @@ private fun TopBarTitleBlock(
     }
 }
 
+/** Title, dot and chevron on one line, with the status text under them only while it is needed. */
+@Composable
+private fun TopBarQuietTitleBlock(
+    title: String,
+    status: OpenCodeSessionConnectionStatus,
+    onTitleClick: (() -> Unit)?,
+    titleMenuExpanded: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val displayed = rememberQuietConnectionStatus(status)
+    // Both lines always have their room, so the content below never moves, at any font size.
+    val twoLineHeight =
+        with(LocalDensity.current) {
+            MaterialTheme.typography.titleLarge.lineHeight.toDp() + MaterialTheme.typography.bodySmall.lineHeight.toDp()
+        }
+    val interaction =
+        if (onTitleClick != null) {
+            Modifier
+                .clip(OpenCodeSmallShape)
+                .openCodeFocusRing(OpenCodeSmallShape)
+                .clickable(role = Role.Button, onClick = onTitleClick)
+        } else {
+            Modifier.semantics(mergeDescendants = true) {}
+        }
+    Box(modifier = modifier, contentAlignment = Alignment.CenterStart) {
+        Column(
+            modifier =
+                interaction
+                    .heightIn(min = max(TopBarTitleBlockMinHeight, twoLineHeight))
+                    .padding(horizontal = TopBarQuietTitleInset),
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(TopBarQuietTitleSpacing),
+            ) {
+                TopBarTitleText(title = title, modifier = Modifier.weight(1f, fill = false))
+                TopBarQuietDot(status = displayed.dot)
+                if (onTitleClick != null) {
+                    TopBarTitleChevron(expanded = titleMenuExpanded, tint = openCodeColor("text-strong"))
+                }
+            }
+            AnimatedVisibility(
+                visible = displayed.showsText,
+                enter =
+                    expandVertically(tween(TOP_BAR_STATUS_MOVE_MILLIS), expandFrom = Alignment.Top) +
+                        fadeIn(tween(TOP_BAR_STATUS_FADE_IN_MILLIS, delayMillis = TOP_BAR_STATUS_FADE_IN_DELAY_MILLIS)),
+                exit =
+                    shrinkVertically(tween(TOP_BAR_STATUS_MOVE_MILLIS), shrinkTowards = Alignment.Top) +
+                        fadeOut(tween(TOP_BAR_STATUS_FADE_OUT_MILLIS)),
+            ) {
+                val locale = LocalConfiguration.current.locales[0]
+                Text(
+                    text = stringResource(displayed.text.label).replaceFirstChar { it.titlecase(locale) },
+                    // The dot already says it to accessibility services.
+                    modifier = Modifier.clearAndSetSemantics {},
+                    style = MaterialTheme.typography.bodySmall,
+                    color = openCodeColor("text-base"),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TopBarQuietDot(status: OpenCodeSessionConnectionStatus) {
+    val description = status.accessibilityLabel()
+    val color by animateColorAsState(status.dotColor(), tween(TOP_BAR_STATUS_MOVE_MILLIS), label = "topBarStatusDot")
+    Box(
+        modifier =
+            Modifier
+                .size(TopBarQuietDotSize)
+                .background(color, CircleShape)
+                .semantics { contentDescription = description },
+    )
+}
+
+@Composable
+private fun TopBarTitleText(
+    title: String,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        text = title,
+        modifier = modifier,
+        style = MaterialTheme.typography.titleLarge,
+        color = openCodeColor("text-strong"),
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
+}
+
+/** Points up while the title's menu is open. */
+@Composable
+private fun TopBarTitleChevron(
+    expanded: Boolean,
+    tint: Color,
+) {
+    val rotation by animateFloatAsState(
+        targetValue = if (expanded) 180f else 0f,
+        animationSpec = tween(TOP_BAR_STATUS_MOVE_MILLIS),
+        label = "topBarTitleChevron",
+    )
+    Icon(
+        imageVector = OpenCodeIcons.KeyboardArrowDown,
+        contentDescription = null,
+        tint = tint,
+        modifier = Modifier.size(TopBarTitleChevronSize).graphicsLayer { rotationZ = rotation },
+    )
+}
+
 @Composable
 private fun TopBarTitleRow(
     title: String,
@@ -255,17 +425,8 @@ private fun TopBarTitleRow(
     titleMenuExpanded: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val titleText = @Composable {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleLarge,
-            color = openCodeColor("text-strong"),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
     if (onTitleClick == null) {
-        Box(modifier = modifier) { titleText() }
+        TopBarTitleText(title = title, modifier = modifier)
         return
     }
     Row(
@@ -278,13 +439,8 @@ private fun TopBarTitleRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Box(modifier = Modifier.weight(1f, fill = false)) { titleText() }
-        Icon(
-            imageVector = OpenCodeIcons.KeyboardArrowDown,
-            contentDescription = null,
-            tint = openCodeColor("text-base"),
-            modifier = Modifier.size(18.dp),
-        )
+        TopBarTitleText(title = title, modifier = Modifier.weight(1f, fill = false))
+        TopBarTitleChevron(expanded = titleMenuExpanded, tint = openCodeColor("text-base"))
     }
 }
 
@@ -298,7 +454,8 @@ private fun TopBarSubtitleLine(
     val status =
         when (subtitleAccessory) {
             is OpenCodeTopBarSubtitleAccessory.StatusDot -> subtitleAccessory.status
-            null -> null
+            // Drawn by TopBarQuietTitleBlock, never as a second line here.
+            is OpenCodeTopBarSubtitleAccessory.QuietStatus, null -> null
         }
     val letter = subtitleLeading as? OpenCodeTopBarSubtitleLeading.Letter
     val worktree = subtitleLeading is OpenCodeTopBarSubtitleLeading.Worktree
@@ -428,7 +585,7 @@ private fun titleBlockAccessibilityLabel(
     when (subtitleAccessory) {
         is OpenCodeTopBarSubtitleAccessory.StatusDot ->
             parts += subtitleAccessory.status.accessibilityLabel()
-        null -> Unit
+        is OpenCodeTopBarSubtitleAccessory.QuietStatus, null -> Unit
     }
     return if (parts.isEmpty()) title else parts.joinToString(prefix = "$title, ", separator = ", ")
 }
@@ -469,8 +626,16 @@ private fun LeadingControl(leading: OpenCodeTopBarLeading) {
 }
 
 @Composable
-private fun TrailingActions(actions: List<OpenCodeTopBarAction>) {
+private fun TrailingActions(
+    actions: List<OpenCodeTopBarAction>,
+    style: OpenCodeTopBarActionStyle,
+) {
     if (actions.isEmpty()) return
+    val contrast =
+        when (style) {
+            OpenCodeTopBarActionStyle.Outlined -> OpenCodeButtonContrast.Low
+            OpenCodeTopBarActionStyle.Quiet -> OpenCodeButtonContrast.Quiet
+        }
 
     Row(
         horizontalArrangement = Arrangement.spacedBy(TopBarItemSpacing),
@@ -482,14 +647,14 @@ private fun TrailingActions(actions: List<OpenCodeTopBarAction>) {
                     OpenCodeButton(
                         variant = OpenCodeButtonVariant.IconCircle(action.imageVector, action.contentDescription),
                         enabled = action.enabled,
-                        contrast = OpenCodeButtonContrast.Low,
+                        contrast = contrast,
                         onClick = action.onClick,
                     )
                 is OpenCodeTopBarAction.Label ->
                     OpenCodeButton(
                         variant = OpenCodeButtonVariant.CompactText(action.title),
                         enabled = action.enabled,
-                        contrast = OpenCodeButtonContrast.Low,
+                        contrast = contrast,
                         onClick = action.onClick,
                     )
                 is OpenCodeTopBarAction.Paste -> {
@@ -497,7 +662,7 @@ private fun TrailingActions(actions: List<OpenCodeTopBarAction>) {
                     OpenCodeButton(
                         variant = OpenCodeButtonVariant.IconCircle(OpenCodeIcons.ContentPaste, action.contentDescription),
                         enabled = action.enabled,
-                        contrast = OpenCodeButtonContrast.Low,
+                        contrast = contrast,
                         onClick = { context.clipboardText()?.let(action.onPaste) },
                     )
                 }

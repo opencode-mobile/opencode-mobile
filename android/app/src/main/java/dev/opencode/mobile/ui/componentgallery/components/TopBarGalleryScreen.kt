@@ -19,6 +19,7 @@ import dev.opencode.mobile.ui.components.OpenCodeChoiceBadge
 import dev.opencode.mobile.ui.components.OpenCodeSessionConnectionStatus
 import dev.opencode.mobile.ui.components.OpenCodeTopBar
 import dev.opencode.mobile.ui.components.OpenCodeTopBarAction
+import dev.opencode.mobile.ui.components.OpenCodeTopBarActionStyle
 import dev.opencode.mobile.ui.components.OpenCodeTopBarLeading
 import dev.opencode.mobile.ui.components.OpenCodeTopBarSubtitleAccessory
 import dev.opencode.mobile.ui.components.OpenCodeTopBarSubtitleLeading
@@ -49,6 +50,7 @@ fun TopBarGalleryScreen(modifier: Modifier = Modifier) {
     var statusName by rememberSaveable { mutableStateOf(OpenCodeSessionConnectionStatus.Live.name) }
     var actionsEnabled by rememberSaveable { mutableStateOf(true) }
     var titleSwitcher by rememberSaveable { mutableStateOf(false) }
+    var quiet by rememberSaveable { mutableStateOf(false) }
     var titleMenuExpanded by rememberSaveable { mutableStateOf(false) }
 
     val leadingSelection =
@@ -81,7 +83,9 @@ fun TopBarGalleryScreen(modifier: Modifier = Modifier) {
         runCatching { OpenCodeSessionConnectionStatus.valueOf(statusName) }
             .getOrDefault(OpenCodeSessionConnectionStatus.Live)
     val subtitleAccessory =
-        if (showStatusDot || showProjectMeta || showWorktreeCheckout) {
+        if (quiet) {
+            OpenCodeTopBarSubtitleAccessory.QuietStatus(connectionStatus)
+        } else if (showStatusDot || showProjectMeta || showWorktreeCheckout) {
             OpenCodeTopBarSubtitleAccessory.StatusDot(connectionStatus)
         } else {
             null
@@ -169,6 +173,7 @@ fun TopBarGalleryScreen(modifier: Modifier = Modifier) {
                     selected = showWorktreeCheckout,
                     onClick = { showWorktreeCheckout = !showWorktreeCheckout },
                 )
+                OpenCodeChoiceBadge(label = "Quiet", selected = quiet, onClick = { quiet = !quiet })
                 OpenCodeChoiceBadge(label = "Divider", selected = showDivider, onClick = { showDivider = !showDivider })
                 OpenCodeChoiceBadge(
                     label = "Actions enabled",
@@ -182,7 +187,7 @@ fun TopBarGalleryScreen(modifier: Modifier = Modifier) {
                 )
             }
 
-            if (showStatusDot || showProjectMeta || showWorktreeCheckout) {
+            if (quiet || showStatusDot || showProjectMeta || showWorktreeCheckout) {
                 ControlGroup(title = "Connection") {
                     OpenCodeSessionConnectionStatus.entries.forEach { option ->
                         OpenCodeChoiceBadge(
@@ -216,6 +221,7 @@ fun TopBarGalleryScreen(modifier: Modifier = Modifier) {
                     null
                 },
             titleMenuExpanded = titleMenuExpanded,
+            actionStyle = if (quiet) OpenCodeTopBarActionStyle.Quiet else OpenCodeTopBarActionStyle.Outlined,
             leading = leading,
             actions = actions,
             showDivider = showDivider,

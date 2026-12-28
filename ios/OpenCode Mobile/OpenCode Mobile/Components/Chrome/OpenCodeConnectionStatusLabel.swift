@@ -44,7 +44,7 @@ extension OpenCodeSessionConnectionStatus {
     }
 }
 
-private extension OpenCodeSessionConnectionStatus {
+extension OpenCodeSessionConnectionStatus {
     var dotColor: Color {
         switch self {
         case .live:
