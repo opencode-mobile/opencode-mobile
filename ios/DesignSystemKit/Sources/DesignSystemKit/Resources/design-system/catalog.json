@@ -366,9 +366,10 @@
       "extends": "textInput",
       "variants": { "shape": ["field", "chip"] },
       "states": ["empty", "filled", "open", "disabled", "error"],
-      "content": ["value", "placeholder", "options"],
+      "content": ["value", "placeholder", "options", "leading"],
       "style": {
-        "indicator": { "options": ["chevron", "caret", "arrows"], "default": "chevron" }
+        "indicator": { "options": ["chevron", "caret", "arrows"], "default": "chevron" },
+        "indicatorColor": { "options": ["muted", "accent"], "default": "muted", "note": "`muted` is `textMuted`, and the words' own colour in a chip" }
       } },
     { "id": "picker", "title": "Picker", "group": "inputs", "wave": 2,
       "summary": "One choice from a list shown in place, as rows or as a wheel.",
@@ -683,9 +684,9 @@
       } },
     { "id": "carousel", "title": "Carousel", "group": "data", "wave": 2,
       "summary": "Pages or cards the user swipes through sideways.",
-      "variants": { "kind": ["paged", "peek"], "indicator": ["below", "over"] },
+      "variants": { "kind": ["paged", "peek"], "indicator": ["below", "over"], "heights": ["own", "equal"] },
       "states": ["enabled"],
-      "content": ["pages", "itemWidth"],
+      "content": ["pages", "itemWidth", "itemHeight"],
       "style": {
         "gap": { "type": "space", "default": "md" }
       } },

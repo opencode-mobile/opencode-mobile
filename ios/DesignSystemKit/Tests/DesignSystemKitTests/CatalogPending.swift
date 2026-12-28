@@ -19,12 +19,16 @@ enum CatalogPending {
         "listItem.tone: faint",
         "listItem.tone: link",
         "mediaTile.badgePlace: topStart",
+        "carousel.heights: own",
+        "carousel.heights: equal",
     ]
     static let content: Set<String> = [
         "miniPlayer.tint",
         "mediaHeader.tint",
         "button.leadingDot",
         "chips.leadingDot",
+        "select.leading",
+        "carousel.itemHeight",
     ]
     static let settings: Set<String> = [
         "mediaHeader.actionGlyph",
@@ -66,6 +70,7 @@ enum CatalogPending {
         "codeInput.dotColor",
         "tabBar.selectedGlyphColor",
         "textInput.focusColor",
+        "select.indicatorColor",
     ]
     /// New words of a setting that is read already.
     static let settingValues: Set<String> = [

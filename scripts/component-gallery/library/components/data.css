@@ -115,6 +115,12 @@
 .ds-carousel-row { --room: calc(var(--ds-focus-width) + var(--ds-focus-offset)); display: flex; align-items: flex-start; gap: var(--ds-carousel-gap); margin: calc(var(--room) * -1); padding: var(--room); scroll-padding-inline: var(--room); overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
 .ds-root .ds-carousel-row:focus-visible { outline-offset: calc(var(--ds-focus-width) * -1); }
 .ds-carousel-item { flex: none; inline-size: var(--item); max-inline-size: 100%; min-inline-size: 0; scroll-snap-align: start; }
+/* Every item as tall as the tallest, its content at the top. */
+.ds-carousel[data-heights="equal"] > .ds-carousel-row { align-items: stretch; }
+.ds-carousel[data-heights="equal"] .ds-carousel-item { display: grid; min-block-size: var(--tall, 0); }
+/* An item keeps to its own place, or two neighbours would touch. */
+.ds-root .ds-carousel-item > :is(.ds-card, .ds-surface) { margin-inline: 0; inline-size: 100%; }
+.ds-carousel[data-heights="equal"] .ds-carousel-item > :is(.ds-card, .ds-surface) { align-content: start; block-size: 100%; }
 .ds-carousel > .ds-pageIndicator { justify-self: center; }
 .ds-carousel[data-kind="paged"][data-indicator="over"] > .ds-carousel-row { grid-area: 1 / 1; }
 .ds-carousel[data-kind="paged"][data-indicator="over"] > .ds-onPicture-pill { grid-area: 1 / 1; place-self: end center; position: relative; margin-block-end: calc(var(--ds-space-sm) + var(--under, 0px)); pointer-events: none; }

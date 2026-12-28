@@ -23,6 +23,8 @@ internal object CatalogPending {
             "listItem.tone: faint",
             "listItem.tone: link",
             "mediaTile.badgePlace: topStart",
+            "carousel.heights: own",
+            "carousel.heights: equal",
         )
 
     val content =
@@ -31,6 +33,8 @@ internal object CatalogPending {
             "mediaHeader.tint",
             "button.leadingDot",
             "chips.leadingDot",
+            "select.leading",
+            "carousel.itemHeight",
         )
 
     val settings =
@@ -75,6 +79,7 @@ internal object CatalogPending {
             "codeInput.dotColor",
             "tabBar.selectedGlyphColor",
             "textInput.focusColor",
+            "select.indicatorColor",
         )
 
     /** New words of a setting that is read already. No test here sees them: whoever draws one takes it off by hand. */

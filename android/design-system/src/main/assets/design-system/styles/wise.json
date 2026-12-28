@@ -119,7 +119,7 @@
     "segmentedControl": { "radius": "full", "indicator": "raised", "track": "sunken", "stroke": "none", "height": "controlMd", "text": "label" },
     "slider": { "track": "slim", "radius": "full", "thumb": "round", "stroke": "none", "color": "accent" },
     "stepper": { "radius": "full", "stroke": "none", "fill": "tonal", "height": "controlLg" },
-    "select": { "indicator": "chevron" },
+    "select": { "indicator": "chevron", "indicatorColor": "accent" },
     "picker": { "selection": "check", "container": "plain", "radius": "md", "rowHeight": "row", "padY": "lg", "titleText": "bodyStrong" },
     "dateTimePicker": { "radius": "full", "selection": "fill", "color": "primary", "today": "outline", "rangeFill": "accentSoft", "titleText": "bodyStrong" },
     "chips": { "radius": "full", "stroke": "none", "fill": "ghost", "selectedFill": "neutral", "height": "controlMd", "text": "label", "gap": "sm" },

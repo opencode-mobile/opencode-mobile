@@ -163,7 +163,12 @@
 .ds-select-value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: start; }
 .ds-select[data-shape="field"][data-filled="false"] .ds-select-value { color: var(--ds-ink-textFaint); }
 .ds-select-indicator { display: grid; flex: none; }
+.ds-select-leading { display: grid; place-items: center; flex: none; }
+.ds-root .ds-select-leading > :is(.ds-avatar, .ds-image) { inline-size: var(--ds-size-iconLg); block-size: var(--ds-size-iconLg); min-inline-size: 0; }
+/* A round mark stands as far from the chip's end as from its top. */
+.ds-chip:has(> .ds-select-leading > .ds-avatar) { padding-inline-start: var(--ds-space-sm); gap: var(--ds-space-sm); }
 .ds-field .ds-select-indicator { color: var(--ds-ink-textMuted); }
+.ds-root .ds-select[data-set-indicator-color="accent"] .ds-select-indicator { color: var(--ds-ink-accentText); }
 .ds-select[data-set-indicator="arrows"] .ds-glyph { margin-block: calc(var(--ds-size-iconSm) * -0.18); }
 .ds-select-caret { width: calc(var(--ds-size-iconSm) * 0.7); height: calc(var(--ds-size-iconSm) * 0.42); background: currentColor; clip-path: polygon(0 0, 100% 0, 50% 100%); }
 .ds-root .ds-chip.ds-select-trigger[aria-invalid="true"] { border: max(var(--ds-box-stroke), var(--ds-stroke-thin)) solid var(--ds-color-danger); }
