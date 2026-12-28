@@ -127,6 +127,7 @@
   "looks": {
     "avatar": {
       "traderepublic.help": { "fill": "link" },
+      "traderepublic.more": { "fill": "tonal" },
       "quiet": { "fill": "muted" }
     },
     "card": {

@@ -153,7 +153,7 @@
           pages(ctx, false),
           ctx.render("pageHeader", { eyebrow: "Just you", glyph: "", title: "Odile Marsh", subtitle: "" }),
           carousel(ctx, grown(128), "Yours", [
-            small("Rowing with", ctx.render("avatarGroup", { size: "tiny", avatars: [{ initials: "O", name: "Odile" }, { look: "quiet", content: "icon", glyph: "plus", name: "Add someone" }] })),
+            small("Rowing with", ctx.render("avatarGroup", { size: "tiny", avatars: [{ initials: "O", name: "Odile" }, { look: "traderepublic.more", content: "icon", glyph: "plus", name: "Add someone" }] })),
             small("Next supper", text(ctx, "bodyStrong", "Pea soup")),
             small("Postcards", ctx.render("avatar", { look: "quiet", size: "tiny", content: "icon", glyph: "mail", accessibilityLabel: "" })),
           ], { heights: "equal", itemHeight: 103 }),
