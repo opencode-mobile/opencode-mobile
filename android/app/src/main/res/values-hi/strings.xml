@@ -883,6 +883,40 @@
     <string name="timeline_step_skill_named">स्किल %1$s</string>
     <string name="timeline_step_thought_duration">विचार · %1$s</string>
     <string name="timeline_step_tool_named">%1$s %2$s</string>
+    <string name="timeline_minimal_edited_named">%1$s संपादित की गई</string>
+    <plurals name="timeline_minimal_edited_count">
+        <item quantity="one">%1$d फ़ाइल संपादित की गई</item>
+        <item quantity="other">%1$d फ़ाइलें संपादित की गईं</item>
+    </plurals>
+    <plurals name="timeline_minimal_ran_count">
+        <item quantity="one">%1$d कमांड चलाई गई</item>
+        <item quantity="other">%1$d कमांड चलाई गईं</item>
+    </plurals>
+    <string name="timeline_minimal_used_named">%1$s का उपयोग किया गया</string>
+    <plurals name="timeline_minimal_used_agents_count">
+        <item quantity="one">%1$d एजेंट का उपयोग किया गया</item>
+        <item quantity="other">%1$d एजेंटों का उपयोग किया गया</item>
+    </plurals>
+    <string name="timeline_minimal_read_named">%1$s पढ़ी गई</string>
+    <plurals name="timeline_minimal_read_count">
+        <item quantity="one">%1$d फ़ाइल पढ़ी गई</item>
+        <item quantity="other">%1$d फ़ाइलें पढ़ी गईं</item>
+    </plurals>
+    <string name="timeline_minimal_searched_named">%1$s खोजा गया</string>
+    <plurals name="timeline_minimal_searched_count">
+        <item quantity="one">%1$d बार खोजा गया</item>
+        <item quantity="other">%1$d बार खोजा गया</item>
+    </plurals>
+    <string name="timeline_minimal_fetched_named">%1$s लाया गया</string>
+    <plurals name="timeline_minimal_fetched_count">
+        <item quantity="one">%1$d पेज लाया गया</item>
+        <item quantity="other">%1$d पेज लाए गए</item>
+    </plurals>
+    <plurals name="timeline_minimal_used_tools_count">
+        <item quantity="one">%1$d टूल का उपयोग किया गया</item>
+        <item quantity="other">%1$d टूल का उपयोग किया गया</item>
+    </plurals>
+    <string name="timeline_minimal_child_running">%1$s: %2$s</string>
     <string name="timeline_explore_title">खोजबीन की — %1$s</string>
     <string name="timeline_list_separator">%1$s · %2$s</string>
     <string name="timeline_role_you">आप</string>
@@ -1119,6 +1153,8 @@
     <string name="session_chat_sheet_timeline_style_picker_step_rail_subtitle">रेल पर हर चरण की एक पंक्ति, एजेंट के काम करते समय लाइव</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_title">एक्टिविटी कार्ड</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_subtitle">चल रहे चरण एक लाइव कार्ड पर, जो बाद में सारांश में सिमट जाता है</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_title">मिनिमल</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_subtitle">चरणों के हर सिलसिले के लिए एक सादी पंक्ति, विवरण बस एक टैप दूर</string>
     <string name="session_chat_sheet_picker_model">मॉडल</string>
     <string name="session_chat_sheet_picker_agent_mode">एजेंट मोड</string>
     <string name="session_chat_sheet_picker_back_to_providers">प्रोवाइडर पर वापस जाएँ</string>
@@ -1283,6 +1319,8 @@
     <string name="settings_timeline_style_step_rail_subtitle">रेल पर हर चरण की एक पंक्ति, एजेंट के काम करते समय लाइव</string>
     <string name="settings_timeline_style_activity_card_title">एक्टिविटी कार्ड</string>
     <string name="settings_timeline_style_activity_card_subtitle">चल रहे चरण एक लाइव कार्ड पर, जो बाद में सारांश में सिमट जाता है</string>
+    <string name="settings_timeline_style_minimal_title">मिनिमल</string>
+    <string name="settings_timeline_style_minimal_subtitle">चरणों के हर सिलसिले के लिए एक सादी पंक्ति, विवरण बस एक टैप दूर</string>
     <string name="settings_follow_up_title">काम के दौरान भेजना</string>
     <string name="settings_follow_up_steer">दिशा दें</string>
     <string name="settings_follow_up_queue">कतार</string>
@@ -1703,6 +1741,10 @@
     <string name="component_composer_model_effort">मॉडल %1$s, रीज़निंग स्तर %2$s</string>
     <string name="component_activity_card_working">काम कर रहा है</string>
     <string name="component_activity_card_opens_activity">%1$s, गतिविधि खोलता है</string>
+    <plurals name="component_activity_line_failed_count">
+        <item quantity="one">%1$d विफल</item>
+        <item quantity="other">%1$d विफल</item>
+    </plurals>
     <string name="component_image_loading_label">%1$s, लोड हो रहा है</string>
     <string name="session_list_dock_new_session">नया सेशन</string>
     <string name="component_composer_always_allows">हमेशा अनुमति: %1$s</string>

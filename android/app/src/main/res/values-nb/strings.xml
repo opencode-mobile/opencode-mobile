@@ -883,6 +883,40 @@
     <string name="timeline_step_skill_named">Skill %1$s</string>
     <string name="timeline_step_thought_duration">Tenkte · %1$s</string>
     <string name="timeline_step_tool_named">%1$s %2$s</string>
+    <string name="timeline_minimal_edited_named">Redigerte %1$s</string>
+    <plurals name="timeline_minimal_edited_count">
+        <item quantity="one">Redigerte %1$d fil</item>
+        <item quantity="other">Redigerte %1$d filer</item>
+    </plurals>
+    <plurals name="timeline_minimal_ran_count">
+        <item quantity="one">Kjørte %1$d kommando</item>
+        <item quantity="other">Kjørte %1$d kommandoer</item>
+    </plurals>
+    <string name="timeline_minimal_used_named">Brukte %1$s</string>
+    <plurals name="timeline_minimal_used_agents_count">
+        <item quantity="one">Brukte %1$d agent</item>
+        <item quantity="other">Brukte %1$d agenter</item>
+    </plurals>
+    <string name="timeline_minimal_read_named">Leste %1$s</string>
+    <plurals name="timeline_minimal_read_count">
+        <item quantity="one">Leste %1$d fil</item>
+        <item quantity="other">Leste %1$d filer</item>
+    </plurals>
+    <string name="timeline_minimal_searched_named">Søkte etter %1$s</string>
+    <plurals name="timeline_minimal_searched_count">
+        <item quantity="one">Søkte %1$d gang</item>
+        <item quantity="other">Søkte %1$d ganger</item>
+    </plurals>
+    <string name="timeline_minimal_fetched_named">Hentet %1$s</string>
+    <plurals name="timeline_minimal_fetched_count">
+        <item quantity="one">Hentet %1$d side</item>
+        <item quantity="other">Hentet %1$d sider</item>
+    </plurals>
+    <plurals name="timeline_minimal_used_tools_count">
+        <item quantity="one">Brukte %1$d verktøy</item>
+        <item quantity="other">Brukte %1$d verktøy</item>
+    </plurals>
+    <string name="timeline_minimal_child_running">%1$s: %2$s</string>
     <string name="timeline_explore_title">Utforsket — %1$s</string>
     <string name="timeline_list_separator">%1$s · %2$s</string>
     <string name="timeline_role_you">Du</string>
@@ -1119,6 +1153,8 @@
     <string name="session_chat_sheet_timeline_style_picker_step_rail_subtitle">Én linje per steg på en skinne, live mens agenten jobber</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_title">Aktivitetskort</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_subtitle">Pågående steg på ett live-kort som foldes sammen til en oppsummering</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_title">Minimal</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_subtitle">Én diskret linje for hver rekke med steg, med detaljene ett trykk unna</string>
     <string name="session_chat_sheet_picker_model">Modell</string>
     <string name="session_chat_sheet_picker_agent_mode">Agentmodus</string>
     <string name="session_chat_sheet_picker_back_to_providers">Tilbake til leverandører</string>
@@ -1283,6 +1319,8 @@
     <string name="settings_timeline_style_step_rail_subtitle">Én linje per steg på en skinne, live mens agenten jobber</string>
     <string name="settings_timeline_style_activity_card_title">Aktivitetskort</string>
     <string name="settings_timeline_style_activity_card_subtitle">Pågående steg på ett live-kort som foldes sammen til en oppsummering</string>
+    <string name="settings_timeline_style_minimal_title">Minimal</string>
+    <string name="settings_timeline_style_minimal_subtitle">Én diskret linje for hver rekke med steg, med detaljene ett trykk unna</string>
     <string name="settings_follow_up_title">Sending mens den jobber</string>
     <string name="settings_follow_up_steer">Styr</string>
     <string name="settings_follow_up_queue">Kø</string>
@@ -1703,6 +1741,10 @@
     <string name="component_composer_model_effort">Modell %1$s, innsats %2$s</string>
     <string name="component_activity_card_working">Jobber</string>
     <string name="component_activity_card_opens_activity">%1$s, åpner aktivitet</string>
+    <plurals name="component_activity_line_failed_count">
+        <item quantity="one">%1$d mislyktes</item>
+        <item quantity="other">%1$d mislyktes</item>
+    </plurals>
     <string name="component_image_loading_label">%1$s, laster</string>
     <string name="session_list_dock_new_session">Ny sesjon</string>
     <string name="component_composer_always_allows">Tillater alltid: %1$s</string>

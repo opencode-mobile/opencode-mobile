@@ -80,6 +80,7 @@ import dev.opencode.mobile.ui.componentgallery.components.ActionBarGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.ActionPillGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.ActionTileGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.ActivityCardGalleryScreen
+import dev.opencode.mobile.ui.componentgallery.components.ActivityLineGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.AssistantMessageGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.AttachmentGalleryScreen
 import dev.opencode.mobile.ui.componentgallery.components.BackgroundWorkPillGalleryScreen
@@ -1161,6 +1162,7 @@ fun MainNavigation(appCovered: Boolean = false) {
                                                         ComponentGalleryEntryId.ShellRow -> ShellRowGalleryScreen()
                                                         ComponentGalleryEntryId.StepRail -> StepRailGalleryScreen()
                                                         ComponentGalleryEntryId.ActivityCard -> ActivityCardGalleryScreen()
+                                                        ComponentGalleryEntryId.ActivityLine -> ActivityLineGalleryScreen()
                                                         ComponentGalleryEntryId.WorkingIndicator ->
                                                             WorkingIndicatorGalleryScreen()
                                                         ComponentGalleryEntryId.ReasoningRow -> ReasoningRowGalleryScreen()

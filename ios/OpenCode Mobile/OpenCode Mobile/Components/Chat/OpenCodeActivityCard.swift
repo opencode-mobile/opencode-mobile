@@ -545,6 +545,8 @@ struct OpenCodeActivityChevron: View {
         case sheet
         case card
         case cardFooter
+        /// After an Activity Line's text.
+        case line
     }
 
     var placement: Placement = .sheet
@@ -560,6 +562,7 @@ struct OpenCodeActivityChevron: View {
         case .sheet: OpenCodeColors.textWeaker
         case .card: OpenCodeColors.iconBase
         case .cardFooter: OpenCodeColors.textBase
+        case .line: OpenCodeColors.textWeak
         }
     }
 }

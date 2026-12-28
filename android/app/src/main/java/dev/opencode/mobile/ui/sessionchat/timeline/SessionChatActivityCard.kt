@@ -288,7 +288,7 @@ object SessionChatActivityCard {
     private fun startedAtMs(steps: List<SessionChatStep>): Long? = steps.mapNotNull { it.startedAtMs }.minOrNull()
 
     /** A child session step's title is its agent name (server content). */
-    private fun agentName(step: SessionChatStep): String =
+    internal fun agentName(step: SessionChatStep): String =
         (step.childSession?.agent ?: (step.title as? UiText.Verbatim)?.value.orEmpty()).replaceFirstChar { it.uppercase() }
 
     private fun childAction(

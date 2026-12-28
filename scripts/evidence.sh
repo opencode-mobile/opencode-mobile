@@ -10,7 +10,7 @@
 # the last run's in .snapshot-evidence/screens/: <platform>-<screen>-<light|dark>.png,
 # one combined <screen>.png per screen, and comment.md for the pull request.
 #
-# To add a screen, add its steps to scripts/evidence/screens.json: tap, scroll or wait
+# To add a screen, add its steps to scripts/evidence/screens.json: tap, scroll, scrollUp or wait
 # for a text or accessibility label, then the text that shows it is ready. Write
 # {"ios": "...", "android": "..."} where the two differ. Nothing goes into the apps.
 set -euo pipefail

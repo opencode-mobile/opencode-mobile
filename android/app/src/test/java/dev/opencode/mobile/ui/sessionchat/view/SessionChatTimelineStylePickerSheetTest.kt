@@ -23,16 +23,17 @@ class SessionChatTimelineStylePickerSheetTest {
                 SessionChatTimelineStyle.ActivityCard to OpenCodeTagTone.Accent,
                 SessionChatTimelineStyle.Standard to OpenCodeTagTone.Neutral,
                 SessionChatTimelineStyle.StepRail to OpenCodeTagTone.Neutral,
+                SessionChatTimelineStyle.Minimal to OpenCodeTagTone.Neutral,
             ),
             options.map { it.style to it.tagTone },
         )
-        assertEquals(SessionChatTimelineStyleOption.CURRENT_TAG, options.last().tag)
+        assertEquals(SessionChatTimelineStyleOption.CURRENT_TAG, options.first { it.style == SessionChatTimelineStyle.StepRail }.tag)
     }
 
     @Test
     fun pickerText_namesEachStyleAndTag() {
         assertEquals(
-            listOf("Standard", "Step Rail", "Activity Card"),
+            listOf("Standard", "Step Rail", "Activity Card", "Minimal"),
             SessionChatTimelineStyle.entries.map { UiText.resource(it.pickerTitle).english() },
         )
         assertEquals(
@@ -45,7 +46,7 @@ class SessionChatTimelineStylePickerSheetTest {
                 current = SessionChatTimelineStyle.StepRail,
             )
         assertEquals(
-            listOf("Recommended", null, "Current"),
+            listOf("Recommended", null, "Current", null),
             options.map { option -> option.tagText?.let { UiText.resource(it).english() } },
         )
     }
@@ -57,6 +58,7 @@ class SessionChatTimelineStylePickerSheetTest {
                 OpenCodeSkeletonIllustrationTopic.TimelineStandard,
                 OpenCodeSkeletonIllustrationTopic.TimelineStepRail,
                 OpenCodeSkeletonIllustrationTopic.TimelineActivityCard,
+                OpenCodeSkeletonIllustrationTopic.TimelineMinimal,
             ),
             SessionChatTimelineStyle.entries.map { it.illustrationTopic },
         )

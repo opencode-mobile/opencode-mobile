@@ -6155,6 +6155,40 @@ struct SessionChatViewModelTests {
         #expect(preferences.timelineStyle == .stepRail)
     }
 
+    @Test func minimalStyle_redrawsTheOpenTimelinesRunsAsLines() async throws {
+        let preferences = SessionChatDisplayPreferences.shared
+        preferences.clear()
+        defer { preferences.clear() }
+        preferences.setTimelineStyle(.activityCard)
+        let repository = FakeMessageRepository(messages: [
+            Message(id: "msg-1", role: .user, text: "Run the tests", model: nil, mode: nil, sentAtEpochMs: nil),
+            Message(
+                id: "msg-2",
+                role: .assistant,
+                text: "",
+                parts: [.tool(ToolPart(id: "p1", toolName: "bash", status: .completed, input: ["command": .string("npm test")]))],
+                model: nil,
+                mode: nil,
+                sentAtEpochMs: nil
+            ),
+        ])
+        let viewModel = makeViewModel(messageRepository: repository)
+        await viewModel.loadMessages()
+        defer { viewModel.stopObserving() }
+        func run() -> SessionChatActivityCardBlock? {
+            guard case .activityCard(_, let card)? = viewModel.uiState.messages.last?.blocks.last else { return nil }
+            return card
+        }
+        await waitUntil { run() != nil }
+        #expect(run()?.style == .card)
+
+        preferences.setTimelineStyle(.minimal)
+
+        await waitUntil { run()?.style == .minimal }
+        #expect(run()?.id == "ac:p1")
+        #expect(run()?.style == .minimal)
+    }
+
     @Test func timelineStylePicker_dismissStoresActivityCard() async throws {
         let preferences = SessionChatDisplayPreferences.shared
         preferences.clear()

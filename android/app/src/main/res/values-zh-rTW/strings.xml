@@ -833,6 +833,33 @@
     <string name="timeline_step_skill_named">技能 %1$s</string>
     <string name="timeline_step_thought_duration">思考 · %1$s</string>
     <string name="timeline_step_tool_named">%1$s %2$s</string>
+    <string name="timeline_minimal_edited_named">已編輯 %1$s</string>
+    <plurals name="timeline_minimal_edited_count">
+        <item quantity="other">已編輯 %1$d 個檔案</item>
+    </plurals>
+    <plurals name="timeline_minimal_ran_count">
+        <item quantity="other">已執行 %1$d 個命令</item>
+    </plurals>
+    <string name="timeline_minimal_used_named">已使用 %1$s</string>
+    <plurals name="timeline_minimal_used_agents_count">
+        <item quantity="other">已使用 %1$d 個代理程式</item>
+    </plurals>
+    <string name="timeline_minimal_read_named">已讀取 %1$s</string>
+    <plurals name="timeline_minimal_read_count">
+        <item quantity="other">已讀取 %1$d 個檔案</item>
+    </plurals>
+    <string name="timeline_minimal_searched_named">已搜尋 %1$s</string>
+    <plurals name="timeline_minimal_searched_count">
+        <item quantity="other">已搜尋 %1$d 次</item>
+    </plurals>
+    <string name="timeline_minimal_fetched_named">已擷取 %1$s</string>
+    <plurals name="timeline_minimal_fetched_count">
+        <item quantity="other">已擷取 %1$d 個網頁</item>
+    </plurals>
+    <plurals name="timeline_minimal_used_tools_count">
+        <item quantity="other">已使用 %1$d 個工具</item>
+    </plurals>
+    <string name="timeline_minimal_child_running">%1$s：%2$s</string>
     <string name="timeline_explore_title">已探索 — %1$s</string>
     <string name="timeline_list_separator">%1$s · %2$s</string>
     <string name="timeline_role_you">你</string>
@@ -1059,6 +1086,8 @@
     <string name="session_chat_sheet_timeline_style_picker_step_rail_subtitle">每個步驟一行排在軌道上，代理程式作業時即時更新</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_title">活動卡片</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_subtitle">執行中的步驟集中在一張即時卡片，完成後收合成摘要</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_title">極簡</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_subtitle">每組連續步驟只佔簡潔的一行，點一下即可查看詳細資訊</string>
     <string name="session_chat_sheet_picker_model">模型</string>
     <string name="session_chat_sheet_picker_agent_mode">代理程式模式</string>
     <string name="session_chat_sheet_picker_back_to_providers">返回提供者</string>
@@ -1212,6 +1241,8 @@
     <string name="settings_timeline_style_step_rail_subtitle">每個步驟一行排在軌道上，代理程式作業時即時更新</string>
     <string name="settings_timeline_style_activity_card_title">活動卡片</string>
     <string name="settings_timeline_style_activity_card_subtitle">執行中的步驟集中在一張即時卡片，完成後收合成摘要</string>
+    <string name="settings_timeline_style_minimal_title">極簡</string>
+    <string name="settings_timeline_style_minimal_subtitle">每組連續步驟只佔簡潔的一行，點一下即可查看詳細資訊</string>
     <string name="settings_follow_up_title">執行中傳送</string>
     <string name="settings_follow_up_steer">引導</string>
     <string name="settings_follow_up_queue">佇列</string>
@@ -1612,6 +1643,9 @@
     <string name="component_composer_model_effort">模型 %1$s，強度 %2$s</string>
     <string name="component_activity_card_working">處理中</string>
     <string name="component_activity_card_opens_activity">%1$s，開啟活動</string>
+    <plurals name="component_activity_line_failed_count">
+        <item quantity="other">%1$d 個失敗</item>
+    </plurals>
     <string name="component_image_loading_label">%1$s，載入中</string>
     <string name="session_list_dock_new_session">新增工作階段</string>
     <string name="component_composer_always_allows">一律允許：%1$s</string>

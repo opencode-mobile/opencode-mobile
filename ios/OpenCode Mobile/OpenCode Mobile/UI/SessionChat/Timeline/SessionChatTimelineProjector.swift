@@ -518,7 +518,7 @@ nonisolated enum SessionChatTimelineProjector {
                         "\($0.id)/\($0.status.rawValue)/\($0.isBranch)/\($0.detail != nil)/\($0.card?.declineNote != nil)/\($0.additions ?? -1)/\($0.deletions ?? -1)"
                     }.joined(separator: ",")
             case .activityCard(let id, let card):
-                "ac:\(id):"
+                "ac:\(id):\(card.style.rawValue):"
                     + card.steps.map {
                         "\($0.id)/\($0.status.rawValue)/\($0.additions ?? -1)/\($0.deletions ?? -1)"
                     }.joined(separator: ",")

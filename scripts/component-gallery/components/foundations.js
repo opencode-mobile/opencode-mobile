@@ -191,7 +191,7 @@
 
   /* ---------- Skeleton Illustration ---------- */
 
-  const SK_TOPICS = ["unofficial", "connectForm", "sessionsLive", "timelineStandard", "timelineStepRail", "timelineActivityCard", "recentsHome"];
+  const SK_TOPICS = ["unofficial", "connectForm", "sessionsLive", "timelineStandard", "timelineStepRail", "timelineActivityCard", "timelineMinimal", "recentsHome"];
   const v = (t) => `var(--${t})`;
   const rr = (x, y, w, h, r, style) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" ry="${r}" style="${style}"/>`;
   const fillS = (t, a) => `fill:${v(t)}${a != null ? `;fill-opacity:${a}` : ""}`;
@@ -260,6 +260,11 @@
         + (pf === "ios" ? "" : divider)
         + circle(80, 158, 4, fillS("interactive")) + bar(90, 155, 30, 6, "text-base") + bar(126, 155, 84, 6) + chevron("256,154 260,158 256,162");
     },
+    timelineMinimal: () => frame() + userBubble() + bar(64, 62, 196, 7) + bar(64, 75, 120, 7)
+      + bar(64, 97, 88, 5, "text-weaker") + chevron("159,96 162.5,99.5 159,103")
+      + bar(64, 118, 176, 7) + bar(64, 131, 204, 7)
+      + spot(58, 145, 160, 22, 6) + bar(66, 153.5, 126, 5, "text-base") + chevron("200,152.5 203.5,156 200,159.5")
+      + bar(64, 178, 150, 7),
     recentsHome: (pf) => frame() + bar(64, 28, 70, 10) + circle(70, 47, 3, fillS("success")) + bar(78, 44.5, 22, 5)
       + spot(60, 58, 216, 78) + avatar(80, 75, true, pf) + bar(100, 67, 104, 7, "text-base") + bar(100, 80, 70, 5)
       + rr(222, 66, 44, 18, 9, fillS("surface-interactive-weak")) + skText("Running", 244, 75, 10, "text-interactive-base")
@@ -315,7 +320,7 @@
       id: "skeleton-illustration", layout: "scroll",
       params: [sel("topic", ["all", ...SK_TOPICS])],
       tokens: [["design", "336 × 186"], ["gallery.height", 176], ["gallery.cornerRadius", 20], ["gallery.border", "1 border-weaker-base"], ["frame", "48,14 240×210 r18"], ["card.cornerRadius", 10], ["glow", "interactive 12%, outset 6"], ["label", "11 bold, fixed size"]],
-      spec: "## Intent\nDecorative wireframes that explain a feature, Timeline Style or Home style in onboarding and pickers.\n\n## Public API\n`topic`, one of seven values.\n\n## Behavior\nEach drawing uses a 336 × 186 design space, scaled to fit and centered. The phone frame runs past the bottom edge and is clipped. Labels stay at a fixed design size and ignore text scaling. The illustration is hidden from accessibility.",
+      spec: "## Intent\nDecorative wireframes that explain a feature, Timeline Style or Home style in onboarding and pickers.\n\n## Public API\n`topic`, one of eight values.\n\n## Behavior\nEach drawing uses a 336 × 186 design space, scaled to fit and centered. The phone frame runs past the bottom edge and is clipped. Labels stay at a fixed design size and ignore text scaling. The illustration is hidden from accessibility.",
       source: { ios: "Components/Illustration/OpenCodeSkeletonIllustration.swift", android: "ui/components/illustration/OpenCodeSkeletonIllustration.kt" },
       render: renderSkeleton,
     },

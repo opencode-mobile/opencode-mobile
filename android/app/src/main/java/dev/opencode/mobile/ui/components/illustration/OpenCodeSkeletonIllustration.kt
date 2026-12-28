@@ -53,6 +53,9 @@ enum class OpenCodeSkeletonIllustrationTopic {
     /** Timeline Style picker: one live activity card with a footer band. */
     TimelineActivityCard,
 
+    /** Timeline Style picker: the agent's messages with one lit line of steps between them. */
+    TimelineMinimal,
+
     /** Recents promo (#1238): the recent rows lit, older sessions stacked behind All sessions. */
     RecentsHome,
 }
@@ -110,6 +113,7 @@ fun OpenCodeSkeletonIllustration(
                 OpenCodeSkeletonIllustrationTopic.TimelineStandard -> drawTimelineStandard(colors)
                 OpenCodeSkeletonIllustrationTopic.TimelineStepRail -> drawTimelineStepRail(colors)
                 OpenCodeSkeletonIllustrationTopic.TimelineActivityCard -> drawTimelineActivityCard(colors)
+                OpenCodeSkeletonIllustrationTopic.TimelineMinimal -> drawTimelineMinimal(colors)
                 OpenCodeSkeletonIllustrationTopic.RecentsHome -> drawRecentsHome(colors, textMeasurer, runningLabel)
             }
         }
@@ -389,6 +393,22 @@ private fun DrawScope.drawTimelineActivityCard(colors: SkeletonIllustrationColor
     bar(colors, x = 90f, y = 155f, w = 30f, h = 6f, color = colors.textBase)
     bar(colors, x = 126f, y = 155f, w = 84f, h = 6f)
     chevron(colors, Offset(256f, 154f), Offset(260f, 158f), Offset(256f, 162f))
+}
+
+/** Minimal timeline: the agent's messages, with one lit line of text and a chevron between them. */
+private fun DrawScope.drawTimelineMinimal(colors: SkeletonIllustrationColors) {
+    frame(colors)
+    userBubble(colors)
+    bar(colors, x = 64f, y = 62f, w = 196f, h = 7f)
+    bar(colors, x = 64f, y = 75f, w = 120f, h = 7f)
+    bar(colors, x = 64f, y = 97f, w = 88f, h = 5f, color = colors.textWeaker)
+    chevron(colors, Offset(159f, 96f), Offset(162.5f, 99.5f), Offset(159f, 103f))
+    bar(colors, x = 64f, y = 118f, w = 176f, h = 7f)
+    bar(colors, x = 64f, y = 131f, w = 204f, h = 7f)
+    spotlight(colors, x = 58f, y = 145f, w = 160f, h = 22f, cornerRadius = 6f)
+    bar(colors, x = 66f, y = 153.5f, w = 126f, h = 5f, color = colors.textBase)
+    chevron(colors, Offset(200f, 152.5f), Offset(203.5f, 156f), Offset(200f, 159.5f))
+    bar(colors, x = 64f, y = 178f, w = 150f, h = 7f)
 }
 
 /** The user's message bubble at the top of a Session Chat drawing. */

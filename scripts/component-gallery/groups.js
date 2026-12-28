@@ -19,7 +19,7 @@ window.GROUPS = [
   ] },
   { title: "One-off", hint: "Built for one place in the app", groups: [
     { title: "Home", pages: ["session-list", "session-list-skeleton", "session-list-dock", "reorderable-list", "bottom-fade", "action-bar"] },
-    { title: "Chat timeline", pages: ["message-list", "outgoing-message", "assistant-message", "truncation-row", "link-cards", "message-note", "timeline-notice", "reasoning-row", "tool-call-card", "step-rail", "activity-card", "child-session-row", "image-gallery", "image-viewer"] },
+    { title: "Chat timeline", pages: ["message-list", "outgoing-message", "assistant-message", "truncation-row", "link-cards", "message-note", "timeline-notice", "reasoning-row", "tool-call-card", "step-rail", "activity-card", "activity-line", "child-session-row", "image-gallery", "image-viewer"] },
     { title: "Chat composer", pages: ["session-composer", "composer-suggestion-overlay", "split-button", "action-tile", "keyboard-hint", "drop-overlay", "run-session-in-card"] },
     { title: "Chat pills and panels", pages: ["floating-pill", "background-work-pill", "session-branch-pill", "session-status-bar", "task-row", "shell-row", "session-todo-item", "option-card"] },
     { title: "Files and changes", pages: ["tree-row", "file-tabs", "code-file", "hunk-navigation-pill"] },

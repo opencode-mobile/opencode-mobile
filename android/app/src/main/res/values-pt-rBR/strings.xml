@@ -933,6 +933,47 @@
     <string name="timeline_step_skill_named">Habilidade %1$s</string>
     <string name="timeline_step_thought_duration">Raciocinou · %1$s</string>
     <string name="timeline_step_tool_named">%1$s %2$s</string>
+    <string name="timeline_minimal_edited_named">Editou %1$s</string>
+    <plurals name="timeline_minimal_edited_count">
+        <item quantity="one">Editou %1$d arquivo</item>
+        <item quantity="many">Editou %1$d de arquivos</item>
+        <item quantity="other">Editou %1$d arquivos</item>
+    </plurals>
+    <plurals name="timeline_minimal_ran_count">
+        <item quantity="one">Executou %1$d comando</item>
+        <item quantity="many">Executou %1$d de comandos</item>
+        <item quantity="other">Executou %1$d comandos</item>
+    </plurals>
+    <string name="timeline_minimal_used_named">Usou %1$s</string>
+    <plurals name="timeline_minimal_used_agents_count">
+        <item quantity="one">Usou %1$d agente</item>
+        <item quantity="many">Usou %1$d de agentes</item>
+        <item quantity="other">Usou %1$d agentes</item>
+    </plurals>
+    <string name="timeline_minimal_read_named">Leu %1$s</string>
+    <plurals name="timeline_minimal_read_count">
+        <item quantity="one">Leu %1$d arquivo</item>
+        <item quantity="many">Leu %1$d de arquivos</item>
+        <item quantity="other">Leu %1$d arquivos</item>
+    </plurals>
+    <string name="timeline_minimal_searched_named">Buscou %1$s</string>
+    <plurals name="timeline_minimal_searched_count">
+        <item quantity="one">Buscou %1$d vez</item>
+        <item quantity="many">Buscou %1$d de vezes</item>
+        <item quantity="other">Buscou %1$d vezes</item>
+    </plurals>
+    <string name="timeline_minimal_fetched_named">Obteve %1$s</string>
+    <plurals name="timeline_minimal_fetched_count">
+        <item quantity="one">Obteve %1$d página</item>
+        <item quantity="many">Obteve %1$d de páginas</item>
+        <item quantity="other">Obteve %1$d páginas</item>
+    </plurals>
+    <plurals name="timeline_minimal_used_tools_count">
+        <item quantity="one">Usou %1$d ferramenta</item>
+        <item quantity="many">Usou %1$d de ferramentas</item>
+        <item quantity="other">Usou %1$d ferramentas</item>
+    </plurals>
+    <string name="timeline_minimal_child_running">%1$s: %2$s</string>
     <string name="timeline_explore_title">Explorou — %1$s</string>
     <string name="timeline_list_separator">%1$s · %2$s</string>
     <string name="timeline_role_you">Você</string>
@@ -1179,6 +1220,8 @@
     <string name="session_chat_sheet_timeline_style_picker_step_rail_subtitle">Uma linha por etapa em uma trilha, ao vivo enquanto o agente trabalha</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_title">Cartão de atividade</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_subtitle">Etapas em andamento em um cartão ao vivo que se recolhe em um resumo</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_title">Minimalista</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_subtitle">Uma linha discreta para cada série de etapas, com os detalhes a um toque</string>
     <string name="session_chat_sheet_picker_model">Modelo</string>
     <string name="session_chat_sheet_picker_agent_mode">Modo do agente</string>
     <string name="session_chat_sheet_picker_back_to_providers">Voltar para provedores</string>
@@ -1354,6 +1397,8 @@
     <string name="settings_timeline_style_step_rail_subtitle">Uma linha por etapa em uma trilha, ao vivo enquanto o agente trabalha</string>
     <string name="settings_timeline_style_activity_card_title">Cartão de atividade</string>
     <string name="settings_timeline_style_activity_card_subtitle">Etapas em andamento em um cartão ao vivo que se recolhe em um resumo</string>
+    <string name="settings_timeline_style_minimal_title">Minimalista</string>
+    <string name="settings_timeline_style_minimal_subtitle">Uma linha discreta para cada série de etapas, com os detalhes a um toque</string>
     <string name="settings_follow_up_title">Envio durante o trabalho</string>
     <string name="settings_follow_up_steer">Orientar</string>
     <string name="settings_follow_up_queue">Fila</string>
@@ -1794,6 +1839,11 @@
     <string name="component_composer_model_effort">Modelo %1$s, esforço %2$s</string>
     <string name="component_activity_card_working">Trabalhando</string>
     <string name="component_activity_card_opens_activity">%1$s, abre a atividade</string>
+    <plurals name="component_activity_line_failed_count">
+        <item quantity="one">%1$d falhou</item>
+        <item quantity="many">%1$d falharam</item>
+        <item quantity="other">%1$d falharam</item>
+    </plurals>
     <string name="component_image_loading_label">%1$s, carregando</string>
     <string name="session_list_dock_new_session">Nova sessão</string>
     <string name="component_composer_always_allows">Sempre permite: %1$s</string>

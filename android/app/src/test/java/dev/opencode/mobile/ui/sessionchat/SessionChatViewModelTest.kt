@@ -1,5 +1,6 @@
 package dev.opencode.mobile.ui.sessionchat
 
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.lifecycle.viewModelScope
 import dev.opencode.mobile.R
 import dev.opencode.mobile.domain.command.ClientSlashAction
@@ -1901,6 +1902,36 @@ class SessionChatViewModelTest {
             // A card that is not in the timeline closes at once.
             viewModel.openActivityCard("ac:gone")
             assertEquals(null, viewModel.uiState.value.presentedActivityCard)
+        }
+
+    @Test
+    fun minimalStyle_redrawsTheOpenTimelinesRunsAsLines() =
+        runTest(testDispatcher) {
+            SessionChatDisplayPreferences.updateTimelineStyle(SessionChatTimelineStyle.ActivityCard)
+            val shell = MessagePart.Tool(toolName = "bash", status = ToolStatus.Completed, id = "p1")
+            val repository = FakeMessageRepository()
+            repository.messages =
+                repository.messages + Message(id = "msg-2", role = MessageRole.Assistant, text = "", parts = listOf(shell))
+            val viewModel = createViewModel(repository)
+            viewModel.bind("ses-1", "First", "/repo")
+            advanceUntilIdle()
+
+            fun block() =
+                viewModel.uiState.value.messages
+                    .last()
+                    .blocks
+                    .single()
+            assertTrue("one settled step is a tool card", block() is SessionChatTimelineBlock.ToolCard)
+
+            SessionChatDisplayPreferences.updateTimelineStyle(SessionChatTimelineStyle.Minimal)
+            Snapshot.sendApplyNotifications()
+            advanceUntilIdle()
+            val line = block() as SessionChatTimelineBlock.ActivityCard
+            assertEquals("ac:p1", line.blockID)
+            assertEquals(SessionChatActivityCardStyle.Minimal, line.style)
+
+            viewModel.openActivityCard("ac:p1")
+            assertEquals("a one-step line opens the sheet", "ac:p1", viewModel.uiState.value.presentedActivityCard)
         }
 
     @Test

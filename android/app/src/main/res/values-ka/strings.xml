@@ -883,6 +883,40 @@
     <string name="timeline_step_skill_named">უნარი %1$s</string>
     <string name="timeline_step_thought_duration">მსჯელობა · %1$s</string>
     <string name="timeline_step_tool_named">%1$s %2$s</string>
+    <string name="timeline_minimal_edited_named">რედაქტირებულია %1$s</string>
+    <plurals name="timeline_minimal_edited_count">
+        <item quantity="one">რედაქტირებულია %1$d ფაილი</item>
+        <item quantity="other">რედაქტირებულია %1$d ფაილი</item>
+    </plurals>
+    <plurals name="timeline_minimal_ran_count">
+        <item quantity="one">შესრულდა %1$d ბრძანება</item>
+        <item quantity="other">შესრულდა %1$d ბრძანება</item>
+    </plurals>
+    <string name="timeline_minimal_used_named">გამოყენებულია %1$s</string>
+    <plurals name="timeline_minimal_used_agents_count">
+        <item quantity="one">გამოყენებულია %1$d აგენტი</item>
+        <item quantity="other">გამოყენებულია %1$d აგენტი</item>
+    </plurals>
+    <string name="timeline_minimal_read_named">წაკითხულია %1$s</string>
+    <plurals name="timeline_minimal_read_count">
+        <item quantity="one">წაკითხულია %1$d ფაილი</item>
+        <item quantity="other">წაკითხულია %1$d ფაილი</item>
+    </plurals>
+    <string name="timeline_minimal_searched_named">შესრულდა ძებნა: %1$s</string>
+    <plurals name="timeline_minimal_searched_count">
+        <item quantity="one">შესრულდა %1$d ძებნა</item>
+        <item quantity="other">შესრულდა %1$d ძებნა</item>
+    </plurals>
+    <string name="timeline_minimal_fetched_named">მიღებულია %1$s</string>
+    <plurals name="timeline_minimal_fetched_count">
+        <item quantity="one">მიღებულია %1$d გვერდი</item>
+        <item quantity="other">მიღებულია %1$d გვერდი</item>
+    </plurals>
+    <plurals name="timeline_minimal_used_tools_count">
+        <item quantity="one">გამოყენებულია %1$d ხელსაწყო</item>
+        <item quantity="other">გამოყენებულია %1$d ხელსაწყო</item>
+    </plurals>
+    <string name="timeline_minimal_child_running">%1$s: %2$s</string>
     <string name="timeline_explore_title">შესწავლილია — %1$s</string>
     <string name="timeline_list_separator">%1$s · %2$s</string>
     <string name="timeline_role_you">თქვენ</string>
@@ -1119,6 +1153,8 @@
     <string name="session_chat_sheet_timeline_style_picker_step_rail_subtitle">თითო სტრიქონი თითო ნაბიჯზე, რეალურ დროში, სანამ აგენტი მუშაობს</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_title">აქტივობის ბარათი</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_subtitle">მიმდინარე ნაბიჯები ერთ ცოცხალ ბარათზე, რომელიც შეჯამებად იკეცება</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_title">მინიმალური</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_subtitle">ერთი სადა სტრიქონი ნაბიჯების ყოველ სერიაზე, დეტალები ერთი შეხებით</string>
     <string name="session_chat_sheet_picker_model">მოდელი</string>
     <string name="session_chat_sheet_picker_agent_mode">აგენტის რეჟიმი</string>
     <string name="session_chat_sheet_picker_back_to_providers">უკან პროვაიდერებზე</string>
@@ -1283,6 +1319,8 @@
     <string name="settings_timeline_style_step_rail_subtitle">თითო სტრიქონი თითო ნაბიჯზე, რეალურ დროში, სანამ აგენტი მუშაობს</string>
     <string name="settings_timeline_style_activity_card_title">აქტივობის ბარათი</string>
     <string name="settings_timeline_style_activity_card_subtitle">მიმდინარე ნაბიჯები ერთ ცოცხალ ბარათზე, რომელიც შეჯამებად იკეცება</string>
+    <string name="settings_timeline_style_minimal_title">მინიმალური</string>
+    <string name="settings_timeline_style_minimal_subtitle">ერთი სადა სტრიქონი ნაბიჯების ყოველ სერიაზე, დეტალები ერთი შეხებით</string>
     <string name="settings_follow_up_title">გაგზავნა მუშაობისას</string>
     <string name="settings_follow_up_steer">წარმართვა</string>
     <string name="settings_follow_up_queue">რიგი</string>
@@ -1703,6 +1741,10 @@
     <string name="component_composer_model_effort">მოდელი %1$s, მსჯელობის დონე %2$s</string>
     <string name="component_activity_card_working">მუშაობს</string>
     <string name="component_activity_card_opens_activity">%1$s, ხსნის აქტივობას</string>
+    <plurals name="component_activity_line_failed_count">
+        <item quantity="one">%1$d ვერ შესრულდა</item>
+        <item quantity="other">%1$d ვერ შესრულდა</item>
+    </plurals>
     <string name="component_image_loading_label">%1$s, იტვირთება</string>
     <string name="session_list_dock_new_session">ახალი სესია</string>
     <string name="component_composer_always_allows">ყოველთვის დაუშვებს: %1$s</string>

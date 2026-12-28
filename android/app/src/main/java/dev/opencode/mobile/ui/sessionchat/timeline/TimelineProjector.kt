@@ -411,9 +411,9 @@ object TimelineProjector {
             "${step.kind.ordinal}:${step.status.ordinal}:${step.isBranch}:${step.detail != null}"
         }
 
-    /** Step count and status change the card's running lines, footer and settled line. */
+    /** Style, step count and status change the card's running lines, footer and settled line. */
     private fun activityCardFingerprint(block: SessionChatTimelineBlock.ActivityCard): String =
-        block.steps.joinToString(",") { step -> "${step.kind.ordinal}:${step.status.ordinal}" }
+        block.steps.joinToString(",", prefix = "${block.style}:") { step -> "${step.kind.ordinal}:${step.status.ordinal}" }
 
     private data class LayoutKey(
         val blockCount: Int,

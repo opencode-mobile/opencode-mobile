@@ -833,6 +833,33 @@
     <string name="timeline_step_skill_named">རིག་རྩལ་ %1$s</string>
     <string name="timeline_step_thought_duration">བསམ་ཤེས · %1$s</string>
     <string name="timeline_step_tool_named">%1$s %2$s</string>
+    <string name="timeline_minimal_edited_named">%1$s ཞུན་དག་འབད་ཚར་ཡི</string>
+    <plurals name="timeline_minimal_edited_count">
+        <item quantity="other">ཡིག་སྣོད་ %1$d ཞུན་དག་འབད་ཚར་ཡི</item>
+    </plurals>
+    <plurals name="timeline_minimal_ran_count">
+        <item quantity="other">བརྡ་བཀོད་ %1$d གཡོག་བཀོལ་ཚར་ཡི</item>
+    </plurals>
+    <string name="timeline_minimal_used_named">%1$s ལག་ལེན་འཐབ་ཚར་ཡི</string>
+    <plurals name="timeline_minimal_used_agents_count">
+        <item quantity="other">ལས་ཚབ་ %1$d ལག་ལེན་འཐབ་ཚར་ཡི</item>
+    </plurals>
+    <string name="timeline_minimal_read_named">%1$s ཀློག་ཚར་ཡི</string>
+    <plurals name="timeline_minimal_read_count">
+        <item quantity="other">ཡིག་སྣོད་ %1$d ཀློག་ཚར་ཡི</item>
+    </plurals>
+    <string name="timeline_minimal_searched_named">%1$s འཚོལ་ཚར་ཡི</string>
+    <plurals name="timeline_minimal_searched_count">
+        <item quantity="other">ཚར་ %1$d འཚོལ་ཡི</item>
+    </plurals>
+    <string name="timeline_minimal_fetched_named">%1$s ལེན་ཚར་ཡི</string>
+    <plurals name="timeline_minimal_fetched_count">
+        <item quantity="other">ཤོག་ངོས་ %1$d ལེན་ཚར་ཡི</item>
+    </plurals>
+    <plurals name="timeline_minimal_used_tools_count">
+        <item quantity="other">ལག་ཆ་ %1$d ལག་ལེན་འཐབ་ཚར་ཡི</item>
+    </plurals>
+    <string name="timeline_minimal_child_running">%1$s: %2$s</string>
     <string name="timeline_explore_title">ཞིབ་འཚོལ་འབད་ཡི — %1$s</string>
     <string name="timeline_list_separator">%1$s · %2$s</string>
     <string name="timeline_role_you">ཁྱོད།</string>
@@ -1059,6 +1086,8 @@
     <string name="session_chat_sheet_timeline_style_picker_step_rail_subtitle">ལམ་ཐིག་གུ་ ཚད་རིམ་རེ་ལུ་ཐིག་གཅིག་རེ། ལས་ཚབ་གིས་ལཱ་འབད་བའི་སྐབས་ ཐད་ཀར་མཐོང་།</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_title">བྱ་འགུལ་ཤོག་བྱང་།</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_subtitle">གཡོག་བཀོལ་དོ་བའི་ཚད་རིམ་ཚུ་ ཐད་ཀར་ཤོག་བྱང་གཅིག་གུ་ཡོད་ཞིནམ་ལས་ བཅུད་དོན་ནང་བསྡུས།</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_title">ཉུང་མཐའ།</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_subtitle">ཚད་རིམ་གྱི་རིམ་པ་རེ་ལུ་ འཇམ་སམ་གྱི་ཐིག་གཅིག་རེ། རྒྱས་བཤད་ ཐེངས་གཅིག་ཨེབ་པའི་ཐོག་ལས།</string>
     <string name="session_chat_sheet_picker_model">དཔེ་ཚད།</string>
     <string name="session_chat_sheet_picker_agent_mode">ལས་ཚབ་ཀྱི་ཐབས་ལམ།</string>
     <string name="session_chat_sheet_picker_back_to_providers">བྱིན་མི་ཚུ་ལུ་ལོག་འགྱོ།</string>
@@ -1212,6 +1241,8 @@
     <string name="settings_timeline_style_step_rail_subtitle">ལམ་ཐིག་གུ་ཚད་རིམ་རེ་ལུ་ཐིག་གཅིག། ལས་ཚབ་གིས་ལཱ་འབད་བའི་སྐབས་ཐད་ཀར་སྟོན།</string>
     <string name="settings_timeline_style_activity_card_title">བྱ་འགུལ་ཤོག་བྱང་།</string>
     <string name="settings_timeline_style_activity_card_subtitle">གཡོག་བཀོལ་བའི་ཚད་རིམ་ཚུ་ཐད་ཀར་ཤོག་བྱང་གཅིག་ནང་། ཚར་བའི་ཤུལ་ལུ་བཅུད་དོན་ནང་བསྡུས།</string>
+    <string name="settings_timeline_style_minimal_title">ཉུང་མཐའ།</string>
+    <string name="settings_timeline_style_minimal_subtitle">ཚད་རིམ་གྱི་རིམ་པ་རེ་ལུ་ འཇམ་སམ་གྱི་ཐིག་གཅིག་རེ། རྒྱས་བཤད་ ཐེངས་གཅིག་ཨེབ་པའི་ཐོག་ལས།</string>
     <string name="settings_follow_up_title">ལཱ་འབད་བའི་སྐབས་གཏང་ནི།</string>
     <string name="settings_follow_up_steer">ཁ་སྒྱུར།</string>
     <string name="settings_follow_up_queue">གྱལ་བསྒྲིགས།</string>
@@ -1612,6 +1643,9 @@
     <string name="component_composer_model_effort">དཔེ་ཚད་ %1$s, འབད་ཤུགས་ %2$s</string>
     <string name="component_activity_card_working">ལཱ་འབད་དོ།</string>
     <string name="component_activity_card_opens_activity">%1$s, བྱ་འགུལ་ཁ་ཕྱེ།</string>
+    <plurals name="component_activity_line_failed_count">
+        <item quantity="other">%1$d ཕམ་ཡོད།</item>
+    </plurals>
     <string name="component_image_loading_label">%1$s, ལེན་དོ།</string>
     <string name="session_list_dock_new_session">ལཱ་ཡུན་གསརཔ།</string>
     <string name="component_composer_always_allows">རྟག་ཏུ་ཆོག: %1$s</string>

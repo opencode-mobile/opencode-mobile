@@ -41,6 +41,7 @@ enum ComponentGalleryEntryID: String, Hashable {
     case shellRow
     case stepRail
     case activityCard
+    case activityLine
     case workingIndicator
     case reasoningRow
     case topBar
@@ -487,6 +488,12 @@ let componentGalleryEntries = [
         id: .activityCard,
         title: "Activity Card",
         description: "One live card per run of agent steps, with running agents and the current tool, that settles into an N steps line with the agents it used.",
+        category: .chat
+    ),
+    ComponentGalleryEntry(
+        id: .activityLine,
+        title: "Activity Line",
+        description: "A run of agent steps as one muted line of text with a chevron: the running step, then what the run did.",
         category: .chat
     ),
     ComponentGalleryEntry(

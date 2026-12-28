@@ -119,6 +119,10 @@ import dev.opencode.mobile.ui.components.OpenCodeOutgoingMessageLimit
 import dev.opencode.mobile.ui.components.OpenCodeStatusStack
 import dev.opencode.mobile.ui.components.OpenCodeActivityAgentRow
 import dev.opencode.mobile.ui.components.OpenCodeActivityCard
+import dev.opencode.mobile.ui.components.OpenCodeActivityLine
+import dev.opencode.mobile.ui.components.OpenCodeActivityLineDestination
+import dev.opencode.mobile.ui.components.OpenCodeActivityLineStack
+import dev.opencode.mobile.ui.components.OpenCodeActivityLineState
 import dev.opencode.mobile.ui.components.OpenCodeActivityCardState
 import dev.opencode.mobile.ui.components.OpenCodeActivityCurrentRow
 import dev.opencode.mobile.ui.components.OpenCodeActivityIcon
@@ -155,6 +159,8 @@ import dev.opencode.mobile.ui.sessionchat.SessionChatMessageItem
 import dev.opencode.mobile.ui.sessionchat.SessionChatNoticeCopy
 import dev.opencode.mobile.ui.sessionchat.SessionChatNoticeModelNames
 import dev.opencode.mobile.ui.sessionchat.SessionChatActivityCard
+import dev.opencode.mobile.ui.sessionchat.SessionChatActivityCardStyle
+import dev.opencode.mobile.ui.sessionchat.SessionChatMinimalLine
 import dev.opencode.mobile.ui.sessionchat.SessionChatActivityFooter
 import dev.opencode.mobile.ui.sessionchat.SessionChatActivityItem
 import dev.opencode.mobile.ui.sessionchat.SessionChatActivitySheetContent
@@ -1359,13 +1365,24 @@ private fun AssistantMessageContent(
                             stepAction = ::stepAction,
                         )
                     is SessionChatTimelineBlock.ActivityCard ->
-                        ActivityCardBlock(
-                            block = block,
-                            children = activityCardChildren,
-                            footer = activityCardFooters[block.blockID],
-                            onOpen = { onOpenActivityCard(block.blockID) },
-                            stepAction = ::stepAction,
-                        )
+                        when (block.style) {
+                            SessionChatActivityCardStyle.Card ->
+                                ActivityCardBlock(
+                                    block = block,
+                                    children = activityCardChildren,
+                                    footer = activityCardFooters[block.blockID],
+                                    onOpen = { onOpenActivityCard(block.blockID) },
+                                    stepAction = ::stepAction,
+                                )
+                            SessionChatActivityCardStyle.Minimal ->
+                                MinimalLineBlock(
+                                    block = block,
+                                    children = activityCardChildren,
+                                    footer = activityCardFooters[block.blockID],
+                                    onOpen = { onOpenActivityCard(block.blockID) },
+                                    stepAction = ::stepAction,
+                                )
+                        }
                 }
             }
         }
@@ -1638,6 +1655,41 @@ private fun ActivityCardBlock(
             onAgentTap = { id -> actions[id]?.invoke() },
             onOpen = onOpen,
         )
+    }
+}
+
+/**
+ * Minimal (#1403): the run's line opens the same activity sheet; a running child session's line
+ * opens that session, or the sheet until its session is known.
+ */
+@Composable
+private fun MinimalLineBlock(
+    block: SessionChatTimelineBlock.ActivityCard,
+    children: Map<String, SessionChatChildActivity>,
+    footer: SessionChatActivityFooter?,
+    onOpen: () -> Unit,
+    stepAction: (SessionChatStep) -> (() -> Unit)?,
+) {
+    val line = remember(block, children, footer) { SessionChatMinimalLine.of(block, children, footer) }
+    OpenCodeActivityLineStack {
+        // One composable for both states, so the line stays put when the run settles.
+        line.run?.let { run -> OpenCodeActivityLine(text = run.text.resolve(), state = run.state, onTap = onOpen) }
+        line.children.forEach { child ->
+            key(child.id) {
+                val openChild = block.steps.firstOrNull { it.id == child.id }?.let(stepAction)
+                OpenCodeActivityLine(
+                    text = child.text.resolve(),
+                    state = OpenCodeActivityLineState.Running(child.startedAtMs),
+                    destination =
+                        if (openChild == null) {
+                            OpenCodeActivityLineDestination.Activity
+                        } else {
+                            OpenCodeActivityLineDestination.ChildSession
+                        },
+                    onTap = openChild ?: onOpen,
+                )
+            }
+        }
     }
 }
 

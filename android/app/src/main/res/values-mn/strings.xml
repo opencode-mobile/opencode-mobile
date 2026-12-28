@@ -883,6 +883,40 @@
     <string name="timeline_step_skill_named">Ур чадвар %1$s</string>
     <string name="timeline_step_thought_duration">Бодсон · %1$s</string>
     <string name="timeline_step_tool_named">%1$s %2$s</string>
+    <string name="timeline_minimal_edited_named">Зассан: %1$s</string>
+    <plurals name="timeline_minimal_edited_count">
+        <item quantity="one">%1$d файл зассан</item>
+        <item quantity="other">%1$d файл зассан</item>
+    </plurals>
+    <plurals name="timeline_minimal_ran_count">
+        <item quantity="one">%1$d тушаал ажиллуулсан</item>
+        <item quantity="other">%1$d тушаал ажиллуулсан</item>
+    </plurals>
+    <string name="timeline_minimal_used_named">Ашигласан: %1$s</string>
+    <plurals name="timeline_minimal_used_agents_count">
+        <item quantity="one">%1$d агент ашигласан</item>
+        <item quantity="other">%1$d агент ашигласан</item>
+    </plurals>
+    <string name="timeline_minimal_read_named">Уншсан: %1$s</string>
+    <plurals name="timeline_minimal_read_count">
+        <item quantity="one">%1$d файл уншсан</item>
+        <item quantity="other">%1$d файл уншсан</item>
+    </plurals>
+    <string name="timeline_minimal_searched_named">Хайсан: %1$s</string>
+    <plurals name="timeline_minimal_searched_count">
+        <item quantity="one">%1$d удаа хайсан</item>
+        <item quantity="other">%1$d удаа хайсан</item>
+    </plurals>
+    <string name="timeline_minimal_fetched_named">Татсан: %1$s</string>
+    <plurals name="timeline_minimal_fetched_count">
+        <item quantity="one">%1$d хуудас татсан</item>
+        <item quantity="other">%1$d хуудас татсан</item>
+    </plurals>
+    <plurals name="timeline_minimal_used_tools_count">
+        <item quantity="one">%1$d хэрэгсэл ашигласан</item>
+        <item quantity="other">%1$d хэрэгсэл ашигласан</item>
+    </plurals>
+    <string name="timeline_minimal_child_running">%1$s: %2$s</string>
     <string name="timeline_explore_title">Судалсан — %1$s</string>
     <string name="timeline_list_separator">%1$s · %2$s</string>
     <string name="timeline_role_you">Та</string>
@@ -1119,6 +1153,8 @@
     <string name="session_chat_sheet_timeline_style_picker_step_rail_subtitle">Агент ажиллах явцад шугам дээр алхам бүрт нэг мөр</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_title">Үйл ажиллагааны карт</string>
     <string name="session_chat_sheet_timeline_style_picker_activity_card_subtitle">Ажиллаж буй алхмууд нэг карт дээр, дараа нь хураангуй болж нугарна</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_title">Минимал</string>
+    <string name="session_chat_sheet_timeline_style_picker_minimal_subtitle">Дараалсан алхмууд бүрт нэг даруухан мөр, дэлгэрэнгүй нь нэг товшилтын зайд</string>
     <string name="session_chat_sheet_picker_model">Загвар</string>
     <string name="session_chat_sheet_picker_agent_mode">Агентын горим</string>
     <string name="session_chat_sheet_picker_back_to_providers">Үйлчилгээ үзүүлэгчид рүү буцах</string>
@@ -1283,6 +1319,8 @@
     <string name="settings_timeline_style_step_rail_subtitle">Агент ажиллах явцад шугам дээр алхам бүрт нэг мөр</string>
     <string name="settings_timeline_style_activity_card_title">Үйл ажиллагааны карт</string>
     <string name="settings_timeline_style_activity_card_subtitle">Ажиллаж буй алхмууд нэг карт дээр, дараа нь хураангуй болж нугарна</string>
+    <string name="settings_timeline_style_minimal_title">Минимал</string>
+    <string name="settings_timeline_style_minimal_subtitle">Дараалсан алхмууд бүрт нэг даруухан мөр, дэлгэрэнгүй нь нэг товшилтын зайд</string>
     <string name="settings_follow_up_title">Ажиллаж байхад илгээх</string>
     <string name="settings_follow_up_steer">Чиглүүлэх</string>
     <string name="settings_follow_up_queue">Дараалал</string>
@@ -1703,6 +1741,10 @@
     <string name="component_composer_model_effort">Загвар %1$s, үндэслэлийн түвшин %2$s</string>
     <string name="component_activity_card_working">Ажиллаж байна</string>
     <string name="component_activity_card_opens_activity">%1$s, үйл ажиллагааг нээнэ</string>
+    <plurals name="component_activity_line_failed_count">
+        <item quantity="one">%1$d амжилтгүй</item>
+        <item quantity="other">%1$d амжилтгүй</item>
+    </plurals>
     <string name="component_image_loading_label">%1$s, ачаалж байна</string>
     <string name="session_list_dock_new_session">Шинэ сесс</string>
     <string name="component_composer_always_allows">Үргэлж зөвшөөрөх: %1$s</string>
