@@ -182,11 +182,13 @@ private fun CarouselRow(
     ) { measurables, _ ->
         val edge = inset.roundToPx()
         val content = (view.intValue - 2 * edge).coerceAtLeast(0)
-        val across =
+        val wished =
             when (itemWidth) {
                 is DSCarouselWidth.Fixed -> itemWidth.width.roundToPx()
                 is DSCarouselWidth.Share -> (content * itemWidth.share).roundToInt()
             }
+        // The end of a wider one, and a button there, would come to rest off the screen.
+        val across = wished.coerceAtMost(content)
         val between = gap.roundToPx()
         val items = measurables.map { it.measure(Constraints.fixedWidth(across)) }
         step.intValue = across + between
