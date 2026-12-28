@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
@@ -37,7 +38,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.coerceAtLeast
+import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.data.DSBadge
 import dev.opencode.designsystem.components.data.DSBadgeKind
 import dev.opencode.designsystem.components.data.DSBadgeTone
@@ -51,6 +55,7 @@ import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.asGround
 import dev.opencode.designsystem.draw.cased
 import dev.opencode.designsystem.draw.dsFill
+import dev.opencode.designsystem.draw.lineHeight
 import dev.opencode.designsystem.draw.losesItsInk
 import dev.opencode.designsystem.draw.materialFill
 import dev.opencode.designsystem.draw.selectedOnGlass
@@ -153,6 +158,9 @@ fun DSTabBar(
         val gap = if (floating) space.xxs else space.none
         BoxWithConstraints(inner.fillMaxWidth()) {
             val crowded = !labelsFit(style, items, selected, labels, (maxWidth - gap * (items.size - 1)) / items.size)
+            val anyLabel = labels == DSTabBarLabels.always && !crowded || labels != DSTabBarLabels.none && selected in items.indices
+            // Between the bar's edge and its items.
+            val lead = if (floating || pill || beside > space.none) space.xs else space.none
             Row(
                 modifier =
                     Modifier
@@ -164,12 +172,14 @@ fun DSTabBar(
             ) {
                 items.forEachIndexed { index, item ->
                     val chosen = index == selected
+                    val shows = if (crowded) chosen else labels.shows(chosen)
                     TabBarItem(
                         style = style,
                         item = item,
                         index = index,
                         selected = chosen,
-                        labelled = if (crowded) chosen else labels.shows(chosen),
+                        overGlyph = roomOverGlyph(style, labelled = shows, anyLabel = anyLabel) + lead,
+                        labelled = shows,
                         // Without a selected item, which takes the rest, they still share the width.
                         width = if (crowded && !chosen && selected in items.indices) crowdedWidth(item.badge != null) else null,
                     ) { onSelect(index) }
@@ -200,6 +210,67 @@ private fun labelsFit(
     }
 }
 
+/**
+ * How far an item's glyph is from the item's top. It is in the middle together with its label, and all are as high as the highest,
+ * which is one with a label when there is [anyLabel].
+ */
+@Composable
+private fun roomOverGlyph(
+    style: DSComponentStyle,
+    labelled: Boolean,
+    anyLabel: Boolean,
+): Dp {
+    val glyph = if (style.option("glyphSize") == "iconLg") DSTheme.size.iconLg else DSTheme.size.iconMd
+    val withLabel = glyph + DSTheme.space.xxs + style.text("text").lineHeight()
+    val item = maxOf(DSTheme.size.row, (if (anyLabel) withLabel else glyph) + DSTheme.space.xs * 2)
+    return (item - if (labelled) withLabel else glyph) / 2
+}
+
+/** A [count] on the corner of a glyph that is [over] the bar's top edge. It grows with the text, but stays inside the bar. */
+@Composable
+private fun CountOnGlyph(
+    count: Int,
+    tone: DSBadgeTone,
+    glyph: Dp,
+    over: Dp,
+) {
+    val density = LocalDensity.current
+    val badge = DSTheme.component("badge")
+    val type = badge.text("text").text
+    val around = (DSTheme.space.xxs + badge.stroke("stroke")) * 2
+    val place =
+        countPlace(density.fontScale, over + glyph * COUNT_FOOT) { scale ->
+            with(Density(density.density, scale)) { type.fontSize.toDp() * (type.lineHeight.value / type.fontSize.value) } + around
+        }
+    CompositionLocalProvider(LocalDensity provides Density(density.density, place.scale)) {
+        DSBadge(Modifier.onGlyphCorner(glyph, inside = true, down = place.down), DSBadgeKind.count, tone, count)
+    }
+}
+
+/** The text size a count is drawn at, and how far it moves [down] over its glyph. */
+internal data class CountPlace(
+    val scale: Float,
+    val down: Dp,
+)
+
+/**
+ * The largest text size up to [scale] at which a count, [height] tall, fits in the [room] above its foot. It is not smaller than the
+ * usual one: where that has no room either, the count moves down.
+ */
+internal fun countPlace(
+    scale: Float,
+    room: Dp,
+    height: (Float) -> Dp,
+): CountPlace {
+    var fits = scale
+    while (fits > 1f && height(fits) > room) fits = (fits - SCALE_STEP).coerceAtLeast(1f)
+    return CountPlace(fits, (height(fits) - room).coerceAtLeast(0.dp))
+}
+
+/** Where a count ends on its glyph, as a share of the glyph's height from its top. */
+private const val COUNT_FOOT = 0.6f
+private const val SCALE_STEP = 0.05f
+
 /** How wide an item without its label is in a bar whose labels do not all fit. A [counted] one has room for its count. */
 @Composable
 private fun crowdedWidth(counted: Boolean): Dp = if (counted) DSTheme.size.touch * 1.5f else DSTheme.size.touch
@@ -222,6 +293,8 @@ private fun RowScope.TabBarItem(
     index: Int,
     selected: Boolean,
     labelled: Boolean,
+    /** From the bar's top edge, or its line, to the glyph. */
+    overGlyph: Dp,
     /** Null for an even share of the bar. */
     width: Dp?,
     onClick: () -> Unit,
@@ -270,7 +343,7 @@ private fun RowScope.TabBarItem(
         ) {
             Box(contentAlignment = Alignment.Center) {
                 DSGlyphMark(item.glyph, glyph, solid = washed || selected && style.option("selectedGlyph") == "solid")
-                item.badge?.let { DSBadge(Modifier.onGlyphCorner(glyph, inside = true), DSBadgeKind.count, tone, it) }
+                item.badge?.let { CountOnGlyph(it, tone, glyph, overGlyph) }
                 if (item.dot && item.badge == null) DSBadge(Modifier.onGlyphCorner(glyph, inside = true), tone = tone)
             }
             if (labelled) {

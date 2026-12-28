@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -88,6 +89,36 @@ class LargeTextTest {
         selected = 2
         val third = widths(items)
         assertTrue("and so does the next one: $third", third[2] > touch * 2 && third[0] < touch * 1.1f)
+    }
+
+    @Test
+    fun aCountStaysInsideATabBarWithTheLargestText() {
+        val items = listOf(DSTabBarItem(DSGlyph.home, "Home"), DSTabBarItem(DSGlyph.inbox, "Post", badge = 120))
+        var style by mutableStateOf(library.styles.first())
+        rule.setContent {
+            DSTheme(style) {
+                CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, scale)) {
+                    Box(
+                        Modifier
+                            .testTag("room")
+                            .background(Color.Magenta)
+                            .padding(top = 40.dp)
+                            .width(360.dp),
+                    ) { DSTabBar(items, 0, {}) }
+                }
+            }
+        }
+        listOf("opencode", "hex", "wise", "spotify").forEach { id ->
+            style = library.style(id)
+            listOf(1f, 2f).forEach {
+                scale = it
+                rule.waitForIdle()
+                val pixels = rule.onNodeWithTag("room").captureToImage().toPixelMap()
+                val end = with(rule.density) { 40.dp.roundToPx() } - 1
+                val drawn = (0 until end).count { y -> (0 until pixels.width).any { x -> pixels[x, y] != Color.Magenta } }
+                assertEquals("$id at $it: rows drawn above the bar", 0, drawn)
+            }
+        }
     }
 
     @Test

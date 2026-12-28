@@ -26,6 +26,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.actions.BarLabels
 import dev.opencode.designsystem.components.actions.BarSpot
 import dev.opencode.designsystem.components.actions.DSButton
@@ -270,18 +271,20 @@ internal fun circleFill(
 /**
  * Puts a badge over the upper end corner of the glyph of [glyphSize] in the middle of the parent Box: on the corner itself,
  * or further [inside], where a count and anything on a Tab Bar goes. It takes no space of its own.
+ * It stands [down] from there.
  */
 @Composable
 internal fun Modifier.onGlyphCorner(
     glyphSize: Dp,
     inside: Boolean = false,
+    down: Dp = 0.dp,
 ): Modifier {
     val over = DSTheme.space.xs
     val start = if (inside) glyphSize / 4 else glyphSize / 2 - over
     val bottom = if (inside) glyphSize / 10 else over - glyphSize / 2
     return layout { measurable, _ ->
         val badge = measurable.measure(Constraints())
-        layout(0, 0) { badge.placeRelative(start.roundToPx(), bottom.roundToPx() - badge.height) }
+        layout(0, 0) { badge.placeRelative(start.roundToPx(), (bottom + down).roundToPx() - badge.height) }
     }
 }
 

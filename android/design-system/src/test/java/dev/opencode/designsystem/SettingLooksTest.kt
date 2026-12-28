@@ -36,12 +36,14 @@ import dev.opencode.designsystem.components.lists.iconFill
 import dev.opencode.designsystem.components.lists.rowInset
 import dev.opencode.designsystem.components.lists.titleColor
 import dev.opencode.designsystem.components.navigation.BarButtonLook
+import dev.opencode.designsystem.components.navigation.CountPlace
 import dev.opencode.designsystem.components.navigation.DSBarAction
 import dev.opencode.designsystem.components.navigation.actionGroups
 import dev.opencode.designsystem.components.navigation.backGlyph
 import dev.opencode.designsystem.components.navigation.barButtonLook
 import dev.opencode.designsystem.components.navigation.barFill
 import dev.opencode.designsystem.components.navigation.circleFill
+import dev.opencode.designsystem.components.navigation.countPlace
 import dev.opencode.designsystem.components.navigation.eyebrowColor
 import dev.opencode.designsystem.components.navigation.fadeStops
 import dev.opencode.designsystem.components.navigation.headerIconSize
@@ -121,6 +123,18 @@ class SettingLooksTest {
     fun `N18-5 - an avatar's letters get smaller with their number, and a wheel lower with its room`() {
         assertEquals(listOf(0.6f, 0.45f, 0.36f, 0.3f, 0.3f), (1..5).map(::letterShare))
         assertEquals(listOf(5, 5, 3, 3, null), listOf(9f, 5f, 4.9f, 3f, 2.9f).map(::wheelRows))
+    }
+
+    @Test
+    fun `a count grows with the text while the bar has room, and at its usual size moves down over the glyph`() {
+        val height = { scale: Float -> 20.dp * scale }
+        assertEquals(CountPlace(1.5f, 0.dp), countPlace(1.5f, 40.dp, height))
+        val part = countPlace(2f, 30.dp, height)
+        assertEquals(1.5f, part.scale, 0.051f)
+        assertEquals(0.dp, part.down)
+        assertEquals(CountPlace(1f, 4.dp), countPlace(2f, 16.dp, height))
+        // Smaller text is not made larger.
+        assertEquals(CountPlace(0.8f, 0.dp), countPlace(0.8f, 40.dp, height))
     }
 
     @Test
