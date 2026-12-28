@@ -82,7 +82,7 @@
   /* ---------- Specimens ---------- */
   /** A component's Variants: a block per axis, then its extra examples. Then its States, on the default variant. */
   function specimensOf(id) {
-    const c = entry(id), axes = Object.entries(c.variants).map(([axis, values]) => ({ title: axis, items: values.map((v) => ({ label: v, props: { [axis]: v } })) }));
+    const c = entry(id), shown = components.get(id).axes ?? {}, axes = Object.entries(c.variants).map(([axis, values]) => ({ title: axis, items: values.map((v) => ({ label: v, props: { ...shown[axis], [axis]: v } })) }));
     return {
       variants: [...(axes.length ? axes : [{ title: "", items: [{ label: "default", props: {} }] }]), ...(components.get(id).extra ?? [])],
       states: [{ title: "", items: c.states.map((state) => ({ label: state, props: { state } })) }],

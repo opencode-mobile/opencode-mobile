@@ -157,6 +157,7 @@
   /* ---------- Media Tile ---------- */
   define({
     id: "mediaTile",
+    axes: { badgePlace: { badge: { kind: "count", count: 3 } } },
     sample: { source: "sample:1", title: "Hill walks", caption: "Six easy routes" },
     settings: [{ key: "pictureRadius", values: ["none", "sm", "lg"] }, { key: "titleLines", props: { title: "Every walk that ends at a harbour" } }],
     compare: [{}, { shape: "circle", align: "center", source: "sample:4", title: "Robin", caption: "" }],

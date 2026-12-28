@@ -85,6 +85,7 @@
 
   define({
     id: "avatar",
+    axes: { badgePlace: { badge: { kind: "count", count: 3 } } },
     sample: { initials: "MO", glyph: "user", source: "sample:1", accessibilityLabel: "Sample person" },
     compare: [{ size: "tiny" }, { size: "small" }, { size: "medium" }, { size: "large" }, { size: "large", content: "icon" }, { size: "large", content: "image" }],
     extra: ["icon", "image"].map((content) => ({ title: `size, ${content}`, items: ["small", "medium", "large", "tiny", "mini", "xl", "xxl"].map((size) => ({ label: size, props: { size, content } })) })).concat({ title: "badge, by kind and place", items: ["top", "bottom"].flatMap((badgePlace) => [["dot", { kind: "dot" }], ["3", { kind: "count", count: 3 }], ["99+", { kind: "count", count: 128 }], ["glyph", { kind: "glyph", glyph: "plus", tone: "accent" }]].map(([label, badge]) => ({ label: `${label}, ${badgePlace}`, props: { size: "large", badge, badgePlace } }))) }, { title: "badge", items: [{ label: "dot", props: { badge: { kind: "dot" } } }, { label: "count", props: { size: "large", badge: { kind: "count", count: 3 } } }, { label: "picture", props: { size: "large", content: "image", badge: { kind: "dot", tone: "accent" } } }] }),

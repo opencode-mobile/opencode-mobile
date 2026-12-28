@@ -55,6 +55,7 @@ Optional `define` fields:
   `settings` draws that item with other values than the style's.
   Use `make: (ctx) => props` instead of `props` when they hold a rendered
   component.
+- `axes`: `{ variant: props }`, what the row of a variant needs for the variant to show, such as a badge for `badgePlace`.
 - `settings`: a specimen row per style setting, `[{ key, props, values, with, note }]`,
   with one item for each of `values`. `with` holds other settings it depends on. Default: every option in the catalogue.
   Add one for each setting a style may change, so its page shows them all.

@@ -90,6 +90,7 @@
 
 /* A badge on a corner of a part `--part` wide. It is centred on a point, takes no taps, and grows with the text only while it is no taller than half of the part. */
 .ds-corner { position: absolute; z-index: 1; display: grid; place-content: center; inline-size: 0; block-size: 0; pointer-events: none; }
+.ds-corner > * { inline-size: max-content; white-space: nowrap; }
 .ds-corner > .ds-badge { --line: max(var(--ds-badge-line), min(var(--ds-badge-line-now), var(--part) / 2 - 2 * (var(--ds-space-xxs) + var(--ds-badge-stroke)))); font-size: calc(var(--line) * var(--ds-badge-em)); line-height: var(--line); }
 
 /* Glyphs */
