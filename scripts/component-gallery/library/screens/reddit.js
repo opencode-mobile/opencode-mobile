@@ -1,6 +1,9 @@
 (() => {
-  const { defineScreen, screenParts } = window.DSLibrary;
+  const { defineScreen, defineGlyph, screenParts } = window.DSLibrary;
   const { screen, column, group, row, text, section, wide, scrolling, split, rows, quick } = screenParts;
+  // Glyphs of this app that the library has in another shape or not at all.
+  defineGlyph("app.repost", { paths: ["M20 12.5A8 8 0 0 0 12 4H9.5", "m12.6 7.2L9.4 4l3.2-3.2", "M4 11.5a8 8 0 0 0 8 8.5h2.5", "m11.4 16.8 3.2 3.2-3.2 3.2"] });
+  defineGlyph("app.forward", { mirror: true, paths: ["M13 4.5 21.5 12 13 19.5v-4.3c-4.8 0-7.8 1.2-10.3 4.6.6-6 4-10.4 10.3-11z"] });
 
   const pill = (ctx, label, leadingIcon, look) => ctx.render("button", { size: "compact", emphasis: "secondary", look, label, leadingIcon });
   /** A small bare button, with one of the looks of a style. */
@@ -10,7 +13,7 @@
   /** A small button with a faint line, as wide as what is in it. */
   const count = { size: "compact", emphasis: "secondary", look: "reddit.count" }, bare = (leadingIcon, label) => ({ ...count, words: "hidden", leadingIcon, label });
   /** The votes with both arrows in one shape, the replies, and two buttons at the end. */
-  const postActions = (ctx, votes, replies, voted) => split(ctx, [ctx.render("buttonGroup", { look: "joined", accessibilityLabel: "Votes", buttons: [{ ...count, ...(voted ? { look: "reddit.voted" } : {}), leadingIcon: "blockUp", label: votes }, bare("blockDown", "Vote down")] }), pill(ctx, replies, "comment", "reddit.count")], [ctx.render("button", bare("refresh", "Post again")), ctx.render("button", bare("shareArrow", "Share"))]);
+  const postActions = (ctx, votes, replies, voted) => split(ctx, [ctx.render("buttonGroup", { look: "joined", accessibilityLabel: "Votes", buttons: [{ ...count, ...(voted ? { look: "reddit.voted" } : {}), leadingIcon: "blockUp", label: votes }, bare("blockDown", "Vote down")] }), pill(ctx, replies, "comment", "reddit.count")], [ctx.render("button", bare("app.repost", "Post again")), ctx.render("button", bare("app.forward", "Share"))]);
   const photo = (source) => ({ content: "image", source, initials: "" });
   const forumTabs = (ctx, selected) => ctx.render("tabBar", { selected, items: [["home", "Home"], ["plus", "Write"], ["bell", "News"], ["user", "Me"]].map(([glyph, label]) => ({ glyph, label })) });
   const post = (ctx, { name, when, look, title, body = [], votes, voted, replies, end }) => group(ctx, [group(ctx, [byline(ctx, name, when, look, { end }), text(ctx, "bodyStrong", title)], "none"), ...body, postActions(ctx, votes, replies, voted)]);

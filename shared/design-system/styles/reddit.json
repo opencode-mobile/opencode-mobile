@@ -184,7 +184,7 @@
       "reddit.feed": { "fill": "surface", "rule": "none" }
     },
     "tabs": {
-      "reddit.feed": { "rule": "none" },
+      "reddit.feed": { "rule": "none", "itemHeight": "controlSm" },
       "reddit.page": { "text": "bodyStrong" }
     },
     "surface": {
