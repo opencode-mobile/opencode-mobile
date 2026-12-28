@@ -114,6 +114,10 @@ internal object CatalogPending {
             "iconButton.tertiaryColor: link",
             "avatar.fill: muted",
             "avatar.fill: link",
+            "button.outlineColor: control",
+            "button.outlineColor: label",
+            "iconButton.outlineColor: control",
+            "iconButton.outlineColor: label",
         )
 
     /** Owed too, but no test can see it. Whoever draws it takes it off by hand. */

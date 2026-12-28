@@ -7,6 +7,8 @@
   const off = (p) => (p.state === "disabled" ? " disabled" : p.state === "loading" ? ' aria-disabled="true"' : "");
   if (window.document) document.addEventListener("click", (e) => { if (e.target.closest?.(':is(.ds-button, .ds-iconButton)[aria-busy="true"]')) { e.preventDefault(); e.stopImmediatePropagation(); } }, { capture: true });
 
+  /** README, "Decisions that apply to every renderer", `outlineColor`: the role of the line round an outlined button. */
+  const outlineRole = (s) => ({ faint: "border", control: "borderControl", label: { accent: "accentText" }[s.secondaryColor] ?? s.secondaryColor })[s.outlineColor];
   define({
     id: "button",
     axes: { words: { leadingIcon: "send", emphasis: "secondary" } },
@@ -21,7 +23,7 @@
         primary: [s.primaryFill, s.primaryColor], secondary: [s.secondaryFill, "neutral"],
         tertiary: [s.tertiaryFill, "neutral"], danger: [s.dangerFill, "danger"],
       }[p.emphasis];
-      const look = { fill, tone, stroke: s.stroke, radius: s.radius, elevation: p.emphasis === "tertiary" ? "none" : s.elevation, text: mini ? "labelSmall" : s.text, press: true, ...(p.emphasis === "secondary" && s.secondaryFill === "outline" && s.outlineColor === "faint" ? { line: "border" } : {}), ...(mini ? { vars: { "--usual": `var(--ds-text-${s.text}-font)` } } : {}) };
+      const look = { fill, tone, stroke: s.stroke, radius: s.radius, elevation: p.emphasis === "tertiary" ? "none" : s.elevation, text: mini ? "labelSmall" : s.text, press: true, ...(p.emphasis === "secondary" && s.secondaryFill === "outline" ? { line: outlineRole(s) } : {}), ...(mini ? { vars: { "--usual": `var(--ds-text-${s.text}-font)` } } : {}) };
       const glyph = (id) => (id ? ctx.icon(id, size) : ""), dot = p.leadingDot ? ctx.dot(p.leadingDot) : "";
       const spinner = p.state === "loading" ? ctx.render("spinner", { size: mini ? "small" : size }) : "";
       return `<button type="button" ${ctx.attrs("button", p, look)}${off(p)}${busy(p)}><span class="ds-button-content">${dot || glyph(p.leadingIcon)}<span>${esc(p.label)}</span>${glyph(p.trailingIcon)}</span>${spinner}</button>`;
@@ -44,7 +46,7 @@
       const s = ctx.settings("iconButton"), size = { compact: "small", mini: "mini", large: "large" }[p.size] ?? "medium";
       const fill = { primary: "solid", secondary: s.secondaryFill, tertiary: "ghost", danger: "ghost" }[p.emphasis];
       const tone = p.emphasis === "primary" ? s.primaryColor : "neutral";
-      const look = { fill, tone, stroke: s.stroke, radius: s.radius, elevation: fill === "ghost" ? "none" : s.elevation, press: true, ...(p.emphasis === "secondary" && s.secondaryFill === "outline" && s.outlineColor === "faint" ? { line: "border" } : {}) };
+      const look = { fill, tone, stroke: s.stroke, radius: s.radius, elevation: fill === "ghost" ? "none" : s.elevation, press: true, ...(p.emphasis === "secondary" && s.secondaryFill === "outline" ? { line: outlineRole(s) } : {}) };
       const badge = p.badge ? `<span class="ds-corner ds-iconButton-badge" data-on="${fill === "ghost" ? "glyph" : "shape"}" data-place="${p.badgePlace}" aria-hidden="true">${ctx.render("badge", p.badge)}</span>` : "";
       const inside = (p.state === "loading" ? ctx.render("spinner", { size: size === "mini" ? "small" : size }) : ctx.icon(p.glyph, size, p.glyphFill)) + badge;
       const button = (attributes, html) => `<button type="button" ${attributes} aria-label="${esc([p.accessibilityLabel, p.badge?.accessibilityLabel].filter(Boolean).join(", "))}"${off(p)}${busy(p)}>${html}</button>`;

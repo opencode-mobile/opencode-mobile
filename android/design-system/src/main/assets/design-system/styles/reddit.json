@@ -166,7 +166,7 @@
       "reddit.app": { "titleText": "labelSmall" }
     },
     "button": {
-      "reddit.filter": { "secondaryColor": "textMuted", "outlineColor": "strong" },
+      "reddit.filter": { "secondaryColor": "textMuted", "outlineColor": "label" },
       "strong": { "secondaryFill": "tonal", "stroke": "none" },
       "quiet": { "secondaryColor": "textMuted", "tertiaryColor": "textMuted" },
       "accent": { "tertiaryColor": "accent" },
@@ -174,7 +174,7 @@
       "reddit.voted": { "text": "labelSmall", "padX": "md", "secondaryColor": "accent", "outlineColor": "faint" },
       "reddit.fill": { "secondaryFill": "tonal", "stroke": "none", "text": "labelSmall", "padX": "md" },
       "reddit.quiet": { "tertiaryColor": "textMuted", "text": "labelSmall", "padX": "sm" },
-      "reddit.snug": { "padX": "md" },
+      "reddit.snug": { "padX": "md", "outlineColor": "control" },
       "reddit.lead": { "text": "caption", "padX": "none" }
     },
     "iconButton": {

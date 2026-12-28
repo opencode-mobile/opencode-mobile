@@ -140,7 +140,7 @@
         "tertiaryColor": { "options": ["text", "textMuted", "accent"], "default": "text", "note": "The same of a `tertiary` button" },
         "heightMini": { "type": "size", "default": "iconLg", "note": "`size: mini`" },
         "heightMedium": { "type": "size", "default": "controlMd", "note": "`size: medium`" },
-        "outlineColor": { "options": ["strong", "faint"], "default": "strong", "note": "The line of `secondaryFill: outline`: `borderStrong` or `border`" }
+        "outlineColor": { "options": ["strong", "faint", "control", "label"], "default": "strong", "note": "The line of `secondaryFill: outline`: `borderStrong`, `border`, `borderControl` or the colour that `secondaryColor` gives the label" }
       } },
     { "id": "iconButton", "title": "Icon Button", "group": "actions", "wave": 1,
       "summary": "A button that shows an icon, with its label below when asked.",
@@ -164,7 +164,7 @@
         "elevation": { "type": "elevation", "default": "none" },
         "sizeMini": { "type": "size", "default": "iconLg", "note": "`size: mini`. `match` is as tall as a regular Button, `large` is 64 units" },
         "secondaryStrength": { "options": ["full", "half"], "default": "full", "note": "`half` lets what is behind through the fill of a `secondary` button: for a look on pictures" },
-        "outlineColor": { "options": ["strong", "faint"], "default": "strong", "note": "The line of `secondaryFill: outline`: `borderStrong` or `border`" }
+        "outlineColor": { "options": ["strong", "faint", "control", "label"], "default": "strong", "note": "The line of `secondaryFill: outline`: `borderStrong`, `border`, `borderControl` or the colour that `secondaryColor` gives the label" }
       } },
     { "id": "buttonGroup", "title": "Button Group", "group": "actions", "wave": 2,
       "summary": "Buttons that belong together.",

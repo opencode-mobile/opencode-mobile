@@ -104,6 +104,10 @@ enum CatalogPending {
         "iconButton.tertiaryColor: link",
         "avatar.fill: muted",
         "avatar.fill: link",
+        "button.outlineColor: control",
+        "button.outlineColor: label",
+        "iconButton.outlineColor: control",
+        "iconButton.outlineColor: label",
     ]
     /// What has looks and does not take one yet. No test sees it: whoever draws one takes it off by hand.
     static let looks: Set<String> = [
