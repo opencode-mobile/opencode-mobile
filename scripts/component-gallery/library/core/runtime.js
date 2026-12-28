@@ -122,9 +122,9 @@
   const canBlur = () => !window.CSS?.supports || CSS.supports("backdrop-filter", "blur(1px)");
 
   /** Specimen rows for a component's `settings`: an item for each value, whatever the style picks. `with` sets others it depends on. `note` tells two rows of one setting apart. */
-  const settingRows = (id) => (components.get(id).settings ?? []).map(({ key, note, values, props = {}, with: others }) => ({
+  const settingRows = (id) => (components.get(id).settings ?? []).map(({ key, note, values, props = {}, make, with: others }) => ({
     title: `setting: ${key}${note ? `, ${note}` : ""}`,
-    items: (values ?? byId.get(id).style[key].options ?? catalog.settingTypes[byId.get(id).style[key].type]).map((value) => ({ label: value, props, settings: { ...others, [key]: value } })),
+    items: (values ?? byId.get(id).style[key].options ?? catalog.settingTypes[byId.get(id).style[key].type]).map((value) => ({ label: value, ...(make ? { make } : { props }), settings: { ...others, [key]: value } })),
   }));
 
   /** What the settings table says a resolved setting comes to, as HTML, and which values it takes. A word, such as `glass`, has nothing behind it. */

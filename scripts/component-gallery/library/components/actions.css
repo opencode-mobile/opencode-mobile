@@ -127,6 +127,21 @@
 .ds-actionTile-caption { color: var(--ds-ink-textMuted); }
 .ds-actionTile[data-state="selected"] .ds-actionTile-caption { color: inherit; }
 .ds-root .ds-actionTile[data-state="selected"] { border-color: var(--ds-color-accentText); }
+/* What stands at the end of an inline tile. */
+.ds-actionTile-trailing { display: flex; flex: none; color: var(--ds-ink-textMuted); }
+.ds-actionTile[data-state="selected"] > .ds-actionTile-trailing { color: inherit; }
+.ds-root .ds-actionTile-trailing > .ds-icon { color: inherit; }
+.ds-actionTile-trailing > .ds-icon > .ds-glyph { inline-size: var(--ds-size-iconSm); block-size: var(--ds-size-iconSm); }
+.ds-actionTile-trailing > :is(.ds-button, .ds-iconButton) { margin-block: calc(var(--ds-space-xs) - var(--ds-space-md)); }
+.ds-actionTile[data-measure] > .ds-actionTile-words { flex: none; inline-size: min-content; overflow-wrap: normal; }
+.ds-actionTile[data-under] { flex-wrap: wrap; row-gap: var(--ds-space-sm); }
+.ds-actionTile[data-under] > .ds-actionTile-trailing { flex: 1 0 100%; justify-content: flex-end; }
+.ds-actionTile[data-under] > .ds-actionTile-trailing > :is(.ds-button, .ds-iconButton) { margin-block: 0 calc(var(--ds-space-xs) - var(--ds-space-md)); }
+.ds-actionTile-hit { cursor: inherit; }
+.ds-actionTile-hit::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.ds-actionTile > .ds-actionTile-trailing > :is(.ds-button, .ds-iconButton) { z-index: 1; }
+.ds-root .ds-actionTile .ds-actionTile-hit:focus-visible { outline: none; }
+.ds-actionTile:has(.ds-actionTile-hit:focus-visible) { outline: var(--ds-focus-width) solid var(--ds-focusRing-color); outline-offset: var(--ds-focus-offset); }
 .ds-actionTile[data-layout="stacked"] > .ds-actionTile-check { position: absolute; inset-block-start: var(--ds-space-md); inset-inline-end: var(--ds-space-md); }
 .lib-specimen-body > .ds-actionTile { inline-size: calc(var(--ds-size-row) * 2.7); max-inline-size: 100%; }
 .lib-specimen-body > .ds-actionTile[data-layout="inline"] { inline-size: calc(var(--ds-size-row) * 4); }

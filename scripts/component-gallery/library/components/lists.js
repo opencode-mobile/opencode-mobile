@@ -7,15 +7,17 @@
   const unique = (name) => `ds-${name}-${++serial}`;
 
   /* ---------- List Item ---------- */
+  /** The glyph sizes a style names by its steps, as `ctx.icon` calls them. */
+  const GLYPH = { iconSm: "small", iconMd: "medium", iconLg: "large" };
   const leadingSlot = {
     none: () => "",
-    icon: (p, ctx) => { const glyph = ctx.icon(p.leadingContent ?? "star", "medium", "onGlass"); return ctx.settings("listItem").iconContainer === "none" ? glyph : `<span class="ds-listItem-disc">${glyph}</span>`; },
-    avatar: (p, ctx) => ctx.render("avatar", { size: "medium", content: "initials", initials: p.leadingContent ?? "AB" }),
+    icon: (p, ctx) => { const s = ctx.settings("listItem"), glyph = ctx.icon(p.leadingContent ?? "star", GLYPH[s.leadingGlyph], "onGlass"); return s.iconContainer === "none" ? glyph : `<span class="ds-listItem-disc">${glyph}</span>`; },
+    avatar: (p, ctx) => ctx.render("avatar", { size: { regular: "medium", large: "xl", wide: "large" }[p.leadingSize], content: "initials", initials: p.leadingContent ?? "AB" }),
     control: (p, ctx) => p.leadingContent ?? ctx.render("checkbox", { label: "", accessibilityLabel: p.title, state: p.state === "disabled" ? "disabled" : p.state === "selected" ? "checked" : "unchecked" }),
   };
   const trailingSlot = {
     none: () => "",
-    chevron: (p, ctx) => ctx.icon("chevronRight", "small"),
+    chevron: (p, ctx) => ctx.icon("chevronRight", GLYPH[ctx.settings("listItem").chevronSize]),
     value: (p, ctx) => `<span ${ctx.look({ text: ctx.settings("listItem").subtitleText })}>${esc(p.trailingContent ?? "Daily")}</span>`,
     control: (p, ctx) => p.trailingContent ?? ctx.render("switch", { accessibilityLabel: p.title, state: p.state === "disabled" ? "disabled" : "on" }),
     badge: (p, ctx) => ctx.render("badge", { kind: "count", count: p.trailingContent ?? 3 }),
@@ -52,6 +54,26 @@
   /** An address may break after these marks, where it is shown in full. */
   const soft = (words) => esc(words).replace(/([@./_])(?=\p{L})/gu, "$1<wbr>");
 
+  /**
+   * `trailingAlign: title`: what stands after the text is a line of the title high and hangs over it at both ends. Below the text that does not
+   * count, and beside it neither the shape nor its touch target leaves the row.
+   */
+  function onTitle(row) {
+    const [text, end] = [".ds-listItem-text", ".ds-listItem-trailing"].map((x) => row.querySelector(x)), shape = end?.firstElementChild;
+    if (!shape) return;
+    const measure = () => {
+      if (!row.clientWidth) return;
+      end.style.removeProperty("margin-block-start");
+      const scale = row.getBoundingClientRect().height / row.offsetHeight || 1, under = end.getBoundingClientRect().top >= text.getBoundingClientRect().bottom - 1;
+      row.toggleAttribute("data-under", under);
+      const above = (shape.getBoundingClientRect().top - row.getBoundingClientRect().top) / scale;
+      if (!under && above < 0) end.style.marginBlockStart = `${-above}px`;
+      if (shape.matches(".ds-press")) shape.style.setProperty("--reach-top", `${Math.max(0, above)}px`);
+    };
+    const watch = new ResizeObserver(measure);
+    for (const x of [row, text, shape]) watch.observe(x);
+  }
+
   /** The least width of a row's text beside a labelled Button. */
   const WORDS = 96;
   define({
@@ -69,13 +91,18 @@
       { label: "titleIcon, trailing compact Button", make: (ctx) => ({ pressable: true, lines: "two", title: "Harbour choir", titleIcon: "verified", titleIconLabel: "Checked", subtitle: "Sings on Thursdays", leadingSlot: ctx.render("avatar", { size: "large", initials: "HC" }), trailing: "control", trailingContent: ctx.render("button", { size: "compact", emphasis: "secondary", label: "Join" }) }) },
       { label: "a longer Button, below the text when there is no room", make: (ctx) => ({ pressable: true, lines: "two", title: "Harbour choir", subtitle: "Sings on Thursdays", leadingSlot: ctx.render("avatar", { size: "large", initials: "HC" }), trailing: "control", trailingContent: ctx.render("button", { size: "compact", emphasis: "secondary", label: "Ask for the programme" }) }) },
       { label: "titleIcon, a long title", props: { title: "Everything the harbour choir sang between spring and autumn", titleIcon: "star", titleIconLabel: "Favourite", trailing: "chevron" } },
+      { label: "trailingPicture: an Image at the end", settings: { trailingPicture: "controlMd" }, make: (ctx) => ({ lines: "two", title: "Harbour at dawn", subtitle: "Twelve photos", trailingSlot: ctx.render("image", { source: "sample:3", ratio: "square", accessibilityLabel: "" }) }) },
       { label: "leadingSlot: two Icons", make: (ctx) => ({ title: "Book the ferry", leadingSlot: ctx.render("icon", { glyph: "priority", tone: "muted" }) + ctx.render("icon", { glyph: "circle" }), trailing: "value", trailingContent: "2d" }) },
-    ] }],
+    ] },
+    ...["regular", "large", "wide"].map((leadingSize) => ({ title: `leadingSize: ${leadingSize}`, items: [["Harbour at dawn", "Twelve photos", "sample:1"], ["Rowing boat", "On the upper lake", "sample:3", "contain"]].map(([title, subtitle, source, fit = "cover"]) => ({ label: fit, make: (ctx) => ({ lines: "two", leadingSize, title, subtitle, leadingSlot: ctx.render("image", { source, fit, ratio: "square", accessibilityLabel: "" }) }) })).concat({ label: "avatar", props: { lines: "two", leadingSize, leading: "avatar", leadingContent: "HC", title: "Harbour choir", subtitle: "Sings on Thursdays" } }) })),
+    ...["title", "row"].map((toneOf) => ({ title: `tone, toneOf: ${toneOf}`, items: [["muted", "calendar", "No day picked yet", "Not set"], ["accent", "phone", "Ask the harbour desk", "Open"], ["danger", "trash", "Remove the last walk", "1"]].map(([tone, leadingContent, title, trailingContent]) => ({ label: tone, props: { tone, toneOf, leading: "icon", leadingContent, title, trailing: "value", trailingContent } })).concat({ label: "danger, chevron", props: { tone: "danger", toneOf, title: "Last pairs, half price", trailing: "chevron" } }) }))],
     compare: [
       { leading: "icon", leadingContent: "bell", trailing: "chevron", title: "Reminders" },
       { lines: "two", leading: "avatar", trailing: "badge", title: "Book club", subtitle: "Chapter nine is up" },
       { leading: "icon", leadingContent: "moon", trailing: "control", title: "Quiet hours" },
       { leading: "icon", leadingContent: "calendar", trailing: "value", title: "Repeat", state: "selected" },
+      { leading: "icon", trailing: "chevron", tone: "danger", toneOf: "row", title: "Remove it", state: "selected" },
+      { leading: "icon", trailing: "chevron", tone: "muted", toneOf: "row", title: "No day yet", state: "disabled" },
     ],
     settings: [
       { key: "valueColor", props: { trailing: "value" } },
@@ -83,7 +110,15 @@
       { key: "selectedRadius", props: { state: "selected", leading: "icon" }, values: ["none", "sm", "lg", "full"] },
       { key: "selectedRadius", note: "pressed", props: { state: "pressed", leading: "icon" }, values: ["lg"] },
       { key: "iconContainer", props: { leading: "icon", trailing: "chevron", lines: "two", subtitle: "Along the river" } },
-      { key: "iconContainer", note: "selected", props: { leading: "icon", state: "selected" }, values: ["tonal", "outline"] },
+      { key: "iconContainer", note: "selected", props: { leading: "icon", state: "selected" }, values: ["tonal", "outline", "solid"] },
+      ...["tonal", "solid"].map((iconContainer) => ({ key: "iconRadius", note: iconContainer, props: { leading: "icon", trailing: "chevron" }, values: ["none", "sm", "full"], with: { iconContainer } })),
+      { key: "leadingGlyph", props: { leading: "icon", trailing: "chevron" }, with: { iconContainer: "none" } },
+      { key: "leadingGlyph", note: "in a container", props: { leading: "icon", trailing: "chevron" }, with: { iconContainer: "tonal" } },
+      { key: "leadingColor", props: { leading: "icon", trailing: "chevron" }, with: { iconContainer: "none" } },
+      { key: "leadingColumn", props: { leading: "icon", trailing: "chevron" }, with: { iconContainer: "none" } },
+      ...["value", "chevron"].map((trailing) => ({ key: "trailingAlign", note: trailing, props: { lines: "three", trailing } })),
+      { key: "chevronSize", props: { trailing: "chevron" } },
+      { key: "chevronColor", props: { trailing: "chevron" } },
       { key: "padX", props: { leading: "icon", trailing: "chevron", state: "selected" }, values: ["none", "xs", "lg"] },
     ],
     // `leadingContent` is a glyph id, initials or, for a control, HTML. `trailingContent` is a value, a count or, for a control, HTML.
@@ -98,16 +133,18 @@
       const subtitle = p.lines !== "one" && p.subtitle ? `<span class="ds-listItem-subtitle"><span ${ctx.look({ class: "ds-listItem-clamp", text: s.subtitleText })}>${soft(p.subtitle)}</span></span>` : "";
       const hit = p.pressable && holdsControl, title = ctx.look({ class: `ds-listItem-title${hit ? " ds-listItem-hit" : ""}`, text: s.titleText }), current = p.state === "selected" ? ' aria-current="true"' : "";
       const named = (html) => (p.titleIcon ? `<span class="ds-listItem-named">${html}<span class="ds-listItem-mark"${p.titleIconLabel ? ` role="img" aria-label="${esc(p.titleIconLabel)}"` : ""}>${ctx.icon(p.titleIcon, "small", "solid")}</span></span>` : html);
-      const trailing = slot("trailing", p.trailingSlot ?? trailingSlot[p.trailing](p, ctx)), beside = /class="ds-button /.test(trailing);
+      const last = p.trailingSlot ?? trailingSlot[p.trailing](p, ctx), level = s.trailingAlign === "title", beside = /class="ds-button /.test(last);
+      const trailing = last ? `<span ${ctx.look({ class: "ds-listItem-trailing", text: level ? s.titleText : undefined })}>${last}</span>` : "", wrapped = beside || (level && last);
       return `<${tag}${holdsControl ? "" : ' type="button"'} ${ctx.attrs("listItem", p, { press: true })}${off ? " disabled" : ""}${holdsControl ? "" : current}>`
         + slot("leading", p.leadingSlot ?? leadingSlot[p.leading](p, ctx))
-        + (beside ? `<span class="ds-listItem-beside" style="--words:${WORDS}px">` : "") + `<span class="ds-listItem-text">${named(hit ? `<button type="button" ${title}${current}${p.state === "disabled" ? " disabled" : ""}>${esc(p.title)}</button>` : `<span ${title}>${esc(p.title)}</span>`)}${subtitle}</span>`
-        + trailing + (beside ? "</span>" : "") + `</${tag}>`;
+        + (wrapped ? `<span class="ds-listItem-${beside ? "beside" : "line"}"${beside ? ` style="--words:${WORDS}px"` : ""}>` : "") + `<span class="ds-listItem-text">${named(hit ? `<button type="button" ${title}${current}${p.state === "disabled" ? " disabled" : ""}>${esc(p.title)}</button>` : `<span ${title}>${esc(p.title)}</span>`)}${subtitle}</span>`
+        + trailing + (wrapped ? "</span>" : "") + `</${tag}>`;
     },
     attach(element) {
       const whole = window.DSLibrary.textScale(element) > window.DSLibrary.CUT_UP_TO;
       element.toggleAttribute("data-whole", whole);
       if (whole) giveWay(element, { before: ":scope > .ds-listItem-leading", words: ".ds-listItem-text", after: ".ds-listItem-trailing", least: WORDS });
+      if (element.dataset.setTrailingAlign === "title") onTitle(element);
       if (element.tagName !== "DIV" || element.querySelector(".ds-listItem-hit")) return;
       const control = element.querySelector(':is([data-leading="control"] > .ds-listItem-leading, [data-trailing="control"] .ds-listItem-trailing) :is(input, button)');
       if (!control) return;

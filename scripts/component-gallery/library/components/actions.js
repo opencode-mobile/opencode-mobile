@@ -136,15 +136,40 @@
     compare: [{}, { state: "selected", glyph: "bookmark", label: "Saved", caption: "12 places" }, { layout: "inline", glyph: "folder", label: "Open folder", caption: "Recent files" }],
     extra: [
       { title: "source, inline", items: [{ label: "", props: { layout: "inline", source: "sample:1", label: "Morning walk", caption: "" } }, { label: "a long label", props: { layout: "inline", source: "sample:6", label: "Every ferry timetable for the islands this summer", caption: "" } }] },
+      { title: "trailing, inline", items: [
+        { label: "an Icon", make: (ctx) => ({ layout: "inline", glyph: "eye", label: "Who can read this", caption: "", trailing: ctx.render("icon", { glyph: "chevronRight" }) }) },
+        { label: "a compact Button", make: (ctx) => ({ layout: "inline", glyph: "pin", label: "Pier", caption: "", trailing: ctx.render("button", { size: "compact", emphasis: "secondary", label: "Go" }) }) },
+        { label: "no room beside the words", make: (ctx) => ({ layout: "inline", glyph: "pin", label: "Which pier do we leave from?", caption: "Any will do", trailing: ctx.render("button", { size: "compact", emphasis: "secondary", label: "Leave later" }) }) },
+      ] },
       { title: "glyphFill: solid", items: [{ label: "", props: { layout: "inline", glyph: "heart", glyphFill: "solid", label: "Favourites", caption: "" } }] },
     ],
-    // `source` is a picture that takes the glyph's place in the inline layout.
+    // `source` is a picture that takes the glyph's place in the inline layout. `trailing` is HTML at its end: an Icon, or a button that does
+    // something else. Then the tile is a box round two buttons, and its own covers it under the other one, as in a List Item.
     render(p, ctx) {
       const picture = p.source && p.layout === "inline" ? `<img class="ds-actionTile-picture" src="${esc(window.DSLibrary.pictureUrl(p.source))}" alt="" draggable="false">` : "";
       const s = ctx.settings("actionTile"), selected = p.state === "selected";
       const look = { fill: selected ? "tonal" : s.fill, tone: selected ? "accent" : "neutral", stroke: s.stroke, radius: s.radius, elevation: s.elevation, press: true };
-      const words = `<span class="ds-actionTile-words"><span ${ctx.look({ class: "ds-actionTile-label", text: "label" })}>${esc(p.label)}</span>${p.caption ? `<span ${ctx.look({ class: "ds-actionTile-caption", text: "caption" })}>${esc(p.caption)}</span>` : ""}</span>`;
-      return `<button type="button" ${ctx.attrs("actionTile", p, look)}${selected ? ' aria-pressed="true"' : ""}${picture ? " data-picture" : ""}${off(p)}>${picture || ctx.icon(p.glyph, "large", p.glyphFill)}${words}${selected ? `<span class="ds-actionTile-check">${ctx.icon("check", "small")}</span>` : ""}</button>`;
+      const trailing = p.layout === "inline" && p.trailing ? `<span class="ds-actionTile-trailing">${p.trailing}</span>` : "", two = /<(button|a) /.test(trailing);
+      const pressed = selected ? ' aria-pressed="true"' : "", hit = ` type="button" aria-label="${esc([p.label, p.caption].filter(Boolean).join(", "))}"${pressed}${off(p)}`;
+      const words = `<span class="ds-actionTile-words"><${two ? "button" : "span"} ${ctx.look({ class: `ds-actionTile-label${two ? " ds-actionTile-hit" : ""}`, text: "label" })}${two ? hit : ""}>${esc(p.label)}</${two ? "button" : "span"}>${p.caption ? `<span ${ctx.look({ class: "ds-actionTile-caption", text: "caption" })}>${esc(p.caption)}</span>` : ""}</span>`;
+      return `<${two ? "div" : 'button type="button"'} ${ctx.attrs("actionTile", p, look)}${two ? "" : pressed + off(p)}${picture ? " data-picture" : ""}>${picture || ctx.icon(p.glyph, "large", p.glyphFill)}${words}${selected ? `<span class="ds-actionTile-check">${ctx.icon("check", "small")}</span>` : ""}${trailing}</${two ? "div" : "button"}>`;
+    },
+    /** What stands at the end goes below the words before they get less than LEAST, or a word of them breaks. */
+    attach(el) {
+      const LEAST = 96, words = el.querySelector(".ds-actionTile-words"), end = el.querySelector(".ds-actionTile-trailing");
+      if (!end) return;
+      const measure = () => {
+        if (!el.clientWidth) return;
+        el.removeAttribute("data-under");
+        const room = words.clientWidth;
+        el.setAttribute("data-measure", "");
+        const need = Math.max(LEAST, words.offsetWidth);
+        el.removeAttribute("data-measure");
+        el.toggleAttribute("data-under", room < need);
+      };
+      const watch = new ResizeObserver(measure);
+      for (const x of [el, end]) watch.observe(x);
+      window.DSLibrary.parts.meet(end);
     },
   });
 

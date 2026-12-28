@@ -26,13 +26,53 @@
 .ds-listItem-leading:has(> .ds-icon + .ds-icon) { gap: var(--ds-space-xs); }
 .ds-listItem-trailing { color: var(--ds-ink-textMuted); }
 .ds-listItem[data-trailing="value"][data-set-value-color="textSubtle"] .ds-listItem-trailing { color: var(--ds-ink-textSubtle); }
-.ds-listItem-disc { display: grid; place-items: center; inline-size: var(--ds-size-controlMd); block-size: var(--ds-size-controlMd); border-radius: var(--ds-radius-full); color: var(--ds-color-text); }
-.ds-listItem[data-set-icon-container="tonal"] .ds-listItem-disc { background: var(--ds-color-surfaceSunken); }
-.ds-listItem[data-set-icon-container="solid"] .ds-listItem-disc { background: var(--ds-color-primary); color: var(--ds-color-onPrimary); }
+.ds-listItem-disc { display: grid; place-items: center; inline-size: var(--ds-size-controlMd); block-size: var(--ds-size-controlMd); border-radius: var(--ds-listItem-iconRadius); color: var(--ds-color-text); }
+/* A glyph leaves a rim of its container round it. */
+.ds-listItem-disc > .ds-glyph { max-inline-size: calc(var(--ds-size-controlMd) / 2 + var(--ds-space-xs)); max-block-size: calc(var(--ds-size-controlMd) / 2 + var(--ds-space-xs)); }
+.ds-listItem[data-set-icon-container="tonal"] .ds-listItem-disc { --disc: var(--ds-color-text); background: var(--ds-color-surfaceSunken); }
+.ds-listItem[data-set-icon-container="solid"] .ds-listItem-disc { --disc: var(--ds-color-onPrimary); background: var(--ds-color-primary); color: var(--disc); }
 .ds-listItem[data-set-icon-container="outline"] .ds-listItem-disc { border: var(--ds-stroke-hairline) solid var(--ds-color-border); }
 /* A picture in the leading slot is a thumbnail. A plain icon button lines its glyph up with the row's edge. */
 /* Its corners stop at `sm`, or a large image radius would make it a circle. */
 .ds-root .ds-listItem-leading > .ds-image { inline-size: var(--ds-size-controlLg); border-radius: min(var(--ds-image-radius), var(--ds-radius-sm)); }
+/* The leading part of a list: how large its pictures are, and the least room it takes. An Avatar stays round, so in the `wide` room it is as tall as the picture. */
+.ds-root .ds-listItem[data-leading-size="large"] > .ds-listItem-leading > :is(.ds-image, .ds-mediaTile) { inline-size: var(--ds-units-64); }
+.ds-root .ds-listItem[data-leading-size="wide"] > .ds-listItem-leading > :is(.ds-image, .ds-mediaTile) { inline-size: var(--ds-units-80); }
+.ds-root .ds-listItem[data-leading-size="wide"] > .ds-listItem-leading > .ds-image, .ds-root .ds-listItem[data-leading-size="wide"] > .ds-listItem-leading > .ds-mediaTile .ds-image { block-size: var(--ds-size-controlLg); aspect-ratio: auto; }
+.ds-root .ds-listItem[data-leading-size="wide"] > .ds-listItem-leading .ds-image[data-fit="contain"] { background: none; }
+.ds-root .ds-listItem[data-leading-size="large"] > .ds-listItem-leading :is(.ds-avatar) { --side: var(--ds-units-64); }
+.ds-root .ds-listItem[data-leading-size="wide"] > .ds-listItem-leading :is(.ds-avatar) { --side: var(--ds-size-controlLg); }
+.ds-listItem[data-leading-size="wide"] > .ds-listItem-leading { min-inline-size: var(--ds-units-80); }
+.ds-listItem[data-set-leading-column="controlSm"] > .ds-listItem-leading { min-inline-size: var(--ds-size-controlSm); }
+.ds-listItem[data-set-leading-column="controlMd"] > .ds-listItem-leading { min-inline-size: var(--ds-size-controlMd); }
+.ds-listItem[data-set-leading-column="controlLg"] > .ds-listItem-leading { min-inline-size: var(--ds-size-controlLg); }
+.ds-listItem[data-leading="icon"][data-set-leading-color="text"] > .ds-listItem-leading { color: var(--ds-color-text); }
+.ds-listItem[data-leading="icon"][data-set-leading-color="accent"] > .ds-listItem-leading { color: var(--ds-ink-accentText); }
+/* The trailing part. On the title's line it is one line of the title high, and what is taller hangs over that at both ends. */
+.ds-listItem-line { display: flex; flex: 1; align-items: flex-start; gap: var(--ds-space-md); min-width: 0; }
+.ds-listItem[data-set-trailing-align="title"] > .ds-listItem-beside { align-items: flex-start; }
+.ds-listItem[data-set-trailing-align="title"]:not([data-under], [data-down]) .ds-listItem-trailing { block-size: 1lh; }
+.ds-listItem[data-down] > .ds-listItem-line { flex-wrap: wrap; row-gap: var(--ds-space-sm); }
+.ds-listItem[data-down] > .ds-listItem-line > .ds-listItem-text { flex-basis: 100%; }
+.ds-listItem[data-down] > .ds-listItem-line > .ds-listItem-trailing { margin-inline-start: auto; max-width: 100%; }
+.ds-listItem[data-set-trailing-align="center"] > .ds-listItem-trailing { align-self: center; }
+.ds-listItem[data-set-trailing-align="center"][data-lines="three"] > .ds-listItem-beside { align-self: stretch; }
+.ds-listItem[data-set-trailing-align="center"][data-lines="three"] > .ds-listItem-beside > .ds-listItem-text { align-self: flex-start; }
+.ds-listItem[data-set-trailing-picture="controlSm"] { --picture: var(--ds-size-controlSm); }
+.ds-listItem[data-set-trailing-picture="controlMd"] { --picture: var(--ds-size-controlMd); }
+.ds-listItem[data-set-trailing-picture="controlLg"] { --picture: var(--ds-size-controlLg); }
+.ds-root .ds-listItem:not([data-set-trailing-picture="auto"]) .ds-listItem-trailing > .ds-image { inline-size: var(--picture); aspect-ratio: 1; border-radius: min(var(--ds-image-radius), var(--ds-radius-sm)); }
+.ds-listItem[data-trailing="chevron"][data-set-chevron-color="text"] .ds-listItem-trailing { color: var(--ds-color-text); }
+.ds-listItem[data-trailing="chevron"][data-set-chevron-color="accent"] .ds-listItem-trailing { color: var(--ds-ink-accentText); }
+/* A tone. A row with a fill for selected has the colour of the fill. On glass only the glyph of a danger row stays red. */
+.ds-listItem[data-tone="muted"] { --tone: var(--ds-ink-textMuted); --tone-glyph: var(--ds-ink-textMuted); }
+.ds-listItem[data-tone="accent"] { --tone: var(--ds-ink-accentText); --tone-glyph: var(--ds-ink-accentText); }
+.ds-listItem[data-tone="danger"] { --tone: var(--ds-ink-dangerText); --tone-glyph: var(--ds-color-dangerText); }
+.ds-listItem:not([data-tone="default"], [data-set-selected="tonal"][data-state="selected"]) .ds-listItem-title { color: var(--tone); }
+.ds-listItem[data-tone-of="row"]:not([data-tone="default"], [data-set-selected="tonal"][data-state="selected"]) > .ds-listItem-leading { color: var(--tone-glyph); }
+.ds-listItem[data-tone-of="row"]:not([data-tone="default"], [data-set-selected="tonal"][data-state="selected"]) :is(.ds-listItem-trailing, .ds-listItem-trailing > .ds-icon[data-tone="default"]) { color: var(--tone); }
+.ds-listItem[data-tone-of="row"]:not([data-tone="default"], [data-set-selected="tonal"][data-state="selected"]) > .ds-listItem-leading > :is(.ds-icon[data-tone="default"], .ds-listItem-disc) { color: inherit; }
+.ds-listItem[data-tone-of="row"]:is([data-set-icon-container="tonal"], [data-set-icon-container="solid"]) > .ds-listItem-leading > .ds-listItem-disc.ds-listItem-disc.ds-listItem-disc { color: var(--disc); }
 .ds-listItem-trailing > .ds-iconButton[data-emphasis="tertiary"] { margin-inline-end: calc((var(--ds-size-iconSm) - var(--ds-iconButton-sizeCompact)) / 2); }
 /* The row is the touch target, so a checkbox in it takes only its own width. */
 .ds-listItem-leading > .ds-choice { min-width: 0; min-height: 0; }
@@ -48,7 +88,7 @@
 .ds-listItem[data-down] > .ds-listItem-trailing { margin-inline-start: auto; max-width: 100%; }
 /* Selected */
 .ds-listItem[data-set-selected="tonal"][data-state="selected"] { background-color: var(--ds-color-accentSoft); color: var(--ds-color-onAccentSoft); }
-.ds-listItem[data-set-selected="tonal"][data-state="selected"] :is(.ds-listItem-leading, .ds-listItem-disc, .ds-listItem-trailing, .ds-listItem-subtitle) { color: inherit; }
+.ds-listItem[data-set-selected="tonal"][data-state="selected"] :is(.ds-listItem-leading, .ds-listItem-trailing, .ds-listItem-subtitle), .ds-listItem[data-set-selected="tonal"][data-state="selected"]:not([data-set-icon-container="solid"]) .ds-listItem-disc { color: inherit; }
 .ds-listItem[data-set-selected="text"][data-state="selected"] .ds-listItem-title { color: var(--ds-ink-accentText); }
 .ds-listItem:is([data-set-selected="bar"], [data-set-selected="outline"])[data-state="selected"]::after { content: ""; position: absolute; pointer-events: none; }
 .ds-listItem[data-set-selected="bar"][data-state="selected"]::after { inset-block: 0; inset-inline-start: 0; width: calc(var(--ds-stroke-thick) * 2); background: var(--ds-color-accentText); }

@@ -3,7 +3,7 @@
 // where it is not the element itself, what shape shows its focus. One that takes a part away calls `leave` first.
 (() => {
   /** Where the thing with focus is a small or unseen part of what is drawn as focused. */
-  const SHAPES = [[".ds-listItem-hit", ".ds-listItem"], [".ds-card-hit", ".ds-card"], [".ds-miniPlayer-hit", ".ds-miniPlayer"], [".ds-table-sort", "th"], [".ds-reorder-handle", ".ds-reorder-item"], [".ds-native", "label, [data-ds]"], [".ds-slider-native", ".ds-slider"], [".ds-field-control", ".ds-field"], [".ds-codeInput-native", ".ds-codeInput"]];
+  const SHAPES = [[".ds-listItem-hit", ".ds-listItem"], [".ds-actionTile-hit", ".ds-actionTile"], [".ds-card-hit", ".ds-card"], [".ds-miniPlayer-hit", ".ds-miniPlayer"], [".ds-table-sort", "th"], [".ds-reorder-handle", ".ds-reorder-item"], [".ds-native", "label, [data-ds]"], [".ds-slider-native", ".ds-slider"], [".ds-field-control", ".ds-field"], [".ds-codeInput-native", ".ds-codeInput"]];
   /** These bring whole pages or items to rest themselves. */
   const OWN_WAY = ".ds-carousel-row, .ds-imageViewer-pages, .ds-picker-wheel";
   /** What can take focus. The one list of it: the order of controls, what comes after one that goes, and Tab inside an overlay all read it. */

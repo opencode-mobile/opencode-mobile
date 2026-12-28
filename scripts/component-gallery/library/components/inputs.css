@@ -58,6 +58,48 @@
 .ds-field:is([data-state="focused"], [aria-expanded="true"], :has(> .ds-field-control:focus)) { --line: var(--ds-color-focus); --width: var(--ds-field-focus, var(--ds-stroke-thick)); }
 .ds-field:is([data-state="error"], [aria-invalid="true"]):is([aria-expanded="true"], :has(> .ds-field-control:focus)) { --line: var(--ds-color-danger); }
 
+/* `trailing`: one part inside the field, at its end. What is pressed there is never taller than the field less a small step at both ends. */
+.ds-field, .ds-actionTile { --cap: calc(var(--ds-field-height, var(--ds-size-touch)) - 2 * var(--ds-space-xs)); --edge: var(--ds-field-pad, var(--ds-space-md)); }
+.ds-field[data-set-field="underlined"] { --edge: var(--ds-space-xs); }
+.ds-field-trailing { display: flex; flex: none; align-items: center; position: relative; }
+.ds-field-trailing::before { content: ""; position: absolute; inset-inline-start: calc(var(--ds-space-sm) / -2); inset-block-start: calc((100% - var(--ds-size-iconMd)) / 2); block-size: var(--ds-size-iconMd); border-inline-start: var(--ds-field-rule, 0) solid var(--ds-color-border); translate: -50% 0; }
+[dir="rtl"] .ds-field-trailing::before { translate: 50% 0; }
+/* How wide and tall the part is and how large its glyph, by its size. */
+:is(.ds-field-trailing, .ds-actionTile-trailing) > .ds-button { --pad: var(--ds-button-padX); --tall: min(var(--ds-button-height), var(--cap)); --glyph: var(--ds-size-iconMd); min-block-size: var(--tall); padding-block: var(--ds-space-xxs); white-space: nowrap; }
+:is(.ds-field-trailing, .ds-actionTile-trailing) > .ds-button[data-size="compact"] { --tall: min(var(--ds-button-heightCompact), var(--cap)); --glyph: var(--ds-size-iconSm); min-block-size: var(--tall); }
+:is(.ds-field-trailing, .ds-actionTile-trailing) > .ds-button[data-size="mini"] { --pad: var(--ds-space-sm); --tall: min(var(--ds-button-heightMini), var(--cap)); --glyph: var(--ds-units-12); min-block-size: var(--tall); }
+:is(.ds-field-trailing, .ds-actionTile-trailing) > .ds-iconButton { --tall: min(var(--ds-iconButton-size), var(--cap)); --glyph: var(--ds-size-iconMd); inline-size: var(--tall); block-size: var(--tall); }
+:is(.ds-field-trailing, .ds-actionTile-trailing) > .ds-iconButton[data-size="compact"] { --tall: min(var(--ds-iconButton-sizeCompact), var(--cap)); --glyph: var(--ds-size-iconSm); inline-size: var(--tall); block-size: var(--tall); }
+:is(.ds-field-trailing, .ds-actionTile-trailing) > .ds-iconButton[data-size="mini"] { --tall: min(var(--ds-iconButton-sizeMini), var(--cap)); --glyph: var(--ds-units-12); inline-size: var(--tall); block-size: var(--tall); }
+/* One with a shape stands a small step from the end; a bare one has its glyph, or its word, where the text would end. */
+:is(.ds-field-trailing, .ds-actionTile-trailing) > .ds-press { --end: calc(var(--ds-space-xs) - var(--edge)); --reach-end: var(--ds-space-xs); flex: none; max-inline-size: none; margin-inline-end: var(--end); }
+:is(.ds-field-trailing, .ds-actionTile-trailing) > .ds-press:not(.ds-filled, .ds-ground)[style*="--ds-box-stroke:var(--ds-stroke-none)"] { --end: calc((var(--glyph) - var(--tall)) / 2); --reach-end: calc(var(--edge) + var(--end)); }
+:is(.ds-field-trailing, .ds-actionTile-trailing) > .ds-button:not(.ds-filled, .ds-ground, [data-no-label])[style*="--ds-box-stroke:var(--ds-stroke-none)"] { --end: calc(var(--pad) * -1); }
+/* A clear button that is a disc hangs over the field's padding only when it is the last thing in it. */
+.ds-searchField[data-set-clear="filled"] > .ds-field-clear:has(+ .ds-field-trailing) { margin-inline-end: calc((var(--ds-size-iconSm) - var(--ds-size-iconLg)) / 2); }
+/* The target stays inside the field. `meet` lets it and the one of `clear` end half way. */
+.ds-field-trailing > .ds-press { --reach-top: calc((var(--ds-field-height) - var(--tall)) / 2); --reach-bottom: calc((var(--ds-field-height) - var(--tall)) / 2); }
+.ds-field-trailing > .ds-button { margin-block: var(--ds-space-xs); }
+.ds-root :is(.ds-field-trailing, .ds-actionTile-trailing) > :focus-visible { outline-offset: calc(var(--ds-focus-width) * -1); }
+/* Without room for the label its glyph stands alone. The word is still read out. */
+.ds-field-trailing > .ds-button[data-no-label] { inline-size: var(--tall); padding: 0; }
+.ds-field-trailing > .ds-button[data-no-label] > .ds-button-content { position: relative; overflow: clip; }
+.ds-field-trailing > .ds-button[data-no-label] > .ds-button-content > span { position: absolute; clip-path: inset(50%); }
+.ds-field-trailing > .ds-button[data-no-label] .ds-glyph ~ .ds-glyph { display: none; }
+/* A Button without a glyph goes under the text, and the field grows by it. */
+.ds-field[data-under] { flex-wrap: wrap; row-gap: 0; padding-block-start: calc((var(--ds-field-height) - 1lh) / 2); border-radius: min(var(--ds-field-radius), calc(var(--ds-field-height) / 2)); }
+.ds-field[data-under] > .ds-field-control { min-block-size: 0; }
+.ds-field[data-under] > .ds-field-trailing { flex: 1 0 100%; justify-content: flex-end; }
+.ds-field[data-under] > .ds-field-trailing::before { content: none; }
+.ds-searchField[data-set-field="inverse"] > .ds-field-trailing > .ds-icon.ds-icon, .ds-root .ds-searchField[data-set-field="inverse"] > .ds-field-trailing > :is(.ds-iconButton, .ds-button):not(.ds-filled, .ds-ground) { color: var(--ds-color-textInverse); }
+/* A disabled field fades itself and not what stands at its end. */
+.ds-field[data-state="disabled"]:has(> .ds-field-trailing) > :not(.ds-field-trailing), .ds-field[data-state="disabled"]:has(> .ds-field-trailing)::after { opacity: var(--ds-disabled-opacity); }
+.ds-field[data-state="disabled"]:has(> .ds-field-trailing) > :not(.ds-field-trailing) { pointer-events: none; }
+.ds-field[data-state="disabled"][data-set-field="outlined"]:has(> .ds-field-trailing) { background-color: color-mix(in srgb, var(--ds-color-surface) calc(var(--ds-disabled-opacity) * 100%), transparent); }
+.ds-field[data-state="disabled"][data-set-field="filled"]:has(> .ds-field-trailing) { background-color: color-mix(in srgb, var(--ds-color-surfaceSunken) calc(var(--ds-disabled-opacity) * 100%), transparent); }
+.ds-field[data-state="disabled"][data-set-field="inverse"]:has(> .ds-field-trailing) { background-color: color-mix(in srgb, var(--ds-color-surfaceInverse) calc(var(--ds-disabled-opacity) * 100%), transparent); }
+.lib-specimen:not([data-wide]) > .lib-specimen-body > .ds-field { inline-size: calc(var(--ds-size-touch) * 4.5); }
+
 /* Text Area. The first line sits where a one-line field of the same height puts it. */
 .ds-textArea { flex-direction: column; align-items: stretch; gap: var(--ds-space-xs); padding-block: max(var(--ds-space-xs), calc((var(--ds-field-height) - 1lh) / 2)); }
 .ds-textArea .ds-field-control { flex: none; min-height: 3lh; resize: none; }

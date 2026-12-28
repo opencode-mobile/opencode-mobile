@@ -183,6 +183,31 @@ test("a quiet Search Field is filled in every style, and an Action Tile takes a 
   assert.doesNotMatch(tile("stacked"), /ds-actionTile-picture/);
 });
 
+test("what stands at the end of a field or a tile is a part of its own, and nothing is there without it", () => {
+  const c = ctx(), button = c.render("iconButton", { glyph: "camera", accessibilityLabel: "Photo" });
+  for (const id of ["textInput", "searchField"]) {
+    const html = c.render(id, { trailing: button, state: "disabled" });
+    assert.doesNotMatch(c.render(id), /ds-field-trailing/);
+    assert.doesNotMatch(html, /aria-disabled/, "a disabled field disables no more than itself");
+    assert.match(html, /<input[^>]* disabled/);
+    if (id === "searchField") assert.ok(html.indexOf("ds-field-clear") < html.indexOf("ds-field-trailing"), "clear comes first");
+    assert.match(c.render(id, { state: "disabled" }), /aria-disabled="true"/);
+  }
+  const tile = (props) => c.render("actionTile", { layout: "inline", label: "Pier", caption: "North", ...props });
+  assert.match(tile({ trailing: c.render("icon", { glyph: "chevronRight" }) }), /^<button/);
+  assert.match(tile({ trailing: button }), /^<div.*<button [^>]*ds-actionTile-hit[^>]*aria-label="Pier, North"/);
+  assert.doesNotMatch(tile({ layout: "stacked", trailing: button }), /ds-actionTile-trailing/);
+});
+
+test("a List Item without the new settings has nothing of them, and a title's line holds what is after the text", () => {
+  for (const { id } of lib.styles) assert.doesNotMatch(ctx(id).render("listItem", { trailing: "value", leading: "icon" }), /ds-listItem-line/, id);
+  const level = ctx().withSettings("listItem", { trailingAlign: "title", chevronSize: "iconLg", leadingGlyph: "iconSm" });
+  const html = level.render("listItem", { lines: "three", leading: "icon", trailing: "chevron", tone: "danger", toneOf: "row" });
+  assert.match(html, /ds-listItem-line/);
+  assert.match(html, /data-tone="danger" data-tone-of="row"/);
+  assert.deepEqual([...html.matchAll(/data-size="(\w+)"/g)].map((m) => m[1]), ["small", "large"]);
+});
+
 test("a labelled Icon Button is one button that shows its accessibility label", () => {
   const button = (props) => ctx().render("iconButton", { accessibilityLabel: "Show PIN", ...props });
   assert.match(button({ label: "below" }), /^<button[^>]*aria-label="Show PIN"[\s\S]*ds-iconButton-label[^>]*>Show PIN</);

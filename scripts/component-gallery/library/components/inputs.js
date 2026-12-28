@@ -32,25 +32,60 @@
   /** A disc with the cross cut out of it, so whatever the field is filled with shows through. */
   const clearDisc = () => { const id = uid("cut"); return `<svg class="ds-field-disc" viewBox="0 0 ${icons.viewBox} ${icons.viewBox}" aria-hidden="true"><mask id="${id}"><rect width="100%" height="100%" fill="#fff"/><g class="ds-field-cross" stroke="#000">${icons.glyphs.find((g) => g.id === "close").paths.map((d) => `<path d="${d}"/>`).join("")}</g></mask><circle cx="50%" cy="50%" r="50%" fill="currentColor" mask="url(#${id})"/></svg>`; };
   const clearButton = (ctx, filled = false) => `<button type="button" ${ctx.look({ class: "ds-field-clear", press: true })} aria-label="Clear">${filled ? clearDisc() : ctx.icon("close", "small")}</button>`;
+  /** README, "Text Input, Search Field": `trailing` is HTML, one Icon Button, Button or Icon inside the field. The field's own state does not touch it. */
+  const trailingPart = (html) => (html ? `<span class="ds-field-trailing">${html}</span>` : "");
+  /** A field that is disabled only by itself: the input says so, and the box round it and `trailing` does not. */
+  const ownState = (attributes, p) => (p.trailing && p.state === "disabled" ? attributes.replace(' aria-disabled="true"', "") : attributes);
+  /** The least room the text keeps. A Button in the field drops its label for it, and one without a glyph goes on a line of its own. */
+  const TYPED = 96;
+  function fitTrailing(el) {
+    const input = el.querySelector(".ds-field-control"), part = el.querySelector(":scope > .ds-field-trailing"), button = part?.querySelector(":scope > .ds-button");
+    if (part) window.DSLibrary.parts.meet(el);
+    if (!button) return;
+    const measure = () => {
+      if (!el.clientWidth) return;
+      button.removeAttribute("data-no-label");
+      el.removeAttribute("data-under");
+      if (input.clientWidth >= TYPED) return;
+      if (button.querySelector(".ds-button-content > .ds-glyph")) button.setAttribute("data-no-label", ""); else el.setAttribute("data-under", "");
+    };
+    const watch = new ResizeObserver(measure);
+    for (const x of [el, button]) watch.observe(x);
+  }
   /** A click on the field's padding or icon lands in the input, and Clear empties it. */
   function attachField(el) {
+    fitTrailing(el);
     const input = el.querySelector(".ds-field-control");
     el.addEventListener("pointerdown", (e) => { if (e.target !== input && !e.target.closest("button")) { e.preventDefault(); input.focus(); } });
     el.querySelector(".ds-field-clear")?.addEventListener("click", () => { input.value = ""; input.dispatchEvent(new Event("input", { bubbles: true })); input.focus(); });
   }
 
+  /** Specimens of `trailing`: an Icon Button bare and with a shape, a Button and an Icon, empty and filled, and one in 200 units, where the label goes. */
+  const trailingRows = (placeholder, icon, button) => [
+    ...["empty", "filled"].map((state) => ({ title: `trailing, ${state}`, items: [
+      { label: "Icon Button, tertiary", make: (ctx) => ({ state, placeholder, trailing: ctx.render("iconButton", { emphasis: "tertiary", size: "compact", ...icon }) }) },
+      { label: "Icon Button, secondary", make: (ctx) => ({ state, placeholder, trailing: ctx.render("iconButton", { emphasis: "secondary", size: "compact", ...icon }) }) },
+      { label: "Button, mini", make: (ctx) => ({ state, placeholder, trailing: ctx.render("button", { size: "mini", emphasis: "secondary", ...button }) }) },
+      { label: "Icon", make: (ctx) => ({ state, placeholder, trailing: ctx.render("icon", { glyph: "lock", tone: "muted" }) }) },
+    ] })),
+    { title: "trailing, with little room", items: [["the label goes", button], ["no glyph: a line of its own", { label: button.label }]].map(([label, props]) => ({ label, make: (ctx) => ({ narrow: true, state: "empty", placeholder, trailing: ctx.render("button", { size: "compact", emphasis: "secondary", ...props }) }) })) },
+    { title: "trailing, the field is disabled and the button is not", items: [{ label: "", make: (ctx) => ({ state: "disabled", placeholder, trailing: ctx.render("iconButton", { emphasis: "secondary", size: "compact", ...icon }) }) }] },
+  ];
+
   define({
     id: "textInput",
-    wide: true,
+    wide: (p) => !p.narrow,
     sample: { accessibilityLabel: "Text" },
     compare: [{ state: "empty", adornment: "leadingIcon", kind: "email" }, { state: "filled", adornment: "clear" }, { state: "focused" }, { state: "error", kind: "email", value: "hello@example" }],
+    extra: trailingRows("Name this list", { glyph: "camera", accessibilityLabel: "Read it from a photo" }, { label: "Suggest", leadingIcon: "bolt" }),
+    settings: [{ key: "trailingRule", make: (ctx) => ({ state: "empty", trailing: ctx.render("button", { size: "compact", emphasis: "tertiary", label: "Suggest" }) }) }],
     render(p, ctx) {
       const s = ctx.settings("textInput"), kind = SAMPLES[p.kind];
       const value = p.state === "empty" && p.adornment !== "clear" ? "" : p.value ?? kind.value;
       const lead = p.adornment === "leadingIcon" ? ctx.icon(p.leadingIcon ?? kind.icon) : "";
       const trail = p.adornment === "trailingIcon" ? ctx.icon(p.trailingIcon ?? kind.icon) : p.adornment === "clear" ? clearButton(ctx) : "";
       const off = flags({ disabled: p.state === "disabled", readonly: p.state === "readOnly" });
-      return `<div ${withVars(ctx.attrs("textInput", p, { class: "ds-field" }), inputVars("textInput"))}>${lead}<input class="ds-field-control" data-ds-text="${s.text}" type="${kind.type}"${kind.mode ? ` inputmode="${kind.mode}"` : ""} value="${esc(value)}" placeholder="${esc(p.placeholder ?? kind.placeholder)}" aria-label="${esc(p.accessibilityLabel)}" autocomplete="off"${p.state === "error" ? ' aria-invalid="true"' : ""}${off}>${trail}</div>`;
+      return `<div ${withVars(ownState(ctx.attrs("textInput", p, { class: "ds-field" }), p), `${inputVars("textInput")};--ds-field-rule:var(--ds-textInput-trailingRule)`)}>${lead}<input class="ds-field-control" data-ds-text="${s.text}" type="${kind.type}"${kind.mode ? ` inputmode="${kind.mode}"` : ""} value="${esc(value)}" placeholder="${esc(p.placeholder ?? kind.placeholder)}" aria-label="${esc(p.accessibilityLabel)}" autocomplete="off"${p.state === "error" ? ' aria-invalid="true"' : ""}${off}>${trail}${trailingPart(p.trailing)}</div>`;
     },
     attach: attachField,
   });
@@ -82,13 +117,13 @@
 
   define({
     id: "searchField",
-    wide: true,
+    wide: (p) => !p.narrow,
     sample: { value: "harbour", placeholder: "Search places", accessibilityLabel: "Search" },
     compare: [{ state: "empty" }, { state: "filled" }],
-    settings: [{ key: "field", props: { state: "empty" } }, { key: "field", note: "filled", props: { state: "filled" }, values: ["inverse"] }, { key: "field", note: "focused", props: { state: "focused" }, values: ["inverse"] }, { key: "clear", props: { state: "filled" } }, { key: "clear", note: "quiet", props: { state: "filled", tone: "quiet" }, values: ["filled"] }, { key: "quietHeight", props: { state: "filled", tone: "quiet" }, values: ["controlSm", "controlMd", "controlLg"] }],
-    extra: [{ title: "icon: none", items: [{ label: "empty", props: { icon: "none", state: "empty" } }, { label: "quiet, with a value", props: { icon: "none", tone: "quiet", state: "filled" } }] }],
+    settings: [{ key: "field", props: { state: "empty" } }, { key: "field", note: "filled", props: { state: "filled" }, values: ["inverse"] }, { key: "field", note: "focused", props: { state: "focused" }, values: ["inverse"] }, { key: "clear", props: { state: "filled" } }, { key: "clear", note: "quiet", props: { state: "filled", tone: "quiet" }, values: ["filled"] }, { key: "quietHeight", props: { state: "filled", tone: "quiet" }, values: ["controlSm", "controlMd", "controlLg"] }, { key: "trailingRule", make: (ctx) => ({ state: "empty", trailing: ctx.render("button", { size: "compact", emphasis: "tertiary", label: "Near me" }) }) }],
+    extra: [...trailingRows("Search places", { glyph: "camera", accessibilityLabel: "Search with a photo" }, { label: "Near me", leadingIcon: "pin" }), { title: "icon: none", items: [{ label: "empty", props: { icon: "none", state: "empty" } }, { label: "quiet, with a value", props: { icon: "none", tone: "quiet", state: "filled" } }] }],
     // The quiet tone is the filled field, whatever the style draws otherwise.
-    render: (p, ctx) => `<div ${withVars((p.tone === "quiet" ? ctx.withSettings("searchField", { field: "filled" }) : ctx).attrs("searchField", p, { class: "ds-field" }), fieldVars("searchField") + (p.tone === "quiet" ? ";--ds-field-radius:var(--ds-searchField-quietRadius);--ds-field-height:var(--ds-searchField-quietHeight)" : ""))} role="search">${p.icon === "none" ? "" : ctx.icon("search")}<input class="ds-field-control" data-ds-text="body" type="search" enterkeyhint="search" value="${p.state === "empty" ? "" : esc(p.value)}" placeholder="${esc(p.placeholder)}" aria-label="${esc(p.accessibilityLabel)}" autocomplete="off"${flags({ disabled: p.state === "disabled" })}>${clearButton(ctx, ctx.settings("searchField").clear === "filled")}</div>`,
+    render: (p, ctx) => `<div ${withVars(ownState((p.tone === "quiet" ? ctx.withSettings("searchField", { field: "filled" }) : ctx).attrs("searchField", p, { class: "ds-field" }), p), `${fieldVars("searchField")};--ds-field-rule:var(--ds-searchField-trailingRule)` + (p.tone === "quiet" ? ";--ds-field-radius:var(--ds-searchField-quietRadius);--ds-field-height:var(--ds-searchField-quietHeight)" : ""))} role="search">${p.icon === "none" ? "" : ctx.icon("search")}<input class="ds-field-control" data-ds-text="body" type="search" enterkeyhint="search" value="${p.state === "empty" ? "" : esc(p.value)}" placeholder="${esc(p.placeholder)}" aria-label="${esc(p.accessibilityLabel)}" autocomplete="off"${flags({ disabled: p.state === "disabled" })}>${clearButton(ctx, ctx.settings("searchField").clear === "filled")}${trailingPart(p.trailing)}</div>`,
     attach: attachField,
   });
 

@@ -12,28 +12,13 @@ export const PENDING = {
     "pageSection",
   ],
   options: [
-    "listItem.leadingSize: regular, large, wide",
-    "listItem.toneOf: title, row",
     "carousel.indicator: below, over",
   ],
   content: [
-    "actionTile.trailing",
-    "textInput.trailing",
-    "searchField.trailing",
   ],
   settings: [
-    "textInput.trailingRule",
-    "searchField.trailingRule",
-    "listItem.iconRadius",
-    "listItem.leadingColumn",
-    "listItem.leadingGlyph",
-    "listItem.leadingColor",
-    "listItem.trailingAlign",
-    "listItem.trailingPicture",
-    "listItem.chevronSize",
-    "listItem.chevronColor",
     "sectionHeader.band",
   ],
   // Owed too, but the test cannot see it. Whoever draws it takes it off by hand.
-  byHand: ["listItem.tone"],
+  byHand: [],
 };
