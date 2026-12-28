@@ -5,6 +5,7 @@ import SwiftUI
 public struct DSModal<Content: View, Action: View>: View {
     public typealias Leading = DSModalLeading
     private enum Cover: String, CaseIterable { case full, card }
+    private enum TitleText: String, CaseIterable { case auto, heading, bodyStrong, label }
 
     private let title: String
     private let leading: Leading
@@ -82,10 +83,7 @@ public struct DSModal<Content: View, Action: View>: View {
     private func panel(_ style: DSComponentStyle, top: CGFloat, room: CGFloat) -> some View {
         let padX = style.space("padX")
         return DSOverlayColumn(room: room, label: title, hugs: false) {
-            DSTopBar(
-                title, leading: leading == .close ? .close : .back, leadingLabel: leadingLabel, actions: headEnd.isEmpty ? barAction.map { [$0] } ?? [] : headEnd,
-                onLeading: onDismiss, actionsContent: { if headEnd.isEmpty { action } }
-            )
+            bar(style)
             .environment(\.dsPageMargin, padX)
             .environment(\.dsTheme, barTheme(style))
             .environment(\.dsScreenIsScrolled, false)
@@ -107,6 +105,21 @@ public struct DSModal<Content: View, Action: View>: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(title)
+    }
+
+    private func bar(_ style: DSComponentStyle) -> DSTopBar {
+        var bar = DSTopBar(
+            title, leading: leading == .close ? .close : .back, leadingLabel: leadingLabel, actions: headEnd.isEmpty ? barAction.map { [$0] } ?? [] : headEnd,
+            onLeading: onDismiss, actionsContent: { if headEnd.isEmpty { action } }
+        )
+        bar.hasTopGap = style.option("cover", as: Cover.self) == .full
+        bar.titleText = switch style.option("titleText", as: TitleText.self) {
+        case .auto: nil
+        case .heading: theme.type.heading
+        case .bodyStrong: theme.type.bodyStrong
+        case .label: theme.type.label
+        }
+        return bar
     }
 
     private func barTheme(_ style: DSComponentStyle) -> DSTheme {

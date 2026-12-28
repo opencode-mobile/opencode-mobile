@@ -65,4 +65,26 @@ struct SheetPartTests {
         let share = DSBarAction(.share, label: "Share") {}
         #expect(try differ(modal([]), modal([share])) && differ(modal([share]), modal([share, share])))
     }
+
+    @Test func aSheetStandsClearOfWhereABarWouldFloat() throws {
+        let theme = reds.overriding("bottomSheet", ["inset": "md", "foot": "clear"]), md = theme.space.md
+        func sheet(_ edge: DSBottomSheetEdge, _ detent: DSBottomSheetDetent = .content) -> some View { DSBottomSheet("Sort", detent: detent, edge: edge) { Color.clear.frame(height: 80) } }
+        let end = 400 - theme.size.controlLg - 2 * md
+        #expect(try place(sheet(.floating), theme).maxY == end)
+        #expect(try place(sheet(.attached), theme).maxY == 400)
+        #expect(try place(sheet(.aboveBar), theme).maxY == 400 - md)
+        #expect(try place(sheet(.floating, .full), theme) == CGRect(x: md, y: theme.space.xl, width: 300 - 2 * md, height: end - theme.space.xl))
+    }
+
+    /// Without a title, a grabber and a button there is nothing over the content.
+    @Test func aSheetWithoutATitleHasNoHead() throws {
+        func height(_ title: String, grabber: String, _ end: [DSBarAction] = []) throws -> CGFloat {
+            let sheet = DSBottomSheet(title, accessibilityLabel: "Add something", headEnd: end) { Color.clear.frame(height: 40) } foot: { Color.clear.frame(height: 10) }
+            return try place(sheet, reds.overriding("bottomSheet", ["grabber": grabber])).height
+        }
+        let bare = try height("", grabber: "none"), grabbed = try height("", grabber: "bar"), titled = try height("Sort", grabber: "none")
+        #expect(grabbed == bare + 2 * theme.space.xs + theme.space.md)
+        #expect(titled == bare - theme.space.sm + theme.space.xs + theme.space.lg + theme.component("bottomSheet").text("titleText").lineHeight + theme.space.md)
+        #expect(try height("", grabber: "none", [DSBarAction(.close, label: "Close") {}]) > bare)
+    }
 }

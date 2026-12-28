@@ -10,6 +10,10 @@ enum NavigationPages {
         "tabBar": .wide(extra: [ExtraBlock("badge", ExtraItem("a count and a dot", isWide: true) { TabBarSample(labels: .always, hasDot: true, selection: "home") })], settings: [
             ExtraBlock(glass: "tabBar", needs: ["container": "floating", "fill": "surface"], isWide: true) { TabBarSample(labels: .always, selection: "home") },
             ExtraBlock("tabBar", setting: "restWeight", ["same", "regular"], isWide: true) { TabBarSample(labels: .always, selection: "home") },
+            ExtraBlock("tabBar", setting: "height", ["touch", "controlLg", "row"], isWide: true) { TabBarSample(labels: .always, selection: "home") },
+            ExtraBlock("tabBar", setting: "itemPlace", ["center", "low"], isWide: true) { TabBarSample(labels: .always, selection: "home") },
+            ExtraBlock("tabBar", setting: "restText", ["same", "labelSmall", "caption", "micro"], isWide: true) { TabBarSample(labels: .always, selection: "home") },
+            ExtraBlock("tabBar", setting: "selectedGlyphColor", ["same", "accent", "primary"], isWide: true) { TabBarSample(labels: .always, selection: "home") },
             ExtraBlock("tabBar", setting: "badgeTone", ["danger", "accent", "neutral", "info"], isWide: true) { TabBarSample(labels: .always, selection: "home") },
         ]) {
             TabBarSample(labels: $0.variant("labels"), selection: $0.state == "selected" ? "inbox" : "home")
@@ -21,6 +25,18 @@ enum NavigationPages {
             ExtraBlock("padX: md, gap: sm", ExtraItem(isWide: true) {
                 FilterTabs().specimenSettings("tabs", ["indicator": "pill", "padX": "md", "gap": "sm"])
             }),
+            ExtraBlock("tabs", setting: "indicator", ["underline", "pill", "block", "none"], isWide: true) { FilterTabs() },
+            ExtraBlock("tabs", setting: "itemHeight", ["auto", "controlSm", "controlMd"], isWide: true) { FilterTabs() },
+            ExtraBlock(
+                "indicator: underline",
+                ExtraItem("indicatorWidth: label", isWide: true) { FilterTabs().specimenSettings("tabs", ["indicator": "underline", "indicatorWidth": "label"]) },
+                ExtraItem("edge: label", isWide: true) { FilterTabs().specimenSettings("tabs", ["indicator": "underline", "indicatorWidth": "label", "edge": "label"]) }
+            ),
+            ExtraBlock(
+                "indicator: pill",
+                ExtraItem("pillFill: subtle", isWide: true) { FilterTabs().specimenSettings("tabs", ["indicator": "pill", "selectedColor": "text", "pillFill": "subtle"]) },
+                ExtraItem("pillRadius: sm", isWide: true) { FilterTabs().specimenSettings("tabs", ["indicator": "pill", "pillRadius": "sm"]) }
+            ),
         ]) { props in
             TabsSample(width: props.variant("width"), isSecondDisabled: props.state == "disabled", selection: props.state == "selected" ? "Route" : "Overview")
         },
@@ -205,6 +221,15 @@ enum NavigationPages {
         ExtraBlock(glass: "topBar", key: "actionMaterial", needs: ["actionFill": "tonal"], isWide: true) { bar("Weekend trip", leading: .back) },
         ExtraBlock("topBar", setting: "searchFill", ["same", "raised"], isWide: true) {
             InputDemo("harbour") { DSTopBar(search: search($0), leading: .back, leadingLabel: "Back", below: { kinds }) }
+        },
+        ExtraBlock("topBar", setting: "actionGlyph", ["auto", "iconMd", "iconLg", "iconXl"], isWide: true) { bar("Weekend trip", leading: .back) },
+        ExtraBlock("topBar", setting: "actionGap", ["auto", "sm", "md", "lg", "xl"], isWide: true) { bar("Weekend trip", leading: .back) },
+        ExtraBlock("topBar", setting: "leadingGap", ["auto", "md", "lg"], isWide: true) { bar("Weekend trip", leading: .back) },
+        ExtraBlock("topBar", setting: "topGap", ["none", "sm", "lg"], isWide: true) { bar("Weekend trip", leading: .back) },
+        ExtraBlock("topBar", setting: "textGap", ["none", "xxs", "xs"], isWide: true) { bar("Harbour walk", subtitle: "Playing next") },
+        ExtraBlock("topBar", setting: "subtitleColor", ["textMuted", "text"], isWide: true) { bar("Harbour walk", subtitle: "Playing next") },
+        ExtraBlock("topBar", setting: "belowFoot", ["none", "sm", "lg"], isWide: true) {
+            DSTopBar("Places", leading: .back, leadingLabel: "Back", below: { DSEdgeToEdge(kind: .scroll) { FilterTabs() } })
         },
         ExtraBlock("topBar", setting: "subtitlePlace", ["below", "above"], isWide: true) { bar("Harbour walk", subtitle: "Playing next") },
         ExtraBlock("topBar", setting: "subtitleText", ["caption", "labelSmall", "body"], isWide: true) { bar("Harbour walk", subtitle: "Playing next") },

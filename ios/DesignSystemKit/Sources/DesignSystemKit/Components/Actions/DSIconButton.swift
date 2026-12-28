@@ -141,7 +141,7 @@ public struct DSIconButton: View {
     private func press() { if !isLoading { action() } }
 
     private var glyphSize: DSIcon.Size {
-        if let barLook { return barLook.glyph }
+        if let barLook { return barLook.glyph == .small ? .small : .medium }
         return switch size {
         case .regular, .match: .medium
         case .compact, .mini: .small
@@ -152,9 +152,10 @@ public struct DSIconButton: View {
     private var glyphScale: CGFloat { size == .large && barLook == nil ? 1 : iconScale }
     private var isMini: Bool { size == .mini && barLook == nil }
     private var glyphLength: CGFloat {
+        if let barLook { return barLook.glyph.length(theme) }
         if isMini { return DSIcon.miniSide }
         // Never smaller than that of a regular one beside it.
-        return size == .large && barLook == nil ? max(theme.size.iconLg, theme.size.iconMd * iconScale) : glyphSize.length(theme)
+        return size == .large ? max(theme.size.iconLg, theme.size.iconMd * iconScale) : glyphSize.length(theme)
     }
 
     private func mark(_ box: DSBox, side: CGFloat) -> DSCornerMark? { badge.map { DSCornerMark(badge: $0, spot: spot(box, side: side)) } }

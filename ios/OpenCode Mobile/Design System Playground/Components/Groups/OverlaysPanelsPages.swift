@@ -18,6 +18,7 @@ extension OverlaysPages {
             ExtraBlock("modal", setting: "padX", ["md", "screen", "xl"], isWide: true) { OverlayFrame { tripModal(.close) } },
             ExtraBlock("modal", setting: "cover", ["full", "card"], isWide: true) { OverlayFrame { tripModal(.close) } },
             ExtraBlock("modal", setting: "fill", ["bg", "surface"], isWide: true) { OverlayFrame { tripModal(.close) } },
+            ExtraBlock("modal", setting: "titleText", ["auto", "heading", "bodyStrong", "label"], isWide: true) { OverlayFrame { tripModal(.close) } },
             ExtraBlock("modal", setting: "titleAlign", ["start", "center"], isWide: true) { OverlayFrame { saveModal } },
         ]) { props in
             let leading: DSModalLeading = props.variant("leading")

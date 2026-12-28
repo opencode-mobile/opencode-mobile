@@ -105,7 +105,7 @@ public struct DSButton: View {
             } else if let barGlyph, let glyph = leadingIcon ?? trailingIcon {
                 DSDroppedLabel {
                     words
-                    DSIcon(glyph, size: barGlyph).opacity(isLoading ? 0 : 1)
+                    DSIcon(glyph).sized(barGlyph.length(theme)).opacity(isLoading ? 0 : 1)
                         .overlay { if isLoading { DSSpinner(size: .small) } }
                         .dsIconFrame(height)
                 }

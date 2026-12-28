@@ -53,13 +53,29 @@ public struct DSBarAction {
     }
 }
 
+/// The size of the glyphs of a bar.
+enum DSBarGlyph {
+    case small, medium, large
+    /// A third larger, for a chevron or a back arrow, whose drawing fills little of its box.
+    case extraLarge
+
+    func length(_ theme: DSTheme) -> CGFloat {
+        switch self {
+        case .small: theme.size.iconSm
+        case .medium: theme.size.iconMd
+        case .large: theme.size.iconLg
+        case .extraLarge: theme.size.iconLg * 4 / 3
+        }
+    }
+}
+
 /// How a bar draws its icon buttons.
 struct DSBarButtonLook {
     /// The diameter of the circle behind the glyph. Nil for a plain compact button.
     var circle: CGFloat?
     /// The line round that circle.
     var stroke: CGFloat = 0
-    var glyph = DSIcon.Size.small
+    var glyph = DSBarGlyph.small
     /// The button is a cell of a capsule, which has the fill. Its circle shows only its state.
     var isInCapsule = false
     /// The circle is glass.

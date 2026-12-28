@@ -18,6 +18,9 @@ extension OverlaysPages {
                 DSBottomSheet("Sort places", headEnd: [close], actions: [DSOverlayAction("Done")], dismissLabel: "Close") { SheetRows() } foot: { FootChoice() }
             }
         }),
+        ExtraBlock("without a title", ExtraItem("accessibilityLabel", isWide: true) {
+            OverlayFrame { DSBottomSheet("", accessibilityLabel: "Add something", edge: .floating, dismissLabel: "Close") { SheetRows() } }
+        }),
         ExtraBlock("aboveBar, try it", ExtraItem(isWide: true) { SheetOverBar() }),
     ]
 

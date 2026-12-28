@@ -18,6 +18,7 @@ enum OverlaysPages {
         ] + sheetParts, settings: [
             ExtraBlock("bottomSheet", setting: "padX", ["md", "screen", "xl"], isWide: true) { sheet() },
             ExtraBlock("bottomSheet", setting: "inset", ["xs", "sm", "lg"], isWide: true) { sheet(edge: .floating) },
+            ExtraBlock("bottomSheet", setting: "foot", ["edge", "clear"], isWide: true) { sheet(edge: .floating) },
             ExtraBlock(glass: "bottomSheet", isWide: true) {
                 OverlayFrame { DSBottomSheet("Sort places", actions: [DSOverlayAction("Done")], dismissLabel: "Close") { SheetSample() } }
             },

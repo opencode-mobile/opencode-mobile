@@ -127,11 +127,14 @@ public struct DSTabBar<ID: Hashable>: View {
         .dsFocusMark(.places)
     }
 
+    /// Where an item shows no label, all stand in the middle.
+    private var isLow: Bool { labels == .always && theme.component("tabBar").option("itemPlace", as: DSTabBarItemPlace.self) == .low }
+
     /// When a label does not fit, only the selected item has one, in the room the others leave.
     private func places(spacing: CGFloat, isTight: Bool) -> some View {
         DSTabPlaces(spacing: spacing) {
             ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
-                DSTabBarButton(item: item, isSelected: item.id == selection, labels: isTight ? .selected : labels) {
+                DSTabBarButton(item: item, isSelected: item.id == selection, labels: isTight ? .selected : labels, isLow: isLow && !isTight) {
                     closesSheet?()
                     selection = item.id
                 }
@@ -147,6 +150,9 @@ enum DSTabBarContainer: String, CaseIterable { case docked, floating }
 private enum DSTabBarBehind: String, CaseIterable { case page, fade }
 private enum DSTabBarFill: String, CaseIterable { case surface, bg, fade }
 private enum DSTabBarGlyphSize: String, CaseIterable { case iconMd, iconLg }
+private enum DSTabBarRestText: String, CaseIterable { case same, labelSmall, caption, micro }
+private enum DSTabBarItemPlace: String, CaseIterable { case center, low }
+private enum DSTabBarGlyphColor: String, CaseIterable { case same, accent, primary }
 private enum DSTabBarRestWeight: String, CaseIterable { case same, regular }
 
 extension DSTheme {
@@ -237,6 +243,7 @@ private struct DSTabBarButton<ID: Hashable>: View {
     let item: DSTabBarItem<ID>
     let isSelected: Bool
     let labels: DSTabBarLabels
+    let isLow: Bool
     let action: () -> Void
     @Environment(\.dsTheme) private var theme
     @Environment(\.layoutDirection) private var layoutDirection
@@ -259,15 +266,16 @@ private struct DSTabBarButton<ID: Hashable>: View {
         Button(action: action) {
             VStack(spacing: theme.space.xxs) {
                 DSIcon(item.glyph, size: glyphSize, fill: isMarked ? .solid : isSelected ? style.option("selectedGlyph", as: DSIcon.Fill.self) : .outline)
+                    .transformEnvironment(\.dsContentColor) { if let color = glyphColor(indicator) { $0 = color } }
                     .overlay(alignment: .bottomLeading) {
                         if let badge = item.badge { mark(badge) }
                     }
                 if labels == .always || labels == .selected && isSelected {
-                    label(style.text("text"), isQuiet: !isSelected && style.option("restWeight", as: DSTabBarRestWeight.self) == .regular)
+                    label
                 }
             }
             .padding(theme.space.xs)
-            .frame(maxWidth: .infinity, minHeight: theme.size.row, maxHeight: .infinity)
+            .frame(maxWidth: .infinity, minHeight: style.size("height"), maxHeight: .infinity, alignment: isLow ? .bottom : .center)
             .coordinateSpace(.named(DSBadgeFit.space))
             .overlay(alignment: .top) {
                 if isSelected, indicator == .bar {
@@ -284,11 +292,33 @@ private struct DSTabBarButton<ID: Hashable>: View {
 
     private var glyphSize: DSIcon.Size { style.option("glyphSize", as: DSTabBarGlyphSize.self) == .iconLg ? .large : .medium }
 
-    /// A quiet label takes the room of the bolder one, so nothing moves when it is selected.
-    private func label(_ text: DSTextStyle, isQuiet: Bool) -> some View {
-        Text(item.label).dsTextStyle(text).lineLimit(1).opacity(isQuiet ? 0 : 1)
-            .overlay { if isQuiet { Text(item.label).dsTextStyle(text.weighing(400)).lineLimit(1) } }
+    /// A brand colour that is too light for a word can still mark the place. A pill or a block has its own colour on it.
+    private func glyphColor(_ indicator: DSTabBarIndicator) -> Color? {
+        guard isSelected, indicator == .none || indicator == .bar else { return nil }
+        return switch style.option("selectedGlyphColor", as: DSTabBarGlyphColor.self) {
+        case .same: nil
+        case .accent: theme.colors.accentText
+        case .primary: theme.content(.primary, .glyph)
+        }
     }
+
+    /// Takes the room of the selected and of the resting label at once, so nothing moves when it is selected.
+    private var label: some View {
+        let chosen = style.text("text"), isLighter = style.option("restWeight", as: DSTabBarRestWeight.self) == .regular
+        let own = switch style.option("restText", as: DSTabBarRestText.self) {
+        case .same: chosen
+        case .labelSmall: theme.type.labelSmall
+        case .caption: theme.type.caption
+        case .micro: theme.type.micro
+        }
+        let rest = isLighter ? own.weighing(400) : own
+        return ZStack {
+            words(chosen).opacity(isSelected ? 1 : 0).accessibilityHidden(!isSelected)
+            if labels == .always { words(rest).opacity(isSelected ? 0 : 1).accessibilityHidden(isSelected) }
+        }
+    }
+
+    private func words(_ text: DSTextStyle) -> some View { Text(item.label).dsTextStyle(text).lineLimit(1) }
 
     /// Hangs off the icon's top trailing corner without covering the middle of the glyph.
     private func mark(_ badge: DSTabBarBadge) -> some View {

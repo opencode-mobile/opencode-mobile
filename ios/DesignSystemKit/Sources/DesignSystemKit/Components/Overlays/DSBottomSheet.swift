@@ -5,9 +5,11 @@ import SwiftUI
 public struct DSBottomSheet<Content: View>: View {
     public typealias Detent = DSBottomSheetDetent
     public typealias Edge = DSBottomSheetEdge
+    private enum FootPlace: String, CaseIterable { case edge, clear }
     private enum Grabber: String, CaseIterable { case bar, none }
 
     private let title: String
+    private let accessibilityLabel: String?
     private let detent: Detent
     private let edge: Edge
     private let look: DSBottomSheetLook?
@@ -35,6 +37,9 @@ public struct DSBottomSheet<Content: View>: View {
     @Environment(\.dsBarRoom) private var barRoom
 
     /// - Parameters:
+    ///   - title: With an empty one no heading is drawn. When there is no grabber and no button in the head either, there is no
+    ///     head, and the sheet cannot be dragged shut.
+    ///   - accessibilityLabel: Names a sheet with an empty `title`.
     ///   - edge: `floating` keeps the sheet clear of the edges of the screen. `aboveBar` also puts it above the Tab Bar of the
     ///     Screen Scaffold around, which stays in use when the sheet was opened with `dsBottomSheet`.
     ///   - headStart: One icon button before the title.
@@ -46,6 +51,7 @@ public struct DSBottomSheet<Content: View>: View {
     ///   - headEndContent: One compact Button after the title, in place of `headEnd`.
     public init<Foot: View, HeadEnd: View>(
         _ title: String,
+        accessibilityLabel: String? = nil,
         detent: Detent = .content,
         edge: Edge = .attached,
         look: DSBottomSheetLook? = nil,
@@ -60,6 +66,7 @@ public struct DSBottomSheet<Content: View>: View {
         @ViewBuilder headEndContent: () -> HeadEnd = { EmptyView() }
     ) {
         self.title = title
+        self.accessibilityLabel = accessibilityLabel
         self.detent = detent
         self.look = look
         self.leadingAction = leadingAction
@@ -80,7 +87,9 @@ public struct DSBottomSheet<Content: View>: View {
             // The panel runs on below the edge, so only its top corners and border show. One that floats shows them all.
             let isAttached = edge == .attached, bar = edge == .aboveBar ? barRoom : nil
             let overhang = isAttached ? area.safeAreaInsets.bottom + style.radius("radius").rounded(.up) + style.stroke("stroke") : 0
-            let inset = isAttached ? 0 : style.space("inset"), below = inset + (bar?.height ?? 0), leaves = isAttached ? overhang : area.safeAreaInsets.bottom + below
+            let inset = isAttached ? 0 : style.space("inset"), isClear = edge == .floating && style.option("foot", as: FootPlace.self) == .clear
+            // Clear of where a bar that floats at the foot of the page would stand, whether there is one or not.
+            let below = inset + (bar?.height ?? 0) + (isClear ? theme.size.controlLg + inset : 0), leaves = isAttached ? overhang : area.safeAreaInsets.bottom + below
             let height = height(in: area.size.height, below: below)
             DSOverlayLayer(
                 scrim: theme.colors.scrim,
@@ -126,13 +135,14 @@ public struct DSBottomSheet<Content: View>: View {
     }
 
     private func panel(_ style: DSComponentStyle, room: CGFloat) -> some View {
-        DSOverlayColumn(room: room, label: title, hugs: detent == .content) {
-            head(style)
+        let hasHead = !title.isEmpty || hasGrabber(style) || hasButtons
+        return DSOverlayColumn(room: room, label: name, hugs: detent == .content) {
+            if hasHead { head(style) }
         } content: {
             VStack(alignment: .leading, spacing: 0) { content }
                 .environment(\.dsSheetMargin, style.space("padX"))
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.top, theme.space.xs)
+                .padding(.top, hasHead ? theme.space.xs : theme.space.sm)
                 .padding(.horizontal, style.space("padX"))
                 .padding(.bottom, theme.space.lg)
                 .environment(\.dsPreviewState, nil)
@@ -141,10 +151,15 @@ public struct DSBottomSheet<Content: View>: View {
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .contain)
+        .accessibilityLabel(name)
     }
 
+    private var name: String { title.isEmpty ? accessibilityLabel ?? "" : title }
+    private var hasButtons: Bool { headStart != nil || !headEnd.isEmpty || headEndContent != nil }
+    private func hasGrabber(_ style: DSComponentStyle) -> Bool { style.option("grabber", as: Grabber.self) == .bar }
+
     private func head(_ style: DSComponentStyle) -> some View {
-        let hasGrabber = style.option("grabber", as: Grabber.self) == .bar
+        let hasGrabber = hasGrabber(style)
         return VStack(spacing: theme.space.md) {
             if hasGrabber {
                 dsShape(theme.shape.full)
@@ -152,11 +167,11 @@ public struct DSBottomSheet<Content: View>: View {
                     .frame(width: theme.size.controlSm, height: theme.space.xs)
                     .accessibilityHidden(true)
             }
-            if headStart != nil || !headEnd.isEmpty || headEndContent != nil {
+            if hasButtons {
                 DSOverlayHead(
                     title: title, text: style.text("titleText"), start: headStart, end: headEndContent == nil ? headEnd : [], endContent: headEndContent
                 ) { side, frame in if drag == nil { buttonFrames[side] = frame } }
-            } else {
+            } else if !title.isEmpty {
                 Text(title)
                     .dsTextStyle(style.text("titleText"))
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -226,6 +241,7 @@ public extension View {
     func dsBottomSheet(
         isPresented: Binding<Bool>,
         title: String,
+        accessibilityLabel: String? = nil,
         detent: DSBottomSheetDetent = .content,
         edge: DSBottomSheetEdge = .attached,
         look: DSBottomSheetLook? = nil,
@@ -240,7 +256,7 @@ public extension View {
     ) -> some View {
         modifier(DSOverlayPresenter(isPresented: isPresented, speed: .slow, isAboveBar: edge == .aboveBar) {
             DSBottomSheet(
-                title, detent: detent, edge: edge, look: look, headStart: headStart, headEnd: headEnd, leadingAction: leadingAction, actions: actions,
+                title, accessibilityLabel: accessibilityLabel, detent: detent, edge: edge, look: look, headStart: headStart, headEnd: headEnd, leadingAction: leadingAction, actions: actions,
                 dismissLabel: dismissLabel, onDismiss: { isPresented.wrappedValue = false }, content: content, foot: foot, headEndContent: headEndContent
             )
         })

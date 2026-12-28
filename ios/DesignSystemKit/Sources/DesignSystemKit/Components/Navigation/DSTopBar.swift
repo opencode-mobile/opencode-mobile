@@ -7,7 +7,9 @@ public struct DSTopBar: View {
     private enum TitleAlign: String, CaseIterable { case start, center }
     private enum Fill: String, CaseIterable { case bg, surface, transparent }
     private enum ActionFill: String, CaseIterable { case ghost, tonal }
-    private enum ActionGlyph: String, CaseIterable { case auto, iconMd, iconLg }
+    private enum ActionGlyph: String, CaseIterable { case auto, iconMd, iconLg, iconXl }
+    private enum ActionGap: String, CaseIterable { case auto, sm, md, lg, xl }
+    private enum LeadingGap: String, CaseIterable { case auto, md, lg }
     private enum ActionGroup: String, CaseIterable { case separate, joined }
     private enum BackGlyph: String, CaseIterable { case arrow, chevron }
     private enum SubtitlePlace: String, CaseIterable { case below, above }
@@ -32,6 +34,10 @@ public struct DSTopBar: View {
     var media: Media?
     /// Set by a sheet, which wants only the actions, for this side of its title.
     var side: HorizontalEdge?
+    /// Set by a Modal, whose bar has a text role of its own.
+    var titleText: DSTextStyle?
+    /// Set by a Modal that is a card, which has no status bar to keep clear of.
+    var hasTopGap = true
     @Environment(\.dsTheme) private var theme
     @DSGlassReader private var glassRoom
     @Environment(\.dsScreenIsScrolled) private var screenIsScrolled
@@ -116,10 +122,10 @@ public struct DSTopBar: View {
         return VStack(spacing: 0) {
             row(style, look: look, align: align, showsLargeTitle: showsLargeTitle)
                 .padding(.horizontal, pageMargin ?? theme.space.screen)
-                .padding(.top, theme.space.xs)
+                .padding(.top, theme.space.xs + (hasTopGap ? style.space("topGap") : 0))
                 .padding(.bottom, below == nil ? theme.space.xs : 0)
                 .dsClearOfWindowControls(.leading)
-            below?.padding(.vertical, theme.space.sm).frame(maxWidth: .infinity, alignment: .leading).dsScreenInset(pageMargin)
+            below?.padding(.top, theme.space.sm).padding(.bottom, style.space("belowFoot")).frame(maxWidth: .infinity, alignment: .leading).dsScreenInset(pageMargin)
         }
         .padding(.bottom, rule)
         .padding(.top, ruleAbove)
@@ -144,7 +150,7 @@ public struct DSTopBar: View {
                     // Its text grows as far as in any other place.
                     search.environment(\.dynamicTypeSize, textSize).accessibilitySortPriority(2)
                 } else if title != nil {
-                    smallTitles(style.text("titleText"), align: align)
+                    smallTitles(smallText, align: align)
                         .opacity(showsLargeTitle || isOnPicture ? 0 : 1)
                         .accessibilityHidden(showsLargeTitle || media != nil)
                 }
@@ -153,7 +159,7 @@ public struct DSTopBar: View {
                     Color.clear.frame(width: Self.searchWidth, height: 0)
                         .accessibilityHidden(true)
                         .layoutValue(key: DSTopBarSide.self, value: .measure)
-                } else if size == .regular, let title { readableStart(of: title, style.text("titleText")) }
+                } else if size == .regular, let title { readableStart(of: title, smallText) }
             }
             .frame(minHeight: theme.size.controlLg)
             // Larger icons would leave the title no room.
@@ -169,6 +175,7 @@ public struct DSTopBar: View {
         }
     }
 
+    private var smallText: DSTextStyle { titleText ?? style.text("titleText") }
     private var isScrolled: Bool { media.map { $0 == .scrolled } ?? (isMarkedScrolled || screenIsScrolled) }
     private var isOnPicture: Bool { media == .onPicture }
 
@@ -225,9 +232,9 @@ public struct DSTopBar: View {
     }
 
     private func titles(_ text: DSTextStyle, align: TitleAlign, isLarge: Bool) -> some View {
-        let small = subtitle.map { Text($0).dsTextStyle(style.text("subtitleText")).foregroundStyle(theme.colors.textMuted).lineLimit(isLarge ? nil : 1) }
+        let small = subtitle.map { Text($0).dsTextStyle(style.text("subtitleText")).foregroundStyle(style.color("subtitleColor")).lineLimit(isLarge ? nil : 1) }
         let isAbove = !isLarge && style.option("subtitlePlace", as: SubtitlePlace.self) == .above
-        return VStack(alignment: align == .center ? .center : .leading, spacing: 0) {
+        return VStack(alignment: align == .center ? .center : .leading, spacing: style.space("textGap")) {
             if isAbove, title != nil { small }
             if let title {
                 DSTopBarTitle(title: title, text: text, status: status)
@@ -245,10 +252,11 @@ public struct DSTopBar: View {
     private var hasCircles: Bool { isOnPicture || style.option("actionFill", as: ActionFill.self) == .tonal }
 
     private var look: DSBarButtonLook {
-        let glyph: DSIcon.Size = switch style.option("actionGlyph", as: ActionGlyph.self) {
+        let glyph: DSBarGlyph = switch style.option("actionGlyph", as: ActionGlyph.self) {
         case .auto: hasCircles ? .medium : .small
         case .iconMd: .medium
         case .iconLg: .large
+        case .iconXl: .extraLarge
         }
         return DSBarButtonLook(circle: hasCircles ? style.size("actionSize") : nil, stroke: style.stroke("actionStroke"), glyph: glyph, isGlass: !isOnPicture && side == nil && style.isGlass("actionMaterial", in: glassRoom), isOnPicture: isOnPicture)
     }
@@ -262,14 +270,37 @@ public struct DSTopBar: View {
     private func hasOwnLook(_ action: DSBarAction) -> Bool { isOnPicture || theme.defines(action.look, of: "iconButton") }
 
     private func rowLook(isCentered: Bool) -> DSTopBarRow.Look {
+        let auto = hasCircles || actionsContent != nil ? theme.space.sm : theme.space.xs
         let hasLabels = leadingContent != nil || actionsContent != nil
         return DSTopBarRow.Look(
             isCentered: isCentered,
-            gap: hasCircles || actionsContent != nil ? theme.space.sm : theme.space.xs,
-            leadingGap: leadingContent != nil || hasCircles || search != nil ? theme.space.sm : theme.space.xs,
+            gap: actionGap ?? auto,
+            leadingGap: leadingGap ?? (leadingContent != nil || hasCircles || search != nil ? theme.space.sm : theme.space.xs),
             trailingGap: theme.space.sm,
             lineGap: hasLabels ? theme.space.xs : nil
         )
+    }
+
+    /// On a picture the discs stand as those of a Media Header do in every style.
+    private var actionGap: CGFloat? {
+        switch style.option("actionGap", as: ActionGap.self) {
+        case _ where isOnPicture: nil
+        case .auto: nil
+        case .sm: theme.space.sm
+        case .md: theme.space.md
+        case .lg: theme.space.lg
+        case .xl: theme.space.xl
+        }
+    }
+
+    /// Before a title only: a search keeps its own.
+    private var leadingGap: CGFloat? {
+        switch style.option("leadingGap", as: LeadingGap.self) {
+        case _ where search != nil: nil
+        case .auto: nil
+        case .md: theme.space.md
+        case .lg: theme.space.lg
+        }
     }
 
     private var leadingSide: some View {
@@ -301,7 +332,7 @@ public struct DSTopBar: View {
         }
         .environment(\.dsBarGlyph, look.glyph)
         .environment(\.dsKeepsGlyphColor, true)
-        .dsTouchGap(horizontal: hasCircles || actionsContent != nil ? theme.space.sm : theme.space.xs)
+        .dsTouchGap(horizontal: rowLook(isCentered: false).gap)
         .layoutValue(key: DSTopBarSide.self, value: .trailing)
     }
 
@@ -521,5 +552,5 @@ extension EnvironmentValues {
     /// The height of the compact Buttons in a scrolling Button Group, or in a Top Bar whose icon buttons have circles.
     @Entry var dsBarButtonHeight: CGFloat?
     /// The size of a Top Bar's glyphs. In such a bar a Button with a glyph can drop its label.
-    @Entry var dsBarGlyph: DSIcon.Size?
+    @Entry var dsBarGlyph: DSBarGlyph?
 }
