@@ -563,13 +563,13 @@ nonisolated struct SessionChatActivityCardBlock: Equatable, Sendable {
         return SessionChatActivityCardBlock(id: id, steps: steps, isLive: isLive, style: style)
     }
 
-    /// Child-session steps, running or finished, in order: the sheet's Agent section.
+    /// Child-session steps, running or finished, in order: the card's and the sheet's Agent section.
     var childSteps: [SessionChatStep] { steps.filter { $0.kind == .childSession } }
 
     /// Every other step, in order: the sheet's Steps section.
     var toolSteps: [SessionChatStep] { steps.filter { $0.kind != .childSession } }
 
-    /// Child sessions still in flight: the live card's Agent section.
+    /// Child sessions still in flight.
     var runningChildren: [SessionChatStep] { childSteps.filter(\.status.isInFlight) }
 
     /// Tools still in flight, child sessions excluded.
