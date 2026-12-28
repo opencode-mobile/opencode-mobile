@@ -49,7 +49,7 @@ typealias LookSpecimen = @Composable (look: String?, sets: Set<String>) -> Unit
 /** Catalogue id to how its looks are shown. The row around it is generated. */
 val lookSpecimens: Map<String, LookSpecimen> =
     mapOf(
-        "surface" to { look, _ -> DSSurface(look = look?.let(DSSurfaceLook::own)) { DSText("Content") } },
+        "surface" to { look, _ -> DSSurface(look = look?.let(DSSurfaceLook::own), padded = true) { DSText("Content") } },
         "divider" to { look, _ -> DSDivider(look = look?.let(DSDividerLook::own)) },
         "image" to
             { look, _ ->

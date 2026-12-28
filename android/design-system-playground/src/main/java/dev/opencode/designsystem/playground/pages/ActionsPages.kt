@@ -48,7 +48,10 @@ import dev.opencode.designsystem.theme.DSTheme
 val ActionsPages: PageMap =
     mapOf(
         "button" to
-            ComponentSample(wide = { it["width"] == "fill" }, extra = { ButtonIcons() }) {
+            ComponentSample(wide = { it["width"] == "fill" }, extra = {
+                ButtonIcons()
+                ButtonSizes()
+            }, settings = { ButtonColors() }) {
                 DSButton(
                     label = "Continue",
                     onClick = {},
@@ -60,7 +63,11 @@ val ActionsPages: PageMap =
                 )
             },
         "iconButton" to
-            ComponentSample(extra = { IconButtons() }, settings = { IconButtonSettings() }) {
+            ComponentSample(extra = {
+                IconButtons()
+                IconButtonSizes()
+                IconButtonBadges()
+            }, settings = { IconButtonSettings() }) {
                 DSIconButton(
                     glyph = DSGlyph.plus,
                     accessibilityLabel = "Add",
@@ -70,6 +77,8 @@ val ActionsPages: PageMap =
                     enabled = it.enabled,
                     loading = it.state == "loading",
                     label = it.variant("label"),
+                    badge = it.badge,
+                    badgePlace = it.variant("badgePlace"),
                 )
             },
         "buttonGroup" to

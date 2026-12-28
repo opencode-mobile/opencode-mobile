@@ -15,6 +15,7 @@ import dev.opencode.designsystem.components.inputs.DSChip
 import dev.opencode.designsystem.components.inputs.DSChips
 import dev.opencode.designsystem.components.inputs.DSChipsLayout
 import dev.opencode.designsystem.components.inputs.DSChipsSelection
+import dev.opencode.designsystem.components.inputs.DSChipsSize
 import dev.opencode.designsystem.components.inputs.DSFormField
 import dev.opencode.designsystem.components.inputs.DSFormFieldRequirement
 import dev.opencode.designsystem.components.inputs.DSRadioGroup
@@ -120,7 +121,10 @@ val InputsPages: PageMap =
                 if (it.state == "open") DSInlineOverlays { select() } else select()
             },
         "chips" to
-            ComponentSample(wide, extra = { LedChips() }, settings = { ChipsSettings() }) {
+            ComponentSample(wide, extra = {
+                LedChips()
+                MiniChips()
+            }, settings = { ChipsSettings() }) {
                 val selection = it.variant<DSChipsSelection>("selection")
                 val others = if (selection == DSChipsSelection.multiple) setOf(1, 2) else setOf(1)
                 SampleChips(
@@ -128,6 +132,7 @@ val InputsPages: PageMap =
                     selection = selection,
                     layout = it.variant("layout"),
                     enabled = it.enabled,
+                    size = it.variant("size"),
                 )
             },
     )
@@ -453,6 +458,7 @@ private fun SampleChips(
     layout: DSChipsLayout = DSChipsLayout.scroll,
     enabled: Boolean = true,
     leading: (@Composable () -> Unit)? = null,
+    size: DSChipsSize = DSChipsSize.regular,
 ) {
     var selected by rememberSaveable { mutableStateOf(initial) }
     DSChips(
@@ -464,5 +470,6 @@ private fun SampleChips(
         enabled = enabled,
         accessibilityLabel = "Filters",
         leading = leading,
+        size = size,
     )
 }

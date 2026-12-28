@@ -9,16 +9,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDirection
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import dev.opencode.designsystem.components.data.CornerBadge
+import dev.opencode.designsystem.components.data.DSBadgePlace
 import dev.opencode.designsystem.draw.DSContainer
+import dev.opencode.designsystem.draw.DSFixedSize
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.dsFill
@@ -27,16 +29,16 @@ import dev.opencode.designsystem.draw.overPicture
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.spec.DSTypeRole
 import dev.opencode.designsystem.theme.DSTheme
-import kotlin.math.roundToInt
 
-enum class DSAvatarSize { small, medium, large, tiny }
+enum class DSAvatarSize { small, medium, large, tiny, mini, xl, xxl }
 
 enum class DSAvatarContent { initials, icon, image }
 
 /**
  * A person or thing as [initials], a [glyph] or a picture. The initials also show while [source] is null. Without an
  * [accessibilityLabel] it is decoration, for use next to the name. [badge] is a `DSBadge`, centred on the edge of the circle
- * half way to the top end corner. A `tiny` one stands beside a line of small text, with one initial at most and no badge.
+ * half way to the end corner at [badgePlace]. A `tiny` one stands beside a line of small text, with one initial at most, and a `mini`
+ * one in a line of captions, with no letters: without a picture or a glyph of its own it shows a person. Neither has a badge.
  */
 @Composable
 fun DSAvatar(
@@ -48,23 +50,26 @@ fun DSAvatar(
     source: Painter? = null,
     accessibilityLabel: String? = null,
     badge: (@Composable () -> Unit)? = null,
+    badgePlace: DSBadgePlace = DSBadgePlace.top,
 ) {
     val tiny = size == DSAvatarSize.tiny
-    if (badge != null && !tiny) {
-        Box(modifier) {
+    val mini = size == DSAvatarSize.mini
+    val side = size.side()
+    if (badge != null && !tiny && !mini) {
+        // One thing to a screen reader: the person, then what the badge means.
+        Box(modifier.semantics(mergeDescendants = true) {}) {
             DSAvatar(initials, Modifier, size, content, glyph, source, accessibilityLabel)
-            Box(Modifier.matchParentSize().onAvatarEdge()) { badge() }
+            CornerBadge(badgePlace, side, EDGE, badge = badge)
         }
         return
     }
     val style = DSTheme.component("avatar")
-    val type = if (tiny) DSTheme.type.labelSmall else style.text("text")
-    val side =
+    val type =
         when (size) {
-            DSAvatarSize.small -> DSTheme.size.controlSm
-            DSAvatarSize.medium -> DSTheme.size.controlMd
-            DSAvatarSize.large -> DSTheme.size.controlLg
-            DSAvatarSize.tiny -> DSTheme.size.iconMd
+            DSAvatarSize.tiny -> DSTheme.type.labelSmall
+            DSAvatarSize.xl -> style.text("text").sizedAs(DSTheme.type.title)
+            DSAvatarSize.xxl -> style.text("text").sizedAs(DSTheme.type.display)
+            else -> style.text("text")
         }
     val picture = source?.takeIf { content == DSAvatarContent.image }
     val fill = dsFill(style.option("fill"), stroke = style.stroke("stroke")).overPicture()
@@ -90,11 +95,13 @@ fun DSAvatar(
                     when (size) {
                         DSAvatarSize.small, DSAvatarSize.tiny -> DSTheme.size.iconSm
                         DSAvatarSize.medium -> DSTheme.size.iconMd
-                        DSAvatarSize.large -> DSTheme.size.iconLg
+                        DSAvatarSize.large, DSAvatarSize.xl, DSAvatarSize.xxl -> DSTheme.size.iconLg
+                        DSAvatarSize.mini -> DSFixedSize.glyph
                     },
                 )
             picture != null ->
                 Image(picture, contentDescription = null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            mini -> DSGlyphMark(DSGlyph.user, DSFixedSize.glyph)
             else -> {
                 val letters = if (tiny) initials.firstLetter() else initials
                 DSLabel(letters, type.fitting(letters, side), maxLines = 1, direction = TextDirection.ContentOrLtr)
@@ -102,6 +109,23 @@ fun DSAvatar(
         }
     }
 }
+
+/** How wide an avatar of this size is. */
+@Composable
+private fun DSAvatarSize.side(): Dp =
+    when (this) {
+        DSAvatarSize.small -> DSTheme.size.controlSm
+        DSAvatarSize.medium -> DSTheme.size.controlMd
+        DSAvatarSize.large -> DSTheme.size.controlLg
+        DSAvatarSize.tiny -> DSTheme.size.iconMd
+        DSAvatarSize.mini -> DSFixedSize.mini
+        DSAvatarSize.xl -> DSFixedSize.xl
+        DSAvatarSize.xxl -> DSFixedSize.xxl
+    }
+
+/** This type at the size of [other]. */
+private fun DSTypeRole.sizedAs(other: DSTypeRole): DSTypeRole =
+    DSTypeRole(text.copy(fontSize = other.text.fontSize, lineHeight = other.text.lineHeight), family, uppercase)
 
 /** This type, or a smaller one where [letters] would not fit in an avatar [side] across. The avatar does not grow with the text size. */
 @Composable
@@ -128,18 +152,6 @@ internal fun letterShare(characters: Int): Float =
 internal fun String.firstLetter(): String = CHARACTER.find(this)?.value.orEmpty()
 
 private val CHARACTER = Regex("\\X")
-
-/** Puts the middle of what is inside on a circle's edge at 45 degrees, towards the top end corner. */
-private fun Modifier.onAvatarEdge(): Modifier =
-    layout { measurable, constraints ->
-        // Asked how wide it would like to be: it takes no room of its own.
-        if (!constraints.hasBoundedWidth || !constraints.hasBoundedHeight) return@layout layout(0, 0) {}
-        val badge = measurable.measure(Constraints())
-        val side = constraints.maxWidth
-        layout(side, constraints.maxHeight) {
-            badge.placeRelative((side * (1 - EDGE)).roundToInt() - badge.width / 2, (side * EDGE).roundToInt() - badge.height / 2)
-        }
-    }
 
 /** How far the edge of a circle is from its box at 45 degrees, as a share of the width. */
 private const val EDGE = 0.1464f

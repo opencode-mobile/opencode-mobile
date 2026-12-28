@@ -10,6 +10,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.style.TextAlign
@@ -19,10 +20,13 @@ import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.offset
 import dev.opencode.designsystem.components.feedback.DSSpinner
 import dev.opencode.designsystem.components.feedback.DSSpinnerSize
+import dev.opencode.designsystem.draw.DSFill
+import dev.opencode.designsystem.draw.DSFixedSize
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.DSPressable
 import dev.opencode.designsystem.draw.DSTone
+import dev.opencode.designsystem.draw.LocalDSOnSolid
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsNaturalWidth
 import dev.opencode.designsystem.draw.here
@@ -35,7 +39,7 @@ import dev.opencode.designsystem.theme.DSTheme
 
 enum class DSButtonEmphasis { primary, secondary, tertiary, danger }
 
-enum class DSButtonSize { regular, compact }
+enum class DSButtonSize { regular, compact, medium, mini }
 
 enum class DSButtonWidth { hug, fill }
 
@@ -48,6 +52,36 @@ internal val LocalDSInMessage = staticCompositionLocalOf { false }
 /** The fill word of a secondary button, [inMessage] or on the page. */
 internal fun DSComponentStyle.secondaryButtonFill(inMessage: Boolean): String =
     option("secondaryFill").let { if (inMessage && it == "soft") "tonal" else it }
+
+/**
+ * The colour of the words of a button that has none of its own, from its [setting]. On a message the surroundings colour it.
+ */
+@Composable
+internal fun DSComponentStyle.buttonInk(setting: String): Color? =
+    when (option(setting).takeUnless { LocalDSInMessage.current || LocalDSOnSolid.current != null }) {
+        "textMuted" -> DSTheme.colors.textMuted
+        "accent" -> DSTheme.colors.accentText
+        else -> null
+    }
+
+/** What a button of the [emphasis] is filled with. `soft` has a colour of its own, the other fills take the style's. */
+@Composable
+internal fun DSComponentStyle.buttonFill(emphasis: DSButtonEmphasis): DSFill {
+    val stroke = stroke("stroke")
+    return when (emphasis) {
+        DSButtonEmphasis.primary -> dsFill(option("primaryFill"), DSTone.of(option("primaryColor")), stroke)
+        DSButtonEmphasis.secondary -> {
+            val word = secondaryButtonFill(LocalDSInMessage.current)
+            val fill = dsFill(word, DSTone.neutral, stroke)
+            if (word == "soft") fill else fill.copy(content = buttonInk("secondaryColor") ?: fill.content)
+        }
+        DSButtonEmphasis.tertiary -> {
+            val fill = dsFill(option("tertiaryFill"), DSTone.neutral, stroke)
+            fill.copy(content = buttonInk("tertiaryColor") ?: fill.content)
+        }
+        DSButtonEmphasis.danger -> dsFill(option("dangerFill"), DSTone.danger, stroke).copy(destructive = true)
+    }
+}
 
 /** Starts an action. A long [label] takes more lines, broken between words. While [loading] it keeps its width, shows a spinner and takes no input. */
 @Composable
@@ -104,20 +138,22 @@ internal fun ButtonBody(
     look: DSButtonLook? = null,
 ) {
     val style = DSTheme.component("button", look.here())
-    val inMessage = LocalDSInMessage.current
     val spot = LocalDSBarSpot.current
     LocalDSRowButtons.current?.Note()
-    val stroke = style.stroke("stroke")
-    val fill =
-        when (emphasis) {
-            DSButtonEmphasis.primary -> dsFill(style.option("primaryFill"), DSTone.of(style.option("primaryColor")), stroke)
-            DSButtonEmphasis.secondary -> dsFill(style.secondaryButtonFill(inMessage), DSTone.neutral, stroke)
-            DSButtonEmphasis.tertiary -> dsFill(style.option("tertiaryFill"), DSTone.neutral, stroke)
-            DSButtonEmphasis.danger -> dsFill(style.option("dangerFill"), DSTone.danger, stroke).copy(destructive = true)
-        }.onPicture(stroke)
-    val compact = size == DSButtonSize.compact
-    val iconSize = if (compact) DSTheme.size.iconSm else DSTheme.size.iconMd
-    val height = spot?.height ?: ownHeight ?: style.size(if (compact) "heightCompact" else "height")
+    val fill = style.buttonFill(emphasis).onPicture(style.stroke("stroke"))
+    // A bar has no room for a target under a target.
+    val shown = if (size == DSButtonSize.mini && (spot != null || LocalDSOnBar.current)) DSButtonSize.compact else size
+    val mini = shown == DSButtonSize.mini
+    val small = mini || shown == DSButtonSize.compact
+    val space = DSTheme.space
+    val iconSize =
+        when {
+            mini -> DSFixedSize.glyph
+            small -> DSTheme.size.iconSm
+            else -> DSTheme.size.iconMd
+        }
+    val height = spot?.height ?: ownHeight ?: style.size(shown.heightSetting)
+    val side = if (mini) space.sm else style.space("padX")
     val fillWidth = if (width == DSButtonWidth.fill) Modifier.fillMaxWidth() else Modifier
 
     DSPressable(
@@ -135,16 +171,16 @@ internal fun ButtonBody(
                     Modifier
                         .dsNaturalWidth()
                         .defaultMinSize(minHeight = height)
-                        .sidePadding(style.space("padX"), least = if (tight) DSTheme.space.sm else style.space("padX"))
-                        .padding(vertical = DSTheme.space.xs)
+                        .sidePadding(side, least = if (tight) space.sm else side)
+                        .padding(vertical = if (mini) space.xxs else space.xs)
                         .alpha(if (loading) 0f else 1f),
-                horizontalArrangement = Arrangement.spacedBy(DSTheme.space.sm, Alignment.CenterHorizontally),
+                horizontalArrangement = Arrangement.spacedBy(if (mini) space.xs else space.sm, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 leadingIcon?.let { DSGlyphMark(it, iconSize) }
                 DSLabel(
                     text = label,
-                    type = style.text("text"),
+                    type = if (mini) DSTheme.type.labelSmall else style.text("text"),
                     modifier = Modifier.weight(1f, fill = false),
                     underline = fill.underline,
                     align = TextAlign.Center,
@@ -157,9 +193,18 @@ internal fun ButtonBody(
         } else {
             face()
         }
-        if (loading) DSSpinner(size = if (compact) DSSpinnerSize.small else DSSpinnerSize.medium)
+        if (loading) DSSpinner(size = if (small) DSSpinnerSize.small else DSSpinnerSize.medium)
     }
 }
+
+private val DSButtonSize.heightSetting: String
+    get() =
+        when (this) {
+            DSButtonSize.regular -> "height"
+            DSButtonSize.compact -> "heightCompact"
+            DSButtonSize.medium -> "heightMedium"
+            DSButtonSize.mini -> "heightMini"
+        }
 
 /** [full] padding at both sides, down to [least] when the content would not fit otherwise. */
 private fun Modifier.sidePadding(

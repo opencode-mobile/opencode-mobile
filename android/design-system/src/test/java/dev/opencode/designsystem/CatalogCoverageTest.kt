@@ -90,13 +90,20 @@ class CatalogCoverageTest {
                 // Both ends choose from the same gaps.
                 "splitRow.startGap" to "DSSplitRowGap",
                 "splitRow.endGap" to "DSSplitRowGap",
+                // The corner is the same choice for all that have a badge on it.
+                "avatar.badgePlace" to "DSBadgePlace",
+                "iconButton.badgePlace" to "DSBadgePlace",
+                "mediaTile.badgePlace" to "DSBadgePlace",
             )
 
         /** Enum entries that are no choice of the catalogue. */
         val notInCatalogue =
             setOf(
-                // The size is Avatar's own. The group of the catalogue is not asked for this one.
+                // The size is Avatar's own. The group of the catalogue is not asked for these.
                 "avatarGroup.size: tiny",
+                "avatarGroup.size: mini",
+                "avatarGroup.size: xl",
+                "avatarGroup.size: xxl",
             )
 
         /** Content with another name in Kotlin. */

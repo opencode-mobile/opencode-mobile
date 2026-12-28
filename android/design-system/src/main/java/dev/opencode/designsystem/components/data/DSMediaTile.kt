@@ -7,15 +7,22 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.coerceAtLeast
+import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.primitives.DSImage
 import dev.opencode.designsystem.components.primitives.DSImageRatio
 import dev.opencode.designsystem.components.primitives.DSImageState
@@ -37,7 +44,8 @@ enum class DSMediaTileAlign { start, center }
 /**
  * A picture over its [title] and [caption], pressed as one and as wide as its place, such as a `DSCarousel` item or a `DSGrid`
  * cell. Either line can be left out. A screen reader reads both in full, or [accessibilityLabel] in their place, which a tile
- * without words needs. [state] says how loading the picture went, as in `DSImage`.
+ * without words needs. [state] says how loading the picture went, as in `DSImage`. [badge] is a `DSBadge` on the edge of a `circle`, or a
+ * `DSBadge` or `DSTag` inside the other shapes, in the end corner at [badgePlace].
  */
 @Composable
 fun DSMediaTile(
@@ -51,6 +59,8 @@ fun DSMediaTile(
     align: DSMediaTileAlign = DSMediaTileAlign.start,
     enabled: Boolean = true,
     state: DSImageState = if (source == null) DSImageState.loading else DSImageState.loaded,
+    badge: (@Composable () -> Unit)? = null,
+    badgePlace: DSBadgePlace = DSBadgePlace.top,
 ) {
     val style = DSTheme.component("mediaTile")
     val words = listOfNotNull(title?.ifEmpty { null }, caption?.ifEmpty { null })
@@ -58,6 +68,8 @@ fun DSMediaTile(
     val picture = dsShape(corner)
     val press = rememberDSPress(enabled = enabled)
     val whole = LocalDensity.current.fontScale > CUT_UP_TO
+    // Known once it is measured. A count that is too tall for the picture then gets smaller.
+    var height by remember { mutableIntStateOf(0) }
     Column(
         modifier =
             modifier
@@ -67,13 +79,21 @@ fun DSMediaTile(
                 .fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(style.space("gap")),
     ) {
-        Box {
+        Box(if (badge == null) Modifier else Modifier.onSizeChanged { height = it.height }) {
             CompositionLocalProvider(LocalDSImageShape provides picture) {
                 val ratio = if (shape == DSMediaTileShape.wide) DSImageRatio.wide else DSImageRatio.square
                 DSImage(source, accessibilityLabel = null, ratio = ratio, state = state)
             }
             // The pressed tint, on the picture only.
             Spacer(Modifier.matchParentSize().dsContainer(DSFill(Color.Transparent, DSTheme.colors.text), picture, press = press))
+            badge?.let {
+                val high = with(LocalDensity.current) { height.toDp() }
+                if (shape == DSMediaTileShape.circle) {
+                    CornerBadge(badgePlace, high, cornerInset(high.coerceAtLeast(1.dp), DSTheme.shape.full), badge = it)
+                } else {
+                    InsideBadge(badgePlace, high, it)
+                }
+            }
         }
         if (words.isNotEmpty()) {
             Column(Modifier.clearAndSetSemantics {}) {

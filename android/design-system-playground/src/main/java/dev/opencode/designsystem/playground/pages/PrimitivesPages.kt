@@ -12,9 +12,7 @@ import dev.opencode.designsystem.components.actions.DSButton
 import dev.opencode.designsystem.components.actions.DSButtonEmphasis
 import dev.opencode.designsystem.components.actions.DSIconButton
 import dev.opencode.designsystem.components.actions.DSLink
-import dev.opencode.designsystem.components.data.DSBadge
-import dev.opencode.designsystem.components.data.DSBadgeKind
-import dev.opencode.designsystem.components.data.DSBadgeTone
+import dev.opencode.designsystem.components.data.DSBadgePlace
 import dev.opencode.designsystem.components.primitives.DSAvatar
 import dev.opencode.designsystem.components.primitives.DSAvatarContent
 import dev.opencode.designsystem.components.primitives.DSAvatarGroup
@@ -56,10 +54,22 @@ val PrimitivesPages: PageMap =
                 DSIcon(DSGlyph.check, size = it.variant("size"), tone = it.variant("tone"), fill = it.variant("fill"), enabled = it.enabled)
             },
         "surface" to
-            ComponentSample {
+            ComponentSample(settings = { SurfacePad() }) {
                 // Only a pressable one can be pressed.
-                DSSurface(level = it.variant("level"), corner = it.variant("corner"), onClick = if (it.state == "pressed") ({}) else null) {
-                    DSText("Content", Modifier.padding(DSTheme.space.lg))
+                DSSurface(
+                    level = it.variant("level"),
+                    corner = it.variant("corner"),
+                    onClick =
+                        if (it.state ==
+                            "pressed"
+                        ) {
+                            ({})
+                        } else {
+                            null
+                        },
+                    padded = true,
+                ) {
+                    DSText("Content")
                 }
             },
         "divider" to ComponentSample(wide = { it["axis"] != "vertical" }) { SampleDivider(it.variant("axis"), it.variant("inset")) },
@@ -68,7 +78,10 @@ val PrimitivesPages: PageMap =
                 SampleImage(it.variant("ratio"), it.variant("fit"), DSImageState.valueOf(it.state))
             },
         "avatar" to
-            ComponentSample(extra = { AvatarSizes() }) { SampleAvatar(it.variant("size"), it.variant("content")) },
+            ComponentSample(extra = {
+                AvatarSizes()
+                AvatarBadges()
+            }) { SampleAvatar(it.variant("size"), it.variant("content"), it.badge, it.variant("badgePlace")) },
         "avatarGroup" to ComponentSample(extra = { AvatarGroups() }) { DSAvatarGroup(trio, size = it.variant("size")) },
         "skeleton" to ComponentSample { SampleSkeleton(it.variant("shape")) },
         "focusRing" to ComponentSample(holdsStates = true, extra = { FocusRings() }) { DSFocusRing { DSButton("Continue", {}) } },
@@ -86,10 +99,16 @@ private fun SolidIcons() =
 
 /** Two that this app brings: one of lines, which can be solid, and one made of filled areas. */
 private val ownGlyphs: List<DSGlyph> by lazy {
-    val kite = listOf("M12 2.5 19 10l-7 8-7-8Z", "M12 18c0 2-3 1.5-3 3.5")
-    DSGlyph.register("app.kite", kite, mirror = true, solid = true, filled = listOf(0))
-    DSGlyph.register("app.tiles", listOf("M3 3h8v8H3Z", "M13 3h8v8h-8Z", "M3 13h8v8H3Z", "M13 13h8v8h-8ZM16 16v2h2v-2Z"), shape = true)
-    listOf(DSGlyph.own("app.kite"), DSGlyph.own("app.tiles"))
+    val scooter =
+        listOf(
+            "M3 17.5a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0",
+            "M16 17.5a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0",
+            "M8 17.5h5a5.5 5.5 0 0 1 4.8-5.4",
+            "M13.5 4.5H16l2.2 10.5",
+        )
+    DSGlyph.register("app.scooter", scooter, mirror = true, solid = true, filled = listOf(0, 1))
+    DSGlyph.register("app.compass", listOf("M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20z", "M16.5 7.5l-3 6l-6 3l3-6z"), shape = true)
+    listOf(DSGlyph.own("app.scooter"), DSGlyph.own("app.compass"))
 }
 
 @Composable
@@ -144,36 +163,23 @@ private fun ContainedImages() =
 private fun SampleAvatar(
     size: DSAvatarSize,
     content: DSAvatarContent,
-) = DSAvatar("MO", size = size, content = content, source = DSSamplePicture.all[0], accessibilityLabel = "Sample person")
+    badge: (@Composable () -> Unit)? = null,
+    badgePlace: DSBadgePlace = DSBadgePlace.top,
+) = DSAvatar(
+    initials = "MO",
+    size = size,
+    content = content,
+    source = DSSamplePicture.all[0],
+    accessibilityLabel = "Sample person",
+    badge = badge,
+    badgePlace = badgePlace,
+)
 
 @Composable
 private fun AvatarSizes() {
     listOf(DSAvatarContent.icon, DSAvatarContent.image).forEach { content ->
         Block("size, ${content.name}") {
             SpecimenRow { DSAvatarSize.entries.forEach { size -> Specimen(size.name) { SampleAvatar(size, content) } } }
-        }
-    }
-    Block("badge") {
-        SpecimenRow {
-            Specimen("dot") { DSAvatar("MO", accessibilityLabel = "Sample person", badge = { DSBadge() }) }
-            Specimen("count") {
-                DSAvatar(
-                    initials = "MO",
-                    size = DSAvatarSize.large,
-                    accessibilityLabel = "Sample person",
-                    badge = { DSBadge(kind = DSBadgeKind.count, count = 3) },
-                )
-            }
-            Specimen("picture") {
-                DSAvatar(
-                    initials = "MO",
-                    size = DSAvatarSize.large,
-                    content = DSAvatarContent.image,
-                    source = DSSamplePicture.all[0],
-                    accessibilityLabel = "Sample person",
-                    badge = { DSBadge(tone = DSBadgeTone.accent) },
-                )
-            }
         }
     }
 }

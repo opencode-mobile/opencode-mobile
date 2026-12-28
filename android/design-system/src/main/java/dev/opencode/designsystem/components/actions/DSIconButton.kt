@@ -1,9 +1,12 @@
 package dev.opencode.designsystem.components.actions
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.runtime.Composable
@@ -20,11 +23,17 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.coerceAtLeast
+import androidx.compose.ui.unit.dp
+import dev.opencode.designsystem.components.data.CornerBadge
+import dev.opencode.designsystem.components.data.DSBadgePlace
+import dev.opencode.designsystem.components.data.cornerInset
 import dev.opencode.designsystem.components.feedback.DSSpinner
 import dev.opencode.designsystem.components.feedback.DSSpinnerSize
 import dev.opencode.designsystem.components.primitives.DSIconFill
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSFill
+import dev.opencode.designsystem.draw.DSFixedSize
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.DSPress
@@ -51,13 +60,14 @@ import dev.opencode.designsystem.theme.DSTheme
 
 enum class DSIconButtonEmphasis { primary, secondary, tertiary, danger }
 
-enum class DSIconButtonSize { regular, compact }
+enum class DSIconButtonSize { regular, compact, mini, match, large }
 
 enum class DSIconButtonLabel { hidden, below }
 
 /**
  * A button that shows an icon, `solid` with [glyphFill] when the glyph can be. [accessibilityLabel] says what it does, and with
- * [label] `below` it is also drawn under the shape. The two are then one button, no wider than its place.
+ * [label] `below` it is also drawn under the shape. The two are then one button, no wider than its place. A `match` one is as tall as a
+ * regular `DSButton`, to stand beside it. [badge] is a `DSBadge` on the end corner at [badgePlace].
  */
 @Composable
 fun DSIconButton(
@@ -72,8 +82,10 @@ fun DSIconButton(
     glyphFill: DSIconFill = DSIconFill.outline,
     label: DSIconButtonLabel = DSIconButtonLabel.hidden,
     look: DSIconButtonLook? = null,
+    badge: (@Composable () -> Unit)? = null,
+    badgePlace: DSBadgePlace = DSBadgePlace.top,
 ) {
-    val glyphSize = if (size == DSIconButtonSize.compact) DSTheme.size.iconSm else DSTheme.size.iconMd
+    val glyphSize = size.glyph()
     if (label == DSIconButtonLabel.below) {
         val style = DSTheme.component("iconButton", look.here())
         LabelledIconButton(
@@ -81,13 +93,31 @@ fun DSIconButton(
             label = accessibilityLabel,
             onClick = onClick,
             fill = style.labelledIconButtonFill(emphasis),
-            side = style.size(if (size == DSIconButtonSize.compact) "sizeCompact" else "sizeLabelled"),
+            borderInside = badge != null,
+            side = style.side(size, labelled = true),
             press = rememberDSPress(enabled = enabled, loading = loading),
             modifier = modifier,
-        ) { IconButtonMark(glyph, glyphSize, size, loading, glyphFill) }
+        ) { fill, side ->
+            IconButtonMark(glyph, glyphSize, size, loading, glyphFill)
+            badge?.let { ButtonBadge(style, fill, side, glyphSize, badgePlace, it) }
+        }
         return
     }
-    SizedIconButton(glyph, glyphSize, accessibilityLabel, onClick, modifier, emphasis, size, enabled, loading, glyphFill, look)
+    SizedIconButton(
+        glyph,
+        glyphSize,
+        accessibilityLabel,
+        onClick,
+        modifier,
+        emphasis,
+        size,
+        enabled,
+        loading,
+        glyphFill,
+        look,
+        badge,
+        badgePlace,
+    )
 }
 
 /** A [DSIconButton] whose glyph has a size of its own, as in a Top Bar with `actionGlyph`. */
@@ -104,21 +134,70 @@ internal fun SizedIconButton(
     loading: Boolean = false,
     glyphFill: DSIconFill = DSIconFill.outline,
     look: DSIconButtonLook? = null,
+    badge: (@Composable () -> Unit)? = null,
+    badgePlace: DSBadgePlace = DSBadgePlace.top,
 ) {
     val style = DSTheme.component("iconButton", look.here())
-    val side = style.size(if (size == DSIconButtonSize.compact) "sizeCompact" else "size")
+    val side = style.side(size)
+    val fill = style.iconButtonFill(emphasis)
     val hangs = LocalDSRowEnd.current && (emphasis == DSIconButtonEmphasis.tertiary || emphasis == DSIconButtonEmphasis.danger)
 
     IconButtonFrame(
         accessibilityLabel = accessibilityLabel,
         onClick = onClick,
-        fill = style.iconButtonFill(emphasis),
+        fill = if (badge == null) fill else fill.copy(borderWidth = 0.dp),
         shape = style.shape("radius"),
         side = side,
         elevation = style.elevation("elevation"),
         press = rememberDSPress(enabled = enabled, loading = loading),
         modifier = (if (hangs) modifier.outset(end = (side - glyphSize) / 2) else modifier).then(GlyphRoom((side - glyphSize) / 2)),
-    ) { IconButtonMark(glyph, glyphSize, size, loading, glyphFill) }
+    ) {
+        IconButtonMark(glyph, glyphSize, size, loading, glyphFill)
+        badge?.let { ButtonBadge(style, fill, side, glyphSize, badgePlace, it) }
+    }
+}
+
+/** How wide the shape is. */
+@Composable
+private fun DSComponentStyle.side(
+    size: DSIconButtonSize,
+    labelled: Boolean = false,
+): Dp =
+    when (size) {
+        DSIconButtonSize.regular -> size(if (labelled) "sizeLabelled" else "size")
+        DSIconButtonSize.compact -> size("sizeCompact")
+        DSIconButtonSize.mini -> size("sizeMini")
+        DSIconButtonSize.match -> DSTheme.component("button").size("height")
+        DSIconButtonSize.large -> DSFixedSize.xl
+    }
+
+@Composable
+private fun DSIconButtonSize.glyph(): Dp =
+    when (this) {
+        DSIconButtonSize.regular, DSIconButtonSize.match -> DSTheme.size.iconMd
+        DSIconButtonSize.compact -> DSTheme.size.iconSm
+        DSIconButtonSize.mini -> DSFixedSize.glyph
+        DSIconButtonSize.large -> DSTheme.size.iconLg
+    }
+
+/** The [badge] on the edge of the shape, or on the corner of the glyph where there is none, inside the button's own target. */
+@Composable
+private fun BoxScope.ButtonBadge(
+    style: DSComponentStyle,
+    fill: DSFill,
+    side: Dp,
+    glyphSize: Dp,
+    place: DSBadgePlace,
+    badge: @Composable () -> Unit,
+) {
+    // A container draws its border over what is in it. This one is under the badge.
+    if (fill.borderWidth > 0.dp) Spacer(Modifier.matchParentSize().border(fill.borderWidth, fill.border, style.shape("radius")))
+    if (fill.background.alpha > 0f || fill.borderWidth > 0.dp) {
+        CornerBadge(place, side, cornerInset(side, style.radius("radius")), badge = badge)
+    } else {
+        val past = ((DSTheme.size.touch - side) / 2).coerceAtLeast(0.dp)
+        CornerBadge(place, side, (side - glyphSize) / 2 / side, past, badge)
+    }
 }
 
 /** The glyph, or the spinner while [loading]. */
@@ -130,7 +209,7 @@ private fun IconButtonMark(
     loading: Boolean,
     glyphFill: DSIconFill,
 ) = if (loading) {
-    DSSpinner(size = if (size == DSIconButtonSize.compact) DSSpinnerSize.small else DSSpinnerSize.medium)
+    DSSpinner(size = if (size == DSIconButtonSize.compact || size == DSIconButtonSize.mini) DSSpinnerSize.small else DSSpinnerSize.medium)
 } else {
     DSGlyphMark(glyph, glyphSize, solid = glyphFill == DSIconFill.solid)
 }
@@ -144,7 +223,12 @@ internal fun DSComponentStyle.iconButtonFill(emphasis: DSIconButtonEmphasis): DS
             if (option("secondaryColor") == "accent") fill.copy(content = DSTheme.colors.accentText) else fill
         }
         DSIconButtonEmphasis.tertiary -> {
-            val content = if (LocalDSOnBar.current) DSTheme.colors.text else color("tertiaryColor")
+            val content =
+                when {
+                    LocalDSOnBar.current -> DSTheme.colors.text
+                    option("tertiaryColor") == "accent" -> DSTheme.colors.accentText
+                    else -> color("tertiaryColor")
+                }
             dsFill("ghost").copy(content = content)
         }
         DSIconButtonEmphasis.danger -> dsFill("ghost").forDanger()
@@ -173,10 +257,11 @@ private fun LabelledIconButton(
     label: String,
     onClick: () -> Unit,
     fill: DSFill,
+    borderInside: Boolean,
     side: Dp,
     press: DSPress,
     modifier: Modifier,
-    mark: @Composable () -> Unit,
+    mark: @Composable BoxScope.(fill: DSFill, side: Dp) -> Unit,
 ) {
     val shape = style.shape("radius")
     val elevation = style.elevation("elevation")
@@ -202,12 +287,12 @@ private fun LabelledIconButton(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         DSContainer(
-            fill = fill,
+            fill = if (borderInside) fill.copy(borderWidth = 0.dp) else fill,
             shape = shape,
             modifier = (if (together) Modifier else motion).dsFocusRing(press.focused, shape),
             elevation = elevation,
             press = press,
-        ) { Box(Modifier.size(side), contentAlignment = Alignment.Center) { mark() } }
+        ) { Box(Modifier.size(side), contentAlignment = Alignment.Center) { mark(fill, side) } }
         DSLabel(
             text = label,
             type = style.text("labelText"),
@@ -246,7 +331,7 @@ internal fun IconButtonFrame(
     press: DSPress,
     modifier: Modifier = Modifier,
     insetFocus: Boolean = false,
-    content: @Composable () -> Unit,
+    content: @Composable BoxScope.() -> Unit,
 ) {
     DSPressable(
         onClick = onClick,

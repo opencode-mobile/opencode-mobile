@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.layout.LocalDSEdgeInset
 import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSFillMaterial
+import dev.opencode.designsystem.draw.DSFixedSize
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.DSPress
@@ -55,6 +56,8 @@ enum class DSChipsSelection { single, multiple, none }
 
 enum class DSChipsLayout { scroll, wrap }
 
+enum class DSChipsSize { regular, mini }
+
 @Immutable
 data class DSChip(
     val label: String,
@@ -65,7 +68,8 @@ data class DSChip(
  * Small pills for filters and choices. A press gives [onSelectedChange] the new set of indexes; with
  * [DSChipsSelection.none] chips are plain buttons and only [onPress] runs. [leading] is one thing before the first chip that
  * scrolls or wraps with them, such as a small Avatar, and is not one of the choices. In a `DSEdgeToEdge` a scrolling row runs from
- * edge to edge; [scrollInset] is for one that does so outside a page, the room before its first and after its last item.
+ * edge to edge; [scrollInset] is for one that does so outside a page, the room before its first and after its last item. `mini` chips
+ * stand beside small text.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -82,9 +86,13 @@ fun DSChips(
     leading: (@Composable () -> Unit)? = null,
     scrollInset: Dp = LocalDSEdgeInset.current,
     look: DSChipsLook? = null,
+    size: DSChipsSize = DSChipsSize.regular,
 ) {
     val style = DSTheme.component("chips", look)
-    val gap = style.space("gap")
+    val mini = size == DSChipsSize.mini
+    val gap = if (mini) DSTheme.space.xs else style.space("gap")
+    // The targets of two lines of small ones meet halfway.
+    val lineGap = if (mini) DSTheme.space.sm else gap
     val group =
         Modifier
             .inputLabel(accessibilityLabel)
@@ -92,7 +100,7 @@ fun DSChips(
     val chips: @Composable () -> Unit = {
         items.forEachIndexed { index, chip ->
             ForcedStateFor(index == 0) {
-                Chip(chip, index in selected, selection, enabled, style) {
+                Chip(chip, index in selected, selection, enabled, style, mini) {
                     onPress(index)
                     when (selection) {
                         DSChipsSelection.single -> onSelectedChange(setOf(index))
@@ -107,8 +115,8 @@ fun DSChips(
     val scrolling = Modifier.scrollWithRoom(DSTheme.state.focusWidth + DSTheme.state.focusOffset, scrollInset)
     val apart = Arrangement.spacedBy(gap)
     when {
-        layout == DSChipsLayout.wrap && first != null -> WrapAfter(first, style.space("leadingGap"), gap, modifier, group, chips)
-        layout == DSChipsLayout.wrap -> FlowRow(modifier.then(group), apart, apart) { chips() }
+        layout == DSChipsLayout.wrap && first != null -> WrapAfter(first, style.space("leadingGap"), gap, lineGap, modifier, group, chips)
+        layout == DSChipsLayout.wrap -> FlowRow(modifier.then(group), apart, Arrangement.spacedBy(lineGap)) { chips() }
         first != null ->
             Row(modifier.semantics { isTraversalGroup = true }.then(scrolling), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.padding(end = style.space("leadingGap")).readFirst()) { first() }
@@ -138,6 +146,7 @@ private fun WrapAfter(
     leading: @Composable () -> Unit,
     leadingGap: Dp,
     gap: Dp,
+    lineGap: Dp,
     modifier: Modifier,
     group: Modifier,
     chips: @Composable () -> Unit,
@@ -158,7 +167,7 @@ private fun WrapAfter(
                     FlowRow(
                         modifier = group,
                         horizontalArrangement = Arrangement.spacedBy(gap),
-                        verticalArrangement = Arrangement.spacedBy(gap),
+                        verticalArrangement = Arrangement.spacedBy(lineGap),
                         itemVerticalAlignment = Alignment.CenterVertically,
                     ) {
                         Spacer(place)
@@ -186,6 +195,7 @@ private fun Chip(
     selection: DSChipsSelection,
     enabled: Boolean,
     style: DSComponentStyle,
+    mini: Boolean,
     onClick: () -> Unit,
 ) {
     val state =
@@ -206,10 +216,11 @@ private fun Chip(
             },
         modifier = state,
         style = style,
+        mini = mini,
     ) {
         val solid = isSelected && style.option("selectedFill") == "outline" && losesItsInk()
-        chip.leadingIcon?.let { DSGlyphMark(it, DSTheme.size.iconSm, solid = solid) }
-        DSLabel(chip.label, style.text("text"), Modifier.weight(1f, fill = false), maxLines = 1)
+        chip.leadingIcon?.let { DSGlyphMark(it, if (mini) DSFixedSize.glyph else DSTheme.size.iconSm, solid = solid) }
+        DSLabel(chip.label, if (mini) DSTheme.type.labelSmall else style.text("text"), Modifier.weight(1f, fill = false), maxLines = 1)
     }
 }
 
@@ -239,6 +250,7 @@ internal fun ChipFrame(
     modifier: Modifier = Modifier,
     isError: Boolean = false,
     style: DSComponentStyle = DSTheme.component("chips"),
+    mini: Boolean = false,
     content: @Composable RowScope.(DSComponentStyle) -> Unit,
 ) {
     val stroke = style.stroke("stroke")
@@ -257,8 +269,8 @@ internal fun ChipFrame(
             modifier =
                 Modifier
                     .dsNaturalWidth()
-                    .defaultMinSize(minHeight = style.size("height"))
-                    .padding(horizontal = DSTheme.space.md, vertical = DSTheme.space.xxs),
+                    .defaultMinSize(minHeight = style.size(if (mini) "heightMini" else "height"))
+                    .padding(horizontal = if (mini) DSTheme.space.sm else DSTheme.space.md, vertical = DSTheme.space.xxs),
             horizontalArrangement = Arrangement.spacedBy(DSTheme.space.xs),
             verticalAlignment = Alignment.CenterVertically,
         ) { content(style) }

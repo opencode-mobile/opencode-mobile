@@ -17,6 +17,7 @@ import dev.opencode.designsystem.components.actions.DSButtonEmphasis
 import dev.opencode.designsystem.components.actions.DSButtonSize
 import dev.opencode.designsystem.components.data.DSBadge
 import dev.opencode.designsystem.components.data.DSBadgeKind
+import dev.opencode.designsystem.components.data.DSBadgePlace
 import dev.opencode.designsystem.components.data.DSBadgeTone
 import dev.opencode.designsystem.components.data.DSCard
 import dev.opencode.designsystem.components.data.DSCardEmphasis
@@ -93,7 +94,7 @@ val DataPages: PageMap =
                     enabled = it.enabled,
                 )
             },
-        "tag" to ComponentSample(extra = { Tags() }) { DSTag("Draft", tone = it.variant("tone")) },
+        "tag" to ComponentSample(extra = { Tags() }, settings = { TagFills() }) { DSTag("Draft", tone = it.variant("tone")) },
         "badge" to
             ComponentSample(extra = { Badges() }) {
                 DSBadge(kind = it.variant("kind"), tone = it.variant("tone"), count = 3, accessibilityLabel = "3 new")
@@ -108,8 +109,17 @@ val DataPages: PageMap =
                 DSMeter(0.62f, "Storage", kind = it.variant("kind"), tone = it.variant("tone"))
             },
         "mediaTile" to
-            ComponentSample(extra = { MediaTiles() }, settings = { MediaTileSettings() }) {
-                WalkTile(shape = it.variant("shape"), align = it.variant("align"), enabled = it.enabled)
+            ComponentSample(extra = {
+                MediaTiles()
+                MediaTileBadges()
+            }, settings = { MediaTileSettings() }) {
+                WalkTile(
+                    shape = it.variant("shape"),
+                    align = it.variant("align"),
+                    enabled = it.enabled,
+                    badge = it.badge,
+                    badgePlace = it.variant("badgePlace"),
+                )
             },
         "carousel" to
             ComponentSample(wide, extra = { CarouselWidths() }) {
@@ -138,6 +148,8 @@ private fun WalkTile(
     enabled: Boolean = true,
     label: String? = null,
     state: DSImageState = DSImageState.loaded,
+    badge: (@Composable () -> Unit)? = null,
+    badgePlace: DSBadgePlace = DSBadgePlace.top,
 ) = DSMediaTile(
     source = DSSamplePicture.all[picture - 1],
     onClick = {},
@@ -149,6 +161,8 @@ private fun WalkTile(
     align = align,
     enabled = enabled,
     state = state,
+    badge = badge,
+    badgePlace = badgePlace,
 )
 
 @Composable

@@ -79,7 +79,7 @@ internal data class DSFill(
 }
 
 /**
- * The spec's fill words (`solid`, `tonal`, `soft`, `outline`, `surface`, `raised`, `ghost`, `underline`, `sunken`, `inverse`) for [tone].
+ * The spec's fill words (`solid`, `tonal`, `soft`, `outline`, `surface`, `raised`, `ghost`, `underline`, `sunken`, `neutral`, `inverse`) for [tone].
  * [stroke] is the component's `stroke` setting. On glass the surface colours are a wash.
  */
 @Composable
@@ -103,7 +103,7 @@ private fun isSurface(
     tone: DSTone,
 ): Boolean =
     when (word) {
-        "surface", "raised", "sunken" -> true
+        "surface", "raised", "sunken", "neutral" -> true
         "tonal" -> tone == DSTone.neutral || tone == DSTone.primary
         else -> false
     }
@@ -123,6 +123,7 @@ internal fun DSColors.fill(
         }
         "tonal" -> DSFill(colors.soft, colors.onSoft, border, stroke)
         "soft" -> DSFill(accentSoft, onAccentSoft, border, stroke)
+        "neutral" -> DSFill(surfaceSunken, colors.ink, border, stroke)
         "outline" ->
             DSFill(
                 background = Color.Transparent,

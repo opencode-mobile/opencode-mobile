@@ -6,14 +6,20 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import dev.opencode.designsystem.components.actions.DSButtonEmphasis
 import dev.opencode.designsystem.components.actions.DSIconButtonEmphasis
+import dev.opencode.designsystem.components.actions.LocalDSInMessage
 import dev.opencode.designsystem.components.actions.LocalDSOnBar
+import dev.opencode.designsystem.components.actions.buttonFill
 import dev.opencode.designsystem.components.actions.fabFill
 import dev.opencode.designsystem.components.actions.iconButtonFill
 import dev.opencode.designsystem.components.actions.iconButtonLabelColor
 import dev.opencode.designsystem.components.actions.secondaryButtonFill
 import dev.opencode.designsystem.components.data.DSMediaTileShape
+import dev.opencode.designsystem.components.data.DSTagTone
+import dev.opencode.designsystem.components.data.cornerInset
 import dev.opencode.designsystem.components.data.pictureCorner
+import dev.opencode.designsystem.components.data.tagFill
 import dev.opencode.designsystem.components.data.titleLines
 import dev.opencode.designsystem.components.feedback.noticeFill
 import dev.opencode.designsystem.components.inputs.DSSearchFieldTone
@@ -353,6 +359,55 @@ class SettingLooksTest {
             }
         }
         assertEquals(listOf(colors.textMuted, colors.text), listOf(plain(false), plain(true)))
+    }
+
+    @Test
+    fun `an icon button's accent is the one for words`() =
+        assertEquals(
+            colors.accentText,
+            look("iconButton", "tertiaryColor" to "accent") { it.iconButtonFill(DSIconButtonEmphasis.tertiary).content },
+        )
+
+    @Test
+    fun `a button's words take the colour its style asks for, except where the fill or a message has one`() {
+        fun ink(
+            emphasis: DSButtonEmphasis,
+            vararg settings: Pair<String, String>,
+            inMessage: Boolean = false,
+        ) = look("button", *settings) { style ->
+            var fill: DSFill? = null
+            CompositionLocalProvider(LocalDSInMessage provides inMessage) { fill = style.buttonFill(emphasis) }
+            requireNotNull(fill)
+        }
+        val secondary = DSButtonEmphasis.secondary
+        listOf("outline", "tonal", "surface").forEach { word ->
+            assertEquals(word, colors.accentText, ink(secondary, "secondaryFill" to word, "secondaryColor" to "accent").content)
+            assertEquals(word, colors.textMuted, ink(secondary, "secondaryFill" to word, "secondaryColor" to "textMuted").content)
+        }
+        assertEquals(colors.borderStrong, ink(secondary, "secondaryFill" to "outline", "secondaryColor" to "accent").border)
+        assertEquals(colors.onAccentSoft, ink(secondary, "secondaryFill" to "soft", "secondaryColor" to "textMuted").content)
+        assertEquals(colors.text, ink(secondary, "secondaryFill" to "outline", "secondaryColor" to "accent", inMessage = true).content)
+        val link = ink(DSButtonEmphasis.tertiary, "tertiaryFill" to "underline", "tertiaryColor" to "accent")
+        assertEquals(colors.accentText to true, link.content to link.underline)
+    }
+
+    @Test
+    fun `a tag on the grey fill and on none keeps the word in its tone's colour`() {
+        val inks =
+            mapOf(DSTagTone.neutral to colors.text, DSTagTone.accent to colors.accentText, DSTagTone.danger to colors.dangerText)
+        inks.forEach { (tone, ink) ->
+            val neutral = look("tag", "fill" to "neutral", "stroke" to "thin") { it.tagFill(tone) }
+            assertEquals(DSFill(colors.surfaceSunken, ink, colors.border, 1.dp), neutral)
+            assertEquals(DSFill(Color.Transparent, ink), look("tag", "fill" to "ghost", "stroke" to "thin") { it.tagFill(tone) })
+        }
+    }
+
+    @Test
+    fun `a badge's middle lies on the edge of the shape at 45 degrees`() {
+        assertEquals(0.1464f, cornerInset(40.dp, 999.dp), 0.0001f)
+        assertEquals(0.1464f, cornerInset(40.dp, 20.dp), 0.0001f)
+        assertEquals(0.0732f, cornerInset(40.dp, 10.dp), 0.0001f)
+        assertEquals(0f, cornerInset(40.dp, 0.dp), 0f)
     }
 
     @Test

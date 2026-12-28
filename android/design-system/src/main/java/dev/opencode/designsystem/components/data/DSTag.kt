@@ -28,7 +28,7 @@ import dev.opencode.designsystem.theme.DSTheme
 
 enum class DSTagTone { neutral, accent, success, warning, danger, info }
 
-/** A short label that names a category or state. */
+/** A short label that names a category or state. With the fill `ghost` it is the words alone, which then stand on the text edge. */
 @Composable
 fun DSTag(
     label: String,
@@ -40,19 +40,24 @@ fun DSTag(
     val style = DSTheme.component("tag", look)
     val fill = style.tagFill(tone)
     val type = style.text("text")
+    val bare = style.isBare()
+    val padX = if (bare) DSTheme.space.none else DSTheme.space.sm
+    val padY = if (bare) DSTheme.space.none else DSTheme.space.xxs
     DSContainer(fill, style.shape("radius"), modifier) {
-        Row(
-            modifier =
-                Modifier
-                    .dsNaturalWidth()
-                    .padding(fill.borderWidth)
-                    .padding(horizontal = DSTheme.space.sm, vertical = DSTheme.space.xxs),
-            horizontalArrangement = Arrangement.spacedBy(DSTheme.space.xs),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            // One line high, so a tag is the same height with and without it.
-            leadingIcon?.let { DSGlyphMark(it, type.lineHeight()) }
-            DSLabel(label, type, Modifier.weight(1f, fill = false))
+        CornerText(type, (padY + fill.borderWidth) * 2) {
+            Row(
+                modifier =
+                    Modifier
+                        .dsNaturalWidth()
+                        .padding(fill.borderWidth)
+                        .padding(horizontal = padX, vertical = padY),
+                horizontalArrangement = Arrangement.spacedBy(DSTheme.space.xs),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                // One line high, so a tag is the same height with and without it.
+                leadingIcon?.let { DSGlyphMark(it, type.lineHeight()) }
+                DSLabel(label, type, Modifier.weight(1f, fill = false))
+            }
         }
     }
 }
@@ -67,7 +72,8 @@ fun DSTag(
     look: DSTagLook? = null,
 ) {
     val style = DSTheme.component("tag", look)
-    val line = style.text("text").lineHeight()
+    val type = style.text("text")
+    val pad = if (style.isBare()) DSTheme.space.none else DSTheme.space.xxs
     DSContainer(
         fill = style.tagFill(tone),
         shape = style.shape("radius"),
@@ -77,9 +83,15 @@ fun DSTag(
                 role = Role.Image
             },
     ) {
-        Box(Modifier.size(line + DSTheme.space.xxs * 2), contentAlignment = Alignment.Center) { DSGlyphMark(icon, line) }
+        CornerText(type, pad * 2) {
+            val line = type.lineHeight()
+            Box(Modifier.size(line + pad * 2), contentAlignment = Alignment.Center) { DSGlyphMark(icon, line) }
+        }
     }
 }
 
+/** Whether the words stand on nothing, so that padding would only move them off the text edge. */
+private fun DSComponentStyle.isBare(): Boolean = option("fill") == "ghost"
+
 @Composable
-private fun DSComponentStyle.tagFill(tone: DSTagTone): DSFill = dsFill(option("fill"), DSTone.of(tone.name), stroke("stroke")).overPicture()
+internal fun DSComponentStyle.tagFill(tone: DSTagTone): DSFill = dsFill(option("fill"), DSTone.of(tone.name), stroke("stroke")).overPicture()

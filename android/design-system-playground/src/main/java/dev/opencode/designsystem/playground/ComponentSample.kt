@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import dev.opencode.designsystem.components.data.DSBadge
 import dev.opencode.designsystem.components.primitives.DSSurface
 import dev.opencode.designsystem.components.primitives.DSSurfaceLevel
 import dev.opencode.designsystem.draw.DSForcedState
@@ -28,6 +29,8 @@ import kotlinx.coroutines.flow.first
 class SpecimenProps internal constructor(
     val variants: Map<String, String>,
     val state: String,
+    /** The variant that this specimen is an example of, when it is one. */
+    private val axis: String? = null,
 ) {
     /** The value of the variant [axis] as the component's own enum, whose entries have the catalogue's names. */
     inline fun <reified E : Enum<E>> variant(axis: String): E = enumValueOf(variants.getValue(axis))
@@ -35,6 +38,10 @@ class SpecimenProps internal constructor(
     operator fun get(axis: String): String = variants.getValue(axis)
 
     val enabled: Boolean get() = state != "disabled"
+
+    /** A dot for the specimens that show where a badge goes, and none for the others. */
+    val badge: (@Composable () -> Unit)?
+        get() = if (axis == "badgePlace") ({ DSBadge(accessibilityLabel = "New") }) else null
 }
 
 /**
@@ -65,6 +72,7 @@ internal fun DSComponentSpec.specimenProps(
     return SpecimenProps(
         variants = if (change == null) variants else variants + change,
         state = state ?: sample.state ?: states.firstOrNull() ?: "enabled",
+        axis = change?.first,
     )
 }
 

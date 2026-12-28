@@ -13,20 +13,6 @@ internal object CatalogPending {
 
     val options =
         setOf(
-            "avatar.size: mini",
-            "avatar.size: xl",
-            "avatar.size: xxl",
-            "avatar.badgePlace: top",
-            "avatar.badgePlace: bottom",
-            "button.size: medium",
-            "button.size: mini",
-            "iconButton.size: mini",
-            "iconButton.size: match",
-            "iconButton.size: large",
-            "iconButton.badgePlace: top",
-            "iconButton.badgePlace: bottom",
-            "chips.size: regular",
-            "chips.size: mini",
             "listItem.leadingSize: regular",
             "listItem.leadingSize: large",
             "listItem.leadingSize: wide",
@@ -36,9 +22,6 @@ internal object CatalogPending {
             "listItem.tone: danger",
             "listItem.toneOf: title",
             "listItem.toneOf: row",
-            "badge.kind: glyph",
-            "mediaTile.badgePlace: top",
-            "mediaTile.badgePlace: bottom",
             "bottomSheet.edge: attached",
             "bottomSheet.edge: floating",
             "bottomSheet.edge: aboveBar",
@@ -48,12 +31,9 @@ internal object CatalogPending {
 
     val content =
         setOf(
-            "iconButton.badge",
             "actionTile.trailing",
             "textInput.trailing",
             "searchField.trailing",
-            "badge.glyph",
-            "mediaTile.badge",
             "bottomSheet.headStart",
             "bottomSheet.headEnd",
             "bottomSheet.foot",
@@ -67,15 +47,8 @@ internal object CatalogPending {
 
     val settings =
         setOf(
-            "surface.pad",
-            "button.secondaryColor",
-            "button.tertiaryColor",
-            "button.heightMini",
-            "button.heightMedium",
-            "iconButton.sizeMini",
             "textInput.trailingRule",
             "searchField.trailingRule",
-            "chips.heightMini",
             "listItem.iconRadius",
             "listItem.leadingColumn",
             "listItem.leadingGlyph",
@@ -96,9 +69,6 @@ internal object CatalogPending {
     val settingValues =
         setOf(
             "listItem.iconContainer: solid",
-            "iconButton.tertiaryColor: accent",
-            "tag.fill: neutral",
-            "tag.fill: ghost",
         )
 
     /** Owed too, but no test can see it. Whoever draws it takes it off by hand. */
