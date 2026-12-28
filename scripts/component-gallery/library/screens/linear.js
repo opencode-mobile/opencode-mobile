@@ -1,6 +1,6 @@
 (() => {
   const { defineScreen, screenParts } = window.DSLibrary;
-  const { screen, column, group, text, scrolling, wide, split, rows } = screenParts;
+  const { screen, column, group, text, scrolling, wide, split, rows, quick } = screenParts;
 
   defineScreen({
     id: "refLinear",
@@ -118,5 +118,70 @@
         ]),
       });
     },
+  });
+
+  /* One issue, the sheet with its properties, and a talk with the assistant. */
+  const pill = (ctx, label, leadingIcon) => ctx.render("button", { size: "compact", emphasis: "secondary", label, leadingIcon });
+  const ISSUE = window.DSLibrary.markdown([
+    "A shower that passes in ten minutes should not buzz five phones. One person in the group gets the alert, and the others see it on the map.",
+    "Today `RainWatch` and `GroupWalk` both send one, and `AlertQueue` keeps them apart only by their time. `StormWatch` stays as it is.",
+    "**Done when:**",
+    "- `GroupWalk` asks `AlertQueue` before it sends anything\n- The map shows a small cloud over the next stop\n- A storm still reaches everyone, with a sound\n- The guide can turn the shared alert off for one walk",
+    "**Later:**",
+    "- Say how long the rain will last\n- Offer a dry place to wait on the way",
+  ].join("\n\n"));
+  /** The page of one issue. The bar over its end is three buttons: the library has no field made of glass. */
+  const issuePage = (ctx, over = "") => screen(ctx, {
+    topBar: ctx.render("topBar", { leading: "back", title: "", actions: [{ glyph: "more", label: "More" }] }),
+    content: column(ctx, [
+      ctx.render("pageHeader", { eyebrow: "TR-84", glyph: "", title: "One rain alert for a whole group of walkers", subtitle: "" }),
+      ctx.render("listItem", { title: "Weather on the way, autumn round", leadingSlot: text(ctx, "body", "Part of", "muted") + ctx.render("icon", { glyph: "verified", tone: "accent" }) }),
+      ctx.render("surface", { level: "sunken", content: group(ctx, [
+        split(ctx, [pill(ctx, "Todo", "circle"), pill(ctx, "High", "priority")], [quick(ctx, "plus", "Add a property", "secondary")]),
+        ctx.render("flowLayout", { items: [pill(ctx, "Odile", "user"), pill(ctx, "3 labels", "bookmark"), pill(ctx, "Trail watch", "devices")] }),
+      ]) }),
+      ctx.render("renderedMarkdown", { document: ISSUE }),
+    ]) + ctx.render("bottomFade"),
+    floating: `<div class="screen-linear-comment">${ctx.render("fab", { label: "icon", glyph: "focus", labelContent: "Ask about this issue" })}${ctx.render("fab", { label: "extended", width: "fill", glyph: "", labelContent: "Write a comment" })}${ctx.render("fab", { label: "icon", glyph: "compose", labelContent: "Change this issue" })}</div>`,
+  }, over);
+  const properties = (ctx) => {
+    const line = (glyph, title, tone = "default") => ({ title, leadingSlot: mark(ctx, glyph, tone) });
+    return ctx.render("bottomSheet", { state: "open", framed: false, title: "Properties", actions: [], content: column(ctx, [
+      rows(ctx, [line("circle", "Todo"), line("priority", "High"), { title: "Odile", leadingSlot: ctx.render("avatar", { size: "tiny", content: "image", source: "sample:5", initials: "O", accessibilityLabel: "" }) }, line("calendar", "Set a due date", "muted")]),
+      group(ctx, [ctx.render("sectionHeader", { title: "Labels" }), ctx.render("flowLayout", { items: [...["Weather", "Watch", "Sound"].map((label) => pill(ctx, label, "circle")), quick(ctx, "plus", "Add a label", "secondary")] })]),
+      dense(ctx, "Project", [{ ...line("devices", "Trail watch", "accent"), pressable: true, trailing: "control", trailingContent: quick(ctx, "chevronRight", "Open Trail watch", "secondary") }, line("circleDashed", "Choose a milestone", "muted")]),
+      dense(ctx, "Relations", [line("plus", "Link another issue", "muted")]),
+    ]) });
+  };
+  defineScreen({
+    id: "refLinearIssue",
+    title: "One issue",
+    summary: "Made for Linear, dark. A title, its properties as pills, formatted text, and a glass bar to comment that floats over the end.",
+    on: { "Add a property": (screen) => screen.open("properties") },
+    overlays: { properties: { draw: properties, light: true } },
+    render: (ctx) => issuePage(ctx),
+  });
+  defineScreen({
+    id: "refLinearProperties",
+    title: "Properties of an issue",
+    summary: "Made for Linear, dark. A sheet over an issue: rows with icons, labels as pills, and what is still empty in grey.",
+    fixed: true, // The sheet stands over one phone height of the page.
+    render: (ctx) => issuePage(ctx, properties(ctx)),
+  });
+  defineScreen({
+    id: "refLinearChat",
+    title: "Ask the assistant",
+    summary: "Made for Linear, dark. A question, a plain answer with three small actions, and a field to go on.",
+    render: (ctx) => screen(ctx, {
+      topBar: ctx.render("topBar", { leading: "close", title: "Rain on Sunday", actions: [{ glyph: "clock", label: "Earlier talks" }, { glyph: "plus", label: "New talk" }] }),
+      content: column(ctx, [
+        split(ctx, [], [ctx.render("surface", { level: "sunken", corner: "xl", content: text(ctx, "body", "Will we stay dry?") })]),
+        group(ctx, [
+          text(ctx, "body", "Until about two. After that the hut by the weir is the closest roof."),
+          split(ctx, [quick(ctx, "success", "Good answer"), quick(ctx, "failed", "Bad answer"), quick(ctx, "copy", "Copy the answer")], [], { startGap: "none", glyphEdge: "start" }),
+        ]),
+      ]),
+      bottomBar: `<div class="screen-linear-reply">${ctx.render("textInput", { state: "empty", placeholder: "Ask something else", accessibilityLabel: "Your next question" })}</div>`,
+    }),
   });
 })();

@@ -18,7 +18,7 @@ order in the file is the order within a group. "Screens" in `playground.md` says
 | --- | --- |
 | Generic | `signIn`, `home`, `route`, `stats`, `guide`, `walks`, `plan`, `settings`, `offline`, `photos`, `verify`, `saved`, `overlays` |
 | Hex | `refHex` |
-| Linear | `refLinear`, `refLinearReviews`, `refLinearIssues`, `refLinearInbox`, `refLinearHome` |
+| Linear | `refLinear`, `refLinearReviews`, `refLinearIssues`, `refLinearInbox`, `refLinearHome`; web only: `refLinearIssue`, `refLinearProperties`, `refLinearChat` |
 | Spotify | `refSpotify`, `refSpotifySearch`, `refSpotifyHome` |
 | Wise | `refWise`, `refWiseRecipients`, `refWiseHome`, `refWiseCurrency`, `refWiseInterest` |
 | Reddit | `refRedditFeed`, `refRedditThread`, `refRedditSearch` (web only) |
@@ -306,6 +306,7 @@ These screens do more than the tap notice; one that is not listed does not:
 | `refSpotifySearch` | "Follow" becomes "Following" and back, and so does "Following". The Mini Player's play button changes to `pause` and back; a tap on the strip itself shows the tap notice "Now playing · demo" |
 | `refSpotifyHome` | The Mini Player's play button changes to `pause` and back; a tap on the strip itself shows the tap notice "Now playing · demo" |
 | `refLinearHome` | A row with rows under it opens and closes; any other shows the tap notice |
+| `refLinearIssue` | "Add a property" opens the Bottom Sheet of `refLinearProperties`; a tap outside closes it, and a tap on anything in it closes it and shows the tap notice |
 | `refWiseInterest` | "6 months" and "Year" change the chart |
 | `refWiseRecipients` | The notice's close button removes it |
 | `refWiseHome` | The Page Indicator follows the Carousel. The `info` notice's close button removes it. "Hide balance" changes every amount on the page, the total and those in the account cards, to "••••" and itself to `eye` "Show balance", and back |
@@ -485,6 +486,37 @@ The Top Bar and the bottom bar of `refLinearReviews`, with the title "Teams" and
 1. "Trail": `send` "Projects"; `grid` "Views"; `target` "Initiatives".
 2. "Favourites": `send` "Autumn launch"; `folder` "Watch", open, with `focus` "Pairing on its own" and `focus` "Pace on the wrist".
 3. "Your teams": `folder` "Trail app", tone `accent`, open; `folder` "Maps", tone `success`, closed; `folder` "Trail watch", tone `warning`, closed. Each holds `focus` "Issues", `refresh` "Cycles", `send` "Projects" and `grid` "Views"; "Trail app" also `folder` "Archive", closed, with `send` "Spring launch".
+
+### `refLinearIssue`: One issue
+
+View in `linear`, dark. Drawn on the web only. Follows the layout of an issue in the Linear mobile app.
+
+Screen Scaffold with Top Bar (leading `back`, no title, action Icon Button `more` "More"). In its `floating` slot, as wide as the content, `md` apart: Floating Action Button `focus`, icon only; Floating Action Button, extended, `fill`, no glyph, "Write a comment"; Floating Action Button `compose`, icon only. A Bottom Fade lies on the end of the page under them.
+
+1. Page Header: eyebrow "TR-84" and a title of two lines.
+2. List Item, one line: Text body muted "Part of" and an Icon `verified` accent before the title.
+3. Surface, `sunken`, with Buttons, compact, secondary, each with a leading icon. Split Row: "Todo" `circle`, "High" `priority`; at the end an Icon Button `plus`, compact, secondary. Then a Flow Layout: "Odile" `user`, "3 labels" `bookmark`, "Trail watch" `devices`.
+4. Rendered Markdown: two paragraphs with inline code, then two strong lines, each with a list under it.
+
+### `refLinearProperties`: Properties of an issue
+
+View in `linear`, dark. Drawn on the web only. Follows the layout of the properties of an issue in the Linear mobile app, where the sheet stands clear of every edge and has a close button.
+
+`refLinearIssue` under an open Bottom Sheet, detent `content`, title "Properties", no actions. Its content, `lg` apart:
+
+1. A plain List Group of four List Items, one line, with a leading Icon: "Todo" `circle`, "High" `priority`, "Odile" with a tiny Avatar, "Set a due date" `calendar`, muted.
+2. Section Header "Labels", `sm` over a Flow Layout of three Buttons, compact, secondary, `circle`, and an Icon Button `plus`, compact, secondary.
+3. Section Header "Project" with no gap to its rows: "Trail watch" `devices` accent, with an Icon Button `chevronRight`, compact, secondary, at the end; "Choose a milestone" `circleDashed`, muted.
+4. Section Header "Relations", same rows: "Link another issue" `plus`, muted.
+
+### `refLinearChat`: Ask the assistant
+
+View in `linear`, dark. Drawn on the web only. Follows the layout of the assistant in the Linear mobile app, which is a card over the page with a field of glass.
+
+Screen Scaffold with Top Bar (leading `close`, title "Rain on Sunday", actions Icon Button `clock` "Earlier talks", Icon Button `plus` "New talk"). At the bottom an empty Text Input, placeholder "Ask something else".
+
+1. Split Row with, at its end, a Surface, `sunken`, corner `xl`, holding Text body with what was asked.
+2. `sm` apart: Text body with the answer; a Split Row, `startGap` `none`, `glyphEdge` `start`, of Icon Buttons, tertiary, compact, `success`, `failed` and `copy`.
 
 ### `refWiseInterest`: Interest
 
