@@ -137,7 +137,7 @@
     topBar: ctx.render("topBar", { leading: "back", title: "", actions: [{ glyph: "more", label: "More" }] }),
     content: column(ctx, [
       group(ctx, [ctx.render("pageHeader", { eyebrow: "TR-84", glyph: "", title: "One rain alert for a whole group of walkers", subtitle: "" }),
-      ctx.render("listItem", { title: "Weather on the way, autumn round", tone: "muted", leadingSlot: text(ctx, "body", "Part of", "muted") + ctx.render("icon", { glyph: "verified", tone: "accent" }) }),
+      ctx.render("listItem", { look: "tight", title: "Weather on the way, autumn round", tone: "muted", leadingSlot: text(ctx, "body", "Part of", "muted") + ctx.render("icon", { glyph: "verified", tone: "accent" }) }),
       ctx.render("surface", { look: "tight", level: "sunken", content: group(ctx, [
         split(ctx, [fact(ctx, "Next up", "circle"), fact(ctx, "Soon", "priority")], [ctx.render("iconButton", { size: "mini", emphasis: "secondary", glyph: "plus", accessibilityLabel: "Note something else" })]),
         ctx.render("flowLayout", { items: [fact(ctx, "Odile", "user"), fact(ctx, "Rain +2", "tag"), fact(ctx, "Trail watch", "mobile")] }),
@@ -147,10 +147,10 @@
     floatingBar: ctx.render("fab", { label: "icon", glyph: "focus", labelContent: "Ask about this alert" }) + ctx.render("textInput", { state: "empty", placeholder: "Say it", accessibilityLabel: "Your comment" }) + ctx.render("fab", { label: "icon", glyph: "compose", labelContent: "Rewrite this page" }),
   }, over);
   const properties = (ctx) => {
-    const line = (glyph, title, tone = "default") => ({ look: "roomy", title, leadingSlot: mark(ctx, glyph, tone) }), empty = (leadingContent, title) => ({ look: "roomy", title, tone: "muted", leading: "icon", leadingContent });
+    const line = (glyph, title, tone = "default") => ({ look: "roomy", title, leadingSlot: mark(ctx, glyph, tone) }), empty = (leadingContent, title) => ({ look: "roomy", title, tone: "faint", toneOf: "row", leading: "icon", leadingContent });
     return ctx.render("bottomSheet", { state: "open", framed: false, edge: "floating", title: "At a glance", headEnd: [{ glyph: "close", label: "Close" }], actions: [], content: column(ctx, [
       rows(ctx, [line("circle", "Next up"), line("priority", "Soon"), { look: "roomy", title: "Odile", leadingSlot: ctx.render("avatar", { size: "tiny", content: "image", source: "sample:5", initials: "O", accessibilityLabel: "" }) }, empty("calendar", "No day picked yet")]),
-      group(ctx, [ctx.render("sectionHeader", { title: "What it touches" }), ctx.render("flowLayout", { items: [...["Rain", "Wrist", "Bells"].map((label) => pill(ctx, label, "circle")), quick(ctx, "plus", "Name one more", "secondary")] })]),
+      group(ctx, [ctx.render("sectionHeader", { title: "What it touches" }), ctx.render("flowLayout", { items: [...[["Rain", "#B588FF"], ["Ferries", "#6CE894"], ["Bells", "#439CFF"], ["Wrist", "#B588FF"]].map(([label, leadingDot]) => ctx.render("button", { size: "compact", emphasis: "secondary", label, leadingDot })), quick(ctx, "plus", "Name one more", "secondary")] })]),
       dense(ctx, "Where it belongs", [{ ...line("mobile", "Trail watch", "accent"), pressable: true, trailing: "control", trailingContent: quick(ctx, "chevronRight", "Open Trail watch", "secondary") }, empty("circleDashed", "Not in a season yet")]),
       dense(ctx, "Goes with", [empty("plus", "Tie it to another page")]),
       dense(ctx, "Close to this", [line("circle", "Umbrella count at the start"), line("circle", "Dry places on the map")]),

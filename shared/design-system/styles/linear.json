@@ -155,7 +155,7 @@
     },
     "listItem": {
       "tight": { "leadingGap": "sm" },
-      "roomy": { "padY": "lg" }
+      "roomy": { "padY": "lg", "leadingGap": "sm" }
     },
     "modal": {
       "linear.talk": { "titleAlign": "start", "titleText": "heading" }
