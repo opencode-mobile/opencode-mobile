@@ -406,10 +406,31 @@ test("glass, line 5: only in a browser that can blur what is behind", () => {
   assert.ok(!isGlass(libraryWith({ CSS: { supports: () => false } }).render("floatingDock")));
   assert.ok(isGlass(libraryWith({ CSS: { supports: () => true } }).render("floatingDock")));
 });
-test("the see-through fill is the component's own, laid over the page and then at 72%", () => {
+test("the see-through fill is the component's own, laid over the page and then at 84%", () => {
   const { vars } = lib.createContext({ style: "linear", mode: "dark" }); // surfaceSunken is white at 8% over #0D0D0D there.
-  assert.equal(vars["--ds-glass-surface"], "rgba(25, 25, 25, 0.72)");
-  assert.equal(vars["--ds-glass-surfaceSunken"], "rgba(32, 32, 32, 0.72)");
+  assert.equal(vars["--ds-glass-surface"], "rgba(25, 25, 25, 0.84)");
+  assert.equal(vars["--ds-glass-surfaceSunken"], "rgba(32, 32, 32, 0.84)");
+});
+test("small text on glass over the tool's backdrop stays about as readable as when it was measured", () => {
+  // The middle of a disc of the backdrop, blurred together with the lines round it, under the see-through fill. Within 0.15 of the pixels a browser draws, whose worst was 4.2.
+  const FLOOR = 4;
+  const parse = (v) => (v[0] === "#" ? [...v.slice(1).match(/../g).map((x) => parseInt(x, 16)), 255].slice(0, 4).map((x, i) => (i === 3 ? x / 255 : x)) : v.match(/[\d.]+/g).map(Number));
+  const over = ([r, g, b, a], under) => [r, g, b].map((x, i) => x * a + under[i] * (1 - a));
+  const mix = (one, other, share) => one.map((x, i) => x * share + other[i] * (1 - share));
+  const saturate = (c, by) => { const grey = c[0] * 0.213 + c[1] * 0.715 + c[2] * 0.072; return c.map((x) => Math.min(255, Math.max(0, grey + (x - grey) * by))); };
+  const light = (c) => c.map((x) => x / 255).map((x) => (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)).reduce((sum, x, i) => sum + x * [0.2126, 0.7152, 0.0722][i], 0);
+  const ratio = (one, other) => { const [low, high] = [light(one), light(other)].sort((a, b) => a - b); return (high + 0.05) / (low + 0.05); };
+  for (const style of ["opencode", "linear"]) for (const mode of ["light", "dark"]) {
+    const { colors, vars, style: { size, spacing } } = lib.createContext({ style, mode }), page = parse(colors.bg);
+    const [, blur, saturation] = vars["--ds-glass-blur"].match(/blur\((\d+)px\) saturate\((\d+)%\)/).map(Number);
+    const lines = mix(over(parse(colors.textSubtle), page), page, spacing.sm / (spacing.sm + spacing.md));
+    const disc = 1 - Math.exp(-((size.controlLg / 2) ** 2) / (2 * blur ** 2)); // How much of the blurred middle is the disc's.
+    for (const [fill, text] of [["surfaceRaised", "textMuted"], ["surface", "textMuted"], ["surface", "accentText"]]) for (const colour of ["accent", "warning"]) {
+      const seen = over(parse(vars[`--ds-glass-${fill}`]), saturate(mix(over(parse(colors[colour]), page), lines, disc), saturation / 100));
+      const got = ratio(over(parse(colors[text]), seen), seen);
+      assert.ok(got >= FLOOR, `${style} ${mode}: ${text} on glass of ${fill} over ${colour} is ${got.toFixed(2)}`);
+    }
+  }
 });
 
 test("a Tab Bar's Badges take its badgeTone, and only a regular resting label keeps room for the bolder one", () => {

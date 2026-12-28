@@ -82,7 +82,7 @@ const GLASS = {
   fab: () => ["surfaceRaised", ["text"]],
   topBar: () => ["surfaceSunken", ["text"]],
   miniPlayer: (styled) => [FILL_ROLE[styled("fill")], ["text", "textMuted"]],
-  snackbar: () => ["surface", ["text"]],
+  snackbar: () => ["surface", ["text", "accentText"]],
   floatingDock: () => ["surface", ["text"]],
   toolbar: (styled) => [FILL_ROLE[styled("fill")], ["text"]],
   bottomSheet: () => ["surfaceRaised", ["text", "textMuted"]],
@@ -90,6 +90,8 @@ const GLASS = {
   popover: () => ["surfaceRaised", ["text", "textMuted", "accentText"]],
 };
 GLASS.contextMenu = GLASS.menu;
+/** What has to reach 4.5 : 1 on the fallback of glass. */
+const GLASS_TEXT = ["text", "textMuted", "accentText"];
 /** How much of its own fill a see-through surface keeps where nothing is blurred: README, "Glass". */
 const SEE_THROUGH = 0.92;
 
@@ -232,7 +234,7 @@ function check() {
       for (let c = byId.get(id); c; c = byId.get(c.extends)) if (style.components?.[c.id]?.[key] !== undefined) return style.components[c.id][key];
       return settingsOf(id)[key].default;
     };
-    // Glass. The settings it depends on must allow it, and its fallback is held to the same contrast as any other surface.
+    // Glass. The settings it depends on must allow it, and its fallback is where text is sure to be read, so there it needs the full contrast.
     for (const { id: component } of catalog.components) {
       for (const [key, setting] of Object.entries(settingsOf(component))) {
         if (setting.type !== "material" || styled(component, key) !== "glass") continue;
@@ -242,9 +244,9 @@ function check() {
         const [fill, roles] = GLASS[component]((name) => styled(component, name));
         for (const theme of style.themes ?? []) for (const mode of ["light", "dark"]) for (const role of new Set(roles)) {
           if (![role, fill, "bg", "text"].every((r) => COLOR.test(theme[mode]?.[r] ?? ""))) continue;
-          for (const [ratio, where] of [[contrast(theme[mode], role, fill), "its fallback"], [contrastSeenThrough(theme[mode], role, fill), "its see-through fill"]]) {
+          for (const [ratio, where, least] of [[contrast(theme[mode], role, fill), "its fallback", GLASS_TEXT.includes(role) ? CONTRAST_WARN : CONTRAST_FAIL], [contrastSeenThrough(theme[mode], role, fill), "its see-through fill", CONTRAST_FAIL]]) {
             const message = `theme ${theme.id} ${mode} ${component} is glass, and ${role} on ${where} (${fill}) is ${(Math.floor(ratio * 100) / 100).toFixed(2)}:1`;
-            if (ratio < CONTRAST_FAIL) at(`${message}, under ${CONTRAST_FAIL}:1`);
+            if (ratio < least) at(`${message}, under ${least}:1`);
             else if (ratio < CONTRAST_WARN) warnings.push(`${id}: ${message}, under ${CONTRAST_WARN}:1`);
           }
         }

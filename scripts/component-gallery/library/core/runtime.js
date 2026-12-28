@@ -17,7 +17,7 @@
   const SMALL_THUMB = 14, HALO = 8;
   const FLAT_SINK_OVERLAY = 0.12;
   /** How much of its own fill a glass surface keeps, and how far it blurs what is behind it. */
-  const GLASS_FILL = 0.72, GLASS_BLUR = 20;
+  const GLASS_FILL = 0.84, GLASS_BLUR = 20;
 
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const kebab = (s) => s.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase());
