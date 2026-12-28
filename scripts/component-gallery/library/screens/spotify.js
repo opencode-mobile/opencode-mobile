@@ -6,6 +6,8 @@
   defineGlyph("app.mixer", { paths: ["M7 3v9", "M7 19v2", "M3.5 15.5h7", "M17 3v2", "M17 12v9", "M13.5 8.5h7"] });
   defineGlyph("app.order", { paths: ["M3 12h18", "m8 7 4-4 4 4", "m8 17 4 4 4-4"] });
   defineGlyph("app.down", { paths: ["m3 8 9 8 9-8"] });
+  defineGlyph("app.shelf", { solid: true, filled: [2], paths: ["M4 3.5v17", "M10 3.5v17", "M15.5 3.8 21 7v13.5h-5.5z"] });
+  defineGlyph("app.saved", { solid: true, shape: true, filled: [0, 1], paths: ["M12 1.5a10.5 10.5 0 1 0 0 21a10.5 10.5 0 1 0 0-21z", "M6.9 12.3 10.7 16.1 17.4 9.4 15.8 7.8 10.7 12.9 8.5 10.7z"] });
 
   const playButton = (ctx, state) => ctx.render("iconButton", { emphasis: "primary", glyphFill: "solid", ...(state.playing ? { glyph: "pause", accessibilityLabel: "Pause" } : { glyph: "play", accessibilityLabel: "Play" }) });
   const play = (screen, button) => { screen.state.playing = !screen.state.playing; screen.swap(button, playButton(screen.ctx, screen.state)); };
@@ -39,12 +41,12 @@
 
   /* Two screens of a music app, with a mini player over the Tab Bar. */
   const cover = (ctx, source, accessibilityLabel) => ctx.render("image", { source, ratio: "square", accessibilityLabel });
-  const musicTabs = (ctx, selected) => ctx.render("tabBar", { selected, items: [["home", "Home"], ["search", "Find"], ["library", "Shelf"], ["plus", "Make"]].map(([glyph, label]) => ({ glyph, label })) });
+  const musicTabs = (ctx, selected, shelf = "library") => ctx.render("tabBar", { selected, items: [["home", "Home"], ["search", "Find"], [shelf, "Shelf"], ["plus", "Make"]].map(([glyph, label]) => ({ glyph, label })) });
   const playerAction = (state) => ({ glyphFill: "solid", ...(state.playing ? { glyph: "pause", label: "Pause" } : { glyph: "play", label: "Play" }) });
   const playPlayer = (screen, button) => { screen.state.playing = !screen.state.playing; const { label, ...action } = playerAction(screen.state); screen.swap(button, screen.ctx.render("iconButton", { emphasis: "tertiary", accessibilityLabel: label, ...action })); };
   const playing = ({ title, subtitle }) => `Now playing, ${title}, ${subtitle}`, NIGHT_FERRY = { source: "sample:6", title: "Night Ferry", subtitle: "Low Tide Club" };
   const opens = (track) => ({ [playing(track)]: (screen) => screen.say("Now playing · demo") }), openPlayer = opens(NIGHT_FERRY);
-  const player = (ctx, state, progress = 0.3, track = NIGHT_FERRY) => ctx.render("miniPlayer", { ...track, accessibilityLabel: playing(track), progress, actions: [{ glyph: "devices", label: "Devices" }, { glyph: "plusCircle", label: "Add" }, playerAction(state)] });
+  const player = (ctx, state, progress = 0.3, { kept, ...track } = NIGHT_FERRY) => ctx.render("miniPlayer", { ...track, accessibilityLabel: playing(track), progress, actions: [{ glyph: "devices", label: "Devices" }, kept ? { glyph: "app.saved", glyphFill: "solid", label: "Saved" } : { glyph: "plusCircle", label: "Add" }, playerAction(state)] });
   /** Parts `lg` apart, the later ones in blocks `xl` apart. */
   const blocks = (ctx, items) => ctx.stack(items, { gap: "xl" });
 
@@ -133,8 +135,8 @@
     summary: "Made for Spotify, dark. A large title on a picture that reaches the top of the screen, tools and tracks.",
     render(ctx, view, state = {}) {
       return screen(ctx, {
-        bottomBar: musicTabs(ctx, 0),
-        floating: player(ctx, state, 0, { ...KETTLE, source: LIGHTHOUSE_COVER, tint: tint(ctx, "#476B67", "#C4DAD3") }),
+        bottomBar: musicTabs(ctx, 0, "app.shelf"),
+        floating: player(ctx, state, 0, { ...KETTLE, kept: true, source: LIGHTHOUSE_COVER, tint: tint(ctx, "#476B67", "#C4DAD3") }),
         content: column(ctx, [
           group(ctx, [ctx.render("mediaHeader", { tint: tint(ctx, "#501F19", "#F3D3CC"), leading: "back", title: "Lamplight Mix", subtitle: "", picture: ctx.render("image", { source: LANTERNS_PICTURE, ratio: "free", accessibilityLabel: "Paper lanterns at night" }), actions: [{ glyph: "moreVertical", label: "More" }] }),
           group(ctx, [
@@ -195,7 +197,7 @@
         wash: tint(ctx, "#243683", "#C9D1F7"),
         washReach: "short",
         topBar: ctx.render("topBar", { size: "large", leading: "back", leadingAction: { emphasis: "secondary", look: "onPicture" }, title: "Kept for Winter", subtitle: "Six hours of music", actions: [] }),
-        bottomBar: musicTabs(ctx, 2),
+        bottomBar: musicTabs(ctx, 2, "app.shelf"),
         floating: player(ctx, state, 0.94, { ...PLATFORM, tint: tint(ctx, "#57100E", "#F3D3CC") }),
         floatingBar: state.moods === false ? "" : moods,
         content: column(ctx, [
@@ -225,7 +227,7 @@
       return screen(ctx, {
         look: "tight",
         topBar: ctx.render("topBar", { look: "spotify.shelf", title: "On the Shelf", leadingContent: ctx.render("avatar", { size: "small", content: "image", source: "sample:5", initials: "RO", accessibilityLabel: "Robin" }), actions: [{ glyph: "downloadCircle", label: "Downloads" }, { glyph: "search", label: "Search the shelf" }, { glyph: "plus", label: "Add" }], below: ctx.render("chips", { selection: "none", layout: "scroll", accessibilityLabel: "Show", items: ["Evening", "With friends", "Long drives", "Unplayed"].map((label) => ({ label })) }) }),
-        bottomBar: musicTabs(ctx, 2),
+        bottomBar: musicTabs(ctx, 2, "app.shelf"),
         content: group(ctx, [
           split(ctx, [ctx.render("button", { size: "compact", emphasis: "tertiary", leadingIcon: "app.order", label: "My own order" })], [plain(ctx, "grid", "Show as a grid", "compact")], { glyphEdge: "end" }),
           rows(ctx, [["Kept for Winter", "Six hours · Robin", { source: JAR_COVER }], ["Lanterns", "Four records", { initials: "L" }], ["Lamplight Mix", "Two hours · Quiet", { source: LANTERNS_PICTURE }], ["Rainy Kitchen", "One hour · Robin", { source: "sample:4" }], ["Harbour Hours", "Nine songs · Low Tide Club", { source: "sample:3" }], ["Lark", "Two records", { content: "image", source: "sample:1", initials: "L" }], ["Slow Trains", "Two hours · Robin", { source: "sample:6" }], ["Paper Harbour", "One record", { content: "image", source: "sample:5", initials: "PH" }], ["Fog Signal", "One song · Paper Harbour", { source: "sample:4" }]].map(kept)),
