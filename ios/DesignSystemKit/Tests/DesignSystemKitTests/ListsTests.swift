@@ -127,8 +127,9 @@ struct ListsTests {
         for resolved in base.component(id).settings where !CatalogPending.settings.contains("\(id).\(resolved.key)") {
             let words = try CatalogPending.drawn(#require(resolved.setting.options ?? Self.steps[resolved.setting.type ?? ""]), of: "\(id).\(resolved.key)")
             var pictures: [Data] = []
-            // The corners of something that is there only with another setting.
-            let base = resolved.key == "iconRadius" ? base.overriding(id, ["iconContainer": "tonal"]) : base
+            // The corners and the line of something that is there only with another setting.
+            let container = ["iconRadius": "tonal", "outlineColor": "outline"][resolved.key]
+            let base = container.map { base.overriding(id, ["iconContainer": $0]) } ?? base
             for word in words {
                 pictures.append(try picture(id, base.overriding(id, [resolved.key: word])))
             }
@@ -185,7 +186,11 @@ struct ListsTests {
         case "keyValueRow": DSKeyValueRow("Departure", value: "Friday 9:40")
         case "accordion":
             DSAccordion([DSAccordionItem("What should I pack?", content: "A warm layer.")], expandedLabel: "Open", collapsedLabel: "Closed", initiallyExpanded: ["What should I pack?"])
-        case "featureItem": DSFeatureItem(.bell, title: "Gentle reminders", body: "A nudge the evening before.")
+        case "featureItem":
+            VStack {
+                DSFeatureItem(.bell, title: "Gentle reminders", body: "A nudge the evening before.")
+                DSFeatureItem(.bell, title: "Gentle reminders")
+            }
         default:
             DSStepList([DSStep("Choose", state: .done), DSStep("Book", state: .current), DSStep("Leave", state: .upcoming)], stateLabel: \.rawValue)
         }

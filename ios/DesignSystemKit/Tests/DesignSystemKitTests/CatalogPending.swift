@@ -18,7 +18,6 @@ enum CatalogPending {
         "carousel.heights: equal",
         "screenScaffold.startPlace: corner",
         "screenScaffold.startPlace: side",
-        "avatarGroup.size: tiny",
         "listItem.toneOf: whole",
     ]
     static let content: Set<String> = [
@@ -38,19 +37,12 @@ enum CatalogPending {
         "iconButton.secondaryStrength",
         "button.outlineColor",
         "iconButton.outlineColor",
-        "avatar.sizeTiny",
-        "divider.thickness",
         "textInput.fieldFill",
         "searchField.align",
         "card.fill",
         "listItem.leadingGap",
         "surface.outset",
         "card.outset",
-        "avatar.outlineColor",
-        "featureItem.outlineColor",
-        "featureItem.titleText",
-        "featureItem.bodyText",
-        "featureItem.lone",
         "card.line",
         "floatingDock.labels",
         "floatingDock.width",
@@ -60,7 +52,6 @@ enum CatalogPending {
         "select.indicatorColor",
         "screenScaffold.statusFill",
         "chips.selectedStroke",
-        "avatarGroup.overlap",
     ]
     /// New words of a setting that is read already.
     static let settingValues: Set<String> = [
@@ -76,8 +67,6 @@ enum CatalogPending {
         "iconButton.secondaryFill: soft",
         "iconButton.secondaryFill: inverse",
         "iconButton.tertiaryColor: link",
-        "avatar.fill: muted",
-        "avatar.fill: link",
         "button.outlineColor: control",
         "button.outlineColor: label",
         "iconButton.outlineColor: control",
@@ -89,7 +78,6 @@ enum CatalogPending {
         "textInput",
         "card",
         "carousel",
-        "avatar",
     ]
     /// Owed too, but no test can see it. Whoever draws it takes it off by hand.
     static let byHand: Set<String> = [

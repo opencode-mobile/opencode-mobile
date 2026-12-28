@@ -68,6 +68,19 @@ public struct DSComponentStyle: Sendable {
     public func fill(_ key: String) -> DSFill { step(key, DSFill.self) ?? .surface }
     /// For options that name the colour of a fill, such as `primary` or `accent`.
     public func tone(_ key: String) -> DSTone { step(key, DSTone.self) ?? .neutral }
+    /// `fill` with its line in the colour the setting `key` names, where the fill is an `outline`: `borderStrong` unless it says otherwise.
+    func lined(_ fill: DSFillStyle, as word: DSFill, _ key: String) -> DSFillStyle {
+        guard word == .outline, fill.border != nil else { return fill }
+        var fill = fill
+        switch option(key) {
+        case "faint": fill.border = theme.colors.border
+        case "control": fill.border = theme.colors.borderControl
+        case "label": fill.border = fill.content
+        default: break
+        }
+        return fill
+    }
+
     /// The thickness of a `slim`, `regular` or `chunky` track.
     public func track(_ key: String) -> CGFloat { step(key, DSTrack.self)?.thickness ?? DSTrack.regular.thickness }
 

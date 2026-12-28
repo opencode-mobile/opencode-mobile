@@ -24,7 +24,12 @@ enum ListsPages {
         "accordion": .wide(ownStates: ["disabled"], extra: [
             ExtraBlock("several open", ExtraItem("multiple", isWide: true) { AccordionSample(group: .multiple, open: 2) }),
         ]) { AccordionSample(group: $0.variant("group"), open: $0.state == "expanded" ? 1 : 0, isFirstDisabled: $0.state == "disabled") },
-        "featureItem": .wide {
+        "featureItem": .wide(settings: [
+            ExtraBlock("featureItem", setting: "outlineColor", ["strong", "faint"], isWide: true) {
+                DSFeatureItem(.bell, title: "Gentle reminders", body: "A nudge the evening before.").specimenSettings("featureItem", ["iconContainer": "outline"])
+            },
+            ExtraBlock("featureItem", setting: "lone", ["top", "center"], isWide: true) { DSFeatureItem(.bell, title: "Gentle reminders") },
+        ]) {
             DSFeatureItem(.bell, title: "Gentle reminders", body: "A nudge the evening before, and nothing after that.", layout: $0.variant("layout"))
         },
         // The state is that of the second step.

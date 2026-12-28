@@ -17,10 +17,15 @@ public struct DSAvatar: View {
     private let label: String?
     private let badge: DSBadge?
     private let badgePlace: BadgePlace
+    private let look: DSAvatarLook?
+    /// Set by an Avatar Group: how much of it lies under the one before.
+    var covered: CGFloat = 0
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsRowPicture) private var rowPicture
+    @Environment(\.dsAvatarSide) private var slotSide
 
-    /// `badge` marks something new on the edge of the avatar. VoiceOver says its label after that of the avatar.
+    /// `badge` marks something new on the edge of the avatar. VoiceOver says its label after that of the avatar. `look` is for one that
+    /// differs from the others, such as `quiet` for a second person.
     public init(
         _ initials: String,
         size: Size = .small,
@@ -29,7 +34,8 @@ public struct DSAvatar: View {
         source: DSImageSource? = nil,
         accessibilityLabel: String? = nil,
         badge: DSBadge? = nil,
-        badgePlace: BadgePlace = .top
+        badgePlace: BadgePlace = .top,
+        look: DSAvatarLook? = nil
     ) {
         self.initials = initials
         ownSize = size
@@ -39,12 +45,13 @@ public struct DSAvatar: View {
         label = accessibilityLabel
         self.badge = badge
         self.badgePlace = badgePlace
+        self.look = look
     }
 
     public var body: some View {
-        let style = theme.component("avatar")
-        let fill = theme.fill(style.fill("fill"), stroke: style.stroke("stroke"))
-        inside(style)
+        let style = theme.component("avatar", look: look), side = side(style)
+        let fill = style.lined(theme.fill(style.fill("fill"), stroke: style.stroke("stroke")), as: style.fill("fill"), "outlineColor")
+        inside(style, side)
             .frame(width: side, height: side)
             .dsBox(DSBox(fill, radius: style.radius("radius"), clipsContent: true))
             .accessibilityElement(children: .ignore)
@@ -63,31 +70,41 @@ public struct DSAvatar: View {
 
     private var shownBadge: DSBadge? { [.tiny, .mini].contains(size) ? nil : badge }
 
-    @ViewBuilder private func inside(_ style: DSComponentStyle) -> some View {
+    @ViewBuilder private func inside(_ style: DSComponentStyle, _ side: CGFloat) -> some View {
         switch content {
-        case .initials: initialsText(style)
+        case .initials: initialsText(style, side)
         case .icon: icon(glyph)
         case .image:
             DSImageLoader(source: source ?? .loading) { phase in
                 if case let .loaded(image) = phase {
                     image.resizable().scaledToFill().allowsHitTesting(false)
                 } else {
-                    initialsText(style)
+                    initialsText(style, side)
                 }
             }
         }
     }
 
     private func icon(_ glyph: DSGlyph) -> some View {
-        DSIcon(glyph, size: iconSize).sized(size == .mini ? DSIcon.miniSide : nil).environment(\.dsHoldsIconSize, true)
+        DSIcon(glyph, size: iconSize).sized(glyphSide).environment(\.dsHoldsIconSize, true).padding(.leading, covered)
     }
 
-    @ViewBuilder private func initialsText(_ style: DSComponentStyle) -> some View {
+    /// A `tiny` one keeps a rim round its glyph.
+    private var glyphSide: CGFloat? {
+        switch size {
+        case .mini: DSIcon.miniSide
+        case .tiny: theme.size.iconSm * 0.75
+        case .small, .medium, .large, .xl, .xxl: nil
+        }
+    }
+
+    @ViewBuilder private func initialsText(_ style: DSComponentStyle, _ side: CGFloat) -> some View {
         if size == .mini {
             icon(.user)
         } else {
             let words = size == .tiny ? String(initials.prefix(1)) : initials
             Text(words).dsTextStyle(text(style)).lineLimit(1).minimumScaleFactor(0.5).environment(\.dsLargestText, side * Self.fit(words.count))
+                .padding(.leading, covered)
         }
     }
 
@@ -110,12 +127,13 @@ public struct DSAvatar: View {
         }
     }
 
-    private var side: CGFloat {
-        switch size {
+    private func side(_ style: DSComponentStyle) -> CGFloat {
+        if let slotSide { return slotSide }
+        return switch size {
         case .small: theme.size.controlSm
         case .medium: theme.size.controlMd
         case .large: theme.size.controlLg
-        case .tiny: theme.size.iconMd
+        case .tiny: style.size("sizeTiny")
         case .mini: 16
         case .xl: 64
         case .xxl: 88
@@ -129,4 +147,9 @@ public struct DSAvatar: View {
         case .large, .xl, .xxl: .large
         }
     }
+}
+
+extension EnvironmentValues {
+    /// Set by a slot with a size of its own for what stands in it.
+    @Entry var dsAvatarSide: CGFloat?
 }

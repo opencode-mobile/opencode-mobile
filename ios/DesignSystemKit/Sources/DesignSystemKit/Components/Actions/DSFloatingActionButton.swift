@@ -74,7 +74,6 @@ public struct DSFloatingActionButton: View {
     }
 
     private func fill(_ style: DSComponentStyle) -> DSFillStyle {
-        // A light button over light content needs an edge, whatever the stroke setting says.
         if style.option("color") == "surface" { return theme.fill(.raised, stroke: style.stroke("stroke")) }
         return theme.fill(.solid, tone: style.tone("color"), stroke: style.stroke("stroke"))
     }

@@ -7,26 +7,32 @@ public struct DSAvatarGroupItem {
     let content: DSAvatar.Content
     let glyph: DSGlyph
     let source: DSImageSource?
+    let look: DSAvatarLook?
 
-    public init(_ initials: String, name: String, content: DSAvatar.Content = .initials, glyph: DSGlyph = .user, source: DSImageSource? = nil) {
+    public init(
+        _ initials: String, name: String, content: DSAvatar.Content = .initials, glyph: DSGlyph = .user, source: DSImageSource? = nil, look: DSAvatarLook? = nil
+    ) {
         self.initials = initials
         self.name = name
         self.content = content
         self.glyph = glyph
         self.source = source
+        self.look = look
     }
 }
 
-/// A few people or things in one line, read as one. Of more than four, the last place counts the rest.
+/// A few people or things in one line, read as one. Of more than four, the last place counts the rest, or in `tiny` shows that there are more.
+/// A style may lay each a little under the one before it.
 public struct DSAvatarGroup: View {
     public enum Size: String, CaseIterable, Sendable {
-        case small, medium, large
+        case small, medium, large, tiny
 
         fileprivate var avatar: DSAvatar.Size {
             switch self {
             case .small: .small
             case .medium: .medium
             case .large: .large
+            case .tiny: .tiny
             }
         }
     }
@@ -48,12 +54,17 @@ public struct DSAvatarGroup: View {
 
     public var body: some View {
         let shown = avatars.count > Self.places ? Array(avatars.prefix(Self.places - 1)) : avatars
-        HStack(spacing: theme.component("avatarGroup").space("gap")) {
+        let style = theme.component("avatarGroup"), overlap = style.space("overlap"), rest = avatars.count - shown.count
+        HStack(spacing: overlap > 0 ? -overlap : style.space("gap")) {
             ForEach(shown.indices, id: \.self) { index in
                 let item = shown[index]
-                DSAvatar(item.initials, size: size.avatar, content: item.content, glyph: item.glyph, source: item.source)
+                place(DSAvatar(item.initials, size: size.avatar, content: item.content, glyph: item.glyph, source: item.source, look: item.look), index, overlap)
             }
-            if shown.count < avatars.count { DSAvatar("+\(min(Self.highestCount, avatars.count - shown.count))", size: size.avatar) }
+            if rest > 0 {
+                let last = size == .tiny
+                    ? DSAvatar("", size: .tiny, content: .icon, glyph: .more) : DSAvatar("+\(min(Self.highestCount, rest))", size: size.avatar)
+                place(last, shown.count, overlap)
+            }
         }
         .fixedSize()
         // The line cannot wrap, so it does not grow with the text either.
@@ -63,5 +74,34 @@ public struct DSAvatarGroup: View {
         .accessibilityAddTraits(.isImage)
     }
 
+    /// The first lies on top. A round one is cut out round the one over it.
+    @ViewBuilder private func place(_ avatar: DSAvatar, _ index: Int, _ overlap: CGFloat) -> some View {
+        if overlap > 0, index > 0 {
+            let isRound = theme.component("avatar").option("radius") == "full"
+            let covered = { var copy = avatar; copy.covered = overlap; return copy }()
+            covered.mask { if isRound { DSCutOut(overlap: overlap, gap: theme.stroke.thin) } else { Rectangle() } }.zIndex(-Double(index))
+        } else {
+            avatar
+        }
+    }
+
     var spoken: String { label ?? avatars.map(\.name).filter { !$0.isEmpty }.joined(separator: ", ") }
+}
+
+/// All of a square but a circle as large as it, `gap` larger all round, that reaches `overlap` into it from the start.
+private struct DSCutOut: View {
+    let overlap: CGFloat
+    let gap: CGFloat
+
+    var body: some View {
+        GeometryReader { area in
+            let side = area.size.width
+            Rectangle().overlay(alignment: .leading) {
+                Circle().frame(width: side + gap * 2, height: side + gap * 2)
+                    .padding(.leading, overlap - side - gap)
+                    .blendMode(.destinationOut)
+            }
+            .compositingGroup()
+        }
+    }
 }

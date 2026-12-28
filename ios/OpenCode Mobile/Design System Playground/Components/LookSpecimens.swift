@@ -64,6 +64,9 @@ enum LookSamples {
         "surface": LookSample { name, _ in DSSurface(look: name.map(DSSurfaceLook.own)) { DSText("Content") } },
         "divider": LookSample(isWide: true) { name, _ in DSDivider(look: name.map(DSDividerLook.own)) },
         "image": LookSample { name, _ in DSImage(.sample(.one), look: name.map(DSImageLook.own), accessibilityLabel: "Hills").specimenWidth(rows: 2.5) },
+        "avatar": LookSample { name, _ in
+            HStack(spacing: 16) { ForEach([DSAvatar.Size.small, .large], id: \.self) { DSAvatar("MO", size: $0, accessibilityLabel: "Sample person", look: name.map(DSAvatarLook.own)) } }
+        },
         "button": LookSample { name, settings in
             HStack(spacing: 16) {
                 ForEach(emphases(settings, usual: "primary"), id: \.self) { emphasis in

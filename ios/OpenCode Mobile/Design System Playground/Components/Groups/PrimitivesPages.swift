@@ -12,7 +12,7 @@ enum PrimitivesPages {
                 DSText("Content")
             }
         },
-        "divider": SpecimenPage(isWide: { $0["axis"] == "horizontal" }) { DividerSample(axis: $0.variant("axis"), inset: $0.variant("inset")) },
+        "divider": SpecimenPage(isWide: { $0["axis"] == "horizontal" }, settings: [ExtraBlock("divider", setting: "thickness", ["line", "band"], isWide: true) { DSDivider() }]) { DividerSample(axis: $0.variant("axis"), inset: $0.variant("inset")) },
         "image": image,
         "avatar": avatar,
         "avatarGroup": avatarGroup,
@@ -83,6 +83,11 @@ enum PrimitivesPages {
         ),
         ExtraBlock("badgePlace: top", marked(.top)),
         ExtraBlock("badgePlace: bottom", marked(.bottom)),
+    ], settings: [
+        ExtraBlock("avatar", setting: "sizeTiny", ["iconSm", "iconMd", "iconLg"]) {
+            HStack(spacing: 12) { ForEach(DSAvatar.Content.allCases, id: \.self) { person(.tiny, $0) } }
+        },
+        ExtraBlock("avatar", setting: "outlineColor", ["strong", "faint"]) { person(.large, .initials).specimenSettings("avatar", ["fill": "outline", "stroke": "thin"]) },
     ]) { person($0.variant("size"), $0.variant("content"), badgePlace: $0.variant("badgePlace")) }
 
     private static func marked(_ place: DSBadgePlace) -> ExtraItem {
@@ -115,6 +120,10 @@ enum PrimitivesPages {
             )
         }),
         ExtraBlock("how many", crowd(1), crowd(4), crowd(5), crowd(12)),
+    ], settings: [
+        ExtraBlock("avatarGroup", setting: "overlap", ["none", "xs", "sm"]) {
+            VStack(alignment: .leading, spacing: 12) { ForEach([DSAvatarGroup.Size.small, .tiny], id: \.self) { people(5, $0) } }
+        },
     ]) {
         DSAvatarGroup(
             [DSAvatarGroupItem("MO", name: "Mona"), DSAvatarGroupItem("TK", name: "Teo"), DSAvatarGroupItem("LB", name: "Liv")],
@@ -123,9 +132,11 @@ enum PrimitivesPages {
     }
 
     private static func crowd(_ count: Int) -> ExtraItem {
-        ExtraItem("\(count)") {
-            DSAvatarGroup((0 ..< count).map { DSAvatarGroupItem(["MO", "TK", "LB", "AR"][$0 % 4], name: "Person \($0 + 1)") })
-        }
+        ExtraItem("\(count)") { people(count) }
+    }
+
+    private static func people(_ count: Int, _ size: DSAvatarGroup.Size = .small) -> some View {
+        DSAvatarGroup((0 ..< count).map { DSAvatarGroupItem(["MO", "TK", "LB", "AR"][$0 % 4], name: "Person \($0 + 1)") }, size: size)
     }
 
     private static let focusRing = SpecimenPage(extra: [

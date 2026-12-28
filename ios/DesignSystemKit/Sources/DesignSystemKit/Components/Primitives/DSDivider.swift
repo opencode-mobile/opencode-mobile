@@ -5,6 +5,7 @@ public struct DSDivider: View {
     public enum Axis: String, CaseIterable, Sendable { case horizontal, vertical }
     public enum Inset: String, CaseIterable, Sendable { case none, start, both }
     private enum Line: String, CaseIterable { case solid, dashed, dotted }
+    private enum Thickness: String, CaseIterable { case line, band }
 
     private let axis: Axis
     private let inset: Inset
@@ -19,11 +20,12 @@ public struct DSDivider: View {
 
     public var body: some View {
         let style = theme.component("divider", look: look)
-        let width = style.stroke("stroke")
+        let isBand = axis == .horizontal && style.option("thickness", as: Thickness.self) == .band
+        let width = isBand ? theme.space.sm : style.stroke("stroke")
         let distance = style.space("inset")
         let isHorizontal = axis == .horizontal
         DSLine(isHorizontal: isHorizontal)
-            .stroke(style.color("color"), style: stroke(style.option("line", as: Line.self), width: width))
+            .stroke(style.color("color"), style: stroke(isBand ? .solid : style.option("line", as: Line.self), width: width))
             .frame(width: isHorizontal ? nil : width, height: isHorizontal ? width : nil)
             .padding(isHorizontal ? .leading : .top, inset == .none ? 0 : distance)
             .padding(isHorizontal ? .trailing : .bottom, inset == .both ? distance : 0)
