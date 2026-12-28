@@ -73,7 +73,7 @@ public struct DSMenu: View {
         }
         .padding(stroke)
         .dsBox(DSBox(theme.fill(.raised, stroke: stroke), radius: radius, elevation: style.elevation("elevation"), clipsContent: true)
-            .glass(style.isGlass("material", in: glassRoom)))
+            .glass(style.isGlass("material", in: glassRoom), of: style))
         .accessibilityElement(children: .contain)
     }
 

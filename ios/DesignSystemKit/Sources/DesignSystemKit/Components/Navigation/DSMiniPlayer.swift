@@ -68,7 +68,7 @@ public struct DSMiniPlayer: View {
     public var body: some View {
         let style = theme.component("miniPlayer")
         let fill = theme.fill(self.fill(style), stroke: style.stroke("stroke"))
-        let box = DSBox(fill, radius: style.radius("radius"), elevation: style.elevation("elevation")).glass(style.isGlass("material", in: glassRoom))
+        let box = DSBox(fill, radius: style.radius("radius"), elevation: style.elevation("elevation")).glass(style.isGlass("material", in: glassRoom), of: style)
         let padding = style.space("padding")
         DSPressPhase(isPressed: isPressed) { isPressed in
             ViewThatFits(in: .horizontal) {

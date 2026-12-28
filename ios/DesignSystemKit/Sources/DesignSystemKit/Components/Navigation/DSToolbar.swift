@@ -67,7 +67,7 @@ public struct DSToolbar: View {
                 }
                 // One shape out to the edges of the screen, or its shadow would show under the buttons.
                 .background {
-                    Color.clear.dsBox(DSBox(fill(background, 0), radius: theme.shape.none, elevation: elevation).glass(isGlass))
+                    Color.clear.dsBox(DSBox(fill(background, 0), radius: theme.shape.none, elevation: elevation).glass(isGlass, of: style))
                         .dsGlassStaysBehind()
                         .padding(.bottom, isGlass ? -place.overhang : 0)
                         .ignoresSafeArea(edges: [.bottom, .horizontal])

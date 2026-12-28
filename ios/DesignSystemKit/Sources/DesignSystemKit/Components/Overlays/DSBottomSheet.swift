@@ -77,7 +77,7 @@ public struct DSBottomSheet<Content: View>: View {
             theme.fill(.raised, stroke: style.stroke("stroke")),
             radius: style.radius("radius"),
             elevation: style.elevation("elevation")
-        ).glass(style.isGlass("material", in: glassRoom))
+        ).glass(style.isGlass("material", in: glassRoom), of: style)
     }
 
     /// Nil lets the content decide.

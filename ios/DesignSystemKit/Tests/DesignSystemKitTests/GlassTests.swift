@@ -66,24 +66,39 @@ struct GlassTests {
     }
 
     @Test func aBoxOfGlassKeepsItsFillForTheLayerOnTheGlass() {
-        let box = DSBox(theme.fill(.raised, stroke: 3), radius: 12)
-        #expect(box.glass(true).glassFill == theme.colors.surfaceRaised)
-        #expect(box.glass(false).glassFill == nil && box.glass(false).fill.background == theme.colors.surfaceRaised)
+        let box = DSBox(theme.fill(.raised, stroke: 3), radius: 12), menu = theme.component("menu")
+        #expect(box.glass(true, of: menu).glassFill?.color == theme.colors.surfaceRaised)
+        #expect(box.glass(true, of: menu).glassFill?.opacity == 0.8 && box.glass(true, of: theme.component("fab")).glassFill?.opacity == 0.6)
+        #expect(box.glass(false, of: menu).glassFill == nil && box.glass(false, of: menu).fill.background == theme.colors.surfaceRaised)
+    }
+
+    /// Every component that can be glass is named here, so a new one has to choose.
+    @Test func barsAndButtonsShowMoreOfThePageThanWhatHoldsText() {
+        let strengths = [
+            "tabBar": 0.6, "floatingDock": 0.6, "toolbar": 0.6, "fab": 0.6, "topBar": 0.6,
+            "miniPlayer": 0.8, "snackbar": 0.8, "menu": 0.8, "contextMenu": 0.8, "popover": 0.8, "bottomSheet": 0.8,
+        ]
+        let canBeGlass = DSLibrary.shared.catalog.components.map(\.id).filter { id in
+            theme.component(id).settings.contains { ["material", "actionMaterial"].contains($0.key) }
+        }
+        #expect(Set(canBeGlass) == Set(strengths.keys))
+        for (id, strength) in strengths { #expect(theme.component(id).glassFillOpacity == strength, "\(id)") }
     }
 
     @Test func theLayerOnTheGlassIsTheFillAndLetsTheRestThrough() throws {
         // Over black, a white fill shows as much as it covers.
-        let layer = DSSeeThroughFill(fill: .white, shape: Rectangle()).frame(width: 20, height: 20)
+        let fill = try #require(DSGlassFill(.white, of: theme.component("tabBar")))
+        let layer = DSSeeThroughFill(fill: fill, shape: Rectangle()).frame(width: 20, height: 20)
         let white = try picture(layer.background(.black), theme: theme)
-        let expected = try picture(Color(white: DSSeeThroughFill<Rectangle>.opacity).frame(width: 20, height: 20), theme: theme)
+        let expected = try picture(Color(white: 0.6).frame(width: 20, height: 20), theme: theme)
         #expect(try !differ(white, expected))
     }
 
     @Test func aBoxOfGlassHasNothingOfItsOwnAndKeepsItsRoom() {
-        let box = DSBox(theme.fill(.raised, stroke: 3), radius: 12, elevation: theme.elevation.mid), glass = box.glass(true)
+        let box = DSBox(theme.fill(.raised, stroke: 3), radius: 12, elevation: theme.elevation.mid), menu = theme.component("menu"), glass = box.glass(true, of: menu)
         #expect(glass.isGlass && glass.fill.background == nil && glass.fill.border == nil && glass.elevation.isNone)
         #expect(glass.fill.borderWidth == 3 && glass.radius == 12 && glass.fill.content == box.fill.content)
-        #expect(!box.glass(false).isGlass)
+        #expect(!box.glass(false, of: menu).isGlass)
     }
 
     @Test func aNeutralFillOnGlassIsAWashWithoutALine() {

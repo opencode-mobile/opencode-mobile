@@ -49,7 +49,7 @@ public struct DSSnackbar: View {
         .padding(.vertical, theme.space.sm)
         .padding(.horizontal, theme.space.lg)
         .frame(minHeight: theme.size.controlLg)
-        .dsBox(DSBox(fill, radius: style.radius("radius"), elevation: style.elevation("elevation"), takesTaps: false).glass(style.isGlass("material", in: glassRoom)))
+        .dsBox(DSBox(fill, radius: style.radius("radius"), elevation: style.elevation("elevation"), takesTaps: false).glass(style.isGlass("material", in: glassRoom), of: style))
         .accessibilityElement(children: .contain)
         .modifier(DSSnackbarPosition(phase: phase))
     }

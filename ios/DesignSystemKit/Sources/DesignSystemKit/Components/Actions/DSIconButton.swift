@@ -118,7 +118,7 @@ public struct DSIconButton: View {
             var circle = barLook.isInCapsule ? theme.fill(.ghost) : theme.fill(.sunken, stroke: barLook.stroke)
             if emphasis == .primary { circle = fill }
             if emphasis == .danger { circle.content = fill.content }
-            return DSBox(circle, radius: theme.shape.full).glass(barLook.isGlass && !barLook.isInCapsule && emphasis != .primary)
+            return DSBox(circle, radius: theme.shape.full).glass(barLook.isGlass && !barLook.isInCapsule && emphasis != .primary, of: theme.component("topBar"))
         }
         if let cell { return DSBox(.plain(cell.color), radius: style.radius("radius")) }
         return DSBox(fill, radius: style.radius("radius"), elevation: style.elevation("elevation"))

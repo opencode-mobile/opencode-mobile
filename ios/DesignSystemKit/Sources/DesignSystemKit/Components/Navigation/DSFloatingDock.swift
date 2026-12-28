@@ -22,7 +22,7 @@ public struct DSFloatingDock: View {
         }
         .dsTouchGap(horizontal: theme.space.sm)
         .padding(theme.space.sm + stroke)
-        .dsBox(DSBox(fill, radius: style.radius("radius"), elevation: style.elevation("elevation")).glass(style.isGlass("material", in: glassRoom)))
+        .dsBox(DSBox(fill, radius: style.radius("radius"), elevation: style.elevation("elevation")).glass(style.isGlass("material", in: glassRoom), of: style))
         .accessibilityElement(children: .contain)
         .accessibilityLabel(label ?? "")
     }

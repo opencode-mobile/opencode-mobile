@@ -68,7 +68,7 @@ public struct DSTabBar<ID: Hashable>: View {
         let floats = style.option("container", as: DSTabBarContainer.self) == .floating
         let fades = theme.tabBarFades, isGlass = style.isGlass("material", in: glassRoom)
         let padding = isPadded ? theme.space.xs : 0
-        let floating = DSBox(fill(style, stroke: stroke), radius: style.radius("radius"), elevation: style.elevation("elevation")).glass(isGlass)
+        let floating = DSBox(fill(style, stroke: stroke), radius: style.radius("radius"), elevation: style.elevation("elevation")).glass(isGlass, of: style)
         return row(style, spacing: floats ? theme.space.xxs : 0)
             .dsOnGlass(isGlass)
             .padding(floats ? theme.space.xs : padding)
@@ -87,7 +87,7 @@ public struct DSTabBar<ID: Hashable>: View {
                 if fades {
                     DSTabBarFade()
                 } else if !floats {
-                    Color.clear.dsBox(DSBox(fill(style), radius: theme.shape.none, elevation: style.elevation("elevation")).glass(isGlass))
+                    Color.clear.dsBox(DSBox(fill(style), radius: theme.shape.none, elevation: style.elevation("elevation")).glass(isGlass, of: style))
                         .dsGlassStaysBehind()
                         .padding(.bottom, isGlass ? -placement.overhang : 0)
                         .ignoresSafeArea(edges: [.bottom, .horizontal])
