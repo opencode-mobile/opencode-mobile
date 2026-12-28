@@ -49,7 +49,7 @@
     { "id": "refBoltRide", "title": "Car on its way", "group": "bolt", "mode": "light", "webOnly": true },
     { "id": "refBoltActivity", "title": "Trips so far", "group": "bolt", "mode": "light", "webOnly": true },
     { "id": "refBoltAccount", "title": "Me", "group": "bolt", "mode": "light", "webOnly": true },
-    { "id": "refBoltRoute", "title": "Over the water", "group": "bolt", "mode": "light", "webOnly": true },
+    { "id": "refBoltRoute", "title": "Crossing", "group": "bolt", "mode": "light", "webOnly": true },
     { "id": "refTradeRepublicHome", "title": "What you own", "group": "traderepublic", "mode": "dark", "webOnly": true },
     { "id": "refTradeRepublicItem", "title": "One company", "group": "traderepublic", "mode": "light", "webOnly": true },
     { "id": "refTradeRepublicLog", "title": "In and out", "group": "traderepublic", "mode": "light", "webOnly": true },

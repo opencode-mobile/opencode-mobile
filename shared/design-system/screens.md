@@ -737,11 +737,11 @@ Screen Scaffold with a large Top Bar, "Me", without actions, and the Tab Bar of 
 3. A band from edge to edge, `sm` high, drawn by the screen.
 4. Three List Items, two lines, `heart`, `bookmark`, `gift`; the second has a Badge, count 2, accent, before its chevron.
 
-### `refBoltRoute`: Over the water
+### `refBoltRoute`: Crossing
 
 View in `bolt`, light. Drawn on the web only. Follows a picture of the route entry of the Bolt mobile app.
 
-Screen Scaffold with a Top Bar, leading `close`, "Over the water".
+Screen Scaffold with a Top Bar, leading `close`, "Crossing".
 
 1. Two Text Inputs, leading icons `circle` and `pin`, the first filled, the second focused and empty; after each an Icon Button, tertiary: `plus` "Add a stop", `transfer` "Turn the trip around".
 2. Seven List Items, two lines, with a large Icon, muted, and a trailing value that says how far it is. A Divider between each two.
