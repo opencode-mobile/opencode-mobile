@@ -8,8 +8,8 @@
 .screen-wallet { display: grid; gap: var(--ds-space-sm); grid-template-columns: minmax(0, 1fr); padding-block-start: var(--ds-space-xxl); }
 .screen-wallet > .ds-button { justify-self: start; }
 .screen-wise-middle { display: grid; justify-items: center; text-align: center; }
-/* A sentence with some room on both sides, between the text and the buttons. */
-.screen-wise-note { padding-block: var(--ds-space-xs) var(--ds-space-sm); }
+/* A sentence with some more room before the buttons. */
+.screen-wise-note { padding-block-end: var(--ds-space-sm); }
 .screen-wise-middle > .ds-stack, .screen-wise-middle > .ds-stack > .ds-stack { align-items: center; justify-content: center; }
 /* The page as a panel over the end of what is before it. */
 .screen-wise-rise { position: relative; margin-block-start: calc(-1 * var(--ds-space-xl)); padding: var(--ds-space-xl) var(--ds-screenScaffold-padX) 0; border-radius: var(--ds-radius-xl) var(--ds-radius-xl) 0 0; background: var(--ds-color-bg); }
