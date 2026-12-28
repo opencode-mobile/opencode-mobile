@@ -1014,4 +1014,66 @@
       });
     },
   });
+
+  /* ---------- Bolt ---------- */
+  const drawing = (w, h, body) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}">${body}</svg>`)}`;
+  /** A small vehicle, seen from the side, on nothing. `tall` is a van. */
+  const vehicle = (paint, tall = false) => drawing(64, 40, `<ellipse cx="32" cy="33" rx="27" ry="3" fill="#7f8a86" opacity=".35"/><path d="${tall ? "M6 30V14q0-6 6-6h28q5 0 8 4l6 8q5 1 5 6v4z" : "M4 30v-6q0-5 6-6l7-1 7-6q2-2 6-2h9q4 0 7 3l6 6q8 1 8 7v5z"}" fill="${paint}"/><path d="${tall ? "M12 12h12v7H12zM27 12h12q3 0 5 3l3 4H27z" : "M22 17l5-4q1-1 4-1h1v5zM35 12h4q3 0 5 2l4 3H35z"}" fill="#26302c"/><circle cx="17" cy="31" r="5" fill="#26302c"/><circle cx="47" cy="31" r="5" fill="#26302c"/><circle cx="17" cy="31" r="2" fill="#c9d1ce"/><circle cx="47" cy="31" r="2" fill="#c9d1ce"/>`);
+  const ROWBOAT = drawing(64, 40, '<path d="M4 20h56q-3 13-13 13H17Q7 33 4 20z" fill="#b9763a"/><path d="M12 24h40" stroke="#8b5426" stroke-width="2"/><path d="M20 8l26 22M46 8L20 30" stroke="#5e6462" stroke-width="2.5" stroke-linecap="round"/>');
+  const SLEDGE = drawing(64, 40, '<path d="M8 16h40M16 16v12M40 16v12" stroke="#8b5426" stroke-width="4" stroke-linecap="round"/><path d="M6 30h44q8 0 8-10" fill="none" stroke="#5966f3" stroke-width="3.5" stroke-linecap="round"/>');
+  /** Streets, water and a route, drawn in the colours of the style. The library has no map. */
+  const streets = (ctx, name) => `<div class="screen-map" role="img" aria-label="${name}"><svg viewBox="0 0 400 480" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><path class="water" d="M-10 330q90-70 180-30t240-60v260H-10z"/><path class="park" d="M205 100l62 4-4 36-60 2z"/><path class="street" d="M-10 78l420 24M112-10l16 330M200-10l-10 330M276-10l-20 330M-10 150l420-14M-10 30l420-24M-10 214l420 10"/><path class="route" d="M119 146l-3-61 154 9"/><circle class="start" cx="119" cy="146" r="5"/><rect class="end" x="265" y="89" width="10" height="10" rx="2"/></svg></div>`;
+  /** A panel at rest over a page that stays live. Bottom Sheet always covers the page with a scrim. */
+  const restingSheet = (ctx, content) => `<div class="screen-resting">${ctx.render("surface", { level: "raised", corner: "lg", content: `<i class="screen-grabber"></i>${content}` })}</div>`;
+  const placeRow = (glyph, title, subtitle) => ({ lines: "two", leading: "icon", leadingContent: glyph, title, subtitle });
+  defineScreen({
+    id: "refBoltHome",
+    group: "reference",
+    title: "Travel home",
+    summary: "Made for Bolt, light. Three ways to travel, a place to type where to, and the last places.",
+    render: (ctx) => screen(ctx, {
+      bottomBar: ctx.render("tabBar", { selected: 0, items: [["home", "Start"], ["calendar", "Trips"], ["user", "Me"]].map(([glyph, label]) => ({ glyph, label })) }),
+      content: column(ctx, [
+        ctx.render("inlineNotice", { tone: "neutral", glyph: "bell", title: "The north quay is open again", body: "Boats leave from both sides", action: "dismiss" }),
+        text(ctx, "title", "Out before the rain?"),
+        ctx.render("grid", { columns: "three", items: [["Cars", "With a driver", vehicle("#dfe4e2")], ["Boats", "Row it yourself", ROWBOAT], ["Sledges", "From December", SLEDGE]].map(([title, caption, source]) => ctx.render("mediaTile", { shape: "wide", align: "center", title, caption, source })) }),
+        ctx.render("actionTile", { layout: "inline", glyph: "search", label: "Pick a place to go", caption: "" }),
+        rows(ctx, [placeRow("bookmark", "Lantern Museum", "4 Cooper Lane"), placeRow("clock", "Harbour baths", "Pier 9, east side"), placeRow("clock", "Aunt Vera", "Mill Hill 27")]),
+      ]),
+    }),
+  });
+
+  const CARS = [["Wren", "3 min · 4 seats · Small and quick to park", "€ 7.40", vehicle("#dfe4e2")], ["Heron", "5 min · 4 seats · Long doors, room for a cello", "€ 9.10", vehicle("#6b7773")], ["Goose", "8 min · 6 seats · Brings the whole choir", "€ 12.85", vehicle("#dfe4e2", true)], ["Kingfisher", "11 min · 4 seats · Polished every morning", "€ 18.20", vehicle("#c39a3f")]];
+  defineScreen({
+    id: "refBoltChoose",
+    group: "reference",
+    title: "Choose a car",
+    summary: "Made for Bolt, light. A sheet over a map with four cars, each with its price, how to pay and one large button.",
+    render: (ctx) => screen(ctx, { placement: "fill", content: streets(ctx, "Map of the way from Mill Hill to the museum") }, ctx.render("bottomSheet", {
+      state: "open", framed: false, title: "Four cars close by",
+      content: group(ctx, [
+        ...CARS.flatMap(([title, subtitle, price, source], i) => [...(i > 1 ? [ctx.render("divider", { inset: "start" })] : []), ctx.render("listItem", { lines: "three", state: i ? "enabled" : "selected", title, subtitle, leadingSlot: ctx.render("image", { source, ratio: "square", fit: "contain", accessibilityLabel: "" }), trailingSlot: text(ctx, "heading", price) })]),
+        wide(ctx, ctx.render("divider")),
+        ctx.render("listItem", { lines: "two", leading: "icon", leadingContent: "card", title: "Blue card", subtitle: "For the choir", trailing: "control", pressable: true, trailingContent: ctx.render("iconButton", { emphasis: "primary", glyph: "calendar", accessibilityLabel: "Choose a time" }) }),
+      ], "sm"),
+      actions: [{ label: "Ask for a Wren" }],
+    })),
+  });
+
+  defineScreen({
+    id: "refBoltRide",
+    group: "reference",
+    title: "Car on its way",
+    summary: "Made for Bolt, light. A map, and a panel over it with the car, the driver, what you can do and the stops.",
+    render: (ctx) => screen(ctx, { placement: "fill", content: `${streets(ctx, "Map with the car two streets away")}<div class="screen-overMap">${ctx.render("surface", { level: "raised", content: split(ctx, [ctx.render("statusLabel", { tone: "success", label: "Mill Hill 27" }), ctx.render("icon", { glyph: "arrowRight", size: "small", tone: "muted" }), text(ctx, "caption", "Lantern Museum")], [quick(ctx, "plus", "Add a stop")], { glyphEdge: "end" }) })}</div>${restingSheet(ctx, column(ctx, [
+      split(ctx, [group(ctx, [text(ctx, "display", "Here in 4 min"), text(ctx, "caption", "Wait by the green gate", "muted")], "xs")], [`<div class="screen-car">${ctx.render("image", { source: vehicle("#dfe4e2"), ratio: "wide", fit: "contain", accessibilityLabel: "A pale grey car" })}</div>`]),
+      ctx.render("listItem", { lines: "two", title: "Odile", titleIcon: "star", titleIconLabel: "Well liked", subtitle: "Grey Wren, 4.9 of 5", leadingSlot: ctx.render("avatar", { size: "large", content: "image", source: "sample:5", initials: "", accessibilityLabel: "" }), trailingSlot: ctx.render("tag", { label: "FJ 204 K" }) }),
+      ctx.render("grid", { columns: "three", items: [["phone", "Call"], ["send", "Write"], ["shield", "Safety"]].map(([glyph, accessibilityLabel]) => ctx.render("iconButton", { label: "below", emphasis: "secondary", glyph, accessibilityLabel })) }),
+      wide(ctx, ctx.render("divider")),
+      ctx.render("stepList", { steps: [{ title: "Mill Hill 27", body: "By the green gate", state: "current" }, { title: "Lantern Museum", body: "About 14 minutes later", state: "upcoming" }] }),
+      wide(ctx, ctx.render("divider")),
+      ctx.render("listItem", { lines: "two", leading: "icon", leadingContent: "card", title: "Blue card", subtitle: "For the choir", trailingSlot: text(ctx, "heading", "€ 7.40") }),
+      ctx.render("button", { width: "fill", emphasis: "secondary", label: "Cancel the car" }),
+    ]))}` }),
+  });
 })();

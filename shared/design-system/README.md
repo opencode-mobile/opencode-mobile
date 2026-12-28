@@ -746,6 +746,7 @@ every renderer. A wave 3 component has its contract here and shows as
 | Spotify | The look of the Spotify mobile app: colours, radii and type sizes from the web player's stylesheet, layout, some sizes, the small bold text and the fills on dark measured on screenshots of the Android app | The app is dark only. The light half is our own |
 | Wise | The look of the Wise mobile app: colours, type and radii from Wise's published Neptune tokens and components, layout, the Tab Bar, the size of names and amounts, and the dark page and surface colours measured on screenshots of the Android app | Two themes, each light and dark |
 | Reddit | The look of the Reddit mobile app: colours, type sizes, control sizes and most radii as that app defines them, layout and image corners from public pictures of it | One theme, light and dark. Motion and elevation are our own. In light the orange is a shade darker as words, to be read on the grey blocks |
+| Bolt | The look of the Bolt mobile app: colours, type sizes, control heights and radii as that app defines them, layout from public pictures of it | One theme, light and dark. Motion, elevation and focus are our own; one red is a shade darker to be read on its soft fill |
 
 Every style but OpenCode and Hex is here to show how far a style can move. They
 carry values only: colours, sizes, weights, radii and spacing. No logo, icon,

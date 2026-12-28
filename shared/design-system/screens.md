@@ -505,3 +505,35 @@ Screen Scaffold with Top Bar (leading `back`, `search` with a value and icon `no
 2. Icon `bolt` with Text heading; an Avatar Group with Text body muted; Rendered Markdown with two list items; Button secondary, `fill`, "Show more".
 3. Section Header "Posts", action "See all"; two results: a byline, Text label, Text caption muted.
 4. Section Header "Groups"; a plain List Group of two List Items with an Avatar and a compact Button, "Join" or "Joined".
+
+### `refBoltHome`: Travel home
+
+View in `bolt`, light. Drawn on the web only. Follows the layout of the home screen of the Bolt mobile app.
+
+Screen Scaffold with the Tab Bar (Start `home` selected, Trips `calendar`, Me `user`) and no Top Bar.
+
+1. Inline Notice, neutral, glyph `bell`, with a dismiss button.
+2. Text title "Out before the rain?".
+3. Grid of three: Media Tiles, `wide`, `center`, each with a drawn vehicle.
+4. Action Tile, `inline`, `search`, "Pick a place to go", no caption.
+5. A plain List Group of three List Items, two lines, with leading icons.
+
+### `refBoltChoose`: Choose a car
+
+View in `bolt`, light. Drawn on the web only. Follows the layout of the ride choice of the Bolt mobile app.
+
+A drawn map fills a Screen Scaffold, placement `fill`. Over it an open Bottom Sheet, detent `content`, title "Four cars close by", one action "Ask for a Wren".
+
+1. Four List Items, three lines: a square Image of a drawn vehicle, title, subtitle, Text heading with the price at the end. The first is selected. Dividers, inset `start`, between the others.
+2. An Edge to Edge Divider and a List Item with how to pay and, at its end, an Icon Button primary `calendar`.
+
+### `refBoltRide`: Car on its way
+
+View in `bolt`, light. Drawn on the web only. Follows the parts of the ride in progress of the Bolt mobile app; no picture of it was seen.
+
+The map of `refBoltChoose`. At its top a raised Surface with a Split Row: Status Label, Icon `arrowRight`, Text caption; at the end an Icon Button `plus`. At its bottom a raised Surface with a grabber, drawn by the screen, that stays over the map without a scrim:
+
+1. Split Row: Text display "Here in 4 min" over Text caption; at the end a wide Image of the car.
+2. List Item with the driver: Avatar large, title icon `star`, subtitle, Tag with the plate.
+3. Grid of three Icon Buttons, secondary, label `below`: `phone`, `send`, `shield`.
+4. Step List with two stops, the first current. Then how to pay with the price, and Button secondary, `fill`, "Cancel the car". Edge to Edge Dividers between the parts.
