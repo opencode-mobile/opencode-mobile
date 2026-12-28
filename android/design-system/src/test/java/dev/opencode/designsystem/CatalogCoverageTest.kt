@@ -112,7 +112,6 @@ class CatalogCoverageTest {
         val notInCatalogue =
             setOf(
                 // The size is Avatar's own. The group of the catalogue is not asked for these.
-                "avatarGroup.size: tiny",
                 "avatarGroup.size: mini",
                 "avatarGroup.size: xl",
                 "avatarGroup.size: xxl",

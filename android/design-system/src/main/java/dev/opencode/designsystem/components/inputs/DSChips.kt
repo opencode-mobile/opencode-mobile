@@ -239,7 +239,7 @@ internal fun DSComponentStyle.chipFill(selected: Boolean): DSFill {
         // On glass the line alone may be round every chip.
         selected && word == "outline" && losesItsInk() ->
             dsFill(word, DSTone.accent, stroke).copy(background = selectedOnGlass().background, material = DSFillMaterial.wash)
-        selected -> dsFill(word, DSTone.accent, stroke)
+        selected -> dsFill(word, if (word == "solid") DSTone.selection else DSTone.accent, stroke)
         word == "ghost" -> dsFill("ghost").copy(content = DSTheme.colors.textMuted)
         else -> dsFill(word, stroke = stroke)
     }

@@ -23,7 +23,8 @@ internal fun libraryWith(
             "catalog.json" ->
                 catalog.replaceFirst(
                     "{",
-                    """{ "colorFallback": { "borderControl": "borderStrong", "dangerText": "danger" },
+                    """{ "colorFallback": { "borderControl": "borderStrong", "dangerText": "danger", "bgDeep": "bgSubtle", "textSoft": "text",
+                       "textStrong": "text", "textFaint": "textMuted", "link": "accentText", "selection": "accent", "onSelection": "onAccent" },
                        "textFallback": { "displayLarge": "display", "figure": "title", "bodyTight": "body", "micro": "labelSmall" },""",
                 )
             "styles/manifest.json" -> """{ "default": "opencode", "styles": ["opencode"], "unknown": 1 }"""

@@ -64,13 +64,19 @@ import dev.opencode.designsystem.components.navigation.eyebrowColor
 import dev.opencode.designsystem.components.navigation.fadeStops
 import dev.opencode.designsystem.components.navigation.headerIconSize
 import dev.opencode.designsystem.components.navigation.itemText
+import dev.opencode.designsystem.components.primitives.DSAvatarSize
 import dev.opencode.designsystem.components.primitives.DSIconSize
+import dev.opencode.designsystem.components.primitives.avatarFill
 import dev.opencode.designsystem.components.primitives.firstLetter
 import dev.opencode.designsystem.components.primitives.letterShare
+import dev.opencode.designsystem.components.primitives.side
 import dev.opencode.designsystem.draw.DSFill
+import dev.opencode.designsystem.draw.DSFillMaterial
 import dev.opencode.designsystem.draw.DSTone
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.fill
+import dev.opencode.designsystem.draw.ground
+import dev.opencode.designsystem.draw.keepsStrongTitles
 import dev.opencode.designsystem.draw.tone
 import dev.opencode.designsystem.spec.DSButtonLook
 import dev.opencode.designsystem.spec.DSGlyph
@@ -213,8 +219,53 @@ class SettingLooksTest {
 
     @Test
     fun `a fill that is not drawn yet is a surface and does not stop a debug build`() {
-        val fills = listOf("subtle", "primary", "muted", "link").map { word -> look("button") { dsFill(word, DSTone.neutral) } }
-        assertEquals(listOf(colors.surface), fills.map { it.background }.distinct())
+        assertEquals(colors.surface, look("button") { dsFill("primary", DSTone.neutral) }.background)
+    }
+
+    @Test
+    fun `an avatar stands back or leads somewhere, with a faint line when told`() {
+        fun fill(vararg settings: Pair<String, String>) = look("avatar", *settings) { it.avatarFill() }
+        assertEquals(listOf(colors.borderStrong, colors.text), fill("fill" to "muted").run { listOf(background, content) })
+        assertEquals(listOf(colors.link, colors.bg), fill("fill" to "link").run { listOf(background, content) })
+        assertEquals(colors.borderStrong, fill("fill" to "outline").border)
+        assertEquals(colors.border, fill("fill" to "outline", "outlineColor" to "faint").border)
+        val sizes = listOf("iconMd", "iconLg").map { step -> look("avatar", "sizeTiny" to step) { DSAvatarSize.tiny.side(it) } }
+        assertEquals(listOf(style.size.iconMd, style.size.iconLg), sizes)
+    }
+
+    @Test
+    fun `titles are strong on the page and on a card, and not on a fill, on glass or in a role that is no title`() {
+        val linear = bundledLibrary().style("linear")
+        val theme = linear.themes.first { it.dark.textStrong != it.dark.text }.dark
+        assertEquals(listOf(true, false), listOf(linear.type.title, linear.type.body).map { it.isTitle })
+        val grounds = listOf(theme.bg, theme.surface, theme.ground(theme.surfaceRaised), Color.Transparent)
+        assertEquals(listOf(true), grounds.map { DSFill(it, theme.text).keepsStrongTitles(theme) }.distinct())
+        assertEquals(false, DSFill(theme.primary, theme.onPrimary).keepsStrongTitles(theme))
+        assertEquals(false, DSFill(theme.surface, theme.text, material = DSFillMaterial.glass).keepsStrongTitles(theme))
+        assertEquals(colors.text, colors.textStrong)
+    }
+
+    @Test
+    fun `a chosen chip is the selection where it is solid, and a placeholder is as faint as the theme allows`() {
+        val spotify =
+            bundledLibrary()
+                .style("spotify")
+                .themes
+                .first { it.dark.selection != it.dark.accent }
+                .dark
+
+        fun fill(word: String) = spotify.fill(word, DSTone.selection, 0.dp, strokes, DSSolidBorder.fill)
+        assertEquals(listOf(spotify.selection, spotify.onSelection), fill("solid").run { listOf(background, content) })
+        assertEquals(spotify.accentText, fill("outline").content)
+        assertEquals(colors.accent, look("chips", "selectedFill" to "solid") { it.chipFill(true) }.background)
+        val faint =
+            bundledLibrary()
+                .style("linear")
+                .themes
+                .first()
+                .dark
+        assertNotEquals(faint.textMuted, faint.textFaint)
+        assertEquals(faint.textFaint, FieldLook("filled", 0.dp, 0.dp, 2.dp, 40.dp, 8.dp).ink(faint).placeholder)
     }
 
     @Test

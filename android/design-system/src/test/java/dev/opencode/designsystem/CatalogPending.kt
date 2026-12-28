@@ -10,16 +10,11 @@ internal object CatalogPending {
 
     val options =
         setOf(
-            "text.tone: soft",
             "screenScaffold.washReach: regular",
             "screenScaffold.washReach: short",
             "screenScaffold.washReach: page",
             "button.words: shown",
             "button.words: hidden",
-            "text.tone: faint",
-            "text.tone: strong",
-            "text.tone: link",
-            "icon.tone: faint",
             "listItem.tone: faint",
             "listItem.tone: link",
             "mediaTile.badgePlace: topStart",
@@ -27,7 +22,6 @@ internal object CatalogPending {
             "carousel.heights: equal",
             "screenScaffold.startPlace: corner",
             "screenScaffold.startPlace: side",
-            "icon.tone: link",
             "listItem.toneOf: whole",
         )
 
@@ -60,8 +54,6 @@ internal object CatalogPending {
             "tabs.itemHeight",
             "button.outlineColor",
             "iconButton.outlineColor",
-            "avatar.sizeTiny",
-            "divider.thickness",
             "textInput.fieldFill",
             "searchField.align",
             "screenScaffold.pageRadius",
@@ -73,7 +65,6 @@ internal object CatalogPending {
             "tabs.pillRadius",
             "tabBar.restText",
             "modal.titleText",
-            "avatar.outlineColor",
             "featureItem.outlineColor",
             "featureItem.titleText",
             "featureItem.bodyText",
@@ -88,7 +79,6 @@ internal object CatalogPending {
             "select.indicatorColor",
             "screenScaffold.statusFill",
             "chips.selectedStroke",
-            "avatarGroup.overlap",
             "topBar.topGap",
             "topBar.belowFoot",
             "tabBar.itemPlace",
@@ -112,8 +102,6 @@ internal object CatalogPending {
             "iconButton.secondaryFill: soft",
             "iconButton.secondaryFill: inverse",
             "iconButton.tertiaryColor: link",
-            "avatar.fill: muted",
-            "avatar.fill: link",
             "button.outlineColor: control",
             "button.outlineColor: label",
             "iconButton.outlineColor: control",
@@ -133,7 +121,6 @@ internal object CatalogPending {
             "textInput",
             "card",
             "carousel",
-            "avatar",
         )
 
     /** The options of a variant that are drawn: `drawn(options, "badge.kind")`. */

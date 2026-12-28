@@ -6,7 +6,7 @@ import dev.opencode.designsystem.spec.DSTypeRole
 import java.text.NumberFormat
 
 /** Digits of one width, so a number that changes does not move what is next to it. */
-internal fun DSTypeRole.tabular(): DSTypeRole = DSTypeRole(text.copy(fontFeatureSettings = "tnum"), family, uppercase)
+internal fun DSTypeRole.tabular(): DSTypeRole = DSTypeRole(text.copy(fontFeatureSettings = "tnum"), family, uppercase, isTitle)
 
 /** [value] in the digits of the current locale. */
 @Composable

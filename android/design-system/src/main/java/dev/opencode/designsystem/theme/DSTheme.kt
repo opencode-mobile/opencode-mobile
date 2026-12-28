@@ -37,6 +37,9 @@ private val LocalDSTheme =
 /** The content colour of the nearest filled container, which `default` tones draw in. */
 internal val LocalDSContentColor = staticCompositionLocalOf<Color> { error("No DSTheme") }
 
+/** Whether titles draw in `textStrong` here. Not on a fill, on glass or in a button, where they have the colour of what they stand on. */
+internal val LocalDSStrongTitles = staticCompositionLocalOf { true }
+
 /** Draws [content] in one style, colour theme and mode. Nest it to show another style inside. */
 @Composable
 fun DSTheme(
@@ -49,6 +52,7 @@ fun DSTheme(
     CompositionLocalProvider(
         LocalDSTheme provides values,
         LocalDSContentColor provides values.colors.text,
+        LocalDSStrongTitles provides true,
         content = content,
     )
 }

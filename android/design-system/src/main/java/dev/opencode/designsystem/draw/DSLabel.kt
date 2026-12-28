@@ -17,7 +17,9 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.constrainHeight
 import dev.opencode.designsystem.spec.DSTypeRole
+import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.LocalDSContentColor
+import dev.opencode.designsystem.theme.LocalDSStrongTitles
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -41,7 +43,7 @@ internal fun DSLabel(
         style =
             type.text.merge(
                 TextStyle(
-                    color = inkOnGlass(color, DSMark.word),
+                    color = inkOnGlass(titleInk(color, type), DSMark.word),
                     textAlign = align,
                     textDirection = direction,
                     textDecoration = if (underline) TextDecoration.Underline else null,
@@ -51,6 +53,16 @@ internal fun DSLabel(
         overflow = TextOverflow.Ellipsis,
         onTextLayout = onTextLayout,
     )
+}
+
+/** [color], or `textStrong` for a title that would be in `text`. */
+@Composable
+private fun titleInk(
+    color: Color,
+    type: DSTypeRole,
+): Color {
+    val colors = DSTheme.colors
+    return if (type.isTitle && LocalDSStrongTitles.current && color == colors.text) colors.textStrong else color
 }
 
 /**

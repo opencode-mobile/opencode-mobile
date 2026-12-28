@@ -92,7 +92,7 @@ internal class DSStyleFile(
             name = name,
             blurb = blurb,
             themes = themes.map { DSColorTheme(it.id, it.name, colors(it.light, catalog), colors(it.dark, catalog)) },
-            type = DSTypography(complete(typography, catalog.textFallback).mapValues { (_, role) -> role.toRole() }),
+            type = DSTypography(complete(typography, catalog.textFallback).mapValues { (name, role) -> role.toRole(name in TITLE_ROLES) }),
             shape = DSShapes(shape.mapValues { it.value.dp }),
             space = DSSpacing(spacing.mapValues { it.value.dp }),
             size = DSSizes(size.mapValues { it.value.dp }),
@@ -128,7 +128,7 @@ internal class DSStyleFile(
         fallback: Map<String, String>,
     ): Map<String, T> = roles + fallback.filter { (role, other) -> role !in roles && other in roles }.mapValues { roles.getValue(it.value) }
 
-    private fun TypeRole.toRole() =
+    private fun TypeRole.toRole(isTitle: Boolean) =
         DSTypeRole(
             text =
                 TextStyle(
@@ -147,8 +147,12 @@ internal class DSStyleFile(
                 ),
             family = family,
             uppercase = case == "upper",
+            isTitle = isTitle,
         )
 }
+
+/** The roles that a theme with a `textStrong` draws in it. */
+private val TITLE_ROLES = setOf("displayLarge", "display", "figure", "title", "heading")
 
 /** `glass.json`: where glass is refused, by style, theme, mode and component, and on which platforms. */
 @Serializable

@@ -95,6 +95,7 @@ import dev.opencode.designsystem.draw.showsFocus
 import dev.opencode.designsystem.spec.DSScreenScaffoldLook
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.LocalDSContentColor
+import dev.opencode.designsystem.theme.LocalDSStrongTitles
 
 /** The background of the scaffold around, which a Bottom Fade fades to. Null outside a scaffold. */
 internal val LocalDSScreenColor = staticCompositionLocalOf<Color?> { null }
@@ -445,6 +446,7 @@ private fun ScaffoldBody(
         LocalDSHeaderPlace provides header.takeIf { scrolls && placement != DSScreenScaffoldPlacement.fill },
         LocalDSWashed provides (wash != null),
         LocalDSContentColor provides DSTheme.colors.text,
+        LocalDSStrongTitles provides true,
     ) {
         // The parts are in reading order, by which the focus goes on from what is taken away.
         Layout(

@@ -22,6 +22,7 @@ import dev.opencode.designsystem.spec.DSColors
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.LocalDSContentColor
+import dev.opencode.designsystem.theme.LocalDSStrongTitles
 import kotlin.math.abs
 
 /** What a [DSFill] is made of. Only a `solid` one can cast a shadow: one would show through the others. */
@@ -159,8 +160,16 @@ internal fun OnFill(
         LocalDSGlassPlace provides inside,
         LocalDSWashUnder provides under,
         LocalDSDestructive provides fill.destructive,
+        LocalDSStrongTitles provides (LocalDSStrongTitles.current && fill.keepsStrongTitles(DSTheme.colors)),
         content = content,
     )
+}
+
+/** Whether titles on this fill are as strong as on the page: on nothing, and on the grounds a page or a card can have. */
+internal fun DSFill.keepsStrongTitles(colors: DSColors): Boolean {
+    if (material != DSFillMaterial.solid) return false
+    val grounds = listOf(colors.bg, colors.bgSubtle, colors.bgDeep, colors.surface, colors.surfaceRaised, colors.surfaceSunken)
+    return background.alpha == 0f || grounds.any { background == it || background == colors.ground(it) }
 }
 
 /** Where the content of this fill is, for a fill that is itself at [place]. */

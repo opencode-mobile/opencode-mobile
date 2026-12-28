@@ -27,12 +27,15 @@ import dev.opencode.designsystem.components.navigation.DSBarAction
 import dev.opencode.designsystem.components.navigation.DSTabs
 import dev.opencode.designsystem.components.navigation.DSTabsItem
 import dev.opencode.designsystem.components.navigation.DSTopBar
+import dev.opencode.designsystem.components.primitives.DSAvatar
+import dev.opencode.designsystem.components.primitives.DSAvatarSize
 import dev.opencode.designsystem.components.primitives.DSDivider
 import dev.opencode.designsystem.components.primitives.DSImage
 import dev.opencode.designsystem.components.primitives.DSSamplePicture
 import dev.opencode.designsystem.components.primitives.DSSurface
 import dev.opencode.designsystem.components.primitives.DSText
 import dev.opencode.designsystem.playground.SpecimenRow
+import dev.opencode.designsystem.spec.DSAvatarLook
 import dev.opencode.designsystem.spec.DSBottomSheetLook
 import dev.opencode.designsystem.spec.DSButtonLook
 import dev.opencode.designsystem.spec.DSChatMessageLook
@@ -61,6 +64,14 @@ val lookSpecimens: Map<String, LookSpecimen> =
     mapOf(
         "surface" to { look, _ -> DSSurface(look = look?.let(DSSurfaceLook::own)) { DSText("Content") } },
         "divider" to { look, _ -> DSDivider(look = look?.let(DSDividerLook::own)) },
+        "avatar" to
+            { look, _ ->
+                SpecimenRow {
+                    listOf(DSAvatarSize.small, DSAvatarSize.large).forEach {
+                        DSAvatar("MO", size = it, accessibilityLabel = "Sample person", look = look?.let(DSAvatarLook::own))
+                    }
+                }
+            },
         "image" to
             { look, _ ->
                 val wide = Modifier.width(DSTheme.size.row * 2.5f)

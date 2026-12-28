@@ -75,6 +75,7 @@ import dev.opencode.designsystem.draw.passesFocusOn
 import dev.opencode.designsystem.draw.settle
 import dev.opencode.designsystem.spec.DSMotion
 import dev.opencode.designsystem.theme.DSTheme
+import dev.opencode.designsystem.theme.LocalDSStrongTitles
 import kotlinx.coroutines.flow.first
 
 /**
@@ -226,6 +227,7 @@ internal fun OverlayWindow(
 internal fun OutsideAnyPart(content: @Composable () -> Unit) =
     CompositionLocalProvider(
         LocalDSGlassPlace provides DSGlassPlace.outside,
+        LocalDSStrongTitles provides true,
         LocalDSBarSpot provides null,
         LocalDSRowFields provides null,
         LocalDSOverPage provides false,

@@ -20,6 +20,9 @@ internal enum class DSTone {
     neutral,
     primary,
     accent,
+
+    /** What is chosen, where it is `solid`. Its other fills and its ink are the accent's. */
+    selection,
     success,
     warning,
     danger,
@@ -48,6 +51,7 @@ internal fun DSColors.tone(tone: DSTone): DSToneColors =
         DSTone.neutral -> DSToneColors(primary, onPrimary, surfaceSunken, text, text)
         DSTone.primary -> DSToneColors(primary, onPrimary, surfaceSunken, text, primary)
         DSTone.accent -> DSToneColors(accent, onAccent, accentSoft, onAccentSoft, accentText)
+        DSTone.selection -> DSToneColors(selection, onSelection, accentSoft, onAccentSoft, accentText)
         DSTone.success -> DSToneColors(success, onSuccess, successSoft, success, success)
         DSTone.warning -> DSToneColors(warning, onWarning, warningSoft, warning, warning)
         DSTone.danger -> DSToneColors(danger, onDanger, dangerSoft, dangerText, dangerText, danger)
@@ -79,7 +83,8 @@ internal data class DSFill(
 }
 
 /**
- * The spec's fill words (`solid`, `tonal`, `soft`, `outline`, `surface`, `raised`, `ghost`, `underline`, `sunken`, `neutral`, `inverse`) for [tone].
+ * The spec's fill words (`solid`, `tonal`, `soft`, `muted`, `link`, `outline`, `surface`, `subtle`, `raised`, `ghost`, `underline`, `sunken`, `neutral`,
+ * `inverse`) for [tone].
  * [stroke] is the component's `stroke` setting. On glass the surface colours are a wash.
  */
 @Composable
@@ -103,13 +108,13 @@ private fun isSurface(
     tone: DSTone,
 ): Boolean =
     when (word) {
-        "surface", "raised", "sunken", "neutral" -> true
+        "subtle", "surface", "raised", "sunken", "neutral" -> true
         "tonal" -> tone == DSTone.neutral || tone == DSTone.primary
         else -> false
     }
 
 /** Fills that the catalogue has and this library does not draw yet. Whoever draws one takes it off. */
-private val NOT_DRAWN_YET = setOf("subtle", "primary", "muted", "link")
+private val NOT_DRAWN_YET = setOf("primary")
 
 internal fun DSColors.fill(
     word: String,
@@ -126,6 +131,8 @@ internal fun DSColors.fill(
         }
         "tonal" -> DSFill(colors.soft, colors.onSoft, border, stroke)
         "soft" -> DSFill(accentSoft, onAccentSoft, border, stroke)
+        "muted" -> DSFill(borderStrong, text, border, stroke)
+        "link" -> DSFill(link, bg, border, stroke)
         "neutral" -> DSFill(surfaceSunken, colors.ink, border, stroke)
         "outline" ->
             DSFill(
@@ -135,6 +142,7 @@ internal fun DSColors.fill(
                 borderWidth = max(stroke, strokes.thin),
             )
         "surface" -> DSFill(surface, text, border, stroke)
+        "subtle" -> DSFill(bgSubtle, text, border, stroke)
         "raised" -> DSFill(surfaceRaised, text, border, stroke)
         "ghost" -> DSFill(Color.Transparent, colors.ink)
         "underline" -> DSFill(Color.Transparent, text, underline = true)

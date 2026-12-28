@@ -19,7 +19,7 @@ enum class DSDividerAxis { horizontal, vertical }
 
 enum class DSDividerInset { none, start, both }
 
-/** A line between two pieces of content. A vertical one takes its parent's height. */
+/** A line between two pieces of content. A vertical one takes its parent's height. A style may make a horizontal one a strip of colour. */
 @Composable
 fun DSDivider(
     modifier: Modifier = Modifier,
@@ -29,8 +29,10 @@ fun DSDivider(
 ) {
     val style = DSTheme.component("divider", look)
     val color = style.color("color")
-    val line = style.option("line")
-    val thickness = style.stroke("stroke")
+    // A strip is a break between two parts of a page. It has neither a stroke nor dashes.
+    val isBand = style.option("thickness") == "band" && axis == DSDividerAxis.horizontal
+    val line = if (isBand) "solid" else style.option("line")
+    val thickness = if (isBand) DSTheme.space.sm else style.stroke("stroke")
     val start = if (inset == DSDividerInset.none) DSTheme.space.none else style.space("inset")
     val end = if (inset == DSDividerInset.both) style.space("inset") else DSTheme.space.none
     val sized =

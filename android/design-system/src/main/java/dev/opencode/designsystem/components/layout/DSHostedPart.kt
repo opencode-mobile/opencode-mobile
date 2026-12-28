@@ -27,6 +27,7 @@ import dev.opencode.designsystem.draw.showsFocus
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.LocalDSContentColor
+import dev.opencode.designsystem.theme.LocalDSStrongTitles
 
 // For a page that is not drawn with the library and shows parts of it, as the playground does.
 
@@ -52,6 +53,7 @@ fun DSHostedPart(
         LocalDSPageMargin provides side,
         LocalDSToEdge provides side,
         LocalDSContentColor provides DSTheme.colors.text,
+        LocalDSStrongTitles provides true,
     ) {
         Box(
             modifier.closesSwipedRow(swiped).background(color).padding(horizontal = side, vertical = vertical),

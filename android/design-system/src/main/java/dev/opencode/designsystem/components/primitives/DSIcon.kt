@@ -11,7 +11,7 @@ import dev.opencode.designsystem.theme.LocalDSContentColor
 
 enum class DSIconSize { small, medium, large }
 
-enum class DSIconTone { default, muted, accent, success, warning, danger, info, inverse }
+enum class DSIconTone { default, muted, accent, success, warning, danger, info, inverse, faint, link }
 
 enum class DSIconFill { outline, solid }
 
@@ -47,6 +47,8 @@ fun DSIcon(
                 DSIconTone.danger -> colors.dangerText
                 DSIconTone.info -> colors.info
                 DSIconTone.inverse -> colors.textInverse
+                DSIconTone.faint -> colors.textFaint
+                DSIconTone.link -> colors.link
             },
         accessibilityLabel = accessibilityLabel.takeUnless { atTileEnd },
         solid = fill == DSIconFill.solid,

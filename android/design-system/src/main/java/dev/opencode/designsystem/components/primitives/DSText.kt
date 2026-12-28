@@ -9,6 +9,7 @@ import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.LocalDSContentColor
+import dev.opencode.designsystem.theme.LocalDSStrongTitles
 
 enum class DSTextRole {
     display,
@@ -27,11 +28,14 @@ enum class DSTextRole {
     micro,
 }
 
-enum class DSTextTone { default, muted, subtle, accent, danger, inverse }
+enum class DSTextTone { default, muted, subtle, accent, danger, inverse, soft, faint, strong, link }
 
 enum class DSTextAlign { start, center, end }
 
-/** A run of text in one typography role. The `default` tone follows the container it sits in. */
+/**
+ * A run of text in one typography role. The `default` tone follows the container it sits in. `faint` is for a unit or a mark beside a
+ * value, never for words that say something found nowhere else, and `link` for words that lead somewhere.
+ */
 @Composable
 fun DSText(
     text: String,
@@ -73,6 +77,10 @@ fun DSText(
                 DSTextTone.accent -> colors.accentText
                 DSTextTone.danger -> colors.dangerText
                 DSTextTone.inverse -> colors.textInverse
+                DSTextTone.soft -> colors.textSoft
+                DSTextTone.faint -> colors.textFaint
+                DSTextTone.strong -> if (LocalDSStrongTitles.current) colors.textStrong else LocalDSContentColor.current
+                DSTextTone.link -> colors.link
             },
         maxLines = maxLines,
         align =

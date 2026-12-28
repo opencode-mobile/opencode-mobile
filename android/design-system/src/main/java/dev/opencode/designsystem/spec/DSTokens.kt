@@ -28,13 +28,23 @@ class DSColors internal constructor(
 ) : DSScale<Color>("colour", roles) {
     val bg = step("bg")
     val bgSubtle = step("bgSubtle")
+
+    /** The deepest ground, under `bgSubtle`. */
+    val bgDeep = step("bgDeep")
     val surface = step("surface")
     val surfaceRaised = step("surfaceRaised")
     val surfaceSunken = step("surfaceSunken")
     val surfaceInverse = step("surfaceInverse")
     val text = step("text")
+
+    /** Titles, in an app whose titles are stronger than its text. `DSLabel` draws the large roles in it by itself. */
+    val textStrong = step("textStrong")
+    val textSoft = step("textSoft")
     val textMuted = step("textMuted")
     val textSubtle = step("textSubtle")
+
+    /** Placeholders, and marks beside something stronger. Never for words that say something found nowhere else. */
+    val textFaint = step("textFaint")
     val textDisabled = step("textDisabled")
     val textInverse = step("textInverse")
     val border = step("border")
@@ -51,6 +61,13 @@ class DSColors internal constructor(
 
     /** The accent as text or icon on `bg` or a surface; `accent` itself is a fill. */
     val accentText = step("accentText")
+
+    /** Words that lead somewhere. */
+    val link = step("link")
+
+    /** The solid fill of what is chosen, with [onSelection] on it. */
+    val selection = step("selection")
+    val onSelection = step("onSelection")
     val success = step("success")
     val onSuccess = step("onSuccess")
     val successSoft = step("successSoft")
@@ -78,6 +95,8 @@ class DSTypeRole internal constructor(
     val text: TextStyle,
     val family: String,
     val uppercase: Boolean,
+    /** One of the large roles, which draw in `textStrong` where they would draw in `text`. */
+    internal val isTitle: Boolean = false,
 )
 
 @Immutable

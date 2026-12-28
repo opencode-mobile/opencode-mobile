@@ -20,6 +20,7 @@ import dev.opencode.designsystem.components.layout.LocalDSToEdge
 import dev.opencode.designsystem.spec.DSElevation
 import dev.opencode.designsystem.spec.DSPressStyle
 import dev.opencode.designsystem.theme.DSTheme
+import dev.opencode.designsystem.theme.LocalDSStrongTitles
 
 /** Shadow, background, pressed tint and border, in that order. Pass an [elevation] that went through [DSFill.shadow]. */
 @Composable
@@ -110,7 +111,9 @@ internal fun DSPressable(
         contentAlignment = contentAlignment,
         clipContent = clipContent,
     ) {
-        CompositionLocalProvider(LocalDSThing provides null) { content() }
+        // "In a button a title keeps the colour of what it stands on."
+        val strong = LocalDSStrongTitles.current && role != Role.Button
+        CompositionLocalProvider(LocalDSThing provides null, LocalDSStrongTitles provides strong) { content() }
         if (joined) Spacer(Modifier.matchParentSize().dsInsetFocusRing(press.focused, ringShape))
     }
 }

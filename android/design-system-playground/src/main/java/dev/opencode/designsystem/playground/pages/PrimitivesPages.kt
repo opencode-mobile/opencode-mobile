@@ -36,6 +36,7 @@ import dev.opencode.designsystem.components.primitives.DSSurface
 import dev.opencode.designsystem.components.primitives.DSText
 import dev.opencode.designsystem.playground.Block
 import dev.opencode.designsystem.playground.ComponentSample
+import dev.opencode.designsystem.playground.SettingSection
 import dev.opencode.designsystem.playground.Specimen
 import dev.opencode.designsystem.playground.SpecimenRow
 import dev.opencode.designsystem.spec.DSGlyph
@@ -70,7 +71,11 @@ val PrimitivesPages: PageMap =
                     DSText("Content")
                 }
             },
-        "divider" to ComponentSample(wide = { it["axis"] != "vertical" }) { SampleDivider(it.variant("axis"), it.variant("inset")) },
+        "divider" to
+            ComponentSample(
+                wide = { it["axis"] != "vertical" },
+                settings = { SettingSection("divider", "thickness") { DSDivider() } },
+            ) { SampleDivider(it.variant("axis"), it.variant("inset")) },
         "image" to
             ComponentSample(state = "loaded", extra = { ContainedImages() }) {
                 SampleImage(it.variant("ratio"), it.variant("fit"), DSImageState.valueOf(it.state))
@@ -79,8 +84,20 @@ val PrimitivesPages: PageMap =
             ComponentSample(extra = {
                 AvatarSizes()
                 AvatarBadges()
+            }, settings = {
+                SettingSection("avatar", "sizeTiny", values = listOf("iconMd", "iconLg")) {
+                    SpecimenRow { DSAvatarContent.entries.forEach { SampleAvatar(DSAvatarSize.tiny, it) } }
+                }
+                SettingSection("avatar", "outlineColor", with = mapOf("fill" to "outline", "stroke" to "thin")) {
+                    SampleAvatar(DSAvatarSize.large, DSAvatarContent.initials)
+                }
             }) { SampleAvatar(it.variant("size"), it.variant("content"), it.badge, it.variant("badgePlace")) },
-        "avatarGroup" to ComponentSample(extra = { AvatarGroups() }) { DSAvatarGroup(trio, size = it.variant("size")) },
+        "avatarGroup" to
+            ComponentSample(extra = { AvatarGroups() }, settings = {
+                SettingSection("avatarGroup", "overlap", values = listOf("none", "xs", "sm")) {
+                    SpecimenRow { listOf(DSAvatarSize.small, DSAvatarSize.tiny).forEach { DSAvatarGroup(crowd(5), size = it) } }
+                }
+            }) { DSAvatarGroup(trio, size = it.variant("size")) },
         "skeleton" to ComponentSample { SampleSkeleton(it.variant("shape")) },
         "focusRing" to ComponentSample(holdsStates = true, extra = { FocusRings() }) { DSFocusRing { DSButton("Continue", {}) } },
     )
@@ -184,6 +201,11 @@ private fun AvatarSizes() {
 
 private val trio = listOf(DSAvatarGroupItem("Mona", "MO"), DSAvatarGroupItem("Teo", "TK"), DSAvatarGroupItem("Liv", "LB"))
 
+private fun crowd(count: Int): List<DSAvatarGroupItem> {
+    val initials = listOf("MO", "TK", "LB", "AR")
+    return List(count) { DSAvatarGroupItem("Person ${it + 1}", initials[it % initials.size]) }
+}
+
 @Composable
 private fun AvatarGroups() {
     Block("pictures") {
@@ -198,8 +220,7 @@ private fun AvatarGroups() {
     Block("how many") {
         SpecimenRow {
             listOf(1, 4, 5, 12).forEach { count ->
-                val initials = listOf("MO", "TK", "LB", "AR")
-                Specimen("$count") { DSAvatarGroup(List(count) { DSAvatarGroupItem("Person ${it + 1}", initials[it % initials.size]) }) }
+                Specimen("$count") { DSAvatarGroup(crowd(count)) }
             }
         }
     }

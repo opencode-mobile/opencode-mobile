@@ -127,7 +127,7 @@ private fun SelectTrigger(
                 text = value ?: placeholder,
                 type = style.text("text"),
                 modifier = Modifier.weight(1f),
-                color = if (value == null) colors.textMuted else colors.text,
+                color = if (value == null) colors.textFaint else colors.text,
                 maxLines = 1,
             )
             SelectIndicator(indicator, colors.textMuted)

@@ -104,7 +104,6 @@ private fun RoundedCornerShape.attached(atEnd: Boolean?): RoundedCornerShape =
 @Composable
 internal fun DSComponentStyle.fabFill(): DSFill =
     when (val color = option("color")) {
-        // A light button needs its edge, whatever `stroke` says.
         "surface" -> materialFill("material", dsFill("raised", stroke = stroke("stroke")))
         else -> dsFill("solid", DSTone.of(color), stroke("stroke"))
     }
