@@ -193,7 +193,7 @@
     }),
   });
 
-  const MOODS = ["Drizzle", "Slow", "Brass Band", "Trains", "Kitchen"];
+  const MOODS = ["Drizzle", "Slow", "Brass", "Trains", "Kitchen"];
   const closeMoods = (screen) => { screen.state.moods = false; screen.el.querySelector(".ds-screenScaffold-floatingBar").remove(); screen.refocus(); };
   defineScreen({
     id: "refSpotifyLiked",
