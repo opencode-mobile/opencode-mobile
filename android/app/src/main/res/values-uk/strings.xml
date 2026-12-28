@@ -1030,6 +1030,12 @@
         <item quantity="many">Використано %1$d інструментів</item>
         <item quantity="other">Використано %1$d інструмента</item>
     </plurals>
+    <plurals name="timeline_minimal_thought_count">
+        <item quantity="one">Обдумано %1$d раз</item>
+        <item quantity="few">Обдумано %1$d рази</item>
+        <item quantity="many">Обдумано %1$d разів</item>
+        <item quantity="other">Обдумано %1$d разу</item>
+    </plurals>
     <string name="timeline_minimal_child_running">%1$s: %2$s</string>
     <string name="timeline_explore_title">Досліджено — %1$s</string>
     <string name="timeline_list_separator">%1$s · %2$s</string>

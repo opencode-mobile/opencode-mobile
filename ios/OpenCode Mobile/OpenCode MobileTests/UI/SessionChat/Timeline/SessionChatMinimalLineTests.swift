@@ -17,8 +17,8 @@ struct SessionChatMinimalLineTests {
             bash("b1"),
             edit("e1", "/repo/InvoiceTotals.kt"),
         ])
-        #expect(summary(card) == "Edited InvoiceTotals.kt · Ran npm test · Used Explore · Read orders.json"
-            + " · Searched roundTotal · Fetched example.com · Skill feature")
+        #expect(summary(card) == "Edited 1 file · Ran 1 command · Used 1 agent · Read 1 file"
+            + " · Searched 1 time · Fetched 1 page · Used 1 tool")
     }
 
     @Test func summary_countsSeveralOfAGroup() throws {
@@ -37,7 +37,7 @@ struct SessionChatMinimalLineTests {
 
     @Test func summary_countsFilesNotCalls() throws {
         let sameFile = try run([edit("e1", "/repo/A.kt"), edit("e2", "/repo/A.kt"), read("r1", "/repo/A.kt"), read("r2", "/repo/A.kt")])
-        #expect(summary(sameFile) == "Edited A.kt · Read A.kt")
+        #expect(summary(sameFile) == "Edited 1 file · Read 1 file")
 
         let sameName = try run([read("r1", "/repo/a/index.ts"), read("r2", "/repo/b/index.ts")])
         #expect(summary(sameName) == "Read 2 files")
@@ -52,8 +52,22 @@ struct SessionChatMinimalLineTests {
 
     @Test func summary_onlyThoughtsSaysThought() throws {
         #expect(summary(try run([thought("t1")])) == "Thought")
-        #expect(summary(try run([thought("t1"), thought("t2")])) == "Thought")
+        #expect(summary(try run([thought("t1"), thought("t2")])) == "Thought 2 times")
+    }
+
+    @Test func summary_namesTheOnlyThingARunDid() throws {
         #expect(summary(try run([thought("t1"), read("r1", "/repo/A.kt")])) == "Read A.kt")
+        #expect(summary(try run([edit("e1", "/repo/A.kt"), edit("e2", "/repo/A.kt")])) == "Edited A.kt")
+        #expect(summary(try run([thought("t1"), child("c1"), thought("t2")])) == "Used Explore")
+        #expect(summary(try run([grep("g1")])) == "Searched roundTotal")
+        #expect(summary(try run([fetch("f1", "https://example.com/a")])) == "Fetched example.com")
+        #expect(summary(try run([tool("s1", "skill", ["name": .string("feature")])])) == "Skill feature")
+    }
+
+    @Test func summary_countsThoughtsLastWhenTheRunDidSeveralThings() throws {
+        let mixed = try run([thought("t1"), bash("b1"), thought("t2"), child("c1"), child("c2"), child("c3"), child("c4")])
+        #expect(summary(mixed) == "Ran 1 command · Used 4 agents · Thought 2 times")
+        #expect(summary(try run([thought("t1"), bash("b1"), bash("b2")])) == "Ran 2 commands · Thought 1 time")
     }
 
     @Test func failedCount_leavesOutStepsTheUserStopped() throws {
@@ -65,7 +79,7 @@ struct SessionChatMinimalLineTests {
         let line = SessionChatMinimalLine(card: card)
         #expect(line.run?.state == .finished(failedCount: 1))
         // The failed and the stopped command both still ran.
-        #expect(english(line.run?.text) == "Ran 2 commands · Read A.kt")
+        #expect(english(line.run?.text) == "Ran 2 commands · Read 1 file")
 
         let stopped = try run([bash("b1", status: .error, error: "aborted", interrupted: true)])
         #expect(SessionChatMinimalLine(card: stopped).run?.state == .finished(failedCount: 0))
@@ -94,7 +108,7 @@ struct SessionChatMinimalLineTests {
     @Test func running_summaryReplacesTheStepWhenNothingRuns() throws {
         let card = try run([read("r1", "/repo/A.kt"), bash("b1")]).withLive(true)
         let idle = SessionChatMinimalLine(card: card, footer: .desired(card.steps))
-        #expect(english(idle.run?.text) == "Ran npm test · Read A.kt")
+        #expect(english(idle.run?.text) == "Ran 1 command · Read 1 file")
         #expect(idle.run?.state == .finished(failedCount: 0))
         // The footer hold still names the step that just ended: it no longer runs.
         let held = SessionChatMinimalLine(card: card, footer: .settled(card.steps[1]))
@@ -135,7 +149,7 @@ struct SessionChatMinimalLineTests {
     @Test func staleRunningStep_joinsTheSummaryOutsideALiveTurn() throws {
         let card = try run([edit("e1", "/repo/A.kt"), bash("b1", status: .running), child("c1", status: .running)])
         let line = SessionChatMinimalLine(card: card)
-        #expect(english(line.run?.text) == "Edited A.kt · Ran npm test · Used Explore")
+        #expect(english(line.run?.text) == "Edited 1 file · Ran 1 command · Used 1 agent")
         #expect(line.children.isEmpty)
     }
 
@@ -154,7 +168,7 @@ struct SessionChatMinimalLineTests {
         let finished = try run([edit("e1", "/repo/A.kt"), child("c1")]).withLive(true)
         let joined = SessionChatMinimalLine(card: finished)
         #expect(joined.children.isEmpty)
-        #expect(english(joined.run?.text) == "Edited A.kt · Used Explore")
+        #expect(english(joined.run?.text) == "Edited 1 file · Used 1 agent")
     }
 
     @Test func onlyRunningChildren_leaveNoLineOfTheirOwnRun() throws {
@@ -189,7 +203,7 @@ struct SessionChatMinimalLineTests {
         }
         #expect(card.style == .minimal)
         #expect(card.id == "ac:b1")
-        #expect(summary(card) == "Ran npm test · Read A.kt")
+        #expect(summary(card) == "Ran 1 command · Read 1 file")
     }
 
     /// Minimal is the activity card with another style; every other output stays as it was.

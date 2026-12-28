@@ -916,6 +916,10 @@
         <item quantity="one">Kasutatud %1$d tööriist</item>
         <item quantity="other">Kasutatud %1$d tööriista</item>
     </plurals>
+    <plurals name="timeline_minimal_thought_count">
+        <item quantity="one">Mõtles %1$d kord</item>
+        <item quantity="other">Mõtles %1$d korda</item>
+    </plurals>
     <string name="timeline_minimal_child_running">%1$s: %2$s</string>
     <string name="timeline_explore_title">Uuritud — %1$s</string>
     <string name="timeline_list_separator">%1$s · %2$s</string>

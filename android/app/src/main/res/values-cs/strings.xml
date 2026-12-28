@@ -1030,6 +1030,12 @@
         <item quantity="many">Použito %1$d nástroje</item>
         <item quantity="other">Použito %1$d nástrojů</item>
     </plurals>
+    <plurals name="timeline_minimal_thought_count">
+        <item quantity="one">Přemýšleno %1$dkrát</item>
+        <item quantity="few">Přemýšleno %1$dkrát</item>
+        <item quantity="many">Přemýšleno %1$dkrát</item>
+        <item quantity="other">Přemýšleno %1$dkrát</item>
+    </plurals>
     <string name="timeline_minimal_child_running">%1$s: %2$s</string>
     <string name="timeline_explore_title">Prozkoumáno — %1$s</string>
     <string name="timeline_list_separator">%1$s · %2$s</string>

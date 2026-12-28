@@ -107,14 +107,19 @@ data class SessionChatMinimalLine(
         fun failedCount(steps: List<SessionChatStep>): Int = steps.count { it.status == SessionChatStepStatus.Failed && !it.isInterrupted }
 
         /**
-         * `Edited 2 files · Ran 2 commands · Read orders.json`: edits, commands, agents, reads,
-         * searches, fetches, then other tools. One item shows its name, several their count.
-         * Thoughts only show when there is nothing else.
+         * `Edited 2 files · Ran 1 command · Thought 3 times`: edits, commands, agents, reads,
+         * searches, fetches, other tools, then thoughts. A run that did several things counts each,
+         * so one long command cannot push the rest off the line. A run that did one thing names it,
+         * `Read orders.json`, and leaves its thoughts out.
          */
         fun summary(steps: List<SessionChatStep>): UiText {
-            val groups = steps.filter { it.kind != SessionChatStepKind.Thought }.groupBy(::groupOf)
-            val parts = Group.entries.mapNotNull { group -> groups[group]?.let { phrase(group, it) } }
-            return TimelineText.joined(parts) ?: UiText.resource(R.string.tool_title_thought)
+            val (thoughts, tools) = steps.partition { it.kind == SessionChatStepKind.Thought }
+            val groups = tools.groupBy(::groupOf)
+            groups.entries.singleOrNull()?.let { (group, only) -> name(group, only) }?.let { return it }
+            val parts = Group.entries.mapNotNull { group -> groups[group]?.let { count(group, it) } }
+            if (parts.isEmpty() && thoughts.size <= 1) return UiText.resource(R.string.tool_title_thought)
+            val thought = thoughts.size.takeIf { it > 0 }?.let { UiText.plural(R.plurals.timeline_minimal_thought_count, it) }
+            return TimelineText.joined(parts + listOfNotNull(thought)) ?: UiText.resource(R.string.tool_title_thought)
         }
 
         /** The groups of a summary, in the order they read. */
@@ -133,47 +138,53 @@ data class SessionChatMinimalLine(
             }
         }
 
-        private fun phrase(
+        /** What the group did by name, `Read orders.json`; null when it did several things, or the server sent no name. */
+        private fun name(
+            group: Group,
+            steps: List<SessionChatStep>,
+        ): UiText? =
+            when (group) {
+                Group.Edit -> onlyFile(steps)?.let { UiText.resource(R.string.timeline_minimal_edited_named, it) }
+                Group.Read -> onlyFile(steps)?.let { UiText.resource(R.string.timeline_minimal_read_named, it) }
+                // The settled title already says it: "Ran ./gradlew test", "Skill feature".
+                Group.Command, Group.Other -> steps.singleOrNull()?.settledTitle
+                Group.Agent ->
+                    steps.singleOrNull()?.let {
+                        UiText.resource(R.string.timeline_minimal_used_named, SessionChatActivityCard.agentName(it))
+                    }
+                Group.Search -> onlyTitle(steps)?.let { UiText.resource(R.string.timeline_minimal_searched_named, it) }
+                Group.Fetch -> onlyTitle(steps)?.let { UiText.resource(R.string.timeline_minimal_fetched_named, it) }
+            }
+
+        /** How much the group did: `Read 3 files`. */
+        private fun count(
             group: Group,
             steps: List<SessionChatStep>,
         ): UiText =
             when (group) {
-                Group.Edit -> files(steps, R.string.timeline_minimal_edited_named, R.plurals.timeline_minimal_edited_count)
-                Group.Read -> files(steps, R.string.timeline_minimal_read_named, R.plurals.timeline_minimal_read_count)
-                // A command's settled title already reads "Ran ./gradlew test".
-                Group.Command ->
-                    steps.singleOrNull()?.settledTitle ?: UiText.plural(R.plurals.timeline_minimal_ran_count, steps.size)
-                Group.Agent ->
-                    steps.singleOrNull()?.let {
-                        UiText.resource(R.string.timeline_minimal_used_named, SessionChatActivityCard.agentName(it))
-                    } ?: UiText.plural(R.plurals.timeline_minimal_used_agents_count, steps.size)
-                Group.Search -> named(steps, R.string.timeline_minimal_searched_named, R.plurals.timeline_minimal_searched_count)
-                Group.Fetch -> named(steps, R.string.timeline_minimal_fetched_named, R.plurals.timeline_minimal_fetched_count)
-                // A skill, a question or an MCP tool: its own title says what it was.
-                Group.Other ->
-                    steps.singleOrNull()?.settledTitle ?: UiText.plural(R.plurals.timeline_minimal_used_tools_count, steps.size)
+                Group.Edit -> UiText.plural(R.plurals.timeline_minimal_edited_count, fileCount(steps))
+                Group.Command -> UiText.plural(R.plurals.timeline_minimal_ran_count, steps.size)
+                Group.Agent -> UiText.plural(R.plurals.timeline_minimal_used_agents_count, steps.size)
+                Group.Read -> UiText.plural(R.plurals.timeline_minimal_read_count, fileCount(steps))
+                Group.Search -> UiText.plural(R.plurals.timeline_minimal_searched_count, steps.size)
+                Group.Fetch -> UiText.plural(R.plurals.timeline_minimal_fetched_count, steps.size)
+                Group.Other -> UiText.plural(R.plurals.timeline_minimal_used_tools_count, steps.size)
             }
 
-        /** The pattern or host of a lone step; the count for several, or when the server sent none. */
-        private fun named(
-            steps: List<SessionChatStep>,
-            named: Int,
-            count: Int,
-        ): UiText {
-            val name = (steps.singleOrNull()?.settledTitle as? UiText.Verbatim)?.value ?: return UiText.plural(count, steps.size)
-            return UiText.resource(named, name)
-        }
+        /** The pattern or host of a lone step; null for several, or when the server sent none. */
+        private fun onlyTitle(steps: List<SessionChatStep>): String? = (steps.singleOrNull()?.settledTitle as? UiText.Verbatim)?.value
 
-        /** Counts the different files a group touched. A step whose files are unknown counts as one. */
-        private fun files(
-            steps: List<SessionChatStep>,
-            named: Int,
-            count: Int,
-        ): UiText {
-            val paths = steps.flatMap { it.filePaths }.toSet()
-            val total = paths.size + steps.count { it.filePaths.isEmpty() }
-            val only = paths.singleOrNull()?.takeIf { total == 1 } ?: return UiText.plural(count, total)
-            return UiText.resource(named, SessionChatTimelineBlocks.lastPathComponent(only))
-        }
+        /** The different files a group touched. A step whose files are unknown counts as one. */
+        private fun fileCount(steps: List<SessionChatStep>): Int =
+            steps.flatMap { it.filePaths }.toSet().size + steps.count { it.filePaths.isEmpty() }
+
+        /** The name of the one file a group touched; null for several, or when it is unknown. */
+        private fun onlyFile(steps: List<SessionChatStep>): String? =
+            steps
+                .flatMap { it.filePaths }
+                .toSet()
+                .singleOrNull()
+                ?.takeIf { fileCount(steps) == 1 }
+                ?.let(SessionChatTimelineBlocks::lastPathComponent)
     }
 }

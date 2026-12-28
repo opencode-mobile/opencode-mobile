@@ -916,6 +916,10 @@
         <item quantity="one">გამოყენებულია %1$d ხელსაწყო</item>
         <item quantity="other">გამოყენებულია %1$d ხელსაწყო</item>
     </plurals>
+    <plurals name="timeline_minimal_thought_count">
+        <item quantity="one">იფიქრა %1$d-ჯერ</item>
+        <item quantity="other">იფიქრა %1$d-ჯერ</item>
+    </plurals>
     <string name="timeline_minimal_child_running">%1$s: %2$s</string>
     <string name="timeline_explore_title">შესწავლილია — %1$s</string>
     <string name="timeline_list_separator">%1$s · %2$s</string>

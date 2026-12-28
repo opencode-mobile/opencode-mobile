@@ -1030,6 +1030,12 @@
         <item quantity="many">Naudota %1$d įrankio</item>
         <item quantity="other">Naudota %1$d įrankių</item>
     </plurals>
+    <plurals name="timeline_minimal_thought_count">
+        <item quantity="one">Mąstyta %1$d kartą</item>
+        <item quantity="few">Mąstyta %1$d kartus</item>
+        <item quantity="many">Mąstyta %1$d karto</item>
+        <item quantity="other">Mąstyta %1$d kartų</item>
+    </plurals>
     <string name="timeline_minimal_child_running">%1$s: %2$s</string>
     <string name="timeline_explore_title">Ištirta — %1$s</string>
     <string name="timeline_list_separator">%1$s · %2$s</string>

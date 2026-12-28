@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -155,7 +156,7 @@ fun SessionChatPlaygroundScreen(
         )
     var snackbar by remember { mutableStateOf<OpenCodeSnackbarMessage?>(null) }
     // Kept across scenarios, so the capsule stays where it was put.
-    val capsule = remember { PlaygroundCapsulePlacement() }
+    val capsule = rememberSaveable(saver = PlaygroundCapsulePlacement.Saver) { PlaygroundCapsulePlacement() }
 
     LaunchedEffect(session) {
         session.world.notices.collect { snackbar = OpenCodeSnackbarMessage(it) }

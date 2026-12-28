@@ -1,6 +1,11 @@
 package dev.opencode.mobile.ui.components
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -15,9 +20,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -60,8 +67,11 @@ private val LineSeparatorInset = (-2).dp
 /** The gap between blocks of a message, so the tap target reaches the neighbours, not into them. */
 private val LineVerticalBleed = 8.dp
 
-/** How far the press highlight extends past the text on each side. */
-private val LinePressBleed = 8.dp
+/** How far the keyboard focus ring extends past the text on each side. */
+private val LineFocusBleed = 8.dp
+
+private const val LINE_PRESSED_ALPHA = 0.5f
+private const val LINE_PRESS_FADE_OUT_MS = 150
 
 /**
  * Activity Line (#1403): a run of an agent's steps as one muted, tappable line of text with a
@@ -91,20 +101,32 @@ fun OpenCodeActivityLine(
     val opensActivity = destination == OpenCodeActivityLineDestination.Activity
     val description = if (opensActivity) stringResource(R.string.component_activity_card_opens_activity, label) else label
     val shape = RoundedCornerShape(OpenCodeRadius.small)
+    // A press dims the text, as a link does. A ripple would show the tap target, which is taller
+    // than the line and touches the messages around it.
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val alpha by animateFloatAsState(
+        targetValue = if (pressed) LINE_PRESSED_ALPHA else 1f,
+        animationSpec = if (pressed) snap() else tween(LINE_PRESS_FADE_OUT_MS),
+        label = "activity-line-press",
+    )
     Row(
         modifier =
             modifier
                 .fillMaxWidth()
-                .bleedHorizontally(LinePressBleed)
+                .bleedHorizontally(LineFocusBleed)
                 .clip(shape)
                 .openCodeFocusRing(shape)
                 .clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
                     onClickLabel = if (opensActivity) null else stringResource(R.string.component_activity_card_opens_child_session_hint),
                     role = Role.Button,
                     onClick = onTap,
                 ).semantics(mergeDescendants = true) { contentDescription = description }
                 .heightIn(min = LineTapHeight)
-                .padding(horizontal = LinePressBleed),
+                .padding(horizontal = LineFocusBleed)
+                .graphicsLayer { this.alpha = alpha },
         horizontalArrangement = Arrangement.spacedBy(LineSpacing),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -204,7 +226,7 @@ private fun ActivityLinePreviewColumn() {
         }
         OpenCodeActivityLineStack {
             OpenCodeActivityLine(
-                text = "Edited 2 files \u00B7 Ran 2 commands \u00B7 Used Explore \u00B7 Read orders.json",
+                text = "Edited 2 files \u00B7 Ran 2 commands \u00B7 Used 1 agent \u00B7 Thought 3 times",
                 state = OpenCodeActivityLineState.Finished(failedCount = 1),
                 onTap = {},
             )

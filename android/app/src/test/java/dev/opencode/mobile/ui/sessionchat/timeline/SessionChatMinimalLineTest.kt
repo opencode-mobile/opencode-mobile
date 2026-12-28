@@ -37,8 +37,8 @@ class SessionChatMinimalLineTest {
                 edit("e1", "/repo/InvoiceTotals.kt"),
             )
         assertEquals(
-            "Edited InvoiceTotals.kt · Ran npm test · Used Explore · Read orders.json" +
-                " · Searched roundTotal · Fetched example.com · Skill feature",
+            "Edited 1 file · Ran 1 command · Used 1 agent · Read 1 file" +
+                " · Searched 1 time · Fetched 1 page · Used 1 tool",
             summary(card),
         )
     }
@@ -72,7 +72,7 @@ class SessionChatMinimalLineTest {
     @Test
     fun summary_countsFilesNotCalls() {
         val sameFile = run(edit("e1", "/repo/A.kt"), edit("e2", "/repo/A.kt"), read("r1", "/repo/A.kt"), read("r2", "/repo/A.kt"))
-        assertEquals("Edited A.kt · Read A.kt", summary(sameFile))
+        assertEquals("Edited 1 file · Read 1 file", summary(sameFile))
         assertEquals("Read 2 files", summary(run(read("r1", "/repo/a/index.ts"), read("r2", "/repo/b/index.ts"))))
     }
 
@@ -87,8 +87,24 @@ class SessionChatMinimalLineTest {
     @Test
     fun summary_onlyThoughtsSaysThought() {
         assertEquals("Thought", summary(run(thought("t1"))))
-        assertEquals("Thought", summary(run(thought("t1"), thought("t2"))))
+        assertEquals("Thought 2 times", summary(run(thought("t1"), thought("t2"))))
+    }
+
+    @Test
+    fun summary_namesTheOnlyThingARunDid() {
         assertEquals("Read A.kt", summary(run(thought("t1"), read("r1", "/repo/A.kt"))))
+        assertEquals("Edited A.kt", summary(run(edit("e1", "/repo/A.kt"), edit("e2", "/repo/A.kt"))))
+        assertEquals("Used Explore", summary(run(thought("t1"), child("c1"), thought("t2"))))
+        assertEquals("Searched roundTotal", summary(run(grep("g1"))))
+        assertEquals("Fetched example.com", summary(run(fetch("f1", "https://example.com/a"))))
+        assertEquals("Skill feature", summary(run(tool("s1", "skill", "name" to "feature"))))
+    }
+
+    @Test
+    fun summary_countsThoughtsLastWhenTheRunDidSeveralThings() {
+        val mixed = run(thought("t1"), bash("b1"), thought("t2"), child("c1"), child("c2"), child("c3"), child("c4"))
+        assertEquals("Ran 1 command · Used 4 agents · Thought 2 times", summary(mixed))
+        assertEquals("Ran 2 commands · Thought 1 time", summary(run(thought("t1"), bash("b1"), bash("b2"))))
     }
 
     @Test
@@ -102,7 +118,7 @@ class SessionChatMinimalLineTest {
         val line = SessionChatMinimalLine.of(card)
         assertEquals(OpenCodeActivityLineState.Finished(failedCount = 1), line.run?.state)
         // The failed and the stopped command both still ran.
-        assertEquals("Ran 2 commands · Read A.kt", line.run?.text?.english())
+        assertEquals("Ran 2 commands · Read 1 file", line.run?.text?.english())
 
         val stopped = run(bash("b1", status = ToolStatus.Error, error = "aborted", interrupted = true))
         assertEquals(OpenCodeActivityLineState.Finished(failedCount = 0), SessionChatMinimalLine.of(stopped).run?.state)
@@ -134,7 +150,7 @@ class SessionChatMinimalLineTest {
     fun running_summaryReplacesTheStepWhenNothingRuns() {
         val card = run(read("r1", "/repo/A.kt"), bash("b1")).copy(isLive = true)
         val idle = SessionChatMinimalLine.of(card, footer = SessionChatActivityFooter.desired(card.steps))
-        assertEquals("Ran npm test · Read A.kt", idle.run?.text?.english())
+        assertEquals("Ran 1 command · Read 1 file", idle.run?.text?.english())
         assertEquals(OpenCodeActivityLineState.Finished(failedCount = 0), idle.run?.state)
         // The footer hold still names the step that just ended: it no longer runs.
         assertEquals(idle, SessionChatMinimalLine.of(card, footer = SessionChatActivityFooter.settled(card.steps[1])))
@@ -192,7 +208,7 @@ class SessionChatMinimalLineTest {
         val card =
             run(edit("e1", "/repo/A.kt"), bash("b1", status = ToolStatus.Running), child("c1", status = ToolStatus.Running))
         val line = SessionChatMinimalLine.of(card)
-        assertEquals("Edited A.kt · Ran npm test · Used Explore", line.run?.text?.english())
+        assertEquals("Edited 1 file · Ran 1 command · Used 1 agent", line.run?.text?.english())
         assertTrue(line.children.isEmpty())
     }
 
@@ -216,7 +232,7 @@ class SessionChatMinimalLineTest {
 
         val joined = SessionChatMinimalLine.of(run(edit("e1", "/repo/A.kt"), child("c1")).copy(isLive = true))
         assertTrue(joined.children.isEmpty())
-        assertEquals("Edited A.kt · Used Explore", joined.run?.text?.english())
+        assertEquals("Edited 1 file · Used 1 agent", joined.run?.text?.english())
     }
 
     @Test
@@ -272,7 +288,7 @@ class SessionChatMinimalLineTest {
         val card = merged.single().blocks.single() as SessionChatTimelineBlock.ActivityCard
         assertEquals(SessionChatActivityCardStyle.Minimal, card.style)
         assertEquals("ac:b1", card.blockID)
-        assertEquals("Ran npm test · Read A.kt", summary(card))
+        assertEquals("Ran 1 command · Read 1 file", summary(card))
     }
 
     /** Minimal is the activity card with another style; every other output stays as it was. */

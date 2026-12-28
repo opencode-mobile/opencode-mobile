@@ -916,6 +916,10 @@
         <item quantity="one">%1$d gural ulanyldy</item>
         <item quantity="other">%1$d gural ulanyldy</item>
     </plurals>
+    <plurals name="timeline_minimal_thought_count">
+        <item quantity="one">%1$d gezek pikir edildi</item>
+        <item quantity="other">%1$d gezek pikir edildi</item>
+    </plurals>
     <string name="timeline_minimal_child_running">%1$s: %2$s</string>
     <string name="timeline_explore_title">Gözlendi — %1$s</string>
     <string name="timeline_list_separator">%1$s · %2$s</string>

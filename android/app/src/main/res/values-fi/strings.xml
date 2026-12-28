@@ -916,6 +916,10 @@
         <item quantity="one">Käytetty %1$d työkalu</item>
         <item quantity="other">Käytetty %1$d työkalua</item>
     </plurals>
+    <plurals name="timeline_minimal_thought_count">
+        <item quantity="one">Pohdittu %1$d kerran</item>
+        <item quantity="other">Pohdittu %1$d kertaa</item>
+    </plurals>
     <string name="timeline_minimal_child_running">%1$s: %2$s</string>
     <string name="timeline_explore_title">Tutkittu — %1$s</string>
     <string name="timeline_list_separator">%1$s · %2$s</string>

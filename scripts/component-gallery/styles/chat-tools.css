@@ -46,6 +46,9 @@ html[data-platform=android] .ct-pulse { animation-timing-function: cubic-bezier(
 .ct-al-stack { width: 100%; margin-block: -8px; }
 .ct-al { display: flex; align-items: center; gap: 6px; width: calc(100% + 16px); min-height: 44px; margin-inline: -8px; padding-inline: 8px; border-radius: 8px; text-align: left; }
 html[data-platform=android] .ct-al { min-height: 48px; }
+html[data-platform] .ct-al.press { transition: opacity .15s; }
+html[data-platform] .ct-al.press:active:not([disabled]), html[data-platform] .ct-al.press.is-pressed { transform: none; opacity: .5; transition: none; }
+html[data-platform=android] .ct-al.press.is-pressed::after, .ct-al > .ripple { display: none; }
 .ct-al-text { min-width: 0; color: var(--text-base); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ct-al-run { --ct-low: var(--text-base); --ct-high: var(--text-strong); color: transparent; background: linear-gradient(90deg, var(--ct-low) calc(var(--ct-c) - 30%), var(--ct-high) var(--ct-c), var(--ct-low) calc(var(--ct-c) + 30%)); -webkit-background-clip: text; background-clip: text; animation: ct-sweep 1.6s linear infinite; }
 html[data-platform=android] .ct-al-run { animation-duration: 1.3s; }
