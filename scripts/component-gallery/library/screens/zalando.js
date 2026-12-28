@@ -50,7 +50,7 @@
             scrolling(ctx, "buttonGroup", { layout: "scroll", accessibilityLabel: "Wool week", buttons: ["Jumpers", "Coats", "Scarves", "Socks", "Blankets"].map((label) => ({ label, emphasis: "secondary" })) }),
           ]),
           group(ctx, [
-            group(ctx, [row(ctx, [text(ctx, "body", "Lindqvist Bags"), ctx.render("button", { size: "compact", emphasis: "tertiary", leadingIcon: "plus", label: "Keep up" })], "none"), noted(ctx, "Paid for by the maker")], "none"),
+            group(ctx, [row(ctx, [text(ctx, "body", "Lindqvist Bags"), ctx.render("button", { size: "compact", emphasis: "tertiary", leadingIcon: "plus", label: "Get news" })], "none"), noted(ctx, "Paid for by the maker")], "none"),
             story("wide", rail("#e4dcd0", "#b9a88f", "#7a4b2c", "#e9e2d2", "#a8641c"), "Three brown coats on a rail"),
             scrolling(ctx, "carousel", { kind: "peek", itemWidth: 108, accessibilityLabel: "From Lindqvist Bags", pages: [WARES[4], WARES[2], WARES[1], WARES[5], WARES[3]].map(small) }),
             split(ctx, [group(ctx, [text(ctx, "body", "Lindqvist Bags"), text(ctx, "heading", "Carry less, further")], "none")], [quiet(ctx, "more", "More about this")], { glyphEdge: "end" }),
@@ -64,11 +64,11 @@
   defineScreen({
     id: "refZalandoFind",
     title: "Where to look",
-    summary: "Made for Zalando, light. A search field, three ways to look and a long list of moments to dress for.",
+    summary: "Made for Zalando, light. A search field, three places to dress for and a long list of kinds of clothes.",
     render: (ctx) => screen(ctx, {
-      topBar: ctx.render("topBar", { title: "", search: { state: "empty", placeholder: "Name it" }, actions: [{ glyph: "compose", label: "Ask for advice", emphasis: "secondary" }], below: ctx.render("tabs", { width: "fill", selected: 1, accessibilityLabel: "Look by", items: ["Hue", "Event", "Cloth"].map((label) => ({ label })) }) }),
+      topBar: ctx.render("topBar", { title: "", search: { state: "empty", placeholder: "Find a coat" }, actions: [{ glyph: "compose", label: "Ask for advice", emphasis: "secondary" }], below: ctx.render("tabs", { width: "fill", selected: 1, accessibilityLabel: "Where you will wear it", items: ["Town", "Hills", "Sea"].map((label) => ({ label })) }) }),
       bottomBar: shopTabs(ctx, 1),
-      content: rows(ctx, ["First day somewhere", "A long walk", "Wet platforms", "Dinner with parents", "Moving house", "Night trains", "A wedding by the sea", "Cold offices", "Sunday market", "On the ice", "Digging potatoes", "Nothing at all"].map((title) => ({ title, pressable: true, trailing: "chevron" }))),
+      content: rows(ctx, ["Coats", "Jumpers", "Rainwear", "Walking trousers", "Boots", "Thick socks", "Hats and scarves", "Gloves", "Rucksacks", "Second layers", "Nightwear", "Mending kits"].map((title) => ({ title, pressable: true, trailing: "chevron" }))),
     }),
   });
 
@@ -86,8 +86,8 @@
       floating: ctx.render("fab", { size: "small", label: "extended", glyph: "grid", labelContent: "Tie a bundle" }),
       content: ctx.stack([
         group(ctx, [split(ctx, [group(ctx, [text(ctx, "title", "Kept"), text(ctx, "caption", "14 things", "muted")], "none")], [quiet(ctx, "chevronRight", "All that you kept")], { glyphEdge: "end" }), mosaic(ctx, [WARES[0], WARES[1], WARES[2], WARES[4], WARES[3]], "kept")]),
-        section(ctx, "Tied together", [ctx.render("grid", { columns: "two", items: [board(ctx, [WARES[3], WARES[2], WARES[4], WARES[1]], "For the ferry", "9 things")] })]),
-        ground(ctx, group(ctx, [text(ctx, "title", "What the neighbours tied"), text(ctx, "body", "Borrow an idea for the weekend"), scrolling(ctx, "carousel", { kind: "peek", itemWidth: 176, accessibilityLabel: "What the neighbours tied", pages: [[[WARES[5], WARES[2], WARES[1], WARES[4]], "Mushroom season", "21 things"], [[WARES[4], WARES[0], WARES[3], WARES[2]], "Opera, back row", "6 things"], [[WARES[1], WARES[3], WARES[2], WARES[0]], "First boat out", "12 things"]].map((x) => board(ctx, ...x)) })])),
+        section(ctx, "Your bundles", [ctx.render("grid", { columns: "two", items: [board(ctx, [WARES[3], WARES[2], WARES[4], WARES[1]], "For the ferry", "9 things")] })]),
+        ground(ctx, group(ctx, [text(ctx, "title", "Bundles by neighbours"), text(ctx, "body", "Borrow an idea for the weekend"), scrolling(ctx, "carousel", { kind: "peek", itemWidth: 176, accessibilityLabel: "Bundles by neighbours", pages: [[[WARES[5], WARES[2], WARES[1], WARES[4]], "Mushroom season", "21 things"], [[WARES[4], WARES[0], WARES[3], WARES[2]], "Opera, back row", "6 things"], [[WARES[1], WARES[3], WARES[2], WARES[0]], "First boat out", "12 things"]].map((x) => board(ctx, ...x)) })])),
       ], { gap: "xl" }),
     }),
   });
@@ -110,9 +110,9 @@
         topBar: ctx.render("topBar", { leading: "back", title: "Kept", actions: [] }),
         content: column(ctx, [
           ctx.render("chips", { selection: "single", layout: "wrap", selected: [0], accessibilityLabel: "When", items: ["This winter", "For spring", "Someday"].map((label) => ({ label })) }),
-          list([{ ...WARES[0], size: "Waiting in 38" }, { ...WARES[3], size: "Waiting in 40" }]),
-          ctx.render("inlineNotice", { tone: "neutral", dismissible: true, media: "sample:5", title: "", body: "A coat, its boots and a bag make a good bundle.", action: "link", actionLabel: "Tie one" }),
-          list([{ ...WARES[4], size: "Fits every shoulder", gone: true }, { ...WARES[1], size: "Waiting in M" }]),
+          list([{ ...WARES[0], size: "Kept in size 38" }, { ...WARES[3], size: "Kept in size 40" }]),
+          ctx.render("inlineNotice", { tone: "neutral", dismissible: true, media: "sample:5", title: "", body: "A coat, its boots and a bag make a good bundle.", action: "link", actionLabel: "Tie a bundle" }),
+          list([{ ...WARES[4], size: "Fits every shoulder", gone: true }, { ...WARES[1], size: "Kept in size M" }]),
         ]),
       });
     },
@@ -129,8 +129,8 @@
         content: column(ctx, [
           ctx.render("card", { emphasis: "tonal", title: "", body: "", content: split(ctx, [group(ctx, [row(ctx, [text(ctx, "bodyStrong", "You are a"), ctx.render("tag", { leadingIcon: "star", label: "Regular" })]), text(ctx, "heading", "Three coats mended"), text(ctx, "caption", "Two more and the next one is on us.")], "sm")], [quiet(ctx, "chevronRight", "What a regular gets")], { glyphEdge: "end" }) }),
           text(ctx, "display", "What hangs here"),
-          `<div class="screen-zalando-choice">${ctx.render("chips", { selection: "single", layout: "wrap", selected: [1], accessibilityLabel: "Which one", items: ["Town", "Cabin", "Boat"].map((label) => ({ label })) })}${ctx.render("divider", { axis: "vertical" })}${ctx.render("button", { size: "compact", emphasis: "secondary", label: "Pack" })}</div>`,
-          group(ctx, [ground(ctx, ctx.render("sectionHeader", { title: "Behind the doors" }), "band"), rows(ctx, [["palette", "Colours that suit you"], ["sliders", "Measurements"], ["refresh", "At the tailor", "Two"], ["calendar", "Airing days"], ["users", "Who may borrow"], ["map", "Packing lists"], ["edit", "Notes on wool"]].map(([leadingContent, title, label]) => ({ leading: "icon", leadingContent, title, ...(label ? { trailingSlot: tagged(label) } : { trailing: "chevron" }) })))], "none"),
+          `<div class="screen-zalando-choice">${ctx.render("chips", { selection: "single", layout: "wrap", selected: [1], accessibilityLabel: "Which one", items: ["Town", "Cabin", "Boat"].map((label) => ({ label })) })}${ctx.render("divider", { axis: "vertical" })}${ctx.render("button", { size: "compact", emphasis: "secondary", label: "Pack a bag" })}</div>`,
+          group(ctx, [ground(ctx, ctx.render("sectionHeader", { title: "Your clothes" }), "band"), rows(ctx, [["palette", "Colours that suit you"], ["sliders", "Measurements"], ["refresh", "At the tailor", "Two there"], ["calendar", "Airing days"], ["users", "Who may borrow"], ["map", "Shops near by"], ["edit", "Washing notes"]].map(([leadingContent, title, label]) => ({ leading: "icon", leadingContent, title, ...(label ? { trailingSlot: tagged(label) } : { trailing: "chevron" }) })))], "none"),
         ]),
       });
     },

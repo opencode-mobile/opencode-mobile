@@ -355,15 +355,15 @@ Screen Scaffold, no top bar and no bottom bar, `wash` `#2B2D5B` (the cover's sky
 4. Edge to Edge, `scroll`: Chips, selection `none`, scrolling, each with a leading icon: "Put in" `plus`, "Tune" `sliders`, "Cue" `list`, "Sift" `filter`, "Label" `edit`.
 5. Plain List Group of List Items, two lines, each with a leading Image (ratio `square`, the picture given) and a trailing Icon Button tertiary compact `more`: "Platform Nine" / "THE LAST BUS" `sample:3`, selected; "Window" / "Paper Harbour" `sample:4`; "Night Ferry" / "Low Tide Club" `sample:6`; "Two Stops Early" / "Fern and Fox" `sample:1`.
 
-### `refWise`: Passes
+### `refWise`: Wallet
 
 View in `wise`, light. Follows the layout of a page about one card in the Wise mobile app.
 
-Screen Scaffold with Top Bar (size `large`, title "Passes", action Floating Action Button small, extended, no glyph, "Add one more") and Tab Bar (Today `home` selected, Passes `card`, Crew `user`, Pots `send`). Parts are `xxl` apart.
+Screen Scaffold with Top Bar (size `large`, title "Wallet", action Floating Action Button small, extended, no glyph, "Add a card") and Tab Bar (Today `home` selected, Wallet `card`, People `user`, "In & out" `send`). Parts are `xxl` apart.
 
 1. Surface, level `inverse`, corner `md`, centred, 85% of the content width, in a bank card's proportions (1.586 to 1), drawn as an invented payment card. On its top line a Split Row: Icon `card` (large, inverse tone) and Text heading inverse "Trail". Half way down, at the start: a Surface, level `raised`, corner `xs`, 40 by 30 units, with no content (the chip; `sunken` is see-through in some styles and would not show). On its bottom line, at the start: Text label inverse "ROBIN OAKES".
-2. A centred row, gap `lg`: Text bodyStrong "Pocket pass" and Text bodyStrong "•••• 2718".
-3. Grid of three, centred, 90% of the content width, of Icon Buttons primary, `label` `below`: `grid` "See code", `card` "Small print", `lock` "Put on hold".
+2. A centred row, gap `lg`: Text bodyStrong "Plastic card" and Text bodyStrong "•••• 2718".
+3. Grid of three, centred, 90% of the content width, of Icon Buttons primary, `label` `below`: `grid` "See code", `card` "Card number", `lock` "Put on hold".
 4. Section Header "Look after it".
 5. Plain List Group with one List Item: "Where it may be used", leading icon `settings`, trailing chevron.
 
@@ -485,28 +485,28 @@ The same Top Bar with the title "My issues", and the same bottom bar with My iss
 3. Edge to Edge, `plain`: Divider.
 4. Section Header "Backlog", same rows with `priority` and `circleDashed` (muted): "Count failed syncs by their cause".
 
-### `refWiseRecipients`: Crew
+### `refWiseRecipients`: People
 
 View in `wise`, dark. Follows the layout of the third tab in the Wise mobile app.
 
-Screen Scaffold with Top Bar (size `large`, title "Crew", leading content Button secondary compact, leading icon `gift`, "Treats"; actions Button primary compact, leading icon `plus`, "New" and Button secondary compact, leading icon `focus`, "Scan in") and Tab Bar (Today `home`, Passes `card`, Crew `users` selected, Pots `transfer`); `placement` `spread`.
+Screen Scaffold with Top Bar (size `large`, title "People", leading content Button secondary compact, leading icon `gift`, "Gifts"; actions Button primary compact, leading icon `plus`, "New" and Button secondary compact, leading icon `focus`, "Scan in") and Tab Bar (Today `home`, Wallet `card`, People `users` selected, "In & out" `transfer`); `placement` `spread`.
 
 1. At the end of its line: Button secondary compact, leading icon `search`, "Search".
-2. Section Header "Everyone here", with a plain List Group of List Items, two lines, each with a leading Avatar large (initials) and a trailing chevron: "Mara Pryce" / "Blue pass, no. 4410", "MP"; "Robin Oakes" / "robin@example.com", "RO"; "Tomas Faris" / "Blue pass, no. 2087", "TF"; "Olive Marsh" / "Harbour Bank · 5521", "OM"; "Hugo Varga" / "Northern Savings · 3306", "HV".
+2. Section Header "Everyone here", with a plain List Group of List Items, two lines, each with a leading Avatar large (initials) and a trailing chevron: "Mara Pryce" / "Blue card, no. 4410", "MP"; "Robin Oakes" / "robin@example.com", "RO"; "Tomas Faris" / "Blue card, no. 2087", "TF"; "Olive Marsh" / "Harbour Bank · 5521", "OM"; "Hugo Varga" / "Northern Savings · 3306", "HV".
 3. The scaffold's `foot`: Inline Notice, tone `neutral`, dismissible, media `sample:5`, no title, body "Find the friends who already walk with Trail.", action link "Open your contacts".
 
 ### `refWiseHome`: Money home
 
 View in `wise`, dark. Follows the layout of the first tab in the Wise mobile app.
 
-Screen Scaffold with Top Bar (no title; leading content Avatar medium, initials "RO", accessibility label "Robin Oakes", with a Badge dot in the danger tone; actions Button primary compact "Invite friends" and Button secondary compact, trailing icon `plus`, "The rest") and the same Tab Bar with Today selected.
+Screen Scaffold with Top Bar (no title; leading content Avatar medium, initials "RO", accessibility label "Robin Oakes", with a Badge dot in the danger tone; actions Button primary compact "Invite friends" and Button secondary compact, trailing icon `plus`, "Start new") and the same Tab Bar with Today selected.
 
 1. Inline Notice, tone `danger`, emphasis `solid`: title "Your Trail account is paused.", body "One detail about you is still open.", action button "Finish setting up".
-2. Text body muted "In all pockets"; `xs` under it one line, `sm` apart: Text heading "128.40 EUR", then Icon Buttons secondary compact `eyeOff` "Hide the sum" and `chart` "Patterns".
-3. Edge to Edge, `scroll`: Button Group, layout `scroll`, accessibility label "Coins": Button primary compact "Give", Buttons secondary compact "Top it up", "Collect" and, with leading icon `focus`, "Scan in".
-4. Edge to Edge, `scroll`: Carousel, `peek`, items 88% of the content width, each a Card, emphasis `plain`, no title or body, with `xxl` of empty space above its content: a Split Row, start Text heading "Trip money", end Icon `chevronRight` (small, muted); `sm` further down a List Item, one line, "€128.40", leading Icon `globe` (small), trailing chevron; `sm` further down, Button secondary compact, leading icon `bank`, "The long number". The second Card is the same with "Savings" and "€9.50".
+2. Text body muted "All together"; `xs` under it one line, `sm` apart: Text heading "128.40 EUR", then Icon Buttons secondary compact `eyeOff` "Hide the sum" and `chart` "Trends".
+3. Edge to Edge, `scroll`: Button Group, layout `scroll`, accessibility label "Move money": Button primary compact "Pay", Buttons secondary compact "Top it up", "Collect" and, with leading icon `focus`, "Scan in".
+4. Edge to Edge, `scroll`: Carousel, `peek`, items 88% of the content width, each a Card, emphasis `plain`, no title or body, with `xxl` of empty space above its content: a Split Row, start Text heading "Trip money", end Icon `chevronRight` (small, muted); `sm` further down a List Item, one line, "€128.40", leading Icon `globe` (small), trailing chevron; `sm` further down, Button secondary compact, leading icon `bank`, "Bank numbers". The second Card is the same with "Savings" and "€9.50".
 5. Page Indicator, two pages, the first current, centred.
-6. Inline Notice, tone `info`, dismissible, icon `card`: title "Carry a Trail pass", body "Pay with the money you keep here."
+6. Inline Notice, tone `info`, dismissible, icon `card`: title "Carry a Trail card", body "Pay with the money you keep here."
 
 ### `refLinearInbox`: Inbox
 
@@ -591,7 +591,7 @@ View in `wise`, dark. Follows the layout of a tab in the Wise mobile app. Drawn 
 2. Chips, `single`, three, the first chosen.
 3. Six Cards, `plain`, each around one List Item of three lines with a chevron. Its leading Avatar, large, holds a glyph and an accent dot. The app has a dashed outline, a ring round the glyph and a small plus in place of the dot.
 
-The Tab Bar of `refWiseRecipients`, Pots selected.
+The Tab Bar of `refWiseRecipients`, "In & out" selected.
 
 ### `refWiseConsent`: Ask before counting
 
@@ -822,7 +822,7 @@ Floating Action Button, `small`, `compose`. Tab Bar without labels: `home`, `sea
 
 View in `zalando`, light. Follows the layout of the second tab in the Zalando mobile app. Drawn on the web only.
 
-1. Top Bar with a Search Field and a secondary `compose` button; `below` it Tabs, `fill`, with three ways to look, the second selected.
+1. Top Bar with a Search Field and a secondary `compose` button; `below` it Tabs, `fill`, with three places to dress for, the second selected.
 2. A plain List Group of twelve rows with a chevron. The app has the tenth in red.
 
 ### `refZalandoList`: Kept things

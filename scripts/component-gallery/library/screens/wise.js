@@ -8,17 +8,17 @@
   const payCard = (ctx) => `<div class="screen-payCard">${split(ctx, [ctx.render("icon", { glyph: "card", size: "large", tone: "inverse" })], [text(ctx, "heading", "Trail", "inverse")])}<div class="screen-chip">${ctx.render("surface", { level: "raised", corner: "xs", content: "" })}</div>${text(ctx, "label", "ROBIN OAKES", "inverse")}</div>`;
   defineScreen({
     id: "refWise",
-    title: "Passes",
+    title: "Wallet",
     summary: "Made for Wise, light. One card, three actions and a Tab Bar.",
     render(ctx) {
       const action = ([glyph, accessibilityLabel]) => ctx.render("iconButton", { emphasis: "primary", label: "below", glyph, accessibilityLabel });
       return screen(ctx, {
-        topBar: ctx.render("topBar", { size: "large", title: "Passes", actions: [ctx.render("fab", { size: "small", label: "extended", glyph: "", labelContent: "Add one more" })] }),
-        bottomBar: ctx.render("tabBar", { selected: 0, items: [["home", "Today"], ["card", "Passes"], ["user", "Crew"], ["send", "Pots"]].map(([glyph, label]) => ({ glyph, label })) }),
+        topBar: ctx.render("topBar", { size: "large", title: "Wallet", actions: [ctx.render("fab", { size: "small", label: "extended", glyph: "", labelContent: "Add a card" })] }),
+        bottomBar: ctx.render("tabBar", { selected: 0, items: [["home", "Today"], ["card", "Wallet"], ["user", "People"], ["send", "In & out"]].map(([glyph, label]) => ({ glyph, label })) }),
         content: ctx.stack([
           inset("85%", ctx.render("surface", { level: "inverse", corner: "md", content: payCard(ctx) })),
-          center(row(ctx, [text(ctx, "bodyStrong", "Pocket pass"), text(ctx, "bodyStrong", "•••• 2718")], "lg")),
-          inset("90%", ctx.render("grid", { columns: "three", items: [["grid", "See code"], ["card", "Small print"], ["lock", "Put on hold"]].map(action) })),
+          center(row(ctx, [text(ctx, "bodyStrong", "Plastic card"), text(ctx, "bodyStrong", "•••• 2718")], "lg")),
+          inset("90%", ctx.render("grid", { columns: "three", items: [["grid", "See code"], ["card", "Card number"], ["lock", "Put on hold"]].map(action) })),
           section(ctx, "Look after it", [rows(ctx, [{ title: "Where it may be used", leading: "icon", leadingContent: "settings", trailing: "chevron" }])]),
         ], { gap: "xxl" }),
       });
@@ -26,7 +26,7 @@
   });
 
   /* Two tabs of a money app. */
-  const moneyTabs = (ctx, selected) => ctx.render("tabBar", { selected, items: [["home", "Today"], ["card", "Passes"], ["users", "Crew"], ["transfer", "Pots"]].map(([glyph, label]) => ({ glyph, label })) });
+  const moneyTabs = (ctx, selected) => ctx.render("tabBar", { selected, items: [["home", "Today"], ["card", "Wallet"], ["users", "People"], ["transfer", "In & out"]].map(([glyph, label]) => ({ glyph, label })) });
   const small = (ctx, label, emphasis = "secondary", icons = {}) => ctx.render("button", { size: "compact", label, emphasis, ...icons });
   /** The notice removes itself. */
   const dismissed = { Dismiss: () => {} };
@@ -34,17 +34,17 @@
   defineScreen({
     id: "refWiseRecipients",
     on: dismissed,
-    title: "Crew",
+    title: "People",
     summary: "Made for Wise, dark. Labelled buttons in the bar, people, and a notice at the foot.",
     render(ctx) {
       const person = ([title, subtitle, initials]) => ({ title, subtitle, lines: "two", leadingSlot: ctx.render("avatar", { size: "large", initials, accessibilityLabel: title }), trailing: "chevron" });
       return screen(ctx, {
-        topBar: ctx.render("topBar", { size: "large", title: "Crew", leadingContent: small(ctx, "Treats", "secondary", { leadingIcon: "gift" }), actions: [small(ctx, "New", "primary", { leadingIcon: "plus" }), small(ctx, "Scan in", "secondary", { leadingIcon: "focus" })] }),
+        topBar: ctx.render("topBar", { size: "large", title: "People", leadingContent: small(ctx, "Gifts", "secondary", { leadingIcon: "gift" }), actions: [small(ctx, "New", "primary", { leadingIcon: "plus" }), small(ctx, "Scan in", "secondary", { leadingIcon: "focus" })] }),
         bottomBar: moneyTabs(ctx, 2),
         placement: "spread",
         content: column(ctx, [
           `<div class="screen-end">${small(ctx, "Search", "secondary", { leadingIcon: "search" })}</div>`,
-          section(ctx, "Everyone here", [rows(ctx, [["Mara Pryce", "Blue pass, no. 4410", "MP"], ["Robin Oakes", "robin@example.com", "RO"], ["Tomas Faris", "Blue pass, no. 2087", "TF"], ["Olive Marsh", "Harbour Bank · 5521", "OM"], ["Hugo Varga", "Northern Savings · 3306", "HV"]].map(person))]),
+          section(ctx, "Everyone here", [rows(ctx, [["Mara Pryce", "Blue card, no. 4410", "MP"], ["Robin Oakes", "robin@example.com", "RO"], ["Tomas Faris", "Blue card, no. 2087", "TF"], ["Olive Marsh", "Harbour Bank · 5521", "OM"], ["Hugo Varga", "Northern Savings · 3306", "HV"]].map(person))]),
         ]),
         foot: ctx.render("inlineNotice", { tone: "neutral", dismissible: true, media: "sample:5", title: "", body: "Find the friends who already walk with Trail.", action: "link", actionLabel: "Open your contacts" }),
       });
@@ -67,17 +67,17 @@
     title: "Money home",
     summary: "Made for Wise, dark. A warning, a balance, account cards and an offer.",
     render(ctx, view, state = {}) {
-      const account = ([name, amount]) => ctx.render("card", { emphasis: "plain", title: "", body: "", content: `<div class="screen-wallet">${split(ctx, [text(ctx, "heading", name)], [ctx.render("icon", { glyph: "chevronRight", size: "small", tone: "muted" })])}${rows(ctx, [{ title: state.hidden ? HIDDEN : amount, leading: "icon", leadingSlot: ctx.render("icon", { glyph: "globe" }), trailing: "chevron" }])}${small(ctx, "The long number", "secondary", { leadingIcon: "bank" })}</div>` });
+      const account = ([name, amount]) => ctx.render("card", { emphasis: "plain", title: "", body: "", content: `<div class="screen-wallet">${split(ctx, [text(ctx, "heading", name)], [ctx.render("icon", { glyph: "chevronRight", size: "small", tone: "muted" })])}${rows(ctx, [{ title: state.hidden ? HIDDEN : amount, leading: "icon", leadingSlot: ctx.render("icon", { glyph: "globe" }), trailing: "chevron" }])}${small(ctx, "Bank numbers", "secondary", { leadingIcon: "bank" })}</div>` });
       return screen(ctx, {
-        topBar: ctx.render("topBar", { title: "", leadingContent: ctx.render("avatar", { size: "medium", initials: "RO", accessibilityLabel: "Robin Oakes", badge: { kind: "dot", tone: "danger" } }), actions: [small(ctx, "Invite friends", "primary"), small(ctx, "The rest", "secondary", { trailingIcon: "plus" })] }),
+        topBar: ctx.render("topBar", { title: "", leadingContent: ctx.render("avatar", { size: "medium", initials: "RO", accessibilityLabel: "Robin Oakes", badge: { kind: "dot", tone: "danger" } }), actions: [small(ctx, "Invite friends", "primary"), small(ctx, "Start new", "secondary", { trailingIcon: "plus" })] }),
         bottomBar: moneyTabs(ctx, 0),
         content: column(ctx, [
           ctx.render("inlineNotice", { tone: "danger", emphasis: "solid", title: "Your Trail account is paused.", body: "One detail about you is still open.", action: "button", actionLabel: "Finish setting up" }),
-          group(ctx, [text(ctx, "body", "In all pockets", "muted"), row(ctx, [balance(ctx, state), balanceButton(ctx, state), ctx.render("iconButton", { emphasis: "secondary", size: "compact", glyph: "chart", accessibilityLabel: "Patterns" })])], "xs"),
-          scrolling(ctx, "buttonGroup", { layout: "scroll", accessibilityLabel: "Coins", buttons: [{ label: "Give" }, ...["Top it up", "Collect"].map((label) => ({ label, emphasis: "secondary" })), { label: "Scan in", emphasis: "secondary", leadingIcon: "focus" }].map((b) => ({ size: "compact", ...b })) }),
+          group(ctx, [text(ctx, "body", "All together", "muted"), row(ctx, [balance(ctx, state), balanceButton(ctx, state), ctx.render("iconButton", { emphasis: "secondary", size: "compact", glyph: "chart", accessibilityLabel: "Trends" })])], "xs"),
+          scrolling(ctx, "buttonGroup", { layout: "scroll", accessibilityLabel: "Move money", buttons: [{ label: "Pay" }, ...["Top it up", "Collect"].map((label) => ({ label, emphasis: "secondary" })), { label: "Scan in", emphasis: "secondary", leadingIcon: "focus" }].map((b) => ({ size: "compact", ...b })) }),
           carousel(ctx, "88%", "Accounts", ACCOUNTS.map(account)),
           center(ctx.render("pageIndicator", { count: 2, current: 1 })),
-          ctx.render("inlineNotice", { tone: "info", dismissible: true, glyph: "card", title: "Carry a Trail pass", body: "Pay with the money you keep here." }),
+          ctx.render("inlineNotice", { tone: "info", dismissible: true, glyph: "card", title: "Carry a Trail card", body: "Pay with the money you keep here." }),
         ]),
       });
     },
@@ -198,7 +198,7 @@
             row(ctx, [text(ctx, "body", "Left for the trip", "muted"), ctx.render("iconButton", { emphasis: "tertiary", size: "compact", glyph: "info", accessibilityLabel: "About this amount" })], "none"),
             text(ctx, "title", "64 EUR"),
           ])),
-          ctx.render("grid", { columns: "three", items: [["pin", "Huts near by"], ["plus", "One more day", "primary"], ["users", "Who is here"]].map(action) }),
+          ctx.render("grid", { columns: "three", items: [["pin", "Huts near by"], ["plus", "Put some in", "primary"], ["users", "Share a bill"]].map(action) }),
           ctx.render("divider"),
           features(ctx, [["moon", "Pack a torch", "The north path has no lamps, and it is dark by six."]]),
           group(ctx, [...[features(ctx, [["clock", "The last boat leaves at nine", "It does not wait. Whoever misses it gets soup and a bunk from the harbour master."]])], ctx.render("link", { placement: "standalone", label: "See every sailing" })]),
@@ -218,13 +218,13 @@
       const habit = ([leadingContent, title, subtitle]) => ctx.render("listItem", { lines: "three", leading: "icon", leadingContent, title, subtitle, trailing: "chevron" });
       return screen(ctx, {
         wash: ctx.colors.surfaceRaised,
-        topBar: ctx.render("topBar", { title: "", leading: "back", actions: [small(ctx, "Friend", "primary", { trailingIcon: "plus" })] }),
-        floating: `<div class="screen-wise-dock">${ctx.render("floatingDock", { accessibilityLabel: "Boat fund", actions: [["plus", "Put in"], ["lock", "Lock up"], ["users", "Who saves"], ["chart", "Look back"]].map(([glyph, label]) => ({ glyph, label })) })}</div>`,
+        topBar: ctx.render("topBar", { title: "", leading: "back", actions: [small(ctx, "Pocket", "primary", { trailingIcon: "plus" })] }),
+        floating: `<div class="screen-wise-dock">${ctx.render("floatingDock", { accessibilityLabel: "Boat fund", actions: [["plus", "Put in"], ["lock", "Lock up"], ["users", "Split it"], ["chart", "Look back"]].map(([glyph, label]) => ({ glyph, label })) })}</div>`,
         content: wide(ctx, `<div class="screen-wise-behind">${ctx.render("surface", { level: "sunken", pressable: true, content: middle(row(ctx, [text(ctx, "bodyStrong", "Share the key"), ctx.render("icon", { glyph: "plusCircle" })])) })}</div>${rising(ctx, column(ctx, [
           middle(group(ctx, [
             row(ctx, [ctx.render("avatar", { size: "tiny", initials: "B", accessibilityLabel: "" }), text(ctx, "body", "Boat fund")]),
             text(ctx, "display", "312.50 EUR"),
-            small(ctx, "Saved by three", "secondary", { leadingIcon: "users" }),
+            small(ctx, "Three savers", "secondary", { leadingIcon: "users" }),
           ])),
           ctx.render("card", { emphasis: "plain", title: "", body: "", content: ctx.render("listItem", { lines: "three", title: "A sail from small change", subtitle: "Round up every coffee and keep the rest here.", leadingSlot: `<div class="screen-wise-drawing">${ctx.render("image", { source: SAIL, ratio: "square", fit: "contain", accessibilityLabel: "" })}</div>` }) }),
           text(ctx, "caption", "Nothing is rounded up on Sundays. Stop whenever you like.", "muted"),
