@@ -4,6 +4,7 @@
 .ds-text { display: block; min-width: 0; overflow-wrap: anywhere; }
 .ds-icon { display: inline-flex; }
 :is(.ds-text, .ds-icon)[data-tone="default"] { color: var(--ds-color-text); }
+.ds-icon[data-tone="link"] { color: var(--ds-ink-link); }
 :is(.ds-text, .ds-icon)[data-tone="faint"] { color: var(--ds-ink-textFaint); }
 .ds-text[data-tone="link"] { color: var(--ds-ink-link); }
 .ds-text[data-tone="strong"], .ds-text[data-tone="default"]:is([data-ds-text="displayLarge"], [data-ds-text="display"], [data-ds-text="figure"], [data-ds-text="title"], [data-ds-text="heading"]) { color: var(--ds-ink-textStrong, var(--ds-color-text)); }

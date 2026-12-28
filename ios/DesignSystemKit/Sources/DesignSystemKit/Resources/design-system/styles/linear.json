@@ -68,7 +68,7 @@
     "iconButton": { "radius": "full", "size": "touch", "sizeCompact": "controlSm", "primaryColor": "accent", "secondaryFill": "tonal", "stroke": "hairline", "elevation": "none", "sizeLabelled": "touch" },
     "buttonGroup": { "gap": "sm", "join": "separate", "scrollHeight": "controlSm" },
     "splitButton": { "separator": "hairline" },
-    "fab": { "radius": "full", "elevation": "mid", "stroke": "none", "color": "surface", "material": "glass" },
+    "fab": { "radius": "full", "elevation": "mid", "stroke": "hairline", "color": "surface", "material": "glass" },
     "link": { "underline": "none", "color": "accent", "text": "label" },
     "actionTile": { "radius": "lg", "stroke": "none", "fill": "tonal", "elevation": "none" },
     "swipeActions": { "radius": "xl", "fill": "solid", "label": "beside", "text": "label" },

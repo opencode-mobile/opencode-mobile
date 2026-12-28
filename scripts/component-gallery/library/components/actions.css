@@ -28,7 +28,9 @@
 .ds-root .ds-iconButton[data-set-secondary-color="accent"][data-emphasis="secondary"], .ds-root .ds-iconButton[data-set-secondary-color="accent"][data-emphasis="secondary"] > .ds-iconButton-shape { color: var(--ds-ink-accentText); }
 .ds-root .ds-iconButton[data-set-tertiary-color="textMuted"][data-emphasis="tertiary"], .ds-root .ds-iconButton[data-set-tertiary-color="textMuted"][data-emphasis="tertiary"] > .ds-iconButton-shape { color: var(--ds-ink-textMuted); }
 .ds-root .ds-iconButton[data-set-tertiary-color="textFaint"][data-emphasis="tertiary"], .ds-root .ds-iconButton[data-set-tertiary-color="textFaint"][data-emphasis="tertiary"] > .ds-iconButton-shape { color: var(--ds-ink-textFaint); }
+.ds-root .ds-iconButton[data-set-tertiary-color="link"][data-emphasis="tertiary"], .ds-root .ds-iconButton[data-set-tertiary-color="link"][data-emphasis="tertiary"] > .ds-iconButton-shape { color: var(--ds-ink-link); }
 .ds-root .ds-iconButton[data-set-tertiary-color="accent"][data-emphasis="tertiary"], .ds-root .ds-iconButton[data-set-tertiary-color="accent"][data-emphasis="tertiary"] > .ds-iconButton-shape { color: var(--ds-ink-accentText); }
+.ds-root .ds-iconButton[data-set-secondary-fill="inverse"][data-emphasis="secondary"][data-emphasis], .ds-root .ds-iconButton[data-set-secondary-fill="inverse"][data-emphasis="secondary"][data-emphasis] > .ds-iconButton-shape { color: var(--ds-color-textInverse); }
 /* On a bar, and on a notice, a plain glyph has the content colour of what it stands on. */
 .ds-root :is(.ds-topBar, .ds-toolbar, .ds-floatingDock, .ds-miniPlayer, .ds-dismiss) .ds-iconButton[data-emphasis="tertiary"][data-set-tertiary-color] { color: inherit; }
 

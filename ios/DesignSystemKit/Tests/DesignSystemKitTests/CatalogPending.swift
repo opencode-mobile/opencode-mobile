@@ -24,6 +24,7 @@ enum CatalogPending {
         "screenScaffold.startPlace: corner",
         "screenScaffold.startPlace: side",
         "avatarGroup.size: tiny",
+        "icon.tone: link",
     ]
     static let content: Set<String> = [
         "miniPlayer.tint",
@@ -94,6 +95,8 @@ enum CatalogPending {
         "topBar.actionGlyph: iconXl",
         "chips.fill: soft",
         "iconButton.secondaryFill: soft",
+        "iconButton.secondaryFill: inverse",
+        "iconButton.tertiaryColor: link",
     ]
     /// What has looks and does not take one yet. No test sees it: whoever draws one takes it off by hand.
     static let looks: Set<String> = [

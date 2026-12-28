@@ -191,7 +191,7 @@
     "iconButton": {
       "wise.soft": { "secondaryFill": "soft" },
       "accent": { "secondaryColor": "accent", "tertiaryColor": "accent" },
-      "onPicture": { "secondaryFill": "surface" }
+      "onPicture": { "secondaryFill": "inverse" }
     },
     "listItem": {
       "disc": { "iconContainer": "tonal", "trailingAlign": "center", "chevronColor": "text" },

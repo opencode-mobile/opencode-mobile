@@ -27,6 +27,7 @@ internal object CatalogPending {
             "carousel.heights: equal",
             "screenScaffold.startPlace: corner",
             "screenScaffold.startPlace: side",
+            "icon.tone: link",
         )
 
     val content =
@@ -104,6 +105,8 @@ internal object CatalogPending {
             "topBar.actionGlyph: iconXl",
             "chips.fill: soft",
             "iconButton.secondaryFill: soft",
+            "iconButton.secondaryFill: inverse",
+            "iconButton.tertiaryColor: link",
         )
 
     /** Owed too, but no test can see it. Whoever draws it takes it off by hand. */

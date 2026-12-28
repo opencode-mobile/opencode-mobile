@@ -157,7 +157,7 @@ export function faintWords(style, styled) {
       if (ratio < WORDS) found.push(`${where} words on a picture (text on bg at ${SHADE * 100}%) can be ${shown(ratio)}:1, under ${WORDS}:1`);
     }
     if (styled("iconButton", "secondaryStrength") === "half") {
-      const fill = { surface: "surface", subtle: "bgSubtle", tonal: "surfaceSunken" }[styled("iconButton", "secondaryFill")], role = styled("iconButton", "secondaryColor") === "accent" ? "accentText" : "text";
+      const fill = { surface: "surface", subtle: "bgSubtle", tonal: "surfaceSunken", inverse: "surfaceInverse" }[styled("iconButton", "secondaryFill")], role = fill === "surfaceInverse" ? "textInverse" : styled("iconButton", "secondaryColor") === "accent" ? "accentText" : "text";
       if (!fill) found.push("iconButton.secondaryStrength cannot be half without a fill");
       else if (known(colors, role, fill, "bg")) { const ratio = contrastOnGlass(colors, fill, HALF, 0, role); if (ratio < GLYPHS) found.push(`${where} iconButton at half strength: ${role} on ${fill} can be ${shown(ratio)}:1, under ${GLYPHS}:1`); }
     }

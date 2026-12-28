@@ -199,9 +199,9 @@ class SettingLooksTest {
     }
 
     @Test
-    fun `a surface floating button is raised with a hairline edge whatever its stroke`() {
-        val fill = look("fab", "color" to "surface", "stroke" to "none") { it.fabFill() }
-        assertEquals(DSFill(colors.surfaceRaised, colors.text, colors.border, strokes.hairline), fill)
+    fun `a surface floating button is raised with the edge its stroke says`() {
+        val edges = listOf("none", "hairline").map { stroke -> look("fab", "color" to "surface", "stroke" to stroke) { it.fabFill() } }
+        assertEquals(listOf(strokes.none, strokes.hairline).map { DSFill(colors.surfaceRaised, colors.text, colors.border, it) }, edges)
         assertEquals(colors.primary, look("fab", "color" to "primary") { it.fabFill() }.background)
     }
 

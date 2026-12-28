@@ -18,6 +18,7 @@
         "danger": "#BC0117", "onDanger": "#FFFFFF", "dangerSoft": "#FCEEEA",
         "info": "#115BCA", "onInfo": "#FFFFFF", "infoSoft": "#EEF0FB",
         "bgDeep": "#E5EBEE", "textSoft": "#333D42",
+        "link": "#115BCA",
         "focus": "#01668D", "scrim": "#00000099", "shadow": "#000000", "overlay": "#000000"
       },
       "dark": {
@@ -32,6 +33,7 @@
         "danger": "#FF8773", "onDanger": "#000000", "dangerSoft": "#650405",
         "info": "#90A9FD", "onInfo": "#000000", "infoSoft": "#0A2F6C",
         "bgDeep": "#000000", "textSoft": "#C5D7DF",
+        "link": "#7095F4",
         "focus": "#02B9FB", "scrim": "#00000099", "shadow": "#000000", "overlay": "#FFFFFF"
       }
     }
@@ -174,6 +176,7 @@
       "reddit.lead": { "text": "caption", "padX": "none" }
     },
     "iconButton": {
+      "reddit.link": { "tertiaryColor": "link" },
       "reddit.jump": { "secondaryFill": "tonal", "stroke": "none", "elevation": "mid" },
       "quiet": { "tertiaryColor": "textMuted" },
       "accent": { "tertiaryColor": "accent" }
