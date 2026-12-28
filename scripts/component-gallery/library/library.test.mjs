@@ -352,7 +352,7 @@ test("the settings table can say what every setting comes to and takes, in every
 });
 
 /* README, "When it is drawn": a test for each line. */
-const GLASS = { material: "glass", fits: true, inside: false, less: false, able: true };
+const GLASS = { material: "glass", fits: true, inside: false, refused: false, less: false, able: true };
 /** The outer element of a component in OpenCode, with `values` for its settings. */
 const drawnWith = (id, values, props) => lib.createContext({ style: "opencode" }).withSettings(id, values).render(id, props);
 const isGlass = (html) => /\bds-glass\b/.test(html);
@@ -392,7 +392,59 @@ const libraryWith = (make) => {
   for (const file of FILES) vm.runInContext(readFileSync(join(here, file), "utf8"), other, { filename: file });
   return other.DSLibrary.createContext({ style: "opencode" });
 };
-test("glass, line 4: not for a person who asked for less transparency or more contrast", () => {
+const sheet = (file) => readFileSync(join(here, file), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+test("glass, line 2: what is presented over the page by itself starts afresh, also when it was opened from glass", () => {
+  const c = lib.createContext({ style: "opencode" }), limits = [...sheet("core/base.css").matchAll(/@scope \(\.ds-glass\) to \(:scope :is\(([^)]*)\)\)/g)].map((m) => m[1]);
+  assert.ok(limits.length && limits.every((x) => x === limits[0]));
+  assert.ok(sheet("components/navigation.css").includes(limits[0]), "a bar's own rule ends at the same places");
+  assert.ok(sheet("core/base.css").includes(`.ds-glass :is(${limits[0]}):not(.ds-glass)`), "and there the colours are the page's again");
+  // The layer of every overlay is one of them, whether it is opened, or drawn open.
+  const layers = limits[0].split(", ").map((x) => (x.startsWith(".") ? new RegExp(`class="[^"]*(?<![\\w-])${x.slice(1)}(?![\\w-])`) : / popover="/));
+  for (const [id, states] of [["bottomSheet", ["closed", "open"]], ["dialog", ["closed", "open"]], ["modal", ["closed", "open"]], ["menu", ["closed"]], ["contextMenu", ["closed", "open"]], ["popover", ["closed", "open"]], ["snackbar", ["shown"]], ["tooltip", ["hidden"]], ["select", ["open"]]]) for (const state of states) {
+    const html = c.render(id, { state, framed: false });
+    assert.ok(layers.some((x) => x.test(html)), `${id}, ${state}`);
+  }
+});
+test("glass, line 3b: a round button over a docked glass bar is a wash on it", () => {
+  const rules = sheet("components/layout.css"), on = '.ds-tabBar[data-set-container="docked"].ds-glass + .ds-fab.ds-ground';
+  assert.match(rules, new RegExp(`${on.replace(/[.[\]()+]/g, "\\$&")} \\{ background-color: var\\(--ds-wash\\)[^}]*backdrop-filter: none`));
+  assert.match(drawnWith("fab", { material: "glass", color: "surface" }), /ds-ground ds-glass/);
+});
+test("glass, line 4: not where the theme cannot be read on it, and the playground says so", () => {
+  assert.equal(lib.drawsGlass({ ...GLASS, refused: true }), false);
+  const wise = (mode, theme = "green") => lib.createContext({ style: "wise", theme, mode }).withSettings("menu", { material: "glass" });
+  assert.ok(wise("dark").refusesGlass("menu"));
+  assert.ok(!isGlass(wise("dark").render("menu", { state: "open", framed: false })));
+  assert.ok(isGlass(wise("light").render("menu", { state: "open", framed: false })), "the other mode is another theme");
+  assert.ok(!wise("light").refusesGlass("topBar"), "what only iOS refuses is drawn here");
+  assert.ok(!wise("dark").inMode("light").refusesGlass("menu"), "it is the mode the surface is drawn in");
+});
+test("on glass every word and glyph is `text`, and a destructive glyph is `dangerText`", () => {
+  for (const role of lib.INKS) assert.equal(lib.onGlass(role, "word"), "text", role);
+  for (const role of lib.INKS) assert.equal(lib.onGlass(role, "glyph"), role === "dangerText" ? "dangerText" : "text", role);
+  const { vars } = lib.createContext({ style: "linear" }), glass = sheet("core/base.css").match(/\n\.ds-glass \{([^}]*)\}/)[1];
+  for (const role of lib.INKS) {
+    assert.equal(vars[`--ds-ink-${role}`], `var(--ds-color-${role})`);
+    assert.equal(vars[`--ds-glass-ink-${role}`], "var(--ds-color-text)");
+    assert.ok(glass.includes(`--ds-ink-${role}: var(--ds-glass-ink-${role});`), role);
+  }
+});
+test("a component colours its words and glyphs with an ink, which glass can change", () => {
+  // These stand on a fill of their own, or are the glyph of something destructive or failed.
+  const OWN = /-soft\)|successSoft|dangerSoft|dangerText/i;
+  for (const file of readdirSync(join(here, "components")).filter((x) => x.endsWith(".css"))) for (const [, selector, body] of sheet(`components/${file}`).matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    const found = body.match(new RegExp(`(?<![\\w-])color: var\\(--ds-color-(${[...lib.INKS, "danger"].join("|")})\\)`));
+    if (found) assert.match(body, OWN, `${file}: ${selector.trim()}`);
+  }
+});
+test("words in the danger tone are `dangerText`, and what is painted is `danger`", () => {
+  const { style } = lib.createContext({ style: "opencode" });
+  for (const fill of ["outline", "tonal"]) assert.equal(lib.resolveFill(style, fill, "danger").fg, "var(--ds-ink-dangerText)");
+  assert.equal(lib.resolveFill(style, "outline", "danger").line, "var(--ds-color-danger)");
+  assert.deepEqual([lib.resolveFill(style, "solid", "danger").bg, lib.resolveFill(style, "solid", "danger").fg], ["var(--ds-color-danger)", "var(--ds-color-onDanger)"]);
+  for (const { themes } of lib.styles) for (const theme of themes) for (const mode of ["light", "dark"]) assert.ok(theme[mode].dangerText);
+});
+test("glass, line 5: not for a person who asked for less transparency or more contrast", () => {
   assert.equal(lib.drawsGlass({ ...GLASS, less: true }), false);
   const asked = (wish) => libraryWith({ matchMedia: (query) => ({ matches: query.split(", ").includes(wish), addEventListener() {} }) });
   for (const wish of ["(prefers-reduced-transparency: reduce)", "(prefers-contrast: more)", "(forced-colors: active)"]) assert.ok(!isGlass(asked(wish).render("floatingDock")), wish);
@@ -402,7 +454,7 @@ test("glass, line 4: not for a person who asked for less transparency or more co
   assert.equal(solid(fallback), solid(drawnWith("floatingDock", { material: "solid" })), "the fallback is the component as with solid");
   assert.match(fallback, /data-set-material="glass"/, "and keeps the place it has as glass");
 });
-test("glass, line 5: only in a browser that can blur what is behind", () => {
+test("glass, line 5b: only in a browser that can blur what is behind", () => {
   assert.equal(lib.drawsGlass({ ...GLASS, able: false }), false);
   assert.ok(!isGlass(libraryWith({ CSS: { supports: () => false } }).render("floatingDock")));
   assert.ok(isGlass(libraryWith({ CSS: { supports: () => true } }).render("floatingDock")));
@@ -431,6 +483,21 @@ test("a tiny Avatar shows one initial and no badge", () => {
   const html = ctx().render("avatar", { size: "tiny", initials: "RO", badge: { kind: "dot" } });
   assert.match(html, />R<\/span>/);
   assert.doesNotMatch(html, /ds-badge/);
+  for (const [initials, first] of [["E\u0301A", "E\u0301"], ["\u{1F469}\u200D\u{1F33E}\u{1F600}", "\u{1F469}\u200D\u{1F33E}"], ["", ""]]) assert.ok(ctx().render("avatar", { size: "tiny", initials }).includes(`>${first}</span>`), initials);
+});
+test("a docked fade has no line at its top, whatever the style's stroke is", () => {
+  const rule = sheet("components/navigation.css").match(/\.ds-root \.ds-tabBar\[data-set-container="docked"\]\[data-set-fill="fade"\] \{([^}]*)\}/)[1];
+  assert.match(rule, /border-block-start-width: 0;/);
+  const box = (stroke) => drawnWith("tabBar", { container: "docked", fill: "fade", stroke }).match(/--ds-box-stroke:[^;]*/)[0];
+  assert.equal(box("thick"), box("none"));
+});
+test("behind a floating Tab Bar that asks for it the page fades into the scaffold's own fill, and its end comes clear of the fade", () => {
+  assert.match(lib.createContext({ style: "linear" }).render("tabBar"), /data-set-behind="fade"/);
+  assert.match(drawnWith("tabBar", {}), /data-set-behind="page"/);
+  const rules = sheet("components/layout.css"), fade = rules.match(/\[data-set-behind="fade"\]\)::before \{([^}]*)\}/)[1];
+  assert.match(fade, /linear-gradient\(transparent, color-mix\(in srgb, var\(--ds-fade-color\) 90%, transparent\) var\(--faded\), var\(--ds-fade-color\)\); pointer-events: none/);
+  assert.match(rules, /scroll-padding-block-end: calc\(var\(--covered, 0px\) \+ var\(--faded, 0px\)/);
+  assert.doesNotMatch(rules.match(/\.ds-screenScaffold-floating \{([^}]*)\}/)[1], /--faded/, "what floats keeps its place over the bar");
 });
 test("what is below a Top Bar's row comes after it, and there is nothing without it", () => {
   const html = ctx().render("topBar", { size: "large", below: "<b>here</b>" });

@@ -5,7 +5,7 @@
 .ds-spinner[data-size="small"] { width: var(--ds-size-iconSm); height: var(--ds-size-iconSm); }
 .ds-spinner[data-size="large"] { width: var(--ds-size-iconLg); height: var(--ds-size-iconLg); }
 .ds-spinner[data-tone="default"] { color: var(--ds-color-text); }
-.ds-spinner[data-tone="accent"] { color: var(--ds-color-accentText); }
+.ds-spinner[data-tone="accent"] { color: var(--ds-ink-accentText); }
 .ds-spinner[data-tone="inverse"] { color: var(--ds-color-textInverse); }
 .ds-spinner-default { display: flex; align-items: center; justify-content: space-between; width: 100%; height: 100%; }
 .ds-spinner i { display: block; animation: var(--turn) infinite; }
@@ -53,18 +53,18 @@
 .ds-progressRing[data-set-track-color="sunken"] circle { stroke: var(--ds-color-surfaceSunken); }
 .ds-progressRing[data-set-track-color] circle + circle { stroke: var(--ds-color-accentText); transition: stroke-dasharray var(--ds-motion-standard) var(--ds-motion-easing); }
 .ds-progressRing[data-set-cap="round"] circle + circle { stroke-linecap: round; }
-.ds-progressRing-dial > .ds-glyph { color: var(--ds-color-accentText); }
+.ds-progressRing-dial > .ds-glyph { color: var(--ds-ink-accentText); }
 .ds-progressRing[data-size="small"] .ds-glyph { scale: 0.75; }
-.ds-progressRing-label { color: var(--ds-color-textMuted); }
+.ds-progressRing-label { color: var(--ds-ink-textMuted); }
 
-/* Inline Notice and Banner. --tone is the message's own colour, for its icon and bar. */
-:is(.ds-inlineNotice, .ds-banner) { --tone: var(--ds-color-text); }
-:is(.ds-inlineNotice, .ds-banner)[data-tone="info"] { --tone: var(--ds-color-info); }
-:is(.ds-inlineNotice, .ds-banner)[data-tone="success"] { --tone: var(--ds-color-success); }
-:is(.ds-inlineNotice, .ds-banner)[data-tone="warning"] { --tone: var(--ds-color-warning); }
-:is(.ds-inlineNotice, .ds-banner)[data-tone="danger"] { --tone: var(--ds-color-danger); }
+/* Inline Notice and Banner. --tone is the message's own colour, for its icon, and --mark the same for the bar. */
+:is(.ds-inlineNotice, .ds-banner) { --tone: var(--ds-color-text); --mark: var(--ds-color-text); }
+:is(.ds-inlineNotice, .ds-banner)[data-tone="info"] { --tone: var(--ds-ink-info); --mark: var(--ds-color-info); }
+:is(.ds-inlineNotice, .ds-banner)[data-tone="success"] { --tone: var(--ds-ink-success); --mark: var(--ds-color-success); }
+:is(.ds-inlineNotice, .ds-banner)[data-tone="warning"] { --tone: var(--ds-ink-warning); --mark: var(--ds-color-warning); }
+:is(.ds-inlineNotice, .ds-banner)[data-tone="danger"] { --tone: var(--ds-ink-dangerText); --mark: var(--ds-color-danger); }
 /* A solid notice: --own is the tone's colour, --on what is drawn on it. */
-.ds-inlineNotice[data-emphasis="solid"] { --own: var(--ds-color-surfaceInverse); --on: var(--ds-color-textInverse); --tone: var(--on); --ds-focusRing-color: var(--on); }
+.ds-inlineNotice[data-emphasis="solid"] { --own: var(--ds-color-surfaceInverse); --on: var(--ds-color-textInverse); --tone: var(--on); --mark: var(--on); --ds-focusRing-color: var(--on); }
 .ds-inlineNotice[data-emphasis="solid"][data-tone="info"] { --own: var(--ds-color-info); --on: var(--ds-color-onInfo); }
 .ds-inlineNotice[data-emphasis="solid"][data-tone="success"] { --own: var(--ds-color-success); --on: var(--ds-color-onSuccess); }
 .ds-inlineNotice[data-emphasis="solid"][data-tone="warning"] { --own: var(--ds-color-warning); --on: var(--ds-color-onWarning); }
@@ -77,14 +77,14 @@
 .ds-dismiss { flex: none; display: inline-flex; margin-block: calc(var(--ds-space-sm) * -1); margin-inline-end: calc(var(--ds-space-sm) * -1); }
 .ds-root .ds-dismiss > .ds-iconButton { color: inherit; }
 .ds-root .ds-dismiss > .ds-iconButton[data-emphasis="secondary"] { color: var(--ds-color-text); }
-.ds-root .ds-dismiss > .ds-iconButton[data-emphasis="secondary"][data-set-secondary-color="accent"] { color: var(--ds-color-accentText); }
+.ds-root .ds-dismiss > .ds-iconButton[data-emphasis="secondary"][data-set-secondary-color="accent"] { color: var(--ds-ink-accentText); }
 .ds-root .ds-inlineNotice[data-emphasis="solid"] .ds-dismiss > .ds-iconButton { color: var(--on); }
 .ds-root .ds-inlineNotice[data-emphasis="solid"] .ds-dismiss > .ds-iconButton[data-emphasis="secondary"] { background-color: color-mix(in srgb, var(--on) 12%, transparent); border-color: transparent; }
 
 /* The icon or picture and the text share a line until the action's longest word needs all of it. The close button stands in the corner. */
 .ds-inlineNotice { position: relative; display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--ds-space-sm) var(--ds-space-md); padding: var(--ds-space-md) var(--ds-space-lg); }
 .ds-inlineNotice[data-set-accent="bar"] { overflow: hidden; padding-inline-start: calc(var(--ds-space-lg) + var(--ds-stroke-thick) * 2); }
-.ds-inlineNotice[data-set-accent="bar"]::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: 0; inline-size: calc(var(--ds-stroke-thick) * 2); background: var(--tone); }
+.ds-inlineNotice[data-set-accent="bar"]::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: 0; inline-size: calc(var(--ds-stroke-thick) * 2); background: var(--mark); }
 /* The icon sits on the first line of the title. */
 .ds-inlineNotice > .ds-tone { align-items: center; block-size: 1lh; }
 .ds-inlineNotice-text { flex: 1 1 0; display: flex; flex-direction: column; gap: var(--ds-space-xxs); max-inline-size: 100%; overflow-wrap: break-word; }
@@ -97,7 +97,7 @@
 .ds-inlineNotice-button { margin-block-start: var(--ds-space-sm); align-self: start; }
 .ds-inlineNotice-media { flex: none; inline-size: calc(var(--ds-size-controlLg) + var(--ds-space-sm)); }
 .ds-root .ds-inlineNotice-media > .ds-image { border-radius: var(--ds-radius-xs); }
-.ds-notice-link { color: var(--ds-color-accentText); }
+.ds-notice-link { color: var(--ds-ink-accentText); }
 
 .ds-banner { display: flex; align-items: center; gap: var(--ds-space-md); min-height: var(--ds-size-touch); padding: var(--ds-space-sm) var(--ds-space-screen); }
 .ds-root .ds-banner { border-width: 0; border-block-end-width: var(--ds-banner-stroke); }
@@ -120,7 +120,7 @@
 .ds-snackbar-message { flex: 1 1 min-content; min-inline-size: 0; min-inline-size: calc-size(max-content, min(size, var(--ds-size-touch) * 2)); max-inline-size: 100%; overflow-wrap: break-word; }
 .ds-snackbar-action { flex: none; margin-inline: calc(var(--ds-space-sm) * -1); }
 .ds-root .ds-snackbar-action > .ds-button { color: inherit; padding-inline: var(--ds-space-sm); }
-.ds-snackbar[data-set-fill="surface"] .ds-snackbar-action > .ds-button { color: var(--ds-color-accentText); }
+.ds-snackbar[data-set-fill="surface"] .ds-snackbar-action > .ds-button { color: var(--ds-ink-accentText); }
 .ds-snackbar-dock { position: absolute; inset-block-end: var(--ds-space-lg); inset-inline: var(--ds-space-screen); display: grid; justify-items: center; }
 .ds-snackbar-float { position: fixed; inset: auto 0 0; justify-items: center; inline-size: 100%; margin: 0; padding: var(--ds-space-xl) var(--ds-space-screen); border: 0; overflow: visible; background: none; color: inherit; pointer-events: none; transition: display var(--ds-motion-standard) allow-discrete, overlay var(--ds-motion-standard) allow-discrete; }
 .ds-snackbar-float:popover-open { display: grid; }
@@ -132,22 +132,23 @@
 .ds-emptyState { display: grid; gap: var(--ds-space-sm); padding: var(--ds-space-xl) var(--ds-space-screen); overflow-wrap: anywhere; }
 .ds-emptyState[data-set-align="center"] { justify-items: center; text-align: center; }
 .ds-emptyState[data-set-align="start"] { justify-items: start; text-align: start; }
-.ds-emptyState-glyph { margin-block-end: var(--ds-space-xs); color: var(--ds-color-textMuted); }
-.ds-emptyState[data-kind="error"] .ds-emptyState-glyph { color: var(--ds-color-danger); }
+.ds-emptyState-glyph { margin-block-end: var(--ds-space-xs); color: var(--ds-ink-textMuted); }
+.ds-emptyState[data-kind="error"] .ds-emptyState-glyph { color: var(--ds-color-dangerText); }
 .ds-emptyState-box { display: grid; place-items: center; inline-size: calc(var(--ds-size-iconLg) * 2.5); block-size: calc(var(--ds-size-iconLg) * 2.5); }
-.ds-emptyState-body { max-inline-size: 36ch; color: var(--ds-color-textMuted); }
+.ds-emptyState-body { max-inline-size: 36ch; color: var(--ds-ink-textMuted); }
 .ds-emptyState-action { margin-block-start: var(--ds-space-md); }
 
 /* A see-through button lines its label up with the text above it. */
 .ds-emptyState[data-set-align="start"] > .ds-emptyState-action:has(> .ds-button[data-emphasis="tertiary"]) { margin-inline-start: calc(var(--ds-button-padX) * -1); }
 
 /* Status Label */
-.ds-statusLabel { --tone: var(--ds-color-textMuted); display: inline-flex; inline-size: fit-content; align-items: center; gap: var(--ds-space-sm); }
-.ds-statusLabel[data-tone="success"] { --tone: var(--ds-color-success); }
-.ds-statusLabel[data-tone="warning"] { --tone: var(--ds-color-warning); }
-.ds-statusLabel[data-tone="danger"] { --tone: var(--ds-color-danger); }
-.ds-statusLabel[data-tone="working"] { --tone: var(--ds-color-accentText); }
-.ds-statusLabel > i { flex: none; inline-size: var(--ds-space-sm); block-size: var(--ds-space-sm); border-radius: var(--ds-radius-full); background: var(--tone); }
+/* --mark is the dot's colour, --tone that of the words where they take it. */
+.ds-statusLabel { --tone: var(--ds-ink-textMuted); --mark: var(--ds-color-textMuted); display: inline-flex; inline-size: fit-content; align-items: center; gap: var(--ds-space-sm); }
+.ds-statusLabel[data-tone="success"] { --tone: var(--ds-ink-success); --mark: var(--ds-color-success); }
+.ds-statusLabel[data-tone="warning"] { --tone: var(--ds-ink-warning); --mark: var(--ds-color-warning); }
+.ds-statusLabel[data-tone="danger"] { --tone: var(--ds-ink-dangerText); --mark: var(--ds-color-danger); }
+.ds-statusLabel[data-tone="working"] { --tone: var(--ds-ink-accentText); --mark: var(--ds-color-accentText); }
+.ds-statusLabel > i { flex: none; inline-size: var(--ds-space-sm); block-size: var(--ds-space-sm); border-radius: var(--ds-radius-full); background: var(--mark); }
 .ds-statusLabel[data-set-marker="pill"] { gap: var(--ds-space-xs); padding: var(--ds-space-xs) var(--ds-space-sm); }
 .ds-statusLabel[data-set-marker="pill"] > i { background: currentColor; }
 .ds-statusLabel[data-set-marker="none"] { color: var(--tone); }
@@ -173,8 +174,8 @@
 
 /* Pull to Refresh. --pull counts units, --far is where it lets go. */
 .ds-pullToRefresh { --at: min(1, var(--pull) / var(--far)); position: relative; }
-.ds-pullToRefresh-spot { display: grid; place-items: center; block-size: calc(var(--pull) / var(--far) * var(--ds-size-row)); overflow: hidden; color: var(--ds-color-textMuted); transition: block-size var(--ds-motion-standard) var(--ds-motion-easing); }
-.ds-pullToRefresh[data-set-color="accent"] .ds-pullToRefresh-spot { color: var(--ds-color-accentText); }
+.ds-pullToRefresh-spot { display: grid; place-items: center; block-size: calc(var(--pull) / var(--far) * var(--ds-size-row)); overflow: hidden; color: var(--ds-ink-textMuted); transition: block-size var(--ds-motion-standard) var(--ds-motion-easing); }
+.ds-pullToRefresh[data-set-color="accent"] .ds-pullToRefresh-spot { color: var(--ds-ink-accentText); }
 .ds-pullToRefresh-mark { display: grid; place-items: center; inline-size: var(--ds-size-controlMd); block-size: var(--ds-size-controlMd); opacity: var(--at); }
 .ds-pullToRefresh-mark > * { grid-area: 1 / 1; }
 .ds-pullToRefresh-arrow { transition: rotate var(--ds-motion-standard) var(--ds-motion-easing); }

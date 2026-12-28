@@ -16,7 +16,9 @@
 
 /* Bottom Sheet */
 .ds-bottomSheet-panel { position: absolute; inset-block-end: 0; inset-inline: 0; display: flex; flex-direction: column; max-inline-size: calc(var(--ds-size-touch) * 12); max-block-size: calc(100% - var(--ds-space-xl)); margin-inline: auto; transition: translate var(--ds-motion-slow) var(--ds-motion-easing); }
-.ds-bottomSheet-panel.ds-glass::after { inset-block-end: 0; border-block-end-width: 0; }
+/* The rim is open at the edges that touch the screen's: the bottom, and the sides of a sheet that is as wide as the screen. */
+.ds-bottomSheet.ds-overlay-still, .ds-bottomSheet > .ds-overlay { container-type: inline-size; }
+.ds-bottomSheet-panel.ds-glass::after { --side: clamp(0px, (100cqi - var(--ds-size-touch) * 12) * 99, var(--ds-stroke-hairline)); inset-inline: calc(var(--ds-box-stroke) * -1); inset-block-end: 0; border-inline-width: var(--side); border-block-end-width: 0; }
 .ds-root .ds-bottomSheet-panel { border-block-end-width: 0; border-end-start-radius: 0; border-end-end-radius: 0; }
 .ds-bottomSheet[data-detent="half"] .ds-bottomSheet-panel { block-size: 50%; }
 .ds-bottomSheet[data-detent="full"] .ds-bottomSheet-panel { block-size: calc(100% - var(--ds-space-xl)); }
@@ -36,7 +38,7 @@
 
 /* Dialog */
 .ds-dialog-panel { position: absolute; inset: 0; display: flex; flex-direction: column; gap: var(--ds-space-sm); inline-size: calc(100% - var(--ds-space-screen) * 2); max-inline-size: calc(var(--ds-size-touch) * 8); block-size: fit-content; max-block-size: calc(100% - var(--ds-space-screen) * 2); margin: auto; padding: var(--ds-space-xl); overflow-wrap: anywhere; transition: opacity var(--ds-motion-standard) var(--ds-motion-easing), translate var(--ds-motion-standard) var(--ds-motion-easing); }
-.ds-dialog-body { min-block-size: 0; overflow-y: auto; color: var(--ds-color-textMuted); }
+.ds-dialog-body { min-block-size: 0; overflow-y: auto; color: var(--ds-ink-textMuted); }
 .ds-dialog[data-set-align="center"] .ds-dialog-panel { text-align: center; }
 .ds-dialog-actions { flex: none; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--ds-space-md); margin-block-start: var(--ds-space-md); }
 .ds-dialog-actions > .ds-splitRow { flex: 1; }
@@ -55,8 +57,9 @@
 .ds-menu-still > .ds-menu-panel { position: absolute; inset-block-start: calc(var(--ds-safe-top, 0px) + var(--ds-size-controlLg) + var(--ds-space-lg)); inset-inline-end: var(--ds-space-screen); }
 .ds-menu-item { display: flex; align-items: center; gap: var(--ds-space-md); inline-size: 100%; min-block-size: var(--ds-menu-itemHeight); padding: var(--ds-space-xs) var(--ds-space-lg); text-align: start; }
 .ds-menu-item > span:not(.ds-menu-check) { flex: 1; min-inline-size: 0; overflow-wrap: anywhere; }
-.ds-menu-item[data-danger] { color: var(--ds-color-danger); }
-.ds-menu-check { flex: none; color: var(--ds-color-accentText); }
+.ds-menu-item[data-danger] { color: var(--ds-ink-dangerText); }
+.ds-menu-item[data-danger] > .ds-glyph { color: var(--ds-color-dangerText); }
+.ds-menu-check { flex: none; color: var(--ds-ink-accentText); }
 :is([aria-checked="false"], [aria-selected="false"]) > .ds-menu-check { visibility: hidden; }
 .ds-menu-divider { padding-block: min(var(--ds-space-xs), var(--ds-menu-radius)); }
 .ds-root .ds-menu-item:focus-visible { outline-offset: calc(var(--ds-focus-width) * -1); }
@@ -99,15 +102,20 @@
 .ds-popover-body { min-block-size: 0; overflow: hidden auto; padding: var(--ds-popover-pad); overflow-wrap: anywhere; }
 /* A square on its corner, half of it behind the panel's edge, with the panel's own line on its two free sides. */
 .ds-popover-arrow { position: absolute; inline-size: var(--tip); block-size: var(--tip); left: clamp(var(--ds-popover-radius), calc(var(--at, 50%) - var(--tip) / 2), calc(100% - var(--ds-popover-radius) - var(--tip))); background: inherit; border: 0 solid var(--ds-box-line); rotate: 45deg; }
-/* Of glass, the arrow is only the half outside the panel. An element that blurs hides the page from what is in it, so the panel's own glass is a layer beside the arrow, and its rim is open where the arrow stands. */
-.ds-root .ds-popover[data-set-arrow="true"] .ds-popover-panel.ds-glass { background: none; backdrop-filter: none; isolation: isolate; }
-.ds-popover[data-set-arrow="true"] .ds-popover-panel.ds-glass::before { content: ""; position: absolute; z-index: -1; inset: calc(var(--ds-popover-stroke) * -1); border-radius: inherit; background: var(--ds-box-glass); backdrop-filter: var(--ds-glass-blur); }
-.ds-popover[data-set-arrow="true"] .ds-popover-panel.ds-glass { --left: clamp(var(--ds-popover-radius), calc(var(--at, 50%) - var(--tip) / 2), calc(100% - var(--ds-popover-radius) - var(--tip))); }
+/* Of glass, the arrow is only the half outside the panel, and the two have one outline: the panel's rim is open where the arrow stands. An element that blurs hides the page from what is in it, so the panel's own glass is a layer beside the arrow. */
+.ds-root .ds-popover[data-set-arrow="true"] > .ds-popover-panel.ds-glass { background: none; backdrop-filter: none; isolation: isolate; }
+.ds-popover[data-set-arrow="true"] > .ds-popover-panel.ds-glass::before { content: ""; position: absolute; z-index: -1; inset: calc(var(--ds-popover-stroke) * -1); border-radius: inherit; background: var(--ds-box-glass); backdrop-filter: var(--ds-glass-blur); }
+/* The mask leaves out the arrow's foot, which is the diagonal of its square. */
+.ds-popover[data-set-arrow="true"] > .ds-popover-panel.ds-glass::after { --half: calc(var(--tip) * sqrt(2) / 2); --foot: calc(clamp(var(--ds-popover-radius), calc(var(--at, 50%) - var(--tip) / 2), calc(100% - var(--ds-popover-radius) - var(--tip))) + var(--tip) / 2 + var(--ds-popover-stroke)); --edge: linear-gradient(to right, black calc(var(--foot) - var(--half)), transparent 0 calc(var(--foot) + var(--half)), black 0); mask: linear-gradient(black 0 0) var(--rest, bottom) / 100% calc(100% - var(--ds-stroke-hairline)) no-repeat, var(--edge) var(--open, top) / 100% var(--ds-stroke-hairline) no-repeat; }
+.ds-popover[data-set-arrow="true"] > .ds-popover-panel.ds-glass[data-side="above"]::after { --rest: top; --open: bottom; }
 .ds-root .ds-popover-panel.ds-glass > .ds-popover-arrow { background: var(--ds-box-glass); backdrop-filter: var(--ds-glass-blur); border-color: var(--ds-glass-rim); }
 .ds-root .ds-popover-panel.ds-glass[data-side="below"] > .ds-popover-arrow { border-width: var(--ds-stroke-hairline) 0 0 var(--ds-stroke-hairline); clip-path: polygon(0 0, 100% 0, 0 100%); }
 .ds-root .ds-popover-panel.ds-glass[data-side="above"] > .ds-popover-arrow { border-width: 0 var(--ds-stroke-hairline) var(--ds-stroke-hairline) 0; clip-path: polygon(100% 0, 100% 100%, 0 100%); }
 .ds-popover-panel[data-side="below"] > .ds-popover-arrow { inset-block-start: calc(var(--tip) / -2); border-width: var(--ds-popover-stroke) 0 0 var(--ds-popover-stroke); }
 .ds-popover-panel[data-side="above"] > .ds-popover-arrow { inset-block-end: calc(var(--tip) / -2); border-width: 0 var(--ds-popover-stroke) var(--ds-popover-stroke) 0; }
+/* The panel's glass reaches over the room of its line. The arrow starts half a hairline inside its edge, or a seam would show. */
+.ds-popover-panel.ds-glass[data-side="below"] > .ds-popover-arrow { inset-block-start: calc(var(--tip) / -2 - var(--ds-popover-stroke) + var(--ds-stroke-hairline) / 2); }
+.ds-popover-panel.ds-glass[data-side="above"] > .ds-popover-arrow { inset-block-end: calc(var(--tip) / -2 - var(--ds-popover-stroke) + var(--ds-stroke-hairline) / 2); }
 .ds-popover-panel[popover] { position: fixed; inset: auto; padding: 0; overflow: visible; transition: opacity var(--ds-motion-quick) var(--ds-motion-easing), display var(--ds-motion-quick) allow-discrete, overlay var(--ds-motion-quick) allow-discrete; }
 .ds-popover-panel[popover]:not(:popover-open) { display: none; opacity: 0; }
 @starting-style { .ds-popover-panel[popover]:popover-open { opacity: 0; } }

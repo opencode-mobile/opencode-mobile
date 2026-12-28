@@ -4,13 +4,14 @@
 .ds-text { display: block; min-width: 0; overflow-wrap: anywhere; }
 .ds-icon { display: inline-flex; }
 :is(.ds-text, .ds-icon)[data-tone="default"] { color: var(--ds-color-text); }
-:is(.ds-text, .ds-icon)[data-tone="muted"] { color: var(--ds-color-textMuted); }
-:is(.ds-text, .ds-icon)[data-tone="subtle"] { color: var(--ds-color-textSubtle); }
-:is(.ds-text, .ds-icon)[data-tone="accent"] { color: var(--ds-color-accentText); }
-.ds-icon[data-tone="success"] { color: var(--ds-color-success); }
-.ds-icon[data-tone="warning"] { color: var(--ds-color-warning); }
-.ds-icon[data-tone="info"] { color: var(--ds-color-info); }
-:is(.ds-text, .ds-icon)[data-tone="danger"] { color: var(--ds-color-danger); }
+:is(.ds-text, .ds-icon)[data-tone="muted"] { color: var(--ds-ink-textMuted); }
+:is(.ds-text, .ds-icon)[data-tone="subtle"] { color: var(--ds-ink-textSubtle); }
+:is(.ds-text, .ds-icon)[data-tone="accent"] { color: var(--ds-ink-accentText); }
+.ds-icon[data-tone="success"] { color: var(--ds-ink-success); }
+.ds-icon[data-tone="warning"] { color: var(--ds-ink-warning); }
+.ds-icon[data-tone="info"] { color: var(--ds-ink-info); }
+.ds-text[data-tone="danger"] { color: var(--ds-ink-dangerText); }
+.ds-icon[data-tone="danger"] { color: var(--ds-color-dangerText); }
 :is(.ds-text, .ds-icon)[data-tone="inverse"] { color: var(--ds-color-textInverse); }
 
 /* Surface */
@@ -40,9 +41,9 @@
 .ds-image[data-fit="cover"] > img { object-fit: cover; }
 .ds-image[data-fit="contain"] > img { object-fit: contain; }
 .ds-image:not([data-state="loaded"]) > img, .ds-image[data-state="loaded"] > .ds-image-mark { visibility: hidden; }
-.ds-image-mark { color: var(--ds-color-textMuted); }
+.ds-image-mark { color: var(--ds-ink-textMuted); }
 .ds-image[data-state="loading"] > .ds-image-mark { animation: ds-skeleton-pulse calc(var(--ds-motion-slow) * 5) ease-in-out infinite; }
-.ds-image-failed { color: var(--ds-color-danger); }
+.ds-image-failed { color: var(--ds-color-dangerText); }
 .ds-image:not([data-state="failed"]) > .ds-image-failed, .ds-image[data-state="failed"] > .ds-image-mark:not(.ds-image-failed) { display: none; }
 
 /* Avatar */

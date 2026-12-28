@@ -2,7 +2,7 @@
 // Components never read the spec themselves; they get a ctx bound to one style, theme and mode.
 (() => {
   if (!window.DS_SPEC) { const page = window.document?.getElementById("library"); if (page) page.textContent = "The design system did not load. Is shared/design-system readable, and is its JSON valid?"; throw new Error("No DS_SPEC: assets/design-system.js did not load"); }
-  const { catalog, icons, manifest, styles, samples } = window.DS_SPEC;
+  const { catalog, icons, manifest, styles, samples, glass: { refused } } = window.DS_SPEC;
   // A role a theme leaves out is the one the catalogue names for it.
   for (const { themes } of styles) for (const theme of themes) for (const mode of ["light", "dark"]) for (const [role, other] of Object.entries(catalog.colorFallback)) theme[mode][role] ??= theme[mode][other];
   const byId = new Map(catalog.components.map((c) => [c.id, c]));
@@ -28,6 +28,11 @@
   /** The paths a solid glyph fills, as one shape. Each starts from the origin, so a relative first move stays its own. */
   const solidPath = (glyph) => glyph.filled.map((i) => glyph.paths[i]).map((d) => (d.startsWith("m") ? `M0 0${d}` : d)).join("");
   const color = (role) => `var(--ds-color-${role})`;
+  /** The roles that colour words and glyphs and give way to `text` on glass. A component names them as --ds-ink-*, and what it paints as --ds-color-*. */
+  const INKS = ["textMuted", "textSubtle", "accentText", "dangerText", "success", "warning", "info", "primary"];
+  const ink = (role) => `var(--ds-ink-${role})`;
+  /** README, "What is drawn on glass": the role that a "word" or a "glyph" of `role` has there. */
+  const onGlass = (role, kind) => (kind === "glyph" && role === "dangerText" ? "dangerText" : "text");
   /** A #RRGGBB or #RRGGBBAA colour with its alpha multiplied by `opacity`. */
   const fade = (hex, opacity) => {
     const [r, g, b, a = 255] = hex.slice(1).match(/../g).map((x) => parseInt(x, 16));
@@ -82,10 +87,10 @@
   const works = (spec, values) => Object.entries(spec.needs ?? {}).every(([key, allowed]) => allowed.includes(values[key]));
   /**
    * README, "When it is drawn": whether a surface is glass or its fallback. `material` is the setting's value, `fits` says that the other settings
-   * and the placement allow it, `inside` that it stands in another glass surface, `less` that the person asked for less transparency or more
-   * contrast, `able` that this browser can draw it.
+   * and the placement allow it, `inside` that it stands in another glass surface, `refused` that it could not be read in this theme, `less` that
+   * the person asked for less transparency or more contrast, `able` that this browser can draw it.
    */
-  const drawsGlass = ({ material, fits, inside, less, able }) => material === "glass" && fits && !inside && !less && able;
+  const drawsGlass = ({ material, fits, inside, refused, less, able }) => material === "glass" && fits && !inside && !refused && !less && able;
   const LESS = ["(prefers-reduced-transparency: reduce)", "(prefers-contrast: more)", "(forced-colors: active)"].join(", ");
   /** The query a page listens to, to draw again when the person's wish changes. Without a page, as in the checks, there is none. */
   const lessGlass = window.matchMedia?.(LESS);
@@ -114,7 +119,9 @@
     for (const role of ["bg", "surface", "surfaceRaised", "surfaceSunken"]) {
       v[`--ds-glass-${role}`] = fade(over(colors[role], colors.bg), GLASS_FILL);
       v[`--ds-solid-${role}`] = colors[role]; // The colour roles turn into washes on glass, and what opens over it needs its own again.
+      v[`--ds-opaque-${role}`] = over(colors[role], colors.bg); // A field on glass lets nothing through.
     }
+    for (const role of INKS) { v[`--ds-ink-${role}`] = color(role); v[`--ds-glass-ink-${role}`] = color(onGlass(role, "word")); }
     v["--ds-glass-blur"] = `blur(${GLASS_BLUR}px) saturate(160%)`;
     v["--ds-glass-rim"] = "color-mix(in srgb, var(--ds-color-text) 10%, transparent)";
     for (const [type, scale] of Object.entries(SCALES)) for (const step of catalog.settingTypes[type]) v[`--ds-${type}-${step}`] = `${style[scale][step]}px`;
@@ -156,19 +163,20 @@
   /** The colour role of the fills that become a wash on glass, and that glass can be made of. */
   const GROUNDS = { bg: "bg", surface: "surface", raised: "surfaceRaised", sunken: "surfaceSunken" };
   /** README, "Words that mean the same everywhere". Returns { bg, fg, line, stroke, underline } as CSS values and a stroke step. */
-  function resolveFill(style, word, tone = "neutral", stroke = "none") {
+  function resolveFill(style, fill, tone = "neutral", stroke = "none") {
     const none = "transparent", on = (t) => color("on" + t[0].toUpperCase() + t.slice(1));
     // `accent` is a fill colour; accentText is the one that stays readable on a background.
-    const own = tone === "neutral" ? null : color(tone === "accent" ? "accentText" : tone);
+    // Words in the danger tone have a red of their own; its line is painted.
+    const word = { accent: "accentText", danger: "dangerText" }[tone] ?? tone, own = tone === "neutral" ? null : ink(word), line = tone === "neutral" ? null : color(tone === "accent" ? "accentText" : tone);
     const box = (bg, fg) => ({ bg, fg, line: color("border"), stroke, underline: false });
-    switch (word) {
+    switch (fill) {
       case "solid": { const t = tone === "neutral" ? "primary" : tone; // A transparent border shows the fill under it, press tint included.
         return { ...box(color(t), on(t)), line: style.state.solidBorder === "border" ? color("borderStrong") : none }; }
       case "tonal":
         if (tone === "accent") return box(color("accentSoft"), color("onAccentSoft"));
-        return STATUS.includes(tone) ? box(color(tone + "Soft"), color(tone)) : box(color("surfaceSunken"), color("text"));
+        return STATUS.includes(tone) ? box(color(tone + "Soft"), own) : box(color("surfaceSunken"), color("text"));
       case "soft": return box(color("accentSoft"), color("onAccentSoft"));
-      case "outline": return { bg: none, fg: own ?? color("text"), line: own ?? color("borderStrong"), stroke: style.stroke[stroke] < style.stroke.thin ? "thin" : stroke, underline: false };
+      case "outline": return { bg: none, fg: own ?? color("text"), line: line ?? color("borderStrong"), stroke: style.stroke[stroke] < style.stroke.thin ? "thin" : stroke, underline: false };
       case "bg": return box(color("bg"), color("text"));
       case "surface": return box(color("surface"), color("text"));
       case "raised": return box(color("surfaceRaised"), color("text"));
@@ -176,7 +184,7 @@
       case "inverse": return box(color("surfaceInverse"), color("textInverse"));
       case "ghost": return { ...box(none, tone === "accent" ? own : color("text")), stroke: "none" };
       case "underline": return { ...box(none, color("text")), stroke: "none", underline: true };
-      default: throw new Error(`Unknown fill: ${word}`);
+      default: throw new Error(`Unknown fill: ${fill}`);
     }
   }
 
@@ -197,7 +205,8 @@
     /** What a component is asked to be made of. A value whose `needs` are not met counts as the default. */
     const materialOf = (id, key = "material") => { const { value, spec } = resolveSettings(style, id)[key] ?? {}; return spec && (works(spec, settings(id)) ? value : spec.default); };
     /** Whether that is drawn as glass, here and now. `fits: false` is for a placement that is always solid. */
-    const glass = (id, { key, fits = true } = {}) => drawsGlass({ material: materialOf(id, key), fits, inside, less: Boolean(lessGlass?.matches), able: canBlur() });
+    const refusesGlass = (id) => Boolean(refused[style.id]?.[theme.id]?.[mode]?.[id]?.includes("web"));
+    const glass = (id, { key, fits = true } = {}) => drawsGlass({ material: materialOf(id, key), fits, inside, refused: refusesGlass(id), less: Boolean(lessGlass?.matches), able: canBlur() });
     /** The ctx for what a component draws on its own surface: when that is `glass`, nothing on it is glass as well. HTML it is given was drawn before, and base.css sees to that. */
     const on = (glass) => (glass ? createContext({ style: style.id, theme: theme.id, mode, overrides, inside: true }) : ctx);
 
@@ -209,6 +218,7 @@
         classes.push("ds-box");
         if (f.underline) classes.push("ds-underline");
         if (GROUNDS[fill] || (fill === "tonal" && (tone ?? "neutral") === "neutral")) classes.push("ds-ground");
+        else if (f.bg !== "transparent") classes.push("ds-filled");
         if (glass) { classes.push("ds-glass"); vars["--ds-box-glass"] = `var(--ds-glass-${GROUNDS[fill]})`; }
         Object.assign(vars, {
           "--ds-box-bg": f.bg, "--ds-box-fg": f.fg, "--ds-box-line": f.line, "--ds-box-stroke": `var(--ds-stroke-${f.stroke})`,
@@ -268,7 +278,7 @@
     /** The same style in light or dark, whatever the page is in. Draw with it inside its own `scope`. */
     const inMode = (mode) => createContext({ style: style.id, theme: theme.id, mode, inside, overrides });
 
-    const ctx = { style, theme, mode, colors, vars: styleVars(style, colors), settings, materialOf, glass, on, look, attrs, icon, draw, render, stack, scope, withSettings, inMode };
+    const ctx = { style, theme, mode, colors, vars: styleVars(style, colors), settings, materialOf, refusesGlass, glass, on, look, attrs, icon, draw, render, stack, scope, withSettings, inMode };
     return ctx;
   }
 
@@ -277,6 +287,6 @@
     textScale: (el) => (parseFloat(getComputedStyle(document.documentElement).fontSize) / 16) * (parseFloat(getComputedStyle(el).getPropertyValue("--ds-text-scale")) || 1),
     CUT_UP_TO: 1.3, // Above this text size the words of a Media Tile and a List Item are shown in full.
     catalog, icons, manifest, styles, components, screens, renderers,
-    define, defineRenderer, defineScreen, createContext, resolveSettings, settingRows, tokenValue, accepts, drawsGlass, lessGlass, resolveFill, rendererKey, solidPath, esc, SCALES, sampleDocument, withSample,
+    define, defineRenderer, defineScreen, createContext, resolveSettings, settingRows, tokenValue, accepts, INKS, onGlass, drawsGlass, lessGlass, resolveFill, rendererKey, solidPath, esc, SCALES, sampleDocument, withSample,
   };
 })();

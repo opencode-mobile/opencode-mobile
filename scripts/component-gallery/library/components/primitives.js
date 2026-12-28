@@ -87,7 +87,7 @@
     // A picture sits over the initials, so they show while it loads and when it fails.
     render(p, ctx) {
       const s = ctx.settings("avatar");
-      const tiny = p.size === "tiny", initials = tiny ? [...String(p.initials ?? "")].slice(0, 1).join("") : p.initials;
+      const tiny = p.size === "tiny", initials = tiny ? firstCharacter(p.initials) : p.initials;
       const inside = p.content === "icon" ? ctx.icon(p.glyph, tiny ? "small" : p.size) : `<span dir="auto" ${ctx.look({ text: tiny ? "labelSmall" : s.text })}>${esc(initials)}</span>`;
       const picture = p.content === "image" ? `<img src="${esc(pictureUrl(p.source))}" alt="" draggable="false">` : "";
       const avatar = `<span ${ctx.attrs("avatar", p, { fill: s.fill, stroke: s.stroke, radius: s.radius })} role="img" aria-label="${esc(p.accessibilityLabel)}">${inside}${picture}</span>`;
@@ -101,6 +101,8 @@
     },
   });
 
+  /** The first character as a person sees it: a letter with its accents, a flag, a joined emoji. */
+  const firstCharacter = (words) => [...new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(String(words ?? ""))][0]?.segment ?? "";
   /** More avatars than this end in a count of the rest, which takes the last place. */
   const AVATARS = 4;
   define({

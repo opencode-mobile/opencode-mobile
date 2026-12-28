@@ -12,5 +12,5 @@ export function specScript(root) {
     // A style being edited must not take the others down. tool.mjs check is what fails on a broken one.
     try { return [read(`styles/${id}.json`)]; } catch (error) { console.warn(`style ${id} skipped: ${error.message}`); return []; }
   });
-  return `window.DS_SPEC=${JSON.stringify({ catalog: read("catalog.json"), icons: read("icons.json"), screens: read("screens.json").screens, samples: read("samples/markdown.json"), manifest, styles })};\n`;
+  return `window.DS_SPEC=${JSON.stringify({ catalog: read("catalog.json"), glass: read("glass.json"), icons: read("icons.json"), screens: read("screens.json").screens, samples: read("samples/markdown.json"), manifest, styles })};\n`;
 }

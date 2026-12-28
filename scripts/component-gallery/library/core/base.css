@@ -21,15 +21,29 @@
 .ds-root .ds-box { background-color: var(--ds-box-bg); color: var(--ds-box-fg); border: var(--ds-box-stroke) solid var(--ds-box-line); border-radius: var(--ds-box-radius); box-shadow: var(--ds-box-shadow); }
 .ds-underline { text-decoration: underline; text-decoration-thickness: var(--ds-stroke-thin); text-underline-offset: var(--ds-space-xs); }
 
+.ds-root { --ds-wash: color-mix(in srgb, var(--ds-color-text) 6%, transparent); --ds-wash-selected: color-mix(in srgb, var(--ds-color-text) 12%, transparent); }
 /* Glass: README, "Glass". What `look({ glass })` marks is see-through over a blurred page, with a rim in place of its line. The border keeps its width, so nothing moves. */
-.ds-root .ds-glass:not(.ds-glass :not([popover])) { background-color: var(--ds-box-glass); border-color: transparent; backdrop-filter: var(--ds-glass-blur); }
+.ds-root .ds-glass { background-color: var(--ds-box-glass); border-color: transparent; backdrop-filter: var(--ds-glass-blur); }
 :where(.ds-glass) { position: relative; }
-.ds-glass:not(.ds-glass :not([popover]))::after { content: ""; position: absolute; inset: calc(var(--ds-box-stroke) * -1); border: var(--ds-stroke-hairline) solid var(--ds-glass-rim); border-radius: inherit; pointer-events: none; }
-/* No glass on glass. What stands on it is a wash of the text colour, without a line or a shadow, and a darker one where it is selected. */
-.ds-glass, .ds-glass-shape { --ds-color-surface: var(--ds-wash); --ds-color-surfaceRaised: var(--ds-wash); --ds-color-surfaceSunken: var(--ds-wash); --ds-wash: color-mix(in srgb, var(--ds-color-text) 6%, transparent); --ds-wash-selected: color-mix(in srgb, var(--ds-color-text) 12%, transparent); }
-.ds-root .ds-glass .ds-ground:not([popover], .ds-glass [popover]:not(.ds-glass) *) { border-color: transparent; box-shadow: none; }
-/* What opens from it lies over it, and not on it. */
-.ds-glass [popover]:not(.ds-glass) { --ds-color-surface: var(--ds-solid-surface); --ds-color-surfaceRaised: var(--ds-solid-surfaceRaised); --ds-color-surfaceSunken: var(--ds-solid-surfaceSunken); }
+.ds-glass::after { content: ""; position: absolute; inset: calc(var(--ds-box-stroke) * -1); border: var(--ds-stroke-hairline) solid var(--ds-glass-rim); border-radius: inherit; pointer-events: none; }
+/* What stands on it: a fill is a wash of the text colour, and a darker one where it is selected; words and glyphs are in the text colour. */
+.ds-glass { --ds-color-surface: var(--ds-wash); --ds-color-surfaceRaised: var(--ds-wash); --ds-color-surfaceSunken: var(--ds-wash); --ds-ink-textMuted: var(--ds-glass-ink-textMuted); --ds-ink-textSubtle: var(--ds-glass-ink-textSubtle); --ds-ink-accentText: var(--ds-glass-ink-accentText); --ds-ink-dangerText: var(--ds-glass-ink-dangerText); --ds-ink-success: var(--ds-glass-ink-success); --ds-ink-warning: var(--ds-glass-ink-warning); --ds-ink-info: var(--ds-glass-ink-info); --ds-ink-primary: var(--ds-glass-ink-primary); }
+/* What has a fill of its own keeps its colours, and a field on glass does. What is presented over the page by itself starts afresh, also when it was opened from glass. */
+.ds-glass .ds-filled, .ds-glass .ds-field, .ds-glass :is(.ds-overlay, .ds-overlay-still, .ds-anchored, .ds-select-menu, .ds-snackbar, [popover]):not(.ds-glass) { --ds-ink-textMuted: var(--ds-color-textMuted); --ds-ink-textSubtle: var(--ds-color-textSubtle); --ds-ink-accentText: var(--ds-color-accentText); --ds-ink-dangerText: var(--ds-color-dangerText); --ds-ink-success: var(--ds-color-success); --ds-ink-warning: var(--ds-color-warning); --ds-ink-info: var(--ds-color-info); --ds-ink-primary: var(--ds-color-primary); }
+.ds-glass .ds-field, .ds-glass :is(.ds-overlay, .ds-overlay-still, .ds-anchored, .ds-select-menu, .ds-snackbar, [popover]):not(.ds-glass) { --ds-color-surface: var(--ds-solid-surface); --ds-color-surfaceRaised: var(--ds-solid-surfaceRaised); --ds-color-surfaceSunken: var(--ds-solid-surfaceSunken); }
+/* Inside a glass surface, up to anything that starts afresh. The scope ends there, so this holds for no surface that is only opened from glass. */
+@scope (.ds-glass) to (:scope :is(.ds-overlay, .ds-overlay-still, .ds-anchored, .ds-select-menu, .ds-snackbar, [popover])) {
+  /* No glass on glass, and no line or shadow. */
+  :scope .ds-glass.ds-glass { background-color: var(--ds-box-bg); backdrop-filter: none; }
+  :scope .ds-glass.ds-glass::after { content: none; }
+  :scope .ds-ground.ds-ground { border-color: transparent; box-shadow: none; }
+  /* A field's fill lets no glass through, and one that has none gets the page's. */
+  :scope .ds-field:not([data-set-field="inverse"]) { background-color: var(--ds-color-bg); }
+  :scope .ds-field[data-set-field="outlined"]:not([data-state="readOnly"]) { background-color: var(--ds-opaque-surface); }
+  :scope .ds-field[data-set-field="filled"]:not([data-state="readOnly"]) { background-color: var(--ds-opaque-surfaceSunken); }
+  /* A destructive action's word is in the text colour and its glyph is not. */
+  :scope .ds-button[data-emphasis="danger"]:not(.ds-filled) .ds-glyph { color: var(--ds-color-dangerText); }
+}
 
 /* Press. data-state="pressed" holds the look for specimens. The page sets data-touched on every press, since :active is too short for a quick tap and unreliable under a finger. A press inside a nested control does not press its container. */
 .ds-press { position: relative; cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; transition: translate var(--ds-motion-quick) var(--ds-motion-easing), scale var(--ds-motion-quick) var(--ds-motion-easing), box-shadow var(--ds-motion-quick) var(--ds-motion-easing); }
@@ -51,8 +65,12 @@
 .ds-root [aria-disabled="true"] { opacity: var(--ds-disabled-opacity); pointer-events: none; }
 .ds-root [aria-disabled="true"] [aria-disabled="true"], .ds-root [aria-disabled="true"][aria-busy="true"] { opacity: 1; }
 /* Disabled glass: the surface keeps its strength, so that what is behind it does not show through, and only what stands on it fades. */
-.ds-root .ds-glass[aria-disabled="true"]:not(.ds-glass :not([popover])) { opacity: 1; }
-.ds-root .ds-glass[aria-disabled="true"]:not(.ds-glass :not([popover]), [aria-busy="true"]) > * { opacity: var(--ds-disabled-opacity); }
+.ds-root .ds-glass[aria-disabled="true"] { opacity: 1; }
+.ds-root .ds-glass[aria-disabled="true"]:not([aria-busy="true"]) > * { opacity: var(--ds-disabled-opacity); }
+@scope (.ds-glass) to (:scope :is(.ds-overlay, .ds-overlay-still, .ds-anchored, .ds-select-menu, .ds-snackbar, [popover])) {
+  :scope .ds-glass.ds-glass[aria-disabled="true"] { opacity: var(--ds-disabled-opacity); }
+  :scope .ds-glass.ds-glass[aria-disabled="true"] > * { opacity: 1; }
+}
 
 /* Glyphs */
 .ds-glyph { display: block; flex: none; width: var(--ds-size-iconMd); height: var(--ds-size-iconMd); fill: none; stroke: currentColor; stroke-width: var(--ds-icon-stroke); stroke-linecap: round; stroke-linejoin: round; }

@@ -11,9 +11,9 @@
 /* Icon Button */
 .ds-iconButton { display: inline-grid; place-items: center; flex: none; width: var(--ds-iconButton-size); height: var(--ds-iconButton-size); }
 .ds-iconButton[data-size="compact"] { width: var(--ds-iconButton-sizeCompact); height: var(--ds-iconButton-sizeCompact); }
-.ds-root .ds-iconButton[data-emphasis="danger"] { color: var(--ds-color-danger); }
-.ds-root .ds-iconButton[data-set-secondary-color="accent"][data-emphasis="secondary"], .ds-root .ds-iconButton[data-set-secondary-color="accent"][data-emphasis="secondary"] > .ds-iconButton-shape { color: var(--ds-color-accentText); }
-.ds-root .ds-iconButton[data-set-tertiary-color="textMuted"][data-emphasis="tertiary"], .ds-root .ds-iconButton[data-set-tertiary-color="textMuted"][data-emphasis="tertiary"] > .ds-iconButton-shape { color: var(--ds-color-textMuted); }
+.ds-root .ds-iconButton[data-emphasis="danger"] { color: var(--ds-color-dangerText); }
+.ds-root .ds-iconButton[data-set-secondary-color="accent"][data-emphasis="secondary"], .ds-root .ds-iconButton[data-set-secondary-color="accent"][data-emphasis="secondary"] > .ds-iconButton-shape { color: var(--ds-ink-accentText); }
+.ds-root .ds-iconButton[data-set-tertiary-color="textMuted"][data-emphasis="tertiary"], .ds-root .ds-iconButton[data-set-tertiary-color="textMuted"][data-emphasis="tertiary"] > .ds-iconButton-shape { color: var(--ds-ink-textMuted); }
 /* On a bar, and on a notice, a plain glyph has the content colour of what it stands on. */
 .ds-root :is(.ds-topBar, .ds-toolbar, .ds-floatingDock, .ds-miniPlayer, .ds-dismiss) .ds-iconButton[data-emphasis="tertiary"][data-set-tertiary-color] { color: inherit; }
 
@@ -22,9 +22,9 @@
 .ds-iconButton[data-label="below"][data-size="compact"] { --side: var(--ds-iconButton-sizeCompact); width: auto; height: auto; }
 .ds-iconButton-shape { display: grid; place-items: center; flex: none; inline-size: var(--side); block-size: var(--side); }
 .ds-iconButton-label { max-inline-size: 100%; color: var(--ds-color-text); text-align: center; overflow-wrap: break-word; }
-.ds-iconButton[data-set-label-tone="muted"] > .ds-iconButton-label { color: var(--ds-color-textMuted); }
-.ds-iconButton[data-set-label-tone="accent"] > .ds-iconButton-label { color: var(--ds-color-accentText); }
-.ds-root .ds-iconButton[data-emphasis="danger"] > .ds-iconButton-shape { color: var(--ds-color-danger); }
+.ds-iconButton[data-set-label-tone="muted"] > .ds-iconButton-label { color: var(--ds-ink-textMuted); }
+.ds-iconButton[data-set-label-tone="accent"] > .ds-iconButton-label { color: var(--ds-ink-accentText); }
+.ds-root .ds-iconButton[data-emphasis="danger"] > .ds-iconButton-shape { color: var(--ds-color-dangerText); }
 .ds-iconButton[data-label="below"]:is([data-state="pressed"], [data-touched], :active) > .ds-iconButton-shape { background-image: linear-gradient(var(--ds-press-overlay), var(--ds-press-overlay)); }
 .ds-iconButton[data-label="below"][data-ds-press="flat"]:is([data-state="pressed"], [data-touched], :active) > .ds-iconButton-shape { background-image: linear-gradient(var(--ds-press-overlay-flat), var(--ds-press-overlay-flat)); }
 .ds-root .ds-iconButton[data-ds-press="sink"]:is([data-state="pressed"], [data-touched], :active) > .ds-iconButton-shape { background-image: none; translate: var(--ds-box-x) var(--ds-box-y); box-shadow: none; }
@@ -79,11 +79,11 @@
 .ds-fab[data-label="extended"]:not(:has(> .ds-glyph)) { padding-inline: var(--ds-space-lg); }
 
 /* Link. Colours carry .ds-root so a page's own rule for `a` does not win. */
-.ds-root .ds-link { color: var(--ds-color-accentText); border-radius: var(--ds-radius-xs); text-decoration: none; text-underline-offset: var(--ds-space-xs); text-decoration-thickness: var(--ds-stroke-thin); }
+.ds-root .ds-link { color: var(--ds-ink-accentText); border-radius: var(--ds-radius-xs); text-decoration: none; text-underline-offset: var(--ds-space-xs); text-decoration-thickness: var(--ds-stroke-thin); }
 .ds-root .ds-link[data-set-color="text"] { color: var(--ds-color-text); }
-.ds-root .ds-link[data-state="visited"] { color: var(--ds-color-textMuted); }
+.ds-root .ds-link[data-state="visited"] { color: var(--ds-ink-textMuted); }
 .ds-link[data-set-underline="always"], .ds-link[data-set-underline="pressed"]:is(:active, [data-touched], [data-state="pressed"]) { text-decoration-line: underline; }
-.ds-root .ds-link[data-emphasis="quiet"] { color: var(--ds-color-textMuted); text-decoration-line: none; }
+.ds-root .ds-link[data-emphasis="quiet"] { color: var(--ds-ink-textMuted); text-decoration-line: none; }
 .ds-link[data-placement="standalone"] { display: inline-flex; inline-size: fit-content; align-items: center; gap: var(--ds-space-xs); }
 /* In a sentence the hit area is the text itself, so it never covers the line above. */
 .ds-link[data-placement="inline"] { font-weight: var(--ds-link-weight, inherit); user-select: auto; }
@@ -101,7 +101,7 @@
 .ds-actionTile-picture { flex: none; align-self: stretch; inline-size: var(--ds-size-touch); min-block-size: var(--ds-size-touch); object-fit: cover; }
 .ds-actionTile[data-picture] > .ds-actionTile-words { padding-block: var(--ds-space-xs); }
 .ds-actionTile[data-picture] .ds-actionTile-label { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
-.ds-actionTile-caption { color: var(--ds-color-textMuted); }
+.ds-actionTile-caption { color: var(--ds-ink-textMuted); }
 .ds-actionTile[data-state="selected"] .ds-actionTile-caption { color: inherit; }
 .ds-root .ds-actionTile[data-state="selected"] { border-color: var(--ds-color-accentText); }
 .ds-actionTile[data-layout="stacked"] > .ds-actionTile-check { position: absolute; inset-block-start: var(--ds-space-md); inset-inline-end: var(--ds-space-md); }
