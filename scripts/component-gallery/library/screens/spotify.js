@@ -99,6 +99,8 @@
   });
 
   /* Four screens after the owner's pictures of the app, on the web only. */
+  /** The bar of these four screens: the app's shape, words of our own. */
+  const shelfTabs = (ctx, selected) => ctx.render("tabBar", { selected, items: [["home", "Home"], ["search", "Find"], ["library", "Shelf"], ["plus", "Make"]].map(([glyph, label]) => ({ glyph, label })) });
   /** The page and the Mini Player play the same thing, so their buttons change together. */
   const playBoth = (screen) => {
     const { ctx, el, state } = screen, { label, ...action } = playerAction({ playing: !state.playing });
@@ -116,23 +118,23 @@
   defineScreen({
     id: "refSpotifyMix",
     on: { Back: (screen) => screen.leave(), Play: playBoth, Pause: playBoth, ...openPlayer },
-    title: "Weekly mix",
+    title: "Evening mix",
     summary: "Made for Spotify, dark. A large title on a picture that reaches the top of the screen, tools and tracks.",
     render(ctx, view, state = {}) {
       const dark = ctx.inMode("dark"), over = (glyph, accessibilityLabel) => dark.render("iconButton", { emphasis: "secondary", glyph, accessibilityLabel });
       return screen(ctx, {
-        bottomBar: musicTabs(ctx, 0),
+        bottomBar: shelfTabs(ctx, 0),
         floating: player(ctx, state, 0),
         content: column(ctx, [
           // The library has no picture header: an Image, a shade and words over both. They stay dark in light mode, as the picture does.
           wide(ctx, dark.scope(`${dark.render("image", { source: LANTERNS_PICTURE, ratio: "square", accessibilityLabel: "Paper lanterns at night" })}<div>${split(dark, [over("arrowLeft", "Back")], [over("moreVertical", "More")])}${text(dark, "display", "Lamplight Mix")}</div>`, "screen-spotify-header")),
           group(ctx, [
-            text(ctx, "caption", "Quiet songs for the walk home, picked again each Thursday. Bring a coat.", "muted"),
+            text(ctx, "caption", "Quiet songs for the walk home. Bring a coat.", "muted"),
             row(ctx, [ctx.render("avatar", { size: "tiny", content: "icon", glyph: "music", accessibilityLabel: "" }), text(ctx, "label", "Picked for Robin", "muted")]),
             text(ctx, "caption", "1h 47m", "muted"),
           ]),
-          split(ctx, [inset("32px", ctx.render("image", { source: "sample:3", ratio: "tall", accessibilityLabel: "Preview" })), plain(ctx, "plusCircle", "Add"), plain(ctx, "download", "Download"), plain(ctx, "share", "Share")], [plain(ctx, "sliders", "Mix"), plain(ctx, "transfer", "Shuffle"), playButton(ctx, state)], { startGap: "none", endGap: "none" }),
-          tools(ctx, "Tools", [["Change", "edit"], ["Films", "play"], ["Pick", "list"], ["Copy", "copy"], ["Name", "note"]]),
+          split(ctx, [inset("32px", ctx.render("image", { source: "sample:3", ratio: "tall", accessibilityLabel: "Preview" })), plain(ctx, "plusCircle", "Add"), plain(ctx, "download", "Download"), plain(ctx, "share", "Share")], [plain(ctx, "sliders", "Sound"), plain(ctx, "transfer", "Shuffle"), playButton(ctx, state)], { startGap: "none", endGap: "none" }),
+          tools(ctx, "Tools", [["Longer", "plus"], ["Softer", "sliders"], ["Song words", "note"], ["Stop at ten", "clock"], ["Surprise me", "gift"]]),
           rows(ctx, [["Kettle Weather", "The Slow Lamps, Lark", "sample:5"], ["Harbour Hours", "Low Tide Club", "sample:3"], ["Fog Signal", "Paper Harbour", "sample:4"], ["Window", "Paper Harbour", "sample:1"], ["Last Ferry But One", "Fern and Fox", "sample:6"], ["Wet Boots", "Lanterns", "sample:2"]].map(song(ctx))),
         ]),
       });
@@ -150,7 +152,7 @@
     summary: "Made for Spotify, dark. One large cover, how far the song is and the buttons to play it.",
     render: (ctx, view, state = {}) => screen(ctx, {
       wash: tint(ctx, "#365C54", "#C4DAD3"),
-      topBar: ctx.render("topBar", { leadingContent: plain(ctx, "chevronDown", "Close the player", "compact"), title: "Rainy Kitchen", subtitle: "From your playlist", actions: [{ glyph: "moreVertical", label: "More" }] }),
+      topBar: ctx.render("topBar", { leadingContent: plain(ctx, "chevronDown", "Close the player", "compact"), title: "Rainy Kitchen", subtitle: "Side two, third song", actions: [{ glyph: "moreVertical", label: "More" }] }),
       content: blocks(ctx, [
         cover(ctx, LIGHTHOUSE_COVER, "Cover"),
         ctx.stack([
@@ -159,7 +161,7 @@
           `<div class="screen-spotify-transport">${plain(ctx, "transfer", "Shuffle")}${plain(ctx, "chevronLeft", "Previous")}${playButton(ctx, state)}${plain(ctx, "chevronRight", "Next")}${plain(ctx, "refresh", "Repeat")}</div>`,
           split(ctx, [plain(ctx, "devices", "Devices")], [plain(ctx, "share", "Share"), plain(ctx, "list", "Queue")], { glyphEdge: "both", endGap: "none" }),
         ], { gap: "md" }),
-        ctx.render("card", { emphasis: "raised", title: "Who is playing", body: "Four neighbours, one harmonium and a shed with good echo.", actions: [] }),
+        ctx.render("card", { emphasis: "raised", title: "Recorded in a shed", body: "Four neighbours, one harmonium and a roof that joins in when it rains.", actions: [] }),
       ]),
     }),
   });
@@ -175,36 +177,37 @@
       const moods = `<div class="screen-spotify-over-player">${ctx.render("iconButton", { emphasis: "primary", size: "compact", glyph: "close", accessibilityLabel: "Close the moods" })}${ctx.render("buttonGroup", { layout: "scroll", accessibilityLabel: "Moods", buttons: MOODS.map((label) => ({ label })) })}</div>`; // Chips let the list show through them; primary Buttons are solid in every style.
       return screen(ctx, {
         wash: tint(ctx, "#2C3F95", "#C9D1F7"),
-        topBar: ctx.render("topBar", { size: "large", leading: "back", title: "Songs to Keep", subtitle: "96 songs", actions: [] }),
-        bottomBar: musicTabs(ctx, 2),
+        topBar: ctx.render("topBar", { size: "large", leading: "back", title: "Kept for Winter", subtitle: "Six hours of music", actions: [] }),
+        bottomBar: shelfTabs(ctx, 2),
         floating: (state.moods === false ? "" : moods) + player(ctx, state, 0.94),
         content: column(ctx, [
           split(ctx, [plain(ctx, "download", "Download")], [plain(ctx, "transfer", "Shuffle"), playButton(ctx, state)], { glyphEdge: "start", endGap: "none" }),
-          tools(ctx, "Tools", [["Put in", "plus"], ["Moods", "sliders"], ["Films", "play"], ["Order", "chevronsUpDown"], ["Pick", "list"]], { selection: "multiple", selected: [1] }),
+          tools(ctx, "Show", [["Unheard", "bell"], ["By mood", "sliders"], ["Long ones", "clock"], ["Sung at home", "home"], ["With words", "note"]], { selection: "multiple", selected: [1] }),
           rows(ctx, [["Night Ferry", "Low Tide Club", "sample:6"], ["Kettle Weather", "The Slow Lamps", LIGHTHOUSE_COVER], ["Platform Nine", "THE LAST BUS", "sample:3"], ["Two Stops Early", "Fern and Fox", "sample:1"], ["Fog Signal", "Paper Harbour", "sample:4"], ["Small Brass", "Lanterns", "sample:5"], ["Harbour Hours", "Low Tide Club", "sample:2"], ["Wet Boots", "Lanterns", "sample:3"]].map(song(ctx))),
         ]),
       });
     },
   });
 
-  const HEART_COVER = drawing(64, 64, '<path fill="#4A5FD0" d="M0 0h64v64H0z"/><path fill="#B8C4F5" d="M0 64L64 0v64z"/><path fill="#fff" d="M32 46L19 33a8 8 0 0 1 13-10 8 8 0 0 1 13 10z"/>');
-  const createSheet = (ctx) => ctx.render("bottomSheet", { state: "open", framed: false, title: "Make something", actions: [], content: rows(ctx, [["Playlist", "Start with one song and see", "music"], ["Shared playlist", "Everyone in the kitchen can add", "users"], ["Long mix", "Songs that run into each other", "sliders"], ["Meeting place", "Where your taste and a friend's cross", "target"], ["Listening room", "The same song in two houses", "devices"]].map(([title, subtitle, glyph]) => ({ title, subtitle, pressable: true, lines: "two", leadingSlot: ctx.render("avatar", { size: "large", content: "icon", glyph, accessibilityLabel: "" }) }))) });
+  /** A jar of buttons, for what is kept. */
+  const JAR_COVER = drawing(64, 64, '<path fill="#E9C46A" d="M0 0h64v64H0z"/><path fill="#FFF6DD" d="M20 22h24q4 4 4 10v16q0 6-6 6H22q-6 0-6-6V32q0-6 4-10z"/><path fill="#7A4B2A" d="M19 14h26v7H19z"/><circle cx="25" cy="46" r="5" fill="#E4572E"/><circle cx="37" cy="47" r="5" fill="#2F6F62"/><circle cx="31" cy="38" r="5" fill="#5B4B8A"/>');
+  const createSheet = (ctx) => ctx.render("bottomSheet", { state: "open", framed: false, title: "Make something", actions: [], content: rows(ctx, [["Song diary", "One song a day and a line about why", "note"], ["Swap box", "Leave a song, take a song", "gift"], ["Road music", "As long as the drive, to the minute", "clock"], ["Letter in songs", "Six songs that say it for you", "mail"], ["Lullaby", "Gets quieter until it stops", "music"]].map(([title, subtitle, glyph]) => ({ title, subtitle, pressable: true, lines: "two", leadingSlot: ctx.render("avatar", { size: "large", content: "icon", glyph, accessibilityLabel: "" }) }))) });
   defineScreen({
     id: "refSpotifyCreate",
-    on: { Create: (screen) => screen.open("create") },
+    on: { Make: (screen) => screen.open("create") },
     overlays: { create: { draw: createSheet, light: true } },
     // The sheet is open from the start. live.js leaves such a one open whatever is tapped, so a tap beside it or on a row closes it here.
     resume: (screen) => { const sheet = screen.state.closed ? null : screen.el.querySelector(":scope > .ds-bottomSheet"); sheet?.addEventListener("click", (e) => { if (!e.target.closest(".ds-bottomSheet-head")) screen.close(); }); },
-    title: "Create menu",
-    summary: "Made for Spotify, dark. Five things to make, over the person's library.",
+    title: "Things to make",
+    summary: "Made for Spotify, dark. Five things to make, over the person's shelf.",
     render(ctx, view, state = {}) {
       const kept = ([title, subtitle, look]) => ({ title, subtitle, pressable: true, lines: "two", leadingSlot: look.initials ? ctx.render("avatar", { size: "large", accessibilityLabel: "", ...look }) : cover(ctx, look.source, "Cover") });
       return screen(ctx, {
-        topBar: ctx.render("topBar", { title: "Your Library", leadingContent: ctx.render("avatar", { size: "small", content: "image", source: "sample:5", initials: "RO", accessibilityLabel: "Robin" }), actions: [{ glyph: "download", label: "Downloads" }, { glyph: "search", label: "Search your library" }, { glyph: "plus", label: "Add" }], below: ctx.render("chips", { selection: "none", layout: "scroll", accessibilityLabel: "Show", items: ["Playlists", "Podcasts", "Albums", "Artists"].map((label) => ({ label })) }) }),
-        bottomBar: musicTabs(ctx, 2),
+        topBar: ctx.render("topBar", { title: "On the Shelf", leadingContent: ctx.render("avatar", { size: "small", content: "image", source: "sample:5", initials: "RO", accessibilityLabel: "Robin" }), actions: [{ glyph: "download", label: "Downloads" }, { glyph: "search", label: "Search the shelf" }, { glyph: "plus", label: "Add" }], below: ctx.render("chips", { selection: "none", layout: "scroll", accessibilityLabel: "Show", items: ["Evening", "With friends", "Long drives", "Unplayed"].map((label) => ({ label })) }) }),
+        bottomBar: shelfTabs(ctx, 2),
         content: group(ctx, [
-          split(ctx, [ctx.render("button", { size: "compact", emphasis: "tertiary", leadingIcon: "chevronsUpDown", label: "Newest first" })], [plain(ctx, "grid", "Show as a grid", "compact")], { glyphEdge: "end" }),
-          rows(ctx, [["Songs to Keep", "Playlist · Robin", { source: HEART_COVER }], ["Lanterns", "Artist", { initials: "L" }], ["Lamplight Mix", "Playlist · Picked for Robin", { source: LANTERNS_PICTURE }], ["Rainy Kitchen", "Playlist · Robin", { source: "sample:4" }], ["Harbour Hours", "Album · Low Tide Club", { source: "sample:3" }], ["Lark", "Artist", { content: "image", source: "sample:1", initials: "L" }], ["Slow Trains", "Playlist · Robin", { source: "sample:6" }], ["Paper Harbour", "Artist", { content: "image", source: "sample:5", initials: "PH" }], ["Fog Signal", "Single · Paper Harbour", { source: "sample:4" }]].map(kept)),
+          split(ctx, [ctx.render("button", { size: "compact", emphasis: "tertiary", leadingIcon: "chevronsUpDown", label: "By colour" })], [plain(ctx, "grid", "Show as a grid", "compact")], { glyphEdge: "end" }),
+          rows(ctx, [["Kept for Winter", "Six hours · Robin", { source: JAR_COVER }], ["Lanterns", "Four records", { initials: "L" }], ["Lamplight Mix", "Two hours · Quiet", { source: LANTERNS_PICTURE }], ["Rainy Kitchen", "One hour · Robin", { source: "sample:4" }], ["Harbour Hours", "Nine songs · Low Tide Club", { source: "sample:3" }], ["Lark", "Two records", { content: "image", source: "sample:1", initials: "L" }], ["Slow Trains", "Two hours · Robin", { source: "sample:6" }], ["Paper Harbour", "One record", { content: "image", source: "sample:5", initials: "PH" }], ["Fog Signal", "One song · Paper Harbour", { source: "sample:4" }]].map(kept)),
         ]),
       }, state.closed ? "" : createSheet(ctx));
     },

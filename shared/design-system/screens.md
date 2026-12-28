@@ -307,7 +307,7 @@ These screens do more than the tap notice; one that is not listed does not:
 | `refSpotifyHome` | The Mini Player's play button changes to `pause` and back; a tap on the strip itself shows the tap notice "Now playing · demo" |
 | `refSpotifyMix`, `refSpotifyLiked` | The play buttons of the page and of the Mini Player change to `pause` and back together; a tap on the strip itself shows the tap notice "Now playing · demo". On `refSpotifyLiked`, "Close the moods" removes the row of chips over the list |
 | `refSpotifyPlaying` | The play button changes to `pause` and back. "Saved" becomes "Save" and back |
-| `refSpotifyCreate` | The sheet is open from the start. A tap beside it closes it, and so does a row, with the tap notice. "Create" in the Tab Bar opens it again |
+| `refSpotifyCreate` | The sheet is open from the start. A tap beside it closes it, and so does a row, with the tap notice. "Make" in the Tab Bar opens it again |
 | `refRedditActivity` | "Not today" removes the question. "Hide more to read" folds the last section and becomes "Show more to read", and back |
 | `refLinearHome` | A row with rows under it opens and closes; any other shows the tap notice |
 | `refLinearIssue` | "Add a property" opens the Bottom Sheet of `refLinearProperties`; a tap outside closes it, and a tap on anything in it closes it and shows the tap notice |
@@ -416,23 +416,23 @@ Screen Scaffold, no top bar; the same Tab Bar with Home selected; the same Mini 
 4. Section Header "Fresh this Friday".
 5. Edge to Edge, `scroll`: Carousel, `peek`, items 164 units wide, Media Tiles with a caption and no title: `sample:3` "New songs from Fern and Fox and Lark"; `sample:4` "From artists you follow, plus picks for you"; `sample:2` "The week's quiet releases".
 
-### `refSpotifyMix`: Weekly mix
+### `refSpotifyMix`: Evening mix
 
-View in `spotify`, dark. Drawn on the web only. Follows the layout of a playlist made for the listener in the Spotify mobile app. The layout follows a picture of the app; the rows under the Mini Player are our own.
+View in `spotify`, dark. Drawn on the web only. Follows the layout of a list made for the listener in the Spotify mobile app. The layout follows a picture of the app; the rows under the Mini Player are our own.
 
-Screen Scaffold, no top bar, the Tab Bar of `refSpotifySearch` with Home selected, and its Mini Player with progress 0. Parts are `lg` apart.
+Screen Scaffold, no top bar, a Tab Bar (Home `home` selected, Find `search`, Shelf `library`, Make `plus`), and the Mini Player of `refSpotifySearch` with progress 0. Parts are `lg` apart.
 
 1. A picture header, which the library does not have. Edge to Edge, from the top edge of the screen and under the status bar: a drawing of our own (paper lanterns at night), ratio `square`, with a shade over its lower part that ends in `bg`. Over it, at the top, a Split Row with Icon Buttons secondary `arrowLeft` "Back" and `moreVertical` "More", and at its bottom Text display "Lamplight Mix". All of it draws in the style's dark mode, in light mode too.
-2. `sm` apart: Text caption muted "Quiet songs for the walk home, picked again each Thursday. Bring a coat."; a row with Avatar tiny, icon `music`, and Text label muted "Picked for Robin"; Text caption muted "1h 47m".
-3. Split Row, `startGap` and `endGap` `none`. Start: Image `sample:3`, ratio `tall`, 32 units wide, "Preview", then Icon Buttons tertiary `plusCircle` "Add", `download` "Download", `share` "Share". End: Icon Buttons tertiary `sliders` "Mix", `transfer` "Shuffle", and the play button of `refSpotify`.
-4. Edge to Edge, `scroll`: Chips, selection `none`, scrolling, each with a leading icon: "Change" `edit`, "Films" `play`, "Pick" `list`, "Copy" `copy`, "Name" `note`.
+2. `sm` apart: Text caption muted "Quiet songs for the walk home. Bring a coat."; a row with Avatar tiny, icon `music`, and Text label muted "Picked for Robin"; Text caption muted "1h 47m".
+3. Split Row, `startGap` and `endGap` `none`. Start: Image `sample:3`, ratio `tall`, 32 units wide, "Preview", then Icon Buttons tertiary `plusCircle` "Add", `download` "Download", `share` "Share". End: Icon Buttons tertiary `sliders` "Sound", `transfer` "Shuffle", and the play button of `refSpotify`.
+4. Edge to Edge, `scroll`: Chips, selection `none`, scrolling, each with a leading icon: "Longer" `plus`, "Softer" `sliders`, "Song words" `note`, "Stop at ten" `clock`, "Surprise me" `gift`.
 5. Plain List Group of List Items, two lines, each with a leading Image and a trailing Icon Button tertiary compact `moreVertical`: "Kettle Weather" / "The Slow Lamps, Lark" `sample:5`; "Harbour Hours" / "Low Tide Club" `sample:3`; "Fog Signal" / "Paper Harbour" `sample:4`; "Window" / "Paper Harbour" `sample:1`; "Last Ferry But One" / "Fern and Fox" `sample:6`; "Wet Boots" / "Lanterns" `sample:2`.
 
 ### `refSpotifyPlaying`: Now playing
 
-View in `spotify`, dark. Drawn on the web only. Follows the layout of the player in the Spotify mobile app. The layout follows a picture of the app, which shows only the title of the last card; its text is our own.
+View in `spotify`, dark. Drawn on the web only. Follows the layout of the player in the Spotify mobile app. The layout follows a picture of the app, which shows only the head of the last card.
 
-Screen Scaffold, `wash` `#365C54`, in light mode `#C4DAD3`, since words stand on it. Top Bar: Icon Button compact `chevronDown` "Close the player" in the leading place, title "Rainy Kitchen", subtitle "From your playlist", action `moreVertical` "More". No bottom bar. Parts are `xl` apart, the lines of part 2 `md`.
+Screen Scaffold, `wash` `#365C54`, in light mode `#C4DAD3`, since words stand on it. Top Bar: Icon Button compact `chevronDown` "Close the player" in the leading place, title "Rainy Kitchen", subtitle "Side two, third song", action `moreVertical` "More". No bottom bar. Parts are `xl` apart, the lines of part 2 `md`.
 
 1. Image, ratio `square`: a drawing of our own, a lighthouse before a low moon.
 2. Four lines:
@@ -440,28 +440,28 @@ Screen Scaffold, `wash` `#365C54`, in light mode `#C4DAD3`, since words stand on
    - Slider at 0 of 251, "Place in the song", with a Split Row right under it: Text caption muted "0:00" and "4:11".
    - Five Icon Buttons spread over the width: tertiary `transfer` "Shuffle", `chevronLeft` "Previous", the play button of `refSpotify`, `chevronRight` "Next", `refresh` "Repeat".
    - Split Row, `glyphEdge` `both`, `endGap` `none`, of Icon Buttons tertiary: `devices` "Devices"; `share` "Share", `list` "Queue".
-3. Card, emphasis `raised`, title "Who is playing", body "Four neighbours, one harmonium and a shed with good echo."
+3. Card, emphasis `raised`, title "Recorded in a shed", body "Four neighbours, one harmonium and a roof that joins in when it rains."
 
 ### `refSpotifyLiked`: Saved songs
 
-View in `spotify`, dark. Drawn on the web only. Follows the layout of the liked songs in the Spotify mobile app. The layout follows a picture of the app.
+View in `spotify`, dark. Drawn on the web only. Follows the layout of the page of saved songs in the Spotify mobile app. The layout follows a picture of the app.
 
-Screen Scaffold, `wash` `#2C3F95`, in light mode `#C9D1F7`. Top Bar, size `large`, leading `back`, title "Songs to Keep", subtitle "96 songs". The Tab Bar of `refSpotifySearch` with Your Library selected. In the floating slot its Mini Player with progress 0.94 and, `lg` above it, a row that runs to the end edge of the screen: Icon Button primary compact `close` "Close the moods" and a scrolling Button Group of primary Buttons "Drizzle", "Slow", "Brass Band", "Trains", "Kitchen". They are Buttons and not Chips because the list would show through Chips. Parts are `lg` apart.
+Screen Scaffold, `wash` `#2C3F95`, in light mode `#C9D1F7`. Top Bar, size `large`, leading `back`, title "Kept for Winter", subtitle "Six hours of music". The Tab Bar of `refSpotifyMix` with Shelf selected. In the floating slot the Mini Player of `refSpotifySearch` with progress 0.94 and, `lg` above it, a row that runs to the end edge of the screen: Icon Button primary compact `close` "Close the moods" and a scrolling Button Group of primary Buttons "Drizzle", "Slow", "Brass Band", "Trains", "Kitchen". They are Buttons and not Chips because the list would show through Chips. Parts are `lg` apart.
 
 1. Split Row, `glyphEdge` `start`, `endGap` `none`: Icon Button tertiary `download` "Download"; Icon Button tertiary `transfer` "Shuffle" and the play button of `refSpotify`.
-2. Edge to Edge, `scroll`: Chips, selection `multiple`, scrolling, each with a leading icon: "Put in" `plus`, "Moods" `sliders` selected, "Films" `play`, "Order" `chevronsUpDown`, "Pick" `list`.
+2. Edge to Edge, `scroll`: Chips, selection `multiple`, scrolling, each with a leading icon: "Unheard" `bell`, "By mood" `sliders` selected, "Long ones" `clock`, "Sung at home" `home`, "With words" `note`.
 3. Rows as on `refSpotifyMix`: "Night Ferry" / "Low Tide Club" `sample:6`; "Kettle Weather" / "The Slow Lamps", the drawing of `refSpotifyPlaying`; "Platform Nine" / "THE LAST BUS" `sample:3`; "Two Stops Early" / "Fern and Fox" `sample:1`; "Fog Signal" / "Paper Harbour" `sample:4`; "Small Brass" / "Lanterns" `sample:5`; "Harbour Hours" / "Low Tide Club" `sample:2`; "Wet Boots" / "Lanterns" `sample:3`.
 
-### `refSpotifyCreate`: Create menu
+### `refSpotifyCreate`: Things to make
 
-View in `spotify`, dark. Drawn on the web only. Follows the layout of the Create menu over the library in the Spotify mobile app. The layout follows a picture of the app; the rows of the library that the menu covers are our own.
+View in `spotify`, dark. Drawn on the web only. Follows the layout of the menu for making something, over the saved music, in the Spotify mobile app. The layout follows a picture of the app; the rows that the menu covers are our own.
 
-Screen Scaffold with Top Bar (Avatar small, picture `sample:5`, "Robin", in the leading place, title "Your Library", actions `download` "Downloads", `search` "Search your library", `plus` "Add", `below`: Chips, selection `none`, "Playlists", "Podcasts", "Albums", "Artists") and the Tab Bar of `refSpotifySearch` with Your Library selected. Parts are `sm` apart.
+Screen Scaffold with Top Bar (Avatar small, picture `sample:5`, "Robin", in the leading place, title "On the Shelf", actions `download` "Downloads", `search` "Search the shelf", `plus` "Add", `below`: Chips, selection `none`, "Evening", "With friends", "Long drives", "Unplayed") and the Tab Bar of `refSpotifyMix` with Shelf selected. Parts are `sm` apart.
 
-1. Split Row, `glyphEdge` `end`: Button tertiary compact `chevronsUpDown` "Newest first"; Icon Button tertiary compact `grid` "Show as a grid".
-2. Plain List Group of nine List Items, two lines, with a leading Image, or an Avatar large for an artist: "Songs to Keep", "Lanterns", "Lamplight Mix", "Rainy Kitchen", "Harbour Hours", "Lark", "Slow Trains", "Paper Harbour", "Fog Signal".
+1. Split Row, `glyphEdge` `end`: Button tertiary compact `chevronsUpDown` "By colour"; Icon Button tertiary compact `grid` "Show as a grid".
+2. Plain List Group of nine List Items, two lines, with a leading Image, or an Avatar large for an artist: "Kept for Winter", "Lanterns", "Lamplight Mix", "Rainy Kitchen", "Harbour Hours", "Lark", "Slow Trains", "Paper Harbour", "Fog Signal".
 
-Over it, open from the start, a Bottom Sheet, detent `content`, title "Make something", without actions. Its content is a plain List Group of List Items, two lines, each with a leading Avatar large with an icon: "Playlist" / "Start with one song and see" `music`; "Shared playlist" / "Everyone in the kitchen can add" `users`; "Long mix" / "Songs that run into each other" `sliders`; "Meeting place" / "Where your taste and a friend's cross" `target`; "Listening room" / "The same song in two houses" `devices`.
+Over it, open from the start, a Bottom Sheet, detent `content`, title "Make something", without actions. Its content is a plain List Group of List Items, two lines, each with a leading Avatar large with an icon: "Song diary" / "One song a day and a line about why" `note`; "Swap box" / "Leave a song, take a song" `gift`; "Road music" / "As long as the drive, to the minute" `clock`; "Letter in songs" / "Six songs that say it for you" `mail`; "Lullaby" / "Gets quieter until it stops" `music`.
 
 ### `refLinearReviews`: Reviews
 
