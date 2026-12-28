@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.actions.BarLabels
 import dev.opencode.designsystem.components.actions.DSIconButtonEmphasis
 import dev.opencode.designsystem.components.actions.LocalDSOnBar
+import dev.opencode.designsystem.components.data.DSBadgePlace
 import dev.opencode.designsystem.components.feedback.DSStatusLabelTone
 import dev.opencode.designsystem.components.feedback.StatusDot
 import dev.opencode.designsystem.components.feedback.ink
@@ -79,7 +80,7 @@ enum class DSTopBarLeading { none, back, close, menu }
  *
  * A [leadingLook] that the style defines draws the button of [leading] as the [leadingEmphasis] and that look say, as the look of a [DSBarAction]
  * does. [leadingContent] replaces that button. Always pass a [leadingLabel] with that button: it is what a screen
- * reader says for it; it can be an Avatar or a compact Button. [actions] are icon buttons and Buttons with a label. When they
+ * reader says for it; it can be an Avatar or a compact Button. [leadingBadge] is a `DSBadge` on the corner of that button. [actions] are icon buttons and Buttons with a label. When they
  * do not fit on one line, Buttons with a glyph drop their label, and then the last go on a line of their own. [actionsContent] replaces [actions], for something other than icon buttons. Without a [title] the
  * bar holds only its buttons; give the page a heading of its own. [status] is the state of what the page is about: its dot
  * stands before the title, which takes its colour and, in the row, a second line before it is cut short. [search] is a
@@ -103,6 +104,8 @@ fun DSTopBar(
     scrolled: Boolean = false,
     search: (@Composable () -> Unit)? = null,
     below: (@Composable () -> Unit)? = null,
+    leadingBadge: (@Composable () -> Unit)? = null,
+    leadingBadgePlace: DSBadgePlace = DSBadgePlace.top,
     leadingEmphasis: DSIconButtonEmphasis = DSIconButtonEmphasis.tertiary,
     leadingLook: DSIconButtonLook? = null,
     look: DSTopBarLook? = null,
@@ -146,14 +149,16 @@ fun DSTopBar(
     val button =
         glyph?.let {
             DSBarAction(
-                it,
-                leadingLabel.orEmpty(),
-                leadingEmphasis,
+                glyph = it,
+                label = leadingLabel.orEmpty(),
+                emphasis = leadingEmphasis,
                 look = leadingLook,
                 anchor =
                     header ?: { inside ->
                         inside()
                     },
+                badgeContent = leadingBadge,
+                badgePlace = leadingBadgePlace,
                 onClick = onLeading,
             )
         }

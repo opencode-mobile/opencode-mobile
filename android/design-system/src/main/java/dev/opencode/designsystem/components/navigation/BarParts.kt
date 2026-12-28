@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.actions.BarLabels
 import dev.opencode.designsystem.components.actions.BarSpot
+import dev.opencode.designsystem.components.actions.ButtonBadge
 import dev.opencode.designsystem.components.actions.DSButton
 import dev.opencode.designsystem.components.actions.DSButtonEmphasis
 import dev.opencode.designsystem.components.actions.DSButtonSize
@@ -39,6 +40,7 @@ import dev.opencode.designsystem.components.actions.LocalDSBarSpot
 import dev.opencode.designsystem.components.actions.LocalDSOnBar
 import dev.opencode.designsystem.components.actions.SizedIconButton
 import dev.opencode.designsystem.components.data.DSBadge
+import dev.opencode.designsystem.components.data.DSBadgePlace
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSFillMaterial
@@ -79,7 +81,8 @@ class DSBarButton(
 
 /**
  * One icon action in a Top Bar, Toolbar or Floating Dock. [label] is what a screen reader says; let it name what a
- * [badge] stands for, since the dot itself is not read. With a [look] that the style defines, a Top Bar draws the button as its
+ * [badge] stands for, since the dot itself is not read. [badgeContent] is a `DSBadge` in place of that dot, a count or a glyph, which
+ * is read when it has a label of its own, on the end corner at [badgePlace]. With a [look] that the style defines, a Top Bar draws the button as its
  * [emphasis] and that look say and not as its other actions: a `tertiary` one is bare and a `secondary` one has its own disc. [anchor] wraps the button, to hang a `DSMenu` or a `DSTooltip`
  * on it.
  */
@@ -91,6 +94,8 @@ class DSBarAction(
     val badge: Boolean = false,
     val look: DSIconButtonLook? = null,
     val anchor: @Composable (button: @Composable () -> Unit) -> Unit = { button -> button() },
+    val badgeContent: (@Composable () -> Unit)? = null,
+    val badgePlace: DSBadgePlace = DSBadgePlace.top,
     val onClick: () -> Unit,
 ) : DSBarItem
 
@@ -247,6 +252,8 @@ internal fun BarActionButton(
                         emphasis = action.emphasis,
                         enabled = action.enabled,
                         look = action.look,
+                        badge = action.badgeContent,
+                        badgePlace = action.badgePlace,
                         side = look.side,
                     )
                 }
@@ -259,20 +266,36 @@ internal fun BarActionButton(
                     emphasis = action.emphasis,
                     size = DSIconButtonSize.compact,
                     enabled = action.enabled,
+                    badge = action.badgeContent,
+                    badgePlace = action.badgePlace,
                 )
             } else {
+                val fill = if (inCapsule) capsuleFill(action.emphasis) else circleFill(action.emphasis, look.stroke)
                 IconButtonFrame(
                     accessibilityLabel = action.label,
                     onClick = action.onClick,
-                    fill = if (inCapsule) capsuleFill(action.emphasis) else circleFill(action.emphasis, look.stroke),
+                    fill = if (action.badgeContent == null) fill else fill.copy(borderWidth = 0.dp),
                     shape = dsShape(DSTheme.shape.full),
                     side = look.side,
                     elevation = DSTheme.elevation.none,
                     press = rememberDSPress(enabled = action.enabled),
                     insetFocus = inCapsule,
-                ) { DSGlyphMark(action.glyph, glyphSize) }
+                ) {
+                    DSGlyphMark(action.glyph, glyphSize)
+                    action.badgeContent?.let {
+                        ButtonBadge(
+                            fill,
+                            DSTheme.shape.full,
+                            look.side,
+                            glyphSize,
+                            action.badgePlace,
+                            inCapsule,
+                            it,
+                        )
+                    }
+                }
             }
-            if (action.badge) DSBadge(Modifier.onGlyphCorner(glyphSize))
+            if (action.badge && action.badgeContent == null) DSBadge(Modifier.onGlyphCorner(glyphSize))
         }
     }
 }
@@ -298,7 +321,7 @@ internal fun circleFill(
 /**
  * Puts a badge over the upper end corner of the glyph of [glyphSize] in the middle of the parent Box: on the corner itself,
  * or further [inside], where a count and anything on a Tab Bar goes. It takes no space of its own.
- * It stands [down] from there.
+ * It stands [down] from there. One that is [inside] stays within the room the parent has: a wide count moves in over its glyph.
  */
 @Composable
 internal fun Modifier.onGlyphCorner(
@@ -309,9 +332,10 @@ internal fun Modifier.onGlyphCorner(
     val over = DSTheme.space.xs
     val start = if (inside) glyphSize / 4 else glyphSize / 2 - over
     val bottom = if (inside) glyphSize / 10 else over - glyphSize / 2
-    return layout { measurable, _ ->
+    return layout { measurable, constraints ->
         val badge = measurable.measure(Constraints())
-        layout(0, 0) { badge.placeRelative(start.roundToPx(), (bottom + down).roundToPx() - badge.height) }
+        val most = if (inside && constraints.hasBoundedWidth) constraints.maxWidth / 2 + over.roundToPx() - badge.width else Int.MAX_VALUE
+        layout(0, 0) { badge.placeRelative(minOf(start.roundToPx(), most), (bottom + down).roundToPx() - badge.height) }
     }
 }
 

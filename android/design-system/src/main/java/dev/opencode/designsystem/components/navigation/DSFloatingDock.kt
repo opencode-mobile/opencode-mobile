@@ -10,6 +10,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import dev.opencode.designsystem.components.actions.ButtonBadge
 import dev.opencode.designsystem.components.actions.DSIconButtonEmphasis
 import dev.opencode.designsystem.components.actions.iconButtonFill
 import dev.opencode.designsystem.components.data.DSBadge
@@ -71,20 +73,23 @@ private fun DockButton(
     val button = @Composable {
         DSPressable(
             onClick = action.onClick,
-            fill = fill,
+            fill = if (action.badgeContent == null) fill else fill.copy(borderWidth = 0.dp),
             shape = style.shape("radius"),
             modifier = Modifier.semantics { contentDescription = action.label },
             press = rememberDSPress(enabled = action.enabled),
         ) {
             Box(Modifier.size(style.size("sizeCompact")), contentAlignment = Alignment.Center) {
                 DSGlyphMark(action.glyph, DSTheme.size.iconSm)
+                action.badgeContent?.let {
+                    ButtonBadge(fill, style.radius("radius"), style.size("sizeCompact"), DSTheme.size.iconSm, action.badgePlace, badge = it)
+                }
             }
         }
     }
     action.anchor {
         Box(contentAlignment = Alignment.Center) {
             button()
-            if (action.badge) DSBadge(Modifier.onGlyphCorner(DSTheme.size.iconSm))
+            if (action.badge && action.badgeContent == null) DSBadge(Modifier.onGlyphCorner(DSTheme.size.iconSm))
         }
     }
 }

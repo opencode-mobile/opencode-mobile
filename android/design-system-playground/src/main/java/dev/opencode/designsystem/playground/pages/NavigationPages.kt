@@ -23,6 +23,9 @@ import dev.opencode.designsystem.components.actions.DSButtonSize
 import dev.opencode.designsystem.components.actions.DSFloatingActionButton
 import dev.opencode.designsystem.components.actions.DSIconButtonEmphasis
 import dev.opencode.designsystem.components.data.DSBadge
+import dev.opencode.designsystem.components.data.DSBadgeKind
+import dev.opencode.designsystem.components.data.DSBadgePlace
+import dev.opencode.designsystem.components.data.DSBadgeTone
 import dev.opencode.designsystem.components.feedback.DSStatusLabel
 import dev.opencode.designsystem.components.feedback.DSStatusLabelTone
 import dev.opencode.designsystem.components.inputs.DSChip
@@ -216,6 +219,23 @@ private fun SearchTopBar(
 }
 
 @Composable
+private fun BadgedBar() {
+    val count: @Composable () -> Unit = { DSBadge(kind = DSBadgeKind.count, count = 120, accessibilityLabel = "120 new") }
+    DSTopBar(
+        "Trips",
+        leading = DSTopBarLeading.menu,
+        leadingLabel = "Menu",
+        actions =
+            listOf(
+                DSBarAction(DSGlyph.bell, "News", badgeContent = count) {},
+                DSBarAction(DSGlyph.heart, "Favourites", badgeContent = count, badgePlace = DSBadgePlace.bottom) {},
+                DSBarAction(DSGlyph.share, "Share") {},
+            ),
+        leadingBadge = { DSBadge(accessibilityLabel = "New places") },
+    )
+}
+
+@Composable
 private fun TopBars() {
     Block("subtitle") {
         WideSpecimen("with a back button") {
@@ -229,6 +249,19 @@ private fun TopBars() {
                 actions = barActions,
             )
         }
+    }
+    Block("badge") {
+        WideSpecimen("a dot on the leading button") {
+            DSTopBar(
+                "Weekend trip",
+                leading = DSTopBarLeading.menu,
+                leadingLabel = "Menu",
+                actions = barActions,
+                leadingBadge = { DSBadge(tone = DSBadgeTone.accent, accessibilityLabel = "New places") },
+            )
+        }
+        SettingSection("topBar", "actionGroup", with = mapOf("actionFill" to "tonal")) { BadgedBar() }
+        SettingSection("topBar", "actionFill", with = mapOf("actionGroup" to "separate")) { BadgedBar() }
     }
     Block("one action with a look among tonal ones") {
         SettingSection("topBar", "actionGroup", with = mapOf("actionFill" to "tonal")) {
@@ -547,6 +580,9 @@ private fun DottedTabBar() =
             val items = places.toMutableList()
             items[2] = DSTabBarItem(DSGlyph.calendar, "Plans", accessibilityLabel = "Plans, new", dot = true)
             DSTabBar(items, selected, { selected = it })
+        }
+        WideSpecimen("99+ on every item") {
+            DSTabBar(places.map { DSTabBarItem(it.glyph, it.label, badge = 120) }, selected = 1, onSelect = {})
         }
     }
 

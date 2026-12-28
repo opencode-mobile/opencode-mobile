@@ -58,6 +58,7 @@ import dev.opencode.designsystem.spec.DSIconButtonLook
 import dev.opencode.designsystem.spec.DSPressStyle
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
+import dev.opencode.designsystem.theme.dsShape
 
 enum class DSIconButtonEmphasis { primary, secondary, tertiary, danger }
 
@@ -100,7 +101,7 @@ fun DSIconButton(
             modifier = modifier,
         ) { fill, side ->
             IconButtonMark(glyph, glyphSize, size, loading, glyphFill)
-            badge?.let { ButtonBadge(style, fill, side, glyphSize, badgePlace, it) }
+            badge?.let { ButtonBadge(fill, style.radius("radius"), side, glyphSize, badgePlace, badge = it) }
         }
         return
     }
@@ -166,7 +167,7 @@ internal fun SizedIconButton(
         insetFocus = spot?.isField == true,
     ) {
         IconButtonMark(glyph, glyphSize, size, loading, glyphFill)
-        badge?.let { ButtonBadge(style, fill, side, glyphSize, badgePlace, it) }
+        badge?.let { ButtonBadge(fill, style.radius("radius"), side, glyphSize, badgePlace, badge = it) }
     }
 }
 
@@ -208,22 +209,32 @@ private fun DSIconButtonSize.glyph(): Dp =
         DSIconButtonSize.large -> DSTheme.size.iconLg
     }
 
-/** The [badge] on the edge of the shape, or on the corner of the glyph where there is none, inside the button's own target. */
+/**
+ * The [badge] on the edge of the shape, or on the corner of the glyph where there is none, inside the button's own target. In a bar the
+ * targets of two buttons meet halfway between them, and one [inCell] of a capsule touches the next.
+ */
 @Composable
-private fun BoxScope.ButtonBadge(
-    style: DSComponentStyle,
+internal fun BoxScope.ButtonBadge(
     fill: DSFill,
+    radius: Dp,
     side: Dp,
     glyphSize: Dp,
     place: DSBadgePlace,
+    inCell: Boolean = false,
     badge: @Composable () -> Unit,
 ) {
     // A container draws its border over what is in it. This one is under the badge.
-    if (fill.borderWidth > 0.dp) Spacer(Modifier.matchParentSize().border(fill.borderWidth, fill.border, style.shape("radius")))
+    if (fill.borderWidth > 0.dp) Spacer(Modifier.matchParentSize().border(fill.borderWidth, fill.border, dsShape(radius)))
     if (!fill.isBare) {
-        CornerBadge(place, side, cornerInset(side, style.radius("radius")), badge = badge)
+        CornerBadge(place, side, cornerInset(side, radius), badge = badge)
     } else {
-        val past = ((DSTheme.size.touch - side) / 2).coerceAtLeast(0.dp)
+        val inBar = LocalDSOnBar.current || LocalDSBarSpot.current?.isField == false
+        val past =
+            when {
+                inCell -> 0.dp
+                inBar -> DSTheme.space.xs / 2
+                else -> ((DSTheme.size.touch - side) / 2).coerceAtLeast(0.dp)
+            }
         CornerBadge(place, side, (side - glyphSize) / 2 / side, past, badge)
     }
 }
