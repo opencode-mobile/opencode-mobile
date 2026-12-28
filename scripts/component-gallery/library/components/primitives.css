@@ -4,6 +4,7 @@
 .ds-text { display: block; min-width: 0; overflow-wrap: anywhere; }
 .ds-icon { display: inline-flex; }
 :is(.ds-text, .ds-icon)[data-tone="default"] { color: var(--ds-color-text); }
+.ds-text[data-tone="soft"] { color: var(--ds-ink-textSoft); }
 :is(.ds-text, .ds-icon)[data-tone="muted"] { color: var(--ds-ink-textMuted); }
 :is(.ds-text, .ds-icon)[data-tone="subtle"] { color: var(--ds-ink-textSubtle); }
 :is(.ds-text, .ds-icon)[data-tone="accent"] { color: var(--ds-ink-accentText); }

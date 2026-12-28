@@ -13,12 +13,12 @@
   /** Colours of a control's "on" look as --ds-on-*, so CSS can switch to them when the native input is checked. */
   function onVars(ctx, tone, fill = "solid", stroke = "none") {
     const f = resolveFill(ctx.style, fill, tone, stroke);
-    return `--ds-on-bg:${f.bg};--ds-on-fg:${f.fg};--ds-on-line:${f.line};--ds-on-stroke:var(--ds-stroke-${f.stroke});--ds-on-ink:var(--ds-color-${{ accent: "accentText", neutral: "text" }[tone] ?? tone})`;
+    return `--ds-on-bg:${f.bg};--ds-on-fg:${f.fg};--ds-on-line:${f.line};--ds-on-stroke:var(--ds-stroke-${f.stroke});--ds-on-ink:var(--ds-color-${{ accent: "accentText", selection: "accentText", neutral: "text" }[tone] ?? tone})`;
   }
 
   /** Chips' settings as a look and as --ds-on-*. Select's chip shape uses them too. `ghost` and `neutral` have no edge, but keep its room, so choosing a chip moves nothing. */
   const chipLook = (ctx, options) => { const s = ctx.settings("chips"); return ctx.look({ class: `ds-chip ${s.fill === "ghost" ? "ds-chip-ghost" : ""} ${options.class ?? ""}`.trim(), fill: s.fill, stroke: s.stroke, radius: s.radius, press: true, text: options.text }); };
-  const chipOnVars = (ctx) => { const s = ctx.settings("chips"); return s.selectedFill === "neutral" ? `${onVars(ctx, "neutral", "sunken", s.stroke)};--ds-on-line:transparent` : onVars(ctx, "accent", s.selectedFill, s.stroke); };
+  const chipOnVars = (ctx) => { const s = ctx.settings("chips"); return s.selectedFill === "neutral" ? `${onVars(ctx, "neutral", "sunken", s.stroke)};--ds-on-line:transparent` : onVars(ctx, s.selectedFill === "solid" ? "selection" : "accent", s.selectedFill, s.stroke); };
 
   /* ---------- Fields: Text Input, Text Area, Search Field, Select ---------- */
   const SAMPLES = {
@@ -287,7 +287,7 @@
     wide: true,
     sample: { items: [{ label: "Quiet", leadingIcon: "moon" }, { label: "Near water" }, { label: "Garden", leadingIcon: "sun" }, { label: "Workshop" }, { label: "Late" }], accessibilityLabel: "Filters" },
     compare: [{ selection: "multiple", layout: "wrap" }],
-    settings: [{ key: "fill" }, { key: "selectedFill" }, { key: "heightMini", props: { size: "mini" } }, { key: "leadingGap", values: ["xs", "md", "xl"], props: { leading: true } }],
+    settings: [{ key: "fill" }, { key: "selectedFill" }, { key: "heightMini", props: { size: "mini" } }, { key: "leadingGap", values: ["xs", "md", "xl"], props: { leading: true } }, { key: "glyphSize" }, { key: "glyphGap", values: ["xs", "sm", "md"] }],
     extra: [{ title: "mini, two lines", items: [{ label: "", props: { size: "mini", layout: "wrap", selection: "multiple", items: ["Quiet", "Near water", "Garden", "Workshop", "Late", "With a boat", "Under trees", "For four", "By the station", "Old stones"].map((label, i) => ({ label, ...(i % 3 ? {} : { leadingIcon: "check" }) })) } }] }, { title: "leading", items: [{ label: "scroll", props: { leading: true } }, { label: "wrap", props: { layout: "wrap", leading: true } }] }],
     // `items` are { label, leadingIcon }, `selected` their indexes. `leading` is HTML that stands before the first chip; `true` draws a sample. The state belongs to the first chip.
     render(p, ctx) {

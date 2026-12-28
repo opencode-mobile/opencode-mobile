@@ -7,7 +7,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 import { screenErrors } from "./screens.mjs";
-import { FALLBACK, GLASS, contrast, faintLines, faintWords, refusedGlass, shown, unreadableGlass } from "./contrast.mjs";
+import { FALLBACK, GLASS, TEXT_FALLBACK, contrast, faintLines, faintWords, refusedGlass, shown, unreadableGlass } from "./contrast.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const source = join(root, "shared", "design-system");
@@ -80,6 +80,7 @@ function check() {
   const types = catalog.settingTypes;
   const groups = new Set(catalog.groups.map((g) => g.id));
   if (JSON.stringify(catalog.colorFallback) !== JSON.stringify(FALLBACK)) errors.push("catalog: colorFallback is not FALLBACK in contrast.mjs");
+  if (JSON.stringify(catalog.textFallback) !== JSON.stringify(TEXT_FALLBACK)) errors.push("catalog: textFallback is not TEXT_FALLBACK in contrast.mjs");
   const byId = new Map();
   for (const c of catalog.components) {
     if (byId.has(c.id)) errors.push(`catalog: ${c.id} listed twice`);
@@ -141,6 +142,7 @@ function check() {
     }
     for (const role of types.text) {
       const t = style.typography?.[role];
+      if (!t && role in catalog.textFallback) continue;
       if (!t) at(`typography lacks ${role}`);
       else {
         for (const key of TYPE_KEYS) if (t[key] === undefined) at(`typography ${role} lacks ${key}`);

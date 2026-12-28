@@ -5,10 +5,26 @@ enum CatalogPending {
     static let components: Set<String> = [
     ]
     static let options: Set<String> = [
+        "text.tone: soft",
+        "screenScaffold.washReach: regular",
+        "screenScaffold.washReach: short",
+        "screenScaffold.washReach: page",
     ]
     static let content: Set<String> = [
+        "miniPlayer.tint",
+        "mediaHeader.tint",
     ]
     static let settings: Set<String> = [
+        "mediaHeader.actionGlyph",
+        "chips.glyphSize",
+        "chips.glyphGap",
+        "listItem.textGap",
+        "topBar.textGap",
+        "topBar.subtitleColor",
+        "topBar.actionGap",
+        "topBar.leadingGap",
+        "iconButton.secondaryStrength",
+        "tabBar.height",
     ]
     /// New words of a setting that is read already.
     static let settingValues: Set<String> = [

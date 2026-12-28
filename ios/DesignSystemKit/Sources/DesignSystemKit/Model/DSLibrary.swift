@@ -29,6 +29,7 @@ public final class DSLibrary: Sendable {
         var catalog = try read(DSCatalog.self, "catalog.json")
         try catalog.restoreOrder(from: Data(contentsOf: folder.appending(path: "catalog.json")))
         decoder.userInfo[.colorFallback] = catalog.colorFallback
+        decoder.userInfo[.textFallback] = catalog.textFallback
         let manifest = try read(Manifest.self, "styles/manifest.json")
         let styles = try manifest.styles.map { try read(DSStyle.self, "styles/\($0).json") }
         guard let defaultStyle = styles.first(where: { $0.id == manifest.default }) ?? styles.first else {

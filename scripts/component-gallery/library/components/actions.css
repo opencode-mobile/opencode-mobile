@@ -30,6 +30,8 @@
 
 /* With its label below, the button holds the shape and the label, and only the shape shows the press tint and the focus ring. */
 .ds-iconButton[data-label="below"] { --side: var(--ds-iconButton-sizeLabelled); display: inline-flex; flex-direction: column; align-items: center; gap: var(--ds-iconButton-labelGap); width: auto; height: auto; min-inline-size: 0; max-inline-size: 100%; background-size: 0 0; }
+/* On a picture: what is behind shows through. What floats over a page that scrolls stays whole. */
+.ds-root .ds-iconButton[data-set-secondary-strength="half"][data-emphasis="secondary"]:not(.ds-screenScaffold-floats *, .ds-glass *) { background-color: color-mix(in srgb, var(--ds-box-bg) 50%, transparent); }
 .ds-iconButton[data-size="compact"] { --side: var(--ds-iconButton-sizeCompact); }
 .ds-iconButton[data-size="mini"] { --side: var(--ds-iconButton-sizeMini); }
 .ds-iconButton[data-size="match"] { --side: var(--ds-button-height); }

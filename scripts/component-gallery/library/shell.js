@@ -394,7 +394,7 @@
   function washStatus(scaffold, strip, { colors }) {
     const wash = scaffold.querySelector(":scope > .ds-screenScaffold-wash");
     if (!wash) return;
-    const content = scaffold.querySelector(".ds-screenScaffold-content"), colour = wash.style.getPropertyValue("--wash"), height = parseFloat(wash.style.height);
+    const content = scaffold.querySelector(".ds-screenScaffold-content"), colour = wash.style.getPropertyValue("--wash"), height = wash.offsetHeight || parseFloat(wash.style.height);
     const draw = () => {
       const top = content.scrollTop, under = mix(colour, colors.bg, Math.max(0, 1 - (top + 27) / height));
       strip.style.background = `linear-gradient(${colour}, transparent) 0 ${-top}px / 100% ${height}px no-repeat, ${colors.bg}`;

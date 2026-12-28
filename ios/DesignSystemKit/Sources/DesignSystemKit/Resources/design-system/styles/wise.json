@@ -168,7 +168,7 @@
     "menu": { "radius": "md", "stroke": "none", "elevation": "high", "itemHeight": "touch", "text": "body" },
     "popover": { "radius": "md", "stroke": "none", "elevation": "high", "arrow": "true", "pad": "lg" },
     "tooltip": { "radius": "sm", "fill": "inverse", "stroke": "none", "text": "caption" },
-    "mediaHeader": { "pageRadius": "xl", "subtitleText": "bodyStrong", "titleAlign": "center", "subtitlePlace": "above" },
+    "mediaHeader": { "pageRadius": "xl", "subtitleText": "bodyStrong", "titleAlign": "center", "subtitlePlace": "above", "actionGlyph": "iconLg" },
     "screenScaffold": { "padX": "screen", "fill": "bg" },
     "flowLayout": { "gap": "sm" },
     "grid": { "gap": "sm" },

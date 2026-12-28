@@ -89,7 +89,7 @@ internal class DSStyleFile(
             name = name,
             blurb = blurb,
             themes = themes.map { DSColorTheme(it.id, it.name, colors(it.light, catalog), colors(it.dark, catalog)) },
-            type = DSTypography(typography.mapValues { (_, role) -> role.toRole() }),
+            type = DSTypography(complete(typography, catalog.textFallback).mapValues { (_, role) -> role.toRole() }),
             shape = DSShapes(shape.mapValues { it.value.dp }),
             space = DSSpacing(spacing.mapValues { it.value.dp }),
             size = DSSizes(size.mapValues { it.value.dp }),
@@ -116,10 +116,13 @@ internal class DSStyleFile(
     private fun colors(
         roles: Map<String, String>,
         catalog: DSCatalog,
-    ): DSColors {
-        val left = catalog.colorFallback.filter { (role, other) -> role !in roles && other in roles }.mapValues { roles.getValue(it.value) }
-        return DSColors((roles + left).mapValues { parseColor(it.value) })
-    }
+    ): DSColors = DSColors(complete(roles, catalog.colorFallback).mapValues { parseColor(it.value) })
+
+    /** [roles], and for each one left out the one that stands in for it. */
+    private fun <T : Any> complete(
+        roles: Map<String, T>,
+        fallback: Map<String, String>,
+    ): Map<String, T> = roles + fallback.filter { (role, other) -> role !in roles && other in roles }.mapValues { roles.getValue(it.value) }
 
     private fun TypeRole.toRole() =
         DSTypeRole(

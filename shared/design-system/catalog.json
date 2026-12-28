@@ -7,10 +7,11 @@
     "material": ["solid", "glass"],
     "space": ["none", "xxs", "xs", "sm", "md", "lg", "xl", "xxl", "screen"],
     "size": ["controlSm", "controlMd", "controlLg", "touch", "row", "iconSm", "iconMd", "iconLg"],
-    "text": ["display", "title", "heading", "body", "bodyStrong", "label", "labelSmall", "caption", "overline", "code"],
-    "color": ["bg", "bgSubtle", "surface", "surfaceRaised", "surfaceSunken", "surfaceInverse", "text", "textMuted", "textSubtle", "textDisabled", "textInverse", "border", "borderStrong", "borderControl", "primary", "onPrimary", "accent", "onAccent", "accentSoft", "onAccentSoft", "accentText", "success", "onSuccess", "successSoft", "warning", "onWarning", "warningSoft", "danger", "dangerText", "onDanger", "dangerSoft", "info", "onInfo", "infoSoft", "focus", "scrim", "shadow", "overlay"]
+    "text": ["displayLarge", "display", "figure", "title", "heading", "body", "bodyTight", "bodyStrong", "label", "labelSmall", "caption", "micro", "overline", "code"],
+    "color": ["bg", "bgSubtle", "bgDeep", "surface", "surfaceRaised", "surfaceSunken", "surfaceInverse", "text", "textSoft", "textMuted", "textSubtle", "textDisabled", "textInverse", "border", "borderStrong", "borderControl", "primary", "onPrimary", "accent", "onAccent", "accentSoft", "onAccentSoft", "accentText", "selection", "onSelection", "success", "onSuccess", "successSoft", "warning", "onWarning", "warningSoft", "danger", "dangerText", "onDanger", "dangerSoft", "info", "onInfo", "infoSoft", "focus", "scrim", "shadow", "overlay"]
   },
-  "colorFallback": { "borderControl": "borderStrong", "dangerText": "danger" },
+  "colorFallback": { "borderControl": "borderStrong", "dangerText": "danger", "bgDeep": "bgSubtle", "textSoft": "text", "selection": "accent", "onSelection": "onAccent" },
+  "textFallback": { "displayLarge": "display", "figure": "title", "bodyTight": "body", "micro": "labelSmall" },
   "groups": [
     { "id": "primitives", "title": "Primitives", "hint": "The parts every other component is made of" },
     { "id": "actions", "title": "Actions", "hint": "Things you press to do something" },
@@ -25,7 +26,7 @@
   "components": [
     { "id": "text", "title": "Text", "group": "primitives", "wave": 1,
       "summary": "A run of text in one typography role.",
-      "variants": { "role": ["display", "title", "heading", "body", "bodyStrong", "label", "labelSmall", "caption", "overline", "code"], "tone": ["default", "muted", "subtle", "accent", "danger", "inverse"] },
+      "variants": { "role": ["display", "title", "heading", "body", "bodyStrong", "label", "labelSmall", "caption", "overline", "code", "displayLarge", "figure", "bodyTight", "micro"], "tone": ["default", "muted", "subtle", "accent", "danger", "inverse", "soft"] },
       "states": ["enabled", "disabled"],
       "content": ["text"],
       "style": {} },
@@ -152,7 +153,8 @@
         "tertiaryColor": { "options": ["text", "textMuted", "accent"], "default": "text", "note": "The glyph of a `tertiary` button that stands on the page" },
         "stroke": { "type": "stroke", "default": "thin" },
         "elevation": { "type": "elevation", "default": "none" },
-        "sizeMini": { "type": "size", "default": "iconLg", "note": "`size: mini`. `match` is as tall as a regular Button, `large` is 64 units" }
+        "sizeMini": { "type": "size", "default": "iconLg", "note": "`size: mini`. `match` is as tall as a regular Button, `large` is 64 units" },
+        "secondaryStrength": { "options": ["full", "half"], "default": "full", "note": "`half` lets what is behind through the fill of a `secondary` button: for a look on pictures" }
       } },
     { "id": "buttonGroup", "title": "Button Group", "group": "actions", "wave": 2,
       "summary": "Buttons that belong together.",
@@ -387,7 +389,9 @@
         "text": { "type": "text", "default": "label" },
         "gap": { "type": "space", "default": "sm" },
         "leadingGap": { "type": "space", "default": "sm", "note": "Between `leading` and the first chip" },
-        "heightMini": { "type": "size", "default": "iconLg", "note": "`size: mini`" }
+        "heightMini": { "type": "size", "default": "iconLg", "note": "`size: mini`" },
+        "glyphSize": { "options": ["iconSm", "between", "iconMd"], "default": "iconSm", "note": "`between` is half way from `iconSm` to `iconMd`" },
+        "glyphGap": { "type": "space", "default": "xs", "note": "Between the glyph and the label" }
       } },
     { "id": "inputChips", "title": "Input Chips", "group": "inputs", "wave": 2, "extends": "chips",
       "summary": "A text field that turns what is typed into removable chips, such as recipients or tags.",
@@ -436,7 +440,8 @@
         "trailingAlign": { "options": ["auto", "title", "center"], "default": "auto", "note": "`auto` is the middle of the row, or the title's line with `lines: three`" },
         "trailingPicture": { "options": ["auto", "controlSm", "controlMd", "controlLg"], "default": "auto", "note": "The width of an Image in the trailing place. `auto` leaves it to the caller" },
         "chevronSize": { "options": ["iconSm", "iconMd", "iconLg"], "default": "iconSm" },
-        "chevronColor": { "options": ["text", "textMuted", "accent"], "default": "textMuted" }
+        "chevronColor": { "options": ["text", "textMuted", "accent"], "default": "textMuted" },
+        "textGap": { "type": "space", "default": "none", "note": "Between the title and the subtitle" }
       } },
     { "id": "listGroup", "title": "List Group", "group": "lists", "wave": 1,
       "summary": "A set of rows shown as one block, with an optional header and footer.",
@@ -866,7 +871,11 @@
         "backGlyph": { "options": ["arrow", "chevron"], "default": "arrow", "note": "The glyph of the `back` leading button: `arrowLeft` or `chevronLeft`" },
         "subtitlePlace": { "options": ["below", "above"], "default": "below", "note": "Where the subtitle stands to the regular title" },
         "subtitleText": { "type": "text", "default": "caption" },
-        "ruleAbove": { "options": ["false", "true"], "default": "false", "note": "The `rule` once more on the top edge of the bar's row" }
+        "ruleAbove": { "options": ["false", "true"], "default": "false", "note": "The `rule` once more on the top edge of the bar's row" },
+        "textGap": { "type": "space", "default": "none", "note": "Between the title and the subtitle" },
+        "subtitleColor": { "options": ["textMuted", "text"], "default": "textMuted" },
+        "actionGap": { "options": ["auto", "sm", "md", "lg", "xl"], "default": "auto", "note": "Between two actions that share no capsule. `auto` is `xs` between bare glyphs and `sm` between circles" },
+        "leadingGap": { "options": ["auto", "md", "lg"], "default": "auto", "note": "Between what leads and the title. `auto` is as the readings say" }
       } },
     {
       "id": "pageHeader", "title": "Page Header", "group": "navigation", "wave": 2,
@@ -906,7 +915,8 @@
         "glyphSize": { "options": ["iconMd", "iconLg"], "default": "iconMd" },
         "restColor": { "options": ["textMuted", "text", "textSubtle"], "default": "textMuted", "note": "Items that are not selected" },
         "restWeight": { "options": ["same", "regular"], "default": "same", "note": "The labels that are not selected: as `text` says, or its size at weight 400" },
-        "badgeTone": { "options": ["danger", "accent", "info", "neutral"], "default": "danger", "note": "The tone of an item's Badge" }
+        "badgeTone": { "options": ["danger", "accent", "info", "neutral"], "default": "danger", "note": "The tone of an item's Badge" },
+        "height": { "type": "size", "default": "row" }
       } },
     { "id": "tabs", "title": "Tabs", "group": "navigation", "wave": 1,
       "summary": "Switches between views inside one screen.",
@@ -966,7 +976,7 @@
       "summary": "A strip above the bottom bar with what is playing and its main controls.",
       "variants": {},
       "states": ["enabled", "pressed", "focused"],
-      "content": ["source", "title", "subtitle", "actions", "progress", "accessibilityLabel"],
+      "content": ["source", "title", "subtitle", "actions", "progress", "accessibilityLabel", "tint"],
       "style": {
         "fill": { "options": ["raised", "surface", "sunken", "inverse"], "default": "raised" },
         "radius": { "type": "radius", "default": "sm" },
@@ -1023,7 +1033,7 @@
       "summary": "A picture up to the top edge of the screen, with the bar's buttons and the page's title on it.",
       "variants": { "height": ["regular", "short", "tall"], "titlePlace": ["over", "under"] },
       "states": ["resting", "scrolled"],
-      "content": ["picture", "leading", "actions", "avatar", "title", "subtitle"],
+      "content": ["picture", "leading", "actions", "avatar", "title", "subtitle", "tint"],
       "looks": ["small"],
       "style": {
         "titleText": { "type": "text", "default": "display" },
@@ -1031,7 +1041,8 @@
         "pageRadius": { "type": "radius", "default": "none", "note": "The upper corners of the page, which then rises over the picture by as much" },
         "titleAlign": { "options": ["start", "center"], "default": "start", "note": "The avatar, the title and the subtitle" },
         "subtitlePlace": { "options": ["below", "above"], "default": "below", "note": "Where the subtitle stands to the title" },
-        "foot": { "options": ["edge", "page"], "default": "edge", "note": "How the picture meets the page: at a plain edge, or running out into the page's ground. Only without a `pageRadius`" }
+        "foot": { "options": ["edge", "page"], "default": "edge", "note": "How the picture meets the page: at a plain edge, or running out into the page's ground. Only without a `pageRadius`" },
+        "actionGlyph": { "options": ["auto", "iconMd", "iconLg"], "default": "auto", "note": "The glyph of the buttons on the picture. `auto` is that of a compact Icon Button" }
       } },
     { "id": "bottomSheet", "title": "Bottom Sheet", "group": "overlays", "wave": 1,
       "summary": "A panel that slides up from the bottom over the screen.",
@@ -1132,7 +1143,7 @@
 
     { "id": "screenScaffold", "title": "Screen Scaffold", "group": "layout", "wave": 1,
       "summary": "A screen's frame: top bar, content, bottom bar, insets and keyboard.",
-      "variants": { "placement": ["top", "center", "spread", "fill"], "floatingEdge": ["inset", "attached"] },
+      "variants": { "placement": ["top", "center", "spread", "fill"], "floatingEdge": ["inset", "attached"], "washReach": ["regular", "short", "page"] },
       "states": ["enabled"],
       "content": ["topBar", "content", "foot", "bottomBar", "side", "floating", "wash", "floatingStart", "floatingCenter", "floatingBar", "floatingTop"],
       "looks": ["tight", "roomy"],

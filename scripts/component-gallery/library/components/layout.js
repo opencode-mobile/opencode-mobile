@@ -9,7 +9,7 @@
   const notes = (ctx) => ctx.stack(NOTES.map((n) => cell(ctx, n)), { gap: "sm" });
 
   /** How far down a wash reaches. */
-  const WASH = 320;
+  const WASH = { regular: "320px", short: "240px", page: "100%" };
   /** The widths from which a screen has a side, and from which that may be expanded. */
   const WINDOW = { medium: 600, expanded: 840 };
 
@@ -43,7 +43,7 @@
   define({
     id: "screenScaffold",
     wide: true,
-    extra: [{ title: "wash", items: [{ label: "", props: { wash: "#2B2D5B" } }] }, { title: "floating places", items: FLOATING.map(([label, make]) => ({ label, make: (ctx) => ({ floating: "", ...make(ctx) }) })) }],
+    extra: [{ title: "wash", items: ["regular", "short", "page"].map((washReach) => ({ label: washReach, props: { wash: "#2B2D5B", washReach } })) }, { title: "floating places", items: FLOATING.map(([label, make]) => ({ label, make: (ctx) => ({ floating: "", ...make(ctx) }) })) }],
     // Slots are HTML. The top and bottom bars run edge to edge and bring their own padding; content gets padX.
     // `foot` is the content's last part, which `placement: spread` puts at the bottom edge.
     // `wash` is a colour that fades down from the top edge, behind everything, and scrolls away with the content.
@@ -64,7 +64,7 @@
       const slot = (name) => (slots[name] ? `<div class="ds-screenScaffold-${name}">${slots[name]}</div>` : "");
       // The end corner alone stands as it always did. With another place filled, all of them are laid out together.
       const floats = FLOATS.some((name) => name !== "floating" && slots[name]) ? `<div class="ds-screenScaffold-floats">${FLOATS.map(slot).join("")}</div>` : slot("floating");
-      const wash = p.wash ? `<div class="ds-screenScaffold-wash" style="--wash:${esc(p.wash)};height:${WASH}px" aria-hidden="true"></div>` : "";
+      const wash = p.wash ? `<div class="ds-screenScaffold-wash" style="--wash:${esc(p.wash)};height:${WASH[p.washReach]}" aria-hidden="true"></div>` : "";
       return `<div ${ctx.attrs("screenScaffold", p)}>${wash}${slot("side")}${slot("topBar")}<div class="ds-screenScaffold-middle">${slot("floatingTop")}<div class="ds-screenScaffold-content" ${fill ? 'tabindex="-1"' : `tabindex="0" role="region" aria-label="${esc(p.accessibilityLabel ?? "Content")}"`}>${placed}</div>${floats}</div>${slot("bottomBar")}</div>`;
     },
     // Tells the top bar when content is under it, and the content how much of it a floating bottom bar and what floats above it cover.

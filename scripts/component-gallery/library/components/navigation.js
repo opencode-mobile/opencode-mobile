@@ -112,6 +112,10 @@
       { key: "backGlyph", props: { leading: "back" } },
       { key: "subtitlePlace", props: { leading: "back", subtitle: "Three stops" } },
       { key: "subtitleText", values: ["caption", "labelSmall", "body"], props: { leading: "back", subtitle: "Three stops" } },
+      { key: "textGap", values: ["none", "xs", "sm"], props: { leading: "back", subtitle: "Three stops" } },
+      { key: "subtitleColor", props: { leading: "back", subtitle: "Three stops" } },
+      { key: "actionGap", props: { leading: "back" } },
+      { key: "leadingGap", props: { leading: "back" } },
       { key: "ruleAbove", props: { leading: "back" }, with: { rule: "hairline", ruleAlways: "true" } },
     ],
     // actions: [{ glyph, label, badge, emphasis, look, state }] or HTML. `leadingAction` changes the button of the `leading` variant, with the same fields.
@@ -160,7 +164,7 @@
     sample: { items: PLACES },
     wide: true,
     compare: [{}, { labels: "selected", selected: 2 }, { labels: "none" }],
-    settings: [{ key: "material", with: { fill: "surface" } }, { key: "material", note: "docked", with: { fill: "surface", container: "docked" } }, { key: "fill", with: { container: "docked" } }, { key: "selectedGlyph" }, { key: "glyphSize" }, { key: "restColor" }, { key: "restWeight" }, { key: "badgeTone" }],
+    settings: [{ key: "material", with: { fill: "surface" } }, { key: "material", note: "docked", with: { fill: "surface", container: "docked" } }, { key: "fill", with: { container: "docked" } }, { key: "selectedGlyph" }, { key: "height", values: ["controlLg", "row"] }, { key: "glyphSize" }, { key: "restColor" }, { key: "restWeight" }, { key: "badgeTone" }],
     extra: [{ title: "badge", items: [{ label: "a count and a dot", props: { items: PLACES.map((x, i) => (i === 2 ? { ...x, badge: true } : x)) } }] }],
     // items: [{ glyph, label, badge }]. A badge is a count, or `true` for a dot. `selected` is an index. A `ds-select` event asks before the selection moves; cancel it to keep it.
     render(p, ctx) {
@@ -488,14 +492,15 @@
     extra: [
       { title: "progress", items: [{ label: "0", props: { progress: 0 } }, { label: "1", props: { progress: 1 } }, { label: "none", props: { progress: undefined } }] },
       { title: "actions", items: [{ label: "one", props: { actions: [{ glyph: "pause", glyphFill: "solid", label: "Pause" }] } }, { label: "two", props: { actions: [{ glyph: "plusCircle", label: "Add" }, { glyph: "pause", glyphFill: "solid", label: "Pause" }] } }] },
+      { title: "tint", items: [{ label: "", props: { tint: "#476B67" } }] },
       { title: "long words", items: [{ label: "", props: { title: "The long way round the lighthouse", subtitle: "Slow Radio from the Northern Islands" } }] },
     ],
-    // The strip is pressed through a button that lies under its actions. actions: one to three { glyph, glyphFill, label }. The last is the main one. `progress` is a fraction from 0 to 1, left out for none.
+    // The strip is pressed through a button that lies under its actions. actions: one to three { glyph, glyphFill, label }. The last is the main one. `tint` is a colour taken from the picture. `progress` is a fraction from 0 to 1, left out for none.
     render(p, ctx) {
-      const s = ctx.settings("miniPlayer"), glass = ctx.glass("miniPlayer"), own = ctx.on(glass), actions = p.actions.map((a) => own.render("iconButton", { emphasis: "tertiary", glyph: a.glyph, glyphFill: a.glyphFill, accessibilityLabel: a.label }));
+      const s = ctx.settings("miniPlayer"), tint = p.tint && ctx.tinted(p.tint, [["text", 0.8]]), glass = !tint && ctx.glass("miniPlayer"), own = ctx.on(glass), actions = p.actions.map((a) => own.render("iconButton", { emphasis: "tertiary", glyph: a.glyph, glyphFill: a.glyphFill, accessibilityLabel: a.label }));
       const line = (part, role, words) => (words ? `<span ${ctx.look({ class: `ds-miniPlayer-${part}`, text: role })}>${esc(words)}</span>` : "");
       const bar = p.progress === undefined ? "" : `<div class="ds-miniPlayer-progress">${own.withSettings("progressBar", { color: s.progressColor }).render("progressBar", { value: p.progress, accessibilityLabel: p.title })}</div>`;
-      return `<div ${ctx.attrs("miniPlayer", p, { fill: s.fill, stroke: s.stroke, radius: s.radius, elevation: s.elevation, press: true, glass })}><button type="button" class="ds-miniPlayer-hit" aria-label="${esc(p.accessibilityLabel ?? [p.title, p.subtitle].filter(Boolean).join(", "))}"></button><img class="ds-miniPlayer-picture" src="${esc(window.DSLibrary.pictureUrl(p.source))}" alt="" draggable="false">`
+      return `<div ${ctx.attrs("miniPlayer", p, { fill: tint ? "raised" : s.fill, stroke: s.stroke, radius: s.radius, elevation: s.elevation, press: true, glass, ...(tint ? { vars: { "--tint": tint } } : {}) })}${tint ? " data-tinted" : ""}><button type="button" class="ds-miniPlayer-hit" aria-label="${esc(p.accessibilityLabel ?? [p.title, p.subtitle].filter(Boolean).join(", "))}"></button><img class="ds-miniPlayer-picture" src="${esc(window.DSLibrary.pictureUrl(p.source))}" alt="" draggable="false">`
         + `<div class="ds-miniPlayer-words" aria-hidden="true">${line("title", s.titleText, p.title)}${line("subtitle", s.subtitleText, p.subtitle)}</div><div class="ds-miniPlayer-actions">${actions.join("")}</div>${bar}</div>`;
     },
     // Gives the words their room: actions go from the end, except the last, and so does the subtitle when the two lines are taller than the strip.
@@ -597,9 +602,10 @@
         { label: "under, with an Avatar", props: { live: true, titlePlace: "under", height: "short", avatar: { initials: "WS", size: "large", accessibilityLabel: "Walks by the sea" } } },
         { label: "tall, with an Avatar", props: { live: true, height: "tall", avatar: { initials: "WS", size: "large", accessibilityLabel: "Walks by the sea" } } },
       ] },
+      { title: "tint, where the picture runs out into the page", items: [{ label: "", props: { live: true, tint: "#501F19" }, settings: { foot: "page", pageRadius: "none" } }] },
       { title: "a long title", items: [{ label: "moves out when it takes too much", props: { height: "short", title: "The long way round the lighthouse and home by the old canal" } }] },
     ],
-    settings: [{ key: "pageRadius", values: ["none", "lg", "xl"], props: { live: true } }, { key: "titleText", values: ["title", "display"] }, { key: "subtitleText", values: ["caption", "body"] }, { key: "titleAlign", props: { avatar: { initials: "WS", size: "large", accessibilityLabel: "Walks by the sea" } } }, { key: "subtitlePlace" }, { key: "foot", props: { live: true } }],
+    settings: [{ key: "pageRadius", values: ["none", "lg", "xl"], props: { live: true } }, { key: "titleText", values: ["title", "display"] }, { key: "subtitleText", values: ["caption", "body"] }, { key: "titleAlign", props: { avatar: { initials: "WS", size: "large", accessibilityLabel: "Walks by the sea" } } }, { key: "subtitlePlace" }, { key: "foot", props: { live: true } }, { key: "actionGlyph" }],
     // `picture` is HTML, usually an Image. `leading` is "back", "close", "menu", a bar action or HTML; `actions` is a list as in Top Bar and `avatar` Avatar props.
     // It is the first thing in the content of a Screen Scaffold without a Top Bar. `live` draws it in one, for specimens.
     render(p, ctx) {
@@ -611,8 +617,9 @@
       const s = ctx.settings("mediaHeader"), bare = ctx.withSettings("image", { radius: "none", stroke: "none" }), { onPicture } = components.get("pictureOverlay").parts;
       const picture = p.picture ?? bare.render("image", { source: "sample:3", ratio: "free", accessibilityLabel: "A bay between two hills" });
       const lead = LEADING[p.leading], back = p.leading === "back" && ctx.settings("topBar").backGlyph === "chevron" ? "chevronLeft" : lead?.[0], leading = lead ? { glyph: back, label: lead[1] } : p.leading, actions = p.actions ?? (p.picture ? [] : [{ glyph: "bookmark", label: "Save" }, { glyph: "share", label: "Share" }]);
+      const glyph = s.actionGlyph;
       const disc = (a) => (typeof a === "string" ? a : ctx.render("iconButton", { emphasis: "secondary", look: "onPicture", size: "compact", glyph: a.glyph, glyphFill: a.glyphFill, accessibilityLabel: a.label }));
-      const side = (list, end = "") => `<div class="ds-onPicture-corner ds-mediaHeader-side"${end}>${list.filter(Boolean).map(disc).join("")}</div>`;
+      const side = (list, end = "") => `<div class="ds-onPicture-corner ds-mediaHeader-side"${end}${glyph === "auto" ? "" : ` data-glyph="${glyph}"`}>${list.filter(Boolean).map(disc).join("")}</div>`;
       // Two bars in one place: buttons on the picture, and the style's Top Bar once the picture has gone. The page's own title is the heading.
       const top = ctx.render("topBar", { state: "scrolled", leading: "none", leadingContent: leading ? (typeof leading === "string" ? leading : iconButton(ctx, leading)) : "", actions, title: p.title, subtitle: "" }).replace('role="heading" aria-level="1"', 'aria-hidden="true"');
       const bar = `<div class="ds-mediaHeader-bar" data-state="${p.state}">${onPicture(ctx, "ds-mediaHeader-over", side([leading]) + side(actions, " data-end"))}<div class="ds-mediaHeader-top">${top}</div></div>`;
@@ -621,7 +628,8 @@
       const fades = s.foot === "page" && s.pageRadius === "none"; // A page that rises over the picture with round corners has an edge of its own.
       const page = s.pageRadius === "none" ? (fades ? `<i class="ds-mediaHeader-foot"${over && words ? " data-words" : ""} aria-hidden="true"></i>` : "") : '<i class="ds-mediaHeader-page" aria-hidden="true"></i>';
       const frame = `<div class="ds-mediaHeader-frame" style="--tallest:${MEDIA.regular}px;--wide:${MEDIA.wide}px">${picture}${over && words ? onPicture(ctx, "ds-mediaHeader-on", `${words}<i class="ds-onPicture-shade" aria-hidden="true"></i>`, fades ? "theme" : undefined) : ""}${page}</div>`;
-      return `<div ${ctx.attrs("mediaHeader", p)} data-set-shade="fade"${avatar ? " data-avatar" : ""}>${bar}${frame}${over ? "" : words}</div>`;
+      const tint = fades && p.tint && ctx.tinted(p.tint, [["text", 1], ["textMuted", 1]], [["text", 1]]);
+      return `<div ${ctx.attrs("mediaHeader", p, tint ? { vars: { "--tint": tint } } : {})}${tint ? " data-tinted" : ""} data-set-shade="fade"${avatar ? " data-avatar" : ""}>${bar}${frame}${over ? "" : words}</div>`;
     },
     attach(el) {
       const frame = el.querySelector(":scope > .ds-mediaHeader-frame"), bar = el.querySelector(":scope > .ds-mediaHeader-bar"), content = el.closest(".ds-screenScaffold-content"), scaffold = content?.closest(".ds-screenScaffold");

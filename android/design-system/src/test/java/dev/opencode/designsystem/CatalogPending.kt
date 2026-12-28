@@ -8,15 +8,31 @@ package dev.opencode.designsystem
 internal object CatalogPending {
     val components = emptySet<String>()
 
-    val options = emptySet<String>()
+    val options =
+        setOf(
+            "text.tone: soft",
+            "screenScaffold.washReach: regular",
+            "screenScaffold.washReach: short",
+            "screenScaffold.washReach: page",
+        )
 
-    val content = emptySet<String>()
+    val content = setOf("miniPlayer.tint", "mediaHeader.tint")
 
     val settings =
         setOf(
             "mediaHeader.titleAlign",
             "mediaHeader.subtitlePlace",
             "mediaHeader.foot",
+            "mediaHeader.actionGlyph",
+            "chips.glyphSize",
+            "chips.glyphGap",
+            "listItem.textGap",
+            "topBar.textGap",
+            "topBar.subtitleColor",
+            "topBar.actionGap",
+            "topBar.leadingGap",
+            "iconButton.secondaryStrength",
+            "tabBar.height",
         )
 
     /** New words of a setting that is read already. No test here sees them: whoever draws one takes it off by hand. */

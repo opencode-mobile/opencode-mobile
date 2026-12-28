@@ -255,11 +255,11 @@
 .ds-chatMessage-sender { color: var(--ds-ink-textMuted); overflow-wrap: break-word; }
 .ds-chatMessage-attachments { display: flex; flex-wrap: wrap; gap: var(--ds-space-sm); }
 /* On a colour everything is in the colour that goes with it, and what has a ground of its own is as on the page. */
-.ds-chatMessage-bubble.ds-filled { --ds-color-text: var(--ds-box-fg); --ds-ink-textMuted: var(--ds-box-fg); --ds-ink-textSubtle: var(--ds-box-fg); --ds-ink-accentText: var(--ds-box-fg); --ds-color-border: color-mix(in srgb, var(--ds-box-fg) 30%, transparent); --ds-color-borderStrong: var(--ds-box-fg); }
+.ds-chatMessage-bubble.ds-filled { --ds-color-text: var(--ds-box-fg); --ds-ink-textSoft: var(--ds-box-fg); --ds-ink-textMuted: var(--ds-box-fg); --ds-ink-textSubtle: var(--ds-box-fg); --ds-ink-accentText: var(--ds-box-fg); --ds-color-border: color-mix(in srgb, var(--ds-box-fg) 30%, transparent); --ds-color-borderStrong: var(--ds-box-fg); }
 .ds-chatMessage-bubble.ds-filled .ds-link.ds-link { text-decoration-line: underline; }
 .ds-chatMessage-bubble.ds-filled .ds-markdown-code.ds-markdown-code { padding: 0; border: 0; background: none; }
 .ds-root .ds-chatMessage-bubble.ds-filled blockquote.ds-box { background: none; color: inherit; border-inline-start: calc(var(--ds-stroke-thin) * 3) solid; border-radius: 0; }
-.ds-chatMessage-bubble.ds-filled :is(.ds-codeSnippet, .ds-table, .ds-card) { --ds-color-text: var(--page-text); --ds-ink-textMuted: var(--page-muted); --ds-ink-accentText: var(--page-accent); --ds-color-border: var(--page-line); --ground: var(--ds-ground-surface); color: var(--ds-color-text); }
+.ds-chatMessage-bubble.ds-filled :is(.ds-codeSnippet, .ds-table, .ds-card) { --ds-color-text: var(--page-text); --ds-ink-textSoft: var(--page-text); --ds-ink-textMuted: var(--page-muted); --ds-ink-accentText: var(--page-accent); --ds-color-border: var(--page-line); --ground: var(--ds-ground-surface); color: var(--ds-color-text); }
 .ds-root .ds-chatMessage-bubble.ds-filled :is(.ds-codeSnippet, .ds-card) { background-color: var(--ds-ground-surface); }
 .ds-chatMessage-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-space-xxs) var(--ds-space-sm); max-inline-size: 100%; margin-block-start: var(--ds-space-xs); color: var(--ds-ink-textMuted); }
 .ds-chatMessage-meta > .ds-glyph { margin-inline-end: calc(var(--ds-space-xs) * -1); }

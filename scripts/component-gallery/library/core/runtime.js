@@ -5,6 +5,7 @@
   const { catalog, icons, manifest, styles, samples, glass: { refused } } = window.DS_SPEC;
   // A role a theme leaves out is the one the catalogue names for it.
   for (const { themes } of styles) for (const theme of themes) for (const mode of ["light", "dark"]) for (const [role, other] of Object.entries(catalog.colorFallback)) theme[mode][role] ??= theme[mode][other];
+  for (const { typography } of styles) for (const [role, other] of Object.entries(catalog.textFallback)) typography[role] ??= typography[other];
   const byId = new Map(catalog.components.map((c) => [c.id, c]));
   const glyphs = new Map(icons.glyphs.map((g) => [g.id, g]));
   const SCALES = { radius: "shape", space: "spacing", size: "size", stroke: "stroke" };
@@ -19,6 +20,8 @@
   /** Sizes that are the library's own, the same in every style. README, "Words that mean the same everywhere". `--ds-units-<n>` in CSS. */
   const UNITS = [12, 16, 64, 80, 88];
   const SMALL_THUMB = 14, HALO = 8;
+  /** README, "Words on a picture". */
+  const SHADE = 0.8;
   const FLAT_SINK_OVERLAY = 0.12;
   /** How much of its own fill a glass surface keeps, and how far it blurs what is behind it. */
   const GLASS_FILL = 0.84, GLASS_BLUR = 20;
@@ -33,7 +36,7 @@
   const solidPath = (glyph) => glyph.filled.map((i) => glyph.paths[i]).map((d) => (d.startsWith("m") ? `M0 0${d}` : d)).join("");
   const color = (role) => `var(--ds-color-${role})`;
   /** The roles that colour words and glyphs and give way to `text` on glass. A component names them as --ds-ink-*, and what it paints as --ds-color-*. */
-  const INKS = ["textMuted", "textSubtle", "accentText", "dangerText", "success", "warning", "info", "primary"];
+  const INKS = ["textSoft", "textMuted", "textSubtle", "accentText", "dangerText", "success", "warning", "info", "primary"];
   const ink = (role) => `var(--ds-ink-${role})`;
   /** README, "What is drawn on glass": the role that a "word", a "glyph" or a "glyphWithWord", one of an action beside its word, has there for `role`. */
   const onGlass = (role, kind) => (kind === "glyphWithWord" && role === "dangerText" ? "dangerText" : "text");
@@ -311,6 +314,16 @@
       return hasLook(id, look) ? createContext({ ...same, worn: { id, name: look } }).drawSelf(def, all) : plain().render === render ? def.render(all, ctx) : plain().render(id, all);
     }
 
+    /** README, "A tint from a picture": `tint` as a ground here, taken towards `bg` in steps of a tenth until every one of `inks`, as [role, opacity], can be read on it, and those of `shaded` at the strength of a shade over any picture. */
+    function tinted(tint, inks = [["text", 1]], shaded = []) {
+      const { mix, contrast } = window.DSLibrary, page = mix(colors.bg, "#FFFFFF");
+      for (let left = 10; left > 0; left--) {
+        const ground = mix(tint, page, left / 10), read = (under) => ([role, opacity]) => contrast(mix(colors[role], under, opacity), under) >= 4.5;
+        if (inks.every(read(ground)) && ["#FFFFFF", "#000000"].every((behind) => shaded.every(read(mix(ground, behind, SHADE))))) return ground;
+      }
+      return page;
+    }
+
     /** Lay out HTML strings in a column or a wrapping row, with a spacing step between them. */
     const stack = (items, { axis = "column", gap = "md" } = {}) => `<div class="ds-stack" data-axis="${axis}" style="--ds-stack-gap:var(--ds-space-${gap})">${items.join("")}</div>`;
 
@@ -329,7 +342,7 @@
     const plain = () => (worn ? (bare ??= createContext({ ...same, worn: undefined })) : ctx);
 
     let vars;
-    const ctx = { style, theme, mode, colors, get vars() { return (vars ??= styleVars(style, colors)); }, hasLook, drawSelf: (def, props) => def.render(props, ctx), settings, materialOf, refusesGlass, glass, on, look, attrs, icon, draw, render, stack, scope, withSettings, inMode };
+    const ctx = { style, theme, mode, colors, get vars() { return (vars ??= styleVars(style, colors)); }, hasLook, drawSelf: (def, props) => def.render(props, ctx), settings, materialOf, refusesGlass, glass, on, look, attrs, icon, draw, render, tinted, stack, scope, withSettings, inMode };
     return ctx;
   }
 

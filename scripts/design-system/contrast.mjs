@@ -37,19 +37,21 @@ export const GLASS = {
 /** Text on background pairs the components draw in every style, small. */
 const PAIRS = [
   ["textInverse", "surfaceInverse"],
-  ["onPrimary", "primary"], ["onAccent", "accent"], ["onAccentSoft", "accentSoft"],
+  ["onPrimary", "primary"], ["onAccent", "accent"], ["onAccentSoft", "accentSoft"], ["onSelection", "selection"],
   ...["success", "warning", "danger", "info"].flatMap((tone) => [[`on${tone[0].toUpperCase()}${tone.slice(1)}`, tone], [tone === "danger" ? "dangerText" : tone, `${tone}Soft`]]),
 ];
 /** What a page, a card or a panel can be filled with, and so what a component can stand on. */
-const GROUNDS = ["bg", "bgSubtle", "surface", "surfaceRaised", "surfaceSunken"];
+const GROUNDS = ["bg", "bgSubtle", "bgDeep", "surface", "surfaceRaised", "surfaceSunken"];
 /** The soft fills of a notice and of what is selected. A control on one has its label in `text`. */
 const SOFT = ["accentSoft", "successSoft", "warningSoft", "dangerSoft", "infoSoft"];
 /** What may stand on a control's own `surfaceSunken`, which stays see-through: README, "A see-through ground". */
 const ON_CONTROL = ["text", "textMuted", "accentText"];
 /** Words in one of these are drawn wherever a component stands: a caption, a link, a destructive label. */
-const ANYWHERE = ["text", "textMuted", "accentText", "dangerText"];
+const ANYWHERE = ["text", "textSoft", "textMuted", "accentText", "dangerText"];
 /** The strength of the shade under words on a picture: the fill it fades to is the mode's own `bg`. README, "Words on a picture". */
 export const SHADE = 0.8;
+/** What is left of a `secondary` Icon Button's fill with `secondaryStrength: half`, over any picture. Its glyph is held as a glyph. */
+export const HALF = 0.5;
 /** The words of a Tag in each tone, for the fills that leave them on the neutral fill or on the ground itself. */
 const TAG_TONES = ["accentText", "success", "warning", "dangerText", "info"];
 /** The settings that may put a fainter role on words, and the setting that says how large those are. */
@@ -104,10 +106,14 @@ export function contrastOnGlass(colors, fill, strength, wash = 0, role = "text")
 }
 
 /** A role a theme may leave out, and the one it then is: `colorFallback` in the catalogue. */
-export const FALLBACK = { borderControl: "borderStrong", dangerText: "danger" };
+export const FALLBACK = { borderControl: "borderStrong", dangerText: "danger", bgDeep: "bgSubtle", textSoft: "text", selection: "accent", onSelection: "onAccent" };
+/** The same for a typography role: `textFallback` in the catalogue. */
+export const TEXT_FALLBACK = { displayLarge: "display", figure: "title", bodyTight: "body", micro: "labelSmall" };
+/** The roles that only a style with the need for one sets. Left out, one is held as the role it stands for, and not twice. */
+const OWN = ["bgDeep", "textSoft", "selection", "onSelection"];
 const eachMode = function* (style) {
   for (const theme of style.themes ?? []) for (const mode of ["light", "dark"]) {
-    const own = theme[mode] ?? {}, colors = { ...Object.fromEntries(Object.entries(FALLBACK).map(([role, other]) => [role, own[other]])), ...own };
+    const own = theme[mode] ?? {}, colors = { ...Object.fromEntries(Object.entries(FALLBACK).filter(([role]) => !OWN.includes(role)).map(([role, other]) => [role, own[other]])), ...own };
     yield [colors, `theme ${theme.id} ${mode}`, { theme: theme.id, mode }];
   }
 };
@@ -116,7 +122,7 @@ const known = (colors, ...roles) => roles.every((role) => /^#([0-9a-fA-F]{6}|[0-
 /** Where words of a style are too faint on something they can stand on, one message each. `styled(component, key)` looks a setting up. */
 export function faintWords(style, styled) {
   const found = [];
-  const large = (role) => { const t = style.typography?.[role]; return t && (t.size >= LARGE || (t.size >= LARGE_BOLD && t.weight >= BOLD)); };
+  const large = (role) => { const t = style.typography?.[role] ?? style.typography?.[TEXT_FALLBACK[role]]; return t && (t.size >= LARGE || (t.size >= LARGE_BOLD && t.weight >= BOLD)); };
   for (const [colors, where] of eachMode(style)) {
     const hold = (what, role, ground, least = WORDS) => {
       if (!known(colors, role, ground, "bg")) return;
@@ -146,6 +152,11 @@ export function faintWords(style, styled) {
     if (known(colors, "text", "bg")) {
       const ratio = contrastOnGlass(colors, "bg", SHADE);
       if (ratio < WORDS) found.push(`${where} words on a picture (text on bg at ${SHADE * 100}%) can be ${shown(ratio)}:1, under ${WORDS}:1`);
+    }
+    if (styled("iconButton", "secondaryStrength") === "half") {
+      const fill = { surface: "surface", tonal: "surfaceSunken" }[styled("iconButton", "secondaryFill")], role = styled("iconButton", "secondaryColor") === "accent" ? "accentText" : "text";
+      if (!fill) found.push("iconButton.secondaryStrength cannot be half without a fill");
+      else if (known(colors, role, fill, "bg")) { const ratio = contrastOnGlass(colors, fill, HALF, 0, role); if (ratio < GLYPHS) found.push(`${where} iconButton at half strength: ${role} on ${fill} can be ${shown(ratio)}:1, under ${GLYPHS}:1`); }
     }
     // What is selected stands on its indicator. A Tab Bar and a Navigation Rail bring their own ground, Tabs stand on the page.
     for (const component of ["tabBar", "navigationRail", "tabs"]) {

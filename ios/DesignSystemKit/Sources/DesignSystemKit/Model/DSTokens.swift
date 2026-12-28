@@ -4,12 +4,13 @@ import CoreGraphics
 public protocol DSToken: RawRepresentable, CaseIterable, Hashable, Sendable where RawValue == String {}
 
 public enum DSColorRole: String, DSToken {
-    case bg, bgSubtle
+    case bg, bgSubtle, bgDeep
     case surface, surfaceRaised, surfaceSunken, surfaceInverse
-    case text, textMuted, textSubtle, textDisabled, textInverse
+    case text, textSoft, textMuted, textSubtle, textDisabled, textInverse
     case border, borderStrong, borderControl
     case primary, onPrimary
     case accent, onAccent, accentSoft, onAccentSoft, accentText
+    case selection, onSelection
     case success, onSuccess, successSoft
     case warning, onWarning, warningSoft
     case danger, onDanger, dangerSoft, dangerText
@@ -19,6 +20,7 @@ public enum DSColorRole: String, DSToken {
 
 public enum DSTextRole: String, DSToken {
     case display, title, heading, body, bodyStrong, label, labelSmall, caption, overline, code
+    case displayLarge, figure, bodyTight, micro
 }
 
 public enum DSRadiusStep: String, DSToken { case none, xs, sm, md, lg, xl, full }
@@ -37,10 +39,12 @@ struct DSCodingKey: CodingKey {
 extension CodingUserInfoKey {
     /// The catalogue's `colorFallback`: which role a theme's value comes from when it leaves one out.
     static let colorFallback = CodingUserInfoKey(rawValue: "colorFallback")!
+    /// The same for a typography role: the catalogue's `textFallback`.
+    static let textFallback = CodingUserInfoKey(rawValue: "textFallback")!
 }
 
 /// One value for every step of a scale. Decoding ignores unknown steps and fails on a missing one, unless the catalogue names
-/// another colour for it.
+/// another role for it.
 public struct DSScale<Step: DSToken, Value: Sendable>: Sendable {
     private let values: [Step: Value]
 
@@ -59,7 +63,8 @@ extension DSScale: Decodable where Value: Decodable {
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: DSCodingKey.self)
         var values: [Step: Value] = [:]
-        let fallback = Step.self == DSColorRole.self ? decoder.userInfo[.colorFallback] as? [String: String] ?? [:] : [:]
+        let names: CodingUserInfoKey? = Step.self == DSColorRole.self ? .colorFallback : Step.self == DSTextRole.self ? .textFallback : nil
+        let fallback = names.flatMap { decoder.userInfo[$0] as? [String: String] } ?? [:]
         for step in Step.allCases {
             let key = DSCodingKey(stringValue: step.rawValue), other = fallback[step.rawValue].map(DSCodingKey.init(stringValue:))
             values[step] = try container.decode(Value.self, forKey: container.contains(key) ? key : other ?? key)
@@ -120,6 +125,10 @@ public extension DSScale where Step == DSTextRole {
     var bodyStrong: Value { self[.bodyStrong] }
     var label: Value { self[.label] }
     var labelSmall: Value { self[.labelSmall] }
+    var displayLarge: Value { self[.displayLarge] }
+    var figure: Value { self[.figure] }
+    var bodyTight: Value { self[.bodyTight] }
+    var micro: Value { self[.micro] }
     var caption: Value { self[.caption] }
     var overline: Value { self[.overline] }
     var code: Value { self[.code] }

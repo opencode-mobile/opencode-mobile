@@ -10,7 +10,7 @@ import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.LocalDSContentColor
 
-enum class DSTextRole { display, title, heading, body, bodyStrong, label, labelSmall, caption, overline, code }
+enum class DSTextRole { display, title, heading, body, bodyStrong, label, labelSmall, caption, overline, code, displayLarge, figure, bodyTight, micro }
 
 enum class DSTextTone { default, muted, subtle, accent, danger, inverse }
 
@@ -41,6 +41,10 @@ fun DSText(
                 DSTextRole.bodyStrong -> type.bodyStrong
                 DSTextRole.label -> type.label
                 DSTextRole.labelSmall -> type.labelSmall
+                DSTextRole.displayLarge -> type.displayLarge
+                DSTextRole.figure -> type.figure
+                DSTextRole.bodyTight -> type.bodyTight
+                DSTextRole.micro -> type.micro
                 DSTextRole.caption -> type.caption
                 DSTextRole.overline -> type.overline
                 DSTextRole.code -> type.code

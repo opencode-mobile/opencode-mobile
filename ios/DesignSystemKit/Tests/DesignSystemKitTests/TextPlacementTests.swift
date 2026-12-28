@@ -20,7 +20,8 @@ struct TextPlacementTests {
             let rows = try inkRows(image)
             let ink = try #require(rows)
             let middle = CGFloat(ink.lowerBound + ink.upperBound + 1) / 8
-            #expect(abs(middle - height / 2) <= 1, "\(style).\(role): \(middle) of \(height)")
+            // How far off the middle the font's own metrics put a capital grows with its size.
+            #expect(abs(middle - height / 2) <= max(1, text.size * 0.025), "\(style).\(role): \(middle) of \(height)")
         }
     }
 

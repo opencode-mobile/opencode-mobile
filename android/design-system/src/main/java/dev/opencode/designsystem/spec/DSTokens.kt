@@ -84,14 +84,18 @@ class DSTypeRole internal constructor(
 class DSTypography internal constructor(
     roles: Map<String, DSTypeRole>,
 ) : DSScale<DSTypeRole>("typography", roles) {
+    val displayLarge = step("displayLarge")
     val display = step("display")
+    val figure = step("figure")
     val title = step("title")
     val heading = step("heading")
     val body = step("body")
+    val bodyTight = step("bodyTight")
     val bodyStrong = step("bodyStrong")
     val label = step("label")
     val labelSmall = step("labelSmall")
     val caption = step("caption")
+    val micro = step("micro")
     val overline = step("overline")
     val code = step("code")
 }

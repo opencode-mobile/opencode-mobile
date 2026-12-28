@@ -209,6 +209,9 @@
 .ds-chips-leading { display: grid; flex: none; margin-inline-end: calc(var(--ds-chips-leadingGap) - var(--ds-chips-gap)); }
 .ds-chips-items { display: contents; }
 .ds-chip { display: inline-flex; align-items: center; justify-content: center; flex: none; gap: var(--ds-space-xs); max-width: 100%; min-height: var(--ds-chips-height); padding: var(--ds-space-xxs) var(--ds-space-md); white-space: nowrap; }
+.ds-chips:not([data-size="mini"]) .ds-chip { gap: var(--ds-chips-glyphGap); }
+.ds-chips[data-set-glyph-size="between"]:not([data-size="mini"]) .ds-chip > .ds-glyph { --at: calc((var(--ds-size-iconSm) + var(--ds-size-iconMd)) / 2); width: var(--at); height: var(--at); }
+.ds-chips[data-set-glyph-size="iconMd"]:not([data-size="mini"]) .ds-chip > .ds-glyph { width: var(--ds-size-iconMd); height: var(--ds-size-iconMd); }
 .ds-root .ds-chip-ghost { border: var(--ds-chips-stroke) solid transparent; color: var(--ds-ink-textMuted); }
 .ds-root :is(.ds-chip:has(:checked), .ds-select[data-filled="true"] > .ds-chip) { background-color: var(--ds-on-bg); color: var(--ds-on-fg); border-color: var(--ds-on-line); border-width: max(var(--ds-box-stroke), var(--ds-chips-stroke), var(--ds-on-stroke)); }
 

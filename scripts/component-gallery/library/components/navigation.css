@@ -107,6 +107,15 @@
 .ds-topBar-status > i { display: inline-block; inline-size: var(--ds-space-sm); block-size: var(--ds-space-sm); margin-inline-end: var(--ds-space-sm); vertical-align: middle; border-radius: var(--ds-radius-full); background: var(--mark); }
 .ds-topBar-status[data-tone="working"] > i { animation: ds-pulse calc(var(--ds-motion-slow) * 5) infinite; }
 .ds-topBar-subtitle { color: var(--ds-ink-textMuted); }
+.ds-topBar[data-set-subtitle-color="text"] .ds-topBar-subtitle { color: var(--ds-color-text); }
+.ds-topBar-title { row-gap: var(--ds-topBar-textGap); }
+/* The style's own room between bare or separate actions, and between what leads and the title. */
+.ds-topBar[data-set-action-gap="sm"] .ds-topBar-side { gap: var(--ds-space-sm); }
+.ds-topBar[data-set-action-gap="md"] .ds-topBar-side { gap: var(--ds-space-md); }
+.ds-topBar[data-set-action-gap="lg"] .ds-topBar-side { gap: var(--ds-space-lg); }
+.ds-topBar[data-set-action-gap="xl"] .ds-topBar-side { gap: var(--ds-space-xl); }
+.ds-topBar[data-set-leading-gap="md"] .ds-topBar-side:not([data-end], :empty) + .ds-topBar-small:not(:empty) { padding-inline-start: calc(var(--ds-space-md) - var(--ds-space-sm)); }
+.ds-topBar[data-set-leading-gap="lg"] .ds-topBar-side:not([data-end], :empty) + .ds-topBar-small:not(:empty) { padding-inline-start: calc(var(--ds-space-lg) - var(--ds-space-sm)); }
 /* It is read after the title all the same. */
 .ds-topBar[data-set-subtitle-place="above"] .ds-topBar-small > .ds-topBar-subtitle { order: -1; }
 .ds-topBar[data-set-title-align="center"] .ds-topBar-row { grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr); }
@@ -127,7 +136,7 @@
 .ds-tabBar { display: flex; align-items: stretch; inline-size: 100%; }
 .ds-root .ds-tabBar[data-set-container="docked"] { border-width: 0; border-block-start-width: var(--ds-tabBar-stroke); }
 .ds-tabBar[data-set-container="floating"] { gap: var(--ds-space-xxs); padding: var(--ds-space-xs); }
-.ds-tabBar-item { flex: 1 1 0; min-inline-size: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--ds-space-xxs); min-block-size: var(--ds-size-row); padding: var(--ds-space-xs); text-align: center; color: var(--ds-ink-textMuted); }
+.ds-tabBar-item { flex: 1 1 0; min-inline-size: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--ds-space-xxs); min-block-size: var(--ds-tabBar-height); padding: var(--ds-space-xs); text-align: center; color: var(--ds-ink-textMuted); }
 .ds-tabBar:is([data-set-container="floating"], [data-set-indicator="pill"]) > .ds-tabBar-item { border-radius: var(--ds-tabBar-radius); }
 .ds-tabBar[data-set-container="docked"][data-set-indicator="pill"] { padding: var(--ds-space-xs); }
 .ds-tabBar[data-set-rest-color="text"] > .ds-tabBar-item { color: var(--ds-color-text); }
@@ -216,6 +225,9 @@
 .ds-miniPlayer:has(> .ds-miniPlayer-hit:focus-visible) { outline: var(--ds-focus-width) solid var(--ds-focusRing-color); outline-offset: var(--ds-focus-offset); }
 .ds-miniPlayer-picture { flex: none; inline-size: var(--ds-miniPlayer-pictureSize); block-size: var(--ds-miniPlayer-pictureSize); border-radius: var(--ds-miniPlayer-pictureRadius); object-fit: cover; }
 .ds-miniPlayer-words { pointer-events: none; display: grid; grid-template-columns: minmax(0, 1fr); position: relative; flex: 1 1 0; min-inline-size: 0; }
+/* A colour taken from the picture. The words are in the text colour, the second line a little fainter. */
+.ds-root .ds-miniPlayer[data-tinted] { background-color: var(--tint); }
+.ds-miniPlayer[data-tinted] .ds-miniPlayer-subtitle { color: color-mix(in srgb, var(--ds-color-text) 80%, transparent); }
 .ds-miniPlayer-words > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ds-miniPlayer-subtitle { color: var(--ds-ink-textMuted); }
 .ds-miniPlayer[data-set-fill="inverse"] .ds-miniPlayer-subtitle { color: color-mix(in srgb, currentColor 70%, transparent); }
@@ -362,6 +374,12 @@
 .ds-mediaHeader[data-set-subtitle-place="above"] .ds-onPicture-words > :not(.ds-onPicture-title, .ds-onPicture-caption) { order: -2; }
 /* The picture runs out into the page: under the words in the room below them, without words over a longer way. */
 .ds-mediaHeader-foot { position: relative; z-index: 1; align-self: end; block-size: var(--ds-space-xxl); background: linear-gradient(to top, var(--ds-fade-color, var(--ds-color-bg)), transparent); pointer-events: none; }
+/* With a tint the picture runs out into that, and that into the page, behind what follows. */
+.ds-mediaHeader[data-tinted] { --ds-fade-color: var(--tint); --onto: color-mix(in srgb, var(--tint) 80%, transparent); }
+.ds-mediaHeader[data-tinted] .ds-mediaHeader-on { --shade: var(--onto); }
+.ds-mediaHeader[data-tinted]::after { content: ""; position: absolute; z-index: -1; inset: 100% 0 auto; block-size: calc(var(--ds-size-touch) * 3); background: linear-gradient(var(--tint), transparent); pointer-events: none; }
+.ds-mediaHeader[data-tinted][data-out]::after, .ds-mediaHeader[data-tinted][data-title-place="under"]::after { inset-block-start: calc(100% - var(--under, 0px)); }
+.ds-screenScaffold-content:has(.ds-mediaHeader[data-tinted]) { isolation: isolate; }
 .ds-mediaHeader:not([data-out]) .ds-mediaHeader-foot[data-words] { block-size: var(--ds-space-lg); }
 .ds-mediaHeader[data-out] .ds-onPicture-shade { display: none; }
 .ds-mediaHeader-page { position: relative; z-index: 2; align-self: end; block-size: var(--ds-mediaHeader-pageRadius); margin-block-end: calc(var(--ds-stroke-thin) * -1); background: var(--ds-fade-color, var(--ds-color-bg)); border-start-start-radius: var(--ds-mediaHeader-pageRadius); border-start-end-radius: var(--ds-mediaHeader-pageRadius); }
@@ -372,6 +390,8 @@
 .ds-mediaHeader-side { gap: var(--ds-space-sm); min-block-size: var(--ds-size-controlLg); margin-block-start: var(--ds-space-xs); }
 .ds-mediaHeader-side[data-end] { justify-content: flex-end; }
 .ds-root .ds-mediaHeader-side > .ds-iconButton { width: var(--ds-topBar-actionSize); height: var(--ds-topBar-actionSize); }
+.ds-mediaHeader-side[data-glyph="iconMd"] > .ds-iconButton > .ds-glyph { width: var(--ds-size-iconMd); height: var(--ds-size-iconMd); }
+.ds-mediaHeader-side[data-glyph="iconLg"] > .ds-iconButton > .ds-glyph { width: var(--ds-size-iconLg); height: var(--ds-size-iconLg); }
 .ds-mediaHeader-bar:not([data-state="scrolled"]) > .ds-mediaHeader-top, .ds-mediaHeader-bar > [inert] * { pointer-events: none; }
 .ds-mediaHeader-bar[data-state="scrolled"] > .ds-mediaHeader-top { pointer-events: auto; background: var(--ds-color-bg); }
 .ds-mediaHeader-bar > .ds-mediaHeader-top:has(> .ds-topBar[data-set-fill="surface"]) { background: var(--ds-ground-surface); }

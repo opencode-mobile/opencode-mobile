@@ -10,6 +10,8 @@ class DSCatalog(
     val settingTypes: Map<String, List<String>> = emptyMap(),
     /** The role that takes the place of one a theme leaves out. */
     val colorFallback: Map<String, String> = emptyMap(),
+    /** The typography role that stands in for one a style leaves out. */
+    val textFallback: Map<String, String> = emptyMap(),
     val groups: List<DSCatalogGroup>,
     val components: List<DSComponentSpec>,
 ) {
