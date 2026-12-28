@@ -16,6 +16,8 @@
     rounded: 'ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", "Hiragino Maru Gothic ProN", system-ui, sans-serif',
   };
   const TRACKS = { slim: 4, regular: 8, chunky: 14 };
+  /** Sizes that are the library's own, the same in every style. README, "Words that mean the same everywhere". `--ds-units-<n>` in CSS. */
+  const UNITS = [12, 16, 64, 80, 88];
   const SMALL_THUMB = 14, HALO = 8;
   const FLAT_SINK_OVERLAY = 0.12;
   /** How much of its own fill a glass surface keeps, and how far it blurs what is behind it. */
@@ -69,11 +71,28 @@
     screens.set(def.id, def);
   };
 
+  /** Register a glyph of the app's own, before anything is drawn: README, "A glyph of the app's own". `glyph` has what icons.json holds for one, and `shape: true` when its paths are areas to fill. */
+  const defineGlyph = (id, glyph) => {
+    if (!/^app\.[a-z]\w*$/.test(id)) throw new Error(`An app's own glyph is called app.<name>, not ${id}`);
+    if (!glyph?.paths?.length) throw new Error(`The glyph ${id} has no paths`);
+    if (glyph.solid && !glyph.filled?.length) throw new Error(`The glyph ${id} is solid but does not say in \`filled\` which paths are`);
+    glyphs.set(id, { id, ...glyph });
+  };
+
   /* ---------- Settings ---------- */
   const lineage = (id) => { const c = byId.get(id); return c.extends ? [c, ...lineage(c.extends)] : [c]; };
-  /** Every setting of a component, its parent's included: { key: { value, from, spec } }. Order: README, "Component settings". */
-  function resolveSettings(style, id) {
-    const line = lineage(id), out = {};
+  /** The looks a style defines for a component, its parent's included, as [name, { key: value }]: the common ones in the catalogue's order, then the style's own. README, "Named looks". */
+  const looksOf = (style, id) => {
+    const line = lineage(id), found = new Map();
+    for (const c of line.toReversed()) for (const [name, values] of Object.entries(style.looks?.[c.id] ?? {})) found.set(name, { ...found.get(name), ...values });
+    const common = commonLooks(id), at = (name) => (common.includes(name) ? common.indexOf(name) : common.length);
+    return [...found].sort(([a], [b]) => at(a) - at(b));
+  };
+  /** The common names of a component's looks. Empty when it takes none. */
+  const commonLooks = (id) => lineage(id).find((c) => c.looks)?.looks ?? [];
+  /** Every setting of a component, its parent's included: { key: { value, from, spec } }, with the values of the look `named`. Order: README, "Component settings". */
+  function resolveSettings(style, id, named) {
+    const line = lineage(id), out = {}, worn = named ? new Map(looksOf(style, id)).get(named) : undefined;
     for (const key of new Set(line.flatMap((c) => Object.keys(c.style)))) {
       const styled = line.find((c) => style.components[c.id]?.[key] !== undefined);
       const owner = line.find((c) => c.style[key]);
@@ -81,6 +100,7 @@
         value: styled ? style.components[styled.id][key] : owner.style[key].default,
         from: styled ? (styled.id === id ? "style" : `style, ${styled.id}`) : owner.id === id ? "default" : `default, ${owner.id}`,
         spec: owner.style[key],
+        ...(worn && key in worn ? { value: worn[key], from: `look, ${named}` } : {}),
       };
     }
     return out;
@@ -133,6 +153,9 @@
     v["--ds-glass-rim"] = "color-mix(in srgb, var(--ds-color-text) 10%, transparent)";
     for (const [type, scale] of Object.entries(SCALES)) for (const step of catalog.settingTypes[type]) v[`--ds-${type}-${step}`] = `${style[scale][step]}px`;
     for (const [step, units] of Object.entries(TRACKS)) v[`--ds-track-${step}`] = `${units}px`;
+    for (const units of UNITS) v[`--ds-units-${units}`] = `${units}px`;
+    // A count on a corner grows with the text only so far: base.css, "A badge on a corner".
+    { const t = style.typography[resolveSettings(style, "badge").text.value]; Object.assign(v, { "--ds-badge-line": `${t.lineHeight}px`, "--ds-badge-line-now": `calc(${t.lineHeight / 16}rem * var(--ds-text-scale, 1))`, "--ds-badge-em": t.size / t.lineHeight }); }
     v["--ds-thumb-small"] = `${SMALL_THUMB}px`;
     v["--ds-halo"] = `${HALO}px`;
     for (const [level, e] of Object.entries(style.elevation)) {
@@ -201,30 +224,34 @@
   }
 
   /* ---------- Context ---------- */
-  /** Everything a component needs, bound to one style, theme and resolved mode ("light" or "dark"). `overrides` lies over the style's `components`. */
-  function createContext({ style: styleId, theme: themeId, mode = "light", overrides = {}, inside = false } = {}) {
+  /** Everything a component needs, bound to one style, theme and resolved mode ("light" or "dark"). `overrides` lies over the style's `components`.
+   * `worn` is { id, name }: the look of the one instance that is drawn with this ctx. What that instance draws inside itself is drawn without it. */
+  function createContext({ style: styleId, theme: themeId, mode = "light", overrides = {}, inside = false, worn } = {}) {
     const base = styles.find((s) => s.id === styleId) ?? styles.find((s) => s.id === manifest.default) ?? styles[0];
     const style = { ...base, components: { ...base.components, ...Object.fromEntries(Object.entries(overrides).map(([id, values]) => [id, { ...base.components[id], ...values }])) } };
     const theme = style.themes.find((t) => t.id === themeId) ?? style.themes[0];
-    const colors = theme[mode], cache = new Map();
+    const colors = theme[mode], cache = new Map(), same = { style: style.id, theme: theme.id, mode, overrides, inside, worn };
+    const resolved = (id) => resolveSettings(style, id, worn?.id === id ? worn.name : undefined);
+    /** Whether this style defines the look `name` of a component. One it does not define draws the default. */
+    const hasLook = (id, name) => Boolean(name) && looksOf(style, id).some(([known]) => known === name);
 
     /** Resolved settings of a component as { key: word }. */
     const settings = (id) => {
-      if (!cache.has(id)) cache.set(id, Object.fromEntries(Object.entries(resolveSettings(style, id)).map(([k, s]) => [k, s.value])));
+      if (!cache.has(id)) cache.set(id, Object.fromEntries(Object.entries(resolved(id)).map(([k, s]) => [k, s.value])));
       return cache.get(id);
     };
 
     /** What a component is asked to be made of. A value whose `needs` are not met counts as the default. */
-    const materialOf = (id, key = "material") => { const { value, spec } = resolveSettings(style, id)[key] ?? {}; return spec && (works(spec, settings(id)) ? value : spec.default); };
+    const materialOf = (id, key = "material") => { const { value, spec } = resolved(id)[key] ?? {}; return spec && (works(spec, settings(id)) ? value : spec.default); };
     /** Whether that is drawn as glass, here and now. `fits: false` is for a placement that is always solid. */
     const refusesGlass = (id) => Boolean(refused[style.id]?.[theme.id]?.[mode]?.[id]?.includes("web"));
     const glass = (id, { key, fits = true } = {}) => drawsGlass({ material: materialOf(id, key), fits, inside, refused: refusesGlass(id), less: Boolean(lessGlass?.matches), able: canBlur() });
     /** The ctx for what a component draws on its own surface: when that is `glass`, nothing on it is glass as well. HTML it is given was drawn before, and base.css sees to that. */
-    const on = (glass) => (glass ? createContext({ style: style.id, theme: theme.id, mode, overrides, inside: true }) : ctx);
+    const on = (glass) => (glass ? createContext({ ...same, inside: true }) : ctx);
 
     /** class, data and style attributes for one element. All values are catalogue words, never CSS. */
-    function look({ class: name = "", fill, tone, stroke = "none", radius = "none", elevation = "none", text, press = false, glass = false, ground = false } = {}) {
-      const classes = [name], vars = {}, data = {};
+    function look({ class: name = "", fill, tone, stroke = "none", radius = "none", elevation = "none", text, press = false, glass = false, ground = false, vars: own } = {}) {
+      const classes = [name], vars = { ...own }, data = {};
       if (fill) {
         const f = resolveFill(style, fill, tone, stroke), role = GROUNDS[fill] ?? (fill === "tonal" && (tone ?? "neutral") === "neutral" ? "surfaceSunken" : undefined);
         if (ground && role) f.bg = `var(--ds-ground-${role})`;
@@ -241,7 +268,7 @@
       }
       if (press) { classes.push("ds-press"); data["data-ds-press"] = style.state.press === "sink" && !style.elevation[elevation].opacity ? "flat" : style.state.press; }
       if (text) data["data-ds-text"] = text;
-      return [`class="${classes.filter(Boolean).join(" ")}"`, ...Object.entries(data).map(([k, v]) => `${k}="${v}"`), fill ? `style="${css(vars)}"` : ""].filter(Boolean).join(" ");
+      return [`class="${classes.filter(Boolean).join(" ")}"`, ...Object.entries(data).map(([k, v]) => `${k}="${v}"`), Object.keys(vars).length ? `style="${css(vars)}"` : ""].filter(Boolean).join(" ");
     }
 
     /** look() for a component's outer element, plus its id, variants, state and word settings as data attributes. */
@@ -249,18 +276,23 @@
       const c = byId.get(id), data = { "data-ds": id };
       for (const key of Object.keys(c.variants)) data[`data-${kebab(key)}`] = props[key];
       if (props.state) data["data-state"] = props.state;
-      for (const [key, { value, spec }] of Object.entries(resolveSettings(style, id))) {
+      if (worn?.id === id) data["data-look"] = worn.name;
+      const settings = resolved(id), vars = { ...options.vars };
+      // The steps a look may change are on the element itself, on each one of a component that has such looks, so that none passes to one inside another.
+      for (const key of new Set(looksOf(style, id).flatMap(([, values]) => Object.keys(values)))) { const { value, spec } = settings[key]; if (spec.type && !["text", "material"].includes(spec.type)) vars[`--ds-${id}-${key}`] = `var(--ds-${spec.type}-${value})`; }
+      for (const [key, { value, spec }] of Object.entries(settings)) {
         if (spec.options) data[`data-set-${kebab(key)}`] = value;
         else if (spec.type === "material") data[`data-set-${kebab(key)}`] = materialOf(id, key); // Says what is asked for. Whether it is drawn is on the surface itself, as ds-glass.
       }
       if (props.state === "disabled") data["aria-disabled"] = "true";
-      return `${look({ ground: GROUND_COMPONENTS.has(id), ...options, class: `ds-${id} ${options.class ?? ""}`.trim() })} ${Object.entries(data).map(([k, v]) => `${k}="${esc(v)}"`).join(" ")}`;
+      return `${look({ ground: GROUND_COMPONENTS.has(id), ...options, vars, class: `ds-${id} ${options.class ?? ""}`.trim() })} ${Object.entries(data).map(([k, v]) => `${k}="${esc(v)}"`).join(" ")}`;
     }
 
-    /** A bare glyph in the current text colour. `size` is small, medium or large. `fill: "solid"` fills a glyph that can be solid, and `"onGlass"` one that is so only where glass takes the ink from a selected item. */
+    /** A bare glyph in the current text colour. `size` is mini, small, medium or large. `fill: "solid"` fills a glyph that can be solid, and `"onGlass"` one that is so only where glass takes the ink from a selected item. */
     function icon(id, size = "medium", fill = "outline") {
       const g = glyphs.get(id);
-      if (!g) throw new Error(`Unknown glyph: ${id}`);
+      if (!g) throw new Error(id?.startsWith?.("app.") ? `The app has not registered the glyph ${id}` : `Unknown glyph: ${id}`);
+      if (g.shape) return `<svg class="ds-glyph${g.mirror ? " ds-mirror" : ""}" data-size="${size}" viewBox="0 0 ${icons.viewBox} ${icons.viewBox}" aria-hidden="true"><path class="ds-glyph-fill" d="${solidPath({ ...g, filled: g.paths.map((_, i) => i) })}"/></svg>`;
       return `<svg class="ds-glyph${g.mirror ? " ds-mirror" : ""}" data-size="${size}" viewBox="0 0 ${icons.viewBox} ${icons.viewBox}" aria-hidden="true">${fill !== "outline" && g.solid ? `<path class="ds-glyph-${fill === "onGlass" ? "onGlass" : "fill"}" d="${solidPath(g)}"/>` : ""}${g.paths.map((d) => `<path d="${d}"/>`).join("")}</svg>`;
     }
 
@@ -270,12 +302,13 @@
       return custom ? custom({ props, settings: settings(id), ctx }) : fallback();
     }
 
-    /** Render a component by catalogue id. Missing props come from the first variant values, first state and the component's sample. */
+    /** Render a component by catalogue id. `look` names one of the style's looks of it. Missing props come from the first variant values, first state and the component's sample. */
     function render(id, props = {}) {
       const def = components.get(id), c = byId.get(id);
       if (!def) throw new Error(`Not built yet: ${id}`);
       const defaults = Object.fromEntries(Object.entries(c.variants).map(([k, values]) => [k, values[0]]));
-      return def.render({ ...defaults, state: c.states[0], ...withSample(def, props) }, ctx);
+      const { look, ...given } = withSample(def, props), all = { ...defaults, state: c.states[0], ...given };
+      return hasLook(id, look) ? createContext({ ...same, worn: { id, name: look } }).drawSelf(def, all) : plain().render === render ? def.render(all, ctx) : plain().render(id, all);
     }
 
     /** Lay out HTML strings in a column or a wrapping row, with a spacing step between them. */
@@ -286,12 +319,17 @@
     const scopeAttrs = (name = "") => `class="${`ds-root ${name}`.trim()}" data-style="${style.id}" data-theme="${theme.id}" data-mode="${mode}" style="${css(ctx.vars)}"`;
 
     /** The same style with some settings of one component changed. Draw with it inside its own `scope`. */
-    const withSettings = (id, values) => createContext({ style: style.id, theme: theme.id, mode, inside, overrides: { ...overrides, [id]: { ...overrides[id], ...values } } });
+    const withSettings = (id, values) => createContext({ ...same, overrides: { ...overrides, [id]: { ...overrides[id], ...values } } });
 
     /** The same style in light or dark, whatever the page is in. Draw with it inside its own `scope`. */
-    const inMode = (mode) => createContext({ style: style.id, theme: theme.id, mode, inside, overrides });
+    const inMode = (mode) => createContext({ ...same, mode });
 
-    const ctx = { style, theme, mode, colors, vars: styleVars(style, colors), settings, materialOf, refusesGlass, glass, on, look, attrs, icon, draw, render, stack, scope, withSettings, inMode };
+    /** The same without a look, for what stands inside the instance that has one. */
+    let bare;
+    const plain = () => (worn ? (bare ??= createContext({ ...same, worn: undefined })) : ctx);
+
+    let vars;
+    const ctx = { style, theme, mode, colors, get vars() { return (vars ??= styleVars(style, colors)); }, hasLook, drawSelf: (def, props) => def.render(props, ctx), settings, materialOf, refusesGlass, glass, on, look, attrs, icon, draw, render, stack, scope, withSettings, inMode };
     return ctx;
   }
 
@@ -300,6 +338,6 @@
     textScale: (el) => (parseFloat(getComputedStyle(document.documentElement).fontSize) / 16) * (parseFloat(getComputedStyle(el).getPropertyValue("--ds-text-scale")) || 1),
     CUT_UP_TO: 1.3, // Above this text size the words of a Media Tile and a List Item are shown in full.
     catalog, icons, manifest, styles, components, screens, renderers,
-    define, defineRenderer, defineScreen, createContext, resolveSettings, settingRows, tokenValue, accepts, INKS, onGlass, drawsGlass, lessGlass, resolveFill, rendererKey, solidPath, esc, SCALES, sampleDocument, withSample,
+    define, defineGlyph, defineRenderer, defineScreen, createContext, looksOf, commonLooks, resolveSettings, settingRows, tokenValue, accepts, INKS, onGlass, drawsGlass, lessGlass, resolveFill, rendererKey, solidPath, esc, SCALES, sampleDocument, withSample,
   };
 })();

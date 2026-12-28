@@ -15,7 +15,7 @@
 :is(.ds-text, .ds-icon)[data-tone="inverse"] { color: var(--ds-color-textInverse); }
 
 /* Surface */
-.ds-surface { padding: var(--ds-space-lg); }
+.ds-surface { padding: var(--ds-surface-pad); }
 .ds-surface[data-empty] { padding: 0; }
 
 /* Divider */
@@ -47,19 +47,26 @@
 .ds-image:not([data-state="failed"]) > .ds-image-failed, .ds-image[data-state="failed"] > .ds-image-mark:not(.ds-image-failed) { display: none; }
 
 /* Avatar */
-.ds-avatar { display: inline-grid; place-items: center; position: relative; flex: none; overflow: hidden; --side: var(--ds-size-controlMd); inline-size: var(--side); block-size: var(--side); white-space: nowrap; }
-.ds-avatar[data-size="small"] { --side: var(--ds-size-controlSm); }
+.ds-avatar, .ds-avatar-badged { --side: var(--ds-size-controlMd); }
+.ds-avatar { display: inline-grid; place-items: center; position: relative; flex: none; overflow: hidden; inline-size: var(--side); block-size: var(--side); white-space: nowrap; }
+/* For a line of the smallest text: a picture or a glyph, and no letters. */
+.ds-avatar[data-size="mini"] { --side: var(--ds-units-16); }
+:is(.ds-avatar, .ds-avatar-badged)[data-size="small"] { --side: var(--ds-size-controlSm); }
 /* Beside a line of small text. A glyph in it leaves a rim of the circle round it. */
 .ds-avatar[data-size="tiny"] { --side: var(--ds-size-iconMd); }
 .ds-avatar[data-size="tiny"] > .ds-glyph { scale: 0.75; }
-.ds-avatar[data-size="large"] { --side: var(--ds-size-controlLg); }
+:is(.ds-avatar, .ds-avatar-badged)[data-size="large"] { --side: var(--ds-size-controlLg); }
+/* For the head of a page. */
+:is(.ds-avatar, .ds-avatar-badged)[data-size="xl"] { --side: var(--ds-units-64); }
+:is(.ds-avatar, .ds-avatar-badged)[data-size="xxl"] { --side: var(--ds-units-88); }
 /* Initials get smaller where they would not fit. `--fit` is how much of the avatar's width one em may take. */
 .ds-avatar-initials { display: block; font-size: min(100%, var(--side) * var(--fit)); line-height: 1; }
 .ds-avatar > img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; }
-/* A badge is centred on the circle's edge, half way to the top end corner. */
 .ds-avatarGroup { display: inline-flex; flex: none; gap: var(--ds-avatarGroup-gap); }
 .ds-avatar-badged { position: relative; display: inline-flex; flex: none; }
-.ds-avatar-badge { position: absolute; inset-block-start: 14.6%; inset-inline-end: 14.6%; display: grid; place-content: center; inline-size: 0; block-size: 0; }
+/* A badge is centred on the circle's edge, half way to the corner at the end. */
+.ds-avatar-badge { --part: var(--side); inset-block-start: 14.6%; inset-inline-end: 14.6%; }
+.ds-avatar-badged[data-place="bottom"] > .ds-avatar-badge { inset-block: auto 14.6%; }
 
 /* Skeleton. The colour is a thin wash of the text colour, so it shows on every background. */
 .ds-skeleton { --wash: color-mix(in srgb, var(--ds-color-text) 12%, transparent); display: block; flex: none; inline-size: 100%; background-color: var(--wash); border-radius: var(--ds-skeleton-radius); }

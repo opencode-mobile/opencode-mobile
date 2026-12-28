@@ -97,6 +97,10 @@ Optional `define` fields:
   raw colour, length or duration.
 - Accent-coloured text, icons and lines on a background use
   `--ds-color-accentText`; `accent` is for fills.
+- `ctx.render(id, { look: "quiet", ... })` draws the instance with a named look of the style, or the default when the style has none of that name
+  (`ctx.hasLook(id, name)` says which). `ctx.settings`, `ctx.attrs`, `ctx.glass` and `var(--ds-<id>-<key>)` then have the look's values, in that
+  instance and not in what it draws inside itself. Read a component's settings by its own id, or its looks do nothing.
+- `defineGlyph("app.scooter", { paths, mirror, solid, filled, shape })` adds an app's own glyph. Sizes that are the library's own are `--ds-units-<n>`.
 - Typography comes from `look({ text: role })`, never from CSS.
 - Multi-word names are kebab-case in attributes (`data-set-primary-fill`) and
   camelCase in variables and classes, as in the catalogue.

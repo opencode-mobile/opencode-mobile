@@ -46,7 +46,6 @@
   :scope .ds-topBar.ds-topBar.ds-topBar .ds-topBar-side :is(.ds-iconButton:not([data-emphasis="primary"], .ds-topBar-group *), .ds-topBar-group)::after { content: none; }
 }
 .ds-root .ds-topBar-group .ds-iconButton:is(:focus-visible, [data-state="focused"]) { outline-offset: calc(var(--ds-focus-width) * -1); }
-/* The dot sits on the corner of the glyph, not of the button around it. */
 /* Buttons with a label keep their own look and stand level with the circles. What does not fit wraps. */
 .ds-topBar-row:has(> .ds-topBar-side > .ds-button) { display: flex; flex-wrap: wrap; gap: var(--ds-space-xs) 0; }
 .ds-topBar-row:has(> .ds-topBar-side > .ds-button) > .ds-topBar-title { flex: 1 1 0; min-inline-size: min(100%, var(--readable, 0px)); }
@@ -78,8 +77,10 @@
 .ds-topBar-below > .ds-chips[data-layout="scroll"] { margin-inline: calc(var(--ds-screenScaffold-padX) * -1); padding-inline: var(--ds-screenScaffold-padX); }
 .ds-topBar-below > .ds-buttonGroup[data-layout="scroll"] { margin-inline: calc(var(--ds-screenScaffold-padX) * -1); padding-inline: var(--ds-screenScaffold-padX); scroll-padding-inline: var(--ds-screenScaffold-padX); }
 .ds-topBar-below > .ds-tabs > .ds-tabs-list { margin-inline: calc(var(--ds-screenScaffold-padX) * -1); padding-inline: var(--ds-screenScaffold-padX); }
-.ds-topBar-badged { position: relative; display: inline-flex; }
-.ds-topBar-badge { position: absolute; display: inline-flex; inset-block-start: calc(50% - var(--glyph) / 2 - var(--ds-space-xxs)); inset-inline-start: calc(50% + var(--glyph) / 2 - var(--ds-space-xs)); translate: 0 -25%; pointer-events: none; }
+/* A badge of an action is on the corner of its glyph, whose size the bar sets, and inside its cell of a joined capsule. */
+.ds-topBar-side .ds-iconButton-badge.ds-iconButton-badge { --at: var(--glyph); }
+.ds-topBar[data-set-action-fill="tonal"] .ds-topBar-side .ds-iconButton-badge { --side: var(--ds-topBar-actionSize); }
+.ds-topBar-group .ds-iconButton-badge.ds-iconButton-badge[data-on="glyph"] { --over: calc((var(--ds-topBar-actionSize) - var(--at)) / 2 - 50%); }
 .ds-topBar-title { display: grid; min-width: 0; }
 .ds-topBar-small > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* The state of what the page is about. The colours are Status Label's. */

@@ -185,6 +185,8 @@ body { margin: 0; }
 .lib-behind > i { position: absolute; inset-block-start: calc(50% - var(--ds-size-controlLg) / 2); inline-size: var(--ds-size-controlLg); block-size: var(--ds-size-controlLg); border-radius: var(--ds-radius-full); }
 .lib-behind > i:nth-last-of-type(2) { inset-inline-start: min(40px, calc(50% - var(--ds-size-controlLg))); background: var(--ds-color-accent); }
 .lib-behind > i:last-of-type { inset-inline-end: min(40px, calc(50% - var(--ds-size-controlLg))); background: var(--ds-color-warning); }
+.lib-specimen-body[data-picture] { position: relative; isolation: isolate; padding: 24px; }
+.lib-picture { position: absolute; z-index: -1; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; border-radius: var(--ds-radius-sm); }
 .lib-specimen-body[data-inverse] { padding: var(--ds-space-md); background: var(--ds-color-surfaceInverse); border-radius: var(--ds-radius-md); }
 /* On a narrow window it runs from side to side, so a specimen has the width it has on a phone. */
 @media (max-width: 699px) { .lib-stage { margin-inline: -16px; padding-inline: 16px; border-inline: 0; border-radius: 0; } }

@@ -692,3 +692,42 @@ test("a count on a bar's glyph grows only as far as the bar has room, and never 
 test("a Carousel's item is never wider than its row, where its end could not come to rest in view", () => {
   assert.match(readFileSync(join(here, "components/data.css"), "utf8"), /\.ds-carousel-item \{[^}]*max-inline-size: 100%/);
 });
+
+test("a look changes its own instance and nothing inside it; an unknown one draws the default", () => {
+  const spotify = ctx("spotify"), draw = (props, c = spotify) => c.render("iconButton", { emphasis: "tertiary", ...props });
+  assert.match(draw({ look: "strong" }), /data-look="strong"[^>]*data-set-tertiary-color="text"/);
+  assert.match(draw({}), /data-set-tertiary-color="textMuted"/);
+  assert.equal(draw({ look: "nothing" }), draw({}));
+  assert.equal(draw({ look: "strong" }, ctx("opencode")), draw({}, ctx("opencode")));
+  const linear = ctx("linear"), outer = linear.render("surface", { look: "tight", content: linear.render("surface", {}) });
+  assert.deepEqual([...outer.matchAll(/--ds-surface-pad:var\(--ds-space-(\w+)\)/g)].map((m) => m[1]), ["sm", "lg"]);
+});
+
+test("every look of every style draws something else than the default", () => {
+  const { styles, components, catalog, looksOf } = lib;
+  for (const style of styles) for (const [id, def] of components) for (const [look, values] of looksOf(style, id)) {
+    const usual = ctx(style.id).settings(id);
+    if (Object.entries(values).every(([key, value]) => usual[key] === value)) continue; // Named for the screens of other styles: here it is the default already.
+    const c = ctx(style.id), entry = catalog.components.find((x) => x.id === id);
+    const variants = [{}, ...Object.entries(entry.variants).flatMap(([k, all]) => all.map((v) => ({ [k]: v }))), ...(def.settings ?? []).map((s) => s.props ?? {})];
+    const plain = (html) => html.replace(/ data-look="[^"]*"/, "").replace(/ds-\w+-\d+/g, "");
+    assert.ok(variants.some((p) => plain(c.render(id, { ...p, look })) !== plain(c.render(id, p))), `${style.id} ${id} ${look} ${JSON.stringify(values)}`);
+  }
+});
+
+test("a glyph of the app's own is drawn like the others", () => {
+  const { defineGlyph } = lib, icon = (props) => ctx().render("icon", props);
+  assert.match(icon({ glyph: "app.scooter" }), /ds-glyph ds-mirror"/);
+  assert.match(icon({ glyph: "app.compass" }), /<path class="ds-glyph-fill"/);
+  assert.throws(() => icon({ glyph: "app.nobody" }), /not registered/);
+  assert.throws(() => defineGlyph("scooter", { paths: ["M0 0"] }), /app\.<name>/);
+});
+
+test("a badge is part of the name of what it is on, when it says what it means", () => {
+  const badge = { kind: "count", count: 3, accessibilityLabel: "3 new" };
+  assert.match(ctx().render("avatar", { accessibilityLabel: "Robin", badge }), /aria-label="Robin, 3 new"/);
+  assert.match(ctx().render("iconButton", { accessibilityLabel: "Alerts", badge }), /aria-label="Alerts, 3 new"/);
+  assert.match(ctx().render("iconButton", { accessibilityLabel: "Alerts", badge: { kind: "dot" } }), /aria-label="Alerts"/);
+  assert.match(ctx().render("mediaTile", { title: "Hills", caption: "", badge: { label: "New" } }), /aria-label="Hills, New"/);
+  assert.doesNotMatch(ctx().render("avatar", { size: "mini", initials: "MO", badge }), /ds-badge|MO/);
+});

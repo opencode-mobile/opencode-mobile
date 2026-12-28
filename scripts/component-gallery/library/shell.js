@@ -3,7 +3,7 @@
 // The page is the tool and has one look, shell.css. Only what is shown on a `ground` is in the selected style,
   // and only it takes the text size and the direction. Selection lives in the URL hash.
 (() => {
-  const { catalog, icons, manifest, styles, components, screens, renderers, createContext, resolveSettings, settingRows, tokenValue, accepts, rendererKey, esc, SCALES, live, keep, focus, layers, mix, contrast, ratioText, findComponents, lessGlass, firstPair, choosePair, pageKey, groupsOf, countOf, stepStyle, pairUp, parts } = window.DSLibrary;
+  const { catalog, icons, manifest, styles, components, screens, renderers, createContext, looksOf, commonLooks, resolveSettings, settingRows, tokenValue, accepts, rendererKey, esc, SCALES, live, keep, focus, layers, mix, contrast, ratioText, findComponents, lessGlass, firstPair, choosePair, pageKey, groupsOf, countOf, stepStyle, pairUp, parts } = window.DSLibrary;
   const root = document.getElementById("library"), systemDark = matchMedia("(prefers-color-scheme: dark)");
   const entry = (id) => catalog.components.find((c) => c.id === id);
   const MODES = ["light", "dark", "system"];
@@ -92,12 +92,12 @@
   const specimen = (ctx, id, item) => { try { return drawSpecimen(ctx, id, item); } catch (error) { return `<figure class="lib-specimen" data-wide>${broken([entry(id).title, item.label].filter(Boolean).join(", "), error)}</figure>`; } };
   /** States that last only as long as a movement. A specimen of one is a picture: nothing in it takes focus or taps. */
   const FROZEN = ["dragging", "lifted", "pulling", "armed", "committed", "entering", "leaving"];
-  function drawSpecimen(ctx, id, { label, make, props = make?.(ctx), settings }) {
+  function drawSpecimen(ctx, id, { label, make, props = make?.(ctx), settings, picture }) {
     const def = components.get(id), full = window.DSLibrary.withSample(def, props);
     const own = settings && ctx.withSettings(id, settings);
     const wide = typeof def.wide === "function" ? def.wide(full) : def.wide;
     const behind = overBackdrop(own ?? ctx, id, full), drawn = own ? own.scope(own.render(id, props)) : ctx.render(id, props);
-    return `<figure class="lib-specimen" ${wide ? "data-wide" : ""}><div class="lib-specimen-body" ${behind ? "data-behind " : ""}${FROZEN.includes(full.state) ? "inert " : ""}${full.tone === "inverse" ? "data-inverse" : ""}>${behind ? BEHIND : ""}${(own ?? ctx).materialOf(id) === "glass" ? drawn.replace(EMPTY_PAGE, () => EMPTY_PAGE + BEHIND) : drawn}</div>${label ? `<figcaption data-tool-text="caption">${esc(label)}</figcaption>` : ""}</figure>`;
+    return `<figure class="lib-specimen" ${wide ? "data-wide" : ""}><div class="lib-specimen-body" ${behind ? "data-behind " : ""}${picture ? "data-picture " : ""}${FROZEN.includes(full.state) ? "inert " : ""}${full.tone === "inverse" ? "data-inverse" : ""}>${behind ? BEHIND : ""}${picture ? `<img class="lib-picture" src="${esc(window.DSLibrary.pictureUrl("sample:2"))}" alt="">` : ""}${(own ?? ctx).materialOf(id) === "glass" ? drawn.replace(EMPTY_PAGE, () => EMPTY_PAGE + BEHIND) : drawn}</div>${label ? `<figcaption data-tool-text="caption">${esc(label)}</figcaption>` : ""}</figure>`;
   }
   /** What lies behind a specimen that is asked to be glass. An overlay over a sample page has that page, and in a Top Bar the shapes lie on the bar. A Popover's page is empty, so it lies in there. */
   const BEHIND = `<div class="lib-behind" aria-hidden="true">${[100, 80, 60].map((width, i) => `<b style="inline-size:${width}%;margin-block-start:calc(var(--step) * ${i})"></b>`).join("")}<i></i><i></i></div>`;
@@ -109,8 +109,27 @@
   /** What the row of a material says where this theme cannot have that glass, whatever the setting is. */
   const REFUSED = "Glass is not readable enough in this theme, so it is drawn solid.";
   const refusal = (ctx, id, key) => (["material", "actionMaterial"].includes(key) && ctx.refusesGlass(id) ? REFUSED : "");
+  /** The looks this style defines, and the common ones it does not. playground.md, "Named looks". */
+  function looksRow(ctx, id) {
+    const common = commonLooks(id), looks = looksOf(ctx.style, id), missing = common.filter((name) => !looks.some(([known]) => known === name));
+    if (!common.length) return [];
+    const names = looks.map(([name, values]) => `<b>${esc(name)}</b>: ${esc(Object.entries(values).map(([key, value]) => `${key} ${value}`).join(", "))}`);
+    return [[code("look"), names.join("<br>") || "No looks in this style", "", looks.length ? "style" : "", looks.length && missing.length ? `<small class="lib-refused" data-tool-text="caption">Not in this style: ${esc(missing.join(", "))}</small>` : ""]];
+  }
+  /** The default and then each look, in the variants its settings show in. */
+  function lookRows(ctx, id) {
+    const looks = looksOf(ctx.style, id), known = components.get(id).settings ?? [];
+    const shows = (values) => {
+      const emphases = new Set(Object.keys(values).map((key) => /^(primary|secondary|tertiary)(?=Fill|Color)/.exec(key)?.[1]).filter(Boolean));
+      if (emphases.size) return [...emphases].map((emphasis) => ({ emphasis }));
+      return [known.find((s) => s.key in values && s.props)?.props ?? {}];
+    };
+    const item = (look, props) => ({ label: [look ?? "default", props.emphasis].filter(Boolean).join(", "), props: { ...props, ...(look ? { look } : {}) }, picture: look === "onPicture" });
+    const usual = new Map(looks.flatMap(([, values]) => shows(values)).map((props) => [JSON.stringify(props), item(undefined, props)]));
+    return looks.length ? [{ title: "look", items: [...usual.values(), ...looks.flatMap(([look, values]) => shows(values).map((props) => item(look, props)))] }] : [];
+  }
   function settingsTable(ctx, id) {
-    const rows = Object.entries(resolveSettings(ctx.style, id)).map(([key, s]) => [code(key), `<b>${esc(s.value)}</b>`, tokenValue(ctx, s), esc(s.from), esc(accepts(s)) + (s.spec.note ? `<br>${esc(s.spec.note)}` : "") + (refusal(ctx, id, key) ? `<small class="lib-refused" data-tool-text="caption">${REFUSED}</small>` : "")]);
+    const rows = looksRow(ctx, id).concat(Object.entries(resolveSettings(ctx.style, id)).map(([key, s]) => [code(key), `<b>${esc(s.value)}</b>`, tokenValue(ctx, s), esc(s.from), esc(accepts(s)) + (s.spec.note ? `<br>${esc(s.spec.note)}` : "") + (refusal(ctx, id, key) ? `<small class="lib-refused" data-tool-text="caption">${REFUSED}</small>` : "")]));
     const renderer = rendererKey(ctx.style, id);
     if (renderer) rows.push([code("renderer"), `<b>${esc(renderer)}</b>`, "", "style", renderers.has(renderer) ? "custom drawing" : "not on the web yet, default drawing used"]);
     return rows.length ? table(["Setting", "Value", "Resolves to", "From", "Accepts"], rows) : "<p>This component reads no settings of its own.</p>";
@@ -128,7 +147,7 @@
     const jumps = state.bare ? "" : `<div class="lib-jumps"><nav aria-label="On this page">${PARTS.map(([p, l]) => `<button type="button" class="lib-tab" data-jump="${p}">${l}</button>`).join("")}</nav><a class="lib-chip" href="${esc(hash({ page: "compare", only: id }))}">Compare</a></div>`;
     const { variants, states } = specimensOf(id), rows = (list) => list.map((r) => block(r.title, stage(ctx, specimenRow(ctx, id, r.items)), refusal(ctx, id, r.title.match(/^setting: (\w+)/)?.[1]), true)).join("");
     return title + jumps + part("variants", "Variants", rows(variants)) + part("states", "States", rows(states))
-      + part("settings", "Settings", settingsTable(ctx, id) + `<div class="lib-values">${rows(settingRows(id))}</div>`);
+      + part("settings", "Settings", settingsTable(ctx, id) + `<div class="lib-values">${rows([...lookRows(ctx, id), ...settingRows(id)])}</div>`);
   }
   const built = (group) => catalog.components.filter((c) => c.group === group && components.has(c.id));
   const card = (c) => link(c.id, `<b data-tool-text="strong">${esc(c.title)}</b><span data-tool-text="caption">${esc(c.summary)}</span>`, "lib-card");

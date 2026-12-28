@@ -44,15 +44,16 @@
   const MOST = 99;
   define({
     id: "badge",
-    sample: { count: 3 },
+    sample: { count: 3, glyph: "check" },
     extra: [
       { title: "counts", items: [1, 24, 128].map((count) => ({ label: String(count), props: { kind: "count", count } })) },
+      { title: "glyph tones", items: ["danger", "accent", "neutral", "info"].map((tone, i) => ({ label: tone, props: { kind: "glyph", tone, glyph: ["close", "check", "pin", "plus"][i] } })) },
       { title: "count tones", items: ["danger", "accent", "neutral", "info"].map((tone) => ({ label: tone, props: { kind: "count", tone } })) },
     ],
-    compare: [{ kind: "dot" }, { kind: "count" }, { kind: "count", count: 128, tone: "accent" }, { kind: "count", count: 12, tone: "neutral" }],
+    compare: [{ kind: "dot" }, { kind: "count" }, { kind: "count", count: 128, tone: "accent" }, { kind: "count", count: 12, tone: "neutral" }, { kind: "glyph", glyph: "plus", tone: "accent" }],
     render(p, ctx) {
-      const s = ctx.settings("badge"), dot = p.kind === "dot";
-      return `<span ${ctx.attrs("badge", p, { fill: "solid", tone: p.tone, stroke: s.stroke, radius: s.radius, text: s.text })}${dot ? ` role="img" aria-label="${esc(p.accessibilityLabel ?? "New")}"` : ""}>${dot ? "" : `<span dir="ltr">${p.count > MOST ? `${MOST}+` : esc(p.count)}</span>`}</span>`;
+      const s = ctx.settings("badge"), dot = p.kind === "dot", glyph = p.kind === "glyph", name = p.accessibilityLabel ?? (dot ? "New" : "");
+      return `<span ${ctx.attrs("badge", p, { fill: "solid", tone: p.tone, stroke: glyph ? "none" : s.stroke, radius: glyph ? "full" : s.radius, text: s.text })}${dot || glyph ? (name ? ` role="img" aria-label="${esc(name)}"` : ' aria-hidden="true"') : ""}>${dot ? "" : glyph ? ctx.icon(p.glyph, "mini") : `<span dir="ltr">${p.count > MOST ? `${MOST}+` : esc(p.count)}</span>`}</span>`;
     },
   });
 
@@ -163,11 +164,15 @@
       { title: "words", items: [{ label: "title", props: { caption: "" } }, { label: "caption", props: { title: "", caption: "Quiet routes for a rainy week, chosen for you" } }, { label: "none", props: { title: "", caption: "", accessibilityLabel: "Hills under a low sun" } }] },
       { title: "long words", items: [{ label: "", props: { source: "sample:3", title: "Every walk that ends at a harbour with a late ferry home", caption: "From places you follow, plus a few picks for you and your friends" } }] },
       { title: "circle, center", items: [{ label: "", props: { shape: "circle", align: "center", source: "sample:4", title: "Robin", caption: "Guide" } }] },
+      { title: "badge", items: ["top", "bottom"].flatMap((badgePlace) => ["square", "wide", "circle"].map((shape) => ({ label: `${shape}, ${badgePlace}`, props: { shape, badgePlace, title: "", caption: "", accessibilityLabel: "Hills", badge: { kind: "count", count: 3, accessibilityLabel: "3 new" } } }))) },
+      { title: "badge, others", items: [["dot", { kind: "dot" }], ["glyph", { kind: "glyph", glyph: "check", tone: "accent" }], ["Tag", { label: "New", tone: "accent" }], ["Tag, bottom", { label: "Last day", tone: "danger" }]].map(([label, badge]) => ({ label, props: { title: "", caption: "", accessibilityLabel: "Hills", badge, badgePlace: label.endsWith("bottom") ? "bottom" : "top" } })) },
       { title: "picture failed", items: [{ label: "", props: { source: "data:,", title: "Lost photo" } }] },
     ],
+    // `badge` is Badge props, or Tag props, which have a `label`.
     render(p, ctx) {
-      const s = ctx.settings("mediaTile"), name = p.accessibilityLabel ?? [p.title, p.caption].filter(Boolean).join(", ");
-      const picture = `<span class="ds-mediaTile-picture" aria-hidden="true">${ctx.render("image", { source: p.source, ratio: p.shape === "wide" ? "wide" : "square", accessibilityLabel: "" })}</span>`;
+      const s = ctx.settings("mediaTile"), tag = p.badge?.label !== undefined, name = [p.accessibilityLabel ?? [p.title, p.caption].filter(Boolean).join(", "), p.badge && (p.badge.accessibilityLabel ?? p.badge.label)].filter(Boolean).join(", ");
+      const badge = p.badge ? `<span class="${tag ? "" : "ds-corner "}ds-mediaTile-badge" data-place="${p.badgePlace}">${ctx.render(tag ? "tag" : "badge", p.badge)}</span>` : "";
+      const picture = `<span class="ds-mediaTile-picture" aria-hidden="true">${ctx.render("image", { source: p.source, ratio: p.shape === "wide" ? "wide" : "square", accessibilityLabel: "" })}${badge}</span>`;
       const line = (part, role, words) => (words ? `<span ${ctx.look({ class: `ds-mediaTile-${part}`, text: role })}>${esc(words)}</span>` : "");
       const words = line("title", s.titleText, p.title) + line("caption", s.captionText, p.caption);
       return `<button type="button" ${ctx.attrs("mediaTile", p, { press: true })}${s.pictureRadius === "full" ? " data-full" : ""} aria-label="${esc(name)}"${p.state === "disabled" ? " disabled" : ""}>${picture}${words ? `<span class="ds-mediaTile-words">${words}</span>` : ""}</button>`;

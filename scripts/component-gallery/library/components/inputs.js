@@ -252,15 +252,15 @@
     wide: true,
     sample: { items: [{ label: "Quiet", leadingIcon: "moon" }, { label: "Near water" }, { label: "Garden", leadingIcon: "sun" }, { label: "Workshop" }, { label: "Late" }], accessibilityLabel: "Filters" },
     compare: [{ selection: "multiple", layout: "wrap" }],
-    settings: [{ key: "fill" }, { key: "selectedFill" }, { key: "leadingGap", values: ["xs", "md", "xl"], props: { leading: true } }],
-    extra: [{ title: "leading", items: [{ label: "scroll", props: { leading: true } }, { label: "wrap", props: { layout: "wrap", leading: true } }] }],
+    settings: [{ key: "fill" }, { key: "selectedFill" }, { key: "heightMini", props: { size: "mini" } }, { key: "leadingGap", values: ["xs", "md", "xl"], props: { leading: true } }],
+    extra: [{ title: "mini, two lines", items: [{ label: "", props: { size: "mini", layout: "wrap", selection: "multiple", items: ["Quiet", "Near water", "Garden", "Workshop", "Late", "With a boat", "Under trees", "For four", "By the station", "Old stones"].map((label, i) => ({ label, ...(i % 3 ? {} : { leadingIcon: "check" }) })) } }] }, { title: "leading", items: [{ label: "scroll", props: { leading: true } }, { label: "wrap", props: { layout: "wrap", leading: true } }] }],
     // `items` are { label, leadingIcon }, `selected` their indexes. `leading` is HTML that stands before the first chip; `true` draws a sample. The state belongs to the first chip.
     render(p, ctx) {
-      const s = ctx.settings("chips"), name = uid("chips");
+      const s = ctx.settings("chips"), name = uid("chips"), mini = p.size === "mini";
       const usual = { single: p.state === "selected" ? [0] : [1], multiple: p.state === "selected" ? [0, 1, 2] : [1, 2], none: [] }[p.selection], selected = p.selected ?? usual;
       const chip = (c, i) => {
-        const look = chipLook(ctx, { text: s.text }) + (i === 0 && p.state === "pressed" ? ' data-state="pressed"' : "");
-        const inside = `${c.leadingIcon ? ctx.icon(c.leadingIcon, "small", "onGlass") : ""}<span>${esc(c.label)}</span>`, off = p.state === "disabled";
+        const look = chipLook(ctx, { text: mini ? "labelSmall" : s.text }) + (i === 0 && p.state === "pressed" ? ' data-state="pressed"' : "");
+        const inside = `${c.leadingIcon ? ctx.icon(c.leadingIcon, mini ? "mini" : "small", "onGlass") : ""}<span>${esc(c.label)}</span>`, off = p.state === "disabled";
         if (p.selection === "none") return `<button type="button" ${look}${flags({ disabled: off })}>${inside}</button>`;
         return `<label ${look}><input class="ds-native" type="${p.selection === "single" ? "radio" : "checkbox"}" name="${name}"${flags({ checked: selected.includes(i), disabled: off })}>${inside}</label>`;
       };

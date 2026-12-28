@@ -11,17 +11,18 @@
     id: "button",
     sample: { label: "Continue" },
     wide: (p) => p.width === "fill",
-    extra: [{ title: "icons", items: [{ label: "leadingIcon", props: { leadingIcon: "plus" } }, { label: "trailingIcon", props: { trailingIcon: "arrowRight", emphasis: "secondary" } }] }],
+    settings: ["secondaryColor", "tertiaryColor"].map((key) => ({ key, props: { emphasis: key.replace("Color", ""), leadingIcon: "plus" } })).concat(["heightMini", "heightMedium"].map((key) => ({ key, props: { size: key.slice(6).toLowerCase() } }))),
+    extra: [{ title: "size, with a glyph", items: ["regular", "medium", "compact", "mini"].map((size) => ({ label: size, props: { size, leadingIcon: "plus" } })).concat({ label: "mini, loading", props: { size: "mini", state: "loading" } }) }, { title: "icons", items: [{ label: "leadingIcon", props: { leadingIcon: "plus" } }, { label: "trailingIcon", props: { trailingIcon: "arrowRight", emphasis: "secondary" } }] }],
     compare: [{ emphasis: "primary" }, { emphasis: "secondary" }, { emphasis: "tertiary" }, { emphasis: "danger", label: "Delete" }, { state: "disabled" }, { state: "loading" }],
     render(p, ctx) {
-      const s = ctx.settings("button"), size = p.size === "compact" ? "small" : "medium";
+      const s = ctx.settings("button"), mini = p.size === "mini", size = { compact: "small", mini: "mini" }[p.size] ?? "medium";
       const [fill, tone] = {
         primary: [s.primaryFill, s.primaryColor], secondary: [s.secondaryFill, "neutral"],
         tertiary: [s.tertiaryFill, "neutral"], danger: [s.dangerFill, "danger"],
       }[p.emphasis];
-      const look = { fill, tone, stroke: s.stroke, radius: s.radius, elevation: p.emphasis === "tertiary" ? "none" : s.elevation, text: s.text, press: true };
+      const look = { fill, tone, stroke: s.stroke, radius: s.radius, elevation: p.emphasis === "tertiary" ? "none" : s.elevation, text: mini ? "labelSmall" : s.text, press: true, ...(mini ? { vars: { "--usual": `var(--ds-text-${s.text}-font)` } } : {}) };
       const glyph = (id) => (id ? ctx.icon(id, size) : "");
-      const spinner = p.state === "loading" ? ctx.render("spinner", { size }) : "";
+      const spinner = p.state === "loading" ? ctx.render("spinner", { size: mini ? "small" : size }) : "";
       return `<button type="button" ${ctx.attrs("button", p, look)}${off(p)}${busy(p)}><span class="ds-button-content">${glyph(p.leadingIcon)}<span>${esc(p.label)}</span>${glyph(p.trailingIcon)}</span>${spinner}</button>`;
     },
   });
@@ -30,18 +31,21 @@
     id: "iconButton",
     sample: { glyph: "plus", accessibilityLabel: "Add" },
     compare: [{ emphasis: "primary" }, { emphasis: "secondary" }, { emphasis: "tertiary" }, { state: "loading" }],
-    settings: [{ key: "labelTone", props: { label: "below", emphasis: "secondary" } }, { key: "secondaryColor", props: { emphasis: "secondary" } }, { key: "tertiaryColor", props: { emphasis: "tertiary" } }],
-    extra: [{ title: "label: below", items: ["primary", "secondary", "tertiary", "danger"].map((emphasis) => ({ label: emphasis, props: { label: "below", emphasis } })).concat({ label: "compact", props: { label: "below", size: "compact", emphasis: "secondary" } }, { label: "pressed", props: { label: "below", emphasis: "secondary", state: "pressed" } }, { label: "loading", props: { label: "below", state: "loading" } }, { label: "focused", props: { label: "below", emphasis: "secondary", state: "focused" } }) }, { title: "label: below, in a Grid", items: [{ label: "", props: { grid: ["Scan", "Send to a friend", "Notifications"] } }] }, { title: "glyphFill: solid", items: ["play", "bookmark"].map((glyph, i) => ({ label: glyph, props: { glyph, glyphFill: "solid", emphasis: i ? "tertiary" : "primary", accessibilityLabel: glyph } })) }],
-    wide: (p) => Boolean(p.grid),
-    // With `label: "below"` the accessibility label is drawn under the shape, and the button holds both. `grid` draws three of them in a Grid, for specimens.
+    settings: [{ key: "labelTone", props: { label: "below", emphasis: "secondary" } }, { key: "secondaryColor", props: { emphasis: "secondary" } }, { key: "tertiaryColor", props: { emphasis: "tertiary" } }, { key: "sizeMini", props: { size: "mini" } }],
+    extra: [{ title: "size, beside a Button", items: [{ label: "", make: (ctx) => ({ row: ["large", "match", "regular", "compact", "mini"].map((size) => ({ size, emphasis: "secondary" })) }) }] }, { title: "badge", items: ["top", "bottom"].flatMap((badgePlace) => ["secondary", "tertiary"].flatMap((emphasis) => [["dot", { kind: "dot" }], ["count", { kind: "count", count: 128 }], ["glyph", { kind: "glyph", glyph: "check", tone: "accent" }]].map(([label, badge]) => ({ label: `${label}, ${badgePlace}`, props: { emphasis, glyph: "bell", accessibilityLabel: "Alerts", badge: { ...badge, accessibilityLabel: "new" }, badgePlace } })))) }, { title: "label: below", items: ["primary", "secondary", "tertiary", "danger"].map((emphasis) => ({ label: emphasis, props: { label: "below", emphasis } })).concat({ label: "compact", props: { label: "below", size: "compact", emphasis: "secondary" } }, { label: "pressed", props: { label: "below", emphasis: "secondary", state: "pressed" } }, { label: "loading", props: { label: "below", state: "loading" } }, { label: "focused", props: { label: "below", emphasis: "secondary", state: "focused" } }) }, { title: "label: below, in a Grid", items: [{ label: "", props: { grid: ["Scan", "Send to a friend", "Notifications"] } }] }, { title: "glyphFill: solid", items: ["play", "bookmark"].map((glyph, i) => ({ label: glyph, props: { glyph, glyphFill: "solid", emphasis: i ? "tertiary" : "primary", accessibilityLabel: glyph } })) }],
+    wide: (p) => Boolean(p.grid ?? p.row),
+    // With `label: "below"` the accessibility label is drawn under the shape, and the button holds both. `grid` draws three of them in a Grid and `row` some beside a Button, for specimens.
+    // `badge` is Badge props. It is part of the button's name when it has an `accessibilityLabel`, and not read otherwise.
     render(p, ctx) {
       if (p.grid) return ctx.render("grid", { columns: "three", items: p.grid.map((accessibilityLabel, i) => ctx.render("iconButton", { label: "below", emphasis: "secondary", glyph: ["camera", "send", "bell"][i], accessibilityLabel })) });
-      const s = ctx.settings("iconButton"), size = p.size === "compact" ? "small" : "medium";
+      if (p.row) return ctx.stack([ctx.render("button", { label: "Follow" }), ...p.row.map((x) => ctx.render("iconButton", { glyph: "heart", accessibilityLabel: x.size, ...x }))], { axis: "row" });
+      const s = ctx.settings("iconButton"), size = { compact: "small", mini: "mini", large: "large" }[p.size] ?? "medium";
       const fill = { primary: "solid", secondary: s.secondaryFill, tertiary: "ghost", danger: "ghost" }[p.emphasis];
       const tone = p.emphasis === "primary" ? s.primaryColor : "neutral";
       const look = { fill, tone, stroke: s.stroke, radius: s.radius, elevation: fill === "ghost" ? "none" : s.elevation, press: true };
-      const inside = p.state === "loading" ? ctx.render("spinner", { size }) : ctx.icon(p.glyph, size, p.glyphFill);
-      const button = (attributes, html) => `<button type="button" ${attributes} aria-label="${esc(p.accessibilityLabel)}"${off(p)}${busy(p)}>${html}</button>`;
+      const badge = p.badge ? `<span class="ds-corner ds-iconButton-badge" data-on="${fill === "ghost" ? "glyph" : "shape"}" data-place="${p.badgePlace}" aria-hidden="true">${ctx.render("badge", p.badge)}</span>` : "";
+      const inside = (p.state === "loading" ? ctx.render("spinner", { size: size === "mini" ? "small" : size }) : ctx.icon(p.glyph, size, p.glyphFill)) + badge;
+      const button = (attributes, html) => `<button type="button" ${attributes} aria-label="${esc([p.accessibilityLabel, p.badge?.accessibilityLabel].filter(Boolean).join(", "))}"${off(p)}${busy(p)}>${html}</button>`;
       if (p.label !== "below") return button(ctx.attrs("iconButton", p, look), inside);
       return button(ctx.attrs("iconButton", p, { press: true, elevation: look.elevation }), `<span ${ctx.look({ ...look, press: false, class: "ds-iconButton-shape" })}>${inside}</span><span ${ctx.look({ class: "ds-iconButton-label", text: s.labelText })}>${esc(p.accessibilityLabel)}</span>`);
     },
@@ -69,9 +73,9 @@
     id: "splitButton",
     sample: { label: "Merge", menuGlyph: "chevronDown", menuLabel: "More ways to merge" },
     compare: [{ emphasis: "primary" }, { emphasis: "secondary" }],
-    // One shape that holds two buttons. It reads Button's settings, so the two match side by side.
+    // One shape that holds two buttons. Its settings are Button's, so the two match side by side.
     render(p, ctx) {
-      const s = ctx.settings("button");
+      const s = ctx.settings("splitButton");
       const [fill, tone] = p.emphasis === "primary" ? [s.primaryFill, s.primaryColor] : [s.secondaryFill, "neutral"];
       const look = { fill, tone, stroke: s.stroke, radius: s.radius, elevation: s.elevation, text: s.text, press: true, class: fill === "solid" && ctx.style.state.solidBorder === "fill" ? "ds-splitButton-plain" : "" };
       return `<div ${ctx.attrs("splitButton", p, look)} role="group" aria-label="${esc(p.label)}"><button type="button" class="ds-splitButton-main"${off(p)}>${esc(p.label)}</button><button type="button" class="ds-splitButton-menu" aria-label="${esc(p.menuLabel)}" aria-haspopup="menu" aria-expanded="false"${off(p)}>${ctx.icon(p.menuGlyph)}</button></div>`;

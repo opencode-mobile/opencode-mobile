@@ -3,9 +3,9 @@
   const { define, esc, parts, components, focus: { controls } } = window.DSLibrary;
   const { uid, optional, frame, rove, meet } = parts;
 
-  const iconButton = (ctx, a, emphasis = "tertiary") => ctx.render("iconButton", { emphasis: a.emphasis ?? emphasis, size: "compact", glyph: a.glyph, accessibilityLabel: a.label, state: a.state ?? (a.disabled ? "disabled" : "enabled") });
-  /** A bar action: a button, with a dot when it has `badge`, or ready HTML. */
-  const barAction = (ctx, a) => (typeof a === "string" ? a : a.badge ? `<span class="ds-topBar-badged">${iconButton(ctx, a)}<span class="ds-topBar-badge">${ctx.render("badge", { kind: "dot" })}</span></span>` : iconButton(ctx, a));
+  const iconButton = (ctx, a, emphasis = "tertiary") => ctx.render("iconButton", { emphasis: a.emphasis ?? emphasis, size: "compact", glyph: a.glyph, accessibilityLabel: a.label, look: a.look, badge: a.badge === true ? { kind: "dot" } : a.badge, badgePlace: a.badgePlace ?? "top", state: a.state ?? (a.disabled ? "disabled" : "enabled") });
+  /** A bar action: a button, with `badge` as Badge props or `true` for a dot, or ready HTML. */
+  const barAction = (ctx, a) => (typeof a === "string" ? a : iconButton(ctx, a));
   /** The actions of a bar. Joined, every icon button that is not `primary` shares one capsule, where the first of them stood; a single one stays a circle. */
   const barActions = (ctx, actions, joined) => {
     const shares = (a) => (typeof a === "string" ? a.includes("ds-iconButton") && !a.includes('data-emphasis="primary"') : a.emphasis !== "primary");

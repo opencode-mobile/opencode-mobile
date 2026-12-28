@@ -36,7 +36,7 @@ export function checkLibrary() {
       if (raw) errors.push(`library/${file}:${i + 1} has a raw value: ${raw[0]}`);
     });
   }
-  const { catalog, styles, components, screens, createContext, settingRows, defineRenderer } = sandbox.DSLibrary;
+  const { catalog, styles, components, screens, createContext, looksOf, settingRows, defineRenderer } = sandbox.DSLibrary;
   const attempt = (name, run) => { try { const html = run(); if (/\bundefined\b|\[object Object\]/.test(html)) errors.push(`${name}: undefined or object in the HTML`); } catch (e) { errors.push(`${name}: ${e.message}`); } };
   for (const style of styles) for (const theme of style.themes) for (const mode of ["light", "dark"]) {
     const ctx = createContext({ style: style.id, theme: theme.id, mode }), at = `${style.id}/${theme.id}/${mode}`;
@@ -47,6 +47,7 @@ export function checkLibrary() {
       for (const props of [...(def.compare ?? []), ...(def.extra ?? []).flatMap((r) => r.items.filter((i) => !i.settings).map((i) => i.make?.(ctx) ?? i.props))]) attempt(`${id} ${JSON.stringify(props)} in ${at}`, () => ctx.render(id, props));
       for (const { props, settings } of [...(def.extra ?? []), ...settingRows(id)].flatMap((r) => r.items).filter((i) => i.settings)) attempt(`${id} ${JSON.stringify({ ...props, settings })} in ${at}`, () => ctx.withSettings(id, settings).render(id, props));
     }
+    for (const id of components.keys()) for (const [look] of looksOf(ctx.style, id)) for (const props of components.get(id).compare ?? [{}]) attempt(`${id} look ${look} in ${at}`, () => ctx.render(id, { ...props, look }));
     for (const [id, screen] of screens) for (const view of screen.views ?? [undefined]) attempt(`screen ${id} ${view ?? ""} in ${at}`, () => screen.render(ctx, view));
   }
   errors.push(...unreadSettings(), ...customDrawing());

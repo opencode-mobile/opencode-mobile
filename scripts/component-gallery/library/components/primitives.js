@@ -1,6 +1,6 @@
 // Primitives. Recipe: ../README.md
 (() => {
-  const { define, esc } = window.DSLibrary;
+  const { define, defineGlyph, esc } = window.DSLibrary;
 
   define({
     id: "text",
@@ -9,11 +9,16 @@
     render: (p, ctx) => `<span ${ctx.attrs("text", p, { text: p.role })}>${esc(p.text)}</span>`,
   });
 
+  // The two glyphs the specimens show as an app's own. playground.md has their paths, for the native playgrounds.
+  defineGlyph("app.scooter", { paths: ["M3 17.5a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0", "M16 17.5a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0", "M8 17.5h5a5.5 5.5 0 0 1 4.8-5.4", "M13.5 4.5H16l2.2 10.5"], mirror: true, solid: true, filled: [0, 1] });
+  defineGlyph("app.compass", { shape: true, paths: ["M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20z", "M16.5 7.5l-3 6l-6 3l3-6z"] });
+  const OWN = (props) => ["mini", "small", "medium", "large"].map((size) => ({ label: size, props: { ...props, size } }));
+
   define({
     id: "icon",
     sample: { glyph: "check" },
     compare: [{ size: "small" }, { size: "medium" }, { size: "large" }, { size: "large", tone: "muted" }],
-    extra: [{ title: "fill: solid", items: ["home", "bell", "pin", "lock", "play"].map((glyph) => ({ label: glyph, props: { glyph, size: "large", fill: "solid" } })) }],
+    extra: [{ title: "fill: solid", items: ["home", "bell", "pin", "lock", "play"].map((glyph) => ({ label: glyph, props: { glyph, size: "large", fill: "solid" } })) }, { title: "a glyph of the app's own", items: [...["small", "medium", "large"].flatMap((size) => ["app.scooter", "settings"].map((glyph) => ({ label: size, props: { glyph, size } }))), { label: "solid, accent", props: { glyph: "app.scooter", size: "large", fill: "solid", tone: "accent" } }, { label: "filled areas", props: { glyph: "app.compass", size: "large" } }, { label: "muted", props: { glyph: "app.compass", size: "large", tone: "muted" } }] }],
     render: (p, ctx) => `<span ${ctx.attrs("icon", p)}>${ctx.icon(p.glyph, p.size, p.fill)}</span>`,
   });
 
@@ -82,16 +87,17 @@
     id: "avatar",
     sample: { initials: "MO", glyph: "user", source: "sample:1", accessibilityLabel: "Sample person" },
     compare: [{ size: "tiny" }, { size: "small" }, { size: "medium" }, { size: "large" }, { size: "large", content: "icon" }, { size: "large", content: "image" }],
-    extra: ["icon", "image"].map((content) => ({ title: `size, ${content}`, items: ["small", "medium", "large", "tiny"].map((size) => ({ label: size, props: { size, content } })) })).concat({ title: "badge", items: [{ label: "dot", props: { badge: { kind: "dot" } } }, { label: "count", props: { size: "large", badge: { kind: "count", count: 3 } } }, { label: "picture", props: { size: "large", content: "image", badge: { kind: "dot", tone: "accent" } } }] }),
-    // `badge` is Badge props.
+    extra: ["icon", "image"].map((content) => ({ title: `size, ${content}`, items: ["small", "medium", "large", "tiny", "mini", "xl", "xxl"].map((size) => ({ label: size, props: { size, content } })) })).concat({ title: "badge, by kind and place", items: ["top", "bottom"].flatMap((badgePlace) => [["dot", { kind: "dot" }], ["3", { kind: "count", count: 3 }], ["99+", { kind: "count", count: 128 }], ["glyph", { kind: "glyph", glyph: "plus", tone: "accent" }]].map(([label, badge]) => ({ label: `${label}, ${badgePlace}`, props: { size: "large", badge, badgePlace } }))) }, { title: "badge", items: [{ label: "dot", props: { badge: { kind: "dot" } } }, { label: "count", props: { size: "large", badge: { kind: "count", count: 3 } } }, { label: "picture", props: { size: "large", content: "image", badge: { kind: "dot", tone: "accent" } } }] }),
+    // `badge` is Badge props. What it means is read after the avatar when it has an `accessibilityLabel`.
     // A picture sits over the initials, so they show while it loads and when it fails.
     render(p, ctx) {
       const s = ctx.settings("avatar");
-      const tiny = p.size === "tiny", initials = tiny ? firstCharacter(p.initials) : p.initials;
-      const inside = p.content === "icon" ? ctx.icon(p.glyph, tiny ? "small" : p.size) : `<span dir="auto" ${ctx.look({ text: tiny ? "labelSmall" : s.text })}><span class="ds-avatar-initials" style="--fit:${[0.6, 0.45, 0.36][letters(initials).length - 1] ?? 0.3}">${esc(initials)}</span></span>`;
+      const tiny = p.size === "tiny", mini = p.size === "mini", glyphSize = { tiny: "small", xl: "large", xxl: "large" }[p.size] ?? p.size, role = { tiny: "labelSmall", xl: "title", xxl: "display" }[p.size] ?? s.text, initials = tiny ? firstCharacter(p.initials) : p.initials;
+      const inside = p.content === "icon" || mini ? ctx.icon(p.content === "icon" ? p.glyph : "user", glyphSize) : `<span dir="auto" ${ctx.look({ text: role })}><span class="ds-avatar-initials" style="--fit:${[0.6, 0.45, 0.36][letters(initials).length - 1] ?? 0.3}">${esc(initials)}</span></span>`;
+      const badge = tiny || mini ? undefined : p.badge;
       const picture = p.content === "image" ? `<img src="${esc(pictureUrl(p.source))}" alt="" draggable="false">` : "";
-      const avatar = `<span ${ctx.attrs("avatar", p, { fill: s.fill, stroke: s.stroke, radius: s.radius })} role="img" aria-label="${esc(p.accessibilityLabel)}">${inside}${picture}</span>`;
-      return p.badge && !tiny ? `<span class="ds-avatar-badged">${avatar}<span class="ds-avatar-badge">${ctx.render("badge", p.badge)}</span></span>` : avatar;
+      const avatar = `<span ${ctx.attrs("avatar", p, { fill: s.fill, stroke: s.stroke, radius: s.radius })} role="img" aria-label="${esc([p.accessibilityLabel, badge?.accessibilityLabel].filter(Boolean).join(", "))}">${inside}${picture}</span>`;
+      return badge ? `<span class="ds-avatar-badged" data-size="${p.size}" data-place="${p.badgePlace}">${avatar}<span class="ds-corner ds-avatar-badge" aria-hidden="true">${ctx.render("badge", badge)}</span></span>` : avatar;
     },
     attach(el) {
       const img = el.querySelector("img");

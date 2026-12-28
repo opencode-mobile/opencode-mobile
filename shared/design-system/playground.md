@@ -208,6 +208,13 @@ against `bg`, as "4.6 : 1".
   Compare draws the default only.
 - **What the additions of a component show**, as extra examples under Variants, the same on all three:
 
+The app's own glyphs in the examples are `app.scooter` (`mirror`, `solid`, `filled: [0, 1]`) and `app.compass` (`shape: true`), with these paths:
+
+```
+app.scooter  M3 17.5a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0 | M16 17.5a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0 | M8 17.5h5a5.5 5.5 0 0 1 4.8-5.4 | M13.5 4.5H16l2.2 10.5
+app.compass  M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20z | M16.5 7.5l-3 6l-6 3l3-6z
+```
+
 | Component | Examples |
 | --- | --- |
 | Icon | A glyph of the app's own beside a library one: each size, muted and accent, outline and solid, and one made of filled areas |
