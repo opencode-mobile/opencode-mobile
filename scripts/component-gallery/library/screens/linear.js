@@ -144,7 +144,7 @@
       ]) })], "none"),
       ctx.render("renderedMarkdown", { document: ISSUE }),
     ]) + ctx.render("bottomFade"),
-    floatingBar: ctx.render("fab", { label: "icon", glyph: "focus", labelContent: "Ask about this alert" }) + ctx.render("textInput", { state: "empty", placeholder: "Say it", accessibilityLabel: "Your comment" }) + ctx.render("fab", { label: "icon", glyph: "compose", labelContent: "Rewrite this page" }),
+    floatingBar: ctx.render("fab", { label: "icon", glyph: "focus", labelContent: "Ask about this alert" }) + ctx.render("textInput", { look: "quiet", state: "empty", placeholder: "Say it", accessibilityLabel: "Your comment" }) + ctx.render("fab", { label: "icon", glyph: "compose", labelContent: "Rewrite this page" }),
   }, over);
   const properties = (ctx) => {
     const line = (glyph, title, tone = "default") => ({ look: "roomy", title, leadingSlot: mark(ctx, glyph, tone) }), empty = (leadingContent, title) => ({ look: "roomy", title, tone: "faint", toneOf: "row", leading: "icon", leadingContent });
@@ -182,7 +182,7 @@
         { kind: "sent", text: "Will we stay dry?" },
         { kind: "reply", text: "Until about two. After that the hut by the weir is the closest roof.", actions: [["thumbsUp", "Good answer"], ["thumbsDown", "Bad answer"], ["copy", "Copy the answer"]].map(([glyph, label]) => ({ glyph, label, look: "quiet" })) },
       ] }),
-      foot: ctx.render("textInput", { state: "empty", placeholder: "And then?", accessibilityLabel: "Your next question" }),
+      foot: ctx.render("textInput", { look: "quiet", state: "empty", placeholder: "And then?", accessibilityLabel: "Your next question" }),
     })),
   });
 })();

@@ -157,6 +157,9 @@
       "tight": { "leadingGap": "sm" },
       "roomy": { "padY": "lg", "leadingGap": "sm" }
     },
+    "textInput": {
+      "quiet": { "fieldFill": "surface" }
+    },
     "modal": {
       "linear.talk": { "titleAlign": "start", "titleText": "heading" }
     },
