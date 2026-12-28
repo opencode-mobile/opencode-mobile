@@ -475,3 +475,33 @@ Screen Scaffold with Top Bar (leading `back`, no title, action Icon Button `info
 3. Segmented Control, width `fill`, label "Period": "6 months" selected, "Year".
 4. List Group of Key Value Rows: "Rate today" / "2.14%"; "Paid out" / "Every month".
 5. The scaffold's `foot`: Button primary, width `fill`, "Add money".
+
+### `refRedditFeed`: Discussion feed
+
+View in `reddit`, light. Drawn on the web only. Follows the layout of the home feed of the Reddit mobile app.
+
+Screen Scaffold with Top Bar (leading `menu`, `search` with placeholder "Find a topic", one action: Avatar small, picture `sample:5`, with an accent Badge dot); Tab Bar (Home `home` selected, Groups `users`, Create `plus`, Inbox `bell` with a count of 2, You `user`).
+
+Five posts, `sm` apart with an Edge to Edge Divider between them. Each post, `sm` apart: a byline (Split Row: Avatar small, Text labelSmall with the group, Text caption muted with the age; at the end a compact Icon Button `more`), Text bodyStrong with the title, what the post holds, and the actions (Split Row: Button secondary compact `chevronUp` with the votes and Icon Button secondary compact `chevronDown` "Vote down", `xs` apart, then Button secondary compact `note` with the replies; at the end Icon Buttons secondary compact `gift` "Give an award" and `share` "Share").
+
+What the posts hold: an Image, ratio `wide`; Text body muted; a `paged` Carousel of four Images; a plain List Group with one List Item for a link; three Meters and a Text caption for a poll.
+
+### `refRedditThread`: Post and replies
+
+View in `reddit`, light. Drawn on the web only. Follows the layout of a post page in the Reddit mobile app.
+
+Screen Scaffold with Top Bar (leading `back`, actions `search`, `sliders`, `more`) and a Toolbar holding a Text Input, placeholder "Add to the conversation", trailing icon `image`.
+
+1. A byline, Text heading and the actions, as on `refRedditFeed`. An Edge to Edge Divider.
+2. The replies, four levels deep. A reply is a byline without a button (the name muted, a Tag "Author" where it applies), Text body, and a Split Row with, at its end, Icon Buttons tertiary compact `more`, `compose`, `gift`, `chevronUp`, the votes as Text labelSmall (accent when voted, else muted) and `chevronDown`. The replies to it stand under it beside a vertical Divider, `md` from it. "4 more replies" is a Button tertiary compact, `plusCircle`.
+
+### `refRedditSearch`: Search the Reddit mobile app
+
+View in `reddit`, light. Drawn on the web only. Follows the layout of the search results of the Reddit mobile app.
+
+Screen Scaffold with Top Bar (leading `back`, `search` with a value and icon `none`, action Button tertiary compact `bolt` "Ask") and the Tab Bar of `refRedditFeed`.
+
+1. Edge to Edge, `scroll`: Tabs: "All" selected, "Posts", "Groups", "Comments", "Media".
+2. Icon `bolt` with Text heading; an Avatar Group with Text body muted; Rendered Markdown with two list items; Button secondary, `fill`, "Show more".
+3. Section Header "Posts", action "See all"; two results: a byline, Text label, Text caption muted.
+4. Section Header "Groups"; a plain List Group of two List Items with an Avatar and a compact Button, "Join" or "Joined".

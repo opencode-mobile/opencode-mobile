@@ -14,6 +14,8 @@
 /* Empty room at the top of an account card. */
 .screen-wallet { display: grid; gap: var(--ds-space-sm); grid-template-columns: minmax(0, 1fr); padding-block-start: var(--ds-space-xxl); }
 .screen-wallet > .ds-button { justify-self: start; }
+/* Reddit: replies beside the line of the comment they answer. */
+.screen-thread { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--ds-space-md); }
 /* What live.js adds: a Snackbar above the bottom of the screen, over any overlay. */
 .live-dock { position: absolute; inset-block-end: calc(var(--above) + var(--ds-space-md)); inset-inline: var(--ds-screenScaffold-padX, var(--ds-space-screen)); display: grid; justify-items: center; pointer-events: none; }
 /* Only its button takes taps, so the row under a notice still works. */
