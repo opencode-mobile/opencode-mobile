@@ -165,7 +165,7 @@
   });
 
   /** Three paper lanterns over the water. */
-  const LANTERNS = drawing(200, 150, '<path d="M18 128q20-10 41 0t41 0 41 0 41 0v12H18z" fill="#4b7fa6"/><path d="M30 138q17-7 35 0t35 0 35 0 35 0v8H30z" fill="#2f5f86"/><g><path d="M92 8h16l3 8H89z" fill="#8c4a1f"/><path d="M88 16h24l5 14-5 14H88l-5-14z" fill="#f2a65a"/><path d="M96 16h8v28h-8z" fill="#ffd89a"/></g><g><path d="M54 40h20l3 9H51z" fill="#5b2f66"/><path d="M50 49h28l6 17-6 17H50l-6-17z" fill="#b56ac4"/><path d="M59 49h10v34H59z" fill="#e3b4ea"/></g><g><path d="M108 58h30l4 12h-38z" fill="#8c2f39"/><path d="M103 70h40l9 25-9 25h-40l-9-25z" fill="#ec6a52"/><path d="M116 70h14v50h-14z" fill="#ffc2a8"/></g>');
+  const LANTERNS = drawing(200, 150, '<path d="M38 128q15.5-10 31 0t31 0 31 0 31 0v12H38z" fill="#4b7fa6"/><path d="M48 138q13-7 26 0t26 0 26 0 26 0v8H48z" fill="#2f5f86"/><g><path d="M92 8h16l3 8H89z" fill="#8c4a1f"/><path d="M88 16h24l5 14-5 14H88l-5-14z" fill="#f2a65a"/><path d="M96 16h8v28h-8z" fill="#ffd89a"/></g><g><path d="M54 40h20l3 9H51z" fill="#5b2f66"/><path d="M50 49h28l6 17-6 17H50l-6-17z" fill="#b56ac4"/><path d="M59 49h10v34H59z" fill="#e3b4ea"/></g><g><path d="M108 58h30l4 12h-38z" fill="#8c2f39"/><path d="M103 70h40l9 25-9 25h-40l-9-25z" fill="#ec6a52"/><path d="M116 70h14v50h-14z" fill="#ffc2a8"/></g>');
   defineScreen({
     id: "refWiseIntro",
     title: "Before the first lantern",
