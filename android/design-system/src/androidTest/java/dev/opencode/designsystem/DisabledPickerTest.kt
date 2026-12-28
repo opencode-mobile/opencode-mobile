@@ -7,8 +7,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.unit.dp
@@ -35,6 +37,7 @@ class DisabledPickerTest {
     private var kind by mutableStateOf(DSDateAndTimePickerKind.date)
     private var enabled by mutableStateOf(false)
     private var width by mutableStateOf(WIDE)
+    private var time by mutableStateOf<DSTime?>(DSTime(9, 30))
     private var step by mutableStateOf(1)
     private val reported = mutableListOf<DSDateAndTime>()
 
@@ -48,7 +51,7 @@ class DisabledPickerTest {
                     kind = kind,
                     value = DSDay(2025, 6, 14),
                     end = DSDay(2025, 6, 18),
-                    time = DSTime(9, 30),
+                    time = time,
                     minuteStep = step,
                     locale = Locale.UK,
                     enabled = enabled,
@@ -105,6 +108,21 @@ class DisabledPickerTest {
             }
         }
         assertEquals("nothing was chosen by any of this", emptyList<DSDateAndTime>(), reported)
+    }
+
+    @Test
+    fun aDisabledPickerWithoutATimeSaysTheOneItShows() {
+        time = null
+        show()
+        for (form in DSDateAndTimePickerKind.entries) {
+            kind = form
+            rule.waitForIdle()
+            val hasTime = form == DSDateAndTimePickerKind.time || form == DSDateAndTimePickerKind.dateTime
+            // The tree the system gets can be a moment behind.
+            rule.waitUntil("$form", WAIT) { hasTime == "00:00" in picker().stateDescription.toString() }
+            rule.onAllNodesWithText("00", useUnmergedTree = true).assertCountEquals(if (hasTime) 2 else 0)
+        }
+        assertEquals("midnight is not chosen by showing it", emptyList<DSDateAndTime>(), reported)
     }
 
     @Test

@@ -134,6 +134,8 @@ fun DSDateAndTimePicker(
     val report by rememberUpdatedState(onChange)
     val takesInput by rememberUpdatedState(enabled)
     val change = remember { { next: DSDateAndTime -> if (takesInput && next != latest) report(next) } }
+    // A clock always stands on a time, so without one it shows midnight, and that is also what is read.
+    val shownTime = time ?: DSTime(0, 0)
     val hasTime = kind == DSDateAndTimePickerKind.time || kind == DSDateAndTimePickerKind.dateTime
     val clock = if (locale == null) DateFormat.is24HourFormat(LocalContext.current) else shown.has24Hours()
     PickerTheme(style) {
@@ -142,7 +144,7 @@ fun DSDateAndTimePicker(
                 .fillMaxWidth()
                 .then(if (enabled) Modifier else Modifier.unreachable())
                 .focusShape(isControl = enabled, isWhole = false)
-                .semantics(enabled, accessibilityLabel) { now.asWords(kind, shown, clock) }
+                .semantics(enabled, accessibilityLabel) { now.copy(time = shownTime).asWords(kind, shown, clock) }
                 .dsDisabled(!enabled),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -156,7 +158,7 @@ fun DSDateAndTimePicker(
                     else -> OneDay(days, style.dayColors()) { change(latest.copy(value = it)) }
                 }
                 if (hasTime) {
-                    TimeOfDay(time ?: DSTime(0, 0), minuteStep, clock, style.timeColors(), fieldColors()) {
+                    TimeOfDay(shownTime, minuteStep, clock, style.timeColors(), fieldColors()) {
                         change(latest.copy(time = it))
                     }
                 }
