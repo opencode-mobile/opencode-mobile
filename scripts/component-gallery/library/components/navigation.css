@@ -32,6 +32,10 @@
 .ds-root .ds-topBar[data-set-action-fill="tonal"] .ds-topBar-side .ds-iconButton:not([data-emphasis="primary"], [data-emphasis="danger"], [data-look]) { color: var(--ds-color-text); }
 /* One with a look stands by its own shape: a disc on the edge, and a bare one with its glyph there. */
 .ds-topBar-side:not([data-end]):has(> .ds-iconButton[data-look]:is([data-emphasis="primary"], [data-emphasis="secondary"]):first-child) { margin-inline-start: 0; }
+/* A shape of its own is as wide as the bar says, also where the bar draws no circles. */
+.ds-root .ds-topBar-side > .ds-iconButton[data-look]:is([data-emphasis="primary"], [data-emphasis="secondary"]) { width: var(--ds-topBar-actionSize); height: var(--ds-topBar-actionSize); }
+/* A picture before the title keeps clear of it, as the back circle does. */
+.ds-topBar-side:not([data-end]):has(> .ds-avatar:last-child) { margin-inline-end: var(--ds-space-sm); }
 .ds-topBar[data-set-action-fill="tonal"] .ds-topBar-side { --bare: calc((var(--glyph) - var(--ds-topBar-actionSize)) / 2); }
 .ds-topBar[data-set-action-fill="tonal"] .ds-topBar-side:not([data-end]):has(> .ds-iconButton[data-look]:is([data-emphasis="tertiary"], [data-emphasis="danger"]):first-child) { margin-inline-start: var(--bare); }
 .ds-topBar[data-set-action-fill="tonal"] .ds-topBar-side[data-end]:has(> .ds-iconButton[data-look]:is([data-emphasis="tertiary"], [data-emphasis="danger"]):last-child) { margin-inline-end: var(--bare); }
