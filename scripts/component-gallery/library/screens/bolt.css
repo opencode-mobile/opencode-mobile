@@ -18,5 +18,6 @@
 .screen-bolt-mapBox { position: relative; aspect-ratio: 5 / 2; }
 .ds-root .screen-bolt-way > .ds-surface { block-size: 100%; padding: var(--ds-space-sm); }
 .screen-bolt-band { block-size: var(--ds-space-sm); background: var(--ds-color-surfaceSunken); }
-.screen-bolt-end { display: flex; align-items: center; gap: var(--ds-space-xs); }
-.screen-bolt-end > .ds-field { flex: 1; min-inline-size: 0; }
+.screen-bolt-ends { display: flex; gap: var(--ds-space-md); }
+.screen-bolt-ends > .ds-fieldGroup { flex: 1; }
+.screen-bolt-beside { display: grid; grid-auto-rows: 1fr; align-items: center; margin-inline-end: calc(var(--ds-space-md) * -1); }

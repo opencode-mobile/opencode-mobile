@@ -29,7 +29,7 @@
       content: column(ctx, [
         carousel(ctx, 347, "News", [["bell", "The north quay is open again", "Boats leave from both sides"], ["gift", "A lantern for every tenth trip", "Fetch it at any pier"]].map(([glyph, title, body]) => ctx.render("inlineNotice", { tone: "info", glyph, title, body, action: "dismiss" }))),
         text(ctx, "title", "Out before the rain?"),
-        ctx.render("grid", { columns: "two", items: [["Cars", "With a driver", vehicle("#dfe4e2")], ["Boats", "Row it yourself", ROWBOAT], ["Sledges", "In the snow", SLEDGE], ["Balloons", "On calm mornings", BALLOON, { label: "New", tone: "accent", accessibilityLabel: "New" }]].map(([title, caption, source, badge]) => `<div class="screen-bolt-way">${ctx.render("surface", { level: "sunken", corner: "sm", content: ctx.render("mediaTile", { shape: "wide", align: "center", title, caption, source, badge }) })}</div>`) }),
+        ctx.render("grid", { columns: "two", items: [["Cars", "With a driver", vehicle("#dfe4e2")], ["Boats", "Row it yourself", ROWBOAT], ["Sledges", "In the snow", SLEDGE], ["Balloons", "On calm mornings", BALLOON, { label: "New", tone: "accent", accessibilityLabel: "New" }]].map(([title, caption, source, badge]) => `<div class="screen-bolt-way">${ctx.render("surface", { level: "sunken", corner: "sm", content: ctx.render("mediaTile", { shape: "wide", align: "center", title, caption, source, badge, badgePlace: "topStart" }) })}</div>`) }),
         ctx.render("actionTile", { layout: "inline", glyph: "search", label: "Which pier?", caption: "", trailing: ctx.render("button", { look: "bolt.later", size: "compact", emphasis: "secondary", leadingIcon: "calendarClock", label: "At dusk" }) }),
         rows(ctx, [placeRow("bookmark", "Lantern Museum", "4 Cooper Lane"), placeRow("music", "Harbour bandstand", "Pier 9, east side"), placeRow("gift", "Aunt Vera", "Mill Hill 27")]),
       ]),
@@ -85,16 +85,16 @@
     title: "Crossing",
     summary: "Made for Bolt, light. Two fields for the ends of a trip, the second one in use, and places with how far they are.",
     render: (ctx) => {
-      const end = (field, glyph, name) => `<div class="screen-bolt-end">${ctx.render("textInput", { adornment: "leadingIcon", ...field })}${ctx.render("iconButton", { emphasis: "tertiary", glyph, accessibilityLabel: name })}</div>`;
+      const beside = (glyph, name) => ctx.render("iconButton", { emphasis: "tertiary", glyph, accessibilityLabel: name });
       const place = (glyph, title, subtitle, far) => ({ look: "bolt.place", lines: "two", title, subtitle, leading: "icon", leadingContent: glyph, trailing: "value", trailingContent: far });
       return screen(ctx, {
         look: "roomy",
         topBar: ctx.render("topBar", { leading: "close", leadingAction: { look: "bolt.bare" }, title: "Crossing", actions: [] }),
         content: column(ctx, [
-          group(ctx, [
-            end({ state: "filled", leadingIcon: "circle", value: "Mill Hill 27", accessibilityLabel: "First pier" }, "plus", "Add a stop"),
-            end({ state: "focused", leadingIcon: "pin", value: "", placeholder: "And then?", accessibilityLabel: "Last pier", trailing: ctx.render("iconButton", { look: "onPicture", size: "compact", emphasis: "secondary", glyph: "map", accessibilityLabel: "Point at it on the map" }) }, "swap", "Turn the trip around"),
-          ]),
+          `<div class="screen-bolt-ends">${ctx.render("fieldGroup", { rail: "marks", accessibilityLabel: "The trip", fields: [
+            { state: "filled", value: "Mill Hill 27", accessibilityLabel: "First pier" },
+            { state: "focused", value: "", placeholder: "And then?", accessibilityLabel: "Last pier", trailing: ctx.render("iconButton", { size: "compact", emphasis: "secondary", glyph: "map", accessibilityLabel: "Point at it on the map" }) },
+          ] })}<div class="screen-bolt-beside">${beside("plus", "Add a stop")}${beside("swap", "Turn the trip around")}</div></div>`,
           lined(ctx, [place("bookmark", "Lantern Museum", "4 Cooper Lane", "1.2 km"), place("music", "Harbour bandstand", "Pier 9, east side", "3.5 km"), place("gift", "Aunt Vera", "Mill Hill 31", "80 m"), place("pin", "Upper lock", "By the towpath", "5.1 km"), place("plane", "Balloon field", "Behind the orchard", "11 km"), place("music", "Choir hall", "Tanner Street 6", "2.7 km"), place("pin", "Night ferry", "Gate C, after ten", "8.4 km")]),
         ]),
       });

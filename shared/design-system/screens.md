@@ -747,7 +747,7 @@ View in `bolt`, light. Drawn on the web only. Follows a picture of the route ent
 
 Screen Scaffold, look `roomy`, with a Top Bar, leading `close`, a button with the look `bolt.bare`, "Crossing".
 
-1. Two Text Inputs, leading icons `circle` and `pin`, the first filled, the second focused and empty; after each an Icon Button, tertiary: `plus` "Add a stop", `swap` "Turn the trip around".
+1. A Field Group, rail `marks`, "The trip", of two Text Inputs, the first filled, the second focused and empty with an Icon Button `map`, compact, secondary, at its end; beside it, one level with each row, an Icon Button, tertiary: `plus` "Add a stop", `swap` "Turn the trip around".
 2. A List Group, look `ruled`, of seven List Items, look `bolt.place`, two lines, with a leading icon and a trailing value that says how far it is.
 
 ### `refTradeRepublicHome`: What you own
