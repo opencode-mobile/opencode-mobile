@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -34,6 +35,7 @@ import dev.opencode.designsystem.playground.tool.ToolText
 import dev.opencode.designsystem.playground.tool.ToolType
 import dev.opencode.designsystem.playground.tool.TrackStyle
 import dev.opencode.designsystem.playground.tool.comesIntoView
+import dev.opencode.designsystem.playground.tool.saysInstead
 import dev.opencode.designsystem.playground.tool.toolControl
 import dev.opencode.designsystem.playground.tool.toolEdge
 import dev.opencode.designsystem.playground.tool.toolSides
@@ -47,6 +49,7 @@ import dev.opencode.designsystem.spec.DSStyle
 /** The style, theme and mode the playground draws in, and what its controls do with them. */
 internal class PlaygroundLook(
     val library: DSLibrary,
+    val screens: ScreenFile,
     val style: DSStyle,
     private val themes: ThemeMemory,
     val dark: Boolean,
@@ -186,23 +189,40 @@ private val PlaygroundArea.glyph: DSGlyph
 internal fun GroupLabel(title: String) =
     ToolText(title, Modifier.toolSides().padding(top = 24.dp, bottom = 4.dp), ToolType.label, Tool.colors.faint, isHeading = true)
 
-/** A row that opens a page, with a line under it. */
+/** A row that opens a page, with a line under it. A row of a choice is marked while it [isChosen], and can end with a [count]. */
 @Composable
 internal fun LinkRow(
     title: String,
     modifier: Modifier = Modifier,
     summary: String? = null,
     tag: String? = null,
+    count: Int? = null,
+    isChosen: Boolean = false,
+    spoken: String = title,
     onClick: () -> Unit,
 ) {
     val margin = Tool.margin
-    Column(modifier.toolControl(onClick, radius = 0.dp, inside = true).padding(horizontal = margin)) {
+    val colors = Tool.colors
+    val ground = if (isChosen) colors.fill else Color.Transparent
+    val says = Modifier.semantics { if (isChosen) selected = true }.saysInstead(title, spoken)
+    Column(modifier.toolControl(onClick, radius = 0.dp, inside = true, ground = ground, semantics = says).padding(horizontal = margin)) {
         Column(
             Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(vertical = 10.dp),
             Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
         ) {
             ToolRow(gap = 8.dp) {
-                ToolText(title, Modifier.weight(1f, fill = false), if (summary == null) ToolType.ui else ToolType.strong)
+                ToolText(
+                    title,
+                    Modifier.weight(1f, fill = count != null),
+                    if (summary == null &&
+                        !isChosen
+                    ) {
+                        ToolType.ui
+                    } else {
+                        ToolType.strong
+                    },
+                )
+                count?.let { ToolText("$it", color = colors.faint) }
                 tag?.let {
                     val shape = RoundedCornerShape(4.dp)
                     ToolText(it, Modifier.toolEdge(shape).padding(horizontal = 6.dp, vertical = 1.dp), ToolType.caption, Tool.colors.muted)
@@ -220,6 +240,8 @@ internal fun Fact(
     name: String,
     value: String,
     note: String? = null,
+    /** A line under both. */
+    below: String? = null,
     leading: @Composable () -> Unit = {},
 ) = Column(Modifier.toolSides()) {
     ToolRow(Modifier.fillMaxWidth().padding(vertical = 10.dp), gap = 12.dp) {
@@ -232,5 +254,6 @@ internal fun Fact(
             }
         }
     }
+    below?.let { ToolText(it, Modifier.padding(bottom = 10.dp), ToolType.caption, Tool.colors.muted) }
     ToolLine()
 }

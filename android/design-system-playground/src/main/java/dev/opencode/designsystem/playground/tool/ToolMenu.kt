@@ -40,6 +40,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -71,16 +72,24 @@ internal fun ToolMenu(
     onChoose: (Int) -> Unit,
     modifier: Modifier = Modifier,
     framed: Boolean = false,
-) = ToolMenuAnchor(name, options, chosen, onChoose, modifier) { open ->
+    /** What a screen reader says in place of each option. */
+    spoken: List<String> = options,
+) = ToolMenuAnchor(name, options, chosen, onChoose, modifier, spoken) { open ->
     val shape = RoundedCornerShape(ToolRadius.control)
     ToolRow(
         Modifier
-            .toolControl(open, role = Role.DropdownList, semantics = Modifier.menuSemantics(name, options.getOrNull(chosen)))
+            .toolControl(open, role = Role.DropdownList, semantics = Modifier.menuSemantics(name, spoken.getOrNull(chosen)))
             .then(if (framed) Modifier.toolEdge(shape) else Modifier)
             .heightIn(min = 32.dp)
             .padding(horizontal = if (framed) 10.dp else TOOL_BUTTON_PAD, vertical = 4.dp),
     ) { MenuValue(options.getOrNull(chosen).orEmpty()) }
 }
+
+/** Has a screen reader say [spoken] where that is not the [text] that is drawn. */
+internal fun Modifier.saysInstead(
+    text: String,
+    spoken: String,
+): Modifier = if (spoken == text) this else clearAndSetSemantics { contentDescription = spoken }
 
 internal fun Modifier.menuSemantics(
     name: String,
@@ -105,6 +114,7 @@ internal fun ToolMenuAnchor(
     chosen: Int,
     onChoose: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    spoken: List<String> = options,
     content: @Composable (open: () -> Unit) -> Unit,
 ) {
     var isOpen by remember { mutableStateOf(false) }
@@ -113,7 +123,7 @@ internal fun ToolMenuAnchor(
         if (isOpen) {
             val gap = with(LocalDensity.current) { 4.dp.roundToPx() }
             Popup(remember(gap) { UnderAnchor(gap) }, { isOpen = false }, PopupProperties(focusable = true)) {
-                MenuPanel(name, options, chosen, { isOpen = false }) {
+                MenuPanel(name, options, spoken, chosen, { isOpen = false }) {
                     isOpen = false
                     onChoose(it)
                 }
@@ -126,6 +136,7 @@ internal fun ToolMenuAnchor(
 private fun MenuPanel(
     name: String,
     options: List<String>,
+    spoken: List<String>,
     chosen: Int,
     onClose: () -> Unit,
     onChoose: (Int) -> Unit,
@@ -164,8 +175,11 @@ private fun MenuPanel(
                 (if (index == chosen.coerceAtLeast(0)) Modifier.focusRequester(first) else Modifier)
                     .onPlaced { if (isChosen) top = it.positionInParent().y.toInt() }
                     .fillMaxWidth()
-                    .toolControl({ onChoose(index) }, inside = true, semantics = Modifier.semantics { selected = isChosen })
-                    .heightIn(min = 40.dp)
+                    .toolControl(
+                        { onChoose(index) },
+                        inside = true,
+                        semantics = Modifier.semantics { selected = isChosen }.saysInstead(option, spoken[index]),
+                    ).heightIn(min = 40.dp)
                     .padding(horizontal = 10.dp, vertical = 4.dp),
                 gap = 16.dp,
             ) {

@@ -2,19 +2,17 @@ package dev.opencode.designsystem.playground
 
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -24,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,31 +33,43 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpRect
+import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.width
 import dev.opencode.designsystem.components.layout.DSHostedPart
 import dev.opencode.designsystem.components.layout.dsPageScroll
+import dev.opencode.designsystem.components.overlays.DSOverlaysWithin
 import dev.opencode.designsystem.playground.pages.sampleFor
+import dev.opencode.designsystem.playground.screens.toDpRect
 import dev.opencode.designsystem.playground.tool.LocalOnStage
 import dev.opencode.designsystem.playground.tool.TOOL_RING_ROOM
 import dev.opencode.designsystem.playground.tool.Tool
+import dev.opencode.designsystem.playground.tool.ToolGlyphButton
 import dev.opencode.designsystem.playground.tool.ToolLine
 import dev.opencode.designsystem.playground.tool.ToolMenu
 import dev.opencode.designsystem.playground.tool.ToolRadius
 import dev.opencode.designsystem.playground.tool.ToolRow
+import dev.opencode.designsystem.playground.tool.ToolSays
 import dev.opencode.designsystem.playground.tool.ToolText
-import dev.opencode.designsystem.playground.tool.ToolType
 import dev.opencode.designsystem.playground.tool.toolEdge
 import dev.opencode.designsystem.playground.tool.toolSides
 import dev.opencode.designsystem.spec.DSComponentSpec
+import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.spec.DSStyle
 import dev.opencode.designsystem.theme.DSTheme
 
 /**
- * The same specimens in several styles: the overview, or the variants and states of a component, [first] to begin with. A
- * wide window shows every style in columns, a narrower one two styles that take turns in the same place.
+ * The same specimens in two styles, A and B: the overview, or the variants and states of a component, [first] to begin with. A window
+ * with room for both shows them side by side, a narrower one lets them take turns in the same place.
  */
 @Composable
 internal fun ComparePage(
@@ -85,30 +96,43 @@ internal fun ComparePage(
     var saved by rememberSaveable(stateSaver = CompareChoice.Saver) { mutableStateOf(CompareChoice.start(look.style.id, styles)) }
     val choice = saved.following(look.style.id)
     SideEffect { saved = choice }
-    // Both layouts draw from these. Movable content has the same keys for its state wherever it is, so a copy fits both.
-    val pages = remember(picked) { ComparedPages { movableContentOf<DSComponentSpec?> { Compared(it) } } }
-    val scroll = rememberScrollState()
-    val keeper = rememberScrollKeeper(scroll, "${choice.shown} ${look.key}", width = true)
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        if (maxWidth >= WIDE) {
-            val columns = pages.all(styles, choice.shown)
-            CompareColumns(look, scroll, maxWidth, what) { style ->
-                CompositionLocalProvider(LocalScrollKeeper provides keeper.takeIf { style.id == choice.shown }) {
-                    columns.getValue(style.id).Drawn(component)
-                }
-            }
-        } else {
-            val page = pages.one(choice.shown)
-            CompareTwo(choice, { saved = it }, look, scroll, what) {
-                CompositionLocalProvider(LocalScrollKeeper provides keeper) { page.Drawn(component) }
+    key(picked) {
+        val state = remember { SharedState() }
+        state.Follow()
+        // The first copy is on the page in both layouts, so it keeps what is under a hand as well. Its movable content has the same keys
+        // for its state as the second one's.
+        val copies = remember { List(2) { movableContentOf<DSComponentSpec?> { Compared(it) } } }
+        val copy: @Composable (Int) -> Unit = { index ->
+            CompositionLocalProvider(LocalSaveableStateRegistry provides state.registry(index)) { copies[index](component) }
+        }
+        val scroll = rememberScrollState()
+        BoxWithConstraints(Modifier.fillMaxSize().pointerInput(state) { awaitEachGesture { holds(state) } }) {
+            val both = maxWidth >= WIDE
+            val looks = listOf(choice.a, choice.b).map { id -> look.library.style(id).let { "$id ${look.theme(it).id}" } }
+            val drawn = if (both) looks.toString() else looks[if (choice.showsB) 1 else 0]
+            val keeper = rememberScrollKeeper(scroll, "$drawn ${look.dark}", width = true)
+            val kept: @Composable () -> Unit = { CompositionLocalProvider(LocalScrollKeeper provides keeper) { copy(0) } }
+            if (both) {
+                CompareBoth(choice, { saved = it }, look, scroll, what) { index -> if (index == 0) kept() else copy(1) }
+            } else {
+                CompareOne(choice, { saved = it }, look, scroll, what, kept)
             }
         }
     }
 }
 
-@Composable
-private fun ComparedPage<@Composable (DSComponentSpec?) -> Unit>.Drawn(component: DSComponentSpec?) =
-    CompositionLocalProvider(LocalSaveableStateRegistry provides registry) { content(component) }
+/** Marks the [state] as held for as long as a finger is down. */
+private suspend fun AwaitPointerEventScope.holds(state: SharedState) {
+    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+    state.held = true
+    try {
+        do {
+            val event = awaitPointerEvent(PointerEventPass.Final)
+        } while (event.changes.any { it.pressed })
+    } finally {
+        state.held = false
+    }
+}
 
 @Composable
 private fun Compared(component: DSComponentSpec?) {
@@ -126,7 +150,7 @@ private fun Compared(component: DSComponentSpec?) {
 /** A and B in one place. Both are the same page, so what a person did in one is there in the other. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun CompareTwo(
+private fun CompareOne(
     choice: CompareChoice,
     onChoice: (CompareChoice) -> Unit,
     look: PlaygroundLook,
@@ -135,6 +159,13 @@ private fun CompareTwo(
     page: @Composable () -> Unit,
 ) {
     val styles = look.library.styles
+    var said by remember { mutableStateOf("") }
+    val step = { by: Int ->
+        val next = choice.step(choice.showsB, by, styles.map { it.id })
+        said = look.library.style(next.shown).name
+        onChoice(next)
+    }
+    ToolSays(said)
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.toolSides().padding(vertical = 12.dp), Arrangement.spacedBy(12.dp)) {
             FlowRow(
@@ -149,15 +180,19 @@ private fun CompareTwo(
                     what(Modifier.widthIn(max = 180.dp))
                 }
             }
-            LookTrack(
-                label = "Style shown",
-                look = look,
-                styles = listOf(choice.a, choice.b).map(look.library::style),
-                chosen = if (choice.showsB) 1 else 0,
-                onChoose = { onChoice(choice.copy(showsB = it == 1)) },
-                modifier = Modifier.fillMaxWidth(),
-                themeBelow = Tool.hasLargeText,
-            )
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.Top) {
+                ToolGlyphButton(DSGlyph.chevronLeft, PREVIOUS, { step(-1) }, Modifier.padding(top = 3.dp))
+                LookTrack(
+                    label = "Style shown",
+                    look = look,
+                    styles = listOf(choice.a, choice.b).map(look.library::style),
+                    chosen = if (choice.showsB) 1 else 0,
+                    onChoose = { onChoice(choice.copy(showsB = it == 1)) },
+                    modifier = Modifier.weight(1f),
+                    themeBelow = Tool.hasLargeText,
+                )
+                ToolGlyphButton(DSGlyph.chevronRight, NEXT, { step(1) }, Modifier.padding(top = 3.dp))
+            }
         }
         val shown = look.library.style(choice.shown)
         DSTheme(shown, look.theme(shown).id, look.dark) {
@@ -185,92 +220,125 @@ private fun StyleSelect(
     ToolMenu("Style $letter", styles.map { it.name }, styles.indexOfFirst { it.id == value }, { onPick(styles[it].id) }, framed = true)
 }
 
-/** Every style, each on a stage of its own with a state of its own. The names stay at the top while the stages scroll. */
+/** A and B on a stage each, in one page that scrolls. What chooses them stays over it. */
 @Composable
-private fun CompareColumns(
+private fun CompareBoth(
+    choice: CompareChoice,
+    onChoice: (CompareChoice) -> Unit,
     look: PlaygroundLook,
     scroll: ScrollState,
-    window: Dp,
     what: @Composable (Modifier) -> Unit,
-    page: @Composable (DSStyle) -> Unit,
+    page: @Composable (Int) -> Unit,
 ) {
     val styles = look.library.styles
-    val margin = Tool.margin
-    val column = maxOf(COLUMN, (window - margin * 2 - COLUMN_GAP * (styles.size - 1)) / styles.size)
+    val shown = listOf(choice.a, choice.b).map(look.library::style)
+    val twins = remember { Twins.pair() }
+    var said by remember { mutableStateOf("") }
+    ToolSays(said)
+    val density = LocalDensity.current
+    var view by remember { mutableStateOf(DpRect(0.dp, 0.dp, 0.dp, 0.dp)) }
     Column(Modifier.fillMaxSize()) {
         ToolRow(Modifier.toolSides().padding(top = 16.dp, bottom = 8.dp), gap = 8.dp) {
             ToolText("Show", color = Tool.colors.faint)
             what(Modifier)
         }
-        Column(Modifier.weight(1f).horizontalScroll(rememberScrollState()).padding(horizontal = margin)) {
-            Row(Modifier.height(IntrinsicSize.Max), Arrangement.spacedBy(COLUMN_GAP), Alignment.CenterVertically) {
-                styles.forEach { ColumnHead(it, look, Modifier.width(column)) }
+        Row(Modifier.toolSides().padding(bottom = 8.dp), Arrangement.spacedBy(GAP), Alignment.Top) {
+            shown.forEachIndexed { index, style ->
+                val ofB = index == 1
+                SideHead(
+                    letter = if (ofB) "B" else "A",
+                    style = style,
+                    look = look,
+                    onPick = { onChoice(if (ofB) choice.pickB(it) else choice.pickA(it)) },
+                    onStep = { by ->
+                        val next = choice.step(ofB, by, styles.map { it.id })
+                        said = look.library.style(if (ofB) next.b else next.a).name
+                        onChoice(next)
+                    },
+                    modifier = Modifier.weight(1f),
+                )
             }
+        }
+        ToolLine()
+        SideBySide(
+            Modifier
+                .weight(1f)
+                .onGloballyPositioned { view = it.boundsInWindow().toDpRect(density) }
+                .dsPageScroll(scroll, edge = TOOL_RING_ROOM)
+                .toolSides()
+                .padding(top = 12.dp, bottom = 32.dp),
+        ) {
             val shape = RoundedCornerShape(ToolRadius.stage)
-
-            @Composable
-            fun Each(part: @Composable (DSStyle) -> Unit) = styles.forEach { DSTheme(it, look.theme(it).id, look.dark) { part(it) } }
-            AsTallAsTheTallest(
-                fills = { Each { Box(Modifier.background(DSTheme.colors.bg, shape)) } },
-                pages = {
-                    Each { style ->
-                        CompositionLocalProvider(LocalOnStage provides true) {
-                            DSHostedPart(Modifier.clip(shape), side = 24.dp, vertical = 24.dp) { page(style) }
+            val margin = Tool.margin
+            shown.forEachIndexed { index, style ->
+                val half = (view.width - margin * 2 - GAP) / 2
+                val left = view.left + margin + (half + GAP) * index
+                DSTheme(style, look.theme(style).id, look.dark) {
+                    CompositionLocalProvider(LocalOnStage provides true, LocalTwins provides twins[index]) {
+                        DSOverlaysWithin(DpRect(left, view.top, left + half, view.bottom), shares = true) {
+                            DSHostedPart(Modifier.clip(shape), side = 24.dp, vertical = 24.dp) { page(index) }
                         }
                     }
-                },
-                edges = { Each { Box(Modifier.toolEdge(shape)) } },
-                width = column,
-                modifier =
-                    Modifier
-                        .weight(1f)
-                        .dsPageScroll(scroll, edge = TOOL_RING_ROOM)
-                        .padding(top = 4.dp, bottom = 32.dp),
-            )
+                    Box(Modifier.background(DSTheme.colors.bg, shape))
+                }
+                Box(Modifier.toolEdge(shape))
+            }
         }
     }
 }
 
 /**
- * [pages] side by side, each of this [width], and under and over each one its fill and its edge, which reach down to the end of the
- * tallest. A row that asks how tall a page will be cannot hold the system's calendar, which does not know.
+ * Two pages in half the width each, in stages of the same height. For each it takes the page, the stage behind it and the edge over
+ * both. The pages are measured first and only once, since some of what is on them cannot tell its height before.
  */
 @Composable
-private fun AsTallAsTheTallest(
-    fills: @Composable () -> Unit,
-    pages: @Composable () -> Unit,
-    edges: @Composable () -> Unit,
-    width: Dp,
+private fun SideBySide(
     modifier: Modifier,
-) = Layout(listOf(fills, pages, edges), modifier) { (under, inside, over), limits ->
-    val wide = width.roundToPx()
-    val step = wide + COLUMN_GAP.roundToPx()
-    val drawn = inside.map { it.measure(Constraints.fixedWidth(wide)) }
-    val tall = maxOf(limits.minHeight, drawn.maxOf { it.height })
-    val whole = Constraints.fixed(wide, tall)
-    val parts = listOf(under.map { it.measure(whole) }, drawn, over.map { it.measure(whole) })
-    layout(step * drawn.size - COLUMN_GAP.roundToPx(), tall) {
-        parts.forEach { part -> part.forEachIndexed { index, it -> it.placeRelative(step * index, 0) } }
+    content: @Composable () -> Unit,
+) = Layout(content, modifier) { parts, constraints ->
+    val gap = GAP.roundToPx()
+    val half = (constraints.maxWidth - gap) / 2
+    val sides = parts.chunked(parts.size / 2)
+    val pages = sides.map { (page) -> page.measure(Constraints.fixedWidth(half)) }
+    val height = pages.maxOf { it.height }
+    val stages = sides.map { side -> side.drop(1).map { it.measure(Constraints.fixed(half, height)) } }
+    layout(constraints.maxWidth, constraints.constrainHeight(height)) {
+        pages.forEachIndexed { index, page ->
+            val left = index * (half + gap)
+            val (ground, edge) = stages[index]
+            ground.placeRelative(left, 0)
+            page.placeRelative(left, 0, zIndex = 1f)
+            edge.placeRelative(left, 0, zIndex = 2f)
+        }
     }
 }
 
-/** The name of a style over its column, and the choice of its themes where it has several. */
+/** What chooses the style of one side: the Select, a step to either side of it, and its theme. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun ColumnHead(
+private fun SideHead(
+    letter: String,
     style: DSStyle,
     look: PlaygroundLook,
-    modifier: Modifier = Modifier,
-) = ToolRow(modifier.heightIn(min = 44.dp), gap = 4.dp) {
-    ToolText(style.name, style = ToolType.strong)
+    onPick: (String) -> Unit,
+    onStep: (Int) -> Unit,
+    modifier: Modifier,
+) = FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+    ToolRow(gap = 4.dp) {
+        StyleSelect(letter, look.library.styles, style.id, onPick)
+        ToolGlyphButton(DSGlyph.chevronLeft, PREVIOUS, { onStep(-1) })
+        ToolGlyphButton(DSGlyph.chevronRight, NEXT, { onStep(1) })
+    }
     if (style.themes.size > 1) {
         val choose = { index: Int -> look.onTheme(style.id, style.themes[index].id) }
-        ToolMenu("${style.name} theme", style.themes.map { it.name }, style.themes.indexOf(look.theme(style)), choose)
+        ToolMenu("Theme of $letter", style.themes.map { it.name }, style.themes.indexOf(look.theme(style)), choose)
     }
 }
 
 private const val OVERVIEW = "Overview"
+private const val PREVIOUS = "Previous style"
+private const val NEXT = "Next style"
 
-/** From this width every style gets a column. */
+/** From this width there is room for both. */
 private val WIDE = 700.dp
-private val COLUMN = 280.dp
-private val COLUMN_GAP = 16.dp
+private val GAP = 16.dp

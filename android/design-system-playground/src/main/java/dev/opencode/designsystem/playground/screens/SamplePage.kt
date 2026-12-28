@@ -65,8 +65,9 @@ internal fun SamplePage(
     onBack: () -> Unit,
 ) {
     val state = remember { SampleState() }
+    val wide = look.screens.screen(route.substringBefore(':'))?.wide == true
     if (bare) {
-        PhoneOrWindow(route, top = 0.dp) { ScreenPage(route, state, onBack) }
+        PhoneOrWindow(wide, top = 0.dp) { ScreenPage(route, state, onBack) }
         return
     }
     val bar = @Composable {
@@ -80,7 +81,7 @@ internal fun SamplePage(
     Column(Modifier.fillMaxSize().background(Tool.colors.page)) {
         Box(Modifier.onSizeChanged { barHeight = it.height }) { bar() }
         Box(Modifier.weight(1f).consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))) {
-            PhoneOrWindow(route, with(LocalDensity.current) { barHeight.toDp() }) { ScreenPage(route, state, onBack) }
+            PhoneOrWindow(wide, with(LocalDensity.current) { barHeight.toDp() }) { ScreenPage(route, state, onBack) }
         }
     }
     OverCover(state.covers.lastOrNull(), bar)
@@ -92,12 +93,11 @@ internal fun SamplePage(
  */
 @Composable
 private fun PhoneOrWindow(
-    route: String,
+    wide: Boolean,
     top: Dp,
     screen: @Composable () -> Unit,
 ) {
     val density = LocalDensity.current
-    val wide = sampleScreen(route.substringBefore(':'))?.wide == true
     var place by remember { mutableStateOf(DpRect(0.dp, 0.dp, 0.dp, 0.dp)) }
     // What is under the phone, in pixels, which the keyboard covers before it reaches the screen.
     var below by remember { mutableIntStateOf(0) }
@@ -126,12 +126,12 @@ private fun PhoneOrWindow(
                 .consumeWindowInsets(WindowInsets(bottom = if (phone) below else 0))
                 .then(if (phone) Modifier.clipToBounds().toolEdge(RectangleShape) else Modifier),
         ) {
-            DSOverlaysWithin(if (phone) place else DpRect(0.dp, top, Dp.Infinity, Dp.Infinity), screen)
+            DSOverlaysWithin(if (phone) place else DpRect(0.dp, top, Dp.Infinity, Dp.Infinity), content = screen)
         }
     }
 }
 
-private fun Rect.toDpRect(density: Density): DpRect = with(density) { DpRect(left.toDp(), top.toDp(), right.toDp(), bottom.toDp()) }
+internal fun Rect.toDpRect(density: Density): DpRect = with(density) { DpRect(left.toDp(), top.toDp(), right.toDp(), bottom.toDp()) }
 
 private val COLUMN_FROM = 600.dp
 private val PHONE_WIDTH = 402.dp

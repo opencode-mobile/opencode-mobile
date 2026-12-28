@@ -85,7 +85,7 @@ internal fun RefHexScreen(place: SampleScreenPlace) {
 @Composable
 private fun Waiting(onReview: () -> Unit) {
     ScreenColumn {
-        DSText("Waiting for you · Login screen rewrite", role = DSTextRole.caption, tone = DSTextTone.subtle)
+        DSText("Waiting for you · Login screen rewrite", role = DSTextRole.caption, tone = DSTextTone.muted)
         DSText("The auth tests need a clean database. Waiting for your approval.", role = DSTextRole.display, isHeading = true)
         DSText("Next: Then run the auth tests.", tone = DSTextTone.muted)
     }
@@ -97,7 +97,7 @@ private fun Waiting(onReview: () -> Unit) {
         },
         end = {
             DSIcon(DSGlyph.refresh, size = DSIconSize.small, tone = DSIconTone.muted)
-            DSText("now", role = DSTextRole.code, tone = DSTextTone.subtle)
+            DSText("now", role = DSTextRole.code, tone = DSTextTone.muted)
         },
         endGap = DSSplitRowGap.tight,
     )
@@ -147,7 +147,7 @@ private fun PermissionSheet(
     Together {
         DSText("Run a command", tone = DSTextTone.muted)
         DSCodeSnippet(COMMAND, "Copy", "Copied", kind = DSCodeSnippetKind.block)
-        DSText("Always allows bun * in this project, from now on.", role = DSTextRole.caption, tone = DSTextTone.subtle)
+        DSText("Always allows bun * in this project, from now on.", role = DSTextRole.caption, tone = DSTextTone.muted)
         val instead = "Say what to do instead"
         DSActionTile(DSGlyph.mic, instead, { onSay(instead) }, Modifier.fillMaxWidth(), layout = DSActionTileLayout.inline)
     }

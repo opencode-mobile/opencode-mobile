@@ -15,6 +15,11 @@ import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.actions.DSButton
 import dev.opencode.designsystem.components.actions.DSButtonEmphasis
 import dev.opencode.designsystem.components.actions.DSIconButton
+import dev.opencode.designsystem.components.inputs.DSCheckbox
+import dev.opencode.designsystem.components.inputs.DSFormField
+import dev.opencode.designsystem.components.inputs.DSRadioGroup
+import dev.opencode.designsystem.components.inputs.DSSearchField
+import dev.opencode.designsystem.components.inputs.DSTextInput
 import dev.opencode.designsystem.components.navigation.DSForcedItem
 import dev.opencode.designsystem.components.overlays.DSBottomSheet
 import dev.opencode.designsystem.components.overlays.DSBottomSheetDetent
@@ -44,7 +49,7 @@ val OverlaysPages: PageMap =
         "bottomSheet" to
             ComponentSample(
                 extra = { Block("leadingAction") { Framed { LedSheet() } } },
-                settings = { SettingSection("bottomSheet", "material") { Framed { SampleSheet(DSBottomSheetDetent.content) } } },
+                settings = { SheetSettings() },
             ) {
                 val detent = it.variant<DSBottomSheetDetent>("detent")
                 if (it.state == "closed") {
@@ -100,6 +105,32 @@ private fun LedSheet() =
         leadingAction = DSOverlayAction("Reset", DSButtonEmphasis.danger) {},
         actions = listOf(DSOverlayAction("Cancel", DSButtonEmphasis.secondary) {}, DSOverlayAction("Apply") {}),
     ) { SortChoices() }
+
+@Composable
+private fun SheetSettings() {
+    SettingSection("bottomSheet", "material") { Framed { SampleSheet(DSBottomSheetDetent.content) } }
+    SettingSection("bottomSheet", "material", hint = "With things to fill in.") {
+        ChromeFrame(height = 620.dp) { DSInlineOverlays { FilterSheet() } }
+    }
+}
+
+/** Fields and choices on a sheet, which keep a ground of their own on glass. */
+@Composable
+private fun FilterSheet() =
+    DSBottomSheet(
+        open = true,
+        onDismiss = {},
+        title = "Filter walks",
+        actions = listOf(DSOverlayAction("Apply") {}),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(DSTheme.space.md)) {
+            DSSearchField("", {}, clearLabel = "Clear", placeholder = "Search places")
+            DSFormField("Longest walk", error = "Enter a number") { DSTextInput("", {}, placeholder = "10 km", error = true) }
+            DSCheckbox(false, {}, label = "Only walks with a ferry")
+            DSCheckbox(true, {}, label = "Dogs allowed")
+            DSRadioGroup(listOf("In kilometres", "In miles"), 0, {})
+        }
+    }
 
 @Composable
 private fun LedDialog(leading: String = "Discard") =

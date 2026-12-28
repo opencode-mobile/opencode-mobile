@@ -108,7 +108,7 @@ internal fun rememberScrollKeeper(
     return keeper
 }
 
-/** Marks a block of the page the keeper can hold on to. */
+/** Marks a block of the page the keeper can hold on to. With another page beside this one it starts as high as its twin there. */
 internal fun Modifier.keptInView(): Modifier =
     composed {
         val keeper = LocalScrollKeeper.current
@@ -117,5 +117,8 @@ internal fun Modifier.keptInView(): Modifier =
             keeper?.blocks?.add(block)
             onDispose { keeper?.blocks?.remove(block) }
         }
-        onPlaced { block.place = it }
+        val twins = LocalTwins.current
+        val part = remember(twins) { twins?.add() }
+        DisposableEffect(twins) { onDispose { part?.let { twins?.remove(it) } } }
+        onPlaced { block.place = it }.then(part?.sizes ?: Modifier)
     }

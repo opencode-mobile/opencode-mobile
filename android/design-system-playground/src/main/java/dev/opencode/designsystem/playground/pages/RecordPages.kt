@@ -43,6 +43,7 @@ import dev.opencode.designsystem.playground.SampleMarkdown
 import dev.opencode.designsystem.playground.SettingSection
 import dev.opencode.designsystem.playground.SpecimenProps
 import dev.opencode.designsystem.playground.WideSpecimen
+import dev.opencode.designsystem.playground.rememberKept
 import dev.opencode.designsystem.playground.screens.reorderWords
 import dev.opencode.designsystem.playground.screens.treePlace
 import dev.opencode.designsystem.spec.DSGlyph
@@ -379,19 +380,8 @@ private fun SampleDays(
     max: DSDay? = null,
     locale: Locale = Locale.UK,
 ) {
-    // Saved, so that Compare can take it from its columns to the single page and back.
-    var picked by rememberSaveable(stateSaver = PickedSaver) {
-        mutableStateOf(
-            DSDateAndTime(
-                value,
-                end.takeIf {
-                    kind ==
-                        DSDateAndTimePickerKind.range
-                },
-                DSTime(9, 30),
-            ),
-        )
-    }
+    var picked by
+        rememberKept(PickedSaver) { DSDateAndTime(value, end.takeIf { kind == DSDateAndTimePickerKind.range }, DSTime(9, 30)) }
     DSDateAndTimePicker(
         accessibilityLabel = "Day",
         onChange = { picked = it },

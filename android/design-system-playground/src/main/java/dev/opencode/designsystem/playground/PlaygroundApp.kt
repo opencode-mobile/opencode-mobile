@@ -8,6 +8,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -19,9 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.core.view.WindowCompat
 import dev.opencode.designsystem.playground.foundations.FoundationsPage
 import dev.opencode.designsystem.playground.screens.SamplePage
-import dev.opencode.designsystem.playground.screens.ScreenCompare
-import dev.opencode.designsystem.playground.screens.ScreensList
-import dev.opencode.designsystem.playground.screens.sampleScreen
+import dev.opencode.designsystem.playground.screens.ScreensPage
 import dev.opencode.designsystem.playground.tool.ToolPage
 import dev.opencode.designsystem.playground.tool.ToolScroll
 import dev.opencode.designsystem.playground.tool.ToolTheme
@@ -29,12 +28,17 @@ import dev.opencode.designsystem.spec.DSLibrary
 import dev.opencode.designsystem.theme.DSTheme
 
 @Composable
-fun PlaygroundApp(
+internal fun PlaygroundApp(
     library: DSLibrary,
+    screens: ScreenFile,
     start: PlaygroundStart,
+    /** Hears what to start with the next time. */
+    onLeft: (Left) -> Unit = {},
 ) {
     var styleId by rememberSaveable { mutableStateOf(start.styleId) }
-    var themes by rememberSaveable(stateSaver = ThemeMemory.Saver) { mutableStateOf(ThemeMemory().with(start.styleId, start.themeId)) }
+    var themes by rememberSaveable(stateSaver = ThemeMemory.Saver) { mutableStateOf(start.themes.with(start.styleId, start.themeId)) }
+    var group by rememberSaveable { mutableStateOf(start.group) }
+    LaunchedEffect(styleId, themes, group) { onLeft(Left(styleId, themes, group)) }
     var mode by rememberSaveable { mutableStateOf(start.mode) }
     // Routes joined by spaces: ids have none, and a plain string saves itself.
     var history by rememberSaveable { mutableStateOf(PlaygroundPage.parse(start.page).route) }
@@ -51,6 +55,7 @@ fun PlaygroundApp(
     val look =
         PlaygroundLook(
             library = library,
+            screens = screens,
             style = library.style(styleId),
             themes = themes,
             dark = dark,
@@ -86,6 +91,12 @@ fun PlaygroundApp(
                             backTo = PlaygroundPage.parse(to).name(library),
                             seen = seen,
                             onSeen = { seen = it },
+                            group = screens.group(group),
+                            onGroup = {
+                                group = it.id
+                                // Its screens open looking like the app they follow.
+                                if (it.id != GENERIC) styleId = it.id
+                            },
                         ) { history = PlaygroundPage.Area(it).route }
                     }
                 }
@@ -104,6 +115,8 @@ private fun ListedPage(
     backTo: String,
     seen: String,
     onSeen: (String) -> Unit,
+    group: ScreenGroup,
+    onGroup: (ScreenGroup) -> Unit,
     onArea: (PlaygroundArea) -> Unit,
 ) {
     val area = page as? PlaygroundPage.Area
@@ -119,13 +132,12 @@ private fun ListedPage(
                 when (page.area) {
                     PlaygroundArea.Foundations -> KeptPage(look) { FoundationsPage(look) }
                     PlaygroundArea.Components -> ComponentsList(look.library, seen, open)
-                    PlaygroundArea.Screens -> KeptPage(look) { ScreensList(open) }
+                    PlaygroundArea.Screens -> ScreensPage(look, group, onGroup, open)
                     PlaygroundArea.Compare -> ComparePage(null, look)
                 }
             is PlaygroundPage.Component -> ComponentPager(page.id, look, onSeen, open)
             is PlaygroundPage.Compare -> ComparePage(page.id, look)
-            is PlaygroundPage.CompareScreen -> ScreenCompare(page.id, look)
-            is PlaygroundPage.Screen -> Unit
+            is PlaygroundPage.Screen, is PlaygroundPage.ScreensOf -> Unit
         }
     }
 }
@@ -149,7 +161,7 @@ private val PlaygroundPage.area: PlaygroundArea
             is PlaygroundPage.Area -> area
             is PlaygroundPage.Component -> PlaygroundArea.Components
             is PlaygroundPage.Compare -> PlaygroundArea.Compare
-            is PlaygroundPage.CompareScreen, is PlaygroundPage.Screen -> PlaygroundArea.Screens
+            is PlaygroundPage.ScreensOf, is PlaygroundPage.Screen -> PlaygroundArea.Screens
         }
 
 private fun PlaygroundPage.name(library: DSLibrary): String =
@@ -164,8 +176,7 @@ private val PlaygroundPage.title: String?
         when (this) {
             is PlaygroundPage.Area -> area.title
             is PlaygroundPage.Compare -> PlaygroundArea.Compare.title
-            is PlaygroundPage.CompareScreen -> sampleScreen(id)?.title ?: id
-            is PlaygroundPage.Component, is PlaygroundPage.Screen -> null
+            is PlaygroundPage.Component, is PlaygroundPage.Screen, is PlaygroundPage.ScreensOf -> null
         }
 
 /** Status and navigation bar icons that read on the playground's own light or dark. */

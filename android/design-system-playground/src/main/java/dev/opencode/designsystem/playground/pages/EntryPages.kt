@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import dev.opencode.designsystem.components.inputs.DSChip
@@ -24,6 +24,7 @@ import dev.opencode.designsystem.playground.ComponentSample
 import dev.opencode.designsystem.playground.SettingSection
 import dev.opencode.designsystem.playground.SpecimenProps
 import dev.opencode.designsystem.playground.WideSpecimen
+import dev.opencode.designsystem.playground.rememberKept
 import dev.opencode.designsystem.spec.DSGlyph
 
 private val wide: (SpecimenProps) -> Boolean = { true }
@@ -65,7 +66,7 @@ private fun SampleTokens(
     enabled: Boolean = true,
     error: Boolean = false,
 ) {
-    var tokens by rememberSaveable(stateSaver = chipsSaver) { mutableStateOf(first) }
+    var tokens by rememberKept(chipsSaver) { first }
     var typed by rememberSaveable { mutableStateOf("") }
     DSInputChips(
         tokens = tokens,
@@ -80,8 +81,9 @@ private fun SampleTokens(
     )
 }
 
-private val chipsSaver =
-    listSaver<List<DSChip>, String>({ chips -> chips.flatMap { listOf(it.label, it.leadingIcon?.name.orEmpty()) } }) { saved ->
+/** Not a `listSaver`, which keeps nothing of an empty list. */
+internal val chipsSaver =
+    Saver<List<DSChip>, List<String>>({ chips -> chips.flatMap { listOf(it.label, it.leadingIcon?.name.orEmpty()) } }) { saved ->
         saved.chunked(2).map { (label, glyph) -> DSChip(label, DSGlyph.entries.firstOrNull { it.name == glyph }) }
     }
 

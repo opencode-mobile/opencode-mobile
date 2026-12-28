@@ -392,6 +392,7 @@ private fun TabBarSettings() {
         SettingSection("tabBar", key) { SampleTabBar() }
     }
     val floating = mapOf("container" to "floating")
+    SettingSection("tabBar", "behind", hint = "Floating, with a round button.", with = floating, overAPage = true) { BarOnAScreen(true) }
     SettingSection("tabBar", "inset", hint = "Floating, with a round button.", listOf("sm", "screen", "xxl"), floating, overAPage = true) {
         BarOnAScreen(true)
     }

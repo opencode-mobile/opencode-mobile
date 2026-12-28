@@ -16,18 +16,13 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val library = DSLibrary.load(this)
+        val screens = ScreenFile.load(this, library)
+        val memory = PlaygroundMemory(this)
+        val bare = intent.getBooleanExtra("bare", false)
         setContent {
-            val start =
-                remember {
-                    PlaygroundStart(
-                        styleId = library.style(intent.getStringExtra("style")).id,
-                        themeId = intent.getStringExtra("theme"),
-                        mode = PlaygroundMode.entries.firstOrNull { it.id == intent.getStringExtra("mode") } ?: PlaygroundMode.System,
-                        page = intent.getStringExtra("page").orEmpty(),
-                        bare = intent.getBooleanExtra("bare", false),
-                    )
-                }
-            PlaygroundApp(library, start)
+            // Captures start from nothing and leave nothing.
+            val start = remember { playgroundStart(library, screens, if (bare) Left() else memory.read(), bare, intent::getStringExtra) }
+            PlaygroundApp(library, screens, start) { if (!bare) memory.write(it) }
         }
     }
 }

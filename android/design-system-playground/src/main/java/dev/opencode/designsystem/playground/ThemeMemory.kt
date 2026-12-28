@@ -6,7 +6,7 @@ import dev.opencode.designsystem.spec.DSStyle
 
 /** The theme each style was last shown in, by id. A style that is not in it starts in its first theme. */
 internal data class ThemeMemory(
-    private val themes: Map<String, String> = emptyMap(),
+    val themes: Map<String, String> = emptyMap(),
 ) {
     fun of(style: DSStyle): DSColorTheme = style.theme(themes[style.id])
 

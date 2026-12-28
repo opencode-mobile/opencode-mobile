@@ -209,6 +209,8 @@ private fun Planned(spec: DSComponentSpec) =
         }
     }
 
+private const val REFUSED = "Glass is not readable enough in this theme, so it is drawn solid."
+
 /** What the current style sets for the component. */
 @Composable
 private fun SettingsTable(spec: DSComponentSpec) {
@@ -218,7 +220,8 @@ private fun SettingsTable(spec: DSComponentSpec) {
         if (settings.isEmpty()) {
             ToolText("This component has no settings of its own.", Modifier.toolSides(), ToolType.caption, Tool.colors.muted)
         }
-        settings.forEach { setting -> SettingRow(setting, style) }
+        val refused = style.refusesGlass(spec.id, DSTheme.colorTheme.id, DSTheme.isDark)
+        settings.forEach { setting -> SettingRow(setting, style, REFUSED.takeIf { refused && setting.spec.type == "material" }) }
         style.renderer(spec.id)?.let { Fact("renderer", it) }
     }
 }
@@ -227,6 +230,7 @@ private fun SettingsTable(spec: DSComponentSpec) {
 private fun SettingRow(
     setting: DSSetting,
     style: DSStyle,
+    below: String?,
 ) {
     val source =
         when (setting.source) {
@@ -236,7 +240,7 @@ private fun SettingRow(
             DSSettingSource.ParentDefault -> "the parent's default"
         }
     val color = if (setting.spec.type == "color") DSTheme.colors[setting.value] else null
-    Fact(setting.key, setting.value + style.measure(setting), source) {
+    Fact(setting.key, setting.value + style.measure(setting), source, below) {
         color?.let {
             val shape = RoundedCornerShape(4.dp)
             Spacer(Modifier.size(16.dp).background(it, shape).toolEdge(shape))

@@ -23,11 +23,11 @@ sealed interface PlaygroundPage {
         override val route = "$COMPARE:$id"
     }
 
-    /** A sample screen in every style. */
-    data class CompareScreen(
+    /** Screens, opened on the group of the style [id], or on `generic`. The area by itself opens on the group it showed last. */
+    data class ScreensOf(
         val id: String,
     ) : PlaygroundPage {
-        override val route = "$COMPARE:$SCREEN:$id"
+        override val route = "$SCREENS:$id"
     }
 
     /** A sample screen by itself; one with overlays takes the one to open after another colon. */
@@ -40,17 +40,18 @@ sealed interface PlaygroundPage {
     companion object {
         private const val COMPARE = "compare"
         private const val SCREEN = "screen"
+        private const val SCREENS = "screens"
 
         /**
-         * `foundations`, `components`, `screens`, `compare`, `compare:<catalogue id>`, `compare:screen:<id>`,
-         * `screen:<id>` or a catalogue id.
+         * `foundations`, `components`, `screens`, `screens:<group>`, `compare`, `compare:<catalogue id>`, `screen:<id>` or a catalogue
+         * id.
          */
         fun parse(route: String): PlaygroundPage {
             val area = PlaygroundArea.entries.firstOrNull { it.route == route }
             return when {
                 area != null -> Area(area)
                 route.isEmpty() -> Area(PlaygroundArea.Components)
-                route.startsWith("$COMPARE:$SCREEN:") -> CompareScreen(route.substringAfterLast(':'))
+                route.startsWith("$SCREENS:") -> ScreensOf(route.substringAfter(':'))
                 route.startsWith("$COMPARE:") -> Compare(route.substringAfter(':'))
                 route.startsWith("$SCREEN:") -> Screen(route.substringAfter(':'))
                 else -> Component(route)
@@ -79,11 +80,14 @@ enum class PlaygroundMode(
 }
 
 /** What the launch extras asked for. */
-class PlaygroundStart(
+internal class PlaygroundStart(
     val styleId: String,
     val themeId: String?,
     val mode: PlaygroundMode,
     val page: String,
     /** Shows a sample screen without the playground's own controls, for captures. */
     val bare: Boolean = false,
+    /** The group of sample screens to show, and the themes the styles were last shown in. */
+    val group: String = GENERIC,
+    val themes: ThemeMemory = ThemeMemory(),
 )

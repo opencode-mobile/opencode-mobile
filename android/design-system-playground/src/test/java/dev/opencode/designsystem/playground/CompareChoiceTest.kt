@@ -39,4 +39,23 @@ class CompareChoiceTest {
         val picked = CompareChoice("hex", "linear").pickA("opencode")
         assertEquals(picked, picked.following("hex"))
     }
+
+    @Test
+    fun `steps go round and past the other one's style`() {
+        val start = CompareChoice("hex", "linear")
+        assertEquals("opencode", start.step(ofB = false, 1, styles).a)
+        assertEquals("opencode", start.step(ofB = false, -1, styles).a)
+        assertEquals("opencode", start.step(ofB = true, 1, styles).b)
+        assertEquals("linear", start.step(ofB = true, 1, styles).step(ofB = true, 1, styles).b)
+        assertEquals("hex", start.step(ofB = true, 1, styles).a)
+    }
+
+    @Test
+    fun `a full round of steps shows every style but the other one's`() {
+        val all = bundledLibrary().styles.map { it.id }
+        val start = CompareChoice.start(all.first(), all)
+        val seen = generateSequence(start) { it.step(ofB = true, 1, all) }.take(all.size - 1).map { it.b }.toList()
+        assertEquals(all - start.a, seen)
+        assertEquals(start, seen.indices.fold(start) { choice, _ -> choice.step(ofB = true, -1, all) })
+    }
 }
