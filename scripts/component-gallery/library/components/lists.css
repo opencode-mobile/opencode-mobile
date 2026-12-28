@@ -207,10 +207,11 @@
 .ds-treeRow[data-set-selected="tonal"] .ds-tree-row[data-state="selected"] { background-color: var(--ds-color-accentSoft); color: var(--ds-color-onAccentSoft); }
 .ds-treeRow[data-set-selected="tonal"] .ds-tree-row[data-state="selected"] > :is(.ds-tree-glyph, .ds-tree-chevron) { color: inherit; }
 .ds-treeRow[data-set-selected="text"] .ds-tree-row[data-state="selected"] > .ds-tree-title { color: var(--ds-color-accentText); }
-.ds-tree-under { display: grid; position: relative; grid-template-rows: 1fr; transition: grid-template-rows var(--ds-motion-standard) var(--ds-motion-easing), visibility var(--ds-motion-standard); }
+.ds-tree-under { display: grid; position: relative; grid-template-rows: 1fr; transition: grid-template-rows var(--ds-motion-standard) var(--ds-motion-easing); }
 /* The rows inside reach past the edge, so the box that cuts them off while they open does too. */
 .ds-tree-under > div { min-block-size: 0; overflow: hidden; margin-inline: calc(var(--ds-space-sm) * -1); padding-inline: var(--ds-space-sm); }
-.ds-tree-row[aria-expanded="false"] + .ds-tree-under { grid-template-rows: 0fr; visibility: hidden; }
+/* Only closing waits to hide them: a branch that opens takes focus at once. */
+.ds-tree-row[aria-expanded="false"] + .ds-tree-under { grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows var(--ds-motion-standard) var(--ds-motion-easing), visibility var(--ds-motion-standard); }
 .ds-treeRow[data-set-guide="line"] .ds-tree-under::before { --mark: var(--ds-size-iconMd); content: ""; position: absolute; z-index: 1; inset-block: 0; inset-inline-start: calc(var(--in) + var(--mark) / 2); border-inline-start: var(--ds-stroke-hairline) solid var(--ds-color-borderStrong); }
 .ds-treeRow[data-set-guide="line"][data-set-indicator="start"] .ds-tree-under::before { --mark: var(--ds-size-iconSm); }
 
@@ -236,4 +237,4 @@
 .ds-reorder-live { position: absolute; inset: 0; overflow: hidden; opacity: 0; pointer-events: none; }
 /* A specimen shows the row a little out of its place. */
 .ds-reorderableList[data-state="lifted"]:not(:has([data-carried])) .ds-reorder-item[data-lifted] > .ds-reorder-face:not([style*="translate"]) { translate: 0 var(--ds-space-md); }
-@media (prefers-reduced-motion: reduce) { .ds-tree-under, .ds-tree-chevron > .ds-glyph, .ds-root .ds-reorder-face { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .ds-root .ds-tree-row + .ds-tree-under, .ds-tree-chevron > .ds-glyph, .ds-root .ds-reorder-face { transition: none; } }

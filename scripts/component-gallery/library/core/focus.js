@@ -6,6 +6,8 @@
   const SHAPES = [[".ds-listItem-hit", ".ds-listItem"], [".ds-card-hit", ".ds-card"], [".ds-miniPlayer-hit", ".ds-miniPlayer"], [".ds-table-sort", "th"], [".ds-reorder-handle", ".ds-reorder-item"], [".ds-native", "label, [data-ds]"], [".ds-slider-native", ".ds-slider"], [".ds-field-control", ".ds-field"], [".ds-codeInput-native", ".ds-codeInput"]];
   /** These bring whole pages or items to rest themselves. */
   const OWN_WAY = ".ds-carousel-row, .ds-imageViewer-pages, .ds-picker-wheel";
+  /** What can take focus. The one list of it: the order of controls, what comes after one that goes, and Tab inside an overlay all read it. */
+  const FOCUSABLE = 'button, a[href], input, textarea, select, details > summary:first-of-type, [tabindex="0"]';
   const covers = [];
   /** Says that `selector` lies over what scrolls without being pinned by its CSS: `y` for a bar or a button, `x` for a column. */
   const cover = (selector, axis = "y") => { covers.push({ selector, axis }); };
@@ -193,7 +195,7 @@
   }
 
   /** What in `root` takes focus and can be seen, in order. */
-  const controls = (root) => [...root.querySelectorAll('button, a[href], input, textarea, select, [tabindex="0"]')].filter((x) => !x.disabled && x.tabIndex >= 0 && (x.getAttribute("aria-disabled") !== "true" || x.ariaBusy === "true") && !x.closest("[inert]") && x.checkVisibility({ visibilityProperty: true }));
+  const controls = (root) => [...root.querySelectorAll(FOCUSABLE)].filter((x) => !x.disabled && x.tabIndex >= 0 && (x.getAttribute("aria-disabled") !== "true" || x.ariaBusy === "true") && !x.closest("[inert]") && x.checkVisibility({ visibilityProperty: true }));
   /** The least room, in touch targets, for the part of an overlay that scrolls. With less, all of the overlay scrolls. */
   const LEAST = 2;
   /**
@@ -226,7 +228,6 @@
     for (const type of ["pointerdown", "keydown"]) document.addEventListener(type, () => { pointed = type === "pointerdown"; }, { capture: true, passive: true });
     // The net under all of this: whatever takes the focused control away, by a script, a style or a change of size, focus goes on from there.
     let last, waiting = false;
-    const FOCUSABLE = 'button, a[href], input, textarea, select, [tabindex="0"]';
     document.addEventListener("focusin", ({ target }) => { last = { el: target, order: [...homeOf(target).querySelectorAll(FOCUSABLE)] }; });
     document.addEventListener("focusout", ({ target }) => queueMicrotask(() => { if (last?.el === target && document.activeElement === document.body && target.isConnected && usable(target)) last = undefined; })); // The person pressed on nothing.
     const check = () => {
@@ -251,5 +252,5 @@
     document.addEventListener("scroll", scrolled, { capture: true, passive: true });
     addEventListener("resize", () => { settle(); if (held) requestAnimationFrame(() => { if (held) reveal(); }); });
   }
-  window.DSLibrary.focus = { cover, reveal, redrawing, controls, scrolls, leave, gone, settle, settled };
+  window.DSLibrary.focus = { FOCUSABLE, cover, reveal, redrawing, controls, scrolls, leave, gone, settle, settled };
 })();

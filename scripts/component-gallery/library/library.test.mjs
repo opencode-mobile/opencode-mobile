@@ -395,3 +395,10 @@ test("a length that grows with the text grows with the preview's text too", () =
     for (const [use] of readFileSync(file, "utf8").matchAll(/[\d}]rem\b.{0,28}/g)) assert.match(use, /rem \* var\(--ds-text-scale, 1\)/, file);
   }
 });
+
+test("what can take focus is one list, with the headers of an accordion in it", () => {
+  assert.match(lib.focus.FOCUSABLE, /details > summary:first-of-type/);
+  assert.match(ctx("wise").render("accordion"), /<details[^>]*><summary/);
+  const own = ["core", "components"].flatMap((dir) => readdirSync(join(here, dir)).filter((x) => x.endsWith(".js")).filter((x) => readFileSync(join(here, dir, x), "utf8").includes("a[href], input")));
+  assert.deepEqual(own, ["focus.js"]);
+});
