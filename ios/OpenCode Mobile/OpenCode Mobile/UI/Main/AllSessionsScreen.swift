@@ -57,6 +57,8 @@ struct AllSessionsScreen<ListContent: View>: View {
             searchField
             if AllSessionsFilter.showsChips(tabs: filterTabs) {
                 chips
+                    // Include archived brings its own gap when it follows.
+                    .padding(.bottom, searchArchive == nil ? 8 : 0)
             }
             if let archive = searchArchive {
                 includeArchivedRow(archive)
@@ -78,6 +80,7 @@ struct AllSessionsScreen<ListContent: View>: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .overlay(alignment: .top) { OpenCodeTopFade() }
         }
         .background(OpenCodeColors.backgroundBase)
         .toolbar(.hidden, for: .navigationBar)
@@ -119,7 +122,7 @@ struct AllSessionsScreen<ListContent: View>: View {
     private var searchField: some View {
         OpenCodeTextInput(
             text: Binding(get: { search.query }, set: { search.updateQuery($0) }),
-            hint: SessionSearchCopy.placeholder(search.scopeTitle),
+            hint: SessionSearchCopy.placeholder(scopeId: search.scope, scopeTitle: search.scopeTitle),
             kind: .search,
             isFocused: $fieldFocused,
             onSubmit: { fieldFocused = false },
@@ -132,7 +135,7 @@ struct AllSessionsScreen<ListContent: View>: View {
     }
 
     private var chips: some View {
-        OpenCodeChipRows(selectedID: selectedFilterId) {
+        OpenCodeChipRows(rows: 1, selectedID: selectedFilterId) {
             ForEach(filterTabs) { tab in
                 OpenCodeMenuChip(
                     variant: .choice,

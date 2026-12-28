@@ -171,8 +171,8 @@ class ScreenEvidenceTest {
                     }
                 }
                 when (step.action) {
-                    "scroll" -> device.findObject(By.scrollable(true))?.scroll(Direction.DOWN, SCROLL_FRACTION)
-                    "scrollUp" -> device.findObject(By.scrollable(true))?.scroll(Direction.UP, SCROLL_FRACTION)
+                    "scroll" -> page()?.scroll(Direction.DOWN, SCROLL_FRACTION)
+                    "scrollUp" -> page()?.scroll(Direction.UP, SCROLL_FRACTION)
                 }
             } catch (_: StaleObjectException) {
                 // The screen changed between finding and using the element; look again.
@@ -181,6 +181,9 @@ class ScreenEvidenceTest {
         }
         throw StepFailure("${step.action} \"${step.target}\" timed out")
     }
+
+    /** The scrolling page: the tallest scrollable, not a chip row above it that scrolls sideways. */
+    private fun page(): UiObject2? = device.findObjects(By.scrollable(true)).maxByOrNull { it.visibleBounds.height() }
 
     /** An element whose text or description is [target], else one whose text starts with it. */
     private fun find(target: String): UiObject2? {

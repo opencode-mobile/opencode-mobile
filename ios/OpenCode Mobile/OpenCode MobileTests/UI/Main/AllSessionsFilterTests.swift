@@ -31,6 +31,11 @@ struct AllSessionsFilterTests {
         #expect(AllSessionsFilter.showsChips(tabs: SessionListHomeChrome.filterTabs(projects: [repo, playground])))
     }
 
+    @Test func searchPlaceholder_namesOnlyAPickedProject() {
+        #expect(SessionSearchCopy.placeholder(scopeId: HomeScope.allID, scopeTitle: "All projects") == "session_search.title")
+        #expect(SessionSearchCopy.placeholder(scopeId: "path:/play", scopeTitle: "play") != "session_search.title")
+    }
+
     @Test func allSessionsModeHasNoDock() {
         #expect(SessionListMode.timeLadder.showsDock)
         #expect(SessionListMode.recents(removals: [:], clockEpochMs: 0).showsDock)
