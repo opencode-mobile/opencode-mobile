@@ -104,7 +104,7 @@
 
 /* ---------- Checkbox and Radio Group ---------- */
 .ds-choice { display: inline-flex; align-items: center; gap: var(--ds-space-sm); min-width: var(--ds-size-touch); min-height: var(--ds-size-touch); }
-.ds-checkbox-box, .ds-radioGroup-ring { display: grid; place-items: center; flex: none; width: var(--ds-size-iconLg); height: var(--ds-size-iconLg); border: var(--line-width) solid var(--ds-color-borderStrong); background-color: var(--ds-color-surface); transition: background-color var(--ds-motion-quick) var(--ds-motion-easing), border-color var(--ds-motion-quick) var(--ds-motion-easing); }
+.ds-checkbox-box, .ds-radioGroup-ring { display: grid; place-items: center; flex: none; width: var(--ds-size-iconLg); height: var(--ds-size-iconLg); border: var(--line-width) solid var(--ds-color-borderStrong); background-color: var(--ds-choice-empty, var(--ds-color-surface)); transition: background-color var(--ds-motion-quick) var(--ds-motion-easing), border-color var(--ds-motion-quick) var(--ds-motion-easing); }
 .ds-checkbox-box { --line-width: max(var(--ds-checkbox-stroke), var(--ds-stroke-thin)); border-radius: var(--ds-checkbox-radius); }
 .ds-checkbox-box > span { display: none; grid-area: 1 / 1; place-items: center; width: 100%; height: 100%; }
 .ds-checkbox-mark .ds-glyph { width: 88%; height: 88%; }

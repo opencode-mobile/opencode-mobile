@@ -41,6 +41,8 @@
   :scope .ds-field:not([data-set-field="inverse"]) { background-color: var(--ds-color-bg); }
   :scope .ds-field[data-set-field="outlined"]:not([data-state="readOnly"]) { background-color: var(--ds-opaque-surface); }
   :scope .ds-field[data-set-field="filled"]:not([data-state="readOnly"]) { background-color: var(--ds-opaque-surfaceSunken); }
+  /* An empty Checkbox and Radio are fields in this. */
+  :scope :is(.ds-checkbox-box, .ds-radioGroup-ring) { --ds-choice-empty: var(--ds-opaque-surface); }
   /* A destructive action's word is in the text colour and its glyph is not. */
   :scope .ds-button[data-emphasis="danger"]:not(.ds-filled) .ds-glyph { color: var(--ds-color-dangerText); }
 }

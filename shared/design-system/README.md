@@ -524,6 +524,7 @@ strength at once.
   ground: Text Input, Text Area, Search Field, Select as a field, Input Chips and the cells of a Code Input, in every state. The fill is the one its
   `field` names, first laid over `bg` when it is see-through, so no glass shows through it. An `underlined` or read-only field, which has none, is
   filled with `bg` inside glass. What stands in the field is not on glass. A Select as a `chip` is a button, and becomes a wash.
+- **An empty Checkbox and an empty Radio are fields** in this: inside glass they keep their own line and solid fill, `surface`, first laid over `bg` when it is see-through.
 - **Disabled** content is `text` at `disabledOpacity` and is not held to a contrast.
 - **On the fallback every colour is the component's own again.**
 
@@ -569,8 +570,6 @@ than the calculation says, since the backdrop is neither white nor black.
   what is selected, such as the `pill` of a Tab Bar, `text` at 12%. `solid` and
   `soft` fills, `accentSoft`, status colours and pictures stay as they are. Inside a fallback everything
   has its usual fill.
-- **Lines inside glass.** An empty Checkbox and an empty Radio keep
-  their own line, since it shows where they are; only their fill becomes the wash. A field keeps both.
 - **Press and focus** are the style's own, on the whole shape. The system's
   interactive glass is not used.
 - **Disabled.** A disabled glass surface keeps its fill, blur, rim and shadow at full

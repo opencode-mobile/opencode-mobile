@@ -427,6 +427,14 @@ test("glass, line 3b: a round button over a docked glass bar is a wash on it", (
   assert.match(rules, new RegExp(`${on.replace(/[.[\]()+]/g, "\\$&")} \\{ background-color: var\\(--ds-wash\\)[^}]*backdrop-filter: none`));
   assert.match(drawnWith("fab", { material: "glass", color: "surface" }), /ds-ground ds-glass/);
 });
+test("an empty Checkbox and Radio keep their own fill inside glass, as a field does", () => {
+  assert.ok(sheet("core/base.css").includes(":scope :is(.ds-checkbox-box, .ds-radioGroup-ring) { --ds-choice-empty: var(--ds-opaque-surface); }"));
+  assert.match(sheet("components/inputs.css"), /\.ds-checkbox-box, \.ds-radioGroup-ring \{[^}]*background-color: var\(--ds-choice-empty, var\(--ds-color-surface\)\);/);
+  for (const style of lib.styles) for (const theme of style.themes) for (const mode of ["light", "dark"]) {
+    const c = lib.createContext({ style: style.id, theme: theme.id, mode });
+    assert.equal(c.vars["--ds-opaque-surface"].toLowerCase(), lib.mix(c.colors.surface, c.colors.bg).toLowerCase(), `${style.id} ${theme.id} ${mode}`);
+  }
+});
 test("glass, line 4: not where the theme cannot be read on it, and the playground says so", () => {
   assert.equal(lib.drawsGlass({ ...GLASS, refused: true }), false);
   const wise = (mode, theme = "green") => lib.createContext({ style: "wise", theme, mode }).withSettings("menu", { material: "glass" });
