@@ -14,21 +14,38 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.offset
+import dev.opencode.designsystem.components.layout.RowReach
 
-/** A horizontal scroll that clips [room] outside its own edges, so the first item's focus ring is whole. [inset] is the room before the first item and after the last, and [edge] what an item with focus keeps clear of the ends. */
+/** A horizontal scroll that clips [room] outside its own edges, so the first item's focus ring is whole. [inset] is the room before the first item and after the last, and [edge] what an item with focus keeps clear of the ends. In a floating place [reach] is more of that room. */
 @Composable
 internal fun Modifier.scrollWithRoom(
     room: Dp,
     inset: Dp,
     edge: Dp = room,
+    reach: RowReach? = null,
 ): Modifier {
     val scroll = rememberScrollState()
     return layout { measurable, constraints ->
         val extra = room.roundToPx()
         val row = measurable.measure(constraints.offset(horizontal = 2 * extra))
         layout(row.width - 2 * extra, row.height) { row.place(-extra, 0) }
-    }.scrollsAcross(scroll).showsFocus(scroll, Orientation.Horizontal, edge).padding(horizontal = room + inset)
+    }.scrollsAcross(scroll).showsFocus(scroll, Orientation.Horizontal, edge).padding(horizontal = room + inset).then(
+        if (reach ==
+            null
+        ) {
+            Modifier
+        } else {
+            Modifier.reaches(reach)
+        },
+    )
 }
+
+/** The room before the first item and after the last that [reach] says. */
+private fun Modifier.reaches(reach: RowReach): Modifier =
+    layout { measurable, constraints ->
+        val row = measurable.measure(constraints.offset(horizontal = -reach.start - reach.end))
+        layout(row.width + reach.start + reach.end, row.height) { row.placeRelative(reach.start, 0) }
+    }
 
 /** Scrolls sideways where there is more than fits. A row that fits leaves a sideways drag to what is round it. */
 @Composable

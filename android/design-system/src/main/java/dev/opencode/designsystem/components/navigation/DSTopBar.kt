@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -51,6 +52,7 @@ import dev.opencode.designsystem.components.feedback.DSStatusLabelTone
 import dev.opencode.designsystem.components.feedback.StatusDot
 import dev.opencode.designsystem.components.feedback.ink
 import dev.opencode.designsystem.components.feedback.line
+import dev.opencode.designsystem.components.layout.LocalDSBarGround
 import dev.opencode.designsystem.components.layout.LocalDSBesideSide
 import dev.opencode.designsystem.components.layout.LocalDSEdgeShift
 import dev.opencode.designsystem.components.layout.LocalDSWashed
@@ -126,6 +128,8 @@ fun DSTopBar(
             style.option("fill") == "transparent" -> Color.Transparent
             else -> colors.bg
         }
+    val barGround = LocalDSBarGround.current
+    SideEffect { barGround?.isSurface = style.option("fill") == "surface" }
     val glyphSize = LocalDSBarGlyph.current
     val buttons = style.barButtonLook().let { if (glyphSize == null) it else it.copy(glyphSize = glyphSize) }
     val subtitleType = style.text("subtitleText")

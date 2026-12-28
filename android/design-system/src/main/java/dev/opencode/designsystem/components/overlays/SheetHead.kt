@@ -70,7 +70,7 @@ internal fun SheetHead(
         val type = style.text("titleText")
         if (hasButtons) {
             HeadRow(title, type, headStart, headEnd, padX)
-        } else {
+        } else if (title.isNotEmpty()) {
             DSLabel(title, type, Modifier.padding(horizontal = padX).semantics { heading() })
         }
     }
@@ -98,7 +98,7 @@ private fun HeadRow(
         Layout(
             contents =
                 listOf(
-                    { DSLabel(title, type, Modifier.semantics { heading() }.semantics { traversalIndex = -1f }) },
+                    { if (title.isNotEmpty()) DSLabel(title, type, Modifier.semantics { heading() }.semantics { traversalIndex = -1f }) },
                     {
                         headStart?.let {
                             Box(
@@ -130,12 +130,12 @@ private fun HeadRow(
                     edge = padX.roundToPx(),
                     gap = gap.roundToPx(),
                 )
-            val words = titles.first().measure(Constraints(maxWidth = places.width))
+            val words = titles.firstOrNull()?.measure(Constraints(maxWidth = places.width))
             val buttons = maxOf(first?.height ?: 0, last?.height ?: 0)
-            val row = maxOf(touch.roundToPx(), buttons, if (places.isUnder) 0 else words.height)
-            layout(width, if (places.isUnder) row + lineGap.roundToPx() + words.height else row) {
+            val row = maxOf(touch.roundToPx(), buttons, if (places.isUnder) 0 else words?.height ?: 0)
+            layout(width, if (places.isUnder) row + lineGap.roundToPx() + (words?.height ?: 0) else row) {
                 // The order of placing is the order of focus.
-                words.placeRelative(places.left, if (places.isUnder) row + lineGap.roundToPx() else (row - words.height) / 2)
+                words?.placeRelative(places.left, if (places.isUnder) row + lineGap.roundToPx() else (row - words.height) / 2)
                 first?.placeRelative(0, (row - first.height) / 2)
                 last?.placeRelative(width - last.width, (row - last.height) / 2)
             }

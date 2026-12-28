@@ -1,7 +1,15 @@
 package dev.opencode.designsystem
 
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import dev.opencode.designsystem.components.layout.DSScreenScaffoldWashReach
 import dev.opencode.designsystem.components.layout.FloatingStack
 import dev.opencode.designsystem.components.layout.centerGoesAbove
+import dev.opencode.designsystem.components.layout.on
+import dev.opencode.designsystem.components.layout.pageRadius
+import dev.opencode.designsystem.components.layout.rowReach
+import dev.opencode.designsystem.components.layout.sidePlace
+import dev.opencode.designsystem.theme.DSTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -51,6 +59,45 @@ class FloatingPlacesTest {
     @Test
     fun `without a field the keyboard covers all of them`() {
         assertNull(stack().top(edge = 500))
+    }
+
+    @Test
+    fun `a row that scrolls in a floating place runs to the edge of the screen where nothing stands before it`() {
+        assertEquals("alone", 16 to 16, rowReach(index = 0, count = 1, margin = 16))
+        assertEquals("after a round button", 0 to 16, rowReach(index = 1, count = 2, margin = 16))
+        assertEquals("before one", 16 to 0, rowReach(index = 0, count = 2, margin = 16))
+        assertEquals("between two", 0 to 0, rowReach(index = 1, count = 3, margin = 16))
+    }
+
+    @Test
+    fun `a start button at the side has its middle three fifths of the way down between the bars`() {
+        assertEquals(100 + 480 - 20, sidePlace(topBar = 100, bottomBar = 900, height = 40))
+    }
+
+    @Test
+    fun `a wash goes as far as asked`() {
+        assertEquals(listOf(320.dp, 240.dp, 915.dp), DSScreenScaffoldWashReach.entries.map { it.on(915.dp) })
+    }
+
+    @Test
+    fun `the corners of a page are round only under a bar of another colour and without a wash`() {
+        fun radius(
+            underSurface: Boolean,
+            isWashed: Boolean,
+        ): Dp {
+            var radius = 0.dp
+            compose {
+                DSTheme(sampleStyle().withSettings(mapOf("screenScaffold" to mapOf("pageRadius" to "lg"))), dark = false) {
+                    radius = DSTheme.component("screenScaffold").pageRadius(underSurface, isWashed)
+                }
+            }
+            return radius
+        }
+        assertEquals(sampleStyle().shape.lg, radius(underSurface = true, isWashed = false))
+        assertEquals(
+            listOf(0.dp, 0.dp),
+            listOf(radius(underSurface = false, isWashed = false), radius(underSurface = true, isWashed = true)),
+        )
     }
 
     @Test

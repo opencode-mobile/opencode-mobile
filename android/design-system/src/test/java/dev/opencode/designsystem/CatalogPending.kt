@@ -8,26 +8,11 @@ package dev.opencode.designsystem
 internal object CatalogPending {
     val components = emptySet<String>()
 
-    val options =
-        setOf(
-            "screenScaffold.washReach: regular",
-            "screenScaffold.washReach: short",
-            "screenScaffold.washReach: page",
-            "screenScaffold.startPlace: corner",
-            "screenScaffold.startPlace: side",
-        )
+    val options = emptySet<String>()
 
-    val content =
-        setOf(
-            "bottomSheet.accessibilityLabel",
-        )
+    val content = emptySet<String>()
 
-    val settings =
-        setOf(
-            "screenScaffold.pageRadius",
-            "screenScaffold.statusFill",
-            "bottomSheet.foot",
-        )
+    val settings = emptySet<String>()
 
     /** New words of a setting that is read already. No test here sees them: whoever draws one takes it off by hand. */
     val settingValues = emptySet<String>()

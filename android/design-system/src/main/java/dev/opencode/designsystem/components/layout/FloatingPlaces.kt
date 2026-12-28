@@ -15,6 +15,7 @@ import androidx.compose.ui.layout.ParentDataModifier
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
@@ -109,10 +110,45 @@ internal data object FillsRow : ParentDataModifier {
     override fun Density.modifyParentData(parentData: Any?): Any = this@FillsRow
 }
 
-/** The parts of `floatingBar` or `floatingTop` beside each other. Buttons in it lose their labels before a field gets too narrow. */
+/** How far a row that scrolls in a floating place reaches past the text edge at both ends, in pixels. Written by the place before it measures the row. */
+@Stable
+internal class RowReach {
+    var start by mutableIntStateOf(0)
+    var end by mutableIntStateOf(0)
+}
+
+/** On a row that scrolls, which takes the room that is left and more: [reach] says how much. */
+internal data class ScrollsRow(
+    val reach: RowReach,
+) : ParentDataModifier {
+    override fun Density.modifyParentData(parentData: Any?): Any = this@ScrollsRow
+}
+
+/** What a row that scrolls has to know of the floating place it stands in, or null anywhere else. */
+@Composable
+internal fun rememberRowReach(): RowReach? {
+    val fields = LocalDSRowFields.current
+    return remember(fields) { if (fields == null) null else RowReach() }
+}
+
+/**
+ * How far past the text edge the part at [index] of [count] reaches when it scrolls: by the page's [margin], to the edge of the screen, at
+ * the side where nothing stands before it.
+ */
+internal fun rowReach(
+    index: Int,
+    count: Int,
+    margin: Int,
+): Pair<Int, Int> = (if (index == 0) margin else 0) to (if (index == count - 1) margin else 0)
+
+/**
+ * The parts of `floatingBar` or `floatingTop` beside each other. Buttons in it lose their labels before a field gets too narrow. One that
+ * scrolls runs over the page's [margin] to the edge of the screen.
+ */
 @Composable
 internal fun FloatingRow(
     fields: RowFields,
+    margin: Dp,
     content: @Composable () -> Unit,
 ) {
     val labels = remember { BarLabels() }
@@ -125,7 +161,7 @@ internal fun FloatingRow(
     ) { parts, constraints ->
         val gap = space.roundToPx()
         val gaps = gap * (parts.size - 1).coerceAtLeast(0)
-        val fill = parts.filter { it.parentData == FillsRow }
+        val fill = parts.filter { it.parentData == FillsRow || it.parentData is ScrollsRow }
         val own = parts - fill.toSet()
         if (!labels.isEmpty) {
             val least = if (fields.hasAny) LEAST_FIELD.roundToPx() else 0
@@ -136,14 +172,25 @@ internal fun FloatingRow(
         val measured =
             own.associateWith { part ->
                 part.measure(loose.copy(maxWidth = left.coerceAtLeast(0))).also { left -= it.width }
-            } + fill.associateWith { it.measure(Constraints.fixedWidth((left.coerceAtLeast(0)) / fill.size)) }
+            } +
+                fill.associateWith {
+                    val share = left.coerceAtLeast(0) / fill.size
+                    val reach = (it.parentData as? ScrollsRow)?.reach
+                    if (reach != null) {
+                        val (start, end) = rowReach(parts.indexOf(it), parts.size, margin.roundToPx())
+                        reach.start = start
+                        reach.end = end
+                    }
+                    it.measure(Constraints.fixedWidth(share + (reach?.start ?: 0) + (reach?.end ?: 0)))
+                }
         val all = parts.map(measured::getValue)
         val height = all.maxOfOrNull { it.height } ?: 0
         layout(constraints.maxWidth, height) {
             var x = 0
-            all.forEach {
-                it.placeRelative(x, (height - it.height) / 2)
-                x += it.width + gap
+            parts.zip(all) { part, it ->
+                val reach = (part.parentData as? ScrollsRow)?.reach
+                it.placeRelative(x - (reach?.start ?: 0), (height - it.height) / 2)
+                x += it.width - (reach?.start ?: 0) - (reach?.end ?: 0) + gap
             }
         }
     }

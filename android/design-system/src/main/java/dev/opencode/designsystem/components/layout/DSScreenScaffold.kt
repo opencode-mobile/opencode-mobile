@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -45,6 +46,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
@@ -89,15 +91,18 @@ import dev.opencode.designsystem.draw.DSGlassPlace
 import dev.opencode.designsystem.draw.LocalDSGlassPlace
 import dev.opencode.designsystem.draw.LocalDSOverPage
 import dev.opencode.designsystem.draw.ScrollStop
+import dev.opencode.designsystem.draw.ground
 import dev.opencode.designsystem.draw.holdFocus
 import dev.opencode.designsystem.draw.isGlassHere
 import dev.opencode.designsystem.draw.passesFocusOn
 import dev.opencode.designsystem.draw.scrollsWithKeys
 import dev.opencode.designsystem.draw.showsFocus
 import dev.opencode.designsystem.spec.DSScreenScaffoldLook
+import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.LocalDSContentColor
 import dev.opencode.designsystem.theme.LocalDSStrongTitles
+import dev.opencode.designsystem.theme.dsShape
 
 /** The background of the scaffold around, which a Bottom Fade fades to. Null outside a scaffold. */
 internal val LocalDSScreenColor = staticCompositionLocalOf<Color?> { null }
@@ -140,6 +145,12 @@ internal enum class WindowRoom {
     }
 }
 
+/** How far down the wash of a page goes: 320 units, 240, or as far as the screen is tall. */
+enum class DSScreenScaffoldWashReach { regular, short, page }
+
+/** Where `floatingStart` stands: in the lower corner, or at the side of the page, where the page does not scroll clear of it. */
+enum class DSScreenScaffoldStartPlace { corner, side }
+
 enum class DSScreenScaffoldPlacement { top, center, spread, fill }
 
 /**
@@ -151,7 +162,7 @@ enum class DSScreenScaffoldPlacement { top, center, spread, fill }
  * [bottomBar]. [message] is the place for a `DSSnackbarHost`: above the bars and the buttons, taking no room from the page.
  * [strip] is a bar just above the bottom bar, as wide as the content or as a `DSMiniPlayer` says; the page can scroll clear of it.
  * [wash] is a colour that fades out from the top edge of the screen, behind the Top Bar and the content, and scrolls with it.
- * Where it is behind the status bar, it decides whether the icons there are black or white.
+ * [washReach] says how far down it goes. Where it is behind the status bar, it decides whether the icons there are black or white.
  *
  * [side] is a `DSNavigationRail` for the places of the Tab Bar in [bottomBar]. From 600 dp of width on it stands beside everything
  * else and the Tab Bar is not drawn; [besideBar] then goes to the bottom end corner. What is on the page keeps its state either way.
@@ -166,7 +177,8 @@ enum class DSScreenScaffoldPlacement { top, center, spread, fill }
  * as the content under them, and [floatingTop], one under the Top Bar. A row gives the room that is left to a field, to a button that fills
  * its width or to what has `Modifier.dsFillsRow()`. With a field in it the [floatingBar] rises with the keyboard. Nothing in a place lets
  * the page through; a `tertiary` button has no fill there either, and needs a Surface under it. With [floatingEdge] `attached` a Floating
- * Action Button in a corner touches the side of the screen.
+ * Action Button in a corner touches the side of the screen. With [startPlace] `side` what is in [floatingStart] stands at the side of the page,
+ * lower than its middle, for a button that is always there. The page does not scroll clear of it there.
  *
  * The content scrolls. Set [scrolls] to false for content that scrolls by itself, such as a lazy list; it then gets the
  * space between the bars, with side margins only. Pass a [scroll] state to tell the Top Bar when the page has scrolled.
@@ -192,9 +204,11 @@ fun DSScreenScaffold(
     floatingTop: (@Composable () -> Unit)? = null,
     floatingEdge: DSScreenScaffoldFloatingEdge = DSScreenScaffoldFloatingEdge.inset,
     look: DSScreenScaffoldLook? = null,
+    washReach: DSScreenScaffoldWashReach = DSScreenScaffoldWashReach.regular,
+    startPlace: DSScreenScaffoldStartPlace = DSScreenScaffoldStartPlace.corner,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val floats = Floats(floatingStart, floatingCenter, floatingBar, floatingTop, floatingEdge)
+    val floats = Floats(floatingStart, floatingCenter, floatingBar, floatingTop, floatingEdge, startPlace)
     val body: @Composable (Modifier) -> Unit = {
         ScaffoldBody(
             it,
@@ -206,6 +220,7 @@ fun DSScreenScaffold(
             strip,
             message,
             wash,
+            washReach,
             placement,
             foot,
             scrolls,
@@ -262,6 +277,7 @@ private fun ScaffoldBody(
     strip: (@Composable () -> Unit)?,
     message: (@Composable () -> Unit)?,
     wash: Color?,
+    reachOfWash: DSScreenScaffoldWashReach,
     placement: DSScreenScaffoldPlacement,
     foot: (@Composable () -> Unit)?,
     scrolls: Boolean,
@@ -294,6 +310,7 @@ private fun ScaffoldBody(
     val corners = listOfNotNull(besideBar.takeIf { besideSide }, floating)
     // With one of the other places in use all of them are one stack, which has its own room at the end of the page.
     val stacks = floats.areUsed
+    val ordered = stacks || floats.startAtSide != null
     val inCorner = if (stacks) emptyList() else corners
     val fields = remember { RowFields() }
     val coveredTop = remember { mutableIntStateOf(0) }
@@ -370,7 +387,7 @@ private fun ScaffoldBody(
         strip?.let {
             CompositionLocalProvider(LocalDSStripMargin provides padX) {
                 Box(clearAtRest, propagateMinConstraints = true) {
-                    CompositionLocalProvider(LocalDSOverPage provides true) { InOrder(stacks, 5f, it) }
+                    CompositionLocalProvider(LocalDSOverPage provides true) { InOrder(ordered, 5f, it) }
                 }
             }
         }
@@ -413,13 +430,13 @@ private fun ScaffoldBody(
                 CompositionLocalProvider(
                     LocalDSBesideBar provides room,
                     LocalDSBottomBarKind provides kind,
-                ) { InOrder(stacks, 6f, bottomBar) }
+                ) { InOrder(ordered, 6f, bottomBar) }
             }
         }
     }
 
     var underStatusBar by remember { mutableStateOf(false) }
-    val washReach = with(LocalDensity.current) { WASH_HEIGHT.roundToPx() }
+    val washReach = with(LocalDensity.current) { reachOfWash.on(header.pageHeight.toDp()).roundToPx() }
     val hasTopBar = topBar != null
     // A Top Bar gets its fill as soon as the page scrolls. Without one the wash itself moves away.
     val washShows by remember(scroll, hasTopBar, washReach) {
@@ -427,6 +444,13 @@ private fun ScaffoldBody(
     }
     if (wash != null) StatusBarIcons(wash.takeIf { underStatusBar && washShows })
 
+    val barGround = barGround()
+    val pageRadius = style.pageRadius(hasTopBar && barGround.isSurface, wash != null)
+    val under = DSTheme.colors.ground(DSTheme.colors.surface)
+    val round = dsShape(pageRadius).copy(bottomStart = CornerSize(0.dp), bottomEnd = CornerSize(0.dp))
+    val pageShape = if (pageRadius > 0.dp) Modifier.background(under).clip(round).background(color) else Modifier
+    // A wash or a picture up to the top edge has that place.
+    val statusFill = DSTheme.colors.bgSubtle.takeIf { style.option("statusFill") == "subtle" && wash == null && !header.isUsed }
     val swiped = remember { SwipedRows() }
     val host = remember { SheetHost() }
     val covers = host.covers
@@ -454,17 +478,23 @@ private fun ScaffoldBody(
         Layout(
             contents =
                 listOf(
-                    { if (topBar != null) Behind(covers) { InOrder(stacks, -2f, topBar) } },
-                    { Behind(covers) { if (placement == DSScreenScaffoldPlacement.fill) fills() else page() } },
+                    {
+                        if (topBar != null) {
+                            Behind(covers) {
+                                CompositionLocalProvider(LocalDSBarGround provides barGround) { InOrder(ordered, -2f, topBar) }
+                            }
+                        }
+                    },
+                    { Behind(covers, pageShape) { if (placement == DSScreenScaffoldPlacement.fill) fills() else page() } },
                     bar,
                     button,
-                    { if (inCorner.isNotEmpty()) Behind(covers, control) },
-                    { if (strip != null) Behind(covers, player) },
-                    { if (message != null) Behind(covers, notice) },
+                    { if (inCorner.isNotEmpty()) Behind(covers, content = control) },
+                    { if (strip != null) Behind(covers, content = player) },
+                    { if (message != null) Behind(covers, content = notice) },
                     { if (scrolls) Box(Modifier.scrollsWithKeys(stop)) },
                     { if (kind.fadesBehind) Spacer(Modifier.fadesBehindBar(color, space.xxl)) },
-                    { if (stacks) floats.top?.let { Behind(covers) { InPlace(-1f) { FloatingRow(RowFields(), it) } } } },
-                    { if (stacks) floats.start?.let { Behind(covers) { InPlace(1f, floats.attached(atEnd = false), it) } } },
+                    { if (stacks) floats.top?.let { Behind(covers) { InPlace(-1f) { FloatingRow(remember { RowFields() }, padX, it) } } } },
+                    { if (ordered) floats.start?.let { Behind(covers) { InPlace(1f, floats.attached(atEnd = false), it) } } },
                     {
                         if (stacks) {
                             floats.center?.let {
@@ -490,20 +520,21 @@ private fun ScaffoldBody(
                             }
                         }
                     },
-                    { if (stacks) floats.bar?.let { Behind(covers) { InPlace(4f) { FloatingRow(fields, it) } } } },
+                    { if (stacks) floats.bar?.let { Behind(covers) { InPlace(4f) { FloatingRow(fields, padX, it) } } } },
                     { host.Sheet(onOpen = back::save, onClosed = back::restore) },
                     { if (header.isUsed) Behind(covers) { InOrder(true, -1.5f) { header.Bar() } } },
+                    { if (statusFill != null) Spacer(Modifier.background(statusFill)) },
                 ),
             modifier =
                 modifier
                     .fillMaxSize()
-                    .then(if (stacks || header.isUsed) Modifier.semantics { isTraversalGroup = true } else Modifier)
+                    .then(if (ordered || header.isUsed) Modifier.semantics { isTraversalGroup = true } else Modifier)
                     // Not so for a scaffold in a frame, or under something else.
                     .onGloballyPositioned { underStatusBar = it.fillsTop() }
                     .closesSwipedRow(swiped)
                     .then(back.modifier)
                     .background(color)
-                    .topWash(wash, scroll)
+                    .topWash(wash, reachOfWash, scroll)
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
                     .onConsumedWindowInsetsChanged { bars.used = it },
         ) { parts, constraints ->
@@ -541,13 +572,16 @@ private fun ScaffoldBody(
             // The row under the Top Bar, clear of the status bar where there is none.
             val upper = rows.map { it.measure(Constraints(across, across, 0, height)) }
             val status = if (hasTopBar) 0 else (top.getTop(this) - bars.used.getTop(this)).coerceAtLeast(0)
+            val statusHeight = (top.getTop(this) - bars.used.getTop(this)).coerceAtLeast(0)
+            val statusGround = parts[STATUS].map { it.measure(Constraints.fixed(width, statusHeight)) }
             val upperTop = maxOf(headHeight + status, pinnedHeight) + space.sm.roundToPx()
             coveredTop.intValue = upper.maxOfOrNull { it.height + space.sm.roundToPx() } ?: 0
             header.top = coveredTop.intValue + status + (if (hasTopBar) space.md else space.xl).roundToPx()
             val single = Constraints(maxWidth = across, maxHeight = places.corner)
             val gap = space.sm.roundToPx()
             val first = starts.map { it.measure(single) }.firstOrNull()
-            val besideFirst = (across - (first?.let { it.width + gap } ?: 0)).coerceAtLeast(0)
+            val inLine = first.takeIf { floats.startAtSide == null }
+            val besideFirst = (across - (inLine?.let { it.width + gap } ?: 0)).coerceAtLeast(0)
             val last = ends.map { it.measure(single.copy(maxWidth = besideFirst)) }.firstOrNull()
             val middle = centers.map { it.measure(single) }.firstOrNull()
             val low = lows.map { it.measure(single.copy(minWidth = across)) }.firstOrNull()
@@ -560,10 +594,10 @@ private fun ScaffoldBody(
                     first = if (hasStrip) gap else space.lg.roundToPx(),
                     gap = gap,
                     bar = low?.height ?: 0,
-                    start = first?.height ?: 0,
+                    start = if (floats.startAtSide == null) first?.height ?: 0 else 0,
                     center = middle?.height ?: 0,
                     end = last?.height ?: 0,
-                    centerIsAbove = centerGoesAbove(first?.width ?: 0, middle?.width ?: 0, last?.width ?: 0, across, gap),
+                    centerIsAbove = centerGoesAbove(inLine?.width ?: 0, middle?.width ?: 0, last?.width ?: 0, across, gap),
                     rise = if (typed) places.edge else null,
                 )
             val edge = places.edge.takeIf { places.hasKeyboard }
@@ -590,6 +624,7 @@ private fun ScaffoldBody(
                 val side = padX.roundToPx()
                 pinned.forEach { it.place(0, 0, zIndex = 1f) }
                 upper.forEach { it.place(side, upperTop, zIndex = 1f) }
+                statusGround.forEach { it.place(0, 0, zIndex = 1.5f) }
                 body.forEach { it.place(0, headHeight) }
 
                 fun Placeable?.placeIn(
@@ -597,7 +632,12 @@ private fun ScaffoldBody(
                     y: Int,
                 ) = this?.takeUnless { stack.hides(y, it.height, edge) }?.placeRelative(x, y, zIndex = 1f)
                 val atSide = if (floats.edge == DSScreenScaffoldFloatingEdge.attached) 0 else side
-                first.placeIn(atSide, stack.startTop)
+                if (floats.startAtSide == null) {
+                    first.placeIn(atSide, stack.startTop)
+                } else {
+                    val y = sidePlace(headHeight, places.barAtRest, first?.height ?: 0)
+                    if (!places.hides(y)) first?.placeRelative(atSide, y, zIndex = 1f)
+                }
                 middle.placeIn((width - (middle?.width ?: 0)) / 2, stack.centerTop)
                 last.placeIn(width - atSide - (last?.width ?: 0), stack.endTop)
                 if (low != null && (typed || !places.hides(stack.barTop))) low.place(side, stack.barTop, zIndex = 1f)
@@ -734,16 +774,54 @@ private fun Modifier.onMeasured(size: (IntSize) -> Unit): Modifier =
 /** Whether this reaches the top of its window from side to side. */
 private fun LayoutCoordinates.fillsTop(): Boolean = positionInRoot() == Offset.Zero && size.width == findRootCoordinates().size.width
 
+/** How far down a wash goes in a window this [page] high. */
+internal fun DSScreenScaffoldWashReach.on(page: Dp): Dp =
+    when (this) {
+        DSScreenScaffoldWashReach.regular -> WASH_REGULAR
+        DSScreenScaffoldWashReach.short -> WASH_SHORT
+        DSScreenScaffoldWashReach.page -> page
+    }
+
+/** The top of something [height] high at the side of a page: its middle is three fifths of the way from the Top Bar to the bottom bar. */
+internal fun sidePlace(
+    topBar: Int,
+    bottomBar: Int,
+    height: Int,
+): Int = topBar + (bottomBar - topBar) * 3 / 5 - height / 2
+
+/** The upper corners of the page. They show only under a Top Bar in the `surface` colour, and not on a wash. */
+internal fun DSComponentStyle.pageRadius(
+    underSurface: Boolean,
+    isWashed: Boolean,
+): Dp = if (underSurface && !isWashed) radius("pageRadius") else 0.dp
+
+/** Whether the Top Bar of a scaffold is in the `surface` colour, which the bar says itself, since it may have a look. */
+@Stable
+internal class BarGround(
+    isSurface: Boolean,
+) {
+    var isSurface by mutableStateOf(isSurface)
+}
+
+internal val LocalDSBarGround = staticCompositionLocalOf<BarGround?> { null }
+
+@Composable
+private fun barGround(): BarGround {
+    val bar = DSTheme.component("topBar")
+    return remember(bar) { BarGround(bar.option("fill") == "surface") }
+}
+
 /** [color] from the top edge down to nothing. It moves with [scroll]; read while drawing, so scrolling composes nothing. */
 private fun Modifier.topWash(
     color: Color?,
+    reachOfWash: DSScreenScaffoldWashReach,
     scroll: ScrollState,
 ): Modifier =
     if (color == null) {
         this
     } else {
         drawWithCache {
-            val reach = WASH_HEIGHT.toPx()
+            val reach = reachOfWash.on(size.height.toDp()).toPx()
             // Clear in the same colour: a fade to transparent black would look dirty half way.
             val fade = Brush.verticalGradient(listOf(color, color.copy(alpha = 0f)), endY = reach)
             onDrawBehind { translate(top = -scroll.value.toFloat()) { drawRect(fade, size = Size(size.width, reach)) } }
@@ -777,13 +855,15 @@ internal fun fadeBehindStops(
 /** How much of the page is gone at the top edge of a floating bar. */
 private const val AT_BAR = 0.9f
 
-private val WASH_HEIGHT = 320.dp
+private val WASH_REGULAR = 320.dp
+private val WASH_SHORT = 240.dp
 
 /** Which of the scaffold's parts the strip is, and which the first of the floating places. */
 private const val STRIP = 5
 private const val FLOATS = 9
 private const val SHEET = 14
 private const val HEADER = 15
+private const val STATUS = 16
 
 /** What stands in the floating places beside `floating`. */
 @Immutable
@@ -793,22 +873,30 @@ private class Floats(
     val bar: (@Composable () -> Unit)?,
     val top: (@Composable () -> Unit)?,
     val edge: DSScreenScaffoldFloatingEdge,
+    place: DSScreenScaffoldStartPlace,
 ) {
+    /** What stands at the side of the page and takes no part in the stack. */
+    val startAtSide: (@Composable () -> Unit)? = start.takeIf { place == DSScreenScaffoldStartPlace.side }
+    private val startInCorner = start.takeIf { startAtSide == null }
+
     val areUsed: Boolean
-        get() = listOf(start, center, bar, top).any { it != null } || edge == DSScreenScaffoldFloatingEdge.attached
+        get() = listOf(startInCorner, center, bar, top).any { it != null } || edge == DSScreenScaffoldFloatingEdge.attached
 
     /** Whether something of the stack, or in the [corners], is over the bottom of the page. */
-    fun standLow(corners: List<Any>): Boolean = areUsed && (listOf(start, center, bar).any { it != null } || corners.isNotEmpty())
+    fun standLow(corners: List<Any>): Boolean = areUsed && (listOf(startInCorner, center, bar).any { it != null } || corners.isNotEmpty())
 
-    fun attached(atEnd: Boolean): Boolean? = atEnd.takeIf { edge == DSScreenScaffoldFloatingEdge.attached }
+    /** The side of the screen that a button in a corner touches. One at the side of the page keeps its own corners. */
+    fun attached(atEnd: Boolean): Boolean? =
+        atEnd.takeIf { edge == DSScreenScaffoldFloatingEdge.attached && (atEnd || startAtSide == null) }
 }
 
 /** A part that a sheet [covers], or not. */
 @Composable
 private fun Behind(
     covers: Boolean,
+    modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
-) = Box(Modifier.behindSheet(covers), propagateMinConstraints = true) { content() }
+) = Box(modifier.behindSheet(covers), propagateMinConstraints = true) { content() }
 
 /** A screen reader reaches [content] by its [index] and not by where it stands, which is lower than what comes after it for some. */
 @Composable

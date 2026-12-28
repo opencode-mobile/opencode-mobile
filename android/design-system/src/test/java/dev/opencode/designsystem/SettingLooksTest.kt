@@ -94,6 +94,9 @@ import dev.opencode.designsystem.components.navigation.selectedColors
 import dev.opencode.designsystem.components.navigation.selectedGlyphInk
 import dev.opencode.designsystem.components.navigation.tabHeight
 import dev.opencode.designsystem.components.overlays.barSettings
+import dev.opencode.designsystem.components.overlays.footLift
+import dev.opencode.designsystem.components.overlays.hasHead
+import dev.opencode.designsystem.components.overlays.sheetName
 import dev.opencode.designsystem.components.primitives.DSAvatarSize
 import dev.opencode.designsystem.components.primitives.DSIconSize
 import dev.opencode.designsystem.components.primitives.avatarFill
@@ -910,6 +913,27 @@ class SettingLooksTest {
         assertEquals(listOf(384.dp, 400.dp), listOf(384.dp, 400.dp).map { DSMediaHeaderHeight.regular.on(412.dp, 900.dp, it) })
         assertEquals("no taller than the page is wide", 360.dp, DSMediaHeaderHeight.regular.on(360.dp, 900.dp, 384.dp))
         assertEquals("only a regular one", DSMediaHeaderHeight.tall.on(412.dp, 900.dp), DSMediaHeaderHeight.tall.on(412.dp, 900.dp, 384.dp))
+    }
+
+    @Test
+    fun `a sheet without a title, a grabber and buttons has no head and is named by its label`() {
+        fun head(
+            grabber: String,
+            title: String = "",
+            hasButtons: Boolean = false,
+        ) = look("bottomSheet", "grabber" to grabber) { it.hasHead(title, hasButtons) }
+        assertEquals(false, head("none"))
+        assertEquals(listOf(true, true, true), listOf(head("bar"), head("none", "Sort places"), head("none", hasButtons = true)))
+        assertEquals(
+            listOf("Sort places", "Create", ""),
+            listOf(sheetName("Sort places", "Create"), sheetName("", "Create"), sheetName("", null)),
+        )
+    }
+
+    @Test
+    fun `a floating sheet ends where a bar would begin when told`() {
+        val lifts = listOf("edge", "clear").map { foot -> look("bottomSheet", "foot" to foot, "inset" to "sm") { it.footLift() } }
+        assertEquals(listOf(0.dp, style.size.controlLg + style.space.sm), lifts)
     }
 
     /** What [read] gives for [component] in the sample style with these [settings]. */

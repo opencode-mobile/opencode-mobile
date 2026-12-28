@@ -46,6 +46,8 @@ import dev.opencode.designsystem.components.layout.DSReadableColumn
 import dev.opencode.designsystem.components.layout.DSScreenScaffold
 import dev.opencode.designsystem.components.layout.DSScreenScaffoldFloatingEdge
 import dev.opencode.designsystem.components.layout.DSScreenScaffoldPlacement
+import dev.opencode.designsystem.components.layout.DSScreenScaffoldStartPlace
+import dev.opencode.designsystem.components.layout.DSScreenScaffoldWashReach
 import dev.opencode.designsystem.components.layout.DSSplitRow
 import dev.opencode.designsystem.components.layout.DSSplitRowAlign
 import dev.opencode.designsystem.components.layout.DSSplitRowGap
@@ -67,6 +69,7 @@ import dev.opencode.designsystem.playground.Block
 import dev.opencode.designsystem.playground.ComponentSample
 import dev.opencode.designsystem.playground.SettingSection
 import dev.opencode.designsystem.playground.SpecimenProps
+import dev.opencode.designsystem.playground.WideSpecimen
 import dev.opencode.designsystem.playground.screens.SampleScaffold
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.spec.DSScreenScaffoldLook
@@ -80,7 +83,9 @@ val LayoutPages: PageMap =
             ComponentSample(wide, extra = {
                 FloatingPlaces()
                 WashedScaffold()
-            }) { SampleScaffold(it.variant("placement"), edge = it.variant("floatingEdge")) },
+            }, settings = { ScaffoldSettings() }) {
+                SampleScaffold(it.variant("placement"), edge = it.variant("floatingEdge"), start = it.variant("startPlace"))
+            },
         "readableColumn" to
             ComponentSample(wide) {
                 DSReadableColumn(width = it.variant("width")) {
@@ -252,6 +257,20 @@ private fun FloatingPlaces() {
         DSIconButton(DSGlyph.plus, "Add item", {}, emphasis = DSIconButtonEmphasis.primary, size = DSIconButtonSize.match)
     }
     Block("floatingStart") { FloatingScaffold(start = round) }
+    Block("floatingStart, startPlace side") { FloatingScaffold(add, round, startPlace = DSScreenScaffoldStartPlace.side) }
+    Block("floatingStart, startPlace side, attached") {
+        FloatingScaffold(
+            start = round,
+            edge = DSScreenScaffoldFloatingEdge.attached,
+            startPlace = DSScreenScaffoldStartPlace.side,
+        )
+    }
+    Block("floatingBar, a round button before a row that scrolls") {
+        FloatingScaffold(bar = {
+            round()
+            filters()
+        })
+    }
     Block("floatingCenter") { FloatingScaffold(center = pill) }
     Block("floatingTop") { FloatingScaffold(top = filters) }
     Block("floatingBar, a field between two round buttons") { FloatingScaffold(bar = writing) }
@@ -269,6 +288,7 @@ internal fun FloatingScaffold(
     top: (@Composable () -> Unit)? = null,
     edge: DSScreenScaffoldFloatingEdge = DSScreenScaffoldFloatingEdge.inset,
     look: DSScreenScaffoldLook? = null,
+    startPlace: DSScreenScaffoldStartPlace = DSScreenScaffoldStartPlace.corner,
 ) = ChromeFrame(height = 480.dp, page = {}) {
     val scroll = rememberScrollState()
     val scrolled by remember { derivedStateOf { scroll.value > 0 } }
@@ -280,19 +300,37 @@ internal fun FloatingScaffold(
         floatingBar = bar,
         floatingTop = top,
         floatingEdge = edge,
+        startPlace = startPlace,
         scroll = scroll,
         look = look,
     ) { Notes() }
 }
 
 @Composable
-private fun WashedScaffold() = Block("wash") { SampleScaffold(DSScreenScaffoldPlacement.top, DSSamplePicture.all[1].sky) }
+private fun WashedScaffold() =
+    Block("wash") {
+        DSScreenScaffoldWashReach.entries.forEach { reach ->
+            WideSpecimen(reach.name) { SampleScaffold(DSScreenScaffoldPlacement.top, DSSamplePicture.all[1].sky, reach = reach) }
+        }
+    }
+
+@Composable
+private fun ScaffoldSettings() {
+    SettingSection("screenScaffold", "pageRadius", hint = "Under a bar in the surface colour.", values = listOf("none", "lg", "xl")) {
+        val style = DSTheme.style
+        val barred = remember(style) { style.withSettings(mapOf("topBar" to mapOf("fill" to "surface"))) }
+        DSTheme(barred, DSTheme.colorTheme.id, DSTheme.isDark) { FloatingScaffold() }
+    }
+    SettingSection("screenScaffold", "statusFill", hint = "Behind the status bar of a whole screen.") { FloatingScaffold() }
+}
 
 @Composable
 private fun SampleScaffold(
     placement: DSScreenScaffoldPlacement,
     wash: Color? = null,
     edge: DSScreenScaffoldFloatingEdge = DSScreenScaffoldFloatingEdge.inset,
+    reach: DSScreenScaffoldWashReach = DSScreenScaffoldWashReach.regular,
+    start: DSScreenScaffoldStartPlace = DSScreenScaffoldStartPlace.corner,
 ) = ChromeFrame(height = SCREEN_HEIGHT, page = {}) {
     val scroll = rememberScrollState()
     val scrolled by remember { derivedStateOf { scroll.value > 0 } }
@@ -308,7 +346,15 @@ private fun SampleScaffold(
                 null
             },
         floatingEdge = edge,
+        floatingStart =
+            if (start == DSScreenScaffoldStartPlace.side) {
+                { DSFloatingActionButton(DSGlyph.focus, "Where am I", {}, size = DSFloatingActionButtonSize.small) }
+            } else {
+                null
+            },
+        startPlace = start,
         wash = wash,
+        washReach = reach,
         placement = placement,
         foot = if (placement == DSScreenScaffoldPlacement.spread) ({ Cell(notes.last()) }) else null,
         scroll = scroll,

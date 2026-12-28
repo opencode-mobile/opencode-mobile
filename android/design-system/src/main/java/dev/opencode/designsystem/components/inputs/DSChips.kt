@@ -35,6 +35,8 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.layout.FillsRow
 import dev.opencode.designsystem.components.layout.LocalDSEdgeInset
+import dev.opencode.designsystem.components.layout.ScrollsRow
+import dev.opencode.designsystem.components.layout.rememberRowReach
 import dev.opencode.designsystem.draw.DSDot
 import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSFillMaterial
@@ -118,20 +120,22 @@ fun DSChips(
         }
     }
     val first = leading?.let { @Composable { CompositionLocalProvider(LocalDSEdgeInset provides 0.dp, content = it) } }
-    val scrolling = Modifier.scrollWithRoom(DSTheme.state.focusWidth + DSTheme.state.focusOffset, scrollInset)
+    val reach = rememberRowReach()
+    val place = if (reach == null) FillsRow else ScrollsRow(reach)
+    val scrolling = Modifier.scrollWithRoom(DSTheme.state.focusWidth + DSTheme.state.focusOffset, scrollInset, reach = reach)
     val apart = Arrangement.spacedBy(gap)
     when {
         layout == DSChipsLayout.wrap && first != null -> WrapAfter(first, style.space("leadingGap"), gap, lineGap, modifier, group, chips)
         layout == DSChipsLayout.wrap -> FlowRow(modifier.then(group), apart, Arrangement.spacedBy(lineGap)) { chips() }
         first != null ->
             Row(
-                modifier.then(FillsRow).semantics { isTraversalGroup = true }.then(scrolling),
+                modifier.then(place).semantics { isTraversalGroup = true }.then(scrolling),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(Modifier.padding(end = style.space("leadingGap")).readFirst()) { first() }
                 Row(group, apart) { chips() }
             }
-        else -> Row(modifier.then(FillsRow).then(group).then(scrolling), apart) { chips() }
+        else -> Row(modifier.then(place).then(group).then(scrolling), apart) { chips() }
     }
 }
 

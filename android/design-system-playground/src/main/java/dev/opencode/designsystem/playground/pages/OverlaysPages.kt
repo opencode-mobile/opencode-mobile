@@ -140,6 +140,7 @@ private fun SheetParts() {
             DSInlineOverlays { HeadedSheet("Sort places", actions = listOf(DSOverlayAction("Done") {})) { ReverseRow() } }
         }
     }
+    Block("without a title") { Framed { UntitledSheet() } }
     Block("aboveBar, open it and use the bar") { SheetOverPlaces() }
 }
 
@@ -164,6 +165,9 @@ private fun HeadedSheet(
     actions = actions,
     foot = foot,
 ) { SortChoices() }
+
+@Composable
+private fun UntitledSheet() = DSBottomSheet(open = true, onDismiss = {}, accessibilityLabel = "Sort places") { SortChoices() }
 
 /** A screen with a Tab Bar that works, and a sheet over it, which is [held] open or has a button. */
 @Composable
@@ -195,6 +199,8 @@ private fun SheetSettings() {
     SettingSection("bottomSheet", "inset", values = listOf("sm", "lg")) {
         Framed { SampleSheet(DSBottomSheetDetent.content, edge = DSBottomSheetEdge.floating) }
     }
+    SettingSection("bottomSheet", "foot") { Framed { SampleSheet(DSBottomSheetDetent.content, edge = DSBottomSheetEdge.floating) } }
+    SettingSection("bottomSheet", "grabber", hint = "Without a title.") { Framed { UntitledSheet() } }
     SettingSection("bottomSheet", "material") { Framed { SampleSheet(DSBottomSheetDetent.content) } }
     SettingSection("bottomSheet", "material", hint = "With things to fill in.") {
         ChromeFrame(height = 620.dp) { DSInlineOverlays { FilterSheet() } }

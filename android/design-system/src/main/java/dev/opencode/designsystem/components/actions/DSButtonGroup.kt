@@ -27,6 +27,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import dev.opencode.designsystem.components.layout.FillsRow
 import dev.opencode.designsystem.components.layout.LocalDSEdgeInset
+import dev.opencode.designsystem.components.layout.RowReach
+import dev.opencode.designsystem.components.layout.ScrollsRow
+import dev.opencode.designsystem.components.layout.pageMargin
+import dev.opencode.designsystem.components.layout.rememberRowReach
 import dev.opencode.designsystem.draw.focusRingRoom
 import dev.opencode.designsystem.draw.scrollWithRoom
 import dev.opencode.designsystem.spec.DSButtonGroupLook
@@ -77,11 +81,21 @@ fun DSButtonGroup(
     val scrolls = layout == DSButtonGroupLayout.scroll && axis == DSButtonGroupAxis.row
     val shownSize = if (scrolls) DSButtonSize.compact else size
     val height = if (scrolls) style.size("scrollHeight") else null
+    val reach = rememberRowReach()
     val group =
-        modifier.then(if (scrolls || fill) FillsRow else Modifier).semantics {
-            isTraversalGroup = true
-            accessibilityLabel?.let { contentDescription = it }
-        }
+        modifier
+            .then(
+                if (scrolls && reach != null) {
+                    ScrollsRow(reach)
+                } else if (scrolls || fill) {
+                    FillsRow
+                } else {
+                    Modifier
+                },
+            ).semantics {
+                isTraversalGroup = true
+                accessibilityLabel?.let { contentDescription = it }
+            }
     val content: @Composable () -> Unit = {
         buttons.forEachIndexed { index, item ->
             key(index) { GroupButton(item, shownSize, height, attached, axis, first = index == 0, last = index == buttons.lastIndex) }
@@ -93,7 +107,7 @@ fun DSButtonGroup(
                 modifier = group.then(if (fill) Modifier.fillMaxWidth() else Modifier.width(IntrinsicSize.Max)),
                 verticalArrangement = Arrangement.spacedBy(gap),
             ) { content() }
-        scrolls -> ScrollingRow(gap, LocalDSEdgeInset.current, group, content)
+        scrolls -> ScrollingRow(gap, LocalDSEdgeInset.current, reach, group, content)
         fill || attached -> ButtonRow(gap, fill, group, content)
         else ->
             FlowRow(
@@ -109,11 +123,13 @@ fun DSButtonGroup(
 private fun ScrollingRow(
     gap: Dp,
     inset: Dp,
+    reach: RowReach?,
     modifier: Modifier,
     content: @Composable () -> Unit,
 ) {
     val room = focusRingRoom()
-    Row(modifier.scrollWithRoom(room, inset, edge = room + inset), Arrangement.spacedBy(gap)) { content() }
+    val edge = if (reach == null) inset else pageMargin()
+    Row(modifier.scrollWithRoom(room, inset, edge = room + edge, reach = reach), Arrangement.spacedBy(gap)) { content() }
 }
 
 @Composable
