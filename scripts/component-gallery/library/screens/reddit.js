@@ -126,7 +126,7 @@
     title: "News",
     summary: "Made for Reddit, dark. A question on a band of its own, news with pictures and a section that folds.",
     render: (ctx, view, state = {}) => screen(ctx, {
-      topBar: ctx.render("topBar", { leading: "menu", leadingAction: { badge: { kind: "dot", tone: "accent", accessibilityLabel: "Something new" } }, title: "News", actions: [{ glyph: "moreVertical", label: "More" }, { glyph: "mailOpen", label: "Mark all as read" }], below: ctx.render("tabs", { look: "reddit.page", width: "scroll", selected: 0, accessibilityLabel: "News", items: [{ label: "Unread" }, { label: "Everything" }] }) }),
+      topBar: ctx.render("topBar", { leading: "menu", leadingAction: { badge: { kind: "dot", tone: "accent", accessibilityLabel: "Something new" } }, title: "News", actions: [{ glyph: "moreVertical", label: "More" }, { glyph: "mailOpen", label: "Mark all as read" }], below: ctx.render("tabs", { look: "reddit.news", width: "scroll", selected: 0, accessibilityLabel: "News", items: [{ label: "Unread" }, { label: "Everything" }] }) }),
       bottomBar: forumTabs(ctx, 2),
       content: ctx.stack([
         ...(state.answered ? [] : [`<div class="screen-reddit-prompt">${band(ctx, "sunken", ctx.render("card", { look: "quiet", title: "", body: "", content: column(ctx, [

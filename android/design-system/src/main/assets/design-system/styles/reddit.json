@@ -187,7 +187,8 @@
     },
     "tabs": {
       "reddit.feed": { "rule": "none", "itemHeight": "controlSm" },
-      "reddit.page": { "text": "bodyStrong" }
+      "reddit.page": { "text": "bodyStrong" },
+      "reddit.news": { "text": "bodyStrong", "itemHeight": "controlSm" }
     },
     "surface": {
       "reddit.row": { "radius": "md", "elevation": "low", "pad": "md" }
