@@ -170,7 +170,8 @@
       "reddit.voted": { "text": "labelSmall", "padX": "md", "secondaryColor": "accent", "outlineColor": "faint" },
       "reddit.fill": { "secondaryFill": "tonal", "stroke": "none", "text": "labelSmall", "padX": "md" },
       "reddit.quiet": { "tertiaryColor": "textMuted", "text": "labelSmall", "padX": "sm" },
-      "reddit.snug": { "padX": "md" }
+      "reddit.snug": { "padX": "md" },
+      "reddit.lead": { "text": "caption", "padX": "none" }
     },
     "iconButton": {
       "reddit.jump": { "secondaryFill": "tonal", "stroke": "none", "elevation": "mid" },

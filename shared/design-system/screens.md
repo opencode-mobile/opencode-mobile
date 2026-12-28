@@ -671,11 +671,11 @@ View in `reddit`, dark. Drawn on the web only. Follows the layout of a person's 
 Screen Scaffold with Top Bar (Button tertiary compact "robin_oakes", trailing icon `chevronDown`, in the leading place, no title, actions `search`, `settings`, `moreVertical`) and the Tab Bar of `refRedditFeed` with Me selected. Parts are `sm` apart.
 
 1. Split Row, align `top`. Start: Avatar `xxl`, picture `sample:5`. End: Button secondary `medium` "Edit", Button primary `medium` "Invite", both look `reddit.snug` (`padX` `md`).
-2. `xxs` apart: Text title "Robin of the Quay"; Text caption muted "On the north quay since spring".
-3. A row, `lg` apart, of Links standalone, trailing icon `chevronRight`: "Opening hours", "Lamp list".
+2. Without a gap: Text title "Robin of the Quay"; Text caption muted "On the north quay since spring"; the rows of 3 and 4.
+3. A row, `lg` apart, of Buttons tertiary compact, look `reddit.lead` (`text` `caption`, `padX` `none`), trailing icon `chevronRight`: "Opening hours", "Lamp list".
 4. Four numbers spread over the width with vertical Dividers between them, each Text bodyStrong over Text micro muted: "212" / "Lamps"; "14" / "Quays"; "38" / "Walks"; "3" / "Boats". They wrap when they do not fit.
 5. Edge to Edge: Tabs, look `reddit.page` (`text` `bodyStrong`), width `fill`: "Diary" selected, "Maps", "Songs", "Notes".
-6. Button secondary compact, look `quiet`, `sliders` "Only with pictures".
+6. Button secondary compact, look `quiet`, the glyph of `refRedditThread` with two lines and rings, "Only with pictures".
 7. `lg` under it, a pressable Surface, `raised`, look `reddit.row` (`radius` `md`, `pad` `md`, no elevation), with a Split Row: Icon `eye` and Text body "Guests can read this page from May"; Icon small `chevronRight`. An Edge to Edge Divider.
 8. Two posts as on `refRedditFeed`, the votes of the first in the look `reddit.voted` (accent), one with an Image, ratio `wide`, and one with Text body muted.
 

@@ -90,13 +90,16 @@
       bottomBar: forumTabs(ctx, 3),
       content: group(ctx, [
         split(ctx, [ctx.render("avatar", { size: "xxl", ...photo("sample:5"), accessibilityLabel: "Your picture" })], [ctx.render("button", { look: "reddit.snug", size: "medium", emphasis: "secondary", label: "Edit" }), ctx.render("button", { look: "reddit.snug", size: "medium", label: "Invite" })], { align: "top" }),
-        ctx.stack([text(ctx, "title", "Robin of the Quay"), text(ctx, "caption", "On the north quay since spring", "muted")], { gap: "xxs" }),
-        row(ctx, [ctx.render("link", { placement: "standalone", label: "Opening hours", trailingIcon: "chevronRight" }), ctx.render("link", { placement: "standalone", label: "Lamp list", trailingIcon: "chevronRight" })], "lg"),
-        `<div class="screen-reddit-figures">${[["212", "Lamps"], ["14", "Quays"], ["38", "Walks"], ["3", "Boats"]].map(([value, label]) => figure(ctx, value, label)).join(ctx.render("divider", { axis: "vertical" }))}</div>`,
+        ctx.stack([
+          text(ctx, "title", "Robin of the Quay"),
+          text(ctx, "caption", "On the north quay since spring", "muted"),
+          row(ctx, ["Opening hours", "Lamp list"].map((label) => ctx.render("button", { look: "reddit.lead", size: "compact", emphasis: "tertiary", label, trailingIcon: "chevronRight" })), "lg"),
+          `<div class="screen-reddit-figures">${[["212", "Lamps"], ["14", "Quays"], ["38", "Walks"], ["3", "Boats"]].map(([value, label]) => figure(ctx, value, label)).join(ctx.render("divider", { axis: "vertical" }))}</div>`,
+        ], { gap: "none" }),
         wide(ctx, ctx.render("tabs", { look: "reddit.page", width: "fill", selected: 0, accessibilityLabel: "Your page", items: ["Diary", "Maps", "Songs", "Notes"].map((label) => ({ label })) })),
         column(ctx, [
-          row(ctx, [pill(ctx, "Only with pictures", "sliders", "quiet")]),
-          ctx.render("surface", { look: "reddit.row", level: "raised", pressable: true, content: split(ctx, [ctx.render("icon", { glyph: "eye" }), text(ctx, "body", "Guests can read this page from May")], [ctx.render("icon", { glyph: "chevronRight", size: "small" })]) }),
+          row(ctx, [pill(ctx, "Only with pictures", "app.tune", "quiet")]),
+          ctx.render("surface", { look: "reddit.row", level: "raised", pressable: true, content: split(ctx, [row(ctx, [ctx.render("icon", { glyph: "eye" }), text(ctx, "body", "Guests can read this page from May")], "md")], [ctx.render("icon", { glyph: "chevronRight", size: "small" })]) }),
         ]),
         wide(ctx, ctx.render("divider")),
         feed(ctx, [
