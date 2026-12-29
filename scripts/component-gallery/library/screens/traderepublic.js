@@ -189,7 +189,7 @@
         ]),
         foot: group(ctx, [
           `<div class="screen-traderepublic-code">${ctx.render("codeInput", { length: "four", kind: "secure", state: pin ? "filled" : "empty", value: pin, accessibilityLabel: "Four digits" })}${ctx.render("link", { placement: "standalone", emphasis: "quiet", label: "Answer the riddle", trailingIcon: "chevronRight" })}</div>`,
-          text(ctx, "caption", "", "muted").replace("></span>", `>${ctx.render("link", { before: "Not your jar? ", label: "Pick another" })}</span>`),
+          ctx.render("link", { before: "Not your jar? ", label: "Pick another", sentenceRole: "caption", sentenceTone: "muted" }),
           wide(ctx, group(ctx, [DIGITS.slice(0, 3).map(key), DIGITS.slice(3, 6).map(key), DIGITS.slice(6).map(key), ["<span></span>", key("0"), `<div class="screen-traderepublic-back">${ctx.render("iconButton", { emphasis: "tertiary", size: "large", glyph: "arrowLeft", accessibilityLabel: "Take back the last digit" })}</div>`]].map((items) => ctx.render("grid", { columns: "three", items })), "xl")),
           `<div>${ctx.render("iconButton", { look: "traderepublic.foot", emphasis: "secondary", glyph: "chevronLeft", accessibilityLabel: "Back" })}</div>`,
         ], "lg"),

@@ -117,18 +117,21 @@
     sample: { label: "Read the guide" },
     compare: [{ placement: "standalone" }, { placement: "standalone", trailingIcon: "arrowRight" }, { before: "Packing light? ", label: "Read the guide", after: " before you leave." }],
     extra: [
-      { title: "in a sentence", items: [{ label: "", props: { before: "Trains fill up early in summer. ", label: "Check the timetable", after: " a day ahead and keep a seat by the window." } }] },
+      { title: "in a sentence", items: [{ label: "", props: { before: "Trains fill up early in summer. ", label: "Check the timetable", after: " a day ahead and keep a seat by the window." } }, { label: "sentenceRole: caption, sentenceTone: muted", props: { before: "Not your ticket? ", label: "Pick another", sentenceRole: "caption", sentenceTone: "muted" } }] },
       { title: "trailingIcon", items: [{ label: "", props: { placement: "standalone", trailingIcon: "externalLink" } }] },
       { title: "quiet, standalone", items: [{ label: "", props: { emphasis: "quiet", placement: "standalone", label: "Details", trailingIcon: "chevronRight" } }] },
     ],
     // `content` is HTML in place of the label, for words with marks of their own.
-    // Inline keeps the size of the sentence and takes only the weight of its text role. `before` and `after` are that sentence, for specimens.
+    // Inline keeps the size of the sentence and takes only the weight of its text role. `before` and `after` are that sentence: a Text in `sentenceRole` and `sentenceTone` when
+    // either is given, and otherwise like the text it stands in.
     render(p, ctx) {
       const s = ctx.settings("link"), inline = p.placement === "inline", disabled = p.state === "disabled", quiet = p.emphasis === "quiet";
       const look = { text: inline ? undefined : quiet ? "caption" : s.text, press: true };
       const weight = inline && !quiet ? ` style="--ds-link-weight:${ctx.style.typography[s.text].weight}"` : "";
       const link = `<a ${ctx.attrs("link", p, look)}${weight}${disabled ? ' role="link"' : ` href="${esc(p.href ?? "#")}"`}><span>${p.content ?? esc(p.label)}</span>${p.trailingIcon ? ctx.icon(p.trailingIcon, "small") : ""}</a>`;
-      return p.before || p.after ? `<span class="ds-link-sentence">${esc(p.before)}${link}${esc(p.after)}</span>` : link;
+      if (!p.before && !p.after) return link;
+      const own = p.sentenceRole || p.sentenceTone, role = p.sentenceRole ?? "body";
+      return `<span ${own ? ctx.attrs("text", { role, tone: p.sentenceTone ?? "default" }, { text: role }) : 'class="ds-link-sentence"'}>${esc(p.before)}${link}${esc(p.after)}</span>`;
     },
     // A link without an address goes nowhere. "#" would reset the page.
     attach: (el) => el.addEventListener("click", (e) => { if (el.getAttribute("href") === "#") e.preventDefault(); }),
