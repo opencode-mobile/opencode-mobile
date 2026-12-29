@@ -14,7 +14,11 @@ import dev.opencode.designsystem.components.feedback.DSSnackbarHost
 import dev.opencode.designsystem.components.feedback.DSSnackbarHostState
 import dev.opencode.designsystem.components.feedback.DSSnackbarTone
 import dev.opencode.designsystem.components.layout.DSScreenScaffold
+import dev.opencode.designsystem.components.layout.DSScreenScaffoldFloatingEdge
 import dev.opencode.designsystem.components.layout.DSScreenScaffoldPlacement
+import dev.opencode.designsystem.components.layout.DSScreenScaffoldStartPlace
+import dev.opencode.designsystem.components.layout.DSScreenScaffoldWashReach
+import dev.opencode.designsystem.spec.DSScreenScaffoldLook
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -81,6 +85,15 @@ internal fun SampleScaffold(
     wash: Color? = null,
     placement: DSScreenScaffoldPlacement = DSScreenScaffoldPlacement.top,
     foot: (@Composable () -> Unit)? = null,
+    floatingStart: (@Composable () -> Unit)? = null,
+    floatingCenter: (@Composable () -> Unit)? = null,
+    floatingBar: (@Composable () -> Unit)? = null,
+    floatingTop: (@Composable () -> Unit)? = null,
+    floatingEdge: DSScreenScaffoldFloatingEdge = DSScreenScaffoldFloatingEdge.inset,
+    startPlace: DSScreenScaffoldStartPlace = DSScreenScaffoldStartPlace.corner,
+    washReach: DSScreenScaffoldWashReach = DSScreenScaffoldWashReach.regular,
+    look: DSScreenScaffoldLook? = null,
+    scrolls: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) = CompositionLocalProvider(LocalTapNotices provides notices) {
     DSScreenScaffold(
@@ -94,7 +107,16 @@ internal fun SampleScaffold(
         wash = wash,
         placement = placement,
         foot = foot,
+        scrolls = scrolls,
         scroll = scroll,
+        floatingStart = floatingStart,
+        floatingCenter = floatingCenter,
+        floatingBar = floatingBar,
+        floatingTop = floatingTop,
+        floatingEdge = floatingEdge,
+        look = look,
+        washReach = washReach,
+        startPlace = startPlace,
         content = content,
     )
 }
