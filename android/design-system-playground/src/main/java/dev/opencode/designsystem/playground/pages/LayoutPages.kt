@@ -86,9 +86,7 @@ val LayoutPages: PageMap =
             }, settings = { ScaffoldSettings() }) {
                 SampleScaffold(
                     it.variant("placement"),
-                    DSSamplePicture.all[1].sky.takeIf { _ ->
-                        it.washed
-                    },
+                    if (it.washed) sampleWash(DSTheme.isDark) else null,
                     reach = it.variant("washReach"),
                     edge = it.variant("floatingEdge"),
                     start = it.variant("startPlace"),
@@ -318,9 +316,12 @@ internal fun FloatingScaffold(
 private fun WashedScaffold() =
     Block("wash") {
         DSScreenScaffoldWashReach.entries.forEach { reach ->
-            WideSpecimen(reach.name) { SampleScaffold(DSScreenScaffoldPlacement.top, DSSamplePicture.all[1].sky, reach = reach) }
+            WideSpecimen(reach.name) { SampleScaffold(DSScreenScaffoldPlacement.top, sampleWash(DSTheme.isDark), reach = reach) }
         }
     }
+
+/** The evening sky of a sample picture, paler in light mode: a wash is given for the mode the page is in, and `text` stands on it. */
+internal fun sampleWash(dark: Boolean): Color = if (dark) DSSamplePicture.all[1].sky else Color(0xFFC9D1F7)
 
 @Composable
 private fun ScaffoldSettings() {
