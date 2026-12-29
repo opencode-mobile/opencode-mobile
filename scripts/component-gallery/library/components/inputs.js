@@ -233,6 +233,7 @@
     extra: [{ title: "other inputs", items: [
       { label: "textArea", props: { label: "Note", helper: "Shown to everyone on the trip.", requirement: "optional", control: "textArea" } },
       { label: "select", props: { label: "Room", helper: "You can change it later.", control: "select" } },
+      { label: "fieldGroup, an error of both fields", make: (ctx) => ({ label: "Dates", state: "error", error: "The last day is before the first.", input: ctx.render("fieldGroup", { accessibilityLabel: "Dates", fields: [["First day", "Friday 3 May"], ["Last day", "Monday 29 April"]].map(([accessibilityLabel, value]) => ({ state: "filled", accessibilityLabel, value })) }) }) },
     ] }],
     compare: [{ requirement: "required" }, { state: "error" }, { label: "Note", requirement: "optional", helper: "Shown to everyone.", control: "textArea" }],
     // `input` is HTML. Without it the field draws the library component named by `control`.
@@ -252,7 +253,12 @@
         el.querySelector("label").id = `${el.dataset.id}-label`;
         joined.removeAttribute("aria-label");
         joined.setAttribute("aria-labelledby", `${el.dataset.id}-label`);
-        if (about) joined.setAttribute("aria-describedby", about.id);
+        // An error is read with each field that has none of its own, a helper once with the group.
+        if (about && el.dataset.state !== "error") joined.setAttribute("aria-describedby", about.id);
+        else if (about) for (const field of joined.querySelectorAll(".ds-fieldGroup-row:not([data-wrong]) :is(.ds-field-control, [role=combobox])")) {
+          field.setAttribute("aria-describedby", about.id);
+          field.setAttribute("aria-invalid", "true");
+        }
         return;
       }
       const control = el.querySelector(".ds-formField-input .ds-field-control") ?? el.querySelector(".ds-formField-input :is(input, textarea, select, button)"), note = el.querySelector(".ds-formField-note");

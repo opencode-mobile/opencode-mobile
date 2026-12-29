@@ -97,6 +97,8 @@
 .ds-field[data-under] > .ds-field-trailing { flex: 1 0 100%; justify-content: flex-end; }
 .ds-field[data-under] > .ds-field-trailing::before { content: none; }
 .ds-searchField[data-set-field="inverse"] > .ds-field-trailing > .ds-icon.ds-icon, .ds-root .ds-searchField[data-set-field="inverse"] > .ds-field-trailing > :is(.ds-iconButton, .ds-button):not(.ds-filled, .ds-ground) { color: var(--ds-color-textInverse); }
+/* As on a solid Inline Notice: a button in `primary`, which can be the field's own fill, takes the field's two colours the other way round. */
+.ds-root .ds-searchField[data-set-field="inverse"]:not([data-tone="quiet"]) > .ds-field-trailing > :is(.ds-button, .ds-iconButton)[data-emphasis="primary"][data-set-primary-color="primary"].ds-filled { background-color: var(--ds-color-textInverse); border-color: transparent; color: var(--ds-color-surfaceInverse); }
 /* A disabled field fades itself and not what stands at its end. */
 .ds-field[data-state="disabled"]:has(> .ds-field-trailing) > :not(.ds-field-trailing), .ds-field[data-state="disabled"]:has(> .ds-field-trailing)::after { opacity: var(--ds-disabled-opacity); }
 .ds-field[data-state="disabled"]:has(> .ds-field-trailing) > :not(.ds-field-trailing) { pointer-events: none; }
@@ -125,9 +127,10 @@
 .ds-fieldGroup[data-set-field-fill="deep"] > .ds-fieldGroup-box { background: var(--ds-color-bgDeep); }
 .ds-fieldGroup[data-set-field="underlined"] > .ds-fieldGroup-box { border-radius: 0; background: none; }
 .ds-fieldGroup[data-set-field="underlined"] > .ds-fieldGroup-box::after { border-width: 0 0 var(--width); }
-.ds-fieldGroup > .ds-fieldGroup-box:has(> [data-wrong]) { --line: var(--ds-color-danger); --width: max(var(--ds-field-stroke), var(--ds-stroke-thin)); }
+.ds-fieldGroup > .ds-fieldGroup-box:has(> [data-wrong]), :where(.ds-formField[data-state="error"] > .ds-formField-input) > .ds-fieldGroup.ds-fieldGroup > .ds-fieldGroup-box { --line: var(--ds-color-danger); --width: max(var(--ds-field-stroke), var(--ds-stroke-thin)); }
 .ds-fieldGroup > .ds-fieldGroup-box:has(.ds-field-control:focus, .ds-field[data-state="focused"], .ds-field[aria-expanded="true"]) { --line: var(--in-use, var(--ds-color-focus)); --width: var(--ds-field-focus); }
 .ds-fieldGroup > .ds-fieldGroup-box:has(> [data-wrong] :is(.ds-field-control:focus, .ds-field[aria-expanded="true"])) { --line: var(--ds-color-danger); }
+.ds-formField[data-state="error"] > .ds-formField-input > .ds-fieldGroup > .ds-fieldGroup-box { --line: var(--ds-color-danger); }
 .ds-fieldGroup-row { --pad: var(--ds-field-pad); position: relative; display: flex; align-items: stretch; }
 .ds-fieldGroup[data-set-field="underlined"] .ds-fieldGroup-row { --pad: 0px; }
 .ds-fieldGroup-row > :is(.ds-textInput, .ds-select) { flex: 1; min-inline-size: 0; }
@@ -143,6 +146,7 @@
 /* A row with no caret to show where typing goes has the keyboard's ring inside itself. */
 .ds-root .ds-fieldGroup-row :is(.ds-select-trigger:focus-visible, .ds-field-control:read-only:focus-visible) { outline: var(--ds-focus-width) solid var(--ds-focusRing-color); outline-offset: calc(var(--ds-focus-width) * -1); border-radius: var(--ds-radius-xs); }
 .ds-fieldGroup-rail { position: relative; flex: none; display: grid; align-items: center; margin-inline-start: var(--pad); }
+.ds-fieldGroup[data-set-field="underlined"] .ds-fieldGroup-rail { margin-inline-end: var(--ds-space-sm); }
 .ds-fieldGroup-rail > i { box-sizing: border-box; inline-size: var(--ds-size-iconSm); block-size: var(--ds-size-iconSm); border: calc(var(--ds-size-iconSm) * 0.34) solid var(--mark, var(--ds-color-text)); border-radius: var(--ds-radius-full); }
 .ds-fieldGroup[data-set-start-mark="accent"] .ds-fieldGroup-row:first-child { --mark: var(--ds-ink-accentText); }
 .ds-fieldGroup-rail::before, .ds-fieldGroup-rail::after { content: ""; position: absolute; inset-inline-start: calc(50% - var(--ds-stroke-thin) / 2); border-inline-start: var(--ds-stroke-thin) solid var(--ds-color-text); }
@@ -151,7 +155,8 @@
 .ds-fieldGroup-row:first-child > .ds-fieldGroup-rail::before, .ds-fieldGroup-row:last-child > .ds-fieldGroup-rail::after { content: none; }
 .ds-fieldGroup-row + .ds-fieldGroup-row::before { content: ""; position: absolute; inset-block-start: 0; inset-inline: var(--pad); border-block-start: var(--ds-stroke-hairline) solid var(--ds-color-border); }
 .ds-fieldGroup[data-rail="marks"] .ds-fieldGroup-row + .ds-fieldGroup-row::before { inset-inline-start: calc(var(--pad) * 2 + var(--ds-size-iconSm)); }
-.ds-fieldGroup.ds-fieldGroup[data-set-divider="full"] .ds-fieldGroup-row + .ds-fieldGroup-row::before { inset-inline: 0; }
+.ds-fieldGroup[data-set-field="underlined"][data-rail="marks"] .ds-fieldGroup-row + .ds-fieldGroup-row::before { inset-inline-start: calc(var(--ds-size-iconSm) + var(--ds-space-sm)); }
+.ds-fieldGroup.ds-fieldGroup.ds-fieldGroup[data-set-divider="full"] .ds-fieldGroup-row + .ds-fieldGroup-row::before { inset-inline: 0; }
 .ds-fieldGroup[data-set-divider="none"] .ds-fieldGroup-row + .ds-fieldGroup-row::before { content: none; }
 .ds-fieldGroup-note { display: flex; align-items: flex-start; gap: var(--ds-space-xs); margin-inline: var(--ds-fieldGroup-outset); color: var(--ds-ink-dangerText); }
 .ds-fieldGroup-note > .ds-glyph { block-size: 1lh; }

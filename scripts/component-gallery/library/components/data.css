@@ -14,6 +14,8 @@
 .ds-root .ds-card-media > .ds-image { border: 0; border-radius: 0; }
 .ds-card-body { color: var(--ds-ink-textMuted); }
 .ds-card-actions { position: relative; display: flex; flex-wrap: wrap; gap: var(--ds-space-sm); margin-block-start: var(--ds-space-sm); }
+/* A card that is pressed as a whole is still a card: its title is one of the strong titles. */
+.ds-root .ds-card > .ds-card-content > .ds-card-hit { color: var(--ds-ink-textStrong, inherit); }
 .ds-card-hit::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
 .ds-root .ds-card .ds-card-hit:focus-visible { outline: none; }
 .ds-card:has(.ds-card-hit:focus-visible) { outline: var(--ds-focus-width) solid var(--ds-focusRing-color); outline-offset: var(--ds-focus-offset); }

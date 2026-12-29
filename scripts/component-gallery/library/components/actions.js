@@ -82,7 +82,7 @@
     render(p, ctx) {
       const s = ctx.settings("splitButton");
       const [fill, tone] = p.emphasis === "primary" ? [s.primaryFill, s.primaryColor] : [s.secondaryFill, "neutral"];
-      const look = { fill, tone, stroke: s.stroke, radius: s.radius, elevation: s.elevation, text: s.text, press: true, class: fill === "solid" && ctx.style.state.solidBorder === "fill" ? "ds-splitButton-plain" : "" };
+      const look = { fill, tone, stroke: s.stroke, radius: s.radius, elevation: s.elevation, text: s.text, press: true, ...(p.emphasis === "secondary" && fill === "outline" ? { line: outlineRole(s) } : {}), class: fill === "solid" && ctx.style.state.solidBorder === "fill" ? "ds-splitButton-plain" : "" };
       return `<div ${ctx.attrs("splitButton", p, look)} role="group" aria-label="${esc(p.label)}"><button type="button" class="ds-splitButton-main"${off(p)}>${esc(p.label)}</button><button type="button" class="ds-splitButton-menu" aria-label="${esc(p.menuLabel)}" aria-haspopup="menu" aria-expanded="false"${off(p)}>${ctx.icon(p.menuGlyph)}</button></div>`;
     },
     // The menu itself belongs to the caller. This keeps the open state, which turns the glyph.
