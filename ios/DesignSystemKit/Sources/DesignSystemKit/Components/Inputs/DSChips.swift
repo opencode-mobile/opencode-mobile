@@ -127,12 +127,17 @@ public struct DSChips<Value: Hashable>: View {
         if chosen.value == items.last?.value { scroll.scrollTo(Self.row, anchor: .trailing) } else { scroll.scrollTo(chosen.id) }
     }
 
+    private func glyphSide(_ style: DSComponentStyle) -> CGFloat {
+        if size == .mini { return DSIcon.miniSide }
+        return style.size("glyphSize", or: "between") ?? (theme.size.iconSm + theme.size.iconMd) / 2
+    }
+
     private func chips(_ style: DSComponentStyle) -> some View {
         ForEach(items) { item in
             let isSelected = selected.contains(item.value)
             Button { onTap(item.value) } label: {
-                HStack(spacing: theme.space.xs) {
-                    if let icon = item.icon { DSIcon(icon, size: .small).sized(size == .mini ? DSIcon.miniSide : nil) }
+                HStack(spacing: size == .mini ? theme.space.xs : style.space("glyphGap")) {
+                    if let dot = item.dot { DSDot(color: dot) } else if let icon = item.icon { DSIcon(icon, size: .small).sized(glyphSide(style)) }
                     // A row that scrolls has room for all of the words. Beside an icon a rounded width would cut them.
                     Text(item.label).dsTextStyle(size == .mini ? theme.type.labelSmall : style.text("text")).lineLimit(1).fixedSize(horizontal: layout == .scroll, vertical: false)
                 }
@@ -162,7 +167,8 @@ public enum DSChipsSize: String, CaseIterable, Sendable { case regular, mini }
 /// Select's `chip` shape uses these too.
 extension DSTheme {
     func chipBox(_ style: DSComponentStyle, isSelected: Bool) -> DSBox {
-        let stroke = style.stroke("stroke")
+        // The line lies over the edge, so a chosen chip does not grow by it.
+        let stroke = isSelected ? max(style.stroke("stroke"), style.stroke("selectedStroke")) : style.stroke("stroke")
         let look: DSFillStyle = if isSelected {
             switch style.option("selectedFill") {
             case "neutral": selected(fill(.sunken))

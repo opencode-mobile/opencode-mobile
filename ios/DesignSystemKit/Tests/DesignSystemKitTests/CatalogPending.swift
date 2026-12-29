@@ -6,8 +6,6 @@ enum CatalogPending {
         "fieldGroup",
     ]
     static let options: Set<String> = [
-        "button.words: shown",
-        "button.words: hidden",
         "listItem.tone: faint",
         "listItem.tone: link",
         "mediaTile.badgePlace: topStart",
@@ -16,19 +14,11 @@ enum CatalogPending {
         "listItem.toneOf: whole",
     ]
     static let content: Set<String> = [
-        "button.leadingDot",
-        "chips.leadingDot",
-        "select.leading",
         "carousel.itemHeight",
         "listItem.meta",
     ]
     static let settings: Set<String> = [
-        "chips.glyphSize",
-        "chips.glyphGap",
         "listItem.textGap",
-        "iconButton.secondaryStrength",
-        "button.outlineColor",
-        "iconButton.outlineColor",
         "textInput.fieldFill",
         "searchField.align",
         "card.fill",
@@ -39,30 +29,16 @@ enum CatalogPending {
         "mediaTile.pictureHeight",
         "codeInput.dotColor",
         "textInput.focusColor",
-        "select.indicatorColor",
-        "chips.selectedStroke",
     ]
     /// New words of a setting that is read already.
     static let settingValues: Set<String> = [
-        "button.primaryColor: selection",
         "listItem.leadingColor: textFaint",
         "listItem.chevronColor: textFaint",
-        "iconButton.tertiaryColor: textFaint",
-        "iconButton.secondaryFill: subtle",
         "codeInput.field: dots",
         "listItem.chevronSize: iconXl",
-        "chips.fill: soft",
-        "iconButton.secondaryFill: soft",
-        "iconButton.secondaryFill: inverse",
-        "iconButton.tertiaryColor: link",
-        "button.outlineColor: control",
-        "button.outlineColor: label",
-        "iconButton.outlineColor: control",
-        "iconButton.outlineColor: label",
     ]
     /// What has looks and does not take one yet. No test sees it: whoever draws one takes it off by hand.
     static let looks: Set<String> = [
-        "buttonGroup",
         "textInput",
         "card",
         "carousel",

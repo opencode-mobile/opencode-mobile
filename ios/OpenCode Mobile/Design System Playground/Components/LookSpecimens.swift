@@ -74,6 +74,7 @@ enum LookSamples {
                 }
             }
         },
+        "buttonGroup": LookSample { name, _ in ActionsPages.votes(name.map(DSButtonGroupLook.own)) },
         "iconButton": LookSample { name, settings in
             HStack(spacing: 16) {
                 ForEach(emphases(settings, usual: "secondary"), id: \.self) { emphasis in

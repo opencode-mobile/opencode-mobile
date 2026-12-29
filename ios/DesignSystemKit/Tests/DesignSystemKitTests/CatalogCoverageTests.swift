@@ -42,6 +42,7 @@ struct CatalogCoverageTests {
         "avatarGroup.size": values(DSAvatarGroup.Size.self),
         "skeleton.shape": values(DSSkeleton.Shape.self),
         "button.emphasis": values(DSButton.Emphasis.self), "button.size": values(DSButton.Size.self), "button.width": values(DSButton.Width.self),
+        "button.words": values(DSButton.Words.self),
         "iconButton.emphasis": values(DSIconButton.Emphasis.self), "iconButton.size": values(DSIconButton.Size.self),
         "iconButton.label": values(DSIconButton.Label.self), "iconButton.badgePlace": values(DSIconButton.BadgePlace.self),
         "buttonGroup.axis": values(DSButtonGroup.Axis.self), "buttonGroup.distribution": values(DSButtonGroup.Distribution.self),
@@ -140,8 +141,8 @@ struct CatalogCoverageTests {
         "textInput.value": "text", "textArea.value": "text", "searchField.value": "text", "select.value": "selection",
         // An item brings its badge.
         "navigationRail.badge": "items", "navigationDrawer.badge": "sections",
-        // An option brings its label and its icon.
-        "chips.leadingIcon": "items",
+        // An option brings its label, its icon and its dot.
+        "chips.leadingIcon": "items", "chips.leadingDot": "items",
         "carousel.pages": "page", "inlineNotice.dismissible": "isDismissible", "dialog.body": "message", "menu.items": "sections",
         "contextMenu.items": "sections",
     ]

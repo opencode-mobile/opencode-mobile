@@ -6,6 +6,8 @@ public struct DSButtonGroupItem {
     let emphasis: DSButton.Emphasis
     let leadingIcon: DSGlyph?
     let trailingIcon: DSGlyph?
+    let leadingDot: Color?
+    let words: DSButton.Words
     let look: DSButtonLook?
     let isLoading: Bool
     let isEnabled: Bool
@@ -14,8 +16,10 @@ public struct DSButtonGroupItem {
     public init(
         _ label: String,
         emphasis: DSButton.Emphasis = .primary,
+        words: DSButton.Words = .shown,
         leadingIcon: DSGlyph? = nil,
         trailingIcon: DSGlyph? = nil,
+        leadingDot: Color? = nil,
         look: DSButtonLook? = nil,
         isLoading: Bool = false,
         isEnabled: Bool = true,
@@ -25,6 +29,8 @@ public struct DSButtonGroupItem {
         self.emphasis = emphasis
         self.leadingIcon = leadingIcon
         self.trailingIcon = trailingIcon
+        self.leadingDot = leadingDot
+        self.words = words
         self.look = look
         self.isLoading = isLoading
         self.isEnabled = isEnabled
@@ -46,15 +52,18 @@ public struct DSButtonGroup: View {
     private let distribution: Distribution
     private let layout: Layout
     private let size: DSButton.Size
+    private let look: DSButtonGroupLook?
     private let label: String?
     @Environment(\.dsTheme) private var theme
 
+    /// `look` is for a group that differs from the others, such as `joined` for a number with a button beside it.
     public init(
         _ buttons: [DSButtonGroupItem],
         axis: Axis = .row,
         distribution: Distribution = .hug,
         layout: Layout = .wrap,
         size: DSButton.Size = .regular,
+        look: DSButtonGroupLook? = nil,
         accessibilityLabel: String? = nil
     ) {
         self.buttons = buttons
@@ -62,11 +71,12 @@ public struct DSButtonGroup: View {
         self.distribution = distribution
         self.layout = layout
         self.size = size
+        self.look = look
         label = accessibilityLabel
     }
 
     public var body: some View {
-        let style = theme.component("buttonGroup")
+        let style = theme.component("buttonGroup", look: look)
         let isAttached = style.option("join", as: Join.self) == .attached
         // Joined buttons share one border.
         let gap = isAttached ? -theme.component("button").stroke("stroke") : style.space("gap")
@@ -116,8 +126,10 @@ public struct DSButtonGroup: View {
             emphasis: item.emphasis,
             size: scrolls ? .compact : size,
             width: stretches ? .fill : .hug,
+            words: item.words,
             leadingIcon: item.leadingIcon,
             trailingIcon: item.trailingIcon,
+            leadingDot: item.leadingDot,
             look: item.look,
             isLoading: item.isLoading,
             action: item.action

@@ -26,6 +26,8 @@ public struct DSBox: Sendable {
     var fillInset: CGFloat = 0
     /// Lies under the fill inside glass, so that nothing of the glass shows through, and over a page or a picture.
     fileprivate(set) var ground: Color?
+    /// Its fill lets a picture through, as the style asks.
+    private(set) var isHalved = false
     /// A quiet button, which has no fill over a page either. See `DSOver`.
     var isBare = false
 
@@ -35,6 +37,14 @@ public struct DSBox: Sendable {
         self.elevation = fill.background == nil ? .none : elevation
         self.clipsContent = clipsContent
         self.takesTaps = takesTaps
+    }
+
+    /// The same box with its fill at half its strength.
+    var halved: DSBox {
+        guard let background = fill.background else { return self }
+        var box = filled(background.opacity(0.5))
+        box.isHalved = true
+        return box
     }
 
     func filled(_ background: Color) -> DSBox {
@@ -154,7 +164,7 @@ extension DSBox {
     /// The same box with a fill that hides what it lies over. Glass stays glass. Over a page a quiet button stays bare; on a
     /// picture nothing does.
     func over(_ over: DSOver, in theme: DSTheme) -> DSBox {
-        guard !isGlass, ground == nil else { return self }
+        guard !isGlass, ground == nil, !(isHalved && over == .picture) else { return self }
         let colors = theme.offGlass.grounds.colors
         guard let background = fill.background else {
             return over == .picture ? filled(colors.surface) : isBare ? self : filled(colors.bg)

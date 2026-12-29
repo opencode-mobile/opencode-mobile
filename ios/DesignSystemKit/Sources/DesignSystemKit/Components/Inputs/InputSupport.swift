@@ -5,18 +5,21 @@ public struct DSInputOption<Value: Hashable>: Identifiable {
     public let value: Value
     public let label: String
     public let icon: DSGlyph?
+    /// A dot in place of the icon, for a label with a colour of its own. Chips draw it.
+    public let dot: Color?
     public var id: Value { value }
 
-    public init(_ value: Value, label: String, icon: DSGlyph? = nil) {
+    public init(_ value: Value, label: String, icon: DSGlyph? = nil, dot: Color? = nil) {
         self.value = value
         self.label = label
         self.icon = icon
+        self.dot = dot
     }
 }
 
 public extension DSInputOption where Value == String {
     /// An option whose label is its value.
-    init(_ label: String, icon: DSGlyph? = nil) { self.init(label, label: label, icon: icon) }
+    init(_ label: String, icon: DSGlyph? = nil, dot: Color? = nil) { self.init(label, label: label, icon: icon, dot: dot) }
 }
 
 /// What a Form Field tells the control inside it.

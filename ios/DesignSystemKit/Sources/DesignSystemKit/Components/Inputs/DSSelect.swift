@@ -10,18 +10,22 @@ public struct DSSelect<Value: Hashable>: View {
     private let shape: Shape
     private let isError: Bool
     private let label: String?
+    private let leading: DSSelectLeading?
     @State private var isOpen = false
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsFormContext) private var form
     @Environment(\.dsSelectShowsOpen) private var showsOpen
 
-    public init(
+    /// `leading` is one Avatar, Image or Icon before the value, in the closed Select. It shows what is chosen and the value says it, so VoiceOver
+    /// skips it.
+    public init<Leading: View>(
         _ options: [DSInputOption<Value>],
         selection: Binding<Value?>,
         placeholder: String,
         shape: Shape = .field,
         isError: Bool = false,
-        accessibilityLabel: String? = nil
+        accessibilityLabel: String? = nil,
+        @ViewBuilder leading: () -> Leading = { EmptyView() }
     ) {
         self.options = options
         _selection = selection
@@ -29,6 +33,7 @@ public struct DSSelect<Value: Hashable>: View {
         self.shape = shape
         self.isError = isError
         label = accessibilityLabel
+        self.leading = DSSelectLeading(leading())
     }
 
     public var body: some View {
@@ -48,7 +53,8 @@ public struct DSSelect<Value: Hashable>: View {
                     shape: shape,
                     isOpen: isOpen || showsOpen,
                     isError: isError || form?.isError == true,
-                    phase: phase
+                    phase: phase,
+                    leading: leading
                 )
             })
             .dsInputAccessibility(label: label, placeholder: placeholder)
@@ -82,6 +88,17 @@ private extension EnvironmentValues {
 
 // MARK: - Trigger
 
+private struct DSSelectLeading {
+    let view: AnyView
+    let isAvatar: Bool
+
+    @MainActor init?<Leading: View>(_ leading: Leading) {
+        guard Leading.self != EmptyView.self else { return nil }
+        isAvatar = Leading.self == DSAvatar.self
+        view = AnyView(leading)
+    }
+}
+
 private struct DSSelectTrigger: View {
     let text: String
     let isFilled: Bool
@@ -89,7 +106,20 @@ private struct DSSelectTrigger: View {
     let isOpen: Bool
     let isError: Bool
     let phase: DSControlPhase
+    let leading: DSSelectLeading?
     @Environment(\.dsTheme) private var theme
+
+    /// A picture is as wide as a large glyph.
+    @ViewBuilder private var mark: some View {
+        if let leading {
+            let side = theme.size.iconLg
+            leading.view.environment(\.dsAvatarSide, side).environment(\.dsRowPicture, DSRowPicture(size: CGSize(width: side, height: side)))
+                .allowsHitTesting(false).accessibilityHidden(true)
+        }
+    }
+
+    /// Nil where the arrow has the colour of what it stands beside.
+    private var indicatorInk: Color? { theme.component("select").option("indicatorColor") == "accent" ? theme.colors.accentText : nil }
 
     var body: some View {
         switch shape {
@@ -102,12 +132,13 @@ private struct DSSelectTrigger: View {
         let theme = theme.offGlass
         let look = DSFieldLook(input: theme.component("select"))
         return HStack(spacing: theme.space.sm) {
+            mark
             Text(text)
                 .dsTextStyle(look.text)
                 .foregroundStyle(isFilled ? theme.colors.text : theme.colors.textFaint)
                 .lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            DSSelectIndicator().foregroundStyle(theme.colors.textMuted)
+            DSSelectIndicator().foregroundStyle(theme.component("select").option("indicatorColor") == "accent" ? theme.colors.accentText : theme.colors.textMuted)
         }
         .dsFieldFrame(look, DSFieldStatus(isActive: isOpen, isError: isError, isPressed: phase.isPressed))
         .dsFocusRing(radius: look.radius, isFocused: phase.isFocused)
@@ -121,10 +152,14 @@ private struct DSSelectTrigger: View {
             fill.border = theme.colors.danger
             fill.borderWidth = max(style.stroke("stroke"), theme.stroke.thin)
         }
-        return HStack(spacing: theme.space.xs) {
+        // A round mark stands as far from the chip's end as from its top.
+        let isRound = leading?.isAvatar == true
+        return HStack(spacing: isRound ? theme.space.sm : theme.space.xs) {
+            mark
             Text(text).dsTextStyle(style.text("text")).lineLimit(1)
-            DSSelectIndicator()
+            if let indicatorInk { DSSelectIndicator().foregroundStyle(indicatorInk) } else { DSSelectIndicator() }
         }
+        .padding(.leading, isRound ? theme.space.sm - theme.space.md : 0)
         .dsChipPadding(style)
         .modifier(DSBoxModifier(box: DSBox(fill, radius: plain.radius), isPressed: phase.isPressed))
         .dsFocusRing(radius: plain.radius, isFocused: phase.isFocused)

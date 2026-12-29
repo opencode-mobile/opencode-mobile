@@ -10,6 +10,7 @@ public struct DSIconButton: View {
     /// `below` also draws the accessibility label, under the button's shape.
     public enum Label: String, CaseIterable, Sendable { case hidden, below }
     private enum LabelTone: String, CaseIterable { case `default`, muted, accent }
+    private enum Strength: String, CaseIterable { case full, half }
 
     private let glyph: DSGlyph
     private let glyphFill: DSIcon.Fill
@@ -190,7 +191,7 @@ public struct DSIconButton: View {
         let inside = !hasOwnLook && barLook?.isGlass == true ? theme.onGlass : theme
         let fill = switch emphasis {
         case .primary: theme.fill(.solid, tone: style.tone("primaryColor"), stroke: stroke)
-        case .secondary: theme.fill(style.fill("secondaryFill"), stroke: stroke).withContent(style.color("secondaryColor"))
+        case .secondary: secondary(style)
         // In a bar it has the bar's own colour.
         case .tertiary: !hasOwnLook && (barLook != nil || keepsGlyphColor) ? theme.fill(.ghost) : theme.fill(.ghost).recoloured(style.color("tertiaryColor"))
         case .danger: theme.fill(.ghost).recoloured(inside.content(.dangerText, placement == .below ? .glyphBesideItsWord : .glyph))
@@ -204,7 +205,17 @@ public struct DSIconButton: View {
         }
         if let cell { return DSBox(.plain(cell.color), radius: style.radius("radius")) }
         let inked = endPlace?.ink.map { fill.background == nil ? fill.withContent($0) : fill } ?? fill
-        return DSBox(inked, radius: style.radius("radius"), elevation: style.elevation("elevation"))
+        var box = DSBox(inked, radius: style.radius("radius"), elevation: style.elevation("elevation"))
+        // What floats over a page that scrolls stays whole, and so does what is only a wash.
+        if emphasis == .secondary, style.option("secondaryStrength", as: Strength.self) == .half, over != .page, !theme.isOnGlass { box = box.halved }
+        return box
+    }
+
+    private func secondary(_ style: DSComponentStyle) -> DSFillStyle {
+        let word = style.fill("secondaryFill"), fill = theme.fill(word, stroke: style.stroke("stroke"))
+        // These two bring a colour for what stands on them. The accent may take the place of the soft one's.
+        let keepsInk = word == .inverse || word == .soft && style.option("secondaryColor") == "text"
+        return style.lined(keepsInk ? fill : fill.withContent(style.color("secondaryColor")), as: word, "outlineColor")
     }
 }
 

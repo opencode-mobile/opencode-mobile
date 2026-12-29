@@ -10,7 +10,16 @@ enum InputsPages {
         "textArea": textArea,
         "searchField": searchField,
         "formField": formField,
-        "select": SpecimenPage(isWide: { $0["shape"] == "field" }) { props in
+        "select": SpecimenPage(isWide: { $0["shape"] == "field" }, extra: [
+            ExtraBlock(
+                "leading",
+                ExtraItem("a picture, in a chip") { room(.chip) { DSAvatar("", content: .image, source: .sample(.five)) } },
+                ExtraItem("a glyph, in a chip") { room(.chip) { DSIcon(.home) } },
+                ExtraItem("a picture, in a field", isWide: true) { room(.field) { DSAvatar("", content: .image, source: .sample(.five)) } }
+            ),
+        ], settings: [
+            ExtraBlock("select", setting: "indicatorColor", ["muted", "accent"], isWide: true) { room(.field) {} },
+        ]) { props in
             let isEmpty = props.state == "empty" || props.state == "error"
             InputDemo(isEmpty ? nil : "Balcony") {
                 DSSelect(
@@ -21,6 +30,10 @@ enum InputsPages {
             .dsSelectShowsOpen(props.state == "open")
         },
     ].merging(choices) { first, _ in first }.merging(entries) { first, _ in first }.merging(dates) { first, _ in first }
+
+    private static func room(_ shape: DSSelectShape, @ViewBuilder leading: @escaping () -> some View) -> some View {
+        InputDemo(String?.some("Balcony")) { DSSelect(rooms, selection: $0, placeholder: "Choose a room", shape: shape, accessibilityLabel: "Room", leading: leading) }
+    }
 
     private static let rooms = ["Kitchen", "Balcony", "Studio"].map { DSInputOption($0, label: $0) }
     private static let note = "Pack the small tent, two lamps and the blue rope."

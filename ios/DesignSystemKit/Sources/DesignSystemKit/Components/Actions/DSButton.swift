@@ -6,6 +6,8 @@ public struct DSButton: View {
     /// `medium` differs from `regular` in its height only. `mini` is for a line of small text; a bar draws it as `compact`.
     public enum Size: String, CaseIterable, Sendable { case regular, compact, medium, mini }
     public enum Width: String, CaseIterable, Sendable { case hug, fill }
+    /// `hidden` leaves the glyph alone, and VoiceOver still reads the label: for a Button that stands with others.
+    public enum Words: String, CaseIterable, Sendable { case shown, hidden }
 
     private let label: String
     private let emphasis: Emphasis
@@ -13,6 +15,8 @@ public struct DSButton: View {
     private let width: Width
     private let leadingIcon: DSGlyph?
     private let trailingIcon: DSGlyph?
+    private let leadingDot: Color?
+    private let words: Words
     private let look: DSButtonLook?
     private let isLoading: Bool
     private let action: () -> Void
@@ -28,13 +32,16 @@ public struct DSButton: View {
     @Environment(\.dsEndPlace) private var endPlace
     @Environment(\.dsTheme) private var theme
 
+    /// `leadingDot` is a dot in place of the leading icon, for a label with a colour of its own.
     public init(
         _ label: String,
         emphasis: Emphasis = .primary,
         size: Size = .regular,
         width: Width = .hug,
+        words: Words = .shown,
         leadingIcon: DSGlyph? = nil,
         trailingIcon: DSGlyph? = nil,
+        leadingDot: Color? = nil,
         look: DSButtonLook? = nil,
         isLoading: Bool = false,
         action: @escaping () -> Void
@@ -45,6 +52,8 @@ public struct DSButton: View {
         self.width = width
         self.leadingIcon = leadingIcon
         self.trailingIcon = trailingIcon
+        self.leadingDot = leadingDot
+        self.words = words
         self.look = look
         self.isLoading = isLoading
         self.action = action
@@ -65,6 +74,9 @@ public struct DSButton: View {
 
     @Environment(\.dsOver) private var over
 
+    /// Without an icon there is nothing else to show.
+    private var hidesWords: Bool { words == .hidden && leadingIcon != nil && leadingDot == nil }
+
     public var body: some View {
         let style = theme.component("button", look: look ?? (over == .picture ? .onPicture : nil))
         let isMini = size == .mini
@@ -75,11 +87,13 @@ public struct DSButton: View {
         DSButtonOrRoom { if !isLoading { action() } } label: {
             let height = tall
             let words = HStack(spacing: isMini ? theme.space.xs : theme.space.sm) {
-                if let leadingIcon { icon(leadingIcon, iconSize, glyphSide) }
-                DSWholeWords {
-                    Text(label).dsTextStyle(text).multilineTextAlignment(.center)
-                    ForEach(Array(label.split(whereSeparator: \.isWhitespace).enumerated()), id: \.offset) {
-                        Text($1).dsTextStyle(text).hidden().accessibilityHidden(true)
+                if let leadingDot { DSDot(color: leadingDot) } else if let leadingIcon { icon(leadingIcon, iconSize, glyphSide) }
+                if !hidesWords {
+                    DSWholeWords {
+                        Text(label).dsTextStyle(text).multilineTextAlignment(.center)
+                        ForEach(Array(label.split(whereSeparator: \.isWhitespace).enumerated()), id: \.offset) {
+                            Text($1).dsTextStyle(text).hidden().accessibilityHidden(true)
+                        }
                     }
                 }
                 // First in line for room: otherwise the row offers the words only half of it, and they break.
@@ -118,8 +132,8 @@ public struct DSButton: View {
         .dsLoading(isLoading)
         .accessibilityLabel(label)
         .dsStands(in: endPlace, height: tall, isBare: box.fill.isBare, inset: padX)
-        .layoutValue(key: DSHasLabel.self, value: true)
-        .layoutValue(key: DSLabelDrop.self, value: leadingIcon ?? trailingIcon == nil ? nil : emphasis == .primary ? .last : .first)
+        .layoutValue(key: DSHasLabel.self, value: !hidesWords)
+        .layoutValue(key: DSLabelDrop.self, value: hidesWords || leadingIcon ?? trailingIcon == nil ? nil : emphasis == .primary ? .last : .first)
     }
 
     /// The glyph of a `mini` one keeps its size to the words.
@@ -149,7 +163,11 @@ public struct DSButton: View {
         let stroke = style.stroke("stroke")
         let fill = switch emphasis {
         case .primary: theme.fill(style.fill("primaryFill"), tone: style.tone("primaryColor"), stroke: stroke)
-        case .secondary: inked(theme.fill(secondaryFill(style), stroke: stroke), style, "secondaryColor", counts: secondaryFill(style) != .soft)
+        case .secondary:
+            style.lined(
+                inked(theme.fill(secondaryFill(style), stroke: stroke), style, "secondaryColor", counts: secondaryFill(style) != .soft),
+                as: secondaryFill(style), "outlineColor"
+            )
         case .tertiary: inked(theme.fill(style.fill("tertiaryFill")), style, "tertiaryColor")
         case .danger: theme.fill(style.fill("dangerFill"), tone: .danger, stroke: stroke)
         }
@@ -158,6 +176,14 @@ public struct DSButton: View {
         box.isBare = emphasis == .tertiary
         return box
     }
+}
+
+/// A mark in a colour of the content, such as a label's. The words beside it say the same.
+struct DSDot: View {
+    let color: Color
+    @DSIconScale private var scale
+
+    var body: some View { Circle().fill(color).frame(width: 10 * scale, height: 10 * scale).accessibilityHidden(true) }
 }
 
 /// Which Buttons of a Top Bar give up their label for the others: the primary one last.

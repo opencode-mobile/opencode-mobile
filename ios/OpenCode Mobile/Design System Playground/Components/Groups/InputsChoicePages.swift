@@ -49,8 +49,18 @@ extension InputsPages {
                     DSChips(ChipsSample.filters + ChipsSample.more, selection: $0, layout: .wrap, size: .mini, accessibilityLabel: "Filters")
                 }
             }),
+            ExtraBlock("leadingDot", ExtraItem(isWide: true) {
+                InputDemo(String?.some("Coast")) {
+                    DSChips([
+                        DSInputOption("Coast", dot: Color(red: 0.71, green: 0.53, blue: 1)), DSInputOption("Harbour", dot: Color(red: 0.44, green: 0.85, blue: 0.55)),
+                    ], selection: $0, layout: .wrap, accessibilityLabel: "Labels")
+                }
+            }),
         ], settings: [
-            ExtraBlock("chips", setting: "fill", ["outline", "tonal", "surface", "ghost"], isWide: true) { LedChips(isLed: false) },
+            ExtraBlock("chips", setting: "fill", ["outline", "tonal", "surface", "ghost", "soft"], isWide: true) { LedChips(isLed: false) },
+            ExtraBlock("chips", setting: "selectedStroke", ["none", "thick"], isWide: true) { LedChips(isLed: false).specimenSettings("chips", ["selectedFill": "outline"]) },
+            ExtraBlock("chips", setting: "glyphSize", ["iconSm", "between", "iconMd"], isWide: true) { LedChips() },
+            ExtraBlock("chips", setting: "glyphGap", ["xs", "sm", "md"], isWide: true) { LedChips() },
             ExtraBlock("chips", setting: "selectedFill", ["solid", "tonal", "outline", "neutral"], isWide: true) { LedChips(isLed: false) },
             ExtraBlock("chips", setting: "leadingGap", ["xs", "md", "xl"], isWide: true) { LedChips() },
         ]) { ChipsSample(props: $0) },

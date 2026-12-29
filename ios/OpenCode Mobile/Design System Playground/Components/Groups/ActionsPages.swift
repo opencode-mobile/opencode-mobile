@@ -87,6 +87,12 @@ enum ActionsPages {
             ExtraItem("leadingIcon") { DSButton("Continue", leadingIcon: .plus) {} },
             ExtraItem("trailingIcon") { DSButton("Continue", emphasis: .secondary, trailingIcon: .arrowRight) {} }
         ),
+        ExtraBlock("leadingDot", ExtraItem {
+            HStack(spacing: 12) {
+                DSButton("Coast", emphasis: .secondary, size: .compact, leadingDot: Color(red: 0.71, green: 0.53, blue: 1)) {}
+                DSButton("Harbour", emphasis: .secondary, size: .compact, leadingDot: Color(red: 0.44, green: 0.85, blue: 0.55)) {}
+            }
+        }),
         ExtraBlock("all sizes", ExtraItem(isWide: true) {
             DSFlowLayout {
                 ForEach([DSButton.Size.regular, .medium, .compact, .mini], id: \.self) { DSButton($0.rawValue.capitalized, size: $0, leadingIcon: .plus) {} }
@@ -97,12 +103,16 @@ enum ActionsPages {
             DSButton("Continue", emphasis: .secondary, leadingIcon: .plus) {}.specimenSettings("button", ["secondaryFill": "outline"])
         },
         ExtraBlock("button", setting: "tertiaryColor", ["text", "textMuted", "accent"]) { DSButton("Continue", emphasis: .tertiary, leadingIcon: .plus) {} },
+        ExtraBlock("button", setting: "outlineColor", ["strong", "faint", "control", "label"]) {
+            DSButton("Continue", emphasis: .secondary) {}.specimenSettings("button", ["secondaryFill": "outline"])
+        },
         ExtraBlock("secondaryFill: soft", ExtraItem {
             DSButton("Continue", emphasis: .secondary, leadingIcon: .plus) {}.specimenSettings("button", ["secondaryFill": "soft"])
         }),
     ]) { props in
         DSButton(
-            "Continue", emphasis: props.variant("emphasis"), size: props.variant("size"), width: props.variant("width"),
+            "Continue", emphasis: props.variant("emphasis"), size: props.variant("size"), width: props.variant("width"), words: props.variant("words"),
+            leadingIcon: props["words"] == "hidden" ? .send : nil,
             isLoading: props.state == "loading"
         ) {}
     }
@@ -154,7 +164,14 @@ enum ActionsPages {
             DSIconButton(.plus, accessibilityLabel: "Add", emphasis: .secondary, label: .below) {}
         },
         ExtraBlock("iconButton", setting: "secondaryColor", ["text", "accent"]) { DSIconButton(.plus, accessibilityLabel: "Add", emphasis: .secondary) {} },
-        ExtraBlock("iconButton", setting: "tertiaryColor", ["text", "textMuted", "accent"]) { DSIconButton(.more, accessibilityLabel: "More", emphasis: .tertiary) {} },
+        ExtraBlock("iconButton", setting: "tertiaryColor", ["text", "textMuted", "accent", "textFaint", "link"]) { DSIconButton(.more, accessibilityLabel: "More", emphasis: .tertiary) {} },
+        ExtraBlock("iconButton", setting: "secondaryFill", ["outline", "tonal", "surface", "subtle", "soft", "inverse"]) { DSIconButton(.plus, accessibilityLabel: "Add") {} },
+        ExtraBlock("iconButton", setting: "outlineColor", ["strong", "faint", "control", "label"]) {
+            DSIconButton(.plus, accessibilityLabel: "Add") {}.specimenSettings("iconButton", ["secondaryFill": "outline"])
+        },
+        ExtraBlock("iconButton", setting: "secondaryStrength", ["full", "half"]) {
+            DSIconButton(.plus, accessibilityLabel: "Add") {}.padding(16).background { DSSamplePicture.two.image.resizable().scaledToFill() }.clipped()
+        },
     ]) { props in
         DSIconButton(
             .plus, accessibilityLabel: "Add", emphasis: props.variant("emphasis"), size: props.variant("size"), label: props.variant("label"),
@@ -182,10 +199,18 @@ enum ActionsPages {
 
     private static var pair: [DSButtonGroupItem] { [DSButtonGroupItem("Save") {}, DSButtonGroupItem("Discard", emphasis: .secondary) {}] }
 
+    static func votes(_ look: DSButtonGroupLook?) -> some View {
+        DSButtonGroup([
+            DSButtonGroupItem("214", emphasis: .secondary, leadingIcon: .chevronUp) {},
+            DSButtonGroupItem("Vote down", emphasis: .secondary, words: .hidden, leadingIcon: .chevronDown) {},
+        ], size: .compact, look: look, accessibilityLabel: "Votes")
+    }
+
     private static let buttonGroup = SpecimenPage(isWide: { $0["distribution"] == "fill" || $0["layout"] == "scroll" }, extra: [
         ExtraBlock("three buttons", ExtraItem {
             DSButtonGroup(["Day", "Week", "Month"].map { DSButtonGroupItem($0, emphasis: .secondary) {} }, size: .compact)
         }),
+        ExtraBlock("look: joined, a number and one without words", ExtraItem { votes(.joined) }),
         ExtraBlock("stack, fill", ExtraItem(isWide: true) { DSButtonGroup(pair, axis: .stack, distribution: .fill) }),
         ExtraBlock("scroll, more than fit", ExtraItem(isWide: true) {
             DSButtonGroup(
