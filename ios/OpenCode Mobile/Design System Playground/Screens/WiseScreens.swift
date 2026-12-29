@@ -220,11 +220,10 @@ private struct IslandScreen: View {
                 DSAvatar("", content: .image, source: .sample(.four))
             }
             VStack(spacing: theme.space.xs) {
-                WrapLayout(spacing: 0, lines: 0, isCentered: true) {
+                HStack(spacing: 0) {
                     DSText("Left for the trip", tone: .muted)
                     DSIconButton(.help, accessibilityLabel: "About this amount", emphasis: .tertiary, size: .compact) { notices.tap("About this amount") }
                 }
-                .fixedSize()
                 DSText("64 EUR", role: .figure)
             }
         }

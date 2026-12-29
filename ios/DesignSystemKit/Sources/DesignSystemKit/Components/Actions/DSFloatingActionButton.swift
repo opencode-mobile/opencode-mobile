@@ -17,6 +17,7 @@ public struct DSFloatingActionButton: View {
     @Environment(\.dsTheme) private var theme
     @DSGlassReader private var glassRoom
     @Environment(\.dsAttached) private var attached
+    @DSIconScale private var iconScale
 
     public init(
         _ glyph: DSGlyph,
@@ -50,11 +51,13 @@ public struct DSFloatingActionButton: View {
         let isSmall = size == .small
         let fills = width == .fill
         // One that fills its place is as tall as a Button there.
-        let side = isSmall ? theme.size.controlMd : fills ? theme.size.controlLg : style.between("size") ?? theme.size.controlLg + space.sm
+        let usual = isSmall ? theme.size.controlMd : fills ? theme.size.controlLg : style.between("size") ?? theme.size.controlLg + space.sm
+        let glyphSize: DSIcon.Size = isSmall || fills ? .medium : .large
+        let side = label == .icon ? Self.side(usual, glyph: glyphSize.length(theme), scale: iconScale, pad: space.sm) : usual
         let fill = fill(style)
         Button(action: action) {
             HStack(spacing: space.sm) {
-                if let glyph { DSIcon(glyph, size: isSmall || fills ? .medium : .large) }
+                if let glyph { DSIcon(glyph, size: glyphSize) }
                 if label == .extended { DSWords(labelContent, theme.type.label) }
             }
             .padding(.vertical, label == .extended ? space.xs : 0)
@@ -65,6 +68,11 @@ public struct DSFloatingActionButton: View {
         .buttonStyle(.dsPressable(box(style, fill)))
         .accessibilityLabel(labelContent)
         .padding(attached?.edge == .leading ? .leading : .trailing, -(attached?.distance ?? 0))
+    }
+
+    /// A glyph that has grown with the text stays inside the button.
+    static func side(_ usual: CGFloat, glyph: CGFloat, scale: CGFloat, pad: CGFloat) -> CGFloat {
+        scale > 1 ? max(usual, glyph * scale + pad * 2) : usual
     }
 
     private func box(_ style: DSComponentStyle, _ fill: DSFillStyle) -> DSBox {

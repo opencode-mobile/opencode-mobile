@@ -7,6 +7,38 @@ import Testing
 struct LargeTextTests {
     private let theme = DSTheme(style: DSLibrary.shared.defaultStyle)
 
+    // MARK: Nothing is cut
+
+    /// Icons do not grow on a Mac, so this asks for the size alone.
+    @Test func aRoundButtonGrowsBeforeItsGlyphLeavesIt() {
+        #expect(DSFloatingActionButton.side(56, glyph: 24, scale: 1, pad: 8) == 56)
+        #expect(DSFloatingActionButton.side(30, glyph: 24, scale: 1, pad: 8) == 30, "at usual text the style decides")
+        #expect(DSFloatingActionButton.side(56, glyph: 24, scale: 1.5, pad: 8) == 56)
+        #expect(DSFloatingActionButton.side(56, glyph: 24, scale: 2, pad: 8) == 64)
+    }
+
+    /// A picture gives way to the words over it, whatever height both are offered.
+    @Test func aPictureInACardTakesNoLineOfItsTitle() throws {
+        func card(_ title: String) -> some View { DSCard(title, content: { Color.red.aspectRatio(1, contentMode: .fit) }).environment(\.dsTextFit, 2) }
+        func top(_ title: String) throws -> CGFloat { try red(picture(VStack(spacing: 0) { card(title); Spacer(minLength: 0) }.frame(height: 210), width: 150)).minY }
+        #expect(try top("Slow reads") > top("Slow") + 20)
+    }
+
+    private final class Offered: @unchecked Sendable { var height: CGFloat? = -1 }
+
+    private struct Noting: Layout {
+        let offered: Offered
+        func sizeThatFits(proposal: ProposedViewSize, subviews _: Subviews, cache _: inout ()) -> CGSize { CGSize(width: proposal.width ?? 50, height: 40) }
+        func placeSubviews(in _: CGRect, proposal: ProposedViewSize, subviews _: Subviews, cache _: inout ()) { offered.height = proposal.height }
+    }
+
+    /// Held to the height it asked for, a label loses its last line when that was rounded.
+    @Test func aLabelIsNotHeldToARoundedHeight() throws {
+        let offered = Offered()
+        _ = try picture(DSWholeWords { Noting(offered: offered) { Color.clear }; Text("more") }, width: 100)
+        #expect(offered.height == nil)
+    }
+
     @Test func aBannersButtonGoesBelowWordsWithoutRoomBesideIt() throws {
         func button(in width: CGFloat, words: CGFloat) throws -> CGRect {
             try red(picture(DSBannerWords(gap: 12, lineGap: 8) {

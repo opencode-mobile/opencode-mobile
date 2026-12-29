@@ -59,6 +59,8 @@ public struct DSCard<Media: View, Content: View, Actions: View>: View {
                         if let title { DSText(title, role: .heading) }
                         if let text { DSText(text, tone: .muted) }
                     }
+                    // A picture in the card takes what is left, and not a line of the words.
+                    .fixedSize(horizontal: false, vertical: true)
                     .accessibilityHidden(action != nil)
                     .allowsHitTesting(action == nil)
                 }

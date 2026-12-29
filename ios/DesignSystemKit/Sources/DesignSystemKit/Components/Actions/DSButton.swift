@@ -209,7 +209,8 @@ struct DSWholeWords: Layout {
     }
 
     func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
-        subviews[0].place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
+        // Not held to the height it asked for: a pixel lost to rounding would cut the words with an ellipsis.
+        subviews[0].place(at: bounds.origin, proposal: ProposedViewSize(width: bounds.width, height: nil))
         for word in subviews.dropFirst() { word.place(at: bounds.origin, proposal: .unspecified) }
     }
 }

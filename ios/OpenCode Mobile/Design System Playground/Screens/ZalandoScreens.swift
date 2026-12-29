@@ -398,15 +398,21 @@ private struct KeptRow: View {
     var isGone = false
     let notices: ScreenNotices
     @Environment(\.dsTheme) private var theme
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
-        HStack(alignment: .top, spacing: theme.space.lg) {
+        HStack(alignment: .top, spacing: textSize.isAccessibilitySize ? theme.space.sm : theme.space.lg) {
             DSImage(ware.source, fit: .contain, ratio: .free, accessibilityLabel: ware.name)
                 .environment(\.dsTheme, theme.overriding("image", ["radius": "xs"]))
                 .frame(width: theme.size.touch * 2 + theme.space.xs)
                 .frame(minHeight: theme.size.touch * 3 - theme.space.xxs, maxHeight: .infinity)
-            words.padding(.top, theme.space.sm).frame(maxWidth: .infinity, alignment: .leading)
-            buttons.padding(.top, theme.space.sm)
+            if textSize.isAccessibilitySize {
+                // Beside the buttons the longest words would break.
+                VStack(alignment: .leading, spacing: 0) { words; buttons }.padding(.vertical, theme.space.sm).padding(.trailing, theme.space.sm).frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                words.padding(.top, theme.space.sm).frame(maxWidth: .infinity, alignment: .leading)
+                buttons.padding(.top, theme.space.sm)
+            }
         }
         // The picture fills the row from line to line.
         .fixedSize(horizontal: false, vertical: true)
@@ -436,7 +442,8 @@ private struct KeptRow: View {
     }
 
     private var buttons: some View {
-        VStack(spacing: 0) {
+        let line = textSize.isAccessibilitySize ? AnyLayout(HStackLayout(spacing: 0)) : AnyLayout(VStackLayout(spacing: 0))
+        return line {
             QuietButton(.more, "More about \(ware.name)", notices: notices)
             Spacer(minLength: 0)
             button(.bell, "Tell me when \(ware.name) gets cheaper", .secondary)
