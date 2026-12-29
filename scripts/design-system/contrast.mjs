@@ -48,7 +48,7 @@ const SOFT = ["accentSoft", "successSoft", "warningSoft", "dangerSoft", "infoSof
 const ON_CONTROL = ["text", "textMuted", "accentText"];
 /** Words in one of these are drawn wherever a component stands: a caption, a link, a destructive label. */
 const ANYWHERE = ["text", "textSoft", "textStrong", "textMuted", "accentText", "link", "dangerText"];
-/** The settings that may ask for `textFaint`: glyphs, and nothing a person has to read. Placeholders take it by themselves. README, "The faintest words". */
+/** The settings that may ask for `textFaint`: glyphs, and nothing a person has to read. README, "The faintest words". */
 export const FAINTEST = ["listItem.leadingColor", "listItem.chevronColor", "iconButton.tertiaryColor"];
 /** The strength of the shade under words on a picture: the fill it fades to is the mode's own `bg`. README, "Words on a picture". */
 export const SHADE = 0.8;
@@ -185,6 +185,32 @@ export function faintWords(style, styled) {
     }
   }
   return found;
+}
+
+/** What a field with this `field` is filled with, and with this `fieldFill` in place of `auto`. An `underlined` one has no fill. */
+const FIELD_FILL = { outlined: "surface", filled: "surfaceSunken", inverse: "surfaceInverse" }, OTHER_FILL = { surface: "surface", bg: "bg", deep: "bgDeep" };
+/** How strong the placeholder of an `inverse` field is, in `textInverse`. */
+const INVERSE_PLACEHOLDER = 0.7;
+/** The fields that show a placeholder, or a value nobody has chosen yet, and the variant of one that is filled whatever its `field` is. */
+const FIELDS = [["textInput"], ["textArea"], ["fieldGroup"], ["select"], ["inputChips", "textInput"], ["searchField"], ["searchField, quiet", "searchField", "filled"]];
+
+/** Where a placeholder is too faint on the fill its field really has, over a ground the field can stand on, one message each: README, "Contrast". */
+export function faintPlaceholders(style, styled) {
+  const found = new Map();
+  for (const [own, where] of eachMode(style)) {
+    const colors = { bgDeep: own.bgSubtle, ...own };
+    for (const [name, id = name, as] of FIELDS) {
+      const field = as ?? styled(id, "field"), fill = (field !== "underlined" && id !== "searchField" && OTHER_FILL[styled(id, "fieldFill")]) || FIELD_FILL[field], role = field === "inverse" ? "textInverse" : "textMuted";
+      for (const ground of GROUNDS) {
+        if (!known(colors, role, fill ?? "bg", ground, "bg")) continue;
+        const under = stackOf(colors, [ground], fill), ratio = ratioOf(composite(faded(parseColor(colors[role]), field === "inverse" ? INVERSE_PLACEHOLDER : 1), under), under);
+        if (ratio >= WORDS) continue;
+        const what = `${where} placeholder ${role} ${fill ? `on ${fill} ` : ""}on ${ground} is ${shown(ratio)}:1, under ${WORDS}:1, in `;
+        found.set(what, [...(found.get(what) ?? []), name]);
+      }
+    }
+  }
+  return [...found].map(([what, names]) => what + names.join(" and "));
 }
 
 /** Why a `surface` Floating Action Button would have no edge against the page, one message each: README, "Floating Action Button". */

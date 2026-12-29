@@ -800,6 +800,24 @@ test("a Chat Thread finds its groups by kind, sender, time and what stands betwe
   assert.deepEqual(of(sent, { content: "<hr>" }, sent), ["single", undefined, "single"]);
   assert.deepEqual(of({ ...sent, at: at(0) }, { ...sent, at: at(5) }, { ...sent, at: at(11) }), ["first", "last", "single"]);
   assert.deepEqual(of({ ...sent, group: "single" }, sent), ["single", "last"]); // A caller that sets it is right.
+  assert.deepEqual(of(sent, { ...reply, group: "middle" }, { ...mira, state: "working", group: "middle" }, mira), ["single", "single", "single", "single"]); // Except for an answer.
+});
+
+test("an answer keeps its sender and its end line whatever group it is given", () => {
+  const reply = { kind: "reply", sender: "Guide", text: "At ten.", time: "9:42", status: "Read" };
+  for (const group of ["first", "middle", "last"]) for (const html of [ctx().render("chatMessage", { ...reply, group }), ctx().render("chatThread", { start: "top", items: [{ kind: "sent", text: "When?" }, { ...reply, group }] })]) {
+    assert.match(html, /ds-chatMessage-sender[^>]*>Guide</, group);
+    assert.match(html, /ds-chatMessage-meta[^>]*><span dir="auto">9:42<\/span><span dir="auto">Read</, group);
+    assert.doesNotMatch(html, /data-joined/, group);
+  }
+});
+
+test("one of the pictures of a coat is named as the one that is shown", () => {
+  const c = ctx("zalando"), strip = lib.screens.get("refZalandoItem").render(c, { size: "phone" }).match(/<div class="screen-looks">[\s\S]*?<\/div><\/div>/)[0];
+  const names = [...strip.matchAll(/<span( data-chosen)?>[\s\S]*?aria-label="([^"]*)"/g)].map(([, chosen, name]) => [!!chosen, name.includes("the colour shown")]);
+  assert.equal(names.length, 4);
+  assert.deepEqual(names.filter(([, said]) => said), [[true, true]]);
+  assert.ok(names.every(([chosen, said]) => chosen === said));
 });
 
 test("a Chat Message shows its sender first and its time last, and is one element when it is plain words", () => {

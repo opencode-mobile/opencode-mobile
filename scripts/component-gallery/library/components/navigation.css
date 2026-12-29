@@ -4,6 +4,8 @@
 :is(.ds-tabBar, .ds-tabs, [data-rail-indicator]) { --on: var(--ds-color-text); --mark: var(--ds-color-text); --soft: var(--ds-color-surfaceSunken); --on-soft: var(--ds-color-text); --solid: var(--ds-color-surfaceInverse); --on-solid: var(--ds-color-textInverse); }
 :is(:is(.ds-tabBar, .ds-tabs)[data-set-selected-color="accent"], [data-rail-selectedcolor="accent"]) { --on: var(--ds-ink-accentText); --mark: var(--ds-color-accentText); --soft: var(--ds-color-accentSoft); --on-soft: var(--ds-color-onAccentSoft); --solid: var(--ds-color-accent); --on-solid: var(--ds-color-onAccent); }
 :is(:is(.ds-tabBar, .ds-tabs)[data-set-selected-color="primary"], [data-rail-selectedcolor="primary"]) { --on: var(--ds-ink-primary); --mark: var(--ds-color-primary); --on-soft: var(--ds-ink-primary); --solid: var(--ds-color-primary); --on-solid: var(--ds-color-onPrimary); }
+/* README, "Contrast": `primary` cannot be read there, so its ink is accentText. */
+[data-primary-ink="accent"] { --on: var(--ds-ink-accentText); --on-soft: var(--ds-ink-accentText); }
 
 /* Top Bar */
 .ds-topBar { --rule: transparent; padding: var(--ds-space-xs) var(--ds-screenScaffold-padX); border-block-end: var(--ds-topBar-rule) solid var(--rule); transition: border-color var(--ds-motion-quick) var(--ds-motion-easing); }
@@ -148,6 +150,7 @@
 .ds-tabBar > .ds-tabBar-item[aria-current] { color: var(--on); }
 .ds-tabBar:is([data-set-indicator="none"], [data-set-indicator="bar"])[data-set-selected-glyph-color="accent"] > [aria-current] > .ds-tabBar-icon { color: var(--ds-ink-accentText); }
 .ds-tabBar:is([data-set-indicator="none"], [data-set-indicator="bar"])[data-set-selected-glyph-color="primary"] > [aria-current] > .ds-tabBar-icon { color: var(--ds-ink-primary); }
+.ds-root .ds-tabBar[data-primary-glyph="accent"] > [aria-current] > .ds-tabBar-icon { color: var(--ds-ink-accentText); }
 /* The wash that shows the current item on glass, where the style has no indicator, keeps clear of the edges of a docked bar. */
 .ds-glass.ds-tabBar[data-set-container="docked"][data-set-indicator="none"] > .ds-tabBar-item[aria-current] { background-clip: content-box; }
 /* A regular label keeps the width it has when it is selected. */
@@ -165,6 +168,8 @@
 .ds-tabBar[data-set-indicator="bar"] > [aria-current]::after { content: ""; position: absolute; inset-block-start: 0; inset-inline: var(--ds-space-md); block-size: var(--ds-stroke-thick); background: var(--mark); border-radius: var(--ds-tabBar-radius); }
 .ds-tabBar-item:not([aria-current]) .ds-glyph-fill { display: none; }
 .ds-tabBar-icon { position: relative; display: inline-flex; }
+/* README, "What stands on it": on glass a wash is all that shows the current item here, so a line under its glyph says it too. */
+.ds-glass.ds-tabBar[data-labels="none"]:is([data-set-indicator="none"], [data-set-indicator="pill"]:not([data-set-selected-color="accent"])) > [aria-current] > .ds-tabBar-icon:not(:has(> .ds-glyph > :is(.ds-glyph-fill, .ds-glyph-onGlass)))::after { content: ""; position: absolute; inset-block-start: calc(100% + var(--ds-space-xxs)); inset-inline-start: calc((100% - var(--ds-size-iconSm)) / 2); inline-size: var(--ds-size-iconSm); block-size: var(--ds-stroke-thick); border-radius: var(--ds-radius-full); background: var(--ds-color-text); }
 .ds-tabBar-label { max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ds-tabBar[data-labels="none"] .ds-tabBar-label, .ds-tabBar[data-labels="selected"] > :not([aria-current]) .ds-tabBar-label { display: none; }
 /* A label did not fit, so only the selected item has one, in all the width the others leave. */

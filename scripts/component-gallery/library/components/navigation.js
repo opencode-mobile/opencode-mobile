@@ -3,6 +3,10 @@
   const { define, esc, parts, components, focus: { controls } } = window.DSLibrary;
   const { uid, optional, frame, rove, meet, foldTitle } = parts;
 
+  /** The colour role behind the words of a bar's `fill`, and what turns `primary` as the ink of its selected item into one that can be read. */
+  const BAR_FILL = { surface: "surface", bg: "bg", bgSubtle: "bgSubtle", fade: "bgSubtle" };
+  const barInk = (ctx, s) => ctx.primaryInk(s.selectedColor, 4.5, [BAR_FILL[s.fill]], { neutral: s.indicator === "pill" });
+
   /** An action with a look that the style has is drawn as that look and its own emphasis say, and not as the bar's actions are. */
   const ownLook = (ctx, a) => !!a.look && ctx.hasLook("iconButton", a.look);
   const iconButton = (ctx, a, emphasis = "tertiary", more = {}) => ctx.render("iconButton", { ...more, emphasis: a.emphasis ?? emphasis, size: "compact", glyph: a.glyph, accessibilityLabel: a.label, look: a.look, badge: a.badge === true ? { kind: "dot" } : a.badge, badgePlace: a.badgePlace ?? "top", state: a.state ?? (a.disabled ? "disabled" : "enabled") });
@@ -176,7 +180,7 @@
         const { current, state } = itemState(p, i);
         return `<button type="button" ${ctx.look({ class: "ds-tabBar-item", press: true })}${itemAttrs(state)}${current ? ' aria-current="page"' : ""} aria-label="${esc(item.label)}${item.badge ? `, ${item.badge === true ? "" : `${esc(item.badge)} `}new` : ""}"><span class="ds-tabBar-icon">${ctx.icon(item.glyph, s.glyphSize === "iconLg" ? "large" : "medium", s.indicator === "none" && s.selectedGlyph === "outline" ? "onGlass" : s.selectedGlyph)}${item.badge ? `<span class="ds-tabBar-badge">${badge(item.badge)}</span>` : ""}</span><span ${ctx.look({ class: "ds-tabBar-label", text: current || s.restText === "same" ? s.text : s.restText })}${s.restWeight === "regular" ? ` data-words="${esc(item.label)}"` : ""}>${esc(item.label)}</span></button>`;
       });
-      return `<nav ${ctx.attrs("tabBar", container(p), { fill: s.fill === "surface" ? "surface" : "bg", stroke: fades ? "none" : s.stroke, radius: floating ? s.radius : "none", elevation: fades ? "none" : s.elevation, glass: ctx.glass("tabBar") })} aria-label="Main">${items.join("")}</nav>`;
+      return `<nav ${ctx.attrs("tabBar", container(p), { fill: s.fill === "surface" ? "surface" : "bg", stroke: fades ? "none" : s.stroke, radius: floating ? s.radius : "none", elevation: fades ? "none" : s.elevation, glass: ctx.glass("tabBar") })}${barInk(ctx, s)}${ctx.primaryInk(s.selectedGlyphColor, 3, [BAR_FILL[s.fill]], { name: "glyph" })} aria-label="Main">${items.join("")}</nav>`;
     },
     attach(el) {
       el.querySelectorAll(".ds-tabBar-item").forEach((item, i) => item.addEventListener("click", () => { if (asked(item)) this.keep.write(el, i); }));
@@ -215,7 +219,7 @@
     }).join("");
   };
   /** The words the CSS of an item reads. */
-  const railData = (ctx) => { const s = ctx.settings("navigationRail"); return ["indicator", "barColor", "restColor", "selectedColor"].map((key) => ` data-rail-${key.toLowerCase()}="${s[key]}"`).join(""); };
+  const railData = (ctx) => { const s = ctx.settings("navigationRail"); return ["indicator", "barColor", "restColor", "selectedColor"].map((key) => ` data-rail-${key.toLowerCase()}="${s[key]}"`).join("") + barInk(ctx, s); };
   const choose = (el, item) => el.querySelectorAll(".ds-rail-item").forEach((x) => { if (x === item) x.setAttribute("aria-current", "page"); else x.removeAttribute("aria-current"); });
   /** In units. An item's words get more room as the text grows, up to a point. */
   const RAIL = "--compact:clamp(80px, 5rem * var(--ds-text-scale, 1), 128px);--expanded:clamp(280px, 17.5rem * var(--ds-text-scale, 1), 360px)";
@@ -442,7 +446,7 @@
         return `<button type="button" role="tab" id="${id}-tab-${i}" ${ctx.look({ class: "ds-tabs-item", text: s.text, press: true })}${itemAttrs(state)} aria-selected="${current}" tabindex="${current ? 0 : -1}"${item.panel ? ` aria-controls="${id}-panel-${i}"` : ""}><span>${esc(item.label)}</span>${item.trailingIcon ? `<span class="ds-tabs-mark">${ctx.icon(item.trailingIcon, "small")}</span>` : ""}</button>`;
       });
       const panels = items.map((item, i) => (item.panel ? `<div role="tabpanel" id="${id}-panel-${i}" aria-labelledby="${id}-tab-${i}" tabindex="0"${itemState(p, i).current ? "" : " hidden"}>${ctx.render("text", { role: "body", text: item.panel })}</div>` : ""));
-      return `<div ${ctx.attrs("tabs", container(p))}><div class="ds-tabs-list" role="tablist" aria-label="${esc(p.accessibilityLabel)}">${tabs.join("")}</div>${panels.join("")}</div>`;
+      return `<div ${ctx.attrs("tabs", container(p))}${ctx.primaryInk(ctx.settings("tabs").selectedColor, 4.5, undefined, { neutral: ctx.settings("tabs").indicator === "pill" })}><div class="ds-tabs-list" role="tablist" aria-label="${esc(p.accessibilityLabel)}">${tabs.join("")}</div>${panels.join("")}</div>`;
     },
     attach(el) {
       const tabs = [...el.querySelectorAll('[role="tab"]')];

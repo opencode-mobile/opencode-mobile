@@ -667,7 +667,7 @@
         + `<template><div class="ds-date-wheels">${(yearFirst(p.locale) ? choices.reverse() : choices).join("")}</div></template></div></div>`;
       const steps = Array.from({ length: Math.floor(60 / p.minuteStep) }, (_, i) => two(i * p.minuteStep));
       const time = ["time", "dateTime"].includes(p.kind) ? `<div class="ds-date-time" dir="ltr">${wheel("hour", say.hours, Array.from({ length: twelve ? 12 : 24 }, (_, i) => (twelve ? String(i || 12) : two(i))), twelve ? hour % 12 : hour)}${wheel("minute", say.minutes, steps, Math.min(steps.length - 1, Math.round(minute / p.minuteStep)))}${twelve ? wheel("half", say.half, [HOURS.morning, HOURS.evening], hour < 12 ? 0 : 1) : ""}</div>` : "";
-      return `<div ${ctx.attrs("dateTimePicker", p)} data-now="${esc(JSON.stringify({ ...st, step: p.minuteStep, look, firstYear: yearsOf(p)[0] }))}">${calendar}${time}</div>`;
+      return `<div ${ctx.attrs("dateTimePicker", p)}${ctx.primaryInk(ctx.settings("dateTimePicker").color, 4.5, undefined, { neutral: true })} data-now="${esc(JSON.stringify({ ...st, step: p.minuteStep, look, firstYear: yearsOf(p)[0] }))}">${calendar}${time}</div>`;
     },
     attach(el) {
       const st = JSON.parse(el.dataset.now), grid = el.querySelector(".ds-date-grid"), title = el.querySelector(".ds-date-title"), said = el.querySelector(".ds-date-said"), opener = el.querySelector(".ds-date-choose");

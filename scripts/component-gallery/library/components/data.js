@@ -414,7 +414,7 @@
       if (p.state === "working" && p.kind !== "reply") return components.get("chatMessage").render({ ...p, kind: "reply" }, ctx); // Only an answer is waited for.
       const s = ctx.settings("chatMessage"), reply = p.kind === "reply", failed = p.state === "failed", working = p.state === "working";
       const m = [p.text, p.document, p.content, p.attachments?.length, p.status, p.sender].some(Boolean) ? p : { ...p, ...HELLO, status: { sending: "Sending", failed: "Not sent", working: "Reading three files" }[p.state] };
-      const starts = p.group === "first" || p.group === "single", ends = p.group === "last" || p.group === "single" || failed;
+      const single = reply || p.group === "single", starts = single || p.group === "first", ends = single || p.group === "last" || failed; // An answer is always single.
       const fill = reply ? undefined : p.kind === "sent" ? s.sentFill : s.receivedFill, solid = { accent: "accent", primary: "neutral" }[fill];
       const part = (name, html, look = {}) => (html ? `<div ${ctx.look({ class: `ds-chatMessage-${name}`, ...look })}>${html}</div>` : "");
       const said = m.document ? ctx.withSettings("renderedMarkdown", { text: s.text }).render("renderedMarkdown", { document: m.document }) : part("text", esc(m.text)).replace("<div", /\p{L}/u.test(m.text) ? '<div dir="auto"' : "<div"); // Without a letter it has no direction of its own.
@@ -453,16 +453,18 @@
 
   /* ---------- Chat Thread ---------- */
   /** The items of a thread with the place each message has in its group. `at` is when it was written, in milliseconds. */
-  const chatGroups = (items) => {
+  const chatGroups = (given) => {
+    const items = given.map((x) => (x.kind && x.state === "working" ? { ...x, kind: "reply" } : x)); // It is drawn as one.
     const joins = (a, b) => Boolean(a?.kind && b?.kind) && a.kind === b.kind && a.kind !== "reply" && (a.sender ?? "") === (b.sender ?? "") && !(Math.abs(b.at - a.at) > GROUP_TIME);
     let avatar;
     return items.map((x, i) => {
       if (!x.kind) return x;
-      const before = joins(items[i - 1], x), after = joins(x, items[i + 1]), group = x.group ?? (before ? (after ? "middle" : "last") : after ? "first" : "single");
+      const before = joins(items[i - 1], x), after = joins(x, items[i + 1]), group = x.kind === "reply" ? "single" : x.group ?? (before ? (after ? "middle" : "last") : after ? "first" : "single");
       avatar = x.avatar ?? (before ? avatar : undefined);
       return { ...x, avatar, group };
     });
   };
+  const known = (items) => items.map((x, i) => ({ id: `message-${i}`, ...x }));
   const TALK = () => [
     { date: "Yesterday" },
     { kind: "sent", text: "Which walks are open in winter?", time: "18:02" },
@@ -480,16 +482,16 @@
     extra: [
       { title: "newBelow", items: [{ label: "", props: { state: "newBelow", boxed: true } }] },
       { title: "few messages", items: [{ label: "bottom", props: { boxed: true, items: [{ date: "Today" }, { kind: "sent", text: "Is anyone up?", time: "6:12" }] } }] },
-      { title: "earlier", items: [{ label: "a button", props: { start: "top", earlier: "Show earlier messages", items: three("sent") } }, { label: "loading", props: { start: "top", state: "loadingEarlier", items: three("sent") } }] },
+      { title: "earlier", items: [{ label: "a button", props: { start: "top", earlier: "Show earlier messages", items: known(three("sent")) } }, { label: "loading", props: { start: "top", state: "loadingEarlier", items: known(three("sent")) } }] },
     ],
     settings: [{ key: "dateLine", props: { start: "top" } }, { key: "gap", values: ["md", "xl"], props: { start: "top" } }, { key: "groupGap", values: ["xxs", "sm"], props: { start: "top", items: three("sent") } }],
-    // `items` are Chat Message props, { date } for a date line or { content } for other HTML. An `id` keeps the reader's place when messages come above.
+    // `items` are Chat Message props, { date } for a date line or { content } for other HTML. An `id` keeps the reader's place when messages come above, and tells those from new ones: a thread that can change needs them.
     // `start: "bottom"` fills its parent and scrolls by itself. `earlier` is the label of the button that asks for more. `boxed` is the specimen's room.
     render(p, ctx) {
       const s = ctx.settings("chatThread"), items = chatGroups(p.items ?? TALK());
       const rule = s.dateLine === "rule" ? ctx.render("divider") : "";
       const date = (words) => `<div class="ds-chatThread-date">${rule}<span role="heading" aria-level="2" ${ctx.look({ class: "ds-chatThread-day", text: s.dateText, ...(s.dateLine === "pill" ? { fill: "neutral", radius: "full" } : {}) })}>${esc(words)}</span>${rule}</div>`;
-      const item = (x, i) => `<div class="ds-chatThread-item" role="listitem" data-key="${esc(x.id ?? i)}"${["middle", "last"].includes(x.group) && items[i - 1]?.kind ? " data-joined" : ""}>${x.date ? date(x.date) : x.kind ? ctx.render("chatMessage", x) : x.content}</div>`;
+      const item = (x, i) => `<div class="ds-chatThread-item" role="listitem" data-key="${esc(x.id ?? i)}"${x.id === undefined ? "" : " data-known"}${x.date ? " data-date" : ""}${["middle", "last"].includes(x.group) && items[i - 1]?.kind ? " data-joined" : ""}>${x.date ? date(x.date) : x.kind ? ctx.render("chatMessage", x) : x.content}</div>`;
       const more = p.state === "loadingEarlier" ? ctx.render("spinner", { size: "medium", accessibilityLabel: "Loading earlier messages" }) : p.earlier ? ctx.render("button", { emphasis: "tertiary", size: "compact", label: p.earlier }) : "";
       const list = `<div class="ds-chatThread-list" role="list" aria-label="${esc(p.accessibilityLabel)}"${p.start === "bottom" ? ' tabindex="0"' : ""}>${more ? `<div class="ds-chatThread-more" role="listitem">${more}</div>` : ""}${items.map(item).join("")}</div>`;
       const below = p.start === "bottom" ? `<div class="ds-chatThread-below">${ctx.render("fab", { size: "small", glyph: "arrowDown", labelContent: p.newLabel })}</div>` : "";
@@ -497,8 +499,47 @@
       return p.boxed || (p.start === "bottom" && !p.items) ? `<div class="ds-chatThread-box">${thread}</div>` : thread;
     },
     attach(el) {
-      if (el.dataset.start !== "bottom") return;
-      const list = el.querySelector(":scope > .ds-chatThread-list"), button = el.querySelector(":scope > .ds-chatThread-below > button"), reach = parseFloat(getComputedStyle(el).getPropertyValue("--ds-size-touch"));
+      const list = el.querySelector(":scope > .ds-chatThread-list"), said = el.querySelector(":scope > .ds-chatThread-said");
+      const rows = () => [...list.children].filter((x) => x.dataset.key && !("date" in x.dataset)), isWorking = (x) => !!x.querySelector(".ds-chatMessage-working"), keys = (items) => items.map((x) => x.dataset.key);
+
+      /* What is announced: README, "New messages are announced politely". */
+      let waiting = [], known, isLoading = el.dataset.state === "loadingEarlier";
+      const now = () => { const all = rows(); return { keys: keys(all), working: keys(all.filter(isWorking)), isLoading }; };
+      /** The rows that came after the last one of `was`. */
+      const fresh = (was, all) => {
+        if (!was.keys.length) return was.isLoading ? [] : all;
+        const had = new Set(was.keys), last = all.findLastIndex((x) => had.has(x.dataset.key));
+        return last < 0 ? [] : all.slice(last + 1); // With nothing left of what was there it is another thread.
+      };
+      const speak = () => requestAnimationFrame(() => {
+        if (!waiting.length || !el.isConnected) return;
+        said.replaceChildren(...waiting.flatMap((words) => [Object.assign(document.createElement("span"), { textContent: words }), " "]));
+        waiting = [];
+      });
+      /** Says what is whole now and was not in `was`, in the thread's order. */
+      const tell = (was) => {
+        const all = rows(), isNew = new Set(fresh(was, all)), had = new Set(was.working);
+        const whole = all.filter((x) => (isNew.has(x) || had.has(x.dataset.key)) && !isWorking(x));
+        known = now();
+        waiting.push(...whole.map((x) => (x.querySelector(".ds-chatMessage-heard, .ds-renderedMarkdown") ?? x).textContent.trim()));
+        if (waiting.length) speak();
+      };
+      known = now();
+      new MutationObserver(() => tell(known)).observe(list, { childList: true, subtree: true });
+
+      const place = el.dataset.start === "bottom" ? this.follow(el, list) : undefined;
+      el.thread = {
+        read: () => ({ ...known, waiting, count: rows().length, ...place?.read(rows()) }),
+        write: (was) => {
+          place?.write(was, rows(), fresh(was, rows()).length > 0);
+          waiting = [...was.waiting];
+          tell(was);
+        },
+      };
+    },
+    /** Of a thread that scrolls by itself: it stays at its end while the person is there, and else keeps what they read in its place. */
+    follow(el, list) {
+      const button = el.querySelector(":scope > .ds-chatThread-below > button"), reach = parseFloat(getComputedStyle(el).getPropertyValue("--ds-size-touch"));
       const left = () => list.scrollHeight - list.clientHeight - list.scrollTop, end = (behavior = "instant") => list.scrollTo({ top: list.scrollHeight, behavior });
       let near = el.dataset.state !== "newBelow";
       const news = (on) => {
@@ -518,16 +559,16 @@
         for (const x of added) sizes.observe(x);
         if (added.includes(list.lastElementChild)) { if (near) end(); else news(true); }
       }).observe(list, { childList: true });
-      el.thread = {
-        read: () => { const top = list.getBoundingClientRect().top, first = [...list.children].find((x) => x.dataset.key && x.getBoundingClientRect().bottom > top), all = [...list.querySelectorAll("[data-key]")]; return { near, news: el.dataset.state === "newBelow", key: first?.dataset.key, by: first ? first.getBoundingClientRect().top - top : 0, last: all.at(-1)?.dataset.key, busy: Boolean(list.querySelector(".ds-chatMessage-working")) }; },
-        write: (was) => {
-          const all = [...list.querySelectorAll("[data-key]")], fresh = all.slice(all.findIndex((x) => x.dataset.key === was.last) + 1), busy = list.querySelector(".ds-chatMessage-working"), first = all.find((x) => x.dataset.key === was.key);
+      const under = (x) => x.getBoundingClientRect().top - list.getBoundingClientRect().top;
+      return {
+        // Where each row stood that shows, the first one first: that one may be gone.
+        read: (rows) => ({ near, news: el.dataset.state === "newBelow", spots: rows.filter((x) => under(x) < list.clientHeight && under(x) + x.offsetHeight > 0).map((x) => ({ key: x.dataset.key, isKnown: "known" in x.dataset, by: under(x) })) }),
+        write: (was, rows, hasNew) => {
           near = was.near;
-          if (near) end(); else if (first) list.scrollTop += first.getBoundingClientRect().top - list.getBoundingClientRect().top - was.by;
-          news(!near && (was.news || fresh.length > 0));
-          // A new message is heard once, when it is whole. So is an answer that has just been finished.
-          const whole = fresh.length ? fresh.at(-1) : was.busy && !busy ? all.at(-1) : undefined, heard = whole && !whole.querySelector(".ds-chatMessage-working") && (whole.querySelector(".ds-chatMessage-heard, .ds-renderedMarkdown") ?? whole);
-          if (heard) requestAnimationFrame(() => { el.querySelector(":scope > .ds-chatThread-said").textContent = heard.textContent; });
+          // Without an id a number says which message it is only while there are as many.
+          const spot = was.spots.find((s) => (s.isKnown || rows.length === was.count) && rows.some((x) => x.dataset.key === s.key));
+          if (near) end(); else if (spot) list.scrollTop += under(rows.find((x) => x.dataset.key === spot.key)) - spot.by;
+          news(!near && (was.news || hasNew));
         },
       };
     },

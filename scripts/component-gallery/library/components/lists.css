@@ -73,7 +73,7 @@
 .ds-listItem[data-trailing="chevron"][data-set-chevron-color="accent"] .ds-listItem-trailing { color: var(--ds-ink-accentText); }
 /* A tone. A row with a fill for selected has the colour of the fill. On glass only the glyph of a danger row stays red. */
 .ds-listItem[data-tone="muted"] { --tone: var(--ds-ink-textMuted); --tone-glyph: var(--ds-ink-textMuted); }
-.ds-listItem[data-tone="faint"] { --tone: var(--ds-ink-textFaint); --tone-glyph: var(--ds-ink-textFaint); }
+.ds-listItem[data-tone="faint"] { --tone: var(--ds-ink-textMuted); --tone-glyph: var(--ds-ink-textFaint); }
 .ds-listItem[data-tone="link"] { --tone: var(--ds-ink-link); --tone-glyph: var(--ds-ink-link); }
 .ds-listItem[data-tone="accent"] { --tone: var(--ds-ink-accentText); --tone-glyph: var(--ds-ink-accentText); }
 .ds-listItem[data-tone="danger"] { --tone: var(--ds-ink-dangerText); --tone-glyph: var(--ds-color-dangerText); }

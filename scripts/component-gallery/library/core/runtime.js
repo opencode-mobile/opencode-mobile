@@ -312,6 +312,17 @@
       return `${look({ ground: GROUND_COMPONENTS.has(id), ...options, vars, class: `ds-${id} ${options.class ?? ""}`.trim() })} ${Object.entries(data).map(([k, v]) => `${k}="${esc(v)}"`).join(" ")}`;
     }
 
+    const EVERY_GROUND = ["bg", "bgSubtle", "bgDeep", "surface", "surfaceRaised", "surfaceSunken"];
+    /**
+     * The attribute that turns `primary` as ink into accentText where it cannot be read at `least`: README, "Contrast". `fills` are the colour roles it
+     * stands on, every ground unless given, laid over `bg`, with `neutral` also a neutral fill on each. Nothing when a setting asks for another colour.
+     */
+    const primaryInk = (asked, least, fills = EVERY_GROUND, { neutral = false, name = "ink" } = {}) => {
+      if (asked !== "primary") return "";
+      const grounds = fills.map((role) => over(colors[role], colors.bg)), all = neutral ? [...grounds, ...grounds.map((ground) => over(colors.surfaceSunken, ground))] : grounds;
+      return all.every((ground) => window.DSLibrary.contrast(over(colors.primary, ground), ground) >= least) ? "" : ` data-primary-${name}="accent"`;
+    };
+
     /** A bare glyph in the current text colour. `size` is mini, small, medium or large. `fill: "solid"` fills a glyph that can be solid, and `"onGlass"` one that is so only where glass takes the ink from a selected item. */
     function icon(id, size = "medium", fill = "outline") {
       const g = glyphs.get(id);
@@ -366,7 +377,7 @@
     const plain = () => (worn ? (bare ??= createContext({ ...same, worn: undefined })) : ctx);
 
     let vars;
-    const ctx = { style, theme, mode, colors, get vars() { return (vars ??= styleVars(style, colors)); }, hasLook, drawSelf: (def, props) => def.render(props, ctx), settings, materialOf, refusesGlass, glass, on, look, attrs, icon, draw, render, tinted, dot, stack, scope, withSettings, inMode };
+    const ctx = { style, theme, mode, colors, get vars() { return (vars ??= styleVars(style, colors)); }, hasLook, drawSelf: (def, props) => def.render(props, ctx), settings, materialOf, refusesGlass, glass, on, look, attrs, icon, draw, render, tinted, dot, stack, scope, withSettings, inMode, primaryInk };
     return ctx;
   }
 

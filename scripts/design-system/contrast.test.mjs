@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { GLASS, STRENGTH, WASH, contrast, contrastOnGlass, edgelessButton, faintLines, faintWords, refusedGlass, stackOf, unreadableGlass, washOver, wordOnStack } from "./contrast.mjs";
+import { GLASS, STRENGTH, WASH, contrast, contrastOnGlass, edgelessButton, faintLines, faintPlaceholders, faintWords, refusedGlass, stackOf, unreadableGlass, washOver, wordOnStack } from "./contrast.mjs";
 
 const read = (path) => JSON.parse(readFileSync(new URL(`../../shared/design-system/${path}`, import.meta.url), "utf8"));
 const catalog = read("catalog.json"), byId = new Map(catalog.components.map((c) => [c.id, c]));
@@ -178,6 +178,32 @@ test("the faintest words are held at 3 : 1, and a style without the role is not 
   assert.ok(faintWords(style, lookup(style)).some((m) => m.includes("textFaint on surface is") && m.includes("under 3:1")));
   delete dark.textFaint;
   assert.ok(!faintWords(style, lookup(style)).some((m) => m.includes("textFaint")));
+});
+
+test("a placeholder is held at 4.5 : 1 on the fill its field has, over every ground", () => {
+  const styles = catalog.styles ?? read("styles/manifest.json").styles;
+  for (const id of styles) assert.deepEqual(faintPlaceholders(styleOf(id), lookup(styleOf(id))), [], id);
+  const style = styleOf("linear"), dark = style.themes[0].dark;
+  dark.textMuted = dark.textFaint; // What it was drawn in: on a raised Surface that is 2.51.
+  const found = faintPlaceholders(style, lookup(style));
+  assert.ok(found.some((m) => m.startsWith("theme standard dark placeholder textMuted on surfaceSunken on surfaceRaised is 2.51:1") && m.includes("textInput") && m.includes("searchField, quiet")), found.join("\n"));
+  const reddit = styleOf("reddit");
+  reddit.themes[0].light.bgDeep = "#B0B8BC";
+  assert.deepEqual(faintPlaceholders(reddit, lookup(reddit)).filter((m) => m.includes("on bgDeep on")), []);
+  assert.ok(faintPlaceholders(reddit, lookup(reddit, { textInput: { fieldFill: "deep" } })).some((m) => m.includes("on bgDeep on bg is") && m.includes("fieldGroup")), "the fill of a look");
+  const spotify = styleOf("spotify");
+  spotify.themes[0].dark.textInverse = "#808080";
+  assert.ok(faintPlaceholders(spotify, lookup(spotify)).some((m) => m.includes("textInverse on surfaceInverse")), "an inverse Search Field");
+});
+
+test("on glass the line under a glyph reaches 3 : 1 on the wash and beside it", () => {
+  for (const id of read("styles/manifest.json").styles) {
+    const style = styleOf(id), refused = refusedGlass([style], catalog);
+    for (const theme of style.themes) for (const mode of ["light", "dark"]) for (const fill of ["surface", "bg"]) for (const [platform, strength] of Object.entries(STRENGTH)) {
+      if (refused[id]?.[theme.id]?.[mode]?.tabBar?.includes(platform)) continue;
+      for (const wash of [0, WASH["what is selected, or pressed"]]) { const ratio = contrastOnGlass(theme[mode], fill, strength.glyphs, wash); assert.ok(ratio >= 3, `${id} ${theme.id} ${mode} ${platform} ${fill} at ${wash}: ${ratio}`); }
+    }
+  }
 });
 
 test("a filled dot of a Code Input is held at 3 : 1 as a mark", () => {

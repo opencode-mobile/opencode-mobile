@@ -7,7 +7,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 import { screenErrors } from "./screens.mjs";
-import { FAINTEST, FALLBACK, GLASS, TEXT_FALLBACK, contrast, edgelessButton, faintLines, faintWords, refusedGlass, shown, unreadableGlass } from "./contrast.mjs";
+import { FAINTEST, FALLBACK, GLASS, TEXT_FALLBACK, contrast, edgelessButton, faintLines, faintPlaceholders, faintWords, refusedGlass, shown, unreadableGlass } from "./contrast.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const source = join(root, "shared", "design-system");
@@ -68,11 +68,6 @@ const PRESS = ["overlay", "scale", "sink"];
 const LOOK = /^[a-z][a-zA-Z]*$/;
 const COLOR = /^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
 
-/** What a field's `field` setting fills it with. The placeholder on it is `textFaint` in a theme that has one, which contrast.mjs holds, otherwise `textMuted`, or on `inverse` a faded `textInverse`. */
-const FIELD_FILL = { outlined: "surface", filled: "surfaceSunken", underlined: "bg", inverse: "surfaceInverse" };
-const FIELDS = ["textInput", "textArea", "searchField", "select"];
-const INVERSE_PLACEHOLDER = 0.7;
-const PLACEHOLDER_FAIL = 4.5;
 /** An `inverse` switch thumb must differ at least this much from each track it sits on. */
 const THUMB_FAIL = 1.5;
 
@@ -209,13 +204,12 @@ function check() {
         if (sound) looks.push({ component, name, values });
       }
     }
-    // A placeholder has to be read on the fill its own field draws on.
     /** A setting of the style, looked up through `extends`, or its default. */
     const styled = (id, key) => {
       for (let c = byId.get(id); c; c = byId.get(c.extends)) if (style.components?.[c.id]?.[key] !== undefined) return style.components[c.id][key];
       return settingsOf(id)[key].default;
     };
-    const faint = new Set([...faintWords(style, styled), ...faintLines(style, styled)]);
+    const faint = new Set([...faintWords(style, styled), ...faintLines(style, styled), ...faintPlaceholders(style, styled)]);
     faint.forEach(at);
     edgelessButton(style, styled).forEach(at);
     // Glass. The settings it depends on must allow it, and it must be readable over anything on every platform.
@@ -228,24 +222,8 @@ function check() {
     // A look is held to all that the style itself is, as if the style set its values.
     for (const { component, name, values } of looks) {
       const inLook = (other, key) => (other === component && key in values ? values[key] : styled(other, key));
-      for (const message of [...faintWords(style, inLook), ...faintLines(style, inLook)]) if (!faint.has(message)) at(`${component} look ${name}: ${message}`);
+      for (const message of [...faintWords(style, inLook), ...faintLines(style, inLook), ...faintPlaceholders(style, inLook)]) if (!faint.has(message)) at(`${component} look ${name}: ${message}`);
       for (const message of glassErrors(component, inLook)) at(`${component} look ${name}: ${message}`);
-    }
-    for (const theme of style.themes ?? []) {
-      for (const mode of ["light", "dark"]) {
-        const failed = new Map();
-        for (const field of FIELDS) {
-          const kind = styled(field, "field"), fill = FIELD_FILL[kind], [role, opacity] = kind === "inverse" ? ["textInverse", INVERSE_PLACEHOLDER] : ["textMuted", 1];
-          if (role === "textMuted" && theme[mode]?.textFaint) continue;
-          if (![role, fill, "bg"].every((r) => COLOR.test(theme[mode]?.[r] ?? ""))) continue;
-          const ratio = contrast(theme[mode], role, fill, opacity);
-          if (ratio < PLACEHOLDER_FAIL) {
-            const what = `${role}${opacity < 1 ? ` at ${opacity}` : ""} on ${fill} is ${shown(ratio)}:1`;
-            failed.set(what, [...(failed.get(what) ?? []), field]);
-          }
-        }
-        for (const [what, fields] of failed) at(`theme ${theme.id} ${mode} placeholder ${what} in ${fields.join(", ")}, under ${PLACEHOLDER_FAIL}:1`);
-      }
     }
     // An `inverse` switch thumb is `surfaceInverse` on and off, so it has to stand out from both tracks.
     if (style.components?.switch?.thumbColor === "inverse") {
