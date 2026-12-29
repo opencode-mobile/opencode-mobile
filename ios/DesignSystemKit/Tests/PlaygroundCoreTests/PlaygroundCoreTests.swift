@@ -535,3 +535,28 @@ struct ScreenContentTests {
         #expect(missing.reason.hasPrefix("The samples cannot be read"))
     }
 }
+
+@MainActor
+struct ScrollOnceTests {
+    /// One scroll for each part, inside the layout that moved them, hung pages of the playground when a phone was turned.
+    @Test func aPageMovesOnceForAllItsParts() async {
+        let once = ScrollOnce()
+        var now: CGFloat = 100, wanted: CGFloat? = 0, scrolls: [CGFloat] = []
+        func layOut(_ places: [CGFloat?]) async {
+            for place in places {
+                wanted = place
+                once.ask { wanted.map { (now, $0) } } scroll: { scrolls.append($0); now = $0 }
+            }
+            #expect(!scrolls.contains { $0 == places.last }, "not inside the layout")
+            for _ in 0 ..< 5 { await Task.yield() }
+        }
+        await layOut((1 ... 60).map { 100 + CGFloat($0) })
+        #expect(scrolls == [160], "to where the last part says")
+        await layOut([170, 180])
+        #expect(scrolls == [160, 180], "and again after another layout")
+        scrolls = []
+        await layOut([300, 180.2])
+        await layOut([nil])
+        #expect(scrolls.isEmpty, "nothing to move")
+    }
+}

@@ -24,6 +24,7 @@ final class PageScroller {
     /// The place the person has scrolled to and the layout it was in, once that has changed.
     @ObservationIgnored private var before: (offset: CGFloat, tops: [String: CGFloat])?
     @ObservationIgnored private var release: Task<Void, Never>?
+    @ObservationIgnored private let once = ScrollOnce()
     @ObservationIgnored private var windowWidth: CGFloat?
     @ObservationIgnored private var pageWidth: CGFloat?
 
@@ -73,8 +74,10 @@ final class PageScroller {
         pageWidth = width
         tops[part] = top
         read()
-        guard release != nil, let before else { return }
-        position.scrollTo(y: ScrollKeeper.offset(before.offset, from: before.tops, to: tops))
+        guard release != nil, before != nil else { return }
+        once.ask { [self] in
+            before.map { (offset, ScrollKeeper.offset($0.offset, from: $0.tops, to: tops)) }
+        } scroll: { [self] in position.scrollTo(y: $0) }
     }
 
     func removed(_ part: String) { tops[part] = nil }
