@@ -2,6 +2,7 @@ package dev.opencode.designsystem.playground
 
 import android.content.Context
 import androidx.compose.runtime.Immutable
+import dev.opencode.designsystem.playground.screens.SampleScreens
 import dev.opencode.designsystem.spec.DSLibrary
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -16,7 +17,9 @@ internal class ScreenSpec(
     /** Whether it has a second form for a wide window. The others are drawn as wide as a phone in any window. */
     val wide: Boolean = false,
     val webOnly: Boolean = false,
-)
+) {
+    fun drawnHere() = ScreenSpec(id, title, group, wide)
+}
 
 /** The screens of one app: the invented one's, or those that follow the app of a style. [id] is [GENERIC] or the style's. */
 @Immutable
@@ -75,7 +78,11 @@ internal class ScreenFile(
         fun parse(
             text: String,
             library: DSLibrary,
-        ): ScreenFile = ScreenFile(json.decodeFromString<Listed>(text).screens, library)
+        ): ScreenFile {
+            // A screen marked for the web only that is drawn here all the same is one of ours: the file is for every app, and waits for both.
+            val ours = SampleScreens.map { it.id }.toSet()
+            return ScreenFile(json.decodeFromString<Listed>(text).screens.map { if (it.id in ours) it.drawnHere() else it }, library)
+        }
     }
 
     @Serializable

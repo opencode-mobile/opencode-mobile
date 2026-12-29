@@ -54,7 +54,7 @@ class SampleScreen(
     val content: @Composable (SampleScreenPlace) -> Unit,
 )
 
-/** Add a sample screen here; keep each one's code in its own file in this folder. */
+/** Add a sample screen here, or in the list of its app; keep the code in files of its own in this folder. */
 val SampleScreens: List<SampleScreen> =
     listOf(
         SampleScreen("signIn", "A form with an error, a notice and two ways in") { SignInScreen() },
@@ -112,7 +112,7 @@ val SampleScreens: List<SampleScreen> =
         SampleScreen("refWiseInterest", "Made for Wise, light: an amount over a chart of months") {
             RefWiseInterestScreen(it)
         },
-    )
+    ) + linearScreens + spotifyScreens + boltScreens + tradeRepublicScreens + wiseScreens + redditScreens + zalandoScreens
 
 fun sampleScreen(id: String): SampleScreen? = SampleScreens.firstOrNull { it.id == id }
 

@@ -74,9 +74,9 @@ class ScreenGroupsTest {
 
     @Test
     fun `a screen for the web only opens its group`() {
-        val web = file.screens.first { it.webOnly }
-        val start = start(Left("wise"), "page" to "screen:${web.id}")
-        assertEquals(listOf("screens", web.group, "wise"), start.run { listOf(page, group, styleId) })
+        val file = ScreenFile(listOf(ScreenSpec("far", "Far", "bolt", webOnly = true)), library)
+        val start = playgroundStart(library, file, Left("wise"), bare = false, mapOf("page" to "screen:far")::get)
+        assertEquals(listOf("screens", "bolt", "wise"), start.run { listOf(page, group, styleId) })
     }
 
     @Test
