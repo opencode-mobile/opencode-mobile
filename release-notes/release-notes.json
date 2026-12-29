@@ -1,9 +1,260 @@
 {
   "releases": [
     {
+      "android": {
+        "version": "1.7.0",
+        "released": null
+      },
+      "ios": {
+        "version": "1.7.0",
+        "released": null
+      },
+      "items": [
+        {
+          "kind": "new",
+          "icon": "mic",
+          "title": "On-device dictation",
+          "body": "Download a speech model in Settings → Speech models and your speech is turned into text on your phone. Pick the suggested model for your language, or find more on Hugging Face. Needs iOS 18, or Android 8 on a 64-bit ARM phone.",
+          "prs": [
+            1356,
+            1361
+          ]
+        },
+        {
+          "kind": "new",
+          "icon": "list",
+          "title": "Minimal timeline",
+          "body": "A new Timeline Style that shows each run of steps as one quiet line, with the details a tap away. Pick it in Session Chat’s View options.",
+          "prs": [
+            1405,
+            1418
+          ]
+        },
+        {
+          "kind": "improved",
+          "icon": "mic",
+          "title": "New dictation card",
+          "body": "Send a dictation in one tap, or review it first and re-record or delete any part. Your draft shows in place, with the new words where they will land.",
+          "prs": [
+            1356,
+            1384,
+            1388,
+            1390,
+            1395
+          ]
+        },
+        {
+          "kind": "improved",
+          "icon": "chat",
+          "title": "Easier to read replies",
+          "body": "Clearer spacing and headings, code blocks with a language name and copy button, and proper nested lists, task lists and strikethrough.",
+          "prs": [
+            1400
+          ]
+        },
+        {
+          "kind": "improved",
+          "icon": "attach",
+          "title": "Many attachments",
+          "body": "Attachments stay on one row, so the text field and Send never leave the screen. Open Show all to see or remove them, and tap an image to view it full screen.",
+          "prs": [
+            1417
+          ]
+        },
+        {
+          "kind": "improved",
+          "icon": "server",
+          "title": "Adding a server",
+          "body": "Add server asks for one thing at a time: address, sign-in only if the server needs it, then name and icon. Errors show under the field that caused them, and slow servers get longer to answer.",
+          "prs": [
+            1352,
+            1380
+          ]
+        },
+        {
+          "kind": "improved",
+          "icon": "time",
+          "title": "Server health",
+          "body": "See what happened and when: failed checks, dropped connections and restarts in one list. Open any event for details, or copy a report with the server address hidden.",
+          "prs": [
+            1355,
+            1375,
+            1377
+          ]
+        },
+        {
+          "kind": "improved",
+          "icon": "git-branch",
+          "title": "Worktrees by project",
+          "body": "The Worktrees screen groups worktrees under their project, and you can create a new one right there.",
+          "prs": [
+            1354,
+            1378
+          ]
+        },
+        {
+          "kind": "improved",
+          "icon": "search",
+          "title": "Search sessions",
+          "body": "Search now opens All sessions with the field ready. Include archived adds archived sessions to the results on servers that support archiving.",
+          "prs": [
+            1340,
+            1414
+          ]
+        },
+        {
+          "kind": "improved",
+          "icon": "list",
+          "title": "Manage models",
+          "body": "Each provider shows a short list with a switch per model, and search looks through all of them, provider names included.",
+          "prs": [
+            1342,
+            1343,
+            1360
+          ]
+        },
+        {
+          "kind": "improved",
+          "icon": "sheet",
+          "title": "Calmer Home and server lists",
+          "body": "The top bar shows a status only when something is wrong. Servers and projects are simple lists with a check on the current one.",
+          "prs": [
+            1393,
+            1397,
+            1398,
+            1401,
+            1416
+          ]
+        },
+        {
+          "kind": "improved",
+          "icon": "note",
+          "title": "Link Cards",
+          "body": "Cards have readable names for any site and say what a GitHub link is, such as a repository, file or release.",
+          "prs": [
+            1421
+          ]
+        },
+        {
+          "kind": "improved",
+          "icon": "agent",
+          "title": "Agents at work",
+          "body": "Agents waiting on a background job count as running, and finished agents stay listed until the turn ends.",
+          "prs": [
+            1379,
+            1415
+          ]
+        },
+        {
+          "kind": "improved",
+          "icon": "chat",
+          "title": "Faster long sessions",
+          "body": "Long sessions take less work to open and stream, so scrolling stays smooth while text, thoughts and tool steps arrive.",
+          "prs": [
+            1305,
+            1306,
+            1308,
+            1314,
+            1316
+          ],
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "kind": "fixed",
+          "icon": "chat",
+          "title": "Jumping timeline",
+          "body": "Messages stay in place while a session opens, loads its history and streams.",
+          "prs": [
+            1370,
+            1385,
+            1404,
+            1419
+          ]
+        },
+        {
+          "kind": "fixed",
+          "icon": "chat",
+          "title": "Overlapping messages",
+          "body": "Messages no longer draw over each other or over the end of a long reply.",
+          "prs": [
+            1396,
+            1423
+          ],
+          "platforms": [
+            "ios"
+          ]
+        },
+        {
+          "kind": "fixed",
+          "icon": "fix",
+          "title": "Repeated errors",
+          "body": "The same error several times in a row shows once with a count. When a model hits its usage limit, the model button is marked so you know to pick another.",
+          "prs": [
+            1391
+          ]
+        },
+        {
+          "kind": "fixed",
+          "icon": "folder",
+          "title": "Missing project folders",
+          "body": "A project whose folder was moved or deleted on the server now says so, instead of failing to load models.",
+          "prs": [
+            1422
+          ]
+        },
+        {
+          "kind": "fixed",
+          "icon": "server",
+          "title": "Wrong status after a server switch",
+          "body": "Running sessions show Running right away instead of a brief Done.",
+          "prs": [
+            1394
+          ]
+        },
+        {
+          "kind": "fixed",
+          "icon": "sidebar",
+          "title": "iPad sidebar",
+          "body": "Session Chat stays at the newest message when you show or hide the sidebar.",
+          "prs": [
+            1381
+          ],
+          "platforms": [
+            "ios"
+          ]
+        },
+        {
+          "kind": "fixed",
+          "icon": "fix",
+          "title": "Crash on back gesture",
+          "body": "Fixed a crash when swiping back just as a screen closes.",
+          "prs": [
+            1365
+          ],
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "kind": "fixed",
+          "icon": "phone",
+          "title": "Two copies of Home",
+          "body": "Tapping the app icon after opening a notification returns to the running app instead of stacking a second one.",
+          "prs": [
+            1344
+          ],
+          "platforms": [
+            "android"
+          ]
+        }
+      ]
+    },
+    {
       "ios": {
         "version": "1.6.1",
-        "released": null
+        "released": "2026-12-17"
       },
       "items": [
         {
