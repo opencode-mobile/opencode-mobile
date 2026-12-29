@@ -373,7 +373,7 @@ private fun Words(
                             .getStringAnnotations(CODE, 0, drawn.layoutInput.text.length)
                             .flatMap { drawn.lineBoxes(TextRange(it.start, it.end)) }
                             .forEach { line ->
-                                val box = Rect(line.left - pad.toPx() / 2, line.top, line.right + pad.toPx() / 2, line.bottom)
+                                val box = Rect(line.left - pad.toPx(), line.top, line.right + pad.toPx(), line.bottom)
                                 val round = CornerRadius(corner.toPx())
                                 if (code == "tonal") {
                                     drawRoundRect(sunken, box.topLeft, box.size, round)
@@ -466,7 +466,8 @@ private fun inlineLooks(
                             type.text.fontSize.toPx()
                     }.em,
             ),
-        codeRoom = SpanStyle(letterSpacing = pad),
+        // The system puts half of it on each side of a letter.
+        codeRoom = SpanStyle(letterSpacing = pad * 2),
         link = TextLinkStyles(rest, focusedStyle = SpanStyle(background = FOCUSED), pressedStyle = held),
         muted = SpanStyle(color = own ?: inkOnGlass(colors.textMuted, DSMark.word)),
     )

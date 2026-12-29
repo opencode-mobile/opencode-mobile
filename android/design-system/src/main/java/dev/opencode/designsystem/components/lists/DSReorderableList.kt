@@ -493,7 +493,7 @@ private fun ReorderRow(
                     val outer = LocalDSThing.current
                     CompositionLocalProvider(
                         LocalDSBareRow provides true,
-                        LocalDSLiftedInk provides fill.content.takeIf { up },
+                        LocalDSLiftedInk provides fill.content.takeIf { up && style.option("liftFill") == "tonal" },
                         LocalDSThing provides DSThing(outer.actionsWith(actions)),
                     ) {
                         row.content()

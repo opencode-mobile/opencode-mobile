@@ -42,6 +42,7 @@ import dev.opencode.designsystem.components.overlays.DSInlineOverlays
 import dev.opencode.designsystem.components.primitives.DSAvatar
 import dev.opencode.designsystem.components.primitives.DSAvatarContent
 import dev.opencode.designsystem.components.primitives.DSIcon
+import dev.opencode.designsystem.components.primitives.DSIconSize
 import dev.opencode.designsystem.components.primitives.DSSamplePicture
 import dev.opencode.designsystem.draw.DSForcedState
 import dev.opencode.designsystem.draw.DSInteractionState
@@ -476,7 +477,9 @@ private fun LedSelects() =
     Block("leading") {
         SpecimenRow {
             Specimen("a picture, in a chip") { SampleSelect("Balcony", DSSelectShape.chip, leading = { SamplePerson() }) }
-            Specimen("a glyph, in a chip") { SampleSelect("Balcony", DSSelectShape.chip, leading = { DSIcon(DSGlyph.home) }) }
+            Specimen(
+                "a glyph, in a chip",
+            ) { SampleSelect("Balcony", DSSelectShape.chip, leading = { DSIcon(DSGlyph.home, size = DSIconSize.small) }) }
         }
         WideSpecimen("a picture, in a field") { SampleSelect("Balcony", leading = { SamplePerson() }) }
     }

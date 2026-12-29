@@ -478,9 +478,12 @@ class SettingLooksTest {
         val tonal = look("listItem", "iconContainer" to "tonal") { it.iconFill(null) }
         assertEquals(colors.surfaceSunken, tonal?.background)
         assertEquals(colors.text, tonal?.content)
-        val outline = look("listItem", "iconContainer" to "outline") { it.iconFill("bar") }
+        val outline = look("listItem", "iconContainer" to "outline") { it.iconFill(null) }
         assertEquals(DSFill(Color.Transparent, colors.text, colors.border, strokes.hairline), outline)
-        assertEquals(colors.onAccentSoft, look("listItem", "iconContainer" to "tonal") { it.iconFill("tonal") }?.content)
+        assertEquals(
+            colors.onAccentSoft,
+            look("listItem", "iconContainer" to "tonal") { it.iconFill(colors.onAccentSoft) }?.content,
+        )
     }
 
     @Test
@@ -640,7 +643,7 @@ class SettingLooksTest {
 
     @Test
     fun `a solid container is primary with its glyph on it, and only a ring takes the tone of its row`() {
-        val solid = look("listItem", "iconContainer" to "solid") { it.iconFill("tonal", colors.dangerText) }
+        val solid = look("listItem", "iconContainer" to "solid") { it.iconFill(colors.onAccentSoft, colors.dangerText) }
         assertEquals(colors.primary to colors.onPrimary, solid?.background to solid?.content)
         val ring = look("listItem", "iconContainer" to "outline") { it.iconFill(null, colors.dangerText, destructive = true) }
         assertEquals(colors.dangerText to true, ring?.content to ring?.destructive)

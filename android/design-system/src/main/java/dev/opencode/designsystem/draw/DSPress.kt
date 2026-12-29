@@ -76,9 +76,13 @@ internal class DSPress(
     val pressed: Boolean,
     val focused: Boolean,
     private val progress: State<Float>,
+    private val motion: State<Float> = progress,
 ) {
     /** 0 at rest, 1 fully pressed. Read it while drawing, not while composing. */
     val fraction: Float get() = progress.value
+
+    /** How far it has moved or shrunk. A thing that is only held while its menu is open keeps the tint and stands in its own place. */
+    val moved: Float get() = motion.value
 }
 
 @Composable
@@ -96,7 +100,8 @@ internal fun rememberDSPress(
     val pressed = enabled && (!busy && !loading && (touched || held) || forced == DSInteractionState.pressed)
     val focused = enabled && (hasFocus && keyboard || forced == DSInteractionState.focused)
     val progress = animateFloatAsState(if (pressed) 1f else 0f, DSTheme.motion.quickSpec(), label = "press")
-    return DSPress(interactions, enabled, busy, loading, pressed, focused, progress)
+    val moves = animateFloatAsState(if (pressed && !held) 1f else 0f, DSTheme.motion.quickSpec(), label = "press motion")
+    return DSPress(interactions, enabled, busy, loading, pressed, focused, progress, moves)
 }
 
 /**
@@ -180,7 +185,7 @@ internal fun Modifier.dsPressMotion(
         DSPressStyle.overlay -> this
         DSPressStyle.scale ->
             graphicsLayer {
-                scaleX = lerp(1f, pressScale, press.fraction)
+                scaleX = lerp(1f, pressScale, press.moved)
                 scaleY = scaleX
             }
         DSPressStyle.sink ->
@@ -188,8 +193,8 @@ internal fun Modifier.dsPressMotion(
                 this
             } else {
                 graphicsLayer {
-                    translationX = elevation.x.toPx() * press.fraction
-                    translationY = elevation.y.toPx() * press.fraction
+                    translationX = elevation.x.toPx() * press.moved
+                    translationY = elevation.y.toPx() * press.moved
                 }
             }
     }

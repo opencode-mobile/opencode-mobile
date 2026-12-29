@@ -54,7 +54,7 @@ internal fun Modifier.dsContainer(
     return dsShadow(
         elevation = elevation,
         shape = shape,
-        sunk = { if (sinks) press?.fraction ?: 0f else 0f },
+        sunk = { if (sinks) press?.moved ?: 0f else 0f },
     ).background(fill.overPage().background, shape)
         .drawWithCache {
             val outline = shape.createOutline(size, layoutDirection, this)

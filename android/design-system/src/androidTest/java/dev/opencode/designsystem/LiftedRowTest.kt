@@ -12,10 +12,14 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.opencode.designsystem.components.lists.DSListItem
+import dev.opencode.designsystem.components.lists.DSListItemLeading
+import dev.opencode.designsystem.components.lists.DSListItemLines
+import dev.opencode.designsystem.components.lists.DSListItemTrailing
 import dev.opencode.designsystem.components.lists.DSReorderableList
 import dev.opencode.designsystem.components.lists.DSReorderableListRow
 import dev.opencode.designsystem.components.lists.DSReorderableListWords
 import dev.opencode.designsystem.draw.dsFill
+import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.spec.DSLibrary
 import dev.opencode.designsystem.theme.DSTheme
 import org.junit.Assert.assertEquals
@@ -59,12 +63,25 @@ class LiftedRowTest {
     fun theWordsAndTheHandleOfATonalRowAreInTheColourOfItsFill() {
         var ink = Color.Unspecified
         var text = Color.Unspecified
+        var muted = Color.Unspecified
         rule.setContent {
             DSTheme(style) {
                 ink = dsFill("soft").content
                 text = DSTheme.colors.text
+                muted = DSTheme.colors.textMuted
                 DSReorderableList(
-                    listOf(DSReorderableListRow("Boathouse") { DSListItem("Boathouse") }),
+                    listOf(
+                        DSReorderableListRow("Boathouse") {
+                            DSListItem(
+                                "Boathouse",
+                                subtitle = "Twelve boats",
+                                lines = DSListItemLines.two,
+                                leading = DSListItemLeading.icon,
+                                trailing = DSListItemTrailing.chevron,
+                                leadingIcon = DSGlyph.home,
+                            )
+                        },
+                    ),
                     { _, _ -> },
                     "Places",
                     words,
@@ -79,5 +96,6 @@ class LiftedRowTest {
         assertNotEquals("the words", 0, pixels.count(ink, 0 until half))
         assertNotEquals("the handle", 0, pixels.count(ink, half until pixels.width))
         assertEquals("the usual colour", 0, pixels.count(text, 0 until pixels.width))
+        assertEquals("the quiet colour", 0, pixels.count(muted, 0 until pixels.width))
     }
 }

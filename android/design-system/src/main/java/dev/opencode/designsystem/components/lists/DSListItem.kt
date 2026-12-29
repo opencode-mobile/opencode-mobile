@@ -140,18 +140,20 @@ fun DSListItem(
     // The control dims itself, so the row dims only what is around it.
     val holdsControl = leading == DSListItemLeading.control || trailing == DSListItemTrailing.control
     val dimmed = Modifier.dsDisabled(!enabled && holdsControl)
-    val quiet = if (mark == "tonal") fill.content else DSTheme.colors.textMuted
+    // On a tonal fill, the row's own or that of a lifted one, everything is in the colour that belongs to it.
+    val onTonal = LocalDSLiftedInk.current ?: fill.content.takeIf { mark == "tonal" }
+    val quiet = onTonal ?: DSTheme.colors.textMuted
     val ink = tone.ink()
     val rowInk = ink.takeIf { toneOf != DSListItemToneOf.title }
-    val under = if (mark == "tonal") fill.content else ink?.takeIf { toneOf == DSListItemToneOf.whole } ?: quiet
-    val value = if (mark == "tonal") fill.content else rowInk ?: style.color("valueColor")
-    val chevron = if (mark == "tonal") fill.content else rowInk ?: style.glyphColor("chevronColor")
-    val glyph = if (mark == "tonal") fill.content else rowInk ?: style.glyphColor("leadingColor")
+    val under = onTonal ?: ink?.takeIf { toneOf == DSListItemToneOf.whole } ?: quiet
+    val value = onTonal ?: rowInk ?: style.color("valueColor")
+    val chevron = onTonal ?: rowInk ?: style.glyphColor("chevronColor")
+    val glyph = onTonal ?: rowInk ?: style.glyphColor("leadingColor")
     // On glass the glyph of a row that takes something away stays red beside its words.
     val redGlyph = tone == DSListItemTone.danger && rowInk != null
     // Content of the row's own, such as an Icon, is not quiet unless its tone says so.
-    val own = if (mark == "tonal") fill.content else DSTheme.colors.text
-    val ownGlyph = if (mark == "tonal") own else rowInk ?: own
+    val own = onTonal ?: DSTheme.colors.text
+    val ownGlyph = onTonal ?: rowInk ?: own
     val ownLeading = leadingContent != null && (leading != DSListItemLeading.icon || leadingIcon == null)
     val ownTrailing = trailingContent != null && trailing != DSListItemTrailing.value
     val state =
@@ -227,7 +229,7 @@ fun DSListItem(
                     when (leading) {
                         DSListItemLeading.none -> null
                         DSListItemLeading.icon ->
-                            leadingIcon?.let { { LeadingIcon(it, style, style.iconFill(mark, rowInk, redGlyph), solid = washed) } }
+                            leadingIcon?.let { { LeadingIcon(it, style, style.iconFill(onTonal, rowInk, redGlyph), solid = washed) } }
                                 ?: leadingContent
                         DSListItemLeading.avatar, DSListItemLeading.control -> leadingContent
                     }
@@ -260,7 +262,7 @@ fun DSListItem(
             },
         ) {
             Column(dimmed, Arrangement.spacedBy(style.space("textGap"))) {
-                TitleAndIcon(title, titleType, titleColor(mark, fill, ink), whole, titleIcon, titleIconLabel)
+                TitleAndIcon(title, titleType, onTonal ?: titleColor(mark, fill, ink), whole, titleIcon, titleIconLabel)
                 if (subtitle != null && lines != DSListItemLines.one) {
                     val type = style.text("subtitleText")
                     if (whole) {
@@ -345,7 +347,7 @@ internal fun titleColor(
     when (mark) {
         "text" -> DSTheme.colors.accentText
         "tonal" -> fill.content
-        else -> tone ?: LocalDSLiftedInk.current ?: fill.content
+        else -> tone ?: fill.content
     }
 
 /** What a row with this tone draws in, or null for its usual colours. */
@@ -404,17 +406,17 @@ private fun DSComponentStyle.leadingColumn(size: DSListItemLeadingSize): Modifie
 /** The shape behind the leading icon and the icon's colour on it, or null when the icon stands by itself. */
 @Composable
 internal fun DSComponentStyle.iconFill(
-    mark: String?,
+    onTonal: Color?,
     tone: Color? = null,
     destructive: Boolean = false,
 ): DSFill? {
-    val content = if (mark == "tonal") DSTheme.colors.onAccentSoft else DSTheme.colors.text
+    val content = onTonal ?: DSTheme.colors.text
     return when (option("iconContainer")) {
         "tonal" -> dsFill("sunken").copy(content = content)
         "outline" ->
             dsFill("ghost").copy(
                 // A ring has no fill, so the glyph in it takes the row's tone.
-                content = if (mark == "tonal") content else tone ?: content,
+                content = onTonal ?: tone ?: content,
                 border = DSTheme.colors.border,
                 borderWidth = DSTheme.stroke.hairline,
                 destructive = destructive,

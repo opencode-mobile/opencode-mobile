@@ -15,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.layout.ParentDataModifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -202,7 +203,7 @@ internal val LocalDSFieldInk = staticCompositionLocalOf<Color?> { null }
 
 /**
  * This fill of a button, which on an `inverse` field has the field's ink where it has no ground of its own. `primary` can match that
- * field, so one filled [inPrimary] turns round there.
+ * field, so one filled [inPrimary] turns round there. A see-through fill is laid over `bg`, or its glyph could match the field.
  */
 @Composable
 internal fun DSFill.inField(inPrimary: Boolean): DSFill {
@@ -211,6 +212,7 @@ internal fun DSFill.inField(inPrimary: Boolean): DSFill {
         ink == null -> this
         background.alpha == 0f -> copy(content = ink)
         inPrimary -> copy(background = ink, content = DSTheme.colors.surfaceInverse)
+        background.alpha < 1f -> copy(background = background.compositeOver(DSTheme.colors.bg))
         else -> this
     }
 }

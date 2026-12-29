@@ -12,6 +12,7 @@ import dev.opencode.designsystem.components.lists.DSStepState
 import dev.opencode.designsystem.components.lists.RowPlaces
 import dev.opencode.designsystem.components.lists.breakingAddresses
 import dev.opencode.designsystem.components.lists.goesBelow
+import dev.opencode.designsystem.components.lists.keyRoom
 import dev.opencode.designsystem.components.lists.rowPlaces
 import dev.opencode.designsystem.components.lists.toggled
 import org.junit.Assert.assertEquals
@@ -31,6 +32,14 @@ class ListsVariantsTest {
         assertVariant("accordion", "group", DSAccordionGroup.entries)
         assertVariant("featureItem", "layout", DSFeatureItemLayout.entries)
         assertVariant("stepList", "axis", DSStepListAxis.entries)
+    }
+
+    @Test
+    fun `the longest words of a key and its value have room first`() {
+        assertEquals(150, keyRoom(row = 300, gap = 20, key = 100, value = 100))
+        assertEquals(200, keyRoom(row = 300, gap = 20, key = 200, value = 60))
+        assertEquals(110, keyRoom(row = 300, gap = 20, key = 80, value = 170))
+        assertEquals("they go under each other", null, keyRoom(row = 300, gap = 20, key = 200, value = 81))
     }
 
     @Test

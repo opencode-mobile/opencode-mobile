@@ -29,6 +29,7 @@ import dev.opencode.designsystem.components.lists.DSListItemToneOf
 import dev.opencode.designsystem.components.lists.DSListItemTrailing
 import dev.opencode.designsystem.components.primitives.DSAvatar
 import dev.opencode.designsystem.components.primitives.DSIcon
+import dev.opencode.designsystem.components.primitives.DSIconSize
 import dev.opencode.designsystem.components.primitives.DSImage
 import dev.opencode.designsystem.components.primitives.DSImageFit
 import dev.opencode.designsystem.components.primitives.DSSamplePicture
@@ -46,7 +47,7 @@ private val parts: List<Pair<String, @Composable () -> Unit>> =
         "Icon Button" to { DSIconButton(DSGlyph.send, "Send", {}, emphasis = DSIconButtonEmphasis.primary) },
         "bare Icon Button" to { DSIconButton(DSGlyph.mic, "Speak", {}, emphasis = DSIconButtonEmphasis.tertiary) },
         "mini Button" to { DSButton("Apply", {}, size = DSButtonSize.mini, leadingIcon = DSGlyph.check) },
-        "Icon" to { DSIcon(DSGlyph.lock) },
+        "Icon" to { DSIcon(DSGlyph.lock, size = DSIconSize.small) },
     )
 
 /** Too wide beside the text of a narrow field. */
