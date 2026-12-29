@@ -187,6 +187,10 @@ struct DSButtonRow: Layout {
     private var stack: DSButtonStack { DSButtonStack(gap: gap, fills: true) }
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        if proposal.asksForLeast {
+            let least = subviews.map(\.leastWidth), width = stacksToFit ? least.max() ?? 0 : least.reduce(gaps(subviews), +)
+            return sizeThatFits(proposal: ProposedViewSize(width: max(1, width), height: proposal.height), subviews: subviews, cache: &cache)
+        }
         if isStack(subviews, width: proposal.width) { return stack.sizeThatFits(proposal: proposal, subviews: subviews, cache: &cache) }
         let widths = widths(subviews, width: proposal.width)
         return CGSize(width: widths.reduce(0, +) + gaps(subviews), height: height(subviews, widths))
@@ -221,7 +225,7 @@ private struct DSButtonStack: Layout {
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
         let natural = subviews.map { $0.sizeThatFits(.unspecified).width }.max() ?? 0
-        let room = proposal.width.flatMap { $0.isFinite ? $0 : nil }
+        let room = proposal.asksForLeast ? subviews.leastWidth : proposal.room
         let width = room.map { fills ? $0 : min(natural, $0) } ?? natural
         let height = heights(subviews, width: width).reduce(0, +) + gap * CGFloat(max(0, subviews.count - 1))
         return CGSize(width: width, height: height)

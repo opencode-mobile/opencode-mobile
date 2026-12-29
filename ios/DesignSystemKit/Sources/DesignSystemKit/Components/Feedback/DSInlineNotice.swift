@@ -255,6 +255,12 @@ private struct DSNoticeLayout: Layout {
         )
     }
 
+    /// The icon above the text.
+    private func least(_ subviews: Subviews) -> CGFloat {
+        let close = subviews.first { $0[DSNoticePart.self] == .close }?.sizeThatFits(.unspecified).width
+        return bar + space.lg + subviews.filter { $0[DSNoticePart.self] != .close }.leastWidth + (close.map { $0 + closeInset.width + space.md } ?? space.lg)
+    }
+
     /// Everything beside each other with the text on one line.
     private func ideal(_ subviews: Subviews) -> CGFloat {
         subviews.reduce(bar + space.lg * 2) { width, view in
@@ -268,7 +274,7 @@ private struct DSNoticeLayout: Layout {
     }
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
-        let width = proposal.width.flatMap { $0.isFinite ? $0 : nil } ?? ideal(subviews)
+        let width = proposal.asksForLeast ? least(subviews) : proposal.room ?? ideal(subviews)
         return CGSize(width: width, height: plan(subviews, width: width).height)
     }
 

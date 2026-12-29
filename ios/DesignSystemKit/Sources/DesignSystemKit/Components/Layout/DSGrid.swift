@@ -55,15 +55,16 @@ struct DSGridLayout: Layout {
         if let known = cache[width] { return known }
         let fitting = (2 ... most).reversed().first { count in
             let cell = cell(width: width, count: count)
-            // As wide as it gets there, and the least it says it needs.
-            return subviews.allSatisfy { item in [cell, 0].allSatisfy { item.sizeThatFits(ProposedViewSize(width: $0, height: nil)).width <= cell + 1 } }
+            // As wide as it gets there, to a pixel, and the least it says it needs.
+            return subviews.allSatisfy { $0.sizeThatFits(ProposedViewSize(width: cell, height: nil)).width <= cell + 1 && $0.leastWidth <= cell + 0.01 }
         }
         cache[width] = fitting ?? 1
         return fitting ?? 1
     }
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout Cache) -> CGSize {
-        let width = proposal.width.flatMap { $0.isFinite ? $0 : nil } ?? naturalWidth(subviews)
+        // In a Grid itself, it can go down to one column.
+        let width = proposal.asksForLeast ? subviews.leastWidth : proposal.room ?? naturalWidth(subviews)
         let heights = heights(subviews, width: width, count: count(subviews, width: width, &cache))
         return CGSize(width: width, height: heights.reduce(0, +) + gap * CGFloat(max(0, heights.count - 1)))
     }

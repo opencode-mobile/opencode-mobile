@@ -33,6 +33,7 @@ public struct DSCarousel<Page: View>: View {
     @State private var row = CGRect.zero
     @State private var width: CGFloat = 0
     @Environment(\.dsTheme) private var theme
+    @Environment(\.dsFillsCell) private var isInGrid
     @Environment(\.dsBleed) private var bleed
     @Environment(\.layoutDirection) private var layoutDirection
 
@@ -69,6 +70,13 @@ public struct DSCarousel<Page: View>: View {
     }
 
     public var body: some View {
+        // What scrolls does not say how much room its content needs.
+        row(of: items).dsNamesLeast(isInGrid) {
+            DSCarouselLeast(width: kind == .paged ? .share(1) : itemWidth) { ForEach(0 ..< count, id: \.self) { page($0) } }
+        }
+    }
+
+    @ViewBuilder private func row(of items: some View) -> some View {
         if kind == .paged, indicator == .over {
             items.overlay(alignment: .bottom) {
                 dots.dsPicturePill().modifier(DSOnPicture(isDark: true)).padding(.bottom, theme.space.sm).allowsHitTesting(false)
@@ -177,6 +185,23 @@ public enum DSCarouselItemWidth: Equatable, Sendable {
         case let .units(units): min(units, content)
         case let .share(share): min(share, 1) * content
         }
+    }
+}
+
+/// The place in which each of some items is as wide as it needs.
+private struct DSCarouselLeast: Layout {
+    let width: DSCarouselItemWidth
+
+    func sizeThatFits(proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
+        let least = subviews.leastWidth
+        return switch width {
+        case let .units(units): CGSize(width: min(units, least), height: 0)
+        case let .share(share): CGSize(width: least / max(0.01, min(share, 1)), height: 0)
+        }
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
+        for item in subviews { item.place(at: bounds.origin, proposal: ProposedViewSize(width: bounds.width, height: nil)) }
     }
 }
 

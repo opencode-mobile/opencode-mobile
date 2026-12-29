@@ -40,6 +40,7 @@ private struct DSReadableLayout: Layout {
     let tens: CGFloat
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
+        if proposal.asksForLeast { return subviews[1].sizeThatFits(proposal) }
         let column = column(proposal.width, subviews)
         let content = subviews[1].sizeThatFits(ProposedViewSize(width: column, height: proposal.height))
         let room = proposal.width.flatMap { $0.isFinite ? $0 : nil }

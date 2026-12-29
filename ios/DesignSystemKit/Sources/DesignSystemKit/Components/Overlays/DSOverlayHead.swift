@@ -77,7 +77,9 @@ private struct DSOverlayHeadLayout: Layout {
     }
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
-        let width = proposal.width ?? subviews.map { $0.sizeThatFits(.unspecified).width }.reduce(0, +) + gap * CGFloat(max(0, subviews.count - 1))
+        let sides = [part(.start, subviews), part(.end, subviews)].compactMap { $0?.sizeThatFits(.unspecified).width }
+        let least = max(part(.title, subviews)?.leastWidth ?? 0, sides.reduce(0, +) + gap * CGFloat(max(0, sides.count - 1)))
+        let width = proposal.asksForLeast ? least : proposal.width ?? subviews.map { $0.sizeThatFits(.unspecified).width }.reduce(0, +) + gap * CGFloat(max(0, subviews.count - 1))
         let plan = plan(subviews, width: width)
         return CGSize(width: width, height: plan.row + (plan.isUnder ? gap + plan.title.height : 0))
     }

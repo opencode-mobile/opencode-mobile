@@ -565,7 +565,21 @@ struct DSRowParts: Layout {
         return pick([.text], subviews).first?.sizeThatFits(ProposedViewSize(width: max(0, room - taken), height: nil)).height ?? 0
     }
 
+    /// With a word that must not break the parts go under each other, and without one they stay beside each other.
+    private func least(_ subviews: Subviews) -> CGFloat {
+        let leading = pick([.leading], subviews).first?.sizeThatFits(.unspecified).width, text = pick([.text], subviews).leastWidth
+        let others = pick([.control, .trailing], subviews).map(\.leastWidth)
+        guard let word = pick([.word], subviews).first else {
+            return (leading.map { $0 + (leadGap ?? space.md) } ?? 0) + text + others.map { $0 + space.md }.reduce(0, +)
+        }
+        return ([leading ?? 0, word.sizeThatFits(.unspecified).width, text] + others).max() ?? 0
+    }
+
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
+        if proposal.asksForLeast {
+            let least = least(subviews)
+            return CGSize(width: least, height: plan(subviews, width: least).height)
+        }
         let shown = pick([.leading, .text, .control, .trailing], subviews)
         let ideal = shown.map { $0.sizeThatFits(.unspecified).width }.reduce(0, +) + space.md * CGFloat(max(0, shown.count - 1)) + (pick([.leading], subviews).isEmpty ? 0 : (leadGap ?? space.md) - space.md)
         let width = proposal.width.flatMap { $0.isFinite ? $0 : nil } ?? ideal

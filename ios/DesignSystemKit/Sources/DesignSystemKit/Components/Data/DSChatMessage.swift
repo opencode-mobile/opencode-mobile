@@ -444,6 +444,7 @@ private struct DSChatMessageLayout: Layout {
     }
 
     private func width(_ proposal: ProposedViewSize, _ subviews: Subviews) -> CGFloat {
+        if proposal.asksForLeast { return subviews.map { $0.leastWidth / ($0[DSChatPart.self] == .words ? share : 1) }.max() ?? 0 }
         if let width = proposal.width, width.isFinite { return width }
         return subviews.map { $0.sizeThatFits(.unspecified).width }.max().map { $0 / share } ?? 0
     }

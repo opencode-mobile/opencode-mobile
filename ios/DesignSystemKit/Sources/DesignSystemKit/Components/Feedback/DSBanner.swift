@@ -118,7 +118,11 @@ struct DSBannerWords: Layout {
         )
     }
 
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize { plan(subviews, width: proposal.width).size }
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
+        // The Button below the words.
+        let least = max(subviews.prefix(2).leastWidth, (subviews.dropFirst(2).first?.leastWidth ?? 0) - reach)
+        return plan(subviews, width: proposal.asksForLeast ? least : proposal.width).size
+    }
 
     func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
         let plan = plan(subviews, width: bounds.width)

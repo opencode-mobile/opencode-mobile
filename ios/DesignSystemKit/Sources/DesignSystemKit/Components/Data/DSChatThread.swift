@@ -233,7 +233,7 @@ private struct DSThreadColumn: Layout {
     }
 
     private func width(_ proposal: ProposedViewSize, _ subviews: Subviews) -> CGFloat {
-        proposal.width.flatMap { $0.isFinite ? $0 : nil } ?? subviews.map { $0.sizeThatFits(.unspecified).width }.max() ?? 0
+        proposal.asksForLeast ? subviews.leastWidth : proposal.room ?? subviews.map { $0.sizeThatFits(.unspecified).width }.max() ?? 0
     }
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout [CGFloat: [CGFloat]]) -> CGSize {

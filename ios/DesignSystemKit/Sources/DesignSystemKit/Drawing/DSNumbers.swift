@@ -85,6 +85,7 @@ struct DSNumberFit<Content: View>: View {
     @Environment(\.dsTextFit) private var fit
     @Environment(\.dsLargestText) private var largest
     @Environment(\.lineLimit) private var lineLimit
+    @Environment(\.dsFillsCell) private var isInGrid
 
     /// `content` draws the words, each of `texts` as `keep` gives it back.
     init(_ texts: [String], _ style: DSTextStyle, @ViewBuilder content: @escaping (_ keep: @escaping (String) -> String) -> Content) {
@@ -106,6 +107,10 @@ struct DSNumberFit<Content: View>: View {
     private static var mostRooms: Int { 4 }
 
     var body: some View {
+        fitted.dsNamesLeast(isInGrid) { DSLongestWord(runs.map { ($0.text, $0.style) }) }
+    }
+
+    @ViewBuilder private var fitted: some View {
         let found = lineLimit == nil ? numbers : []
         // From the widest down: with less room than one of them, a number is kept without its unit, or breaks.
         let widths = Set(found.flatMap { [$0.whole.width, $0.digits.width] }.filter { $0 > Self.always }).sorted(by: >)
@@ -158,6 +163,47 @@ struct DSNumberFit<Content: View>: View {
             .font(part.style.font(size: size)).tracking(part.style.tracking * size).textCase(part.style.case == .upper ? .uppercase : nil)
             .lineLimit(1).fixedSize().hidden().accessibilityHidden(true)
             .layoutValue(key: DSNumberRooms.Key.self, value: rooms)
+    }
+}
+
+extension View {
+    /// Tells a Grid that this needs as much width as `least` does, which is not drawn. `isInGrid` is false anywhere else, and nothing changes.
+    @ViewBuilder func dsNamesLeast(_ isInGrid: Bool, @ViewBuilder _ least: () -> some View) -> some View {
+        if isInGrid {
+            DSWordsInGrid {
+                self
+                ZStack { least() }.hidden().accessibilityHidden(true)
+            }
+        } else {
+            self
+        }
+    }
+}
+
+/// Words, then the longest of them. A Grid asks its items how narrow they can get, by offering them no width, and an answer narrower than
+/// that word would break it. Anywhere else words of no width stay as they are, since a row shares its room by that answer.
+private struct DSWordsInGrid: Layout {
+    private func room(_ proposal: ProposedViewSize, _ subviews: Subviews) -> ProposedViewSize {
+        guard let width = proposal.width, width <= 0, subviews.count > 1 else { return proposal }
+        return ProposedViewSize(width: subviews[1].leastWidth, height: proposal.height)
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
+        var size = subviews[0].sizeThatFits(room(proposal, subviews))
+        // A stack gives room first to what has the least between no width and all of it. One word has nothing there, and would get no more
+        // than an equal share before the glyph beside it has taken its own.
+        if proposal.width == .infinity, subviews.count > 1 { size.width += subviews[1].leastWidth }
+        return size
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
+        subviews[0].place(at: bounds.origin, proposal: room(proposal, subviews))
+        for word in subviews.dropFirst() { word.place(at: bounds.origin, proposal: .unspecified) }
+    }
+
+    func explicitAlignment(of guide: VerticalAlignment, in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGFloat? {
+        guard guide == .firstTextBaseline || guide == .lastTextBaseline else { return nil }
+        return bounds.minY + subviews[0].dimensions(in: room(proposal, subviews))[guide]
     }
 }
 

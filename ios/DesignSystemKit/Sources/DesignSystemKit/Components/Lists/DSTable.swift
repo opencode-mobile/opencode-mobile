@@ -101,6 +101,7 @@ public struct DSTable: View {
     private let table: DSTableContent
     private let label: String
     @Environment(\.dsTheme) private var theme
+    @Environment(\.dsFillsCell) private var isInGrid
     @Environment(\.dsContentColor) private var contentColor
 
     /// - Parameters:
@@ -138,6 +139,8 @@ public struct DSTable: View {
             table
             DSScrollingTable(table: table, label: label)
         }
+        // The others scroll.
+        .dsNamesLeast(isInGrid) { table.firstWords(style) }
         .padding(isCard ? stroke : 0)
         // Always a box, so another style finds the table at the same place across.
         .dsBox(isCard ? DSBox(theme.grounds.fill(.surface, stroke: stroke), radius: style.radius("radius"), clipsContent: true) : DSBox(.plain(contentColor ?? theme.colors.text), radius: 0))
@@ -431,6 +434,19 @@ private struct DSTableContent: View {
         return Rectangle().fill(theme.colors.border).frame(width: theme.stroke.hairline).accessibilityHidden(true)
             .frame(maxWidth: .infinity, alignment: .trailing)
             .visualEffect { content, place in content.opacity(DSTablePlace.shift(place, isRightToLeft) == 0 ? 0 : 1) }
+    }
+
+    /// As wide as the longest word of the first column with the room round it.
+    func firstWords(_ style: DSComponentStyle) -> some View {
+        let isSortable = columns.first?.isSortable == true, pad = look(style).pad(0)
+        return VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: theme.space.xs) {
+                DSLongestWord(columns.first?.header.words ?? "", style.text("headerText"))
+                if isSortable { DSIcon(.chevronsUpDown, size: .small) }
+            }
+            DSLongestWord(rows.compactMap { $0.first.map { ($0.words, style.text("text")) } })
+        }
+        .padding(.leading, pad.leading).padding(.trailing, pad.trailing)
     }
 
     /// The longest word of a column that wraps.

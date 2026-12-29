@@ -63,7 +63,8 @@ public struct DSFloatingActionButton: View {
             .padding(.vertical, label == .extended ? space.xs : 0)
             .padding(.leading, label == .extended ? (isSmall && glyph != nil && !fills ? space.md : space.lg) : 0)
             .padding(.trailing, label == .extended ? (isSmall || glyph == nil || fills ? space.lg : space.xl) : 0)
-            .frame(minWidth: side, maxWidth: fills ? .infinity : nil, minHeight: side)
+            .dsLeastFrame(width: side)
+            .frame(maxWidth: fills ? .infinity : nil, minHeight: side)
         }
         .buttonStyle(.dsPressable(box(style, fill)))
         .accessibilityLabel(labelContent)

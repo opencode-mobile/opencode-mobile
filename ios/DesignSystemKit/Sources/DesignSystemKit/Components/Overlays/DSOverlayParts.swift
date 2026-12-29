@@ -233,7 +233,7 @@ struct DSHug: Layout {
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
         guard let child = subviews.first else { return .zero }
-        let room = min(maxWidth, proposal.width ?? maxWidth)
+        let room = min(maxWidth, proposal.asksForLeast ? max(minWidth, child.leastWidth) : proposal.width ?? maxWidth)
         let width = fillsWidth && room.isFinite
             ? room
             : min(max(minWidth, child.sizeThatFits(.unspecified).width.rounded(.up)), room)

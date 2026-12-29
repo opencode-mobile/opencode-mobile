@@ -48,7 +48,8 @@ public struct DSSplitButton: View {
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, style.space("padX"))
                     .padding(.vertical, theme.space.xs)
-                    .frame(minWidth: theme.size.touch, minHeight: style.size("height"), maxHeight: .infinity)
+                    .dsLeastFrame(width: theme.size.touch)
+                    .frame(minHeight: style.size("height"), maxHeight: .infinity)
             }
             .buttonStyle(DSHalfStyle(isPressed: $isMainPressed, radius: box.radius, squareEdges: .trailing))
             Button { isMenuOpen.toggle() } label: {

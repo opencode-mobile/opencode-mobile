@@ -22,6 +22,7 @@ public struct DSCodeSnippet: View {
     /// The width of the block, which a line with a tone fills.
     @State private var room: CGFloat = 0
     @Environment(\.dsTheme) private var theme
+    @Environment(\.dsFillsCell) private var isInGrid
 
     /// `tones` belong to the lines of a block by their place. The words of the code should say the same, such as with a
     /// plus or a minus: a tone is only drawn. `copyLabel` names the copy action for VoiceOver. `copiedLabel` is spoken, and shown in a block, once
@@ -59,6 +60,7 @@ public struct DSCodeSnippet: View {
                     .dsTextStyle(theme.type.code)
                     .multilineTextAlignment(.leading)
                     .environment(\.layoutDirection, .leftToRight)
+                    .dsNamesLeast(isInGrid) { DSLongestWord(code, theme.type.code) }
                 if isCopied { DSIcon(.check, size: .small) }
             }
             .padding(.horizontal, theme.space.sm)

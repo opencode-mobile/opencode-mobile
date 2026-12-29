@@ -112,7 +112,7 @@ private struct DSSplitRowLayout: Layout {
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
         var (start, end) = groups(subviews)
         let natural = start.width + between + end.width
-        let width = proposal.width.flatMap { $0.isFinite ? $0 : nil } ?? natural
+        let width = proposal.asksForLeast ? subviews.leastWidth : proposal.room ?? natural
         if fits(start, end, in: width) { return CGSize(width: width, height: (start.sizes + end.sizes).map(\.height).max() ?? 0) }
         let heights = [lines(&start, width: width), lines(&end, width: width)].filter { !$0.isEmpty }.map(height)
         return CGSize(width: width, height: heights.reduce(0, +) + lineGap * CGFloat(max(0, heights.count - 1)))

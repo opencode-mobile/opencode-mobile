@@ -229,7 +229,13 @@ struct DSPickerRowLayout: Layout {
         return plan
     }
 
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize { plan(subviews, width: proposal.width).size }
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
+        guard proposal.asksForLeast else { return plan(subviews, width: proposal.width).size }
+        // The leading slot above the text.
+        func least(_ parts: [Part]) -> CGFloat { subviews.filter { parts.contains($0[Part.self]) }.leastWidth }
+        let mark = least([.mark])
+        return plan(subviews, width: max(least([.leading]), least([.text, .longestWord]) + (mark > 0 ? mark + gap : 0))).size
+    }
 
     func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
         let plan = plan(subviews, width: bounds.width), top = plan.leading?.size.height ?? 0

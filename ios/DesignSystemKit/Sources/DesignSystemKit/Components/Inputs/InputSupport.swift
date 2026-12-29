@@ -82,7 +82,8 @@ struct DSChoiceRow<Indicator: View>: View {
                 DSWords(label, theme.type.body).multilineTextAlignment(.leading)
             }
         }
-        .frame(minWidth: minimum, minHeight: minimum, alignment: .leading)
+        .dsLeastFrame(width: minimum, alignment: .leading)
+        .frame(minHeight: minimum)
         .dsTouchTarget()
     }
 }
