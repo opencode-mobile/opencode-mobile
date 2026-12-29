@@ -419,7 +419,7 @@
       const bubble = !inside ? "" : reply ? `<div class="ds-chatMessage-bubble">${inside}</div>` : `<div ${ctx.look({ class: "ds-chatMessage-bubble", fill: solid ? "solid" : fill, tone: solid, stroke: s.stroke, radius: s.radius, text: s.text, ground: true })}>${inside}</div>`;
       const notes = [m.time, working ? "" : m.status].filter(Boolean).map((x) => `<span dir="auto">${esc(x)}</span>`).join("");
       const meta = ends && notes ? part("meta", (failed ? ctx.icon("error", "small") : "") + notes, { text: s.metaText }) : "";
-      const wait = working ? `<div class="ds-chatMessage-working" role="status"><span class="ds-chatMessage-spinner">${ctx.render("spinner", { size: "small", accessibilityLabel: m.status || "Working" })}</span><span dir="auto">${esc(m.status)}</span></div>` : "";
+      const wait = working ? `<div ${ctx.look({ class: "ds-chatMessage-working", text: s.metaText })} role="status"><span class="ds-chatMessage-spinner">${ctx.render("spinner", { size: "small", accessibilityLabel: m.status || "Working" })}</span><span dir="auto">${esc(m.status)}</span></div>` : "";
       // A message of plain words is one element for a screen reader. Any other is a group with that name.
       const name = m.accessibilityLabel ?? [m.sender, m.document ? "" : m.text, m.time, working ? "" : m.status].filter(Boolean).join(", "), plain = m.text && !m.document && !m.content && !m.attachments?.length;
       const words = plain ? `<div class="ds-chatMessage-one"><span class="ds-chatMessage-heard">${esc(name)}</span><div aria-hidden="true">${bubble}${meta}</div></div>` : bubble + meta;

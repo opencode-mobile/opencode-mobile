@@ -809,7 +809,7 @@ test("a Chat Message shows its sender first and its time last, and is one elemen
   assert.match(draw({ group: "first" }), /ds-chatMessage-sender/);
   assert.match(draw({ group: "middle", state: "failed" }), /ds-chatMessage-meta/);
   assert.match(draw({ document: lib.markdown("On my `way`"), text: undefined }), /role="group" aria-label="Mira, 9:41, Seen"/);
-  assert.match(draw({ kind: "reply", state: "working", status: "Reading" }), /ds-chatMessage-working" role="status"[\s\S]*>Reading</);
+  assert.match(draw({ kind: "reply", state: "working", status: "Reading" }), /ds-chatMessage-working[^>]*role="status"[\s\S]*>Reading</);
   assert.doesNotMatch(draw({ kind: "reply" }), /ds-box/);
 });
 
@@ -856,6 +856,10 @@ test("the spinner of a mini button has the size of its glyph", () => {
   const rules = css.split("\n").filter((l) => /\.ds-button\[data-size="mini"\].*ds-glyph/.test(l) && /width:/.test(l));
   assert.ok(rules.length >= 2);
   for (const rule of rules) assert.match(rule, /:is\(\.ds-glyph, \.ds-spinner\)/);
+});
+
+test("the line of a Chat Message that is working is in metaText", () => {
+  for (const metaText of ["caption", "label"]) assert.match(drawnWith("chatMessage", { metaText }, { state: "working", kind: "reply", status: "Reading three files" }), new RegExp(`<div class="ds-chatMessage-working[^>]*data-ds-text="${metaText}"`));
 });
 
 test("a size between two steps reaches the control it names, and a style without one has none", () => {

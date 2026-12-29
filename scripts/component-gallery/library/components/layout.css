@@ -145,6 +145,7 @@
 .ds-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ds-grid-gap); }
 .ds-grid[data-columns="three"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .ds-grid[data-fit="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ds-grid[data-measured] > .ds-iconButton > .ds-iconButton-label { overflow-wrap: normal; }
 .ds-grid[data-fit="1"] { grid-template-columns: minmax(0, 1fr); }
 .ds-grid[data-columns="adaptive"] { grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--ds-size-row) * 2.5)), 1fr)); }
 

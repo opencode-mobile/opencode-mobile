@@ -141,7 +141,9 @@
         if (!most || el.clientWidth === width) return;
         width = el.clientWidth;
         el.removeAttribute("data-fit");
+        el.toggleAttribute("data-measured", true); // A label that may break inside a word would never be too wide.
         for (let n = most - 1; width && n > 0 && [...el.children].some((x) => x.scrollWidth > x.clientWidth + 1); n--) el.dataset.fit = n;
+        el.removeAttribute("data-measured");
       };
       fit();
       new ResizeObserver(fit).observe(el);

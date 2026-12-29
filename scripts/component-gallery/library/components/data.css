@@ -282,7 +282,7 @@
 .ds-chatMessage:not([data-kind="reply"]) .ds-chatMessage-meta { padding-inline: var(--ds-chatMessage-padX); }
 .ds-chatMessage-working { display: flex; align-items: flex-start; gap: var(--ds-space-sm); }
 .ds-chatMessage-spinner { display: flex; align-items: center; flex: none; block-size: 1lh; }
-.ds-chatMessage-working > span:last-child { min-inline-size: 0; overflow-wrap: break-word; }
+.ds-chatMessage-working > span:last-child { min-inline-size: 0; overflow-wrap: break-word; color: var(--ds-ink-textMuted); }
 .ds-chatMessage-one + .ds-chatMessage-working, .ds-chatMessage-bubble + .ds-chatMessage-working, .ds-chatMessage-actions:not(:first-child) { margin-block-start: var(--ds-space-sm); }
 .ds-chatMessage-actions { --edge: calc((var(--ds-iconButton-sizeCompact) - var(--ds-size-iconSm)) / -2); display: flex; flex-wrap: wrap; gap: var(--ds-space-sm); max-inline-size: 100%; }
 .ds-chatMessage-actions[data-glyphs] { gap: 0; margin-inline: var(--edge); }
