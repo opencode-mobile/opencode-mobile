@@ -50,18 +50,12 @@ public struct DSTabs<ID: Hashable>: View {
         let reach = height(style).map { max(0, theme.size.touch - $0) / 2 } ?? 0
         Group {
             switch width {
-            case .fill: row(style, indicator)
-            case .scroll:
-                ScrollViewReader { scroll in
-                    ScrollView(.horizontal, showsIndicators: false) { row(style, indicator).padding(.horizontal, bleed).padding(.vertical, reach) }
-                        .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-                        .onAppear { scroll.scrollTo(selection) }
-                        .onChange(of: selection) {
-                            // What a key chose has focus already, and is in place at once.
-                            withAnimation(DSFullKeyboardAccess.hasFocus ? nil : theme.motion.animation(.standard)) { scroll.scrollTo(selection) }
-                        }
+            case .fill:
+                ViewThatFits(in: .horizontal) {
+                    row(style, indicator, layout: .fill)
+                    scrolling(style, indicator, layout: .overflowing, reach: reach)
                 }
-                .padding(.vertical, -reach)
+            case .scroll: scrolling(style, indicator, layout: .scroll, reach: reach)
             }
         }
         .background(alignment: .bottom) {
@@ -69,6 +63,21 @@ public struct DSTabs<ID: Hashable>: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isTabBar)
+    }
+
+    private func scrolling(_ style: DSComponentStyle, _ indicator: Indicator, layout: RowLayout, reach: CGFloat) -> some View {
+        ScrollViewReader { scroll in
+            ScrollView(.horizontal, showsIndicators: false) { row(style, indicator, layout: layout).padding(.horizontal, bleed).padding(.vertical, reach) }
+                .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+                .onAppear { scroll.scrollTo(selection) }
+                .onChange(of: selection) {
+                    // What a key chose has focus already, and is in place at once.
+                    withAnimation(DSFullKeyboardAccess.hasFocus ? nil : theme.motion.animation(.standard)) { scroll.scrollTo(selection) }
+                }
+                // Another width or text size moves the items.
+                .onGeometryChange(for: CGSize.self) { $0.size } action: { _ in scroll.scrollTo(selection) }
+        }
+        .padding(.vertical, -reach)
     }
 
     private func height(_ style: DSComponentStyle) -> CGFloat? {
@@ -79,10 +88,11 @@ public struct DSTabs<ID: Hashable>: View {
         }
     }
 
-    private func row(_ style: DSComponentStyle, _ indicator: Indicator) -> some View {
-        HStack(spacing: indicator == .pill || indicator == .none ? style.space("gap") : 0) {
+    private func row(_ style: DSComponentStyle, _ indicator: Indicator, layout: RowLayout) -> some View {
+        let gap = indicator == .pill || indicator == .none ? style.space("gap") : 0
+        return (layout == .fill ? AnyLayout(DSEqualShares(gap: gap)) : AnyLayout(HStackLayout(spacing: gap))) {
             ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
-                button(item, style, indicator).dsPreviewState(previewState, onItem: index).id(item.id)
+                button(item, style, indicator, layout: layout).dsPreviewState(previewState, onItem: index).id(item.id)
             }
         }
         .padding(.vertical, indicator == .pill && height(style) == nil ? theme.space.xs : 0)
@@ -96,7 +106,7 @@ public struct DSTabs<ID: Hashable>: View {
         return fill
     }
 
-    private func button(_ item: Item, _ style: DSComponentStyle, _ indicator: Indicator) -> some View {
+    private func button(_ item: Item, _ style: DSComponentStyle, _ indicator: Indicator, layout: RowLayout) -> some View {
         let isSelected = item.id == selection
         let colors = DSSelectionColors(style.option("selectedColor", as: DSSelectionColors.Word.self), theme: theme)
         let fill: DSFillStyle = switch indicator {
@@ -105,8 +115,8 @@ public struct DSTabs<ID: Hashable>: View {
         case .pill: pill(style, colors)
         case .block: colors.block
         }
-        let pads = width == .scroll && style.option("edge", as: EdgeOf.self) == .label && (indicator == .underline || indicator == .none)
-        let padX = width == .fill ? theme.space.xs : style.space("padX")
+        let pads = layout == .scroll && style.option("edge", as: EdgeOf.self) == .label && (indicator == .underline || indicator == .none)
+        let padX = layout == .fill ? theme.space.xs : style.space("padX")
         let lineIsLabel = style.option("indicatorWidth", as: LineWidth.self) == .label
         return Button { selection = item.id } label: {
             HStack(spacing: indicator == .pill ? theme.space.sm * 2 : theme.space.sm) {
@@ -115,7 +125,7 @@ public struct DSTabs<ID: Hashable>: View {
             }
                 .padding(.leading, pads && item.id == items.first?.id ? 0 : padX)
                 .padding(.trailing, pads && item.id == items.last?.id ? 0 : padX)
-                .frame(maxWidth: width == .fill ? .infinity : nil, minHeight: height(style) ?? (indicator == .pill ? theme.size.controlMd : theme.size.touch))
+                .frame(maxWidth: layout == .fill ? .infinity : nil, minHeight: height(style) ?? (indicator == .pill ? theme.size.controlMd : theme.size.touch))
                 // Between label and icon.
                 .overlayPreferenceValue(DSTabsMark.self) { icon in
                     if indicator == .pill, let icon { DSTabsMarkLine(icon: icon) }
@@ -127,6 +137,30 @@ public struct DSTabs<ID: Hashable>: View {
         .buttonStyle(DSInsetPressableStyle(box: DSBox(fill, radius: indicator == .pill ? style.radius("pillRadius") : theme.shape.none)))
         .disabled(!item.isEnabled)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+}
+
+/// How the items stand: each with a share of the width, as wide as they are, or that because a word did not fit its share. The
+/// ends of that last one keep the room of an item.
+private enum RowLayout { case fill, scroll, overflowing }
+
+/// Items that share the width. Without a width it is as wide as makes the widest of them fit its share.
+private struct DSEqualShares: Layout {
+    let gap: CGFloat
+
+    private func share(_ width: CGFloat, _ count: Int) -> CGFloat { max(0, (width - gap * CGFloat(count - 1)) / CGFloat(max(1, count))) }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
+        let ideal = subviews.map { $0.sizeThatFits(.unspecified) }
+        let width = proposal.width ?? (ideal.map(\.width).max() ?? 0) * CGFloat(subviews.count) + gap * CGFloat(max(0, subviews.count - 1))
+        return CGSize(width: width, height: ideal.map(\.height).max() ?? 0)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
+        let share = share(bounds.width, subviews.count)
+        for (index, view) in subviews.enumerated() {
+            view.place(at: CGPoint(x: bounds.minX + (share + gap) * CGFloat(index), y: bounds.minY), proposal: ProposedViewSize(width: share, height: bounds.height))
+        }
     }
 }
 
