@@ -45,6 +45,23 @@ struct ButtonLineTests {
         }
     }
 
+    // MARK: Little room
+
+    /// Text does not grow with the text size on a Mac, so the row is narrow instead.
+    @Test func buttonsThatShareALineGoUnderEachOtherBeforeAWordBreaks() throws {
+        let theme = try made(["buttonGroup": ["gap": "sm", "join": "separate"]]), gap = theme.space.sm
+        func height(_ width: CGFloat, _ words: [String], join: String = "separate") throws -> CGFloat {
+            let theme = theme.overriding("buttonGroup", ["join": join])
+            return try marked(DSButtonGroup(words.map { DSButtonGroupItem($0, trailingIcon: .search) {} }, distribution: .fill), theme, width: width).size.height
+        }
+        let least = try marked(DSButton("Gathering", trailingIcon: .search) {}, theme).size.width, one = try height(400, ["Gathering", "Gathering"])
+        #expect(try height(2 * least + gap + 2, ["Gathering", "Gathering"]) == one)
+        #expect(try height(2 * least + gap - 8, ["Gathering", "Gathering"]) == 2 * one + gap)
+        // A label of two words takes two lines first, and joined buttons stay one shape.
+        #expect(try height(2 * least + gap + 2, ["Gathering", "Gathering all"]) < 2 * one)
+        #expect(try height(2 * least - 8, ["Gathering", "Gathering"], join: "attached") < 2 * one)
+    }
+
     // MARK: Button
 
     @Test func aButtonMayBeFilledWithTheSelectionColour() throws {
@@ -192,4 +209,5 @@ struct ButtonLineTests {
     }
 }
 
-private extension Int { var cg: CGFloat { CGFloat(self) } }
+private extension Int { var cg: CGFloat { CGFloat(self) }
+}

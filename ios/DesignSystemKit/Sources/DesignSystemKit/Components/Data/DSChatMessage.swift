@@ -12,14 +12,16 @@ public struct DSChatMessageAction {
     let isIcon: Bool
     let glyphFill: DSIcon.Fill
     let emphasis: DSButton.Emphasis
+    let look: DSIconButtonLook?
     let action: () -> Void
 
-    public init(_ glyph: DSGlyph, glyphFill: DSIcon.Fill = .outline, label: String, action: @escaping () -> Void) {
+    public init(_ glyph: DSGlyph, glyphFill: DSIcon.Fill = .outline, label: String, look: DSIconButtonLook? = nil, action: @escaping () -> Void) {
         self.glyph = glyph
         self.label = label
         isIcon = true
         self.glyphFill = glyphFill
         emphasis = .tertiary
+        self.look = look
         self.action = action
     }
 
@@ -29,6 +31,7 @@ public struct DSChatMessageAction {
         isIcon = false
         glyphFill = .outline
         self.emphasis = emphasis
+        look = nil
         self.action = action
     }
 }
@@ -286,7 +289,7 @@ private struct DSChatMessageBody: View {
             ForEach(actions.indices, id: \.self) { index in
                 let action = actions[index]
                 if let glyph = action.glyph, action.isIcon {
-                    DSIconButton(glyph, glyphFill: action.glyphFill, accessibilityLabel: action.label, emphasis: .tertiary, size: .compact, action: action.action)
+                    DSIconButton(glyph, glyphFill: action.glyphFill, accessibilityLabel: action.label, emphasis: .tertiary, size: .compact, look: action.look, action: action.action)
                 } else {
                     DSButton(action.label, emphasis: action.emphasis, size: .compact, leadingIcon: action.glyph, action: action.action)
                 }

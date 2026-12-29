@@ -103,6 +103,9 @@ struct LookTests {
         try check("image", ["radius": "xl"]) { DSImage(.sample(.one), look: $0 ? .own("own.x") : nil) }
         try check("button", ["primaryFill": "outline"]) { DSButton("Go", look: $0 ? .own("own.x") : nil) {} }
         try check("button", ["primaryFill": "outline"]) { DSButtonGroup([DSButtonGroupItem("Go", look: $0 ? .own("own.x") : nil) {}]) }
+        try check("iconButton", ["tertiaryColor": "accent"]) { hasLook in
+            DSChatMessage(.reply, text: "Until two.", actions: [DSChatMessageAction(.copy, label: "Copy", look: hasLook ? .own("own.x") : nil) {}])
+        }
         try check("button", ["primaryFill": "outline"]) { DSSplitButton("Go", menuAccessibilityLabel: "", look: $0 ? .own("own.x") : nil, isMenuOpen: .constant(false)) {} }
         try check("iconButton", ["secondaryFill": "outline"]) { DSIconButton(.plus, accessibilityLabel: "", look: $0 ? .own("own.x") : nil) {} }
         try check("chips", ["height": "controlLg"]) {

@@ -55,6 +55,7 @@ public struct DSButtonGroup: View {
     private let look: DSButtonGroupLook?
     private let label: String?
     @Environment(\.dsTheme) private var theme
+    @Environment(\.dynamicTypeSize) private var textSize
 
     /// `look` is for a group that differs from the others, such as `joined` for a number with a button beside it.
     public init(
@@ -86,7 +87,9 @@ public struct DSButtonGroup: View {
             } else if axis == .stack {
                 DSButtonStack(gap: gap, fills: distribution == .fill) { content(isAttached: isAttached, stretches: true) }
             } else if isAttached || distribution == .fill {
-                DSButtonRow(gap: gap, fills: distribution == .fill) { content(isAttached: isAttached, stretches: true) }
+                // At large text the room of two buttons beside each other is for their words, and not for larger glyphs.
+                DSButtonRow(gap: gap, fills: distribution == .fill, stacksToFit: !isAttached) { content(isAttached: isAttached, stretches: true) }
+                    .transformEnvironment(\.dsHoldsIconSize) { if !isAttached, textSize.isAccessibilitySize { $0 = true } }
             } else {
                 DSFlow(gap: gap) { content(isAttached: false, stretches: false) }
             }
@@ -153,6 +156,8 @@ public struct DSButtonGroup: View {
 struct DSButtonRow: Layout {
     let gap: CGFloat
     let fills: Bool
+    /// Whether they go under each other, as wide as the row, when a word would break beside the others.
+    var stacksToFit = false
 
     static func widths(natural: [CGFloat], least: [CGFloat], room: CGFloat?, fills: Bool) -> [CGFloat] {
         let widths = widths(natural: natural, room: room, fills: fills)
@@ -175,12 +180,21 @@ struct DSButtonRow: Layout {
         return total > room ? natural.map { $0 * max(0, room) / total } : natural
     }
 
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
+    private func isStack(_ subviews: Subviews, width: CGFloat?) -> Bool {
+        guard stacksToFit, subviews.count > 1, let width, width.isFinite, width > 0 else { return false }
+        return subviews.map { $0.sizeThatFits(ProposedViewSize(width: 0, height: nil)).width }.reduce(gaps(subviews), +) > width + 0.5
+    }
+
+    private var stack: DSButtonStack { DSButtonStack(gap: gap, fills: true) }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        if isStack(subviews, width: proposal.width) { return stack.sizeThatFits(proposal: proposal, subviews: subviews, cache: &cache) }
         let widths = widths(subviews, width: proposal.width)
         return CGSize(width: widths.reduce(0, +) + gaps(subviews), height: height(subviews, widths))
     }
 
-    func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        if isStack(subviews, width: bounds.width) { return stack.placeSubviews(in: bounds, proposal: proposal, subviews: subviews, cache: &cache) }
         var x = bounds.minX
         for (subview, width) in zip(subviews, widths(subviews, width: bounds.width)) {
             subview.place(at: CGPoint(x: x, y: bounds.minY), proposal: ProposedViewSize(width: width, height: bounds.height))
