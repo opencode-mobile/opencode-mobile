@@ -132,7 +132,7 @@
   }
   const stand = () => { const el = focused(); stood = el && standing(el); };
   /** Something that ends by itself is moving: a part that opens or closes, a bar or a page that comes in. */
-  const moving = () => document.getAnimations().some((a) => a.playState === "running" && Number.isFinite(a.effect?.getComputedTiming().endTime));
+  const movements = () => document.getAnimations().filter((a) => a.playState === "running" && Number.isFinite(a.effect?.getComputedTiming().endTime)), moving = () => movements().length > 0;
   /** The reader scrolled while something was moving. Where that leaves what has focus is seen when the movement is over. */
   let adrift = false;
   /** When the reader last scrolled by wheel, finger or key. What runs on after it, as a flick does, is still theirs. */
@@ -153,22 +153,29 @@
     if (theirs) byHand();
     adrift = moving();
     held = !adrift && clear(el);
+    if (adrift) Promise.allSettled(movements().map((a) => a.finished)).then(land); // Nothing else may change then, so nothing else would call.
+  }
+  /** The movement in which the reader scrolled is over. In a layout that is only just changing nothing can be said, and the reader's place counts. */
+  function land() {
+    const el = focused();
+    if (!adrift || moving()) return;
+    adrift = false;
+    held = !!el && settled() && clear(el);
   }
   /** What is round it changed, or is still moving. What is kept in view goes back into it, unless that was just tried and there is no room. */
-  const AGAIN = 250;
   let tried, waiting = 0;
   /** Leaves what has focus where it is until the function that this returns is called: a new width is not laid out in one go. */
   const wait = () => { waiting++; return () => { if (!--waiting) follow(); }; };
   function follow() {
     const el = focused();
     if (!el || quiet || waiting) return;
-    if (adrift && !moving()) { adrift = false; held = clear(el); }
+    land();
     if (held && !clear(el, true)) {
-      const place = () => { const { x, y, scrolled: at } = standing(el); return [Math.round(x), Math.round(y), at, innerWidth, innerHeight].join(); };
+      const place = () => { const { x, y, scrolled: at } = standing(el); return [Math.round(x), Math.round(y), at].join(); }, size = [innerWidth, innerHeight].join();
       // A scroll can change what is round it: a large title folds, and there is more room or less. All of it in view is enough then, or
       // the room for the ring would undo that scroll, unfold the title and begin again.
-      const again = tried?.el === el && performance.now() - tried.at < AGAIN && clear(el);
-      if (tried?.el !== el || tried.place !== place()) { if (!again) show(el, true); tried = { el, place: place(), at: again ? tried.at : performance.now() }; }
+      const again = tried?.el === el && tried.size === size;
+      if (!again || (tried.place !== place() && !clear(el))) { show(el, true); tried = { el, size, place: place() }; }
     }
     if (settled()) stand();
   }
