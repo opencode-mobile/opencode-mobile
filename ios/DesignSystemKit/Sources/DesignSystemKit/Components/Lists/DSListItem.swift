@@ -7,9 +7,9 @@ private enum DSListItemTrailingAlign: String, CaseIterable { case auto, title, c
 /// The size of a picture or an Avatar at the start. `wide` is for a picture that is wider than it is high. All rows of a list have the same one.
 public enum DSListItemLeadingSize: String, CaseIterable, Sendable { case regular, large, wide }
 /// The colour of the title. It repeats what the words say, which VoiceOver does not hear from a colour.
-public enum DSListItemTone: String, CaseIterable, Sendable { case `default`, muted, accent, danger }
-/// Whether `tone` colours only the title, or the leading icon, the value and the chevron as well.
-public enum DSListItemToneOf: String, CaseIterable, Sendable { case title, row }
+public enum DSListItemTone: String, CaseIterable, Sendable { case `default`, muted, accent, danger, faint, link }
+/// Whether `tone` colours only the title, or the leading icon, the value and the chevron as well, or with `whole` the words under the title too.
+public enum DSListItemToneOf: String, CaseIterable, Sendable { case title, row, whole }
 public enum DSListItemTrailing: String, CaseIterable, Sendable { case none, chevron, value, control, badge }
 
 /// One row with a title and optional leading and trailing content.
@@ -34,6 +34,7 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
     private let titleIcon: DSGlyph?
     private let titleIconLabel: String?
     private let subtitle: String?
+    private let meta: String?
     private let lines: Lines
     private let leading: Leading
     private let trailing: Trailing
@@ -57,11 +58,13 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
 
     /// `isSelected` shows in the first pane of a Split Pane only while the second one is beside it.
     /// `titleIcon` marks the title, such as a checked account; its label is read after the title.
+    /// `meta` is one short line under the subtitle, such as a time or a place.
     public init(
         _ title: String,
         titleIcon: DSGlyph? = nil,
         titleIconLabel: String? = nil,
         subtitle: String? = nil,
+        meta: String? = nil,
         lines: Lines = .one,
         leading: Leading = .none,
         trailing: Trailing = .none,
@@ -79,6 +82,7 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
         self.titleIcon = titleIcon
         self.titleIconLabel = titleIconLabel
         self.subtitle = subtitle
+        self.meta = meta
         self.lines = lines
         self.leading = leading
         self.trailing = trailing
@@ -141,7 +145,7 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
     private func row(_ style: DSComponentStyle, _ chrome: DSRowChrome) -> some View {
         let quiet = chrome.selection == .tonal ? chrome.fill.content : theme.colors.textMuted
         let rowInk = rowTone(chrome, .word), column = style.size("leadingColumn", or: "auto")
-        return DSRowParts(space: theme.space, lead: lines == .three ? .top : .center, isTop: lines == .three, end: end(style)) {
+        return DSRowParts(space: theme.space, leadGap: style.space("leadingGap", or: "auto"), lead: lines == .three ? .top : .center, isTop: lines == .three, end: end(style)) {
             Group {
                 switch leading {
                 case .none: EmptyView()
@@ -164,7 +168,7 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
             case .none: EmptyView()
             case .control: control(quiet).environment(\.dsRowPicture, trailingPicture(style)).environment(\.dsEndsRow, true).layoutValue(key: DSRowPart.self, value: .control)
             case .chevron:
-                slot(DSIcon(.chevronRight).sized(style.size("chevronSize")), chrome.selection == .tonal ? quiet : rowInk ?? style.color("chevronColor"))
+                slot(DSIcon(.chevronRight).sized(style.glyphSize("chevronSize")), chrome.selection == .tonal ? quiet : rowInk ?? style.color("chevronColor"))
             case .value: slot(trailingContent.dsTextStyle(style.text("subtitleText")).lineLimit(titleLimit), chrome.selection == .tonal ? quiet : rowInk ?? style.color("valueColor"))
                 .environment(\.dsRowPicture, trailingPicture(style))
             case .badge: slot(trailingContent, quiet).environment(\.dsRowPicture, trailingPicture(style))
@@ -211,7 +215,7 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
     }
 
     /// The colour of `tone` for what follows the title in it.
-    private func rowTone(_ chrome: DSRowChrome, _ mark: DSMark) -> Color? { toneOf == .row && chrome.selection != .tonal ? ink(mark) : nil }
+    private func rowTone(_ chrome: DSRowChrome, _ mark: DSMark) -> Color? { toneOf != .title && chrome.selection != .tonal ? ink(mark) : nil }
 
     /// On glass every word has the colour of the glass, and only a destructive glyph keeps its own.
     private func ink(_ mark: DSMark) -> Color? {
@@ -220,6 +224,8 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
         case .danger: theme.content(.dangerText, mark == .glyph ? .glyphBesideItsWord : .word)
         case .muted: theme.isOnGlass ? theme.colors.text : theme.colors.textMuted
         case .accent: theme.isOnGlass ? theme.colors.text : theme.colors.accentText
+        case .faint: theme.isOnGlass ? theme.colors.text : theme.colors.textFaint
+        case .link: theme.isOnGlass ? theme.colors.text : theme.colors.link
         }
     }
 
@@ -244,7 +250,8 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
     }
 
     private func text(_ style: DSComponentStyle, _ chrome: DSRowChrome, _ quiet: Color) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
+        let quiet = toneOf == .whole ? rowTone(chrome, .word) ?? quiet : quiet
+        return VStack(alignment: .leading, spacing: style.space("textGap")) {
             HStack(spacing: theme.space.xs) {
                 Text(title)
                     .dsTextStyle(style.text("titleText"))
@@ -260,6 +267,7 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
                     .accessibilityLabel(shownSubtitle)
                     .foregroundStyle(quiet)
             }
+            if let meta { Text(meta).dsTextStyle(style.text("subtitleText")).lineLimit(titleLimit).foregroundStyle(quiet) }
         }
         .multilineTextAlignment(.leading)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -275,6 +283,7 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
                 if let titleIcon { DSIcon(titleIcon, size: .small).fixedSize().hidden() }
             }
             if let shownSubtitle { DSLongestWord(shownSubtitle.dsBreakingAddresses, style.text("subtitleText")) }
+            if let meta { DSLongestWord(meta, style.text("subtitleText")) }
         }
         .accessibilityHidden(true)
     }
@@ -297,7 +306,7 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
         if controlIsSeparate { tinted } else { tinted.accessibilityLabel(spokenText) }
     }
 
-    private var spokenText: String { [title, titleIcon == nil ? nil : titleIconLabel, shownSubtitle].compactMap(\.self).joined(separator: ", ") }
+    private var spokenText: String { [title, titleIcon == nil ? nil : titleIconLabel, shownSubtitle, meta].compactMap(\.self).joined(separator: ", ") }
 
     @ViewBuilder private func pressArea(_ chrome: DSRowChrome) -> some View {
         if let action {
@@ -430,6 +439,8 @@ struct DSRowParts: Layout {
     enum Lead { case center, top, firstLine }
 
     let space: DSScale<DSSpaceStep, CGFloat>
+    /// The room after the leading content, when it is not that between all parts.
+    var leadGap: CGFloat?
     var lead = Lead.center
     /// Whether the trailing content stands at the top.
     var isTop = false
@@ -485,7 +496,7 @@ struct DSRowParts: Layout {
             let taken = trailing.map { $0.sizeThatFits(ProposedViewSize(width: share, height: nil)).width + space.md }.reduce(0, +)
             return room - taken >= word - 0.01
         }
-        let start = leading.map { $0.width + space.md } ?? 0
+        let start = leading.map { $0.width + (leadGap ?? space.md) } ?? 0
         let isAbove = leading != nil && word > 0 && !fits(width - start), x = isAbove ? 0 : start
         let isBelow = word > 0 && !fits(width - x), room = max(0, width - x)
         let picture = leading?.height ?? 0, (views, layout) = body(subviews, word: word, isBelow: isBelow, picture: isAbove ? 0 : picture)
@@ -513,7 +524,7 @@ struct DSRowParts: Layout {
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
         let shown = pick([.leading, .text, .control, .trailing], subviews)
-        let ideal = shown.map { $0.sizeThatFits(.unspecified).width }.reduce(0, +) + space.md * CGFloat(max(0, shown.count - 1))
+        let ideal = shown.map { $0.sizeThatFits(.unspecified).width }.reduce(0, +) + space.md * CGFloat(max(0, shown.count - 1)) + (pick([.leading], subviews).isEmpty ? 0 : (leadGap ?? space.md) - space.md)
         let width = proposal.width.flatMap { $0.isFinite ? $0 : nil } ?? ideal
         return CGSize(width: width, height: plan(subviews, width: width).height)
     }

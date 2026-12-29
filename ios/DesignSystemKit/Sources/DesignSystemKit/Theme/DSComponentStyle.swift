@@ -30,6 +30,8 @@ public struct DSComponentStyle: Sendable {
     public func size(_ key: String) -> CGFloat { step(key, DSSizeStep.self).map { theme.size[$0] } ?? 0 }
     /// Nil where the setting has the word `other` and names no size.
     func size(_ key: String, or other: String) -> CGFloat? { option(key) == other ? nil : size(key) }
+    /// Nil where the setting has the word `other` and names no space.
+    func space(_ key: String, or other: String) -> CGFloat? { option(key) == other ? nil : space(key) }
     /// The size of a glyph. `iconXl` is a third larger than `iconLg`, for a chevron or an arrow, whose drawing fills little of its box.
     func glyphSize(_ key: String) -> CGFloat { option(key) == "iconXl" ? theme.size.iconLg * 4 / 3 : size(key) }
     public func text(_ key: String) -> DSTextStyle { theme.type[step(key, DSTextRole.self) ?? .body] }

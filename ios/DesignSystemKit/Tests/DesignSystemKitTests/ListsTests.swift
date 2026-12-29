@@ -120,8 +120,10 @@ struct ListsTests {
     /// Two or more words for every setting must give as many different pictures.
     @Test(arguments: ["listItem", "listGroup", "sectionHeader", "keyValueRow", "accordion", "featureItem", "stepList"])
     func everySettingChangesTheDrawing(id: String) throws {
-        let base = DSTheme(style: try #require(DSLibrary.shared.style("opencode")))
+        let own = DSTheme(style: try #require(DSLibrary.shared.style("opencode")))
             .overriding("accordion", ["container": "card"])
+        // This style leaves the faintest colour to `textMuted`.
+        let base = own.with(colors: own.colors.replacing([.textFaint: Color(white: 0.6)]), wash: nil)
         // The same settings give the same picture, so a difference below comes from the setting.
         #expect(try !picturesDiffer(picture(id, base), picture(id, base)))
         for resolved in base.component(id).settings where !CatalogPending.settings.contains("\(id).\(resolved.key)") {

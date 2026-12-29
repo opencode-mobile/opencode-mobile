@@ -5,36 +5,24 @@ enum CatalogPending {
     static let components: Set<String> = [
         "fieldGroup",
     ]
-    static let options: Set<String> = [
-        "listItem.tone: faint",
-        "listItem.tone: link",
-        "listItem.toneOf: whole",
-    ]
-    static let content: Set<String> = [
-        "listItem.meta",
-    ]
+    static let options: Set<String> = []
+    static let content: Set<String> = []
     static let settings: Set<String> = [
-        "listItem.textGap",
         "textInput.fieldFill",
         "searchField.align",
-        "listItem.leadingGap",
         "codeInput.dotColor",
         "textInput.focusColor",
     ]
     /// New words of a setting that is read already.
     static let settingValues: Set<String> = [
-        "listItem.leadingColor: textFaint",
-        "listItem.chevronColor: textFaint",
         "codeInput.field: dots",
-        "listItem.chevronSize: iconXl",
     ]
     /// What has looks and does not take one yet. No test sees it: whoever draws one takes it off by hand.
     static let looks: Set<String> = [
         "textInput",
     ]
     /// Owed too, but no test can see it. Whoever draws it takes it off by hand.
-    static let byHand: Set<String> = [
-    ]
+    static let byHand: Set<String> = []
 
     /// The options of a variant, or the words of a setting, that are drawn: `drawn(values, of: "badge.kind")`.
     static func drawn(_ values: [String], of name: String) -> [String] {

@@ -39,7 +39,9 @@ enum RowExamples {
         ExtraBlock("listItem", setting: "iconContainer", ["none", "tonal", "outline", "solid"], isWide: true) { walk() },
         ExtraBlock("iconRadius", radius("tonal", "none"), radius("tonal", "sm"), radius("solid", "sm"), radius("solid", "full")),
         ExtraBlock("listItem", setting: "leadingGlyph", ["iconSm", "iconMd", "iconLg"], isWide: true) { walk() },
-        ExtraBlock("listItem", setting: "leadingColor", ["text", "textMuted", "accent"], isWide: true) { walk() },
+        ExtraBlock("listItem", setting: "leadingColor", ["text", "textMuted", "accent", "textFaint"], isWide: true) { walk() },
+        ExtraBlock("listItem", setting: "leadingGap", ["auto", "sm", "lg"], isWide: true) { walk() },
+        ExtraBlock("listItem", setting: "textGap", ["none", "xs", "sm"], isWide: true) { walk() },
         ExtraBlock("listItem", setting: "leadingColumn", ["auto", "controlSm", "controlMd", "controlLg"], isWide: true) { walk() },
         ExtraBlock("listItem", setting: "trailingAlign", ["auto", "title", "center"], isWide: true) {
             DSListGroup {
@@ -49,7 +51,7 @@ enum RowExamples {
                 })
             }
         },
-        ExtraBlock("listItem", setting: "chevronSize", ["iconSm", "iconMd", "iconLg"], isWide: true) { walk() },
+        ExtraBlock("listItem", setting: "chevronSize", ["iconSm", "iconMd", "iconLg", "iconXl"], isWide: true) { walk() },
         ExtraBlock("listItem", setting: "chevronColor", ["text", "textMuted", "accent"], isWide: true) { walk() },
     ]
 

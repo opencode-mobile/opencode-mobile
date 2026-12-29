@@ -55,6 +55,15 @@ enum ListsPages {
 
     private static let ownContent = ExtraBlock(
         "own leading and trailing content",
+        ExtraItem("meta, a line of its own", isWide: true) {
+            DSListItem(
+                "Harbour choir", subtitle: "Somebody has asked whether the lamps on the pier can stay lit until the last boat is in.", meta: "40 minutes ago",
+                lines: .three, leading: .avatar, action: {}, leadingContent: { DSAvatar("HC", size: .large) }
+            )
+        },
+        ExtraItem("toneOf: whole", isWide: true) {
+            DSListItem("Ask a neighbour", subtitle: "Somebody nearby may know", lines: .two, leading: .icon, trailing: .chevron, tone: .link, toneOf: .whole, action: {}) { DSIcon(.user) }
+        },
         ExtraItem("leadingSlot: Image, trailing icon button", isWide: true) {
             DSListItem(
                 "Harbour at dawn", subtitle: "Twelve photos", lines: .two, leading: .avatar, trailing: .control, controlIsSeparate: true, action: {}
