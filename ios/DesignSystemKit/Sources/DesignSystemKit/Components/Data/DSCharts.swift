@@ -80,12 +80,17 @@ public struct DSCharts: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityChildren {
+        .accessibilityHidden(true)
+        // One element for each value, from the first to the last. `accessibilityChildren` would give them the place that they
+        // had without the drawing: beside it, or nowhere.
+        .overlay {
             HStack(spacing: 0) {
-                // One element for each value, from the first to the last.
-                ForEach(known.indices, id: \.self) { Rectangle().accessibilityElement().accessibilityLabel(known[$0].spoken) }
+                ForEach(known.indices, id: \.self) { Color.clear.accessibilityElement().accessibilityLabel(known[$0].spoken) }
             }
+            .allowsHitTesting(false)
         }
+        // A group with nothing in it would not be read.
+        .accessibilityElement(children: known.isEmpty ? .ignore : .contain)
         .accessibilityLabel([label, known.isEmpty ? emptyText : summary].filter { !$0.isEmpty }.joined(separator: ", "))
     }
 
