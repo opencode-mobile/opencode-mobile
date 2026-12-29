@@ -615,7 +615,7 @@ first and is the reference for anything not listed here.
 | Table | Nothing is hidden, folded into the row or made smaller to fit. At 320 units or 200% text it is the same table that scrolls further |
 | Table | A `number` column stands at the end of its cell, with its header, and uses digits of one width. The unit stays with the number. Text columns stand at the start and at the top of their row |
 | Table | The header stays at the top of the page's scroll area while its rows pass under it, and leaves with the last row. The cells have an opaque ground for this: `surface` in a `card` or inside a Card, else `bg`. In a `plain` table without stripes or a header fill, the first column stands on the page's text edge |
-| Table | A column with `sortable` has a button for a header, `touch` tall, with `chevronsUpDown`, or `chevronUp` and `chevronDown` in the text colour on the one that sorts. A tap asks the caller for that column, `ascending` first and then the other way; the caller sorts and gives the table its new `rows` and `sort`. The order changes at once, without animation, and the header keeps focus and the table its place across. Rows are not tappable |
+| Table | A column with `sortable` has a button for a header, `touch` tall, with `chevronsUpDown`, or `chevronUp` and `chevronDown` in the text colour on the one that sorts. The words of a header follow its chevron: the sorted one is in `text`, the others are `textMuted`. A tap asks the caller for that column, `ascending` first and then the other way; the caller sorts and gives the table its new `rows` and `sort`. The order changes at once, without animation, and the header keeps focus and the table its place across. Rows are not tappable |
 | Table | **No value is read alone.** In a screen reader's normal reading path, not only in a table mode of its own, every value is heard with its row and its column: "Hill path, Distance, 5.1 km". The row is named by its first cell. A cell of the first column is heard with its column: "Walk, Hill path". A link in a cell stays a stop of its own. The header of a `sortable` column says how it is sorted: ascending, descending or not sorted. The table has its label. A platform with real table semantics uses them, and the reader's own settings then decide how headers are spoken; on any other the label of each cell carries the words. The web draws a real table: `th` with `scope="col"` and `scope="row"`, and `aria-sort` on every sortable header |
 | Table | `density` changes the padding above and below a cell, `md` or `xs`. A table that scrolls is a stop on a keyboard, and the arrows scroll it. In right-to-left the first column stands at the right |
 | Tree Row | A `branch` opens and closes; a `leaf` is the caller's. A tap anywhere on a branch, its title too, does only that, so a branch that is also a place has a leaf of its own for it. The caller gives the tree (`items` in `items`) and which branches start open |
@@ -1105,6 +1105,17 @@ every renderer. A wave 3 component has its contract here and shows as
   label and role, and supports the system text size.
 - Changing style, theme or light and dark at runtime redraws everything with
   no restart.
+
+### Open differences
+
+Where the renderers draw something differently and no rule above decides it. Each stays as it is until the owner decides,
+since a decision changes how OpenCode or Hex looks on one side. A decided one leaves this list and becomes a rule.
+
+| Component | What each renderer draws | Recommended |
+| --- | --- | --- |
+| Avatar, the initials of `xl` and `xxl` | The size is that of `title` and `display` everywhere. **Web:** their weight, tracking and case too; in Hex 600. **iOS and Android:** the weight, tracking and case of the setting `text`; in Hex 500 | As iOS and Android: a larger Avatar is the same Avatar |
+| Modal, `titleAlign: center` with a labelled Button as `action` | **Web:** in the middle of what the two sides leave, so beside the middle of the bar. **iOS and Android:** in the middle of the bar, moved only as far as the wider side pushes it. OpenCode and Hex start the title at the side and do not show it | As iOS and Android |
+| Pull to Refresh, `indicator: arrow` with `color: text` and `placement: push`, as in Hex | **Web:** the arrow is `text`. **iOS and Android:** `textMuted` | As iOS and Android: it is a passing mark beside the content |
 
 ## Shipped styles
 
