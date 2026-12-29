@@ -413,7 +413,7 @@
       const starts = p.group === "first" || p.group === "single", ends = p.group === "last" || p.group === "single" || failed;
       const fill = reply ? undefined : p.kind === "sent" ? s.sentFill : s.receivedFill, solid = { accent: "accent", primary: "neutral" }[fill];
       const part = (name, html, look = {}) => (html ? `<div ${ctx.look({ class: `ds-chatMessage-${name}`, ...look })}>${html}</div>` : "");
-      const said = m.document ? ctx.withSettings("renderedMarkdown", { text: s.text }).render("renderedMarkdown", { document: m.document }) : part("text", esc(m.text)).replace("<div", '<div dir="auto"');
+      const said = m.document ? ctx.withSettings("renderedMarkdown", { text: s.text }).render("renderedMarkdown", { document: m.document }) : part("text", esc(m.text)).replace("<div", /\p{L}/u.test(m.text) ? '<div dir="auto"' : "<div"); // Without a letter it has no direction of its own.
       const sender = starts ? part("sender", esc(m.sender), { text: s.metaText }) : "";
       const inside = sender + part("attachments", m.attachments?.join("")) + said + part("content", m.content);
       const bubble = !inside ? "" : reply ? `<div class="ds-chatMessage-bubble">${inside}</div>` : `<div ${ctx.look({ class: "ds-chatMessage-bubble", fill: solid ? "solid" : fill, tone: solid, stroke: s.stroke, radius: s.radius, text: s.text, ground: true })}>${inside}</div>`;

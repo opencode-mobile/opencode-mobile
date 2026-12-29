@@ -1,7 +1,7 @@
 // Navigation. Recipe: ../README.md
 (() => {
   const { define, esc, parts, components, focus: { controls } } = window.DSLibrary;
-  const { uid, optional, frame, rove, meet } = parts;
+  const { uid, optional, frame, rove, meet, foldTitle } = parts;
 
   /** An action with a look that the style has is drawn as that look and its own emphasis say, and not as the bar's actions are. */
   const ownLook = (ctx, a) => !!a.look && ctx.hasLook("iconButton", a.look);
@@ -152,7 +152,7 @@
         new ResizeObserver(measure).observe(el.querySelector(".ds-topBar-small"));
       }
       const scroller = el.parentElement.querySelector(":scope > .ds-topBar-scroller");
-      scroller?.addEventListener("scroll", () => { el.dataset.state = scroller.scrollTop > 0 ? "scrolled" : "resting"; });
+      scroller?.addEventListener("scroll", () => foldTitle(el, scroller));
     },
   });
 

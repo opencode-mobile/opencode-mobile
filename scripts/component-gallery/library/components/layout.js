@@ -90,9 +90,7 @@
       }
       const content = el.querySelector(":scope > .ds-screenScaffold-middle > .ds-screenScaffold-content"), bar = el.querySelector(":scope > .ds-screenScaffold-topBar > .ds-topBar"), bottom = el.querySelector(":scope > .ds-screenScaffold-bottomBar");
       if (bar) content.addEventListener("scroll", () => {
-        // Collapsing a large title makes the page taller. On a page that barely scrolls that would undo the scroll.
-        const room = content.scrollHeight - content.clientHeight > (bar.querySelector(".ds-topBar-large")?.offsetHeight ?? 0);
-        bar.dataset.state = content.scrollTop > 0 && (room || bar.dataset.state === "scrolled") ? "scrolled" : "resting";
+        window.DSLibrary.parts.foldTitle(bar, content);
       });
       const wash = el.querySelector(":scope > .ds-screenScaffold-wash");
       if (wash) content.addEventListener("scroll", () => { wash.style.translate = `0 ${-content.scrollTop}px`; });

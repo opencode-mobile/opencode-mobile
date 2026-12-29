@@ -75,7 +75,18 @@
     el.addEventListener("click", (e) => { if (swallow && e.detail) { e.preventDefault(); e.stopPropagation(); } swallow = false; }, { capture: true });
   };
   const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-  window.DSLibrary.parts = { uid, optional, frame, rove, trap, meet, hold, still };
+  /**
+   * Says that the page under a Top Bar is scrolled, and folds a large title. That gives the title's height to the page: where everything
+   * would fit then, the page would go back to its start and unfold the title again, so on such a page the title stays.
+   */
+  function foldTitle(bar, scroller) {
+    const large = bar.querySelector(".ds-topBar-large"), scrolled = scroller.scrollTop > 0, folded = bar.dataset.state === "scrolled" && !("stays" in bar.dataset);
+    const least = parseFloat(getComputedStyle(bar).getPropertyValue("--ds-space-sm")) || 0;
+    const stays = !!large && scrolled && !folded && scroller.scrollHeight - scroller.clientHeight - large.offsetHeight <= least;
+    if (stays) bar.dataset.stays = ""; else delete bar.dataset.stays;
+    bar.dataset.state = scrolled ? "scrolled" : "resting";
+  }
+  window.DSLibrary.parts = { uid, optional, frame, rove, trap, meet, hold, still, foldTitle };
 
   /* ---------- Progress ---------- */
   define({

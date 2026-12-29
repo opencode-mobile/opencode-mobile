@@ -813,6 +813,34 @@ test("a Chat Message shows its sender first and its time last, and is one elemen
   assert.doesNotMatch(draw({ kind: "reply" }), /ds-box/);
 });
 
+test("the words of a Chat Message have a direction of their own only when they have a letter", () => {
+  const draw = (text) => ctx().render("chatMessage", { kind: "received", sender: "Mira", text, time: "9:41" });
+  for (const text of ["On my way", "10 min", "أهلا"]) assert.match(draw(text), /<div dir="auto"[^>]*ds-chatMessage-text/);
+  for (const text of ["123 456?", "👍"]) assert.match(draw(text), /<div class="ds-chatMessage-text/);
+  assert.doesNotMatch(draw("On my way"), /dir="auto"[^>]*ds-chatMessage-sender/);
+});
+
+test("a large title folds only where the page is still scrolled after it, and the end of any page is reached", () => {
+  const height = 60, room = 500;
+  for (const over of [10, 40, 60, 68, 69, 80, 160]) {
+    // Folding gives the title's height to the page, and a browser keeps the scroll inside the page.
+    const bar = { dataset: { state: "resting" }, querySelector: () => ({ get offsetHeight() { return folded() ? 0 : height; } }) }, folded = () => bar.dataset.state === "scrolled" && !("stays" in bar.dataset);
+    let top = 0;
+    const page = { scrollHeight: room + over, get clientHeight() { return room + (folded() ? height : 0); }, get scrollTop() { return top; } };
+    sandbox.getComputedStyle = () => ({ getPropertyValue: () => "8px" });
+    const scroll = (to) => { for (let i = 0; i < 6; i++) { top = Math.max(0, Math.min(to, page.scrollHeight - page.clientHeight)); lib.parts.foldTitle(bar, page); } };
+    scroll(1);
+    assert.equal(folded(), over > height + 8, `${over}`);
+    assert.equal(bar.dataset.state, "scrolled", `${over}`);
+    scroll(1000);
+    assert.equal(page.scrollTop + page.clientHeight, page.scrollHeight, `${over}`);
+    assert.equal(bar.dataset.state, "scrolled", `${over}`);
+    scroll(0);
+    assert.deepEqual(plain(bar.dataset), { state: "resting" });
+  }
+  delete sandbox.getComputedStyle;
+});
+
 test("what stands on a picture is drawn in the dark colours in light mode, unless it follows the theme", () => {
   const c = lib.createContext({ style: "wise", mode: "light" }), dark = lib.createContext({ style: "wise", mode: "dark" }).colors.bg;
   for (const [id, props] of [["pictureOverlay", {}], ["mediaHeader", {}], ["carousel", { kind: "paged", indicator: "over" }]]) assert.ok(c.render(id, props).includes(`--ds-color-bg:${dark}`), id);
