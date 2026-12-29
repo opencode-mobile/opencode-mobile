@@ -45,6 +45,8 @@
 .ds-field-control { flex: 1; min-width: 0; width: 100%; min-height: inherit; padding: 0; border: 0; border-radius: 0; background: none; appearance: none; }
 .ds-root .ds-field-control:focus-visible { outline: none; }
 .ds-field-control::placeholder { color: var(--ds-ink-textFaint); opacity: 1; }
+/* README, "Text Input": one that is cut is cut at the end of its own words. */
+.ds-field-control[data-cut]::placeholder { unicode-bidi: plaintext; }
 .ds-field-control::-webkit-search-cancel-button { display: none; }
 .ds-field-clear { display: grid; place-items: center; flex: none; width: var(--ds-size-iconLg); height: var(--ds-size-iconLg); border-radius: var(--ds-radius-full); color: var(--ds-ink-textMuted); }
 /* A filled clear button: the disc is all of its shape, `sm` from the field's end. */
@@ -230,14 +232,15 @@
 .ds-radioGroup[data-set-mark="fill"] :checked + .ds-radioGroup-ring { border-color: var(--ds-on-line); background-color: var(--ds-on-bg); color: var(--ds-on-fg); }
 
 /* ---------- Segmented Control ---------- */
-.ds-segmentedControl { --pad: var(--ds-space-xxs); --line-width: var(--ds-segmentedControl-stroke); display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(min-content, 1fr); max-width: 100%; min-height: var(--ds-segmentedControl-height); padding: var(--pad); border: var(--line-width) solid var(--ds-color-border); border-radius: var(--ds-segmentedControl-radius); }
+/* Its corners are those of one line of words, `--one`, however many a segment has. */
+.ds-segmentedControl { --round: min(var(--ds-segmentedControl-radius), max(var(--ds-segmentedControl-height), var(--one) + 2 * (var(--ds-space-xxs) + var(--pad) + var(--line-width))) / 2); --pad: var(--ds-space-xxs); --line-width: var(--ds-segmentedControl-stroke); display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(min-content, 1fr); max-width: 100%; min-height: var(--ds-segmentedControl-height); padding: var(--pad); border: var(--line-width) solid var(--ds-color-border); border-radius: var(--round); }
 .ds-segmentedControl[data-width="fill"] { display: grid; width: 100%; }
 .ds-segmentedControl[data-set-track="sunken"] { background: var(--ds-color-surfaceSunken); }
 .ds-segmentedControl[data-set-track="outline"] { --line-width: max(var(--ds-segmentedControl-stroke), var(--ds-stroke-thin)); border-color: var(--ds-color-borderStrong); }
 .ds-segmentedControl[data-set-track="none"] { --line-width: 0px; }
 .ds-segmentedControl:is([data-set-track="none"], [data-set-track="outline"][data-set-indicator="solid"], [data-set-indicator="underline"]) { --pad: 0px; }
 /* The padding at the sides gives way first, down to `xs`. */
-.ds-segment { display: grid; grid-template-columns: minmax(var(--ds-space-xs), var(--ds-space-md)) auto minmax(var(--ds-space-xs), var(--ds-space-md)); place-items: center; min-width: var(--ds-size-touch); padding: var(--ds-space-xxs) 0; border: 0 solid transparent; border-radius: max(0px, calc(var(--ds-segmentedControl-radius) - var(--line-width) - var(--pad))); text-align: center; color: var(--ds-ink-textMuted); }
+.ds-segment { display: grid; grid-template-columns: minmax(var(--ds-space-xs), var(--ds-space-md)) auto minmax(var(--ds-space-xs), var(--ds-space-md)); place-items: center; min-width: var(--ds-size-touch); padding: var(--ds-space-xxs) 0; border: 0 solid transparent; border-radius: max(0px, calc(var(--round) - var(--line-width) - var(--pad))); text-align: center; color: var(--ds-ink-textMuted); }
 .ds-segment .ds-native { width: 100%; }
 .ds-segment > :not(.ds-native) { grid-column: 2; }
 .ds-segment > span { overflow-wrap: break-word; }

@@ -69,7 +69,7 @@
 .ds-topBar-row:has(> [data-end] > .ds-button) > .ds-topBar-title:not(:empty) { padding-inline-end: var(--ds-space-sm); }
 .ds-topBar-side:has(> .ds-button) { flex-wrap: wrap; gap: var(--ds-space-sm); max-inline-size: 100%; }
 .ds-topBar-side[data-end]:has(> .ds-button) { justify-content: flex-end; margin-inline: auto 0; }
-.ds-topBar[data-set-action-fill="tonal"] .ds-topBar-side > .ds-button { min-height: var(--ds-topBar-actionSize); }
+.ds-topBar[data-set-action-fill="tonal"] .ds-topBar-side > .ds-button { --tall: var(--ds-topBar-actionSize); }
 /* A Button that dropped its label is as wide as it is tall. The label stays for a screen reader, and keeps its size so that a change of text size is noticed. */
 .ds-topBar .ds-button { --tall: var(--ds-button-heightCompact); }
 .ds-topBar[data-set-action-fill="tonal"] .ds-button { --tall: var(--ds-topBar-actionSize); }

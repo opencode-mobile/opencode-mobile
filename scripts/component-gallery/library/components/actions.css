@@ -1,17 +1,19 @@
 /* Actions. Variables and data attributes only. */
 
 /* Button. Heights are minimums, so larger text grows the control. */
-.ds-button { display: inline-grid; place-items: center; max-width: 100%; min-height: var(--ds-button-height); padding: var(--ds-space-xs) var(--ds-button-padX); text-align: center; overflow-wrap: break-word; }
-.ds-button[data-size="compact"] { min-height: var(--ds-button-heightCompact); }
-.ds-button[data-size="medium"] { min-height: var(--ds-button-heightMedium); }
+.ds-button { --tall: var(--ds-button-height); display: inline-grid; place-items: center; max-width: 100%; min-height: var(--tall); padding: var(--ds-space-xs) var(--ds-button-padX); text-align: center; overflow-wrap: break-word; }
+.ds-button[data-size="compact"] { --tall: var(--ds-button-heightCompact); }
+.ds-button[data-size="medium"] { --tall: var(--ds-button-heightMedium); }
+/* README, "A pill round several lines": no corner is rounder than half of what the shape is tall with one line, so it never reaches the words. */
+.ds-root .ds-button.ds-box { border-radius: min(var(--ds-box-radius), max(var(--tall), 1lh + 2 * (var(--ds-space-xs) + var(--ds-box-stroke))) / 2); }
 /* For a line of small text. A bar and the actions of a panel have no such line, and draw it as a compact one. */
-.ds-button[data-size="mini"] { min-height: var(--ds-button-heightMini); padding: var(--ds-space-xxs) var(--ds-space-sm); }
+.ds-button[data-size="mini"] { --tall: var(--ds-button-heightMini); padding: var(--ds-space-xxs) var(--ds-space-sm); }
 .ds-button[data-size="mini"] > .ds-button-content { gap: var(--ds-space-xs); }
 /* A style may set these words between two roles. The glyph keeps its size to them. */
 .ds-button[data-size="mini"] { font: var(--ds-button-textMini, var(--ds-text-labelSmall-font)); letter-spacing: var(--ds-button-textMini-tracking, var(--ds-text-labelSmall-tracking)); }
 .ds-button[data-size="mini"] :is(.ds-glyph, .ds-spinner) { width: var(--ds-button-textMini-glyph, var(--ds-units-12)); height: var(--ds-button-textMini-glyph, var(--ds-units-12)); }
 .ds-iconButton[data-size="mini"] .ds-spinner { width: var(--ds-units-12); height: var(--ds-units-12); }
-:is(.ds-topBar, .ds-toolbar, .ds-dialog-actions, .ds-bottomSheet-actions) .ds-button[data-size="mini"] { min-height: var(--ds-button-heightCompact); padding: var(--ds-space-xs) var(--ds-button-padX); font: var(--usual); }
+:is(.ds-topBar, .ds-toolbar, .ds-dialog-actions, .ds-bottomSheet-actions) .ds-button[data-size="mini"] { --tall: var(--ds-button-heightCompact); padding: var(--ds-space-xs) var(--ds-button-padX); font: var(--usual); }
 :is(.ds-topBar, .ds-toolbar, .ds-dialog-actions, .ds-bottomSheet-actions) .ds-button[data-size="mini"] :is(.ds-glyph, .ds-spinner) { width: var(--ds-size-iconSm); height: var(--ds-size-iconSm); }
 /* The colour of the words. Whatever a button stands on may set another. */
 .ds-root :is(.ds-button, .ds-splitButton):where([data-emphasis="secondary"][data-set-secondary-color="textMuted"]:not([data-set-secondary-fill="soft"])), .ds-root .ds-button:where([data-emphasis="tertiary"][data-set-tertiary-color="textMuted"]) { color: var(--ds-ink-textMuted); }
@@ -82,7 +84,7 @@
 .ds-buttonGroup[data-axis="row"][data-distribution="fill"]:not([data-layout="scroll"], [data-set-join="attached"])[data-under] > .ds-button { flex: none; }
 /* One line that scrolls. Its box has room for the focus ring and the touch area, and never widens the page. */
 .ds-buttonGroup[data-layout="scroll"][data-axis="row"] { --room: max(calc(var(--ds-focus-width) + var(--ds-focus-offset)), calc((var(--ds-size-touch) - var(--ds-buttonGroup-scrollHeight)) / 2)); display: flex; flex-wrap: nowrap; inline-size: auto; max-inline-size: none; margin: calc(var(--room) * -1); padding: var(--room); scroll-padding-inline: var(--room); overflow-x: auto; scrollbar-width: none; contain: inline-size; }
-.ds-buttonGroup[data-layout="scroll"][data-axis="row"] > .ds-button { flex: none; max-inline-size: none; min-block-size: var(--ds-buttonGroup-scrollHeight); white-space: nowrap; }
+.ds-buttonGroup[data-layout="scroll"][data-axis="row"] > .ds-button { flex: none; max-inline-size: none; --tall: var(--ds-buttonGroup-scrollHeight); white-space: nowrap; }
 /* Attached: one shape. Neighbours share a border and only the outer corners stay round. */
 .ds-buttonGroup[data-set-join="attached"] { flex-wrap: nowrap; gap: 0; }
 .ds-buttonGroup[data-set-join="attached"] > .ds-button:is(:focus-visible, [data-state="focused"]) { z-index: 1; }
@@ -93,6 +95,7 @@
 
 /* Split Button. The whole shape presses; the half under the finger tints once more. */
 .ds-splitButton { --line: var(--ds-box-line); display: inline-flex; align-items: stretch; max-inline-size: 100%; min-block-size: var(--ds-splitButton-height); }
+.ds-root .ds-splitButton.ds-box { border-radius: min(var(--ds-box-radius), max(var(--ds-splitButton-height), 1lh + 2 * (var(--ds-space-xs) + var(--ds-box-stroke))) / 2); }
 .ds-splitButton-plain { --line: color-mix(in srgb, var(--ds-box-fg) 35%, transparent); }
 .ds-splitButton > button { position: relative; border-radius: inherit; text-transform: inherit; }
 /* The touch target reaches past the shape when the control is shorter than it. */

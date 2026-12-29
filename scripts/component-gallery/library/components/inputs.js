@@ -52,10 +52,26 @@
     const watch = new ResizeObserver(measure);
     for (const x of [el, button]) watch.observe(x);
   }
+  /** README, "Text Input": a placeholder stands as the interface reads, unless it is too long for its field and reads the other way. Then its own start shows. */
+  function fitPlaceholder(input) {
+    const words = input.placeholder, letter = words?.match(/\p{L}/u)?.[0];
+    if (!letter) return;
+    const own = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFC]/.test(letter) ? "rtl" : "ltr", pen = document.createElement("canvas").getContext("2d");
+    const measure = () => {
+      const css = getComputedStyle(input);
+      if (css.direction === own) return input.removeAttribute("data-cut");
+      pen.font = css.font;
+      pen.letterSpacing = css.letterSpacing;
+      input.toggleAttribute("data-cut", pen.measureText(words).width > input.clientWidth);
+    };
+    new ResizeObserver(measure).observe(input);
+    document.fonts.ready.then(measure);
+  }
   /** A click on the field's padding or icon lands in the input, and Clear empties it. */
   function attachField(el) {
     fitTrailing(el);
     const input = el.querySelector(".ds-field-control");
+    fitPlaceholder(input);
     el.addEventListener("pointerdown", (e) => { if (e.target !== input && !e.target.closest("button")) { e.preventDefault(); input.focus(); } });
     el.querySelector(".ds-field-clear")?.addEventListener("click", () => { input.value = ""; input.dispatchEvent(new Event("input", { bubbles: true })); input.focus(); });
   }
@@ -325,7 +341,7 @@
       const s = ctx.settings("segmentedControl"), name = uid("segment"), selected = p.selected ?? (p.state === "selected" ? 1 : 0);
       const fill = { raised: "raised", solid: "solid", outline: "outline", underline: "ghost" }[s.indicator];
       const segment = (g, i) => `<label ${ctx.look({ class: "ds-segment", press: true, text: s.text })}${p.state === "pressed" && i === 1 ? ' data-state="pressed"' : ""}><input class="ds-native" type="radio" name="${name}"${p.content === "icon" ? ` aria-label="${esc(g.label)}"` : ""}${flags({ checked: i === selected, disabled: p.state === "disabled" })}>${p.content === "icon" ? ctx.icon(g.glyph) : `<span>${esc(g.label)}</span>`}</label>`;
-      return `<div ${withVars(ctx.attrs("segmentedControl", p), onVars(ctx, "primary", fill, s.stroke))} role="radiogroup" aria-label="${esc(p.accessibilityLabel)}">${p.segments.map(segment).join("")}</div>`;
+      return `<div ${withVars(ctx.attrs("segmentedControl", p), `${onVars(ctx, "primary", fill, s.stroke)};--one:var(--ds-text-${s.text}-line)`)} role="radiogroup" aria-label="${esc(p.accessibilityLabel)}">${p.segments.map(segment).join("")}</div>`;
     },
     attach(el) {
       const fit = () => { el.removeAttribute("data-stacked"); el.toggleAttribute("data-stacked", el.scrollWidth > el.clientWidth + 1); };
@@ -356,7 +372,10 @@
       const leading = p.leading === true ? ctx.render("avatar", { size: "small", content: "image", source: "sample:5", accessibilityLabel: "Robin" }) : p.leading;
       return `<div ${withVars(ctx.attrs("chips", p), chipOnVars(ctx))}><div class="ds-chips-leading">${leading}</div><div class="ds-chips-items" ${group}>${all}</div></div>`; // The leading part is not one of the choices.
     },
-    attach: (el) => window.DSLibrary.parts.meet(el),
+    attach(el) {
+      window.DSLibrary.parts.meet(el);
+      if (el.dataset.layout === "scroll" && el.dataset.selection !== "none") window.DSLibrary.parts.holdChosen(el, () => [...el.querySelectorAll(".ds-chip")].filter((x) => x.querySelector(":checked")));
+    },
   });
 
   /* ---------- Slider, Stepper ---------- */

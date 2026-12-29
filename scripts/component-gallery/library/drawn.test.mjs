@@ -141,3 +141,70 @@ test("what a drawing has to keep to in every style, once its script has run", { 
     }
   });
 });
+
+/** Runs `measure(holder, lib, frames)` in the page on `html`, drawn in `style` in a box `width` wide, `dir` way round, with the text at `text` percent. */
+const placed = (page, { style, width = 370, dir = "ltr", text = 100 }, html, measure) => page.evaluate(async (style, width, dir, text, html, measure) => {
+  const lib = window.DSLibrary, ctx = lib.createContext({ style, mode: "light" }), holder = document.createElement("div");
+  holder.dir = dir;
+  holder.style.cssText = `inline-size:${width}px;--ds-text-scale:${text / 100}`;
+  holder.innerHTML = ctx.scope(new Function("ctx", `return ${html}`)(ctx));
+  document.body.append(holder);
+  const frames = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  for (const [name, def] of lib.components) if (def.attach) holder.querySelectorAll(`[data-ds="${name}"]`).forEach((el) => def.attach(el));
+  lib.keepNumbers(holder);
+  await frames();
+  try { return await new Function("holder", "frames", `return (${measure})(holder, frames)`)(holder, frames); } finally { holder.remove(); }
+}, style, width, dir, text, html, String(measure));
+
+test("right-to-left, a number stands before its unit and a placeholder that is cut keeps its start", { skip }, async () => {
+  await inPage(async (page) => {
+    const order = (html) => placed(page, { style: "opencode", dir: "rtl" }, html, (holder) => {
+      const walk = document.createTreeWalker(holder, NodeFilter.SHOW_TEXT), at = (node, i) => { const range = document.createRange(); range.setStart(node, i); range.setEnd(node, i + 1); return range.getBoundingClientRect().left; };
+      for (let node; (node = walk.nextNode());) { const i = node.data.search(/2\.8/), unit = node.data.search(/km|كم/); if (i >= 0 && unit >= 0) return at(node, i) < at(node, unit) ? "number, unit" : "unit, number"; }
+      return `not drawn: ${holder.textContent}`;
+    });
+    const chart = (unit) => `ctx.render("charts", { kind: "proportion", points: [{ label: "Path", value: 2.8, text: "2.8 ${unit}" }, { label: "Street", value: 5, text: "5 ${unit}" }] })`;
+    assert.equal(await order(chart("km")), "number, unit");
+    assert.equal(await order(chart("كم")), "unit, number", "a unit in Arabic letters stands at the left of its number");
+    assert.equal(await order('ctx.render("keyValueRow", { key: "Path", value: "2.8 km" })'), "number, unit");
+    const cut = (dir, placeholder, width) => placed(page, { style: "opencode", dir, width, text: 200 }, `ctx.render("searchField", { state: "empty", value: "", placeholder: "${placeholder}" })`, (holder) => holder.querySelector(".ds-field-control").hasAttribute("data-cut"));
+    assert.equal(await cut("rtl", "Search places", 200), true);
+    assert.equal(await cut("rtl", "Search places", 700), false, "one that fits stands as the interface reads");
+    assert.equal(await cut("rtl", "ابحث عن الأماكن القريبة", 200), false);
+    assert.equal(await cut("ltr", "ابحث عن الأماكن القريبة", 200), true);
+  });
+});
+
+test("the corners of a pill do not reach the words of a second line, and one line keeps its pill", { skip }, async () => {
+  await inPage(async (page) => {
+    for (const text of [100, 200]) for (const [id, make] of [["button", (label) => `ctx.withSettings("button", { radius: "full" }).render("button", { label: "${label}", width: "fill" })`],
+      ["segmentedControl", (label) => `ctx.withSettings("segmentedControl", { radius: "full" }).render("segmentedControl", { width: "fill", segments: [{ label: "${label}" }, { label: "Year" }] })`]]) {
+      const measure = (holder) => { const el = holder.querySelector(".ds-button, .ds-segment"), css = getComputedStyle(el); return { tall: el.offsetHeight, round: parseFloat(css.borderTopLeftRadius) }; };
+      const draw = (label, width) => placed(page, { style: "wise", text, width }, `ctx.scope(${make(label)})`, measure);
+      const one = await draw("Six", 370), more = await draw("Six long and rainy months", 150);
+      assert.ok(one.round >= one.tall / 2 - 0.5, `${id} ${text}: one line, ${JSON.stringify(one)}`);
+      assert.ok(more.tall > one.tall && more.round <= one.tall / 2 + 0.5, `${id} ${text}: several lines, ${JSON.stringify([one, more])}`);
+    }
+  });
+});
+
+test("a chosen item of a row that scrolls is still in view after the width changes, unless it was scrolled away", { skip }, async () => {
+  await inPage(async (page) => {
+    const labels = '["Quiet", "Near water", "Garden", "Workshop", "Late", "Under trees"].map((label) => ({ label }))';
+    const rows = [["chips", `ctx.render("chips", { layout: "scroll", selection: "single", selected: [2], items: ${labels} })`, ".ds-chips", ".ds-chip:has(:checked)"], ["tabs", `ctx.render("tabs", { width: "scroll", selected: 2, items: ${labels} })`, ".ds-tabs-list", '[aria-selected="true"]']];
+    for (const [id, html, row, chosen] of rows) for (const dir of ["ltr", "rtl"]) {
+      const seen = await placed(page, { style: "opencode", dir }, html, `async (holder, frames) => {
+        const row = holder.querySelector('${row}'), item = holder.querySelector('${chosen}');
+        const inView = () => { const a = row.getBoundingClientRect(), b = item.getBoundingClientRect(); return b.left > a.left - 1 && b.right < a.right + 1; }, wide = async (to) => { holder.style.inlineSize = to; await frames(); };
+        const first = [inView(), row.scrollLeft];
+        await wide("170px");
+        const narrow = inView();
+        row.scrollLeft = ${dir === "rtl" ? -9999 : 9999};
+        await frames();
+        await wide("200px");
+        return { first, narrow, away: inView() };
+      }`);
+      assert.deepEqual(seen, { first: [true, 0], narrow: true, away: false }, `${id} ${dir}`);
+    }
+  });
+});

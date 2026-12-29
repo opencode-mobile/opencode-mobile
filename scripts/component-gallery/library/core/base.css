@@ -97,6 +97,7 @@
 }
 
 /* README, "A number never breaks in the middle" (core/numbers.js). While a part measures its words they have the person's own size. */
+ds-order { unicode-bidi: plaintext; }
 ds-number[data-keep="whole"], ds-number[data-keep="digits"] > ds-digits { white-space: nowrap; }
 [data-fit]:not([data-measure], [data-measure] *) { font-size: var(--fit) !important; line-height: var(--fit-line) !important; }
 

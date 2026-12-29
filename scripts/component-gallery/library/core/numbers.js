@@ -79,8 +79,21 @@
     own().forEach((x, i) => { x.dataset.keep = keeps[i]; });
     if (keeps.length) { draw(share); watchRound(box); }
   }
+  /** README, "A number with its sign keeps its order": in right-to-left the parts of a number, such as its sign and its unit, are set apart from the text round them and read as the first letter does. */
+  function keepOrder(el) {
+    for (const node of textsIn(el)) {
+      const parent = node.parentElement;
+      if (getComputedStyle(parent).direction !== "rtl") continue;
+      const parts = numbersIn(node.data).map(({ from, to }) => [from, from + node.data.slice(from, to).replace(/[)\]}"'”’».,;:!?…]+$/u, "").length]).filter(([from, to]) => /[^\p{Nd}.,:'’/]/u.test(node.data.slice(from, to)));
+      if (!parts.length) continue;
+      // In a flex or grid box each piece would be an item of its own.
+      if (/flex|grid/.test(getComputedStyle(parent).display) && node.data.trim().length !== parts[0][1] - parts[0][0]) wrap(node, 0, node.length, "ds-words");
+      for (const [from, to] of parts.reverse()) wrap(node, from, to, "ds-order");
+    }
+  }
   /** Keeps every number in `el` on one line for as long as it is on the page. */
   function keepNumbers(el) {
+    keepOrder(el);
     for (const box of new Set(textsIn(el).map(boxOf).filter(Boolean))) watch(box);
   }
   Object.assign(window.DSLibrary, { NUMBER, numbersIn, keepNumbers });

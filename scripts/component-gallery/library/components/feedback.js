@@ -52,6 +52,25 @@
     };
     new ResizeObserver(measure).observe(group);
   };
+  /**
+   * README, "What is chosen stays in view": a chosen item of `row`, which scrolls sideways, is still in view after the row or its items change
+   * their width. One that a person has scrolled away from stays away. `chosen()` are the chosen items.
+   */
+  const holdChosen = (row, chosen) => {
+    let held;
+    const pad = (side) => parseFloat(getComputedStyle(row)[`padding${side}`]) || 0;
+    const past = (x) => { const box = row.getBoundingClientRect(), at = x.getBoundingClientRect(); return [at.left - box.left - pad("Left"), at.right - box.right + pad("Right")]; };
+    const inView = (x) => { const [start, end] = past(x); return start > -1 && end < 1; };
+    const note = () => { held = chosen().find(inView); };
+    const back = () => {
+      if (held?.isConnected && !inView(held)) { const [left, right] = past(held); row.scrollLeft += left < 0 || right - left > row.clientWidth ? left : right; }
+      note();
+    };
+    row.addEventListener("scroll", note, { passive: true });
+    for (const type of ["change", "click"]) row.addEventListener(type, () => requestAnimationFrame(note));
+    const watch = new ResizeObserver(back);
+    for (const x of [row, ...row.querySelectorAll(".ds-press")]) watch.observe(x);
+  };
   /** Calls `fire(target)` when something in `el` that `match(element)` accepts is held for HOLD ms, or gets a secondary click, the menu key or Shift+F10. */
   const HOLD = 500, SLIP = 10;
   const hold = (el, match, fire) => {
@@ -86,7 +105,7 @@
     if (stays) bar.dataset.stays = ""; else delete bar.dataset.stays;
     bar.dataset.state = scrolled ? "scrolled" : "resting";
   }
-  window.DSLibrary.parts = { uid, optional, frame, rove, trap, meet, hold, still, foldTitle };
+  window.DSLibrary.parts = { uid, optional, frame, rove, trap, meet, hold, holdChosen, still, foldTitle };
 
   /* ---------- Progress ---------- */
   define({
