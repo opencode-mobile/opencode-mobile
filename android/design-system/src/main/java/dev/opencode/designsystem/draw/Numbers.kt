@@ -11,12 +11,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.layout.AlignmentLine
+import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.IntrinsicMeasurable
 import androidx.compose.ui.layout.IntrinsicMeasureScope
+import androidx.compose.ui.layout.LastBaseline
 import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.LayoutModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.invalidateDraw
 import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -24,15 +31,18 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.Placeholder
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.em
+import kotlin.math.roundToInt
 
 // "A number never breaks in the middle", in the spec's README.
 
@@ -225,7 +235,10 @@ internal class NumbersKept(
 ) {
     var parted: Map<String, NumberKeep> by mutableStateOf(emptyMap())
 
-    fun joined(text: String): String {
+    fun joined(
+        text: String,
+        parted: Map<String, NumberKeep> = this.parted,
+    ): String {
         val whole = if (keeps) joined(text) { parted[it] ?: NumberKeep.whole } else text
         return if (rtl) numbersInOrder(whole) else whole
     }
@@ -253,7 +266,8 @@ internal class NumberText(
 
 /**
  * What makes [text] smaller where a number does not fit its line. [kept] is what [text] was joined with, and [placeholders] are for
- * its icons. Null when it has no number.
+ * its icons. Null when it has no number. [written] is [text] with other numbers not kept whole. With it, a text that learns while it
+ * is measured which of them do not fit is drawn right at once, and not only when it has been composed again.
  */
 @Composable
 internal fun rememberNumbers(
@@ -261,6 +275,7 @@ internal fun rememberNumbers(
     style: TextStyle,
     kept: NumbersKept,
     placeholders: List<AnnotatedString.Range<Placeholder>> = emptyList(),
+    written: ((parted: Map<String, NumberKeep>) -> AnnotatedString)? = null,
 ): NumberText? {
     val density = LocalDensity.current
     val direction = LocalLayoutDirection.current
@@ -274,7 +289,10 @@ internal fun rememberNumbers(
             if (numbersInJoined(text.text).isEmpty()) return@remember null
             NumberSizer(text.withLinkStyles(), measured, kept, placeholders, density, direction, measurer)
         } ?: return null
-    return NumberText(scaled, sizer, Modifier.spoken(text.text) then NumberElement(sizer)) { sizer.at(it).size / sizer.own }
+    return NumberText(scaled, sizer, Modifier.spoken(text.text) then NumberElement(sizer, style.color, written)) {
+        sizer.at(it).size /
+            sizer.own
+    }
 }
 
 /** A screen reader hears the text as it was written. */
@@ -375,6 +393,24 @@ private class NumberSizer(
             ).size.height
     }
 
+    /** The text as [written] in a room like this, or null when that is what it already says. */
+    fun rewritten(
+        constraints: Constraints,
+        written: (Map<String, NumberKeep>) -> AnnotatedString,
+    ): TextLayoutResult? {
+        val fit = at(constraints.maxWidth)
+        if (fit.parted.isEmpty() && kept.parted.isEmpty()) return null
+        val right = written(fit.parted)
+        if (right == text) return null
+        return measurer.measure(
+            text = right,
+            style = style.copy(fontSize = fit.size.asSize()),
+            constraints = constraints,
+            density = density,
+            layoutDirection = direction,
+        )
+    }
+
     override fun equals(other: Any?): Boolean = this === other
 
     override fun hashCode(): Int = System.identityHashCode(this)
@@ -391,14 +427,23 @@ internal fun numbersInJoined(text: String): List<NumberPlace> {
 }
 
 /** Says how tall a text is that gets smaller, and how wide its longest word is, to a parent that asks before it measures. */
-private data class NumberElement(
+private class NumberElement(
     val sizer: NumberSizer,
+    val color: Color,
+    val written: ((Map<String, NumberKeep>) -> AnnotatedString)?,
 ) : ModifierNodeElement<NumberNode>() {
-    override fun create() = NumberNode(sizer)
+    override fun create() = NumberNode(sizer, color, written)
 
     override fun update(node: NumberNode) {
         node.sizer = sizer
+        node.color = color
+        node.written = written
     }
+
+    // What is written follows from the sizer, which is new with every text.
+    override fun equals(other: Any?): Boolean = other is NumberElement && other.sizer == sizer && other.color == color
+
+    override fun hashCode(): Int = 31 * sizer.hashCode() + color.hashCode()
 
     override fun InspectorInfo.inspectableProperties() {
         name = "numbers"
@@ -407,12 +452,34 @@ private data class NumberElement(
 
 private class NumberNode(
     var sizer: NumberSizer,
+    var color: Color,
+    var written: ((Map<String, NumberKeep>) -> AnnotatedString)?,
 ) : Modifier.Node(),
-    LayoutModifierNode {
+    LayoutModifierNode,
+    DrawModifierNode {
+    /** The text with the numbers that do fit, until it is composed with them. */
+    private var early: TextLayoutResult? = null
+
     override fun MeasureScope.measure(
         measurable: Measurable,
         constraints: Constraints,
-    ) = measurable.measure(constraints).let { layout(it.width, it.height) { it.place(0, 0) } }
+    ): MeasureResult {
+        val right = written?.let { sizer.rewritten(constraints, it) }
+        if (right != null || early != null) invalidateDraw()
+        early = right
+        val text = measurable.measure(constraints)
+        if (right == null) return layout(text.width, text.height) { text.place(0, 0) }
+        val lines =
+            mapOf<AlignmentLine, Int>(
+                FirstBaseline to right.firstBaseline.roundToInt(),
+                LastBaseline to right.lastBaseline.roundToInt(),
+            )
+        return layout(right.size.width, right.size.height, lines) { text.place(0, 0) }
+    }
+
+    override fun ContentDrawScope.draw() {
+        early?.let { drawText(it, color) } ?: drawContent()
+    }
 
     override fun IntrinsicMeasureScope.minIntrinsicWidth(
         measurable: IntrinsicMeasurable,

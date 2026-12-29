@@ -102,6 +102,7 @@ internal class BubbleState(
 
     /** The middle under the finger that drags it. */
     private var held by mutableStateOf<Offset?>(null)
+    val isHeld: Boolean get() = held != null
 
     /** How far it still is from its place. */
     private val away = Animatable(Offset.Zero, Offset.VectorConverter)
@@ -111,6 +112,9 @@ internal class BubbleState(
     val grown = Animatable(0f)
     private var touches by mutableIntStateOf(0)
     var hasFocus by mutableStateOf(false)
+
+    /** Whether a keyboard has come to the closed bubble from an open overlay, which has a window of its own. */
+    var hasKeys by mutableStateOf(false)
     val button = FocusRequester()
 
     fun drawnAt(rest: Offset): Offset = held ?: (rest + away.value)
@@ -236,7 +240,7 @@ internal fun ToolBubble(
                 }.focusProperties { onExit = { if (bubble.isOpen) cancelFocusChange() } }
                 .focusGroup(),
     ) { (buttons, panels, outside), constraints ->
-        val room = roomOf(constraints, system, direction)
+        val room = roomOf(constraints.maxWidth, constraints.maxHeight, system, direction)
         bubble.room = room
         bubble.isRtl = direction == LayoutDirection.Rtl
         val rest = room.rest(bubble.place, bubble.isRtl)
@@ -268,18 +272,24 @@ internal fun ToolBubble(
     }
 }
 
-private fun Density.roomOf(
-    constraints: Constraints,
+/** The room of a window this large, in pixels. */
+internal fun Density.roomOf(
+    width: Int,
+    height: Int,
     system: WindowInsets,
     direction: LayoutDirection,
 ) = BubbleRoom(
-    width = constraints.maxWidth.toDp().value,
-    height = constraints.maxHeight.toDp().value,
+    width = width.toDp().value,
+    height = height.toDp().value,
     left = system.getLeft(this, direction).toDp().value,
     top = system.getTop(this).toDp().value,
     right = system.getRight(this, direction).toDp().value,
     bottom = system.getBottom(this).toDp().value,
 )
+
+/** The closed bubble by itself, for a window that is only a little larger and hears the finger itself. */
+@Composable
+internal fun LoneBubble(bubble: BubbleState) = BubbleButton(bubble, Modifier.focusRequester(bubble.button))
 
 @Composable
 private fun BubbleButton(

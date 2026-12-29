@@ -8,8 +8,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
@@ -104,7 +106,26 @@ class NumberWidthTest {
         assertEquals("lines", 2, lines.first().size)
     }
 
+    /** With its unit it needs more than this width, so the unit goes to a line of its own, which is written into the text. */
+    @Test
+    fun oneThatPartsFromItsUnitIsDrawnRightInTheFirstFrame() {
+        rule.setContent { DSTheme(style) { Box { Column(Modifier.width(room)) { DSText(WITH_UNIT, role = DSTextRole.displayLarge) } } } }
+        rule.waitForIdle()
+        rule.mainClock.autoAdvance = false
+        for (width in listOf(150.dp, 402.dp, 150.dp)) {
+            rule.runOnUiThread { room = width }
+            val frames =
+                (1..FRAMES).map {
+                    rule.mainClock.advanceTimeByFrame()
+                    val map = rule.onNodeWithText(WITH_UNIT).captureToImage().toPixelMap()
+                    map.height to map.buffer.contentHashCode()
+                }
+            assertEquals("pictures at $width: $frames", 1, frames.toSet().size)
+        }
+    }
+
     private companion object {
+        const val WITH_UNIT = "12,345.67 EUR"
         const val AMOUNT = "12,345.67"
         const val VALUE = "-4,820.55"
         const val FRAMES = 3

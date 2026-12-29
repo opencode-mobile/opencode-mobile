@@ -75,7 +75,7 @@ internal fun DSLabel(
     if (maxLines == Int.MAX_VALUE && hasNumbers) {
         val kept = rememberNumbersKept(ordered)
         val joined = AnnotatedString(kept.joined(words))
-        val numbers = rememberNumbers(joined, style, kept)
+        val numbers = rememberNumbers(joined, style, kept) { AnnotatedString(kept.joined(words, it)) }
         BasicText(
             text = joined,
             modifier =

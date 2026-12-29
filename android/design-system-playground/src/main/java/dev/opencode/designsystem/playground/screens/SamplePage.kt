@@ -2,6 +2,7 @@ package dev.opencode.designsystem.playground.screens
 
 import android.os.Build
 import androidx.activity.compose.BackHandler
+import androidx.annotation.VisibleForTesting
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Box
@@ -21,12 +22,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -40,6 +43,9 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
@@ -56,6 +62,7 @@ import dev.opencode.designsystem.playground.tool.Tool
 import dev.opencode.designsystem.playground.tool.ToolBubble
 import dev.opencode.designsystem.playground.tool.escapeCloses
 import dev.opencode.designsystem.playground.tool.rememberBubble
+import dev.opencode.designsystem.playground.tool.roomOf
 import dev.opencode.designsystem.playground.tool.startsAt
 import dev.opencode.designsystem.playground.tool.toolEdge
 import dev.opencode.designsystem.theme.DSTheme
@@ -89,15 +96,44 @@ internal fun SamplePage(
     Box(Modifier.fillMaxSize().escapeCloses(bubble).then(if (over == null) Modifier.startsAt(bubble) else Modifier)) {
         // First, for the focus. It lies on top all the same.
         if (over == null) ToolBubble(bubble, system, Modifier.zIndex(1f), controls)
-        Box(Modifier.fillMaxSize().behindPanel(bubble.isOpen)) { page() }
+        Box(Modifier.fillMaxSize().behindPanel(bubble.isOpen)) { WithoutCursor(bubble.isOpen, page) }
     }
     // After the screen's own, so that it hears Back first.
     BackHandler(bubble.isOpen) { bubble.open(false) }
-    if (over != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        key(over) {
+    if (over == null) return
+    key(over) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !smallBubbleWindow) {
             BubbleWindow(bubble) { ToolBubble(bubble, system.union(WindowInsets.safeDrawing), Modifier.escapeCloses(bubble), controls) }
+        } else {
+            val window = LocalWindowInfo.current.containerSize
+            val room = LocalDensity.current.roomOf(window.width, window.height, system, LocalLayoutDirection.current)
+            SmallBubbleWindow(bubble, room) { ToolBubble(bubble, system, Modifier.escapeCloses(bubble), controls) }
         }
     }
+}
+
+/** Uses the window for the versions before Android 13 on a later one, for a test. */
+@VisibleForTesting
+internal var smallBubbleWindow = false
+
+/**
+ * Tells a page that its window has no focus while the panel [isOpen], since the handle of a text field's cursor is a window that lies
+ * over the panel. The field hides its cursor for that time and keeps the focus and its text.
+ */
+@Composable
+private fun WithoutCursor(
+    isOpen: Boolean,
+    page: @Composable () -> Unit,
+) {
+    val window = LocalWindowInfo.current
+    val opens by rememberUpdatedState(isOpen)
+    val info =
+        remember(window) {
+            object : WindowInfo by window {
+                override val isWindowFocused: Boolean get() = window.isWindowFocused && !opens
+            }
+        }
+    CompositionLocalProvider(LocalWindowInfo provides info, content = page)
 }
 
 /** While the panel of the bubble is open, neither the focus nor a screen reader goes to the screen. */
@@ -169,7 +205,7 @@ private fun windowOver(state: SampleState): Int? {
     LaunchedEffect(cover, DSTheme.style.id, state.round) {
         // The overlay still dims the window below on its way out.
         if (cover == null) delay(leaving) else repeat(FRAMES_TO_OPEN) { withFrameNanos {} }
-        isOver = cover != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+        isOver = cover != null
         window++
     }
     return window.takeIf { isOver }

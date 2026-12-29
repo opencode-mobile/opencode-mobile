@@ -5,6 +5,7 @@ import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -27,6 +29,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
@@ -34,6 +38,7 @@ import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.requireLayoutCoordinates
 import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.relocation.BringIntoViewModifierNode
 import androidx.compose.ui.relocation.bringIntoView
 import androidx.compose.ui.semantics.CollectionInfo
@@ -61,6 +66,7 @@ import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.leastForAnything
 import dev.opencode.designsystem.draw.missing
+import dev.opencode.designsystem.draw.outset
 import dev.opencode.designsystem.draw.saysItsWidth
 import dev.opencode.designsystem.draw.settle
 import dev.opencode.designsystem.spec.DSGlyph
@@ -181,10 +187,21 @@ fun DSChatThread(
     place.Follow(items, hasHead)
     val covered = LocalDSCovered.current
     val room = DSTheme.space
+    // The list cuts what is past its ends, so it reaches further by a focus ring, which shows there only with a keyboard.
+    val ring = DSTheme.state.focusOffset + DSTheme.state.focusWidth
+    val keyboard = LocalInputModeManager.current.inputMode == InputMode.Keyboard
     Box(modifier.fillMaxSize().saysItsWidth(leastForAnything()).semantics { isTraversalGroup = true }) {
         LazyColumn(
-            modifier = Modifier.fillMaxSize().onPlaced { place.coordinates = it }.then(label),
+            modifier =
+                Modifier
+                    // A real cut, so that what is past it takes no touch and is not there for a screen reader.
+                    .graphicsLayer(clip = !keyboard, shape = OpenSides)
+                    .outset(vertical = ring, top = ring)
+                    .fillMaxSize()
+                    .onPlaced { place.coordinates = it }
+                    .then(label),
             state = list,
+            contentPadding = PaddingValues(vertical = ring),
             // A few messages stand at the bottom.
             verticalArrangement = Arrangement.Bottom,
         ) {
@@ -325,7 +342,7 @@ private class ThreadPlace(
         val info = list.layoutInfo
         val last = info.visibleItemsInfo.lastOrNull() ?: return 0f
         if (last.index < info.totalItemsCount - 1) return Float.MAX_VALUE
-        return (last.offset + last.size - info.viewportEndOffset).toFloat()
+        return (last.offset + last.size - (info.viewportEndOffset - info.afterContentPadding)).toFloat()
     }
 
     private fun note(last: String?) {
@@ -447,3 +464,6 @@ private const val PAST_THE_END = 1_000_000
 
 /** Five minutes, in milliseconds. */
 private const val GROUP_TIME = 5 * 60_000L
+
+/** Cuts at the top and at the bottom only. The sides stay open, for a shadow or a ring that reaches past them. */
+private val OpenSides = GenericShape { size, _ -> addRect(Rect(-size.width, 0f, size.width * 2, size.height)) }

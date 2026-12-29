@@ -52,12 +52,14 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.ResolvedTextDirection
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import dev.opencode.designsystem.components.actions.lineBoxes
@@ -337,13 +339,13 @@ private fun Words(
     modifier: Modifier = Modifier,
     isHeading: Boolean = false,
 ) {
-    val looks = inlineLooks(type, isHeading)
+    // The colour of a bubble is no ground for the shape of code.
+    val code = if (LocalDSOnBubble.current == null) style.option("inlineCode") else "plain"
+    val looks = inlineLooks(type, isHeading, codeHasShape = code != "plain")
     val onLink by rememberUpdatedState(calls.onLink)
     val kept = rememberNumbersKept()
     val text = markdownText(inlines, looks, calls.image, type, kept) { onLink(it) }
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
-    // The colour of a bubble is no ground for the shape of code.
-    val code = if (LocalDSOnBubble.current == null) style.option("inlineCode") else "plain"
     val sunken = onGlass(DSTheme.colors.surfaceSunken)
     val border = DSTheme.colors.border
     val hairline = DSTheme.stroke.hairline
@@ -372,7 +374,7 @@ private fun Words(
                     if (drawn != null && code != "plain") {
                         drawn.layoutInput.text
                             .getStringAnnotations(CODE, 0, drawn.layoutInput.text.length)
-                            .flatMap { drawn.lineBoxes(TextRange(it.start, it.end)) }
+                            .flatMap { drawn.codeBoxes(it.start, it.end) }
                             .forEach { line ->
                                 val box = Rect(line.left - pad.toPx(), line.top, line.right + pad.toPx(), line.bottom)
                                 val round = CornerRadius(corner.toPx())
@@ -422,7 +424,8 @@ internal fun List<DSMarkdownInline>.spoken(imageLabel: String): String =
 internal data class InlineLooks(
     val strong: FontWeight?,
     val code: SpanStyle,
-    val codeRoom: SpanStyle,
+    /** What the shape behind code needs at each end, or null where it has none. */
+    val codeRoom: TextUnit?,
     val link: TextLinkStyles,
     val muted: SpanStyle,
 )
@@ -431,6 +434,7 @@ internal data class InlineLooks(
 private fun inlineLooks(
     type: DSTypeRole,
     isHeading: Boolean,
+    codeHasShape: Boolean,
 ): InlineLooks {
     val link = DSTheme.component("link")
     val colors = DSTheme.colors
@@ -467,8 +471,7 @@ private fun inlineLooks(
                             type.text.fontSize.toPx()
                     }.em,
             ),
-        // The system puts half of it on each side of a letter.
-        codeRoom = SpanStyle(letterSpacing = pad * 2),
+        codeRoom = pad.takeIf { codeHasShape },
         link = TextLinkStyles(rest, focusedStyle = SpanStyle(background = FOCUSED), pressedStyle = held),
         muted = SpanStyle(color = own ?: inkOnGlass(colors.textMuted, DSMark.word)),
     )
@@ -549,23 +552,52 @@ private fun AnnotatedString.Builder.code(
 }
 
 /**
- * Gives the letters on both sides of code more room, for the shape behind it. The code's own letters keep theirs, since a system
- * may put half of a letter's room before it.
+ * Gives the letters on both sides of code more [room], for the shape behind it. The code's own letters keep theirs, since a system
+ * may put half of a letter's room before it. A space takes only what the shape needs: it draws nothing, so the shape may lie on it,
+ * and beside the shape it is as wide as any other.
  */
-private fun AnnotatedString.withRoomForCode(room: SpanStyle): AnnotatedString {
+internal fun AnnotatedString.withRoomForCode(room: TextUnit?): AnnotatedString {
     val codes = getStringAnnotations(CODE, 0, length)
-    if (codes.isEmpty()) return this
+    if (codes.isEmpty() || room == null) return this
+    val beside =
+        codes
+            .flatMap { code ->
+                listOf(
+                    (code.start - 1 downTo 0).firstOrNull { text[it] !in DRAWS_NOTHING },
+                    (code.end until length).firstOrNull { text[it] !in DRAWS_NOTHING },
+                )
+            }.filterNotNull()
+            .filter { text[it] != '\n' }
+            .groupingBy { it }
+            .eachCount()
     return AnnotatedString
         .Builder(this)
         .apply {
-            codes.flatMap { listOf(it.start - 1, it.end) }.filter { it in text.indices && text[it] != '\n' }.forEach {
-                addStyle(
-                    room,
-                    it,
-                    it + 1,
-                )
-            }
+            beside.forEach { (at, shapes) -> addStyle(SpanStyle(letterSpacing = room * if (text[at] == ' ') shapes else 2), at, at + 1) }
         }.toAnnotatedString()
+}
+
+/**
+ * Where the code from [start] to [end] is drawn, line by line. The system counts half the room of a letter to the one after it in the
+ * same direction, so the place it names for the code's first letter is that much too early.
+ */
+private fun TextLayoutResult.codeBoxes(
+    start: Int,
+    end: Int,
+): List<Rect> {
+    val boxes = lineBoxes(TextRange(start, end))
+    val before = start - 1
+    if (boxes.isEmpty() || before < 0 || getLineForOffset(before) != getLineForOffset(start)) return boxes
+    val direction = getBidiRunDirection(start)
+    if (getBidiRunDirection(before) != direction) return boxes
+    val room =
+        layoutInput.text.spanStyles
+            .filter { before in it.start until it.end && it.item.letterSpacing.isSp }
+            .sumOf { with(layoutInput.density) { it.item.letterSpacing.toPx() / 2.0 } }
+            .toFloat()
+    val first = boxes.first()
+    val exact = if (direction == ResolvedTextDirection.Ltr) first.copy(left = first.left + room) else first.copy(right = first.right - room)
+    return listOf(exact) + boxes.drop(1)
 }
 
 private const val CODE = "code"
@@ -573,6 +605,7 @@ private const val LINK = "link"
 private const val PICTURE = "picture"
 private const val LEFT_TO_RIGHT = '\u2066'
 private const val END_OF_DIRECTION = '\u2069'
+private const val DRAWS_NOTHING = "\u2060\u2066\u2067\u2068\u2069"
 
 /** See-through, and unlike any colour of a style. */
 private val FOCUSED = Color(red = 1, green = 2, blue = 3, alpha = 0)

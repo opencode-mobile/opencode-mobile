@@ -154,7 +154,8 @@ fun DSReorderableList(
     val covered = LocalDSCovered.current
     val state = remember { ReorderState() }
     val standard by rememberUpdatedState(DSTheme.motion.standardSpec<Float>())
-    val latest by rememberUpdatedState(ReorderCalls(rows, onReorder, words, scope))
+    // Kept while nothing in it changes: a new one each time would be read where it is written, and the list would never rest.
+    val latest by rememberUpdatedState(remember(rows, onReorder, words, scope) { ReorderCalls(rows, onReorder, words, scope) })
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val handleAtRight = (handleSide == DSReorderableListHandleSide.end) != rtl
     state.count = rows.size
