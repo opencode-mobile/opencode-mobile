@@ -156,7 +156,7 @@ private fun StrongButton(
 private fun Transport() {
     val out = (DSTheme.size.touch - DSTheme.size.iconMd) / 2
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        Row(Modifier.widerBy(out).fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+        Row(Modifier.reaching(start = out, end = out).fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             StrongButton(DSGlyph.shuffle, "Shuffle")
             StrongButton(MusicGlyphs.previous, "Previous", DSIconFill.solid)
             PlayButton(DSIconButtonSize.large, DSIconButtonLook.strong)

@@ -18,6 +18,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 import dev.opencode.designsystem.components.actions.DSButton
 import dev.opencode.designsystem.components.actions.DSButtonEmphasis
@@ -73,13 +74,19 @@ internal fun SmallButton(
     leadingIcon: DSGlyph? = null,
 ) = DSButton(label, tapNotice(label), emphasis = emphasis, size = DSButtonSize.compact, leadingIcon = leadingIcon)
 
-/** Lets a part reach [by] past its place at both sides, so that a glyph and not the button round it stands on the edge. */
-internal fun Modifier.widerBy(by: Dp): Modifier =
+/** Lets a part reach past its place by these lengths, as a negative margin would. */
+internal fun Modifier.reaching(
+    start: Dp = 0.dp,
+    end: Dp = 0.dp,
+    top: Dp = 0.dp,
+): Modifier =
     layout { measurable, constraints ->
-        val room = by.roundToPx()
-        val part = measurable.measure(constraints.offset(horizontal = room * 2))
-        val width = (part.width - room * 2).coerceAtLeast(0)
-        layout(width, part.height) { part.place(-room, 0) }
+        val across = (start + end).roundToPx()
+        val up = top.roundToPx()
+        val part = measurable.measure(constraints.offset(horizontal = across))
+        layout((part.width - across).coerceAtLeast(0), (part.height - up).coerceAtLeast(0)) {
+            part.placeRelative(-start.roundToPx(), -up)
+        }
     }
 
 /** Parts one under the other, [gap] apart. */
