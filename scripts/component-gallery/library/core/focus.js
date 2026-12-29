@@ -155,6 +155,7 @@
     held = !adrift && clear(el);
   }
   /** What is round it changed, or is still moving. What is kept in view goes back into it, unless that was just tried and there is no room. */
+  const AGAIN = 250;
   let tried, waiting = 0;
   /** Leaves what has focus where it is until the function that this returns is called: a new width is not laid out in one go. */
   const wait = () => { waiting++; return () => { if (!--waiting) follow(); }; };
@@ -164,7 +165,10 @@
     if (adrift && !moving()) { adrift = false; held = clear(el); }
     if (held && !clear(el, true)) {
       const place = () => { const { x, y, scrolled: at } = standing(el); return [Math.round(x), Math.round(y), at, innerWidth, innerHeight].join(); };
-      if (tried?.el !== el || tried.place !== place()) { show(el, true); tried = { el, place: place() }; }
+      // A scroll can change what is round it: a large title folds, and there is more room or less. All of it in view is enough then, or
+      // the room for the ring would undo that scroll, unfold the title and begin again.
+      const again = tried?.el === el && performance.now() - tried.at < AGAIN && clear(el);
+      if (tried?.el !== el || tried.place !== place()) { if (!again) show(el, true); tried = { el, place: place(), at: again ? tried.at : performance.now() }; }
     }
     if (settled()) stand();
   }
