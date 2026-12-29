@@ -307,8 +307,9 @@
         let spent = false;
         const end = (e) => { if (!spent || !e.isTrusted) return; e.preventDefault(); e.stopPropagation(); if (e.type === "click") spent = false; };
         const press = (e) => {
-          spent = e.isTrusted && !e.button && opened(e).some((o) => pageOf(o)?.contains(e.target));
-          shut(e);
+          const own = opened(e).filter((o) => pageOf(o)?.contains(e.target)); // A press on what is not part of the page leaves its row open.
+          spent = e.isTrusted && !e.button && own.length > 0;
+          own.forEach((o) => o.swipe?.write());
           if (spent) { e.preventDefault(); e.isSpent = true; }
         };
         document.addEventListener("pointerdown", press, true);

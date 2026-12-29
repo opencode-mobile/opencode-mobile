@@ -156,11 +156,10 @@ In the apps only.
   scrolls. With reduced motion it goes, grows and fades at once.
 - On a wide window it lies in the window and not in the phone's column, and
   starts at the window's trailing edge.
-- **Known limits.** On Android 12 and older the bubble stays under an open sheet, menu or
-  dialog: each is a window of its own, and only from Android 13 on can another
-  one over it take touches in the circle alone. On iOS with Full Keyboard Access
-  the bubble is not always the first stop. On iOS, on a screen that starts with a row swiped open (`refLinearInbox`), the
-  first tap on the bubble only closes that row.
+- **It is not part of the screen**: a tap on it works at once and leaves an open row of
+  Swipe Actions open.
+- **Before Android 13** the window of the closed bubble is a little larger than its
+  circle and takes touches there too.
 - **A capture has no bubble.**
 
 ## Style and theme
