@@ -4,9 +4,9 @@ import Testing
 @testable import DesignSystemKit
 
 /// Whether two drawings differ by more than rounding: the system draws the edges of shapes and letters one
-/// colour level up or down from one time to the next.
+/// colour level up or down from one time to the next, and two where shapes lie on each other, as in a Top Bar with a joined capsule.
 func picturesDiffer(_ first: Data, _ second: Data) -> Bool {
-    first.count != second.count || zip(first, second).contains { abs(Int($0) - Int($1)) > 1 }
+    first.count != second.count || zip(first, second).contains { abs(Int($0) - Int($1)) > 2 }
 }
 
 // MARK: Drawn components
@@ -45,4 +45,11 @@ func red(_ image: CGImage) throws -> CGRect {
         }
     }
     return bounds
+}
+
+struct PictureComparisonTests {
+    @Test func roundingIsNoDifferenceAndAThirdLevelIs() {
+        #expect(!picturesDiffer(Data([10, 200]), Data([12, 198])))
+        #expect(picturesDiffer(Data([10, 200]), Data([13, 200])) && picturesDiffer(Data([10]), Data([10, 0])))
+    }
 }

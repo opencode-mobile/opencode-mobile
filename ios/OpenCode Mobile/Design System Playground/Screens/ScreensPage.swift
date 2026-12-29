@@ -219,7 +219,7 @@ struct ScreenPage: View {
         ZStack {
             let isOverWindow = !(screen.map(hasBubbleInFront) ?? false)
             // First for a screen reader.
-            if !model.isCapturing, width != nil, isOverWindow { bubble(isInPage: false).accessibilitySortPriority(1).zIndex(1) }
+            if !model.isCapturing, width != nil, isOverWindow { bubble.accessibilitySortPriority(1).zIndex(1) }
             Group {
                 if width == nil {
                     Color.clear
@@ -255,7 +255,7 @@ struct ScreenPage: View {
                     ZStack {
                         frontNotices
                         if isInColumn(screen) { edge }
-                        if hasBubbleInFront(screen), !model.isCapturing { bubble(isInPage: true).environment(model).accessibilitySortPriority(1) }
+                        if hasBubbleInFront(screen), !model.isCapturing { bubble.environment(model).accessibilitySortPriority(1) }
                     }
                 }
                 .onChange(of: model.screenIdentity) { front = ScreenNotices() }
@@ -264,8 +264,8 @@ struct ScreenPage: View {
 
     private func isInColumn(_ screen: DrawnScreen) -> Bool { !(model.screens.screen(screen.id)?.hasWideForm ?? false) && width ?? 0 >= WindowRoom.column }
 
-    private func bubble(isInPage: Bool) -> some View {
-        ControlBubble(title: model.screens.screen(id)?.title ?? id, hasOverlays: id == SampleScreen.overlays.id, isInPage: isInPage, isOpen: $isBubbleOpen)
+    private var bubble: some View {
+        ControlBubble(title: model.screens.screen(id)?.title ?? id, hasOverlays: id == SampleScreen.overlays.id, isOpen: $isBubbleOpen)
     }
 
     /// There Tab goes round the screen and the bubble alike. A phone's screen in a wide window cuts off what lies beside it, so the

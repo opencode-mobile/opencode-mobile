@@ -28,6 +28,7 @@ public struct DSKeyValueRow: View {
             .padding(.vertical, isGroupRow ? item.space("padY") : 0)
             .dsDimsWhenDisabled()
             .accessibilityElement(children: .ignore)
+            .accessibilityAddTraits(.isStaticText)
             .accessibilityLabel(key)
             .accessibilityValue(value)
     }

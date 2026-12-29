@@ -106,6 +106,7 @@ private struct DSStepAccessibility: ViewModifier {
     func body(content: Content) -> some View {
         content
             .accessibilityElement(children: .ignore)
+            .accessibilityAddTraits(.isStaticText)
             .accessibilityLabel(words.compactMap(\.self).joined(separator: ", "))
             .accessibilityValue("\(number), \(stateLabel)")
     }

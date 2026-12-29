@@ -8,8 +8,6 @@ struct ControlBubble: View {
     let title: String
     /// Whether the screen is the one that shows an overlay of choice.
     let hasOverlays: Bool
-    /// Whether it lies in the screen's own area, and not over a wide window.
-    let isInPage: Bool
     @Binding var isOpen: Bool
     @Environment(PlaygroundModel.self) private var model
     @Environment(\.layoutDirection) private var direction
@@ -21,7 +19,6 @@ struct ControlBubble: View {
     @State private var focus = PanelFocus()
     /// Goes up with every touch, and the time until it fades starts again.
     @State private var touches = 0
-    @FocusState private var hasFocus: Bool
     @State private var hasAccessFocus = false
     @AccessibilityFocusState private var isRead: Bool
 
@@ -54,13 +51,12 @@ struct ControlBubble: View {
             hasAccessFocus = (context?.nextFocusedItem as? NSObject)?.accessibilityLabel == Self.name
             if hasAccessFocus { focus.bubble = context?.nextFocusedItem }
         }
-        .modifier(FirstFocus(isOn: isInPage, focus: $hasFocus))
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(isOpen ? .isModal : [])
         .accessibilityAction(.escape) { if isOpen { close() } }
     }
 
-    private var isHeld: Bool { isOpen || isPressed || hasFocus || hasAccessFocus || dragged != nil }
+    private var isHeld: Bool { isOpen || isPressed || hasAccessFocus || dragged != nil }
 
     private struct Rest: Equatable {
         let touches: Int
@@ -74,6 +70,7 @@ struct ControlBubble: View {
                 // Any press beside the panel closes it, and the screen gets nothing of it.
                 Color.clear.contentShape(Rectangle())
                     .gesture(DragGesture(minimumDistance: 0).onEnded { _ in close() })
+                    .dsAboveScreen()
                     .accessibilityHidden(true)
             }
             EscapeKey(isOn: isOpen, isTyping: window.hasKeyboard, action: close).frame(width: 1, height: 1).accessibilityHidden(true)
@@ -102,7 +99,7 @@ struct ControlBubble: View {
                 .contentShape(Circle())
         }
         .buttonStyle(Watched(isPressed: $isPressed))
-        .focused($hasFocus)
+        .dsAboveScreen(isFirstStop: true)
         .opacity(isQuiet ? 0.55 : 1)
         .highPriorityGesture(drag(window))
         .accessibilityFocused($isRead)
@@ -237,16 +234,6 @@ private final class PanelController: UIHostingController<AnyView> {
 
     private func around(_ item: any UIFocusItem) -> [any UIFocusEnvironment] {
         Array(sequence(first: item as any UIFocusEnvironment) { $0.parentFocusEnvironment })
-    }
-}
-
-/// In the screen's area Tab only goes round all there is with this. Over a wide window it would never leave the bubble with it.
-private struct FirstFocus: ViewModifier {
-    let isOn: Bool
-    let focus: FocusState<Bool>.Binding
-
-    func body(content: Content) -> some View {
-        if isOn { content.defaultFocus(focus, true, priority: .userInitiated) } else { content }
     }
 }
 

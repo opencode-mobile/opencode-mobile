@@ -194,10 +194,10 @@ struct DSFirstFocus: View {
     }
 
     final class DSFocusAreaController: UIHostingController<AnyView> {
-        /// Whether a place in the window is on the controls above the page that `view` is on.
-        static func isOnControls(_ place: CGPoint, above view: UIView) -> Bool {
-            let area = sequence(first: view as UIResponder, next: \.next).first { $0 is DSFocusAreaController } as? DSFocusAreaController
-            return area.map { place.y < $0.controlsEnd } ?? false
+        /// How far down the window the controls above the page that `view` is on reach. Without any it is no limit.
+        static func controlsEnd(above view: UIView) -> CGFloat {
+            let end = around(view)?.controlsEnd ?? 0
+            return end > 0 ? end : -.infinity
         }
 
         /// The one round a view. Nil in an app without a host.
@@ -216,6 +216,37 @@ struct DSFirstFocus: View {
 
         override var preferredFocusEnvironments: [any UIFocusEnvironment] {
             target.map { [$0] } ?? super.preferredFocusEnvironments
+        }
+
+        override func viewDidAppear(_ animated: Bool) {
+            super.viewDidAppear(animated)
+            beginAtFirstStop()
+        }
+
+        /// Full Keyboard Access starts at a control of its own choice, such as a search field, and before what lies over the screen is
+        /// there. A field that has the cursor keeps it.
+        private func beginAtFirstStop() {
+            guard DSFullKeyboardAccess.isOn else { return }
+            move = Task {
+                defer { if !Task.isCancelled { move = nil } }
+                for _ in 0 ..< 20 {
+                    do { try await Task.sleep(for: .milliseconds(50)) } catch { return }
+                    guard let system = UIFocusSystem.focusSystem(for: self), let stop = firstStop else { continue }
+                    if system.focusedItem === stop { return }
+                    target = stop
+                    system.requestFocusUpdate(to: self)
+                    system.updateFocusIfNeeded()
+                    target = nil
+                    if system.focusedItem === stop { return }
+                }
+            }
+        }
+
+        /// The control over the screen that asks to be the first.
+        private var firstStop: (any UIFocusItem)? {
+            guard let window = view.window, let mark = DSAboveScreenMark.Mark.marks(in: window).first(where: \.isFirstStop) else { return nil }
+            let middle = CGPoint(x: mark.place.midX, y: mark.place.midY)
+            return DSFocusItems.all(in: window, of: window).filter { $0.place.contains(middle) }.min { $0.place.height < $1.place.height }?.item
         }
 
         /// Focus goes into an overlay that opens, and back to the opener when the last one is gone. Without a

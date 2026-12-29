@@ -41,6 +41,7 @@ public struct DSTag: View {
         }
         .dsBox(DSBox(fill(style), radius: style.radius("radius")))
         .accessibilityElement(children: .ignore)
+        .accessibilityAddTraits(.isStaticText)
         .accessibilityLabel(label)
     }
 

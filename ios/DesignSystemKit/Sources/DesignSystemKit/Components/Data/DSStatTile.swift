@@ -42,6 +42,7 @@ public struct DSStatTile: View {
         .dsBox(box)
         .dsHoldsWords([(value, style.text("valueText")), (label, style.text("labelText"))], padding: style.space("pad"))
         .accessibilityElement(children: .ignore)
+        .accessibilityAddTraits(.isStaticText)
         .accessibilityLabel(label)
         .accessibilityValue([value, trend == .none ? nil : deltaLabel ?? delta].compactMap(\.self).joined(separator: ", "))
     }

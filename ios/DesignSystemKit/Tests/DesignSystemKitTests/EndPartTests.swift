@@ -130,6 +130,7 @@ struct EndPartTests {
     }
 
     @Test func theTileAndItsPartAreTwoButtons() throws {
+        startsScreenReader()
         let host = NSHostingView(rootView: tile(DSIconButton(.plus, accessibilityLabel: "Add") {}).frame(width: 300).drawnStill(in: try made()))
         host.frame = CGRect(x: 0, y: 0, width: 300, height: 60)
         let window = NSWindow(contentRect: host.frame, styleMask: .borderless, backing: .buffered, defer: false)

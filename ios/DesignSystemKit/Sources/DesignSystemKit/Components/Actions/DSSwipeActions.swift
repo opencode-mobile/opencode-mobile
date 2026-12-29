@@ -489,8 +489,11 @@ private struct DSSwipeCloser: ViewModifier {
             override func touchesBegan(_ touches: Set<UITouch>, with _: UIEvent) {
                 guard state == .possible, let row, let touch = touches.first else { return }
                 start = touch.location(in: nil)
-                // What lies round a page in an overlay host is no part of it.
-                let isElsewhere = !row.bounds.contains(touch.location(in: row)) && !DSFocusAreaController.isOnControls(start, above: row)
+                // What lies round a page in an overlay host or over it is no part of it.
+                let isElsewhere = DSOutsidePlace.closes(
+                    start, row: row.convert(row.bounds, to: nil), controlsEnd: DSFocusAreaController.controlsEnd(above: row),
+                    above: DSAboveScreenMark.Mark.marks(in: row.window).map(\.place)
+                )
                 if isElsewhere { action() } else { state = .failed }
             }
 

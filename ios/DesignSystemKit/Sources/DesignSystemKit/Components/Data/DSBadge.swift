@@ -31,6 +31,7 @@ public struct DSBadge: View {
             .dsBox(DSBox(theme.fill(.solid, tone: fillTone, stroke: stroke), radius: kind == .glyph ? theme.shape.full : style.radius("radius")))
             .transformPreference(DSHoldsWords.self) { $0 = false }
             .accessibilityElement(children: .ignore)
+            .accessibilityAddTraits(.isStaticText)
             .accessibilityLabel(label ?? (kind == .count ? Self.text(count, locale: locale) : ""))
             .accessibilityHidden(kind != .count && label == nil)
     }

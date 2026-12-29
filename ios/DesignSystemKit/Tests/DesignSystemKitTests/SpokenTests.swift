@@ -3,6 +3,12 @@ import SwiftUI
 import Testing
 @testable import DesignSystemKit
 
+/// SwiftUI makes the elements only for a screen reader. Every test that reads them calls this, so that none depends on another.
+@MainActor func startsScreenReader() {
+    let setter = "accessibilitySetValue:forAttribute:"
+    NSApplication.shared.perform(Selector(setter), with: true, with: "AXEnhancedUserInterface")
+}
+
 /// What a screen reader finds in a view, from the system's own elements.
 @MainActor struct SpokenTests {
     private struct Element: Hashable {
@@ -15,9 +21,7 @@ import Testing
 
     /// Reads the elements as they are at each call.
     private func reader(_ view: some View) -> () -> [Element] {
-        // SwiftUI makes the elements only for a screen reader.
-        let setter = "accessibilitySetValue:forAttribute:"
-        NSApplication.shared.perform(Selector(setter), with: true, with: "AXEnhancedUserInterface")
+        startsScreenReader()
         let host = NSHostingView(rootView: view.frame(width: 600).drawnStill(in: DSTheme(style: DSLibrary.shared.defaultStyle)))
         let window = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 600, height: 800), styleMask: .borderless, backing: .buffered, defer: false)
         window.contentView = host
@@ -58,6 +62,18 @@ import Testing
         let picker = DSDateAndTimePicker(value: .constant(day), end: .constant(last), locale: locale, accessibilityLabel: "Days", words: words)
         #expect(read(picker) == ["Days"])
         #expect(picker.spoken(locale).contains("14") && picker.spoken(locale).contains("19 June 2025"))
+    }
+
+    /// Words that are no control and no heading are plain text, also when several are read as one element.
+    @Test func wordsReadAsOneArePlainText() {
+        func texts(_ view: some View) -> [String] { elements(view).filter { $0.role == .staticText }.map(\.words) }
+        #expect(texts(DSTag("Easy")) == ["Easy"] && texts(DSTag(icon: .pin, accessibilityLabel: "Near")) == ["Near"])
+        #expect(texts(DSBadge(kind: .count, count: 3)) == ["3"] && texts(DSBadge(accessibilityLabel: "New")) == ["New"])
+        #expect(texts(DSKeyValueRow("Length", value: "4.2 km")) == ["Length"])
+        #expect(texts(DSStatTile(value: "42 min", label: "Time")) == ["Time"])
+        let steps = [DSStep("Old bridge", state: .done), DSStep("Boathouse", state: .upcoming)]
+        #expect(texts(DSStepList(steps) { $0.rawValue }) == ["Old bridge", "Boathouse"])
+        #expect(texts(DSStepList(steps, axis: .horizontal) { $0.rawValue }) == ["Old bridge", "Boathouse"])
     }
 
     @Observable final class Keyboard { var top: CGFloat? }
