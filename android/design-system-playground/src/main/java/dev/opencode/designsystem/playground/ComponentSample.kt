@@ -37,6 +37,9 @@ class SpecimenProps internal constructor(
 
     val enabled: Boolean get() = state != "disabled"
 
+    /** Whether these specimens show how far a wash goes, which needs one. */
+    val washed: Boolean get() = axis == "washReach"
+
     /** A dot for the specimens that show where a badge goes, and none for the others. */
     val badge: (@Composable () -> Unit)?
         get() = if (axis == "badgePlace") ({ DSBadge(accessibilityLabel = "New") }) else null

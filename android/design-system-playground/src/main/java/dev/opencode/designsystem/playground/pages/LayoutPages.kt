@@ -84,7 +84,15 @@ val LayoutPages: PageMap =
                 FloatingPlaces()
                 WashedScaffold()
             }, settings = { ScaffoldSettings() }) {
-                SampleScaffold(it.variant("placement"), edge = it.variant("floatingEdge"), start = it.variant("startPlace"))
+                SampleScaffold(
+                    it.variant("placement"),
+                    DSSamplePicture.all[1].sky.takeIf { _ ->
+                        it.washed
+                    },
+                    reach = it.variant("washReach"),
+                    edge = it.variant("floatingEdge"),
+                    start = it.variant("startPlace"),
+                )
             },
         "readableColumn" to
             ComponentSample(wide) {

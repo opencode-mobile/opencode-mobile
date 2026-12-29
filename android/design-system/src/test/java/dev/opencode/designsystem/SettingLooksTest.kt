@@ -25,6 +25,7 @@ import dev.opencode.designsystem.components.actions.miniGlyph
 import dev.opencode.designsystem.components.actions.secondaryButtonFill
 import dev.opencode.designsystem.components.data.DSMediaTileShape
 import dev.opencode.designsystem.components.data.DSTagTone
+import dev.opencode.designsystem.components.data.cardTitleInk
 import dev.opencode.designsystem.components.data.cornerInset
 import dev.opencode.designsystem.components.data.equalHeight
 import dev.opencode.designsystem.components.data.pictureCorner
@@ -113,6 +114,7 @@ import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSFillMaterial
 import dev.opencode.designsystem.draw.DSTone
 import dev.opencode.designsystem.draw.LocalDSOverPage
+import dev.opencode.designsystem.draw.asGround
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.fill
 import dev.opencode.designsystem.draw.ground
@@ -952,6 +954,21 @@ class SettingLooksTest {
         assertEquals("no third line", false, labelsFit(listOf(fits, DSDockLabel(60f, 3)), room = 64f))
         assertEquals("three gaps and the ends", 88.dp, dockLabelRoom(424.dp, count = 4, gap = 8.dp, padding = 4.dp))
         assertEquals("no room at all", 0.dp, dockLabelRoom(20.dp, count = 4, gap = 8.dp, padding = 4.dp))
+    }
+
+    @Test
+    fun `the title of a card is strong whether it can be pressed or not, but not on a colour`() {
+        val linear = bundledLibrary().style("linear")
+        val theme = linear.themes.first { it.dark.textStrong != it.dark.text }
+        val inks = mutableListOf<Color>()
+        compose {
+            DSTheme(linear, theme.id, dark = true) {
+                val card = dsFill(DSTheme.component("card").option("fill")).asGround()
+                inks += card.cardTitleInk()
+                inks += DSFill(DSTheme.colors.primary, DSTheme.colors.onPrimary).cardTitleInk()
+            }
+        }
+        assertEquals(listOf(theme.dark.textStrong, theme.dark.onPrimary), inks)
     }
 
     /** What [read] gives for [component] in the sample style with these [settings]. */

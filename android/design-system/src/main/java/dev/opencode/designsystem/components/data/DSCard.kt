@@ -16,6 +16,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -36,10 +37,12 @@ import dev.opencode.designsystem.draw.blockPlace
 import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.inside
+import dev.opencode.designsystem.draw.keepsStrongTitles
 import dev.opencode.designsystem.draw.rememberDSPress
 import dev.opencode.designsystem.spec.DSCardLook
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSTheme
+import dev.opencode.designsystem.theme.LocalDSStrongTitles
 
 enum class DSCardEmphasis { plain, raised, tonal }
 
@@ -81,6 +84,7 @@ fun DSCard(
     val item = LocalDSCarouselItem.current.inside
     val elevation = if (emphasis == DSCardEmphasis.raised) style.elevation("elevation") else DSTheme.elevation.none
     val shape = style.shape("radius")
+    val titleInk = fill.cardTitleInk()
     val hasMedia = media == DSCardMedia.top
     val inside: @Composable () -> Unit = {
         OutOfBubble {
@@ -95,13 +99,8 @@ fun DSCard(
                             DSLabel(
                                 it,
                                 DSTheme.type.heading,
-                                if (onClick ==
-                                    null
-                                ) {
-                                    Modifier.semantics { heading() }
-                                } else {
-                                    Modifier
-                                },
+                                if (onClick == null) Modifier.semantics { heading() } else Modifier,
+                                color = titleInk,
                             )
                         }
                         body?.let { DSLabel(it, DSTheme.type.body, color = DSTheme.colors.textMuted) }
@@ -143,6 +142,11 @@ fun DSCard(
         ) { inside() }
     }
 }
+
+/** The colour of a title on this fill of a card. It is as strong on one that can be pressed as on any other, though that is a button. */
+@Composable
+internal fun DSFill.cardTitleInk(): Color =
+    if (LocalDSStrongTitles.current && keepsStrongTitles(DSTheme.colors)) DSTheme.colors.textStrong else content
 
 /** The media area and the line below it, which continues the card's border. */
 @Composable

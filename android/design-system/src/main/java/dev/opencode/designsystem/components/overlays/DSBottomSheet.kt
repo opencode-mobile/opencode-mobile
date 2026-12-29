@@ -210,6 +210,8 @@ private fun BoxScope.SheetPanel(
         when {
             !clear -> Modifier
             bar != null -> Modifier.padding(bottom = with(density) { bar.toDp() })
+            // As it is: in a frame on a page the insets are taken already, and this is none of them.
+            inline != null -> Modifier.padding(bottom = lift)
             else -> Modifier.windowInsetsPadding(raisedBy)
         }
     val half = detent == DSBottomSheetDetent.half
