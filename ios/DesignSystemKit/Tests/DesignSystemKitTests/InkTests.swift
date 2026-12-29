@@ -60,6 +60,28 @@ import Testing
         #expect(try ink(theme("hex", "graphite", dark: false)) == .primary && ink(theme("hex", "graphite", dark: true)) == .primary)
     }
 
+    /// The system's calendar has one tint for today's number, the arrows and the disc of today when it is chosen.
+    @Test func theTintOfTheSystemsCalendarDoesNotCostTheChosenDay() throws {
+        for theme in Self.themes {
+            let name = "\(theme.style.id) \(theme.colorTheme.id) \(theme.isDark ? "dark" : "light")", tone = theme.component("dateTimePicker").tone("color")
+            let own = theme.calendarContrast(tone == .accent ? .accent : .primary), text = theme.calendarContrast(.accentText), tint = theme.calendarContrast(theme.calendarTint(tone))
+            // Above 4.5 a little less is no loss: Wise light has 13.9 for 14.2, and its arrows read.
+            #expect(tint.chosen >= min(own.chosen, 4.5), "\(name): \(tint) worse for the chosen day than the picker's own colour, \(own)")
+            #expect(tint.least == max(own.least, text.least), "\(name): \(tint) is not the better of \(own) and \(text)")
+        }
+        let linear = try theme("linear", "standard", dark: true), indigo = try theme("hex", "indigo", dark: true), wise = try theme("wise", "everyday", dark: false)
+        #expect(linear.calendarTint(.accent) == .accent && indigo.calendarTint(.primary) == .accentText && wise.calendarTint(.primary) == .accentText)
+    }
+
+    /// Read from the system's own calendar on a simulator with iOS 27.2.
+    @Test func theSystemWritesBlackOnlyOnAVeryLightDay() throws {
+        let white = ["#1456F7", "#8BA8FF", "#C4D08A", "#7EB0FF", "#FF5FCA", "#39FF14", "#5E6AD2", "#828FFF", "#1ED760", "#FF895D", "#2B8659", "#BEC4F4", "#95DBB2", "#FAB0B0"]
+        let black = ["#E6E7E9", "#C9CEF8", "#9FE870", "#EEF1F3", "#74EFAA", "#FFFFFF", "#A3E5BD", "#FFC0C0"]
+        for (hexes, number) in [(white, 1.0), (black, 0)] {
+            for hex in hexes { #expect(try #require(DSColorValue(hex: hex)).systemNumber.red == number, "\(hex)") }
+        }
+    }
+
     /// The month of a range, the one that the library draws, with one role in red.
     private func month(_ theme: DSTheme, _ role: DSColorRole, _ settings: [String: String], value: Int, end: Int, today: Int) throws -> CGRect {
         func day(_ day: Int) -> DSDay { DSDay(year: 2025, month: 6, day: day) }

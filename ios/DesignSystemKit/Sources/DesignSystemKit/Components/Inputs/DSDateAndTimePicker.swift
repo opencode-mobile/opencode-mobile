@@ -122,8 +122,7 @@ public struct DSDateAndTimePicker: View {
             .datePickerStyle(.graphical)
             .labelsHidden()
             .fontDesign(style.text("titleText").design)
-            // The system writes the date of today and draws the arrows in it.
-            .tint(theme.marks[theme.ink(style.tone("color"), .word, on: theme.withNeutralFill(theme.everyGround))])
+            .tint(theme.marks[theme.calendarTint(style.tone("color"))])
             .environment(\.calendar, DSDay.calendar(locale))
             .environment(\.locale, locale)
             .environment(\.timeZone, .gmt)

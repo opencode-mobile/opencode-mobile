@@ -36,6 +36,20 @@ extension DSTheme {
         return grounds.allSatisfy { values.primary.contrast(with: $0) >= (mark == .word ? 4.5 : 3) } ? .primary : .accentText
     }
 
+    /// The tint of the system's calendar, which has one for three things: today's number and the arrows on the ground, and the disc of
+    /// today when it is chosen. It is the picker's own colour or `accentText`, whichever is easier to read where it is hardest.
+    func calendarTint(_ tone: DSTone) -> DSColorRole {
+        let own: DSColorRole = tone == .accent ? .accent : .primary
+        return calendarContrast(.accentText).least > calendarContrast(own).least ? .accentText : own
+    }
+
+    /// How well the number reads on a disc of `role`, and `role` on everything a calendar can stand on.
+    func calendarContrast(_ role: DSColorRole) -> (chosen: Double, ink: Double, least: Double) {
+        let tint = ground(role), chosen = tint.systemNumber.contrast(with: tint)
+        let ink = everyGround.map { tint.contrast(with: $0) }.min() ?? 1
+        return (chosen, ink, min(chosen, ink))
+    }
+
     private var values: DSScale<DSColorRole, DSColorValue> { isDark ? colorTheme.dark : colorTheme.light }
 
     /// A role as it comes out on the page, or on another one.
@@ -62,6 +76,13 @@ extension DSColorValue {
         let part = alpha * strength
         func mix(_ top: Double, _ under: Double) -> Double { top * part + under * (1 - part) }
         return DSColorValue(red: mix(red, base.red), green: mix(green, base.green), blue: mix(blue, base.blue))
+    }
+
+    /// What the system's calendar writes on a disc of this colour: black where it is very light, and else white, also where black would
+    /// read better. Measured on iOS 27.2 in both modes: the lightest with white is at 0.79, the darkest with black at 0.80.
+    var systemNumber: DSColorValue {
+        let isVeryLight = 0.2126 * red + 0.7152 * green + 0.0722 * blue >= 0.797, part = isVeryLight ? 0.0 : 1
+        return DSColorValue(red: part, green: part, blue: part)
     }
 
     /// The contrast ratio of WCAG 2 with another opaque colour, from 1 to 21.
