@@ -18,9 +18,11 @@ const puppeteer = (() => { try { return createRequire(join(root, "package.json")
 if (process.env.CI && (!chrome || !puppeteer)) throw new Error("CI has to draw: no Chrome or no puppeteer-core here");
 const skip = !chrome || !puppeteer ? "no Chrome or no puppeteer-core here" : false;
 
+/** A mouse, whatever the machine has: one without any, such as CI, says `hover: none`. Blink's HoverType 2 is hover, PointerType 4 is fine. */
+const MOUSE = "--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4";
 /** Runs `work` in a page that has the library and nothing drawn yet. */
 async function inPage(work) {
-  const browser = await puppeteer.launch({ headless: "new", executablePath: chrome, args: process.env.CI ? ["--no-sandbox"] : [] });
+  const browser = await puppeteer.launch({ headless: "new", executablePath: chrome, args: [MOUSE, ...(process.env.CI ? ["--no-sandbox"] : [])] });
   try {
     const page = await browser.newPage(), text = (file) => readFileSync(join(here, file), "utf8");
     await page.setViewport({ width: 402, height: 874 });
