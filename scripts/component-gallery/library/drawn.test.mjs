@@ -208,3 +208,29 @@ test("a chosen item of a row that scrolls is still in view after the width chang
     }
   });
 });
+
+test("a press beside an open swipe row closes it and does nothing more, unless it is outside the page", { skip }, async () => {
+  await inPage(async (page) => {
+    await page.evaluate(() => {
+      const lib = window.DSLibrary, ctx = lib.createContext({ style: "opencode", mode: "light" }), holder = document.createElement("div"), tool = document.createElement("button");
+      holder.innerHTML = ctx.scope(ctx.render("button", { label: "Add" }) + ctx.render("swipeActions", { state: "revealed" }));
+      tool.textContent = "Tool";
+      tool.id = "tool";
+      document.body.append(holder, tool);
+      for (const [name, def] of lib.components) if (def.attach) holder.querySelectorAll(`[data-ds="${name}"]`).forEach((el) => def.attach(el));
+      window.presses = 0;
+      for (const x of [holder.querySelector('[data-ds="button"]'), tool]) x.addEventListener("click", () => { window.presses++; });
+    });
+    const seen = () => page.evaluate(() => [document.querySelectorAll(".ds-swipeActions[data-open]").length, window.presses, document.activeElement === document.body]);
+    const reopen = () => page.evaluate(() => document.querySelector(".ds-swipeActions").swipe.write("trailing"));
+    if ((await seen())[0] === 0) await reopen();
+    assert.deepEqual(await seen(), [1, 0, true]);
+    await page.click('[data-ds="button"]');
+    assert.deepEqual(await seen(), [0, 0, true], "the press only closes the row");
+    await page.click('[data-ds="button"]');
+    assert.equal((await seen())[1], 1, "the next one is the button's");
+    await reopen();
+    await page.click("#tool");
+    assert.deepEqual((await seen()).slice(0, 2), [0, 2], "what is not part of the page gets its press");
+  });
+});

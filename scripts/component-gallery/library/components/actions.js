@@ -299,8 +299,21 @@
       // A press anywhere else, or a scroll, closes an open row.
       if (!shuts) {
         shuts = true;
-        const shut = (e) => document.querySelectorAll(".ds-swipeActions[data-open]").forEach((o) => { if (!o.contains(e.target) && !o.closest(".lib-specimen") && !(e.target === null && o.contains(document.activeElement))) o.swipe?.write(); }); // Focus on an action keeps its row open while the page scrolls to it.
-        document.addEventListener("pointerdown", shut);
+        const opened = (e) => [...document.querySelectorAll(".ds-swipeActions[data-open]")].filter((o) => !o.contains(e.target) && !o.closest(".lib-specimen") && !(e.target === null && o.contains(document.activeElement))); // Focus on an action keeps its row open while the page scrolls to it.
+        const shut = (e) => opened(e).forEach((o) => o.swipe?.write());
+        /** The outermost box in the style: the page a row is on. What lies outside it, such as the gallery's own bar, is not part of the page. */
+        const pageOf = (el) => { let page = el.closest(".ds-root"); while (page?.parentElement?.closest(".ds-root")) page = page.parentElement.closest(".ds-root"); return page; };
+        // The press that closes a row on its own page does nothing more: no press, no focus and no click for what is under it.
+        let spent = false;
+        const end = (e) => { if (!spent || !e.isTrusted) return; e.preventDefault(); e.stopPropagation(); if (e.type === "click") spent = false; };
+        const press = (e) => {
+          spent = e.isTrusted && !e.button && opened(e).some((o) => pageOf(o)?.contains(e.target));
+          shut(e);
+          if (spent) e.stopPropagation();
+        };
+        document.addEventListener("pointerdown", press, true);
+        document.addEventListener("keydown", () => { spent = false; }, true);
+        for (const type of ["mousedown", "click"]) document.addEventListener(type, end, true);
         document.addEventListener("scroll", (e) => { if (e.target !== document && e.target.contains?.(document.querySelector(".ds-swipeActions[data-open]"))) shut({ target: null }); }, { capture: true, passive: true });
       }
     },
