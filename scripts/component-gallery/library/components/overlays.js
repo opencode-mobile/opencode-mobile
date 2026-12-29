@@ -163,7 +163,12 @@
     attach(el) {
       const dialog = attachModal(el, { light: true });
       fitTitle(el);
-      if (!dialog) { overBar(el); return; }
+      if (!dialog) {
+        overBar(el);
+        // The page it lies on in its own frame: only the bar there still works.
+        if (el.parentElement.matches(".ds-bottomSheet-stage")) for (const part of el.parentElement.querySelectorAll(":scope > .ds-screenScaffold > :is(.ds-screenScaffold-topBar, .ds-screenScaffold-middle)")) part.inert = true;
+        return;
+      }
       const panel = dialog.querySelector(".ds-bottomSheet-panel"), head = dialog.querySelector(".ds-bottomSheet-head");
       let from = null, moved = 0;
       const drag = (y) => { moved = Math.max(0, y); panel.style.translate = `0 ${moved}px`; };

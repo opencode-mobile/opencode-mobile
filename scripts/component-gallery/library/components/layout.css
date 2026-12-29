@@ -42,7 +42,8 @@
 .ds-root .ds-screenScaffold-bottomBar > .ds-tabBar[data-set-container="docked"].ds-glass + .ds-fab.ds-ground[aria-disabled="true"] { opacity: var(--ds-disabled-opacity); }
 .ds-root .ds-screenScaffold-bottomBar > .ds-tabBar[data-set-container="docked"].ds-glass + .ds-fab.ds-ground[aria-disabled="true"] > * { opacity: 1; }
 .ds-screenScaffold-middle { display: flex; flex: 1; position: relative; min-block-size: 0; }
-.ds-screenScaffold-content { --ds-pinned-top: 0px; flex: 1; min-inline-size: 0; overflow: hidden auto; padding: var(--ds-space-md) var(--ds-screenScaffold-padX) calc(var(--ds-space-xl) + var(--covered, 0px) + var(--faded, 0px)); }
+/* `--ds-pinned-top` is a Media Header's bar, which lies over the page. What gets focus stops clear of it. */
+.ds-screenScaffold-content { --ds-pinned-top: 0px; scroll-padding-block-start: calc(var(--ds-pinned-top) + var(--ds-space-sm)); flex: 1; min-inline-size: 0; overflow: hidden auto; padding: var(--ds-space-md) var(--ds-screenScaffold-padX) calc(var(--ds-space-xl) + var(--covered, 0px) + var(--faded, 0px)); }
 .ds-screenScaffold:not(:has(> .ds-screenScaffold-topBar)) > .ds-screenScaffold-middle > .ds-screenScaffold-content { padding-block-start: calc(var(--ds-space-xl) + var(--ds-safe-top, env(safe-area-inset-top, 0px))); }
 /* The last part of a spread page ends at its padding or at the home indicator, whichever is higher, and not at both together. */
 .ds-screenScaffold[data-placement="spread"]:not(:has(> .ds-screenScaffold-bottomBar)) > .ds-screenScaffold-middle > .ds-screenScaffold-content:not(:has(+ :is(.ds-screenScaffold-floating, .ds-screenScaffold-floats))) { padding-block-end: max(var(--ds-space-xl), var(--ds-safe-bottom, env(safe-area-inset-bottom, 0px))); }
