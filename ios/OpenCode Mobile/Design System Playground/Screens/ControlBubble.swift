@@ -99,7 +99,8 @@ struct ControlBubble: View {
                 .contentShape(Circle())
         }
         .buttonStyle(Watched(isPressed: $isPressed))
-        .dsAboveScreen(isFirstStop: true)
+        // With its panel open Tab stays in the two.
+        .dsAboveScreen(isFirstStop: !isOpen)
         .opacity(isQuiet ? 0.55 : 1)
         .highPriorityGesture(drag(window))
         .accessibilityFocused($isRead)

@@ -1,3 +1,4 @@
+import PictureComparison
 import SwiftUI
 import Testing
 @testable import DesignSystemKit
@@ -36,8 +37,10 @@ struct SearchBarTests {
     // MARK: Search Field
 
     @Test func aQuietFieldHasItsOwnHeight() throws {
-        #expect(try image(field(), width: 300).height == Int(theme.size.controlSm))
-        #expect(try image(field(tone: .default), width: 300).height == Int(theme.component("searchField").size("height")))
+        // Lengths, not pictures: `picturesDiffer` has no part in it. It failed once in 50 runs for a reason not found, so it says what it got.
+        let quiet = try image(field(), width: 300).height, usual = try image(field(tone: .default), width: 300).height
+        #expect(quiet == Int(theme.size.controlSm), "\(quiet)")
+        #expect(usual == Int(theme.component("searchField").size("height")), "\(usual)")
     }
 
     @Test func aFieldWithoutItsIconDrawsNothingInItsPlace() throws {

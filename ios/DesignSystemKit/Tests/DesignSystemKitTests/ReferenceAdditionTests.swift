@@ -1,3 +1,4 @@
+import PictureComparison
 import SwiftUI
 import Testing
 @testable import DesignSystemKit

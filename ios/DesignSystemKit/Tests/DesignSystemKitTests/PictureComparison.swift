@@ -1,13 +1,8 @@
 import Foundation
+import PictureComparison
 import SwiftUI
 import Testing
 @testable import DesignSystemKit
-
-/// Whether two drawings differ by more than rounding: the system draws the edges of shapes and letters one
-/// colour level up or down from one time to the next, and two where shapes lie on each other, as in a Top Bar with a joined capsule.
-func picturesDiffer(_ first: Data, _ second: Data) -> Bool {
-    first.count != second.count || zip(first, second).contains { abs(Int($0) - Int($1)) > 2 }
-}
 
 // MARK: Drawn components
 
@@ -48,8 +43,19 @@ func red(_ image: CGImage) throws -> CGRect {
 }
 
 struct PictureComparisonTests {
-    @Test func roundingIsNoDifferenceAndAThirdLevelIs() {
-        #expect(!picturesDiffer(Data([10, 200]), Data([12, 198])))
-        #expect(picturesDiffer(Data([10, 200]), Data([13, 200])) && picturesDiffer(Data([10]), Data([10, 0])))
+    private let limit = PictureRounding.pixels
+
+    /// `count` grey pixels that are `levels` brighter than the others, of 100.
+    private func drawing(_ levels: UInt8, in count: Int) -> Data { Data((0 ..< 100).flatMap { Array(repeating: 100 + ($0 < count ? levels : 0), count: 4) }) }
+
+    @Test func roundingIsNoDifference() {
+        let still = drawing(0, in: 0)
+        #expect(!picturesDiffer(still, drawing(1, in: 100)) && !picturesDiffer(drawing(2, in: limit), still))
+    }
+
+    @Test func aRealChangeIsOne() {
+        let still = drawing(0, in: 0)
+        #expect(picturesDiffer(still, drawing(2, in: limit + 1)), "small, in more pixels than rounding has")
+        #expect(picturesDiffer(still, drawing(3, in: 1)) && picturesDiffer(still, still.dropLast(4)))
     }
 }

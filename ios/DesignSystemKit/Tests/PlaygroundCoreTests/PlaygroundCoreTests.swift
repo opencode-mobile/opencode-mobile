@@ -1,6 +1,7 @@
 import CoreGraphics
 import DesignSystemKit
 import Foundation
+import PictureComparison
 import SwiftUI
 import Testing
 @testable import PlaygroundCore
@@ -459,16 +460,11 @@ struct ToolLookTests {
         return try #require(ImageRenderer(content: view).cgImage?.dataProvider?.data) as Data
     }
 
-    /// The system draws the same edge one colour level up or down from one time to the next.
-    private func differ(_ first: Data, _ second: Data) -> Bool {
-        first.count != second.count || zip(first, second).contains { abs(Int($0) - Int($1)) > 1 }
-    }
-
     @Test(arguments: [false, true])
     func nothingComesFromTheStyle(dark: Bool) throws {
         let first = try picture(DSLibrary.shared.defaultStyle, dark: dark)
-        for style in DSLibrary.shared.styles { #expect(try !differ(first, picture(style, dark: dark)), "\(style.id)") }
-        #expect(try differ(first, picture(DSLibrary.shared.defaultStyle, dark: !dark)))
+        for style in DSLibrary.shared.styles { #expect(try !picturesDiffer(first, picture(style, dark: dark)), "\(style.id)") }
+        #expect(try picturesDiffer(first, picture(DSLibrary.shared.defaultStyle, dark: !dark)))
     }
 
     @Test(arguments: [false, true])

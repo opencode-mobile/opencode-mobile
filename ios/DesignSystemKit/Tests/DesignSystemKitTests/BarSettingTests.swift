@@ -1,4 +1,5 @@
 import AppKit
+import PictureComparison
 import SwiftUI
 import Testing
 @testable import DesignSystemKit
@@ -54,8 +55,7 @@ struct BarSettingTests {
         let still = DSMediaHeader("Isle") { Color.clear }
         let one = try picture(header, width: 320, theme: theme), two = try picture(still, width: 320, theme: theme)
         let first = try #require(one.dataProvider?.data) as Data, second = try #require(two.dataProvider?.data) as Data, length = one.bitsPerPixel / 8
-        // One colour level is rounding, as in `picturesDiffer`.
-        let columns = (0 ..< min(first.count, second.count)).filter { abs(Int(first[$0]) - Int(second[$0])) > 1 }.map { $0 % one.bytesPerRow / length }
+        let columns = (0 ..< min(first.count, second.count)).filter { abs(Int(first[$0]) - Int(second[$0])) > PictureRounding.levels }.map { $0 % one.bytesPerRow / length }
         // A disc fades out over its last unit.
         #expect(try abs(CGFloat(#require(columns.min())) - theme.component("screenScaffold").space("padX")) <= 1)
     }

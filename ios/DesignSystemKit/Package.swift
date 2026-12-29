@@ -24,14 +24,16 @@ let package = Package(
             path: "Sources/PlaygroundCore",
             swiftSettings: [.enableUpcomingFeature("MemberImportVisibility")]
         ),
+        // For the tests only: whether two drawings are the same.
+        .target(name: "PictureComparison", path: "Tests/PictureComparison"),
         .testTarget(
             name: "PlaygroundCoreTests",
-            dependencies: ["PlaygroundCore", "DesignSystemKit"],
+            dependencies: ["PlaygroundCore", "DesignSystemKit", "PictureComparison"],
             path: "Tests/PlaygroundCoreTests"
         ),
         .testTarget(
             name: "DesignSystemKitTests",
-            dependencies: ["DesignSystemKit"],
+            dependencies: ["DesignSystemKit", "PictureComparison"],
             path: "Tests/DesignSystemKitTests"
         ),
     ],

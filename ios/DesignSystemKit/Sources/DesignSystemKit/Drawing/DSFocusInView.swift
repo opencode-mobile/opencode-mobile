@@ -512,6 +512,17 @@ enum DSReadingOrder {
             return !traits.isDisjoint(with: [.button, .link, .adjustable, .searchField]) || traits.isDisjoint(with: [.staticText, .header, .image])
         }
 
+        /// The controls in reading order without those that focus is not sent to. `own` stays.
+        static func reachable(in root: UIView, reach: CGFloat, with own: (any UIFocusItem)? = nil) -> [(item: any UIFocusItem, place: CGRect)] {
+            let skipped = DSFocusInView.shared.skipped(in: root.window)
+            return inOrder(in: root, reach: reach).filter { found in
+                found.item === own || !skipped.contains {
+                    // Closed actions are as wide as their row, which is not hidden itself.
+                    $0.insetBy(dx: -1, dy: -1).contains(found.place) && found.place.width < $0.width - 1
+                }
+            }
+        }
+
         /// The controls in `root` in reading order. What scrolls together is one block, such as the page, a pane or a row of chips.
         static func inOrder(in root: UIView, reach: CGFloat) -> [(item: any UIFocusItem, place: CGRect)] {
             var seen: Set<ObjectIdentifier> = []
@@ -577,13 +588,8 @@ enum DSReadingOrder {
 
         /// The controls above the page of a host are a place of their own.
         private static func controls(in root: UIView, isAbove: Bool, with own: (any UIFocusItem)? = nil) -> [any UIFocusItem] {
-            let end = DSFocusAreaController.around(root)?.controlsEnd ?? 0, skipped = DSFocusInView.shared.skipped(in: root.window)
-            return DSFocusItems.inOrder(in: root, reach: reach).filter { found in
-                (found.place.midY < end) == isAbove && (found.item === own || !skipped.contains {
-                    // Closed actions are as wide as their row, which is not hidden itself.
-                    $0.insetBy(dx: -1, dy: -1).contains(found.place) && found.place.width < $0.width - 1
-                })
-            }.map(\.item)
+            let end = DSFocusAreaController.around(root)?.controlsEnd ?? 0
+            return DSFocusItems.reachable(in: root, reach: reach, with: own).filter { ($0.place.midY < end) == isAbove }.map(\.item)
         }
 
         /// The control that is marked as chosen in one of those parts, if they are drawn.

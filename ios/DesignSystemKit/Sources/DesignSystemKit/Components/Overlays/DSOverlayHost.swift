@@ -218,6 +218,11 @@ struct DSFirstFocus: View {
             target.map { [$0] } ?? super.preferredFocusEnvironments
         }
 
+        override func viewDidLoad() {
+            super.viewDidLoad()
+            NotificationCenter.default.addObserver(self, selector: #selector(moveFailed), name: UIFocusSystem.movementDidFailNotification, object: nil)
+        }
+
         override func viewDidAppear(_ animated: Bool) {
             super.viewDidAppear(animated)
             beginAtFirstStop()
@@ -242,11 +247,65 @@ struct DSFirstFocus: View {
             }
         }
 
-        /// The control over the screen that asks to be the first.
+        override func didUpdateFocus(in context: UIFocusUpdateContext, with coordinator: UIFocusAnimationCoordinator) {
+            super.didUpdateFocus(in: context, with: coordinator)
+            // Afterwards, since the system tries others by itself when it is refused.
+            guard let item = tabStop(in: context), item !== context.nextFocusedItem else { return }
+            correct(to: item)
+        }
+
+        /// From a first stop beside the others the system may find none.
+        @objc private func moveFailed(_ note: Notification) {
+            guard let context = note.userInfo?[UIFocusSystem.focusUpdateContextUserInfoKey] as? UIFocusUpdateContext, let item = tabStop(in: context) else { return }
+            correct(to: item)
+        }
+
+        private func correct(to item: any UIFocusItem) {
+            move?.cancel()
+            // Not during the system's own update.
+            move = Task {
+                defer { if !Task.isCancelled { move = nil } }
+                guard !Task.isCancelled, let system = UIFocusSystem.focusSystem(for: self), system.focusedItem !== item else { return }
+                // A field keeps the cursor otherwise, and takes the next key.
+                if !(item is any UITextInput) { view.window?.endEditing(false) }
+                target = item
+                system.requestFocusUpdate(to: self)
+                system.updateFocusIfNeeded()
+                target = nil
+            }
+        }
+
+        /// Where Tab goes when something over the screen is the first stop. Nil when that is the system's to say.
+        private func tabStop(in context: UIFocusUpdateContext) -> (any UIFocusItem)? {
+            // Round the end it says `first`, and `last` the other way.
+            let isForward = !context.focusHeading.isDisjoint(with: [.next, .first])
+            guard isForward || !context.focusHeading.isDisjoint(with: [.previous, .last]), DSFullKeyboardAccess.isOn,
+                  let first = firstStop, let from = context.previouslyFocusedItem ?? UIFocusSystem.focusSystem(for: self)?.focusedItem else { return nil }
+            let stops = [first] + DSFocusItems.reachable(in: view, reach: 4000).map(\.item).filter { $0 !== first }
+            guard let index = stops.firstIndex(where: { $0 === from }) else { return nil }
+            var names: [String] = []
+            let groups = stops.enumerated().map { place, item in
+                // Whatever group the system has the first one in, it is a stop of its own.
+                let name = place == 0 ? "" : Self.group(of: item)
+                if let known = names.firstIndex(of: name) { return known }
+                names.append(name)
+                return names.count - 1
+            }
+            return stops[DSTabRing.next(from: index, groups: groups, offered: stops.firstIndex { $0 === context.nextFocusedItem }, isForward: isForward)]
+        }
+
+        private static func group(of item: any UIFocusItem) -> String {
+            ([item] + DSFocusInView.around(item)).lazy.compactMap { $0.focusGroupIdentifier ?? nil }.first ?? "page"
+        }
+
+        /// The control over the screen that asks to be the first. The area nearest to it is the one that sends focus there and on from
+        /// there: UIKit takes no request from an area that focus has left.
         private var firstStop: (any UIFocusItem)? {
             guard let window = view.window, let mark = DSAboveScreenMark.Mark.marks(in: window).first(where: \.isFirstStop) else { return nil }
             let middle = CGPoint(x: mark.place.midX, y: mark.place.midY)
-            return DSFocusItems.all(in: window, of: window).filter { $0.place.contains(middle) }.min { $0.place.height < $1.place.height }?.item
+            let there = DSFocusItems.all(in: window, of: window).filter { $0.place.contains(middle) }
+            guard let stop = there.min(by: { $0.place.height < $1.place.height })?.item else { return nil }
+            return DSFocusInView.around(stop).lazy.compactMap { $0 as? DSFocusAreaController }.first === self ? stop : nil
         }
 
         /// Focus goes into an overlay that opens, and back to the opener when the last one is gone. Without a

@@ -8,10 +8,16 @@ struct RootView: View {
 
     var body: some View {
         Group {
-            if case let .screen(id) = model.page { ScreenPage(id: id).id(id) } else { Browser().environment(model).dsFocusHost() }
+            if case let .screen(id) = model.page { screen(id) } else { Browser().environment(model).dsFocusHost() }
         }
         // The system's bars and menus follow the mode too.
         .preferredColorScheme(model.isDark.map { $0 ? .dark : .light })
+    }
+
+    /// The bubble may lie beside the screen's own area, and Tab goes round both.
+    @ViewBuilder private func screen(_ id: String) -> some View {
+        let page = ScreenPage(id: id).id(id)
+        if model.isCapturing { page } else { page.environment(model).dsFocusHost() }
     }
 }
 
