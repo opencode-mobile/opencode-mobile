@@ -524,6 +524,7 @@
         swallow = false;
         if (!item || e.button || drag || el.querySelector("[data-carried]")) return;
         if (e.target.closest(".ds-reorder-handle")) { e.preventDefault(); e.target.closest(".ds-reorder-handle").focus({ preventScroll: true }); lift(item, e); return; }
+        if (e.isSpent) return;
         from = [e.clientX, e.clientY];
         wait = setTimeout(() => { swallow = true; lift(item, e); }, HOLD);
       });

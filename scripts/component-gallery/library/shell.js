@@ -571,7 +571,7 @@
   const SEEN = 200;
   let presses = 0;
   document.addEventListener("pointerdown", (e) => {
-    const el = e.button === 0 && (e.target.closest(".ds-hold, .ds-slider") ?? e.target.closest(".ds-press"));
+    const el = e.button === 0 && !e.isSpent && (e.target.closest(".ds-hold, .ds-slider") ?? e.target.closest(".ds-press"));
     if (!el) return;
     const press = String(++presses), off = new AbortController();
     const shown = new Promise(requestAnimationFrame).then(() => performance.now());

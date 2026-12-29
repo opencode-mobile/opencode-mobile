@@ -79,7 +79,7 @@
     el.addEventListener("pointerdown", (e) => {
       stop();
       swallow = false;
-      const target = e.button === 0 && match(e.target);
+      const target = e.button === 0 && !e.isSpent && match(e.target);
       if (!target) return;
       from = [e.clientX, e.clientY];
       timer = setTimeout(() => { stop(); swallow = true; fire(target); }, HOLD);

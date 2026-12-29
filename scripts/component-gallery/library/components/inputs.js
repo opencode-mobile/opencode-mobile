@@ -72,7 +72,7 @@
     fitTrailing(el);
     const input = el.querySelector(".ds-field-control");
     fitPlaceholder(input);
-    el.addEventListener("pointerdown", (e) => { if (e.target !== input && !e.target.closest("button")) { e.preventDefault(); input.focus(); } });
+    el.addEventListener("pointerdown", (e) => { if (!e.isSpent && e.target !== input && !e.target.closest("button")) { e.preventDefault(); input.focus(); } });
     el.querySelector(".ds-field-clear")?.addEventListener("click", () => { input.value = ""; input.dispatchEvent(new Event("input", { bubbles: true })); input.focus(); });
   }
 

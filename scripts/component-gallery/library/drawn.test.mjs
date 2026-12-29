@@ -230,6 +230,17 @@ test("a press beside an open swipe row closes it and does nothing more, unless i
     await page.click('[data-ds="button"]');
     assert.equal((await seen())[1], 1, "the next one is the button's");
     await reopen();
+    const rows = await page.evaluate(() => {
+      const lib = window.DSLibrary, ctx = lib.createContext({ style: "opencode", mode: "light" }), group = document.querySelector('[data-ds="swipeActions"]').parentElement;
+      group.insertAdjacentHTML("beforeend", ctx.render("swipeActions", {}));
+      const second = group.lastElementChild, box = (lib.components.get("swipeActions").attach(second), second.getBoundingClientRect());
+      return [box.right - 20, box.top + box.height / 2];
+    });
+    await page.mouse.move(...rows);
+    await page.mouse.down();
+    await page.mouse.move(rows[0] - 200, rows[1], { steps: 8 });
+    await page.mouse.up();
+    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll(".ds-swipeActions")].map((x) => "open" in x.dataset)), [false, true], "a swipe on another row closes the first and opens that one");
     await page.click("#tool");
     assert.deepEqual((await seen()).slice(0, 2), [0, 2], "what is not part of the page gets its press");
   });
