@@ -154,7 +154,7 @@ private fun Guests() {
         look = DSSurfaceLook.own("reddit.row"),
     ) {
         Line(Modifier.fillMaxWidth(), gap = DSTheme.space.md) {
-            DSIcon(DSGlyph.eye)
+            DSIcon(DSGlyph.eye, size = DSIconSize.small)
             DSText(words, Modifier.weight(1f))
             DSIcon(DSGlyph.chevronRight, size = DSIconSize.small)
         }
