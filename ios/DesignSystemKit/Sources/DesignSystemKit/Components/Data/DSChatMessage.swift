@@ -174,6 +174,7 @@ private struct DSChatMessageBody: View {
     @ScaledMetric private var firstLine: CGFloat
     @Environment(\.dsTheme) private var theme
     @Environment(\.dynamicTypeSize) private var textSize
+    @Environment(\.layoutDirection) private var layoutDirection
 
     init(message: DSChatMessage, style: DSComponentStyle, text: DSTextStyle, meta: DSTextStyle, first: DSTextStyle) {
         self.message = message
@@ -218,13 +219,19 @@ private struct DSChatMessageBody: View {
 
     @ViewBuilder private func words(_ parts: DSChatMessage.Parts, padX: CGFloat, padY: CGFloat) -> some View {
         let isWide = parts.document?.document.isWide ?? false
-        let column = VStack(alignment: .leading, spacing: theme.space.sm) {
+        // The words follow their own language, all the rest follows the app.
+        let direction = parts.text.flatMap { LayoutDirection(firstLetterOf: $0) } ?? parts.document?.document.ownDirection ?? layoutDirection
+        let column = DSChatColumn(gap: theme.space.sm, fills: isWide || !isBubble) {
             if let sender = parts.sender { DSChatMuted(sender, style: meta) }
             if let attachments = parts.attachments { attachments }
             if let text = parts.text {
-                DSWords(text, self.text).multilineTextAlignment(.leading).textSelection(.enabled)
+                DSWords(direction.leading(text), self.text).multilineTextAlignment(.leading).textSelection(.enabled)
+                    .environment(\.layoutDirection, direction).layoutValue(key: DSChatColumn.StartsAtEnd.self, value: direction != layoutDirection)
             }
-            if let document = parts.document { hugging(document).dsMarkdownText(style.option("text")) }
+            if let document = parts.document {
+                hugging(document, direction).dsMarkdownText(style.option("text"))
+                    .layoutValue(key: DSChatColumn.StartsAtEnd.self, value: direction != layoutDirection)
+            }
             if let content = parts.content { DSChatFreeSlot { content } }
             if let working = parts.working { DSChatWorking(words: working, style: meta) }
         }
@@ -245,8 +252,9 @@ private struct DSChatMessageBody: View {
         .modifier(DSChatSpoken(label: message.isPlain ? message.spoken : nil))
     }
 
-    private func hugging(_ document: DSRenderedMarkdown) -> DSRenderedMarkdown {
+    private func hugging(_ document: DSRenderedMarkdown, _ direction: LayoutDirection) -> DSRenderedMarkdown {
         var document = document
+        document.document = DSMarkdownDocument(document.document.blocks, direction: direction == .rightToLeft ? .rtl : .ltr)
         document.hugs = isBubble && !document.document.isWide
         return document
     }
@@ -294,6 +302,30 @@ private struct DSChatMessageBody: View {
                     DSButton(action.label, emphasis: action.emphasis, size: .compact, leadingIcon: action.glyph, action: action.action)
                 }
             }
+        }
+    }
+}
+
+/// The parts of a message under each other, as wide as the widest of them. Words in a language that reads the other way start at
+/// the other side.
+private struct DSChatColumn: Layout {
+    enum StartsAtEnd: LayoutValueKey { static let defaultValue = false }
+
+    let gap: CGFloat
+    let fills: Bool
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
+        let sizes = subviews.map { $0.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil)) }
+        let room = fills ? proposal.width.flatMap { $0.isFinite ? $0 : nil } ?? 0 : 0
+        return CGSize(width: max(sizes.map(\.width).max() ?? 0, room), height: sizes.map(\.height).reduce(0, +) + gap * CGFloat(max(0, sizes.count - 1)))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
+        var y = bounds.minY
+        for subview in subviews {
+            let room = ProposedViewSize(width: bounds.width, height: nil), size = subview.sizeThatFits(room)
+            subview.place(at: CGPoint(x: subview[StartsAtEnd.self] ? bounds.maxX - size.width : bounds.minX, y: y), proposal: room)
+            y += size.height + gap
         }
     }
 }

@@ -44,6 +44,61 @@ struct ChatTests {
         #expect(try abs(time(.received, rightToLeft: true).maxX - (400 - pad)) <= 2)
     }
 
+    // MARK: The direction of the words
+
+    @Test func theFirstLetterGivesTheDirection() {
+        #expect(LayoutDirection(firstLetterOf: "On my way") == .leftToRight && LayoutDirection(firstLetterOf: "10 דקות, ok") == .rightToLeft)
+        for word in ["שלום", "أهلا", "ܫܠܡܐ", "ދިވެހި", "ߒߞߏ", "\u{FEDF}"] { #expect(LayoutDirection(firstLetterOf: word) == .rightToLeft, "\(word)") }
+        #expect(LayoutDirection(firstLetterOf: "123 456?") == nil && LayoutDirection(firstLetterOf: "👍") == nil)
+        #expect(LayoutDirection.leftToRight.leading("One\nTwo") == "One\nTwo")
+        #expect(LayoutDirection.rightToLeft.leading("אב\nHH.\n") == "אב\n\u{200F}HH.\n")
+        func own(_ blocks: DSMarkdownBlock...) -> LayoutDirection? { DSMarkdownDocument(blocks).ownDirection }
+        #expect(own(.codeBlock("ls"), .paragraph([.code("ls"), .text(" אב")])) == .rightToLeft && own(.paragraph([.text("12")])) == nil)
+        #expect(DSMarkdownDocument([.paragraph([.text("One")])], direction: .rtl).ownDirection == .rightToLeft)
+    }
+
+    /// The bubble, its width, the sender and the time stand as they do for any message of the app. Only the words change sides.
+    @Test(arguments: [false, true]) func theWordsFollowTheirOwnLanguage(isDocument: Bool) throws {
+        func places(_ words: String, _ interface: LayoutDirection, _ kind: DSChatMessageKind = .sent) throws -> (words: CGRect, bubble: CGRect, muted: CGRect) {
+            func draw(_ colors: [DSColorRole: Color]) throws -> CGRect {
+                let theme = theme.overriding("chatMessage", ["sentFill": "sunken"])
+                let message = DSChatMessage(
+                    kind, text: isDocument ? nil : words, document: isDocument ? document(.paragraph([.text(words)])) : nil,
+                    sender: "A sender with a rather long name", time: "9:41"
+                )
+                // A reply has the colour of the page.
+                let drawn = message.foregroundStyle(colors[.text] ?? .black).environment(\.layoutDirection, interface)
+                return try red(picture(drawn, width: 400, theme: theme.with(colors: theme.colors.replacing(colors), wash: nil)))
+            }
+            return try (draw([.text: .red]), draw([.surfaceSunken: .red]), draw([.textMuted: .red]))
+        }
+        for interface in [LayoutDirection.leftToRight, .rightToLeft] {
+            let latin = try places("HHH", interface), hebrew = try places("ההה", interface), number = try places("123", interface)
+            #expect(latin.bubble == hebrew.bubble && latin.muted == hebrew.muted && latin.bubble == number.bubble, "\(latin) \(hebrew)")
+            #expect(try abs(latin.words.minX - latin.bubble.minX - theme.space.lg) <= 2, "\(latin)")
+            #expect(try abs(hebrew.bubble.maxX - hebrew.words.maxX - theme.space.lg) <= 2, "\(hebrew)")
+            // Without a letter it is the side of the app.
+            #expect((number.words.midX < number.bubble.midX) == (interface == .leftToRight), "\(number)")
+            // A reply has the whole width.
+            let reply = try places("HHH", interface, .reply)
+            #expect(reply.words.minX <= 2, "\(reply)")
+            #expect(try places("ההה", interface, .reply).words.maxX >= 398)
+        }
+    }
+
+    /// Its full stop is at the left, as that of every line of a message in Hebrew.
+    @Test func aSecondLineInAnotherLanguageReadsLikeTheFirst() throws {
+        func stopIsAtTheLeft(_ message: DSChatMessage) throws -> Bool {
+            let image = try picture(message.foregroundStyle(.red), width: 400, theme: theme), half = image.height / 2
+            let line = try #require(image.cropping(to: CGRect(x: 0, y: half, width: image.width, height: image.height - half))), ink = try red(line)
+            return try red(#require(line.cropping(to: CGRect(x: ink.minX, y: 0, width: 3, height: CGFloat(line.height))))).height < 6
+        }
+        #expect(try stopIsAtTheLeft(DSChatMessage(.reply, text: "אב\nHHH.")))
+        #expect(try !stopIsAtTheLeft(DSChatMessage(.reply, text: "HH\nHHH.")))
+        #expect(try stopIsAtTheLeft(DSChatMessage(.reply, document: document(.paragraph([.text("אב")]), .paragraph([.text("HHH.")])))))
+        #expect(try stopIsAtTheLeft(DSChatMessage(.reply, document: document(.paragraph([.text("אב"), .hardBreak, .text("HHH.")])))))
+    }
+
     // MARK: Room
 
     @Test func aBubbleTakesFourFifthsAtItsSide() throws {

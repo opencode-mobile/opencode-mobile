@@ -78,7 +78,7 @@ public struct DSRenderedMarkdown: View {
     private enum Marker: String, CaseIterable { case dot, dash }
     private enum Quote: String, CaseIterable { case bar, block }
 
-    let document: DSMarkdownDocument
+    var document: DSMarkdownDocument
     private let imageLabel: String
     private let words: DSMarkdownWords
     private let onLink: (String) -> Void
@@ -107,6 +107,7 @@ public struct DSRenderedMarkdown: View {
                     .padding(.top, index == 0 ? 0 : gap(blocks[index - 1], blocks[index], style))
             }
         }
+        .environment(\.dsDocumentDirection, document.direction.map { $0 == .rtl ? .rightToLeft : .leftToRight })
         .environment(\.layoutDirection, document.direction.map { $0 == .rtl ? .rightToLeft : .leftToRight } ?? layoutDirection)
         .accessibilityElement(children: .contain)
     }
@@ -291,6 +292,7 @@ private struct DSMarkdownLine: View {
     @DSIconScale private var iconScale
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsCellPlace) private var cellPlace
+    @Environment(\.dsDocumentDirection) private var direction
     @Environment(\.layoutDirection) private var layoutDirection
 
     private enum CodeLook: String, CaseIterable { case tonal, outline, plain }
@@ -312,7 +314,9 @@ private struct DSMarkdownLine: View {
 
     private func text(_ keep: @escaping Keep) -> some View {
         var links: [String] = []
-        let words = join(inlines, Look(keep: keep), &links), addresses = links
+        var words = join(inlines, Look(keep: keep), &links)
+        let addresses = links
+        if let direction, direction.turns(inlines.plain) { words = Text("\(Text(verbatim: direction.mark))\(words)") }
         // Too small to see or to take room, and read before the words. The system leaves out a label on a part of a text, and
         // one on all of it takes the links away.
         let text = cellPlace.map { Text("\(Text(verbatim: "\($0), ").font(.system(size: 0.01)).foregroundStyle(.clear))\(words)") } ?? words
@@ -403,7 +407,7 @@ private struct DSMarkdownLine: View {
             let glyph = Text(theme.glyphImage(.image, side: side, color: color, label: alt.isEmpty ? "" : imageLabel)).baselineOffset(-side * 0.15)
             return Text("\(glyph)\u{A0}\(words(alt.isEmpty ? imageLabel : alt, look).foregroundStyle(color))")
         case .softBreak: return Text(verbatim: " ")
-        case .hardBreak: return Text(verbatim: "\n")
+        case .hardBreak: return Text(verbatim: "\n" + (direction?.mark ?? ""))
         }
     }
 

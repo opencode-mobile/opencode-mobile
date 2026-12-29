@@ -18,6 +18,11 @@ extension DataPages {
         }, ExtraItem("a card", isWide: true) {
             DSChatMessage(.received, text: "Shall we take this one?", sender: "Robin", avatar: DSAvatar("RO")) { DSCard("Cabin by the lake", body: "Sleeps four, with a stove.") }
         }),
+        ExtraBlock("words in another language",
+                   ExtraItem("sent", isWide: true) { DSChatMessage(text: "أراك عند المنارة.\nBring a lamp.", time: "9:41", status: "Delivered") },
+                   ExtraItem("received", isWide: true) { DSChatMessage(.received, text: "לא היום", sender: "Robin from the harbour", avatar: DSAvatar("RO"), time: "9:42") },
+                   ExtraItem("reply", isWide: true) { DSChatMessage(.reply, text: "الطريق مفتوح حتى السادسة.") },
+                   ExtraItem("without a letter", isWide: true) { DSChatMessage(text: "12:30?", time: "9:43") }),
         ExtraBlock("quick answers", ExtraItem(isWide: true) {
             DSChatMessage(.reply, text: "Which ferry do you want to take?", actions: [
                 DSChatMessageAction("The early one") {}, DSChatMessageAction("The late one") {}, DSChatMessageAction("Stay the night") {},

@@ -169,6 +169,9 @@ struct TopBarTests {
             }
         }
         #expect(!DSLargeTitle.folds(true, offset: 0, page: 900, room: 512, title: 0, threshold: 8), "back at its start")
+        #expect(DSLargeTitle.folds(true, offset: 1, page: 520, room: 512, title: 0, threshold: 8), "folded until then")
+        func folds(_ extra: CGFloat) -> Bool { DSLargeTitle.folds(false, offset: 20, page: 512 + 69 + extra, room: 512, title: 69, threshold: 8) }
+        #expect(!folds(8) && folds(9), "more than `sm` longer")
     }
 
     @Test func theLargeTitleStaysWhenThePageSaysSo() throws {
@@ -178,5 +181,13 @@ struct TopBarTests {
         let whole = try height(isScrolled: false, keeps: false)
         #expect(try height(isScrolled: true, keeps: true) == whole)
         #expect(try height(isScrolled: true, keeps: false) < whole)
+        // Its line is drawn all the same.
+        let base = try DSTheme(style: #require(DSLibrary.shared.style("opencode"))).overriding("topBar", ["rule": "thin"])
+        let marked = base.with(colors: base.colors.replacing([.border: .red]), wash: nil)
+        func line(_ isScrolled: Bool) throws -> CGRect {
+            let bar = DSTopBar("Kept for Winter", size: .large).environment(\.dsScreenIsScrolled, isScrolled).environment(\.dsKeepsLargeTitle, isScrolled)
+            return try red(DesignSystemKitTests.picture(bar, width: 320, theme: marked))
+        }
+        #expect(try line(true).width == 320 && line(false).isNull)
     }
 }
