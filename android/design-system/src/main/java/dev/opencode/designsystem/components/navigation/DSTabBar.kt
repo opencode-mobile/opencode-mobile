@@ -1,5 +1,6 @@
 package dev.opencode.designsystem.components.navigation
 
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -20,6 +21,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
@@ -108,7 +110,8 @@ fun DSTabBar(
     val kind = LocalDSBottomBarKind.current
     val host = LocalDSSheetHost.current
     // Outside a scaffold there is no page behind the bar, and what stands above it stays as it is.
-    val reach = if (kind == null) DSTheme.space.none else DSTheme.size.touch * 2
+    val aim = fadeReach(inScaffold = kind != null, covered = host?.covers == true, touch = DSTheme.size.touch)
+    val reach by animateDpAsState(aim, DSTheme.motion.slowSpec(), label = "fade")
     kind?.NotePlaces(
         floats = floating || fades || style.asksForGlass("material"),
         // The scaffold draws it, since it reaches under everything that stands at the bottom.
@@ -406,6 +409,13 @@ internal fun DSComponentStyle.itemText(selected: Boolean): DSTypeRole {
     if (selected || option("restWeight") == "same") return type
     return DSTypeRole(type.text.copy(fontWeight = FontWeight.Normal), type.family, type.uppercase)
 }
+
+/** How far above the bar the page fades. A sheet that stands on the bar lies over the page and must not fade with it. */
+internal fun fadeReach(
+    inScaffold: Boolean,
+    covered: Boolean,
+    touch: Dp,
+): Dp = if (inScaffold && !covered) touch * 2 else touch * 0
 
 /**
  * The page fading out to [color] above a docked bar: from nothing, [reach] above it, to all of it at the bar's top edge. From there

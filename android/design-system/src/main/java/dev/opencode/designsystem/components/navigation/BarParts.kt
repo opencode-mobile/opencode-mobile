@@ -60,6 +60,7 @@ import dev.opencode.designsystem.draw.forDanger
 import dev.opencode.designsystem.draw.iconXl
 import dev.opencode.designsystem.draw.materialFill
 import dev.opencode.designsystem.draw.onGlass
+import dev.opencode.designsystem.draw.outset
 import dev.opencode.designsystem.draw.rememberDSPress
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.spec.DSIconButtonLook
@@ -310,6 +311,26 @@ internal fun BarActionButton(
             if (action.badge && action.badgeContent == null) DSBadge(Modifier.onGlyphCorner(glyphSize))
         }
     }
+}
+
+/** How a Top Bar draws an Icon Button that stands in its leading place by itself. Null anywhere else. */
+internal val LocalDSLeadingLook = staticCompositionLocalOf<BarButtonLook?> { null }
+
+/** How far a bare button reaches over the page's edge, so that its glyph stands on it. A circle does not. */
+@Composable
+internal fun leadingOutset(
+    look: BarButtonLook,
+    action: DSBarAction,
+): Dp = look.side - buttonHang(look, action, look.side)
+
+/** The [action] of an Icon Button in the leading place: as the bar's own back button, with its glyph or its circle on the page's edge. */
+@Composable
+internal fun LeadingButton(
+    action: DSBarAction,
+    look: BarButtonLook,
+    modifier: Modifier,
+) = CompositionLocalProvider(LocalDSLeadingLook provides null) {
+    Box(modifier.outset(start = leadingOutset(look, action))) { BarActionButton(action, look) }
 }
 
 /** One action of a capsule, which has the fill and the line for all of them. */

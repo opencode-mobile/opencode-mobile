@@ -93,10 +93,12 @@ import dev.opencode.designsystem.components.navigation.countPlace
 import dev.opencode.designsystem.components.navigation.dockButtonFill
 import dev.opencode.designsystem.components.navigation.dockLabelRoom
 import dev.opencode.designsystem.components.navigation.eyebrowColor
+import dev.opencode.designsystem.components.navigation.fadeReach
 import dev.opencode.designsystem.components.navigation.fadeStops
 import dev.opencode.designsystem.components.navigation.headerIconSize
 import dev.opencode.designsystem.components.navigation.itemText
 import dev.opencode.designsystem.components.navigation.labelsFit
+import dev.opencode.designsystem.components.navigation.leadingOutset
 import dev.opencode.designsystem.components.navigation.moreLeadingGap
 import dev.opencode.designsystem.components.navigation.on
 import dev.opencode.designsystem.components.navigation.pictureGlyph
@@ -1044,6 +1046,27 @@ class SettingLooksTest {
             }
         }
         assertEquals(listOf(theme.dark.textStrong, theme.dark.onPrimary), inks)
+    }
+
+    @Test
+    fun `an icon button in a bar's leading place has its glyph on the edge, and its circle as it is`() {
+        val outsets = mutableListOf<Dp>()
+        compose {
+            DSTheme(style, dark = false) {
+                val bare = BarButtonLook(circled = false, side = 48.dp, glyphSize = 24.dp, joined = false, stroke = 0.dp)
+                val quiet = DSBarAction(DSGlyph.close, "Close", emphasis = DSIconButtonEmphasis.tertiary) {}
+                outsets += leadingOutset(bare, quiet)
+                outsets += leadingOutset(bare.copy(circled = true), quiet)
+            }
+        }
+        assertEquals(listOf(12.dp, 0.dp), outsets)
+    }
+
+    @Test
+    fun `the page fades above a tab bar, but not over a sheet that stands on it`() {
+        assertEquals(88.dp, fadeReach(inScaffold = true, covered = false, touch = 44.dp))
+        assertEquals(0.dp, fadeReach(inScaffold = true, covered = true, touch = 44.dp))
+        assertEquals(0.dp, fadeReach(inScaffold = false, covered = false, touch = 44.dp))
     }
 
     /** What [read] gives for [component] in the sample style with these [settings]. */

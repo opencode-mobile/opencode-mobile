@@ -30,6 +30,9 @@ import dev.opencode.designsystem.components.data.DSBadgePlace
 import dev.opencode.designsystem.components.data.cornerInset
 import dev.opencode.designsystem.components.feedback.DSSpinner
 import dev.opencode.designsystem.components.feedback.DSSpinnerSize
+import dev.opencode.designsystem.components.navigation.DSBarAction
+import dev.opencode.designsystem.components.navigation.LeadingButton
+import dev.opencode.designsystem.components.navigation.LocalDSLeadingLook
 import dev.opencode.designsystem.components.primitives.DSIconFill
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSFill
@@ -90,6 +93,22 @@ fun DSIconButton(
     badge: (@Composable () -> Unit)? = null,
     badgePlace: DSBadgePlace = DSBadgePlace.top,
 ) {
+    val leading = LocalDSLeadingLook.current
+    if (leading != null && label == DSIconButtonLabel.hidden && !loading && glyphFill == DSIconFill.outline) {
+        val action =
+            DSBarAction(
+                glyph,
+                accessibilityLabel,
+                emphasis,
+                enabled,
+                look = look,
+                badgeContent = badge,
+                badgePlace = badgePlace,
+                onClick = onClick,
+            )
+        LeadingButton(action, leading, modifier)
+        return
+    }
     val glyphSize = size.glyph()
     if (label == DSIconButtonLabel.below) {
         val style = DSTheme.component("iconButton", look.here())

@@ -213,7 +213,11 @@ fun DSTopBar(
                             leadingContent != null ->
                                 Box(
                                     Modifier.padding(start = edge, end = titleGap),
-                                ) { BesideCircles(buttons, labels, leadingContent) }
+                                ) {
+                                    BesideCircles(buttons, labels) {
+                                        CompositionLocalProvider(LocalDSLeadingLook provides buttons, content = leadingContent)
+                                    }
+                                }
                             button != null ->
                                 Box(
                                     Modifier.padding(
