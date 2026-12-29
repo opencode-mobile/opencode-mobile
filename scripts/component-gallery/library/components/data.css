@@ -277,8 +277,8 @@
 .ds-chatMessage-bubble.ds-filled :is(.ds-codeSnippet, .ds-table, .ds-card) { --ds-color-text: var(--page-text); --ds-ink-textSoft: var(--page-text); --ds-ink-textFaint: var(--page-muted); --ds-ink-link: var(--page-accent); --ds-ink-textMuted: var(--page-muted); --ds-ink-accentText: var(--page-accent); --ds-color-border: var(--page-line); --ground: var(--ds-ground-surface); color: var(--ds-color-text); }
 .ds-root .ds-chatMessage-bubble.ds-filled :is(.ds-codeSnippet, .ds-card) { background-color: var(--ds-ground-surface); }
 .ds-chatMessage-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-space-xxs) var(--ds-space-sm); max-inline-size: 100%; margin-block-start: var(--ds-space-xs); color: var(--ds-ink-textMuted); }
-.ds-chatMessage-meta > .ds-glyph { margin-inline-end: calc(var(--ds-space-xs) * -1); }
-.ds-chatMessage[data-state="failed"] .ds-chatMessage-meta :is(.ds-glyph, span:last-child) { color: var(--ds-ink-dangerText); }
+.ds-chatMessage-failed { display: inline-flex; align-items: center; gap: var(--ds-space-xs); min-inline-size: 0; color: var(--ds-ink-dangerText); }
+.ds-chatMessage-failed > .ds-glyph { flex: none; }
 .ds-chatMessage:not([data-kind="reply"]) .ds-chatMessage-meta { padding-inline: var(--ds-chatMessage-padX); }
 .ds-chatMessage-working { display: flex; align-items: flex-start; gap: var(--ds-space-sm); }
 .ds-chatMessage-spinner { display: flex; align-items: center; flex: none; block-size: 1lh; }

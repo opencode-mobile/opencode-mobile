@@ -135,11 +135,15 @@
 
 /* Key Value Row */
 .ds-keyValueRow { display: flex; align-items: baseline; justify-content: space-between; gap: var(--ds-space-xxs) var(--ds-space-lg); margin: 0; }
-.ds-keyValueRow > dt { flex: none; max-width: 50%; overflow-wrap: anywhere; }
+.ds-keyValueRow > dt { flex: none; max-width: var(--key, 50%); overflow-wrap: anywhere; }
 .ds-keyValueRow > dd { min-width: 0; margin: 0; text-align: end; overflow-wrap: anywhere; }
-.ds-keyValueRow[data-layout="stacked"] { flex-direction: column; align-items: stretch; justify-content: flex-start; }
-.ds-keyValueRow[data-layout="stacked"] > dt { max-width: none; }
-.ds-keyValueRow[data-layout="stacked"] > dd { text-align: start; }
+.ds-keyValueRow:is([data-layout="stacked"], [data-under]) { flex-direction: column; align-items: stretch; justify-content: flex-start; }
+.ds-keyValueRow:is([data-layout="stacked"], [data-under]) > dt { max-width: none; }
+.ds-keyValueRow:is([data-layout="stacked"], [data-under]) > dd { text-align: start; }
+/* As narrow as the longest word of each. */
+.ds-keyValueRow[data-measure] { align-items: flex-start; }
+.ds-keyValueRow[data-measure] > :is(dt, dd) { flex: none; inline-size: min-content; max-width: none; overflow-wrap: normal; }
+.ds-keyValueRow[data-measure="numbers"] > :is(dt, dd) { white-space: nowrap; }
 .ds-keyValueRow[data-set-key-color="textMuted"] > dt { color: var(--ds-ink-textMuted); }
 .ds-keyValueRow[data-set-key-color="text"] > dt { color: var(--ds-color-text); }
 

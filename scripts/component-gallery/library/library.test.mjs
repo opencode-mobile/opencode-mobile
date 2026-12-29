@@ -808,6 +808,7 @@ test("a Chat Message shows its sender first and its time last, and is one elemen
   assert.doesNotMatch(draw({ group: "middle" }), /ds-chatMessage-(sender|meta)/);
   assert.match(draw({ group: "first" }), /ds-chatMessage-sender/);
   assert.match(draw({ group: "middle", state: "failed" }), /ds-chatMessage-meta/);
+  assert.match(draw({ state: "failed", status: "Not sent" }), /ds-chatMessage-meta[^>]*><span dir="auto">9:41<\/span><span class="ds-chatMessage-failed"><svg[\s\S]*?<\/svg><span dir="auto">Not sent</);
   assert.match(draw({ document: lib.markdown("On my `way`"), text: undefined }), /role="group" aria-label="Mira, 9:41, Seen"/);
   assert.match(draw({ kind: "reply", state: "working", status: "Reading" }), /ds-chatMessage-working[^>]*role="status"[\s\S]*>Reading</);
   assert.doesNotMatch(draw({ kind: "reply" }), /ds-box/);
@@ -818,6 +819,15 @@ test("the words of a Chat Message have a direction of their own only when they h
   for (const text of ["On my way", "10 min", "أهلا"]) assert.match(draw(text), /<div dir="auto"[^>]*ds-chatMessage-text/);
   for (const text of ["123 456?", "👍"]) assert.match(draw(text), /<div class="ds-chatMessage-text/);
   assert.doesNotMatch(draw("On my way"), /dir="auto"[^>]*ds-chatMessage-sender/);
+});
+
+test("the key of a Key Value Row has half of the row, but a word of either side comes first", () => {
+  const share = (key, value) => lib.shareOfKey(300, 20, key, value);
+  assert.equal(share(100, 100), 150); // Both are whole in the halves.
+  assert.equal(share(200, 60), 200); // The key's word needs more, and there is room.
+  assert.equal(share(80, 170), 110); // The value's does.
+  assert.equal(share(200, 80), 200);
+  assert.equal(share(200, 81), undefined); // Not both: the value goes under the key.
 });
 
 test("a large title folds only where the page is still scrolled after it, and the end of any page is reached", () => {

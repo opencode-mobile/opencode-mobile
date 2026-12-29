@@ -160,7 +160,9 @@
         const inner = [...el.querySelectorAll(".ds-grid")].map((x) => [x, x.dataset.fit]);
         for (const [x] of inner) x.dataset.fit = 1;
         el.toggleAttribute("data-measure", true);
-        for (let n = most - 1; width && n > 0 && [...el.children].some((x) => x.scrollWidth > x.clientWidth + 1 || breaksWord(x)); n--) el.dataset.fit = n;
+        const rows = el.querySelectorAll(".ds-keyValueRow"), settle = () => rows.forEach(window.DSLibrary.fitKey); // A value may go under its key before a column goes.
+        settle();
+        for (let n = most - 1; width && n > 0 && [...el.children].some((x) => x.scrollWidth > x.clientWidth + 1 || breaksWord(x)); n--) { el.dataset.fit = n; settle(); }
         el.removeAttribute("data-measure");
         for (const [x, was] of inner) if (was) x.dataset.fit = was; else x.removeAttribute("data-fit");
       };

@@ -417,8 +417,9 @@
       const sender = starts ? part("sender", esc(m.sender), { text: s.metaText }) : "";
       const inside = sender + part("attachments", m.attachments?.join("")) + said + part("content", m.content);
       const bubble = !inside ? "" : reply ? `<div class="ds-chatMessage-bubble">${inside}</div>` : `<div ${ctx.look({ class: "ds-chatMessage-bubble", fill: solid ? "solid" : fill, tone: solid, stroke: s.stroke, radius: s.radius, text: s.text, ground: true })}>${inside}</div>`;
-      const notes = [m.time, working ? "" : m.status].filter(Boolean).map((x) => `<span dir="auto">${esc(x)}</span>`).join("");
-      const meta = ends && notes ? part("meta", (failed ? ctx.icon("error", "small") : "") + notes, { text: s.metaText }) : "";
+      const note = (x) => (x ? `<span dir="auto">${esc(x)}</span>` : ""), status = working ? "" : note(m.status);
+      const notes = note(m.time) + (failed ? `<span class="ds-chatMessage-failed">${ctx.icon("error", "small")}${status}</span>` : status); // The mark stays with the words that say what went wrong.
+      const meta = ends && notes ? part("meta", notes, { text: s.metaText }) : "";
       const wait = working ? `<div ${ctx.look({ class: "ds-chatMessage-working", text: s.metaText })} role="status"><span class="ds-chatMessage-spinner">${ctx.render("spinner", { size: "small", accessibilityLabel: m.status || "Working" })}</span><span dir="auto">${esc(m.status)}</span></div>` : "";
       // A message of plain words is one element for a screen reader. Any other is a group with that name.
       const name = m.accessibilityLabel ?? [m.sender, m.document ? "" : m.text, m.time, working ? "" : m.status].filter(Boolean).join(", "), plain = m.text && !m.document && !m.content && !m.attachments?.length;
