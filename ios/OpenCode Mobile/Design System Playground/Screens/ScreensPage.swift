@@ -188,7 +188,7 @@ private struct GroupPage: View {
                         Text("Wide").tool(.caption, .muted).padding(.horizontal, 6).background(ToolColor.fill, in: RoundedRectangle(cornerRadius: 4))
                     }
                 }
-                Text(SampleScreen(rawValue: screen.id)?.summary ?? "").tool(.caption, .muted)
+                Text(DrawnScreen.named(screen.id)?.summary ?? "").tool(.caption, .muted)
                 if screen.hasWideForm, width < WindowRoom.wide {
                     Text("Its wide form needs a window at least 840 units wide").tool(.caption, .faint)
                 }
@@ -215,12 +215,12 @@ struct ScreenPage: View {
     @State private var width: CGFloat?
 
     var body: some View {
-        let screen = SampleScreen(rawValue: id)
+        let screen = DrawnScreen.named(id)
         ZStack {
             if width == nil {
                 Color.clear
             } else if let screen {
-                let view = screen.view(start: model.isCapturing ? SampleOverlay.picked(in: model) : nil, front: front)
+                let view = screen.view(model.isCapturing ? SampleOverlay.picked(in: model) : nil, front)
                     // At its end with `@1`.
                     .defaultScrollAnchor(model.startScreenful == 0 ? .topLeading : .bottomLeading)
                     // What a person does on the screen lasts as long as this. A change of style does not touch it.
@@ -256,7 +256,7 @@ struct ScreenPage: View {
         }
     }
 
-    private func isInColumn(_ screen: SampleScreen) -> Bool { !(model.screens.screen(screen.id)?.hasWideForm ?? false) && width ?? 0 >= WindowRoom.column }
+    private func isInColumn(_ screen: DrawnScreen) -> Bool { !(model.screens.screen(screen.id)?.hasWideForm ?? false) && width ?? 0 >= WindowRoom.column }
 
     private var edge: some View {
         Rectangle().strokeBorder(ToolColor.edge).allowsHitTesting(false).accessibilityHidden(true)
@@ -269,11 +269,11 @@ struct ScreenPage: View {
             .frame(maxHeight: .infinity, alignment: SampleOverlay.picked(in: model) == .bottomSheet ? .top : .bottom)
     }
 
-    private func bar(_ screen: SampleScreen?) -> some View {
+    private func bar(_ screen: DrawnScreen?) -> some View {
         ControlBar(hasOneLine: height == .compact || width ?? 0 >= ToolWindow.wide) {
             HStack(spacing: 12) {
                 BackButton(title: "Screens", label: "Back to the playground") { model.open(page: nil) }
-                if screen == .overlays { overlays }
+                if screen?.id == SampleScreen.overlays.id { overlays }
             }
         } tools: {
             ModeButton()

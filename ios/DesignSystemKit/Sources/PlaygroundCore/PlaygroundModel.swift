@@ -65,11 +65,12 @@ public final class PlaygroundModel {
     /// Draws glass as a system without it does, for captures of the fallback: `-dsGlass off`.
     public let hidesGlass: Bool
 
-    public init(arguments: UserDefaults = .standard, library: DSLibrary = .shared, isBuilt: (String) -> Bool = { _ in true }) {
+    /// - Parameter drawnScreens: The screens that follow a picture of an app, which this playground draws beside those of `SampleScreen`.
+    public init(arguments: UserDefaults = .standard, library: DSLibrary = .shared, drawnScreens: Set<String> = [], isBuilt: (String) -> Bool = { _ in true }) {
         self.library = library
         order = ComponentOrder(ComponentSearch("", in: library.catalog, isBuilt: isBuilt))
         let screens: ScreenList
-        do { screens = try ScreenList(library) } catch { fatalError("Playground: cannot read the bundled list of screens: \(error)") }
+        do { screens = try ScreenList(library, drawn: drawnScreens) } catch { fatalError("Playground: cannot read the bundled list of screens: \(error)") }
         self.screens = screens
         let isCapturing = arguments.string(forKey: "dsCaptureToken") != nil
         self.isCapturing = isCapturing

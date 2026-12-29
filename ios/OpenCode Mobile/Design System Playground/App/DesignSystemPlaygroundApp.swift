@@ -5,7 +5,7 @@ import UIKit
 
 @main
 struct DesignSystemPlaygroundApp: App {
-    @State private var model = PlaygroundModel(isBuilt: { PageRegistry.pages[$0] != nil })
+    @State private var model = PlaygroundModel(drawnScreens: DrawnScreen.appIDs, isBuilt: { PageRegistry.pages[$0] != nil })
 
     init() { PlaygroundGlyphs.register() }
 

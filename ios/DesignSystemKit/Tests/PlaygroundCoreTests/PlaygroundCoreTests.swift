@@ -127,6 +127,15 @@ struct ScreenListTests {
         #expect(groups.map(\.webOnlyNote) == [nil, "2 more screens are drawn on the web only", "These screens are drawn on the web only."])
     }
 
+    @Test func aScreenForTheWebAloneThatIsDrawnHereIsListedAndOpens() throws {
+        let id = "refLinearIssue", name = "drawn-\(UUID())", defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        defaults.set("screen:\(id)", forKey: "dsPage")
+        let drawn = PlaygroundModel(arguments: defaults, drawnScreens: [id])
+        #expect(drawn.page == .screen(id) && drawn.screens.screen(id)?.isWebOnly == false)
+        #expect(drawn.screens.screen("refZalandoItem")?.isWebOnly == true)
+    }
+
     @Test func theGroupsFollowTheStyles() throws {
         let library = DSLibrary.shared, groups = try ScreenList().groups.map(\.id)
         #expect(groups.first == "generic")
