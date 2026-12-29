@@ -116,19 +116,17 @@ internal fun Changed(
     DSTheme(changed, DSTheme.colorTheme.id, DSTheme.isDark, content)
 }
 
-/** A drawing of ours on nothing, shown whole or, [cut], as wide as its place from the top. An Image has a ground behind what does not fill it. */
+/** A drawing of ours on nothing, shown whole. An Image has a ground behind what does not fill it. */
 @Composable
 internal fun Drawn(
     source: ImageVector,
     label: String?,
     modifier: Modifier = Modifier,
-    cut: Boolean = false,
 ) = Image(
     painter = source.painter(),
     contentDescription = label,
     modifier = modifier,
-    alignment = if (cut) Alignment.TopCenter else Alignment.Center,
-    contentScale = if (cut) ContentScale.FillWidth else ContentScale.Fit,
+    contentScale = ContentScale.Fit,
 )
 
 /** The room the page keeps at its sides, for a part that runs to both edges and gives its own content that room back. */

@@ -649,7 +649,7 @@ private fun ScaffoldBody(
                 if (floats.startAtSide == null) {
                     first.placeIn(atSide, stack.startTop)
                 } else {
-                    val y = sidePlace(headHeight, places.barAtRest, first?.height ?: 0)
+                    val y = sidePlace(headHeight, places.barAtRest, first?.height ?: 0, statusBar = statusHeight)
                     if (!places.hides(y)) first?.placeRelative(atSide, y, zIndex = 1f)
                 }
                 middle.placeIn((width - (middle?.width ?: 0)) / 2, stack.centerTop)
@@ -796,12 +796,19 @@ internal fun DSScreenScaffoldWashReach.on(page: Dp): Dp =
         DSScreenScaffoldWashReach.page -> page
     }
 
-/** The top of something [height] high at the side of a page: its middle is three fifths of the way from the Top Bar to the bottom bar. */
+/**
+ * The top of something [height] high at the side of a page: its middle is three fifths of the way from the Top Bar to the bottom bar.
+ * The [topBar] counts from the top of the screen. On a page without one it starts under the [statusBar].
+ */
 internal fun sidePlace(
     topBar: Int,
     bottomBar: Int,
     height: Int,
-): Int = topBar + (bottomBar - topBar) * 3 / 5 - height / 2
+    statusBar: Int = 0,
+): Int {
+    val top = maxOf(topBar, statusBar)
+    return top + (bottomBar - top) * 3 / 5 - height / 2
+}
 
 /** The upper corners of the page. They show only under a Top Bar in the `surface` colour, and not on a wash. */
 internal fun DSComponentStyle.pageRadius(

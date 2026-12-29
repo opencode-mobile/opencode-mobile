@@ -9,7 +9,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -79,8 +78,7 @@ internal fun Garment(
     modifier: Modifier = Modifier,
     corner: Dp = DSTheme.shape.sm,
     ground: Color = DSTheme.colors.surfaceSunken,
-    cut: Boolean = false,
-) = Drawn(ware.art, ware.name, modifier.clip(RoundedCornerShape(corner)).background(ground), cut)
+) = Drawn(ware.art, ware.name, modifier.background(ground, RoundedCornerShape(corner)))
 
 /** A price that no longer holds. */
 @Composable
@@ -137,7 +135,7 @@ internal fun Mosaic(
     val pictures: @Composable () -> Unit = {
         wares.forEach { ware ->
             val ground = if (kind == MosaicKind.Bundle) DSTheme.colors.bg else DSTheme.colors.surfaceSunken
-            Garment(ware, corner = DSTheme.shape.xs, ground = ground, cut = kind == MosaicKind.Kept)
+            Garment(ware, corner = DSTheme.shape.xs, ground = ground)
         }
     }
     Layout(pictures, Modifier.fillMaxWidth()) { parts, constraints ->

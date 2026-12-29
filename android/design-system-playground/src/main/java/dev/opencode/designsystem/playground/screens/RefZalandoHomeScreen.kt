@@ -7,13 +7,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.layout.layout
@@ -146,15 +143,12 @@ private fun Maker() =
             }
         }
         Apart(DSTheme.space.xs) {
-            // Cut to the banner at the foot: an Image has no ratio like it.
-            Box(Modifier.fillMaxWidth().aspectRatio(BANNER).clip(RoundedCornerShape(DSTheme.shape.sm))) {
-                DSImage(
-                    source = brownCoats.painter(),
-                    accessibilityLabel = "Three brown coats on a rail",
-                    modifier = Modifier.wrapContentHeight(Alignment.Top, unbounded = true),
-                    ratio = DSImageRatio.wide,
-                )
-            }
+            DSImage(
+                source = brownCoats.painter(),
+                accessibilityLabel = "Three brown coats on a rail",
+                modifier = Modifier.fillMaxWidth().aspectRatio(BANNER),
+                ratio = DSImageRatio.free,
+            )
             DSCarousel(
                 pages = listOf(halfMoon, rainBoots, boatJumper, gardenJacket, wideTrousers).map { ware -> { Small(ware) } },
                 kind = DSCarouselKind.peek,

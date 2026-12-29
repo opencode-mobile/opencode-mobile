@@ -20,12 +20,14 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSGlyphMark
@@ -35,6 +37,7 @@ import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.spec.DSImageLook
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.dsShape
+import kotlin.math.roundToInt
 
 enum class DSImageFit { cover, contain }
 
@@ -78,8 +81,8 @@ private val LocalDSSmallCorners = staticCompositionLocalOf { false }
 fun DSSmallImageCorners(content: @Composable () -> Unit) = CompositionLocalProvider(LocalDSSmallCorners provides true, content = content)
 
 /**
- * A picture with a [placeholder] while it loads or fails. It takes its parent's width; `free` keeps the picture's own
- * ratio. The caller loads the picture and says how that went in [state]. Without an [accessibilityLabel] it is decoration.
+ * A picture with a [placeholder] while it loads or fails. It takes its parent's width; `free` is as tall as the picture is at that
+ * width, or fills a place that has a height too, where [fit] says how. The caller loads the picture and says how that went in [state]. Without an [accessibilityLabel] it is decoration.
  */
 @Composable
 fun DSImage(
@@ -108,7 +111,7 @@ fun DSImage(
             DSImageRatio.tall -> Modifier.aspectRatio(TALL)
             DSImageRatio.free ->
                 if (ownRatio != null) {
-                    Modifier.aspectRatio(ownRatio)
+                    Modifier.asTallAs(ownRatio)
                 } else {
                     Modifier.defaultMinSize(minHeight = DSTheme.size.row * FREE_ROWS)
                 }
@@ -167,6 +170,22 @@ fun DSImage(
         }
     }
 }
+
+/** As tall as a picture of this [ratio] is at the width of its place, or as its place where that sets the height. */
+private fun Modifier.asTallAs(ratio: Float): Modifier =
+    layout { measurable, constraints ->
+        val size = constraints.forFreeImage(ratio)
+        val picture = measurable.measure(size)
+        layout(picture.width, picture.height) { picture.place(0, 0) }
+    }
+
+internal fun Constraints.forFreeImage(ratio: Float): Constraints =
+    when {
+        hasFixedHeight && hasBoundedWidth -> Constraints.fixed(maxWidth, maxHeight)
+        hasBoundedWidth -> Constraints.fixed(maxWidth, (maxWidth / ratio).roundToInt())
+        hasBoundedHeight -> Constraints.fixed((maxHeight * ratio).roundToInt(), maxHeight)
+        else -> this
+    }
 
 private val DSThumbnail?.isWide: Boolean get() = this?.height != null && width > height
 

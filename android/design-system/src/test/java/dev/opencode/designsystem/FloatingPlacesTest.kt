@@ -75,6 +75,13 @@ class FloatingPlacesTest {
     }
 
     @Test
+    fun `without a Top Bar a start button at the side is measured from under the status bar`() {
+        assertEquals(50 + 510 - 20, sidePlace(topBar = 0, bottomBar = 900, height = 40, statusBar = 50))
+        // A Top Bar has the status bar in its own height.
+        assertEquals(100 + 480 - 20, sidePlace(topBar = 100, bottomBar = 900, height = 40, statusBar = 50))
+    }
+
+    @Test
     fun `a wash goes as far as asked`() {
         assertEquals(listOf(320.dp, 240.dp, 915.dp), DSScreenScaffoldWashReach.entries.map { it.on(915.dp) })
     }
