@@ -9,6 +9,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.actions.DSButtonEmphasis
+import dev.opencode.designsystem.components.actions.DSButtonGroupItem
 import dev.opencode.designsystem.components.actions.DSButtonSize
 import dev.opencode.designsystem.components.actions.DSIconButtonEmphasis
 import dev.opencode.designsystem.components.actions.DSSplitButtonEmphasis
@@ -16,6 +17,7 @@ import dev.opencode.designsystem.components.actions.LocalDSFieldInk
 import dev.opencode.designsystem.components.actions.LocalDSInMessage
 import dev.opencode.designsystem.components.actions.LocalDSOnBar
 import dev.opencode.designsystem.components.actions.buttonFill
+import dev.opencode.designsystem.components.actions.corners
 import dev.opencode.designsystem.components.actions.fabFill
 import dev.opencode.designsystem.components.actions.fabSide
 import dev.opencode.designsystem.components.actions.height
@@ -697,6 +699,18 @@ class SettingLooksTest {
         // On any other field it stays as it is.
         val quiet = look("button", "primaryFill" to "solid") { it.buttonFill(DSButtonEmphasis.primary).inField(true) }
         assertEquals(listOf(colors.primary, colors.onPrimary), listOf(quiet.background, quiet.content))
+    }
+
+    @Test
+    fun `a button in a group has the corners of its own look`() {
+        val zalando = bundledLibrary().style("zalando")
+        val corners = mutableListOf<RoundedCornerShape>()
+        compose {
+            DSTheme(zalando, dark = false) {
+                listOf(null, DSButtonLook.own("zalando.block")).forEach { corners += DSButtonGroupItem("Later", {}, look = it).corners() }
+            }
+        }
+        assertEquals(listOf(zalando.shape.full, zalando.shape.sm).map { RoundedCornerShape(it) }, corners)
     }
 
     @Test

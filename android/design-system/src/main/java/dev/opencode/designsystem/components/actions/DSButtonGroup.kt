@@ -32,8 +32,10 @@ import dev.opencode.designsystem.components.layout.ScrollsRow
 import dev.opencode.designsystem.components.layout.pageMargin
 import dev.opencode.designsystem.components.layout.rememberRowReach
 import dev.opencode.designsystem.draw.focusRingRoom
+import dev.opencode.designsystem.draw.here
 import dev.opencode.designsystem.draw.scrollWithRoom
 import dev.opencode.designsystem.spec.DSButtonGroupLook
+import dev.opencode.designsystem.spec.DSButtonLook
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSTheme
 
@@ -55,6 +57,7 @@ class DSButtonGroupItem(
     val loading: Boolean = false,
     val words: DSButtonWords = DSButtonWords.shown,
     val leadingDot: Color? = null,
+    val look: DSButtonLook? = null,
 )
 
 /**
@@ -142,7 +145,7 @@ private fun GroupButton(
     first: Boolean,
     last: Boolean,
 ) {
-    val round = DSTheme.component("button").shape("radius")
+    val round = item.corners()
     ButtonBody(
         label = item.label,
         onClick = item.onClick,
@@ -159,9 +162,14 @@ private fun GroupButton(
         tight = true,
         ownHeight = height,
         words = item.words,
+        look = item.look,
         leadingDot = item.leadingDot,
     )
 }
+
+/** The corners of a button with a look of its own are the look's. */
+@Composable
+internal fun DSButtonGroupItem.corners(): RoundedCornerShape = DSTheme.component("button", look.here()).shape("radius")
 
 /** Only the group's outer corners stay round. */
 private fun RoundedCornerShape.joined(
