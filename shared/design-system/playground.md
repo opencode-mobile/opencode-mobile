@@ -90,7 +90,7 @@ Text is the system's sans font, without capitals. Corners: 6 for a control and a
 row, 8 for a track, 10 for a stage. Space: 4, 8, 12, 16, 24, 32 and 64, with 40 at
 the sides of a page and 16 on a narrow one. Lines are 1 wide; the mark under the
 current area or section is 2. The focus ring is 2 wide, 2 clear of the shape. The
-bar at the top is 48 tall. Only the chosen pill and the open panel have a shadow.
+bar at the top is 48 tall. Only the chosen pill, the open panel and, in the apps, the bubble have a shadow.
 
 ### In the apps
 
@@ -104,15 +104,64 @@ bar at the top is 48 tall. Only the chosen pill and the open panel have a shadow
   are never `DS` components, and the app's own tint or theme does not follow the
   selected style.
 - Every group of specimens lies on one stage that runs from side to side.
-- A sample screen fills the window under the tool's bar, and all of that is a
-  stage. While the tool's controls show above it, the system's status bar area
-  belongs to them and lies on `page`. When they are hidden, the stage reaches the
-  top of the window, the status bar area included. The control that leaves the
-  screen and the style, mode and Reset controls are the tool, and they lie on
-  `page`.
+- A sample screen fills the whole window, the status bar area included, and all
+  of that is a stage. The tool has no bar there: its controls are in a bubble
+  over the screen, "The bubble on a sample screen" below. Every other page keeps
+  its bar. The web keeps its bar on a sample screen too, and `bare=1` hides it.
 - An overlay that a specimen opens is what is shown, not the tool. It is in the
   selected style, also where it covers the tool.
 - The system's bars follow the selected mode, not the style.
+
+### The bubble on a sample screen
+
+In the apps only.
+
+- **Closed** it is one round button, 48 wide at every text size, in `page` with a hairline in
+  `line`, with the glyph `sliders` in `text`, 20 wide. It follows the mode, as the
+  system's bars do. It takes no room, moves nothing on the screen, and takes no
+  touch outside its circle. Its shadow, and its panel's, is black at 18%, 8 soft and 2 down, in both modes.
+- **Where.** It starts at the trailing edge, its middle at two thirds of the window's
+  height. It keeps 16 from the side of the safe area, 8 from its top and bottom, and 8
+  above the keyboard: it moves up when that opens and back when it closes.
+- **Moved.** It follows the finger. Let go, it goes to the nearer side in 250 ms, at the
+  height it was dropped at; from the very middle it goes to the trailing one. A drag
+  shorter than the platform's own threshold is a tap. Its place is kept as
+  a side, leading or trailing, and a share of the window's height: across screens, when the phone
+  turns or the window changes, and across restarts. Only a person's move changes
+  what is kept; being pushed by a keyboard does not.
+- **Quiet.** Four seconds after the last touch, or after the screen opens, it
+  fades to 55% over 250 ms. A touch brings it back at once. It stays whole while its
+  panel is open or a keyboard's focus is on it.
+- **Open.** A tap opens a panel, 320 wide or as wide as the safe area less 16 at
+  both sides, in `page` with a line in `line`, the corners of a stage and 12 of padding. It
+  opens above the bubble, 8 from it; where that has no room, below it; then beside it; and where it fits nowhere it
+  scrolls on the side with more room. It grows out of the bubble over 180 ms. The bubble stays in sight.
+- **In the panel**, a row each, at least 44 high on iOS and 48 on Android: the
+  screen's name as a `heading` on one line, cut with an ellipsis; "Screens", read as "Back to the
+  playground"; the style with its theme; the mode; "Reset". On iOS the Overlays screen has one more
+  before Reset, "Overlay", with its menu. A choice of
+  style, theme or mode, and Reset, change the screen at once and keep the panel open.
+- **Closing it.** A press outside, a drag too, when it is let go; the bubble; dragging the
+  bubble, as the drag starts; the system's back on Android; and Escape, on Android when
+  the key is let go, so that an overlay under the panel does not hear it too. The screen
+  gets nothing of any of them.
+- It lies over everything a screen opens, such as a sheet, a menu or an image
+  viewer, so the style can be changed while that is open.
+- **Leaving without it.** With the panel closed, the system's own way back leaves the
+  screen, unless the screen handles it itself, as with an open sheet.
+- **Without sight or touch.** It is a button named "Playground controls", collapsed
+  or expanded, and first on the page for a screen reader and for a keyboard. It has an
+  action "Move to the other side", so nothing needs a drag. Focus stays with the bubble and its open
+  panel, and goes back to the bubble when it closes. With large text the panel
+  scrolls. With reduced motion it goes, grows and fades at once.
+- On a wide window it lies in the window and not in the phone's column, and
+  starts at the window's trailing edge.
+- **Known limits.** On Android 12 and older the bubble stays under an open sheet, menu or
+  dialog: each is a window of its own, and only from Android 13 on can another
+  one over it take touches in the circle alone. On iOS with Full Keyboard Access
+  the bubble is not always the first stop. On iOS, on a screen that starts with a row swiped open (`refLinearInbox`), the
+  first tap on the bubble only closes that row.
+- **A capture has no bubble.**
 
 ## Style and theme
 
@@ -158,8 +207,9 @@ bar at the top is 48 tall. Only the chosen pill and the open panel have a shadow
   that is open.
 - What was done on a page never depends on the window: resizing it or turning
   the phone keeps all of it too.
-- A sample screen has a "Reset" button (`refresh`) beside these controls. It
-  puts the screen back in its first state. Leaving the screen does the same.
+- A sample screen has a "Reset" button (`refresh`) with these controls: on the web
+  beside them, in the apps last in the bubble's panel. It puts the screen back in
+  its first state. Leaving the screen does the same.
 
 ## Foundations
 
@@ -204,7 +254,7 @@ against `bg`, as "4.6 : 1".
 - **Named looks.** A component with `looks` in the catalogue has one more row, `look`, first in Settings. It names the looks the current style defines, the common ones in
   the catalogue's order and then the style's own, with the settings each changes ("onPicture: secondaryFill surface"), and under them in `muted` the common names it does
   not define: "Not in this style: quiet, strong". All three platforms draw it: the default first, then a specimen for each look that is defined, with its name as the caption, in
-  the variant its settings show in (a `secondary` button for `secondaryFill`). A look `onPicture` lies on `sample:2`. A style without any says "No looks in this style" and draws none.
+  the variant its settings show in (a `secondary` button for `secondaryFill`). A look `onPicture` is drawn as on a Picture Overlay with `sample:2`. A style without any says "No looks in this style" and draws none.
   Compare draws the default only.
 - **What the additions of a component show**, as extra examples under Variants, the same on all three:
 
