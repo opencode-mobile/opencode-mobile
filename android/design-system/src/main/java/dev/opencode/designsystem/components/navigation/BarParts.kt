@@ -68,8 +68,13 @@ import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.dsShape
 
-/** What a Top Bar has at its end: a [DSBarAction] or a [DSBarButton]. */
+/** What a Top Bar has at its end: a [DSBarAction], a [DSBarButton] or a [DSBarPart]. */
 sealed interface DSBarItem
+
+/** Something else among the actions of a Top Bar, such as a small Avatar. It stands on the text edge when it is the last. */
+class DSBarPart(
+    val content: @Composable () -> Unit,
+) : DSBarItem
 
 /** A compact Button with a [label] in a Top Bar. It keeps its own look, as tall as the round actions beside it. */
 class DSBarButton(
@@ -182,6 +187,7 @@ internal fun BarActions(
             when (val item = actions[index]) {
                 is DSBarAction -> BarActionButton(item, look, inCapsule)
                 is DSBarButton -> LabelledBarButton(item, order = index + 1)
+                is DSBarPart -> item.content()
             }
         }
         if (forced?.index == index) DSForcedState(forced.state, drawn) else drawn()

@@ -80,6 +80,7 @@ import dev.opencode.designsystem.components.lists.titleColor
 import dev.opencode.designsystem.components.navigation.BarButtonLook
 import dev.opencode.designsystem.components.navigation.CountPlace
 import dev.opencode.designsystem.components.navigation.DSBarAction
+import dev.opencode.designsystem.components.navigation.DSBarPart
 import dev.opencode.designsystem.components.navigation.DSDockLabel
 import dev.opencode.designsystem.components.navigation.DSMediaHeaderHeight
 import dev.opencode.designsystem.components.navigation.actionGroups
@@ -88,6 +89,7 @@ import dev.opencode.designsystem.components.navigation.barButtonLook
 import dev.opencode.designsystem.components.navigation.barFill
 import dev.opencode.designsystem.components.navigation.barHang
 import dev.opencode.designsystem.components.navigation.between
+import dev.opencode.designsystem.components.navigation.buttonHang
 import dev.opencode.designsystem.components.navigation.circleFill
 import dev.opencode.designsystem.components.navigation.countPlace
 import dev.opencode.designsystem.components.navigation.dockButtonFill
@@ -1067,6 +1069,20 @@ class SettingLooksTest {
         assertEquals(88.dp, fadeReach(inScaffold = true, covered = false, touch = 44.dp))
         assertEquals(0.dp, fadeReach(inScaffold = true, covered = true, touch = 44.dp))
         assertEquals(0.dp, fadeReach(inScaffold = false, covered = false, touch = 44.dp))
+    }
+
+    @Test
+    fun `an avatar among the actions of a bar stands alone and on the text edge`() {
+        val actions = listOf(DSBarAction(DSGlyph.search, "Search") {}, DSBarAction(DSGlyph.more, "More") {}, DSBarPart {})
+        assertEquals(listOf(listOf(0, 1), listOf(2)), actionGroups(actions, joined = true))
+        val hangs = mutableListOf<Dp>()
+        compose {
+            DSTheme(
+                style,
+                dark = false,
+            ) { hangs += buttonHang(BarButtonLook(false, 32.dp, 16.dp, false, 0.dp), actions.last(), 16.dp) }
+        }
+        assertEquals(listOf(16.dp), hangs)
     }
 
     /** What [read] gives for [component] in the sample style with these [settings]. */
