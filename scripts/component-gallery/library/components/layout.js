@@ -127,6 +127,23 @@
     },
   });
 
+  // Scripts that put no spaces between words may end a line anywhere, so their words are not counted.
+  const WORD = /(?:(?![\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}])[\p{L}\p{M}'’])+/gu;
+  /** Whether a word or a number in `el` is on more than one line. Nearly every text may break inside a word, so it would never be too wide. */
+  function breaksWord(el) {
+    const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), range = document.createRange();
+    const lines = () => new Set([...range.getClientRects()].filter((r) => r.width).map((r) => Math.round(r.top))).size;
+    while (walk.nextNode()) {
+      const { currentNode: node } = walk;
+      if (!node.data.trim()) continue;
+      range.selectNodeContents(node);
+      if (lines() < 2 || !node.parentElement.checkVisibility({ visibilityProperty: true })) continue;
+      const parts = [...[...node.data.matchAll(WORD)].map((m) => [m.index, m.index + m[0].length]), ...window.DSLibrary.numbersIn(node.data).map((x) => x.digits)];
+      if (parts.some(([from, to]) => { range.setStart(node, from); range.setEnd(node, to); return lines() > 1; })) return true;
+    }
+    return false;
+  }
+
   define({
     id: "grid",
     wide: true,
@@ -141,9 +158,13 @@
         if (!most || el.clientWidth === width) return;
         width = el.clientWidth;
         el.removeAttribute("data-fit");
-        el.toggleAttribute("data-measured", true); // A label that may break inside a word would never be too wide.
-        for (let n = most - 1; width && n > 0 && [...el.children].some((x) => x.scrollWidth > x.clientWidth + 1); n--) el.dataset.fit = n;
-        el.removeAttribute("data-measured");
+        // Numbers are measured at their own size, and a Grid in this one as narrow as it gets.
+        const inner = [...el.querySelectorAll(".ds-grid")].map((x) => [x, x.dataset.fit]);
+        for (const [x] of inner) x.dataset.fit = 1;
+        el.toggleAttribute("data-measure", true);
+        for (let n = most - 1; width && n > 0 && [...el.children].some((x) => x.scrollWidth > x.clientWidth + 1 || breaksWord(x)); n--) el.dataset.fit = n;
+        el.removeAttribute("data-measure");
+        for (const [x, was] of inner) if (was) x.dataset.fit = was; else x.removeAttribute("data-fit");
       };
       fit();
       new ResizeObserver(fit).observe(el);
