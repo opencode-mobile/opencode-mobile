@@ -120,3 +120,8 @@ extension EnvironmentValues {
     /// Set by a Media Header, which decides itself how tall its picture is.
     @Entry var dsFillsFrame = false
 }
+
+public extension View {
+    /// Every Image in here fills the place it is given, whatever its `ratio`: for a mosaic, or a picture as high as the row it is in.
+    func dsImageFillsPlace() -> some View { environment(\.dsFillsFrame, true) }
+}

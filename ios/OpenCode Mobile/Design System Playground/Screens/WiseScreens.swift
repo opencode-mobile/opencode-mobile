@@ -268,10 +268,10 @@ private struct BoatFundScreen: View {
 
     private var margin: CGFloat { theme.component("screenScaffold").space("padX") }
 
-    /// A card of which the page covers the lower part.
+    /// A card of which the page covers the lower part. In light a raised one would be as white as the page.
     private var behind: some View {
         let pad = theme.component("surface").space("pad")
-        return DSSurface(level: .raised, action: { notices.tap("Share the key") }) {
+        return DSSurface(level: theme.isDark ? .raised : .sunken, action: { notices.tap("Share the key") }) {
             HStack(spacing: theme.space.sm) { DSText("Share the key", role: .overline); DSIcon(.plusCircle, size: .small) }
                 .frame(maxWidth: .infinity)
                 .padding(.top, theme.space.xl - pad)

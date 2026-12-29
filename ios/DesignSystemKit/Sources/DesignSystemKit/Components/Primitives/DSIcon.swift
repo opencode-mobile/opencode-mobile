@@ -80,3 +80,14 @@ extension DSIcon.Size {
         }
     }
 }
+
+public extension View {
+    /// An Icon in here without a tone of its own takes the colour of text, where its place would give it a quieter one, as the end of a List Item does.
+    func dsIconInTextColor() -> some View { modifier(DSTextColored()) }
+}
+
+private struct DSTextColored: ViewModifier {
+    @Environment(\.dsTheme) private var theme
+
+    func body(content: Content) -> some View { content.environment(\.dsContentColor, theme.colors.text) }
+}
