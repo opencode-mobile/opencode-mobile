@@ -1315,7 +1315,7 @@
     <string name="settings_collapse_tool_calls_title">Gruppera verktyg i följd</string>
     <string name="settings_collapse_tool_calls_subtitle">Visa efterföljande verktygsanrop som ett sammanfattningskort</string>
     <string name="settings_link_cards_title">Länkkort</string>
-    <string name="settings_link_cards_subtitle">Visa ett kort i slutet av ett meddelande för varje länk till en pull request eller ett ärende</string>
+    <string name="settings_link_cards_subtitle">Visa ett kort för varje webblänk i slutet av ett meddelande</string>
     <string name="settings_timeline_style_title">Tidslinjestil</string>
     <string name="settings_timeline_style_standard_title">Standard</string>
     <string name="settings_timeline_style_standard_subtitle">Verktygskort och grupper mellan agentens meddelanden</string>
@@ -1912,6 +1912,13 @@
     <string name="component_truncation_row_full_message_hint">Öppnar hela meddelandet</string>
     <string name="component_link_card_pull_request">Pull request · %1$s</string>
     <string name="component_link_card_issue">Ärende · %1$s</string>
+    <string name="component_link_card_repository">Repo · %1$s</string>
+    <string name="component_link_card_file">Fil · %1$s</string>
+    <string name="component_link_card_folder">Mapp · %1$s</string>
+    <string name="component_link_card_release">Version · %1$s</string>
+    <string name="component_link_card_commit">Commit · %1$s</string>
+    <string name="component_link_card_discussion">Diskussion · %1$s</string>
+    <string name="component_link_card_local_server">Lokal server · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">%1$d länk till</item>
         <item quantity="other">%1$d länkar till</item>

@@ -1315,7 +1315,7 @@
     <string name="settings_collapse_tool_calls_title">Групиране на последователни инструменти</string>
     <string name="settings_collapse_tool_calls_subtitle">Показване на последователните извиквания на инструменти като една обобщаваща карта</string>
     <string name="settings_link_cards_title">Карти на връзките</string>
-    <string name="settings_link_cards_subtitle">Показване на карта в края на съобщението за всяка връзка към pull request или issue</string>
+    <string name="settings_link_cards_subtitle">Показване на карта за всяка уеб връзка в края на съобщението</string>
     <string name="settings_timeline_style_title">Стил на времевата линия</string>
     <string name="settings_timeline_style_standard_title">Стандартен</string>
     <string name="settings_timeline_style_standard_subtitle">Карти и групи с инструменти между съобщенията на агента</string>
@@ -1912,6 +1912,13 @@
     <string name="component_truncation_row_full_message_hint">Отваря цялото съобщение</string>
     <string name="component_link_card_pull_request">Pull request · %1$s</string>
     <string name="component_link_card_issue">Issue · %1$s</string>
+    <string name="component_link_card_repository">Хранилище · %1$s</string>
+    <string name="component_link_card_file">Файл · %1$s</string>
+    <string name="component_link_card_folder">Папка · %1$s</string>
+    <string name="component_link_card_release">Издание · %1$s</string>
+    <string name="component_link_card_commit">Комит · %1$s</string>
+    <string name="component_link_card_discussion">Дискусия · %1$s</string>
+    <string name="component_link_card_local_server">Локален сървър · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">Още %1$d връзка</item>
         <item quantity="other">Още %1$d връзки</item>

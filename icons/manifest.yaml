@@ -31,6 +31,18 @@ icons:
   - name: issue
     lucide: circle-dot
     notes: Link Card for an issue
+  - name: repository
+    lucide: book-marked
+    notes: Link Card for a GitHub repository
+  - name: tag
+    lucide: tag
+    notes: Link Card for a GitHub release
+  - name: commit
+    lucide: git-commit-horizontal
+    notes: Link Card for a GitHub commit
+  - name: server
+    lucide: server
+    notes: Link Card for a server on the user's own network
   - name: link
     lucide: link
     notes: Link Cards row in Session Chat view options

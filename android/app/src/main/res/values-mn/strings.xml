@@ -1315,7 +1315,7 @@
     <string name="settings_collapse_tool_calls_title">Дараалсан хэрэгслийг бүлэглэх</string>
     <string name="settings_collapse_tool_calls_subtitle">Дараалсан хэрэгслийн дуудлагыг нэг хураангуй картаар харуулах</string>
     <string name="settings_link_cards_title">Холбоосын карт</string>
-    <string name="settings_link_cards_subtitle">Мессежийн төгсгөлд pull request болон issue-ийн холбоос бүрт карт харуулах</string>
+    <string name="settings_link_cards_subtitle">Мессежийн төгсгөлд веб холбоос бүрт карт харуулах</string>
     <string name="settings_timeline_style_title">Түүхийн хэлбэр</string>
     <string name="settings_timeline_style_standard_title">Стандарт</string>
     <string name="settings_timeline_style_standard_subtitle">Агентын мессежүүдийн хоорондох хэрэгслийн карт ба бүлгүүд</string>
@@ -1912,6 +1912,13 @@
     <string name="component_truncation_row_full_message_hint">Мессежийг бүтнээр нь нээнэ</string>
     <string name="component_link_card_pull_request">Pull request · %1$s</string>
     <string name="component_link_card_issue">Issue · %1$s</string>
+    <string name="component_link_card_repository">Репозитор · %1$s</string>
+    <string name="component_link_card_file">Файл · %1$s</string>
+    <string name="component_link_card_folder">Хавтас · %1$s</string>
+    <string name="component_link_card_release">Хувилбар · %1$s</string>
+    <string name="component_link_card_commit">Commit · %1$s</string>
+    <string name="component_link_card_discussion">Хэлэлцүүлэг · %1$s</string>
+    <string name="component_link_card_local_server">Локал сервер · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">+%1$d холбоос</item>
         <item quantity="other">+%1$d холбоос</item>

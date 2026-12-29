@@ -23,9 +23,9 @@ internal const val LINK_CARDS_GALLERY_PROMPT =
     "Can you check https://github.com/example/app/issues/12 and https://github.com/example/app/pull/34?"
 
 internal const val LINK_CARDS_GALLERY_MANY =
-    "https://github.com/example/app/issues/12 https://github.com/example/app/issues/13 " +
-        "https://github.com/example/app/issues/14 https://github.com/example/app/issues/15 " +
-        "https://github.com/example/app/issues/16"
+    "https://github.com/example/app/issues/12 https://docs.example.com/guides/event-streams " +
+        "https://github.com/example/app https://github.com/example/app/releases/tag/v2.1.0 " +
+        "http://localhost:4096/doc"
 
 @Composable
 fun LinkCardsGalleryScreen(modifier: Modifier = Modifier) {

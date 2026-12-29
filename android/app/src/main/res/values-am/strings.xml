@@ -1315,7 +1315,7 @@
     <string name="settings_collapse_tool_calls_title">ተከታታይ መሣሪያዎችን በቡድን አሳይ</string>
     <string name="settings_collapse_tool_calls_subtitle">ተከታታይ የመሣሪያ ጥሪዎችን እንደ አንድ የማጠቃለያ ካርድ አሳይ</string>
     <string name="settings_link_cards_title">የሊንክ ካርዶች</string>
-    <string name="settings_link_cards_subtitle">በመልዕክቱ መጨረሻ ለእያንዳንዱ የPR እና የጉዳይ ሊንክ ካርድ ያሳዩ</string>
+    <string name="settings_link_cards_subtitle">በመልዕክቱ መጨረሻ ለእያንዳንዱ የድር ሊንክ ካርድ ያሳዩ</string>
     <string name="settings_timeline_style_title">የጊዜ መስመር ዘይቤ</string>
     <string name="settings_timeline_style_standard_title">መደበኛ</string>
     <string name="settings_timeline_style_standard_subtitle">በወኪሉ መልዕክቶች መካከል የመሣሪያ ካርዶች እና ቡድኖች</string>
@@ -1912,6 +1912,13 @@
     <string name="component_truncation_row_full_message_hint">ሙሉውን መልዕክት ይከፍታል</string>
     <string name="component_link_card_pull_request">PR · %1$s</string>
     <string name="component_link_card_issue">ጉዳይ · %1$s</string>
+    <string name="component_link_card_repository">ማከማቻ · %1$s</string>
+    <string name="component_link_card_file">ፋይል · %1$s</string>
+    <string name="component_link_card_folder">አቃፊ · %1$s</string>
+    <string name="component_link_card_release">ልቀት · %1$s</string>
+    <string name="component_link_card_commit">ኮሚት · %1$s</string>
+    <string name="component_link_card_discussion">ውይይት · %1$s</string>
+    <string name="component_link_card_local_server">የአካባቢ አገልጋይ · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">+%1$d ተጨማሪ ሊንክ</item>
         <item quantity="other">+%1$d ተጨማሪ ሊንኮች</item>

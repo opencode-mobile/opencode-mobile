@@ -1315,7 +1315,7 @@
     <string name="settings_collapse_tool_calls_title">लगातार टुलहरू समूहबद्ध गर्नुहोस्</string>
     <string name="settings_collapse_tool_calls_subtitle">लगातार टुल कलहरूलाई एउटै सारांश कार्डमा देखाउनुहोस्</string>
     <string name="settings_link_cards_title">लिंक कार्डहरू</string>
-    <string name="settings_link_cards_subtitle">सन्देशको अन्त्यमा लिंक गरिएका प्रत्येक pull request र इस्युका लागि कार्ड देखाउनुहोस्</string>
+    <string name="settings_link_cards_subtitle">सन्देशको अन्त्यमा प्रत्येक वेब लिंकका लागि कार्ड देखाउनुहोस्</string>
     <string name="settings_timeline_style_title">टाइमलाइन शैली</string>
     <string name="settings_timeline_style_standard_title">मानक</string>
     <string name="settings_timeline_style_standard_subtitle">एजेन्टका सन्देशबीच टुल कार्ड र समूहहरू</string>
@@ -1912,6 +1912,13 @@
     <string name="component_truncation_row_full_message_hint">पूरा सन्देश खोल्छ</string>
     <string name="component_link_card_pull_request">Pull request · %1$s</string>
     <string name="component_link_card_issue">इस्यु · %1$s</string>
+    <string name="component_link_card_repository">रिपोजिटरी · %1$s</string>
+    <string name="component_link_card_file">फाइल · %1$s</string>
+    <string name="component_link_card_folder">फोल्डर · %1$s</string>
+    <string name="component_link_card_release">रिलिज · %1$s</string>
+    <string name="component_link_card_commit">कमिट · %1$s</string>
+    <string name="component_link_card_discussion">छलफल · %1$s</string>
+    <string name="component_link_card_local_server">स्थानीय सर्भर · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">+%1$d थप लिंक</item>
         <item quantity="other">+%1$d थप लिंक</item>

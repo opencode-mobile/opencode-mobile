@@ -1236,7 +1236,7 @@
     <string name="settings_collapse_tool_calls_title">合并连续的工具</string>
     <string name="settings_collapse_tool_calls_subtitle">将连续的工具调用显示为一张摘要卡片</string>
     <string name="settings_link_cards_title">链接卡片</string>
-    <string name="settings_link_cards_subtitle">在消息末尾为每个 Pull Request 和 Issue 链接显示一张卡片</string>
+    <string name="settings_link_cards_subtitle">在消息末尾为每个网页链接显示一张卡片</string>
     <string name="settings_timeline_style_title">时间线样式</string>
     <string name="settings_timeline_style_standard_title">标准</string>
     <string name="settings_timeline_style_standard_subtitle">在智能体的消息之间显示工具卡片和分组</string>
@@ -1804,6 +1804,13 @@
     <string name="component_truncation_row_full_message_hint">打开整条消息</string>
     <string name="component_link_card_pull_request">Pull Request · %1$s</string>
     <string name="component_link_card_issue">Issue · %1$s</string>
+    <string name="component_link_card_repository">仓库 · %1$s</string>
+    <string name="component_link_card_file">文件 · %1$s</string>
+    <string name="component_link_card_folder">文件夹 · %1$s</string>
+    <string name="component_link_card_release">发布版本 · %1$s</string>
+    <string name="component_link_card_commit">提交 · %1$s</string>
+    <string name="component_link_card_discussion">讨论 · %1$s</string>
+    <string name="component_link_card_local_server">本地服务器 · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="other">还有 %1$d 个链接</item>
     </plurals>

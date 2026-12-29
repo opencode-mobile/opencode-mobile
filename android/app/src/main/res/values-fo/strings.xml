@@ -1315,7 +1315,7 @@
     <string name="settings_collapse_tool_calls_title">Bólka amboð á rað</string>
     <string name="settings_collapse_tool_calls_subtitle">Vís amboðskøll á rað sum eitt samandráttarkort</string>
     <string name="settings_link_cards_title">Leinkjukort</string>
-    <string name="settings_link_cards_subtitle">Vís eitt kort aftast í boðunum fyri hvørja leinkju til eitt pull request ella mál</string>
+    <string name="settings_link_cards_subtitle">Vís eitt kort fyri hvørja vevleinkju aftast í boðunum</string>
     <string name="settings_timeline_style_title">Tíðarlinjustílur</string>
     <string name="settings_timeline_style_standard_title">Vanligt</string>
     <string name="settings_timeline_style_standard_subtitle">Amboðskort og bólkar millum boðini hjá agentinum</string>
@@ -1912,6 +1912,13 @@
     <string name="component_truncation_row_full_message_hint">Opnar alt boðið</string>
     <string name="component_link_card_pull_request">Pull request · %1$s</string>
     <string name="component_link_card_issue">Mál · %1$s</string>
+    <string name="component_link_card_repository">Goymsla · %1$s</string>
+    <string name="component_link_card_file">Skrá · %1$s</string>
+    <string name="component_link_card_folder">Mappa · %1$s</string>
+    <string name="component_link_card_release">Útgáva · %1$s</string>
+    <string name="component_link_card_commit">Commit · %1$s</string>
+    <string name="component_link_card_discussion">Kjak · %1$s</string>
+    <string name="component_link_card_local_server">Lokalur ambætari · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">%1$d leinkja afturat</item>
         <item quantity="other">%1$d leinkjur afturat</item>

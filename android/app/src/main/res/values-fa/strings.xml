@@ -1315,7 +1315,7 @@
     <string name="settings_collapse_tool_calls_title">گروه‌بندی ابزارهای پشت سر هم</string>
     <string name="settings_collapse_tool_calls_subtitle">نمایش فراخوانی‌های پیاپی ابزار در یک کارت خلاصه</string>
     <string name="settings_link_cards_title">کارت‌های پیوند</string>
-    <string name="settings_link_cards_subtitle">نمایش کارت برای هر pull request و ایشوی پیوندشده در انتهای پیام</string>
+    <string name="settings_link_cards_subtitle">نمایش کارت برای هر پیوند وب در انتهای پیام</string>
     <string name="settings_timeline_style_title">سبک تایم‌لاین</string>
     <string name="settings_timeline_style_standard_title">استاندارد</string>
     <string name="settings_timeline_style_standard_subtitle">کارت‌ها و گروه‌های ابزار بین پیام‌های عامل</string>
@@ -1912,6 +1912,13 @@
     <string name="component_truncation_row_full_message_hint">کل پیام را باز می‌کند</string>
     <string name="component_link_card_pull_request">Pull request · %1$s</string>
     <string name="component_link_card_issue">ایشو · %1$s</string>
+    <string name="component_link_card_repository">مخزن · %1$s</string>
+    <string name="component_link_card_file">فایل · %1$s</string>
+    <string name="component_link_card_folder">پوشه · %1$s</string>
+    <string name="component_link_card_release">انتشار · %1$s</string>
+    <string name="component_link_card_commit">کامیت · %1$s</string>
+    <string name="component_link_card_discussion">گفتگو · %1$s</string>
+    <string name="component_link_card_local_server">سرور محلی · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">+%1$d پیوند دیگر</item>
         <item quantity="other">+%1$d پیوند دیگر</item>

@@ -105,7 +105,9 @@ html[data-platform=ios] .md-card { background: var(--surface-base); }
 .has-links > .cm-links { margin-top: 12px; }
 .cm-link { width: 100%; min-height: 48px; display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 8px; background: var(--background-base); box-shadow: inset 0 0 0 1px var(--markdown-code-border); text-align: left; cursor: pointer; }
 .cm-links:not(.is-open) > .cm-link:nth-child(n+4), .cm-links.is-open > .cm-links-more { display: none; }
-.cm-link > .i { flex: none; color: var(--icon-base); }
+.cm-link-tile { flex: none; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 8px; background: var(--surface-raised-base); color: var(--icon-base); }
+.cm-link-tile.is-letter { font-size: 14px; font-weight: 700; line-height: 1; }
+html[data-platform=ios] .cm-link-tile.is-letter { font-family: ui-rounded, system-ui, sans-serif; }
 .cm-link-lab { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .cm-link-lab > * { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .cm-link-lab b { color: var(--text-strong); font-size: calc(14px * var(--ts, 1)); font-weight: 500; line-height: calc(20px * var(--ts, 1)); }

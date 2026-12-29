@@ -2,33 +2,48 @@ package dev.opencode.mobile.markdown
 
 import kotlinx.serialization.Serializable
 
-/** What a Link Card points at. */
+/** What a Link Card points at. All but the last two are GitHub pages. */
 @Serializable
 enum class MarkdownLinkKind {
     PullRequest,
     Issue,
+    Repository,
+    File,
+    Folder,
+    Release,
+    Commit,
+    Discussion,
+
+    /** A server on this machine, the local network or a tailnet. */
+    LocalServer,
+
+    /** Any other web address. */
+    Web,
 }
 
 /**
- * One pull request or issue linked in a message, as a Link Card shows it: [title] on top, its
- * [kind] and [host] below, and [url] to open. Both apps read these from [MarkdownDocument.links],
- * so the cards match.
+ * One web link in a message, as a Link Card shows it: [title] on top, [place] below (after the
+ * name of its [kind], except for [MarkdownLinkKind.Web]), and [url] to open. Everything is read
+ * from the address and the link text; the page itself is never loaded, since that would contact
+ * a site nobody chose to open. Both apps read these from [MarkdownDocument.links], so the cards
+ * match.
  */
 @Serializable
 data class MarkdownLinkPreview(
     /** The destination as written, opened on tap. */
     val url: String,
-    /** The host without `www.`, lowercased. */
-    val host: String,
-    /** The link text when it says more than the address; else `owner/repo #123`. */
+    /** The link text when it names something; else a name made from the address. */
     val title: String,
+    /** Where the link leads. It starts with the real host, or names a GitHub repository. */
+    val place: String,
+    /** The site's own name, such as `example.com` for `docs.example.com`: its badge letter and color. */
+    val site: String,
     val kind: MarkdownLinkKind,
 )
 
 /**
- * The GitHub pull requests and issues linked in [blocks], once each, in reading order. Other
- * links stay in the text only: a card would repeat what the text already says. Code is never
- * read, since the parser makes no links inside it.
+ * The web links in [blocks], once each, in reading order. Only `http` and `https` destinations
+ * with a host count. Code is never read, since the parser makes no links inside it.
  */
 fun markdownLinkPreviews(blocks: List<MarkdownBlock>): List<MarkdownLinkPreview> {
     val previews = LinkedHashMap<String, MarkdownLinkPreview>()
@@ -37,9 +52,9 @@ fun markdownLinkPreviews(blocks: List<MarkdownBlock>): List<MarkdownLinkPreview>
         inlines.forEach { inline ->
             when (inline) {
                 is MarkdownInline.Link -> {
-                    val target = gitHubTarget(inline.destination)
-                    if (target != null) {
-                        previews.getOrPut(target.identity) { target.preview(plainTextFromMarkdownInlines(inline.children)) }
+                    val address = parseWebAddress(inline.destination)
+                    if (address != null) {
+                        previews.getOrPut(address.identity) { address.preview(plainTextFromMarkdownInlines(inline.children)) }
                     }
                 }
                 is MarkdownInline.Emphasis -> visit(inline.children)
@@ -78,47 +93,4 @@ fun markdownLinkPreviews(blocks: List<MarkdownBlock>): List<MarkdownLinkPreview>
     }
     visitBlocks(blocks)
     return previews.values.toList()
-}
-
-private const val GITHUB_HOST = "github.com"
-
-private class GitHubTarget(
-    val url: String,
-    val repository: String,
-    val number: String,
-    val kind: MarkdownLinkKind,
-) {
-    /** One card per pull request or issue, whichever page of it is linked. */
-    val identity = "${repository.lowercase()}/$kind/$number"
-
-    /** Link text that is itself an address names nothing, so the card names the target. */
-    fun preview(linkText: String): MarkdownLinkPreview {
-        val text = linkText.trim()
-        val named = text.isNotEmpty() && !text.contains("$GITHUB_HOST/", ignoreCase = true)
-        return MarkdownLinkPreview(
-            url = url,
-            host = GITHUB_HOST,
-            title = if (named) text else "$repository #$number",
-            kind = kind,
-        )
-    }
-}
-
-/** The pull request or issue [destination] opens, at any page of it; null for any other address. */
-private fun gitHubTarget(destination: String): GitHubTarget? {
-    val url = destination.trim()
-    val scheme = listOf("https://", "http://").firstOrNull { url.startsWith(it, ignoreCase = true) } ?: return null
-    val address = url.substring(scheme.length).substringBefore('?').substringBefore('#')
-    if (address.substringBefore('/').lowercase().removePrefix("www.") != GITHUB_HOST) return null
-    val segments = address.split('/').drop(1).filter { it.isNotEmpty() }
-    if (segments.size < 4) return null
-    val (owner, repository, page, number) = segments
-    val kind =
-        when (page) {
-            "pull" -> MarkdownLinkKind.PullRequest
-            "issues" -> MarkdownLinkKind.Issue
-            else -> return null
-        }
-    if (!number.all { it in '0'..'9' }) return null
-    return GitHubTarget(url, "$owner/$repository", number, kind)
 }

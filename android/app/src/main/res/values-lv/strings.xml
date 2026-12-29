@@ -1394,7 +1394,7 @@
     <string name="settings_collapse_tool_calls_title">Grupēt secīgus rīkus</string>
     <string name="settings_collapse_tool_calls_subtitle">Rādīt secīgus rīku izsaukumus vienā kopsavilkuma kartītē</string>
     <string name="settings_link_cards_title">Saišu kartītes</string>
-    <string name="settings_link_cards_subtitle">Rādīt kartīti ziņojuma beigās katrai saitei uz pull request vai pieteikumu</string>
+    <string name="settings_link_cards_subtitle">Rādīt kartīti katrai tīmekļa saitei ziņojuma beigās</string>
     <string name="settings_timeline_style_title">Laika līnijas stils</string>
     <string name="settings_timeline_style_standard_title">Standarta</string>
     <string name="settings_timeline_style_standard_subtitle">Rīku kartes un grupas starp aģenta ziņojumiem</string>
@@ -2020,6 +2020,13 @@
     <string name="component_truncation_row_full_message_hint">Atver visu ziņu</string>
     <string name="component_link_card_pull_request">Pull request · %1$s</string>
     <string name="component_link_card_issue">Pieteikums · %1$s</string>
+    <string name="component_link_card_repository">Repozitorijs · %1$s</string>
+    <string name="component_link_card_file">Fails · %1$s</string>
+    <string name="component_link_card_folder">Mape · %1$s</string>
+    <string name="component_link_card_release">Izlaidums · %1$s</string>
+    <string name="component_link_card_commit">Commit · %1$s</string>
+    <string name="component_link_card_discussion">Diskusija · %1$s</string>
+    <string name="component_link_card_local_server">Vietējais serveris · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="zero">Vēl %1$d saišu</item>
         <item quantity="one">Vēl %1$d saite</item>

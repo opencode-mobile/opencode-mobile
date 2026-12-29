@@ -1236,7 +1236,7 @@
     <string name="settings_collapse_tool_calls_title">ຈັດກຸ່ມເຄື່ອງມືທີ່ຕໍ່ເນື່ອງກັນ</string>
     <string name="settings_collapse_tool_calls_subtitle">ສະແດງການເອີ້ນເຄື່ອງມືທີ່ຕໍ່ເນື່ອງກັນເປັນບັດສະຫຼຸບດຽວ</string>
     <string name="settings_link_cards_title">ບັດລິ້ງ</string>
-    <string name="settings_link_cards_subtitle">ສະແດງບັດສຳລັບແຕ່ລະລິ້ງ pull request ແລະ issue ຢູ່ທ້າຍຂໍ້ຄວາມ</string>
+    <string name="settings_link_cards_subtitle">ສະແດງບັດສຳລັບແຕ່ລະລິ້ງເວັບຢູ່ທ້າຍຂໍ້ຄວາມ</string>
     <string name="settings_timeline_style_title">ຮູບແບບໄທມ໌ລາຍ</string>
     <string name="settings_timeline_style_standard_title">ມາດຕະຖານ</string>
     <string name="settings_timeline_style_standard_subtitle">ບັດເຄື່ອງມືແລະກຸ່ມລະຫວ່າງຂໍ້ຄວາມຂອງຕົວແທນ</string>
@@ -1804,6 +1804,13 @@
     <string name="component_truncation_row_full_message_hint">ເປີດຂໍ້ຄວາມທັງໝົດ</string>
     <string name="component_link_card_pull_request">Pull request · %1$s</string>
     <string name="component_link_card_issue">Issue · %1$s</string>
+    <string name="component_link_card_repository">Repository · %1$s</string>
+    <string name="component_link_card_file">ໄຟລ໌ · %1$s</string>
+    <string name="component_link_card_folder">ໂຟນເດີ · %1$s</string>
+    <string name="component_link_card_release">Release · %1$s</string>
+    <string name="component_link_card_commit">Commit · %1$s</string>
+    <string name="component_link_card_discussion">ການສົນທະນາ · %1$s</string>
+    <string name="component_link_card_local_server">ເຊີບເວີໃນທ້ອງຖິ່ນ · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="other">+ອີກ %1$d ລິ້ງ</item>
     </plurals>

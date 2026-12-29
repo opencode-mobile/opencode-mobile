@@ -146,16 +146,26 @@ nonisolated struct NativeMarkdownDocument: Decodable, Sendable {
 nonisolated enum NativeLinkKind: String, Decodable, Sendable {
     case pullRequest = "PullRequest"
     case issue = "Issue"
+    case repository = "Repository"
+    case file = "File"
+    case folder = "Folder"
+    case release = "Release"
+    case commit = "Commit"
+    case discussion = "Discussion"
+    case localServer = "LocalServer"
+    case web = "Web"
 }
 
-/// One pull request or issue linked in a message, as a Link Card shows it (markdown-core `MarkdownLinkPreview`).
+/// One web link in a message, as a Link Card shows it (markdown-core `MarkdownLinkPreview`).
 nonisolated struct NativeLinkPreview: Decodable, Hashable, Sendable, Identifiable {
     /// The destination as written, opened on tap.
     let url: String
-    /// The host without `www.`, lowercased.
-    let host: String
-    /// The link text when it says more than the address; else `owner/repo #123`.
+    /// The link text when it names something; else a name made from the address.
     let title: String
+    /// Where the link leads. It starts with the real host, or names a GitHub repository.
+    let place: String
+    /// The site's own name, such as `example.com` for `docs.example.com`: its badge letter and color.
+    let site: String
     let kind: NativeLinkKind
 
     var id: String { url }

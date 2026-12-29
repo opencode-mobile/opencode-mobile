@@ -1394,7 +1394,7 @@
     <string name="settings_collapse_tool_calls_title">Agrupar herramientas seguidas</string>
     <string name="settings_collapse_tool_calls_subtitle">Muestra las llamadas a herramientas seguidas como una sola tarjeta de resumen</string>
     <string name="settings_link_cards_title">Tarjetas de enlaces</string>
-    <string name="settings_link_cards_subtitle">Mostrar una tarjeta al final del mensaje por cada enlace a un pull request o una incidencia</string>
+    <string name="settings_link_cards_subtitle">Mostrar una tarjeta por cada enlace web al final del mensaje</string>
     <string name="settings_timeline_style_title">Estilo de cronología</string>
     <string name="settings_timeline_style_standard_title">Estándar</string>
     <string name="settings_timeline_style_standard_subtitle">Tarjetas y grupos de herramientas entre los mensajes del agente</string>
@@ -2020,6 +2020,13 @@
     <string name="component_truncation_row_full_message_hint">Abre el mensaje completo</string>
     <string name="component_link_card_pull_request">Pull request · %1$s</string>
     <string name="component_link_card_issue">Incidencia · %1$s</string>
+    <string name="component_link_card_repository">Repositorio · %1$s</string>
+    <string name="component_link_card_file">Archivo · %1$s</string>
+    <string name="component_link_card_folder">Carpeta · %1$s</string>
+    <string name="component_link_card_release">Versión · %1$s</string>
+    <string name="component_link_card_commit">Commit · %1$s</string>
+    <string name="component_link_card_discussion">Debate · %1$s</string>
+    <string name="component_link_card_local_server">Servidor local · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">%1$d enlace más</item>
         <item quantity="many">%1$d de enlaces más</item>

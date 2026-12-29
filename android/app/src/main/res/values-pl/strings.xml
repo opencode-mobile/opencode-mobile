@@ -1473,7 +1473,7 @@
     <string name="settings_collapse_tool_calls_title">Grupuj kolejne narzędzia</string>
     <string name="settings_collapse_tool_calls_subtitle">Pokazuj kolejne wywołania narzędzi jako jedną kartę podsumowania</string>
     <string name="settings_link_cards_title">Karty linków</string>
-    <string name="settings_link_cards_subtitle">Pokazuj na końcu wiadomości kartę dla każdego linku do pull requesta lub zgłoszenia</string>
+    <string name="settings_link_cards_subtitle">Pokazuj kartę dla każdego linku na końcu wiadomości</string>
     <string name="settings_timeline_style_title">Styl osi czasu</string>
     <string name="settings_timeline_style_standard_title">Standardowy</string>
     <string name="settings_timeline_style_standard_subtitle">Karty narzędzi i grupy między wiadomościami agenta</string>
@@ -2128,6 +2128,13 @@
     <string name="component_truncation_row_full_message_hint">Otwiera całą wiadomość</string>
     <string name="component_link_card_pull_request">Pull request · %1$s</string>
     <string name="component_link_card_issue">Zgłoszenie · %1$s</string>
+    <string name="component_link_card_repository">Repozytorium · %1$s</string>
+    <string name="component_link_card_file">Plik · %1$s</string>
+    <string name="component_link_card_folder">Folder · %1$s</string>
+    <string name="component_link_card_release">Wydanie · %1$s</string>
+    <string name="component_link_card_commit">Commit · %1$s</string>
+    <string name="component_link_card_discussion">Dyskusja · %1$s</string>
+    <string name="component_link_card_local_server">Serwer lokalny · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">+%1$d link więcej</item>
         <item quantity="few">+%1$d linki więcej</item>

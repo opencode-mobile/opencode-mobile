@@ -8,9 +8,9 @@ struct LinkCardsGalleryView: View {
     static let prompt =
         "Can you check https://github.com/example/app/issues/12 and https://github.com/example/app/pull/34?"
     static let many =
-        "https://github.com/example/app/issues/12 https://github.com/example/app/issues/13 "
-            + "https://github.com/example/app/issues/14 https://github.com/example/app/issues/15 "
-            + "https://github.com/example/app/issues/16"
+        "https://github.com/example/app/issues/12 https://docs.example.com/guides/event-streams "
+            + "https://github.com/example/app https://github.com/example/app/releases/tag/v2.1.0 "
+            + "http://localhost:4096/doc"
 
     @State private var replyDocument = OpenCodeRenderedMarkdownParser.parse(reply, variant: .assistantMessage)
     @State private var promptDocument = OpenCodeRenderedMarkdownParser.parse(prompt, variant: .outgoingMessage)

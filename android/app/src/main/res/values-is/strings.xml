@@ -1315,7 +1315,7 @@
     <string name="settings_collapse_tool_calls_title">Flokka samfelld verkfæri</string>
     <string name="settings_collapse_tool_calls_subtitle">Sýna samfelld verkfærakall sem eitt yfirlitsspjald</string>
     <string name="settings_link_cards_title">Tenglaspjöld</string>
-    <string name="settings_link_cards_subtitle">Sýna spjald í lok skilaboða fyrir hvern tengil á pull request eða mál</string>
+    <string name="settings_link_cards_subtitle">Sýna spjald fyrir hvern veftengil í lok skilaboða</string>
     <string name="settings_timeline_style_title">Stíll tímalínu</string>
     <string name="settings_timeline_style_standard_title">Staðlað</string>
     <string name="settings_timeline_style_standard_subtitle">Verkfærakort og hópar á milli skilaboða fulltrúans</string>
@@ -1912,6 +1912,13 @@
     <string name="component_truncation_row_full_message_hint">Opnar öll skilaboðin</string>
     <string name="component_link_card_pull_request">Pull request · %1$s</string>
     <string name="component_link_card_issue">Mál · %1$s</string>
+    <string name="component_link_card_repository">Git-safn · %1$s</string>
+    <string name="component_link_card_file">Skrá · %1$s</string>
+    <string name="component_link_card_folder">Mappa · %1$s</string>
+    <string name="component_link_card_release">Útgáfa · %1$s</string>
+    <string name="component_link_card_commit">Commit · %1$s</string>
+    <string name="component_link_card_discussion">Umræða · %1$s</string>
+    <string name="component_link_card_local_server">Staðbundinn netþjónn · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">%1$d tengill í viðbót</item>
         <item quantity="other">%1$d tenglar í viðbót</item>

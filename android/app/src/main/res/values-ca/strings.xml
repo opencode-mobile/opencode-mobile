@@ -1394,7 +1394,7 @@
     <string name="settings_collapse_tool_calls_title">Agrupa les eines consecutives</string>
     <string name="settings_collapse_tool_calls_subtitle">Mostra les crides d\'eina consecutives com una sola targeta de resum</string>
     <string name="settings_link_cards_title">Targetes d’enllaços</string>
-    <string name="settings_link_cards_subtitle">Mostra una targeta al final del missatge per a cada enllaç a una pull request o incidència</string>
+    <string name="settings_link_cards_subtitle">Mostra una targeta per a cada enllaç web al final del missatge</string>
     <string name="settings_timeline_style_title">Estil de la cronologia</string>
     <string name="settings_timeline_style_standard_title">Estàndard</string>
     <string name="settings_timeline_style_standard_subtitle">Targetes i grups d\'eines entre els missatges de l\'agent</string>
@@ -2020,6 +2020,13 @@
     <string name="component_truncation_row_full_message_hint">Obre el missatge sencer</string>
     <string name="component_link_card_pull_request">Pull request · %1$s</string>
     <string name="component_link_card_issue">Incidència · %1$s</string>
+    <string name="component_link_card_repository">Repositori · %1$s</string>
+    <string name="component_link_card_file">Fitxer · %1$s</string>
+    <string name="component_link_card_folder">Carpeta · %1$s</string>
+    <string name="component_link_card_release">Versió · %1$s</string>
+    <string name="component_link_card_commit">Commit · %1$s</string>
+    <string name="component_link_card_discussion">Debat · %1$s</string>
+    <string name="component_link_card_local_server">Servidor local · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">%1$d enllaç més</item>
         <item quantity="many">%1$d d’enllaços més</item>

@@ -1315,7 +1315,7 @@
     <string name="settings_collapse_tool_calls_title">Ryhmittele peräkkäiset työkalut</string>
     <string name="settings_collapse_tool_calls_subtitle">Näytä peräkkäiset työkalukutsut yhtenä yhteenvetokorttina</string>
     <string name="settings_link_cards_title">Linkkikortit</string>
-    <string name="settings_link_cards_subtitle">Näytä viestin lopussa kortti jokaisesta linkitetystä pull requestista ja issuesta</string>
+    <string name="settings_link_cards_subtitle">Näytä viestin lopussa kortti jokaisesta verkkolinkistä</string>
     <string name="settings_timeline_style_title">Aikajanan tyyli</string>
     <string name="settings_timeline_style_standard_title">Vakio</string>
     <string name="settings_timeline_style_standard_subtitle">Työkalukortit ja ryhmät agentin viestien välissä</string>
@@ -1912,6 +1912,13 @@
     <string name="component_truncation_row_full_message_hint">Avaa koko viestin</string>
     <string name="component_link_card_pull_request">Pull request · %1$s</string>
     <string name="component_link_card_issue">Issue · %1$s</string>
+    <string name="component_link_card_repository">Repositorio · %1$s</string>
+    <string name="component_link_card_file">Tiedosto · %1$s</string>
+    <string name="component_link_card_folder">Kansio · %1$s</string>
+    <string name="component_link_card_release">Julkaisu · %1$s</string>
+    <string name="component_link_card_commit">Commit · %1$s</string>
+    <string name="component_link_card_discussion">Keskustelu · %1$s</string>
+    <string name="component_link_card_local_server">Paikallinen palvelin · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">%1$d linkki lisää</item>
         <item quantity="other">%1$d linkkiä lisää</item>

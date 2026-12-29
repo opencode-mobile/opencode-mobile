@@ -1394,7 +1394,7 @@
     <string name="settings_collapse_tool_calls_title">Grupează instrumentele consecutive</string>
     <string name="settings_collapse_tool_calls_subtitle">Afișează apelurile consecutive de instrumente ca un singur card de rezumat</string>
     <string name="settings_link_cards_title">Carduri pentru linkuri</string>
-    <string name="settings_link_cards_subtitle">Afișează un card la finalul mesajului pentru fiecare link către un pull request sau issue</string>
+    <string name="settings_link_cards_subtitle">Afișează un card pentru fiecare link web la finalul mesajului</string>
     <string name="settings_timeline_style_title">Stil cronologie</string>
     <string name="settings_timeline_style_standard_title">Standard</string>
     <string name="settings_timeline_style_standard_subtitle">Carduri și grupuri de instrumente între mesajele agentului</string>
@@ -2020,6 +2020,13 @@
     <string name="component_truncation_row_full_message_hint">Deschide întregul mesaj</string>
     <string name="component_link_card_pull_request">Pull request · %1$s</string>
     <string name="component_link_card_issue">Issue · %1$s</string>
+    <string name="component_link_card_repository">Repository · %1$s</string>
+    <string name="component_link_card_file">Fișier · %1$s</string>
+    <string name="component_link_card_folder">Folder · %1$s</string>
+    <string name="component_link_card_release">Lansare · %1$s</string>
+    <string name="component_link_card_commit">Commit · %1$s</string>
+    <string name="component_link_card_discussion">Discuție · %1$s</string>
+    <string name="component_link_card_local_server">Server local · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">Încă %1$d link</item>
         <item quantity="few">Încă %1$d linkuri</item>

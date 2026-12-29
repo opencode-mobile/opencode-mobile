@@ -1315,7 +1315,7 @@
     <string name="settings_collapse_tool_calls_title">අඛණ්ඩ මෙවලම් සමූහ කරන්න</string>
     <string name="settings_collapse_tool_calls_subtitle">අඛණ්ඩ මෙවලම් ඇමතුම් එක් සාරාංශ කාඩ්පතක් ලෙස පෙන්වන්න</string>
     <string name="settings_link_cards_title">සබැඳි කාඩ්පත්</string>
-    <string name="settings_link_cards_subtitle">පණිවිඩය අවසානයේ එක් එක් pull request සහ issue සබැඳිය සඳහා කාඩ්පතක් පෙන්වන්න</string>
+    <string name="settings_link_cards_subtitle">පණිවිඩය අවසානයේ එක් එක් වෙබ් සබැඳිය සඳහා කාඩ්පතක් පෙන්වන්න</string>
     <string name="settings_timeline_style_title">කාලරේඛා ශෛලිය</string>
     <string name="settings_timeline_style_standard_title">සම්මත</string>
     <string name="settings_timeline_style_standard_subtitle">නියෝජිතයාගේ පණිවිඩ අතර මෙවලම් කාඩ්පත් සහ කණ්ඩායම්</string>
@@ -1912,6 +1912,13 @@
     <string name="component_truncation_row_full_message_hint">සම්පූර්ණ පණිවිඩය විවෘත කරයි</string>
     <string name="component_link_card_pull_request">Pull request · %1$s</string>
     <string name="component_link_card_issue">Issue · %1$s</string>
+    <string name="component_link_card_repository">Repository · %1$s</string>
+    <string name="component_link_card_file">ගොනුව · %1$s</string>
+    <string name="component_link_card_folder">ෆෝල්ඩරය · %1$s</string>
+    <string name="component_link_card_release">නිකුතුව · %1$s</string>
+    <string name="component_link_card_commit">Commit · %1$s</string>
+    <string name="component_link_card_discussion">සාකච්ඡාව · %1$s</string>
+    <string name="component_link_card_local_server">දේශීය සේවාදායකය · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">තවත් සබැඳි %1$dක්</item>
         <item quantity="other">තවත් සබැඳි %1$dක්</item>

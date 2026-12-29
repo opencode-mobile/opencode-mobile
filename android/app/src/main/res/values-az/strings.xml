@@ -1315,7 +1315,7 @@
     <string name="settings_collapse_tool_calls_title">Ardıcıl alətləri qruplaşdır</string>
     <string name="settings_collapse_tool_calls_subtitle">Ardıcıl alət çağırışlarını bir xülasə kartı kimi göstər</string>
     <string name="settings_link_cards_title">Link kartları</string>
-    <string name="settings_link_cards_subtitle">Mesajın sonunda hər pull request və issue linki üçün kart göstərin</string>
+    <string name="settings_link_cards_subtitle">Mesajın sonunda hər veb link üçün kart göstərin</string>
     <string name="settings_timeline_style_title">Xronologiya üslubu</string>
     <string name="settings_timeline_style_standard_title">Standart</string>
     <string name="settings_timeline_style_standard_subtitle">Agentin mesajları arasında alət kartları və qruplar</string>
@@ -1912,6 +1912,13 @@
     <string name="component_truncation_row_full_message_hint">Mesajın hamısını açır</string>
     <string name="component_link_card_pull_request">Pull request · %1$s</string>
     <string name="component_link_card_issue">Issue · %1$s</string>
+    <string name="component_link_card_repository">Repozitoriya · %1$s</string>
+    <string name="component_link_card_file">Fayl · %1$s</string>
+    <string name="component_link_card_folder">Qovluq · %1$s</string>
+    <string name="component_link_card_release">Buraxılış · %1$s</string>
+    <string name="component_link_card_commit">Commit · %1$s</string>
+    <string name="component_link_card_discussion">Müzakirə · %1$s</string>
+    <string name="component_link_card_local_server">Yerli server · %1$s</string>
     <plurals name="component_link_cards_more">
         <item quantity="one">Daha %1$d link</item>
         <item quantity="other">Daha %1$d link</item>
