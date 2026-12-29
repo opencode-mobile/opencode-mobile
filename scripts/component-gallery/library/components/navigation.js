@@ -449,6 +449,22 @@
       const select = (tab) => { if (asked(tab)) this.keep.write(el, tabs.indexOf(tab)); tab.scrollIntoView({ block: "nearest", inline: "nearest" }); };
       tabs.forEach((tab) => tab.addEventListener("click", () => select(tab)));
       rove(el.querySelector(".ds-tabs-list"), '[role="tab"]', { start: (x) => x.getAttribute("aria-selected") === "true", onMove: select });
+      if (el.dataset.width !== "fill") return;
+      // README, "Tabs": where a label does not fit its share of the width, the row scrolls instead of cutting it.
+      const list = el.querySelector(".ds-tabs-list"), fit = () => {
+        const was = el.hasAttribute("data-tight"), left = list.scrollLeft;
+        el.dataset.width = "fill";
+        el.removeAttribute("data-tight");
+        if (!tabs.some((x) => x.firstElementChild.scrollWidth > x.firstElementChild.clientWidth)) return;
+        el.dataset.width = "scroll";
+        el.setAttribute("data-tight", "");
+        if (was) { list.scrollLeft = left; return; }
+        const at = tabs.find((x) => x.getAttribute("aria-selected") === "true")?.getBoundingClientRect(), box = list.getBoundingClientRect();
+        if (at) list.scrollLeft += Math.max(0, at.right - box.right) + Math.min(0, at.left - box.left);
+      };
+      const watch = new ResizeObserver(fit);
+      for (const x of [el, ...tabs.map((tab) => tab.firstElementChild)]) watch.observe(x);
+      document.fonts.ready.then(fit);
     },
     keep: {
       read: (el) => [...el.querySelectorAll('[role="tab"]')].findIndex((x) => x.getAttribute("aria-selected") === "true"),
