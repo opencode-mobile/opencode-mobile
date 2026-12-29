@@ -37,7 +37,8 @@ struct SearchBarTests {
     // MARK: Search Field
 
     @Test func aQuietFieldHasItsOwnHeight() throws {
-        // Lengths, not pictures: `picturesDiffer` has no part in it. It failed once in 50 runs for a reason not found, so it says what it got.
+        // Lengths, not pictures: `picturesDiffer` has no part in it. About one full run in 30 has a wrong height here or in another test with a
+        // field. It is not the library: a bare `TextField` in an `ImageRenderer` then gives 18 or 53 for 16 too. The cause is not found, so it says what it got.
         let quiet = try image(field(), width: 300).height, usual = try image(field(tone: .default), width: 300).height
         #expect(quiet == Int(theme.size.controlSm), "\(quiet)")
         #expect(usual == Int(theme.component("searchField").size("height")), "\(usual)")

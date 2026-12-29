@@ -122,7 +122,8 @@ public struct DSDateAndTimePicker: View {
             .datePickerStyle(.graphical)
             .labelsHidden()
             .fontDesign(style.text("titleText").design)
-            .tint(theme.solid(style.tone("color")))
+            // The system writes the date of today and draws the arrows in it.
+            .tint(theme.marks[theme.ink(style.tone("color"), .word, on: theme.withNeutralFill(theme.everyGround))])
             .environment(\.calendar, DSDay.calendar(locale))
             .environment(\.locale, locale)
             .environment(\.timeZone, .gmt)
@@ -511,9 +512,11 @@ private struct DSMonthGrid: View {
         let tone = style.tone("color"), part = DSDayRange.part(day, value: value, end: end), mark = isToday && !isChosen
         let fills = isChosen && style.option("selection", as: Selection.self) == .fill, look = style.option("today", as: Today.self)
         let isSoft = style.option("rangeFill", as: RangeFill.self) == .accentSoft
-        let strong = tone == .accent ? theme.colors.accentText : theme.colors.primary
-        let color = fills ? theme.onSolid(tone) : mark && look == .text ? strong : part == .middle && isSoft ? theme.colors.onAccentSoft : theme.colors.text
-        let border: (Color, CGFloat)? = isChosen && !fills ? (strong, theme.stroke.thick) : mark && look == .outline ? (theme.colors.borderStrong, theme.stroke.thin) : nil
+        // On the soft band everything has the band's own ink.
+        let band = part == .middle && isSoft ? theme.colors.onAccentSoft : nil
+        let strong = band ?? theme.content(theme.ink(tone, .word, on: theme.withNeutralFill(theme.everyGround)), .word)
+        let color = fills ? theme.onSolid(tone) : mark && look == .text ? strong : band ?? theme.colors.text
+        let border: (Color, CGFloat)? = isChosen && !fills ? (strong, theme.stroke.thick) : mark && look == .outline ? (band ?? theme.colors.borderControl, theme.stroke.thin) : nil
         let fill = DSFillStyle(background: fills ? theme.solid(tone) : nil, content: color, border: border?.0, borderWidth: border?.1 ?? 0)
         return Button { choose(day) } label: {
             Text(day.day.formatted(.number.locale(locale).grouping(.never)))

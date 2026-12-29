@@ -130,7 +130,9 @@ struct DSSelectionColors {
     let pill: DSFillStyle
     let block: DSFillStyle
 
-    init(_ word: Word, theme: DSTheme) {
+    /// `ground` is the fill of a bar, which its items stand on. Without one they may stand on anything. `mark` is what has the colour there.
+    init(_ word: Word, theme: DSTheme, on ground: DSColorValue? = nil, _ mark: DSMark = .word) {
+        let grounds = ground.map { [$0] } ?? theme.everyGround
         switch word {
         case .text:
             line = theme.colors.text
@@ -143,10 +145,10 @@ struct DSSelectionColors {
             pill = theme.fill(.tonal, tone: .accent)
             block = theme.fill(.solid, tone: .accent)
         case .primary:
-            line = theme.content(.primary, .word)
-            bar = theme.marks.primary
+            line = theme.content(theme.ink(.primary, mark, on: grounds), .word)
+            bar = theme.marks[theme.ink(.primary, .glyph, on: grounds)]
             var soft = theme.selected(theme.fill(.tonal))
-            soft.content = line
+            soft.content = theme.content(theme.ink(.primary, mark, on: theme.withNeutralFill(grounds)), .word)
             pill = soft
             block = theme.fill(.solid, tone: .primary)
         }

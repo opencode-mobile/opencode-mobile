@@ -16,7 +16,7 @@ struct RowToneTests {
     }
 
     @Test func aRowMayBeFaintOrALink() throws {
-        for (tone, role) in [(DSListItemTone.faint, DSColorRole.textFaint), (.link, .link)] {
+        for (tone, role) in [(DSListItemTone.faint, DSColorRole.textMuted), (.link, .link)] {
             let theme = try made([:], [role])
             #expect(try !marked(DSListItem("Add a date", tone: tone), theme).red.isNull, "\(tone)")
             #expect(try marked(DSListItem("Add a date"), theme).red.isNull)

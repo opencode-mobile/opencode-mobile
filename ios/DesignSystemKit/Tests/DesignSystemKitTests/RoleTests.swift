@@ -48,8 +48,8 @@ struct RoleTests {
         #expect(try isRed(title.dsBox(DSBox(theme.fill(.surface), radius: 0)), theme), "a card is no colour")
     }
 
-    @Test func aPlaceholderIsFaintByItself() throws {
-        let theme = try theme("textFaint")
+    @Test func aPlaceholderIsMutedByItself() throws {
+        let theme = try theme("textMuted")
         func input(_ text: String) -> some View { DSTextInput(text: .constant(text), placeholder: "Harbour", isReadOnly: true) }
         #expect(try isRed(input(""), theme) && !isRed(input("Harbour"), theme))
         func select(_ value: String?, _ shape: DSSelectShape) -> some View { DSSelect([DSInputOption("Harbour")], selection: .constant(value), placeholder: "Harbour", shape: shape) }

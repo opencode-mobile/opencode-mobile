@@ -86,7 +86,7 @@ public struct DSTextInput: View {
     @ViewBuilder private var control: some View {
         if isReadOnly {
             Text(text.isEmpty ? placeholder : shownText)
-                .foregroundStyle(text.isEmpty ? theme.colors.textFaint : theme.colors.text)
+                .foregroundStyle(text.isEmpty ? theme.colors.textMuted : theme.colors.text)
                 .lineLimit(1)
         } else {
             editor

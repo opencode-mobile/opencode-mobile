@@ -28,6 +28,29 @@ extension DSTheme {
     static let shadeStrength = 0.8
 }
 
+/// "`primary` as ink" in the spec: a brand colour made for a fill can be too light for a word or a glyph.
+extension DSTheme {
+    /// `accent` as ink is `accentText`. `primary` is itself where it reads on all of `grounds`, and else `accentText`.
+    func ink(_ tone: DSTone, _ mark: DSMark, on grounds: [DSColorValue]) -> DSColorRole {
+        guard tone == .primary || tone == .neutral else { return tone.textRole }
+        return grounds.allSatisfy { values.primary.contrast(with: $0) >= (mark == .word ? 4.5 : 3) } ? .primary : .accentText
+    }
+
+    private var values: DSScale<DSColorRole, DSColorValue> { isDark ? colorTheme.dark : colorTheme.light }
+
+    /// A role as it comes out on the page, or on another one.
+    func ground(_ role: DSColorRole, on base: DSColorRole = .bg) -> DSColorValue {
+        let page = values.bg.mixed(over: DSColorValue(red: 1, green: 1, blue: 1)), under = base == .bg ? page : values[base].mixed(over: page)
+        return values[role].mixed(over: under)
+    }
+
+    /// Everything that Tabs and a calendar can stand on.
+    var everyGround: [DSColorValue] { [DSColorRole.bg, .bgSubtle, .bgDeep, .surface, .surfaceRaised, .surfaceSunken].map { ground($0) } }
+
+    /// The same with a neutral fill on each, such as a pill or the band of a range.
+    func withNeutralFill(_ grounds: [DSColorValue]) -> [DSColorValue] { grounds + grounds.map { values.surfaceSunken.mixed(over: $0) } }
+}
+
 extension DSColorValue {
     init(red: Double, green: Double, blue: Double) {
         func byte(_ part: Double) -> Int { Int((min(1, max(0, part)) * 255).rounded()) }

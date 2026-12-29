@@ -78,6 +78,9 @@ public struct DSPlainGlyph: View {
 }
 
 extension DSTheme {
+    /// Whether a glyph has a solid drawing that differs from its usual one.
+    func changesWhenSolid(_ glyph: DSGlyph) -> Bool { library.drawing(of: glyph).map { $0.solidPath != nil && !$0.isShape } ?? false }
+
     /// A glyph to put between words. `label` is read for it.
     func glyphImage(_ glyph: DSGlyph, side: CGFloat, color: Color, label: String? = nil) -> Image {
         let scale = side / DSGlyphDrawing.grid

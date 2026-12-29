@@ -391,6 +391,44 @@ struct GlassTests {
         }
     }
 
+    /// The bar as on glass over `backing`, with the see-through fill that lies on the glass.
+    private func bar(_ glyph: DSGlyph, _ labels: DSTabBarLabels, _ theme: DSTheme, over backing: Color) throws -> (Int, Int) -> DSColorValue {
+        let items = [DSTabBarItem(id: 0, glyph: .bell, label: "News"), DSTabBarItem(id: 1, glyph: glyph, label: " ")], colors = theme.offGlass.colors
+        let fill = colors.bg.overlay(colors.surface).compositingGroup().opacity(DSGlassContent.glyphs.fillOpacity)
+        let image = try picture(DSTabBar(items, selection: .constant(1), labels: labels).frame(height: 80).background { ZStack { backing; fill } }, width: 300, theme: theme)
+        try #require(image.height == 80)
+        return try sRGB(image)
+    }
+
+    /// The contrast of the line under the selected glyph with the wash beside it and with the rest of the bar. Nil when there is none.
+    private func line(_ glyph: DSGlyph, _ labels: DSTabBarLabels, _ theme: DSTheme, over backing: Color) throws -> (wash: Double, bar: Double)? {
+        // The items of a pill have a gap, so the glyph is a little off the middle of its half.
+        let color = try bar(glyph, labels, theme, over: backing), half = Int(theme.size.iconSm / 2) - 4, below = labels == .none ? 40 + Int(theme.size.iconMd / 2 + theme.space.xxs) : 0
+        for y in below ..< 78 {
+            let row = (225 - half ... 225 + half).map { color($0, y) }, wash = color(225 + half + 12, y)
+            if row.allSatisfy({ $0.contrast(with: wash) > 1.5 }) { return (row.map { $0.contrast(with: wash) }.min()!, row.map { $0.contrast(with: color(75 + half + 12, y)) }.min()!) }
+        }
+        return nil
+    }
+
+    @Test(arguments: [false, true], ["none", "pill"])
+    func aSelectedGlyphThatLooksAsAtRestHasALineUnderIt(isDark: Bool, indicator: String) throws {
+        for id in ["opencode", "hex"] {
+            let usual = try DSTheme(style: #require(DSLibrary.shared.style(id)), dark: isDark)
+                .overriding("tabBar", ["indicator": indicator, "selectedColor": "text", "selectedGlyph": "solid", "container": "docked", "stroke": "none"])
+            for backing in [Color.white, .black] {
+                // A `more` has no solid drawing.
+let line = try #require(try line(.more, .none, usual.onGlass, over: backing), "\(id), \(backing)")
+                #expect(line.wash >= 3 && line.bar >= 3, "\(id), \(backing): \(line)")
+                #expect(try self.line(.home, .none, usual.onGlass, over: backing) == nil, "its solid drawing tells it")
+                #expect(try self.line(.more, .always, usual.onGlass, over: backing) == nil, "its label tells it")
+                #expect(try self.line(.more, .none, usual, over: backing) == nil, "not on glass")
+            }
+            let accent = usual.overriding("tabBar", ["indicator": "pill", "selectedColor": "accent"])
+            #expect(try self.line(.more, .none, accent.onGlass, over: .white) == nil, "its pill has a colour")
+        }
+    }
+
     @Test func aRowAndAChipSelectedByTheirInkGetAWashOnGlass() throws {
         let theme = theme.overriding("listItem", ["selected": "text"]).overriding("treeRow", ["selected": "text"])
             .overriding("chips", ["selectedFill": "outline", "fill": "outline"])

@@ -197,6 +197,15 @@ struct ChatTests {
         #expect(groups([message(1, .reply), message(2, .reply)]) == [.single, .single])
         #expect(groups([message(1, .sent, minutes: 0), message(2, .sent, minutes: 5), message(3, .sent, minutes: 11)]) == [.first, .last, .single])
         #expect(groups([message(1, .sent, group: .single), message(2, .sent)]) == [.single, .last])
+        #expect(groups([message(1, .sent), message(2, .reply, group: .middle)]) == [.single, .single], "a reply is always by itself")
+    }
+
+    @Test(arguments: DSChatMessageKind.allCases) func whatIsAtWorkIsAReplyByItself(kind: DSChatMessageKind) throws {
+        func message(_ kind: DSChatMessageKind, _ group: DSChatMessageGroup?) -> DSChatMessage {
+            DSChatMessage(kind, text: "Two ways", group: group, state: .working, sender: "Robin", status: "Reading the map")
+        }
+        #expect(message(kind, .middle).place == .single)
+        #expect(try !differ(picture(message(kind, .middle), width: 300, theme: theme), picture(message(.reply, nil), width: 300, theme: theme)))
     }
 
     @Test func onlyTheEndsOfAGroupSayWhoAndWhen() throws {

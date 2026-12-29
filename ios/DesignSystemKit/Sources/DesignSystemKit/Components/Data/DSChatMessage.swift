@@ -55,13 +55,14 @@ public struct DSChatMessage: View {
     private let text: String?
     private let document: DSRenderedMarkdown?
     private let time: String?
-    private let status: String?
+    let status: String?
     private let actions: [DSChatMessageAction]
     private let look: DSChatMessageLook?
     private let label: String?
     private let attachments: AnyView?
     private let content: AnyView?
     @Environment(\.dsTheme) private var theme
+    @Environment(\.dsSpeaker) private var speaker
 
     /// - Parameters:
     ///   - status: What is the matter with the message: "Sending", "Not sent", or what is being done while it is `working`.
@@ -86,7 +87,8 @@ public struct DSChatMessage: View {
         @ViewBuilder attachments: () -> some View = { EmptyView() }
     ) {
         assert(text == nil || document == nil, "Design system: a Chat Message has a text or a document")
-        self.kind = kind
+        // Only an answer is waited for.
+        self.kind = state == .working ? .reply : kind
         self.text = text
         self.document = document
         self.group = group
@@ -109,19 +111,11 @@ public struct DSChatMessage: View {
         DSChatMessageBody(
             message: self, style: style, text: style.text("text"), meta: style.text("metaText"), first: place.isStart && sender != nil ? style.text("metaText") : style.text("text")
         )
-        .onAppear { if state == .working { Self.say(status) } }
+        .onAppear { if state == .working { speaker.say([status]) } }
         .onChange(of: state) { old, new in
             // Once when it begins and once when it is there. The words in between are not read out one by one.
-            if new == .working { Self.say(status) } else if old == .working { Self.say(spoken) }
+            if new == .working { speaker.say([status]) } else if old == .working { speaker.say([spoken]) }
         }
-    }
-
-    /// Politely: VoiceOver finishes what it is saying first.
-    static func say(_ words: String?) {
-        guard let words, !words.isEmpty else { return }
-        var announcement = AttributedString(words)
-        announcement.accessibilitySpeechAnnouncementPriority = .low
-        AccessibilityNotification.Announcement(announcement).post()
     }
 
     var place: DSChatMessageGroup { kind == .reply ? .single : group ?? .single }
@@ -158,6 +152,29 @@ public struct DSChatMessage: View {
 
         var hasWords: Bool { sender != nil || text != nil || document != nil || attachments != nil || content != nil || working != nil }
     }
+}
+
+/// Tells a screen reader what has come.
+struct DSSpeaker {
+    var post: @MainActor (AttributedString) -> Void
+
+    static let system = DSSpeaker { AccessibilityNotification.Announcement($0).post() }
+    /// For a message in a thread, which speaks for all of them.
+    static let silent = DSSpeaker { _ in }
+
+    /// Politely: VoiceOver finishes what it is saying first. All that comes at the same time is one announcement, since the system
+    /// may drop one for the next.
+    @MainActor func say(_ words: [String?]) {
+        let words = words.compactMap(\.self).filter { !$0.isEmpty }
+        guard !words.isEmpty else { return }
+        var announcement = AttributedString(words.joined(separator: "\n"))
+        announcement.accessibilitySpeechAnnouncementPriority = .low
+        post(announcement)
+    }
+}
+
+extension EnvironmentValues {
+    @Entry var dsSpeaker = DSSpeaker.system
 }
 
 extension DSChatMessageGroup {

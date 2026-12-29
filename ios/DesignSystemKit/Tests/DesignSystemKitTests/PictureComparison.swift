@@ -24,6 +24,20 @@ func differ(_ first: CGImage, _ second: CGImage) throws -> Bool {
     return first.width != second.width || picturesDiffer(one, two)
 }
 
+/// The colours of a picture, from its top left corner.
+func sRGB(_ image: CGImage) throws -> (Int, Int) -> DSColorValue {
+    let width = image.width, context = try #require(CGContext(
+        data: nil, width: width, height: image.height, bitsPerComponent: 8, bytesPerRow: width * 4,
+        space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+    ))
+    context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: image.height))
+    let data = Data(bytes: try #require(context.data), count: width * image.height * 4)
+    return { x, y in
+        let pixel = (y * width + x) * 4
+        return DSColorValue(red: Double(data[pixel]) / 255, green: Double(data[pixel + 1]) / 255, blue: Double(data[pixel + 2]) / 255)
+    }
+}
+
 /// The extent of what is red in a picture.
 func red(_ image: CGImage) throws -> CGRect {
     let context = try #require(CGContext(

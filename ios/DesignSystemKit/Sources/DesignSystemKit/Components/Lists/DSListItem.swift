@@ -222,7 +222,7 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
         case .danger: theme.content(.dangerText, mark == .glyph ? .glyphBesideItsWord : .word)
         case .muted: theme.isOnGlass ? theme.colors.text : theme.colors.textMuted
         case .accent: theme.isOnGlass ? theme.colors.text : theme.colors.accentText
-        case .faint: theme.isOnGlass ? theme.colors.text : theme.colors.textFaint
+        case .faint: theme.isOnGlass ? theme.colors.text : mark == .word ? theme.colors.textMuted : theme.colors.textFaint
         case .link: theme.isOnGlass ? theme.colors.text : theme.colors.link
         }
     }

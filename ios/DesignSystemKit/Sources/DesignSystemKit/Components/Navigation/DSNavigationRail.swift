@@ -159,7 +159,9 @@ struct DSNavigationItem<ID: Hashable>: View {
     var body: some View {
         let style = theme.component("navigationRail")
         let indicator = style.option("indicator", as: Indicator.self)
-        let colors = DSSelectionColors(style.option("selectedColor", as: DSSelectionColors.Word.self), theme: theme)
+        let colors = DSSelectionColors(
+            style.option("selectedColor", as: DSSelectionColors.Word.self), theme: theme, on: theme.ground(DSColorRole(rawValue: style.option("fill")) ?? .bg)
+        )
         // A round item is a capsule only while it is one line high.
         let radius = isCompact ? min(style.radius("radius"), theme.shape.lg) : style.radius("radius")
         let fill: DSFillStyle = switch indicator {

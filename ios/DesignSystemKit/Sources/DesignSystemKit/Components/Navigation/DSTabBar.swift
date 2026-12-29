@@ -255,7 +255,7 @@ private struct DSTabBarButton<ID: Hashable>: View {
     private var style: DSComponentStyle { theme.component("tabBar") }
 
     var body: some View {
-        let colors = DSSelectionColors(style.option("selectedColor", as: DSSelectionColors.Word.self), theme: theme)
+        let colors = DSSelectionColors(style.option("selectedColor", as: DSSelectionColors.Word.self), theme: theme, on: ground, labels == .none ? .glyph : .word)
         let indicator = style.option("indicator", as: DSTabBarIndicator.self)
         let radius = style.radius("radius")
         // A block in a docked bar runs from edge to edge.
@@ -263,13 +263,21 @@ private struct DSTabBarButton<ID: Hashable>: View {
         // Without an indicator only the ink says which one is selected, and on glass all ink is one.
         let isMarked = isSelected && indicator == .none && theme.isOnGlass
         let isRound = indicator == .pill || floats || isMarked
+        let glyphFill = isMarked ? .solid : isSelected ? style.option("selectedGlyph", as: DSIcon.Fill.self) : .outline
         var box = DSBox(isMarked ? theme.selectedByInk(.plain(colors.line)) : fill(indicator, colors), radius: isRound ? radius : theme.shape.none)
         // In a docked bar it keeps clear of the bar's edges.
         let _ = box.fillInset = isMarked && !floats ? theme.space.xs : 0
         Button(action: action) {
             VStack(spacing: theme.space.xxs) {
-                DSIcon(item.glyph, size: glyphSize, fill: isMarked ? .solid : isSelected ? style.option("selectedGlyph", as: DSIcon.Fill.self) : .outline)
+                DSIcon(item.glyph, size: glyphSize, fill: glyphFill)
                     .transformEnvironment(\.dsContentColor) { if let color = glyphColor(indicator) { $0 = color } }
+                    .overlay(alignment: .bottom) {
+                        if hasOnlyAWash(indicator, glyphFill) {
+                            Capsule().fill(theme.colors.text).frame(width: theme.size.iconSm, height: theme.stroke.thick)
+                                .offset(y: theme.space.xxs + theme.stroke.thick)
+                                .accessibilityHidden(true)
+                        }
+                    }
                     .overlay(alignment: .bottomLeading) {
                         if let badge = item.badge { mark(badge) }
                     }
@@ -293,6 +301,23 @@ private struct DSTabBarButton<ID: Hashable>: View {
         .accessibilityShowsLargeContentViewer { Text(item.label) }
     }
 
+    /// Whether nothing but a wash tells the selected item from the others, which is too faint alone: on glass, without a label, and with a
+    /// glyph that looks the same as at rest.
+    private func hasOnlyAWash(_ indicator: DSTabBarIndicator, _ glyphFill: DSIcon.Fill) -> Bool {
+        guard isSelected, theme.isOnGlass, labels == .none else { return false }
+        let isNeutral = indicator == .none || indicator == .pill && style.option("selectedColor", as: DSSelectionColors.Word.self) != .accent
+        return isNeutral && !(glyphFill == .solid && theme.changesWhenSolid(item.glyph))
+    }
+
+    /// The fill of the bar, which its items stand on. A bar that fades has the page's.
+    private var ground: DSColorValue {
+        switch style.option("fill", as: DSTabBarFill.self) {
+        case .surface: theme.ground(.surface)
+        case .bg: theme.ground(.bg)
+        case .fade: theme.ground(.bgSubtle)
+        }
+    }
+
     private var glyphSize: DSIcon.Size { style.option("glyphSize", as: DSTabBarGlyphSize.self) == .iconLg ? .large : .medium }
 
     /// A brand colour that is too light for a word can still mark the place. A pill or a block has its own colour on it.
@@ -301,7 +326,7 @@ private struct DSTabBarButton<ID: Hashable>: View {
         return switch style.option("selectedGlyphColor", as: DSTabBarGlyphColor.self) {
         case .same: nil
         case .accent: theme.colors.accentText
-        case .primary: theme.content(.primary, .glyph)
+        case .primary: theme.content(theme.ink(.primary, .glyph, on: [ground]), .glyph)
         }
     }
 

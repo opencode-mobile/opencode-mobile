@@ -53,7 +53,9 @@ public struct DSChatThread: View {
     /// The height of what shows of the thread.
     @State private var room: CGFloat = 0
     @State private var hasNewBelow: Bool
+    @State private var news = DSThreadNews()
     @Environment(\.dsTheme) private var theme
+    @Environment(\.dsSpeaker) private var speaker
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
 
     /// - Parameters:
@@ -90,6 +92,10 @@ public struct DSChatThread: View {
         .accessibilityElement(children: .contain)
         .accessibilityLabel(label)
         .onChange(of: items.map(\.id)) { old, new in came(after: old, new) }
+        .onChange(of: DSThreadNews.State(items, isLoading: isLoadingEarlier), initial: true) { _, new in
+            let told = news.came(new), messages = Dictionary(items.map { ($0.id, $0.message) }) { first, _ in first }
+            speaker.say(told.map { id in messages[id]?.flatMap { $0.state == .working ? $0.status : $0.spoken } })
+        }
     }
 
     private var page: some View {
@@ -127,11 +133,10 @@ public struct DSChatThread: View {
                 }
                 .frame(maxWidth: .infinity, minHeight: theme.component("button").between("heightCompact") ?? theme.component("button").size("heightCompact"))
             }
-            ForEach(items.indices, id: \.self) { index in
-                let item = items[index]
+            // By their own names: a line that gets another place stays the same view, with the focus and the state in it.
+            ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
                 line(item, style)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .id(item.id)
                     .layoutValue(key: DSThreadRow.self, value: item.holdsPlace ? item.id : nil)
                     .layoutValue(key: DSThreadGap.self, value: joins(index) ? style.space("groupGap") : style.space("gap"))
             }
@@ -140,7 +145,7 @@ public struct DSChatThread: View {
 
     @ViewBuilder private func line(_ item: DSChatThreadItem, _ style: DSComponentStyle) -> some View {
         switch item.content {
-        case let .message(message, _): message
+        case let .message(message, _): message.environment(\.dsSpeaker, .silent)
         case let .date(words): date(words, style)
         case let .other(content): content
         }
@@ -178,10 +183,6 @@ public struct DSChatThread: View {
         // Older ones above are nothing new.
         guard let last = old.last, let place = new.lastIndex(of: last), place < new.count - 1 else { return }
         if start == .bottom, !keeper.isAtEnd { hasNewBelow = true }
-        for item in items[(place + 1)...] {
-            // One that is not whole yet says so itself, and again when it is.
-            if let message = item.message, message.kind != .sent, message.state != .working { DSChatMessage.say(message.spoken) }
-        }
     }
 
     // MARK: Groups
@@ -205,6 +206,49 @@ public struct DSChatThread: View {
             items[index].content = .message(message, at: time)
         }
         return items
+    }
+}
+
+// MARK: What is new
+
+/// Which messages a screen reader is told of. Each is followed by its id.
+struct DSThreadNews {
+    struct State: Equatable {
+        struct Line: Equatable {
+            let id: AnyHashable
+            let isWorking, isSent: Bool
+        }
+
+        var lines: [Line]
+        var isLoading = false
+
+        init(_ items: [DSChatThreadItem], isLoading: Bool) {
+            lines = items.compactMap { item in item.message.map { Line(id: item.id, isWorking: $0.state == .working, isSent: $0.kind == .sent) } }
+            self.isLoading = isLoading
+        }
+    }
+
+    /// Every message there has been, so that a list that is emptied and filled again is not new.
+    private var seen: Set<AnyHashable> = []
+    private var working: Set<AnyHashable> = []
+    /// Whether the messages that come first are those the thread opens with.
+    private var isOpening = true
+
+    /// The messages to tell of, in their order: new ones, and those that began or ended their work. What stands above the first one
+    /// known is history. So is all of a thread that has just opened or was being loaded, and only what is at work in it is told.
+    mutating func came(_ state: State) -> [AnyHashable] {
+        let first = state.lines.firstIndex { seen.contains($0.id) }
+        let told = state.lines.enumerated().filter { index, line in
+            if seen.contains(line.id) { return line.isWorking != working.contains(line.id) }
+            if isOpening { return line.isWorking }
+            return (line.isWorking || !line.isSent) && first.map { index > $0 } ?? seen.isEmpty
+        }.map(\.element.id)
+        for line in state.lines {
+            seen.insert(line.id)
+            if line.isWorking { working.insert(line.id) } else { working.remove(line.id) }
+        }
+        isOpening = seen.isEmpty && state.isLoading
+        return told
     }
 }
 

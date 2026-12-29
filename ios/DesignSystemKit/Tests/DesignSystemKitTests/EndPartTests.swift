@@ -28,7 +28,10 @@ struct EndPartTests {
         let theme = try made(), text = Binding.constant("Pier")
         let plain = DSTextInput(text: text, adornment: .clear, clearLabel: "Clear", accessibilityLabel: "Name")
         let empty = DSTextInput(text: text, adornment: .clear, clearLabel: "Clear", accessibilityLabel: "Name") { if false { Color.red } }
-        #expect(try !differ(picture(plain, width: 300, theme: theme), picture(empty, width: 300, theme: theme)), "nor with a part that is not there")
+        let drawn = try picture(plain, width: 300, theme: theme), bare = try picture(empty, width: 300, theme: theme)
+        // `SearchBarTests.aQuietFieldHasItsOwnHeight` says why a height may be wrong.
+        #expect(drawn.height == bare.height, "\(drawn.height) and \(bare.height)")
+        #expect(try !differ(drawn, bare), "nor with a part that is not there")
     }
 
     @Test func aButtonWithAShapeStandsAStepFromTheEndAndNoTaller() throws {
