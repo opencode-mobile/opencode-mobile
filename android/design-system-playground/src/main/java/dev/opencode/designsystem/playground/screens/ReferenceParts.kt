@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -15,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.offset
 import dev.opencode.designsystem.components.actions.DSButton
@@ -107,13 +109,20 @@ internal fun Changed(
     DSTheme(changed, DSTheme.colorTheme.id, DSTheme.isDark, content)
 }
 
-/** A drawing of ours shown whole, on nothing. An Image has a ground behind what does not fill it. */
+/** A drawing of ours on nothing, shown whole or, [cut], as wide as its place from the top. An Image has a ground behind what does not fill it. */
 @Composable
 internal fun Drawn(
     source: ImageVector,
     label: String?,
     modifier: Modifier = Modifier,
-) = Image(source.painter(), label, modifier, contentScale = ContentScale.Fit)
+    cut: Boolean = false,
+) = Image(
+    painter = source.painter(),
+    contentDescription = label,
+    modifier = modifier,
+    alignment = if (cut) Alignment.TopCenter else Alignment.Center,
+    contentScale = if (cut) ContentScale.FillWidth else ContentScale.Fit,
+)
 
 /** The room the page keeps at its sides, for a part that runs to both edges and gives its own content that room back. */
 @Composable
