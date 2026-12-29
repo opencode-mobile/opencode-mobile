@@ -31,7 +31,10 @@ final class MissingFolderStore {
 nonisolated enum MissingFolderError {
     static func matches(_ error: Error) -> Bool {
         switch error {
-        case let ModelSelectionError.http(404, body), let ProjectsAPIError.httpStatus(404, body):
+        // The session list and project resolution read `/api/location` through their own clients.
+        case let ModelSelectionError.http(404, body),
+             let ProjectsAPIError.httpStatus(404, body),
+             let SessionsAPIError.httpStatus(404, body):
             if case .notFound = ServerErrorMessage.reason(body) { return true }
             return false
         default:

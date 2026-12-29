@@ -90,6 +90,9 @@ class ModelCatalogStore(
     private val storedCatalogFetchIds = mutableMapOf<ModelCatalogKey, Long>()
     private val storedAgentFetchIds = mutableMapOf<ModelCatalogKey, Long>()
 
+    /** The newest fetch per key that said whether its folder exists. */
+    private val folderFetchIds = mutableMapOf<ModelCatalogKey, Long>()
+
     fun peek(worktree: String?): ModelCatalogEntry? {
         val key = keyFor(worktree) ?: return null
         return entries.value[key]
@@ -119,7 +122,7 @@ class ModelCatalogStore(
             key = key,
             force = force,
             fetch = { modelRepository.listModelOptions(worktree) },
-            onAnswer = { result -> recordFolder(worktree, result) },
+            onAnswer = { fetchId, result -> recordFolder(key, fetchId, result) },
             // An empty answer (a server still loading providers) keeps the last usable catalog.
             stores = { it.options.isNotEmpty() },
         ) { entry, catalog ->
@@ -189,21 +192,25 @@ class ModelCatalogStore(
             catalogFetches.clear()
             agentFetches.clear()
             storedCatalogFetchIds.clear()
+            folderFetchIds.clear()
             storedAgentFetchIds.clear()
             missingFolders.clear()
         }
     }
 
+    /** An older fetch that answers late says nothing about the folder now. Runs under [lock]. */
     private fun recordFolder(
-        worktree: String?,
+        key: ModelCatalogKey,
+        fetchId: Long,
         result: Result<ModelSelectionCatalog>,
     ) {
-        if (worktree == null) return
+        val worktree = key.worktree ?: return
         val error = result.exceptionOrNull()
-        when {
-            error == null -> missingFolders.record(worktree, isMissing = false)
-            MissingFolderError.matches(error) -> missingFolders.record(worktree, isMissing = true)
-        }
+        val isMissing = error != null && MissingFolderError.matches(error)
+        if (error != null && !isMissing) return
+        if (fetchId <= (folderFetchIds[key] ?: 0L)) return
+        folderFetchIds[key] = fetchId
+        missingFolders.record(worktree, isMissing)
     }
 
     private suspend fun <T> shared(
@@ -213,7 +220,7 @@ class ModelCatalogStore(
         force: Boolean,
         fetch: suspend () -> T,
         stores: (T) -> Boolean,
-        onAnswer: (Result<T>) -> Unit = {},
+        onAnswer: (Long, Result<T>) -> Unit = { _, _ -> },
         merge: (ModelCatalogEntry, T) -> ModelCatalogEntry,
     ): T {
         val inFlight =
@@ -229,7 +236,7 @@ class ModelCatalogStore(
                         try {
                             fetch().also { result ->
                                 synchronized(lock) {
-                                    if (generation == fetchGeneration) onAnswer(Result.success(result))
+                                    if (generation == fetchGeneration) onAnswer(fetchId, Result.success(result))
                                     // A profile change, or a newer fetch for this key, makes this answer stale.
                                     if (generation == fetchGeneration &&
                                         fetchId > (storedIds[key] ?: 0L) &&
@@ -246,7 +253,7 @@ class ModelCatalogStore(
                             throw cancellation
                         } catch (error: Exception) {
                             synchronized(lock) {
-                                if (generation == fetchGeneration) onAnswer(Result.failure(error))
+                                if (generation == fetchGeneration) onAnswer(fetchId, Result.failure(error))
                             }
                             throw error
                         } finally {

@@ -20,6 +20,8 @@ final class ModelCatalogStore {
     @ObservationIgnored private var agentFetches: [Key: Fetch<[SelectableAgent]>] = [:]
     /// Highest fetch id stored per key, so an older answer never overwrites a newer one.
     @ObservationIgnored private var storedCatalogFetchIDs: [Key: Int] = [:]
+    /// The newest fetch per worktree that said whether its folder exists.
+    @ObservationIgnored private var folderFetchIDs: [Key: Int] = [:]
     @ObservationIgnored private var storedAgentFetchIDs: [Key: Int] = [:]
     @ObservationIgnored private var nextFetchID = 0
     /// Bumped on every clear; answers that land after a profile change are discarded.
@@ -137,6 +139,7 @@ final class ModelCatalogStore {
         catalogFetches = [:]
         agentFetches = [:]
         storedCatalogFetchIDs = [:]
+        folderFetchIDs = [:]
         storedAgentFetchIDs = [:]
         missingFolders.clear()
     }
@@ -151,14 +154,7 @@ final class ModelCatalogStore {
         if catalogFetches[key]?.id == id {
             catalogFetches[key] = nil
         }
-        switch result {
-        case .success:
-            missingFolders.record(key.worktree, isMissing: false)
-        case let .failure(error) where MissingFolderError.matches(error):
-            missingFolders.record(key.worktree, isMissing: true)
-        case .failure:
-            break
-        }
+        recordFolder(key: key, id: id, result: result)
         // An empty answer (a server still loading providers) keeps the last usable catalog.
         guard case let .success(catalog) = result, !catalog.options.isEmpty else { return }
         guard id > storedCatalogFetchIDs[key, default: 0] else { return }
@@ -167,6 +163,19 @@ final class ModelCatalogStore {
         entry.catalog = catalog
         entry.fetchedAt = now()
         entries[key] = entry
+    }
+
+    /// An older fetch that answers late says nothing about the folder now.
+    private func recordFolder(key: Key, id: Int, result: Result<ModelSelectionCatalog, Error>) {
+        let isMissing: Bool
+        switch result {
+        case .success: isMissing = false
+        case let .failure(error) where MissingFolderError.matches(error): isMissing = true
+        case .failure: return
+        }
+        guard id > folderFetchIDs[key, default: 0] else { return }
+        folderFetchIDs[key] = id
+        missingFolders.record(key.worktree, isMissing: isMissing)
     }
 
     private func finishAgentFetch(
