@@ -19,7 +19,7 @@ order in the file is the order within a group. "Screens" in `playground.md` says
 | Generic | `signIn`, `home`, `route`, `stats`, `guide`, `walks`, `plan`, `settings`, `offline`, `photos`, `verify`, `saved`, `overlays` |
 | Hex | `refHex` |
 | Linear | `refLinear`, `refLinearReviews`, `refLinearIssues`, `refLinearInbox`, `refLinearHome`, `refLinearIssue`, `refLinearProperties`, `refLinearChat` |
-| Spotify | `refSpotify`, `refSpotifySearch`, `refSpotifyHome`; `refSpotifyMix`, `refSpotifyPlaying`, `refSpotifyLiked`, `refSpotifyCreate` (web only) |
+| Spotify | `refSpotify`, `refSpotifySearch`, `refSpotifyHome`, `refSpotifyMix`, `refSpotifyPlaying`, `refSpotifyLiked`, `refSpotifyCreate` |
 | Wise | `refWise`, `refWiseRecipients`, `refWiseHome`, `refWiseCurrency`, `refWiseInterest`, `refWisePayments`, `refWiseConsent`, `refWiseIntro`, `refWiseGuide`, `refWiseAccount` |
 | Reddit | `refRedditFeed`, `refRedditThread`, `refRedditProfile`, `refRedditActivity`; web only: `refRedditSearch` |
 | Bolt | `refBoltHome`, `refBoltActivity`, `refBoltAccount`, `refBoltRoute`; web only: `refBoltChoose`, `refBoltRide` |
@@ -418,7 +418,7 @@ Screen Scaffold, no top bar; the same Tab Bar with Home selected; the same Mini 
 
 ### `refSpotifyMix`: Evening mix
 
-View in `spotify`, dark. Drawn on the web only. Follows the layout of a list made for the listener in the Spotify mobile app. The layout follows a picture of the app; the rows under the Mini Player are our own.
+View in `spotify`, dark. Follows the layout of a list made for the listener in the Spotify mobile app. The layout follows a picture of the app; the rows under the Mini Player are our own.
 
 Screen Scaffold, no top bar, a Tab Bar (Home `home` selected, Find `search`, Shelf, a glyph of the screen's own (two lines and a book), Make `plus`), and the Mini Player of `refSpotifySearch` with progress 0, but "Kettle Weather" / "The Slow Lamps", the drawing of `refSpotifyPlaying`, `tint` `#476B67`, in light mode `#C4DAD3`, and in place of "Add" a glyph of the screen's own (a check cut out of a disc), solid, tone `accent`, "Saved". Parts are `lg` apart.
 
@@ -430,7 +430,7 @@ Screen Scaffold, no top bar, a Tab Bar (Home `home` selected, Find `search`, She
 
 ### `refSpotifyPlaying`: Now playing
 
-View in `spotify`, dark. Drawn on the web only. Follows the layout of the player in the Spotify mobile app. The layout follows a picture of the app, which shows only the head of the last card.
+View in `spotify`, dark. Follows the layout of the player in the Spotify mobile app. The layout follows a picture of the app, which shows only the head of the last card.
 
 Screen Scaffold, look `roomy`, `wash` `#4F7D76`, in light mode `#C4DAD3`, `washReach` `page`, since words stand on it. Top Bar, look `small`, with the subtitle over the title: Icon Button compact, a wide chevron of the screen's own, "Close the player" in the leading place, title "Rainy Kitchen", subtitle "Side two, third song", action `moreVertical` "More". No bottom bar. Parts are `xl` apart, the lines of part 2 `sm`, with nothing between the times and the buttons under them and `lg` before the last line.
 
@@ -444,7 +444,7 @@ Screen Scaffold, look `roomy`, `wash` `#4F7D76`, in light mode `#C4DAD3`, `washR
 
 ### `refSpotifyLiked`: Saved songs
 
-View in `spotify`, dark. Drawn on the web only. Follows the layout of the page of saved songs in the Spotify mobile app. The layout follows a picture of the app.
+View in `spotify`, dark. Follows the layout of the page of saved songs in the Spotify mobile app. The layout follows a picture of the app.
 
 Screen Scaffold, `wash` `#243683`, in light mode `#C9D1F7`, `washReach` `short`. Top Bar, size `large`, leading `back`, an Icon Button secondary with the look `onPicture`, title "Kept for Winter", subtitle "Six hours of music". The Tab Bar of `refSpotifyMix` with Shelf selected. In `floating` the Mini Player of `refSpotifySearch` with progress 0.94, but "Platform Nine" / "THE LAST BUS", `sample:3`, `tint` `#57100E`, in light mode `#F3D3CC`, and over it in `floatingBar`: Button primary compact, look `spotify.disc` (`primaryColor` `selection`, `padX` `sm`), `words` `hidden`, `close` "Close the moods" and a scrolling Button Group of Buttons primary compact, look `spotify.mood` (`primaryColor` `selection`), "Drizzle", "Slow", "Brass", "Trains", "Kitchen". They are Buttons and not Chips because the list would show through Chips. Parts are `lg` apart.
 
@@ -454,7 +454,7 @@ Screen Scaffold, `wash` `#243683`, in light mode `#C9D1F7`, `washReach` `short`.
 
 ### `refSpotifyCreate`: Things to make
 
-View in `spotify`, dark. Drawn on the web only. Follows the layout of the menu for making something, over the saved music, in the Spotify mobile app. The layout follows a picture of the app; the rows that the menu covers are our own.
+View in `spotify`, dark. Follows the layout of the menu for making something, over the saved music, in the Spotify mobile app. The layout follows a picture of the app; the rows that the menu covers are our own.
 
 Screen Scaffold, look `tight`, with Top Bar (look `spotify.shelf`: `titleText` `title`; Avatar small, picture `sample:5`, "Robin", in the leading place, title "On the Shelf", actions `downloadCircle` "Downloads", `search` "Search the shelf", `plus` "Add", `below`: Chips, selection `none`, "Evening", "With friends", "Long drives", "Unplayed") and the Tab Bar of `refSpotifyMix` with Shelf selected. Parts are `sm` apart.
 
