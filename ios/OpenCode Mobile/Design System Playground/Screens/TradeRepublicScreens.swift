@@ -265,7 +265,7 @@ private struct HarbourScreen: View {
                         let (name, value, isUp, by) = Self.indexes[index]
                         VStack(alignment: .leading, spacing: theme.space.xs) {
                             DSText(name, role: .caption, tone: .muted)
-                            HStack(spacing: theme.space.xs) {
+                            WrapLayout(spacing: theme.space.xs, lines: 0, isCentered: true) {
                                 DSText(value, role: .caption)
                                 Change(isUp: isUp, value: by)
                             }

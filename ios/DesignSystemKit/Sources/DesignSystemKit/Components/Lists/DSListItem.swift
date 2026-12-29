@@ -506,7 +506,10 @@ struct DSRowParts: Layout {
             let trailing = pick([.trailing], subviews)
             // The stack asks what follows the text to fit in an equal share of the room.
             let share = max(0, (room - space.md * CGFloat(trailing.count)) / CGFloat(trailing.count + 1))
-            let taken = trailing.map { $0.sizeThatFits(ProposedViewSize(width: share, height: nil)).width + space.md }.reduce(0, +)
+            let sizes = trailing.map { $0.sizeThatFits(ProposedViewSize(width: share, height: nil)) }
+            // Less tall than on one line: a number in it had to get smaller, which it does only on a line of its own.
+            if zip(trailing, sizes).contains(where: { $1.height < $0.sizeThatFits(.unspecified).height - 0.5 }) { return false }
+            let taken = sizes.map { $0.width + space.md }.reduce(0, +)
             return room - taken >= word - 0.01
         }
         let start = leading.map { $0.width + (leadGap ?? space.md) } ?? 0

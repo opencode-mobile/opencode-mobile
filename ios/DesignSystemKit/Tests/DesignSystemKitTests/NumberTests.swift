@@ -119,13 +119,14 @@ struct NumberTests {
         #expect(try height([.strong([.text("88,888,888.88 EUR")])], own.rounded(.down) - 4) == 2 * line)
     }
 
-    /// A `Text` of the screen's own breaks in the same room.
+    /// It goes under the title before it gets smaller. A `Text` of the screen's own breaks in the same room.
     @Test func aValueAtTheEndOfARowKeepsItsNumber() throws {
         func height(_ value: some View) throws -> Int {
             try picture(DSListItem("Fare", trailing: .value, trailingContent: { value }).environment(\.dsTextFit, 2).dynamicTypeSize(.accessibility1), width: 260, theme: theme).height
         }
         #expect(try height(Text(verbatim: "88,888,888.88")) > height(DSRowValue("8")))
-        #expect(try height(DSRowValue("88,888,888.88")) == height(DSRowValue("8")))
+        let line = try picture(DSWords("8", theme.component("listItem").text("subtitleText")).environment(\.dsTextFit, 2), theme: theme).height, row = try height(DSRowValue("8"))
+        #expect(try height(DSRowValue("88,888,888.88")) >= row + line, "a line of its own, at the full size")
     }
 
     @Test func theLongestWordOfATextIsANumberWithItsUnit() {
