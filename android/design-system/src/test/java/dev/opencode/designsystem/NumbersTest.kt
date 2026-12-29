@@ -5,6 +5,8 @@ import dev.opencode.designsystem.draw.NUMBER_PATTERN
 import dev.opencode.designsystem.draw.NumberFit
 import dev.opencode.designsystem.draw.NumberKeep
 import dev.opencode.designsystem.draw.NumberWidths
+import dev.opencode.designsystem.draw.ROOM_AFTER
+import dev.opencode.designsystem.draw.ROOM_BEFORE
 import dev.opencode.designsystem.draw.fitNumbers
 import dev.opencode.designsystem.draw.joined
 import dev.opencode.designsystem.draw.numbersIn
@@ -83,6 +85,14 @@ class NumbersTest {
         assertEquals(listOf("312.50 EUR."), numbersInJoined(joined).map { writtenIn(joined, it.whole) })
         // Code in a message is set apart by marks of its own, which stay.
         assertEquals("\u2066x 2.8 km\u2069", numbersInOrder("\u2066x 2.8 km\u2069").withoutMarks())
+    }
+
+    @Test
+    fun `the room of code is no part of the words, and a narrow space of theirs is`() {
+        val text = "from $ROOM_BEFORE\u202Fx 5\u202Fkm$ROOM_AFTER${ROOM_BEFORE}312.50 EUR$ROOM_AFTER on"
+        assertEquals("from \u202Fx 5\u202Fkm312.50 EUR on", text.withoutMarks())
+        val number = "$ROOM_BEFORE${joined("312.50 EUR") { NumberKeep.whole }}$ROOM_AFTER"
+        assertEquals(listOf("312.50 EUR"), numbersInJoined(number).map { writtenIn(number, it.whole) })
     }
 
     /** As wide as [letters] at a size, and a little wider than its share at a small one, as a font can be. */

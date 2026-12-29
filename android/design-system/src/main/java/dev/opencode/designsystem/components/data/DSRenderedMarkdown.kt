@@ -24,7 +24,6 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -52,16 +51,17 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.ResolvedTextDirection
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextGeometricTransform
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import dev.opencode.designsystem.components.actions.lineBoxes
 import dev.opencode.designsystem.components.actions.linkUnderline
 import dev.opencode.designsystem.components.actions.underlined
@@ -74,7 +74,10 @@ import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.DSMark
+import dev.opencode.designsystem.draw.NARROW_SPACE
 import dev.opencode.designsystem.draw.NumbersKept
+import dev.opencode.designsystem.draw.ROOM_AFTER
+import dev.opencode.designsystem.draw.ROOM_BEFORE
 import dev.opencode.designsystem.draw.SelectableWords
 import dev.opencode.designsystem.draw.asGround
 import dev.opencode.designsystem.draw.cased
@@ -341,7 +344,7 @@ private fun Words(
 ) {
     // The colour of a bubble is no ground for the shape of code.
     val code = if (LocalDSOnBubble.current == null) style.option("inlineCode") else "plain"
-    val looks = inlineLooks(type, isHeading, codeHasShape = code != "plain")
+    val looks = inlineLooks(type, isHeading, codeRoom = if (code != "plain" && inlines.haveCode()) codeRoom() else null)
     val onLink by rememberUpdatedState(calls.onLink)
     val kept = rememberNumbersKept()
     val text = markdownText(inlines, looks, calls.image, type, kept) { onLink(it) }
@@ -374,9 +377,8 @@ private fun Words(
                     if (drawn != null && code != "plain") {
                         drawn.layoutInput.text
                             .getStringAnnotations(CODE, 0, drawn.layoutInput.text.length)
-                            .flatMap { drawn.codeBoxes(it.start, it.end) }
-                            .forEach { line ->
-                                val box = Rect(line.left - pad.toPx(), line.top, line.right + pad.toPx(), line.bottom)
+                            .flatMap { drawn.lineBoxes(TextRange(it.start, it.end)) }
+                            .forEach { box ->
                                 val round = CornerRadius(corner.toPx())
                                 if (code == "tonal") {
                                     drawRoundRect(sunken, box.topLeft, box.size, round)
@@ -397,7 +399,7 @@ private fun Words(
                             drawRoundRect(ring, box.topLeft, box.size, CornerRadius(radius), Stroke(width))
                         }
                     }
-                }.then(numbers?.modifier ?: Modifier.spoken(text.text)),
+                }.then(numbers?.modifier ?: Modifier.spoken(text)),
         style = numbers?.style ?: words,
         onTextLayout = { layout = it },
         inlineContent = icons,
@@ -424,8 +426,8 @@ internal fun List<DSMarkdownInline>.spoken(imageLabel: String): String =
 internal data class InlineLooks(
     val strong: FontWeight?,
     val code: SpanStyle,
-    /** What the shape behind code needs at each end, or null where it has none. */
-    val codeRoom: TextUnit?,
+    /** How the space at each end of the shape behind code draws, or null where it has none. */
+    val codeRoom: SpanStyle?,
     val link: TextLinkStyles,
     val muted: SpanStyle,
 )
@@ -434,7 +436,7 @@ internal data class InlineLooks(
 private fun inlineLooks(
     type: DSTypeRole,
     isHeading: Boolean,
-    codeHasShape: Boolean,
+    codeRoom: SpanStyle?,
 ): InlineLooks {
     val link = DSTheme.component("link")
     val colors = DSTheme.colors
@@ -446,7 +448,6 @@ private fun inlineLooks(
     // Without a colour of its own a link is known by its line.
     val underline = if (own == null) link.linkUnderline() else "always"
     val density = LocalDensity.current
-    val pad = with(density) { DSTheme.space.xs.toSp() }
     val rest =
         SpanStyle(
             color = color,
@@ -471,7 +472,7 @@ private fun inlineLooks(
                             type.text.fontSize.toPx()
                     }.em,
             ),
-        codeRoom = pad.takeIf { codeHasShape },
+        codeRoom = codeRoom,
         link = TextLinkStyles(rest, focusedStyle = SpanStyle(background = FOCUSED), pressedStyle = held),
         muted = SpanStyle(color = own ?: inkOnGlass(colors.textMuted, DSMark.word)),
     )
@@ -500,7 +501,7 @@ private fun markdownText(
                 onLink,
                 kept::joined,
             )
-        }.withRoomForCode(looks.codeRoom)
+        }
     }
 }
 
@@ -546,58 +547,50 @@ private fun AnnotatedString.Builder.code(
     if (text.isEmpty()) return
     if (rtl) append(LEFT_TO_RIGHT)
     val start = length
+    looks.codeRoom?.let { withStyle(it) { append(ROOM_BEFORE) } }
     withStyle(looks.code) { append(text) }
+    looks.codeRoom?.let { withStyle(it) { append(ROOM_AFTER) } }
     addStringAnnotation(CODE, "", start, length)
     if (rtl) append(END_OF_DIRECTION)
 }
 
-/**
- * Gives the letters on both sides of code more [room], for the shape behind it. The code's own letters keep theirs, since a system
- * may put half of a letter's room before it. A space takes only what the shape needs: it draws nothing, so the shape may lie on it,
- * and beside the shape it is as wide as any other.
- */
-internal fun AnnotatedString.withRoomForCode(room: TextUnit?): AnnotatedString {
-    val codes = getStringAnnotations(CODE, 0, length)
-    if (codes.isEmpty() || room == null) return this
-    val beside =
-        codes
-            .flatMap { code ->
-                listOf(
-                    (code.start - 1 downTo 0).firstOrNull { text[it] !in DRAWS_NOTHING },
-                    (code.end until length).firstOrNull { text[it] !in DRAWS_NOTHING },
-                )
-            }.filterNotNull()
-            .filter { text[it] != '\n' }
-            .groupingBy { it }
-            .eachCount()
-    return AnnotatedString
-        .Builder(this)
-        .apply {
-            beside.forEach { (at, shapes) -> addStyle(SpanStyle(letterSpacing = room * if (text[at] == ' ') shapes else 2), at, at + 1) }
-        }.toAnnotatedString()
-}
+private fun List<DSMarkdownInline>.haveCode(): Boolean =
+    any { inline ->
+        when (inline) {
+            is DSMarkdownInline.Code -> true
+            is DSMarkdownInline.Emphasis -> inline.children.haveCode()
+            is DSMarkdownInline.Strong -> inline.children.haveCode()
+            is DSMarkdownInline.Link -> inline.children.haveCode()
+            else -> false
+        }
+    }
 
 /**
- * Where the code from [start] to [end] is drawn, line by line. The system counts half the room of a letter to the one after it in the
- * same direction, so the place it names for the code's first letter is that much too early.
+ * Makes the space of [ROOM_BEFORE] and [ROOM_AFTER] `xs` wide. It is a part of the text, so the shape starts on the edge of the text
+ * where the code starts a line. No font says how wide its space is, so it is measured. It is small, to leave the line's height alone.
  */
-private fun TextLayoutResult.codeBoxes(
-    start: Int,
-    end: Int,
-): List<Rect> {
-    val boxes = lineBoxes(TextRange(start, end))
-    val before = start - 1
-    if (boxes.isEmpty() || before < 0 || getLineForOffset(before) != getLineForOffset(start)) return boxes
-    val direction = getBidiRunDirection(start)
-    if (getBidiRunDirection(before) != direction) return boxes
-    val room =
-        layoutInput.text.spanStyles
-            .filter { before in it.start until it.end && it.item.letterSpacing.isSp }
-            .sumOf { with(layoutInput.density) { it.item.letterSpacing.toPx() / 2.0 } }
-            .toFloat()
-    val first = boxes.first()
-    val exact = if (direction == ResolvedTextDirection.Ltr) first.copy(left = first.left + room) else first.copy(right = first.right - room)
-    return listOf(exact) + boxes.drop(1)
+@Composable
+private fun codeRoom(): SpanStyle {
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val font = DSTheme.type.code.text.fontFamily
+    val room = DSTheme.space.xs
+    return remember(measurer, density, font, room) {
+        with(density) {
+            val own =
+                SpanStyle(
+                    fontFamily = font,
+                    fontSize = (room * 2).toSp(),
+                    fontWeight = FontWeight.Normal,
+                    fontStyle = FontStyle.Normal,
+                    letterSpacing = 0.sp,
+                )
+            // Many of them, since a width is counted in whole pixels.
+            val spaces = "$NARROW_SPACE".repeat(MEASURED)
+            val wide = measurer.measure(spaces, TextStyle().merge(own), softWrap = false, density = density).size.width
+            own.copy(textGeometricTransform = TextGeometricTransform(scaleX = room.toPx() * MEASURED / wide.coerceAtLeast(1)))
+        }
+    }
 }
 
 private const val CODE = "code"
@@ -605,7 +598,7 @@ private const val LINK = "link"
 private const val PICTURE = "picture"
 private const val LEFT_TO_RIGHT = '\u2066'
 private const val END_OF_DIRECTION = '\u2069'
-private const val DRAWS_NOTHING = "\u2060\u2066\u2067\u2068\u2069"
+private const val MEASURED = 100
 
 /** See-through, and unlike any colour of a style. */
 private val FOCUSED = Color(red = 1, green = 2, blue = 3, alpha = 0)

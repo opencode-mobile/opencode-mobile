@@ -35,7 +35,8 @@ private class WrittenWords(
 
 private fun ClipEntry.written(): ClipEntry {
     val words = clipData.takeIf { it.itemCount == 1 }?.getItemAt(0)?.text ?: return this
-    val marks = marksIn(words)
+    // What is selected may start or end inside the room of code, and then has only the space of it.
+    val marks = marksIn(words) + listOf(0, words.lastIndex).filter { words.getOrNull(it) == NARROW_SPACE }
     if (marks.isEmpty()) return this
     val clean = SpannableStringBuilder(words)
     marks.sortedDescending().forEach { clean.delete(it, it + 1) }

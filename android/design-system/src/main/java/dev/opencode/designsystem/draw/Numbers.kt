@@ -30,6 +30,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
@@ -81,6 +82,14 @@ internal enum class NumberKeep { whole, digits, none }
 
 /** No break is taken on either side of it, not even beside a space, and it draws nothing. */
 internal const val JOINER = '\u2060'
+
+internal const val NARROW_SPACE = '\u202F'
+
+/** The room inside the shape behind code. The [JOINER] tells it from a space that was written, and keeps it with the code. */
+internal const val ROOM_BEFORE = "$NARROW_SPACE$JOINER"
+internal const val ROOM_AFTER = "$JOINER$NARROW_SPACE"
+
+private val room by lazy { Regex("$ROOM_BEFORE|$ROOM_AFTER") }
 
 /** [text] where every number is held together as far as [keep] says, which is asked with the whole number. */
 internal fun joined(
@@ -156,7 +165,7 @@ internal fun marksIn(text: CharSequence): Set<Int> {
                 END_APART -> open.removeLastOrNull() ?: false
                 else -> false
             }
-        }.toSet()
+        }.toSet() + room.findAll(text).flatMap { it.range }
 }
 
 private const val OTHER_PARTS = "\u2066\u2067"
@@ -289,7 +298,7 @@ internal fun rememberNumbers(
             if (numbersInJoined(text.text).isEmpty()) return@remember null
             NumberSizer(text.withLinkStyles(), measured, kept, placeholders, density, direction, measurer)
         } ?: return null
-    return NumberText(scaled, sizer, Modifier.spoken(text.text) then NumberElement(sizer, style.color, written)) {
+    return NumberText(scaled, sizer, Modifier.spoken(text) then NumberElement(sizer, style.color, written)) {
         sizer.at(it).size /
             sizer.own
     }
@@ -299,6 +308,27 @@ internal fun rememberNumbers(
 internal fun Modifier.spoken(words: String): Modifier {
     val written = words.withoutMarks()
     return if (written == words) this else semantics { text = AnnotatedString(written) }
+}
+
+/** The same for words with links, which stay links for it. */
+internal fun Modifier.spoken(words: AnnotatedString): Modifier {
+    val marks = marksIn(words.text)
+    if (marks.isEmpty()) return this
+    val before = IntArray(words.length + 1)
+    words.text.indices.forEach { before[it + 1] = before[it] + if (it in marks) 1 else 0 }
+    val written =
+        buildAnnotatedString {
+            append(words.text.withoutMarks())
+            words.getLinkAnnotations(0, words.length).forEach { link ->
+                val start = link.start - before[link.start]
+                val end = link.end - before[link.end]
+                when (val item = link.item) {
+                    is LinkAnnotation.Clickable -> addLink(item, start, end)
+                    is LinkAnnotation.Url -> addLink(item, start, end)
+                }
+            }
+        }
+    return semantics { text = written }
 }
 
 /** With a line height that follows the size of the letters, which is as high at their own size. */
@@ -332,6 +362,8 @@ private class NumberSizer(
     /** The size at 100% text. */
     private val least = style.fontSize.value * density.density
 
+    private val marks = marksIn(text.text)
+
     private val numbers =
         numbersInJoined(text.text).map { place ->
             NumberWidths(
@@ -346,7 +378,12 @@ private class NumberSizer(
         part: IntRange,
         size: Float,
     ): Float {
-        val words = text.subSequence(part.first, part.last + 1)
+        // With the room at the ends of code, which stays on the line with it.
+        var start = part.first
+        var end = part.last + 1
+        while (start - 1 in marks) start--
+        while (end in marks) end++
+        val words = text.subSequence(start, end)
         return measurer
             .measure(
                 words,
