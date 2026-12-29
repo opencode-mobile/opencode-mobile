@@ -55,6 +55,8 @@ enum DSGlassWash: CaseIterable, Comparable {
     case none
     /// A neutral fill.
     case plain
+    /// A neutral fill with a pointer over it.
+    case plainHovered
     /// What is selected or pressed.
     case most
 
@@ -62,7 +64,17 @@ enum DSGlassWash: CaseIterable, Comparable {
         switch self {
         case .none: 0
         case .plain: 0.06
+        case .plainHovered: 0.09
         case .most: 0.12
+        }
+    }
+
+    /// The same with a pointer over it, half way to a press.
+    var hovered: DSGlassWash {
+        switch self {
+        case .none: .plain
+        case .plain, .plainHovered: .plainHovered
+        case .most: .most
         }
     }
 
@@ -117,7 +129,9 @@ extension View {
     func dsOnGlass(_ isOn: Bool) -> some View { transformEnvironment(\.dsTheme) { if isOn { $0 = $0.onGlass } } }
 
     /// Everything inside stands in `box`, which draws itself elsewhere, such as behind a bar.
-    func dsStands(in box: DSBox, isPressed: Bool = false) -> some View { transformEnvironment(\.dsTheme) { $0 = $0.inside(box, isPressed: isPressed) } }
+    func dsStands(in box: DSBox, isPressed: Bool = false, isHovered: Bool = false) -> some View {
+        transformEnvironment(\.dsTheme) { $0 = $0.inside(box, isPressed: isPressed, isHovered: isHovered) }
+    }
 
     /// Glass shapes `gap` apart are drawn together. A container's spacing above their gap would join them at rest.
     @ViewBuilder func dsGlassGroup(gap: CGFloat) -> some View {
@@ -192,12 +206,12 @@ extension DSTheme {
 
     /// The same theme for what stands in `box`. A wash there is not drawn a second time, and what has a fill of its own is
     /// no glass any more.
-    func inside(_ box: DSBox, isPressed: Bool = false) -> DSTheme {
+    func inside(_ box: DSBox, isPressed: Bool = false, isHovered: Bool = false) -> DSTheme {
         if ink != nil, let background = box.fill.background, background != .clear { return offInk }
         guard box.isGlass || isOnGlass else { return self }
         let glass = onGlass, background = box.isGlass ? nil : box.fill.background, kind = glass.washKind(background)
         if !box.isGlass, box.ground != nil || background != nil && kind == nil { return offGlass }
-        let wash = isPressed ? .most : max(glass.wash ?? .none, kind ?? .none)
+        let still = max(glass.wash ?? .none, kind ?? .none), wash = isPressed ? .most : isHovered ? still.hovered : still
         return wash == glass.wash ? glass : glass.onGlass(over: wash)
     }
 

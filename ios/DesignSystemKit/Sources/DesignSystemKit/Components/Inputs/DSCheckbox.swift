@@ -8,6 +8,8 @@ public struct DSCheckbox: View {
 
     @Binding private var value: Value
     private let label: String
+    /// Counts what the person changed.
+    @State private var changes = 0
     @Environment(\.dsTheme) private var theme
     @DSIconScale private var scale
 
@@ -22,12 +24,19 @@ public struct DSCheckbox: View {
     }
 
     public var body: some View {
-        Button { value = value == .checked ? .unchecked : .checked } label: { EmptyView() }
+        Button { change(to: value == .checked ? .unchecked : .checked) } label: { EmptyView() }
             .buttonStyle(DSControlStyle { phase in
                 DSChoiceRow(label: label) { box(phase) }
             })
             // The system says the state, "mixed" included, in the user's language.
             .accessibilityRepresentation { Toggle(sources: spokenParts, isOn: \.self) { Text(label) } }
+            .dsHaptic(.changed, changes)
+    }
+
+    private func change(to new: Value) {
+        guard new != value else { return }
+        value = new
+        changes += 1
     }
 
     /// Parts that differ read as mixed.
@@ -37,7 +46,7 @@ public struct DSCheckbox: View {
         case .checked: [true]
         case .indeterminate: [true, false]
         }
-        return parts.map { part in Binding { part } set: { value = $0 ? .checked : .unchecked } }
+        return parts.map { part in Binding { part } set: { change(to: $0 ? .checked : .unchecked) } }
     }
 
     private func box(_ phase: DSControlPhase) -> some View {

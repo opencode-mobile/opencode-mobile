@@ -250,6 +250,8 @@ private struct DSRangeMonth: View {
     @State private var isChoosing = false
     @State private var hasAccessFocus = false
     @FocusState private var hasFocus: Bool
+    /// Counts what the person changed.
+    @State private var changes = 0
     @Environment(\.dsTheme) private var theme
     @Environment(\.layoutDirection) private var layoutDirection
 
@@ -337,6 +339,7 @@ private struct DSRangeMonth: View {
             style: theme.type.body, choose: choose
         )
         .dsKeyStop($hasFocus, action: press)
+        .dsHaptic(.changed, changes)
     }
 
     /// Where the keyboard comes in: on the chosen day, today, or the first day of the month that can be chosen.
@@ -346,7 +349,9 @@ private struct DSRangeMonth: View {
 
     private func choose(_ day: DSDay) {
         guard limits.allows(day) else { return }
-        (value, end) = DSDayRange.tapping(day, value: value, end: end)
+        let old = (value, end), new = DSDayRange.tapping(day, value: value, end: end)
+        (value, end) = new
+        if old != new { changes += 1 }
         cursor = day
     }
 

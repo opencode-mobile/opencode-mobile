@@ -10,6 +10,8 @@ public struct DSSegmentedControl<Value: Hashable>: View {
     private let width: Width
     private let content: SegmentContent
     private let label: String
+    /// Counts what the person changed.
+    @State private var changes = 0
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsPreviewState) private var previewState
     @DSTextScale private var lineHeight
@@ -44,6 +46,13 @@ public struct DSSegmentedControl<Value: Hashable>: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(label)
+        .dsHaptic(.changed, changes)
+    }
+
+    private func change(to new: Value) {
+        guard new != selection else { return }
+        selection = new
+        changes += 1
     }
 
     private func track(_ look: DSSegmentLook, @ViewBuilder _ segments: () -> some View) -> some View {
@@ -61,7 +70,7 @@ public struct DSSegmentedControl<Value: Hashable>: View {
     private func button(_ segment: DSInputOption<Value>, at index: Int, _ look: DSSegmentLook) -> some View {
         let isSelected = segment.value == selection
         let position = DSSegmentPosition(isFirst: index == 0, isLast: index == segments.count - 1)
-        return Button { selection = segment.value } label: { EmptyView() }
+        return Button { change(to: segment.value) } label: { EmptyView() }
             .buttonStyle(DSControlStyle { phase in
                 DSSegment(option: segment, content: content, isSelected: isSelected, position: position, look: look, phase: phase)
             })

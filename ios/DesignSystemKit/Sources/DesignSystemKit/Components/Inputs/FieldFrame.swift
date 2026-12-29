@@ -104,6 +104,8 @@ struct DSFieldStatus {
     var isError = false
     var isReadOnly = false
     var isPressed = false
+    /// A field that opens something is a button. One for text does not answer a pointer.
+    var isButton = false
     /// Its content fades by itself, since something in it does not.
     var fadesApart = false
 }
@@ -150,7 +152,7 @@ private struct DSFieldFrame: ViewModifier {
         content
             .padding(.horizontal, look.padX)
             .frame(maxWidth: .infinity, minHeight: look.height)
-            .modifier(DSBoxModifier(box: row.box(theme.fill(.ghost), radius: look.radius), isPressed: status.isPressed))
+            .modifier(DSBoxModifier(box: row.box(theme.fill(.ghost), radius: look.radius), isPressed: status.isPressed, hovers: status.isButton))
             .environment(\.dsTheme, theme)
             .preference(key: DSFieldRowStatus.self, value: DSFieldRowStatus.Value(isActive: status.isActive, isError: status.isError, isActiveError: status.isActive && status.isError))
     }
@@ -160,7 +162,7 @@ private struct DSFieldFrame: ViewModifier {
             .padding(.horizontal, look.padX)
             .frame(maxWidth: .infinity, minHeight: look.height)
             .overlay { DSFieldEdge(look: look, status: status).opacity(strength) }
-            .modifier(DSBoxModifier(box: DSBox(fill, radius: look.radius).solid(in: outside), isPressed: status.isPressed))
+            .modifier(DSBoxModifier(box: DSBox(fill, radius: look.radius).solid(in: outside), isPressed: status.isPressed, hovers: status.isButton))
             .environment(\.dsTheme, theme)
             .overlay {
                 // `focus` can match the inverse fill, so this field has the ring outside itself instead of a line.

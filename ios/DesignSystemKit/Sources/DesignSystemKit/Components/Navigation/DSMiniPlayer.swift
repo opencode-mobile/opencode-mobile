@@ -105,7 +105,6 @@ public struct DSMiniPlayer: View {
             .modifier(DSBoxModifier(box: box, isPressed: isPressed))
             .dsFocusRing(radius: box.radius, isFocused: isFocused)
             .dsDimsWhenDisabled(!box.isGlass)
-            .animation(theme.motion.animation(.quick), value: isPressed)
         }
         .accessibilityElement(children: .contain)
         .layoutValue(key: DSStripMargin.self, value: style.space("inset"))

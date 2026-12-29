@@ -51,7 +51,7 @@ public struct DSPullToRefresh<Content: View>: View {
             }
         }
         .background { DSPullReader(isOn: !isRefreshing, onPull: pulled, onRelease: released).accessibilityHidden(true) }
-        .sensoryFeedback(.impact(weight: .light), trigger: isArmed) { !$0 && $1 }
+        .dsHaptic(.armed, isArmed) { !$0 && $1 }
         .accessibilityElement(children: .contain)
         .accessibilityAction(named: refreshLabel) { start() }
     }

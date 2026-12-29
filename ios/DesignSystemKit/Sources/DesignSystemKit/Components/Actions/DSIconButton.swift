@@ -286,6 +286,6 @@ private struct DSLabelledShape<Words: View, Shape: View>: View {
         .dsDimsWhenDisabled()
         .dsTouchTarget()
         .focusEffectDisabled()
-        .animation(theme.motion.animation(.quick), value: isPressed)
+        .dsAnimates(.quick, value: isPressed)
     }
 }

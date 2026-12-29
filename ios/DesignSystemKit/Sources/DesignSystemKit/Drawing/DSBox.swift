@@ -89,7 +89,7 @@ extension DSBox {
 
 public extension View {
     /// Draws the container behind and around this view. Pressable components use `.buttonStyle(.dsPressable(box))` instead.
-    func dsBox(_ box: DSBox) -> some View { modifier(DSBoxModifier(box: box, isPressed: false)) }
+    func dsBox(_ box: DSBox) -> some View { modifier(DSBoxModifier(box: box, isPressed: false, hovers: false)) }
 
     /// Draws the spec's shadow of `shape` behind this view.
     func dsShadow(_ elevation: DSElevation, _ shape: some Shape) -> some View {
@@ -123,7 +123,12 @@ struct DSBoxModifier: ViewModifier {
     var scales = true
     /// It lies over the box's own line, and is part of its glass, which would cover it.
     var mark: DSCornerMark?
+    /// Whether it answers a pointer that rests over it.
+    var hovers = true
+    @State private var isUnderPointer = false
+    @DSPointer private var pointer
     @Environment(\.dsTheme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
     @Environment(\.layoutDirection) private var layoutDirection
     @Environment(\.dsOver) private var over
 
@@ -131,6 +136,7 @@ struct DSBoxModifier: ViewModifier {
         let shape = DSBoxShape(radius: box.radius, squareEdges: box.squareEdges, corners: box.corners)
         let box = theme.settled(over.map { box.over($0, in: theme) } ?? box), rest = theme.inside(box)
         let elevation = theme.isWash(box.fill.background) ? .none : box.elevation
+        let isHovered = isUnderPointer && hovers && pointer.canRest && rest.isOnGlass && !isPressed
         let sinks = isPressed && theme.state.press == .sink && !theme.pressIsOnlyTint && !elevation.isNone
         content
             .underline(box.fill.isUnderlined)
@@ -138,14 +144,15 @@ struct DSBoxModifier: ViewModifier {
             .environment(\.dsContentColor, box.fill.content)
             .environment(\.dsGlyphSide, nil)
             .environment(\.dsGlyphInk, nil)
-            .dsStands(in: box, isPressed: isPressed)
+            .dsStands(in: box, isPressed: isPressed, isHovered: isHovered)
             .environment(\.dsOver, nil)
             .background {
                 ZStack {
                     if let ground = box.ground { shape.fill(ground) }
                     if let background = box.fill.background { shape.fill(background) }
                     // On glass a press is a wash.
-                    shape.fill(rest.isOnGlass ? theme.colors.text : box.fill.content).opacity(isPressed && !sinks ? rest.pressStrength : 0)
+                    shape.fill(rest.isOnGlass ? theme.colors.text : box.fill.content)
+                        .modifier(DSTintStrength(strength: isPressed && !sinks ? rest.pressStrength : isHovered ? rest.hoverStrength : 0, limit: rest.pressStrength))
                 }
                 .padding(box.fillInset)
                 .allowsHitTesting(box.takesTaps)
@@ -162,9 +169,13 @@ struct DSBoxModifier: ViewModifier {
             .dsBadge(mark)
             // Outside the clip, which would cut off its rim.
             .dsGlass(box.glass, fill: box.glassFill, in: shape)
+            .animation(DSPressMotion.move(theme.motion, reducesMotion: reducesMotion), value: isHovered)
+            .dsAnimatesTint(isPressed)
             .dsShadow(sinks ? .none : elevation, shape)
             .offset(x: sinks ? layoutDirection == .rightToLeft ? -elevation.x : elevation.x : 0, y: sinks ? elevation.y : 0)
             .scaleEffect(isPressed && scales ? theme.pressScale : 1)
+            .dsAnimates(.quick, value: isPressed)
+            .dsAnswersPointer(hovers, in: shape, highlights: !rest.isOnGlass, isUnder: $isUnderPointer)
     }
 }
 
@@ -197,6 +208,8 @@ extension DSTheme {
     var flatPressOverlay: Double { state.press == .sink ? 0.12 : state.pressedOverlay }
     /// The same for what stands on glass too, where it is a wash whatever the style says.
     var pressStrength: Double { wash?.adding(.most) ?? flatPressOverlay }
+    /// How strong the wash under a pointer is on glass: half way from the one that is there to that of a press.
+    var hoverStrength: Double { wash.map { $0.adding($0.hovered) } ?? 0 }
     /// The size of something pressed.
     var pressScale: CGFloat { state.press == .scale && !pressIsOnlyTint ? motion.pressScale : 1 }
 }

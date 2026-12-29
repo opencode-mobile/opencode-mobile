@@ -117,7 +117,7 @@ private struct DSContextMenuPresenter: ViewModifier {
                 holds += 1
                 open()
             } onSecondaryClick: { open() })
-            .sensoryFeedback(.impact(weight: .medium), trigger: holds)
+            .dsHaptic(.held, holds)
             .dsKeyboardFocus { hasFocus = $0 }
             .dsKeys([DSKey(.dsF10, modifiers: .shift, action: open), DSKey(.dsMenu, action: open)], isOn: hasFocus)
             .accessibilityHint(hint)

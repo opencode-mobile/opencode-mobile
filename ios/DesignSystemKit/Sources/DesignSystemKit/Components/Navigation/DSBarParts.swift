@@ -196,7 +196,6 @@ private struct DSInsetPressableBody<Label: View>: View {
             .dsDimsWhenDisabled()
             .dsTouchTarget()
             .focusEffectDisabled()
-            .animation(theme.motion.animation(.quick), value: isPressed)
     }
 }
 

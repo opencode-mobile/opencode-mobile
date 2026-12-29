@@ -75,10 +75,9 @@ public struct DSCard<Media: View, Content: View, Actions: View>: View {
         .frame(maxWidth: .infinity, maxHeight: carouselItem == .equal ? .infinity : nil, alignment: .topLeading)
         .background { if let action { hitArea(action) } }
         .environment(\.dsCardGround, box.fill.background)
-        .modifier(DSBoxModifier(box: box, isPressed: isPressed || previewState == .pressed))
+        .modifier(DSBoxModifier(box: box, isPressed: isPressed || previewState == .pressed, hovers: action != nil))
         .dsFocusRing(radius: box.radius, isFocused: isFocused)
         .dsDimsWhenDisabled()
-        .animation(theme.motion.animation(.quick), value: isPressed)
         .accessibilityElement(children: .contain)
         .modifier(DSOutset(distance: style.space("outset")))
     }

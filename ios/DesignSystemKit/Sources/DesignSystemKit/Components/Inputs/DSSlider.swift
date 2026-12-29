@@ -12,6 +12,8 @@ public struct DSSlider: View {
     @State private var width: CGFloat = 0
     @State private var isDragging = false
     @FocusState private var isFocused: Bool
+    /// Counts what the person changed.
+    @State private var changes = 0
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsPreviewState) private var previewState
     @Environment(\.isEnabled) private var isEnabled
@@ -51,9 +53,10 @@ public struct DSSlider: View {
             .accessibilityRepresentation {
                 // An empty range has no step, and the system slider stops the app without one.
                 if range.lowerBound < range.upperBound {
-                    Slider(value: $value, in: range, step: (range.upperBound - range.lowerBound) / moves) { Text(label) }
+                    Slider(value: Binding { value } set: { change(to: $0) }, in: range, step: (range.upperBound - range.lowerBound) / moves) { Text(label) }
                 }
             }
+            .dsHaptic(.changed, changes)
     }
 
     /// How many arrow key presses or VoiceOver swipes cross the range.
@@ -62,7 +65,14 @@ public struct DSSlider: View {
     private var fraction: Double { DSSliderScale.fraction(of: value, in: range) }
 
     private func set(_ fraction: Double) {
-        value = DSSliderScale.value(at: fraction, in: range, steps: kind == .stepped ? steps : nil)
+        change(to: DSSliderScale.value(at: fraction, in: range, steps: kind == .stepped ? steps : nil))
+    }
+
+    /// Only steps are felt.
+    private func change(to new: Double) {
+        guard new != value else { return }
+        value = new
+        if kind == .stepped { changes += 1 }
     }
 
     private func move(by direction: Double) {

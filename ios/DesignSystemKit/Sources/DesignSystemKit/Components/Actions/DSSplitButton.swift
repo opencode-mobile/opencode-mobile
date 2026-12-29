@@ -67,8 +67,7 @@ public struct DSSplitButton: View {
             .accessibilityLabel(menuLabel)
         }
         .fixedSize(horizontal: false, vertical: true)
-        .modifier(DSBoxModifier(box: box, isPressed: isPressed))
-        .animation(theme.motion.animation(.quick), value: isPressed)
+        .modifier(DSBoxModifier(box: box, isPressed: isPressed, hovers: false))
         .dsDimsWhenDisabled()
         .accessibilityElement(children: .contain)
     }
@@ -119,13 +118,22 @@ private struct DSHalfBody<Label: View>: View {
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsContentColor) private var contentColor
     @Environment(\.isFocused) private var isFocused
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
+    @State private var isUnderPointer = false
+    @DSPointer private var pointer
 
     var body: some View {
+        let shape = DSBoxShape(radius: radius, squareEdges: squareEdges), isHovered = isUnderPointer && pointer.canRest && !isPressed
         label
             .background {
-                DSBoxShape(radius: radius, squareEdges: squareEdges)
-                    .fill((contentColor ?? theme.colors.text).opacity(isPressed ? theme.wash?.adding(.most) ?? theme.state.pressedOverlay : 0))
+                let press = theme.wash?.adding(.most) ?? theme.state.pressedOverlay
+                shape
+                    .fill(contentColor ?? theme.colors.text)
+                    .modifier(DSTintStrength(strength: isPressed ? press : isHovered ? theme.hoverStrength : 0, limit: press))
+                    .animation(DSPressMotion.move(theme.motion, reducesMotion: reducesMotion), value: isHovered)
+                    .dsAnimatesTint(isPressed)
             }
+            .dsAnswersPointer(true, in: shape, highlights: !theme.isOnGlass, isUnder: $isUnderPointer)
             .dsFocusRing(radius: radius, squareEdges: squareEdges, isFocused: isFocused)
             .dsTouchTarget()
             .focusEffectDisabled()

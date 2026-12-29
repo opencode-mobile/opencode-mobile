@@ -8,6 +8,8 @@ public struct DSRadioGroup<Value: Hashable>: View {
     @Binding private var selection: Value?
     private let axis: Axis
     private let label: String
+    /// Counts what the person changed.
+    @State private var changes = 0
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsPreviewState) private var previewState
 
@@ -28,12 +30,19 @@ public struct DSRadioGroup<Value: Hashable>: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(label)
+        .dsHaptic(.changed, changes)
+    }
+
+    private func change(to new: Value) {
+        guard new != selection else { return }
+        selection = new
+        changes += 1
     }
 
     private var buttons: some View {
         ForEach(options) { option in
             let isSelected = option.value == selection
-            Button { selection = option.value } label: { EmptyView() }
+            Button { change(to: option.value) } label: { EmptyView() }
                 .buttonStyle(DSControlStyle { phase in
                     DSChoiceRow(label: option.label) { DSRadioRing(isSelected: isSelected, phase: phase) }
                 })

@@ -5,6 +5,8 @@ public struct DSStepper: View {
     @Binding private var value: Int
     private let range: ClosedRange<Int>
     private let label: String
+    /// Counts what the person changed.
+    @State private var changes = 0
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsPreviewState) private var previewState
 
@@ -44,6 +46,7 @@ public struct DSStepper: View {
             @unknown default: break
             }
         }
+        .dsHaptic(.changed, changes)
     }
 
     private func side(_ color: Color?, _ width: CGFloat) -> some View {
@@ -58,5 +61,10 @@ public struct DSStepper: View {
         .disabled(!range.contains(value + step))
     }
 
-    private func change(by step: Int) { value = min(range.upperBound, max(range.lowerBound, value + step)) }
+    private func change(by step: Int) {
+        let new = min(range.upperBound, max(range.lowerBound, value + step))
+        guard new != value else { return }
+        value = new
+        changes += 1
+    }
 }

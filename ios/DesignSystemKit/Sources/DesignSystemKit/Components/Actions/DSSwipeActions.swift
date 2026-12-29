@@ -110,6 +110,7 @@ public struct DSSwipeActions<Row: View>: View {
         #if os(iOS)
             .background { DSFocusAnchor(box: anchor).accessibilityHidden(true) }
         #endif
+        .dsHaptic(.armed, drag != nil && isPastFull(x)) { !$0 && $1 }
         .modifier(DSSwipeGesture(onMove: move, onEnd: release, onCancel: { settle(at: revealed) }))
         .modifier(DSSwipeCloser(isOpen: revealed != nil && previewState != .committed && !staysOpen, isFocused: focused != nil) { reveal(nil) })
         .dsKeys([DSKey(.escape) { close(returnsFocus: true) }], isOn: revealed != nil && focused != nil)

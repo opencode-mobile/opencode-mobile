@@ -286,7 +286,6 @@ private struct DSPickerWheel<Value: Hashable>: View {
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { line = $0 }
             }
             .dsReadsWindowHeight { window = $0 }
-            .sensoryFeedback(.selection, trigger: selection)
             // The new one is another control, so it has to be given the focus.
             .onChange(of: rows) { if isFocused { Task { isFocused = true } } }
     }
@@ -302,6 +301,10 @@ private struct DSPickerWheelForm<Value: Hashable>: View {
     @FocusState.Binding var isFocused: Bool
     /// The option in the middle, while the wheel turns too.
     @State private var middle: Int?
+    /// Where the code has put the wheel, which nobody turned there.
+    @State private var placed: Int?
+    /// Counts the options that passed under the finger, or that were chosen in another way.
+    @State private var steps = 0
     @State private var typed = ""
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsPreviewState) private var previewState
@@ -310,7 +313,10 @@ private struct DSPickerWheelForm<Value: Hashable>: View {
 
     var body: some View {
         let style = theme.component("picker"), mark = style.option("selection", as: DSPickerSelection.self)
-        if let rows { wheel(rows, mark, style) } else { standing(mark, style) }
+        Group {
+            if let rows { wheel(rows, mark, style) } else { standing(mark, style) }
+        }
+        .dsHaptic(.changed, steps)
     }
 
     /// All options under each other, where there is no room to turn. The keys are those of the wheel.
@@ -318,7 +324,7 @@ private struct DSPickerWheelForm<Value: Hashable>: View {
         VStack(spacing: 0) {
             ForEach(options.indices, id: \.self) { index in
                 let isChosen = index == chosen
-                Button { selection = options[index].value } label: {
+                Button { choose(index) } label: {
                     label(index, isChosen: isChosen, mark, style).frame(minHeight: height)
                         .overlay { if isChosen, mark == .outline { outline(style) } }
                 }
@@ -363,10 +369,14 @@ private struct DSPickerWheelForm<Value: Hashable>: View {
         }
         .background { band(mark, style).frame(height: height).dsFocusMark(.heart) }
         .dsDimsWhenDisabled()
-        .onAppear { if middle == nil { middle = chosen } }
+        .onAppear { if middle == nil { put(at: chosen) } }
         .onChange(of: selection) { if middle != chosen { turn(to: chosen, isAtOnce: isFocused) } }
         // It moved because its rows have another height.
-        .onChange(of: height) { Task { middle = chosen } }
+        .onChange(of: height) { Task { put(at: chosen) } }
+        .onChange(of: middle) {
+            if middle != placed { steps += 1 }
+            placed = nil
+        }
         .task(id: middle) {
             do { try await Task.sleep(for: .milliseconds(150)) } catch { return } // Still turning.
             settle()
@@ -416,7 +426,7 @@ private struct DSPickerWheelForm<Value: Hashable>: View {
     private func band(_ mark: DSPickerSelection, _ style: DSComponentStyle) -> some View {
         let shape = dsShape(style.radius("radius"))
         return Color.clear
-            .modifier(DSBoxModifier(box: DSBox(bandFill(mark), radius: style.radius("radius")), isPressed: previewState == .pressed, scales: false))
+            .modifier(DSBoxModifier(box: DSBox(bandFill(mark), radius: style.radius("radius")), isPressed: previewState == .pressed, scales: false, hovers: false))
             .overlay { if mark == .outline { outline(style) } }
             .overlay { if isFocused || previewState == .focused { shape.strokeBorder(theme.colors.focus, lineWidth: theme.state.focusWidth) } }
             .accessibilityHidden(true)
@@ -426,11 +436,19 @@ private struct DSPickerWheelForm<Value: Hashable>: View {
 
     /// The wheel turns for a finger. A key puts it in place.
     private func turn(to index: Int, isAtOnce: Bool = false) {
-        withAnimation(reducesMotion || isAtOnce ? nil : theme.motion.animation(.standard)) { middle = index }
+        withAnimation(reducesMotion || isAtOnce ? nil : theme.motion.animation(.standard)) { put(at: index) }
+    }
+
+    private func put(at index: Int) {
+        guard middle != index else { return }
+        placed = index
+        middle = index
     }
 
     private func choose(_ index: Int, isAtOnce: Bool = false) {
         guard options.indices.contains(index) else { return }
+        // One that the wheel was turned to has been felt already.
+        if index != chosen, rows == nil || index != middle { steps += 1 }
         selection = options[index].value
         // The caller can hold on to another choice.
         turn(to: selection == options[index].value ? index : chosen, isAtOnce: isAtOnce)

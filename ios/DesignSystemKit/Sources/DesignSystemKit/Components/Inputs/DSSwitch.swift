@@ -4,6 +4,8 @@ import SwiftUI
 public struct DSSwitch: View {
     @Binding private var isOn: Bool
     private let label: String
+    /// Counts what the person changed.
+    @State private var changes = 0
     @Environment(\.dsTheme) private var theme
 
     public init(isOn: Binding<Bool>, accessibilityLabel: String) {
@@ -13,12 +15,19 @@ public struct DSSwitch: View {
 
     public var body: some View {
         let style = theme.component("switch")
-        Button { isOn.toggle() } label: { EmptyView() }
+        Button { change(to: !isOn) } label: { EmptyView() }
             .buttonStyle(DSControlStyle { phase in
                 DSRendered(renderer: style.renderer, configuration: configuration(style, phase)) { DefaultSwitch(configuration: $0) }
                     .dsAnimates(.standard, value: isOn)
             })
-            .accessibilityRepresentation { Toggle(isOn: $isOn) { Text(label) } }
+            .accessibilityRepresentation { Toggle(isOn: Binding { isOn } set: { change(to: $0) }) { Text(label) } }
+            .dsHaptic(.changed, changes)
+    }
+
+    private func change(to new: Bool) {
+        guard new != isOn else { return }
+        isOn = new
+        changes += 1
     }
 
     private enum ThumbColor: String, CaseIterable { case content, inverse }

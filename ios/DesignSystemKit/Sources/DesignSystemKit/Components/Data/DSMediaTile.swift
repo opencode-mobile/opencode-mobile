@@ -126,8 +126,9 @@ private struct DSMediaTileBody<Words: View>: View {
     var body: some View {
         VStack(spacing: gap ?? 0) {
             picture.overlay {
-                dsShape(corner).fill(theme.colors.text).opacity(isPressed ? theme.flatPressOverlay : 0).allowsHitTesting(false)
+                dsShape(corner).fill(theme.colors.text).modifier(DSTintStrength(strength: isPressed ? theme.flatPressOverlay : 0, limit: theme.flatPressOverlay)).dsAnimatesTint(isPressed).allowsHitTesting(false)
             }
+            .dsHighlights(dsShape(corner), isOn: true)
             .dsBadge(badge, spot)
             words
         }
@@ -139,6 +140,6 @@ private struct DSMediaTileBody<Words: View>: View {
         .dsDimsWhenDisabled()
         .dsTouchTarget()
         .focusEffectDisabled()
-        .animation(theme.motion.animation(.quick), value: isPressed)
+        .dsAnimates(.quick, value: isPressed)
     }
 }

@@ -57,6 +57,7 @@ public struct DSCodeInput: View {
             .accessibilityHidden(true)
             .overlay { field(style.text("text")) }
             .dsDimsWhenDisabled()
+            .dsHaptic(.rejected, isWrong) { !$0 && $1 }
             .onChange(of: isWrong, initial: true) { wrongValue = isWrong ? digits : nil }
     }
 

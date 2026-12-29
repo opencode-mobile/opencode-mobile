@@ -121,7 +121,7 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
                 .accessibilityAddTraits(isSelected ? .isSelected : [])
         } else {
             row(style, chrome)
-                .modifier(DSRowChromeModifier(chrome: chrome, isPressed: false))
+                .modifier(DSRowChromeModifier(chrome: chrome, isPressed: false, hovers: false))
                 .dsDimsWhenDisabled()
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(isSelected ? .isSelected : [])
@@ -312,7 +312,7 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
                 .accessibilityAddTraits(isSelected ? .isSelected : [])
                 .accessibilityHidden(!controlIsSeparate)
         } else {
-            Color.clear.modifier(DSRowChromeModifier(chrome: chrome, isPressed: false))
+            Color.clear.modifier(DSRowChromeModifier(chrome: chrome, isPressed: false, hovers: false))
         }
     }
 }
@@ -347,6 +347,7 @@ struct DSRowChrome {
 private struct DSRowChromeModifier: ViewModifier {
     let chrome: DSRowChrome
     let isPressed: Bool
+    var hovers = true
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsGroupHasEdges) private var groupHasEdges
 
@@ -355,11 +356,11 @@ private struct DSRowChromeModifier: ViewModifier {
             // The box has the corners itself, so they cut only the fill and never the content.
             content
                 .overlay { marker.mask { corners }.allowsHitTesting(false) }
-                .modifier(DSBoxModifier(box: DSBox(chrome.fill, radius: chrome.radius), isPressed: isPressed))
+                .modifier(DSBoxModifier(box: DSBox(chrome.fill, radius: chrome.radius), isPressed: isPressed, hovers: hovers))
         } else {
             content
                 .overlay { marker.allowsHitTesting(false) }
-                .modifier(DSBoxModifier(box: DSBox(chrome.fill, radius: 0), isPressed: isPressed))
+                .modifier(DSBoxModifier(box: DSBox(chrome.fill, radius: 0), isPressed: isPressed, hovers: hovers))
                 .mask { corners }
         }
     }
@@ -412,7 +413,6 @@ private struct DSRowButtonBody<Label: View>: View {
             .dsDimsWhenDisabled()
             .contentShape(Rectangle())
             .focusEffectDisabled()
-            .animation(theme.motion.animation(.quick), value: isPressed)
     }
 }
 

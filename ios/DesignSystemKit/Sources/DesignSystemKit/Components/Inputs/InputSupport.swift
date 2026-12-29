@@ -62,7 +62,6 @@ private struct DSControlBody<Drawing: View>: View {
             .dsDimsWhenDisabled()
             .dsTouchTarget()
             .focusEffectDisabled()
-            .dsAnimates(.quick, value: isPressed)
     }
 }
 

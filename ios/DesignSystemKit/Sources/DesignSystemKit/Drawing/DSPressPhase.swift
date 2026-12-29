@@ -10,7 +10,6 @@ struct DSPressPhase<Content: View>: View {
     var showsPreview = true
     @ViewBuilder let content: (_ isPressed: Bool) -> Content
     @State private var start: ContinuousClock.Instant?
-    @Environment(\.dsTheme) private var theme
     @Environment(\.dsPreviewState) private var previewState
 
     var body: some View {
@@ -18,14 +17,105 @@ struct DSPressPhase<Content: View>: View {
             .onChange(of: isPressed) { if isPressed { start = .now } }
             .task(id: isPressed) {
                 guard !isPressed, let start else { return }
-                do { try await Task.sleep(until: start + Self.shortest(theme.motion)) } catch { return } // Pressed again.
+                // A scroll that took the press away starts to move only after that.
+                while ContinuousClock.now < start + DSPressMotion.shortest, !DSPressMotion.isScrolling {
+                    do { try await Task.sleep(for: .milliseconds(8)) } catch { return } // Pressed again.
+                }
                 self.start = nil
             }
             #if os(iOS)
                 .onDisappear { DSFocusInView.shared.controlWent() }
             #endif
     }
+}
 
-    /// Time to fade in and be seen, whatever the style's own timing.
-    static func shortest(_ motion: DSMotion) -> Duration { .seconds(max(0.2, 2 * motion.seconds(.quick))) }
+/// How a press and a pointer come and go: "Press, hover and haptics" in the spec.
+enum DSPressMotion {
+    /// The tint shows at full strength for this long at least.
+    static let shortest = Duration.milliseconds(200)
+
+    /// The tint is there at once and leaves over `quick`.
+    static func tint(isPressed: Bool, _ motion: DSMotion, reducesMotion: Bool) -> Animation? { isPressed ? nil : move(motion, reducesMotion: reducesMotion) }
+
+    /// `scale`, `sink` and the wash under a pointer.
+    static func move(_ motion: DSMotion, reducesMotion: Bool) -> Animation? { reducesMotion ? nil : motion.animation(.quick) }
+
+    /// Whether a finger moves a scroll view right now, which has then taken the press away.
+    @MainActor static var isScrolling: Bool {
+        #if os(iOS)
+            RunLoop.main.currentMode == .tracking
+        #else
+            false
+        #endif
+    }
+}
+
+/// The strength of a tint, never more than `limit` in any frame. A press that comes while the last one still leaves is
+/// there at once, and SwiftUI adds what is left of the leaving to it.
+struct DSTintStrength: ViewModifier, Animatable {
+    var strength: Double
+    let limit: Double
+
+    nonisolated var animatableData: Double {
+        get { strength }
+        set { strength = newValue }
+    }
+
+    var drawn: Double { min(limit, max(0, strength)) }
+
+    func body(content: Content) -> some View { content.opacity(drawn) }
+}
+
+extension View {
+    /// For what draws the tint of a press.
+    func dsAnimatesTint(_ isPressed: Bool) -> some View { modifier(DSTintMotion(isPressed: isPressed)) }
+
+    /// The system's highlight for a pointer, in the shape of the control. On glass the control draws a wash instead: see `DSPointer`.
+    func dsHighlights(_ shape: some Shape, isOn: Bool) -> some View { modifier(DSHighlight(shape: shape, isOn: isOn)) }
+
+    /// A box that is no control has the same modifiers and answers nothing. Leaving them out with an `if` splits the layers there,
+    /// which smooths a thin line in it differently.
+    func dsAnswersPointer(_ isOn: Bool, in shape: some Shape, highlights: Bool, isUnder: Binding<Bool>) -> some View {
+        dsHighlights(shape, isOn: isOn && highlights).onHover { if isOn { isUnder.wrappedValue = $0 } }
+    }
+}
+
+private struct DSTintMotion: ViewModifier {
+    let isPressed: Bool
+    @Environment(\.dsTheme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
+
+    func body(content: Content) -> some View {
+        content.animation(DSPressMotion.tint(isPressed: isPressed, theme.motion, reducesMotion: reducesMotion), value: isPressed)
+    }
+}
+
+private struct DSHighlight<S: Shape>: ViewModifier {
+    let shape: S
+    let isOn: Bool
+    @DSPointer private var pointer
+
+    func body(content: Content) -> some View {
+        #if os(iOS)
+            content.contentShape(.hoverEffect, shape).hoverEffect(.highlight, isEnabled: isOn && pointer.canRest)
+        #else
+            content
+        #endif
+    }
+}
+
+/// Whether a pointer that rests here is answered at all: not where something is disabled, loading or busy, or shown pressed.
+@propertyWrapper
+struct DSPointer: DynamicProperty {
+    @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.dsIsLoading) private var isLoading
+    @Environment(\.dsPreviewState) private var previewState
+
+    struct State { let canRest: Bool }
+    var wrappedValue: State { State(canRest: isEnabled && !isLoading && previewState != .pressed) }
+}
+
+extension EnvironmentValues {
+    /// A button that waits takes no press and no pointer, and is not disabled.
+    @Entry var dsIsLoading = false
 }

@@ -109,7 +109,7 @@ public struct DSReorderableList<Item: Identifiable, Row: View>: View {
         }
         .coordinateSpace(.dsReorder)
         .background(alignment: .topLeading) { place(style) }
-        .sensoryFeedback(.impact, trigger: lifts)
+        .dsHaptic(.lifted, lifts)
         .dsKeys([DSKey(.escape) { letGo(isCancelled: true) }], isOn: drag != nil)
         .dsTakesSideDrags(drag != nil)
         #if os(iOS)

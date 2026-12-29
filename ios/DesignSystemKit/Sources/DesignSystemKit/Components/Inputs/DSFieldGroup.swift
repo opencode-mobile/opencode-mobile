@@ -78,7 +78,7 @@ public struct DSFieldGroup: View {
             let isWrong = rows.isActive ? rows.isActiveError : rows.isError
             DSFieldEdge(look: look, status: DSFieldStatus(isActive: rows.isActive, isError: isWrong || form?.isError == true)).dsAnimates(.quick, value: rows.isActive)
         }
-        .modifier(DSBoxModifier(box: DSBox(look.fill(theme), radius: look.radius).solid(in: outside), isPressed: false))
+        .modifier(DSBoxModifier(box: DSBox(look.fill(theme), radius: look.radius).solid(in: outside), isPressed: false, hovers: false))
         .environment(\.dsTheme, theme)
         // Only the buttons beside a field give way for it.
         .environment(\.dsIconGrowth, nil)

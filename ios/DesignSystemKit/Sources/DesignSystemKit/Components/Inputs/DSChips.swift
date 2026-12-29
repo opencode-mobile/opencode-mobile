@@ -15,6 +15,8 @@ public struct DSChips<Value: Hashable>: View {
     private let label: String
     private let leading: AnyView?
     private let onTap: (Value) -> Void
+    /// Counts what the person changed.
+    @State private var changes = 0
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsPreviewState) private var previewState
     @State private var away = DSChosenAway()
@@ -86,6 +88,7 @@ public struct DSChips<Value: Hashable>: View {
         }
         .dsTouchGap(horizontal: gap, vertical: layout == .wrap ? lineGap(gap) : .infinity)
         .accessibilityElement(children: .contain)
+        .dsHaptic(.changed, changes)
         .layoutValue(key: DSScrollsSideways.self, value: layout == .scroll)
     }
 
@@ -146,7 +149,11 @@ public struct DSChips<Value: Hashable>: View {
     private func chips(_ style: DSComponentStyle, show: @escaping () -> Void = {}) -> some View {
         ForEach(items) { item in
             let isSelected = selected.contains(item.value)
-            Button { onTap(item.value) } label: {
+            Button {
+                // An action is a button, and a chosen one of a set stays chosen.
+                if selection == .multiple || selection == .single && !isSelected { changes += 1 }
+                onTap(item.value)
+            } label: {
                 HStack(spacing: size == .mini ? theme.space.xs : style.space("glyphGap")) {
                     if let dot = item.dot { DSDot(color: dot) } else if let icon = item.icon { DSIcon(icon, size: .small).sized(glyphSide(style)) }
                     // A row that scrolls has room for all of the words. Beside an icon a rounded width would cut them.

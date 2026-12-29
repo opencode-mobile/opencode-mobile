@@ -31,7 +31,6 @@ struct DSPressableBody<Label: View>: View {
             .dsDimsWhenDisabled(!box.isGlass)
             .dsTouchTarget()
             .focusEffectDisabled()
-            .animation(theme.motion.animation(.quick), value: isPressed)
     }
 }
 
@@ -163,6 +162,7 @@ private struct DSLoadingModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content
+            .environment(\.dsIsLoading, isLoading)
             .overlay {
                 // A touch goes no further: not to the button, and not to a row under it.
                 if isLoading { Color.clear.contentShape(Rectangle()).onTapGesture {}.accessibilityHidden(true) }

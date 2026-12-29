@@ -9,6 +9,10 @@ public struct DSSelectableCard: View {
     private let glyph: DSGlyph?
     private let isSelected: Bool
     private let action: () -> Void
+    /// Counts what the person changed.
+    @State private var changes = 0
+    /// When it was last tapped. The caller keeps the choice, so what changes right after that is the person's.
+    @State private var tapped: ContinuousClock.Instant?
     @Environment(\.dsTheme) private var theme
 
     public init(_ title: String, body: String? = nil, glyph: DSGlyph? = nil, isSelected: Bool, action: @escaping () -> Void) {
@@ -22,7 +26,10 @@ public struct DSSelectableCard: View {
     public var body: some View {
         let style = theme.component("selectableCard")
         let look = style.option("selected", as: Selected.self)
-        Button(action: action) {
+        Button {
+            tapped = .now
+            action()
+        } label: {
             DSRowParts(space: theme.space, lead: .firstLine) {
                 if let glyph { icon(glyph).layoutValue(key: DSRowPart.self, value: .leading) }
                 VStack(alignment: .leading, spacing: theme.space.xxs) {
@@ -43,6 +50,11 @@ public struct DSSelectableCard: View {
         }
         .buttonStyle(.dsPressable(box(style, look)))
         .animation(theme.motion.animation(.quick), value: isSelected)
+        .onChange(of: isSelected) {
+            if let tapped, tapped.duration(to: .now) < .seconds(1) { changes += 1 }
+            tapped = nil
+        }
+        .dsHaptic(.changed, changes)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }

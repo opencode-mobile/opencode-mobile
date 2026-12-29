@@ -131,15 +131,22 @@ private struct DSLinkButtonStyle: ButtonStyle {
     let radius: CGFloat
 
     func makeBody(configuration: Configuration) -> some View {
-        DSPressPhase(isPressed: configuration.isPressed) { isPressed in
-            let fill = DSFillStyle(
-                background: nil,
-                content: color,
-                border: nil,
-                borderWidth: 0,
-                isUnderlined: underline == .always || underline == .pressed && isPressed
-            )
-            DSPressableBody(box: DSBox(fill, radius: radius), label: configuration.label, isPressed: isPressed)
-        }
+        DSPressPhase(isPressed: configuration.isPressed) { DSLinkBody(color: color, underline: underline, radius: radius, label: configuration.label, isPressed: $0) }
+    }
+}
+
+private struct DSLinkBody<Label: View>: View {
+    let color: Color
+    let underline: DSLink.Underline
+    let radius: CGFloat
+    let label: Label
+    let isPressed: Bool
+    @State private var isUnderPointer = false
+    @DSPointer private var pointer
+
+    var body: some View {
+        let isTouched = isPressed || isUnderPointer && pointer.canRest
+        let fill = DSFillStyle(background: nil, content: color, border: nil, borderWidth: 0, isUnderlined: underline == .always || underline == .pressed && isTouched)
+        DSPressableBody(box: DSBox(fill, radius: radius), label: label, isPressed: isPressed).onHover { isUnderPointer = $0 }
     }
 }

@@ -142,7 +142,7 @@ private struct DSSelectTrigger: View {
                 .dsRowRoom(row)
             DSSelectIndicator().foregroundStyle(theme.component("select").option("indicatorColor") == "accent" ? theme.colors.accentText : theme.colors.textMuted)
         }
-        .dsFieldFrame(look, DSFieldStatus(isActive: isOpen, isError: isError, isPressed: phase.isPressed))
+        .dsFieldFrame(look, DSFieldStatus(isActive: isOpen, isError: isError, isPressed: phase.isPressed, isButton: true))
         .dsFocusRing(radius: row == nil ? look.radius : theme.shape.xs, isFocused: phase.isFocused)
         .transformEnvironment(\.dsRingIsInside) { if row != nil { $0 = true } }
     }
