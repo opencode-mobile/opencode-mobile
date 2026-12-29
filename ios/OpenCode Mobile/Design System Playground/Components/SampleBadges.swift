@@ -22,6 +22,7 @@ enum PlaygroundGlyphs {
                 mirrors: true, isSolid: true, filled: [0, 1]
             )
             try DSGlyph.register(compass.rawValue, paths: ["M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20z", "M16.5 7.5l-3 6l-6 3l3-6z"], isShape: true)
+            try ForumGlyphs.register()
         } catch {
             assertionFailure("Playground: \(error)")
         }
