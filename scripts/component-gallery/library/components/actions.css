@@ -75,6 +75,11 @@
 .ds-buttonGroup[data-distribution="fill"] { display: flex; inline-size: 100%; }
 .ds-buttonGroup[data-axis="row"][data-distribution="fill"] { flex-wrap: nowrap; }
 .ds-buttonGroup[data-axis="row"][data-distribution="fill"] > .ds-button { flex: 1 1 0; min-inline-size: 0; }
+/* No word breaks while the row can hold it: a share grows to its longest word, and then they all go under each other. */
+.ds-buttonGroup[data-axis="row"][data-distribution="fill"]:not([data-layout="scroll"], [data-set-join="attached"]):not([data-under]) > .ds-button, .ds-buttonGroup[data-axis="row"][data-distribution="fill"]:not([data-layout="scroll"], [data-set-join="attached"]):not([data-under]) > .ds-button > .ds-button-content { min-inline-size: min-content; }
+.ds-buttonGroup[data-axis="row"][data-distribution="fill"]:not([data-layout="scroll"], [data-set-join="attached"])[data-measure] > .ds-button { flex: none; inline-size: min-content; max-inline-size: none; }
+.ds-buttonGroup[data-axis="row"][data-distribution="fill"]:not([data-layout="scroll"], [data-set-join="attached"])[data-under] { flex-flow: column nowrap; align-items: stretch; }
+.ds-buttonGroup[data-axis="row"][data-distribution="fill"]:not([data-layout="scroll"], [data-set-join="attached"])[data-under] > .ds-button { flex: none; }
 /* One line that scrolls. Its box has room for the focus ring and the touch area, and never widens the page. */
 .ds-buttonGroup[data-layout="scroll"][data-axis="row"] { --room: max(calc(var(--ds-focus-width) + var(--ds-focus-offset)), calc((var(--ds-size-touch) - var(--ds-buttonGroup-scrollHeight)) / 2)); display: flex; flex-wrap: nowrap; inline-size: auto; max-inline-size: none; margin: calc(var(--room) * -1); padding: var(--room); scroll-padding-inline: var(--room); overflow-x: auto; scrollbar-width: none; contain: inline-size; }
 .ds-buttonGroup[data-layout="scroll"][data-axis="row"] > .ds-button { flex: none; max-inline-size: none; min-block-size: var(--ds-buttonGroup-scrollHeight); white-space: nowrap; }

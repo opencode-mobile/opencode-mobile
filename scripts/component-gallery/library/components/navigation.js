@@ -459,8 +459,8 @@
         el.dataset.width = "scroll";
         el.setAttribute("data-tight", "");
         if (was) { list.scrollLeft = left; return; }
-        const at = tabs.find((x) => x.getAttribute("aria-selected") === "true")?.getBoundingClientRect(), box = list.getBoundingClientRect();
-        if (at) list.scrollLeft += Math.max(0, at.right - box.right) + Math.min(0, at.left - box.left);
+        const at = tabs.find((x) => x.getAttribute("aria-selected") === "true")?.getBoundingClientRect(), box = list.getBoundingClientRect(), pad = parseFloat(getComputedStyle(list).paddingInlineEnd);
+        if (at) list.scrollLeft += Math.max(0, at.right - box.right + pad) + Math.min(0, at.left - box.left - pad);
       };
       const watch = new ResizeObserver(fit);
       for (const x of [el, ...tabs.map((tab) => tab.firstElementChild)]) watch.observe(x);

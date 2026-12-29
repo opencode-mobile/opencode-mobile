@@ -66,11 +66,26 @@
       { title: "a number, and one without words", items: [{ label: "", props: { look: "joined", accessibilityLabel: "Votes", buttons: [{ label: "214", leadingIcon: "chevronUp" }, { label: "Vote down", words: "hidden", leadingIcon: "chevronDown" }].map((x) => ({ emphasis: "secondary", size: "compact", ...x })) } }] },
       { title: "three buttons", items: [{ label: "", props: { buttons: ["Day", "Week", "Month"].map((label) => ({ label, emphasis: "secondary", size: "compact" })) } }] },
       { title: "stack, fill", items: [{ label: "", props: { axis: "stack", distribution: "fill" } }] },
+      { title: "fill, words that do not fit side by side", items: [{ label: "", props: { distribution: "fill", buttons: [{ label: "Accommodation" }, { label: "Transportation", emphasis: "secondary" }, { label: "Recommendations", emphasis: "secondary" }] } }] },
     ],
     render(p, ctx) {
       const scrolls = p.layout === "scroll" && p.axis === "row"; // It has no width to share, and one size for all.
       const same = scrolls ? { size: "compact" } : p.distribution === "fill" ? { width: "fill" } : {};
       return `<div ${ctx.attrs("buttonGroup", p)} role="group" aria-label="${esc(p.accessibilityLabel)}">${p.buttons.map((b) => ctx.render("button", { ...b, ...same })).join("")}</div>`;
+    },
+    attach(el) {
+      if (!el.matches('[data-axis="row"][data-distribution="fill"]:not([data-layout="scroll"], [data-set-join="attached"])')) return;
+      const buttons = [...el.children];
+      const settle = () => {
+        el.removeAttribute("data-under");
+        el.toggleAttribute("data-measure", true);
+        const need = buttons.reduce((sum, b) => sum + b.offsetWidth, parseFloat(getComputedStyle(el).columnGap) * (buttons.length - 1));
+        el.removeAttribute("data-measure");
+        el.toggleAttribute("data-under", need > el.clientWidth + 1);
+      };
+      settle();
+      const watch = new ResizeObserver(settle);
+      for (const part of [el, ...buttons]) watch.observe(part);
     },
   });
 
