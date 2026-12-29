@@ -1,5 +1,6 @@
 package dev.opencode.designsystem
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
@@ -49,6 +50,7 @@ import dev.opencode.designsystem.components.inputs.lineInUse
 import dev.opencode.designsystem.components.inputs.restingLine
 import dev.opencode.designsystem.components.inputs.restingLineColor
 import dev.opencode.designsystem.components.inputs.searchLook
+import dev.opencode.designsystem.components.inputs.shape
 import dev.opencode.designsystem.components.inputs.sliderGap
 import dev.opencode.designsystem.components.inputs.sliderThumbSize
 import dev.opencode.designsystem.components.inputs.sliderTrackColor
@@ -371,6 +373,9 @@ class SettingLooksTest {
         assertEquals(pad + style.size.iconSm, start)
         assertEquals(style.size.iconSm + style.space.sm, look("fieldGroup") { last.fieldStart(0.dp) })
         assertEquals(0.dp, look("fieldGroup") { last.copy(hasRail = false).fieldStart(pad) })
+        // A ring in the first row follows the box at its end, and not beside the rail.
+        val corners = RoundedCornerShape(topStart = 4.dp, topEnd = 12.dp, bottomEnd = 4.dp, bottomStart = 4.dp)
+        assertEquals(corners, first.shape(12.dp, inner = 4.dp))
         // From where the words start to the padding, from edge to edge, and never over the first row.
         assertEquals(start + pad to pad, dividerInsets("inset", last, start, pad))
         assertEquals(0.dp to 0.dp, dividerInsets("full", last, start, pad))

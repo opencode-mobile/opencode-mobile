@@ -38,7 +38,6 @@ import dev.opencode.designsystem.draw.outset
 import dev.opencode.designsystem.draw.overlayOpacity
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
-import dev.opencode.designsystem.theme.dsShape
 
 /** `marks` joins the rows by a line with a round mark for each, as the stops of a trip. */
 enum class DSFieldGroupRail { none, marks }
@@ -165,12 +164,15 @@ internal fun Modifier.rowFrame(
         if (pressed <= 0f) return@drawBehind
         val outline = shape.createOutline(size, layoutDirection, this)
         drawOutline(outline, tint, alpha = pressed)
-    }.dsInsetFocusRing(ring, dsShape(DSTheme.shape.xs))
+    }.dsInsetFocusRing(ring, row.place.shape(row.look.radius, inner = DSTheme.shape.xs))
 }
 
-/** The corners of the box that a row's field reaches. */
-internal fun RowPlace.shape(radius: Dp): Shape {
-    val none = CornerSize(0.dp)
+/** The corners of the box that a row's field reaches, and [inner] ones where it reaches none. */
+internal fun RowPlace.shape(
+    radius: Dp,
+    inner: Dp = 0.dp,
+): Shape {
+    val none = CornerSize(inner)
     val round = CornerSize(radius)
     return RoundedCornerShape(
         topStart = if (isFirst && !hasRail) round else none,
