@@ -245,7 +245,7 @@
 /* At the table's edge there is no room outside it. */
 .ds-root .ds-table-sort:focus-visible { outline-offset: calc(var(--ds-focus-width) * -1); }
 .ds-table [data-number] > .ds-table-sort { flex-direction: row-reverse; margin-inline-start: auto; }
-.ds-table [aria-sort] { color: var(--ds-color-text); }
+.ds-table [aria-sort]:not([aria-sort="none"]) { color: var(--ds-color-text); }
 
 /* Tree Row. The fill, the press and the ring reach a small step past the text edge, as in a Picker. */
 .ds-treeRow { --chevron: 0px; --step: var(--ds-space-lg); min-inline-size: 0; }

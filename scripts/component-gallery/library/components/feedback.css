@@ -178,6 +178,7 @@
 .ds-pullToRefresh[data-set-color="accent"] .ds-pullToRefresh-spot { color: var(--ds-ink-accentText); }
 .ds-pullToRefresh-mark { display: grid; place-items: center; inline-size: var(--ds-size-controlMd); block-size: var(--ds-size-controlMd); opacity: var(--at); }
 .ds-pullToRefresh-mark > * { grid-area: 1 / 1; }
+.ds-pullToRefresh[data-set-color="accent"] .ds-pullToRefresh-arrow { color: var(--ds-ink-accentText); }
 .ds-pullToRefresh-arrow { transition: rotate var(--ds-motion-standard) var(--ds-motion-easing); }
 .ds-pullToRefresh[data-state="armed"] .ds-pullToRefresh-arrow { rotate: 180deg; }
 .ds-pullToRefresh[data-state="refreshing"] .ds-pullToRefresh-arrow, .ds-pullToRefresh[data-set-indicator="arrow"]:not([data-state="refreshing"]) .ds-pullToRefresh-spinner { visibility: hidden; }

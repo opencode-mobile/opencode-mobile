@@ -577,9 +577,10 @@
       const labels = [...el.querySelectorAll(".ds-iconButton-label")];
       if (!labels.length) return;
       // README, "Floating Dock": words break between words only, on two lines at most, or all the labels go.
-      const fit = () => el.toggleAttribute("data-tight", labels.some((x) => x.scrollWidth > x.clientWidth || x.offsetHeight > parseFloat(getComputedStyle(x).lineHeight) * 2.5));
+      const fit = () => { el.removeAttribute("data-tight"); el.toggleAttribute("data-tight", labels.some((x) => x.scrollWidth > x.clientWidth || x.offsetHeight > parseFloat(getComputedStyle(x).lineHeight) * 2.5)); };
       const watch = new ResizeObserver(fit);
-      for (const x of [el, ...labels]) watch.observe(x);
+      // Without its labels a dock no longer has the width of its room, so what gives the room is watched too.
+      for (const x of [el, el.parentElement, el.closest(".ds-screenScaffold, .ds-root"), ...labels]) watch.observe(x);
       document.fonts.ready.then(fit);
     },
   });

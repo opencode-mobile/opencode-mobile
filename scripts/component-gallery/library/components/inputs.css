@@ -6,7 +6,7 @@
 [dir="rtl"] .ds-native { translate: 50% -50%; }
 
 /* Focus shows on the drawn part, not on the box around it. */
-.ds-root :is(.ds-textInput, .ds-textArea, .ds-searchField, .ds-switch, .ds-checkbox, .ds-choice, .ds-radioGroup, .ds-slider)[data-state="focused"] { outline: none; }
+.ds-root :is(.ds-textInput, .ds-textArea, .ds-searchField, .ds-inputChips, .ds-switch, .ds-checkbox, .ds-choice, .ds-radioGroup, .ds-slider)[data-state="focused"] { outline: none; }
 .ds-root :is(.ds-hold[data-state="focused"], .ds-hold:has(:focus-visible)) > .ds-ring,
 .ds-root :is(.ds-slider[data-state="focused"], .ds-slider:has(:focus-visible)) .ds-slider-ring,
 .ds-root :is(.ds-segment, .ds-chip):has(:focus-visible) { outline: var(--ds-focus-width) solid var(--ds-focusRing-color); outline-offset: var(--ds-focus-offset); }
@@ -78,8 +78,8 @@
 :is(.ds-field-trailing, .ds-actionTile-trailing) > .ds-iconButton[data-size="mini"] { --tall: min(var(--ds-iconButton-sizeMini), var(--cap)); --glyph: var(--ds-units-12); inline-size: var(--tall); block-size: var(--tall); }
 /* One with a shape stands a small step from the end; a bare one has its glyph, or its word, where the text would end. */
 :is(.ds-field-trailing, .ds-actionTile-trailing) > .ds-press { --end: calc(var(--ds-space-xs) - var(--edge)); --reach-end: var(--ds-space-xs); flex: none; max-inline-size: none; margin-inline-end: var(--end); }
-:is(.ds-field-trailing, .ds-actionTile-trailing) > .ds-press:not(.ds-filled, .ds-ground)[style*="--ds-box-stroke:var(--ds-stroke-none)"] { --end: calc((var(--glyph) - var(--tall)) / 2); --reach-end: calc(var(--edge) + var(--end)); }
-:is(.ds-field-trailing, .ds-actionTile-trailing) > .ds-button:not(.ds-filled, .ds-ground, [data-no-label])[style*="--ds-box-stroke:var(--ds-stroke-none)"] { --end: calc(var(--pad) * -1); }
+:is(.ds-field-trailing, .ds-actionTile-trailing) > .ds-bare { --end: calc((var(--glyph) - var(--tall)) / 2); --reach-end: calc(var(--edge) + var(--end)); }
+:is(.ds-field-trailing, .ds-actionTile-trailing) > .ds-button.ds-bare:not([data-no-label]) { --end: calc(var(--pad) * -1); }
 /* A clear button that is a disc hangs over the field's padding only when it is the last thing in it. */
 .ds-searchField[data-set-clear="filled"] > .ds-field-clear:has(+ .ds-field-trailing) { margin-inline-end: calc((var(--ds-size-iconSm) - var(--ds-size-iconLg)) / 2); }
 /* The target stays inside the field. `meet` lets it and the one of `clear` end half way. */
@@ -98,6 +98,8 @@
 .ds-field[data-under] > .ds-field-trailing::before { content: none; }
 .ds-searchField[data-set-field="inverse"] > .ds-field-trailing > .ds-icon.ds-icon, .ds-root .ds-searchField[data-set-field="inverse"] > .ds-field-trailing > :is(.ds-iconButton, .ds-button):not(.ds-filled, .ds-ground) { color: var(--ds-color-textInverse); }
 /* As on a solid Inline Notice: a button in `primary`, which can be the field's own fill, takes the field's two colours the other way round. */
+/* A see-through fill is laid over the page's colour there, which its glyph can be read on, and not over the field's. */
+.ds-root .ds-searchField[data-set-field="inverse"]:not([data-tone="quiet"]) > .ds-field-trailing > :is(.ds-button, .ds-iconButton).ds-ground { background-color: var(--ds-ground-surfaceSunken); }
 .ds-root .ds-searchField[data-set-field="inverse"]:not([data-tone="quiet"]) > .ds-field-trailing > :is(.ds-button, .ds-iconButton)[data-emphasis="primary"][data-set-primary-color="primary"].ds-filled { background-color: var(--ds-color-textInverse); border-color: transparent; color: var(--ds-color-surfaceInverse); }
 /* A disabled field fades itself and not what stands at its end. */
 .ds-field[data-state="disabled"]:has(> .ds-field-trailing) > :not(.ds-field-trailing), .ds-field[data-state="disabled"]:has(> .ds-field-trailing)::after { opacity: var(--ds-disabled-opacity); }
@@ -169,6 +171,8 @@
 .ds-select[data-shape="field"][data-filled="false"] .ds-select-value { color: var(--ds-ink-textFaint); }
 .ds-select-indicator { display: grid; flex: none; }
 .ds-select-leading { display: grid; place-items: center; flex: none; }
+/* What stands on a fill draws in the colour that belongs to it. */
+.ds-root .ds-select-leading > .ds-icon[data-tone="default"] { color: inherit; }
 .ds-root .ds-select-leading > :is(.ds-avatar, .ds-image) { inline-size: var(--ds-size-iconLg); block-size: var(--ds-size-iconLg); min-inline-size: 0; }
 /* A round mark stands as far from the chip's end as from its top. */
 .ds-chip:has(> .ds-select-leading > .ds-avatar) { padding-inline-start: var(--ds-space-sm); gap: var(--ds-space-sm); }

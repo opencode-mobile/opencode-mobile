@@ -280,6 +280,7 @@
         if (f.underline) classes.push("ds-underline");
         if (role) classes.push("ds-ground");
         else if (f.bg !== "transparent") classes.push("ds-filled");
+        else if (f.stroke === "none") classes.push("ds-bare"); // Neither a fill nor a line: its words and glyphs line up, not its box.
         if (glass) { classes.push("ds-glass"); vars["--ds-box-glass"] = `var(--ds-glass-${GROUNDS[fill]})`; }
         Object.assign(vars, {
           "--ds-box-bg": f.bg, "--ds-box-fg": f.fg, "--ds-box-line": f.line, "--ds-box-stroke": `var(--ds-stroke-${f.stroke})`,

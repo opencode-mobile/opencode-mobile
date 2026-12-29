@@ -187,7 +187,7 @@
 .ds-tabs[data-width="fill"] .ds-tabs-item { flex: 1 1 0; min-inline-size: 0; padding-inline: var(--ds-space-xs); }
 .ds-tabs[data-width="fill"] .ds-tabs-item > span { max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; }
 .ds-tabs-item:has(> .ds-tabs-mark) { grid-auto-flow: column; gap: var(--ds-space-sm); }
-.ds-tabs-mark { display: grid; place-items: center; block-size: 100%; }
+.ds-tabs-mark { display: grid; place-items: center; block-size: var(--ds-size-iconMd); }
 .ds-tabs[data-set-indicator="pill"] .ds-tabs-mark { padding-inline-start: var(--ds-space-sm); border-inline-start: var(--ds-stroke-hairline) solid var(--ds-color-borderStrong); }
 .ds-tabs-item[aria-selected="true"] { color: var(--on); }
 .ds-tabs[data-set-indicator="underline"] [aria-selected="true"]::after { content: ""; position: absolute; inset-block-end: 0; inset-inline: 0; block-size: var(--ds-stroke-thick); background: var(--mark); }
@@ -226,6 +226,8 @@
 .ds-root .ds-floatingDock[data-set-labels="below"] > .ds-iconButton { --side: var(--ds-size-iconMd); flex: 1 1 0; gap: var(--ds-space-xxs); justify-content: center; min-block-size: var(--ds-size-touch); padding-inline: var(--ds-space-xs); border-radius: var(--ds-floatingDock-radius); }
 .ds-root .ds-floatingDock[data-set-labels="below"] > .ds-iconButton > .ds-iconButton-shape > .ds-glyph { width: var(--ds-size-iconMd); height: var(--ds-size-iconMd); }
 .ds-root .ds-floatingDock[data-set-labels="below"] > .ds-iconButton > :is(.ds-iconButton-shape, .ds-iconButton-label) { color: inherit; }
+/* As wide as it has to be: every action has the width of the widest, or an equal share of the room. */
+.ds-floatingDock[data-set-labels="below"][data-set-width="hug"] { display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
 .ds-floatingDock > .ds-iconButton > .ds-iconButton-label { overflow-wrap: normal; }
 /* No room for the words: they keep their size out of sight, so that it shows when there is room again. */
 .ds-floatingDock[data-tight] > .ds-iconButton { position: relative; }
@@ -285,7 +287,7 @@
 .ds-breadcrumbs li:last-child { flex: 0 1 auto; }
 .ds-breadcrumbs > ol[data-measure] > li { flex: none; max-inline-size: none; }
 .ds-breadcrumbs li[hidden] { display: none; }
-.ds-breadcrumbs-step { min-inline-size: 0; border-radius: var(--ds-radius-xs); color: var(--ds-ink-textMuted); }
+.ds-breadcrumbs-step { min-inline-size: 0; text-transform: inherit; border-radius: var(--ds-radius-xs); color: var(--ds-ink-textMuted); }
 .ds-breadcrumbs[data-set-color="accent"] .ds-breadcrumbs-step { color: var(--ds-ink-accentText); }
 .ds-breadcrumbs-step > span, .ds-breadcrumbs-here { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ds-breadcrumbs-here { min-inline-size: 0; }
