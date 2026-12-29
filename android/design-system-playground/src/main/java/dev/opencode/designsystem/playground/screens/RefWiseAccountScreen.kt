@@ -117,7 +117,8 @@ private fun Behind() {
     val own = DSTheme.component("surface").space("pad")
     DSSurface(
         modifier = Modifier.fillMaxWidth().padding(horizontal = pagePadding() + space.xs).padding(top = space.xs),
-        level = DSSurfaceLevel.raised,
+        // In light mode a raised one is as white as the page.
+        level = if (DSTheme.isDark) DSSurfaceLevel.raised else DSSurfaceLevel.sunken,
         onClick = tapNotice("Share the key"),
     ) {
         Box(Modifier.fillMaxWidth().padding(top = space.xl - own, bottom = space.xl + space.xl - own), Alignment.Center) {
