@@ -20,6 +20,15 @@ struct ChatTests {
         return try red(picture(message.environment(\.layoutDirection, rightToLeft ? .rightToLeft : .leftToRight).dynamicTypeSize(textSize), width: width, theme: theme))
     }
 
+    // MARK: What is being done
+
+    @Test func theWorkingLineIsMuted() throws {
+        let reds = theme.with(colors: theme.colors.replacing([.textMuted: .red]), wash: nil)
+        let words = try red(picture(DSChatMessage(.reply, state: .working, status: "Reading the ferry times"), width: 300, theme: reds))
+        // After the Spinner, which keeps the colour of text.
+        #expect(!words.isNull && words.minX >= theme.size.iconSm && words.width > 60, "\(words)")
+    }
+
     // MARK: Room
 
     @Test func aBubbleTakesFourFifthsAtItsSide() throws {

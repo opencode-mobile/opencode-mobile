@@ -361,7 +361,7 @@ private struct DSChatWorking: View {
         HStack(alignment: .firstTextBaseline, spacing: theme.space.sm) {
             // In the middle of the line, also when that is taller.
             Text(verbatim: " ").dsTextStyle(style).hidden().frame(width: theme.size.iconSm).overlay { DSSpinner(size: .small) }
-            if !words.isEmpty { DSWords(words, style).multilineTextAlignment(.leading) }
+            if !words.isEmpty { DSChatMuted(words, style: style) }
         }
     }
 }

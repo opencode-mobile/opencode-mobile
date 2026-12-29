@@ -182,7 +182,7 @@ public struct DSIconButton: View {
 
     private var face: some View {
         ZStack {
-            if isLoading { DSSpinner(size: glyphSize == .small ? .small : .medium) } else { DSIcon(glyph, size: glyphSize, fill: glyphFill).sized(glyphLength) }
+            if isLoading { DSSpinner().sized((bar == nil ? glyphLength : glyphSize.length(theme)) * glyphScale) } else { DSIcon(glyph, size: glyphSize, fill: glyphFill).sized(glyphLength) }
         }
     }
 

@@ -5,7 +5,7 @@ enum CatalogPending {
     static let components: Set<String> = []
     static let options: Set<String> = []
     static let content: Set<String> = []
-    static let settings: Set<String> = ["fab.surfaceStroke"]
+    static let settings: Set<String> = []
     /// New words of a setting that is read already.
     static let settingValues: Set<String> = []
     /// What has looks and does not take one yet. No test sees it: whoever draws one takes it off by hand.

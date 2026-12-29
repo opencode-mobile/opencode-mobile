@@ -30,6 +30,7 @@ public struct DSButton: View {
     @Environment(\.dsKeepsGlyphColor) private var isInBar
     @Environment(\.dsContentColor) private var contentColor
     @Environment(\.dsEndPlace) private var endPlace
+    @DSIconScale private var iconScale
     @Environment(\.dsTheme) private var theme
 
     /// `leadingDot` is a dot in place of the leading icon, for a label with a colour of its own.
@@ -82,6 +83,7 @@ public struct DSButton: View {
         let isMini = size == .mini
         let iconSize: DSIcon.Size = size == .regular || size == .medium ? .medium : .small
         let glyphSide = isMini ? miniGlyph(style) : nil
+        let spinner = (glyphSide ?? iconSize.length(theme)) * iconScale
         let text = isMini ? style.betweenText("textMini")?.style ?? theme.type.labelSmall : style.text("text")
         let padX = isMini ? theme.space.sm : style.space("padX"), box = box(style), tall = height(style)
         DSButtonOrRoom { if !isLoading { action() } } label: {
@@ -100,7 +102,7 @@ public struct DSButton: View {
                 if let trailingIcon { icon(trailingIcon, iconSize, glyphSide).layoutPriority(1) }
             }
             .opacity(isLoading ? 0 : 1)
-            .overlay { if isLoading { DSSpinner(size: iconSize == .medium ? .medium : .small) } }
+            .overlay { if isLoading { DSSpinner().sized(spinner) } }
             .padding(.horizontal, padX)
             .padding(.vertical, isMini ? theme.space.xxs : theme.space.xs)
             .frame(maxWidth: width == .fill ? .infinity : nil, minHeight: height, maxHeight: fillsHeight ? .infinity : nil)
@@ -110,7 +112,7 @@ public struct DSButton: View {
                     words
                     // A bare one keeps the word's padding after it, so that either ends where the text would.
                     icon(glyph, iconSize, glyphSide).opacity(isLoading ? 0 : 1)
-                        .overlay { if isLoading { DSSpinner(size: .small) } }
+                        .overlay { if isLoading { DSSpinner().sized(spinner) } }
                         .frame(minWidth: box.fill.isBare ? nil : height, minHeight: height)
                         .padding(.leading, box.fill.isBare ? max(0, (height - side) / 2) : 0)
                         .padding(.trailing, box.fill.isBare ? padX : 0)
@@ -120,7 +122,7 @@ public struct DSButton: View {
                 DSDroppedLabel {
                     words
                     DSIcon(glyph).sized(barGlyph.length(theme)).opacity(isLoading ? 0 : 1)
-                        .overlay { if isLoading { DSSpinner(size: .small) } }
+                        .overlay { if isLoading { DSSpinner().sized(spinner) } }
                         .dsIconFrame(height)
                 }
                 .clipped()

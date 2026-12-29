@@ -8,6 +8,8 @@ public struct DSSpinner: View {
     private let size: Size
     private let tone: Tone
     private let label: String?
+    /// Set by a button, whose spinner is as large as its glyph.
+    var side: CGFloat?
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsContentColor) private var contentColor
 
@@ -39,11 +41,19 @@ public struct DSSpinner: View {
         }
         return DSSpinnerConfiguration(
             kind: style.option("kind", as: DSSpinnerConfiguration.Kind.self),
-            size: length,
+            size: side ?? length,
             color: color,
             stroke: style.stroke("stroke"),
             period: theme.motion.seconds(.slow) * 3
         )
+    }
+}
+
+extension DSSpinner {
+    func sized(_ side: CGFloat) -> DSSpinner {
+        var copy = self
+        copy.side = side
+        return copy
     }
 }
 

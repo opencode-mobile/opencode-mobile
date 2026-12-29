@@ -82,7 +82,8 @@ public struct DSFloatingActionButton: View {
     }
 
     private func fill(_ style: DSComponentStyle) -> DSFillStyle {
-        if style.option("color") == "surface" { return theme.fill(.raised, stroke: style.stroke("stroke")) }
+        // Nearly the colour of the page, so it has an edge of its own.
+        if style.option("color") == "surface" { return theme.fill(.raised, stroke: style.stroke("surfaceStroke")) }
         return theme.fill(.solid, tone: style.tone("color"), stroke: style.stroke("stroke"))
     }
 }

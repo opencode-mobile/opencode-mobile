@@ -119,11 +119,34 @@ struct PrimitiveSettingTests {
 
     // MARK: Floating Action Button
 
-    /// A light one has a line only where the style's `stroke` says so, as on the web.
-    @Test func aFloatingButtonFollowsTheStroke() throws {
-        for (stroke, hasLine) in [("none", false), ("thin", true)] {
-            let theme = try made(["fab": ["color": "surface", "stroke": stroke, "material": "solid", "elevation": "none"]], [.border])
-            #expect(try marked(DSFloatingActionButton(.plus, labelContent: "New") {}, theme).red.isNull != hasLine, "\(stroke)")
+    /// A light one has an edge of its own, whatever `stroke` says, unless the style takes that one away.
+    @Test func aLightFloatingButtonKeepsItsLine() throws {
+        func line(_ settings: [String: String]) throws -> Bool {
+            let theme = try made(["fab": ["color": "surface", "material": "solid", "elevation": "none"].merging(settings) { $1 }], [.border])
+            return try !marked(DSFloatingActionButton(.plus, labelContent: "New") {}, theme).red.isNull
         }
+        for stroke in ["none", "hairline", "thick"] {
+            #expect(try line(["stroke": stroke]), "\(stroke)")
+            #expect(try !line(["stroke": stroke, "surfaceStroke": "none"]), "\(stroke)")
+        }
+    }
+
+    // MARK: The spinner of a loading button
+
+    @Test func aSpinnerIsAsLargeAsTheGlyph() throws {
+        let theme = try made([:], [.text]), size = theme.size
+        func width(_ view: some View) throws -> CGFloat { try marked(view, theme).red.width }
+        /// Its ends are soft, so it is held against a Spinner of that size.
+        func isAsLarge(_ view: some View, as side: CGFloat) throws -> Bool { try abs(width(view) - width(DSSpinner().sized(side))) <= 1 }
+        func button(_ size: DSButton.Size, _ icon: DSGlyph? = nil) -> some View { DSButton("Go on", emphasis: .tertiary, size: size, leadingIcon: icon, isLoading: true) {} }
+        #expect(try Set([12, size.iconSm, size.iconMd, size.iconLg].map { try width(DSSpinner().sized($0)) }).count == 4)
+        for (word, side) in [(DSButton.Size.mini, 12), (.compact, size.iconSm), (.medium, size.iconMd), (.regular, size.iconMd)] {
+            for icon in [nil, DSGlyph.plus] { #expect(try isAsLarge(button(word, icon), as: side), "\(word)") }
+        }
+        for (word, side) in [(DSIconButton.Size.mini, 12), (.compact, size.iconSm), (.regular, size.iconMd), (.match, size.iconMd), (.large, size.iconLg)] {
+            #expect(try isAsLarge(DSIconButton(.plus, accessibilityLabel: "Add", emphasis: .tertiary, size: word, isLoading: true) {}, as: side), "\(word)")
+        }
+        #expect(try isAsLarge(button(.mini).environment(\.dsKeepsGlyphColor, true), as: size.iconSm), "a bar draws it as compact")
+        #expect(try isAsLarge(button(.mini).environment(\.dsIconGrowth, 1.5), as: 18), "it grows as the glyph does")
     }
 }
