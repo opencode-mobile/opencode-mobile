@@ -44,6 +44,8 @@
 .ds-image[data-ratio="wide"] { aspect-ratio: 16 / 9; }
 .ds-image[data-ratio="tall"] { aspect-ratio: 3 / 4; }
 .ds-image[data-ratio="free"]:not([data-state="loaded"]) { min-block-size: calc(var(--ds-size-row) * 2); }
+/* As tall as the picture, or as the place when that has a height. */
+.ds-image[data-ratio="free"] { grid-template-rows: minmax(0, 1fr); }
 .ds-image > img { display: block; inline-size: 100%; block-size: 100%; }
 .ds-image:not([data-ratio="free"]) > img { position: absolute; inset: 0; }
 .ds-image[data-fit="cover"] > img { object-fit: cover; }
