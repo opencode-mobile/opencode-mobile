@@ -67,17 +67,34 @@ public struct DSTabs<ID: Hashable>: View {
 
     private func scrolling(_ style: DSComponentStyle, _ indicator: Indicator, layout: RowLayout, reach: CGFloat) -> some View {
         ScrollViewReader { scroll in
-            ScrollView(.horizontal, showsIndicators: false) { row(style, indicator, layout: layout).padding(.horizontal, bleed).padding(.vertical, reach) }
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 0) {
+                    margin(.start)
+                    row(style, indicator, layout: layout)
+                    margin(.end)
+                }
+                .padding(.vertical, reach)
+            }
                 .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-                .onAppear { scroll.scrollTo(selection) }
+                .onAppear { show(in: scroll) }
                 .onChange(of: selection) {
                     // What a key chose has focus already, and is in place at once.
-                    withAnimation(DSFullKeyboardAccess.hasFocus ? nil : theme.motion.animation(.standard)) { scroll.scrollTo(selection) }
+                    withAnimation(DSFullKeyboardAccess.hasFocus ? nil : theme.motion.animation(.standard)) { show(in: scroll) }
                 }
                 // Another width or text size moves the items.
-                .onGeometryChange(for: CGSize.self) { $0.size } action: { _ in scroll.scrollTo(selection) }
+                .onGeometryChange(for: CGSize.self) { $0.size } action: { _ in show(in: scroll) }
         }
         .padding(.vertical, -reach)
+    }
+
+    /// The room of an Edge to Edge before the first item and after the last.
+    private func margin(_ end: RowEnd) -> some View { Color.clear.frame(width: bleed, height: 0).id(end).accessibilityHidden(true) }
+
+    /// The first and the last item bring the margin beside them along, so that they stand on the page's text edge.
+    private func show(in scroll: ScrollViewProxy) {
+        scroll.scrollTo(selection)
+        guard bleed > 0 else { return }
+        if selection == items.last?.id { scroll.scrollTo(RowEnd.end) } else if selection == items.first?.id { scroll.scrollTo(RowEnd.start) }
     }
 
     private func height(_ style: DSComponentStyle) -> CGFloat? {
@@ -139,6 +156,9 @@ public struct DSTabs<ID: Hashable>: View {
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
+
+/// The margins at the two ends of a row that scrolls.
+private enum RowEnd { case start, end }
 
 /// How the items stand: each with a share of the width, as wide as they are, or that because a word did not fit its share. The
 /// ends of that last one keep the room of an item.

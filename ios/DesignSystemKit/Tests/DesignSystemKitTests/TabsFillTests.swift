@@ -40,4 +40,23 @@ struct TabsFillTests {
         let label = try #require(try await scroll(Self.words, width: 200, chosen: "Diary", edge: "label").scroll?.documentView?.frame.width)
         #expect(item == label)
     }
+
+    /// The scroll view a view has in a window.
+    private func scroll(in view: some View, width: CGFloat) async throws -> NSScrollView? {
+        let host = NSHostingView(rootView: view.frame(width: width))
+        let window = NSWindow(contentRect: CGRect(x: 0, y: 0, width: width, height: 80), styleMask: .borderless, backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = host
+        for _ in 0 ..< 20 { host.layoutSubtreeIfNeeded(); await Task.yield() }
+        func find(_ view: NSView) -> NSScrollView? { view as? NSScrollView ?? view.subviews.lazy.compactMap(find).first }
+        return find(host)
+    }
+
+    /// In an Edge to Edge the first words start on the page's text edge and the last ones end on it, also when they are chosen.
+    @Test(arguments: [DSTabs<String>.Width.scroll, .fill], ["item", "label"]) func theLastOneEndsOnTheTextEdge(width: DSTabs<String>.Width, edge: String) async throws {
+        let theme = DSTheme(style: DSLibrary.shared.defaultStyle).overriding("tabs", ["indicator": "underline", "edge": edge])
+        let tabs = DSTabs(Self.words.map { DSTabsItem(id: $0, label: $0) }, selection: .constant("Notes"), width: width)
+        let row = try #require(try await scroll(in: tabs.environment(\.dsBleed, 20).drawnStill(in: theme), width: 200))
+        #expect(try abs(row.contentView.bounds.maxX - #require(row.documentView).frame.maxX) < 1, "the margin after it is in view")
+    }
 }
