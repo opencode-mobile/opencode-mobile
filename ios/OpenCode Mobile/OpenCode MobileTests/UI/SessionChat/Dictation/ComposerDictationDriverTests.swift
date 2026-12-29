@@ -78,7 +78,8 @@ struct ComposerDictationDriverTests {
     }
 
     private func waitUntil(_ condition: () -> Bool) async {
-        for _ in 0 ..< 200 where !condition() {
+        let deadline = ContinuousClock.now + TestWait.backstop
+        while !condition(), ContinuousClock.now < deadline {
             await Task.yield()
         }
     }

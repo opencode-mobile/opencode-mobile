@@ -2613,7 +2613,7 @@ struct MessageSyncTests {
     /// Waits for state the sync's own tasks reach. The timeout is only a backstop for a broken
     /// test: a passing run returns as soon as the state holds, however loaded the machine is.
     private func waitUntil(
-        timeoutMs: Int = 30_000,
+        timeoutMs: Int = TestWait.backstopMs,
         predicate: @MainActor () -> Bool
     ) async -> Bool {
         let deadline = Date().addingTimeInterval(TimeInterval(timeoutMs) / 1_000)
