@@ -40,7 +40,8 @@
 .ds-root :is(.ds-topBar, .ds-toolbar, .ds-floatingDock, .ds-miniPlayer, .ds-dismiss) .ds-iconButton[data-emphasis="tertiary"][data-set-tertiary-color] { color: inherit; }
 
 /* With its label below, the button holds the shape and the label, and only the shape shows the press tint and the focus ring. */
-.ds-iconButton[data-label="below"] { --side: var(--ds-iconButton-sizeLabelled); display: inline-flex; flex-direction: column; align-items: center; gap: var(--ds-iconButton-labelGap); width: auto; height: auto; min-inline-size: 0; max-inline-size: 100%; background-size: 0 0; }
+.ds-iconButton[data-label="below"] { --side: var(--ds-iconButton-sizeLabelled); display: inline-flex; flex-direction: column; align-items: center; gap: var(--ds-iconButton-labelGap); width: auto; height: auto; min-inline-size: 0; max-inline-size: 100%; }
+.ds-root .ds-iconButton[data-label="below"] { --ds-tint-image: none; }
 /* On a picture: what is behind shows through. What floats over a page that scrolls stays whole. */
 .ds-root .ds-iconButton[data-set-secondary-strength="half"][data-emphasis="secondary"]:not(.ds-screenScaffold-floats *, .ds-glass *) { background-color: color-mix(in srgb, var(--ds-box-bg) 50%, transparent); }
 .ds-iconButton[data-size="compact"] { --side: var(--ds-iconButton-sizeCompact); }
@@ -61,9 +62,8 @@
 .ds-iconButton[data-set-label-tone="muted"] > .ds-iconButton-label { color: var(--ds-ink-textMuted); }
 .ds-iconButton[data-set-label-tone="accent"] > .ds-iconButton-label { color: var(--ds-ink-accentText); }
 .ds-root .ds-iconButton[data-emphasis="danger"] > .ds-iconButton-shape { color: var(--ds-color-dangerText); }
-.ds-iconButton[data-label="below"]:is([data-state="pressed"], [data-touched], :active) > .ds-iconButton-shape { background-image: linear-gradient(var(--ds-press-overlay), var(--ds-press-overlay)); }
-.ds-iconButton[data-label="below"][data-ds-press="flat"]:is([data-state="pressed"], [data-touched], :active) > .ds-iconButton-shape { background-image: linear-gradient(var(--ds-press-overlay-flat), var(--ds-press-overlay-flat)); }
-.ds-root .ds-iconButton[data-ds-press="sink"]:is([data-state="pressed"], [data-touched], :active) > .ds-iconButton-shape { background-image: none; translate: var(--ds-box-x) var(--ds-box-y); box-shadow: none; }
+.ds-root .ds-iconButton:is([data-state="pressed"], [data-touched], :active) > .ds-iconButton-shape { --ds-tint-on: 1; background-image: var(--ds-tint-image); transition: none; }
+.ds-root .ds-iconButton[data-ds-press="sink"]:is([data-state="pressed"], [data-touched], :active) > .ds-iconButton-shape { --ds-tint-on: 0; background-image: none; translate: var(--ds-box-x) var(--ds-box-y); box-shadow: none; }
 .ds-root .ds-iconButton[data-label="below"]:is(:focus-visible, [data-state="focused"]) { outline: none; }
 .ds-iconButton[data-label="below"]:is(:focus-visible, [data-state="focused"]) > .ds-iconButton-shape { outline: var(--ds-focus-width) solid var(--ds-focusRing-color); outline-offset: var(--ds-focus-offset); }
 .ds-grid > .ds-iconButton[data-label="below"] { place-self: start center; }
@@ -100,7 +100,7 @@
 .ds-splitButton > button { position: relative; border-radius: inherit; text-transform: inherit; }
 /* The touch target reaches past the shape when the control is shorter than it. */
 .ds-splitButton > button::before { content: ""; position: absolute; inset-inline: 0; inset-block: min(0px, calc((100% - var(--ds-size-touch)) / 2)); }
-.ds-splitButton > button:active { background-image: linear-gradient(var(--ds-press-overlay), var(--ds-press-overlay)); }
+.ds-root .ds-splitButton > button:active { --ds-tint-on: 1; background-image: var(--ds-tint-image); transition: none; }
 .ds-splitButton > button:focus-visible { z-index: 1; }
 .ds-splitButton-main { min-inline-size: 0; padding: var(--ds-space-xs) var(--ds-splitButton-padX); }
 .ds-splitButton > .ds-splitButton-main { border-start-end-radius: 0; border-end-end-radius: 0; }
@@ -125,6 +125,7 @@
 .ds-root .ds-link[data-set-color="text"] { color: var(--ds-color-text); }
 .ds-root .ds-link[data-state="visited"] { color: var(--ds-ink-textMuted); }
 .ds-link[data-set-underline="always"], .ds-link[data-set-underline="pressed"]:is(:active, [data-touched], [data-state="pressed"]) { text-decoration-line: underline; }
+@media (hover: hover) { :root:not([data-ds-touch]) .ds-link[data-set-underline="pressed"]:not([data-emphasis="quiet"]):hover { text-decoration-line: underline; } }
 .ds-root .ds-link[data-emphasis="quiet"] { color: var(--ds-ink-textMuted); text-decoration-line: none; }
 .ds-link[data-placement="standalone"] { display: inline-flex; inline-size: fit-content; align-items: center; gap: var(--ds-space-xs); }
 /* In a sentence the hit area is the text itself, so it never covers the line above. */

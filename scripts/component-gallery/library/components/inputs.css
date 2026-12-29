@@ -13,10 +13,9 @@
 
 /* A press anywhere on a labelled control shows on its drawn part. The overlay takes that part's text colour. */
 .ds-hold { position: relative; cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; }
-.ds-root .ds-hold:is(:active, [data-touched], [data-state="pressed"]) > .ds-hold-part { background-image: linear-gradient(var(--ds-press-overlay), var(--ds-press-overlay)); }
-.ds-root .ds-hold:is(:active, [data-touched], [data-state="pressed"]) > .ds-hold-part[data-ds-press="flat"] { background-image: linear-gradient(var(--ds-press-overlay-flat), var(--ds-press-overlay-flat)); }
+.ds-root .ds-hold:is(:active, [data-touched], [data-state="pressed"]) > .ds-hold-part { --ds-tint-on: 1; background-image: var(--ds-tint-image); }
 .ds-root .ds-hold:is(:active, [data-touched], [data-state="pressed"]) > .ds-hold-part[data-ds-press="scale"] { scale: var(--ds-press-scale); }
-.ds-root .ds-hold:is(:active, [data-touched], [data-state="pressed"]) > .ds-hold-part[data-ds-press="sink"] { background-image: none; translate: var(--ds-box-x) var(--ds-box-y); box-shadow: none; }
+.ds-root .ds-hold:is(:active, [data-touched], [data-state="pressed"]) > .ds-hold-part[data-ds-press="sink"] { --ds-tint-on: 0; background-image: none; translate: var(--ds-box-x) var(--ds-box-y); box-shadow: none; }
 
 /* ---------- Fields ---------- */
 /* The line is a pseudo-element, so a thicker one on focus does not move the text. */
@@ -209,11 +208,13 @@
 :checked + .ds-switch-track { border-color: var(--ds-on-line); background-color: var(--ds-on-bg); color: var(--ds-on-fg); }
 :checked + .ds-switch-track .ds-switch-thumb { inset-inline-start: calc(100% - var(--pad) - var(--thumb)); background: var(--ds-on-fg); }
 .ds-root .ds-switch[data-set-thumb-color="inverse"] .ds-switch-thumb { background: var(--ds-color-surfaceInverse); }
-.ds-switch-track, .ds-switch-thumb { transition: var(--ds-motion-standard) var(--ds-motion-easing); transition-property: inset-inline-start, background-color, border-color, scale; }
+.ds-switch-thumb { transition: var(--ds-motion-standard) var(--ds-motion-easing); transition-property: inset-inline-start, background-color, border-color, scale; }
+/* The first three belong to the value, the others to the press, and base.css keeps the first three while it is pressed. */
+.ds-switch-track { transition: inset-inline-start var(--ds-motion-standard) var(--ds-motion-easing), background-color var(--ds-motion-standard) var(--ds-motion-easing), border-color var(--ds-motion-standard) var(--ds-motion-easing), translate var(--ds-motion-quick) var(--ds-motion-easing), scale var(--ds-motion-quick) var(--ds-motion-easing), box-shadow var(--ds-motion-quick) var(--ds-motion-easing), --ds-tint-on var(--ds-motion-quick) var(--ds-motion-easing); }
 
 /* ---------- Checkbox and Radio Group ---------- */
 .ds-choice { display: inline-flex; align-items: center; gap: var(--ds-space-sm); min-width: var(--ds-size-touch); min-height: var(--ds-size-touch); }
-.ds-checkbox-box, .ds-radioGroup-ring { display: grid; place-items: center; flex: none; width: var(--ds-size-iconLg); height: var(--ds-size-iconLg); border: var(--line-width) solid var(--ds-color-borderControl); background-color: var(--ds-choice-empty, var(--ds-color-surface)); transition: background-color var(--ds-motion-quick) var(--ds-motion-easing), border-color var(--ds-motion-quick) var(--ds-motion-easing); }
+.ds-checkbox-box, .ds-radioGroup-ring { display: grid; place-items: center; flex: none; width: var(--ds-size-iconLg); height: var(--ds-size-iconLg); border: var(--line-width) solid var(--ds-color-borderControl); background-color: var(--ds-choice-empty, var(--ds-color-surface)); transition: inset-inline-start var(--ds-motion-quick) var(--ds-motion-easing), background-color var(--ds-motion-quick) var(--ds-motion-easing), border-color var(--ds-motion-quick) var(--ds-motion-easing), translate var(--ds-motion-quick) var(--ds-motion-easing), scale var(--ds-motion-quick) var(--ds-motion-easing), box-shadow var(--ds-motion-quick) var(--ds-motion-easing), --ds-tint-on var(--ds-motion-quick) var(--ds-motion-easing); }
 .ds-checkbox-box { --line-width: max(var(--ds-checkbox-stroke), var(--ds-stroke-thin)); border-radius: var(--ds-checkbox-radius); }
 .ds-checkbox-box > span { display: none; grid-area: 1 / 1; place-items: center; width: 100%; height: 100%; }
 .ds-checkbox-mark .ds-glyph { width: 88%; height: 88%; }
@@ -377,7 +378,7 @@
 .ds-picker-turn:last-child { margin-block-end: calc((var(--rows) - 1) / 2 * max(var(--ds-size-touch), 1lh + var(--ds-space-sm))); }
 .ds-picker-turn[aria-selected="true"] { color: var(--ds-color-text); }
 .ds-picker-band { position: absolute; inset-inline: 0; inset-block-start: calc(50% - 50% / var(--rows)); block-size: calc(100% / var(--rows)); border-radius: var(--ds-picker-radius); background-color: var(--ds-color-surfaceSunken); }
-.ds-picker-band[data-pressed] { background-image: linear-gradient(var(--ds-press-overlay), var(--ds-press-overlay)); }
+.ds-root .ds-picker-band[data-pressed] { --ds-tint-on: 1; background-image: var(--ds-tint-image); transition: none; }
 .ds-picker[data-set-selection="fill"] > .ds-picker-band { background-color: var(--ds-color-accentSoft); }
 .ds-picker[data-set-selection="fill"] .ds-picker-turn[aria-selected="true"] { color: var(--ds-color-onAccentSoft); }
 .ds-picker[data-set-selection="outline"] > .ds-picker-band { background-color: transparent; border: var(--ds-stroke-thick) solid var(--ds-color-accentText); }
@@ -423,8 +424,8 @@
 .ds-date-grid > [role="row"] > span[role="gridcell"] { block-size: max(var(--ds-size-touch), 1lh + var(--ds-space-sm)); }
 .ds-date-day > span { display: grid; place-items: center; position: relative; box-sizing: border-box; inline-size: min(100% - var(--ds-space-xxs), max(var(--ds-size-controlMd), 1lh + var(--ds-space-xs))); block-size: max(var(--ds-size-controlMd), 1lh + var(--ds-space-xs)); max-block-size: 100%; border-radius: var(--ds-dateTimePicker-radius); }
 /* The press and the ring belong to the shape. */
-.ds-root .ds-date-day.ds-press:is([data-touched], :active) { background-image: none; }
-.ds-date-day:is([data-touched], :active) > span { background-image: linear-gradient(var(--ds-press-overlay), var(--ds-press-overlay)); }
+.ds-root .ds-date-day.ds-press { --ds-tint-image: none; }
+.ds-root .ds-date-day:is([data-touched], :active) > span { --ds-tint-on: 1; background-image: var(--ds-tint-image); transition: none; }
 .ds-root .ds-date-day:focus-visible { outline: none; }
 .ds-date-day:focus-visible > span { outline: var(--ds-focus-width) solid var(--ds-focusRing-color); outline-offset: calc(var(--ds-focus-width) * -1); }
 .ds-date-day[data-chosen]:focus-visible > span { outline-offset: var(--ds-stroke-thin); }

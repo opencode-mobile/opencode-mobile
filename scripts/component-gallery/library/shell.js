@@ -3,7 +3,7 @@
 // The page is the tool and has one look, shell.css. Only what is shown on a `ground` is in the selected style,
   // and only it takes the text size and the direction. Selection lives in the URL hash.
 (() => {
-  const { catalog, icons, manifest, styles, components, screens, renderers, createContext, looksOf, commonLooks, resolveSettings, settingRows, tokenValue, accepts, rendererKey, esc, SCALES, live, keep, focus, layers, mix, contrast, ratioText, findComponents, lessGlass, firstPair, choosePair, pageKey, groupsOf, countOf, stepStyle, pairUp, parts } = window.DSLibrary;
+  const { catalog, icons, manifest, styles, components, screens, renderers, createContext, fadeOut, looksOf, commonLooks, resolveSettings, settingRows, tokenValue, accepts, rendererKey, esc, SCALES, live, keep, focus, layers, mix, contrast, ratioText, findComponents, lessGlass, firstPair, choosePair, pageKey, groupsOf, countOf, stepStyle, pairUp, parts } = window.DSLibrary;
   const root = document.getElementById("library"), systemDark = matchMedia("(prefers-color-scheme: dark)");
   const entry = (id) => catalog.components.find((c) => c.id === id);
   const MODES = ["light", "dark", "system"];
@@ -190,7 +190,7 @@
       + block("Size", column("lib-bars", steps("size").map((s) => `<div><b data-tool-text="label">${s}</b><i style="width:${style.size[s]}px"></i><small data-tool-text="caption">${style.size[s]}</small></div>`)))
       + block("Icons", tiles(icons.glyphs.map((g) => `<div class="lib-token lib-glyph">${ctx.icon(g.id, "large")}<small data-tool-text="caption">${esc(g.id)}</small></div>`)), `${icons.glyphs.length} glyphs, stroke ${style.icon.strokeWidth}`)
       + block("Motion", column("lib-motion", ["quick", "standard", "slow"].map((s) => `<div><b data-tool-text="label">${s} · ${e[s]} ms</b><span><i style="transition-duration:var(--ds-motion-${s})"></i></span></div>`)), `Easing ${e.easing.join(", ")}. Hover over a track to play it.`)
-      + block("Press", stage(ctx, specimenRow(ctx, "button", [{ label: "try it", props: { label: "Press me" } }, { label: "held", props: { label: "Press me", state: "pressed" } }, { label: "try it", props: { label: "Press me", emphasis: "secondary" } }, { label: "focus", props: { label: "Press me", emphasis: "secondary", state: "focused" } }])), `${style.state.press}, overlay ${style.state.pressedOverlay}, scale ${e.pressScale}`);
+      + block("Press", stage(ctx, specimenRow(ctx, "button", [{ label: "try it", props: { label: "Press me" } }, { label: "held", props: { label: "Press me", state: "pressed" } }, { label: "try it", props: { label: "Press me", emphasis: "secondary" } }, { label: "focus", props: { label: "Press me", emphasis: "secondary", state: "focused" } }])), `${style.state.press}, form ${style.state.pressForm ?? "platform"}, overlay ${style.state.pressedOverlay}, scale ${e.pressScale}`);
   }
 
   /* ---------- Compare ---------- */
@@ -570,14 +570,26 @@
   // A scroll takes it off at once. The value tells presses apart, so an earlier one does not end a later one.
   const SEEN = 200;
   let presses = 0;
+  // A browser leaves :hover on what a finger touched last, so hover shows only while a mouse or a pen is what moves.
+  const byHand = (e) => document.documentElement.toggleAttribute("data-ds-touch", e.pointerType === "touch");
+  for (const type of ["pointerdown", "pointermove", "pointerover"]) document.addEventListener(type, byHand, { capture: true, passive: true });
+  const PRESSED = ".ds-splitButton > button, .ds-hold, .ds-press";
+  // Every pressable a mouse leaves, by going out of it or on to one inside it.
+  document.addEventListener("pointerout", (e) => {
+    if (e.pointerType === "touch") return;
+    const inside = e.relatedTarget?.closest?.(PRESSED);
+    for (let el = e.target.closest?.(PRESSED); el; el = el.parentElement?.closest(PRESSED)) if (el !== inside && !("touched" in el.dataset)) fadeOut(el, "pointer");
+  });
   document.addEventListener("pointerdown", (e) => {
     const el = e.button === 0 && !e.isSpent && (e.target.closest(".ds-hold, .ds-slider") ?? e.target.closest(".ds-press"));
     if (!el) return;
     const press = String(++presses), off = new AbortController();
     const shown = new Promise(requestAnimationFrame).then(() => performance.now());
+    const half = e.target.closest(".ds-splitButton > button"); // It has a tint of its own over the whole one's.
     const end = (least) => {
       off.abort();
-      shown.then((start) => setTimeout(() => { if (el.dataset.touched === press) el.removeAttribute("data-touched"); }, Math.max(0, start + least - performance.now())));
+      if (half) fadeOut(half);
+      shown.then((start) => setTimeout(() => { if (el.dataset.touched === press) { el.removeAttribute("data-touched"); fadeOut(el); } }, Math.max(0, start + least - performance.now())));
     };
     el.dataset.touched = press;
     document.addEventListener("pointerup", () => end(SEEN), { signal: off.signal });

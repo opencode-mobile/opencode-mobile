@@ -543,3 +543,118 @@ test("the panel over the map of refBoltRide: at 320 with text at 200% the keyboa
     }
   });
 });
+
+/** In the page: `tintOf(el)` is how strong the tint on it is, and `put(html)` shows only that. */
+const pressTools = () => {
+  window.tintOf = (el, part) => { const look = getComputedStyle(el, part); if (part && look.content === "none") return 0; const c = (part ? look.backgroundColor : look.backgroundImage).match(/(?:rgba?|color)\([^()]*\)/)?.[0]; if (!c) return 0; const n = c.replace("srgb", "").match(/[\d.e-]+/g).map(Number); return n[3] ?? 1; };
+  window.put = (html) => { document.querySelector("#at")?.remove(); const at = document.createElement("div"); at.id = "at"; at.style.cssText = "padding:24px;width:354px"; at.innerHTML = html; document.body.append(at); const parts = window.DSLibrary.components; for (const el of at.querySelectorAll("[data-ds]")) (parts.get?.(el.dataset.ds) ?? parts[el.dataset.ds])?.attach?.(el); };
+};
+/** Rests the mouse on the middle of the first `selector`, and gives what each of `parts` shows once it has settled. */
+async function rest(page, selector, parts) {
+  await page.mouse.move(1, 1);
+  const { x, y } = await page.evaluate((s) => { const r = document.querySelector(s).getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, selector);
+  await page.mouse.move(x, y);
+  return page.evaluate(async (all) => { await Promise.all(document.getAnimations().filter((a) => a instanceof CSSTransition).map((a) => a.finished.catch(() => {}))); return all.map((p) => { const [s, pseudo] = p.split("::"); return window.tintOf(document.querySelector(s), pseudo && `::${pseudo}`); }); }, parts);
+}
+const near = (a, b, what) => assert.ok(Math.abs(a - b) < 0.0021, `${what}: ${a}, not ${b}`);
+
+test("under a pointer what can be pressed has half of its press, on its own shape, and never after a touch", { skip }, async () => {
+  await inPage(async (page) => {
+    await page.evaluate(pressTools);
+    for (const style of ["opencode", "hex", "linear", "bolt"]) {
+      const full = await page.evaluate((id) => window.DSLibrary.createContext({ style: id }).style.state, style), half = (full.press === "sink" ? 0.12 : full.pressedOverlay) / 2;
+      const draw = (id, props, mode) => page.evaluate((s, i, p) => { const ctx = window.DSLibrary.createContext({ style: s, mode: "light" }); window.put(ctx.scope(ctx.render(i, p))); }, style, id, props, mode);
+      for (const [id, props, on, shows] of [
+        ["button", { label: "Go" }, ".ds-button", ".ds-button"],
+        ["listItem", { title: "Row" }, ".ds-listItem", ".ds-listItem"],
+        ["checkbox", { label: "Agree" }, ".ds-checkbox", ".ds-checkbox-box"],
+        ["mediaTile", { title: "Album" }, ".ds-mediaTile", ".ds-mediaTile-picture::after"],
+        ["dateTimePicker", { kind: "date" }, ".ds-date-day", ".ds-date-day > span"],
+      ]) {
+        await draw(id, props);
+        near((await rest(page, on, [shows]))[0], half, `${style} ${id}`);
+        await page.evaluate(() => document.documentElement.setAttribute("data-ds-touch", ""));
+        near((await rest(page, on, [shows]))[0], 0, `${style} ${id} after a touch`);
+        await page.evaluate(() => document.documentElement.removeAttribute("data-ds-touch"));
+        await page.mouse.move(1, 1);
+      }
+      await draw("button", { label: "Go", state: "pressed" });
+      near((await rest(page, ".ds-button", [".ds-button"]))[0], full.press === "sink" ? 0 : full.pressedOverlay, `${style}: a press is not added to`);
+      for (const state of ["disabled", "loading"]) {
+        await draw("button", { label: "Go", state });
+        near((await rest(page, ".ds-button", [".ds-button"]))[0], 0, `${style} ${state}`);
+        assert.equal(await page.evaluate(() => { const r = document.querySelector(".ds-button").getBoundingClientRect(); return getComputedStyle(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)).cursor; }), "auto", `${style} ${state}: no hand`);
+      }
+    }
+    // It comes over quick, also where the tint has a part of its own that is not there at rest.
+    for (const [id, props, on, part] of [["button", { label: "Go" }, ".ds-button", undefined], ["mediaTile", { title: "Album" }, ".ds-mediaTile", "::after"]]) {
+      await page.mouse.move(1, 1);
+      await page.evaluate((i, p) => { const ctx = window.DSLibrary.createContext({ style: "opencode" }); window.put(ctx.scope(ctx.render(i, p))); window.came = []; document.addEventListener("transitionrun", (e) => { if (e.propertyName === "--ds-tint-on") window.came.push(e.pseudoElement); }); }, id, props);
+      await rest(page, on, []);
+      assert.ok((await page.evaluate(() => window.came)).includes(part ?? ""), `${id} fades in`);
+    }
+    // The innermost thing only: a row under its own Switch shows nothing.
+    await page.evaluate(() => { const ctx = window.DSLibrary.createContext({ style: "opencode" }); window.put(ctx.scope(`<div class="ds-press" data-ds-press="overlay" id="row" style="padding:20px">${ctx.render("switch", { state: "off" })}</div>`)); });
+    const [row, track] = await rest(page, ".ds-switch", ["#row", ".ds-switch-track"]);
+    near(row, 0, "the row round a Switch"); assert.ok(track > 0, "the Switch itself");
+  });
+});
+
+test("a press is there at once and leaves over quick with the style's easing, or at once with less motion", { skip }, async () => {
+  await inPage(async (page) => {
+    await page.evaluate(pressTools);
+    const run = (style, id, props, hold, part) => page.evaluate((s, i, p, h, w) => {
+      const ctx = window.DSLibrary.createContext({ style: s, mode: "light" }); window.put(ctx.scope(ctx.render(i, p)));
+      const held = document.querySelector(h), [sel, pseudo] = w.split("::"), el = document.querySelector(sel), tint = () => window.tintOf(el, pseudo && `::${pseudo}`);
+      const before = tint(), unpainted = pseudo ? getComputedStyle(el, `::${pseudo}`).content === "none" : getComputedStyle(el).backgroundImage === "none"; held.dataset.touched = "1"; const down = tint();
+      held.dataset.leaving = "press"; held.removeAttribute("data-touched"); tint();
+      const fades = document.getAnimations().filter((a) => a.transitionProperty === "--ds-tint-on" && a.effect.target === el), all = document.getAnimations().filter((a) => ["--ds-tint-on", "scale"].includes(a.transitionProperty)).map((a) => a.effect.getTiming());
+      const half = fades.map((a) => { a.pause(); a.currentTime = ctx.style.motion.quick / 3; return tint(); })[0];
+      for (const a of document.getAnimations()) if (a instanceof CSSTransition) a.finish();
+      held.removeAttribute("data-leaving");
+      return { before, unpainted, down, half, after: tint(), quick: ctx.style.motion.quick, easing: `cubic-bezier(${ctx.style.motion.easing.join(", ")})`, times: all.map((t) => [t.duration, t.easing]), full: ctx.style.state.pressedOverlay };
+    }, style, id, props, hold, part);
+    const cases = [["button", { label: "Go" }, ".ds-button", ".ds-button"], ["switch", { state: "off" }, ".ds-switch", ".ds-switch-track"], ["checkbox", { label: "Agree" }, ".ds-checkbox", ".ds-checkbox-box"], ["mediaTile", { title: "Album" }, ".ds-mediaTile", ".ds-mediaTile-picture::after"], ["dateTimePicker", { kind: "date" }, ".ds-date-day", ".ds-date-day > span"]];
+    for (const style of ["opencode", "hex", "linear"]) for (const [id, ...rest] of cases) {
+      const r = await run(style, id, ...rest), at = `${style} ${id}`;
+      near(r.before, 0, `${at} at rest`); assert.ok(r.unpainted, `${at} at rest has no picture to draw`); near(r.down, r.full, `${at} pressed`); near(r.after, 0, `${at} after`);
+      assert.ok(r.half > 0 && r.half < r.full, `${at} fades: ${r.half}`);
+      for (const [duration, easing] of r.times) assert.deepEqual([duration, easing], [r.quick, r.easing], at);
+    }
+    await page.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: "reduce" }]);
+    for (const [id, ...rest] of cases) { const r = await run("opencode", id, ...rest); near(r.down, r.full, `${id} pressed, less motion`); assert.equal(r.times.length, 0, `${id} moves with less motion`); }
+  });
+});
+
+test("on glass a pointer adds half way to the strongest wash, and no moment is stronger than that", { skip }, async () => {
+  await inPage(async (page) => {
+    await page.evaluate(pressTools);
+    // Everything the text colour lays over the glass at one place, from the surface down to `el`.
+    await page.evaluate(() => { window.stacked = (el) => { let clear = 1; for (let at = el; at && !at.matches(".ds-root"); at = at.parentElement) { const bg = getComputedStyle(at).backgroundColor, n = bg.replace("srgb", "").match(/[\d.e-]+/g)?.map(Number) ?? []; if (!at.matches(".ds-glass")) clear *= 1 - (bg.startsWith("rgb(") ? 1 : n[3] ?? 1); if (at.matches(".ds-press")) clear *= 1 - window.tintOf(at); } return 1 - clear; }; });
+    const glass = (id, props, more = "") => page.evaluate((i, p, m) => { const ctx = window.DSLibrary.createContext({ style: "opencode", mode: "dark" }).withSettings(i, { material: "glass", ...m.settings }); const inside = m.row ? ctx.on(true).render("listItem", { title: "Row", trailing: ctx.on(true).render("tag", { label: "New", tone: "neutral" }) }) : undefined; window.put(ctx.scope(ctx.render(i, { ...p, ...(inside ? { content: inside } : {}) }))); }, id, props, more || {});
+    await glass("tabBar", { selected: 0, items: ["home", "search", "bell"].map((g) => ({ glyph: g, label: g })) }, { settings: { indicator: "pill", selectedColor: "text" } });
+    assert.ok(await page.evaluate(() => !!document.querySelector(".ds-glass")), "a Tab Bar on glass");
+    near((await rest(page, ".ds-tabBar-item:nth-of-type(2)", [".ds-tabBar-item:nth-of-type(2)"]))[0], 0.06, "an item on the plain surface");
+    near((await rest(page, ".ds-tabBar-item[aria-current]", [".ds-tabBar-item[aria-current]"]))[0], 0, "the current item");
+    await page.evaluate(() => {
+      const ctx = window.DSLibrary.createContext({ style: "opencode", mode: "dark" }).withSettings("surface", { material: "glass" }), on = ctx.on(true);
+      window.put(ctx.scope(`<div ${ctx.look({ class: "ds-surface", fill: "surface", glass: true, ground: true })}>${on.render("button", { label: "Wash", emphasis: "secondary" })}<div id="holds" ${on.look({ press: true })} style="padding:16px"><span id="own" ${on.look({ fill: "surface", ground: true })}>own wash</span></div></div>`));
+    });
+    const most = () => page.evaluate(() => Math.max(...[...document.querySelectorAll("#at .ds-glass *")].map(window.stacked)));
+    await rest(page, ".ds-button", []);
+    const wash = await page.evaluate(() => { const b = document.querySelector(".ds-button"); return window.stacked(b); });
+    assert.ok(wash > 0.03 && wash <= 0.121, `a wash under a pointer: ${wash}`);
+    await rest(page, "#own", []);
+    assert.ok((await most()) <= 0.121, "a wash in what a pointer is on");
+    await page.mouse.move(1, 1);
+    // Letting go: the wash inside waits until the press has gone. DSLibrary.fadeOut says data-leaving for that long.
+    const strongest = await page.evaluate(() => {
+      const holds = document.querySelector("#holds"), own = document.querySelector("#own");
+      holds.dataset.touched = "1"; const down = window.stacked(own); holds.removeAttribute("data-touched"); holds.dataset.leaving = "press";
+      window.stacked(own); let most = down;
+      for (const a of document.getAnimations().filter((x) => x.transitionProperty === "--ds-tint-on")) { a.pause(); const end = a.effect.getTiming().duration; for (let t = 0; t <= end; t += end / 20) { a.currentTime = t; most = Math.max(most, window.stacked(own)); } a.finish(); }
+      holds.removeAttribute("data-leaving"); return [down, most, window.stacked(own)];
+    });
+    near(strongest[0], 0.12, "pressed"); assert.ok(strongest[1] <= 0.121, `while it leaves: ${strongest[1]}`); assert.ok(strongest[2] > 0.05, `its own wash is back: ${strongest[2]}`);
+  });
+});

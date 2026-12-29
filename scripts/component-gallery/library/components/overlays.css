@@ -171,7 +171,7 @@
 .ds-contextMenu-lift { position: absolute; }
 .ds-contextMenu-lift > .ds-listItem { inline-size: 100%; margin-inline: 0; padding-inline: calc(var(--ds-listItem-padX) + var(--bleed)); }
 .ds-contextMenu[data-set-lift="none"] > .ds-contextMenu-lift:empty { display: none; }
-.ds-press[data-held] { background-image: linear-gradient(var(--ds-press-overlay), var(--ds-press-overlay)); }
+.ds-root .ds-press[data-held] { --ds-tint-on: 1; background-image: var(--ds-tint-image); transition: none; }
 /* A specimen has no page to measure, so the thing and its menu just follow each other. */
 .ds-contextMenu-sample { padding: calc(var(--ds-size-controlLg) + var(--ds-space-lg)) calc(var(--ds-space-screen) - var(--ds-space-sm)) 0; }
 .ds-contextMenu-sample > :is(.ds-contextMenu-lift, .ds-menu-panel) { position: relative; }

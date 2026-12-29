@@ -106,7 +106,7 @@
     const close = (refocus = true) => {
       if (!overlay) return;
       const { host, opener, drawn, anchor, dimmed } = overlay;
-      anchor?.removeAttribute("data-held");
+      if (anchor?.hasAttribute("data-held")) { anchor.removeAttribute("data-held"); window.DSLibrary.fadeOut(anchor); }
       opened = opened.filter((o) => o !== overlay);
       overlay = undefined;
       memory.overlay = undefined;

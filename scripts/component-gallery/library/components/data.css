@@ -80,7 +80,8 @@
 .ds-meter-fill[data-fill="danger"] { --fill: var(--ds-color-danger); }
 
 /* Media Tile. The press tint lies on the picture only, and the ring goes round all of it. */
-.ds-mediaTile { --corner: var(--ds-mediaTile-pictureRadius); display: flex; flex-direction: column; gap: var(--ds-mediaTile-gap); inline-size: 100%; min-inline-size: 0; background-size: 0 0; border-radius: var(--corner); text-align: start; }
+.ds-mediaTile { --corner: var(--ds-mediaTile-pictureRadius); display: flex; flex-direction: column; gap: var(--ds-mediaTile-gap); inline-size: 100%; min-inline-size: 0; border-radius: var(--corner); text-align: start; }
+.ds-root .ds-mediaTile { --ds-tint-image: none; }
 /* A full radius would make a circle of any tile. */
 .ds-mediaTile[data-full] { --corner: var(--ds-radius-lg); }
 .ds-mediaTile[data-shape="circle"] { --corner: var(--ds-radius-full); }
@@ -88,8 +89,10 @@
 .ds-mediaTile:has(> .ds-mediaTile-words) { border-radius: min(var(--corner), var(--ds-radius-sm)); }
 .ds-mediaTile-picture { display: block; position: relative; }
 .ds-root .ds-mediaTile-picture > .ds-image { inline-size: 100%; border-radius: var(--corner); }
-.ds-mediaTile:is([data-state="pressed"], [data-touched], :active) > .ds-mediaTile-picture::after { content: ""; position: absolute; inset: 0; border-radius: var(--corner); background: var(--ds-press-overlay); }
-.ds-mediaTile[data-ds-press="flat"]:is([data-state="pressed"], [data-touched], :active) > .ds-mediaTile-picture::after { background: var(--ds-press-overlay-flat); }
+.ds-mediaTile-picture::after { --ds-tint: var(--ds-press-overlay); content: none; position: absolute; inset: 0; border-radius: var(--corner); background: color-mix(in srgb, var(--ds-tint) calc(var(--ds-tint-on) * 100%), transparent); pointer-events: none; }
+.ds-mediaTile[data-leaving] > .ds-mediaTile-picture::after { content: ""; }
+@starting-style { .ds-mediaTile > .ds-mediaTile-picture::after { --ds-tint-on: 0; } }
+.ds-root .ds-mediaTile:is([data-state="pressed"], [data-touched], :active) > .ds-mediaTile-picture::after { content: ""; --ds-tint-on: 1; transition: none; }
 /* A badge: on the edge of a circle, and wholly inside any other picture, where it may be a Tag, on the page's ground. */
 .ds-mediaTile-badge { --part: calc(var(--ds-size-touch) * 2); inset-block-start: 14.6%; inset-inline-end: 14.6%; }
 .ds-mediaTile[data-shape="wide"] .ds-mediaTile-badge { --part: var(--ds-size-touch); }

@@ -381,7 +381,22 @@
     return ctx;
   }
 
+  /**
+   * Call when the look of a press or of a pointer has just gone from `el`: its tint keeps a picture to fade in until `quick` is over. After a `press` what
+   * lies in it on glass keeps its own wash back as well, so that the two never add up; core/base.css, "Washes do not add up".
+   */
+  let fades = 0;
+  const fading = new WeakMap();
+  const fadeOut = (el, after = "press") => {
+    const mine = ++fades, quick = parseFloat(getComputedStyle(el).getPropertyValue("--ds-motion-quick")) || 0;
+    fading.set(el, mine);
+    el.dataset.leaving = after;
+    // A frame more than the fade, which starts with the next one.
+    setTimeout(() => requestAnimationFrame(() => { if (fading.get(el) === mine) el.removeAttribute("data-leaving"); }), quick + 20);
+  };
+
   window.DSLibrary = {
+    fadeOut,
     /** How much larger than usual text is drawn in `el`. */
     textScale: (el) => (parseFloat(getComputedStyle(document.documentElement).fontSize) / 16) * (parseFloat(getComputedStyle(el).getPropertyValue("--ds-text-scale")) || 1),
     CUT_UP_TO: 1.3, // Above this text size the words of a Media Tile and a List Item are shown in full.

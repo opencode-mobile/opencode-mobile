@@ -2,7 +2,7 @@
 // `closed` (or `hidden`) draws the trigger, which opens the real overlay in the browser's top layer. Every other
 // state draws the open overlay in a phone-sized frame, or bare inside its positioned parent with framed: false.
 (() => {
-  const { define, esc, parts, focus: { scrolls } } = window.DSLibrary;
+  const { define, esc, fadeOut, parts, focus: { scrolls } } = window.DSLibrary;
   const { uid, frame, rove, trap, meet, hold, still } = parts, { controls } = window.DSLibrary.focus;
   /** Moves focus into what just opened, but not on the side of a comparison that only follows the other one. */
   const enter = (el) => { if (!el?.closest("[data-echo], [data-quiet]")) el?.focus(); };
@@ -373,7 +373,7 @@
       if (!target) return;
       const button = target.querySelector("button"), close = attachPopover(button, menu, { menu: true, how: { edge: "below", align: "start" }, open: () => enter(menu.querySelector(".ds-menu-item")) });
       hold(target, (x) => x.closest("button"), () => menu.showPopover());
-      menu.addEventListener("toggle", (e) => button.toggleAttribute("data-held", e.newState === "open"));
+      menu.addEventListener("toggle", (e) => { if (!button.toggleAttribute("data-held", e.newState === "open")) fadeOut(button); });
       menu.addEventListener("click", (e) => { if (e.target.closest(".ds-menu-item")) { close(); button.focus(); } });
     },
     /** Lays the pressed thing above the scrim, where it is on the page, and the menu next to it. */

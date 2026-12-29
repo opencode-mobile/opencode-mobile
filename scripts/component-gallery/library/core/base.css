@@ -61,7 +61,12 @@
   :scope :is(.ds-tabBar[data-set-indicator="none"] > [aria-current], .ds-tabBar[data-set-indicator="pill"]:not([data-set-selected-color="accent"]) > [aria-current], .ds-tabs[data-set-indicator="pill"]:not([data-set-selected-color="accent"]) [aria-selected="true"], .ds-segmentedControl[data-set-indicator="raised"] .ds-segment:has(:checked), .ds-chips:is([data-set-selected-fill="outline"], [data-set-selected-fill="neutral"]) .ds-chip:has(:checked), .ds-listItem[data-set-selected="text"][data-state="selected"], .ds-treeRow[data-set-selected="text"] .ds-tree-row[data-state="selected"]).ds-press { background-color: var(--ds-wash-selected); color: var(--ds-color-text); box-shadow: none; --ds-press-overlay: transparent; --ds-press-overlay-flat: transparent; }
   :scope .ds-segmentedControl[data-set-indicator="raised"] .ds-segment:has(:checked)::after { content: none; }
   :scope :is(.ds-tabBar[data-set-indicator="none"] > [aria-current], .ds-listItem[data-set-selected="text"][data-state="selected"], .ds-treeRow[data-set-selected="text"] .ds-tree-row[data-state="selected"], .ds-chips[data-set-selected-fill="outline"] .ds-chip:has(:checked)) .ds-glyph-onGlass { display: inline; }
-  :scope :is(.ds-tabBar[data-set-indicator="none"] > [aria-current], .ds-tabBar[data-set-indicator="pill"]:not([data-set-selected-color="accent"]) > [aria-current], .ds-tabs[data-set-indicator="pill"]:not([data-set-selected-color="accent"]) [aria-selected="true"], .ds-segmentedControl[data-set-indicator="raised"] .ds-segment:has(:checked), .ds-chips:is([data-set-selected-fill="outline"], [data-set-selected-fill="neutral"]) .ds-chip:has(:checked), .ds-listItem[data-set-selected="text"][data-state="selected"], .ds-treeRow[data-set-selected="text"] .ds-tree-row[data-state="selected"]) *, :scope .ds-press:is([data-state="pressed"], [data-touched], [data-held], :active:not(:has(.ds-press:active, [data-touched]))):not(.ds-iconButton[data-label="below"]) *, :scope:is(.ds-press:is([data-state="pressed"], [data-touched], [data-held], :active:not(:has(.ds-press:active, [data-touched]))):not(.ds-iconButton[data-label="below"])) * { --ds-color-surface: transparent; --ds-ground-surface: transparent; --ds-ground-bgSubtle: transparent; --ds-color-surfaceRaised: transparent; --ds-ground-surfaceRaised: transparent; --ds-color-surfaceSunken: transparent; --ds-ground-surfaceSunken: transparent; --ds-wash: transparent; --ds-wash-selected: transparent; --ds-press-overlay: transparent; --ds-press-overlay-flat: transparent; }
+  :scope :is(.ds-tabBar[data-set-indicator="none"] > [aria-current], .ds-tabBar[data-set-indicator="pill"]:not([data-set-selected-color="accent"]) > [aria-current], .ds-tabs[data-set-indicator="pill"]:not([data-set-selected-color="accent"]) [aria-selected="true"], .ds-segmentedControl[data-set-indicator="raised"] .ds-segment:has(:checked), .ds-chips:is([data-set-selected-fill="outline"], [data-set-selected-fill="neutral"]) .ds-chip:has(:checked), .ds-listItem[data-set-selected="text"][data-state="selected"], .ds-treeRow[data-set-selected="text"] .ds-tree-row[data-state="selected"]) *, :scope .ds-press:is([data-state="pressed"], [data-touched], [data-held], [data-leaving="press"], :active:not(:has(.ds-press:active, [data-touched]))):not(.ds-iconButton[data-label="below"]) *, :scope:is(.ds-press:is([data-state="pressed"], [data-touched], [data-held], [data-leaving="press"], :active:not(:has(.ds-press:active, [data-touched]))):not(.ds-iconButton[data-label="below"])) * { --ds-color-surface: transparent; --ds-ground-surface: transparent; --ds-ground-bgSubtle: transparent; --ds-color-surfaceRaised: transparent; --ds-ground-surfaceRaised: transparent; --ds-color-surfaceSunken: transparent; --ds-ground-surfaceSunken: transparent; --ds-wash: transparent; --ds-wash-selected: transparent; --ds-press-overlay: transparent; --ds-press-overlay-flat: transparent; }
+  /* Under a pointer a selected thing inside draws what is missing to the strongest wash and no more. */
+  @media (hover: hover) {
+    :where(:root:not([data-ds-touch])) :scope .ds-press:hover *, :where(:root:not([data-ds-touch])) :scope.ds-press:hover * { --ds-wash-selected: var(--ds-wash-rest); }
+    :where(:root:not([data-ds-touch])) :scope .ds-ground.ds-press.ds-press:hover *, :where(:root:not([data-ds-touch])) :scope .ds-ground .ds-press.ds-press:hover * { --ds-wash-selected: color-mix(in srgb, var(--ds-wash-rest) 50%, transparent); }
+  }
   /* A part with a fill of its own shows the style's press. */
   :scope :is(.ds-hold-part, .ds-mediaTile-picture) { --ds-press-overlay: var(--ds-press-tint); --ds-press-overlay-flat: var(--ds-press-tint-flat); }
   /* The colour of a link is gone, so its line stays. */
@@ -69,19 +74,31 @@
 }
 .ds-glyph-onGlass { display: none; }
 
-/* Press. data-state="pressed" holds the look for specimens. The page sets data-touched on every press, since :active is too short for a quick tap and unreliable under a finger. A press inside a nested control does not press its container. */
-.ds-press { position: relative; cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; transition: translate var(--ds-motion-quick) var(--ds-motion-easing), scale var(--ds-motion-quick) var(--ds-motion-easing), box-shadow var(--ds-motion-quick) var(--ds-motion-easing); }
+/* Press and hover: README, "Press, hover and haptics". data-state="pressed" holds the look for specimens. The page sets data-touched on every press, since :active is too short for a quick tap and unreliable under a finger. A press inside a nested control does not press its container. */
+/* The tint is a picture over the fill, and at rest there is none: even one that is all transparent changes how a browser draws a rounded edge. While it fades the page says data-leaving (DSLibrary.fadeOut). */
+/* How much of the tint shows: 1 pressed, 0.5 under a pointer, 0 at rest. A registered number, so that it can fade; the tint itself keeps the colour it takes from what it lies on. */
+@property --ds-tint-on { syntax: "<number>"; inherits: false; initial-value: 0; }
+.ds-press { position: relative; cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; }
+.ds-press, .ds-iconButton-shape, .ds-splitButton > button, .ds-date-day > span, .ds-picker-band { --ds-tint: var(--ds-press-overlay); --ds-tint-image: linear-gradient(color-mix(in srgb, var(--ds-tint) calc(var(--ds-tint-on) * 100%), transparent), color-mix(in srgb, var(--ds-tint) calc(var(--ds-tint-on) * 100%), transparent)); }
+.ds-press, .ds-iconButton-shape, .ds-splitButton > button, .ds-date-day > span, .ds-picker-band, .ds-mediaTile-picture::after { transition: translate var(--ds-motion-quick) var(--ds-motion-easing), scale var(--ds-motion-quick) var(--ds-motion-easing), box-shadow var(--ds-motion-quick) var(--ds-motion-easing), --ds-tint-on var(--ds-motion-quick) var(--ds-motion-easing); }
+.ds-press:is([data-ds-press="flat"], [data-ds-press="sink"]), :is([data-ds-press="flat"], [data-ds-press="sink"]) > .ds-iconButton-shape, :is([data-ds-press="flat"], [data-ds-press="sink"]) > .ds-mediaTile-picture::after, .ds-date-day[data-ds-press="flat"] > span { --ds-tint: var(--ds-press-overlay-flat); }
 /* The touch target, centred on the shape. --reach-* stops it half way to a neighbour whose own target would overlap it. */
 .ds-press::before { --out: min(0px, calc((100% - var(--ds-size-touch)) / 2)); content: ""; position: absolute; inset-block: max(var(--out), calc(var(--reach-top, 100vmax) * -1)) max(var(--out), calc(var(--reach-bottom, 100vmax) * -1)); inset-inline: max(var(--out), calc(var(--reach-start, 100vmax) * -1)) max(var(--out), calc(var(--reach-end, 100vmax) * -1)); }
 .ds-stack[data-axis="row"] > .ds-press:not(:first-child) { --reach-start: calc(var(--ds-stack-gap) / 2); }
 .ds-stack[data-axis="row"] > .ds-press:not(:last-child) { --reach-end: calc(var(--ds-stack-gap) / 2); }
-.ds-press:is([data-state="pressed"], [data-touched], :active:not(:has(.ds-press:active, [data-touched]))) { background-image: linear-gradient(var(--ds-press-overlay), var(--ds-press-overlay)); }
-.ds-press[data-ds-press="flat"]:is([data-state="pressed"], [data-touched], :active:not(:has(.ds-press:active, [data-touched]))) { background-image: linear-gradient(var(--ds-press-overlay-flat), var(--ds-press-overlay-flat)); }
+/* Only a pointer that can rest over a thing, and not what a finger left behind: the page says so with data-ds-touch. */
+@media (hover: hover) {
+  :where(:root:not([data-ds-touch])) .ds-press:where(:hover:not(:has(:is(.ds-press, .ds-hold):hover))), :where(:root:not([data-ds-touch])) .ds-hold:where(:hover) > .ds-hold-part, :where(:root:not([data-ds-touch])) .ds-splitButton > button:where(:hover), :where(:root:not([data-ds-touch])) .ds-iconButton:where(:hover) > .ds-iconButton-shape, :where(:root:not([data-ds-touch])) .ds-date-day:where(:hover) > span { --ds-tint-on: 0.5; background-image: var(--ds-tint-image); }
+  :where(:root:not([data-ds-touch]) .ds-mediaTile:hover > .ds-mediaTile-picture)::after { --ds-tint-on: 0.5; }
+  :where(:root:not([data-ds-touch])) .ds-mediaTile:where(:hover) > .ds-mediaTile-picture::after { content: ""; }
+}
+.ds-press[data-leaving], .ds-hold[data-leaving] > .ds-hold-part, .ds-splitButton > button[data-leaving], .ds-iconButton[data-leaving] > .ds-iconButton-shape, .ds-date-day[data-leaving] > span { background-image: var(--ds-tint-image); }
+.ds-root .ds-press:is([data-state="pressed"], [data-touched], :active:not(:has(.ds-press:active, [data-touched]))) { --ds-tint-on: 1; background-image: var(--ds-tint-image); }
 .ds-press[data-ds-press="scale"]:is([data-state="pressed"], [data-touched], :active:not(:has(.ds-press:active, [data-touched]))) { scale: var(--ds-press-scale); }
-.ds-root .ds-press[data-ds-press="sink"]:is([data-state="pressed"], [data-touched], :active:not(:has(.ds-press:active, [data-touched]))) { background-image: none; translate: var(--ds-box-x) var(--ds-box-y); box-shadow: none; }
-/* Full strength from the first frame: only the way back is animated. A part inside a control keeps its other movements. */
-.ds-press[data-touched], .ds-root .ds-accordion-item:has(> [data-touched]) { transition: none; }
-.ds-root .ds-hold[data-touched] > .ds-hold-part { transition-property: inset-inline-start, background-color, border-color; }
+.ds-root .ds-press[data-ds-press="sink"]:is([data-state="pressed"], [data-touched], :active:not(:has(.ds-press:active, [data-touched]))) { --ds-tint-on: 0; background-image: none; translate: var(--ds-box-x) var(--ds-box-y); box-shadow: none; }
+/* Full strength from the first frame: only the way back is animated. A part inside a control keeps its other movements. What a pressed part lies in loses its own tint at once too, so that the two never add up. */
+.ds-press:is([data-state="pressed"], [data-touched], :active:not(:has(.ds-press:active, [data-touched])), :has([data-touched])), .ds-root .ds-accordion-item:has(> [data-touched]) { transition: none; }
+.ds-root .ds-hold:is([data-touched], :active) > .ds-hold-part { transition-property: inset-inline-start, background-color, border-color; }
 
 /* Focus and disabled */
 .ds-root :focus { outline: none; }
@@ -117,6 +134,6 @@ ds-number[data-keep="whole"], ds-number[data-keep="digits"] > ds-digits { white-
 .ds-stack { display: flex; flex-direction: column; gap: var(--ds-stack-gap); min-width: 0; }
 .ds-stack[data-axis="row"] { flex-flow: row wrap; align-items: center; }
 
-@media (prefers-reduced-motion: reduce) { .ds-press { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .ds-root :is(.ds-press, .ds-iconButton-shape, .ds-splitButton > button, .ds-date-day > span, .ds-picker-band), .ds-root .ds-mediaTile-picture::after { transition: none; } }
 /* The mark of a label, in the label's own colour. */
 .ds-dot { flex: none; inline-size: var(--ds-units-10); block-size: var(--ds-units-10); border-radius: var(--ds-radius-full); }
