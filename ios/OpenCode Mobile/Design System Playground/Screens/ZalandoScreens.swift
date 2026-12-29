@@ -210,7 +210,7 @@ private struct ShopFeedScreen: View {
     }
 
     private func filled(_ picture: DSImage, _ ratio: CGFloat) -> some View {
-        Color.clear.aspectRatio(ratio, contentMode: .fit).overlay { picture.dsImageFillsPlace() }
+        Color.clear.aspectRatio(ratio, contentMode: .fit).overlay { picture }
     }
 
     /// Three things held like cards, the middle one in front.
@@ -359,7 +359,6 @@ private struct KeptBoardsScreen: View {
                         Mosaic(share: 2.3, columns: 2, rows: 2, ratio: 5 / 3, gap: theme.space.xs) {
                             ForEach([Ware.coat, .jumper, .boot, .satchel, .trousers], id: \.name) { DSImage($0.source, fit: .contain, ratio: .free, accessibilityLabel: $0.name) }
                         }
-                        .dsImageFillsPlace()
                         .environment(\.dsTheme, theme.overriding("image", ["radius": "xs"]))
                     }
                     ScreenGroup {
@@ -403,7 +402,6 @@ private struct KeptRow: View {
     var body: some View {
         HStack(alignment: .top, spacing: theme.space.lg) {
             DSImage(ware.source, fit: .contain, ratio: .free, accessibilityLabel: ware.name)
-                .dsImageFillsPlace()
                 .environment(\.dsTheme, theme.overriding("image", ["radius": "xs"]))
                 .frame(width: theme.size.touch * 2 + theme.space.xs)
                 .frame(minHeight: theme.size.touch * 3 - theme.space.xxs, maxHeight: .infinity)

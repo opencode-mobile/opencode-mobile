@@ -134,7 +134,14 @@ public struct DSCarousel<Page: View>: View {
         .accessibilityLabel(label)
     }
 
-    private var start: UnitPoint { layoutDirection == .rightToLeft ? .trailing : .leading }
+    /// The side a row starts at. From right to left iOS turns the anchor round by itself, and macOS, where only tests run, does not.
+    private var start: UnitPoint {
+        #if os(macOS)
+            layoutDirection == .rightToLeft ? .trailing : .leading
+        #else
+            .leading
+        #endif
+    }
 
     private func hold() {
         held = held ?? current.wrappedValue

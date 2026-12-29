@@ -1,7 +1,9 @@
 import SwiftUI
 
-/// A picture with a placeholder while it loads or fails. It takes its parent's width; `free` keeps the
-/// picture's own ratio. Hidden from VoiceOver unless it has a label.
+/// A picture with a placeholder while it loads or fails. It takes its parent's width. `free` is as
+/// tall as the picture itself at that width; where its place has a height too, such as a frame or a cell of a mosaic, it fills
+/// the place and `fit` says how. A stack that does not scroll offers its free room as such a height; `fixedSize` keeps the
+/// picture's own there. Hidden from VoiceOver unless it has a label.
 public struct DSImage: View {
     public enum Fit: String, CaseIterable, Sendable { case cover, contain }
     public enum Ratio: String, CaseIterable, Sendable { case square, wide, tall, free }
@@ -77,10 +79,9 @@ public struct DSImage: View {
             Color.clear.frame(height: height).overlay { inside(phase) }
         } else if let aspect {
             Color.clear.aspectRatio(aspect, contentMode: .fit).overlay { inside(phase) }
-        } else if case .loaded = phase {
-            inside(phase).frame(maxWidth: .infinity)
         } else {
-            inside(phase).frame(maxWidth: .infinity, minHeight: theme.size.row * 2)
+            // A Card that is made taller keeps its content at the top, so its picture does not grow with it.
+            DSFreePicture(emptyHeight: phase.isLoaded ? nil : theme.size.row * 2) { inside(phase) }.fixedSize(horizontal: false, vertical: isCardMedia)
         }
     }
 
@@ -88,7 +89,7 @@ public struct DSImage: View {
         switch phase {
         case let .loaded(image):
             // Clipping hides what `cover` cuts off but leaves it touchable, over whatever is beside the picture.
-            image.resizable().aspectRatio(contentMode: fit == .cover && (aspect != nil || fillsFrame || rowPicture != nil) ? .fill : .fit).allowsHitTesting(false)
+            image.resizable().aspectRatio(contentMode: fit == .cover && (height == nil || aspect != nil) ? .fill : .fit).allowsHitTesting(false)
         case .loading: DSPulse { DSIcon(placeholder, size: .large, tone: .muted) }
         case .failed: DSIcon(.warning, size: .large, tone: .danger)
         }
@@ -101,6 +102,25 @@ public struct DSImage: View {
         case .tall: 3 / 4
         case .free: nil
         }
+    }
+}
+
+private extension DSImagePhase {
+    var isLoaded: Bool { if case .loaded = self { true } else { false } }
+}
+
+/// As wide as its place, and as tall as the place says or else as the picture is at that width. The picture stands in the middle.
+private struct DSFreePicture: Layout {
+    /// The height without a picture, while it loads or when it failed.
+    let emptyHeight: CGFloat?
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
+        let own = subviews.first?.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil)) ?? .zero
+        return CGSize(width: proposal.width ?? own.width, height: proposal.height ?? emptyHeight ?? own.height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
+        subviews.first?.place(at: CGPoint(x: bounds.midX, y: bounds.midY), anchor: .center, proposal: ProposedViewSize(bounds.size))
     }
 }
 
@@ -117,11 +137,6 @@ extension EnvironmentValues {
     @Entry var dsRowPicture: DSRowPicture?
     /// Set by a Card on the picture at its top.
     @Entry var dsIsCardMedia = false
-    /// Set by a Media Header, which decides itself how tall its picture is.
+    /// Set by a Media Header, whose picture fills it whatever its `ratio`.
     @Entry var dsFillsFrame = false
-}
-
-public extension View {
-    /// Every Image in here fills the place it is given, whatever its `ratio`: for a mosaic, or a picture as high as the row it is in.
-    func dsImageFillsPlace() -> some View { environment(\.dsFillsFrame, true) }
 }
