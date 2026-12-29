@@ -12,10 +12,17 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.ZeroCornerSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
@@ -85,6 +92,9 @@ fun DSButtonGroup(
     val shownSize = if (scrolls) DSButtonSize.compact else size
     val height = if (scrolls) style.size("scrollHeight") else null
     val reach = rememberRowReach()
+    // Learnt when the row is laid out. It is for the corners of joined buttons only.
+    var stacked by remember { mutableStateOf(false) }
+    val shownAxis = if (stacked && fill) DSButtonGroupAxis.stack else axis
     val group =
         modifier
             .then(
@@ -101,7 +111,9 @@ fun DSButtonGroup(
             }
     val content: @Composable () -> Unit = {
         buttons.forEachIndexed { index, item ->
-            key(index) { GroupButton(item, shownSize, height, attached, axis, first = index == 0, last = index == buttons.lastIndex) }
+            key(index) {
+                GroupButton(item, shownSize, height, attached, shownAxis, first = index == 0, last = index == buttons.lastIndex)
+            }
         }
     }
     when {
@@ -111,7 +123,10 @@ fun DSButtonGroup(
                 verticalArrangement = Arrangement.spacedBy(gap),
             ) { content() }
         scrolls -> ScrollingRow(gap, LocalDSEdgeInset.current, reach, group, content)
-        fill || attached -> ButtonRow(gap, fill, group, content)
+        fill || attached -> {
+            val give = buttons.map { it.sideToGive(size) }
+            ButtonRow(gap, fill, give, group, onStacked = { stacked = it }, content)
+        }
         else ->
             FlowRow(
                 modifier = group,
@@ -167,6 +182,13 @@ private fun GroupButton(
     )
 }
 
+/** How much of its side padding a button of this [size] gives up for its words, which its least width still counts in full. */
+@Composable
+private fun DSButtonGroupItem.sideToGive(size: DSButtonSize): Dp {
+    if (size == DSButtonSize.mini) return 0.dp
+    return (DSTheme.component("button", look.here()).space("padX") - DSTheme.space.sm).coerceAtLeast(0.dp) * 2
+}
+
 /** The corners of a button with a look of its own are the look's. */
 @Composable
 internal fun DSButtonGroupItem.corners(): RoundedCornerShape = DSTheme.component("button", look.here()).shape("radius")
@@ -187,31 +209,36 @@ private fun RoundedCornerShape.joined(
 }
 
 /**
- * One line of buttons, equally wide when it should [fill] the width. Otherwise each takes its natural width, and all
- * shrink when they do not fit.
+ * One line of buttons, equally wide when it should [fill] the width, as far as their longest words allow. When those do not fit beside
+ * each other the buttons stand under each other, which [onStacked] is told. Without [fill] each takes its natural width, and all
+ * shrink when they do not fit. [give] is what each has to spare at its sides.
  */
 @Composable
 private fun ButtonRow(
     gap: Dp,
     fill: Boolean,
+    give: List<Dp>,
     modifier: Modifier,
+    onStacked: (Boolean) -> Unit,
     content: @Composable () -> Unit,
 ) {
-    // How far a button can give up its side padding, which its least width still counts in full.
-    val give = (DSTheme.component("button").space("padX") - DSTheme.space.sm).coerceAtLeast(0.dp) * 2
     Layout(content, modifier) { measurables, constraints ->
         if (measurables.isEmpty()) return@Layout layout(constraints.minWidth, constraints.minHeight) {}
         val gaps = gap.roundToPx() * (measurables.size - 1)
         val natural = measurables.map { it.maxIntrinsicWidth(Constraints.Infinity) }
         val bounded = constraints.hasBoundedWidth
         val room = if (bounded) (constraints.maxWidth - gaps).coerceAtLeast(0) else natural.sum()
+        val least = measurables.zip(give) { button, side -> button.minIntrinsicWidth(Constraints.Infinity) - side.roundToPx() }
+        val shares = if (fill && bounded) buttonShares(room, least) else null
+        if (fill && bounded && shares == null) {
+            return@Layout stackedButtons(measurables, constraints, gap.roundToPx()) { onStacked(true) }
+        }
         val widths =
-            when {
-                fill && bounded -> List(natural.size) { room * (it + 1) / natural.size - room * it / natural.size }
+            shares ?: when {
                 fill -> natural.map { natural.max() }
                 natural.sum() > room -> natural.shrunkTo(room)
                 else -> natural
-            }.withRoomForWords(measurables.map { it.minIntrinsicWidth(Constraints.Infinity) - give.roundToPx() })
+            }.withRoomForWords(least)
         val height = measurables.zip(widths).maxOf { (button, width) -> button.minIntrinsicHeight(width) }
         val placeables =
             measurables.zip(widths).map { (button, width) ->
@@ -219,6 +246,7 @@ private fun ButtonRow(
             }
         val total = (widths.sum() + gaps).coerceIn(constraints.minWidth, constraints.maxWidth)
         layout(total, constraints.constrainHeight(placeables.maxOf { it.height })) {
+            onStacked(false)
             var x = 0
             placeables.forEachIndexed { index, button ->
                 // The button further right lies on top, so that no shadow falls on a neighbour.
@@ -228,6 +256,37 @@ private fun ButtonRow(
             }
         }
     }
+}
+
+/** The buttons under each other, each as wide as the group. */
+private fun MeasureScope.stackedButtons(
+    measurables: List<Measurable>,
+    constraints: Constraints,
+    gap: Int,
+    onPlaced: () -> Unit,
+): MeasureResult {
+    val buttons = measurables.map { it.measure(Constraints(minWidth = constraints.maxWidth, maxWidth = constraints.maxWidth)) }
+    val height = buttons.sumOf { it.height } + gap * (buttons.size - 1)
+    return layout(constraints.maxWidth, constraints.constrainHeight(height)) {
+        onPlaced()
+        var y = 0
+        buttons.forEach {
+            it.placeRelative(0, y)
+            y += it.height + gap
+        }
+    }
+}
+
+/**
+ * How wide the buttons of a row are that share [room]: equally, but none less than its longest word needs, [least]. Null when those do
+ * not fit beside each other.
+ */
+internal fun buttonShares(
+    room: Int,
+    least: List<Int>,
+): List<Int>? {
+    if (least.sum() > room) return null
+    return List(least.size) { room * (it + 1) / least.size - room * it / least.size }.withRoomForWords(least)
 }
 
 /** Widens the buttons whose longest word needs more, up to [least], and takes that from the others. As it was when there is no room for all. */

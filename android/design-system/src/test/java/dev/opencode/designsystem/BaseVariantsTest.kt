@@ -21,6 +21,7 @@ import dev.opencode.designsystem.components.layout.DSSplitRowAlign
 import dev.opencode.designsystem.components.layout.DSSplitRowGap
 import dev.opencode.designsystem.components.layout.DSSplitRowGlyphEdge
 import dev.opencode.designsystem.components.layout.SplitSpot
+import dev.opencode.designsystem.components.layout.footRoom
 import dev.opencode.designsystem.components.layout.hugging
 import dev.opencode.designsystem.components.layout.places
 import dev.opencode.designsystem.components.layout.splitLines
@@ -123,6 +124,11 @@ class BaseVariantsTest {
         assertEquals(ContentPlaces(150, 350, 500), places(DSScreenScaffoldPlacement.center))
         assertEquals(ContentPlaces(100, 316, 500), places(DSScreenScaffoldPlacement.center, foot = 84))
         assertEquals(ContentPlaces(0, 416, 500), places(DSScreenScaffoldPlacement.spread, foot = 84))
+    }
+
+    @Test
+    fun `the foot of a spread page ends its own room above the screen's edge or on the system's bar`() {
+        assertEquals(listOf(24, 24, 48), listOf(0, 24, 48).map { footRoom(own = 24, system = it) })
     }
 
     @Test

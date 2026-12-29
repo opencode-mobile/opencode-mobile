@@ -3,6 +3,7 @@ package dev.opencode.designsystem
 import androidx.compose.foundation.ExperimentalFoundationApi
 import dev.opencode.designsystem.components.actions.BarLabel
 import dev.opencode.designsystem.components.actions.BarLabels
+import dev.opencode.designsystem.components.actions.buttonShares
 import dev.opencode.designsystem.components.actions.droppedLabels
 import dev.opencode.designsystem.components.actions.withRoomForWords
 import dev.opencode.designsystem.components.navigation.DSTabBarLabels
@@ -105,6 +106,14 @@ class ChromeVariantsTest {
         assertEquals(listOf(130, 70), listOf(100, 100).withRoomForWords(listOf(130, 60)))
         assertEquals(listOf(90, 140, 70), listOf(100, 100, 100).withRoomForWords(listOf(80, 140, 40)))
         assertEquals(listOf(100, 100), listOf(100, 100).withRoomForWords(listOf(150, 60)))
+    }
+
+    @Test
+    fun `buttons that fill a row stand under each other when their longest words do not fit beside each other`() {
+        assertEquals(listOf(100, 100), buttonShares(room = 200, least = listOf(80, 90)))
+        assertEquals(listOf(130, 70), buttonShares(room = 200, least = listOf(130, 60)))
+        assertEquals(listOf(130, 70), buttonShares(room = 200, least = listOf(130, 70)))
+        assertEquals(null, buttonShares(room = 200, least = listOf(130, 71)))
     }
 
     @Test

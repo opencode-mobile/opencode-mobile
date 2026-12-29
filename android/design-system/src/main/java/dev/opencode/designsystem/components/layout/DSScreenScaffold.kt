@@ -320,6 +320,13 @@ private fun ScaffoldBody(
         clearAbove
             .consumeWindowInsets(ime)
             .then(if (bottomBar == null) Modifier.windowInsetsPadding(bottom) else Modifier.consumeWindowInsets(bottom))
+    // The foot of a `spread` page is measured from the bottom of the screen, or from the keyboard, and not from the system's bar.
+    val nothingBelow = bottomBar == null && strip == null && inCorner.isEmpty() && !stacks
+    val endsLow = placement == DSScreenScaffoldPlacement.spread && foot != null && nothingBelow
+    val density = LocalDensity.current
+    val systemBelow = WindowInsets.safeDrawing.exclude(bars.used.union(ime))
+    val ownRoom = with(density) { space.xl.roundToPx() }
+    val lowest = { footRoom(ownRoom, systemBelow.getBottom(density)) }
     val clearAtRest =
         clearAbove.then(if (bottomBar == null) Modifier.windowInsetsPadding(rest) else Modifier).consumeWindowInsets(bottom)
 
@@ -334,7 +341,8 @@ private fun ScaffoldBody(
         }
     }
     val page: @Composable () -> Unit = {
-        val inside = clear.topRoom { coveredTop.intValue }.bottomRoom { covered.intValue }
+        val ends = if (endsLow) clearAbove.consumeWindowInsets(ime).consumeWindowInsets(bottom) else clear
+        val inside = ends.topRoom { coveredTop.intValue }.bottomRoom { covered.intValue }
         // What gets focus comes clear of what lies over the page.
         val over =
             remember(covered, corner, bars) {
@@ -351,6 +359,7 @@ private fun ScaffoldBody(
                         maxOf(bars.top, header.barHeight) + coveredTop.intValue
                     }, covered = over)
                     .then(inside)
+                    .then(if (endsLow) Modifier.bottomRoom(lowest) else Modifier)
                     .padding(
                         start = padX,
                         end = padX,
@@ -358,6 +367,7 @@ private fun ScaffoldBody(
                         // The last item can scroll clear of a floating control.
                         bottom =
                             when {
+                                endsLow -> space.none
                                 inCorner.isNotEmpty() -> maxOf(DSTheme.size.controlLg + space.xxl, cornerHeight + space.xl)
                                 strip != null || stacks -> space.lg
                                 else -> space.xl
@@ -698,6 +708,12 @@ private fun PlacedContent(
         }
     }
 }
+
+/** The room under the foot of a `spread` page: its [own], or that of the [system]'s bar where that is taller. */
+internal fun footRoom(
+    own: Int,
+    system: Int,
+): Int = maxOf(own, system)
 
 /** The tops of a page's content and foot, and the [height] of the two together with the room around them. */
 internal data class ContentPlaces(
