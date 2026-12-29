@@ -23,9 +23,9 @@ internal fun Modifier.scrollWithRoom(
     inset: Dp,
     edge: Dp = room,
     reach: RowReach? = null,
-): Modifier {
-    val scroll = rememberScrollState()
-    return layout { measurable, constraints ->
+    scroll: ScrollState = rememberScrollState(),
+): Modifier =
+    layout { measurable, constraints ->
         val extra = room.roundToPx()
         val row = measurable.measure(constraints.offset(horizontal = 2 * extra))
         layout(row.width - 2 * extra, row.height) { row.place(-extra, 0) }
@@ -38,7 +38,6 @@ internal fun Modifier.scrollWithRoom(
             Modifier.reaches(reach)
         },
     )
-}
 
 /** The room before the first item and after the last that [reach] says. */
 private fun Modifier.reaches(reach: RowReach): Modifier =

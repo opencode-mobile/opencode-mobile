@@ -11,7 +11,7 @@ import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.Clipboard
 import androidx.compose.ui.platform.LocalClipboard
 
-/** Words that can be selected. What is copied is what was written, without the marks that hold a number together. */
+/** Words that can be selected. What is copied is what was written, without the marks that hold a number together and in order. */
 @Composable
 internal fun SelectableWords(
     modifier: Modifier = Modifier,
@@ -35,8 +35,9 @@ private class WrittenWords(
 
 private fun ClipEntry.written(): ClipEntry {
     val words = clipData.takeIf { it.itemCount == 1 }?.getItemAt(0)?.text ?: return this
-    if (JOINER !in words) return this
+    val marks = marksIn(words)
+    if (marks.isEmpty()) return this
     val clean = SpannableStringBuilder(words)
-    for (index in clean.indices.reversed()) if (clean[index] == JOINER) clean.delete(index, index + 1)
+    marks.sortedDescending().forEach { clean.delete(it, it + 1) }
     return ClipEntry(ClipData(clipData.description, ClipData.Item(clean)))
 }

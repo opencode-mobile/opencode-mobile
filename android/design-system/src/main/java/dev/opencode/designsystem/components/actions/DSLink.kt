@@ -60,6 +60,7 @@ import dev.opencode.designsystem.draw.pressOnWords
 import dev.opencode.designsystem.draw.rememberDSPress
 import dev.opencode.designsystem.draw.rememberNumbers
 import dev.opencode.designsystem.draw.rememberNumbersKept
+import dev.opencode.designsystem.draw.spoken
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
@@ -254,7 +255,7 @@ private fun InlineLink(
                         val box = line.inflate(grow)
                         drawRoundRect(ring, box.topLeft, box.size, CornerRadius(radius), Stroke(width))
                     }
-                }.then(numbers?.modifier ?: Modifier),
+                }.then(numbers?.modifier ?: Modifier.spoken(text.text)),
         style = numbers?.style ?: sentence,
         onTextLayout = { layout = it },
         inlineContent = icons,

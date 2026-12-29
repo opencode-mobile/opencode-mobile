@@ -9,7 +9,9 @@ import dev.opencode.designsystem.draw.fitNumbers
 import dev.opencode.designsystem.draw.joined
 import dev.opencode.designsystem.draw.numbersIn
 import dev.opencode.designsystem.draw.numbersInJoined
-import dev.opencode.designsystem.draw.withoutJoiners
+import dev.opencode.designsystem.draw.numbersInOrder
+import dev.opencode.designsystem.draw.withoutMarks
+import dev.opencode.designsystem.draw.writtenIn
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -48,11 +50,11 @@ class NumbersTest {
             val whole = joined(text) { NumberKeep.whole }
             val found =
                 numbersInJoined(whole).map {
-                    whole.substring(it.whole).withoutJoiners() to
-                        whole.substring(it.digits).withoutJoiners()
+                    whole.substring(it.whole).withoutMarks() to
+                        whole.substring(it.digits).withoutMarks()
                 }
             assertEquals(text, expected, found)
-            assertEquals(text, whole.withoutJoiners())
+            assertEquals(text, whole.withoutMarks())
         }
     }
 
@@ -67,6 +69,20 @@ class NumbersTest {
         assertEquals("1 |234 |567 EUR", shown("1 234 567 EUR", NumberKeep.digits))
         assertEquals("EUR 1 234", shown("EUR 1 234", NumberKeep.none))
         assertTrue(JOINER !in joined("R-12 and a 3-day trip") { NumberKeep.whole })
+    }
+
+    @Test
+    fun `a number with a sign or a unit is set apart from the words round it`() {
+        fun shown(text: String) = numbersInOrder(text).replace('\u2068', '<').replace('\u2069', '>').replace(JOINER, '|')
+        assertEquals("<2.8 km>", shown("2.8 km"))
+        assertEquals("<+6.02%>, <-128.40 EUR>.", shown("+6.02%, -128.40 EUR."))
+        // Digits alone need nothing.
+        assertEquals("12 of 40, at 9:30", shown("12 of 40, at 9:30"))
+        val joined = numbersInOrder(joined("You paid 312.50 EUR.") { NumberKeep.whole })
+        assertEquals("You paid 312.50 EUR.", joined.withoutMarks())
+        assertEquals(listOf("312.50 EUR."), numbersInJoined(joined).map { writtenIn(joined, it.whole) })
+        // Code in a message is set apart by marks of its own, which stay.
+        assertEquals("\u2066x 2.8 km\u2069", numbersInOrder("\u2066x 2.8 km\u2069").withoutMarks())
     }
 
     /** As wide as [letters] at a size, and a little wider than its share at a small one, as a font can be. */

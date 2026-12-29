@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -22,6 +23,7 @@ import androidx.compose.ui.layout.AlignmentLine
 import androidx.compose.ui.layout.HorizontalAlignmentLine
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.selected
@@ -46,10 +48,12 @@ import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.DSPress
 import dev.opencode.designsystem.draw.DSPressable
 import dev.opencode.designsystem.draw.DSTone
+import dev.opencode.designsystem.draw.KeepChosenInView
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsNaturalWidth
 import dev.opencode.designsystem.draw.filledOverPage
 import dev.opencode.designsystem.draw.losesItsInk
+import dev.opencode.designsystem.draw.rememberRowPlaces
 import dev.opencode.designsystem.draw.scrollWithRoom
 import dev.opencode.designsystem.draw.selected
 import dev.opencode.designsystem.draw.selectedOnGlass
@@ -105,10 +109,11 @@ fun DSChips(
         Modifier
             .inputLabel(accessibilityLabel)
             .then(if (selection == DSChipsSelection.single) Modifier.selectableGroup() else Modifier)
+    val places = rememberRowPlaces()
     val chips: @Composable () -> Unit = {
         items.forEachIndexed { index, chip ->
             ForcedStateFor(index == 0) {
-                Chip(chip, index in selected, selection, enabled, style, mini) {
+                Chip(chip, index in selected, selection, enabled, style, mini, places.ofItem(index)) {
                     onPress(index)
                     when (selection) {
                         DSChipsSelection.single -> onSelectedChange(setOf(index))
@@ -122,7 +127,13 @@ fun DSChips(
     val first = leading?.let { @Composable { CompositionLocalProvider(LocalDSEdgeInset provides 0.dp, content = it) } }
     val reach = rememberRowReach()
     val place = if (reach == null) FillsRow else ScrollsRow(reach)
-    val scrolling = Modifier.scrollWithRoom(DSTheme.state.focusWidth + DSTheme.state.focusOffset, scrollInset, reach = reach)
+    val room = DSTheme.state.focusWidth + DSTheme.state.focusOffset
+    val scroll = rememberScrollState()
+    val scrolling = Modifier.scrollWithRoom(room, scrollInset, reach = reach, scroll = scroll).then(places.ofRow)
+    if (layout == DSChipsLayout.scroll && selection != DSChipsSelection.none) {
+        val ends = with(LocalDensity.current) { (room + scrollInset).roundToPx() * 2 }
+        KeepChosenInView(scroll, places, selected, { ends + (reach?.start ?: 0) + (reach?.end ?: 0) })
+    }
     val apart = Arrangement.spacedBy(gap)
     when {
         layout == DSChipsLayout.wrap && first != null -> WrapAfter(first, style.space("leadingGap"), gap, lineGap, modifier, group, chips)
@@ -209,6 +220,7 @@ private fun Chip(
     enabled: Boolean,
     style: DSComponentStyle,
     mini: Boolean,
+    modifier: Modifier,
     onClick: () -> Unit,
 ) {
     val state =
@@ -227,7 +239,7 @@ private fun Chip(
                 DSChipsSelection.multiple -> Role.Checkbox
                 DSChipsSelection.none -> Role.Button
             },
-        modifier = state,
+        modifier = modifier.then(state),
         style = style,
         mini = mini,
         gap = if (mini) DSTheme.space.xs else style.space("glyphGap"),

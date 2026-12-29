@@ -48,6 +48,7 @@ import dev.opencode.designsystem.draw.dsPressMotion
 import dev.opencode.designsystem.draw.focusRingRoom
 import dev.opencode.designsystem.draw.focusShape
 import dev.opencode.designsystem.draw.rememberDSPress
+import dev.opencode.designsystem.draw.roundOneLine
 import dev.opencode.designsystem.spec.DSButtonLook
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSComponentStyle
@@ -75,7 +76,8 @@ fun DSSplitButton(
 ) {
     val style = DSTheme.component("splitButton", look)
     val fill = style.splitButtonFill(emphasis)
-    val shape = style.shape("radius")
+    val type = style.text("text")
+    val shape = style.shape("radius").roundOneLine(style.size("height"), type, DSTheme.space.xs)
     val elevation = style.elevation("elevation")
     val main = rememberDSPress(enabled)
     val menu = rememberDSPress(enabled)
@@ -99,7 +101,7 @@ fun DSSplitButton(
             ) {
                 DSLabel(
                     text = label,
-                    type = style.text("text"),
+                    type = type,
                     modifier = Modifier.padding(horizontal = style.space("padX"), vertical = DSTheme.space.xs),
                     align = TextAlign.Center,
                 )

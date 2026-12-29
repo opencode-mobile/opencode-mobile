@@ -9,6 +9,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
@@ -19,6 +20,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.constrainHeight
 import dev.opencode.designsystem.spec.DSTypeRole
 import dev.opencode.designsystem.theme.DSTheme
@@ -68,22 +70,29 @@ internal fun DSLabel(
                 textDecoration = if (underline) TextDecoration.Underline else null,
             ),
         )
-    if (maxLines == Int.MAX_VALUE && words.any { it.isDigit() }) {
-        val kept = rememberNumbersKept()
+    val hasNumbers = words.any { it.isDigit() }
+    val ordered = direction == TextDirection.Unspecified
+    if (maxLines == Int.MAX_VALUE && hasNumbers) {
+        val kept = rememberNumbersKept(ordered)
         val joined = AnnotatedString(kept.joined(words))
         val numbers = rememberNumbers(joined, style, kept)
         BasicText(
             text = joined,
-            modifier = modifier.readable(text, type.text).tightLines(type.text, numbers?.share).then(numbers?.modifier ?: Modifier),
+            modifier =
+                modifier.readable(text, type.text).tightLines(type.text, numbers?.share).then(
+                    numbers?.modifier ?: Modifier.spoken(joined.text),
+                ),
             style = numbers?.style ?: style,
             onTextLayout = laidOut,
             autoSize = numbers?.autoSize,
         )
         return
     }
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val drawn = if (hasNumbers && ordered && rtl) remember(words) { numbersInOrder(words) } else words
     BasicText(
-        text = words,
-        modifier = modifier.readable(text, type.text).tightLines(type.text),
+        text = drawn,
+        modifier = modifier.readable(text, type.text).tightLines(type.text).spoken(drawn),
         style = style,
         maxLines = maxLines,
         overflow = TextOverflow.Ellipsis,

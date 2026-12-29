@@ -104,8 +104,67 @@ private fun joints(
 
 private const val MAY_END_A_LINE = " \u2009/-–"
 
+/** Starts a part that is set apart from the text round it and reads as its first letter does, up to [END_APART]. It draws nothing. */
+private const val APART = '\u2068'
+private const val END_APART = '\u2069'
+
+/**
+ * "A unit belongs to its number", in the spec's README: a number with a sign or a unit keeps its order among words that read from the
+ * right. [text] may be joined already.
+ */
+internal fun numbersInOrder(text: String): String {
+    val parts =
+        numbersInJoined(text).mapNotNull { (whole) ->
+            val end = whole.last { text[it] !in MAY_END_A_NUMBER }
+            (whole.first..end).takeIf { part -> part.any { !text[it].isDigit() && text[it] !in INSIDE_A_NUMBER } }
+        }
+    if (parts.isEmpty()) return text
+    val starts = parts.map { it.first }.toSet()
+    val ends = parts.map { it.last }.toSet()
+    return buildString {
+        text.forEachIndexed { index, letter ->
+            if (index in starts) append(APART)
+            append(letter)
+            if (index in ends) append(END_APART)
+        }
+    }
+}
+
+private const val MAY_END_A_NUMBER = ")]}\"'”’».,;:!?…"
+private const val INSIDE_A_NUMBER = ".,:'’/$JOINER"
+
+/** Where the marks stand in [text] that were put into it to draw it. Another part that is set apart, such as code, keeps its own. */
+internal fun marksIn(text: CharSequence): Set<Int> {
+    if (JOINER !in text && APART !in text) return emptySet()
+    val open = ArrayDeque<Boolean>()
+    return text.indices
+        .filter { index ->
+            when (text[index]) {
+                JOINER -> true
+                APART -> true.also { open.addLast(true) }
+                in OTHER_PARTS -> false.also { open.addLast(false) }
+                END_APART -> open.removeLastOrNull() ?: false
+                else -> false
+            }
+        }.toSet()
+}
+
+private const val OTHER_PARTS = "\u2066\u2067"
+
+/** The words of [text] at [part] as they were written. A part may have one of two marks that belong together. */
+internal fun writtenIn(
+    text: String,
+    part: IntRange,
+): String {
+    val marks = marksIn(text)
+    return part.filter { it !in marks }.map(text::get).joinToString("")
+}
+
 /** The words as they were written. */
-internal fun String.withoutJoiners(): String = if (JOINER in this) replace(JOINER.toString(), "") else this
+internal fun String.withoutMarks(): String {
+    val marks = marksIn(this)
+    return if (marks.isEmpty()) this else filterIndexed { index, _ -> index !in marks }
+}
 
 /** How a text with numbers draws in a room: in letters [size] pixels high, with the numbers of [parted] not kept whole. */
 internal data class NumberFit(
@@ -161,16 +220,25 @@ internal val LocalDSKeepsNumbers = staticCompositionLocalOf { true }
 internal class NumbersKept(
     /** False where no number is held together at all. */
     val keeps: Boolean,
+    /** Whether they are among words that read from the right. */
+    private val rtl: Boolean = false,
 ) {
     var parted: Map<String, NumberKeep> by mutableStateOf(emptyMap())
 
-    fun joined(text: String): String = if (keeps) joined(text) { parted[it] ?: NumberKeep.whole } else text
+    fun joined(text: String): String {
+        val whole = if (keeps) joined(text) { parted[it] ?: NumberKeep.whole } else text
+        return if (rtl) numbersInOrder(whole) else whole
+    }
 }
 
 @Composable
-internal fun rememberNumbersKept(): NumbersKept {
+internal fun rememberNumbersKept(
+    /** False for a text with a direction of its own. */
+    ordered: Boolean = true,
+): NumbersKept {
     val keeps = LocalDSKeepsNumbers.current
-    return remember(keeps) { NumbersKept(keeps) }
+    val rtl = ordered && LocalLayoutDirection.current == LayoutDirection.Rtl
+    return remember(keeps, rtl) { NumbersKept(keeps, rtl) }
 }
 
 /** How a text with numbers is drawn: see [rememberNumbers]. */
@@ -210,8 +278,10 @@ internal fun rememberNumbers(
 }
 
 /** A screen reader hears the text as it was written. */
-private fun Modifier.spoken(words: String): Modifier =
-    if (JOINER in words) semantics { text = AnnotatedString(words.withoutJoiners()) } else this
+internal fun Modifier.spoken(words: String): Modifier {
+    val written = words.withoutMarks()
+    return if (written == words) this else semantics { text = AnnotatedString(written) }
+}
 
 /** With a line height that follows the size of the letters, which is as high at their own size. */
 private fun TextStyle.inShares(): TextStyle = if (lineHeight.isSp) copy(lineHeight = (lineHeight.value / fontSize.value).em) else this
@@ -247,7 +317,7 @@ private class NumberSizer(
     private val numbers =
         numbersInJoined(text.text).map { place ->
             NumberWidths(
-                text = text.text.substring(place.whole).withoutJoiners(),
+                text = writtenIn(text.text, place.whole),
                 whole = { wide(place.whole, it) },
                 digits = { wide(place.digits, it) },
             )
@@ -312,11 +382,12 @@ private class NumberSizer(
 
 /** The numbers of a [text] that is joined already, with the places they have in it. */
 internal fun numbersInJoined(text: String): List<NumberPlace> {
-    if (JOINER !in text) return numbersIn(text)
-    val places = text.indices.filter { text[it] != JOINER }
+    val marks = marksIn(text)
+    if (marks.isEmpty()) return numbersIn(text)
+    val places = text.indices.filter { it !in marks }
 
     fun IntRange.there() = places[first]..places[last]
-    return numbersIn(text.withoutJoiners()).map { NumberPlace(it.whole.there(), it.digits.there()) }
+    return numbersIn(text.withoutMarks()).map { NumberPlace(it.whole.there(), it.digits.there()) }
 }
 
 /** Says how tall a text is that gets smaller, and how wide its longest word is, to a parent that asks before it measures. */

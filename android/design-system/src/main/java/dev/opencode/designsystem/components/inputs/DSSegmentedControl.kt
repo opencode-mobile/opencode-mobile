@@ -51,6 +51,7 @@ import dev.opencode.designsystem.draw.dsContainer
 import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.onGlass
+import dev.opencode.designsystem.draw.oneLineRadius
 import dev.opencode.designsystem.draw.rememberDSPress
 import dev.opencode.designsystem.draw.selected
 import dev.opencode.designsystem.spec.DSGlyph
@@ -99,10 +100,11 @@ fun DSSegmentedControl(
     val cells = track == "outline" && indicator == "solid"
     val inset = if (cells || track == "none" || indicator == "underline") DSTheme.space.none else DSTheme.space.xxs
     val fit = remember { SegmentFit() }
-    val radius = style.radius("radius")
+    val indent = line + inset
+    val text = style.text("text")
+    val radius = minOf(style.radius("radius"), oneLineRadius(style.size("height"), text, DSTheme.space.xxs + indent))
     // Under each other the segments make a shape that is too high for a pill.
     val stackedRadius = minOf(radius, style.size("height") / 2)
-    val indent = line + inset
     val trackFill =
         DSFill(
             background = if (track == "sunken") onGlass(colors.surfaceSunken) else Color.Transparent,
@@ -118,7 +120,7 @@ fun DSSegmentedControl(
             raised = indicator == "raised",
             underline = indicator == "underline",
             cellLine = if (cells) line else 0.dp,
-            text = style.text("text"),
+            text = text,
         )
     val fill = width == DSSegmentedControlWidth.fill
     SegmentRow(

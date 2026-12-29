@@ -88,7 +88,8 @@ import dev.opencode.designsystem.draw.pressOnWords
 import dev.opencode.designsystem.draw.readable
 import dev.opencode.designsystem.draw.rememberNumbers
 import dev.opencode.designsystem.draw.rememberNumbersKept
-import dev.opencode.designsystem.draw.withoutJoiners
+import dev.opencode.designsystem.draw.spoken
+import dev.opencode.designsystem.draw.withoutMarks
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.spec.DSTypeRole
 import dev.opencode.designsystem.theme.DSComponentStyle
@@ -365,7 +366,7 @@ private fun Words(
         modifier =
             modifier
                 .focusShape(isControl = text.hasLinkAnnotations(0, text.length))
-                .readable(text.text.withoutJoiners(), type.text)
+                .readable(text.text.withoutMarks(), type.text)
                 .drawWithContent {
                     val drawn = layout
                     if (drawn != null && code != "plain") {
@@ -394,7 +395,7 @@ private fun Words(
                             drawRoundRect(ring, box.topLeft, box.size, CornerRadius(radius), Stroke(width))
                         }
                     }
-                }.then(numbers?.modifier ?: Modifier),
+                }.then(numbers?.modifier ?: Modifier.spoken(text.text)),
         style = numbers?.style ?: words,
         onTextLayout = { layout = it },
         inlineContent = icons,

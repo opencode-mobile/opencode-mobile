@@ -5,13 +5,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -37,6 +37,7 @@ import dev.opencode.designsystem.draw.filledOverPage
 import dev.opencode.designsystem.draw.here
 import dev.opencode.designsystem.draw.onPicture
 import dev.opencode.designsystem.draw.rememberDSPress
+import dev.opencode.designsystem.draw.roundOneLine
 import dev.opencode.designsystem.spec.DSButtonLook
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSComponentStyle
@@ -153,7 +154,7 @@ fun DSButton(
 internal fun ButtonBody(
     label: String,
     onClick: () -> Unit,
-    shape: Shape,
+    shape: RoundedCornerShape,
     modifier: Modifier,
     emphasis: DSButtonEmphasis,
     size: DSButtonSize,
@@ -202,12 +203,19 @@ internal fun ButtonBody(
     val side = if (mini) space.sm else style.space("padX")
     val glyphAlone = words == DSButtonWords.hidden && leadingIcon != null && leadingDot == null
     val named = if (glyphAlone) Modifier.semantics { contentDescription = label } else Modifier
+    val type = if (mini) style.textBetween("textMini") ?: DSTheme.type.labelSmall else style.text("text")
+    val above =
+        when {
+            inField -> space.none
+            mini -> space.xxs
+            else -> space.xs
+        }
     val fillWidth = if (width == DSButtonWidth.fill) FillsRow.fillMaxWidth() else Modifier
 
     DSPressable(
         onClick = onClick,
         fill = fill,
-        shape = shape,
+        shape = shape.roundOneLine(height, type, above),
         modifier = modifier.then(fillWidth).then(room).then(named),
         elevation = style.elevation("elevation"),
         press = rememberDSPress(enabled = enabled, loading = loading),
@@ -220,16 +228,8 @@ internal fun ButtonBody(
                         .dsNaturalWidth()
                         .defaultMinSize(minHeight = height)
                         .sidePadding(side, least = if (tight) space.sm else side)
-                        .padding(
-                            vertical =
-                                if (inField) {
-                                    space.none
-                                } else if (mini) {
-                                    space.xxs
-                                } else {
-                                    space.xs
-                                },
-                        ).alpha(if (loading) 0f else 1f),
+                        .padding(vertical = above)
+                        .alpha(if (loading) 0f else 1f),
                 horizontalArrangement = Arrangement.spacedBy(if (mini) space.xs else space.sm, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -237,7 +237,7 @@ internal fun ButtonBody(
                 if (!glyphAlone) {
                     DSLabel(
                         text = label,
-                        type = if (mini) style.textBetween("textMini") ?: DSTheme.type.labelSmall else style.text("text"),
+                        type = type,
                         modifier = Modifier.weight(1f, fill = false),
                         underline = fill.underline,
                         align = TextAlign.Center,

@@ -47,6 +47,7 @@ import dev.opencode.designsystem.draw.DSMark
 import dev.opencode.designsystem.draw.cased
 import dev.opencode.designsystem.draw.inkOnGlass
 import dev.opencode.designsystem.draw.lineHeight
+import dev.opencode.designsystem.draw.rememberNumbersKept
 import dev.opencode.designsystem.draw.trackThickness
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
@@ -284,13 +285,14 @@ private fun Columns(
     val own = style.chartColors()
     val type = style.text("labelText")
     val measurer = rememberTextMeasurer(cacheSize = points.size + 1)
-    val words = points.map { type.cased(it.label) }
+    val kept = rememberNumbersKept()
+    val words = points.map { kept.joined(type.cased(it.label)) }
     val value =
         points
             .getOrNull(chosen ?: -1)
             ?.takeIf { showValue && !band && it.text.isNotEmpty() }
             ?.text
-            ?.let { type.cased(it) }
+            ?.let { kept.joined(type.cased(it)) }
     val above = if (showValue) type.lineHeight() + DSTheme.space.xs else 0.dp
     val near = DSTheme.space.xs
     val gap = style.space("gap")

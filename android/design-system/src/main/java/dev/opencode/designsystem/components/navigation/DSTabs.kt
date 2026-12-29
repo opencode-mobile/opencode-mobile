@@ -17,10 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -28,10 +25,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.layout.onPlaced
-import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -39,12 +33,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.LayoutDirection
 import dev.opencode.designsystem.components.layout.HugsRow
 import dev.opencode.designsystem.components.layout.LocalDSEdgeInset
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
+import dev.opencode.designsystem.draw.KeepChosenInView
 import dev.opencode.designsystem.draw.onGlass
+import dev.opencode.designsystem.draw.rememberRowPlaces
 import dev.opencode.designsystem.draw.scrollsAcross
 import dev.opencode.designsystem.draw.showsFocus
 import dev.opencode.designsystem.spec.DSGlyph
@@ -52,8 +47,6 @@ import dev.opencode.designsystem.spec.DSTabsLook
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.dsShape
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.filterNotNull
 
 enum class DSTabsWidth { scroll, fill }
 
@@ -95,18 +88,9 @@ fun DSTabs(
     val underWords = style.option("indicatorWidth") == "label"
 
     val scroll = rememberScrollState()
-    val inset = with(LocalDensity.current) { scrollInset.roundToPx() }
-    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val spans = remember(items) { mutableStateMapOf<Int, IntRange>() }
-    val motion = DSTheme.motion
-    LaunchedEffect(selected, items, motion) {
-        // Again when the tabs or the room for them change their size, so that the selected one stays in view.
-        snapshotFlow { spans[selected]?.takeIf { scroll.viewportSize > 0 }?.let { it to scroll.viewportSize } }
-            .filterNotNull()
-            .collectLatest { (span, room) ->
-                scrollToShow(span, scroll.value, room)?.let { scroll.animateScrollTo(it, motion.standardSpec()) }
-            }
-    }
+    val ends = with(LocalDensity.current) { scrollInset.roundToPx() * 2 }
+    val places = rememberRowPlaces()
+    KeepChosenInView(scroll, places, remember(selected) { setOf(selected) }, { ends }, DSTheme.motion.standardSpec())
 
     val gap = if (pill || indicator == "none") style.space("gap") else space.none
     val place =
@@ -122,6 +106,7 @@ fun DSTabs(
             .padding(vertical = if (pill && style.option("itemHeight") == "auto") space.xs else space.none)
             .selectableGroup()
             .semantics { accessibilityLabel?.let { contentDescription = it } }
+            .then(places.ofRow)
     TabRow(fill, gap, moreAtEnds = (style.space("padX") - space.xs) * 2, place) {
         items.forEachIndexed { index, item ->
             val current = index == selected
@@ -146,10 +131,8 @@ fun DSTabs(
                 modifier =
                     Modifier
                         .then(if (pill) Modifier else Modifier.fillMaxHeight())
-                        .onPlaced {
-                            val across = it.parentLayoutCoordinates?.size?.width ?: 0
-                            spans[index] = tabSpan(it.positionInParent().x.toInt(), it.size.width, across, inset, rtl)
-                        }.semantics { this.selected = current }
+                        .then(places.ofItem(index))
+                        .semantics { this.selected = current }
                         .then(
                             if (current &&
                                 indicator == "underline" &&
@@ -251,34 +234,6 @@ internal fun tabWidths(
     val left = shared % own.size
     return own.indices.map { if (it < left) part + 1 else part }
 }
-
-/**
- * What of the row has to be in view to show a tab, counted from where reading starts, as the scroll is. The tab is [width] wide and
- * stands [x] from the left of tabs that are [across] wide together. The [inset] of the row counts on both sides, so that the first and
- * the last tab scroll to the very ends and none comes to rest outside the page's text edge.
- */
-internal fun tabSpan(
-    x: Int,
-    width: Int,
-    across: Int,
-    inset: Int,
-    rtl: Boolean,
-): IntRange {
-    val start = if (rtl) across - x - width else x
-    return start..start + width + inset * 2
-}
-
-/** Where a row scrolled to [at], of which [view] shows, has to go to show [span], or null when it does. */
-internal fun scrollToShow(
-    span: IntRange,
-    at: Int,
-    view: Int,
-): Int? =
-    when {
-        span.first < at -> span.first
-        span.last > at + view -> span.last - view
-        else -> null
-    }
 
 /** The least height of a tab in the page. One lower than `touch` still takes the touches around it, as every control does. */
 @Composable

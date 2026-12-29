@@ -104,11 +104,9 @@ import dev.opencode.designsystem.components.navigation.moreLeadingGap
 import dev.opencode.designsystem.components.navigation.on
 import dev.opencode.designsystem.components.navigation.pictureGlyph
 import dev.opencode.designsystem.components.navigation.pillFill
-import dev.opencode.designsystem.components.navigation.scrollToShow
 import dev.opencode.designsystem.components.navigation.selectedColors
 import dev.opencode.designsystem.components.navigation.selectedGlyphInk
 import dev.opencode.designsystem.components.navigation.tabHeight
-import dev.opencode.designsystem.components.navigation.tabSpan
 import dev.opencode.designsystem.components.navigation.tabWidths
 import dev.opencode.designsystem.components.overlays.barSettings
 import dev.opencode.designsystem.components.overlays.footLift
@@ -133,6 +131,7 @@ import dev.opencode.designsystem.draw.ground
 import dev.opencode.designsystem.draw.inside
 import dev.opencode.designsystem.draw.keepsStrongTitles
 import dev.opencode.designsystem.draw.outset
+import dev.opencode.designsystem.draw.scrollToShow
 import dev.opencode.designsystem.draw.tone
 import dev.opencode.designsystem.spec.DSButtonLook
 import dev.opencode.designsystem.spec.DSGlyph
@@ -1103,11 +1102,12 @@ class SettingLooksTest {
         fun shown(
             index: Int,
             at: Int,
-            rtl: Boolean = false,
-        ) = scrollToShow(tabSpan(if (rtl) 300 - index * 100 else index * 100, 100, across = 400, inset = 16, rtl = rtl), at, view = 300)
+        ) = scrollToShow(index * 100..index * 100 + 100 + 2 * 16, at, view = 300)
         assertEquals(listOf(null, null, 32, 132), List(4) { shown(it, at = 0) })
         assertEquals(listOf(0, 100, null, null), List(4) { shown(it, at = 132) })
-        assertEquals(listOf(null, null, 32, 132), List(4) { shown(it, at = 0, rtl = true) })
+        // Of one wider than the view its start shows, and nothing moves once it does.
+        assertEquals(50, scrollToShow(50..400, at = 0, view = 300))
+        assertEquals(null, scrollToShow(50..400, at = 50, view = 300))
     }
 
     /** What [read] gives for [component] in the sample style with these [settings]. */

@@ -1,13 +1,11 @@
 package dev.opencode.designsystem.playground
 
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.unit.dp
+import dev.opencode.designsystem.components.data.DSPictureOverlay
+import dev.opencode.designsystem.components.primitives.DSImage
+import dev.opencode.designsystem.components.primitives.DSImageRatio
 import dev.opencode.designsystem.components.primitives.DSSamplePicture
 import dev.opencode.designsystem.playground.pages.lookSpecimens
 import dev.opencode.designsystem.spec.DSComponentSpec
@@ -44,9 +42,10 @@ internal fun LooksRow(spec: DSComponentSpec) {
     }
 }
 
+/** The look brings no colours: they come from what holds the picture, so its sample stands on a Picture Overlay as it does in an app. */
 @Composable
 private fun OnPicture(content: @Composable () -> Unit) =
-    Box(Modifier.fillMaxWidth()) {
-        Image(DSSamplePicture.all[1], contentDescription = null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
-        Box(Modifier.padding(24.dp)) { content() }
-    }
+    DSPictureOverlay(
+        picture = { DSImage(DSSamplePicture.all[1], null, Modifier.fillMaxWidth(), ratio = DSImageRatio.wide) },
+        topStart = content,
+    )

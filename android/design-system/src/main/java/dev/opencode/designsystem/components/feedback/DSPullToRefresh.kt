@@ -27,6 +27,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.InputMode
@@ -201,6 +202,8 @@ private fun BoxScope.Indicator(
                     .zIndex(1f)
                     .graphicsLayer {
                         alpha = part()
+                        // The disc takes no height, and a layer that is faded as a whole is cut to its bounds.
+                        compositingStrategy = CompositingStrategy.ModulateAlpha
                         translationY = part() * row.toPx() - side.toPx()
                     }.floating(side),
             elevation = style.elevation("elevation"),
