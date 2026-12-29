@@ -117,6 +117,8 @@ test("what a drawing has to keep to in every style, once its script has run", { 
       assert.equal(new Set(steps).size, 1, `${style}: all places of Breadcrumbs are written alike`);
       const [line, step] = await at("tabs", { items: [{ label: "Active", trailingIcon: "filter" }, { label: "Done" }] }, { indicator: "pill" }, '[el.querySelector(".ds-tabs-mark").offsetHeight, parseFloat(look(el).getPropertyValue("--ds-size-iconMd"))]');
       assert.equal(line, step, `${style}: the line before a tab's glyph is iconMd tall`);
+      const lifted = await at("reorderableList", { state: "lifted", rows: ["Hill", "Bay"].map((title) => ({ title, subtitle: "Two hours", lines: "two", leading: "icon", leadingContent: "pin" })) }, { liftFill: "tonal" }, '[...el.querySelectorAll("[data-lifted] :is(.ds-listItem-title, .ds-listItem-subtitle, .ds-listItem-leading, .ds-reorder-handle)")].map((x) => look(x).color).concat(look(el.querySelector("[data-lifted] > .ds-reorder-face")).color)');
+      assert.deepEqual([lifted.length, new Set(lifted).size], [5, 1], `${style}: all of a row on a tonal lift is in the colour of its fill`);
       const arrow = await at("pullToRefresh", { state: "pulling" }, { indicator: "arrow", color: "accent" }, '[look(el.querySelector(".ds-pullToRefresh-arrow")).color, look(el.querySelector(".ds-pullToRefresh-spot")).color]');
       assert.equal(arrow[0], arrow[1], `${style}: the arrow is in the accent`);
       const [room, pad] = await at("searchField", { state: "filled", value: "Boots", trailing: cancel }, { trailingRule: "hairline" }, '[el.getBoundingClientRect().right - words(el.querySelector(".ds-field-trailing .ds-button-content span")).right, parseFloat(look(el).paddingInlineEnd)]');

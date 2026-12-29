@@ -935,3 +935,8 @@ test("what counts as a number is what samples/numbers.json says", () => {
   assert.equal(lib.NUMBER, pattern);
   for (const { text, numbers } of cases) assert.deepEqual(lib.numbersIn(text).map(({ from, to, digits }) => [text.slice(from, to), text.slice(...digits)]).join("|"), numbers.map((n) => [n.whole, n.digits]).join("|"), text);
 });
+
+test("a variant that is left out has the value the catalogue names", () => {
+  assert.match(ctx().render("icon", { glyph: "home" }), /data-size="medium"/);
+  for (const c of lib.catalog.components) for (const [key, value] of Object.entries(c.defaults ?? {})) assert.ok(c.variants[key].includes(value), `${c.id} ${key} ${value}`);
+});

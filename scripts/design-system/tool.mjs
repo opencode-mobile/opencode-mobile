@@ -89,6 +89,7 @@ function check() {
     if (byId.has(c.id)) errors.push(`catalog: ${c.id} listed twice`);
     byId.set(c.id, c);
     if (!groups.has(c.group)) errors.push(`catalog: ${c.id} has unknown group ${c.group}`);
+    for (const [key, value] of Object.entries(c.defaults ?? {})) if (!c.variants[key]?.includes(value)) errors.push(`catalog: ${c.id} has the default ${key} ${value}, which is not one of its variants`);
     if (![1, 2, 3].includes(c.wave)) errors.push(`catalog: ${c.id} has no wave`);
     for (const [key, setting] of Object.entries(c.style ?? {})) {
       const allowed = setting.type ? types[setting.type] : setting.options;

@@ -293,6 +293,7 @@
 .ds-reorder-handle { display: grid; place-items: center; flex: none; inline-size: var(--ds-size-touch); block-size: var(--ds-size-touch); margin-inline-end: calc((var(--ds-size-iconMd) - var(--ds-size-touch)) / 2); border-radius: var(--ds-radius-sm); color: var(--ds-ink-textMuted); cursor: grab; touch-action: none; }
 .ds-reorderableList[data-handle-side="start"] .ds-reorder-handle { margin-inline: calc((var(--ds-size-iconMd) - var(--ds-size-touch)) / 2) 0; }
 .ds-reorder-item[data-lifted] .ds-reorder-handle { cursor: grabbing; color: inherit; }
+.ds-root .ds-reorderableList[data-set-lift-fill="tonal"] > .ds-reorder-item[data-lifted] :is(.ds-listItem-title, .ds-listItem-subtitle, .ds-listItem-meta, .ds-listItem-leading, .ds-listItem-trailing) { color: inherit; }
 .ds-reorderableList[data-state="lifted"] { user-select: none; }
 .ds-reorder-place { position: absolute; inset-inline: calc(var(--ds-space-sm) * -1); border-radius: var(--ds-reorderableList-liftRadius); pointer-events: none; }
 .ds-reorder-place[hidden], .ds-reorderableList:has([data-carried]) > .ds-reorder-place { display: none; }

@@ -99,7 +99,7 @@
         wide(ctx, ctx.render("tabs", { look: "reddit.page", width: "fill", selected: 0, accessibilityLabel: "Your page", items: ["Diary", "Maps", "Songs", "Notes"].map((label) => ({ label })) })),
         column(ctx, [
           row(ctx, [pill(ctx, "Only with pictures", "app.tune", "reddit.filter")]),
-          ctx.render("surface", { look: "reddit.row", level: "raised", pressable: true, content: split(ctx, [row(ctx, [ctx.render("icon", { glyph: "eye" }), text(ctx, "body", "Guests can read this page from May")], "md")], [ctx.render("icon", { glyph: "chevronRight", size: "small" })]) }),
+          ctx.render("surface", { look: "reddit.row", level: "raised", pressable: true, content: split(ctx, [row(ctx, [ctx.render("icon", { glyph: "eye", size: "small" }), text(ctx, "body", "Guests can read this page from May")], "md")], [ctx.render("icon", { glyph: "chevronRight", size: "small" })]) }),
         ]),
         wide(ctx, ctx.render("divider")),
         feed(ctx, [

@@ -66,7 +66,7 @@
       { label: "Icon Button, tertiary", make: (ctx) => ({ state, placeholder, trailing: ctx.render("iconButton", { emphasis: "tertiary", size: "compact", ...icon }) }) },
       { label: "Icon Button, secondary", make: (ctx) => ({ state, placeholder, trailing: ctx.render("iconButton", { emphasis: "secondary", size: "compact", ...icon }) }) },
       { label: "Button, mini", make: (ctx) => ({ state, placeholder, trailing: ctx.render("button", { size: "mini", emphasis: "secondary", ...button }) }) },
-      { label: "Icon", make: (ctx) => ({ state, placeholder, trailing: ctx.render("icon", { glyph: "lock", tone: "muted" }) }) },
+      { label: "Icon", make: (ctx) => ({ state, placeholder, trailing: ctx.render("icon", { glyph: "lock", size: "small", tone: "muted" }) }) },
     ] })),
     { title: "trailing, with little room", items: [["the label goes", button], ["no glyph: a line of its own", { label: button.label }]].map(([label, props]) => ({ label, make: (ctx) => ({ narrow: true, state: "empty", placeholder, trailing: ctx.render("button", { size: "compact", emphasis: "secondary", ...props }) }) })) },
     { title: "trailing, the field is disabled and the button is not", items: [{ label: "", make: (ctx) => ({ state: "disabled", placeholder, trailing: ctx.render("iconButton", { emphasis: "secondary", size: "compact", ...icon }) }) }] },
@@ -167,7 +167,7 @@
     wide: (p) => p.shape !== "chip",
     sample: { value: "Balcony", placeholder: "Choose a room", options: ["Kitchen", "Balcony", "Studio"], accessibilityLabel: "Room" },
     compare: [{ state: "filled" }, { state: "empty", shape: "chip" }, { state: "filled", shape: "chip" }],
-    extra: [{ title: "leading", items: [["a picture, in a chip", "chip", (ctx) => ctx.render("avatar", { content: "image", source: "sample:5", initials: "", accessibilityLabel: "" })], ["a glyph, in a chip", "chip", (ctx) => ctx.render("icon", { glyph: "home" })], ["a picture, in a field", "field", (ctx) => ctx.render("avatar", { content: "image", source: "sample:5", initials: "", accessibilityLabel: "" })]].map(([label, shape, leading]) => ({ label, make: (ctx) => ({ shape, state: "filled", leading: leading(ctx) }) })) }],
+    extra: [{ title: "leading", items: [["a picture, in a chip", "chip", (ctx) => ctx.render("avatar", { content: "image", source: "sample:5", initials: "", accessibilityLabel: "" })], ["a glyph, in a chip", "chip", (ctx) => ctx.render("icon", { glyph: "home", size: "small" })], ["a picture, in a field", "field", (ctx) => ctx.render("avatar", { content: "image", source: "sample:5", initials: "", accessibilityLabel: "" })]].map(([label, shape, leading]) => ({ label, make: (ctx) => ({ shape, state: "filled", leading: leading(ctx) }) })) }],
     // `leading` is HTML: one Avatar, Image or Icon that shows what is chosen. The value says the same in words, so it has no label.
     render(p, ctx) {
       const s = ctx.settings("select"), chips = ctx.settings("chips"), menu = ctx.settings("menu"), chip = p.shape === "chip";

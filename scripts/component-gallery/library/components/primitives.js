@@ -16,6 +16,7 @@
 
   define({
     id: "icon",
+    axes: { tone: { size: "small" }, fill: { size: "small" }, state: { size: "small" } },
     sample: { glyph: "check" },
     compare: [{ size: "small" }, { size: "medium" }, { size: "large" }, { size: "large", tone: "muted" }],
     extra: [{ title: "fill: solid", items: ["home", "bell", "pin", "lock", "play"].map((glyph) => ({ label: glyph, props: { glyph, size: "large", fill: "solid" } })) }, { title: "a glyph of the app's own", items: [...["small", "medium", "large"].flatMap((size) => ["app.scooter", "settings"].map((glyph) => ({ label: size, props: { glyph, size } }))), { label: "solid, accent", props: { glyph: "app.scooter", size: "large", fill: "solid", tone: "accent" } }, { label: "filled areas", props: { glyph: "app.compass", size: "large" } }, { label: "muted", props: { glyph: "app.compass", size: "large", tone: "muted" } }] }],

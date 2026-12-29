@@ -325,11 +325,11 @@
       return custom ? custom({ props, settings: settings(id), ctx }) : fallback();
     }
 
-    /** Render a component by catalogue id. `look` names one of the style's looks of it. Missing props come from the first variant values, first state and the component's sample. */
+    /** Render a component by catalogue id. `look` names one of the style's looks of it. Missing props come from the catalogue's defaults or the first variant values, first state and the component's sample. */
     function render(id, props = {}) {
       const def = components.get(id), c = byId.get(id);
       if (!def) throw new Error(`Not built yet: ${id}`);
-      const defaults = Object.fromEntries(Object.entries(c.variants).map(([k, values]) => [k, values[0]]));
+      const defaults = Object.fromEntries(Object.entries(c.variants).map(([k, values]) => [k, c.defaults?.[k] ?? values[0]]));
       const { look, ...given } = withSample(def, props), all = { ...defaults, state: c.states[0], ...given };
       return hasLook(id, look) ? createContext({ ...same, worn: { id, name: look } }).drawSelf(def, all) : plain().render === render ? def.render(all, ctx) : plain().render(id, all);
     }

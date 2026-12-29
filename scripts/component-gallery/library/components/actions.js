@@ -159,7 +159,7 @@
     extra: [
       { title: "source, inline", items: [{ label: "", props: { layout: "inline", source: "sample:1", label: "Morning walk", caption: "" } }, { label: "a long label", props: { layout: "inline", source: "sample:6", label: "Every ferry timetable for the islands this summer", caption: "" } }] },
       { title: "trailing, inline", items: [
-        { label: "an Icon", make: (ctx) => ({ layout: "inline", glyph: "eye", label: "Who can read this", caption: "", trailing: ctx.render("icon", { glyph: "chevronRight" }) }) },
+        { label: "an Icon", make: (ctx) => ({ layout: "inline", glyph: "eye", label: "Who can read this", caption: "", trailing: ctx.render("icon", { glyph: "chevronRight", size: "small" }) }) },
         { label: "a compact Button", make: (ctx) => ({ layout: "inline", glyph: "pin", label: "Pier", caption: "", trailing: ctx.render("button", { size: "compact", emphasis: "secondary", label: "Go" }) }) },
         { label: "no room beside the words", make: (ctx) => ({ layout: "inline", glyph: "pin", label: "Which pier do we leave from?", caption: "Any will do", trailing: ctx.render("button", { size: "compact", emphasis: "secondary", label: "Leave later" }) }) },
       ] },

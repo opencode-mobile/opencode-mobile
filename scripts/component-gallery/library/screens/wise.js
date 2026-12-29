@@ -67,7 +67,7 @@
     title: "Money home",
     summary: "Made for Wise, dark. A warning, a balance, account cards and an offer.",
     render(ctx, view, state = {}) {
-      const account = ([name, amount]) => ctx.render("card", { emphasis: "plain", title: "", body: "", content: `<div class="screen-wallet">${split(ctx, [text(ctx, "heading", name)], [ctx.render("icon", { glyph: "chevronRight", size: "small", tone: "muted" })])}${rows(ctx, [{ title: state.hidden ? HIDDEN : amount, leading: "icon", leadingSlot: ctx.render("icon", { glyph: "globe" }), trailing: "chevron" }])}${small(ctx, "Bank numbers", "secondary", { leadingIcon: "bank" })}</div>` });
+      const account = ([name, amount]) => ctx.render("card", { emphasis: "plain", title: "", body: "", content: `<div class="screen-wallet">${split(ctx, [text(ctx, "heading", name)], [ctx.render("icon", { glyph: "chevronRight", size: "small", tone: "muted" })])}${rows(ctx, [{ title: state.hidden ? HIDDEN : amount, leading: "icon", leadingSlot: ctx.render("icon", { glyph: "globe", size: "small" }), trailing: "chevron" }])}${small(ctx, "Bank numbers", "secondary", { leadingIcon: "bank" })}</div>` });
       return screen(ctx, {
         topBar: ctx.render("topBar", { title: "", leadingContent: ctx.render("avatar", { size: "medium", initials: "RO", accessibilityLabel: "Robin Oakes", badge: { kind: "dot", tone: "danger" } }), actions: [small(ctx, "Invite friends", "primary"), small(ctx, "New", "secondary", { trailingIcon: "plus" })] }),
         bottomBar: moneyTabs(ctx, 0),
@@ -220,7 +220,7 @@
         wash: ctx.colors.surfaceRaised,
         topBar: ctx.render("topBar", { title: "", leading: "back", leadingAction: { emphasis: "secondary", look: "accent" }, actions: [small(ctx, "Pocket", "primary", { trailingIcon: "plus" })] }),
         floatingCenter: ctx.render("floatingDock", { accessibilityLabel: "Boat fund", actions: [["plus", "Put in"], ["lock", "Lock up"], ["users", "Split it"], ["chart", "Look back"]].map(([glyph, label]) => ({ glyph, label })) }),
-        content: wide(ctx, `<div class="screen-wise-behind">${ctx.render("surface", { level: behind, pressable: true, content: middle(row(ctx, [text(ctx, "overline", "Share the key"), ctx.render("icon", { glyph: "plusCircle" })])) })}</div>${rising(ctx, column(ctx, [
+        content: wide(ctx, `<div class="screen-wise-behind">${ctx.render("surface", { level: behind, pressable: true, content: middle(row(ctx, [text(ctx, "overline", "Share the key"), ctx.render("icon", { glyph: "plusCircle", size: "small" })])) })}</div>${rising(ctx, column(ctx, [
           middle(group(ctx, [group(ctx, [
             row(ctx, [ctx.render("avatar", { size: "tiny", initials: "B", accessibilityLabel: "" }), text(ctx, "overline", "Boat fund")], "xs"),
             text(ctx, "displayLarge", "312.50 EUR"),

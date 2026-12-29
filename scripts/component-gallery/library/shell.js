@@ -85,7 +85,7 @@
     const c = entry(id), shown = components.get(id).axes ?? {}, axes = Object.entries(c.variants).map(([axis, values]) => ({ title: axis, items: values.map((v) => ({ label: v, props: { ...shown[axis], [axis]: v } })) }));
     return {
       variants: [...(axes.length ? axes : [{ title: "", items: [{ label: "default", props: {} }] }]), ...(components.get(id).extra ?? [])],
-      states: [{ title: "", items: c.states.map((state) => ({ label: state, props: { state } })) }],
+      states: [{ title: "", items: c.states.map((state) => ({ label: state, props: { ...shown.state, state } })) }],
     };
   }
   /** One specimen with its caption, drawn with other `settings` than the style's when it has them. Inverse tones get the inverse surface they are meant for. */

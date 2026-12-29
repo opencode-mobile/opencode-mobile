@@ -72,7 +72,7 @@
         topBar: ctx.render("topBar", { size: "large", title: "Me", actions: [] }),
         bottomBar: places(ctx, 2),
         content: column(ctx, [
-          split(ctx, [group(ctx, [text(ctx, "heading", "Odile Marsh"), row(ctx, [ctx.render("icon", { glyph: "star", fill: "solid", tone: "accent" }), text(ctx, "label", "4.8 of 5"), ctx.render("icon", { glyph: "info", tone: "muted" })], "xs")], "xs")], [ctx.render("avatar", { size: "large", content: "icon", glyph: "camera", accessibilityLabel: "Show your face" })]),
+          split(ctx, [group(ctx, [text(ctx, "heading", "Odile Marsh"), row(ctx, [ctx.render("icon", { glyph: "star", size: "small", fill: "solid", tone: "accent" }), text(ctx, "label", "4.8 of 5"), ctx.render("icon", { glyph: "info", size: "small", tone: "muted" })], "xs")], "xs")], [ctx.render("avatar", { size: "large", content: "icon", glyph: "camera", accessibilityLabel: "Show your face" })]),
           lined(ctx, [more("user", "Crew and guests"), more("card", "The blue card"), more("note", "Logbook"), more("shield", "Life jackets"), more("pin", "Moorings"), more("settings", "Oars and lamps")]),
           wide(ctx, '<div class="screen-bolt-band"></div>'),
           lined(ctx, [offer("heart", "Friends of the harbour", "Quieter boats, softer seats"), offer("bag", "Found on board", "One glove and an umbrella", 2), offer("ticket", "Lantern night", "First Friday, bring a jar")]),

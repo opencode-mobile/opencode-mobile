@@ -137,7 +137,7 @@
     topBar: ctx.render("topBar", { leading: "back", title: "", actions: [{ glyph: "more", label: "More" }] }),
     content: column(ctx, [
       group(ctx, [ctx.render("pageHeader", { eyebrow: "TR-84", glyph: "", title: "One rain alert for a whole group of walkers", subtitle: "" }),
-      ctx.render("listItem", { look: "tight", title: "Weather on the way, autumn round", tone: "muted", leadingSlot: text(ctx, "body", "Part of", "muted") + ctx.render("icon", { glyph: "verified", tone: "accent" }) }),
+      ctx.render("listItem", { look: "tight", title: "Weather on the way, autumn round", tone: "muted", leadingSlot: text(ctx, "body", "Part of", "muted") + ctx.render("icon", { glyph: "verified", size: "small", tone: "accent" }) }),
       ctx.render("surface", { look: "tight", level: "sunken", content: group(ctx, [
         split(ctx, [fact(ctx, "Next up", "circle"), fact(ctx, "Soon", "priority")], [ctx.render("iconButton", { size: "mini", emphasis: "secondary", glyph: "plus", accessibilityLabel: "Note something else" })]),
         ctx.render("flowLayout", { items: [fact(ctx, "Odile", "user"), fact(ctx, "Rain +2", "tag"), fact(ctx, "Trail watch", "mobile")] }),
