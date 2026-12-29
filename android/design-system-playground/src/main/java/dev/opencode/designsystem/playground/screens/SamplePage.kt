@@ -1,17 +1,18 @@
 package dev.opencode.designsystem.playground.screens
 
+import android.os.Build
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.systemBars
@@ -31,70 +32,89 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import dev.opencode.designsystem.components.overlays.DSOverlaysWithin
-import dev.opencode.designsystem.playground.PlaygroundArea
+import dev.opencode.designsystem.playground.BubbleControls
 import dev.opencode.designsystem.playground.PlaygroundLook
-import dev.opencode.designsystem.playground.PlaygroundTopBar
+import dev.opencode.designsystem.playground.tool.BubblePlace
 import dev.opencode.designsystem.playground.tool.Tool
+import dev.opencode.designsystem.playground.tool.ToolBubble
+import dev.opencode.designsystem.playground.tool.escapeCloses
+import dev.opencode.designsystem.playground.tool.rememberBubble
+import dev.opencode.designsystem.playground.tool.startsAt
 import dev.opencode.designsystem.playground.tool.toolEdge
 import dev.opencode.designsystem.theme.DSTheme
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
 /**
- * A sample screen under the playground's own controls. [bare], it is the whole window, so its bars meet the real system
- * bars. [route] is the screen's id, and the overlay to open after a colon.
+ * A sample screen over the whole window, so its bars meet the real system bars. The playground's controls are in a bubble over it, which
+ * starts at [place], and [bare] there are none. [route] is the screen's id, and the overlay to open after a colon.
  */
 @Composable
 internal fun SamplePage(
     route: String,
     look: PlaygroundLook,
     bare: Boolean,
+    place: BubblePlace,
+    onPlace: (BubblePlace) -> Unit,
     onBack: () -> Unit,
 ) {
     val state = remember { SampleState() }
-    val wide = look.screens.screen(route.substringBefore(':'))?.wide == true
+    val screen = look.screens.screen(route.substringBefore(':'))
+    val page = @Composable { PhoneOrWindow(screen?.wide == true) { ScreenPage(route, state, onBack) } }
     if (bare) {
-        PhoneOrWindow(wide, top = 0.dp) { ScreenPage(route, state, onBack) }
+        page()
         return
     }
-    val bar = @Composable {
-        // Clear of a camera at the side of a turned phone.
-        val sides = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
-        Box(Modifier.background(Tool.colors.page).windowInsetsPadding(sides)) {
-            PlaygroundTopBar(title = null, look, onBack, backTo = PlaygroundArea.Screens.title, onReset = state::reset)
+    val bubble = rememberBubble(place, onPlace)
+    val system = WindowInsets.safeDrawing
+    val controls: @Composable ColumnScope.() -> Unit = { BubbleControls(screen?.title ?: route, look, onBack, state::reset) }
+    val over = windowOver(state)
+    Box(Modifier.fillMaxSize().escapeCloses(bubble).then(if (over == null) Modifier.startsAt(bubble) else Modifier)) {
+        // First, for the focus. It lies on top all the same.
+        if (over == null) ToolBubble(bubble, system, Modifier.zIndex(1f), controls)
+        Box(Modifier.fillMaxSize().behindPanel(bubble.isOpen)) { page() }
+    }
+    // After the screen's own, so that it hears Back first.
+    BackHandler(bubble.isOpen) { bubble.open(false) }
+    if (over != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        key(over) {
+            BubbleWindow(bubble) { ToolBubble(bubble, system.union(WindowInsets.safeDrawing), Modifier.escapeCloses(bubble), controls) }
         }
     }
-    var barHeight by remember { mutableIntStateOf(0) }
-    Column(Modifier.fillMaxSize().background(Tool.colors.page)) {
-        Box(Modifier.onSizeChanged { barHeight = it.height }) { bar() }
-        Box(Modifier.weight(1f).consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))) {
-            PhoneOrWindow(wide, with(LocalDensity.current) { barHeight.toDp() }) { ScreenPage(route, state, onBack) }
-        }
-    }
-    OverCover(state.covers.lastOrNull(), bar)
 }
+
+/** While the panel of the bubble is open, neither the focus nor a screen reader goes to the screen. */
+private fun Modifier.behindPanel(isOpen: Boolean): Modifier =
+    if (isOpen) {
+        clearAndSetSemantics {}.focusProperties { onEnter = { cancelFocusChange() } }.focusGroup()
+    } else {
+        semantics { isTraversalGroup = true }
+    }
 
 /**
  * A screen without a wide form stands in the middle of a wide window as large as a phone, with what opens over it. Everything else
- * fills the window, [top] below its edge.
+ * fills the window.
  */
 @Composable
 private fun PhoneOrWindow(
     wide: Boolean,
-    top: Dp,
     screen: @Composable () -> Unit,
 ) {
     val density = LocalDensity.current
@@ -126,7 +146,7 @@ private fun PhoneOrWindow(
                 .consumeWindowInsets(WindowInsets(bottom = if (phone) below else 0))
                 .then(if (phone) Modifier.clipToBounds().toolEdge(RectangleShape) else Modifier),
         ) {
-            DSOverlaysWithin(if (phone) place else DpRect(0.dp, top, Dp.Infinity, Dp.Infinity), content = screen)
+            DSOverlaysWithin(if (phone) place else DpRect(0.dp, 0.dp, Dp.Infinity, Dp.Infinity), content = screen)
         }
     }
 }
@@ -137,24 +157,22 @@ private val COLUMN_FROM = 600.dp
 private val PHONE_WIDTH = 402.dp
 private val PHONE_HEIGHT = 874.dp
 
-/** Shows the playground's [bar] over an overlay too, so the style can change while one is open. */
+/** Which window the bubble has for itself, to lie over an open overlay. Null while none is open. */
 @Composable
-private fun OverCover(
-    cover: Any?,
-    bar: @Composable () -> Unit,
-) {
+private fun windowOver(state: SampleState): Int? {
     val leaving = DSTheme.motion.slow.toLong()
-    var over by remember { mutableStateOf(false) }
+    val cover = state.covers.lastOrNull()
+    var isOver by remember { mutableStateOf(false) }
     var window by remember { mutableIntStateOf(0) }
     // A window shows over those opened before it, so another overlay needs a new one. So does another style, which can
     // build the overlay's anchor from other parts and with it open the overlay again.
-    LaunchedEffect(cover, DSTheme.style.id) {
+    LaunchedEffect(cover, DSTheme.style.id, state.round) {
         // The overlay still dims the window below on its way out.
         if (cover == null) delay(leaving) else repeat(FRAMES_TO_OPEN) { withFrameNanos {} }
-        over = cover != null
+        isOver = cover != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
         window++
     }
-    if (over) key(window) { OverWindow(OverWindowKind.TopBar) { bar() } }
+    return window.takeIf { isOver }
 }
 
 /** An overlay that opens again has its window by then. */

@@ -1,5 +1,7 @@
 package dev.opencode.designsystem.playground
 
+import dev.opencode.designsystem.playground.tool.BubblePlace
+
 /** Where the playground is. [route] is the `page` launch extra that opens it. */
 sealed interface PlaygroundPage {
     val route: String
@@ -90,4 +92,6 @@ internal class PlaygroundStart(
     /** The group of sample screens to show, and the themes the styles were last shown in. */
     val group: String = GENERIC,
     val themes: ThemeMemory = ThemeMemory(),
+    /** Where the bubble with the controls of a sample screen was left. */
+    val bubble: BubblePlace = BubblePlace(),
 )

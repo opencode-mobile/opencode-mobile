@@ -21,6 +21,7 @@ import androidx.core.view.WindowCompat
 import dev.opencode.designsystem.playground.foundations.FoundationsPage
 import dev.opencode.designsystem.playground.screens.SamplePage
 import dev.opencode.designsystem.playground.screens.ScreensPage
+import dev.opencode.designsystem.playground.tool.BubblePlace
 import dev.opencode.designsystem.playground.tool.ToolPage
 import dev.opencode.designsystem.playground.tool.ToolScroll
 import dev.opencode.designsystem.playground.tool.ToolTheme
@@ -38,7 +39,8 @@ internal fun PlaygroundApp(
     var styleId by rememberSaveable { mutableStateOf(start.styleId) }
     var themes by rememberSaveable(stateSaver = ThemeMemory.Saver) { mutableStateOf(start.themes.with(start.styleId, start.themeId)) }
     var group by rememberSaveable { mutableStateOf(start.group) }
-    LaunchedEffect(styleId, themes, group) { onLeft(Left(styleId, themes, group)) }
+    var bubble by rememberSaveable(stateSaver = BubblePlace.Saver) { mutableStateOf(start.bubble) }
+    LaunchedEffect(styleId, themes, group, bubble) { onLeft(Left(styleId, themes, group, bubble)) }
     var mode by rememberSaveable { mutableStateOf(start.mode) }
     // Routes joined by spaces: ids have none, and a plain string saves itself.
     var history by rememberSaveable { mutableStateOf(PlaygroundPage.parse(start.page).route) }
@@ -78,7 +80,7 @@ internal fun PlaygroundApp(
     ToolTheme(dark) {
         DSTheme(look.style, look.theme(look.style).id, dark) {
             if (page is PlaygroundPage.Screen) {
-                key(history) { SamplePage(page.id, look, bare = start.bare, onBack = back) }
+                key(history) { SamplePage(page.id, look, bare = start.bare, bubble, { bubble = it }, onBack = back) }
             } else {
                 places.SaveableStateProvider(history) {
                     key(history) {

@@ -3,6 +3,7 @@ package dev.opencode.designsystem.playground
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.WindowInsets
@@ -88,8 +89,8 @@ internal fun LookTrack(
 )
 
 /**
- * The playground's own bar: the page's [title], under its [eyebrow], or the way back to [backTo]; the mode and, on a sample screen,
- * Reset; below them the styles, the chosen one with its theme.
+ * The playground's own bar: the page's [title], under its [eyebrow], or the way back to [backTo]; the mode; below them the styles, the
+ * chosen one with its theme. A sample screen has the [BubbleControls] in its place.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -99,7 +100,6 @@ internal fun PlaygroundTopBar(
     onBack: (() -> Unit)?,
     eyebrow: String? = null,
     backTo: String = "Back",
-    onReset: (() -> Unit)? = null,
 ) {
     val margin = Tool.margin
     Column(Modifier.background(Tool.colors.page).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))) {
@@ -116,19 +116,10 @@ internal fun PlaygroundTopBar(
                     title?.let { ToolText(it, style = Tool.pageTitle, isHeading = true) }
                 }
             }
-            ToolRow(gap = 4.dp) {
-                val mode = if (look.dark) "Dark" else "Light"
-                ToolButton(mode, { look.onDark(!look.dark) }, glyph = if (look.dark) DSGlyph.moon else DSGlyph.sun)
-                onReset?.let { ToolButton("Reset", it, glyph = DSGlyph.refresh) }
-            }
+            ModeButton(look)
         }
-        val styles = look.library.styles
-        LookTrack(
-            label = "Style",
+        StyleControl(
             look = look,
-            styles = styles,
-            chosen = styles.indexOfFirst { it.id == look.style.id },
-            onChoose = { look.onStyle(styles[it].id) },
             fills = !Tool.isWide,
             modifier =
                 Modifier
@@ -139,6 +130,54 @@ internal fun PlaygroundTopBar(
         )
         ToolLine()
     }
+}
+
+@Composable
+private fun ModeButton(
+    look: PlaygroundLook,
+    modifier: Modifier = Modifier,
+) = ToolButton(
+    if (look.dark) "Dark" else "Light",
+    { look.onDark(!look.dark) },
+    modifier,
+    glyph = if (look.dark) DSGlyph.moon else DSGlyph.sun,
+)
+
+/** The library's styles on a track. */
+@Composable
+private fun StyleControl(
+    look: PlaygroundLook,
+    fills: Boolean,
+    modifier: Modifier = Modifier,
+    themeBelow: Boolean = !Tool.isWide || Tool.hasLargeText,
+) {
+    val styles = look.library.styles
+    LookTrack(
+        label = "Style",
+        look = look,
+        styles = styles,
+        chosen = styles.indexOfFirst { it.id == look.style.id },
+        onChoose = { look.onStyle(styles[it].id) },
+        themeBelow = themeBelow,
+        fills = fills,
+        modifier = modifier,
+    )
+}
+
+/** What the bubble of a sample screen opens: the screen's [name], the way back, the style with its theme, the mode and Reset. */
+@Composable
+internal fun ColumnScope.BubbleControls(
+    name: String,
+    look: PlaygroundLook,
+    onBack: () -> Unit,
+    onReset: () -> Unit,
+) {
+    val row = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+    ToolText(name, Modifier.padding(horizontal = TOOL_BUTTON_PAD, vertical = 8.dp), ToolType.heading, isHeading = true, maxLines = 1)
+    ToolButton(PlaygroundArea.Screens.title, onBack, row, DSGlyph.chevronLeft, contentDescription = "Back to the playground")
+    StyleControl(look, fills = true, Modifier.fillMaxWidth().padding(vertical = 4.dp), themeBelow = true)
+    ModeButton(look, row)
+    ToolButton("Reset", onReset, row, DSGlyph.refresh)
 }
 
 @Composable

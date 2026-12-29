@@ -142,7 +142,7 @@ internal fun NoticesOver(
         return
     }
     if (!notices.host.isShowing) return
-    OverWindow(OverWindowKind.Notice, host)
+    OverWindow(host)
 }
 
 /** Room for the share sheet, or for the toolbar, in touch sizes. */
