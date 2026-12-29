@@ -31,6 +31,7 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -39,6 +40,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import dev.opencode.designsystem.components.layout.HugsRow
+import androidx.compose.ui.unit.LayoutDirection
 import dev.opencode.designsystem.components.layout.LocalDSEdgeInset
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
@@ -93,7 +95,8 @@ fun DSTabs(
     val underWords = style.option("indicatorWidth") == "label"
 
     val scroll = rememberScrollState()
-    val room = with(LocalDensity.current) { scrollInset.roundToPx() } * 2
+    val inset = with(LocalDensity.current) { scrollInset.roundToPx() }
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val spans = remember(items) { mutableStateMapOf<Int, IntRange>() }
     val motion = DSTheme.motion
     LaunchedEffect(selected, items, motion) {
@@ -101,10 +104,7 @@ fun DSTabs(
         snapshotFlow { spans[selected]?.takeIf { scroll.viewportSize > 0 }?.let { it to scroll.viewportSize } }
             .filterNotNull()
             .collectLatest { (span, room) ->
-                when {
-                    span.first < scroll.value -> scroll.animateScrollTo(span.first, motion.standardSpec())
-                    span.last > scroll.value + room -> scroll.animateScrollTo(span.last - room, motion.standardSpec())
-                }
+                scrollToShow(span, scroll.value, room)?.let { scroll.animateScrollTo(it, motion.standardSpec()) }
             }
     }
 
@@ -147,9 +147,8 @@ fun DSTabs(
                     Modifier
                         .then(if (pill) Modifier else Modifier.fillMaxHeight())
                         .onPlaced {
-                            val start = it.positionInParent().x.toInt()
-                            // With the room on both sides, so the first and last tab scroll to the very ends.
-                            spans[index] = start..start + it.size.width + room
+                            val across = it.parentLayoutCoordinates?.size?.width ?: 0
+                            spans[index] = tabSpan(it.positionInParent().x.toInt(), it.size.width, across, inset, rtl)
                         }.semantics { this.selected = current }
                         .then(
                             if (current &&
@@ -252,6 +251,34 @@ internal fun tabWidths(
     val left = shared % own.size
     return own.indices.map { if (it < left) part + 1 else part }
 }
+
+/**
+ * What of the row has to be in view to show a tab, counted from where reading starts, as the scroll is. The tab is [width] wide and
+ * stands [x] from the left of tabs that are [across] wide together. The [inset] of the row counts on both sides, so that the first and
+ * the last tab scroll to the very ends and none comes to rest outside the page's text edge.
+ */
+internal fun tabSpan(
+    x: Int,
+    width: Int,
+    across: Int,
+    inset: Int,
+    rtl: Boolean,
+): IntRange {
+    val start = if (rtl) across - x - width else x
+    return start..start + width + inset * 2
+}
+
+/** Where a row scrolled to [at], of which [view] shows, has to go to show [span], or null when it does. */
+internal fun scrollToShow(
+    span: IntRange,
+    at: Int,
+    view: Int,
+): Int? =
+    when {
+        span.first < at -> span.first
+        span.last > at + view -> span.last - view
+        else -> null
+    }
 
 /** The least height of a tab in the page. One lower than `touch` still takes the touches around it, as every control does. */
 @Composable

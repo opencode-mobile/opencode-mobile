@@ -106,6 +106,8 @@ import dev.opencode.designsystem.components.navigation.pillFill
 import dev.opencode.designsystem.components.navigation.selectedColors
 import dev.opencode.designsystem.components.navigation.selectedGlyphInk
 import dev.opencode.designsystem.components.navigation.tabHeight
+import dev.opencode.designsystem.components.navigation.scrollToShow
+import dev.opencode.designsystem.components.navigation.tabSpan
 import dev.opencode.designsystem.components.navigation.tabWidths
 import dev.opencode.designsystem.components.overlays.barSettings
 import dev.opencode.designsystem.components.overlays.footLift
@@ -1076,6 +1078,19 @@ class SettingLooksTest {
         assertEquals(listOf(84, 125, 64), tabWidths(room = 301, own = listOf(60, 101, 40), gap = 0, more = 24))
         assertEquals(listOf(96, 96, 96), tabWidths(room = 304, own = listOf(60, 96, 40), gap = 8, more = 24))
         assertEquals(listOf(60, 97, 40), tabWidths(room = 304, own = listOf(60, 97, 40), gap = 8, more = -8))
+    }
+
+    @Test
+    fun `a chosen tab scrolls into view inside the inset of a row from edge to edge`() {
+        // Four tabs of 100 in a view of 300 with an inset of 16: the row is 432 wide and scrolls by 132 at most.
+        fun shown(
+            index: Int,
+            at: Int,
+            rtl: Boolean = false,
+        ) = scrollToShow(tabSpan(if (rtl) 300 - index * 100 else index * 100, 100, across = 400, inset = 16, rtl = rtl), at, view = 300)
+        assertEquals(listOf(null, null, 32, 132), List(4) { shown(it, at = 0) })
+        assertEquals(listOf(0, 100, null, null), List(4) { shown(it, at = 132) })
+        assertEquals(listOf(null, null, 32, 132), List(4) { shown(it, at = 0, rtl = true) })
     }
 
     /** What [read] gives for [component] in the sample style with these [settings]. */
