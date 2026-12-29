@@ -35,7 +35,14 @@ struct LookSpecimens: View {
         Specimen(name ?? "default", isWide: sample.isWide) {
             let drawn = sample.draw(name, settings)
             if name == "onPicture" {
-                drawn.padding(16).background { DSSamplePicture.two.image.resizable().scaledToFill() }.clipped()
+                // The look brings no colours: they come from what holds the picture.
+                DSPictureOverlay {
+                    // As large as the sample needs.
+                    drawn.padding(16).hidden().accessibilityHidden(true)
+                        .overlay { DSSamplePicture.two.image.resizable().scaledToFill() }.clipped()
+                } topStart: {
+                    drawn
+                }
             } else {
                 drawn
             }
