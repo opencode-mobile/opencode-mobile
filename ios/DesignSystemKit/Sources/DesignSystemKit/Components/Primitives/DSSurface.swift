@@ -35,7 +35,7 @@ public struct DSSurface<Content: View>: View {
 
     @ViewBuilder private var filling: some View {
         let part = padded.environment(\.dsCarouselItem, carouselItem.map { _ in .own })
-        if carouselItem == .equal { part.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading) } else { part }
+        if carouselItem == .equal { part.fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading) } else { part }
     }
 
     /// Without content it is as large as its place, and has no padding.

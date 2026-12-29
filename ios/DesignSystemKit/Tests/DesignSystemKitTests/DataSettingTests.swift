@@ -34,6 +34,20 @@ struct DataSettingTests {
         #expect(dashed.contains(true) && dashed.contains(false))
     }
 
+    /// README: the title of a Card is `textStrong`, also when the card is pressed as a whole.
+    @Test func theTitleOfAPressableCardIsAsStrong() throws {
+        for style in DSLibrary.shared.styles {
+            for dark in [false, true] {
+                let theme = DSTheme(style: style, dark: dark)
+                #expect(try !differ(picture(DSCard("Cabin", body: "By the lake"), width: 200, theme: theme), picture(DSCard("Cabin", body: "By the lake", action: {}), width: 200, theme: theme)), "\(style.id) \(dark)")
+            }
+        }
+        // Linear's dark mode has a title colour of its own.
+        let linear = try DSTheme(style: #require(DSLibrary.shared.style("linear")), dark: true)
+        func strong(_ color: Color) throws -> CGImage { try picture(DSCard("Cabin", action: {}), width: 200, theme: linear.with(colors: linear.colors.replacing([.textStrong: color]), wash: nil)) }
+        #expect(try differ(strong(.red), strong(.green)))
+    }
+
     @Test func aLookOfACardChangesIt() throws {
         let theme = try DSTheme(style: testStyle(["looks": ["card": ["tight": ["pad": "xs"]]]]))
         #expect(try picture(DSCard("Cabin", look: .tight), width: 200, theme: theme).height < picture(DSCard("Cabin"), width: 200, theme: theme).height)
@@ -53,8 +67,8 @@ struct DataSettingTests {
     /// The frames of what is in the items of a Carousel, in a window, since the renderer does not draw what scrolls.
     private func frames(_ carousel: some View, count: Int, theme: DSTheme) async throws -> [CGRect] {
         let found = Found()
-        let host = NSHostingView(rootView: carousel.environment(\.dsFound, found).frame(width: 400, height: 400, alignment: .top).drawnStill(in: theme))
-        let window = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 400, height: 400), styleMask: [], backing: .buffered, defer: false)
+        let host = NSHostingView(rootView: carousel.environment(\.dsFound, found).frame(width: 400, height: 2000, alignment: .top).drawnStill(in: theme))
+        let window = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 400, height: 2000), styleMask: [], backing: .buffered, defer: false)
         window.contentView = host
         var last: [Int: CGRect] = [:], still = 0
         for _ in 0 ..< 300 where found.places.count < count || still < 10 {
@@ -86,6 +100,19 @@ struct DataSettingTests {
         }
         let places = try await frames(surfaces, count: 4, theme: theme)
         #expect(places[0].size == CGSize(width: 120, height: 100) && places[2].minY - places[0].minY == theme.component("surface").space("pad"))
+    }
+
+    /// The words keep all of their lines, whatever the text size makes of the heights.
+    @Test(arguments: Array(stride(from: 1, through: 2.4, by: 0.05)) as [CGFloat]) func equalItemsCutNoWords(fit: CGFloat) async throws {
+        func words(_ heights: DSCarouselHeights) -> some View {
+            DSCarousel(kind: .peek, itemWidth: .units(150), heights: heights, itemHeight: 110, count: 6, accessibilityLabel: "Weather") { index in
+                let text = DSText(Self.words[index % 3], tone: .muted).modifier(Finds(index: index))
+                if index < 3 { DSCard("Sky", content: { text }) } else { DSSurface { text } }
+            }
+            .environment(\.dsTextFit, fit)
+        }
+        let own = try await frames(words(.own), count: 6, theme: theme), equal = try await frames(words(.equal), count: 6, theme: theme)
+#expect(zip(own, equal).allSatisfy { $0.height <= $1.height + 0.01 }, "\(own.map(\.height)) \(equal.map(\.height))")
     }
 
     /// README: "The `outset` of a Card or a Surface counts for nothing in a Carousel".

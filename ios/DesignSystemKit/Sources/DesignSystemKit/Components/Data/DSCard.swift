@@ -68,6 +68,8 @@ public struct DSCard<Media: View, Content: View, Actions: View>: View {
             .padding(style.space("pad"))
         }
         .environment(\.dsCarouselItem, carouselItem.map { _ in .own })
+        // Its lines keep their height: rounded sizes could take one of them away.
+        .fixedSize(horizontal: false, vertical: carouselItem == .equal)
         .frame(maxWidth: .infinity, maxHeight: carouselItem == .equal ? .infinity : nil, alignment: .topLeading)
         .background { if let action { hitArea(action) } }
         .environment(\.dsCardGround, box.fill.background)
