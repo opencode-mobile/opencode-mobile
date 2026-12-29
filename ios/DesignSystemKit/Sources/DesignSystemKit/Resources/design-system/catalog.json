@@ -196,7 +196,8 @@
         "radius": { "type": "radius", "default": "lg" },
         "elevation": { "type": "elevation", "default": "mid" },
         "stroke": { "type": "stroke", "default": "none" },
-        "color": { "options": ["accent", "primary", "surface"], "default": "accent", "note": "`surface` fills `surfaceRaised` with content in `text`, and its `stroke` is in `border`" },
+        "surfaceStroke": { "type": "stroke", "default": "hairline", "needs": { "color": ["surface"] }, "note": "The edge of a `surface` button, in `border`. `none` wants a shadow" },
+        "color": { "options": ["accent", "primary", "surface"], "default": "accent", "note": "`surface` fills `surfaceRaised` with content in `text`. Its edge is `surfaceStroke`, whatever `stroke` says" },
         "material": { "type": "material", "default": "solid", "needs": {"color": ["surface"]}, "note": "`glass` works with `color: surface` only" }
       } },
     { "id": "link", "title": "Link", "group": "actions", "wave": 1,

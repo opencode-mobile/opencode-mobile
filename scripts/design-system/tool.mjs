@@ -7,7 +7,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 import { screenErrors } from "./screens.mjs";
-import { FAINTEST, FALLBACK, GLASS, TEXT_FALLBACK, contrast, faintLines, faintWords, refusedGlass, shown, unreadableGlass } from "./contrast.mjs";
+import { FAINTEST, FALLBACK, GLASS, TEXT_FALLBACK, contrast, edgelessButton, faintLines, faintWords, refusedGlass, shown, unreadableGlass } from "./contrast.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const source = join(root, "shared", "design-system");
@@ -216,6 +216,7 @@ function check() {
     };
     const faint = new Set([...faintWords(style, styled), ...faintLines(style, styled)]);
     faint.forEach(at);
+    edgelessButton(style, styled).forEach(at);
     // Glass. The settings it depends on must allow it, and it must be readable over anything on every platform.
     const glassErrors = (component, value) => Object.entries(settingsOf(component)).flatMap(([key, setting]) => {
       if (setting.type !== "material" || value(component, key) !== "glass") return [];

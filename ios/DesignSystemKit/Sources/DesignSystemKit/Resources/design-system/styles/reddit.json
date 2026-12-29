@@ -76,7 +76,7 @@
     "iconButton": { "radius": "full", "size": "controlMd", "sizeCompact": "controlSm", "primaryColor": "primary", "secondaryFill": "outline", "stroke": "hairline", "elevation": "none", "sizeLabelled": "controlMd", "outlineColor": "faint" },
     "buttonGroup": { "join": "separate", "gap": "sm", "scrollHeight": "controlSm" },
     "splitButton": { "separator": "hairline" },
-    "fab": { "radius": "full", "color": "surface", "elevation": "mid", "stroke": "none" },
+    "fab": { "radius": "full", "color": "surface", "elevation": "mid", "stroke": "none", "surfaceStroke": "none" },
     "link": { "underline": "pressed", "color": "text", "text": "label" },
     "actionTile": { "radius": "lg", "stroke": "none", "fill": "tonal", "elevation": "none" },
     "swipeActions": { "radius": "none", "fill": "solid", "label": "below" },

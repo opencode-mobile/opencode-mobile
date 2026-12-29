@@ -842,6 +842,22 @@ test("joined fields keep their own labels and errors, and one box", () => {
   assert.ok(!ctx("bolt").render("fieldGroup", { state: "disabled" }).includes("Weekend trip"));
 });
 
+test("a surface Floating Action Button has its hairline in every style that does not say otherwise itself", () => {
+  const edge = (id, values = {}) => lib.createContext({ style: id }).withSettings("fab", { color: "surface", material: "solid", ...values }).render("fab", {}).match(/--ds-box-stroke:([^;"]*)/)?.[1];
+  const line = edge("linear", { surfaceStroke: "hairline" }), bare = edge("linear", { surfaceStroke: "none" });
+  assert.notEqual(line, bare);
+  for (const { id, components } of lib.styles) assert.equal(edge(id), components.fab?.surfaceStroke === "none" ? bare : line, id);
+  assert.equal(lib.styles.filter((s) => s.components.fab?.surfaceStroke === "none").map((s) => s.id).join(), "reddit");
+  assert.equal(edge("hex", { stroke: "none" }), line, "`stroke` is for the filled ones");
+});
+
+test("the spinner of a mini button has the size of its glyph", () => {
+  const css = readFileSync(join(here, "components/actions.css"), "utf8");
+  const rules = css.split("\n").filter((l) => /\.ds-button\[data-size="mini"\].*ds-glyph/.test(l) && /width:/.test(l));
+  assert.ok(rules.length >= 2);
+  for (const rule of rules) assert.match(rule, /:is\(\.ds-glyph, \.ds-spinner\)/);
+});
+
 test("a size between two steps reaches the control it names, and a style without one has none", () => {
   const linear = ctx("linear").vars, plainStyle = ctx("opencode").vars;
   assert.equal(linear["--ds-fab-size"], "47px");

@@ -2,7 +2,7 @@
 // README, "Contrast" and "Glass", says the same in words. contrast.test.mjs beside this file tries it.
 
 /** What a small word has to reach, what large text and a glyph have to, and what the line of a control has to. */
-export const WORDS = 4.5, GLYPHS = 3, LINES = 3;
+export const WORDS = 4.5, GLYPHS = 3, LINES = 3, EDGE = 1.1;
 /** Text this large, or this large and bold, is large text: 18 and 14 points. */
 const LARGE = 24, LARGE_BOLD = 18.66, BOLD = 700;
 
@@ -185,6 +185,15 @@ export function faintWords(style, styled) {
     }
   }
   return found;
+}
+
+/** Why a `surface` Floating Action Button would have no edge against the page, one message each: README, "Floating Action Button". */
+export function edgelessButton(style, styled) {
+  if (styled("fab", "surfaceStroke") === "none") return styled("fab", "elevation") === "none" ? ["fab.surfaceStroke cannot be none with elevation none: a `surface` button would have no edge on the page"] : [];
+  return [...eachMode(style)].filter(([colors]) => known(colors, "border", "surfaceRaised", "bg")).flatMap(([colors, where]) => {
+    const page = stackOf(colors, []), ratio = ratioOf(composite(parseColor(colors.border), stackOf(colors, ["surfaceRaised"])), page);
+    return ratio < EDGE ? [`${where} fab, the edge of a surface button, border on bg is ${shown(ratio)}:1, under ${EDGE}:1`] : [];
+  });
 }
 
 /** Where the line, or the shape, that alone shows a control or its state is too faint, one message each: README, "Lines and shapes". */

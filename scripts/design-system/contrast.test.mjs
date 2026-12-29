@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { GLASS, STRENGTH, WASH, contrast, contrastOnGlass, faintLines, faintWords, refusedGlass, stackOf, unreadableGlass, washOver, wordOnStack } from "./contrast.mjs";
+import { GLASS, STRENGTH, WASH, contrast, contrastOnGlass, edgelessButton, faintLines, faintWords, refusedGlass, stackOf, unreadableGlass, washOver, wordOnStack } from "./contrast.mjs";
 
 const read = (path) => JSON.parse(readFileSync(new URL(`../../shared/design-system/${path}`, import.meta.url), "utf8"));
 const catalog = read("catalog.json"), byId = new Map(catalog.components.map((c) => [c.id, c]));
@@ -185,4 +185,13 @@ test("a filled dot of a Code Input is held at 3 : 1 as a mark", () => {
   assert.deepEqual(faintLines(style, lookup(style)), []);
   for (const theme of style.themes) theme.dark.success = "#103018";
   assert.ok(faintLines(style, lookup(style)).some((m) => m.includes("codeInput, a dot that is filled, success on bg is")));
+});
+
+test("a surface Floating Action Button keeps an edge on the page: a line that is seen, or a shadow where the style wants no line", () => {
+  for (const style of styles) assert.deepEqual(edgelessButton(style, lookup(style)), [], style.id);
+  const hex = styleOf("hex"); // No shadow, so the line is all there is.
+  assert.equal(edgelessButton(hex, lookup(hex, { fab: { surfaceStroke: "none" } })).length, 1);
+  assert.deepEqual(edgelessButton(hex, lookup(hex, { fab: { surfaceStroke: "none", elevation: "mid" } })), []);
+  hex.themes[0].light.border = "#00000004";
+  assert.ok(edgelessButton(hex, lookup(hex)).some((m) => m.includes("light fab, the edge of a surface button")), edgelessButton(hex, lookup(hex)).join());
 });

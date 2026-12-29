@@ -9,10 +9,10 @@
 .ds-button[data-size="mini"] > .ds-button-content { gap: var(--ds-space-xs); }
 /* A style may set these words between two roles. The glyph keeps its size to them. */
 .ds-button[data-size="mini"] { font: var(--ds-button-textMini, var(--ds-text-labelSmall-font)); letter-spacing: var(--ds-button-textMini-tracking, var(--ds-text-labelSmall-tracking)); }
-.ds-button[data-size="mini"] .ds-glyph { width: var(--ds-button-textMini-glyph, var(--ds-units-12)); height: var(--ds-button-textMini-glyph, var(--ds-units-12)); }
-:is(.ds-button, .ds-iconButton)[data-size="mini"] .ds-spinner { width: var(--ds-units-12); height: var(--ds-units-12); }
+.ds-button[data-size="mini"] :is(.ds-glyph, .ds-spinner) { width: var(--ds-button-textMini-glyph, var(--ds-units-12)); height: var(--ds-button-textMini-glyph, var(--ds-units-12)); }
+.ds-iconButton[data-size="mini"] .ds-spinner { width: var(--ds-units-12); height: var(--ds-units-12); }
 :is(.ds-topBar, .ds-toolbar, .ds-dialog-actions, .ds-bottomSheet-actions) .ds-button[data-size="mini"] { min-height: var(--ds-button-heightCompact); padding: var(--ds-space-xs) var(--ds-button-padX); font: var(--usual); }
-:is(.ds-topBar, .ds-toolbar, .ds-dialog-actions, .ds-bottomSheet-actions) .ds-button[data-size="mini"] .ds-glyph { width: var(--ds-size-iconSm); height: var(--ds-size-iconSm); }
+:is(.ds-topBar, .ds-toolbar, .ds-dialog-actions, .ds-bottomSheet-actions) .ds-button[data-size="mini"] :is(.ds-glyph, .ds-spinner) { width: var(--ds-size-iconSm); height: var(--ds-size-iconSm); }
 /* The colour of the words. Whatever a button stands on may set another. */
 .ds-root :is(.ds-button, .ds-splitButton):where([data-emphasis="secondary"][data-set-secondary-color="textMuted"]:not([data-set-secondary-fill="soft"])), .ds-root .ds-button:where([data-emphasis="tertiary"][data-set-tertiary-color="textMuted"]) { color: var(--ds-ink-textMuted); }
 .ds-root :is(.ds-button, .ds-splitButton):where([data-emphasis="secondary"][data-set-secondary-color="accent"]:not([data-set-secondary-fill="soft"])), .ds-root .ds-button:where([data-emphasis="tertiary"][data-set-tertiary-color="accent"]) { color: var(--ds-ink-accentText); }
