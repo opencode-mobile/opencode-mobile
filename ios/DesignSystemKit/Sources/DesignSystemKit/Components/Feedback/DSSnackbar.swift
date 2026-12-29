@@ -42,7 +42,7 @@ public struct DSSnackbar: View {
         HStack(spacing: theme.space.md) {
             if tone != .neutral { chip.allowsHitTesting(false) }
             DSBannerWords(gap: theme.space.md, lineGap: theme.space.sm, least: theme.size.touch * 2, hugs: true, reach: theme.space.sm) {
-                Text(message).dsTextStyle(theme.type.body).allowsHitTesting(false)
+                DSWords(message, theme.type.body).allowsHitTesting(false)
                 DSLongestWord(message, theme.type.body)
                 if action == .button { button(color: word == .surface ? inside.colors.accentText : fill.content, inside) }
             }

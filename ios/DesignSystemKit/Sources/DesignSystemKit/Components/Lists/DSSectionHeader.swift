@@ -34,9 +34,8 @@ public struct DSSectionHeader: View {
         VStack(spacing: 0) {
             if rule == .above { DSDivider() }
             DSRowParts(space: theme.space, least: 0) {
-                Text(title)
+                DSWords(title, style.text("text"))
                     .dsTitleInk(style.text("text"))
-                    .dsTextStyle(style.text("text"))
                     .foregroundStyle(style.color("color"))
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityAddTraits(.isHeader)

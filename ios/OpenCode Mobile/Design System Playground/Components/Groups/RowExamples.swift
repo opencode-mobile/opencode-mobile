@@ -45,7 +45,7 @@ enum RowExamples {
         ExtraBlock("listItem", setting: "leadingColumn", ["auto", "controlSm", "controlMd", "controlLg"], isWide: true) { walk() },
         ExtraBlock("listItem", setting: "trailingAlign", ["auto", "title", "center"], isWide: true) {
             DSListGroup {
-                DSListItem("Morning walk", subtitle: long, lines: .three, trailing: .value, action: {}, trailingContent: { Text("Daily") })
+                DSListItem("Morning walk", subtitle: long, lines: .three, trailing: .value, action: {}, trailingContent: { DSRowValue("Daily") })
                 DSListItem("Evening walk", subtitle: long, lines: .three, trailing: .control, controlIsSeparate: true, action: {}, trailingContent: {
                     DSIconButton(.more, accessibilityLabel: "More", emphasis: .tertiary) {}
                 })
@@ -67,7 +67,7 @@ enum RowExamples {
 
     private static func toned(_ tone: DSListItemTone, _ of: DSListItemToneOf, _ glyph: DSGlyph, _ title: String, _ value: String) -> ExtraItem {
         ExtraItem(tone.rawValue, isWide: true) {
-            DSListItem(title, leading: .icon, trailing: .value, tone: tone, toneOf: of, action: {}, leadingContent: { DSIcon(glyph) }, trailingContent: { Text(value) })
+            DSListItem(title, leading: .icon, trailing: .value, tone: tone, toneOf: of, action: {}, leadingContent: { DSIcon(glyph) }, trailingContent: { DSRowValue(value) })
         }
     }
 }

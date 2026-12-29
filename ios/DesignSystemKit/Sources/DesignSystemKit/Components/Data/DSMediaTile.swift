@@ -85,9 +85,9 @@ public struct DSMediaTile: View {
         let isCut = !textSize.dsShowsAllWords
         let titleLines = style.option("titleLines", as: TitleLines.self) == .one ? 1 : 2
         return VStack(alignment: align == .center ? .center : .leading, spacing: 0) {
-            if let title { Text(title).dsTitleInk(style.text("titleText")).dsTextStyle(style.text("titleText")).foregroundStyle(theme.colors.text).lineLimit(isCut ? titleLines : nil) }
+            if let title { DSWords(title, style.text("titleText")).dsTitleInk(style.text("titleText")).foregroundStyle(theme.colors.text).lineLimit(isCut ? titleLines : nil) }
             if let caption {
-                Text(caption).dsTextStyle(style.text("captionText")).foregroundStyle(theme.colors.textMuted).lineLimit(isCut ? 2 : nil)
+                DSWords(caption, style.text("captionText")).foregroundStyle(theme.colors.textMuted).lineLimit(isCut ? 2 : nil)
             }
         }
         .multilineTextAlignment(align == .center ? .center : .leading)

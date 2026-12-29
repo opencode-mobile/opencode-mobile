@@ -33,10 +33,9 @@ public struct DSTag: View {
         let isBare = style.option("fill") == "ghost"
         TagFrame(isSquare: isIconOnly) {
             HStack(spacing: theme.space.xs) {
-                if let leadingIcon { LineHighGlyph(glyph: leadingIcon) }
-                if !isIconOnly { Text(label) }
+                if let leadingIcon { LineHighGlyph(glyph: leadingIcon).dsTextStyle(style.text("text")) }
+                if !isIconOnly { DSWords(label, style.text("text")) }
             }
-            .dsTextStyle(style.text("text"))
             .padding(.horizontal, isIconOnly || isBare ? 0 : theme.space.sm)
             .padding(.vertical, isBare ? 0 : theme.space.xxs)
         }

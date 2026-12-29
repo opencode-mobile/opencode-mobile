@@ -46,7 +46,7 @@ public struct DSFormField<Input: View>: View {
 
     private func head(_ style: DSComponentStyle) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: theme.space.xs) {
-            Text(label).dsTextStyle(style.text("labelText"))
+            DSWords(label, style.text("labelText"))
             switch requirement {
             case .none: EmptyView()
             case .required:
@@ -54,7 +54,7 @@ public struct DSFormField<Input: View>: View {
                     .accessibilityLabel(requirementLabel)
             case .optional:
                 Spacer(minLength: 0)
-                Text(requirementLabel).dsTextStyle(style.text("helperText")).foregroundStyle(theme.colors.textMuted)
+                DSWords(requirementLabel, style.text("helperText")).foregroundStyle(theme.colors.textMuted)
             }
         }
         .accessibilityElement(children: .combine)
@@ -64,7 +64,7 @@ public struct DSFormField<Input: View>: View {
         if let message = error ?? helper {
             HStack(alignment: .top, spacing: theme.space.xs) {
                 if error != nil { DSErrorMark(text: text) }
-                Text(message).dsTextStyle(text)
+                DSWords(message, text)
             }
             .foregroundStyle(error == nil ? theme.colors.textMuted : theme.content(.dangerText, .word))
             .accessibilityElement(children: .combine)

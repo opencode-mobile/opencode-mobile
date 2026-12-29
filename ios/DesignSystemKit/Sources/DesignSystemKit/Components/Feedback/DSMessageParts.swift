@@ -62,8 +62,7 @@ struct DSMessageButton: View {
     var body: some View {
         let style = theme.component("button")
         Button(action: action) {
-            Text(label)
-                .dsTextStyle(style.text("text"))
+            DSWords(label, style.text("text"))
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, padX)
                 .padding(.vertical, theme.space.xs)

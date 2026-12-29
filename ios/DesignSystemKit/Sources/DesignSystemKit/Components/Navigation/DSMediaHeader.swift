@@ -111,11 +111,11 @@ public struct DSMediaHeader<Picture: View>: View {
 
     private func words(_ style: DSComponentStyle, isOn: Bool) -> some View {
         let isCentered = style.option("titleAlign", as: TitleAlign.self) == .center, isAbove = style.option("subtitlePlace", as: SubtitlePlace.self) == .above
-        let small = subtitle.map { Text($0).dsTextStyle(style.text("subtitleText")).modifier(DSPictureInk(isMuted: !isOn)) }
+        let small = subtitle.map { DSWords($0, style.text("subtitleText")).modifier(DSPictureInk(isMuted: !isOn)) }
         return VStack(alignment: isCentered ? .center : .leading, spacing: theme.space.sm) {
             if let avatar { DSHalfOver(isOn: titlePlace == .under) { avatar } }
             if isAbove { small }
-            if let title { Text(title).dsTextStyle(style.text("titleText")).modifier(DSPictureInk(isMuted: false)).accessibilityAddTraits(.isHeader).accessibilitySortPriority(1) }
+            if let title { DSWords(title, style.text("titleText")).modifier(DSPictureInk(isMuted: false)).accessibilityAddTraits(.isHeader).accessibilitySortPriority(1) }
             if !isAbove { small }
         }
         .multilineTextAlignment(isCentered ? .center : .leading)

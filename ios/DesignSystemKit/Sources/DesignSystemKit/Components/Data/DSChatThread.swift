@@ -147,7 +147,7 @@ public struct DSChatThread: View {
     }
 
     private func date(_ words: String, _ style: DSComponentStyle) -> some View {
-        let text = Text(words).dsTextStyle(style.text("dateText")).foregroundStyle(theme.colors.textMuted).multilineTextAlignment(.center)
+        let text = DSWords(words, style.text("dateText")).foregroundStyle(theme.colors.textMuted).multilineTextAlignment(.center)
         return Group {
             switch style.option("dateLine", as: DateLine.self) {
             case .none: text

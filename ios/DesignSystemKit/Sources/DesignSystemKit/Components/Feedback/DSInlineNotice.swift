@@ -169,7 +169,7 @@ public struct DSInlineNotice: View {
 
     /// The room the title, the body and the action need so that none of their words breaks. It only measures.
     private var longestWord: some View {
-        let words = action == .link || action == .button ? actionLabel.split(separator: " ").map(String.init) : []
+        let words = action == .link || action == .button ? actionLabel.dsWholeParts : []
         let text = theme.component(action == .link ? "link" : "button").text("text")
         return ZStack {
             DSLongestWord([title.map { ($0, theme.type.bodyStrong) }, message.map { ($0, theme.type.caption) }].compactMap(\.self))
@@ -182,8 +182,8 @@ public struct DSInlineNotice: View {
 
     private func texts(on color: Color) -> some View {
         VStack(alignment: .leading, spacing: theme.space.xxs) {
-            if let title { Text(title).dsTextStyle(theme.type.bodyStrong) }
-            if let message { Text(message).dsTextStyle(theme.type.caption).foregroundStyle(color) }
+            if let title { DSWords(title, theme.type.bodyStrong) }
+            if let message { DSWords(message, theme.type.caption).foregroundStyle(color) }
         }
         .accessibilityElement(children: .combine)
     }

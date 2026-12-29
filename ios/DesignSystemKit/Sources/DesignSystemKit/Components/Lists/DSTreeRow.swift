@@ -274,8 +274,7 @@ private struct DSTreeRowButton: View {
                             .environment(\.dsContentColor, selection == .tonal ? fill.content : item.tone.map { theme.content($0.textRole, .glyph) } ?? theme.colors.textMuted)
                             .environment(\.dsIsChosenOnGlass, theme.isOnGlass && selection == .text)
                     }
-                    Text(item.title)
-                        .dsTextStyle(style.text("text"))
+                    DSWords(item.title, style.text("text"))
                         .foregroundStyle(selection == .text ? theme.colors.accentText : fill.content)
                         .multilineTextAlignment(.leading)
                         .frame(maxWidth: .infinity, alignment: .leading)

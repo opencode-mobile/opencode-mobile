@@ -6,7 +6,7 @@ struct DSLongestWord: View {
     private let words: [(text: String, style: DSTextStyle)]
 
     init(_ texts: [(String, DSTextStyle)]) {
-        words = texts.flatMap { text, style in text.dsUnbrokenParts.map { ($0, style) } }
+        words = texts.flatMap { text, style in text.dsWholeParts.map { ($0, style) } }
     }
 
     init(_ text: String, _ style: DSTextStyle) { self.init([(text, style)]) }
@@ -27,7 +27,7 @@ struct DSTwoLineRoom: View {
     var body: some View {
         DSWidest {
             ForEach(labels.indices, id: \.self) { label in
-                let ways = labels[label].dsWaysOnTwoLines
+                let ways = labels[label].dsKeepingNumbers().dsWaysOnTwoLines
                 DSNarrowest {
                     ForEach(ways.indices, id: \.self) { way in
                         DSWidest { ForEach(ways[way].indices, id: \.self) { Text(ways[way][$0]).dsTextStyle(style).lineLimit(1).fixedSize() } }
@@ -114,6 +114,9 @@ extension String {
     var dsUnbrokenParts: [String] {
         dsUnbrokenRanges.map { (self as NSString).substring(with: $0).trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
     }
+
+    /// The same, and a number with its unit is one of them.
+    var dsWholeParts: [String] { dsKeepingNumbers().dsUnbrokenParts }
 
     /// The whole on one line, and every way to break it into two.
     var dsWaysOnTwoLines: [[String]] {

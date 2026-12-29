@@ -165,9 +165,9 @@ private struct DSPickerList<Value: Hashable>: View {
             DSPickerRowLayout(gap: theme.space.lg, lineGap: theme.space.sm) {
                 option.leading?.accessibilityHidden(true).layoutValue(key: DSPickerRowLayout.Part.self, value: .leading)
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(option.label).dsTextStyle(style.text("titleText"))
+                    DSWords(option.label, style.text("titleText"))
                     if let detail = option.detail {
-                        Text(detail).dsTextStyle(theme.type.caption).foregroundStyle(isSelected && mark == .fill ? fill.content : theme.colors.textMuted)
+                        DSWords(detail, theme.type.caption).foregroundStyle(isSelected && mark == .fill ? fill.content : theme.colors.textMuted)
                     }
                 }
                 .multilineTextAlignment(.leading)

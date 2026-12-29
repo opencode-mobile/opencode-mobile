@@ -13,8 +13,7 @@ public struct DSTooltip: View {
         let style = theme.component("tooltip")
         let stroke = style.stroke("stroke")
         DSHug(maxWidth: theme.size.touch * 5) {
-            Text(text)
-                .dsTextStyle(style.text("text"))
+            DSWords(text, style.text("text"))
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, theme.space.sm + stroke)
                 .padding(.vertical, theme.space.xs + stroke)

@@ -70,8 +70,8 @@ public struct DSPictureOverlay<Picture: View, TopStart: View, TopEnd: View, Bott
             picture
         } words: { isOn in
             VStack(alignment: .leading, spacing: theme.space.xs) {
-                if let title { Text(title).dsTextStyle(style.text("titleText")).modifier(DSPictureInk(isMuted: false)) }
-                if let caption { Text(caption).dsTextStyle(style.text("captionText")).modifier(DSPictureInk(isMuted: !isOn)) }
+                if let title { DSWords(title, style.text("titleText")).modifier(DSPictureInk(isMuted: false)) }
+                if let caption { DSWords(caption, style.text("captionText")).modifier(DSPictureInk(isMuted: !isOn)) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }

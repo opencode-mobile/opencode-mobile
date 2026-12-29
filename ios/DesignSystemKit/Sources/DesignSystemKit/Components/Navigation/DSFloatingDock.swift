@@ -131,7 +131,7 @@ private struct DSDockLabelledButton: View {
         Button(action: action.action) {
             VStack(spacing: theme.space.xxs) {
                 DSIcon(action.glyph)
-                if hasLabel { Text(action.label).dsTextStyle(theme.type.labelSmall).multilineTextAlignment(.center) }
+                if hasLabel { DSWords(action.label, theme.type.labelSmall).multilineTextAlignment(.center) }
             }
             .padding(.horizontal, theme.space.xs)
             .frame(maxWidth: .infinity, minHeight: theme.size.touch, maxHeight: .infinity)

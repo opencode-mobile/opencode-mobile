@@ -17,8 +17,8 @@ struct DSOverlayHead: View {
     var body: some View {
         DSOverlayHeadLayout(gap: theme.space.sm, least: theme.size.touch) {
             DSWholeWords {
-                Text(title).dsTitleInk(text).dsTextStyle(text).multilineTextAlignment(.leading).accessibilityAddTraits(.isHeader).accessibilityHidden(title.isEmpty)
-                ForEach(Array(title.split(whereSeparator: \.isWhitespace).enumerated()), id: \.offset) {
+                DSWords(title, text).dsTitleInk(text).multilineTextAlignment(.leading).accessibilityAddTraits(.isHeader).accessibilityHidden(title.isEmpty)
+                ForEach(Array(title.dsWholeParts.enumerated()), id: \.offset) {
                     Text($1).dsTextStyle(text).hidden().accessibilityHidden(true)
                 }
             }

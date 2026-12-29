@@ -55,7 +55,7 @@ public struct DSFloatingActionButton: View {
         Button(action: action) {
             HStack(spacing: space.sm) {
                 if let glyph { DSIcon(glyph, size: isSmall || fills ? .medium : .large) }
-                if label == .extended { Text(labelContent).dsTextStyle(theme.type.label) }
+                if label == .extended { DSWords(labelContent, theme.type.label) }
             }
             .padding(.vertical, label == .extended ? space.xs : 0)
             .padding(.leading, label == .extended ? (isSmall && glyph != nil && !fills ? space.md : space.lg) : 0)

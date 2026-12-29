@@ -79,7 +79,7 @@ struct DSChoiceRow<Indicator: View>: View {
         HStack(spacing: theme.space.sm) {
             indicator
             if !label.isEmpty {
-                Text(label).dsTextStyle(theme.type.body).multilineTextAlignment(.leading)
+                DSWords(label, theme.type.body).multilineTextAlignment(.leading)
             }
         }
         .frame(minWidth: minimum, minHeight: minimum, alignment: .leading)

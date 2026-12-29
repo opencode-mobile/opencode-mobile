@@ -199,7 +199,7 @@ private struct DSSegmentFace<Value: Hashable>: View {
         if content == .icon, let icon = option.icon {
             DSIcon(icon)
         } else {
-            Text(option.label).dsTextStyle(look.text).multilineTextAlignment(.center)
+            DSWords(option.label, look.text).multilineTextAlignment(.center)
         }
     }
 }

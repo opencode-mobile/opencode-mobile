@@ -77,7 +77,7 @@ struct OfflineScreen: View {
         ) {
             DSListItem(map.name, subtitle: map.updated, lines: .two, leading: .icon, trailing: .value, action: { notices.tap(map.name) }, leadingContent: {
                 DSIcon(.map)
-            }, trailingContent: { Text(map.size) })
+            }, trailingContent: { DSRowValue(map.size) })
                 .accessibilityFocused($focus, equals: map.name)
                 .dsContextMenu([
                     [

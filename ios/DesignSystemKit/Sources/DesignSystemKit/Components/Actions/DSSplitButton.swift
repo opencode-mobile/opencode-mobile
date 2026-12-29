@@ -44,8 +44,7 @@ public struct DSSplitButton: View {
         let isPressed = isMainPressed || isMenuPressed || previewState == .pressed
         HStack(spacing: 0) {
             Button(action: action) {
-                Text(label)
-                    .dsTextStyle(style.text("text"))
+                DSWords(label, style.text("text"))
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, style.space("padX"))
                     .padding(.vertical, theme.space.xs)

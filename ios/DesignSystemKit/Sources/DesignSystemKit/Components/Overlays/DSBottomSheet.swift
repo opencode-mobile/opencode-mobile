@@ -172,9 +172,8 @@ public struct DSBottomSheet<Content: View>: View {
                     title: title, text: style.text("titleText"), start: headStart, end: headEndContent == nil ? headEnd : [], endContent: headEndContent
                 ) { side, frame in if drag == nil { buttonFrames[side] = frame } }
             } else if !title.isEmpty {
-                Text(title)
+                DSWords(title, style.text("titleText"))
                     .dsTitleInk(style.text("titleText"))
-                    .dsTextStyle(style.text("titleText"))
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityAddTraits(.isHeader)
             }

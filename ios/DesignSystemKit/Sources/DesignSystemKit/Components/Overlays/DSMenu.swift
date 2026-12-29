@@ -87,8 +87,7 @@ public struct DSMenu: View {
         } label: {
             HStack(spacing: theme.space.md) {
                 if let glyph = item.glyph { DSIcon(glyph).environment(\.dsContentColor, theme.content(role, .glyphBesideItsWord)) }
-                Text(item.label)
-                    .dsTextStyle(style.text("text"))
+                DSWords(item.label, style.text("text"))
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if item.variant == .checked { DSIcon(.check, tone: .accent).opacity(item.isOn ? 1 : 0) }

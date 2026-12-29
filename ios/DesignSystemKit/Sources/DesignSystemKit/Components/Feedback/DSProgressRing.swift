@@ -26,8 +26,7 @@ public struct DSProgressRing: View {
         VStack(spacing: theme.space.sm) {
             dial(fraction)
             if size != .small, label != dsProgressText(fraction) {
-                Text(label)
-                    .dsTextStyle(theme.type.caption)
+                DSWords(label, theme.type.caption)
                     .foregroundStyle(theme.colors.textMuted)
                     .multilineTextAlignment(.center)
             }

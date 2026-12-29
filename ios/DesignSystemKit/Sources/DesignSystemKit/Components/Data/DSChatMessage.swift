@@ -222,7 +222,7 @@ private struct DSChatMessageBody: View {
             if let sender = parts.sender { DSChatMuted(sender, style: meta) }
             if let attachments = parts.attachments { attachments }
             if let text = parts.text {
-                Text(text).dsTextStyle(self.text).multilineTextAlignment(.leading).textSelection(.enabled)
+                DSWords(text, self.text).multilineTextAlignment(.leading).textSelection(.enabled)
             }
             if let document = parts.document { hugging(document).dsMarkdownText(style.option("text")) }
             if let content = parts.content { DSChatFreeSlot { content } }
@@ -276,7 +276,7 @@ private struct DSChatMessageBody: View {
                 HStack(spacing: theme.space.xs) {
                     if failed { DSIcon(.error, size: .small).environment(\.dsContentColor, danger).accessibilityHidden(true) }
                     if let status = parts.status {
-                        Text(status).dsTextStyle(meta).foregroundStyle(failed ? danger : theme.colors.textMuted).multilineTextAlignment(.leading)
+                        DSWords(status, meta).foregroundStyle(failed ? danger : theme.colors.textMuted).multilineTextAlignment(.leading)
                     }
                 }
             }
@@ -348,7 +348,7 @@ private struct DSChatMuted: View {
         self.style = style
     }
 
-    var body: some View { Text(words).dsTextStyle(style).foregroundStyle(theme.colors.textMuted).multilineTextAlignment(.leading) }
+    var body: some View { DSWords(words, style).foregroundStyle(theme.colors.textMuted).multilineTextAlignment(.leading) }
 }
 
 /// A small Spinner on the first line of what is being done.
@@ -361,7 +361,7 @@ private struct DSChatWorking: View {
         HStack(alignment: .firstTextBaseline, spacing: theme.space.sm) {
             // In the middle of the line, also when that is taller.
             Text(verbatim: " ").dsTextStyle(style).hidden().frame(width: theme.size.iconSm).overlay { DSSpinner(size: .small) }
-            if !words.isEmpty { Text(words).dsTextStyle(style).multilineTextAlignment(.leading) }
+            if !words.isEmpty { DSWords(words, style).multilineTextAlignment(.leading) }
         }
     }
 }

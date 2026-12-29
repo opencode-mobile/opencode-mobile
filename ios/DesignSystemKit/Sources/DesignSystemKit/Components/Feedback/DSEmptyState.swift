@@ -38,14 +38,12 @@ public struct DSEmptyState: View {
         let isCentered = style.option("align", as: Align.self) == .center
         VStack(alignment: isCentered ? .center : .leading, spacing: theme.space.sm) {
             icon(style.option("iconContainer", as: IconContainer.self)).padding(.bottom, theme.space.xs)
-            Text(title)
+            DSWords(title, style.text("titleText"))
                 .dsTitleInk(style.text("titleText"))
-                .dsTextStyle(style.text("titleText"))
                 .foregroundStyle(theme.colors.text)
                 .accessibilityAddTraits(.isHeader)
             if let message {
-                Text(message)
-                    .dsTextStyle(theme.type.body)
+                DSWords(message, theme.type.body)
                     .foregroundStyle(theme.colors.textMuted)
                     // About 36 characters a line.
                     .frame(maxWidth: typeSize.isAccessibilitySize ? nil : theme.type.body.size * 20, alignment: isCentered ? .center : .leading)

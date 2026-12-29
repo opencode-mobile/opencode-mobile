@@ -33,8 +33,8 @@ public struct DSKeyValueRow: View {
     }
 
     @ViewBuilder private func content(_ style: DSComponentStyle) -> some View {
-        let keyLabel = Text(key).dsTextStyle(style.text("keyText")).foregroundStyle(style.color("keyColor"))
-        let valueLabel = Text(value).dsTextStyle(style.text("valueText"))
+        let keyLabel = DSWords(key, style.text("keyText")).foregroundStyle(style.color("keyColor"))
+        let valueLabel = DSWords(value, style.text("valueText"))
         // Side by side, the accessibility text sizes would leave a few letters per line.
         if layout == .stacked || dynamicTypeSize.isAccessibilitySize {
             VStack(alignment: .leading, spacing: theme.space.xxs) {

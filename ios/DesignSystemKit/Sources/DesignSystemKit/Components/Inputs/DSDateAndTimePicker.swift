@@ -298,7 +298,7 @@ private struct DSRangeMonth: View {
     private var name: some View {
         Button { isChoosing.toggle() } label: {
             HStack(spacing: theme.space.xs) {
-                Text(title).dsTextStyle(theme.component("dateTimePicker").text("titleText")).multilineTextAlignment(.leading)
+                DSWords(title, theme.component("dateTimePicker").text("titleText")).multilineTextAlignment(.leading)
                 DSIcon(.chevronDown, size: .small, tone: .muted).rotationEffect(.degrees(isChoosing ? 180 : 0)).dsAnimates(.standard, value: isChoosing)
             }
             .frame(minHeight: theme.size.touch)

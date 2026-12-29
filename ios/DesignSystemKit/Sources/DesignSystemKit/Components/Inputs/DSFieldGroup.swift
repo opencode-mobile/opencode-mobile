@@ -119,7 +119,7 @@ public struct DSFieldGroup: View {
         let text = theme.component("formField").text("helperText")
         return HStack(alignment: .top, spacing: theme.space.xs) {
             DSErrorMark(text: text)
-            Text(error).dsTextStyle(text)
+            DSWords(error, text)
         }
         .foregroundStyle(outside.content(.dangerText, .word))
         .accessibilityElement(children: .combine)

@@ -93,7 +93,7 @@ public struct DSStepList: View {
         case .upcoming: theme.colors.textMuted
         case .failed: theme.content(.dangerText, .word)
         }
-        return Text(step.title).dsTextStyle(style).foregroundStyle(color)
+        return DSWords(step.title, style).foregroundStyle(color)
     }
 }
 

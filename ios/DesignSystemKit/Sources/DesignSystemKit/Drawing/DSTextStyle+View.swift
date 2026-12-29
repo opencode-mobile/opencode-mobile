@@ -176,7 +176,25 @@ private struct DSTightText: TextRenderer {
 }
 
 #if canImport(UIKit)
-    extension DSTextStyle {
+    typealias DSPlatformFont = UIFont
+#else
+    typealias DSPlatformFont = NSFont
+#endif
+
+extension DSTextStyle {
+    /// The font of this style at the size of 100% text, to measure with.
+    var platformFont: DSPlatformFont { platformFont(size: size) }
+
+    private func platformFont(size: CGFloat) -> DSPlatformFont {
+        let base = DSPlatformFont.systemFont(ofSize: size, weight: platformWeight)
+        #if canImport(UIKit)
+            return base.fontDescriptor.withDesign(family.systemDesign).map { UIFont(descriptor: $0, size: size) } ?? base
+        #else
+            return base.fontDescriptor.withDesign(family.systemDesign).flatMap { NSFont(descriptor: $0, size: size) } ?? base
+        #endif
+    }
+
+    #if canImport(UIKit)
         /// For a UIKit text field, scaled as `dsTextStyle` scales.
         func uiFont(for textSize: UIContentSizeCategory) -> UIFont {
             let reference: UIFont.TextStyle = switch size {
@@ -185,27 +203,24 @@ private struct DSTightText: TextRenderer {
             case ..<13: .caption1
             default: .body
             }
-            let scaled = UIFontMetrics(forTextStyle: reference).scaledValue(for: size, compatibleWith: UITraitCollection(preferredContentSizeCategory: textSize))
-            let base = UIFont.systemFont(ofSize: scaled, weight: UIFont.Weight(rawValue: uiWeight))
-            return base.fontDescriptor.withDesign(family.systemDesign).map { UIFont(descriptor: $0, size: scaled) } ?? base
+            return platformFont(size: UIFontMetrics(forTextStyle: reference).scaledValue(for: size, compatibleWith: UITraitCollection(preferredContentSizeCategory: textSize)))
         }
+    #endif
 
-        private var uiWeight: CGFloat {
-            let weight: UIFont.Weight = switch fontWeight {
-            case .ultraLight: .ultraLight
-            case .thin: .thin
-            case .light: .light
-            case .medium: .medium
-            case .semibold: .semibold
-            case .bold: .bold
-            case .heavy: .heavy
-            case .black: .black
-            default: .regular
-            }
-            return weight.rawValue
+    private var platformWeight: DSPlatformFont.Weight {
+        switch fontWeight {
+        case .ultraLight: .ultraLight
+        case .thin: .thin
+        case .light: .light
+        case .medium: .medium
+        case .semibold: .semibold
+        case .bold: .bold
+        case .heavy: .heavy
+        case .black: .black
+        default: .regular
         }
     }
-#endif
+}
 
 /// How far a font reaches above and below its baseline, per point of size.
 private struct DSFontMetrics {

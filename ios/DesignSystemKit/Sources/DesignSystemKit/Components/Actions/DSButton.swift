@@ -90,8 +90,8 @@ public struct DSButton: View {
                 if let leadingDot { DSDot(color: leadingDot) } else if let leadingIcon { icon(leadingIcon, iconSize, glyphSide) }
                 if !hidesWords {
                     DSWholeWords {
-                        Text(label).dsTextStyle(text).multilineTextAlignment(.center)
-                        ForEach(Array(label.split(whereSeparator: \.isWhitespace).enumerated()), id: \.offset) {
+                        DSWords(label, text).multilineTextAlignment(.center)
+                        ForEach(Array(label.dsWholeParts.enumerated()), id: \.offset) {
                             Text($1).dsTextStyle(text).hidden().accessibilityHidden(true)
                         }
                     }

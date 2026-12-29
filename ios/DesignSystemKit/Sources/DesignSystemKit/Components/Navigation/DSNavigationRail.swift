@@ -206,7 +206,7 @@ struct DSNavigationItem<ID: Hashable>: View {
         } else {
             HStack(spacing: theme.space.md) {
                 icon
-                Text(item.label).dsTextStyle(style.text("text")).multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
+                DSWords(item.label, style.text("text")).multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
                 badge
             }
             .padding(.vertical, theme.space.xs)

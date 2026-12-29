@@ -169,7 +169,7 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
             case .control: control(quiet).environment(\.dsRowPicture, trailingPicture(style)).environment(\.dsEndsRow, true).layoutValue(key: DSRowPart.self, value: .control)
             case .chevron:
                 slot(DSIcon(.chevronRight).sized(style.glyphSize("chevronSize")), chrome.selection == .tonal ? quiet : rowInk ?? style.color("chevronColor"))
-            case .value: slot(trailingContent.dsTextStyle(style.text("subtitleText")).lineLimit(titleLimit), chrome.selection == .tonal ? quiet : rowInk ?? style.color("valueColor"))
+            case .value: slot(trailingContent.dsTextStyle(style.text("subtitleText")).environment(\.dsValueText, style.text("subtitleText")).lineLimit(titleLimit), chrome.selection == .tonal ? quiet : rowInk ?? style.color("valueColor"))
                 .environment(\.dsRowPicture, trailingPicture(style))
             case .badge: slot(trailingContent, quiet).environment(\.dsRowPicture, trailingPicture(style))
             }
@@ -253,21 +253,19 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
         let quiet = toneOf == .whole ? rowTone(chrome, .word) ?? quiet : quiet
         return VStack(alignment: .leading, spacing: style.space("textGap")) {
             HStack(spacing: theme.space.xs) {
-                Text(title)
-                    .dsTextStyle(style.text("titleText"))
+                DSWords(title, style.text("titleText"))
                     .lineLimit(titleLimit)
                     .foregroundStyle(titleColor(chrome))
                 // The title is cut short before it.
                 if let titleIcon { DSIcon(titleIcon, size: .small, tone: .accent, fill: .solid, accessibilityLabel: titleIconLabel).fixedSize() }
             }
             if let shownSubtitle {
-                Text(showsAllWords ? shownSubtitle.dsBreakingAddresses : shownSubtitle)
-                    .dsTextStyle(style.text("subtitleText"))
+                DSWords(showsAllWords ? shownSubtitle.dsBreakingAddresses : shownSubtitle, style.text("subtitleText"))
                     .lineLimit(showsAllWords ? nil : lines == .three ? 2 : 1)
                     .accessibilityLabel(shownSubtitle)
                     .foregroundStyle(quiet)
             }
-            if let meta { Text(meta).dsTextStyle(style.text("subtitleText")).lineLimit(titleLimit).foregroundStyle(quiet) }
+            if let meta { DSWords(meta, style.text("subtitleText")).lineLimit(titleLimit).foregroundStyle(quiet) }
         }
         .multilineTextAlignment(.leading)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -416,6 +414,21 @@ private struct DSRowButtonBody<Label: View>: View {
             .focusEffectDisabled()
             .animation(theme.motion.animation(.quick), value: isPressed)
     }
+}
+
+/// The words of a `value` at the end of a List Item. A number in them does not break in the middle, which a `Text` of the screen's own cannot promise.
+public struct DSRowValue: View {
+    private let words: String
+    @Environment(\.dsTheme) private var theme
+    @Environment(\.dsValueText) private var style
+
+    public init(_ words: String) { self.words = words }
+
+    public var body: some View { DSWords(words, style ?? theme.component("listItem").text("subtitleText")) }
+}
+
+private extension EnvironmentValues {
+    @Entry var dsValueText: DSTextStyle?
 }
 
 struct DSRowPart: LayoutValueKey {

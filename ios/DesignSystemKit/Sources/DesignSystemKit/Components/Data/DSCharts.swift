@@ -90,8 +90,7 @@ public struct DSCharts: View {
     }
 
     private func empty(_ style: DSComponentStyle) -> some View {
-        Text(emptyText)
-            .dsTextStyle(style.text("labelText"))
+        DSWords(emptyText, style.text("labelText"))
             .foregroundStyle(theme.colors.textMuted)
             .multilineTextAlignment(.center)
             .padding(.vertical, theme.space.sm)
@@ -449,7 +448,7 @@ private struct DSProportion: View {
                         Text(verbatim: " ").hidden().frame(width: theme.space.sm).overlay {
                             colors.part(index).frame(width: theme.space.sm, height: theme.space.sm).clipShape(dsShape(min(radius, theme.space.xs)))
                         }
-                        key(parts[index])
+                        key(parts[index], text)
                     }
                     .dsTextStyle(text)
                 }
@@ -457,9 +456,11 @@ private struct DSProportion: View {
         }
     }
 
-    private func key(_ part: DSChartPoint) -> Text {
+    private func key(_ part: DSChartPoint, _ style: DSTextStyle) -> some View {
         let value = part.text.isEmpty ? part.high?.formatted() ?? "" : part.text
-        return Text("\(Text(verbatim: part.label)) \(Text(verbatim: value).monospacedDigit().foregroundStyle(theme.colors.textMuted))")
+        return DSNumberFit([part.label, value], style) { keep in
+            Text("\(Text(verbatim: keep(part.label))) \(Text(verbatim: keep(value)).monospacedDigit().foregroundStyle(theme.colors.textMuted))").dsTextStyle(style)
+        }
     }
 }
 

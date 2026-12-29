@@ -64,7 +64,7 @@ public struct DSPageHeader<Content: View>: View {
     }
 
     private func line(_ words: String, _ text: DSTextStyle, _ color: Color) -> some View {
-        Text(words).dsTextStyle(text).foregroundStyle(color).fixedSize(horizontal: false, vertical: true)
+        DSWords(words, text).foregroundStyle(color).fixedSize(horizontal: false, vertical: true)
     }
 
     /// It does not grow with the text.

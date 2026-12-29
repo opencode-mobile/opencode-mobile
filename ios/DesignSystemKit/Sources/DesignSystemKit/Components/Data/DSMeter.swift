@@ -33,9 +33,8 @@ public struct DSMeter: View {
         VStack(alignment: .leading, spacing: theme.space.sm) {
             HStack(alignment: .firstTextBaseline, spacing: theme.space.md) {
                 DSText(label, role: .label).frame(maxWidth: .infinity, alignment: .leading)
-                Text(valueText ?? percent)
+                DSWords(valueText ?? percent, theme.type.caption)
                     .monospacedDigit()
-                    .dsTextStyle(theme.type.caption)
                     .foregroundStyle(theme.colors.textMuted)
             }
             switch kind {

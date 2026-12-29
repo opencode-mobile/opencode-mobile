@@ -239,7 +239,7 @@ public struct DSTopBar: View {
     }
 
     private func titles(_ text: DSTextStyle, align: TitleAlign, isLarge: Bool) -> some View {
-        let small = subtitle.map { Text($0).dsTextStyle(style.text("subtitleText")).foregroundStyle(style.color("subtitleColor")).lineLimit(isLarge ? nil : 1) }
+        let small = subtitle.map { DSWords($0, style.text("subtitleText")).foregroundStyle(style.color("subtitleColor")).lineLimit(isLarge ? nil : 1) }
         let isAbove = !isLarge && style.option("subtitlePlace", as: SubtitlePlace.self) == .above
         return VStack(alignment: align == .center ? .center : .leading, spacing: style.space("textGap")) {
             if isAbove, title != nil { small }
@@ -411,7 +411,7 @@ private struct DSTopBarTitle: View {
     @Environment(\.dsTheme) private var theme
 
     var body: some View {
-        let words = Text(title).dsTitleInk(text).dsTextStyle(text).accessibilityAddTraits(.isHeader)
+        let words = DSWords(title, text).dsTitleInk(text).accessibilityAddTraits(.isHeader)
         if let status {
             HStack(alignment: .firstTextBaseline, spacing: theme.space.sm) {
                 // A title has no pill round it, so a style with pills shows the dot.

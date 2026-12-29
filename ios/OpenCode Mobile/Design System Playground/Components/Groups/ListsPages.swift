@@ -100,7 +100,7 @@ enum ListsPages {
             DSListItem("Book the ferry", leading: .avatar, trailing: .value, action: {}) {
                 DSIcon(.priority, tone: .muted)
                 DSIcon(.circle)
-            } trailingContent: { Text("2d") }
+            } trailingContent: { DSRowValue("2d") }
         }
     )
 
@@ -164,7 +164,7 @@ private struct ListItemSample: View {
 private struct TripGroup: View {
     var body: some View {
         DSListGroup(header: "Weekend trip", footer: "Changes are shared with everyone on the trip.") {
-            DSListItem("Tickets", leading: .icon, trailing: .value, action: {}) { DSIcon(.file) } trailingContent: { Text("2 booked") }
+            DSListItem("Tickets", leading: .icon, trailing: .value, action: {}) { DSIcon(.file) } trailingContent: { DSRowValue("2 booked") }
             DSListItem(
                 "Places to stay", subtitle: "One cabin saved", lines: .two, leading: .icon, trailing: .chevron,
                 isSelected: true, action: {}, leadingContent: { DSIcon(.home) }

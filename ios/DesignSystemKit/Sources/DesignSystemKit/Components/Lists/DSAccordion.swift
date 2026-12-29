@@ -154,8 +154,7 @@ private struct DSAccordionHeader: View {
     var body: some View {
         Button(action: toggle) {
             DSRowParts(space: theme.space) {
-                Text(title)
-                    .dsTextStyle(theme.type.bodyStrong)
+                DSWords(title, theme.type.bodyStrong)
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .layoutValue(key: DSRowPart.self, value: .text)

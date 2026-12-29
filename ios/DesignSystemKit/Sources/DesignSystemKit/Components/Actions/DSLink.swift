@@ -57,9 +57,9 @@ public struct DSLink: View {
         Button(action: action) {
             HStack(spacing: theme.space.xs) {
                 if placement == .inline {
-                    Text(label).fontWeight(inlineWeight(style)).dsTextStyle(theme.type[sentenceRole])
+                    DSWords(label, theme.type[sentenceRole]).fontWeight(inlineWeight(style))
                 } else {
-                    Text(label).dsTextStyle(emphasis == .quiet ? theme.type.caption : style.text("text")).multilineTextAlignment(.leading)
+                    DSWords(label, emphasis == .quiet ? theme.type.caption : style.text("text")).multilineTextAlignment(.leading)
                 }
                 if let trailingIcon { DSIcon(trailingIcon, size: .small) }
             }
@@ -74,19 +74,24 @@ public struct DSLink: View {
     private func sentence(_ style: DSComponentStyle) -> some View {
         let color = color(style).opacity(isEnabled ? 1 : theme.state.disabledOpacity)
         let isUnderlined = underline(style) == .always || underline(style) == .pressed && previewState == .pressed
-        var words = AttributedString(label)
-        words.foregroundColor = color
-        if isEnabled { words.link = Self.address }
-        let link = Text(words).fontWeight(inlineWeight(style)).underline(isUnderlined)
         // A no-break space, so the icon stays with the last word.
         let icon = trailingIcon.map { Text("\u{A0}\(theme.glyphImage($0, side: theme.size.iconSm, color: color))") } ?? Text(verbatim: "")
-        return Text("\(Text(verbatim: before))\(link)\(icon)\(Text(verbatim: after))")
-            .dsTextStyle(theme.type[sentenceRole])
+        return DSNumberFit([before, label, after], theme.type[sentenceRole]) { keep in
+            Text("\(Text(verbatim: keep(before)))\(link(keep(label), color, style).underline(isUnderlined))\(icon)\(Text(verbatim: keep(after)))")
+                .dsTextStyle(theme.type[sentenceRole])
+        }
             .tint(color)
             .environment(\.openURL, OpenURLAction { _ in
                 action()
                 return .handled
             })
+    }
+
+    private func link(_ label: String, _ color: Color, _ style: DSComponentStyle) -> Text {
+        var words = AttributedString(label)
+        words.foregroundColor = color
+        if isEnabled { words.link = Self.address }
+        return Text(words).fontWeight(inlineWeight(style))
     }
 
     private func color(_ style: DSComponentStyle) -> Color {

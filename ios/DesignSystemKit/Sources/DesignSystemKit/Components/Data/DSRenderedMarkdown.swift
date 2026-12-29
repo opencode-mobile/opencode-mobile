@@ -305,12 +305,18 @@ private struct DSMarkdownLine: View {
     }
 
     var body: some View {
+        DSNumberFit(runs(inlines, Look()), in: style) { keep in text(keep) }
+    }
+
+    private typealias Keep = (String, DSTextStyle) -> String
+
+    private func text(_ keep: @escaping Keep) -> some View {
         var links: [String] = []
-        let words = join(inlines, Look(), &links), addresses = links
+        let words = join(inlines, Look(keep: keep), &links), addresses = links
         // Too small to see or to take room, and read before the words. The system leaves out a label on a part of a text, and
         // one on all of it takes the links away.
         let text = cellPlace.map { Text("\(Text(verbatim: "\($0), ").font(.system(size: 0.01)).foregroundStyle(.clear))\(words)") } ?? words
-        text
+        return text
             .dsTextStyle(style)
             .environment(\.dsWordBox, inlines.hasCode ? wordBox : nil)
             .multilineTextAlignment(.leading)
@@ -337,6 +343,40 @@ private struct DSMarkdownLine: View {
         var isStrong = false
         /// The place of the link's address, since an address may be anything and not only a URL.
         var link: Int?
+        var keep: Keep = { text, _ in text }
+    }
+
+    /// The words with the font of each, to measure the numbers in them.
+    private func runs(_ inlines: [DSMarkdownInline], _ look: Look) -> [(text: String, style: DSTextStyle)] {
+        inlines.flatMap { inline -> [(text: String, style: DSTextStyle)] in
+            var look = look
+            switch inline {
+            case let .text(text), let .imageAlt(text): return [(text, font(look))]
+            case let .emphasis(children): return runs(children, look)
+            case let .strong(children):
+                look.isStrong = true
+                return runs(children, look)
+            case let .code(code): return [(code, codeFont(look))]
+            case let .link(destination, children):
+                look.link = 0
+                return children.isEmpty ? [(destination, font(look))] : runs(children, look)
+            case .softBreak, .hardBreak: return []
+            }
+        }
+    }
+
+    /// The heavier of what asks for a weight.
+    private func font(_ look: Look) -> DSTextStyle {
+        style.weighing([style.weight, look.isStrong && !isHeading ? theme.type.bodyStrong.weight : 0, look.link == nil ? 0 : DSInlineLinkLook(theme).weight].max() ?? style.weight)
+    }
+
+    /// The code role's font, as large beside the words as that role is beside `body`.
+    private func codeFont(_ look: Look) -> DSTextStyle {
+        let code = theme.type.code
+        return DSTextStyle(
+            family: code.family, size: style.size * code.size / theme.type[.body].size, weight: font(look).weight, lineHeight: style.lineHeight, tracking: style.tracking,
+            case: style.case
+        )
     }
 
     private func join(_ inlines: [DSMarkdownInline], _ look: Look, _ links: inout [String]) -> Text {
@@ -367,32 +407,28 @@ private struct DSMarkdownLine: View {
         }
     }
 
-    private func words(_ text: String, _ look: Look, font: Font? = nil) -> Text {
-        var string = AttributedString(text)
+    private func words(_ text: String, _ look: Look) -> Text { draw(text, look, font(look)) }
+
+    private func draw(_ text: String, _ look: Look, _ font: DSTextStyle) -> Text {
+        var string = AttributedString(look.keep(text, font))
         let link = DSInlineLinkLook(theme)
-        // The heavier of what asks for a weight.
-        var weight = style.weight
-        if look.isStrong, !isHeading { weight = max(weight, theme.type.bodyStrong.weight) }
         if let index = look.link {
             string.link = URL(string: "ds-link:/\(index)")
             string.foregroundColor = link.color
             if link.isUnderlined { string.underlineStyle = .single }
-            weight = max(weight, link.weight)
         }
-        string.font = (font ?? style.font(size: size)).weight(DSTextStyle.weight(weight))
+        string.font = font.font(size: size * font.size / style.size)
         if look.isItalic { string.font = string.font?.italic() }
         return Text(string)
     }
 
-    /// In the code role's font, as large beside the words as that role is beside `body`.
     private func code(_ code: String, _ look: Look) -> Text {
-        let font = theme.type.code.font(size: size * theme.type.code.size / theme.type[.body].size)
         // It reads left to right in any text.
-        let isolated = layoutDirection == .rightToLeft ? "\u{2066}\(code)\u{2069}" : code
-        guard codeLook != .plain else { return words(isolated, look, font: font) }
+        let isolated = layoutDirection == .rightToLeft ? "\u{2066}\(code)\u{2069}" : code, words = draw(isolated, look, codeFont(look))
+        guard codeLook != .plain else { return words }
         // Narrow spaces that do not break are the room between the letters and the box.
         let room = Text(verbatim: "\u{202F}")
-        return Text("\(room)\(words(isolated, look, font: font))\(room)").dsInWordBox()
+        return Text("\(room)\(words)\(room)").dsInWordBox()
     }
 }
 

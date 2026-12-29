@@ -81,6 +81,6 @@ struct StatsScreen: View {
     }
 
     private func walk(_ title: String, _ day: String, _ distance: String) -> some View {
-        DSListItem(title, subtitle: day, lines: .two, trailing: .value, action: { notices.tap(title) }, trailingContent: { Text(distance) })
+        DSListItem(title, subtitle: day, lines: .two, trailing: .value, action: { notices.tap(title) }, trailingContent: { DSRowValue(distance) })
     }
 }

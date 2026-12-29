@@ -133,7 +133,7 @@ public struct DSIconButton: View {
         return DSButtonOrRoom(action: press) { DSSquareInPlace(side: side) { face } }
             .buttonStyle(DSLabelledShapeStyle(
                 box: box, mark: mark(box, side: side), gap: style.space("labelGap"),
-                words: Text(label).dsTextStyle(style.text("labelText")).foregroundStyle(color)
+                words: DSWords(label, style.text("labelText")).foregroundStyle(color)
             ))
             // In the middle of a Grid cell, at its top.
             .frame(maxWidth: fillsCell ? .infinity : nil, maxHeight: fillsCell ? .infinity : nil, alignment: .top)

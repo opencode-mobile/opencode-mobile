@@ -56,7 +56,7 @@ struct SettingsScreen: View {
             DSSectionHeader("Walking")
             DSListGroup {
                 DSListItem("Units", trailing: .value, action: { usesMiles.toggle() }, trailingContent: {
-                    Text(usesMiles ? "Miles" : "Kilometres")
+                    DSRowValue(usesMiles ? "Miles" : "Kilometres")
                 })
                 toggle("Voice guidance", $hasVoice)
                 toggle("Pause at crossings", $pauses)

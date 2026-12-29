@@ -38,7 +38,7 @@ public struct DSBanner: View {
         HStack(spacing: theme.space.md) {
             DSIcon(glyph).environment(\.dsContentColor, word == .solid ? fill.content : theme.glyph(tone.fillTone, on: fill))
             DSBannerWords(gap: theme.space.md, lineGap: theme.space.sm) {
-                Text(message).dsTextStyle(theme.type.caption)
+                DSWords(message, theme.type.caption)
                 DSLongestWord(message, theme.type.caption)
                 if action == .button { button(on: word == .solid ? fill.content : nil) }
             }

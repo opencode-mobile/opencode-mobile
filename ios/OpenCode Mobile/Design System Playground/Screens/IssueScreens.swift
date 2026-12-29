@@ -30,7 +30,7 @@ struct ReviewsScreen: View {
             ForEach(reviews, id: \.title) { review in
                 DSListItem(review.title, leading: .avatar, trailing: .value, action: { notices.tap(review.title) }, leadingContent: {
                     DSIcon(glyph, tone: tone)
-                }, trailingContent: { Text(review.age) })
+                }, trailingContent: { DSRowValue(review.age) })
             }
         }
     }
@@ -170,7 +170,7 @@ struct InboxScreen: View {
         }) {
             DSListItem(update.title, subtitle: update.detail, lines: .two, leading: .avatar, trailing: .value, action: { notices.tap(update.title) }, leadingContent: {
                 DSAvatar(update.initials, size: .large, content: update.picture == nil ? .initials : .image, source: update.picture.map { .sample($0) })
-            }, trailingContent: { Text(update.age) })
+            }, trailingContent: { DSRowValue(update.age) })
         }
     }
 }

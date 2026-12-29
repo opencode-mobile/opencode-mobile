@@ -328,6 +328,6 @@ private struct CrossingScreen: View {
     private func place(_ title: String, _ address: String, _ far: String, _ glyph: DSGlyph) -> some View {
         DSListItem(title, subtitle: address, lines: .two, leading: .icon, trailing: .value, look: .own("bolt.place"), action: { notices.tap(title) }, leadingContent: {
             DSIcon(glyph)
-        }, trailingContent: { Text(far) })
+        }, trailingContent: { DSRowValue(far) })
     }
 }

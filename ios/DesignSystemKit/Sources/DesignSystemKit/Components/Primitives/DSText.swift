@@ -20,8 +20,7 @@ public struct DSText: View {
     }
 
     public var body: some View {
-        Text(text)
-            .dsTextStyle(theme.type[role])
+        DSWords(text, theme.type[role])
             .foregroundStyle(color)
             .dsDimsWhenDisabled()
     }

@@ -16,7 +16,7 @@ public struct DSStatusLabel: View {
 
     public var body: some View {
         let style = theme.component("statusLabel")
-        let text = Text(label).dsTextStyle(style.text("text"))
+        let text = DSWords(label, style.text("text"))
         let isWorking = tone == .working
         Group {
             switch style.option("marker", as: Marker.self) {
