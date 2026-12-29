@@ -80,6 +80,8 @@ public struct DSFieldGroup: View {
         }
         .modifier(DSBoxModifier(box: DSBox(look.fill(theme), radius: look.radius).solid(in: outside), isPressed: false))
         .environment(\.dsTheme, theme)
+        // Only the buttons beside a field give way for it.
+        .environment(\.dsIconGrowth, nil)
         .preference(key: DSHasField.self, value: true)
     }
 

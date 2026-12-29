@@ -168,6 +168,8 @@ private struct DSFieldFrame: ViewModifier {
             }
             .dsAnimates(.quick, value: status.isActive)
             .dsFocusMark(.whole)
+            // Only the buttons beside a field give way for it.
+            .environment(\.dsIconGrowth, nil)
             .preference(key: DSHasField.self, value: true)
     }
 

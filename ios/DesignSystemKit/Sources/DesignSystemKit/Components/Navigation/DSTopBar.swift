@@ -70,7 +70,8 @@ public struct DSTopBar: View {
     ///
     /// When the bar's buttons do not fit on one line, those with a glyph drop their label, from the end and a primary
     /// one last. A regular title counts with at least its start, and a `search` with a width to type in. If that is not
-    /// enough, the actions wrap to a line of their own while a label is left.
+    /// enough, the actions wrap to a line of their own while a label is left. Before all that, and before a regular
+    /// title is cut, the buttons grow less with the text size, or not at all.
     public init<LeadingContent: View, ActionsContent: View, Below: View>(
         _ title: String? = nil,
         subtitle: String? = nil,
@@ -149,8 +150,11 @@ public struct DSTopBar: View {
     }
 
     private func row(_ style: DSComponentStyle, look: DSTopBarRow.Look, align: TitleAlign, showsLargeTitle: Bool) -> some View {
-        VStack(spacing: 0) {
-            DSTopBarRow(look: look) {
+        var readable = look
+        readable.asksForReadableTitle = true
+        return VStack(spacing: 0) {
+            DSGrowingWhileItFits(isOn: size == .regular && title != nil && search == nil, side: self.look.circle ?? theme.component("iconButton").size("sizeCompact")) {
+            DSTopBarRow(look: readable) {
                 // A short field lies lower than the buttons, which would be read first by their place.
                 leadingSide.accessibilitySortPriority(search == nil ? 0 : 3)
                 if let search {
@@ -167,6 +171,7 @@ public struct DSTopBar: View {
                         .accessibilityHidden(true)
                         .layoutValue(key: DSTopBarSide.self, value: .measure)
                 } else if size == .regular, let title { readableStart(of: title, smallText) }
+            }
             }
             .frame(minHeight: theme.size.controlLg)
             // Larger icons would leave the title no room.
@@ -457,6 +462,30 @@ private struct DSNarrowest: Layout {
     }
 }
 
+/// A row whose buttons grow with the text size as far as its ideal width leaves them room, in steps of a few units.
+private struct DSGrowingWhileItFits<Row: View>: View {
+    let isOn: Bool
+    /// Of its buttons at the usual text size.
+    let side: CGFloat
+    @ViewBuilder let row: Row
+    @DSIconScale private var iconScale
+
+    private static var step: CGFloat { 4 }
+
+    var body: some View {
+        if isOn, iconScale > 1 {
+            let steps = Int((side * (iconScale - 1) / Self.step).rounded(.up))
+            ViewThatFits(in: .horizontal) {
+                ForEach((0 ... max(1, steps)).reversed(), id: \.self) { step in
+                    row.environment(\.dsIconGrowth, 1 + (iconScale - 1) * CGFloat(step) / CGFloat(max(1, steps)))
+                }
+            }
+        } else {
+            row
+        }
+    }
+}
+
 /// The parts of a bar's row, by the side they are on.
 private struct DSTopBarSide: LayoutValueKey {
     /// `measure` is as wide as the title has to be before a Button keeps its label.
@@ -475,6 +504,8 @@ private struct DSTopBarRow: Layout {
         let leadingGap, trailingGap: CGFloat
         /// Between the row and the trailing buttons, which go under it when both sides do not fit in one. Nil keeps one row.
         let lineGap: CGFloat?
+        /// Without a width of its own the row is as wide as the title needs to be read, and not as all of it.
+        var asksForReadableTitle = false
     }
 
     let look: Look
@@ -536,7 +567,8 @@ private struct DSTopBarRow: Layout {
         let width = proposal.width ?? {
             let plan = plan(subviews, width: .infinity)
             let end = plan.lines.first.map { $0.size.width + look.trailingGap } ?? 0
-            return plan.titleStart + (plan.title.map { subviews[$0].sizeThatFits(.unspecified).width } ?? 0) + end
+            let title = look.asksForReadableTitle ? subviews.first { $0[DSTopBarSide.self] == .measure } : nil
+            return plan.titleStart + ((title ?? plan.title.map { subviews[$0] })?.sizeThatFits(.unspecified).width ?? 0) + end
         }()
         let plan = plan(subviews, width: width)
         let title = plan.title.map { subviews[$0].sizeThatFits(ProposedViewSize(width: plan.room, height: nil)).height } ?? 0

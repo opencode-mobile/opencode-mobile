@@ -163,10 +163,25 @@ struct DSFloatingRow<Content: View>: View {
     var bleed: CGFloat = 0
     @ViewBuilder let content: Content
     @State private var hasField = false
+    /// How much the buttons may grow with the text size before a field has too little room.
+    @State private var most = CGFloat.infinity
     @Environment(\.dsTheme) private var theme
+    @DSIconScale private var iconScale
 
     var body: some View {
-        DSFloatingRowLayout(gap: theme.space.sm, leastField: hasField ? 160 : 0, bleed: bleed) { content }
+        DSFloatingRowLayout(gap: theme.space.sm, leastField: hasField ? 160 : 0, bleed: bleed) {
+            content.transformEnvironment(\.dsIconGrowth) { if hasField, most < iconScale { $0 = most } }
+            if hasField, iconScale > 1 {
+                Color.clear.allowsHitTesting(false).accessibilityHidden(true)
+                    .onGeometryChange(for: CGSize.self) { $0.size } action: { size in
+                        // As wide as the buttons are, and as tall as they may be wide.
+                        guard size.width > 0 else { return }
+                        let next = min(most, iconScale) * size.height / size.width
+                        most = next >= iconScale ? .infinity : max(1, next)
+                    }
+                    .layoutValue(key: DSFloatingRowLayout.Measure.self, value: true)
+            }
+        }
             .coordinateSpace(.named(DSFloatingRowLayout.space))
             .environment(\.dsRowBleed, bleed)
             .environment(\.dsBarGlyph, hasField ? .medium : nil)
@@ -186,7 +201,12 @@ struct DSFloatingRowLayout: Layout {
 
     static let space = "dsFloatingRow"
 
-    private func sizes(_ subviews: Subviews, width: CGFloat) -> [CGSize] {
+    /// A part that is not drawn. It gets the width of the buttons beside the fields, and as its height the most they may have.
+    struct Measure: LayoutValueKey { static let defaultValue = false }
+
+    private func parts(_ subviews: Subviews) -> [LayoutSubview] { subviews.filter { !$0[Measure.self] } }
+
+    private func sizes(_ subviews: [LayoutSubview], width: CGFloat) -> (sizes: [CGSize], own: CGSize) {
         var sizes = subviews.map { $0.sizeThatFits(.unspecified) }
         // A field, a button that fills and a row that scrolls take whatever they are offered.
         let fills = Set(subviews.indices.filter { subviews[$0].sizeThatFits(ProposedViewSize(width: 10000, height: nil)).width > max(5000, sizes[$0].width + 1) })
@@ -205,17 +225,20 @@ struct DSFloatingRowLayout: Layout {
         }
         let share = max(0, rest() / CGFloat(max(1, fills.count)))
         for index in fills { sizes[index] = CGSize(width: share, height: subviews[index].sizeThatFits(ProposedViewSize(width: share, height: nil)).height) }
-        return sizes
+        let taken = own.map { sizes[$0].width }.reduce(0, +)
+        return (sizes, CGSize(width: taken, height: max(0, width - gaps - leastField * CGFloat(fills.count))))
     }
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
-        let width = proposal.width ?? subviews.map { $0.sizeThatFits(.unspecified).width }.reduce(0, +)
-        return CGSize(width: width, height: sizes(subviews, width: width).map(\.height).max() ?? 0)
+        let parts = parts(subviews), width = proposal.width ?? parts.map { $0.sizeThatFits(.unspecified).width }.reduce(0, +)
+        return CGSize(width: width, height: sizes(parts, width: width).sizes.map(\.height).max() ?? 0)
     }
 
     func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
         var x = bounds.minX
-        for (index, size) in sizes(subviews, width: bounds.width).enumerated() {
+        let measure = subviews.first { $0[Measure.self] }, subviews = parts(subviews), (sizes, own) = sizes(subviews, width: bounds.width)
+        measure?.place(at: bounds.origin, proposal: ProposedViewSize(own))
+        for (index, size) in sizes.enumerated() {
             let reach = subviews[index][DSScrollsSideways.self] ? bleed : 0, before = index == 0 ? reach : 0, after = index == subviews.count - 1 ? reach : 0
             let room = ProposedViewSize(width: size.width + before + after, height: size.height)
             subviews[index].place(at: CGPoint(x: x - before, y: bounds.midY), anchor: .leading, proposal: room)

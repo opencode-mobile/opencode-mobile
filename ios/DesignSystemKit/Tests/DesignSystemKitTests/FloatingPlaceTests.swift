@@ -49,6 +49,25 @@ struct FloatingPlaceTests {
         #expect(abs(narrow - (220 - 8 - compact)) <= 1, "its glyph is left")
     }
 
+    /// Buttons that grow with the text size do so as far as a field beside them keeps 160.
+    @Test(arguments: [320, 300, 270, 400]) func buttonsGrowLessBesideANarrowField(width: CGFloat) async throws {
+        @MainActor final class Place { var field = CGFloat.zero, button = CGSize.zero }
+        let place = Place(), growth: CGFloat = 1.8
+        let row = DSFloatingRow {
+            DSIconButton(.plus, accessibilityLabel: "Add") {}.onGeometryChange(for: CGSize.self) { $0.size } action: { place.button = $0 }
+            DSSearchField(text: .constant(""), placeholder: "Search", clearLabel: "Clear").onGeometryChange(for: CGFloat.self) { $0.size.width } action: { place.field = $0 }
+            DSIconButton(.more, accessibilityLabel: "More") {}
+        }
+        let host = NSHostingView(rootView: row.environment(\.dsIconGrowth, growth).frame(width: width).drawnStill(in: theme))
+        let window = NSWindow(contentRect: CGRect(x: 0, y: 0, width: width, height: 100), styleMask: .borderless, backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = host
+        for _ in 0 ..< 60 { host.layoutSubtreeIfNeeded(); await Task.yield() }
+        let usual = theme.component("iconButton").size("size"), room = (width - 2 * sm - 160) / 2
+        #expect(abs(place.button.width - min(usual * growth, max(usual, room))) <= 1, "\(place.button) in \(room)")
+        #expect(place.field >= min(160, width - 2 * sm - 2 * usual) - 1, "\(place.field)")
+    }
+
     @Test func anAttachedButtonTouchesTheSide() throws {
         let reds = theme.with(colors: theme.colors.replacing([.primary: .red, .accent: .red]), wash: nil).overriding("fab", ["material": "solid", "color": "primary"])
         func page(_ edge: DSScreenScaffoldFloatingEdge) -> some View {
@@ -167,5 +186,26 @@ struct FloatingPlaceTests {
         }
         let none = try await scrolled(true, true), start = try await scrolled(false, true), end = try await scrolled(true, false), both = try await scrolled(false, false)
         #expect(none > 300 && start == none + padX && end == none + padX && both == none + 2 * padX, "\(none) \(start) \(end) \(both)")
+    }
+
+    // MARK: The foot of a page
+
+    /// `xl` from the screen's edge or on the home indicator's area, whichever is higher, and never both.
+    @Test(arguments: [0, 10, 34]) func aSpreadFootStandsOverTheScreensEdge(home: CGFloat) async throws {
+        @MainActor final class Place { var foot = CGRect.zero }
+        let place = Place(), xl = theme.space.xl
+        func end(hasBar: Bool = false, placement: DSScreenScaffoldPlacement = .spread) async throws -> CGFloat {
+            let page = DSScreenScaffold(placement: placement) { Color.clear.frame(height: placement == .spread ? 20 : 340) } foot: {
+                Color.red.frame(height: 20).onGeometryChange(for: CGRect.self) { $0.frame(in: .named("window")) } action: { place.foot = $0 }
+            } bottomBar: { if hasBar { Color.blue.frame(height: 40) } }
+            let host = NSHostingView(rootView: page.safeAreaPadding(.bottom, home).frame(width: 300, height: 400).coordinateSpace(.named("window")).drawnStill(in: theme))
+            let window = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 300, height: 400), styleMask: .borderless, backing: .buffered, defer: false)
+            window.isReleasedWhenClosed = false
+            window.contentView = host
+            for _ in 0 ..< 30 { host.layoutSubtreeIfNeeded(); await Task.yield() }
+            return 400 - place.foot.maxY
+        }
+        #expect(try await end() == max(xl, home))
+        #expect(try await end(hasBar: true) == home + 40 + xl, "over a bar as before")
     }
 }

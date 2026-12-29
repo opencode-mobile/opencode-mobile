@@ -443,7 +443,12 @@ public struct DSScreenScaffold<
     /// The last item can scroll clear of a floating control. A Snackbar goes away by itself.
     private func bottomSpace(hasSide: Bool, covered: CGFloat, gap: CGFloat) -> CGFloat {
         let hasButton = Floating.self != EmptyView.self && Floating.self != DSSnackbarHost.self || hasSide && BesideTabBar.self != EmptyView.self
-        guard hasButton || hasPlaces else { return theme.space.xl }
+        guard hasButton || hasPlaces else {
+            // A foot at the bottom of the screen keeps its distance from the screen's edge, or stands on the home indicator's
+            // area where that is taller. The page ends above that area already.
+            let isAtTheEdge = placement == .spread && Foot.self != EmptyView.self && covered == 0 && barHeight == 0 && stripHeight == 0
+            return isAtTheEdge ? max(0, theme.space.xl - safeBottom) : theme.space.xl
+        }
         let height = floatingHeight + (hasSide && !hasPlaces ? sideHeight + (floatingHeight > 0 && sideHeight > 0 ? theme.space.md : 0) : 0)
         let space = max(theme.size.controlLg + theme.space.xxl, height + theme.space.lg + theme.space.xl)
         // The control stands on the bars. The fade behind them, or the keyboard, has taken some of its room or all.

@@ -123,4 +123,30 @@ struct TopBarTests {
             content: DSTopBar(actions: actions).frame(width: 320).background(theme.colors.bg).drawnStill(in: theme)
         ).cgImage
     }
+
+    // MARK: Buttons that grow with the text size
+
+    /// The growth of the buttons gives way before a regular title is cut, as far as its first twelve characters need.
+    @Test func theButtonsGrowLessBeforeTheTitleIsCut() throws {
+        let theme = theme.overriding("topBar", ["actionSize": "touch", "titleAlign": "start"]), growth: CGFloat = 1.6, touch = theme.size.touch
+        let title = try width(Self.long.prefix(12) + "…"), around = 2 * (theme.space.screen + theme.space.sm) + title
+        let bare = DSTopBar(Self.long).frame(width: 600).drawnStill(in: theme)
+        let rest = try CGFloat(#require(ImageRenderer(content: bare).cgImage).height) - theme.size.controlLg
+        /// The width of a circle, from the height of the bar, which has a row of `controlLg` at least.
+        func side(_ width: CGFloat, growth: CGFloat?, size: DSTopBar.Size = .regular) throws -> CGFloat {
+            let bar = DSTopBar(Self.long, size: size, leading: .back, isScrolled: true, actions: [more])
+            let view = bar.environment(\.dsIconGrowth, growth).frame(width: width).drawnStill(in: theme)
+            return try CGFloat(#require(ImageRenderer(content: view).cgImage).height) - rest
+        }
+        let usual = theme.size.controlLg
+        #expect(try side(around + 2 * touch, growth: nil) == usual)
+        #expect(try abs(side(around + 2 * touch * growth + 4, growth: growth) - touch * growth) <= 1, "all of it beside the start of the title")
+        for less in [4, 10, 16] as [CGFloat] {
+            let room = touch * growth - less, side = try side(around + 2 * room + 2, growth: growth)
+            #expect(side <= room + 2 && side >= room - 4, "as far as it needs: \(side) in \(room)")
+        }
+        #expect(try side(around + 2 * touch + 2, growth: growth) == usual, "never smaller than without growth")
+        #expect(try side(around, growth: growth) == usual, "and then the title is cut")
+        #expect(try abs(side(around, growth: growth, size: .large) - touch * growth) <= 1, "a collapsed large title goes away instead")
+    }
 }
