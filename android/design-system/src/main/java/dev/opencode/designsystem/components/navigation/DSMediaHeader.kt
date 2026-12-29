@@ -48,10 +48,12 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -81,6 +83,7 @@ import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.WithSettings
 import dev.opencode.designsystem.theme.dsShape
+import kotlin.math.ceil
 
 enum class DSMediaHeaderHeight { regular, short, tall }
 
@@ -148,8 +151,15 @@ fun DSMediaHeader(
             subtitleAbove = style.option("subtitlePlace") == "above",
         )
     }
+    val least = DSTheme.size.touch * 3
     // It reaches over the page's margin and over the room at its top.
-    BoxWithConstraints(modifier.saysItsWidth(DSTheme.size.touch * 3).reachesOut(side) { place?.top ?: 0 }) {
+    val measurer = rememberTextMeasurer()
+    val longest: Density.() -> Int = {
+        val words = listOf(title to style.text("titleText"), subtitle to style.text("subtitleText"))
+        val widths = words.map { (text, type) -> text?.let { measurer.measure(it, type.text).multiParagraph.minIntrinsicWidth } ?: 0f }
+        maxOf(ceil(widths.max()).toInt() + 2 * (margin - side).roundToPx(), least.roundToPx())
+    }
+    BoxWithConstraints(modifier.saysItsWidth(longest).reachesOut(side) { place?.top ?: 0 }) {
         // Asked in here, where the scaffold has measured itself.
         val window = with(density) { (place?.pageHeight ?: whole).toDp() }
         val tall = height.on(maxWidth, window, tallest)

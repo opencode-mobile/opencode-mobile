@@ -2,6 +2,8 @@ package dev.opencode.designsystem.draw
 
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
@@ -26,6 +28,9 @@ import java.util.Locale
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 
+/** Hears of the lines of every label inside, which a test cannot ask for where a component has a name of its own. */
+internal val LocalDSLabelLines = staticCompositionLocalOf<((label: Any, lines: TextLayoutResult) -> Unit)?> { null }
+
 /** Text inside a component: the role's font and case, by default in the container's content colour. */
 @Composable
 internal fun DSLabel(
@@ -41,6 +46,19 @@ internal fun DSLabel(
     onTextLayout: ((TextLayoutResult) -> Unit)? = null,
 ) {
     val words = type.cased(text)
+    val heard = LocalDSLabelLines.current
+    val laidOut =
+        if (heard == null) {
+            onTextLayout
+        } else {
+            val label = remember { Any() }
+            val both = { lines: TextLayoutResult ->
+                heard(label, lines)
+                onTextLayout?.invoke(lines)
+                Unit
+            }
+            both
+        }
     val style =
         type.text.merge(
             TextStyle(
@@ -58,7 +76,7 @@ internal fun DSLabel(
             text = joined,
             modifier = modifier.readable(text, type.text).tightLines(type.text, numbers?.share).then(numbers?.modifier ?: Modifier),
             style = numbers?.style ?: style,
-            onTextLayout = onTextLayout,
+            onTextLayout = laidOut,
             autoSize = numbers?.autoSize,
         )
         return
@@ -69,7 +87,7 @@ internal fun DSLabel(
         style = style,
         maxLines = maxLines,
         overflow = TextOverflow.Ellipsis,
-        onTextLayout = onTextLayout,
+        onTextLayout = laidOut,
     )
 }
 

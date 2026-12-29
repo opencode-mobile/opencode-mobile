@@ -11,9 +11,11 @@ import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.MultiContentMeasurePolicy
 import androidx.compose.ui.layout.Placeable
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import dev.opencode.designsystem.theme.DSTheme
 
 // A parent such as a Grid asks each item how narrow it gets and how high it will be, before it measures any of them. Unless told
 // otherwise Compose answers by measuring with stand-ins, which are as wide as they may be, and that is wrong for many layouts here.
@@ -97,11 +99,18 @@ private class AskedPolicy(
 internal fun Modifier.saysItsWidth(
     least: Dp,
     most: Dp = least,
-): Modifier = then(SaidWidth(least, most))
+): Modifier = then(SaidWidth({ least.roundToPx() }, { most.roundToPx() }))
 
-private data class SaidWidth(
-    val least: Dp,
-    val most: Dp,
+/** The same for one whose [least] in pixels takes some work, which is done only when a parent asks. */
+internal fun Modifier.saysItsWidth(least: Density.() -> Int): Modifier = then(SaidWidth(least, least))
+
+/** The least for what is as wide as its place and has any content: three touch sizes, and more as the text grows. */
+@Composable
+internal fun leastForAnything(): Dp = DSTheme.size.touch * 3 * LocalDensity.current.fontScale.coerceAtLeast(1f)
+
+private class SaidWidth(
+    private val least: Density.() -> Int,
+    private val most: Density.() -> Int,
 ) : LayoutModifier {
     override fun MeasureScope.measure(
         measurable: Measurable,
@@ -114,12 +123,12 @@ private data class SaidWidth(
     override fun IntrinsicMeasureScope.minIntrinsicWidth(
         measurable: IntrinsicMeasurable,
         height: Int,
-    ): Int = least.roundToPx()
+    ): Int = least()
 
     override fun IntrinsicMeasureScope.maxIntrinsicWidth(
         measurable: IntrinsicMeasurable,
         height: Int,
-    ): Int = most.roundToPx()
+    ): Int = most()
 
     override fun IntrinsicMeasureScope.minIntrinsicHeight(
         measurable: IntrinsicMeasurable,

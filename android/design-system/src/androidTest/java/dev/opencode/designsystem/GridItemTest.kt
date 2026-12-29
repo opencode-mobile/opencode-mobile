@@ -3,12 +3,14 @@ package dev.opencode.designsystem
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -17,8 +19,12 @@ import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
@@ -26,6 +32,7 @@ import dev.opencode.designsystem.components.actions.DSActionTile
 import dev.opencode.designsystem.components.actions.DSActionTileLayout
 import dev.opencode.designsystem.components.actions.DSButton
 import dev.opencode.designsystem.components.actions.DSButtonGroup
+import dev.opencode.designsystem.components.actions.DSButtonGroupDistribution
 import dev.opencode.designsystem.components.actions.DSButtonGroupItem
 import dev.opencode.designsystem.components.actions.DSButtonSize
 import dev.opencode.designsystem.components.actions.DSFloatingActionButton
@@ -100,6 +107,7 @@ import dev.opencode.designsystem.components.layout.DSBottomFade
 import dev.opencode.designsystem.components.layout.DSEdgeToEdge
 import dev.opencode.designsystem.components.layout.DSFlowLayout
 import dev.opencode.designsystem.components.layout.DSGrid
+import dev.opencode.designsystem.components.layout.DSGridColumns
 import dev.opencode.designsystem.components.layout.DSPageSection
 import dev.opencode.designsystem.components.layout.DSReadableColumn
 import dev.opencode.designsystem.components.layout.DSScreenScaffold
@@ -164,14 +172,17 @@ import dev.opencode.designsystem.components.primitives.DSImage
 import dev.opencode.designsystem.components.primitives.DSSkeleton
 import dev.opencode.designsystem.components.primitives.DSSurface
 import dev.opencode.designsystem.components.primitives.DSText
+import dev.opencode.designsystem.draw.LocalDSLabelLines
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.spec.DSLibrary
 import dev.opencode.designsystem.theme.DSTheme
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.Parameterized
+import kotlin.math.roundToInt
 
 /**
  * Any component can be the item of a Grid, which asks each how narrow and how tall it gets before it lays them out. A layout that has
@@ -217,7 +228,77 @@ class GridItemTest(
         assertTrue("the grid is $grid round $item and $beside", grid.height <= tallest + 1 || gap in 0..screen / 4)
     }
 
+    /** A Grid has a column less where a word needs a wider one, which it only knows when the item says so. */
+    @Test(timeout = 120_000)
+    fun noWordBreaksWhileAColumnCanGo() {
+        if (id in OVER_THE_WINDOW) return
+        val sample = requireNotNull(gridSamples[id])
+        val lines = mutableMapOf<Any, TextLayoutResult>()
+        var width by mutableStateOf(SCREEN)
+        var columns by mutableStateOf<DSGridColumns?>(null)
+        var cell = 0
+        var gap = 0.dp
+        rule.setContent {
+            DSTheme(library.style("opencode")) {
+                gap = DSTheme.component("grid").space("gap")
+                CompositionLocalProvider(
+                    LocalDensity provides Density(1f, TEXT_SCALE),
+                    LocalDSLabelLines provides { label, result -> lines[label] = result },
+                ) {
+                    Column(Modifier.requiredWidth(width).verticalScroll(rememberScrollState())) {
+                        key(width, columns) {
+                            val item = @Composable { Box(Modifier.onSizeChanged { cell = it.width }) { sample() } }
+                            columns?.let { DSGrid(columns = it, items = item) } ?: item()
+                        }
+                    }
+                }
+            }
+        }
+
+        fun broken(
+            room: Dp,
+            within: DSGridColumns?,
+        ): String? {
+            lines.clear()
+            width = room
+            columns = within
+            rule.waitForIdle()
+            val read =
+                rule
+                    .onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), useUnmergedTree = true)
+                    .fetchSemanticsNodes()
+                    .flatMap { node ->
+                        mutableListOf<TextLayoutResult>().also { node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(it) }
+                    }
+            println(
+                "HEARD $id $room $within ${(lines.values + read).filter {
+                    "eighbourhood" in it.layoutInput.text.text
+                }.size} ${(lines.values + read).firstNotNullOfOrNull {
+                    it
+                        .brokenWord()
+                }}",
+            )
+            return (lines.values + read).firstNotNullOfOrNull { it.brokenWord() }
+        }
+        val faults =
+            listOf(DSGridColumns.two, DSGridColumns.three).flatMap { most ->
+                WIDTHS.mapNotNull { room ->
+                    val word = broken(room, most) ?: return@mapNotNull null
+                    val own = cell
+                    val count = ((room + gap) / (own.dp + gap)).roundToInt()
+                    // One that breaks it in every wider cell too, such as a Navigation Rail, has no use for one.
+                    val fits = (1 until count).any { broken((room - gap * (it - 1)) / it, null) == null }
+                    if (fits) "$most in $room, a cell of $own: $word" else null
+                }
+            }
+        assertEquals("", faults.joinToString("\n"))
+    }
+
     companion object {
+        private val WIDTHS = listOf(240, 288, 340, 400, 480, 560, 640).map { it.dp }
+
+        /** These take the whole window and are never in a cell. */
+        private val OVER_THE_WINDOW = setOf("bottomSheet", "modal", "navigationDrawer", "imageViewer")
         private val library = DSLibrary.load(InstrumentationRegistry.getInstrumentation().targetContext)
         private val SCREEN = 320.dp
         private const val TEXT_SCALE = 2f
@@ -231,60 +312,81 @@ class GridItemTest(
     }
 }
 
+/** The part of a word before a line that ends inside it. */
+private fun TextLayoutResult.brokenWord(): String? {
+    val text = layoutInput.text.text
+    return (0 until lineCount - 1)
+        .map { getLineEnd(it) }
+        .firstOrNull { it in 1 until text.length && text[it - 1].isLetter() && text[it].isLetter() }
+        ?.let { "${text.substring(0, it)}|${text.substring(it)}" }
+}
+
 private val glyph = DSGlyph.map
 private val picture: Painter = ColorPainter(Color.Gray)
-private val labels = listOf("Harbour", "Lighthouse", "Market")
-private val document = DSMarkdownDocument(listOf(DSMarkdownBlock.Paragraph(listOf(DSMarkdownInline.Text("Along the shore")))))
-private val menu = listOf(listOf(DSMenuItem("Rename"), DSMenuItem("Delete")))
+private val labels = listOf("Neighbourhood", "Lighthouse", "Market")
+private val document = DSMarkdownDocument(listOf(DSMarkdownBlock.Paragraph(listOf(DSMarkdownInline.Text("Neighbourhood shore")))))
+private val menu = listOf(listOf(DSMenuItem("Neighbourhood"), DSMenuItem("Delete")))
 private val barActions = labels.map { DSBarAction(glyph, it) {} }
 private val places = labels.map { DSNavigationRailItem(glyph, it) }
 
 /** With what makes a component rearrange itself by width: a button at the end, a second part, labels. */
 private val gridSamples: Map<String, @Composable () -> Unit> =
     mapOf(
-        "text" to { DSText("Harbour lights") },
+        "text" to { DSText("Neighbourhood lights") },
         "icon" to { DSIcon(glyph) },
-        "surface" to { DSSurface { DSText("Harbour") } },
+        "surface" to { DSSurface { DSText("Neighbourhood") } },
         "divider" to { DSDivider() },
-        "image" to { DSImage(picture, "Harbour") },
+        "image" to { DSImage(picture, "Neighbourhood") },
         "avatar" to { DSAvatar("RO") },
         "avatarGroup" to { DSAvatarGroup(labels.map { DSAvatarGroupItem(it, "RO") }) },
         "skeleton" to { DSSkeleton() },
-        "focusRing" to { DSFocusRing { DSText("Harbour") } },
-        "button" to { DSButton("Plan a trip", {}, leadingIcon = glyph) },
-        "iconButton" to { DSIconButton(glyph, "Card number", {}, label = DSIconButtonLabel.below) },
-        "buttonGroup" to { DSButtonGroup(labels.map { DSButtonGroupItem(it, {}) }) },
-        "splitButton" to { DSSplitButton("Send now", {}, "More", {}) },
-        "fab" to { DSFloatingActionButton(glyph, "New note", {}, label = DSFloatingActionButtonLabel.extended) },
-        "link" to { DSLink("Read the guide", {}) },
+        "focusRing" to { DSFocusRing { DSText("Neighbourhood") } },
+        "button" to { DSButton("Neighbourhood trip", {}, leadingIcon = glyph) },
+        "iconButton" to { DSIconButton(glyph, "Neighbourhood", {}, label = DSIconButtonLabel.below) },
+        "buttonGroup" to {
+            Column {
+                DSButtonGroupDistribution.entries.forEach { DSButtonGroup(labels.map { DSButtonGroupItem(it, {}) }, distribution = it) }
+            }
+        },
+        "splitButton" to { DSSplitButton("Neighbourhood", {}, "More", {}) },
+        "fab" to { DSFloatingActionButton(glyph, "Neighbourhood note", {}, label = DSFloatingActionButtonLabel.extended) },
+        "link" to { DSLink("Neighbourhood guide", {}) },
         "actionTile" to {
-            DSActionTile(glyph, "Plan a trip", {}, layout = DSActionTileLayout.inline, caption = "By boat", selected = true) {
+            DSActionTile(glyph, "Neighbourhood trip", {}, layout = DSActionTileLayout.inline, caption = "By boat", selected = true) {
                 DSButton("Open", {}, size = DSButtonSize.compact)
             }
         },
-        "swipeActions" to { DSSwipeActions(trailing = listOf(DSSwipeAction(glyph, "Delete") {})) { DSListItem("Harbour") } },
-        "textInput" to { DSTextInput("Harbour", {}, trailing = { DSButton("Plan", {}, size = DSButtonSize.mini, leadingIcon = glyph) }) },
-        "textArea" to { DSTextArea("Harbour", {}) },
-        "searchField" to { DSSearchField("Harbour", {}, "Clear") },
-        "formField" to { DSFormField("Name") { DSTextInput("Harbour", {}) } },
+        "swipeActions" to { DSSwipeActions(trailing = listOf(DSSwipeAction(glyph, "Neighbourhood") {})) { DSListItem("Neighbourhood") } },
+        "textInput" to
+            { DSTextInput("Neighbourhood", {}, trailing = { DSButton("Plan", {}, size = DSButtonSize.mini, leadingIcon = glyph) }) },
+        "textArea" to { DSTextArea("Neighbourhood", {}) },
+        "searchField" to { DSSearchField("Neighbourhood", {}, "Clear") },
+        "formField" to { DSFormField("Neighbourhood") { DSTextInput("Neighbourhood", {}) } },
         "fieldGroup" to { DSFieldGroup(labels.map { DSGroupField { DSTextInput(it, {}) } }) },
         "switch" to { DSSwitch(true, {}, "Lamps") },
-        "checkbox" to { DSCheckbox(true, {}, label = "Lamps on") },
+        "checkbox" to { DSCheckbox(true, {}, label = "Neighbourhood lamps") },
         "radioGroup" to { DSRadioGroup(labels, 0, {}) },
         "segmentedControl" to { DSSegmentedControl(labels.map { DSSegment(it) }, 0, {}) },
         "slider" to { DSSlider(0.5f, {}, "Volume") },
         "stepper" to { DSStepper(2, {}, 0..9, "Guests", "Fewer", "More") },
-        "select" to { DSSelect(labels, "Harbour", {}) },
+        "select" to { DSSelect(labels, "Neighbourhood", {}) },
         "picker" to { DSPicker(labels.map { DSPickerOption(it, "Open late") }, 0, {}, "Place") },
         "dateTimePicker" to { DSDateAndTimePicker("Start", {}) },
         "chips" to { DSChips(labels.map { DSChip(it) }) },
         "inputChips" to { DSInputChips(labels.map { DSChip(it) }, {}, "", {}, { "Remove $it" }) },
         "codeInput" to { DSCodeInput("12", {}) },
-        "listItem" to { DSListItem("Harbour", trailing = DSListItemTrailing.value, trailingValue = "1,250.00", subtitle = "Two beds") },
+        "listItem" to
+            { DSListItem("Neighbourhood", trailing = DSListItemTrailing.value, trailingValue = "1,250.00", subtitle = "Two beds") },
         "listGroup" to { DSListGroup(header = "Places") { labels.forEach { row { DSListItem(it) } } } },
-        "sectionHeader" to { DSSectionHeader("Places") },
-        "keyValueRow" to { DSKeyValueRow("Distance", "4 km") },
-        "treeRow" to { DSTreeRow(listOf(DSTreeRowItem("Harbour", items = listOf(DSTreeRowItem("Pier")), open = true)), "Places", {}) },
+        "sectionHeader" to { DSSectionHeader("Neighbourhood") },
+        "keyValueRow" to { DSKeyValueRow("Neighbourhood", "4 km") },
+        "treeRow" to {
+            DSTreeRow(
+                listOf(DSTreeRowItem("Neighbourhood", items = listOf(DSTreeRowItem("Pier")), open = true)),
+                "Places",
+                {},
+            )
+        },
         "reorderableList" to {
             DSReorderableList(
                 labels.map { DSReorderableListRow(it) { DSListItem(it) } },
@@ -295,65 +397,79 @@ private val gridSamples: Map<String, @Composable () -> Unit> =
         },
         "accordion" to { DSAccordion(labels.map { DSAccordionItem(it, "Open every day") }) },
         "table" to { DSTable(labels.map { DSTableColumn(it) }, listOf(labels.map { DSTableCell(it) }), "Places") },
-        "featureItem" to { DSFeatureItem(glyph, "Lamps", "One at every gate") },
+        "featureItem" to { DSFeatureItem(glyph, "Neighbourhood", "One at every gate") },
         "stepList" to { DSStepList(labels.map { DSStep(it, DSStepState.current, "Now") }, { it.name }) },
-        "card" to { DSCard { DSText("Harbour") } },
-        "selectableCard" to { DSSelectableCard("Harbour", true, {}) },
-        "tag" to { DSTag("Open late") },
+        "card" to { DSCard { DSText("Neighbourhood") } },
+        "selectableCard" to { DSSelectableCard("Neighbourhood", true, {}) },
+        "tag" to { DSTag("Neighbourhood") },
         "badge" to { DSBadge(kind = DSBadgeKind.count, count = 3) },
-        "statTile" to { DSStatTile("1,250.00", "Steps", trend = DSStatTileTrend.up, delta = "+12%") },
+        "statTile" to { DSStatTile("1,250.00", "Neighbourhood", trend = DSStatTileTrend.up, delta = "+12%") },
         "charts" to { DSCharts(labels.map { DSChartsPoint(it, 2.0, "2") }, "Steps", kind = DSChartsKind.proportion) },
-        "meter" to { DSMeter(0.5f, "Battery", valueText = "50%") },
-        "mediaTile" to { DSMediaTile(picture, {}, title = "Hill walks", caption = "Six easy routes") },
+        "meter" to { DSMeter(0.5f, "Neighbourhood", valueText = "50%") },
+        "mediaTile" to { DSMediaTile(picture, {}, title = "Neighbourhood walks", caption = "Six easy routes") },
         "carousel" to { DSCarousel(labels.map { { DSText(it) } }) },
         "pageIndicator" to { DSPageIndicator(4, 1) },
-        "codeSnippet" to { DSCodeSnippet("npm run build", "Copy", "Copied") },
+        "codeSnippet" to { DSCodeSnippet("neighbourhood build", "Copy", "Copied") },
         "renderedMarkdown" to { DSRenderedMarkdown(document, "Picture", "Copy", "Copied", "Table", {}) },
         "chatMessage" to
-            { DSChatMessage(text = "On my way", kind = DSChatMessageKind.received, sender = "Robin", avatar = { DSAvatar("RO") }) },
-        "chatThread" to { DSChatThread(listOf(DSChatThreadItem.Date("day", "Today")), "New", Modifier.height(TALL)) },
-        "clampedContent" to { DSClampedContent("Show more") { DSText("Harbour") } },
-        "pictureOverlay" to { DSPictureOverlay({ DSImage(picture, null) }, title = "Harbour", topEnd = { DSTag("New") }) },
+            {
+                DSChatMessage(
+                    text = "In the neighbourhood",
+                    kind = DSChatMessageKind.received,
+                    sender = "Robin",
+                    avatar = { DSAvatar("RO") },
+                )
+            },
+        "chatThread" to { DSChatThread(listOf(DSChatThreadItem.Date("day", "Neighbourhood")), "New", Modifier.height(TALL)) },
+        "clampedContent" to { DSClampedContent("Show more") { DSText("Neighbourhood") } },
+        "pictureOverlay" to { DSPictureOverlay({ DSImage(picture, null) }, title = "Neighbourhood", topEnd = { DSTag("New") }) },
         "spinner" to { DSSpinner() },
         "progressBar" to { DSProgressBar(0.5f) },
         "progressRing" to { DSProgressRing(0.5f, "Half") },
         "inlineNotice" to {
-            DSInlineNotice("Rain", body = "From noon", action = DSInlineNoticeAction.button, actionLabel = "Plan", dismissLabel = "Close")
+            DSInlineNotice(
+                "Neighbourhood",
+                body = "From noon",
+                action = DSInlineNoticeAction.button,
+                actionLabel = "Plan",
+                dismissLabel = "Close",
+            )
         },
-        "banner" to { DSBanner("Boats are late", action = DSBannerAction.button, actionLabel = "Times") },
-        "snackbar" to { DSSnackbar("Saved", action = DSSnackbarAction.button, actionLabel = "Undo") },
-        "emptyState" to { DSEmptyState("No boats") },
+        "banner" to { DSBanner("Neighbourhood boats", action = DSBannerAction.button, actionLabel = "Times") },
+        "snackbar" to { DSSnackbar("Neighbourhood saved", action = DSSnackbarAction.button, actionLabel = "Undo") },
+        "emptyState" to { DSEmptyState("Neighbourhood") },
         "statusStack" to { DSStatusStack(labels.map { DSStatusNotice(it, it) }, false, {}, "News", { "$it more" }, "Less") },
-        "statusLabel" to { DSStatusLabel("Working") },
-        "pullToRefresh" to { DSPullToRefresh(false, {}, "Refresh", "Refreshing", rememberScrollState()) { DSText("Harbour") } },
-        "topBar" to { DSTopBar("Harbour", subtitle = "Open", leading = DSTopBarLeading.back, leadingLabel = "Back", actions = barActions) },
-        "pageHeader" to { DSPageHeader("Harbour") },
+        "statusLabel" to { DSStatusLabel("Neighbourhood") },
+        "pullToRefresh" to { DSPullToRefresh(false, {}, "Refresh", "Refreshing", rememberScrollState()) { DSText("Neighbourhood") } },
+        "topBar" to
+            { DSTopBar("Neighbourhood", subtitle = "Open", leading = DSTopBarLeading.back, leadingLabel = "Back", actions = barActions) },
+        "pageHeader" to { DSPageHeader("Neighbourhood") },
         "tabBar" to { DSTabBar(labels.map { DSTabBarItem(glyph, it) }, 0, {}) },
         "tabs" to { DSTabs(labels.map { DSTabsItem(it) }, 0, {}) },
         "navigationRail" to { DSNavigationRail(places, 0, {}, "Places", Modifier.height(TALL)) },
         "navigationDrawer" to { DSNavigationDrawer(false, {}, listOf(DSNavigationDrawerSection(places)), 0, {}, "Places") },
         "breadcrumbs" to { DSBreadcrumbs(labels, {}, "Path", "More") },
-        "miniPlayer" to { DSMiniPlayer(picture, "Night Ferry", labels.map { DSMiniPlayerAction(glyph, it) {} }, {}) },
+        "miniPlayer" to { DSMiniPlayer(picture, "Neighbourhood Ferry", labels.map { DSMiniPlayerAction(glyph, it) {} }, {}) },
         "toolbar" to { DSToolbar(barActions) },
         "floatingDock" to { DSFloatingDock(barActions) },
-        "splitPane" to { DSSplitPane("Places", "Closed", Modifier.height(TALL), primary = { DSText("Harbour") }) { DSText("Pier") } },
-        "mediaHeader" to { DSMediaHeader({ DSImage(picture, null) }, "Harbour") },
-        "bottomSheet" to { DSBottomSheet(false, {}) { DSText("Harbour") } },
+        "splitPane" to { DSSplitPane("Places", "Closed", Modifier.height(TALL), primary = { DSText("Neighbourhood") }) { DSText("Pier") } },
+        "mediaHeader" to { DSMediaHeader({ DSImage(picture, null) }, "Neighbourhood") },
+        "bottomSheet" to { DSBottomSheet(false, {}) { DSText("Neighbourhood") } },
         "dialog" to { DSDialog(false, {}, "Leave", "Now", listOf(DSOverlayAction("Leave") {})) },
-        "modal" to { DSModal(false, {}, "Leave", "Close") { DSText("Harbour") } },
-        "menu" to { DSMenu(false, {}, menu, "More") { DSText("Harbour") } },
-        "contextMenu" to { DSContextMenu(false, {}, menu, "More", "Open") { DSText("Harbour") } },
-        "popover" to { DSPopover(false, {}, "More", anchor = { DSText("Harbour") }) { DSText("Pier") } },
-        "tooltip" to { DSTooltip("Open late", anchor = { DSText("Harbour") }) },
-        "imageViewer" to { DSImageViewer(false, {}, listOf(DSViewerPicture(picture, "Harbour")), 1, {}, "Pictures", viewerLabels) },
-        "screenScaffold" to { DSScreenScaffold(Modifier.height(TALL)) { DSText("Harbour") } },
-        "readableColumn" to { DSReadableColumn { DSText("Harbour") } },
+        "modal" to { DSModal(false, {}, "Leave", "Close") { DSText("Neighbourhood") } },
+        "menu" to { DSMenu(false, {}, menu, "More") { DSText("Neighbourhood") } },
+        "contextMenu" to { DSContextMenu(false, {}, menu, "More", "Open") { DSText("Neighbourhood") } },
+        "popover" to { DSPopover(false, {}, "More", anchor = { DSText("Neighbourhood") }) { DSText("Pier") } },
+        "tooltip" to { DSTooltip("Neighbourhood", anchor = { DSText("Neighbourhood") }) },
+        "imageViewer" to { DSImageViewer(false, {}, listOf(DSViewerPicture(picture, "Neighbourhood")), 1, {}, "Pictures", viewerLabels) },
+        "screenScaffold" to { DSScreenScaffold(Modifier.height(TALL)) { DSText("Neighbourhood") } },
+        "readableColumn" to { DSReadableColumn { DSText("Neighbourhood") } },
         "flowLayout" to { DSFlowLayout { labels.forEach { DSText(it) } } },
         "grid" to { DSGrid { labels.forEach { DSText(it) } } },
         "bottomFade" to { DSBottomFade() },
-        "splitRow" to { DSSplitRow({ DSText("Harbour") }, { DSButton("Open", {}) }) },
-        "edgeToEdge" to { DSEdgeToEdge { DSText("Harbour") } },
-        "pageSection" to { DSPageSection { DSText("Harbour") } },
+        "splitRow" to { DSSplitRow({ DSText("Neighbourhood") }, { DSButton("Open", {}) }) },
+        "edgeToEdge" to { DSEdgeToEdge { DSText("Neighbourhood") } },
+        "pageSection" to { DSPageSection { DSText("Neighbourhood") } },
     )
 
 /** For what fills the height of its place, and so needs one. */

@@ -3,7 +3,6 @@ package dev.opencode.designsystem.components.lists
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
@@ -86,9 +85,31 @@ internal fun rowInset(
 }
 
 /** Never wider than half of what the row has left, so the other side keeps room. */
-internal fun Modifier.atMostHalfWidth(): Modifier = then(HalfWidth)
+internal class HalfWidth : LayoutModifier {
+    private var word = 0
 
-private object HalfWidth : LayoutModifier {
+    /** Goes on the row, which needs twice the width of the longest word in here. */
+    val whole: LayoutModifier =
+        object : LayoutModifier {
+            override fun MeasureScope.measure(
+                measurable: Measurable,
+                constraints: Constraints,
+            ): MeasureResult {
+                val row = measurable.measure(constraints)
+                return layout(row.width, row.height) { row.place(0, 0) }
+            }
+
+            override fun IntrinsicMeasureScope.minIntrinsicWidth(
+                measurable: IntrinsicMeasurable,
+                height: Int,
+            ): Int = maxOf(measurable.minIntrinsicWidth(height), 2 * word)
+        }
+
+    override fun IntrinsicMeasureScope.minIntrinsicWidth(
+        measurable: IntrinsicMeasurable,
+        height: Int,
+    ): Int = measurable.minIntrinsicWidth(height).also { word = it }
+
     override fun MeasureScope.measure(
         measurable: Measurable,
         constraints: Constraints,

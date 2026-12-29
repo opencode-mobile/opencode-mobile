@@ -81,6 +81,7 @@ import dev.opencode.designsystem.components.actions.closesSwipedRow
 import dev.opencode.designsystem.components.actions.fabSide
 import dev.opencode.designsystem.components.navigation.DSPlacesFocus
 import dev.opencode.designsystem.components.navigation.HeaderPlace
+import dev.opencode.designsystem.components.navigation.LocalDSBarPage
 import dev.opencode.designsystem.components.navigation.LocalDSDockInset
 import dev.opencode.designsystem.components.navigation.LocalDSHeaderPlace
 import dev.opencode.designsystem.components.navigation.LocalDSPlacesFocus
@@ -94,6 +95,7 @@ import dev.opencode.designsystem.draw.ScrollStop
 import dev.opencode.designsystem.draw.ground
 import dev.opencode.designsystem.draw.holdFocus
 import dev.opencode.designsystem.draw.isGlassHere
+import dev.opencode.designsystem.draw.leastForAnything
 import dev.opencode.designsystem.draw.passesFocusOn
 import dev.opencode.designsystem.draw.saysItsWidth
 import dev.opencode.designsystem.draw.scrollsWithKeys
@@ -234,7 +236,7 @@ fun DSScreenScaffold(
         body(modifier.passesFocusOn())
         return
     }
-    BoxWithConstraints(modifier.passesFocusOn().fillMaxSize().saysItsWidth(DSTheme.size.touch * 3)) {
+    BoxWithConstraints(modifier.passesFocusOn().fillMaxSize().saysItsWidth(leastForAnything())) {
         val room = WindowRoom.of(maxWidth)
         val sided = room != WindowRoom.Compact
         val places = remember { DSPlacesFocus() }
@@ -495,7 +497,10 @@ private fun ScaffoldBody(
                     {
                         if (topBar != null) {
                             Behind(covers) {
-                                CompositionLocalProvider(LocalDSBarGround provides barGround) { InOrder(ordered, -2f, topBar) }
+                                CompositionLocalProvider(
+                                    LocalDSBarGround provides barGround,
+                                    LocalDSBarPage provides scroll.takeIf { scrolls },
+                                ) { InOrder(ordered, -2f, topBar) }
                             }
                         }
                     },
@@ -561,7 +566,7 @@ private fun ScaffoldBody(
                     .topWash(wash, reachOfWash, scroll)
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
                     .onConsumedWindowInsetsChanged { bars.used = it }
-                    .saysItsWidth(DSTheme.size.touch * 3),
+                    .saysItsWidth(leastForAnything()),
         ) { parts, constraints ->
             val (tops, pages, bottoms, buttons, controls) = parts
             val (strips, notices, spots, fades) = parts.drop(STRIP)

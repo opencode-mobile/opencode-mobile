@@ -23,7 +23,6 @@ import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.isTraversalGroup
@@ -34,6 +33,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import dev.opencode.designsystem.draw.DSAskedLayout
 import dev.opencode.designsystem.draw.DSPressable
 import dev.opencode.designsystem.draw.LocalDSPictureShape
 import dev.opencode.designsystem.draw.OnPicture
@@ -91,7 +91,7 @@ internal fun OverlaidPicture(
     val fade = if (fades) DSTheme.space.xxl else DSTheme.space.none
     val mute = if (onClick == null) Modifier else Modifier.clearAndSetSemantics {}
     val slots = listOf(corners.topStart, corners.topEnd, corners.bottomStart, corners.bottomEnd)
-    Layout(
+    DSAskedLayout(
         contents =
             listOf<@Composable () -> Unit>(
                 {
@@ -132,7 +132,12 @@ internal fun OverlaidPicture(
                 { runsInto?.let { Spacer(Modifier.pictureShade(it, 0.dp, atTop = false, throughout = true)) } },
             ),
         modifier = modifier.semantics { isTraversalGroup = true },
-    ) { parts, constraints ->
+        narrowest = { parts ->
+            fun least(part: Int) = parts[part].firstOrNull()?.minIntrinsicWidth(Constraints.Infinity) ?: 0
+            val inside = maxOf(least(WORDS), maxOf(least(DOTS), least(PILL)), (CORNERS..CORNERS + 3).maxOf(::least))
+            maxOf(least(PICTURE), inside + 2 * padX.roundToPx(), least(UNDER) + 2 * outside.roundToPx())
+        },
+    ) { parts, constraints, _ ->
         val loose = constraints.copy(minHeight = 0)
         val image = parts[PICTURE].map { it.measure(loose) }
         val width = image.maxOfOrNull { it.width } ?: constraints.minWidth

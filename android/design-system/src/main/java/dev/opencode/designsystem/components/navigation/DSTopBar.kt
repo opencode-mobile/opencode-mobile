@@ -7,6 +7,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,10 +23,13 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -34,6 +38,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.isTraversalGroup
@@ -77,7 +83,7 @@ enum class DSTopBarLeading { none, back, close, menu }
 
 /**
  * The bar at the top of a screen. Pass [scrolled] while the content below is off its top: the rule shows and a large
- * title folds into the row, where it shows only if enough of it fits between the sides; a screen reader has it either way.
+ * title folds into the row, unless the page would fit without it and come back to its top. There it shows only if enough of it fits between the sides; a screen reader has it either way.
  * The fill reaches under the status bar. The `menu` button is not drawn beside a scaffold's `side`, which has it, nor the `back`
  * button in the second pane of a `DSSplitPane` while the first is beside it.
  *
@@ -144,8 +150,12 @@ fun DSTopBar(
         DSTheme.motion.quickSpec(),
         label = "rule",
     )
+    val page = LocalDSBarPage.current
+    val titleRoom = remember { LargeTitleRoom() }
+    val folded = titleRoom.folds(scrolled, page)
+    val unfolded = large && !folded
     // A large title stands in for the one in the row until the content scrolls.
-    val rowTitle by animateFloatAsState(if (large && !scrolled) 0f else 1f, DSTheme.motion.quickSpec(), label = "title")
+    val rowTitle by animateFloatAsState(if (unfolded) 0f else 1f, DSTheme.motion.quickSpec(), label = "title")
     val glyph =
         when (leading) {
             DSTopBarLeading.none -> null
@@ -238,7 +248,7 @@ fun DSTopBar(
                         }
                         val type = style.text("titleText")
                         val readable = if (large && status == null) Modifier.onlyWhenReadable(title, type) else Modifier
-                        val hidden = if ((large && !scrolled) || header != null) Modifier.clearAndSetSemantics {} else Modifier
+                        val hidden = if (unfolded || header != null) Modifier.clearAndSetSemantics {} else Modifier
                         BarTitle(
                             title = title,
                             subtitle = subtitle,
@@ -246,7 +256,7 @@ fun DSTopBar(
                             type = type,
                             centered = centered,
                             // One nobody sees must not make the row taller.
-                            maxLines = if (status == null || (large && !scrolled)) 1 else 2,
+                            maxLines = if (status == null || unfolded) 1 else 2,
                             subtitleType = subtitleType,
                             subtitleAbove = style.option("subtitlePlace") == "above",
                             subtitleLines = 1,
@@ -276,7 +286,8 @@ fun DSTopBar(
                 if (large) {
                     val motion = DSTheme.motion
                     AnimatedVisibility(
-                        visible = !scrolled,
+                        visible = !folded,
+                        modifier = Modifier.onSizeChanged { titleRoom.height = it.height },
                         enter = expandVertically(motion.standardSpec()) + fadeIn(motion.standardSpec()),
                         exit = shrinkVertically(motion.standardSpec()) + fadeOut(motion.standardSpec()),
                     ) {
@@ -305,6 +316,30 @@ fun DSTopBar(
                 }
             }
         }
+    }
+}
+
+/** The scroll of the page under a Top Bar, where its scaffold scrolls it. */
+internal val LocalDSBarPage = staticCompositionLocalOf<ScrollState?> { null }
+
+/**
+ * What a large title takes from the page. It gives that back when it folds. A page that is only a little too long would fit then, go
+ * back to its start and unfold the title again, and nobody would come to its end: there the title stays.
+ */
+private class LargeTitleRoom {
+    var height by mutableIntStateOf(0)
+    private var was = false
+
+    @Composable
+    fun folds(
+        scrolled: Boolean,
+        page: ScrollState?,
+    ): Boolean {
+        val least = with(LocalDensity.current) { DSTheme.space.sm.roundToPx() }
+        val staysScrolled by remember(page, least) { derivedStateOf { page == null || page.maxValue - height > least } }
+        val folds = scrolled && (was || staysScrolled)
+        SideEffect { was = folds }
+        return folds
     }
 }
 

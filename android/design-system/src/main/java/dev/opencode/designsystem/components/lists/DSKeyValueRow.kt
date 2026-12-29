@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -33,14 +34,21 @@ fun DSKeyValueRow(
         }
     val merged = modifier.semantics(mergeDescendants = true) {}
     when (layout) {
-        DSKeyValueRowLayout.inline ->
+        DSKeyValueRowLayout.inline -> {
+            val half = remember { HalfWidth() }
             Row(
-                modifier = merged.dsNaturalWidth().fillMaxWidth().then(padding),
+                modifier =
+                    merged
+                        .dsNaturalWidth()
+                        .fillMaxWidth()
+                        .then(padding)
+                        .then(half.whole),
                 horizontalArrangement = Arrangement.spacedBy(DSTheme.space.lg),
             ) {
-                DSLabel(key, style.text("keyText"), Modifier.alignByBaseline().atMostHalfWidth(), keyColor)
+                DSLabel(key, style.text("keyText"), Modifier.alignByBaseline().then(half), keyColor)
                 DSLabel(value, style.text("valueText"), Modifier.weight(1f).alignByBaseline(), align = TextAlign.End)
             }
+        }
         DSKeyValueRowLayout.stacked ->
             Column(
                 modifier = merged.fillMaxWidth().then(padding),
