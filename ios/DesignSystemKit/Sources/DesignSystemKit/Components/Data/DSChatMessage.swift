@@ -270,7 +270,7 @@ private struct DSChatMessageBody: View {
 
     private func underLine(_ parts: DSChatMessage.Parts) -> some View {
         let failed = message.state == .failed, danger = theme.content(.dangerText, .word)
-        return DSFlow(gap: theme.space.xs, alignsToEnd: isSent) {
+        return DSFlow(gap: theme.space.sm, alignsToEnd: isSent) {
             if let time = parts.time { DSChatMuted(time, style: meta) }
             if failed || parts.status != nil {
                 HStack(spacing: theme.space.xs) {
@@ -432,9 +432,9 @@ private struct DSChatMessageLayout: Layout {
         for role in [DSChatPart.Role.words, .line, .glyphs, .buttons] {
             guard let index = index(role) else { continue }
             if let last { y += last == .words && role == .line ? underGap : gap }
-            let room = role == .words ? room(indent) : width - indent, size = size(index, room)
-            // The glyphs stand on the edge of the words, the rest on the edge of the bubble.
-            let inset = role == .glyphs ? pad : 0
+            // The line and the glyphs stand on the edge of the words, buttons with a label on the edge of the bubble.
+            let inset = role == .line || role == .glyphs ? pad : 0
+            let room = role == .words ? room(indent) : max(0, width - indent - 2 * inset), size = size(index, room)
             places.append(Place(index: index, origin: CGPoint(x: isAtEnd ? width - size.width - inset : indent + inset, y: y), width: role == .words ? room : size.width))
             y += size.height
             last = role

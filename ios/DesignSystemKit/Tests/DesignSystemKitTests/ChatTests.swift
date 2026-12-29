@@ -29,6 +29,21 @@ struct ChatTests {
         #expect(!words.isNull && words.minX >= theme.size.iconSm && words.width > 60, "\(words)")
     }
 
+    /// `padX` in from the bubble's edge, at the side of the message.
+    @Test func theTimeStandsOnTheEdgeOfTheWords() throws {
+        let theme = theme.overriding("chatMessage", ["sentFill": "accent", "receivedFill": "sunken"]), pad = theme.space.lg
+        let reds = theme.with(colors: theme.colors.replacing([.textMuted: .red]), wash: nil)
+        func time(_ kind: DSChatMessageKind, rightToLeft: Bool = false) throws -> CGRect {
+            let message = DSChatMessage(kind, text: "On my way", time: "HH")
+            return try red(picture(message.environment(\.layoutDirection, rightToLeft ? .rightToLeft : .leftToRight), width: 400, theme: reds))
+        }
+        // A letter has a little room of its own at its sides.
+        #expect(try abs(time(.received).minX - pad) <= 2)
+        #expect(try abs(time(.sent).maxX - (400 - pad)) <= 2)
+        #expect(try time(.reply).minX <= 2)
+        #expect(try abs(time(.received, rightToLeft: true).maxX - (400 - pad)) <= 2)
+    }
+
     // MARK: Room
 
     @Test func aBubbleTakesFourFifthsAtItsSide() throws {
