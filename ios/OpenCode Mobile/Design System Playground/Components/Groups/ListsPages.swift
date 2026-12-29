@@ -135,12 +135,12 @@ private struct ListItemSample: View {
     var body: some View {
         let size: DSListItemLeadingSize = props.variant("leadingSize"), toneOf: DSListItemToneOf = props.variant("toneOf")
         // A size shows on a picture, and a tone of the row on more than a title.
-        let leading: DSListItemLeading = size != .regular ? .avatar : toneOf == .row ? .icon : props.variant("leading")
-        let trailing: DSListItemTrailing = toneOf == .row ? .chevron : props.variant("trailing"), tone: DSListItemTone = props.variant("tone")
+        let leading: DSListItemLeading = size != .regular ? .avatar : toneOf != .title ? .icon : props.variant("leading")
+        let trailing: DSListItemTrailing = toneOf != .title ? .chevron : props.variant("trailing"), tone: DSListItemTone = props.variant("tone")
         DSListItem(
             "Morning walk", subtitle: "Along the river and back over the old bridge, before the shops open and the paths fill up.",
             lines: props.variant("lines"), leading: leading, trailing: trailing,
-            leadingSize: size, tone: toneOf == .row && tone == .default ? .danger : tone, toneOf: toneOf, isSelected: props.state == "selected",
+            leadingSize: size, tone: toneOf != .title && tone == .default ? .danger : tone, toneOf: toneOf, isSelected: props.state == "selected",
             action: { if leading == .control { isChecked.toggle() } else if trailing == .control { isOn.toggle() } }
         ) {
             switch leading {
