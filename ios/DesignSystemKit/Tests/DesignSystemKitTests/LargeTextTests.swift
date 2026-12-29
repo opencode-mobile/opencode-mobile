@@ -156,4 +156,17 @@ struct LargeTextTests {
         #expect(try side("40%") == Int(theme.size.controlLg * 2))
         #expect(try side("Forty percent done") > Int(theme.size.controlLg * 2))
     }
+
+    /// README, Grid: a column less where a word is wider than its column. The label under a round button is such a word.
+    @Test func aGridOfLabelledButtonsHasAColumnLessForALongWord() throws {
+        func height(_ last: String, _ width: CGFloat) throws -> Int {
+            let grid = DSGrid(columns: .three) {
+                ForEach(["Go", "Up", last], id: \.self) { DSIconButton(.grid, accessibilityLabel: $0, label: .below) {} }
+            }
+            return try picture(grid.environment(\.dsTextFit, 2), width: width, theme: DSTheme(style: DSLibrary.shared.defaultStyle)).height
+        }
+        let row = try height("On", 260)
+        #expect(try height("Extraordinary", 700) == row)
+        #expect(try height("Extraordinary", 260) >= 2 * row)
+    }
 }

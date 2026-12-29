@@ -183,7 +183,7 @@ struct InterestScreen: View {
             ScreenColumn {
                 VStack(alignment: .leading, spacing: theme.space.xs) {
                     DSText("Growth in June", tone: .muted)
-                    DSText("3.42 EUR", role: .display)
+                    DSText("3.42 EUR", role: .figure)
                     DSText("0.30 EUR more than in May", tone: .muted)
                 }
                 chart

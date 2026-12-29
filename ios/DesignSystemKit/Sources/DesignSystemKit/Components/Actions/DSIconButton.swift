@@ -144,6 +144,7 @@ public struct DSIconButton: View {
             ))
             // In the middle of a Grid cell, at its top.
             .frame(maxWidth: fillsCell ? .infinity : nil, maxHeight: fillsCell ? .infinity : nil, alignment: .top)
+            .dsAsksForWords([(label, style.text("labelText"))])
     }
 
     private func press() { if !isLoading { action() } }
