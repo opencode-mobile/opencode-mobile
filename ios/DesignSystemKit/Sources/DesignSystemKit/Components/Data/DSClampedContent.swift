@@ -28,6 +28,7 @@ public struct DSClampedContent<Content: View>: View {
     private let height: Height
     private let moreLabel: String
     private let lessLabel: String?
+    private let expandedValue, collapsedValue: String
     private let outerExpanded: Binding<Bool>?
     private let content: Content
     @State private var ownExpanded = false
@@ -41,11 +42,15 @@ public struct DSClampedContent<Content: View>: View {
 
     /// - Parameters:
     ///   - lessLabel: Without it the button goes once the content is open.
+    ///   - expandedValue: What VoiceOver reads after the label of the button once the content is open, such as "Expanded".
+    ///   - collapsedValue: What it reads while the content is cut.
     ///   - isExpanded: For a search on the page or a link into the hidden part, which opens it. By itself it starts closed.
-    public init(height: Height = .short, moreLabel: String, lessLabel: String? = nil, isExpanded: Binding<Bool>? = nil, @ViewBuilder content: () -> Content) {
+    public init(height: Height = .short, moreLabel: String, lessLabel: String? = nil, expandedValue: String = "", collapsedValue: String = "", isExpanded: Binding<Bool>? = nil, @ViewBuilder content: () -> Content) {
         self.height = height
         self.moreLabel = moreLabel
         self.lessLabel = lessLabel
+        self.expandedValue = expandedValue
+        self.collapsedValue = collapsedValue
         outerExpanded = isExpanded
         self.content = content()
     }
@@ -62,6 +67,9 @@ public struct DSClampedContent<Content: View>: View {
                         .mask { DSClampMask(fade: fades && !isExpanded ? theme.space.xxl : 0) }
                         // Under the cut nothing takes taps or focus.
                         .contentShape(Rectangle())
+                        // Read before the button under it.
+                        .accessibilityElement(children: .contain)
+                        .accessibilitySortPriority(1)
                     if !isExpanded || lessLabel != nil { toggle(isCentered: style.option("align", as: Align.self) == .center, shown: shown) }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -95,6 +103,7 @@ public struct DSClampedContent<Content: View>: View {
             // The content over the button gets shorter, so the page moves by as much.
             if isClosing { button.scroll(by: shown - full, over: seconds) }
         }
+        .accessibilityValue(isExpanded ? expandedValue : collapsedValue)
         // Its label stands on the text edge.
         .padding(.leading, isCentered ? 0 : -theme.component("button").space("padX"))
         .background { DSClampProbe(anchor: button).accessibilityHidden(true) }

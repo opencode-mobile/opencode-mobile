@@ -87,4 +87,11 @@ struct SheetPartTests {
         #expect(titled == bare - theme.space.sm + theme.space.xs + theme.space.lg + theme.component("bottomSheet").text("titleText").lineHeight + theme.space.md)
         #expect(try height("", grabber: "none", [DSBarAction(.close, label: "Close") {}]) > bare)
     }
+
+    @Test func theHeadHasAButtonOfItsOwnAtItsEnd() throws {
+        let theme = try DSTheme(style: #require(DSLibrary.shared.style("opencode")))
+        let sheet = DSBottomSheet("Sort") { Color.clear.frame(height: 80) } headEndContent: { Color.red.frame(width: 40, height: 40) }
+        let mark = try red(picture(sheet.frame(height: 300), width: 300, theme: theme))
+        #expect(mark.size == CGSize(width: 40, height: 40) && mark.maxX < 300 && mark.minX > 200, "\(mark)")
+    }
 }

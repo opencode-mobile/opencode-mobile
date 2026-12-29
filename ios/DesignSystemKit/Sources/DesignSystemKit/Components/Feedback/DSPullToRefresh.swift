@@ -115,7 +115,7 @@ public struct DSPullToRefresh<Content: View>: View {
         .dsIconFrame(theme.size.controlMd)
         .modifier(DSPullDisc(elevation: isOver ? style.elevation("elevation") : nil))
         .opacity(min(1, share))
-        .accessibilityHidden(!isWorking)
+        // The spinner is an element while it has a label. Saying "not hidden" here would make one of the bare frame too.
     }
 
     /// Not drawn, and there for VoiceOver and the keyboard. The keyboard's order is by place, so for it this is a line across

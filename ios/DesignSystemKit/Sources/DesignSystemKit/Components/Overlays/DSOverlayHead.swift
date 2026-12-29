@@ -33,9 +33,16 @@ struct DSOverlayHead: View {
     }
 
     private func buttons(_ side: Side, _ actions: [DSBarAction], _ content: AnyView? = nil) -> some View {
-        var bar = DSTopBar(actions: actions) { content }
+        Group {
+            if let content { bar(side, DSTopBar(actions: actions, actionsContent: { content })) } else { bar(side, DSTopBar(actions: actions)) }
+        }
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { onButtons(side, $0) }
+    }
+
+    private func bar(_ side: Side, _ bar: DSTopBar) -> some View {
+        var bar = bar
         bar.side = side == .start ? .leading : .trailing
-        return bar.onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { onButtons(side, $0) }
+        return bar
     }
 }
 

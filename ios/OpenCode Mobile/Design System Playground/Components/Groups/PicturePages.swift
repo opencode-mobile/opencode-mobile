@@ -96,7 +96,8 @@ private struct ClampSample: View {
 
     var body: some View {
         DSClampedContent(
-            height: height, moreLabel: "Show more", lessLabel: lessLabel, isExpanded: Binding { opened ?? isOpen } set: { opened = $0 }
+            height: height, moreLabel: "Show more", lessLabel: lessLabel, expandedValue: "Expanded", collapsedValue: "Collapsed",
+            isExpanded: Binding { opened ?? isOpen } set: { opened = $0 }
         ) {
             DSRenderedMarkdown(Self.document, imageLabel: "Image", words: .sample) { _ in }
         }
