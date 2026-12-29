@@ -427,7 +427,7 @@
   }
 
   /** Runs each component's own behaviour in `el`, itself included. */
-  const attachAll = (el) => { for (const [id, def] of components) if (def.attach) [...(el.matches(`[data-ds="${id}"]`) ? [el] : []), ...el.querySelectorAll(`[data-ds="${id}"]`)].forEach((x) => { try { def.attach(x); } catch (error) { reportError(error); } }); }; // One that fails leaves the others alive, and still counts as an error.
+  const attachAll = (el) => { for (const [id, def] of components) if (def.attach) [...(el.matches(`[data-ds="${id}"]`) ? [el] : []), ...el.querySelectorAll(`[data-ds="${id}"]`)].forEach((x) => { try { def.attach(x); } catch (error) { reportError(error); } }); window.DSLibrary.keepNumbers(el); }; // One that fails leaves the others alive, and still counts as an error.
 
   /** What was done in each slot of the page, by its name: a side of a comparison, or the page. Two paints with the same key show the same page, so it stays, in any layout. */
   let kept = new Map();

@@ -8,6 +8,7 @@ the current app components and is separate.
 | --- | --- |
 | `core/runtime.js` | `window.DSLibrary`: registry, setting resolution, CSS variables, `ctx` helpers |
 | `core/logic.js` | Decisions that need no page: contrast, component search, the groups of screens, the A and B styles of Compare and their steps |
+| `core/numbers.js` | Finds the numbers in a text, and keeps each on one line at large text |
 | `core/markdown.js` | Reads the Markdown of `shared/markdown-core` into the same blocks, for the gallery and for `samples/markdown.json` |
 | `core/focus.js` | Keeps what has keyboard focus in view: what the CSS pins is found by itself, `cover()` is for another part that lies over a scroll area, `leave()` moves focus on before a part goes away, `settle()` says that what moves next is a new layout and not the reader, `scrolls()` for the content of an overlay, `controls()` for what takes focus |
 | `core/base.css` | Typography, fill, press, focus, disabled and glyph rules every component shares |

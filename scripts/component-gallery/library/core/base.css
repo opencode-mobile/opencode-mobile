@@ -96,6 +96,10 @@
   :scope .ds-glass.ds-glass[aria-disabled="true"] > * { opacity: 1; }
 }
 
+/* README, "A number never breaks in the middle" (core/numbers.js). While a part measures its words they have the person's own size. */
+ds-number[data-keep="whole"], ds-number[data-keep="digits"] > ds-digits { white-space: nowrap; }
+[data-fit]:not([data-measure], [data-measure] *) { font-size: var(--fit) !important; line-height: var(--fit-line) !important; }
+
 /* A badge on a corner of a part `--part` wide. It is centred on a point, takes no taps, and grows with the text only while it is no taller than half of the part. */
 .ds-corner { position: absolute; z-index: 1; display: grid; place-content: center; inline-size: 0; block-size: 0; pointer-events: none; }
 .ds-corner > * { inline-size: max-content; white-space: nowrap; }

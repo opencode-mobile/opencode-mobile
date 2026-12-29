@@ -26,6 +26,8 @@ function samples() {
   return `${JSON.stringify(Object.fromEntries(files.map((f) => { const markdown = readFileSync(join(source, "samples", "markdown", f), "utf8"); return [f.slice(0, -3), { markdown, document: window.DSLibrary.markdown(markdown) }]; })), null, 1)}\n`;
 }
 
+/** What counts as a number in a text, with cases that every platform tests its own code against. */
+const NUMBERS = join("samples", "numbers.json");
 const REFUSED = "glass.json";
 /** Where glass is refused, for every renderer to read: contrast.mjs calculates it. */
 function refused() {
@@ -36,7 +38,7 @@ function refused() {
 /** The files a renderer loads, relative to the spec folder. */
 function bundle() {
   const styles = readdirSync(join(source, "styles")).filter((f) => f.endsWith(".json")).sort();
-  return ["catalog.json", "icons.json", "screens.json", REFUSED, SAMPLES, ...styles.map((f) => join("styles", f))];
+  return ["catalog.json", "icons.json", "screens.json", REFUSED, SAMPLES, NUMBERS, ...styles.map((f) => join("styles", f))];
 }
 
 function sync() {

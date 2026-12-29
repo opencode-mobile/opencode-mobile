@@ -871,3 +871,9 @@ test("a row in its tone as a whole colours the subtitle too, and an Avatar takes
   assert.match(avatar("traderepublic.help"), /--ds-box-bg:var\(--ds-color-link\);--ds-box-fg:var\(--ds-color-bg\)/);
   assert.match(ctx("traderepublic").render("avatarGroup", { avatars: [{ initials: "O", name: "Odile" }, { look: "quiet", initials: "T", name: "Tomas" }] }), /data-look="quiet"/);
 });
+
+test("what counts as a number is what samples/numbers.json says", () => {
+  const { pattern, cases } = JSON.parse(readFileSync(new URL("../../../shared/design-system/samples/numbers.json", import.meta.url), "utf8"));
+  assert.equal(lib.NUMBER, pattern);
+  for (const { text, numbers } of cases) assert.deepEqual(lib.numbersIn(text).map(({ from, to, digits }) => [text.slice(from, to), text.slice(...digits)]).join("|"), numbers.map((n) => [n.whole, n.digits]).join("|"), text);
+});
