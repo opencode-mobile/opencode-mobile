@@ -30,6 +30,13 @@
 
   let watching;
   const watch = (box) => (watching ??= new ResizeObserver((entries) => entries.forEach((entry) => fit(entry.target)))).observe(box);
+  // A number that is kept on one line can hold its box open when the page gets narrower, so the box alone would not tell. What it stands in does.
+  const round = new WeakSet();
+  let watchingRound;
+  const watchRound = (box) => {
+    watchingRound ??= new ResizeObserver((entries) => new Set(entries.flatMap(({ target }) => [...target.querySelectorAll("ds-number")].map(boxOf))).forEach((x) => x && fit(x)));
+    for (let el = box.parentElement; el?.closest(".ds-root"); el = el.parentElement) if (!round.has(el)) { round.add(el); watchingRound.observe(el); }
+  };
   const seen = new WeakMap();
   function fit(box) {
     const css = getComputedStyle(box), scale = box.getBoundingClientRect().width / box.offsetWidth;
@@ -70,7 +77,7 @@
     }
     const { keeps, share } = seen.get(box);
     own().forEach((x, i) => { x.dataset.keep = keeps[i]; });
-    if (keeps.length) draw(share);
+    if (keeps.length) { draw(share); watchRound(box); }
   }
   /** Keeps every number in `el` on one line for as long as it is on the page. */
   function keepNumbers(el) {
