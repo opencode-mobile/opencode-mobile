@@ -215,11 +215,12 @@
       const box = (title, items, gap = "lg", look = "") => ctx.render("card", { look, emphasis: "plain", title: "", body: "", content: group(ctx, [text(ctx, "overline", title, "muted"), ...items], gap) });
       const disc = (glyph) => ctx.render("avatar", { size: "small", content: "icon", glyph, accessibilityLabel: "" });
       const habit = ([leadingContent, title, subtitle]) => ctx.render("listItem", { look: "wise.habit", lines: "three", leadingSlot: disc(leadingContent), title, subtitle, trailing: "chevron" });
+      const behind = ctx.mode === "dark" ? "raised" : "sunken"; // In light the raised and the base surface can be the page's own white, and the card would not be seen.
       return screen(ctx, {
         wash: ctx.colors.surfaceRaised,
         topBar: ctx.render("topBar", { title: "", leading: "back", leadingAction: { emphasis: "secondary", look: "accent" }, actions: [small(ctx, "Pocket", "primary", { trailingIcon: "plus" })] }),
         floatingCenter: ctx.render("floatingDock", { accessibilityLabel: "Boat fund", actions: [["plus", "Put in"], ["lock", "Lock up"], ["users", "Split it"], ["chart", "Look back"]].map(([glyph, label]) => ({ glyph, label })) }),
-        content: wide(ctx, `<div class="screen-wise-behind">${ctx.render("surface", { level: "raised", pressable: true, content: middle(row(ctx, [text(ctx, "overline", "Share the key"), ctx.render("icon", { glyph: "plusCircle" })])) })}</div>${rising(ctx, column(ctx, [
+        content: wide(ctx, `<div class="screen-wise-behind">${ctx.render("surface", { level: behind, pressable: true, content: middle(row(ctx, [text(ctx, "overline", "Share the key"), ctx.render("icon", { glyph: "plusCircle" })])) })}</div>${rising(ctx, column(ctx, [
           middle(group(ctx, [group(ctx, [
             row(ctx, [ctx.render("avatar", { size: "tiny", initials: "B", accessibilityLabel: "" }), text(ctx, "overline", "Boat fund")], "xs"),
             text(ctx, "displayLarge", "312.50 EUR"),
