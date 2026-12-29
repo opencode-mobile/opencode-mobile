@@ -1451,6 +1451,11 @@ where Item.ID == String {
                 self.itemContent(item)
                     .openCodeFocusGroup(focusGroup)
                     .environment(\.openCodeTextScale, textScale)
+                    // Its own height even in a cell that is too short, so the cell can tell.
+                    .fixedSize(horizontal: false, vertical: true)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { [weak cell] height in
+                        cell?.noteContentHeight(height, for: itemID)
+                    }
             }
             .margins(.all, 0)
             .minSize(width: 0, height: 0)
