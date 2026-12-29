@@ -120,7 +120,7 @@
     }),
   });
 
-  /* ---------- Five more pages of the money app, on the web only ---------- */
+  /* ---------- Five more pages of the money app ---------- */
   /** Centred, with what a stack in it holds. */
   const middle = (html) => `<div class="screen-wise-middle">${html}</div>`;
   const features = (ctx, list) => ctx.stack(list.map(([glyph, title, body = ""]) => ctx.render("featureItem", { glyph, title, body })), { gap: "xl" });

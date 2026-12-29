@@ -297,7 +297,7 @@ app.compass  M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20z | M16.5 7.5l-3 6l-6 3l3-6z
   choosing it chooses its style. In place of the screens stands one line, `body` in `muted`:
   "These screens are drawn on the web only." In a group that has both, the line stands under the screens and says "1 more screen is drawn
   on the web only", or "2 more screens are". An app asked for such a screen by its id opens the group with that line, and its capture script stops with
-  "`<id>` is drawn on the web only". An app's own test holds that it draws every screen of `screens.json` that is not `webOnly`, and no other.
+  "`<id>` is drawn on the web only". The mark is there until both apps draw the screen; an app that draws it before the other lists it like any other. `screens.test.mjs` holds that both apps draw every screen without the mark.
 
 ## Compare
 

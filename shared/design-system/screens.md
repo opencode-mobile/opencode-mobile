@@ -10,7 +10,7 @@ Ids are used in links and captures as `screen:<id>`.
 
 **Groups.** `screens.json`, beside this file, lists every screen as data: its `id`, `title` and `group`. A group is
 `generic`, the screens of the invented app, or the id of the style whose app the screen follows. Nothing reads
-the group off the id. A screen of a style's group also has the `mode` to judge it in, and `theme` where the screen names one. `wide: true` marks a screen with two forms, and `webOnly: true` one that only the web draws. The
+the group off the id. A screen of a style's group also has the `mode` to judge it in, and `theme` where the screen names one. `wide: true` marks a screen with two forms, and `webOnly: true` one that the apps do not both draw yet: it goes once both do. The
 order in the file is the order within a group. "Screens" in `playground.md` says how the groups are shown.
 `tool.mjs check` fails when this file and `screens.json` disagree on a title, a style, a mode, a theme or on what is drawn on the web only.
 
@@ -20,11 +20,11 @@ order in the file is the order within a group. "Screens" in `playground.md` says
 | Hex | `refHex` |
 | Linear | `refLinear`, `refLinearReviews`, `refLinearIssues`, `refLinearInbox`, `refLinearHome`; web only: `refLinearIssue`, `refLinearProperties`, `refLinearChat` |
 | Spotify | `refSpotify`, `refSpotifySearch`, `refSpotifyHome`; `refSpotifyMix`, `refSpotifyPlaying`, `refSpotifyLiked`, `refSpotifyCreate` (web only) |
-| Wise | `refWise`, `refWiseRecipients`, `refWiseHome`, `refWiseCurrency`, `refWiseInterest`; `refWisePayments`, `refWiseConsent`, `refWiseIntro`, `refWiseGuide`, `refWiseAccount` (web only) |
-| Reddit | `refRedditFeed`, `refRedditThread`, `refRedditSearch`, `refRedditProfile`, `refRedditActivity` (web only) |
+| Wise | `refWise`, `refWiseRecipients`, `refWiseHome`, `refWiseCurrency`, `refWiseInterest`, `refWisePayments`, `refWiseConsent`, `refWiseIntro`, `refWiseGuide`, `refWiseAccount` |
+| Reddit | `refRedditFeed`, `refRedditThread`, `refRedditProfile`, `refRedditActivity`; web only: `refRedditSearch` |
 | Bolt | `refBoltHome`, `refBoltChoose`, `refBoltRide`, `refBoltActivity`, `refBoltAccount`, `refBoltRoute` (web only) |
 | Trade Republic | `refTradeRepublicHome`, `refTradeRepublicItem`, `refTradeRepublicLog`, `refTradeRepublicBrowse`, `refTradeRepublicProfile`, `refTradeRepublicPin` (web only) |
-| Zalando | `refZalandoHome`, `refZalandoFind`, `refZalandoList`, `refZalandoBoards`, `refZalandoAccount`, `refZalandoItem`, `refZalandoGrid` (web only) |
+| Zalando | `refZalandoHome`, `refZalandoFind`, `refZalandoList`, `refZalandoBoards`, `refZalandoAccount`; web only: `refZalandoItem`, `refZalandoGrid` |
 
 ## `signIn`: Sign in
 
@@ -325,9 +325,9 @@ photo or artwork from the app. Nobody's name, number or messages are copied from
 a screenshot. Judge each in the style and mode it names; it still has to render
 in every style. Each belongs to the group of that style.
 
-"Drawn on the web only" means that no app builds the screen or tests it. The screen and its
-components are ordinary ones, so an app can take it up later: it draws the screen and `webOnly` goes from
-`screens.json`.
+"Drawn on the web only" means that the two apps do not both draw the screen yet. The screen and its
+components are ordinary ones, so an app can take it up: it draws the screen, and once both do the words go from
+here and `webOnly` from `screens.json`. `screens.test.mjs` fails when they go too early.
 
 ### `refLinear`: Journey page
 
@@ -590,7 +590,7 @@ Screen Scaffold with Top Bar (leading `back`, no title, action Icon Button `info
 
 ### `refWisePayments`: Chip in
 
-View in `wise`, dark. Follows the layout of a tab in the Wise mobile app. Drawn on the web only.
+View in `wise`, dark. Follows the layout of a tab in the Wise mobile app.
 
 1. Top Bar, `large`, without buttons, `sm` lower than the scaffold puts it.
 2. Chips, `single`, look `wise.ways`, three, the first chosen, `md` closer to the bar than a page starts.
@@ -600,7 +600,7 @@ The Tab Bar of `refWiseRecipients`, "In & out" selected.
 
 ### `refWiseConsent`: Ask before counting
 
-View in `wise`, dark. Follows the layout of a consent question in the Wise mobile app. Drawn on the web only.
+View in `wise`, dark. Follows the layout of a consent question in the Wise mobile app.
 
 1. Page Header with a title and a subtitle, under an empty Top Bar.
 2. Twice a Section Header and, `xl` below it, a Feature Item.
@@ -608,7 +608,7 @@ View in `wise`, dark. Follows the layout of a consent question in the Wise mobil
 
 ### `refWiseIntro`: Before the first lantern
 
-View in `wise`, dark. Follows the layout of a page in the Wise mobile app that introduces something new. Drawn on the web only.
+View in `wise`, dark. Follows the layout of a page in the Wise mobile app that introduces something new.
 
 1. Top Bar with `back`, secondary with the look `accent`, and no title.
 2. A drawing on nothing, `wide`, 288 wide; Text display, centred.
@@ -617,7 +617,7 @@ View in `wise`, dark. Follows the layout of a page in the Wise mobile app that i
 
 ### `refWiseGuide`: Three days away
 
-View in `wise`, dark. Follows the layout of a travel page in the Wise mobile app. Drawn on the web only. The end of the page is cut off in the picture and unverified.
+View in `wise`, dark. Follows the layout of a travel page in the Wise mobile app. The end of the page is cut off in the picture and unverified.
 
 1. Media Header, height `regular`, `titlePlace` `over`: `sample:2`, leading `back`, an Avatar, `xl`, with a picture, title "Heron Isle", subtitle "Three days on". The style puts the three in the middle, the subtitle over the title, and its `pageRadius` rounds the page over the foot of the picture.
 2. The page itself: a Select, `chip`, with an Avatar as its `leading`; a muted line with a `help` button and, `xs` below it, Text figure with the amount; a Grid of three Icon Buttons with labels, the middle one primary, the others with the look `wise.soft`; a Divider, look `strong`; two Feature Items and a Link. `xxl` stands before the Grid and after the Divider.
@@ -626,7 +626,7 @@ View in `wise`, dark. Follows the layout of a travel page in the Wise mobile app
 
 ### `refWiseAccount`: Boat fund
 
-View in `wise`, dark. Follows the layout of a page about one pot of money in the Wise mobile app. Drawn on the web only. What is under the dock is cut off in the picture and unverified.
+View in `wise`, dark. Follows the layout of a page about one pot of money in the Wise mobile app. What is under the dock is cut off in the picture and unverified.
 
 1. Top Bar with `back`, secondary with the look `accent`, and a primary compact Button with a trailing `plus`, on a `wash`.
 2. A pressable Surface, `raised`, with a label and `plusCircle`, tucked behind the page, which has round top corners, laid out by the screen.
@@ -636,7 +636,7 @@ View in `wise`, dark. Follows the layout of a page about one pot of money in the
 
 ### `refRedditFeed`: Discussion feed
 
-View in `reddit`, dark. Drawn on the web only. Follows the layout of the home feed of the Reddit mobile app. The bars, the byline, the first post and the actions follow a picture of the app; the posts of words, a link and a poll are our own and unverified.
+View in `reddit`, dark. Follows the layout of the home feed of the Reddit mobile app. The bars, the byline, the first post and the actions follow a picture of the app; the posts of words, a link and a poll are our own and unverified.
 
 Screen Scaffold with Top Bar (look `reddit.feed`: `fill` `surface`, `rule` `none`; leading `menu` with an accent dot, `search` with placeholder "Find a topic", no actions, `below`: Tabs, look `reddit.feed`: `rule` `none`, `itemHeight` `controlSm`, width `scroll`, "This morning" selected, "Nearby"); Tab Bar (Home `home` selected, Write `plus`, News `bell`, Me `user`).
 
@@ -646,7 +646,7 @@ What the posts hold: a gallery of two Images, ratio `tall`, with a Button primar
 
 ### `refRedditThread`: Post and replies
 
-View in `reddit`, dark. Drawn on the web only. Follows the layout of a post page in the Reddit mobile app, scrolled past the post itself. The bars, the paid post and the replies follow a picture of the app; the Tag, the voted count, the fourth level and "4 more replies" are unverified.
+View in `reddit`, dark. Follows the layout of a post page in the Reddit mobile app, scrolled past the post itself. The bars, the paid post and the replies follow a picture of the app; the Tag, the voted count, the fourth level and "4 more replies" are unverified.
 
 Screen Scaffold with Top Bar (look `small`, leading `close`, title "g/lamps", actions `search`, a glyph of the screen's own (two lines with a ring at one end),  `moreVertical` and Avatar small, picture `sample:5`), a Toolbar holding an empty Text Input, look `quiet`, placeholder "Say something kind", leading icon `plus`, and in `floating` a Floating Action Button small, icon only, `chevronDown` "Next reply". Parts are `sm` apart.
 
@@ -666,7 +666,7 @@ Screen Scaffold with Top Bar (leading `back`, `search`: tone `quiet`, with a val
 
 ### `refRedditProfile`: Your page
 
-View in `reddit`, dark. Drawn on the web only. Follows the layout of a person's own profile in the Reddit mobile app. The layout follows a picture of the app; the second post is our own.
+View in `reddit`, dark. Follows the layout of a person's own profile in the Reddit mobile app. The layout follows a picture of the app; the second post is our own.
 
 Screen Scaffold with Top Bar (Button tertiary compact "robin_oakes", trailing icon `chevronDown`, in the leading place, no title, actions `search`, `settings`, `moreVertical`) and the Tab Bar of `refRedditFeed` with Me selected. Parts are `sm` apart.
 
@@ -681,7 +681,7 @@ Screen Scaffold with Top Bar (Button tertiary compact "robin_oakes", trailing ic
 
 ### `refRedditActivity`: News
 
-View in `reddit`, dark. Drawn on the web only. Follows the layout of the page of notices in the Reddit mobile app. The layout follows a picture of the app.
+View in `reddit`, dark. Follows the layout of the page of notices in the Reddit mobile app. The layout follows a picture of the app.
 
 Screen Scaffold with Top Bar (leading `menu` with an accent dot, title "News", actions `moreVertical` "More", `mailOpen` "Mark all as read", `below`: Tabs, look `reddit.news` (`text` `bodyStrong`, `itemHeight` `controlSm`), width `scroll`, "Unread" selected, "Everything") and the Tab Bar of `refRedditFeed` with News selected. The parts stand against each other without a gap. A band is a Page Section.
 
@@ -814,7 +814,7 @@ Screen Scaffold without bars, placement `spread`.
 
 ### `refZalandoHome`: Shop feed
 
-View in `zalando`, light. Follows the layout of the first tab in the Zalando mobile app. Drawn on the web only. Parts 1 and 2 follow a picture of the page as it is; the two columns follow an older public picture, and their place here is unverified.
+View in `zalando`, light. Follows the layout of the first tab in the Zalando mobile app. Parts 1 and 2 follow a picture of the page as it is; the two columns follow an older public picture, and their place here is unverified.
 
 1. `sm` apart: a Split Row with Text title, a secondary `mini` Button `star` and a `bell` button; a muted overline with an `info` glyph; a Surface, `inverse`, with two lines of Text heading and, in the other mode, a row of Links that is cut off at its end. The app draws it in two shades of its orange.
 2. A maker with a tertiary Button, look `zalando.link`, a muted overline, an Image 25 to 12, a Carousel, `peek`, 105 wide, look `tight`, that ends at the page's edge, of Picture Overlays, mode `theme`, each an Image 5 to 7 with a compact heart Icon Button, look `onPicture`, at `topEnd`, and a Split Row with two Texts and a `more` button.
@@ -825,7 +825,7 @@ Screen Scaffold, look `tight`, `floatingEdge` `attached`, `startPlace` `side`; t
 
 ### `refZalandoFind`: Where to look
 
-View in `zalando`, light. Follows the layout of the second tab in the Zalando mobile app. Drawn on the web only.
+View in `zalando`, light. Follows the layout of the second tab in the Zalando mobile app.
 
 Screen Scaffold, look `tight`.
 
@@ -834,7 +834,7 @@ Screen Scaffold, look `tight`.
 
 ### `refZalandoList`: Kept things
 
-View in `zalando`, light. Follows the layout of a list under the third tab in the Zalando mobile app. Drawn on the web only.
+View in `zalando`, light. Follows the layout of a list under the third tab in the Zalando mobile app.
 
 1. Top Bar, look `ruled`, with `back` and a title.
 2. Chips, `single`, three, the first chosen.
@@ -846,7 +846,7 @@ Screen Scaffold, look `zalando.white`.
 
 ### `refZalandoBoards`: Kept and sorted
 
-View in `zalando`, light. Follows the layout of the third tab in the Zalando mobile app. Drawn on the web only. The end of the last part is cut off in the picture and unverified.
+View in `zalando`, light. Follows the layout of the third tab in the Zalando mobile app. The end of the last part is cut off in the picture and unverified.
 
 1. Split Row with Text title, a muted caption and a `chevronRight` button; under it one large Image and four small ones, laid out by the screen.
 2. Section Header; Grid of two with one bundle: a Surface, `sunken`, look `tight`, around one large Image and three small ones, laid out by the screen, with Text labelSmall and overline under it.
@@ -856,7 +856,7 @@ Screen Scaffold, look `roomy`; the page starts `md` higher than the scaffold put
 
 ### `refZalandoAccount`: What hangs here
 
-View in `zalando`, light. Follows the layout of the last tab in the Zalando mobile app. Drawn on the web only.
+View in `zalando`, light. Follows the layout of the last tab in the Zalando mobile app.
 
 1. Tonal Card, look `zalando.level`, `md` nearer to both edges than the page, with a line of Text and a Tag, look `plain`, Text heading, Text caption, and a `chevronRight` button. The app fills this card with a gradient of its orange.
 2. Text display.
