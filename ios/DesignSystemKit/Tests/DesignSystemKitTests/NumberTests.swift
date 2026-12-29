@@ -129,6 +129,19 @@ struct NumberTests {
         #expect(try height(DSRowValue("88,888,888.88")) >= row + line, "a line of its own, at the full size")
     }
 
+    /// The value goes under the title before a word of it breaks. Only one wider than the whole row does.
+    @Test func aWordOfAValueBreaksOnlyWhenTheRowCannotHoldIt() throws {
+        func height(_ value: String, _ width: CGFloat) throws -> Int {
+            try picture(DSListItem("Units", trailing: .value, trailingContent: { DSRowValue(value) }).environment(\.dsTextFit, 2).dynamicTypeSize(.accessibility1), width: width, theme: theme).height
+        }
+        let words = DSWords("Kilometres", theme.component("listItem").text("subtitleText")).environment(\.dsTextFit, 2)
+        let line = try picture(words, theme: theme), word = CGFloat(line.width), one = try height("Mi", 400)
+        #expect(try height("Kilometres", 400) == one)
+        let below = try height("Kilometres", word + 60)
+        #expect(below >= one + line.height && below < one + 2 * line.height)
+        #expect(try height("Kilometres", word) >= one + 2 * line.height)
+    }
+
     @Test func theLongestWordOfATextIsANumberWithItsUnit() {
         #expect("Paid 312.50 EUR now".dsWholeParts == ["Paid", "312.50\u{A0}EUR", "now"])
         #expect("Open 10:30–11:45".dsWholeParts.count == 2)

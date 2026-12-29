@@ -416,15 +416,40 @@ private struct DSRowButtonBody<Label: View>: View {
     }
 }
 
-/// The words of a `value` at the end of a List Item. A number in them does not break in the middle, which a `Text` of the screen's own cannot promise.
+/// The words of a `value` at the end of a List Item. A number in them does not break in the middle, and at large text neither does a
+/// word while the row could hold it, which a `Text` of the screen's own cannot promise.
 public struct DSRowValue: View {
     private let words: String
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsValueText) private var style
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     public init(_ words: String) { self.words = words }
 
-    public var body: some View { DSWords(words, style ?? theme.component("listItem").text("subtitleText")) }
+    public var body: some View {
+        let style = style ?? theme.component("listItem").text("subtitleText")
+        if dynamicTypeSize.dsShowsAllWords {
+            DSLeastWidth {
+                DSWords(words, style)
+                DSLongestWord(words, style).accessibilityHidden(true)
+            }
+        } else {
+            DSWords(words, style)
+        }
+    }
+}
+
+/// The first view as it is. Asked for its least size, it names the width of the second, so that the row knows when a word would break.
+private struct DSLeastWidth: Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
+        let size = subviews[0].sizeThatFits(proposal)
+        return proposal == .zero ? CGSize(width: subviews[1].sizeThatFits(.unspecified).width, height: size.height) : size
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
+        subviews[0].place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
+        subviews[1].place(at: bounds.origin, proposal: .unspecified)
+    }
 }
 
 private extension EnvironmentValues {
@@ -509,6 +534,8 @@ struct DSRowParts: Layout {
             let sizes = trailing.map { $0.sizeThatFits(ProposedViewSize(width: share, height: nil)) }
             // Less tall than on one line: a number in it had to get smaller, which it does only on a line of its own.
             if zip(trailing, sizes).contains(where: { $1.height < $0.sizeThatFits(.unspecified).height - 0.5 }) { return false }
+            // Narrower than its longest word: that word broke.
+            if zip(trailing, sizes).contains(where: { $1.width < $0.sizeThatFits(.zero).width - 0.5 }) { return false }
             let taken = sizes.map { $0.width + space.md }.reduce(0, +)
             return room - taken >= word - 0.01
         }
