@@ -542,19 +542,23 @@
     const words = el.querySelector(".ds-onPicture-words");
     if (!words) return;
     const home = words.parentElement, after = words.nextSibling;
-    let width, height;
+    let width, height, tall;
     const settle = () => {
-      if (frame.clientWidth === width && frame.clientHeight === height) return;
+      if (frame.clientWidth === width && frame.clientHeight === height && words.offsetHeight === tall) return;
       ({ clientWidth: width, clientHeight: height } = frame);
       home.insertBefore(words, after);
       el.removeAttribute("data-out");
       const on = words.parentElement, out = words.offsetHeight > height * WORDS_MOST || on.scrollHeight > on.clientHeight + 1; // Or when they and the corners do not fit together.
       if (out) frame.after(words);
       el.toggleAttribute("data-out", out);
+      tall = words.offsetHeight;
       turned(out);
     };
     settle();
-    new ResizeObserver(settle).observe(frame);
+    // The words get taller too, with the text size or a new title.
+    const watch = new ResizeObserver(settle);
+    watch.observe(frame);
+    watch.observe(words);
   };
   /** The Page Indicator on a pill, where no words give it a ground. */
   const dotsOnPicture = (ctx, props, mode) => onPicture(ctx, "ds-onPicture-pill", ctx.render("pageIndicator", props), mode);
