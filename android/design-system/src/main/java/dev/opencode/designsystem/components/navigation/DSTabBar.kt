@@ -362,7 +362,7 @@ private fun RowScope.TabBarItem(
                         washed || selected && style.option("selectedGlyph") == "solid",
                 )
                 item.badge?.let { CountOnGlyph(it, tone, glyph, overGlyph) }
-                if (item.dot && item.badge == null) DSBadge(Modifier.onGlyphCorner(glyph, inside = true), tone = tone)
+                if (item.dot && item.badge == null) DSBadge(Modifier.onGlyphCorner(glyph, inside = true, dot = true), tone = tone)
             }
             if (labelled) {
                 // As high at rest as when it is chosen, so that nothing moves.

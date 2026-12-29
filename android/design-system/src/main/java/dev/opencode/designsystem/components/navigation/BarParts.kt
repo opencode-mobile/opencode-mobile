@@ -358,20 +358,24 @@ internal fun circleFill(
         if (emphasis == DSIconButtonEmphasis.danger) shape.forDanger() else shape
     }
 
+/** Where a badge on a bar's glyph ends, as a part of the glyph's height from its top. */
+internal fun badgeFoot(dot: Boolean): Float = if (dot) 0.35f else 0.6f
+
 /**
  * Puts a badge over the upper end corner of the glyph of [glyphSize] in the middle of the parent Box: on the corner itself,
  * or further [inside], where a count and anything on a Tab Bar goes. It takes no space of its own.
- * It stands [down] from there. One that is [inside] stays within the room the parent has: a wide count moves in over its glyph.
+ * It stands [down] from there. A [dot] is much lower than a count, so it goes higher to be on the same corner. One that is [inside] stays within the room the parent has: a wide count moves in over its glyph.
  */
 @Composable
 internal fun Modifier.onGlyphCorner(
     glyphSize: Dp,
     inside: Boolean = false,
     down: Dp = 0.dp,
+    dot: Boolean = false,
 ): Modifier {
     val over = DSTheme.space.xs
     val start = if (inside) glyphSize / 4 else glyphSize / 2 - over
-    val bottom = if (inside) glyphSize / 10 else over - glyphSize / 2
+    val bottom = if (inside) glyphSize * (badgeFoot(dot) - 0.5f) else over - glyphSize / 2
     return layout { measurable, constraints ->
         val badge = measurable.measure(Constraints())
         val most = if (inside && constraints.hasBoundedWidth) constraints.maxWidth / 2 + over.roundToPx() - badge.width else Int.MAX_VALUE

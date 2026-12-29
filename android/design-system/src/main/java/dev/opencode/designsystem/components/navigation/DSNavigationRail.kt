@@ -367,7 +367,9 @@ private fun NarrowItem(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(space.xxs, Alignment.CenterVertically),
     ) {
-        GlyphAndBadge(room = space.sm, { DSGlyphMark(item.glyph, glyph, solid = solid) }) { RailBadge(item, tone, Modifier) }
+        GlyphAndBadge(room = space.sm, dot = item.badge == null, {
+            DSGlyphMark(item.glyph, glyph, solid = solid)
+        }) { RailBadge(item, tone, Modifier) }
         DSLabel(item.label, DSTheme.type.labelSmall, maxLines = 2, align = TextAlign.Center)
     }
 }
@@ -379,6 +381,7 @@ private fun NarrowItem(
 @Composable
 private fun GlyphAndBadge(
     room: Dp,
+    dot: Boolean,
     glyph: @Composable () -> Unit,
     badge: @Composable () -> Unit,
 ) {
@@ -387,7 +390,7 @@ private fun GlyphAndBadge(
         val mark = glyphs.first().measure(Constraints())
         val count = badges.firstOrNull()?.measure(Constraints())
         val width = constraints.constrainWidth(maxOf(constraints.maxWidth.takeIf { constraints.hasBoundedWidth } ?: 0, mark.width))
-        val place = count?.let { railBadgePlace(mark.width, it.width, it.height, width, room.roundToPx(), gap.roundToPx()) }
+        val place = count?.let { railBadgePlace(mark.width, it.width, it.height, width, room.roundToPx(), gap.roundToPx(), dot) }
         val down = place?.down ?: 0
         layout(width, mark.height + down) {
             mark.placeRelative((width - mark.width) / 2, down)
@@ -411,8 +414,9 @@ internal fun railBadgePlace(
     across: Int,
     room: Int,
     gap: Int,
+    dot: Boolean = false,
 ): RailBadgePlace {
-    val top = (glyph * BADGE_FOOT).roundToInt() - height
+    val top = (glyph * badgeFoot(dot)).roundToInt() - height
     val large = height > glyph * MUCH_LARGER
     val start = if (large) glyph + gap else (glyph * BADGE_START).roundToInt()
     return RailBadgePlace((-top - room).coerceAtLeast(0), minOf(start, (across + glyph) / 2 - width), top)
@@ -446,6 +450,5 @@ private fun Modifier.edgeBar(color: Color): Modifier {
 private const val BAR_PART = 0.6f
 
 // The foot and the start of a badge on a glyph, in parts of the glyph, and how much taller than it a badge is too large to lie on it.
-private const val BADGE_FOOT = 0.6f
 private const val BADGE_START = 0.75f
 private const val MUCH_LARGER = 1.5f

@@ -59,6 +59,12 @@ class FocusInViewTest {
     }
 
     @Test
+    fun `a dot stands higher than a count, on the glyph's corner`() {
+        assertEquals(RailBadgePlace(down = 0, start = 15, top = -1), railBadgePlace(20, 8, 8, 100, 8, 2, dot = true))
+        assertEquals(4, railBadgePlace(20, 8, 8, 100, 8, 2).top)
+    }
+
+    @Test
     fun `a badge much larger than the glyph stands past its end, inside the item`() {
         assertEquals(RailBadgePlace(down = 14, start = 22, top = -22), railBadgePlace(20, 34, 34, 200, 8, 2))
         assertEquals(20, railBadgePlace(20, 40, 34, 100, 8, 2).start)

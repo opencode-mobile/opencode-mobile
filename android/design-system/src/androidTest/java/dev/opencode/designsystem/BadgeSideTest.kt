@@ -32,6 +32,22 @@ class BadgeSideTest {
     private val style = DSLibrary.load(InstrumentationRegistry.getInstrumentation().targetContext).style("opencode")
 
     @Test
+    fun aDotStandsOnTheCornerOfItsGlyph() {
+        rule.setContent {
+            DSTheme(style) {
+                Box(Modifier.size(80.dp).testTag("item"), Alignment.Center) {
+                    Box(Modifier.onGlyphCorner(20.dp, inside = true, dot = true)) { Box(Modifier.size(8.dp).testTag("badge")) }
+                }
+            }
+        }
+        val item = rule.onNodeWithTag("item").getUnclippedBoundsInRoot()
+        val badge = rule.onNodeWithTag("badge").getUnclippedBoundsInRoot()
+        // The glyph is from 30 to 50, and the dot ends 7 under its top.
+        assertEquals(37f, (badge.bottom - item.top).value, 0.6f)
+        assertEquals(45f, (badge.left - item.left).value, 0.6f)
+    }
+
+    @Test
     fun aBadgeOnAGlyphChangesSides() {
         var direction by mutableStateOf(LayoutDirection.Ltr)
         rule.setContent {
