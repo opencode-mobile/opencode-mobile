@@ -50,7 +50,7 @@ public struct DSFloatingActionButton: View {
         let isSmall = size == .small
         let fills = width == .fill
         // One that fills its place is as tall as a Button there.
-        let side = isSmall ? theme.size.controlMd : theme.size.controlLg + (fills ? 0 : space.sm)
+        let side = isSmall ? theme.size.controlMd : fills ? theme.size.controlLg : style.between("size") ?? theme.size.controlLg + space.sm
         let fill = fill(style)
         Button(action: action) {
             HStack(spacing: space.sm) {

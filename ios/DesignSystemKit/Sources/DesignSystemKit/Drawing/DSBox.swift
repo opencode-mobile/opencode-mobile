@@ -15,6 +15,8 @@ public struct DSBox: Sendable {
     public var squareEdges: Edge.Set = []
     /// Corners that differ, such as those of a bubble in a group. They take the place of `radius`.
     var corners: RectangleCornerRadii?
+    /// Its line is dashed.
+    var isDashed = false
     /// False for a box that floats over a page and lets a tap through to it.
     public let takesTaps: Bool
     /// Drawn as the system's glass. The room for the line stays, so nothing moves.
@@ -138,7 +140,7 @@ struct DSBoxModifier: ViewModifier {
             .clipShape(DSOptionalClip(shape: box.clipsContent ? shape : nil))
             .overlay {
                 if let border = box.fill.border {
-                    shape.strokeBorder(border, lineWidth: box.fill.borderWidth)
+                    shape.strokeBorder(border, style: StrokeStyle(lineWidth: box.fill.borderWidth, dash: box.isDashed ? [box.fill.borderWidth * 4, box.fill.borderWidth * 3] : []))
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
                 }

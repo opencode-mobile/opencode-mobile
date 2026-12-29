@@ -81,7 +81,7 @@ struct CatalogCoverageTests {
         "meter.kind": values(DSMeter.Kind.self), "meter.tone": values(DSMeter.Tone.self),
         "mediaTile.shape": values(DSMediaTile.Shape.self), "mediaTile.align": values(DSMediaTile.Align.self),
         "mediaTile.badgePlace": values(DSMediaTile.BadgePlace.self),
-        "carousel.kind": values(DSCarouselKind.self),
+        "carousel.kind": values(DSCarouselKind.self), "carousel.heights": values(DSCarouselHeights.self),
         "codeSnippet.kind": values(DSCodeSnippet.Kind.self),
         "chatMessage.kind": values(DSChatMessageKind.self), "chatMessage.group": values(DSChatMessageGroup.self),
         "chatThread.start": values(DSChatThreadStart.self), "clampedContent.height": values(DSClampedContentHeight.self),

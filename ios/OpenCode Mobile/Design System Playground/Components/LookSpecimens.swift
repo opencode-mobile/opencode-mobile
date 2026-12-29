@@ -102,6 +102,8 @@ enum LookSamples {
                 DSListItem("Lighthouse", trailing: .chevron, action: {})
             }
         },
+        "card": LookSample(isWide: true) { name, _ in DSCard("Cabin by the lake", body: "Sleeps four, with a stove and a small boat.", look: name.map(DSCardLook.own)) },
+        "carousel": LookSample(isWide: true) { name, _ in WeatherCarousel(look: name.map(DSCarouselLook.own)) },
         "tag": LookSample { name, _ in
             HStack(spacing: 16) {
                 DSTag("Draft", look: name.map(DSTagLook.own))

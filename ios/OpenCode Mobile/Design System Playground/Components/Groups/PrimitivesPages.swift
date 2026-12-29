@@ -7,7 +7,10 @@ enum PrimitivesPages {
     static let pages: [String: SpecimenPage] = [
         "text": SpecimenPage { DSText("The quick brown fox", role: $0.variant("role"), tone: $0.variant("tone")) },
         "icon": icon,
-        "surface": SpecimenPage { props in
+        "surface": SpecimenPage(settings: [
+            ExtraBlock("surface", setting: "fill", ["surface", "bg", "subtle"]) { DSSurface { DSText("Content") } },
+            ExtraBlock("surface", setting: "outset", ["none", "sm", "lg"], isWide: true) { DSSurface { DSText("Content").frame(maxWidth: .infinity, alignment: .leading) } },
+        ]) { props in
             DSSurface(level: props.variant("level"), corner: props.variant("corner"), action: props.state == "pressed" ? {} : nil) {
                 DSText("Content")
             }

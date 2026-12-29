@@ -15,6 +15,10 @@ enum DataPages {
             ExtraBlock("pressable", ExtraItem("try it", isWide: true) {
                 DSCard(cabin.title, body: "Press anywhere on this card.", emphasis: .raised, action: {})
             }),
+        ], settings: [
+            ExtraBlock("card", setting: "fill", ["surface", "bg", "subtle"], isWide: true) { DSCard(cabin.title, body: cabin.body) },
+            ExtraBlock("card", setting: "line", ["solid", "dashed"], isWide: true) { DSCard(cabin.title, body: cabin.body) },
+            ExtraBlock("card", setting: "outset", ["none", "sm", "lg"], isWide: true) { DSCard(cabin.title, body: cabin.body) },
         ]) { props in
             DSCard(
                 cabin.title, body: cabin.body, emphasis: props.variant("emphasis"), media: props.variant("media"),
@@ -62,6 +66,7 @@ enum DataPages {
                 ExtraItem("120 units", isWide: true) { CarouselSample(kind: .peek, itemWidth: .units(120)) },
                 ExtraItem("88%", isWide: true) { CarouselSample(kind: .peek, itemWidth: .share(0.88)) }
             ),
+            ExtraBlock("heights: equal, itemHeight 140", ExtraItem(isWide: true) { WeatherCarousel() }),
             ExtraBlock("dots on the picture", ExtraItem("paged, over", isWide: true) { CarouselSample(kind: .paged, itemWidth: .share(1), indicator: .over, hasWords: false) }),
         ]) { CarouselSample(kind: $0.variant("kind"), itemWidth: .units(160), indicator: $0.variant("indicator"), hasWords: $0["indicator"] != "over") },
         "pageIndicator": SpecimenPage(extra: [ExtraBlock("position", position(1), position(3), position(5))]) { _ in dots(2) },
@@ -82,7 +87,7 @@ enum DataPages {
     private static func tile(
         _ title: String? = "Hill walks", _ caption: String? = "Six easy routes", source: DSImageSource = .sample(.one),
         shape: DSMediaTile.Shape = .square, align: DSMediaTile.Align = .start, label: String? = nil,
-        badge: (any DSPartBadge)? = nil, place: DSBadgePlace = .top
+        badge: (any DSPartBadge)? = nil, place: DSMediaTile.BadgePlace = .top
     ) -> some View {
         DSMediaTile(source, title: title, caption: caption, shape: shape, align: align, accessibilityLabel: label, badge: badge, badgePlace: place) {}.specimenWidth(rows: 2.5)
     }
@@ -94,7 +99,7 @@ enum DataPages {
             ExtraItem("caption") { tile(nil, "Quiet routes for a rainy week, chosen for you") },
             ExtraItem("none") { tile(nil, nil, label: "Hills under a low sun") }
         ),
-        ExtraBlock("badge", marked(.square, .top), marked(.square, .bottom), marked(.wide, .top), marked(.circle, .top), marked(.circle, .bottom)),
+        ExtraBlock("badge", marked(.square, .top), marked(.square, .bottom), marked(.square, .topStart), marked(.wide, .top), marked(.wide, .topStart), marked(.circle, .top), marked(.circle, .bottom), marked(.circle, .topStart)),
         ExtraBlock("long words", ExtraItem {
             tile(
                 "Every walk that ends at a harbour with a late ferry home", "From places you follow, plus a few picks for you and your friends",
@@ -104,11 +109,12 @@ enum DataPages {
         ExtraBlock("circle, center", ExtraItem { tile("Robin", "Guide", source: .sample(.four), shape: .circle, align: .center) }),
         ExtraBlock("picture failed", ExtraItem { tile("Lost photo", nil, source: .failed) }),
     ], settings: [
+        ExtraBlock("mediaTile", setting: "pictureHeight", ["auto", "controlMd", "controlLg"]) { tile(shape: .wide) },
         ExtraBlock("mediaTile", setting: "pictureRadius", ["none", "sm", "lg"]) { tile() },
         ExtraBlock("mediaTile", setting: "titleLines", ["one", "two"]) { tile("Every walk that ends at a harbour") },
-    ]) { tile(shape: $0.variant("shape"), align: $0.variant("align"), badge: $0["badgePlace"] == "bottom" ? DSBadge(accessibilityLabel: "New") : nil, place: $0.variant("badgePlace")) }
+    ]) { tile(shape: $0.variant("shape"), align: $0.variant("align"), badge: $0["badgePlace"] != "top" ? DSBadge(accessibilityLabel: "New") : nil, place: $0.variant("badgePlace")) }
 
-    private static func marked(_ shape: DSMediaTile.Shape, _ place: DSBadgePlace) -> ExtraItem {
+    private static func marked(_ shape: DSMediaTile.Shape, _ place: DSMediaTile.BadgePlace) -> ExtraItem {
         ExtraItem("\(shape.rawValue), \(place.rawValue)", isWide: true) {
             DSFlowLayout {
                 ForEach(SampleBadges.all.indices, id: \.self) { DSMediaTile(.sample(.one), title: "Hill walks", shape: shape, badge: SampleBadges.all[$0], badgePlace: place) {}.frame(width: 110) }
@@ -153,6 +159,17 @@ enum DataPages {
 
     private static func snippet(_ code: String, _ kind: DSCodeSnippet.Kind, tones: [DSCodeSnippet.LineTone?] = [], isCopied: Bool = false) -> DSCodeSnippet {
         DSCodeSnippet(code, kind: kind, tones: tones, copyLabel: "Copy", copiedLabel: "Copied", isCopied: isCopied)
+    }
+}
+
+struct WeatherCarousel: View {
+    var look: DSCarouselLook?
+
+    var body: some View {
+        let days = [("Rain", "From noon"), ("Wind", "Light in the morning, strong by the time the last boat leaves"), ("Tide", "High at six")]
+        DSCarousel(kind: .peek, itemWidth: .units(160), heights: .equal, itemHeight: 140, look: look, count: days.count, accessibilityLabel: "Weather") {
+            DSCard(days[$0].0, body: days[$0].1, emphasis: .tonal)
+        }
     }
 }
 

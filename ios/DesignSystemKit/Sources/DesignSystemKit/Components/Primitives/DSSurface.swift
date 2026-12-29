@@ -12,6 +12,7 @@ public struct DSSurface<Content: View>: View {
     private let action: (() -> Void)?
     private let content: Content
     @Environment(\.dsTheme) private var theme
+    @Environment(\.dsCarouselItem) private var carouselItem
 
     public init(level: Level = .base, corner: Corner = .style, look: DSSurfaceLook? = nil, action: (() -> Void)? = nil, @ViewBuilder content: () -> Content) {
         self.level = level
@@ -22,11 +23,19 @@ public struct DSSurface<Content: View>: View {
     }
 
     public var body: some View {
-        if let action {
-            Button(action: action) { padded }.buttonStyle(.dsPressable(box))
-        } else {
-            padded.dsBox(box)
+        Group {
+            if let action {
+                Button(action: action) { filling }.buttonStyle(.dsPressable(box))
+            } else {
+                filling.dsBox(box)
+            }
         }
+        .modifier(DSOutset(distance: theme.component("surface", look: look).space("outset")))
+    }
+
+    @ViewBuilder private var filling: some View {
+        let part = padded.environment(\.dsCarouselItem, carouselItem.map { _ in .own })
+        if carouselItem == .equal { part.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading) } else { part }
     }
 
     /// Without content it is as large as its place, and has no padding.
@@ -37,7 +46,7 @@ public struct DSSurface<Content: View>: View {
     private var box: DSBox {
         let style = theme.component("surface", look: look)
         let fill: DSFill = switch level {
-        case .base: .surface
+        case .base: style.fill("fill")
         case .raised: .raised
         case .sunken: .sunken
         case .inverse: .inverse

@@ -88,7 +88,7 @@ public struct DSMediaHeader<Picture: View>: View {
                 runsOut: runsOut, tint: ground,
                 hasWords: titlePlace == .over && hasWords
             ) {
-                DSMediaFrame(height: height, window: room?.window.height ?? 0, isWide: hasSide || (room?.window.width ?? 0) >= 600) {
+                DSMediaFrame(height: height, tallest: style.between("height") ?? DSMediaFrame.usualTallest, window: room?.window.height ?? 0, isWide: hasSide || (room?.window.width ?? 0) >= 600) {
                     Color.clear.overlay { picture.environment(\.dsIsCardMedia, true).environment(\.dsFillsFrame, true) }
                 }
                 .clipped()
@@ -140,7 +140,11 @@ public struct DSMediaHeader<Picture: View>: View {
 
 /// How tall a Media Header is on a page this wide.
 struct DSMediaFrame: Layout {
+    static let usualTallest: CGFloat = 400
+
     let height: DSMediaHeaderHeight
+    /// Of `regular`.
+    var tallest = usualTallest
     /// The height of the window, or 0 when it is not known.
     let window: CGFloat
     let isWide: Bool
@@ -148,7 +152,7 @@ struct DSMediaFrame: Layout {
     func length(_ width: CGFloat) -> CGFloat {
         let own: CGFloat = if isWide { 320 } else {
             switch height {
-            case .regular: min(width, 400)
+            case .regular: min(width, tallest)
             case .short: width * 0.56
             case .tall: width * 1.25
             }

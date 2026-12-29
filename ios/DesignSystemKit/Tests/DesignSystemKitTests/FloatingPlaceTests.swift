@@ -145,4 +145,27 @@ struct FloatingPlaceTests {
             #expect(frames.contains { $0.maxX >= 300 && (hasButton || $0.minX <= 0) }, "\(frames)")
         }
     }
+
+    /// What scrolls in a Button Group has the room up to the text edge at the sides that it runs out to, and only there.
+    @Test func aButtonGroupKeepsTheTextEdge() async throws {
+        let group = DSButtonGroup(["Share the list", "Print the list", "Copy the list", "Send it later"].map { DSButtonGroupItem($0, emphasis: .secondary) {} }, layout: .scroll, accessibilityLabel: "List")
+        func scrolled(_ before: Bool, _ after: Bool) async throws -> CGFloat {
+            let square = Color.blue.frame(width: 40, height: 20)
+            let page = DSScreenScaffold { Color.clear } floatingBar: { if before { square }; group; if after { square } }
+            let host = NSHostingView(rootView: page.frame(width: 300, height: 400).drawnStill(in: theme))
+            let window = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 300, height: 400), styleMask: [], backing: .buffered, defer: false)
+            window.contentView = host
+            func widths(_ view: NSView) -> [CGFloat] { ((view as? NSScrollView).flatMap(\.documentView).map { [$0.frame.width] } ?? []) + view.subviews.flatMap(widths) }
+            var last: CGFloat = 0, still = 0
+            for _ in 0 ..< 200 where still < 20 {
+                host.layoutSubtreeIfNeeded()
+                try await Task.sleep(for: .milliseconds(5))
+                let now = widths(host).max() ?? 0
+                (still, last) = (now == last && now > 300 ? still + 1 : 0, now)
+            }
+            return last
+        }
+        let none = try await scrolled(true, true), start = try await scrolled(false, true), end = try await scrolled(true, false), both = try await scrolled(false, false)
+        #expect(none > 300 && start == none + padX && end == none + padX && both == none + 2 * padX, "\(none) \(start) \(end) \(both)")
+    }
 }

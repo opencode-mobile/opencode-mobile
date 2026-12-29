@@ -167,6 +167,30 @@ struct TintAndDockTests {
         #expect(DSDockRow.share(natural: [20, 60], room: 208, gap: 8, fills: false) == 60 && DSDockRow.share(natural: [20, 60], room: 208, gap: 8, fills: true) == 100)
     }
 
+    /// README: a label breaks between words only and takes two lines at most. When one does not fit so, none is drawn.
+    @Test func aDockShowsAllOfItsLabelsOrNone() throws {
+        func draw(_ labels: [String], _ width: CGFloat?, fit: CGFloat = 1, _ setting: String = "fill") throws -> CGImage {
+            let dock = DSFloatingDock(labels.map { DSBarAction(.list, label: $0) {} })
+            return try picture(dock.environment(\.dsTextFit, fit), width: width, theme: docked(["labels": "below", "width": setting]))
+        }
+        /// Whether words are drawn: without them docks with other words look the same.
+        func hasWords(_ labels: [String], _ width: CGFloat?, fit: CGFloat = 1, _ setting: String = "fill") throws -> Bool {
+            try differ(draw(labels, width, fit: fit, setting), draw(labels.map { String($0.reversed()) }, width, fit: fit, setting))
+        }
+        let one = ["List", "Notifications", "Add"], two = ["List", "Saved places", "Add"], three = ["List", "All of the saved places near here", "Add"]
+        let line = try draw(["List", "Search", "Add"], 390).height
+        #expect(try hasWords(one, 390) && !hasWords(one, 200), "a word does not break inside")
+        #expect(try hasWords(two, 200) && draw(two, 200).height > line, "two lines")
+        #expect(try hasWords(two, 390) && draw(two, 390).height == line, "where there is room, one")
+        #expect(try !hasWords(three, 260), "nor does it take a third line")
+        #expect(try CGFloat(draw(one, 200).height) == theme.size.touch + 2 * theme.space.xs, "the glyphs keep their targets")
+        // Larger text takes the labels away, and more room brings them back.
+        #expect(try !hasWords(two, 200, fit: 2) && hasWords(two, 390, fit: 2))
+        // One that hugs has them on one line while there is room for that.
+        #expect(try hasWords(two, nil, "hug") && draw(two, nil, "hug").height == line && !hasWords(one, 180, "hug"))
+        #expect("Saved places".dsWaysOnTwoLines == [["Saved places"], ["Saved", "places"]])
+    }
+
     @Test func aPrimaryDockSwapsItsPrimaryAction() throws {
         let theme = painted([.primary: .blue, .onPrimary: .red]).overriding("floatingDock", ["fill": "primary", "material": "solid", "elevation": "none", "stroke": "none", "radius": "none"])
         let plain = DSFloatingDock([DSBarAction(.list, label: "List") {}]), primary = DSFloatingDock([DSBarAction(.list, label: "List", emphasis: .primary) {}])

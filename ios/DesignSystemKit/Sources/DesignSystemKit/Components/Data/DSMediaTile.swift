@@ -3,8 +3,10 @@ import SwiftUI
 /// A picture over its title, pressed as one. It takes its parent's width, such as a Carousel item or a Grid cell.
 public struct DSMediaTile: View {
     public enum Shape: String, CaseIterable, Sendable { case square, wide, circle }
-    public typealias BadgePlace = DSBadgePlace
+    /// The corner of the picture that the badge stands on. At `topStart` it stands out over both edges.
+    public enum BadgePlace: String, CaseIterable, Sendable { case top, bottom, topStart }
     public enum Align: String, CaseIterable, Sendable { case start, center }
+    private enum PictureHeight: String, CaseIterable { case auto, controlMd, controlLg }
     private enum TitleLines: String, CaseIterable { case one, two }
 
     private let source: DSImageSource
@@ -51,7 +53,10 @@ public struct DSMediaTile: View {
         }
         .buttonStyle(DSMediaTileStyle(
             picture: picture(style), corner: corner(style), gap: title == nil && caption == nil ? nil : style.space("gap"),
-            badge: badge, spot: DSBadgeSpot(kind: shape == .circle ? .edge(radius: corner(style)) : .inside(theme.space.xs), place: badgePlace)
+            badge: badge, spot: DSBadgeSpot(
+                kind: shape == .circle ? .edge(radius: corner(style)) : .inside(badgePlace == .topStart ? -theme.space.xs : theme.space.xs),
+                place: badgePlace == .bottom ? .bottom : .top, isAtStart: badgePlace == .topStart
+            )
         ))
         .accessibilityLabel(((label.map { [$0] } ?? [title, caption]) + [badge?.spokenBadge]).compactMap(\.self).joined(separator: ", "))
     }
@@ -64,7 +69,14 @@ public struct DSMediaTile: View {
     }
 
     private func picture(_ style: DSComponentStyle) -> DSImage {
-        var picture = DSImage(source, ratio: shape == .wide ? .wide : .square)
+        let height: CGFloat? = switch style.option("pictureHeight", as: PictureHeight.self) {
+        case _ where shape != .wide: nil
+        case .auto: nil
+        case .controlMd: theme.size.controlMd
+        case .controlLg: theme.size.controlLg
+        }
+        var picture = DSImage(source, fit: height == nil ? .cover : .contain, ratio: shape == .wide ? .wide : .square)
+        picture.height = height
         picture.corners = corner(style)
         return picture
     }

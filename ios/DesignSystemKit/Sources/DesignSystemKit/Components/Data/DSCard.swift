@@ -2,6 +2,7 @@ import SwiftUI
 
 public enum DSCardEmphasis: String, CaseIterable, Sendable { case plain, raised, tonal }
 public enum DSCardMedia: String, CaseIterable, Sendable { case none, top }
+private enum DSCardLine: String, CaseIterable { case solid, dashed }
 
 /// A block of related content. With an action the whole card is one button, and buttons in `actions`
 /// stay buttons of their own; everything else in such a card is for display only.
@@ -12,6 +13,7 @@ public struct DSCard<Media: View, Content: View, Actions: View>: View {
     private let text: String?
     private let emphasis: DSCardEmphasis
     private let media: DSCardMedia
+    private let look: DSCardLook?
     private let action: (() -> Void)?
     private let mediaContent: Media
     private let content: Content
@@ -20,6 +22,7 @@ public struct DSCard<Media: View, Content: View, Actions: View>: View {
     @State private var isFocused = false
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsPreviewState) private var previewState
+    @Environment(\.dsCarouselItem) private var carouselItem
 
     /// `mediaContent` shows when `media` is `top`; without it a placeholder does. `content` sits between
     /// the body and the actions. The actions share a row, or stack where the row does not fit.
@@ -28,6 +31,7 @@ public struct DSCard<Media: View, Content: View, Actions: View>: View {
         body: String? = nil,
         emphasis: DSCardEmphasis = .plain,
         media: DSCardMedia = .none,
+        look: DSCardLook? = nil,
         action: (() -> Void)? = nil,
         @ViewBuilder mediaContent: () -> Media = { EmptyView() },
         @ViewBuilder content: () -> Content = { EmptyView() },
@@ -37,6 +41,7 @@ public struct DSCard<Media: View, Content: View, Actions: View>: View {
         text = body
         self.emphasis = emphasis
         self.media = media
+        self.look = look
         self.action = action
         self.mediaContent = mediaContent()
         self.content = content()
@@ -44,7 +49,7 @@ public struct DSCard<Media: View, Content: View, Actions: View>: View {
     }
 
     public var body: some View {
-        let style = theme.component("card")
+        let style = theme.component("card", look: look)
         let box = box(style)
         VStack(alignment: .leading, spacing: 0) {
             if media == .top { mediaArea(line: style.stroke("stroke")).allowsHitTesting(action == nil) }
@@ -62,7 +67,8 @@ public struct DSCard<Media: View, Content: View, Actions: View>: View {
             }
             .padding(style.space("pad"))
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .environment(\.dsCarouselItem, carouselItem.map { _ in .own })
+        .frame(maxWidth: .infinity, maxHeight: carouselItem == .equal ? .infinity : nil, alignment: .topLeading)
         .background { if let action { hitArea(action) } }
         .environment(\.dsCardGround, box.fill.background)
         .modifier(DSBoxModifier(box: box, isPressed: isPressed || previewState == .pressed))
@@ -70,20 +76,23 @@ public struct DSCard<Media: View, Content: View, Actions: View>: View {
         .dsDimsWhenDisabled()
         .animation(theme.motion.animation(.quick), value: isPressed)
         .accessibilityElement(children: .contain)
+        .modifier(DSOutset(distance: style.space("outset")))
     }
 
     private func box(_ style: DSComponentStyle) -> DSBox {
         let fill: DSFill = switch emphasis {
-        case .plain: .surface
+        case .plain: style.fill("fill")
         case .raised: .raised
         case .tonal: .tonal
         }
-        return DSBox(
+        var box = DSBox(
             theme.grounds.fill(fill, stroke: style.stroke("stroke")),
             radius: style.radius("radius"),
             elevation: emphasis == .raised ? style.elevation("elevation") : .none,
             clipsContent: true
         )
+        box.isDashed = style.option("line", as: DSCardLine.self) == .dashed
+        return box
     }
 
     /// Behind the content, so a button in `actions` is touched first.

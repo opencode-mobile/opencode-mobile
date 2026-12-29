@@ -30,11 +30,13 @@ public struct DSFloatingDock: View {
         let isBelow = style.option("labels", as: Labels.self) == .below, fills = style.option("width", as: Width.self) == .fill
         Group {
             if isBelow {
-                DSDockRow(gap: theme.space.sm, fills: fills) {
-                    ForEach(actions.indices, id: \.self) { DSDockLabelledButton(action: actions[$0], dock: fill, radius: radius) }
+                // All of the labels, or none when one of them would break inside a word or take a third line.
+                DSOfAllWidth {
+                    ViewThatFits(in: .horizontal) {
+                        row(fill, radius, fills: fills, hasLabels: true)
+                        row(fill, radius, fills: fills, hasLabels: false)
+                    }
                 }
-                // The actions share one width, so their labels stop growing before nothing of them is left.
-                .dynamicTypeSize(...DynamicTypeSize.accessibility1)
             } else {
                 HStack(spacing: theme.space.sm) {
                     ForEach(actions.indices, id: \.self) { DSDockButton(action: actions[$0], dock: fill, on: word, fills: fills) }
@@ -52,31 +54,66 @@ public struct DSFloatingDock: View {
     }
 }
 
+private extension DSFloatingDock {
+    func row(_ fill: DSFillStyle, _ radius: CGFloat, fills: Bool, hasLabels: Bool) -> some View {
+        DSDockRow(gap: theme.space.sm, fills: fills, least: hasLabels ? 0 : theme.size.touch) {
+            ForEach(actions.indices, id: \.self) { DSDockLabelledButton(action: actions[$0], dock: fill, radius: radius, hasLabel: hasLabels) }
+            if hasLabels {
+                DSTwoLineRoom(labels: actions.map(\.label), style: theme.type.labelSmall)
+                    .padding(.horizontal, theme.space.xs).layoutValue(key: DSDockRow.IsRoom.self, value: true)
+            }
+        }
+    }
+}
+
+/// Where the room is not known, as when it is asked how wide it would like to be, there is enough of it.
+private struct DSOfAllWidth: Layout {
+    private func wide(_ proposal: ProposedViewSize) -> ProposedViewSize { ProposedViewSize(width: proposal.width ?? .infinity, height: proposal.height) }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
+        subviews.first?.sizeThatFits(wide(proposal)) ?? .zero
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
+        subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
+    }
+}
+
 /// The actions of a dock with labels, all as wide as the widest, or as its room lets them.
 struct DSDockRow: Layout {
     let gap: CGFloat
     let fills: Bool
+    /// The least width of an action.
+    var least: CGFloat = 0
+
+    /// Marks what is as wide as an action has to be for its label. Without a width the row asks for that, so that it fits
+    /// where all of its labels do.
+    struct IsRoom: LayoutValueKey { static let defaultValue = false }
 
     static func share(natural: [CGFloat], room: CGFloat?, gap: CGFloat, fills: Bool) -> CGFloat {
         let widest = natural.max() ?? 0
-        guard let room, !natural.isEmpty else { return widest }
+        guard let room, room.isFinite, !natural.isEmpty else { return widest }
         let share = max(0, room - gap * CGFloat(natural.count - 1)) / CGFloat(natural.count)
         return fills ? share : min(widest, share)
     }
 
+    private func actions(_ subviews: Subviews) -> [LayoutSubview] { subviews.filter { !$0[IsRoom.self] } }
+
     private func share(_ subviews: Subviews, _ width: CGFloat?) -> CGFloat {
-        Self.share(natural: subviews.map { $0.sizeThatFits(.unspecified).width.rounded(.up) }, room: width, gap: gap, fills: fills)
+        if width == nil, let room = subviews.first(where: { $0[IsRoom.self] }) { return room.sizeThatFits(.unspecified).width.rounded(.up) }
+        return Self.share(natural: actions(subviews).map { max(least, $0.sizeThatFits(.unspecified).width.rounded(.up)) }, room: width, gap: gap, fills: fills)
     }
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
-        let share = share(subviews, proposal.width)
+        let share = share(subviews, proposal.width), subviews = actions(subviews)
         let height = subviews.map { $0.sizeThatFits(ProposedViewSize(width: share, height: nil)).height }.max() ?? 0
         return CGSize(width: share * CGFloat(subviews.count) + gap * CGFloat(max(0, subviews.count - 1)), height: height)
     }
 
     func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
         let share = share(subviews, bounds.width)
-        for (index, subview) in subviews.enumerated() {
+        for room in subviews where room[IsRoom.self] { room.place(at: bounds.origin, proposal: .unspecified) }
+        for (index, subview) in actions(subviews).enumerated() {
             subview.place(at: CGPoint(x: bounds.minX + CGFloat(index) * (share + gap), y: bounds.minY), proposal: ProposedViewSize(width: share, height: bounds.height))
         }
     }
@@ -87,13 +124,14 @@ private struct DSDockLabelledButton: View {
     let action: DSBarAction
     let dock: DSFillStyle
     let radius: CGFloat
+    let hasLabel: Bool
     @Environment(\.dsTheme) private var theme
 
     var body: some View {
         Button(action: action.action) {
             VStack(spacing: theme.space.xxs) {
                 DSIcon(action.glyph)
-                Text(action.label).dsTextStyle(theme.type.labelSmall).multilineTextAlignment(.center)
+                if hasLabel { Text(action.label).dsTextStyle(theme.type.labelSmall).multilineTextAlignment(.center) }
             }
             .padding(.horizontal, theme.space.xs)
             .frame(maxWidth: .infinity, minHeight: theme.size.touch, maxHeight: .infinity)

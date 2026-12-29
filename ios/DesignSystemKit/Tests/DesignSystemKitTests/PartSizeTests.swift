@@ -138,7 +138,8 @@ struct PartSizeTests {
                 try check { DSIconButton(.bell, accessibilityLabel: "", badge: $0, badgePlace: place) {} }
                 try check { DSIconButton(.bell, accessibilityLabel: "", emphasis: .tertiary, size: .compact, badge: $0, badgePlace: place) {} }
                 try check { DSIconButton(.bell, accessibilityLabel: "", label: .below, badge: $0, badgePlace: place) {} }
-                try check { badge in DSMediaTile(.sample(.one), title: "Hills", badge: badge, badgePlace: place) {}.frame(width: 100) }
+                let corner = try #require(DSMediaTile.BadgePlace(rawValue: place.rawValue))
+                try check { badge in DSMediaTile(.sample(.one), title: "Hills", badge: badge, badgePlace: corner) {}.frame(width: 100) }
             }
         }
         #expect(try differ(

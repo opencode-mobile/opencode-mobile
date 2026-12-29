@@ -45,6 +45,8 @@ struct DSBadgeSpot: Equatable {
 
     let kind: Kind
     var place = DSBadgePlace.top
+    /// At the start side in place of the end.
+    var isAtStart = false
     /// How far past the end side, and past the top and the bottom, a badge on a glyph may come.
     var reach = CGSize.dsUnlimited
 
@@ -61,7 +63,7 @@ struct DSBadgeSpot: Equatable {
         case let .inside(gap):
             (x, top) = (part.width - gap - badge.width / 2, gap + badge.height / 2)
         }
-        return CGPoint(x: x, y: place == .top ? top : part.height - top)
+        return CGPoint(x: isAtStart ? part.width - x : x, y: place == .top ? top : part.height - top)
     }
 }
 

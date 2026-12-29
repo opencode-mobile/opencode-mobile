@@ -7,6 +7,8 @@ public enum DSFill: String, Sendable, CaseIterable {
     case soft
     /// `bgSubtle`, a quiet disc on the page.
     case subtle
+    /// The page's own colour.
+    case bg
     /// For an Avatar: one that stands back, and one that offers something.
     case muted, link
 }
@@ -59,6 +61,7 @@ public extension DSTheme {
         case .soft: return bordered(colors.accentSoft, colors.onAccentSoft)
         // On glass every neutral fill is the same wash.
         case .subtle: return bordered(isOnGlass ? colors.surfaceSunken : colors.bgSubtle, colors.text)
+        case .bg: return bordered(isOnGlass ? colors.surfaceSunken : colors.bg, colors.text)
         case .muted: return bordered(colors.borderStrong, colors.text)
         case .link: return bordered(marks.link, marks.bg)
         case .surface: return bordered(colors.surface, colors.text)

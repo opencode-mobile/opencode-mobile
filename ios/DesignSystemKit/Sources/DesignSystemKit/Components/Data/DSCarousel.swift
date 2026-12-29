@@ -9,10 +9,15 @@ public struct DSCarousel<Page: View>: View {
     public typealias Kind = DSCarouselKind
     public typealias ItemWidth = DSCarouselItemWidth
     public typealias Indicator = DSCarouselIndicator
+    /// `equal` makes every item as tall as the tallest one, and a Card or a Surface fills it.
+    public typealias Heights = DSCarouselHeights
 
     private let kind: Kind
     private let itemWidth: ItemWidth
     private let indicator: Indicator
+    private let heights: Heights
+    private let itemHeight: CGFloat?
+    private let look: DSCarouselLook?
     private let count: Int
     private let label: String
     private let positionLabel: (Int) -> String
@@ -34,12 +39,16 @@ public struct DSCarousel<Page: View>: View {
     /// - Parameters:
     ///   - itemWidth: For `peek`.
     ///   - indicator: Whether the Page Indicator of `paged` stands under the row, or on its pictures.
+    ///   - itemHeight: The least height of the items, for `heights: .equal`.
     ///   - current: The place of the first item in view, from 0. The last item counts as first at the end of the row.
     ///   - positionLabel: Says a place in words for the indicator of `paged`, such as "Page 2 of 5".
     public init(
         kind: Kind = .paged,
         itemWidth: ItemWidth = .share(0.88),
         indicator: Indicator = .below,
+        heights: Heights = .own,
+        itemHeight: CGFloat? = nil,
+        look: DSCarouselLook? = nil,
         count: Int,
         current: Binding<Int>? = nil,
         accessibilityLabel: String,
@@ -49,6 +58,9 @@ public struct DSCarousel<Page: View>: View {
         self.kind = kind
         self.itemWidth = itemWidth
         self.indicator = indicator
+        self.heights = heights
+        self.itemHeight = itemHeight
+        self.look = look
         self.count = count
         outerCurrent = current
         label = accessibilityLabel
@@ -76,7 +88,7 @@ public struct DSCarousel<Page: View>: View {
     private var current: Binding<Int> { outerCurrent ?? $ownCurrent }
 
     private var items: some View {
-        let gap = theme.component("carousel").space("gap")
+        let gap = theme.component("carousel", look: look).space("gap")
         // A focus ring round what is in the row is not cut off.
         let ring = theme.state.focusWidth + theme.state.focusOffset
         let margin = max(bleed, ring)
@@ -87,6 +99,7 @@ public struct DSCarousel<Page: View>: View {
                         item(index).dsFocusMark(.page).accessibilityElement(children: .contain)
                     }
                 }
+                .fixedSize(horizontal: false, vertical: heights == .equal)
                 .scrollTargetLayout()
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .dsCarouselRow) } action: {
                     if row.width > 0, $0.width != row.width { hold() }
@@ -136,13 +149,15 @@ public struct DSCarousel<Page: View>: View {
     }
 
     private func item(_ index: Int) -> some View {
-        let content = page(index).environment(\.dsBleed, 0).environment(\.dsScreenMargin, nil)
+        let content = page(index).environment(\.dsBleed, 0).environment(\.dsScreenMargin, nil).environment(\.dsCarouselItem, heights == .equal ? .equal : .own)
         let itemWidth = kind == .paged ? .share(1) : itemWidth
         return content.containerRelativeFrame(.horizontal, alignment: .leading) { width, _ in itemWidth.width(in: width) }
+            .frame(minHeight: heights == .equal ? itemHeight : nil, maxHeight: heights == .equal ? .infinity : nil, alignment: .top)
     }
 }
 
 public enum DSCarouselKind: String, CaseIterable, Sendable { case paged, peek }
+public enum DSCarouselHeights: String, CaseIterable, Sendable { case own, equal }
 public enum DSCarouselIndicator: String, CaseIterable, Sendable { case below, over }
 
 /// A number of units, or a share of the width of the page's content. An item is never wider than that content: at rest its end

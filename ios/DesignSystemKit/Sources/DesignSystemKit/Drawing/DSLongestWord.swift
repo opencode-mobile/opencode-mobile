@@ -19,6 +19,26 @@ struct DSLongestWord: View {
     }
 }
 
+/// As wide as every one of some labels needs to stand on two lines, broken between words only, and without height. It only measures.
+struct DSTwoLineRoom: View {
+    let labels: [String]
+    let style: DSTextStyle
+
+    var body: some View {
+        DSWidest {
+            ForEach(labels.indices, id: \.self) { label in
+                let ways = labels[label].dsWaysOnTwoLines
+                DSNarrowest {
+                    ForEach(ways.indices, id: \.self) { way in
+                        DSWidest { ForEach(ways[way].indices, id: \.self) { Text(ways[way][$0]).dsTextStyle(style).lineLimit(1).fixedSize() } }
+                    }
+                }
+            }
+        }
+        .hidden().accessibilityHidden(true)
+    }
+}
+
 extension View {
     /// Never narrower than the longest word of `texts` with `padding` on both sides, also where there is less room. A Grid
     /// sees that and gives its items wider columns.
@@ -59,6 +79,16 @@ private struct DSWordRoom: Layout {
     }
 }
 
+private struct DSNarrowest: Layout {
+    func sizeThatFits(proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
+        CGSize(width: subviews.map { $0.sizeThatFits(.unspecified).width }.min() ?? 0, height: 0)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
+        for subview in subviews { subview.place(at: bounds.origin, proposal: .unspecified) }
+    }
+}
+
 private struct DSWidest: Layout {
     func sizeThatFits(proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
         CGSize(width: subviews.map { $0.sizeThatFits(.unspecified).width }.max() ?? 0, height: 0)
@@ -82,13 +112,24 @@ extension String {
 
     /// The parts between which a line may end, such as words, in any language.
     var dsUnbrokenParts: [String] {
+        dsUnbrokenRanges.map { (self as NSString).substring(with: $0).trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+    }
+
+    /// The whole on one line, and every way to break it into two.
+    var dsWaysOnTwoLines: [[String]] {
+        let text = self as NSString
+        return [[self]] + dsUnbrokenRanges.dropFirst().map { part in
+            [text.substring(to: part.location), text.substring(from: part.location)].map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+        }
+    }
+
+    private var dsUnbrokenRanges: [NSRange] {
         let text = self as CFString, all = CFRange(location: 0, length: CFStringGetLength(text))
-        guard let parts = CFStringTokenizerCreate(nil, text, all, kCFStringTokenizerUnitLineBreak, nil) else { return [self] }
-        var found: [String] = []
+        guard let parts = CFStringTokenizerCreate(nil, text, all, kCFStringTokenizerUnitLineBreak, nil) else { return [NSRange(location: 0, length: all.length)] }
+        var found: [NSRange] = []
         while !CFStringTokenizerAdvanceToNextToken(parts).isEmpty {
             let range = CFStringTokenizerGetCurrentTokenRange(parts)
-            let part = (self as NSString).substring(with: NSRange(location: range.location, length: range.length)).trimmingCharacters(in: .whitespacesAndNewlines)
-            if !part.isEmpty { found.append(part) }
+            found.append(NSRange(location: range.location, length: range.length))
         }
         return found
     }

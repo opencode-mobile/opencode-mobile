@@ -8,25 +8,16 @@ enum CatalogPending {
     static let options: Set<String> = [
         "listItem.tone: faint",
         "listItem.tone: link",
-        "mediaTile.badgePlace: topStart",
-        "carousel.heights: own",
-        "carousel.heights: equal",
         "listItem.toneOf: whole",
     ]
     static let content: Set<String> = [
-        "carousel.itemHeight",
         "listItem.meta",
     ]
     static let settings: Set<String> = [
         "listItem.textGap",
         "textInput.fieldFill",
         "searchField.align",
-        "card.fill",
         "listItem.leadingGap",
-        "surface.outset",
-        "card.outset",
-        "card.line",
-        "mediaTile.pictureHeight",
         "codeInput.dotColor",
         "textInput.focusColor",
     ]
@@ -40,12 +31,9 @@ enum CatalogPending {
     /// What has looks and does not take one yet. No test sees it: whoever draws one takes it off by hand.
     static let looks: Set<String> = [
         "textInput",
-        "card",
-        "carousel",
     ]
     /// Owed too, but no test can see it. Whoever draws it takes it off by hand.
     static let byHand: Set<String> = [
-        "surface.fill",
     ]
 
     /// The options of a variant, or the words of a setting, that are drawn: `drawn(values, of: "badge.kind")`.

@@ -14,6 +14,8 @@ public struct DSImage: View {
     private let label: String?
     /// Set by a component that has corners of its own for its picture.
     var corners: CGFloat?
+    /// Set by one that shows the whole picture at this height, as wide as its place, with nothing drawn behind it.
+    var height: CGFloat?
     private let cornerCap: DSRadiusStep?
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsIsCardMedia) private var isCardMedia
@@ -45,7 +47,7 @@ public struct DSImage: View {
         DSImageLoader(source: source) { framed($0) }
             // The card already draws the outline around its picture.
             .dsBox(DSBox(
-                rowPicture?.isWide == true && fit == .contain ? .plain(theme.colors.text) : theme.fill(.sunken, stroke: isCardMedia ? 0 : style.stroke("stroke")),
+                height != nil || rowPicture?.isWide == true && fit == .contain ? .plain(theme.colors.text) : theme.fill(.sunken, stroke: isCardMedia ? 0 : style.stroke("stroke")),
                 radius: isCardMedia ? 0 : radius(style),
                 clipsContent: true
             ))
@@ -71,6 +73,8 @@ public struct DSImage: View {
             Color.clear.overlay { inside(phase) }
         } else if let rowPicture {
             Color.clear.frame(width: rowPicture.size.width, height: rowPicture.size.height).overlay { inside(phase) }
+        } else if let height {
+            Color.clear.frame(height: height).overlay { inside(phase) }
         } else if let aspect {
             Color.clear.aspectRatio(aspect, contentMode: .fit).overlay { inside(phase) }
         } else if case .loaded = phase {
