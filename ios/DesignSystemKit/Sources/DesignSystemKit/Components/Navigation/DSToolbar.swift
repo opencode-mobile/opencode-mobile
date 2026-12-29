@@ -12,6 +12,8 @@ public struct DSToolbar: View {
     @Environment(\.dsTheme) private var theme
     @DSGlassReader private var glassRoom
     @Environment(\.dsBarPlacement) private var place
+    /// Whether it holds a field to write in.
+    @State private var hasField = false
 
     public init(_ actions: [DSBarAction], placement: Placement = .bottom, accessibilityLabel: String? = nil) {
         self.actions = actions
@@ -47,9 +49,10 @@ public struct DSToolbar: View {
                 }
             }
         }
-        // Labelled buttons line up with the page; bare icons keep their own margin.
-        .padding(.vertical, isInline || content == nil ? theme.space.xs : theme.space.sm)
-        .padding(.horizontal, isInline ? theme.space.xs : content == nil ? theme.space.sm : theme.space.screen)
+        .onPreferenceChange(DSHasField.self) { found in Task { @MainActor in hasField = found } }
+        // Labelled buttons line up with the page; bare icons and a field keep the bar's own margin.
+        .padding(.vertical, isInline || isNarrow ? theme.space.xs : theme.space.sm)
+        .padding(.horizontal, isInline ? theme.space.xs : isNarrow ? theme.space.sm : theme.space.screen)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(label ?? "")
         .environment(\.dsKeepsGlyphColor, true)
@@ -74,6 +77,8 @@ public struct DSToolbar: View {
                 }
         }
     }
+
+    private var isNarrow: Bool { content == nil || hasField }
 
     private func fill(_ background: Color, _ stroke: CGFloat) -> DSFillStyle {
         var fill = theme.fill(.surface, stroke: stroke)

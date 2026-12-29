@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 import Testing
 @testable import DesignSystemKit
@@ -28,6 +29,44 @@ struct BarSettingTests {
         let extent = try red(picture(DSTopBar("Trip", below: { part }), width: 320, theme: theme))
         #expect(extent.minX == theme.component("screenScaffold").space("padX"))
         #expect(try red(picture(DSTopBar("Trip", below: { DSEdgeToEdge(kind: .plain) { part } }), width: 320, theme: theme)).width == 320)
+    }
+
+    /// The button of `leading` with an emphasis, a look or a badge of its own.
+    @Test func theLeadingButtonTakesWhatAnActionDoes() throws {
+        let theme = theme.overriding("topBar", ["actionFill": "ghost"])
+        func bar(_ action: DSTopBarLeadingAction) throws -> CGImage {
+            try picture(DSTopBar("Trip", leading: .back, leadingLabel: "Back", leadingAction: action), width: 320, theme: theme)
+        }
+        let plain = try bar(DSTopBarLeadingAction())
+        #expect(try differ(plain, bar(DSTopBarLeadingAction(badge: DSBadge(accessibilityLabel: "New")))))
+        #expect(try differ(plain, bar(DSTopBarLeadingAction(emphasis: .primary))))
+        #expect(try !differ(plain, bar(DSTopBarLeadingAction(look: .own("nobody.has.this")))))
+        // A bare glyph stands on the text edge, and so does the shape of a button that has one.
+        let page = theme.component("screenScaffold").space("padX")
+        let red = theme.overriding("iconButton", ["radius": "none"])
+        let shape = try picture(DSTopBar(leading: .back, leadingLabel: "Back", leadingAction: DSTopBarLeadingAction(emphasis: .primary)), width: 320, theme: red)
+        #expect(try firstDrawnColumn(shape) == Int(page))
+        #expect(try abs(firstDrawnColumn(plain) - Int(page)) <= 4)
+    }
+
+    private func firstDrawnColumn(_ image: CGImage) throws -> Int {
+        let data = try #require(image.dataProvider?.data) as Data, length = image.bitsPerPixel / 8, y = image.height / 2
+        func pixel(_ x: Int) -> [UInt8] { let at = y * image.bytesPerRow + x * length; return Array(data[at ..< at + length]) }
+        return try #require((0 ..< image.width).first { pixel($0) != pixel(0) })
+    }
+
+    /// Buttons line up with the page. A field, as bare icons, keeps the narrower margin of the bar.
+    @Test func aToolbarWithAFieldKeepsItsOwnMargin() async throws {
+        func size(hasField: Bool) async throws -> CGRect {
+            let part = Color.red.frame(height: 48).preference(key: DSHasField.self, value: hasField)
+            let host = NSHostingView(rootView: DSToolbar { part }.frame(width: 320).drawnStill(in: theme))
+            host.frame = CGRect(origin: .zero, size: CGSize(width: 320, height: 200))
+            for _ in 0 ..< 20 { host.layoutSubtreeIfNeeded(); await Task.yield() }
+            return CGRect(origin: .zero, size: host.fittingSize)
+        }
+        let stroke = theme.component("toolbar").stroke("stroke")
+        #expect(try await size(hasField: true).height == 48 + 2 * theme.space.xs + stroke)
+        #expect(try await size(hasField: false).height == 48 + 2 * theme.space.sm + stroke)
     }
 
     /// The bar and its round button keep `inset` from the sides whatever the page's margin is.

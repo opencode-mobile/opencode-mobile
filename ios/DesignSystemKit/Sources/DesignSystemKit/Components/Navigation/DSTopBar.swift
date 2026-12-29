@@ -25,6 +25,7 @@ public struct DSTopBar: View {
     private let ownLook: DSTopBarLook?
     private let leading: Leading
     private let leadingLabel: String
+    private let leadingAction: DSTopBarLeadingAction
     private let isMarkedScrolled: Bool
     private let actions: [DSBarAction]
     private let onLeading: () -> Void
@@ -59,6 +60,7 @@ public struct DSTopBar: View {
     ///   - isScrolled: Whether content has moved under the bar. The large title collapses then. In a Screen
     ///     Scaffold that scrolls, the bar knows by itself.
     ///   - actions: One with a `look` that the style defines is drawn as its emphasis and that look say.
+    ///   - leadingAction: What that button has beyond its glyph: an emphasis, a look or a badge.
     ///   - onLeading: Runs for the button of the `leading` variant. In the second pane of a Split Pane a `back` button
     ///     goes back to the first one instead, and is there only while the panes are stacked. Beside the side of a Screen
     ///     Scaffold there is no `menu` button.
@@ -77,6 +79,7 @@ public struct DSTopBar: View {
         size: Size = .regular,
         leading: Leading = .none,
         leadingLabel: String = "",
+        leadingAction: DSTopBarLeadingAction = DSTopBarLeadingAction(),
         isScrolled: Bool = false,
         look: DSTopBarLook? = nil,
         actions: [DSBarAction] = [],
@@ -93,6 +96,7 @@ public struct DSTopBar: View {
         ownLook = look
         self.leading = leading
         self.leadingLabel = leadingLabel
+        self.leadingAction = leadingAction
         isMarkedScrolled = isScrolled
         self.actions = actions
         self.onLeading = onLeading
@@ -279,7 +283,7 @@ public struct DSTopBar: View {
         return DSTopBarRow.Look(
             isCentered: isCentered,
             gap: actionGap ?? auto,
-            leadingGap: leadingGap ?? (leadingContent != nil || hasCircles || search != nil ? theme.space.sm : theme.space.xs),
+            leadingGap: leadingGap ?? (leadingContent != nil || hasCircles || leadingGlyph != nil && leadingHasShape || search != nil ? theme.space.sm : theme.space.xs),
             trailingGap: theme.space.sm,
             lineGap: hasLabels ? theme.space.xs : nil
         )
@@ -312,13 +316,20 @@ public struct DSTopBar: View {
             if let leadingContent {
                 leadingContent.environment(\.dsBarButtonHeight, look.circle)
             } else if let glyph = leadingGlyph {
-                DSBarActionButton(DSBarAction(glyph, label: leadingLabel, emphasis: isOnPicture ? .secondary : .tertiary, action: leading == .back ? paneBack?.action ?? onLeading : onLeading), look: look).padding(.leading, hang)
+                let action = DSBarAction(
+                    glyph, label: leadingLabel, emphasis: isOnPicture ? .secondary : leadingAction.emphasis, look: leadingAction.look, badge: leadingAction.badge,
+                    action: leading == .back ? paneBack?.action ?? onLeading : onLeading
+                )
+                DSBarActionButton(action, look: look).padding(.leading, leadingHasShape ? 0 : hasOwnLook(action) ? bareHang : hang)
             }
         }
         .environment(\.dsBarGlyph, look.glyph)
         .environment(\.dsKeepsGlyphColor, true)
         .layoutValue(key: DSTopBarSide.self, value: .leading)
     }
+
+    /// Whether the button of `leading` has a shape of its own at rest, which then stands on the page's text edge.
+    private var leadingHasShape: Bool { !isOnPicture && [.primary, .secondary].contains(leadingAction.emphasis) }
 
     private var trailingSide: some View {
         Group {
@@ -369,6 +380,20 @@ public struct DSTopBar: View {
         }
         .dsTouchGap(horizontal: 0)
         .dsBox(DSBox(theme.fill(.sunken, stroke: look.stroke), radius: theme.shape.full).glass(look.isGlass, holds: .glyphs))
+    }
+}
+
+/// What the `leading` button of a Top Bar has beyond its glyph. With a `look` that the style defines it is drawn as its
+/// emphasis and that look say, and not as the bar's own settings do, as an action is.
+public struct DSTopBarLeadingAction {
+    let emphasis: DSIconButton.Emphasis
+    let look: DSIconButtonLook?
+    let badge: DSBadge?
+
+    public init(emphasis: DSIconButton.Emphasis = .tertiary, look: DSIconButtonLook? = nil, badge: DSBadge? = nil) {
+        self.emphasis = emphasis
+        self.look = look
+        self.badge = badge
     }
 }
 
