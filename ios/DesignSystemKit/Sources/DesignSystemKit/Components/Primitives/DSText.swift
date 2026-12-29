@@ -21,12 +21,15 @@ public struct DSText: View {
 
     public var body: some View {
         DSWords(text, theme.type[role])
-            .foregroundStyle(color)
+            .foregroundStyle(tone.color(role, on: contentColor, in: theme))
             .dsDimsWhenDisabled()
     }
+}
 
-    private var color: Color {
-        switch tone {
+extension DSText.Tone {
+    /// The colour of words in `role`, on what may have a content colour of its own.
+    @MainActor func color(_ role: DSText.Role, on contentColor: Color?, in theme: DSTheme) -> Color {
+        switch self {
         case .default: (theme.type[role].isTitle ? theme.titleInk(on: contentColor) : nil) ?? contentColor ?? theme.colors.text
         case .muted: theme.colors.textMuted
         case .subtle: theme.colors.textSubtle

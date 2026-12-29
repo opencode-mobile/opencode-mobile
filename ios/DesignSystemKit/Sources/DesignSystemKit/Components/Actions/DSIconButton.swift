@@ -32,6 +32,7 @@ public struct DSIconButton: View {
     var badgeOffset: CGSize?
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsBarGlyph) private var barGlyph
+    @Environment(\.dsBarLead) private var barLead
     @Environment(\.dsKeepsGlyphColor) private var keepsGlyphColor
     @Environment(\.dsEndPlace) private var endPlace
     @Environment(\.dsEndsRow) private var endsRow
@@ -73,10 +74,15 @@ public struct DSIconButton: View {
             if placement == .below { labelled } else { plain }
         }
         // Its glyph has a size for every text size already.
-        .transformEnvironment(\.dsHoldsIconSize) { if size == .large, barLook == nil { $0 = true } }
+        .transformEnvironment(\.dsHoldsIconSize) { if size == .large, bar == nil { $0 = true } }
         .dsLoading(isLoading)
         .accessibilityLabel([label, badge?.label].compactMap(\.self).joined(separator: ", "))
     }
+
+    /// What the bar round it says. In the leading place of a Top Bar it is drawn like the bar's own buttons.
+    private var bar: DSBarButtonLook? { barLook ?? barLead }
+    /// Without a shape at rest.
+    private var isPlain: Bool { emphasis == .tertiary || emphasis == .danger }
 
     /// The width of the shape at the usual text size and at the user's.
     private func side(_ style: DSComponentStyle) -> (length: CGFloat, drawn: CGFloat) {
@@ -86,7 +92,7 @@ public struct DSIconButton: View {
 
     /// The width at the usual text size, and whether it grows with the text.
     private func natural(_ style: DSComponentStyle) -> (length: CGFloat, grows: Bool) {
-        if let side = cell?.side ?? barLook?.circle { return (side, true) }
+        if let side = cell?.side ?? bar?.circle { return (side, true) }
         return switch size {
         case .regular: (style.size(placement == .below ? "sizeLabelled" : "size"), true)
         case .compact: (style.size("sizeCompact"), true)
@@ -99,7 +105,7 @@ public struct DSIconButton: View {
 
     private var style: DSComponentStyle { theme.component("iconButton", look: look ?? (over == .picture ? .onPicture : nil)) }
     /// In a Top Bar a look of its own takes the place of the bar's settings, all but the sizes. In any other bar the bar decides.
-    private var hasOwnLook: Bool { barLook?.isOnPicture == true || barGlyph != nil && theme.defines(look, of: "iconButton") }
+    private var hasOwnLook: Bool { bar?.isOnPicture == true || barGlyph != nil && theme.defines(look, of: "iconButton") }
 
     private var plain: some View {
         let style = style
@@ -110,14 +116,15 @@ public struct DSIconButton: View {
         }
         return Group {
             // The cells of a capsule touch, so a focus ring stays inside its own.
-            if barLook?.isInCapsule == true {
+            if bar?.isInCapsule == true {
                 button.buttonStyle(DSInsetPressableStyle(box: box, mark: mark(box, side: side)))
             } else {
                 button.buttonStyle(DSPressableStyle(box: box, mark: mark(box, side: side)))
             }
         }
-        // At the end of a row the glyph, not its empty frame, lines up with the row's edge.
-        .padding(.trailing, endsRow && (emphasis == .tertiary || emphasis == .danger) ? (glyphLength - length) / 2 : 0)
+        // At the start of a bar and at the end of a row the glyph, not its empty frame, lines up with the edge.
+        .padding(.leading, barLook == nil && barLead != nil && isPlain && bar?.circle == nil ? (glyphLength - length) / 2 : 0)
+        .padding(.trailing, endsRow && isPlain ? (glyphLength - length) / 2 : 0)
         .dsStands(in: endPlace, height: side, isBare: box.fill.isBare, inset: (side - glyphLength * glyphScale) / 2)
         .layoutValue(key: DSGlyphInset.self, value: (side - glyphLength * glyphScale) / 2)
     }
@@ -142,7 +149,7 @@ public struct DSIconButton: View {
     private func press() { if !isLoading { action() } }
 
     private var glyphSize: DSIcon.Size {
-        if let barLook { return barLook.glyph == .small ? .small : .medium }
+        if let barLook = bar { return barLook.glyph == .small ? .small : .medium }
         return switch size {
         case .regular, .match: .medium
         case .compact, .mini: .small
@@ -150,10 +157,10 @@ public struct DSIconButton: View {
         }
     }
 
-    private var glyphScale: CGFloat { size == .large && barLook == nil ? 1 : iconScale }
-    private var isMini: Bool { size == .mini && barLook == nil }
+    private var glyphScale: CGFloat { size == .large && bar == nil ? 1 : iconScale }
+    private var isMini: Bool { size == .mini && bar == nil }
     private var glyphLength: CGFloat {
-        if let barLook { return barLook.glyph.length(theme) }
+        if let barLook = bar { return barLook.glyph.length(theme) }
         if isMini { return DSIcon.miniSide }
         // Never smaller than that of a regular one beside it.
         return size == .large ? max(theme.size.iconLg, theme.size.iconMd * iconScale) : glyphSize.length(theme)
@@ -165,7 +172,7 @@ public struct DSIconButton: View {
     /// and in the cell of a capsule in the cell.
     private func spot(_ box: DSBox, side: CGFloat) -> DSBadgeSpot {
         if box.isGlass || box.fill.background != nil || box.fill.border != nil { return DSBadgeSpot(kind: .edge(radius: box.radius), place: badgePlace) }
-        let grown = max(0, (theme.size.touch - side) / 2), isCell = barLook?.isInCapsule == true
+        let grown = max(0, (theme.size.touch - side) / 2), isCell = bar?.isInCapsule == true
         return DSBadgeSpot(
             kind: .glyph(glyphLength * glyphScale), place: badgePlace,
             reach: isCell ? .zero : CGSize(width: min(grown, touchReach.width), height: min(grown, touchReach.height))
@@ -188,7 +195,7 @@ public struct DSIconButton: View {
     private func box(_ style: DSComponentStyle) -> DSBox {
         let stroke = style.stroke("stroke")
         // A button of a Top Bar is the glass itself, so it does not stand on any.
-        let inside = !hasOwnLook && barLook?.isGlass == true ? theme.onGlass : theme
+        let inside = !hasOwnLook && bar?.isGlass == true ? theme.onGlass : theme
         let fill = switch emphasis {
         case .primary: theme.fill(.solid, tone: style.tone("primaryColor"), stroke: stroke)
         case .secondary: secondary(style)
@@ -196,7 +203,7 @@ public struct DSIconButton: View {
         case .tertiary: !hasOwnLook && (barLook != nil || keepsGlyphColor) ? theme.fill(.ghost) : theme.fill(.ghost).recoloured(style.color("tertiaryColor"))
         case .danger: theme.fill(.ghost).recoloured(inside.content(.dangerText, placement == .below ? .glyphBesideItsWord : .glyph))
         }
-        if !hasOwnLook, let barLook, barLook.circle != nil {
+        if !hasOwnLook, let barLook = bar, barLook.circle != nil {
             // A primary action keeps its colour, or it would no longer stand out. In a capsule the capsule has the fill.
             var circle = barLook.isInCapsule ? theme.fill(.ghost) : theme.fill(.sunken, stroke: barLook.stroke)
             if emphasis == .primary { circle = fill }

@@ -485,8 +485,7 @@ private struct CodeScreen: View {
                 .frame(maxWidth: .infinity)
                 // About half way between the title and the keys.
                 .padding(.bottom, theme.space.xxl * 3)
-                DSLink("Pick another", placement: .inline, before: "Not your jar? ", sentenceRole: .caption) { notices.tap("Pick another") }
-                    .foregroundStyle(theme.colors.textMuted)
+                DSLink("Pick another", placement: .inline, before: "Not your jar? ", sentenceRole: .caption, sentenceTone: .muted) { notices.tap("Pick another") }
                 DSEdgeToEdge {
                     ScreenBlocks {
                         ForEach([1, 4, 7], id: \.self) { first in

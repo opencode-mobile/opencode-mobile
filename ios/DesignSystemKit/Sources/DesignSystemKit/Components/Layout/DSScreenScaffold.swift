@@ -400,7 +400,7 @@ public struct DSScreenScaffold<
             content.environment(\.dsScreenMargin, nil)
         } else if scrolls {
             ScrollView {
-                column.padding(.top, topSpace).padding(.bottom, bottomSpace)
+                column.environment(\.dsIsInPage, true).padding(.top, topSpace).padding(.bottom, bottomSpace)
                     .dsKeepsPlace()
                     .onGeometryChange(for: CGFloat.self) { -$0.frame(in: .dsScreenScroll).minY } action: { offset in
                         if offset > Self.scrollThreshold { isScrolled = true } else if offset <= 0 { isScrolled = false }
@@ -411,6 +411,12 @@ public struct DSScreenScaffold<
             .coordinateSpace(.dsScreenScroll)
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { room = $0 }
             .scrollDismissesKeyboard(.interactively)
+            .overlayPreferenceValue(DSPageFades.self) { fades in
+                if fades {
+                    Color.clear.overlay(alignment: .bottom) { DSBottomFade() }.ignoresSafeArea(.container, edges: .bottom).allowsHitTesting(false)
+                }
+            }
+            .transformPreference(DSPageFades.self) { $0 = false }
         } else {
             column
         }

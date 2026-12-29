@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Text that goes somewhere when pressed. A `standalone` link is a control of its own. An `inline` one is
 /// part of the sentence `before` + label + `after`, which wraps as one text in `sentenceRole`; the link
-/// keeps the sentence's font and size. A `quiet` one steps back beside something more important.
+/// keeps the sentence's font and size. `sentenceTone` colours the words round it and not the link. A `quiet` one steps back beside something more important.
 public struct DSLink: View {
     public enum Placement: String, CaseIterable, Sendable { case inline, standalone }
     public enum Emphasis: String, CaseIterable, Sendable { case `default`, quiet }
@@ -14,12 +14,14 @@ public struct DSLink: View {
     private let before: String
     private let after: String
     private let sentenceRole: DSTextRole
+    private let sentenceTone: DSText.Tone
     private let trailingIcon: DSGlyph?
     private let isVisited: Bool
     private let action: () -> Void
     /// Set by a message whose fill has a content colour of its own.
     var tint: Color?
     @Environment(\.dsTheme) private var theme
+    @Environment(\.dsContentColor) private var contentColor
     @Environment(\.dsPreviewState) private var previewState
     @Environment(\.isEnabled) private var isEnabled
 
@@ -33,6 +35,7 @@ public struct DSLink: View {
         before: String = "",
         after: String = "",
         sentenceRole: DSTextRole = .body,
+        sentenceTone: DSText.Tone = .default,
         trailingIcon: DSGlyph? = nil,
         isVisited: Bool = false,
         action: @escaping () -> Void
@@ -43,6 +46,7 @@ public struct DSLink: View {
         self.before = before
         self.after = after
         self.sentenceRole = sentenceRole
+        self.sentenceTone = sentenceTone
         self.trailingIcon = trailingIcon
         self.isVisited = isVisited
         self.action = action
@@ -80,11 +84,13 @@ public struct DSLink: View {
             Text("\(Text(verbatim: keep(before)))\(link(keep(label), color, style).underline(isUnderlined))\(icon)\(Text(verbatim: keep(after)))")
                 .dsTextStyle(theme.type[sentenceRole])
         }
-            .tint(color)
-            .environment(\.openURL, OpenURLAction { _ in
-                action()
-                return .handled
-            })
+        // The usual words have the colour of what they stand in.
+        .foregroundStyle(sentenceTone == .default ? AnyShapeStyle(.foreground) : AnyShapeStyle(sentenceTone.color(sentenceRole, on: contentColor, in: theme)))
+        .tint(color)
+        .environment(\.openURL, OpenURLAction { _ in
+            action()
+            return .handled
+        })
     }
 
     private func link(_ label: String, _ color: Color, _ style: DSComponentStyle) -> Text {

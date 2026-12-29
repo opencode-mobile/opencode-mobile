@@ -314,7 +314,7 @@ public struct DSTopBar: View {
     private var leadingSide: some View {
         Group {
             if let leadingContent {
-                leadingContent.environment(\.dsBarButtonHeight, look.circle)
+                leadingContent.environment(\.dsBarButtonHeight, look.circle).environment(\.dsBarLead, look)
             } else if let glyph = leadingGlyph {
                 let action = DSBarAction(
                     glyph, label: leadingLabel, emphasis: isOnPicture ? .secondary : leadingAction.emphasis, look: leadingAction.look, badge: leadingAction.badge,
@@ -582,4 +582,6 @@ extension EnvironmentValues {
     @Entry var dsBarButtonHeight: CGFloat?
     /// The size of a Top Bar's glyphs. In such a bar a Button with a glyph can drop its label.
     @Entry var dsBarGlyph: DSBarGlyph?
+    /// For an Icon Button that a screen puts in the leading place of a Top Bar.
+    @Entry var dsBarLead: DSBarButtonLook?
 }

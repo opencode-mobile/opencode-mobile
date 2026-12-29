@@ -143,6 +143,7 @@ struct DSOverlayPresenter<Overlay: View>: ViewModifier {
         )
             // Not inside the surface it was opened from, which may be glass.
             .environment(\.dsTheme, theme.offGlass)
+            .environment(\.dsIsInPage, false)
             .dsTheme(style: theme.style, themeID: theme.colorTheme.id, dark: theme.isDark)
         if isAboveBar, hasBar {
             content.transformPreference(DSBarSheets.self) { sheets in
