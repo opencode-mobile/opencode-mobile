@@ -320,7 +320,7 @@ public struct DSTopBar: View {
                     glyph, label: leadingLabel, emphasis: isOnPicture ? .secondary : leadingAction.emphasis, look: leadingAction.look, badge: leadingAction.badge,
                     action: leading == .back ? paneBack?.action ?? onLeading : onLeading
                 )
-                DSBarActionButton(action, look: look).padding(.leading, leadingHasShape ? 0 : hasOwnLook(action) ? bareHang : hang)
+                DSBarActionButton(action, look: look).padding(.leading, leadingHasShape || isOnPicture ? 0 : hasOwnLook(action) ? bareHang : hang)
             }
         }
         .environment(\.dsBarGlyph, look.glyph)

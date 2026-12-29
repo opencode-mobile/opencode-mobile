@@ -49,6 +49,16 @@ struct BarSettingTests {
         #expect(try abs(firstDrawnColumn(plain) - Int(page)) <= 4)
     }
 
+    @Test func onAPictureTheLeadingButtonStandsOnTheTextEdge() throws {
+        let header = DSMediaHeader("Isle", leading: .back, leadingLabel: "Back") { Color.clear }
+        let still = DSMediaHeader("Isle") { Color.clear }
+        let one = try picture(header, width: 320, theme: theme), two = try picture(still, width: 320, theme: theme)
+        let first = try #require(one.dataProvider?.data) as Data, second = try #require(two.dataProvider?.data) as Data, length = one.bitsPerPixel / 8
+        let columns = (0 ..< min(first.count, second.count)).filter { first[$0] != second[$0] }.map { $0 % one.bytesPerRow / length }
+        // A disc fades out over its last unit.
+        #expect(try abs(CGFloat(#require(columns.min())) - theme.component("screenScaffold").space("padX")) <= 1)
+    }
+
     private func firstDrawnColumn(_ image: CGImage) throws -> Int {
         let data = try #require(image.dataProvider?.data) as Data, length = image.bitsPerPixel / 8, y = image.height / 2
         func pixel(_ x: Int) -> [UInt8] { let at = y * image.bytesPerRow + x * length; return Array(data[at ..< at + length]) }

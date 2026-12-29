@@ -218,7 +218,7 @@ struct InterestScreen: View {
 }
 
 /// A small button that says what it is.
-private struct MoneyButton: View {
+struct MoneyButton: View {
     let label: String
     var emphasis = DSButton.Emphasis.secondary
     var icon: DSGlyph?
@@ -234,7 +234,7 @@ private struct MoneyButton: View {
     var body: some View { DSButton(label, emphasis: emphasis, size: .compact, leadingIcon: icon) { notices.tap(label) } }
 }
 
-private struct MoneyScaffold<Content: View, Foot: View, TopBar: View>: View {
+struct MoneyScaffold<Content: View, Foot: View, TopBar: View>: View {
     let place: String
     let placement: DSScreenScaffoldPlacement
     let notices: ScreenNotices
