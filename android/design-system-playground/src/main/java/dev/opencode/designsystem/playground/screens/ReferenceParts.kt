@@ -8,7 +8,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.offset
 import dev.opencode.designsystem.components.actions.DSButton
 import dev.opencode.designsystem.components.actions.DSButtonEmphasis
 import dev.opencode.designsystem.components.actions.DSButtonSize
@@ -61,3 +63,12 @@ internal fun SmallButton(
     emphasis: DSButtonEmphasis = DSButtonEmphasis.secondary,
     leadingIcon: DSGlyph? = null,
 ) = DSButton(label, tapNotice(label), emphasis = emphasis, size = DSButtonSize.compact, leadingIcon = leadingIcon)
+
+/** Lets a part reach [by] past its place at both sides, so that a glyph and not the button round it stands on the edge. */
+internal fun Modifier.widerBy(by: Dp): Modifier =
+    layout { measurable, constraints ->
+        val room = by.roundToPx()
+        val part = measurable.measure(constraints.offset(horizontal = room * 2))
+        val width = (part.width - room * 2).coerceAtLeast(0)
+        layout(width, part.height) { part.place(-room, 0) }
+    }
