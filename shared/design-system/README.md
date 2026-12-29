@@ -285,8 +285,9 @@ the platform's:
 - **Hover** is the same tint at half its strength, half of `pressedOverlay`, or 6% with `sink`; nothing shrinks or moves. It comes and goes over `quick`. It is only for a pointer that can rest over a thing, never after a
   touch. A press takes its place and is not added to it, except that Material keeps its hover layer under a ripple. A Link with `underline: pressed` has its line then too. A field for text has no hover. On the web what can be pressed has the hand as its cursor, and what is disabled or loading the usual arrow.
 - **On glass** the press is the 12% wash and hover is half way from the wash that is there to that: 6% on the plain surface, 9% on a wash, nothing on what is selected. No form, no part of it and no moment of it is stronger than 12%, press and hover together, which is what `check` proves.
-  **On Android** the system's ripple is used on glass only on a version where a measurement has shown that no frame of it passes that. Everywhere else the library draws the wash itself: it grows from the place of the touch
-  until it fills the shape and settles at the 12%. On the solid fallback it is the system's ripple again.
+  **On Android** the system's ripple would be used on glass only on a version where a measurement has shown that no frame of it passes that, and so far there is none. On every version the library draws the wash itself: it grows from the place of the touch
+  until it fills the shape and settles at the 12%. On the solid fallback it is the system's ripple again. Measured is Android 17 (API 37, emulator, all nine styles): in dark mode the ripple's white sparkle passes the wash in every style and takes a word from
+  8.19 : 1 on the wash to 4.42 (OpenCode dark over white), and in light mode it passes the wash once a mouse rests on the control. API 24 to 36 are not measured and have the library's wash for that reason.
 - **Less motion.** When a person asked for less motion or turned animations off, the tint comes and goes at once, flat on Android too.
 - **What is disabled, loading or busy** has no press, no hover and no haptic. A thing that is held while its Context Menu is open keeps the settled tint.
 - Focus rings, what is selected, a spinner, a drag and a swipe are not press feedback and are not changed by this.
@@ -973,7 +974,9 @@ than the calculation says, since the backdrop is neither white nor black.
   stands on it, or in a field, is drawn as on the page.
 - **Press on glass is that 12% wash**, in place of the style's overlay: on the glass surface itself, on a wash and on what has
   no fill, whatever `pressedOverlay` is and whatever form the press has. What is selected and pressed stays as it is. `scale` and `sink` still move the shape. A press on something with a
-  fill of its own is the style's own. Focus is the style's own, round the whole shape. The system's interactive glass is not used.
+  fill of its own is the style's own. Focus is the style's own, round the whole shape. The system's interactive glass is not used: its light
+  falls on the words as well as the fill, and in all 16 cases measured (iOS 27 simulator, four themes, light and dark, over opaque white and opaque black, the worst frame of a held press) words were harder to read than on the wash,
+  at the lowest 5.28 : 1 against 5.70 (OpenCode dark over white) and at the widest gap 8.37 against 11.40 (Linear light over white). Only a style that asks for it and accepts the lower number would reopen this, and that is the owner's decision.
 - **Disabled.** A disabled glass surface keeps its fill, blur, rim and shadow at full
   strength, and only what stands on it is drawn at `disabledOpacity`; otherwise the page would show through
   sharply. A disabled part inside a glass surface, and a disabled fallback, fade as a whole, as everywhere.
