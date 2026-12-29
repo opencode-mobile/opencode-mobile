@@ -108,6 +108,13 @@ struct ListsTests {
         #expect(try !changes("card"))
     }
 
+    /// The half is a share: each longest word gets its room first.
+    @Test func theKeyAndTheValueShareTheRow() {
+        func key(_ keyWord: CGFloat, _ valueWord: CGFloat) -> CGFloat? { DSKeyValueShare.key(row: 300, gap: 20, keyWord: keyWord, valueWord: valueWord) }
+        #expect(key(100, 100) == 150 && key(200, 60) == 200 && key(80, 170) == 110)
+        #expect(key(200, 81) == nil && key(200, 80) == 200)
+    }
+
     @Test func aKeyValueRowInAGroupHasTheItemPadding() throws {
         let base = DSTheme(style: DSLibrary.shared.defaultStyle)
         func height(_ space: String) throws -> Int {

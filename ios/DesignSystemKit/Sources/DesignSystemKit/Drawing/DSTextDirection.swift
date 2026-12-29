@@ -59,3 +59,15 @@ extension EnvironmentValues {
     /// The direction of a document that has one of its own, for every line in it.
     @Entry var dsDocumentDirection: LayoutDirection?
 }
+
+extension View {
+    /// What is typed in a field starts at the app's side, whatever its language. Left alone, the system puts Latin text at the left of a
+    /// field in an Arabic app, where the placeholder was at the right. Before iOS 26 SwiftUI has no way to say this, and it stays there.
+    @ViewBuilder func dsStartsWithTheApp(_ alignment: TextAlignment = .leading) -> some View {
+        if #available(iOS 26, macOS 26, *) {
+            multilineTextAlignment(alignment).multilineTextAlignment(strategy: .layoutBased)
+        } else {
+            multilineTextAlignment(alignment)
+        }
+    }
+}

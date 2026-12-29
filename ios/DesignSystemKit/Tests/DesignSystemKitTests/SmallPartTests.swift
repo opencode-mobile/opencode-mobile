@@ -73,4 +73,24 @@ struct SmallPartTests {
         let theme = marked(.text, in: base)
         #expect(try !red(picture(DSLink("the guide", placement: .inline, before: "███ ", after: " ███") {}, width: 300, theme: theme)).isNull)
     }
+
+    @Test func aValueGoesUnderItsKeyBeforeAWordBreaks() throws {
+        let theme = DSTheme(style: DSLibrary.shared.defaultStyle).overriding("keyValueRow", ["keyColor": "textMuted"])
+        func places(_ key: String, _ value: String, _ width: CGFloat) throws -> (key: CGRect, value: CGRect) {
+            func draw(_ color: DSColorRole) throws -> CGRect {
+                let marked = theme.with(colors: theme.colors.replacing([color: .red]), wash: nil)
+                return try red(picture(DSKeyValueRow(key, value: value).foregroundStyle(color == .text ? Color.red : .black), width: width, theme: marked))
+            }
+            return try (draw(.textMuted), draw(.text))
+        }
+        let beside = try places("HHHHH", "HHHHH", 300)
+        #expect(beside.key.minX <= 2 && beside.value.maxX >= 297 && abs(beside.key.minY - beside.value.minY) <= 1, "\(beside)")
+        // The key wraps in its half, although the value leaves more.
+        let half = try places("HHHHH HHHHH HHHHH", "HH", 200)
+        #expect(half.key.width <= 100 && half.key.height > 20 && half.value.maxX >= 197, "\(half)")
+        let wide = try places("HHHHHHHHHHHH", "HH", 200)
+        #expect(wide.key.width > 100 && wide.key.height < 16, "its longest word is more than half, \(wide)")
+        let under = try places("HHHHHHHHHHHH", "HHHHHHHH", 200)
+        #expect(under.value.minX <= 2 && under.value.minY > under.key.maxY && under.value.height < 16, "\(under)")
+    }
 }

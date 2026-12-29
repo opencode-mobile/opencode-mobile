@@ -56,7 +56,7 @@ public struct DSSearchField: View {
         } words: {
             TextField(text: $text, prompt: theme.placeholder(placeholder, color: inverse?.opacity(Self.inverseMuted))) { EmptyView() }
                 .textFieldStyle(.plain)
-                .multilineTextAlignment(Self.alignment(text, in: theme))
+                .dsStartsWithTheApp(Self.alignment(text, in: theme))
                 .dsTextStyle(look.text)
                 .tint(inverse ?? theme.colors.accentText)
                 .focused($isFocused)

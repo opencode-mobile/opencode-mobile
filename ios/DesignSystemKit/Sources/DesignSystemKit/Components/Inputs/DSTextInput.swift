@@ -91,6 +91,7 @@ public struct DSTextInput: View {
         } else {
             editor
                 .textFieldStyle(.plain)
+                .dsStartsWithTheApp()
                 .tint(theme.colors.accentText)
                 .focused($isFocused)
                 .modifier(DSKeyboard(kind: kind))

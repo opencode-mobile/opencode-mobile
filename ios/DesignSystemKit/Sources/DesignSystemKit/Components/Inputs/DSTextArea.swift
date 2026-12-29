@@ -61,6 +61,7 @@ public struct DSTextArea: View {
     @ViewBuilder private var editor: some View {
         let field = TextField(text: $text, prompt: theme.placeholder(placeholder), axis: .vertical) { EmptyView() }
             .textFieldStyle(.plain)
+            .dsStartsWithTheApp()
             .tint(theme.colors.accentText)
             .focused($isFocused)
             .dsInputAccessibility(label: label, placeholder: placeholder)
