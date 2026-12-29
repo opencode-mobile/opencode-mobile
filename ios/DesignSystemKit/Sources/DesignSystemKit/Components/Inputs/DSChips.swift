@@ -17,6 +17,7 @@ public struct DSChips<Value: Hashable>: View {
     private let onTap: (Value) -> Void
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsPreviewState) private var previewState
+    @State private var away = DSChosenAway()
 
     /// Exactly one chip selected, or none yet. `leading` is one component before the first chip, such as a small Avatar.
     /// It scrolls and wraps with the chips and is not one of the choices.
@@ -73,7 +74,7 @@ public struct DSChips<Value: Hashable>: View {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: style.space("leadingGap")) {
                             leading?.dsTouchGap(horizontal: style.space("leadingGap"))
-                            group(HStack(spacing: gap) { chips(style) })
+                            group(HStack(spacing: gap) { chips(style) { showHeld(in: scroll) } })
                         }
                         .padding(room).padding(.leading, reach.leading).padding(.trailing, reach.trailing).id(Self.row)
                     }
@@ -123,6 +124,16 @@ public struct DSChips<Value: Hashable>: View {
 
     private func showSelected(in scroll: ScrollViewProxy) {
         guard selection == .single, let chosen = items.last(where: { selected.contains($0.value) }) else { return }
+        show(chosen, in: scroll)
+    }
+
+    /// The first chosen one that nobody has scrolled away from.
+    private func showHeld(in scroll: ScrollViewProxy) {
+        guard let held = items.first(where: { selected.contains($0.value) && !away.ids.contains($0.id) }) else { return }
+        show(held, in: scroll)
+    }
+
+    private func show(_ chosen: DSInputOption<Value>, in scroll: ScrollViewProxy) {
         // The last one brings the margin after it along.
         if chosen.value == items.last?.value { scroll.scrollTo(Self.row, anchor: .trailing) } else { scroll.scrollTo(chosen.id) }
     }
@@ -132,7 +143,7 @@ public struct DSChips<Value: Hashable>: View {
         return style.size("glyphSize", or: "between") ?? (theme.size.iconSm + theme.size.iconMd) / 2
     }
 
-    private func chips(_ style: DSComponentStyle) -> some View {
+    private func chips(_ style: DSComponentStyle, show: @escaping () -> Void = {}) -> some View {
         ForEach(items) { item in
             let isSelected = selected.contains(item.value)
             Button { onTap(item.value) } label: {
@@ -150,6 +161,7 @@ public struct DSChips<Value: Hashable>: View {
             .accessibilityLabel(item.label)
             .accessibilityAddTraits(isSelected ? .isSelected : [])
             .accessibilityAddTraits(selection == .multiple ? .isToggle : [])
+            .modifier(DSStaysInView(id: item.id, isChosen: isSelected && layout == .scroll, away: away, mayStartAway: selection == .multiple, show: show))
         }
     }
 }

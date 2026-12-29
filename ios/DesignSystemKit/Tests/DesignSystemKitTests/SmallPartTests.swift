@@ -148,4 +148,30 @@ struct SmallPartTests {
             #expect(abs(room - 2 * theme.space.xs) <= 1.5, "\(room)")
         }
     }
+
+    /// "A pill round several lines": how far down the corners of a red shape reach, and its height.
+    private func corner(_ view: some View, width: CGFloat?, theme: DSTheme) throws -> (corner: CGFloat, height: CGFloat) {
+        let image = try picture(view, width: width, theme: theme), all = try red(image)
+        let widths = try (Int(all.minY) ..< Int(all.maxY)).map { try red(#require(image.cropping(to: CGRect(x: 0, y: $0, width: image.width, height: 1)))).width }
+        return try (CGFloat(#require(widths.firstIndex { $0 >= all.width - 1 })), all.height)
+    }
+
+    @Test func aPillRoundTwoLinesKeepsTheCornersOfOne() throws {
+        let pill = ["radius": "full", "stroke": "none", "primaryFill": "solid", "primaryColor": "primary"]
+        let theme = marked(.primary, .surfaceSunken, in: base.overriding("button", pill).overriding("splitButton", pill)
+            .overriding("segmentedControl", ["radius": "full", "track": "sunken", "stroke": "none"]))
+        // The words are in the colour of the shape, so only the shape counts.
+        let same = theme.with(colors: theme.colors.replacing([.onPrimary: .red, .text: .red, .textMuted: .red, .surfaceRaised: .red]), wash: nil)
+        func check(_ name: String, _ one: some View, _ two: some View, width: CGFloat) throws {
+            let line = try corner(one.environment(\.dsTextFit, 1.6), width: nil, theme: same), lines = try corner(two.environment(\.dsTextFit, 1.6), width: width, theme: same)
+            #expect(lines.height > line.height + 10, "\(name) has two lines")
+            #expect(line.corner > line.height * 0.3, "\(name) is a pill with one line, \(line)")
+            #expect(lines.corner <= line.height / 2 + 1, "\(name) \(line) \(lines)")
+        }
+        let long = "Continue without the boat"
+        try check("button", DSButton("Go") {}, DSButton(long, width: .fill) {}, width: 170)
+        try check("splitButton", DSSplitButton("Go", menuAccessibilityLabel: "More", isMenuOpen: .constant(false)) {}, DSSplitButton(long, menuAccessibilityLabel: "More", isMenuOpen: .constant(false)) {}, width: 200)
+        func control(_ words: [String]) -> some View { DSSegmentedControl(words.map { DSInputOption($0) }, selection: .constant(words[0]), width: .fill, accessibilityLabel: "Time") }
+        try check("segmentedControl", control(["Day", "Week"]).frame(width: 240), control(["A day out", "Six months"]), width: 200)
+    }
 }

@@ -7,7 +7,7 @@ public func dsShape(_ radius: CGFloat) -> DSBoxShape { DSBoxShape(radius: radius
 /// so an `outline`, `ghost` or `underline` fill drops the elevation.
 public struct DSBox: Sendable {
     public private(set) var fill: DSFillStyle
-    public let radius: CGFloat
+    public private(set) var radius: CGFloat
     public private(set) var elevation: DSElevation
     /// Cuts the content to the shape, for rows and pictures that touch the edge.
     public let clipsContent: Bool
@@ -40,6 +40,17 @@ public struct DSBox: Sendable {
         self.clipsContent = clipsContent
         self.takesTaps = takesTaps
     }
+
+    /// The same box, no rounder than one that is this tall. A pill round one line of text keeps its corners when it gets a second one, where
+    /// rounder ones would cut into the words: "A pill round several lines" in the spec.
+    func round(oneLine height: CGFloat) -> DSBox {
+        var box = self
+        box.radius = Self.radius(radius, oneLine: height)
+        return box
+    }
+
+    /// Layout rounds a height to pixels, so half a unit more: one line has to come out as before.
+    static func radius(_ radius: CGFloat, oneLine height: CGFloat) -> CGFloat { min(radius, height / 2 + 0.5) }
 
     /// The same box with its fill at half its strength.
     var halved: DSBox {

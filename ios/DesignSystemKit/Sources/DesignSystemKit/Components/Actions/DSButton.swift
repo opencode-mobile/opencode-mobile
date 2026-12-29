@@ -74,6 +74,7 @@ public struct DSButton: View {
     }
 
     @Environment(\.dsOver) private var over
+    @DSTextScale private var lineHeight
 
     /// Without an icon there is nothing else to show.
     private var hidesWords: Bool { words == .hidden && leadingIcon != nil && leadingDot == nil }
@@ -85,7 +86,8 @@ public struct DSButton: View {
         let glyphSide = isMini ? miniGlyph(style) : nil
         let spinner = (glyphSide ?? iconSize.length(theme)) * iconScale
         let text = isMini ? style.betweenText("textMini")?.style ?? theme.type.labelSmall : style.text("text")
-        let padX = isMini ? theme.space.sm : style.space("padX"), box = box(style), tall = height(style)
+        let padX = isMini ? theme.space.sm : style.space("padX"), padY = isMini ? theme.space.xxs : theme.space.xs, tall = height(style)
+        let box = box(style).round(oneLine: max(tall, max(lineHeight(text), spinner) + 2 * padY))
         DSButtonOrRoom { if !isLoading { action() } } label: {
             let height = tall
             let words = HStack(spacing: isMini ? theme.space.xs : theme.space.sm) {
@@ -104,7 +106,7 @@ public struct DSButton: View {
             .opacity(isLoading ? 0 : 1)
             .overlay { if isLoading { DSSpinner().sized(spinner) } }
             .padding(.horizontal, padX)
-            .padding(.vertical, isMini ? theme.space.xxs : theme.space.xs)
+            .padding(.vertical, padY)
             .frame(maxWidth: width == .fill ? .infinity : nil, minHeight: height, maxHeight: fillsHeight ? .infinity : nil)
             if endPlace != nil, let glyph = leadingIcon ?? trailingIcon {
                 let side = glyphSide ?? iconSize.length(theme)

@@ -12,6 +12,8 @@ public struct DSSegmentedControl<Value: Hashable>: View {
     private let label: String
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsPreviewState) private var previewState
+    @DSTextScale private var lineHeight
+    @DSIconScale private var iconScale
 
     /// With `content: .icon` a segment without an icon shows its label.
     public init(
@@ -29,7 +31,8 @@ public struct DSSegmentedControl<Value: Hashable>: View {
     }
 
     public var body: some View {
-        let look = DSSegmentLook(theme), stacked = DSSegmentLook(theme, isStacked: true)
+        let line = max(lineHeight(theme.component("segmentedControl").text("text")), theme.size.iconMd * iconScale)
+        let look = DSSegmentLook(theme, line: line), stacked = DSSegmentLook(theme, line: line, isStacked: true)
         DSSegmentsSize(spacing: look.spacing, padding: look.pad + look.line, least: theme.size.touch, fillsWidth: width == .fill) {
             ViewThatFits(in: .horizontal) {
                 track(look) { DSSegmentColumns(spacing: look.spacing) { buttons(look) } }
@@ -98,13 +101,13 @@ private struct DSSegmentLook {
     /// The segments stand under each other.
     let isStacked: Bool
 
-    init(_ theme: DSTheme, isStacked: Bool = false) {
+    /// `line` is the height of one line of a label, or of its icon.
+    init(_ theme: DSTheme, line lineOfLabel: CGFloat, isStacked: Bool = false) {
         let style = theme.component("segmentedControl")
         let stroke = style.stroke("stroke")
         let kind = style.option("track", as: Track.self)
         indicator = style.option("indicator", as: Indicator.self)
         self.isStacked = isStacked
-        radius = isStacked ? min(style.radius("radius"), style.size("height") / 2) : style.radius("radius")
         text = style.text("text")
         isAttached = kind == .outline && indicator == .solid
         switch kind {
@@ -115,6 +118,9 @@ private struct DSSegmentLook {
         line = track.border == nil ? 0 : track.borderWidth
         pad = kind == .none || isAttached || indicator == .underline ? 0 : theme.space.xxs
         height = isStacked ? theme.size.touch : style.size("height") - 2 * (pad + line)
+        radius = isStacked
+            ? min(style.radius("radius"), style.size("height") / 2)
+            : DSBox.radius(style.radius("radius"), oneLine: max(height, lineOfLabel + 2 * theme.space.xxs) + 2 * (pad + line))
 
         let fill: DSFill = switch indicator {
         case .raised: .raised

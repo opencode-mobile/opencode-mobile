@@ -35,6 +35,7 @@ public struct DSTabs<ID: Hashable>: View {
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsPreviewState) private var previewState
     @Environment(\.dsBleed) private var bleed
+    @State private var away = DSChosenAway()
 
     public init(_ items: [Item], selection: Binding<ID>, width: Width = .scroll, look: DSTabsLook? = nil) {
         self.items = items
@@ -70,7 +71,7 @@ public struct DSTabs<ID: Hashable>: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 0) {
                     margin(.start)
-                    row(style, indicator, layout: layout)
+                    row(style, indicator, layout: layout) { show(in: scroll) }
                     margin(.end)
                 }
                 .padding(.vertical, reach)
@@ -81,8 +82,6 @@ public struct DSTabs<ID: Hashable>: View {
                     // What a key chose has focus already, and is in place at once.
                     withAnimation(DSFullKeyboardAccess.hasFocus ? nil : theme.motion.animation(.standard)) { show(in: scroll) }
                 }
-                // Another width or text size moves the items.
-                .onGeometryChange(for: CGSize.self) { $0.size } action: { _ in show(in: scroll) }
         }
         .padding(.vertical, -reach)
     }
@@ -105,11 +104,12 @@ public struct DSTabs<ID: Hashable>: View {
         }
     }
 
-    private func row(_ style: DSComponentStyle, _ indicator: Indicator, layout: RowLayout) -> some View {
+    private func row(_ style: DSComponentStyle, _ indicator: Indicator, layout: RowLayout, show: @escaping () -> Void = {}) -> some View {
         let gap = indicator == .pill || indicator == .none ? style.space("gap") : 0
         return (layout == .fill ? AnyLayout(DSEqualShares(gap: gap)) : AnyLayout(HStackLayout(spacing: gap))) {
             ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
                 button(item, style, indicator, layout: layout).dsPreviewState(previewState, onItem: index).id(item.id)
+                    .modifier(DSStaysInView(id: item.id, isChosen: item.id == selection && layout != .fill, away: away, show: show))
             }
         }
         .padding(.vertical, indicator == .pill && height(style) == nil ? theme.space.xs : 0)

@@ -16,6 +16,8 @@ public struct DSSplitButton: View {
     @State private var isMenuPressed = false
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsPreviewState) private var previewState
+    @DSTextScale private var lineHeight
+    @DSIconScale private var iconScale
 
     /// Opacity of a separator drawn in the content colour.
     private static let lineOnFill = 0.35
@@ -40,7 +42,7 @@ public struct DSSplitButton: View {
 
     public var body: some View {
         let style = theme.component("splitButton", look: look)
-        let box = box(style)
+        let box = box(style).round(oneLine: max(style.size("height"), theme.size.iconMd * iconScale, lineHeight(style.text("text")) + 2 * theme.space.xs))
         let isPressed = isMainPressed || isMenuPressed || previewState == .pressed
         HStack(spacing: 0) {
             Button(action: action) {
