@@ -27,7 +27,7 @@ fun DSIcon(
     accessibilityLabel: String? = null,
 ) {
     val colors = DSTheme.colors
-    val atTileEnd = LocalDSTileEnd.current
+    val atTileEnd = LocalDSTileEnd.current != null
     DSGlyphMark(
         glyph = glyph,
         size =

@@ -96,6 +96,7 @@ import dev.opencode.designsystem.draw.outset
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
+import dev.opencode.designsystem.theme.LocalDSContentColor
 import dev.opencode.designsystem.theme.dsShape
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
@@ -490,11 +491,15 @@ private fun ReorderRow(
             ) {
                 val content = @Composable {
                     val outer = LocalDSThing.current
-                    CompositionLocalProvider(LocalDSBareRow provides true, LocalDSThing provides DSThing(outer.actionsWith(actions))) {
+                    CompositionLocalProvider(
+                        LocalDSBareRow provides true,
+                        LocalDSLiftedInk provides fill.content.takeIf { up },
+                        LocalDSThing provides DSThing(outer.actionsWith(actions)),
+                    ) {
                         row.content()
                     }
                 }
-                val handle = @Composable { Handle(row, index, state, style, handleSide, actions, calls) }
+                val handle = @Composable { Handle(row, index, up, state, style, handleSide, actions, calls) }
                 if (handleSide == DSReorderableListHandleSide.start) handle()
                 Box(Modifier.weight(1f)) { content() }
                 if (handleSide == DSReorderableListHandleSide.end) handle()
@@ -507,6 +512,7 @@ private fun ReorderRow(
 private fun Handle(
     row: DSReorderableListRow,
     index: Int,
+    up: Boolean,
     state: ReorderState,
     style: DSComponentStyle,
     side: DSReorderableListHandleSide,
@@ -538,7 +544,7 @@ private fun Handle(
         DSGlyphMark(
             glyph = if (style.option("handle") == "bars") DSGlyph.menu else DSGlyph.grip,
             size = DSTheme.size.iconMd,
-            color = if (state.carried?.from == index || state.drag?.from == index) DSTheme.colors.text else DSTheme.colors.textMuted,
+            color = if (up) LocalDSContentColor.current else DSTheme.colors.textMuted,
         )
     }
 }

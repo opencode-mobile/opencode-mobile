@@ -28,8 +28,7 @@ import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.data.CornerBadge
 import dev.opencode.designsystem.components.data.DSBadgePlace
 import dev.opencode.designsystem.components.data.cornerInset
-import dev.opencode.designsystem.components.feedback.DSSpinner
-import dev.opencode.designsystem.components.feedback.DSSpinnerSize
+import dev.opencode.designsystem.components.feedback.SizedSpinner
 import dev.opencode.designsystem.components.navigation.DSBarAction
 import dev.opencode.designsystem.components.navigation.LeadingButton
 import dev.opencode.designsystem.components.navigation.LocalDSLeadingLook
@@ -122,7 +121,7 @@ fun DSIconButton(
             press = rememberDSPress(enabled = enabled, loading = loading),
             modifier = modifier,
         ) { fill, side ->
-            IconButtonMark(glyph, glyphSize, size, loading, glyphFill)
+            IconButtonMark(glyph, glyphSize, loading, glyphFill)
             badge?.let { ButtonBadge(fill, style.radius("radius"), side, glyphSize, badgePlace, badge = it) }
         }
         return
@@ -164,7 +163,7 @@ internal fun SizedIconButton(
 ) {
     val style = DSTheme.component("iconButton", look.here())
     val spot = LocalDSBarSpot.current
-    val side = side ?: style.side(size).atMost(spot?.most)
+    val side = side ?: style.side(size).atMost(spot?.most ?: LocalDSTileEnd.current)
     val fill = style.iconButtonFill(emphasis).inField(emphasis == DSIconButtonEmphasis.primary && style.option("primaryColor") == "primary")
     val hangs = LocalDSRowEnd.current && (emphasis == DSIconButtonEmphasis.tertiary || emphasis == DSIconButtonEmphasis.danger)
 
@@ -188,7 +187,7 @@ internal fun SizedIconButton(
             ).then(GlyphRoom((side - glyphSize) / 2, fill.isBare)),
         insetFocus = spot?.isField == true,
     ) {
-        IconButtonMark(glyph, glyphSize, size, loading, glyphFill)
+        IconButtonMark(glyph, glyphSize, loading, glyphFill)
         badge?.let { ButtonBadge(fill, style.radius("radius"), side, glyphSize, badgePlace, badge = it) }
     }
 }
@@ -274,11 +273,10 @@ internal fun BoxScope.ButtonBadge(
 private fun IconButtonMark(
     glyph: DSGlyph,
     glyphSize: Dp,
-    size: DSIconButtonSize,
     loading: Boolean,
     glyphFill: DSIconFill,
 ) = if (loading) {
-    DSSpinner(size = if (size == DSIconButtonSize.compact || size == DSIconButtonSize.mini) DSSpinnerSize.small else DSSpinnerSize.medium)
+    SizedSpinner(glyphSize)
 } else {
     DSGlyphMark(glyph, glyphSize, solid = glyphFill == DSIconFill.solid)
 }
@@ -389,7 +387,7 @@ private fun LabelledIconButton(
 }
 
 /**
- * Tells a Split Row or a field how much [room] there is between a button's edge and its glyph, or its glyph [alone] when its label has
+ * Tells a Split Row, a field or a tile how much [room] there is between a button's edge and its glyph, or its glyph [alone] when its label has
  * given way. A [bare] button has no shape at rest.
  */
 internal data class GlyphRoom(

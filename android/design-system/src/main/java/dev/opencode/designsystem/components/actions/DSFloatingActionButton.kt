@@ -109,6 +109,7 @@ internal fun DSComponentStyle.fabSide(): Dp = sizeBetween("size") ?: (DSTheme.si
 @Composable
 internal fun DSComponentStyle.fabFill(): DSFill =
     when (val color = option("color")) {
-        "surface" -> materialFill("material", dsFill("raised", stroke = stroke("stroke")))
+        // Nearly the colour of the page, so it has an edge of its own, whatever `stroke` says.
+        "surface" -> materialFill("material", dsFill("raised", stroke = stroke("surfaceStroke")))
         else -> dsFill("solid", DSTone.of(color), stroke("stroke"))
     }

@@ -55,16 +55,30 @@ fun DSSpinner(
     size: DSSpinnerSize = DSSpinnerSize.medium,
     tone: DSSpinnerTone = DSSpinnerTone.default,
     accessibilityLabel: String? = null,
+) = SizedSpinner(
+    side =
+        when (size) {
+            DSSpinnerSize.small -> DSTheme.size.iconSm
+            DSSpinnerSize.medium -> DSTheme.size.iconMd
+            DSSpinnerSize.large -> DSTheme.size.iconLg
+        },
+    modifier = modifier,
+    tone = tone,
+    accessibilityLabel = accessibilityLabel,
+)
+
+/** A spinner [side] wide, such as in a button, where it is as large as the glyph. */
+@Composable
+internal fun SizedSpinner(
+    side: Dp,
+    modifier: Modifier = Modifier,
+    tone: DSSpinnerTone = DSSpinnerTone.default,
+    accessibilityLabel: String? = null,
 ) {
     val style = DSTheme.component("spinner")
     val config =
         DSSpinnerConfig(
-            size =
-                when (size) {
-                    DSSpinnerSize.small -> DSTheme.size.iconSm
-                    DSSpinnerSize.medium -> DSTheme.size.iconMd
-                    DSSpinnerSize.large -> DSTheme.size.iconLg
-                },
+            size = side,
             color =
                 inkOnGlass(
                     when (tone) {

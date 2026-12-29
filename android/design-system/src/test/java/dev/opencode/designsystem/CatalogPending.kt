@@ -12,7 +12,7 @@ internal object CatalogPending {
 
     val content = emptySet<String>()
 
-    val settings = setOf("fab.surfaceStroke")
+    val settings = emptySet<String>()
 
     /** New words of a setting that is read already. No test here sees them: whoever draws one takes it off by hand. */
     val settingValues = emptySet<String>()

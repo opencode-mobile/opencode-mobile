@@ -34,6 +34,9 @@ internal val LocalDSFlushRows = staticCompositionLocalOf { false }
 /** True in a row of another component, such as a Reorderable List, which has the room at the sides itself. */
 internal val LocalDSBareRow = staticCompositionLocalOf { false }
 
+/** The colour of a title in a row that a Reorderable List has lifted, or null. */
+internal val LocalDSLiftedInk = staticCompositionLocalOf<Color?> { null }
+
 /** How far a row's fill reaches past the row on each side, and how far inside the fill its content starts. */
 @Immutable
 internal class DSRowInset(

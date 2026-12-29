@@ -104,7 +104,8 @@ fun DSCharts(
         }
     val style = DSTheme.component("charts")
     when {
-        known.isEmpty() -> NoValues(emptyText, height, style, group)
+        // The bar and the names of a proportion are only as tall as they need, and so is the word instead of them.
+        known.isEmpty() -> NoValues(emptyText, if (kind == DSChartsKind.proportion) 0.dp else height, style, group)
         kind == DSChartsKind.proportion -> Proportion(known, style, group)
         kind == DSChartsKind.sparkline ->
             Box(group) {

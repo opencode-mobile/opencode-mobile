@@ -345,7 +345,7 @@ internal fun titleColor(
     when (mark) {
         "text" -> DSTheme.colors.accentText
         "tonal" -> fill.content
-        else -> tone ?: fill.content
+        else -> tone ?: LocalDSLiftedInk.current ?: fill.content
     }
 
 /** What a row with this tone draws in, or null for its usual colours. */

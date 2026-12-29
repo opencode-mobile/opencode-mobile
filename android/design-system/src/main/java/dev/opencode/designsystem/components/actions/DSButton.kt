@@ -21,8 +21,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
-import dev.opencode.designsystem.components.feedback.DSSpinner
-import dev.opencode.designsystem.components.feedback.DSSpinnerSize
+import dev.opencode.designsystem.components.feedback.SizedSpinner
 import dev.opencode.designsystem.components.layout.FillsRow
 import dev.opencode.designsystem.draw.DSDot
 import dev.opencode.designsystem.draw.DSFill
@@ -188,10 +187,18 @@ internal fun ButtonBody(
             small -> DSTheme.size.iconSm
             else -> DSTheme.size.iconMd
         }
-    val height = (spot?.height ?: ownHeight ?: style.height(shown)).atMost(spot?.most)
+    val tileMost = LocalDSTileEnd.current
+    val height = (spot?.height ?: ownHeight ?: style.height(shown)).atMost(spot?.most ?: tileMost)
     val inField = spot?.isField == true
-    // In a field the words, or the glyph alone, may have to line up with the field's own.
-    val room = if (inField) GlyphRoom(if (mini) space.sm else style.space("padX"), fill.isBare, (height - iconSize) / 2) else Modifier
+    // In a field or a tile the words, or the glyph alone, may have to line up with the field's own.
+    val room =
+        if (inField ||
+            tileMost != null
+        ) {
+            GlyphRoom(if (mini) space.sm else style.space("padX"), fill.isBare, (height - iconSize) / 2)
+        } else {
+            Modifier
+        }
     val side = if (mini) space.sm else style.space("padX")
     val glyphAlone = words == DSButtonWords.hidden && leadingIcon != null && leadingDot == null
     val named = if (glyphAlone) Modifier.semantics { contentDescription = label } else Modifier
@@ -251,7 +258,7 @@ internal fun ButtonBody(
         } else {
             face()
         }
-        if (loading) DSSpinner(size = if (small) DSSpinnerSize.small else DSSpinnerSize.medium)
+        if (loading) SizedSpinner(iconSize)
     }
 }
 
