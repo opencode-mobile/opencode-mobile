@@ -2,6 +2,7 @@ package dev.opencode.designsystem.components.navigation
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -16,10 +17,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.actions.ButtonBadge
 import dev.opencode.designsystem.components.actions.DSIconButtonEmphasis
@@ -32,6 +37,7 @@ import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.DSPressable
 import dev.opencode.designsystem.draw.DSTone
 import dev.opencode.designsystem.draw.asGround
+import dev.opencode.designsystem.draw.cased
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.forDanger
 import dev.opencode.designsystem.draw.materialFill
@@ -41,7 +47,8 @@ import dev.opencode.designsystem.theme.DSTheme
 
 /**
  * A pill of actions floating above the content. The caller places it. Where the style puts the labels below, all actions are drawn alike and
- * share the width.
+ * share the width. A label breaks between words and takes two lines at most. Where one of them does not fit so, none is drawn, and a screen
+ * reader still says them all.
  */
 @Composable
 fun DSFloatingDock(
@@ -62,38 +69,82 @@ fun DSFloatingDock(
                 .semantics { accessibilityLabel?.let { contentDescription = it } },
         elevation = style.elevation("elevation"),
     ) {
-        Row(
-            modifier =
-                Modifier
-                    .padding(horizontal = space.sm, vertical = if (labelled) space.xs else space.sm)
-                    .then(
-                        when {
-                            wide -> Modifier.fillMaxWidth()
-                            // Every place as wide as the widest.
-                            labelled -> Modifier.width(IntrinsicSize.Max)
-                            else -> Modifier
-                        },
-                    ),
-            horizontalArrangement = Arrangement.spacedBy(space.sm),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            val share = if (wide || labelled) Modifier.weight(1f) else Modifier
-            actions.forEach { action ->
-                Box(share, propagateMinConstraints = true) {
-                    if (labelled) {
-                        LabelledDockButton(
-                            action,
-                            fill.content,
-                            style.shape("radius"),
-                        )
-                    } else {
-                        DockButton(action, style.option("fill"), wide)
-                    }
-                }
+        if (labelled) {
+            // The room is known before anything is drawn, so the labels never come and go in one place.
+            BoxWithConstraints(propagateMinConstraints = true) {
+                val room = with(LocalDensity.current) { dockLabelRoom(maxWidth, actions.size, space.sm, space.xs).toPx() }
+                val named = labelsFit(measuredLabels(actions, room), room)
+                LabelledActions(actions, named, wide, fill.content, style.shape("radius"))
+            }
+        } else {
+            Row(
+                modifier = Modifier.padding(space.sm).then(if (wide) Modifier.fillMaxWidth() else Modifier),
+                horizontalArrangement = Arrangement.spacedBy(space.sm),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                val share = if (wide) Modifier.weight(1f) else Modifier
+                actions.forEach { action -> Box(share, propagateMinConstraints = true) { DockButton(action, style.option("fill"), wide) } }
             }
         }
     }
 }
+
+/** The actions with their labels below, or with none where not all of them are [named], in places as wide as the widest. */
+@Composable
+private fun LabelledActions(
+    actions: List<DSBarAction>,
+    named: Boolean,
+    wide: Boolean,
+    ink: Color,
+    shape: Shape,
+) = Row(
+    modifier =
+        Modifier
+            .padding(horizontal = DSTheme.space.sm, vertical = DSTheme.space.xs)
+            .then(if (wide) Modifier.fillMaxWidth() else Modifier.width(IntrinsicSize.Max)),
+    horizontalArrangement = Arrangement.spacedBy(DSTheme.space.sm),
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    actions.forEach { action ->
+        Box(Modifier.weight(1f), propagateMinConstraints = true) { LabelledDockButton(action, named, ink, shape) }
+    }
+}
+
+/** A label in the room of one action: how wide its [longestWord] is, in pixels, and in how many [lines] it stands. */
+internal class DSDockLabel(
+    val longestWord: Float,
+    val lines: Int,
+)
+
+/** Whether all [labels] break between words only and take two lines at most in this [room]. One that does not takes the others with it. */
+internal fun labelsFit(
+    labels: List<DSDockLabel>,
+    room: Float,
+): Boolean = labels.all { it.longestWord <= room && it.lines <= LABEL_LINES }
+
+/** How wide a label can be in a dock that has [width] for [count] actions, [gap] apart and from its ends, with [padding] in each. */
+internal fun dockLabelRoom(
+    width: Dp,
+    count: Int,
+    gap: Dp,
+    padding: Dp,
+): Dp = ((width - gap * (count + 1)) / count.coerceAtLeast(1) - padding * 2).coerceAtLeast(0.dp)
+
+@Composable
+private fun measuredLabels(
+    actions: List<DSBarAction>,
+    room: Float,
+): List<DSDockLabel> {
+    val measurer = rememberTextMeasurer(cacheSize = actions.size + 1)
+    val type = DSTheme.type.labelSmall
+    val constraints = if (room.isInfinite()) Constraints() else Constraints(maxWidth = room.toInt())
+    return actions.map {
+        val measured = measurer.measure(type.cased(it.label), type.text, constraints = constraints)
+        DSDockLabel(measured.multiParagraph.intrinsics.minIntrinsicWidth, measured.lineCount)
+    }
+}
+
+private const val LABEL_LINES = 2
 
 /** How much further in than its place a dock that fills it stands, as in the middle of a Screen Scaffold. */
 internal val LocalDSDockInset = staticCompositionLocalOf { 0.dp }
@@ -134,6 +185,7 @@ private fun DockButton(
 @Composable
 private fun LabelledDockButton(
     action: DSBarAction,
+    named: Boolean,
     ink: Color,
     shape: Shape,
 ) = action.anchor {
@@ -147,7 +199,11 @@ private fun LabelledDockButton(
         press = rememberDSPress(enabled = action.enabled),
     ) {
         Column(
-            Modifier.defaultMinSize(minHeight = DSTheme.size.touch).padding(horizontal = DSTheme.space.xs),
+            Modifier
+                .defaultMinSize(
+                    if (named) Dp.Unspecified else DSTheme.size.touch,
+                    DSTheme.size.touch,
+                ).padding(horizontal = DSTheme.space.xs),
             Arrangement.spacedBy(DSTheme.space.xxs, Alignment.CenterVertically),
             Alignment.CenterHorizontally,
         ) {
@@ -156,7 +212,16 @@ private fun LabelledDockButton(
                 action.badgeContent?.let { ButtonBadge(fill, DSTheme.shape.full, glyph, glyph, action.badgePlace, badge = it) }
                 if (action.badge && action.badgeContent == null) DSBadge(Modifier.onGlyphCorner(glyph))
             }
-            DSLabel(action.label, DSTheme.type.labelSmall, Modifier.clearAndSetSemantics {}, align = TextAlign.Center)
+            if (named) {
+                DSLabel(
+                    action.label,
+                    DSTheme.type.labelSmall,
+                    Modifier.clearAndSetSemantics {
+                    },
+                    maxLines = LABEL_LINES,
+                    align = TextAlign.Center,
+                )
+            }
         }
     }
 }

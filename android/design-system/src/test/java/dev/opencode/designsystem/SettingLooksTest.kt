@@ -74,6 +74,7 @@ import dev.opencode.designsystem.components.lists.titleColor
 import dev.opencode.designsystem.components.navigation.BarButtonLook
 import dev.opencode.designsystem.components.navigation.CountPlace
 import dev.opencode.designsystem.components.navigation.DSBarAction
+import dev.opencode.designsystem.components.navigation.DSDockLabel
 import dev.opencode.designsystem.components.navigation.DSMediaHeaderHeight
 import dev.opencode.designsystem.components.navigation.actionGroups
 import dev.opencode.designsystem.components.navigation.backGlyph
@@ -84,10 +85,12 @@ import dev.opencode.designsystem.components.navigation.between
 import dev.opencode.designsystem.components.navigation.circleFill
 import dev.opencode.designsystem.components.navigation.countPlace
 import dev.opencode.designsystem.components.navigation.dockButtonFill
+import dev.opencode.designsystem.components.navigation.dockLabelRoom
 import dev.opencode.designsystem.components.navigation.eyebrowColor
 import dev.opencode.designsystem.components.navigation.fadeStops
 import dev.opencode.designsystem.components.navigation.headerIconSize
 import dev.opencode.designsystem.components.navigation.itemText
+import dev.opencode.designsystem.components.navigation.labelsFit
 import dev.opencode.designsystem.components.navigation.moreLeadingGap
 import dev.opencode.designsystem.components.navigation.on
 import dev.opencode.designsystem.components.navigation.pictureGlyph
@@ -939,6 +942,16 @@ class SettingLooksTest {
     fun `a floating sheet ends where a bar would begin when told`() {
         val lifts = listOf("edge", "clear").map { foot -> look("bottomSheet", "foot" to foot, "inset" to "sm") { it.footLift() } }
         assertEquals(listOf(0.dp, style.size.controlLg + style.space.sm), lifts)
+    }
+
+    @Test
+    fun `labels of a dock are all drawn or none, by their words and two lines`() {
+        val fits = DSDockLabel(longestWord = 60f, lines = 2)
+        assertEquals(true, labelsFit(listOf(fits, DSDockLabel(64f, 1)), room = 64f))
+        assertEquals("a word is never broken", false, labelsFit(listOf(fits, DSDockLabel(65f, 2)), room = 64f))
+        assertEquals("no third line", false, labelsFit(listOf(fits, DSDockLabel(60f, 3)), room = 64f))
+        assertEquals("three gaps and the ends", 88.dp, dockLabelRoom(424.dp, count = 4, gap = 8.dp, padding = 4.dp))
+        assertEquals("no room at all", 0.dp, dockLabelRoom(20.dp, count = 4, gap = 8.dp, padding = 4.dp))
     }
 
     /** What [read] gives for [component] in the sample style with these [settings]. */
