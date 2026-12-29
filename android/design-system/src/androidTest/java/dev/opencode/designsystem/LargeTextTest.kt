@@ -92,6 +92,27 @@ class LargeTextTest {
     }
 
     @Test
+    fun theCornersOfAnItemStayClearOfItsLabelInATabBarWithTheLargestText() {
+        val items = listOf("Home", "Inbox", "Plans", "Profile").map { DSTabBarItem(DSGlyph.home, it) }
+        scale = 2f
+        rule.setContent {
+            DSTheme(library.style("linear"), dark = false) {
+                CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, scale)) {
+                    Box(Modifier.width(360.dp)) { DSTabBar(items, 0, {}) }
+                }
+            }
+        }
+        rule.waitForIdle()
+        val item = rule.onNodeWithContentDescription("Home").captureToImage().toPixelMap()
+
+        fun at(units: Int) = (units * rule.density.density).toInt()
+        val height = library.style("linear").size.row
+        assertTrue("the item is taller than the style's: ${item.height}", item.height > with(rule.density) { (height + 10.dp).toPx() })
+        // Inside corners of half the usual height, and outside those of half its own.
+        assertEquals("its corner", item[at(4), item.height / 2], item[at(8), at(8)])
+    }
+
+    @Test
     fun aCountStaysInsideATabBarWithTheLargestText() {
         val items = listOf(DSTabBarItem(DSGlyph.home, "Home"), DSTabBarItem(DSGlyph.inbox, "Post", badge = 120))
         var style by mutableStateOf(library.styles.first())

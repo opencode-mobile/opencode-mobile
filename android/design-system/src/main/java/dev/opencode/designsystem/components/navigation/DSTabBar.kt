@@ -184,6 +184,7 @@ fun DSTabBar(
                         overGlyph = roomOverGlyph(style, labelled = shows, anyLabel = anyLabel, low = low) + lead,
                         low = low,
                         labelled = shows,
+                        crowded = crowded,
                         // Without a selected item, which takes the rest, they still share the width.
                         width = if (crowded && !chosen && selected in items.indices) crowdedWidth(item.badge != null) else null,
                     ) {
@@ -301,6 +302,8 @@ private fun RowScope.TabBarItem(
     index: Int,
     selected: Boolean,
     labelled: Boolean,
+    /** Only the selected item of the bar has its label. */
+    crowded: Boolean,
     /** Its glyph and label stand at its foot. */
     low: Boolean,
     /** From the bar's top edge, or its line, to the glyph. */
@@ -330,7 +333,13 @@ private fun RowScope.TabBarItem(
         onClick = onClick,
         background = background,
         contentColor = content,
-        shape = if (rounded) style.shape("radius") else dsShape(DSTheme.shape.none),
+        shape =
+            when {
+                !rounded -> dsShape(DSTheme.shape.none)
+                // The item is taller then, and rounder corners would reach into the label.
+                crowded -> dsShape(minOf(style.radius("radius"), style.size("height") / 2))
+                else -> style.shape("radius")
+            },
         modifier =
             Modifier
                 .then(if (width == null) Modifier.weight(1f) else Modifier.width(width))
