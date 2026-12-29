@@ -146,7 +146,7 @@ internal fun SizedIconButton(
     val style = DSTheme.component("iconButton", look.here())
     val spot = LocalDSBarSpot.current
     val side = side ?: style.side(size).atMost(spot?.most)
-    val fill = style.iconButtonFill(emphasis).inField()
+    val fill = style.iconButtonFill(emphasis).inField(emphasis == DSIconButtonEmphasis.primary && style.option("primaryColor") == "primary")
     val hangs = LocalDSRowEnd.current && (emphasis == DSIconButtonEmphasis.tertiary || emphasis == DSIconButtonEmphasis.danger)
 
     IconButtonFrame(
@@ -182,11 +182,19 @@ internal fun Dp.atMost(most: Dp?): Dp = if (most == null) this else minOf(this, 
 /** The ink of what stands on an `inverse` field without a fill of its own. Null elsewhere. */
 internal val LocalDSFieldInk = staticCompositionLocalOf<Color?> { null }
 
-/** This fill of a button, which on an `inverse` field has the field's ink where it has no ground of its own. */
+/**
+ * This fill of a button, which on an `inverse` field has the field's ink where it has no ground of its own. `primary` can match that
+ * field, so one filled [inPrimary] turns round there.
+ */
 @Composable
-internal fun DSFill.inField(): DSFill {
+internal fun DSFill.inField(inPrimary: Boolean): DSFill {
     val ink = LocalDSFieldInk.current
-    return if (ink == null || background.alpha > 0f) this else copy(content = ink)
+    return when {
+        ink == null -> this
+        background.alpha == 0f -> copy(content = ink)
+        inPrimary -> copy(background = ink, content = DSTheme.colors.surfaceInverse)
+        else -> this
+    }
 }
 
 /** How wide the shape is. */

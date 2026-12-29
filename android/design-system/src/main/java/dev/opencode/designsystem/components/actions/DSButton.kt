@@ -175,7 +175,8 @@ internal fun ButtonBody(
     LocalDSRowButtons.current?.Note()
     val own = style.buttonFill(emphasis)
     val grounded = if (emphasis == DSButtonEmphasis.secondary) own.filledOverPage() else own
-    val fill = grounded.onPicture(style.stroke("stroke")).inField()
+    val inPrimary = emphasis == DSButtonEmphasis.primary && style.option("primaryColor") == "primary"
+    val fill = grounded.onPicture(style.stroke("stroke")).inField(inPrimary)
     // A bar has no room for a target under a target.
     val shown = if (size == DSButtonSize.mini && (spot?.isField == false || LocalDSOnBar.current)) DSButtonSize.compact else size
     val mini = shown == DSButtonSize.mini

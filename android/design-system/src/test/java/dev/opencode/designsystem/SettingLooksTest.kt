@@ -11,6 +11,7 @@ import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.actions.DSButtonEmphasis
 import dev.opencode.designsystem.components.actions.DSButtonSize
 import dev.opencode.designsystem.components.actions.DSIconButtonEmphasis
+import dev.opencode.designsystem.components.actions.DSSplitButtonEmphasis
 import dev.opencode.designsystem.components.actions.LocalDSFieldInk
 import dev.opencode.designsystem.components.actions.LocalDSInMessage
 import dev.opencode.designsystem.components.actions.LocalDSOnBar
@@ -23,6 +24,7 @@ import dev.opencode.designsystem.components.actions.iconButtonLabelColor
 import dev.opencode.designsystem.components.actions.inField
 import dev.opencode.designsystem.components.actions.miniGlyph
 import dev.opencode.designsystem.components.actions.secondaryButtonFill
+import dev.opencode.designsystem.components.actions.splitButtonFill
 import dev.opencode.designsystem.components.data.DSMediaTileShape
 import dev.opencode.designsystem.components.data.DSTagTone
 import dev.opencode.designsystem.components.data.cardTitleInk
@@ -47,6 +49,7 @@ import dev.opencode.designsystem.components.inputs.fieldStart
 import dev.opencode.designsystem.components.inputs.ink
 import dev.opencode.designsystem.components.inputs.inputLook
 import dev.opencode.designsystem.components.inputs.joined
+import dev.opencode.designsystem.components.inputs.lineColor
 import dev.opencode.designsystem.components.inputs.lineInUse
 import dev.opencode.designsystem.components.inputs.restingLine
 import dev.opencode.designsystem.components.inputs.restingLineColor
@@ -668,16 +671,74 @@ class SettingLooksTest {
     }
 
     @Test
-    fun `a button without a ground of its own has the ink of an inverse field`() {
-        fun fill(emphasis: DSButtonEmphasis) =
-            look("button", "tertiaryFill" to "ghost", "secondaryFill" to "outline") { style ->
-                var fill: DSFill? = null
-                CompositionLocalProvider(LocalDSFieldInk provides colors.textInverse) { fill = style.buttonFill(emphasis).inField() }
-                requireNotNull(fill)
+    fun `a button on an inverse field has the field's ink, and one in primary turns round`() {
+        fun onInverse(fill: @Composable () -> DSFill): @Composable () -> DSFill =
+            {
+                var found: DSFill? = null
+                CompositionLocalProvider(LocalDSFieldInk provides colors.textInverse) { found = fill() }
+                requireNotNull(found)
             }
-        assertEquals(colors.textInverse, fill(DSButtonEmphasis.tertiary).content)
-        assertEquals(colors.textInverse, fill(DSButtonEmphasis.secondary).content)
-        assertEquals(colors.onPrimary, fill(DSButtonEmphasis.primary).content)
+
+        fun button(
+            emphasis: DSButtonEmphasis,
+            inPrimary: Boolean = false,
+        ) = look(
+            "button",
+            "tertiaryFill" to "ghost",
+            "secondaryFill" to "outline",
+        ) { onInverse { it.buttonFill(emphasis).inField(inPrimary) }() }
+        assertEquals(colors.textInverse, button(DSButtonEmphasis.tertiary).content)
+        assertEquals(colors.textInverse, button(DSButtonEmphasis.secondary).content)
+        assertEquals(
+            listOf(colors.textInverse, colors.surfaceInverse),
+            button(DSButtonEmphasis.primary, true).run { listOf(background, content) },
+        )
+        assertEquals(listOf(colors.primary, colors.onPrimary), button(DSButtonEmphasis.primary).run { listOf(background, content) })
+        // On any other field it stays as it is.
+        val quiet = look("button", "primaryFill" to "solid") { it.buttonFill(DSButtonEmphasis.primary).inField(true) }
+        assertEquals(listOf(colors.primary, colors.onPrimary), listOf(quiet.background, quiet.content))
+    }
+
+    @Test
+    fun `the line of an outlined split button is the one its style names`() {
+        val lines =
+            mapOf(
+                "strong" to colors.borderStrong,
+                "faint" to colors.border,
+                "control" to colors.borderControl,
+                "label" to colors.text,
+            )
+
+        fun line(
+            fill: String,
+            word: String,
+        ) = look(
+            "splitButton",
+            "secondaryFill" to fill,
+            "outlineColor" to word,
+        ) { it.splitButtonFill(DSSplitButtonEmphasis.secondary) }.border
+        assertEquals(lines, lines.mapValues { (word, _) -> line("outline", word) })
+        assertEquals(colors.border, line("tonal", "label"))
+    }
+
+    @Test
+    fun `a field with something wrong keeps the danger line while it is in use`() {
+        val field = FieldLook("outlined", 8.dp, 1.dp, 2.dp, 40.dp, 12.dp).joined()
+        assertEquals(
+            listOf(colors.danger, colors.danger),
+            listOf(true, false).map { field.lineColor(colors, focused = it, isError = true) },
+        )
+        assertEquals(colors.focus, field.lineColor(colors, focused = true, isError = false))
+    }
+
+    @Test
+    fun `the line between two fields starts where the words do, also without a ground`() {
+        val row = RowPlace(isFirst = false, isLast = true, hasRail = true)
+        listOf(0.dp, 12.dp).forEach { pad ->
+            val start = look("fieldGroup") { row.fieldStart(pad) }
+            assertEquals(start + pad to pad, dividerInsets("inset", row, start, pad))
+        }
+        assertEquals(style.size.iconSm + style.space.sm, look("fieldGroup") { row.fieldStart(0.dp) })
     }
 
     @Test

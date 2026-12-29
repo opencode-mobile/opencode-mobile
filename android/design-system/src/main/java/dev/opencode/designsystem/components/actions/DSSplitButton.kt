@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.zIndex
 import dev.opencode.designsystem.draw.DSContainer
+import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSGlassPlace
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
@@ -49,6 +50,7 @@ import dev.opencode.designsystem.draw.focusShape
 import dev.opencode.designsystem.draw.rememberDSPress
 import dev.opencode.designsystem.spec.DSButtonLook
 import dev.opencode.designsystem.spec.DSGlyph
+import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.LocalDSContentColor
 
@@ -72,12 +74,7 @@ fun DSSplitButton(
     look: DSButtonLook? = null,
 ) {
     val style = DSTheme.component("splitButton", look)
-    val stroke = style.stroke("stroke")
-    val fill =
-        when (emphasis) {
-            DSSplitButtonEmphasis.primary -> dsFill(style.option("primaryFill"), DSTone.of(style.option("primaryColor")), stroke)
-            DSSplitButtonEmphasis.secondary -> dsFill(style.option("secondaryFill"), DSTone.neutral, stroke)
-        }
+    val fill = style.splitButtonFill(emphasis)
     val shape = style.shape("radius")
     val elevation = style.elevation("elevation")
     val main = rememberDSPress(enabled)
@@ -128,6 +125,18 @@ fun DSSplitButton(
             ) {
                 DSGlyphMark(menuGlyph, DSTheme.size.iconMd, Modifier.graphicsLayer { rotationZ = turn.value })
             }
+        }
+    }
+}
+
+@Composable
+internal fun DSComponentStyle.splitButtonFill(emphasis: DSSplitButtonEmphasis): DSFill {
+    val stroke = stroke("stroke")
+    return when (emphasis) {
+        DSSplitButtonEmphasis.primary -> dsFill(option("primaryFill"), DSTone.of(option("primaryColor")), stroke)
+        DSSplitButtonEmphasis.secondary -> {
+            val word = option("secondaryFill")
+            dsFill(word, DSTone.neutral, stroke).let { if (word == "outline") it.outlinedIn(option("outlineColor")) else it }
         }
     }
 }

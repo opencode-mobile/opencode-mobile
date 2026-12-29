@@ -146,6 +146,20 @@ internal fun FieldLook.restingLineColor(colors: DSColors): Color = if (field == 
 /** The line of a field that is in use. */
 internal fun FieldLook.lineInUse(colors: DSColors): Color = if (focusColor == "accent") colors.accent else colors.focus
 
+/** The line of a field. One with something wrong keeps the danger line while it is in use. */
+internal fun FieldLook.lineColor(
+    colors: DSColors,
+    focused: Boolean,
+    isError: Boolean,
+    readOnly: Boolean = false,
+): Color =
+    when {
+        isError -> colors.danger
+        focused -> lineInUse(colors)
+        readOnly -> colors.textSubtle
+        else -> restingLineColor(colors)
+    }
+
 /** The look of `textInput` and the components that extend it. Only Text Input and Field Group take their ground from `fieldFill`: [fills]. */
 @Composable
 internal fun DSComponentStyle.inputLook(fills: Boolean = false): FieldLook =
@@ -175,13 +189,7 @@ internal fun Modifier.fieldFrame(
     val thin = DSTheme.stroke.thin
     val own = if (readOnly) Color.Transparent else look.background(colors)
     val background = onOwnGround(if (isGround) colors.ground(own) else own)
-    val line =
-        when {
-            isError -> colors.danger
-            focused -> look.lineInUse(colors)
-            readOnly -> colors.textSubtle
-            else -> look.restingLineColor(colors)
-        }
+    val line = look.lineColor(colors, focused, isError, readOnly)
     val width =
         when {
             focused -> maxOf(look.focusStroke, thin)
