@@ -182,7 +182,11 @@
       const words = line("title", s.titleText, p.title) + line("caption", s.captionText, p.caption);
       return `<button type="button" ${ctx.attrs("mediaTile", p, { press: true })}${s.pictureRadius === "full" ? " data-full" : ""} aria-label="${esc(name)}"${p.state === "disabled" ? " disabled" : ""}>${picture}${words ? `<span class="ds-mediaTile-words">${words}</span>` : ""}</button>`;
     },
-    attach: (el) => el.toggleAttribute("data-whole", window.DSLibrary.textScale(el) > window.DSLibrary.CUT_UP_TO),
+    attach(el) {
+      el.toggleAttribute("data-whole", window.DSLibrary.textScale(el) > window.DSLibrary.CUT_UP_TO);
+      const badge = el.querySelector(".ds-mediaTile-badge"), picture = badge?.parentElement;
+      if (badge) new ResizeObserver(() => { if (picture.offsetHeight) badge.style.setProperty("--part", `${picture.offsetHeight}px`); }).observe(picture); // It is no taller than half of the picture.
+    },
   });
 
   /* ---------- Page Indicator ---------- */

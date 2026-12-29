@@ -171,7 +171,7 @@
     for (const [step, units] of Object.entries(TRACKS)) v[`--ds-track-${step}`] = `${units}px`;
     for (const units of UNITS) v[`--ds-units-${units}`] = `${units}px`;
     // A count on a corner grows with the text only so far: base.css, "A badge on a corner".
-    { const t = style.typography[resolveSettings(style, "badge").text.value]; Object.assign(v, { "--ds-badge-line": `${t.lineHeight}px`, "--ds-badge-line-now": `calc(${t.lineHeight / 16}rem * var(--ds-text-scale, 1))`, "--ds-badge-em": t.size / t.lineHeight }); }
+    for (const part of ["badge", "tag"]) { const t = style.typography[resolveSettings(style, part).text.value]; Object.assign(v, { [`--ds-${part}-line`]: `${t.lineHeight}px`, [`--ds-${part}-line-now`]: `calc(${t.lineHeight / 16}rem * var(--ds-text-scale, 1))`, [`--ds-${part}-em`]: t.size / t.lineHeight }); }
     v["--ds-thumb-small"] = `${SMALL_THUMB}px`;
     v["--ds-halo"] = `${HALO}px`;
     for (const [level, e] of Object.entries(style.elevation)) {

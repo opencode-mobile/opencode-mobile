@@ -1,7 +1,8 @@
 // What only a drawing shows: the colours a browser gives each glyph and word, against what is really behind it. Run: npm run gallery:test
 // `tool.mjs check` compares the colour roles that belong together. It cannot see a part that takes the wrong one, such as an Icon in a slot.
-// Needs Google Chrome (or CHROME_PATH) and puppeteer-core; without them the test says that it was skipped.
+// Needs Google Chrome (or CHROME_PATH) and puppeteer-core; without them the test says that it was skipped, and fails in CI.
 import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
@@ -14,6 +15,7 @@ import { specScript } from "./spec.mjs";
 const here = dirname(fileURLToPath(import.meta.url)), root = join(here, "../../..");
 const chrome = process.env.CHROME_PATH ?? ["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/usr/bin/google-chrome"].find(existsSync);
 const puppeteer = (() => { try { return createRequire(join(root, "package.json"))("puppeteer-core"); } catch { return undefined; } })();
+if (process.env.CI && (!chrome || !puppeteer)) throw new Error("CI has to draw: no Chrome or no puppeteer-core here");
 const skip = !chrome || !puppeteer ? "no Chrome or no puppeteer-core here" : false;
 
 /** Runs `work` in a page that has the library and nothing drawn yet. */
@@ -244,4 +246,106 @@ test("a press beside an open swipe row closes it and does nothing more, unless i
     await page.click("#tool");
     assert.deepEqual((await seen()).slice(0, 2), [0, 2], "what is not part of the page gets its press");
   });
+});
+
+test("large text: a Tag on a picture, the only label of a Tab Bar, and a row that is reordered", { skip }, async () => {
+  await inPage(async (page) => {
+    for (const style of await page.evaluate(() => window.DSLibrary.styles.map((s) => s.id))) {
+      for (const high of ["controlLg", "auto"]) {
+        const tile = `ctx.withSettings("mediaTile", { pictureHeight: "${high}" }).render("mediaTile", { shape: "wide", source: "sample:3", badge: { label: "New", tone: "accent" }, badgePlace: "topStart" })`;
+        const tall = async (text) => placed(page, { style, text }, `ctx.scope(${tile})`, (holder) => [".ds-tag", ".ds-mediaTile-picture"].map((x) => holder.querySelector(x).offsetHeight));
+        const [[usual], [large, picture]] = [await tall(100), await tall(200)];
+        assert.ok(large <= Math.max(usual, picture / 2 + 1), `${style} ${high}: a Tag is ${large} tall on a picture of ${picture}, and ${usual} at 100%`);
+        if (picture > usual * 4) assert.ok(large > usual * 1.5, `${style} ${high}: a Tag grows where it has the room, ${usual} to ${large} on ${picture}`);
+      }
+      for (const state of ["resting", "lifted"]) {
+        const rows = await placed(page, { style }, `ctx.render("reorderableList", { state: "${state}", rows: [{ title: "Hill" }, { title: "Bay" }] })`, (holder) => [...holder.querySelectorAll(".ds-reorder-face")].map((x) => [x.offsetHeight, x.querySelector(".ds-listItem").offsetHeight]));
+        for (const [row, item] of rows) assert.equal(row, item, `${style}, ${state}: a row is as tall as its List Item`);
+      }
+    }
+    const bar = await placed(page, { style: "linear", width: 240, text: 200 }, 'ctx.render("tabBar", {})', (holder) => {
+      const el = holder.querySelector("[aria-current]"), css = getComputedStyle(el), most = parseFloat(css.getPropertyValue("--ds-tabBar-height")) || holder.querySelector(".ds-tabBar-item").offsetHeight;
+      return { tight: !!holder.querySelector("[data-tight]"), round: parseFloat(css.borderTopLeftRadius), half: el.offsetHeight / 2, most };
+    });
+    assert.ok(bar.tight && bar.round < bar.half - 4, JSON.stringify(bar));
+  });
+});
+
+test("a Chat Thread that scrolls cuts no focus ring at its sides", { skip }, async () => {
+  await inPage(async (page) => {
+    for (const style of await page.evaluate(() => window.DSLibrary.styles.map((s) => s.id))) for (const dir of ["ltr", "rtl"]) {
+      const past = await placed(page, { style, dir, width: 320 }, 'ctx.render("chatThread", { start: "bottom" })', (holder) => {
+        const list = holder.querySelector(".ds-chatThread-list").getBoundingClientRect(), buttons = [...holder.querySelectorAll(".ds-chatMessage-actions button")];
+        const css = getComputedStyle(buttons[0]), ring = parseFloat(css.getPropertyValue("--ds-focus-width")) + parseFloat(css.getPropertyValue("--ds-focus-offset"));
+        return Math.max(...buttons.map((x) => { const r = x.getBoundingClientRect(); return Math.max(list.left - r.left, r.right - list.right) + ring; }));
+      });
+      assert.ok(past <= 1, `${style} ${dir}: a ring reaches ${past} past the list`);
+    }
+  });
+});
+
+// README holds the edge of an Avatar to no contrast, since its letters or its glyph say what it is. But its disc must be there.
+test("on the sample screens an Avatar can be told from what it lies on", { skip }, async () => {
+  await inPage(async (page) => {
+    const found = await page.evaluate(() => {
+      const lib = window.DSLibrary, faint = [];
+      const rgba = (value) => { const n = value.match(/[\d.]+/g).map(Number); return [n[0], n[1], n[2], n[3] ?? 1]; };
+      const over = (top, under) => [0, 1, 2].map((i) => top[i] * top[3] + under[i] * (1 - top[3])).concat(1), hex = (c) => `#${c.slice(0, 3).map((x) => Math.round(x).toString(16).padStart(2, "0")).join("")}`;
+      for (const [id, screen] of lib.screens) for (const mode of ["light", "dark"]) {
+        const own = lib.styles.find((s) => id.toLowerCase().startsWith(`ref${s.id}`)), ctx = lib.createContext({ style: own?.id ?? "opencode", mode }), holder = document.createElement("div");
+        holder.innerHTML = ctx.scope(screen.render(ctx, { size: "phone" }));
+        document.body.append(holder);
+        for (const el of holder.querySelectorAll('.ds-avatar:not(:has(img))')) {
+          const fills = [];
+          let picture = false;
+          for (let at = el; at !== holder; at = at.parentElement) { const css = getComputedStyle(at); fills.push(rgba(css.backgroundColor)); picture ||= at !== el && css.backgroundImage !== "none"; }
+          if (picture || parseFloat(getComputedStyle(el).borderTopWidth) > 0) continue;
+          const [fill, ground] = [fills, fills.slice(1)].map((layers) => hex(layers.toReversed().reduce((under, top) => over(top, under), [255, 255, 255, 1])));
+          if (lib.contrast(fill, ground) < 1.05) faint.push(`${id} ${mode}: ${fill} on ${ground}`);
+        }
+        holder.remove();
+      }
+      return [...new Set(faint)];
+    });
+    assert.deepEqual(found, []);
+  });
+});
+
+test("the press that closes a swipe row does not move a Slider beside it, and the next one does", { skip }, async () => {
+  await inPage(async (page) => {
+    const at = await page.evaluate(() => {
+      const lib = window.DSLibrary, ctx = lib.createContext({ style: "opencode", mode: "light" }), holder = document.createElement("div");
+      holder.innerHTML = ctx.scope(ctx.render("slider", { value: 30, accessibilityLabel: "Volume" }) + ctx.render("swipeActions", { state: "revealed" }));
+      document.body.append(holder);
+      for (const [name, def] of lib.components) if (def.attach) holder.querySelectorAll(`[data-ds="${name}"]`).forEach((el) => def.attach(el));
+      document.querySelector(".ds-swipeActions").swipe.write("trailing");
+      const r = holder.querySelector("input[type=range]").getBoundingClientRect();
+      return [r.left + r.width * 0.32, r.top + r.height / 2, r.width];
+    });
+    const drag = async () => {
+      await page.mouse.move(at[0], at[1]);
+      await page.mouse.down();
+      await page.mouse.move(at[0] + at[2] * 0.4, at[1], { steps: 6 });
+      await page.mouse.up();
+      return page.evaluate(() => [document.querySelectorAll(".ds-swipeActions[data-open]").length, Number(document.querySelector("input[type=range]").value)]);
+    };
+    assert.deepEqual(await drag(), [0, 30], "the press only closes the row");
+    assert.ok((await drag())[1] > 50, "the next one is the slider's");
+  });
+});
+
+test("the settings table of a component page fits a phone 320 wide", { skip }, async () => {
+  const port = String(7600 + (process.pid % 300)), server = spawn(process.execPath, [join(here, "../serve.mjs")], { env: { ...process.env, PORT: port, GALLERY_STATIC: "1" }, stdio: ["ignore", "pipe", "inherit"] });
+  try {
+    await new Promise((ready, fail) => { server.stdout.once("data", ready); server.once("exit", () => fail(new Error("the gallery's server ended"))); });
+    await inPage(async (page) => {
+      await page.setViewport({ width: 320, height: 640 });
+      const styles = await page.evaluate(() => window.DSLibrary.styles.map((s) => s.id));
+      for (const style of styles) for (const id of ["iconButton", "tabBar", "topBar", "button"]) {
+        await page.goto(`http://127.0.0.1:${port}/library/index.html?${style}${id}#page=${id}&style=${style}&mode=light`);
+        const past = await page.waitForSelector(".lib-table").then(() => page.evaluate(() => Math.max(...[...document.querySelectorAll(".lib-scroll")].map((x) => x.scrollWidth - x.clientWidth))));
+        assert.equal(past, 0, `${style} ${id}: the table reaches ${past} past the page`);
+      }
+    });
+  } finally { server.kill(); }
 });

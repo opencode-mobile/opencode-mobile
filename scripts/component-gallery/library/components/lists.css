@@ -285,7 +285,10 @@
 .ds-reorderableList[data-set-separator="divider"] > .ds-reorder-item + .ds-reorder-item { border-block-start: var(--ds-divider-stroke) solid var(--ds-divider-color); }
 .ds-root .ds-reorder-face { display: flex; align-items: center; gap: var(--ds-space-xs); position: relative; margin-inline: calc(var(--ds-space-sm) * -1); padding-inline: var(--ds-space-sm); transition: translate var(--ds-motion-quick) var(--ds-motion-easing), box-shadow var(--ds-motion-quick) var(--ds-motion-easing); }
 .ds-reorderableList[data-handle-side="start"] .ds-reorder-face { flex-direction: row-reverse; }
-.ds-root .ds-reorder-item:not([data-lifted]) > .ds-reorder-face { background-color: transparent; color: inherit; border-color: transparent; box-shadow: none; }
+.ds-root .ds-reorder-item:not([data-lifted]) > .ds-reorder-face { background-color: transparent; color: inherit; box-shadow: none; }
+/* The line lies inside the lifted row, so a row is as tall as the List Item in it, at rest and lifted. */
+.ds-root .ds-reorder-face { border-width: 0; }
+.ds-reorder-item[data-lifted] > .ds-reorder-face::after { content: ""; position: absolute; inset: 0; border: var(--ds-box-stroke) solid var(--ds-box-line); border-radius: inherit; pointer-events: none; }
 .ds-reorder-item[data-lifted] { z-index: 2; }
 .ds-reorder-item[data-lifted]:not([data-carried]) > .ds-reorder-face, .ds-reorderableList[data-settled] .ds-reorder-face { transition: none; }
 .ds-reorder-row { flex: 1; min-inline-size: 0; }

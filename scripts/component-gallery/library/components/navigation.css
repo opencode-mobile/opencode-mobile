@@ -169,6 +169,8 @@
 .ds-tabBar[data-labels="none"] .ds-tabBar-label, .ds-tabBar[data-labels="selected"] > :not([aria-current]) .ds-tabBar-label { display: none; }
 /* A label did not fit, so only the selected item has one, in all the width the others leave. */
 .ds-tabBar[data-tight] > :not([aria-current]) .ds-tabBar-label { display: none; }
+/* The only label left has most of the bar's width, and the corners of a taller item would reach into it. */
+.ds-tabBar[data-tight]:is([data-set-container="floating"], [data-set-indicator="pill"]) > .ds-tabBar-item[aria-current] { border-radius: min(var(--ds-tabBar-radius), var(--ds-tabBar-height) / 2); }
 .ds-tabBar[data-tight] > .ds-tabBar-item:not([aria-current]) { flex: 0 1 var(--ds-size-touch); }
 .ds-tabBar[data-tight] > .ds-tabBar-item:not([aria-current]):has(.ds-tabBar-badge > :not([data-kind="dot"])) { flex-basis: calc(var(--ds-size-touch) * 1.5); }
 .ds-tabBar-badge { position: absolute; inset-block-end: 40%; inset-inline-start: 75%; display: inline-flex; }

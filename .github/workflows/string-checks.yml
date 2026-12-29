@@ -73,6 +73,7 @@ jobs:
             shared/syntax-presets/**
             shared/design-system/**
             scripts/design-system/**
+            scripts/component-gallery/**
             android/design-system/src/main/assets/design-system/**
             ios/DesignSystemKit/Sources/DesignSystemKit/Resources/design-system/**
             icons/**
@@ -163,3 +164,8 @@ jobs:
 
       - name: Design system styles are valid and platform copies match
         run: npm run design-system:check
+
+      # Draws the library in the runner's own Chrome and measures what a check of values cannot see,
+      # such as a glyph in the colour of its ground.
+      - name: Design system drawings
+        run: node --test scripts/component-gallery/library/drawn.test.mjs

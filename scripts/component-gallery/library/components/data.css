@@ -102,6 +102,8 @@
 .ds-root .ds-mediaTile[data-shape="wide"][data-set-picture-height="controlMd"] > .ds-mediaTile-picture > .ds-image { block-size: var(--ds-size-controlMd); aspect-ratio: auto; background: none; border-color: transparent; }
 .ds-root .ds-mediaTile[data-shape="wide"][data-set-picture-height="controlLg"] > .ds-mediaTile-picture > .ds-image { block-size: var(--ds-size-controlLg); aspect-ratio: auto; background: none; border-color: transparent; }
 .ds-root .ds-mediaTile-badge > .ds-tag { background: linear-gradient(var(--ds-box-bg), var(--ds-box-bg)) var(--ds-color-bg); }
+/* README, "A badge on a corner": at large text it grows only while it is no taller than half of the part. */
+.ds-mediaTile-badge > .ds-tag { --line: max(var(--ds-tag-line), min(var(--ds-tag-line-now), var(--part) / 2 - 2 * (var(--ds-space-xxs) + var(--ds-box-stroke, 0px)))); font-size: calc(var(--line) * var(--ds-tag-em)); line-height: var(--line); }
 .ds-mediaTile-badge > .ds-tag[data-set-fill="ghost"] { padding: var(--ds-space-xxs) var(--ds-space-sm); }
 .ds-mediaTile-words { display: grid; grid-template-columns: minmax(0, 1fr); overflow-wrap: break-word; }
 .ds-mediaTile[data-align="center"] { text-align: center; }
@@ -295,6 +297,8 @@
 .ds-chatThread[data-start="bottom"] { block-size: 100%; min-block-size: 0; }
 .ds-chatThread-list { display: flex; flex-direction: column; }
 .ds-chatThread[data-start="bottom"] > .ds-chatThread-list { block-size: 100%; overflow-y: auto; overscroll-behavior-y: contain; padding-block-end: var(--ds-space-sm); }
+/* The buttons under a message stand with their glyph on the edge, so their shape and its focus ring reach past it. The list cuts what is outside it. */
+.ds-chatThread[data-start="bottom"] > .ds-chatThread-list { --past: min(var(--ds-space-screen), (var(--ds-iconButton-sizeCompact) - var(--ds-size-iconSm)) / 2 + var(--ds-focus-width) + var(--ds-focus-offset)); margin-inline: calc(var(--past) * -1); padding-inline: var(--past); }
 .ds-chatThread[data-start="bottom"] > .ds-chatThread-list::before { content: ""; margin-block-start: auto; }
 .ds-root .ds-chatThread-list:focus-visible { outline-offset: calc(var(--ds-focus-width) * -1); }
 .ds-chatThread-item { flex: none; min-inline-size: 0; }
@@ -311,7 +315,7 @@
 .ds-chatThread-said { position: absolute; clip-path: inset(50%); inline-size: var(--ds-stroke-thin); block-size: var(--ds-stroke-thin); overflow: hidden; white-space: nowrap; }
 .ds-chatThread-box { block-size: calc(var(--ds-size-touch) * 6); }
 /* A page of its own: the thread is all of the page's content and keeps to its edges. */
-.ds-screenScaffold[data-placement="fill"] > .ds-screenScaffold-middle > .ds-screenScaffold-content > .ds-chatThread > .ds-chatThread-list { padding: var(--ds-space-md) var(--ds-screenScaffold-padX) calc(var(--ds-space-lg) + var(--over, var(--covered, 0px))); }
+.ds-screenScaffold[data-placement="fill"] > .ds-screenScaffold-middle > .ds-screenScaffold-content > .ds-chatThread > .ds-chatThread-list { margin-inline: 0; padding: var(--ds-space-md) var(--ds-screenScaffold-padX) calc(var(--ds-space-lg) + var(--over, var(--covered, 0px))); }
 
 /* On a picture: Picture Overlay, Media Header and the dots of a Carousel. The ground of what stands there is opaque, and glass is never drawn. */
 .ds-root.ds-onPicture, .ds-onPicture { --shade: color-mix(in srgb, var(--ds-color-bg) 80%, transparent); background: none; color: var(--ds-color-text); }

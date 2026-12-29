@@ -214,7 +214,12 @@ body { margin: 0; }
 .lib-table :is(b, code) { color: var(--tool-text); font-weight: 500; }
 .lib-table code { font: var(--tool-code); line-height: 1.25rem; }
 @media (max-width: 600px) { .lib-table :is(th, td):nth-child(5) { display: none; } .lib-table :is(th, td) { padding-inline-end: 12px; } .lib-table :is(th, td):nth-child(4) { padding-inline-end: 0; } }
-@media (max-width: 359px) { .lib-table :is(th, td):nth-child(-n + 3) { padding-inline-end: 6px; } }
+/* The narrowest phones: the name of a setting has a line of its own over its value, what that resolves to and where it is from. */
+@media (max-width: 359px) {
+  .lib-table tr { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 5fr) minmax(0, 3fr); padding-block: 8px; border-bottom: 1px solid var(--tool-line); }
+  .lib-table :is(th, td) { padding-block: 0; border-bottom: 0; overflow-wrap: anywhere; }
+  .lib-table :is(th, td):is(:first-child, :nth-child(2):last-child) { grid-column: 1 / -1; }
+}
 .lib-dot { display: inline-block; width: 10px; height: 10px; border: 1px solid var(--tool-edge); border-radius: 3px; }
 
 /* ---------- Foundations ---------- */
