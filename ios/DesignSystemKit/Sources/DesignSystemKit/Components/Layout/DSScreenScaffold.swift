@@ -54,6 +54,9 @@ public struct DSScreenScaffold<
     private let floatingStart, floatingCenter, floatingBar, floatingTop: AnyView?
     private let side: Side
     @State private var isScrolled = false
+    /// Whether the large title of the bar is gone. See `DSLargeTitle`.
+    @State private var isFolded = false
+    @State private var largeTitle = DSLargeTitle()
     @State private var safeBottom: CGFloat = 0
     /// Where the page ends, down the window, without a keyboard.
     @State private var safeEnd: CGFloat = 0
@@ -177,7 +180,7 @@ public struct DSScreenScaffold<
     private func page(padX: CGFloat, hasSide: Bool, covered: CGFloat) -> some View {
         let gap = Strip.self == EmptyView.self ? 0 : theme.space.sm
         return VStack(spacing: 0) {
-            topBar.environment(\.dsScreenIsScrolled, isScrolled).environment(\.dsScreenHasWash, wash != nil).dsBusy(hasSheet).dsHidesContent(hasSheet)
+            topBar.environment(\.dsScreenIsScrolled, isScrolled).environment(\.dsLargeTitle, largeTitle).environment(\.dsKeepsLargeTitle, !isFolded).environment(\.dsScreenHasWash, wash != nil).dsBusy(hasSheet).dsHidesContent(hasSheet)
                 // The page comes up over the bar with round corners, and scrolls under them.
                 .overlayPreferenceValue(DSBarGround.self, alignment: .bottom) { ground in
                     if let ground, wash == nil, pageRadius > 0 { DSPageCorners(radius: pageRadius).fill(ground).frame(height: pageRadius).offset(y: pageRadius).allowsHitTesting(false).accessibilityHidden(true) }
@@ -407,8 +410,10 @@ public struct DSScreenScaffold<
             ScrollView {
                 column.environment(\.dsIsInPage, true).padding(.top, topSpace).padding(.bottom, bottomSpace)
                     .dsKeepsPlace()
-                    .onGeometryChange(for: CGFloat.self) { -$0.frame(in: .dsScreenScroll).minY } action: { offset in
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .dsScreenScroll) } action: { page in
+                        let offset = -page.minY
                         if offset > Self.scrollThreshold { isScrolled = true } else if offset <= 0 { isScrolled = false }
+                        isFolded = DSLargeTitle.folds(isFolded, offset: offset, page: page.height, room: room, title: largeTitle.height, threshold: Self.scrollThreshold)
                         // Pulled down past its start, the page moves and the colour stays at the edge.
                         if wash != nil { washShift = min(washHeight ?? window.height, max(0, offset)) }
                     }
@@ -619,6 +624,10 @@ struct DSBarPlacement {
 extension EnvironmentValues {
     /// Whether the content of the scaffold around has moved under its Top Bar.
     @Entry var dsScreenIsScrolled = false
+    /// Where a Top Bar says how tall its large title is.
+    @Entry var dsLargeTitle: DSLargeTitle?
+    /// Whether the page is scrolled and the large title stays all the same.
+    @Entry var dsKeepsLargeTitle = false
     @Entry var dsScreenHasWash = false
     /// The page margin of the scaffold around. Nil outside its content.
     @Entry var dsScreenMargin: CGFloat?
@@ -657,4 +666,19 @@ struct DSPinnedBar: PreferenceKey {
 
 extension CoordinateSpaceProtocol where Self == NamedCoordinateSpace {
     static var dsScreenScroll: NamedCoordinateSpace { .named("dsScreenScroll") }
+}
+
+/// The large title of a Screen Scaffold's bar. It leaves its height to the page when it folds. A page that is only a little too
+/// long would fit then, go back to its start and unfold the title again, and nobody would see its end. So there it stays.
+@MainActor final class DSLargeTitle {
+    var height: CGFloat = 0
+
+    /// - Parameters:
+    ///   - offset: How far the page is scrolled.
+    ///   - room: The height that shows of the page now.
+    ///   - title: What the title takes from that until it folds.
+    nonisolated static func folds(_ isFolded: Bool, offset: CGFloat, page: CGFloat, room: CGFloat, title: CGFloat, threshold: CGFloat) -> Bool {
+        if offset <= 0 { return false }
+        return isFolded || offset > threshold && page - room - title > threshold
+    }
 }

@@ -44,6 +44,8 @@ public struct DSTopBar: View {
     @Environment(\.dsTheme) private var theme
     @DSGlassReader private var glassRoom
     @Environment(\.dsScreenIsScrolled) private var screenIsScrolled
+    @Environment(\.dsLargeTitle) private var largeTitle
+    @Environment(\.dsKeepsLargeTitle) private var keepsLargeTitle
     @Environment(\.dsScreenHasWash) private var screenHasWash
     @Environment(\.dsPreviewState) private var previewState
     @Environment(\.dynamicTypeSize) private var textSize
@@ -124,7 +126,7 @@ public struct DSTopBar: View {
         let rule = style.stroke("rule"), style = style
         let showsRule = !isOnPicture && (isScrolled || style.option("ruleAlways") == "true")
         let ruleAbove = style.option("ruleAbove") == "true" ? rule : 0
-        let showsLargeTitle = size == .large && !isScrolled && title != nil && search == nil
+        let showsLargeTitle = size == .large && !isFolded && title != nil && search == nil
         let look = rowLook(isCentered: align == .center)
         return VStack(spacing: 0) {
             row(style, look: look, align: align, showsLargeTitle: showsLargeTitle)
@@ -141,6 +143,7 @@ public struct DSTopBar: View {
         .background(background(style), ignoresSafeAreaEdges: [.top, .horizontal])
         .preference(key: DSBarGround.self, value: media == nil && style.option("fill", as: Fill.self) == .surface ? theme.grounds.colors.surface : nil)
         .animation(theme.motion.animation(.quick), value: isScrolled)
+        .animation(theme.motion.animation(.quick), value: isFolded)
         .accessibilityElement(children: .contain)
     }
 
@@ -182,12 +185,15 @@ public struct DSTopBar: View {
                     .frame(maxWidth: .infinity, alignment: align == .center ? .center : .leading)
                     .padding(.top, theme.space.xs)
                     .padding(.bottom, theme.space.md)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { [largeTitle] in largeTitle?.height = $0 }
                     .transition(.opacity)
             }
         }
     }
 
     private var smallText: DSTextStyle { titleText ?? style.text("titleText") }
+    /// Without the large title. A page that is hardly longer than its room keeps it.
+    private var isFolded: Bool { isScrolled && (isMarkedScrolled || media != nil || !keepsLargeTitle) }
     private var isScrolled: Bool { media.map { $0 == .scrolled } ?? (isMarkedScrolled || screenIsScrolled) }
     private var isOnPicture: Bool { media == .onPicture }
 
@@ -218,7 +224,7 @@ public struct DSTopBar: View {
                 }
                 // The bar keeps its height, and VoiceOver still reads them.
                 titles.hidden().overlay {
-                    if isScrolled { Color.clear.accessibilityRepresentation { titles } }
+                    if isFolded { Color.clear.accessibilityRepresentation { titles } }
                 }
             }
         } else {

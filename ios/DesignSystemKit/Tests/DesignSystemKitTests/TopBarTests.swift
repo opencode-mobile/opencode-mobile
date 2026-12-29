@@ -149,4 +149,34 @@ struct TopBarTests {
         #expect(try side(around, growth: growth) == usual, "and then the title is cut")
         #expect(try abs(side(around, growth: growth, size: .large) - touch * growth) <= 1, "a collapsed large title goes away instead")
     }
+
+    /// Folding gives its room to the page. One that would fit then went back to its start, where the title unfolded again.
+    @Test func aPageThatIsHardlyTooLongComesToItsEnd() {
+        for title in [69, 150, 260] as [CGFloat] {
+            for extra in stride(from: CGFloat(1), through: 400, by: 1) {
+                let low: CGFloat = 512, page = low + extra
+                var isFolded = false, offset: CGFloat = 0, folds = 0
+                var room: CGFloat { isFolded ? low + title : low }
+                // A finger that goes on down the page, a few units at a time.
+                for _ in 0 ..< 200 {
+                    offset = min(offset + 5, max(0, page - room))
+                    let next = DSLargeTitle.folds(isFolded, offset: offset, page: page, room: room, title: isFolded ? 0 : title, threshold: 8)
+                    if next != isFolded { folds += 1 }
+                    isFolded = next
+                    offset = min(offset, max(0, page - room))
+                }
+                #expect(offset == page - room && folds <= 1, "\(extra) more, \(title)")
+            }
+        }
+        #expect(!DSLargeTitle.folds(true, offset: 0, page: 900, room: 512, title: 0, threshold: 8), "back at its start")
+    }
+
+    @Test func theLargeTitleStaysWhenThePageSaysSo() throws {
+        func height(isScrolled: Bool, keeps: Bool) throws -> Int {
+            try DesignSystemKitTests.picture(DSTopBar("Kept for Winter", size: .large).environment(\.dsScreenIsScrolled, isScrolled).environment(\.dsKeepsLargeTitle, keeps), width: 320).height
+        }
+        let whole = try height(isScrolled: false, keeps: false)
+        #expect(try height(isScrolled: true, keeps: true) == whole)
+        #expect(try height(isScrolled: true, keeps: false) < whole)
+    }
 }
