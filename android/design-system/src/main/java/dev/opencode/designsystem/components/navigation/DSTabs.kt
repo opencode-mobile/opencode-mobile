@@ -38,6 +38,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import dev.opencode.designsystem.components.layout.HugsRow
 import dev.opencode.designsystem.components.layout.LocalDSEdgeInset
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
@@ -110,6 +111,7 @@ fun DSTabs(
     val gap = if (pill || indicator == "none") style.space("gap") else space.none
     val place =
         modifier
+            .then(if (fill) Modifier else HugsRow)
             .fillMaxWidth()
             // Under the tabs, so the selected one's underline or block covers it.
             .bottomRule(rule, ruleColor)

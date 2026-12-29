@@ -452,6 +452,7 @@ private fun ScaffoldBody(
     // A wash or a picture up to the top edge has that place.
     val statusFill = DSTheme.colors.bgSubtle.takeIf { style.option("statusFill") == "subtle" && wash == null && !header.isUsed }
     val swiped = remember { SwipedRows() }
+    val fade = remember { PageFade() }
     val host = remember { SheetHost() }
     val covers = host.covers
     // The status bar's glyphs are light on the picture, which draws in the dark colours.
@@ -464,6 +465,7 @@ private fun ScaffoldBody(
         LocalSwipedRows provides swiped,
         LocalDSFocusReturn provides back,
         LocalDSScreenColor provides color,
+        LocalDSPageFade provides fade,
         LocalDSPageMargin provides padX,
         LocalDSEdgeShift provides padX - DSTheme.component("screenScaffold").space("padX"),
         LocalDSToEdge provides if (placement == DSScreenScaffoldPlacement.fill) 0.dp else padX,
@@ -485,7 +487,14 @@ private fun ScaffoldBody(
                             }
                         }
                     },
-                    { Behind(covers, pageShape) { if (placement == DSScreenScaffoldPlacement.fill) fills() else page() } },
+                    {
+                        Behind(covers, pageShape) {
+                            Box(propagateMinConstraints = true) {
+                                if (placement == DSScreenScaffoldPlacement.fill) fills() else page()
+                                if (fade.count > 0) Box(Modifier.fillMaxSize(), Alignment.BottomCenter) { DSBottomFade() }
+                            }
+                        }
+                    },
                     bar,
                     button,
                     { if (inCorner.isNotEmpty()) Behind(covers, content = control) },

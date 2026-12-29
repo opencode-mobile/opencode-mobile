@@ -2,6 +2,7 @@ package dev.opencode.designsystem.components.primitives
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -48,7 +49,6 @@ fun DSText(
     isHeading: Boolean = false,
 ) {
     val type = DSTheme.type
-    val colors = DSTheme.colors
     DSLabel(
         text = text,
         type =
@@ -69,19 +69,7 @@ fun DSText(
                 DSTextRole.code -> type.code
             },
         modifier = modifier.then(if (isHeading) Modifier.semantics { heading() } else Modifier).dsDisabled(!enabled),
-        color =
-            when (tone) {
-                DSTextTone.default -> LocalDSContentColor.current
-                DSTextTone.muted -> colors.textMuted
-                DSTextTone.subtle -> colors.textSubtle
-                DSTextTone.accent -> colors.accentText
-                DSTextTone.danger -> colors.dangerText
-                DSTextTone.inverse -> colors.textInverse
-                DSTextTone.soft -> colors.textSoft
-                DSTextTone.faint -> colors.textFaint
-                DSTextTone.strong -> if (LocalDSStrongTitles.current) colors.textStrong else LocalDSContentColor.current
-                DSTextTone.link -> colors.link
-            },
+        color = tone.ink(),
         maxLines = maxLines,
         align =
             when (align) {
@@ -90,4 +78,22 @@ fun DSText(
                 DSTextAlign.end -> TextAlign.End
             },
     )
+}
+
+/** The colour of words in this tone. The default is that of the container around. */
+@Composable
+internal fun DSTextTone.ink(): Color {
+    val colors = DSTheme.colors
+    return when (this) {
+        DSTextTone.default -> LocalDSContentColor.current
+        DSTextTone.muted -> colors.textMuted
+        DSTextTone.subtle -> colors.textSubtle
+        DSTextTone.accent -> colors.accentText
+        DSTextTone.danger -> colors.dangerText
+        DSTextTone.inverse -> colors.textInverse
+        DSTextTone.soft -> colors.textSoft
+        DSTextTone.faint -> colors.textFaint
+        DSTextTone.strong -> if (LocalDSStrongTitles.current) colors.textStrong else LocalDSContentColor.current
+        DSTextTone.link -> colors.link
+    }
 }

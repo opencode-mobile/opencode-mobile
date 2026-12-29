@@ -139,7 +139,7 @@ internal fun RefLinearIssueScreen(
             }
             DSRenderedMarkdown(task, "Image", "Copy", "Copied", "Table", onLink = notices::demo)
         }
-        DSBottomFade()
+        DSBottomFade(fixed = true)
     }
     Covers(open)
     ScreenPanels(place) {

@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.ParentDataModifier
 import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
@@ -49,8 +50,12 @@ fun DSSplitRow(
         // An item that would wrap to fit, such as a Button Group, still counts in full. Asked before measuring: an item asked
         // afterwards wants to be measured again, without end.
         val wanted = (starts + ends).map { it.maxIntrinsicWidth(Constraints.Infinity) }
-        val first = starts.map { it.measure(loose) }
-        val last = ends.map { it.measure(loose) }
+        val placed =
+            (starts + ends).zip(wanted) { item, width ->
+                item.measure(if (item.parentData == HugsRow) loose.copy(maxWidth = hugging(width, loose.maxWidth)) else loose)
+            }
+        val first = placed.take(starts.size)
+        val last = placed.drop(starts.size)
         val lines =
             splitLines(
                 // What hangs over the edge takes no room in the row.
@@ -60,7 +65,7 @@ fun DSSplitRow(
                 startGap = gaps.first.roundToPx(),
                 endGap = gaps.second.roundToPx(),
                 between = between.roundToPx(),
-                full = wanted.zip(first + last) { width, placed -> maxOf(width, placed.width) }.sum() - hangStart - hangEnd,
+                full = wanted.zip(first + last) { width, item -> maxOf(width, item.width) }.sum() - hangStart - hangEnd,
             )
         val items = first + last
         val heights = lines.map { line -> line.maxOf { items[it.index].height } }
@@ -81,6 +86,17 @@ fun DSSplitRow(
         }
     }
 }
+
+/** Marks an item that fills the width anywhere else, such as Tabs that scroll. In a Split Row it is as wide as its content. */
+internal object HugsRow : ParentDataModifier {
+    override fun Density.modifyParentData(parentData: Any?): Any = this@HugsRow
+}
+
+/** The most room for an item that [wants] this much of a row with [room]. */
+internal fun hugging(
+    wants: Int,
+    room: Int,
+): Int = wants.coerceAtMost(room)
 
 internal fun DSComponentStyle.gap(gap: DSSplitRowGap): Dp =
     when (gap) {
