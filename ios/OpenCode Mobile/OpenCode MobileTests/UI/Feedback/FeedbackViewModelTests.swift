@@ -468,7 +468,8 @@ struct FeedbackViewModelTests {
     /// Lets the polling task run until the issue state leaves `.posting`. Sleeps are instant in
     /// these tests, so this only waits for task hops.
     private func settleIssue(_ model: FeedbackViewModel) async {
-        for _ in 0 ..< 1_000 where model.uiState.issue == FeedbackIssueState.posting {
+        let deadline = ContinuousClock.now + TestWait.backstop
+        while model.uiState.issue == FeedbackIssueState.posting, ContinuousClock.now < deadline {
             await Task.yield()
         }
     }

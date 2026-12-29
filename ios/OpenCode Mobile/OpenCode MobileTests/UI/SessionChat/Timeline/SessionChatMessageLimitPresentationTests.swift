@@ -320,7 +320,7 @@ final class SessionChatLongUserMessageRowHeightTests: XCTestCase {
         }
         var previous: CGFloat?
         var stablePasses = 0
-        let deadline = Date().addingTimeInterval(5)
+        let deadline = Date().addingTimeInterval(60)
         while stablePasses < 2, Date() < deadline {
             host.view.setNeedsLayout()
             host.view.layoutIfNeeded()

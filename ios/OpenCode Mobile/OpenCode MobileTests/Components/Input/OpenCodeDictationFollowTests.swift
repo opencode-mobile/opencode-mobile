@@ -145,7 +145,8 @@ struct OpenCodeDictationTranscriptLayoutTests {
             window.isHidden = true
             window.rootViewController = nil
         }
-        for _ in 0 ..< 100 where rects.isEmpty { try await Task.sleep(for: .milliseconds(20)) }
+        let deadline = ContinuousClock.now + TestWait.backstop
+        while rects.isEmpty, ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(20)) }
 
         let font = UIFont.preferredFont(forTextStyle: .body)
         func width(_ text: String) -> CGFloat { (text as NSString).size(withAttributes: [.font: font]).width }
@@ -250,7 +251,8 @@ private final class TranscriptHost {
     }
 
     func waitUntil(_ what: Comment, _ condition: () -> Bool) async throws {
-        for _ in 0 ..< 200 {
+        let deadline = ContinuousClock.now + TestWait.backstop
+        while ContinuousClock.now < deadline {
             if condition() { return }
             try await Task.sleep(for: .milliseconds(20))
         }
