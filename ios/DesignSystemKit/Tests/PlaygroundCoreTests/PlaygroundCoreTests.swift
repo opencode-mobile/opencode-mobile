@@ -129,7 +129,7 @@ struct ScreenListTests {
     }
 
     @Test func aScreenForTheWebAloneThatIsDrawnHereIsListedAndOpens() throws {
-        let id = "refLinearIssue", name = "drawn-\(UUID())", defaults = try #require(UserDefaults(suiteName: name))
+        let id = "refBoltChoose", name = "drawn-\(UUID())", defaults = try #require(UserDefaults(suiteName: name))
         defer { defaults.removePersistentDomain(forName: name) }
         defaults.set("screen:\(id)", forKey: "dsPage")
         let drawn = PlaygroundModel(arguments: defaults, drawnScreens: [id])
@@ -173,7 +173,7 @@ struct ScreenListTests {
     @Test func openingAScreenByItsNameShowsItsGroupNext() throws {
         let opened = try model(["dsPage": "screen:refWise", "dsStyle": "hex"])
         #expect(opened.page == .screen("refWise") && opened.screenGroup.id == "wise" && opened.style.id == "hex")
-        let web = try model(["dsPage": "screen:refBoltHome", "dsStyle": "hex"])
+        let web = try model(["dsPage": "screen:refBoltRide", "dsStyle": "hex"])
         #expect(web.page == nil && web.area == .screens && web.screenGroup.id == "bolt" && web.style.id == "hex")
         #expect(try model(["dsPage": "screens:bolt"]).style.id == "bolt")
     }

@@ -18,12 +18,12 @@ order in the file is the order within a group. "Screens" in `playground.md` says
 | --- | --- |
 | Generic | `signIn`, `home`, `route`, `stats`, `guide`, `walks`, `plan`, `settings`, `offline`, `photos`, `verify`, `saved`, `overlays` |
 | Hex | `refHex` |
-| Linear | `refLinear`, `refLinearReviews`, `refLinearIssues`, `refLinearInbox`, `refLinearHome`; web only: `refLinearIssue`, `refLinearProperties`, `refLinearChat` |
+| Linear | `refLinear`, `refLinearReviews`, `refLinearIssues`, `refLinearInbox`, `refLinearHome`, `refLinearIssue`, `refLinearProperties`, `refLinearChat` |
 | Spotify | `refSpotify`, `refSpotifySearch`, `refSpotifyHome`; `refSpotifyMix`, `refSpotifyPlaying`, `refSpotifyLiked`, `refSpotifyCreate` (web only) |
 | Wise | `refWise`, `refWiseRecipients`, `refWiseHome`, `refWiseCurrency`, `refWiseInterest`, `refWisePayments`, `refWiseConsent`, `refWiseIntro`, `refWiseGuide`, `refWiseAccount` |
 | Reddit | `refRedditFeed`, `refRedditThread`, `refRedditProfile`, `refRedditActivity`; web only: `refRedditSearch` |
-| Bolt | `refBoltHome`, `refBoltChoose`, `refBoltRide`, `refBoltActivity`, `refBoltAccount`, `refBoltRoute` (web only) |
-| Trade Republic | `refTradeRepublicHome`, `refTradeRepublicItem`, `refTradeRepublicLog`, `refTradeRepublicBrowse`, `refTradeRepublicProfile`, `refTradeRepublicPin` (web only) |
+| Bolt | `refBoltHome`, `refBoltActivity`, `refBoltAccount`, `refBoltRoute`; web only: `refBoltChoose`, `refBoltRide` |
+| Trade Republic | `refTradeRepublicHome`, `refTradeRepublicBrowse`, `refTradeRepublicProfile`, `refTradeRepublicPin`; web only: `refTradeRepublicItem`, `refTradeRepublicLog` |
 | Zalando | `refZalandoHome`, `refZalandoFind`, `refZalandoList`, `refZalandoBoards`, `refZalandoAccount`; web only: `refZalandoItem`, `refZalandoGrid` |
 
 ## `signIn`: Sign in
@@ -542,7 +542,7 @@ The Top Bar and the bottom bar of `refLinearReviews`, with the title "Crews" and
 
 ### `refLinearIssue`: One task
 
-View in `linear`, dark. Drawn on the web only. Follows the layout of an issue in the Linear mobile app.
+View in `linear`, dark. Follows the layout of an issue in the Linear mobile app.
 
 Screen Scaffold with Top Bar (leading `back`, no title, action Icon Button `more` "More"). In `floatingBar`: Floating Action Button `focus`, icon only; an empty Text Input, placeholder "Say it"; Floating Action Button `compose`, icon only. A Bottom Fade lies on the end of the page under them.
 
@@ -555,7 +555,7 @@ The first three parts touch.
 
 ### `refLinearProperties`: A task at a glance
 
-View in `linear`, dark. Drawn on the web only. Follows the layout of the sheet over an issue in the Linear mobile app, where the sheet stands clear of every edge and has a close button.
+View in `linear`, dark. Follows the layout of the sheet over an issue in the Linear mobile app, where the sheet stands clear of every edge and has a close button.
 
 `refLinearIssue` under an open Bottom Sheet, `edge` `floating`, detent `content`, title "At a glance", `headEnd` an Icon Button `close` "Close", no actions. Its content, `lg` apart:
 
@@ -567,7 +567,7 @@ View in `linear`, dark. Drawn on the web only. Follows the layout of the sheet o
 
 ### `refLinearChat`: Ask the assistant
 
-View in `linear`, dark. Drawn on the web only. Follows the layout of the assistant in the Linear mobile app, which is a card over the page with a field of glass.
+View in `linear`, dark. Follows the layout of the assistant in the Linear mobile app, which is a card over the page with a field of glass.
 
 `refLinearIssue` under an open Modal, look `linear.talk`, leading `close`, title "Rain", `headEnd` Icon Button `history` "Earlier talks" and Icon Button `plus` "New talk", no actions. In its `foot` an empty Text Input, look `quiet`, placeholder "And then?".
 
@@ -692,7 +692,7 @@ Screen Scaffold with Top Bar (leading `menu` with an accent dot, title "News", a
 
 ### `refBoltHome`: Travel home
 
-View in `bolt`, light. Drawn on the web only. Follows a picture of the home screen of the Bolt mobile app.
+View in `bolt`, light. Follows a picture of the home screen of the Bolt mobile app.
 
 Screen Scaffold with the Tab Bar (Start `home` selected, Trips `receipt`, Me `user`) and no Top Bar.
 
@@ -723,7 +723,7 @@ The map of `refBoltChoose`. In `floatingTop` a raised Surface with a Split Row: 
 
 ### `refBoltActivity`: Trips so far
 
-View in `bolt`, light. Drawn on the web only. Follows a picture of the list of past trips of the Bolt mobile app.
+View in `bolt`, light. Follows a picture of the list of past trips of the Bolt mobile app.
 
 Screen Scaffold, look `roomy`, with a large Top Bar, "Trips", action `sliders`, and the Tab Bar of `refBoltHome` with Trips selected.
 
@@ -732,7 +732,7 @@ Screen Scaffold, look `roomy`, with a large Top Bar, "Trips", action `sliders`, 
 
 ### `refBoltAccount`: Me
 
-View in `bolt`, light. Drawn on the web only. Follows a picture of the page about the person in the Bolt mobile app; the rows after the ninth were not seen.
+View in `bolt`, light. Follows a picture of the page about the person in the Bolt mobile app; the rows after the ninth were not seen.
 
 Screen Scaffold, look `roomy`, with a large Top Bar, "Me", without actions, and the Tab Bar of `refBoltHome` with Me selected.
 
@@ -743,7 +743,7 @@ Screen Scaffold, look `roomy`, with a large Top Bar, "Me", without actions, and 
 
 ### `refBoltRoute`: Crossing
 
-View in `bolt`, light. Drawn on the web only. Follows a picture of the route entry of the Bolt mobile app.
+View in `bolt`, light. Follows a picture of the route entry of the Bolt mobile app.
 
 Screen Scaffold, look `roomy`, with a Top Bar, leading `close`, a button with the look `bolt.bare`, "Crossing".
 
@@ -752,7 +752,7 @@ Screen Scaffold, look `roomy`, with a Top Bar, leading `close`, a button with th
 
 ### `refTradeRepublicHome`: What you own
 
-View in `traderepublic`, dark. Drawn on the web only. Follows a picture of the first page of the Trade Republic mobile app, from the top to the first rows of the list.
+View in `traderepublic`, dark. Follows a picture of the first page of the Trade Republic mobile app, from the top to the first rows of the list.
 
 Screen Scaffold without bars. In `floatingBar` a Button Group, `fill`: "Find a shop" `search`, "Swap jars" `swap`. The parts are `xl` apart.
 
@@ -783,7 +783,7 @@ View in `traderepublic`, light. Drawn on the web only. Follows the layout of an 
 
 ### `refTradeRepublicBrowse`: Round the harbour
 
-View in `traderepublic`, dark. Drawn on the web only. Follows a picture of the page for finding things in the Trade Republic mobile app; what the last cards hold is partly covered there and unverified.
+View in `traderepublic`, dark. Follows a picture of the page for finding things in the Trade Republic mobile app; what the last cards hold is partly covered there and unverified.
 
 Screen Scaffold without bars. In `floatingBar` a Search Field, "Try soup", and an Icon Button `filter`, look `traderepublic.filter`, secondary, over a Bottom Fade.
 
@@ -795,7 +795,7 @@ Screen Scaffold without bars. In `floatingBar` a Search Field, "Try soup", and a
 
 ### `refTradeRepublicProfile`: Odile at home
 
-View in `traderepublic`, dark. Drawn on the web only. Follows a picture of the page about the person in the Trade Republic mobile app.
+View in `traderepublic`, dark. Follows a picture of the page about the person in the Trade Republic mobile app.
 
 The scaffold, the buttons and items 1 and 2 of `refTradeRepublicHome`, with neither page chosen.
 
@@ -805,7 +805,7 @@ The scaffold, the buttons and items 1 and 2 of `refTradeRepublicHome`, with neit
 
 ### `refTradeRepublicPin`: Unlock with a code
 
-View in `traderepublic`, dark. Drawn on the web only. Follows a picture of the code entry of the Trade Republic mobile app.
+View in `traderepublic`, dark. Follows a picture of the code entry of the Trade Republic mobile app.
 
 Screen Scaffold without bars, placement `spread`.
 
