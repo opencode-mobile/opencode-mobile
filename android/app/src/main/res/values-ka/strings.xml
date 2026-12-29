@@ -578,6 +578,7 @@
     <string name="session_chat_variant_default">ნაგულისხმევი</string>
     <string name="session_chat_model_chip_placeholder">მოდელი</string>
     <string name="session_chat_model_chip_loading">მოდელი იტვირთება…</string>
+    <string name="session_chat_folder_missing">საქაღალდე სერვერზე ვერ მოიძებნა. შესაძლოა, ის გადაიტანეს ან წაშალეს.</string>
     <string name="session_chat_model_notice_load_failed">მოდელების ჩატვირთვა ვერ მოხერხდა. ხელახლა საცდელად შეეხეთ „მოდელს“.</string>
     <string name="session_chat_model_notice_none_usable">გამოსაყენებელი მოდელები არ არის. ხელახლა საცდელად შეეხეთ „მოდელს“.</string>
     <string name="session_chat_model_notice_variant_unavailable">დამახსოვრებული ვარიანტი მიუწვდომელია. გამოიყენება „ნაგულისხმევი“.</string>
@@ -690,6 +691,7 @@
     <string name="new_session_created_on_send">შეიქმნება გაგზავნისას</string>
     <string name="new_session_search_projects">პროექტების ძებნა</string>
     <string name="new_session_no_project_matches">შესაბამისი პროექტები არ არის</string>
+    <string name="new_session_folder_not_found">საქაღალდე ვერ მოიძებნა</string>
     <string name="new_session_add_project">პროექტის დამატება…</string>
     <string name="new_session_run_in_project">გაშვება: %1$s</string>
     <string name="new_session_current_checkout">%1$s · მიმდინარე checkout</string>

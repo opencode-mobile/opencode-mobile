@@ -147,7 +147,8 @@ struct SessionChatView: View {
         NewSessionDraftContext(
             projects: homeProjects,
             worktreesEnabled: homeDisplayPreferences.showsWorktrees,
-            runningCounts: homeRunningCounts
+            runningCounts: homeRunningCounts,
+            missingDirectories: viewModel.missingFolderDirectories
         )
     }
 
@@ -405,7 +406,22 @@ struct SessionChatView: View {
                 .openCodeReadableColumn()
             }
 
-            if let notice = ui.composer.modelNotice {
+            if ui.composer.isFolderMissing {
+                OpenCodeInlineNotice(
+                    message: OpenCodeText(SessionChatModelNotice.folderMissing),
+                    tone: .error,
+                    variant: .banner,
+                    action: ui.draft?.usesProjectFolder == true
+                        ? OpenCodeInlineNoticeAction(title: OpenCodeText(NewSessionDraftCopy.chooseProject)) {
+                            draftSheet = .project
+                        }
+                        : nil
+                )
+                .accessibilityIdentifier("sessionChatFolderMissing")
+                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
+                .openCodeReadableColumn()
+            } else if let notice = ui.composer.modelNotice {
                 OpenCodeInlineNotice(message: OpenCodeText(notice))
                     .padding(.horizontal, 16)
                     .padding(.bottom, 8)

@@ -598,6 +598,7 @@
     <string name="session_chat_variant_default">Výchozí</string>
     <string name="session_chat_model_chip_placeholder">Model</string>
     <string name="session_chat_model_chip_loading">Načítání modelu…</string>
+    <string name="session_chat_folder_missing">Složka nebyla na serveru nalezena. Možná byla přesunuta nebo smazána.</string>
     <string name="session_chat_model_notice_load_failed">Modely se nepodařilo načíst. Klepnutím na Model to zkusíte znovu.</string>
     <string name="session_chat_model_notice_none_usable">Nejsou k dispozici žádné použitelné modely. Klepnutím na Model to zkusíte znovu.</string>
     <string name="session_chat_model_notice_variant_unavailable">Zapamatovaná varianta není dostupná. Použije se Výchozí.</string>
@@ -734,6 +735,7 @@
     <string name="new_session_created_on_send">Vytvoří se při odeslání</string>
     <string name="new_session_search_projects">Hledat projekty</string>
     <string name="new_session_no_project_matches">Žádné odpovídající projekty</string>
+    <string name="new_session_folder_not_found">Složka nenalezena</string>
     <string name="new_session_add_project">Přidat projekt…</string>
     <string name="new_session_run_in_project">Spustit v %1$s</string>
     <string name="new_session_current_checkout">%1$s · aktuální checkout</string>

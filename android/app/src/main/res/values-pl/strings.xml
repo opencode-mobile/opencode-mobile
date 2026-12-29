@@ -598,6 +598,7 @@
     <string name="session_chat_variant_default">Domyślny</string>
     <string name="session_chat_model_chip_placeholder">Model</string>
     <string name="session_chat_model_chip_loading">Wczytywanie modelu…</string>
+    <string name="session_chat_folder_missing">Nie znaleziono folderu na serwerze. Mógł zostać przeniesiony lub usunięty.</string>
     <string name="session_chat_model_notice_load_failed">Nie udało się wczytać modeli. Stuknij Model, aby spróbować ponownie.</string>
     <string name="session_chat_model_notice_none_usable">Brak modeli nadających się do użycia. Stuknij Model, aby spróbować ponownie.</string>
     <string name="session_chat_model_notice_variant_unavailable">Zapamiętany wariant jest niedostępny. Używam domyślnego.</string>
@@ -734,6 +735,7 @@
     <string name="new_session_created_on_send">Tworzona po wysłaniu</string>
     <string name="new_session_search_projects">Szukaj projektów</string>
     <string name="new_session_no_project_matches">Brak pasujących projektów</string>
+    <string name="new_session_folder_not_found">Nie znaleziono folderu</string>
     <string name="new_session_add_project">Dodaj projekt…</string>
     <string name="new_session_run_in_project">Uruchom w %1$s</string>
     <string name="new_session_current_checkout">%1$s · bieżący checkout</string>

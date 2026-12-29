@@ -46,6 +46,8 @@ data class NewSessionProjectRow(
     val path: String,
     val badge: BadgeSubject,
     val selected: Boolean,
+    /** The server no longer has the project's folder. The row stays tappable: picking it asks again. */
+    val isMissing: Boolean = false,
 )
 
 /** A row of the Worktree sheet. */
@@ -95,6 +97,11 @@ data class NewSessionDraftUiState(
     val baseStatus: UiText? = null,
     /** The first send is creating the worktree or session. */
     val submitting: Boolean = false,
+    /**
+     * The draft runs on (or branches from) the project's own folder, not another worktree, so
+     * another project is the way out when that folder is missing.
+     */
+    val usesProjectFolder: Boolean = true,
 ) {
     /** The tile is highlighted for any place but Local. */
     val worktreeHighlighted: Boolean
@@ -173,6 +180,7 @@ object NewSessionDraftPresentation {
         projectQuery: String = "",
         baseOptions: WorktreeBaseOptions? = null,
         submitting: Boolean = false,
+        missingDirectories: Set<String> = emptySet(),
     ): NewSessionDraftUiState {
         val project = project(draft, projects)
         val place = effectivePlace(draft, project, worktreesEnabled, serverCanCreate)
@@ -214,7 +222,7 @@ object NewSessionDraftPresentation {
             path = path,
             sheet = sheet,
             projectQuery = projectQuery,
-            projectRows = if (sheet == NewSessionDraftSheet.Project) projectRows(projects, project.key, projectQuery) else emptyList(),
+            projectRows = if (sheet == NewSessionDraftSheet.Project) projectRows(projects, project.key, projectQuery, missingDirectories) else emptyList(),
             showsProjectSearch = projects.size >= PROJECT_SEARCH_MINIMUM,
             worktreeSheetTitle = UiText.resource(R.string.new_session_run_in_project, project.displayName),
             placeOptions =
@@ -237,6 +245,7 @@ object NewSessionDraftPresentation {
                     is WorktreeBaseOptions.Loaded, null -> null
                 }.takeIf { sheet == NewSessionDraftSheet.BaseBranch },
             submitting = submitting,
+            usesProjectFolder = place !is NewSessionPlace.Worktree,
         )
     }
 
@@ -257,6 +266,7 @@ object NewSessionDraftPresentation {
         projects: List<HomeProject>,
         selectedKey: String?,
         query: String,
+        missingDirectories: Set<String> = emptySet(),
     ): List<NewSessionProjectRow> {
         val needle = query.trim()
         return projects
@@ -268,6 +278,7 @@ object NewSessionDraftPresentation {
                     path = project.mainCheckoutDirectory,
                     badge = BadgeSubject.project(path = project.primaryPath, name = project.displayName),
                     selected = project.key == selectedKey,
+                    isMissing = ServerPathPolicy.canonical(project.mainCheckoutDirectory) in missingDirectories,
                 )
             }
     }

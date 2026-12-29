@@ -568,6 +568,7 @@
     <string name="session_chat_variant_default">Lalai</string>
     <string name="session_chat_model_chip_placeholder">Model</string>
     <string name="session_chat_model_chip_loading">Memuatkan model…</string>
+    <string name="session_chat_folder_missing">Folder tidak ditemui pada pelayan. Folder mungkin telah dialihkan atau dipadamkan.</string>
     <string name="session_chat_model_notice_load_failed">Tidak dapat memuatkan model. Ketik Model untuk mencuba semula.</string>
     <string name="session_chat_model_notice_none_usable">Tiada model yang boleh digunakan. Ketik Model untuk mencuba semula.</string>
     <string name="session_chat_model_notice_variant_unavailable">Varian yang diingati tidak tersedia. Menggunakan Lalai.</string>
@@ -668,6 +669,7 @@
     <string name="new_session_created_on_send">Dicipta apabila anda hantar</string>
     <string name="new_session_search_projects">Cari projek</string>
     <string name="new_session_no_project_matches">Tiada projek yang sepadan</string>
+    <string name="new_session_folder_not_found">Folder tidak ditemui</string>
     <string name="new_session_add_project">Tambah projek…</string>
     <string name="new_session_run_in_project">Jalankan dalam %1$s</string>
     <string name="new_session_current_checkout">%1$s · checkout semasa</string>

@@ -578,6 +578,7 @@
     <string name="session_chat_variant_default">Өгөгдмөл</string>
     <string name="session_chat_model_chip_placeholder">Загвар</string>
     <string name="session_chat_model_chip_loading">Загварыг ачаалж байна…</string>
+    <string name="session_chat_folder_missing">Хавтас сервер дээр олдсонгүй. Үүнийг зөөсөн эсвэл устгасан байж магадгүй.</string>
     <string name="session_chat_model_notice_load_failed">Загваруудыг ачаалж чадсангүй. Дахин оролдохын тулд Загвар дээр дарна уу.</string>
     <string name="session_chat_model_notice_none_usable">Ашиглах боломжтой загвар алга. Дахин оролдохын тулд Загвар дээр дарна уу.</string>
     <string name="session_chat_model_notice_variant_unavailable">Сүүлд ашигласан хувилбар боломжгүй байна. Өгөгдмөлийг ашиглаж байна.</string>
@@ -690,6 +691,7 @@
     <string name="new_session_created_on_send">Илгээхэд үүснэ</string>
     <string name="new_session_search_projects">Төсөл хайх</string>
     <string name="new_session_no_project_matches">Тохирох төсөл алга</string>
+    <string name="new_session_folder_not_found">Хавтас олдсонгүй</string>
     <string name="new_session_add_project">Төсөл нэмэх…</string>
     <string name="new_session_run_in_project">%1$s дотор ажиллуулах</string>
     <string name="new_session_current_checkout">%1$s · одоогийн checkout</string>

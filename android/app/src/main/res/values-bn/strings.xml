@@ -578,6 +578,7 @@
     <string name="session_chat_variant_default">ডিফল্ট</string>
     <string name="session_chat_model_chip_placeholder">মডেল</string>
     <string name="session_chat_model_chip_loading">মডেল লোড হচ্ছে…</string>
+    <string name="session_chat_folder_missing">সার্ভারে ফোল্ডারটি পাওয়া যায়নি। এটি সরানো বা মুছে ফেলা হয়ে থাকতে পারে।</string>
     <string name="session_chat_model_notice_load_failed">মডেল লোড করা যায়নি। আবার চেষ্টা করতে মডেলে ট্যাপ করুন।</string>
     <string name="session_chat_model_notice_none_usable">ব্যবহারযোগ্য কোনো মডেল নেই। আবার চেষ্টা করতে মডেলে ট্যাপ করুন।</string>
     <string name="session_chat_model_notice_variant_unavailable">মনে রাখা ভ্যারিয়েন্ট পাওয়া যাচ্ছে না। ডিফল্ট ব্যবহার করা হচ্ছে।</string>
@@ -690,6 +691,7 @@
     <string name="new_session_created_on_send">পাঠালে তৈরি হবে</string>
     <string name="new_session_search_projects">প্রকল্প অনুসন্ধান করুন</string>
     <string name="new_session_no_project_matches">কোনো প্রকল্প মেলেনি</string>
+    <string name="new_session_folder_not_found">ফোল্ডার পাওয়া যায়নি</string>
     <string name="new_session_add_project">প্রকল্প যোগ করুন…</string>
     <string name="new_session_run_in_project">%1$s-এ চালান</string>
     <string name="new_session_current_checkout">%1$s · বর্তমান চেকআউট</string>

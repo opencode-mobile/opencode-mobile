@@ -598,6 +598,7 @@
     <string name="session_chat_variant_default">Privzeto</string>
     <string name="session_chat_model_chip_placeholder">Model</string>
     <string name="session_chat_model_chip_loading">Nalaganje modela …</string>
+    <string name="session_chat_folder_missing">Mape ni mogoče najti na strežniku. Morda je bila premaknjena ali izbrisana.</string>
     <string name="session_chat_model_notice_load_failed">Modelov ni mogoče naložiti. Dotaknite se možnosti Model za ponoven poskus.</string>
     <string name="session_chat_model_notice_none_usable">Na voljo ni uporabnih modelov. Dotaknite se možnosti Model za ponoven poskus.</string>
     <string name="session_chat_model_notice_variant_unavailable">Zapomnjena varianta ni na voljo. Uporabljena je privzeta.</string>
@@ -734,6 +735,7 @@
     <string name="new_session_created_on_send">Ustvarjeno ob pošiljanju</string>
     <string name="new_session_search_projects">Išči projekte</string>
     <string name="new_session_no_project_matches">Ni ujemajočih se projektov</string>
+    <string name="new_session_folder_not_found">Mape ni mogoče najti</string>
     <string name="new_session_add_project">Dodajte projekt …</string>
     <string name="new_session_run_in_project">Zaženite v %1$s</string>
     <string name="new_session_current_checkout">%1$s · trenutni checkout</string>

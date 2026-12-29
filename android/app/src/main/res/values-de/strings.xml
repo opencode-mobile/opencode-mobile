@@ -578,6 +578,7 @@
     <string name="session_chat_variant_default">Standard</string>
     <string name="session_chat_model_chip_placeholder">Modell</string>
     <string name="session_chat_model_chip_loading">Modell wird geladen…</string>
+    <string name="session_chat_folder_missing">Ordner auf dem Server nicht gefunden. Er wurde möglicherweise verschoben oder gelöscht.</string>
     <string name="session_chat_model_notice_load_failed">Modelle konnten nicht geladen werden. Tippe auf „Modell“, um es erneut zu versuchen.</string>
     <string name="session_chat_model_notice_none_usable">Keine nutzbaren Modelle verfügbar. Tippe auf „Modell“, um es erneut zu versuchen.</string>
     <string name="session_chat_model_notice_variant_unavailable">Die gemerkte Variante ist nicht verfügbar. Standard wird verwendet.</string>
@@ -690,6 +691,7 @@
     <string name="new_session_created_on_send">Wird beim Senden erstellt</string>
     <string name="new_session_search_projects">Projekte suchen</string>
     <string name="new_session_no_project_matches">Keine passenden Projekte</string>
+    <string name="new_session_folder_not_found">Ordner nicht gefunden</string>
     <string name="new_session_add_project">Projekt hinzufügen…</string>
     <string name="new_session_run_in_project">In %1$s ausführen</string>
     <string name="new_session_current_checkout">%1$s · aktueller Checkout</string>

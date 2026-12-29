@@ -210,7 +210,7 @@ struct NewSessionProjectSheet: View {
             ForEach(options) { option in
                 OpenCodeListItem(
                     title: .verbatim(option.name),
-                    subtitle: .verbatim(compactHomePath(
+                    subtitle: option.isMissing ? OpenCodeText(NewSessionDraftCopy.folderNotFound) : .verbatim(compactHomePath(
                         NewSessionDraftPresentation.projectLocation(name: option.name, path: option.path),
                         hideUserDirectoryPrefix: homeDisplayPreferences.hideUserDirectoryPrefix
                     )),

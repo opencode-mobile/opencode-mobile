@@ -412,6 +412,7 @@ class SessionChatViewModel
                 homeWorktreesFeed = homeWorktreesFeed,
                 currentProfile = { connectionSessionCoordinator.currentProfile() },
                 protocolHint = { activeConnectionManager.protocolHint() },
+                missingDirectories = { modelCatalogStore.missingFolders.directories.value },
                 composerState = { composer.state.value.composer },
                 scope = viewModelScope,
                 nowMs = { nowMs() },
@@ -582,6 +583,10 @@ class SessionChatViewModel
             viewModelScope.launch {
                 // The draft's Worktree sheet shows running sessions per worktree.
                 newSessionDraft.runningSessions.collect { if (newSessionDraft.isActive) publishUiState() }
+            }
+            viewModelScope.launch {
+                // The draft's Project sheet marks projects whose folder is gone.
+                modelCatalogStore.missingFolders.directories.collect { if (newSessionDraft.isActive) publishUiState() }
             }
             viewModelScope.launch {
                 composer.state.collect { newSessionDraft.syncFromComposer() }

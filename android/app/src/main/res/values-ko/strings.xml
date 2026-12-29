@@ -568,6 +568,7 @@
     <string name="session_chat_variant_default">기본값</string>
     <string name="session_chat_model_chip_placeholder">모델</string>
     <string name="session_chat_model_chip_loading">모델 불러오는 중…</string>
+    <string name="session_chat_folder_missing">서버에서 폴더를 찾을 수 없어요. 이동되었거나 삭제되었을 수 있어요.</string>
     <string name="session_chat_model_notice_load_failed">모델을 불러올 수 없어요. 모델을 눌러 다시 시도하세요.</string>
     <string name="session_chat_model_notice_none_usable">사용할 수 있는 모델이 없어요. 모델을 눌러 다시 시도하세요.</string>
     <string name="session_chat_model_notice_variant_unavailable">기억해 둔 추론 강도를 사용할 수 없어 기본값을 사용해요.</string>
@@ -668,6 +669,7 @@
     <string name="new_session_created_on_send">보내면 생성돼요</string>
     <string name="new_session_search_projects">프로젝트 검색</string>
     <string name="new_session_no_project_matches">일치하는 프로젝트 없음</string>
+    <string name="new_session_folder_not_found">폴더를 찾을 수 없어요</string>
     <string name="new_session_add_project">프로젝트 추가…</string>
     <string name="new_session_run_in_project">%1$s에서 실행</string>
     <string name="new_session_current_checkout">%1$s · 현재 체크아웃</string>

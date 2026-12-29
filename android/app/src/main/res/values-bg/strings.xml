@@ -578,6 +578,7 @@
     <string name="session_chat_variant_default">По подразбиране</string>
     <string name="session_chat_model_chip_placeholder">Модел</string>
     <string name="session_chat_model_chip_loading">Зареждане на модел…</string>
+    <string name="session_chat_folder_missing">Папката не е намерена на сървъра. Възможно е да е преместена или изтрита.</string>
     <string name="session_chat_model_notice_load_failed">Моделите не можаха да се заредят. Докоснете Модел, за да опитате отново.</string>
     <string name="session_chat_model_notice_none_usable">Няма използваеми модели. Докоснете Модел, за да опитате отново.</string>
     <string name="session_chat_model_notice_variant_unavailable">Запомненият вариант не е наличен. Използва се стойността по подразбиране.</string>
@@ -690,6 +691,7 @@
     <string name="new_session_created_on_send">Създава се при изпращане</string>
     <string name="new_session_search_projects">Търсене на проекти</string>
     <string name="new_session_no_project_matches">Няма съвпадащи проекти</string>
+    <string name="new_session_folder_not_found">Папката не е намерена</string>
     <string name="new_session_add_project">Добавяне на проект…</string>
     <string name="new_session_run_in_project">Изпълнение в %1$s</string>
     <string name="new_session_current_checkout">%1$s · текущ checkout</string>

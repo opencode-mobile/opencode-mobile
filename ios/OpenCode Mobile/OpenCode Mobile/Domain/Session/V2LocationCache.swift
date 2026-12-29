@@ -82,6 +82,8 @@ nonisolated final class V2LocationCache: @unchecked Sendable {
     private let seed: @Sendable (String) async -> Scope?
     private let persist: @Sendable (String, Scope) -> Void
     private let revalidateInBackground: @Sendable (@escaping @Sendable () async -> Void) -> Void
+    /// Whether the server found the directory, for each answer: connection, directory, missing.
+    private let reportMissing: @Sendable (String, String, Bool) -> Void
     private let sleep: @Sendable (Int) async -> Void
     private let ttlMs: Int64
     private let maxEntries: Int
@@ -98,6 +100,7 @@ nonisolated final class V2LocationCache: @unchecked Sendable {
         seed: @escaping @Sendable (String) async -> Scope? = { _ in nil },
         persist: @escaping @Sendable (String, Scope) -> Void = { _, _ in },
         revalidateInBackground: @escaping @Sendable (@escaping @Sendable () async -> Void) -> Void = { _ in },
+        reportMissing: @escaping @Sendable (String, String, Bool) -> Void = { _, _, _ in },
         sleep: @escaping @Sendable (Int) async -> Void = { ms in try? await Task.sleep(for: .milliseconds(ms)) },
         ttlMs: Int64 = V2LocationCache.ttlMs,
         maxEntries: Int = V2LocationCache.maxEntries,
@@ -107,6 +110,7 @@ nonisolated final class V2LocationCache: @unchecked Sendable {
         self.seed = seed
         self.persist = persist
         self.revalidateInBackground = revalidateInBackground
+        self.reportMissing = reportMissing
         self.sleep = sleep
         self.ttlMs = ttlMs
         self.maxEntries = maxEntries
@@ -213,6 +217,7 @@ nonisolated final class V2LocationCache: @unchecked Sendable {
         let entry: Entry
         do {
             let location = try await fetch()
+            reportMissing(key.connection, key.directory, false)
             entry = Entry(scope: Scope(projectID: Self.listableProjectID(location)), location: location, fetchedAtMs: nowMs())
         } catch {
             if Self.isTransport(error) {
@@ -220,6 +225,7 @@ nonisolated final class V2LocationCache: @unchecked Sendable {
                 if let known = lock.withLock({ entries[key] }) { return known }
                 throw error
             }
+            if MissingFolderError.matches(error) { reportMissing(key.connection, key.directory, true) }
             // Any other answer (an older server without the route): list the directory alone.
             entry = Entry(scope: .directory, location: nil, fetchedAtMs: nowMs())
         }

@@ -568,6 +568,7 @@
     <string name="session_chat_variant_default">デフォルト</string>
     <string name="session_chat_model_chip_placeholder">モデル</string>
     <string name="session_chat_model_chip_loading">モデルを読み込み中…</string>
+    <string name="session_chat_folder_missing">サーバー上にフォルダが見つかりません。移動または削除された可能性があります。</string>
     <string name="session_chat_model_notice_load_failed">モデルを読み込めません。「モデル」をタップして再試行してください。</string>
     <string name="session_chat_model_notice_none_usable">使用できるモデルがありません。「モデル」をタップして再試行してください。</string>
     <string name="session_chat_model_notice_variant_unavailable">記憶していた推論レベルは使用できません。デフォルトを使用します。</string>
@@ -668,6 +669,7 @@
     <string name="new_session_created_on_send">送信時に作成</string>
     <string name="new_session_search_projects">プロジェクトを検索</string>
     <string name="new_session_no_project_matches">一致するプロジェクトがありません</string>
+    <string name="new_session_folder_not_found">フォルダが見つかりません</string>
     <string name="new_session_add_project">プロジェクトを追加…</string>
     <string name="new_session_run_in_project">%1$sで実行</string>
     <string name="new_session_current_checkout">%1$s · 現在のチェックアウト</string>

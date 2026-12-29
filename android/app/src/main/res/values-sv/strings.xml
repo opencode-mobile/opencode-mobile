@@ -578,6 +578,7 @@
     <string name="session_chat_variant_default">Standard</string>
     <string name="session_chat_model_chip_placeholder">Modell</string>
     <string name="session_chat_model_chip_loading">Läser in modell…</string>
+    <string name="session_chat_folder_missing">Mappen hittades inte på servern. Den kan ha flyttats eller raderats.</string>
     <string name="session_chat_model_notice_load_failed">Det gick inte att läsa in modeller. Tryck på Modell för att försöka igen.</string>
     <string name="session_chat_model_notice_none_usable">Inga användbara modeller är tillgängliga. Tryck på Modell för att försöka igen.</string>
     <string name="session_chat_model_notice_variant_unavailable">Den sparade varianten är inte tillgänglig. Använder Standard.</string>
@@ -690,6 +691,7 @@
     <string name="new_session_created_on_send">Skapas när du skickar</string>
     <string name="new_session_search_projects">Sök projekt</string>
     <string name="new_session_no_project_matches">Inga matchande projekt</string>
+    <string name="new_session_folder_not_found">Mappen hittades inte</string>
     <string name="new_session_add_project">Lägg till projekt…</string>
     <string name="new_session_run_in_project">Kör i %1$s</string>
     <string name="new_session_current_checkout">%1$s · aktuell checkout</string>

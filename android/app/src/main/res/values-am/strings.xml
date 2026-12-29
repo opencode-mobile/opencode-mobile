@@ -578,6 +578,7 @@
     <string name="session_chat_variant_default">ነባሪ</string>
     <string name="session_chat_model_chip_placeholder">ሞዴል</string>
     <string name="session_chat_model_chip_loading">ሞዴል በመጫን ላይ…</string>
+    <string name="session_chat_folder_missing">አቃፊው በአገልጋዩ ላይ አልተገኘም። ተዛውሮ ወይም ተሰርዞ ሊሆን ይችላል።</string>
     <string name="session_chat_model_notice_load_failed">ሞዴሎችን መጫን አልተቻለም። ለመሞከር ሞዴልን ይንኩ።</string>
     <string name="session_chat_model_notice_none_usable">ጥቅም ላይ የሚውሉ ሞዴሎች የሉም። እንደገና ለመሞከር ሞዴልን ይንኩ።</string>
     <string name="session_chat_model_notice_variant_unavailable">ቀደም ሲል የተጠቀሙበት ልዩነት አይገኝም። ነባሪ በመጠቀም ላይ።</string>
@@ -690,6 +691,7 @@
     <string name="new_session_created_on_send">ሲልኩ ይፈጠራል</string>
     <string name="new_session_search_projects">ፕሮጀክቶችን ይፈልጉ</string>
     <string name="new_session_no_project_matches">ተዛማጅ ፕሮጀክቶች የሉም</string>
+    <string name="new_session_folder_not_found">አቃፊው አልተገኘም</string>
     <string name="new_session_add_project">ፕሮጀክት ይጨምሩ…</string>
     <string name="new_session_run_in_project">በ%1$s ውስጥ ያስኪዱ</string>
     <string name="new_session_current_checkout">%1$s · የአሁኑ checkout</string>

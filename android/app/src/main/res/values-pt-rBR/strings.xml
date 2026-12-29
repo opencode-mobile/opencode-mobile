@@ -588,6 +588,7 @@
     <string name="session_chat_variant_default">Padrão</string>
     <string name="session_chat_model_chip_placeholder">Modelo</string>
     <string name="session_chat_model_chip_loading">Carregando modelo…</string>
+    <string name="session_chat_folder_missing">Pasta não encontrada no servidor. Ela pode ter sido movida ou excluída.</string>
     <string name="session_chat_model_notice_load_failed">Não foi possível carregar os modelos. Toque em Modelo para tentar novamente.</string>
     <string name="session_chat_model_notice_none_usable">Não há modelos utilizáveis disponíveis. Toque em Modelo para tentar novamente.</string>
     <string name="session_chat_model_notice_variant_unavailable">A variante lembrada não está disponível. Usando Padrão.</string>
@@ -712,6 +713,7 @@
     <string name="new_session_created_on_send">Criada ao enviar</string>
     <string name="new_session_search_projects">Buscar projetos</string>
     <string name="new_session_no_project_matches">Nenhum projeto encontrado</string>
+    <string name="new_session_folder_not_found">Pasta não encontrada</string>
     <string name="new_session_add_project">Adicionar projeto…</string>
     <string name="new_session_run_in_project">Executar em %1$s</string>
     <string name="new_session_current_checkout">%1$s · checkout atual</string>

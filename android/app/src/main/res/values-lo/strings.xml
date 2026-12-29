@@ -568,6 +568,7 @@
     <string name="session_chat_variant_default">ຄ່າເລີ່ມຕົ້ນ</string>
     <string name="session_chat_model_chip_placeholder">ຕົວແບບ</string>
     <string name="session_chat_model_chip_loading">ກຳລັງໂຫຼດຕົວແບບ…</string>
+    <string name="session_chat_folder_missing">ບໍ່ພົບໂຟນເດີຢູ່ເຊີບເວີ. ມັນອາດຖືກຍ້າຍ ຫຼື ລຶບໄປແລ້ວ.</string>
     <string name="session_chat_model_notice_load_failed">ໂຫຼດຕົວແບບບໍ່ໄດ້. ແຕະຕົວແບບເພື່ອລອງໃໝ່.</string>
     <string name="session_chat_model_notice_none_usable">ບໍ່ມີຕົວແບບທີ່ໃຊ້ໄດ້. ແຕະຕົວແບບເພື່ອລອງໃໝ່.</string>
     <string name="session_chat_model_notice_variant_unavailable">ລະດັບການໃຫ້ເຫດຜົນທີ່ຈື່ໄວ້ໃຊ້ບໍ່ໄດ້. ກຳລັງໃຊ້ຄ່າເລີ່ມຕົ້ນ.</string>
@@ -668,6 +669,7 @@
     <string name="new_session_created_on_send">ສ້າງເມື່ອທ່ານສົ່ງ</string>
     <string name="new_session_search_projects">ຊອກຫາໂຄງການ</string>
     <string name="new_session_no_project_matches">ບໍ່ພົບໂຄງການທີ່ກົງກັນ</string>
+    <string name="new_session_folder_not_found">ບໍ່ພົບໂຟນເດີ</string>
     <string name="new_session_add_project">ເພີ່ມໂຄງການ…</string>
     <string name="new_session_run_in_project">ແລ່ນໃນ %1$s</string>
     <string name="new_session_current_checkout">%1$s · checkout ປັດຈຸບັນ</string>

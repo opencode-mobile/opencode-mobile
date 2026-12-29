@@ -145,6 +145,16 @@ struct NewSessionDraftPresentationTests {
         #expect(state.rows[0].row.value.resolved == "tool")
     }
 
+    @Test func projectOptions_markAProjectWhoseFolderIsGone() {
+        let options = NewSessionDraftPresentation.projectOptions(
+            projects: [repo, notes],
+            selectedKey: nil,
+            missingDirectories: [notes.mainCheckoutDirectory]
+        )
+
+        #expect(options.map(\.isMissing) == [false, true])
+    }
+
     // MARK: Fixtures
 
     private func uiState(

@@ -4305,6 +4305,41 @@ struct SessionChatViewModelTests {
         #expect(store.draft(forProfile: Self.draftProfileKey)?.projectKey == "path:/other")
     }
 
+    @Test func draft_projectWithAMissingFolderSaysSoAndRecoversOnAnotherProject() async {
+        let gone = HomeProject(
+            key: "path:/gone",
+            projectID: nil,
+            displayName: "gone",
+            memberPaths: ["/gone"],
+            isRepository: false,
+            worktrees: [HomeWorktree(directory: "/gone", branch: nil, isMain: true)]
+        )
+        let viewModel = makeDraftViewModel(
+            FakeMessageRepository(messages: []),
+            modelRepository: MissingFolderModelRepository(missing: "/gone")
+        )
+        defer { viewModel.stopObserving() }
+        viewModel.updateDraftContext(NewSessionDraftContext(projects: [Self.draftProject, gone]))
+        await viewModel.loadMessages()
+        #expect(await waitUntil { viewModel.uiState.composer.isModelSelectionReady })
+
+        viewModel.selectDraftProject(key: "path:/gone")
+        #expect(await waitUntil { viewModel.uiState.composer.isFolderMissing })
+
+        let missing = viewModel.uiState.composer
+        #expect(missing.modelNotice == nil)
+        #expect(!missing.isModelSelectionReady)
+        // Not the last project's models, and not "Loading model…" forever.
+        #expect(missing.modelOptions.isEmpty)
+        #expect(missing.selectedModelLabel.resolved == "Model")
+        #expect(viewModel.uiState.draft?.usesProjectFolder == true)
+        #expect(viewModel.missingFolderDirectories == ["/gone"])
+
+        viewModel.selectDraftProject(key: Self.draftProject.key)
+        #expect(await waitUntil { viewModel.uiState.composer.isModelSelectionReady })
+        #expect(!viewModel.uiState.composer.isFolderMissing)
+    }
+
     @Test func draft_discardClearsTheDraftAndLeaves() async {
         let store = NewSessionDraftStore()
         let viewModel = makeDraftViewModel(FakeMessageRepository(messages: []), store: store)
@@ -4598,6 +4633,7 @@ struct SessionChatViewModelTests {
         _ repository: FakeMessageRepository,
         sessionRepository: FakeChatSessionRepository = FakeChatSessionRepository(),
         store: NewSessionDraftStore? = nil,
+        modelRepository: any ModelRepository = FakeModelRepository(),
         serverProtocol: ServerProtocol = .v1,
         worktreeRepository: any WorktreeRepository = UnavailableWorktreeRepository(),
         activeConnectionManager: ActiveConnectionManager? = nil
@@ -4605,6 +4641,7 @@ struct SessionChatViewModelTests {
         let store = store ?? NewSessionDraftStore()
         return makeViewModel(
             messageRepository: repository,
+            modelRepository: modelRepository,
             activeConnectionManager: activeConnectionManager,
             sessionRepository: sessionRepository,
             sessionID: OptimisticSessionCreate.placeholderSessionID,
@@ -7315,6 +7352,18 @@ private struct FakeModelRepository: ModelRepository {
 
     func listModelOptions(directory: String?) async throws -> ModelSelectionCatalog {
         catalog
+    }
+}
+
+/// Answers `LocationNotFoundError` for one directory, the default catalog for the rest.
+private struct MissingFolderModelRepository: ModelRepository {
+    let missing: String
+
+    func listModelOptions(directory: String?) async throws -> ModelSelectionCatalog {
+        if directory == missing {
+            throw ModelSelectionError.http(statusCode: 404, message: #"{"_tag":"LocationNotFoundError"}"#)
+        }
+        return FakeModelRepository().catalog
     }
 }
 

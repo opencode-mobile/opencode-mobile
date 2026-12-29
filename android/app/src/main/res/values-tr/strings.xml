@@ -578,6 +578,7 @@
     <string name="session_chat_variant_default">Varsayılan</string>
     <string name="session_chat_model_chip_placeholder">Model</string>
     <string name="session_chat_model_chip_loading">Model yükleniyor…</string>
+    <string name="session_chat_folder_missing">Klasör sunucuda bulunamadı. Taşınmış veya silinmiş olabilir.</string>
     <string name="session_chat_model_notice_load_failed">Modeller yüklenemedi. Yeniden denemek için Model\'e dokun.</string>
     <string name="session_chat_model_notice_none_usable">Kullanılabilir model yok. Yeniden denemek için Model\'e dokun.</string>
     <string name="session_chat_model_notice_variant_unavailable">Hatırlanan varyant kullanılamıyor. Varsayılan kullanılıyor.</string>
@@ -690,6 +691,7 @@
     <string name="new_session_created_on_send">Gönderdiğinde oluşturulur</string>
     <string name="new_session_search_projects">Proje ara</string>
     <string name="new_session_no_project_matches">Eşleşen proje yok</string>
+    <string name="new_session_folder_not_found">Klasör bulunamadı</string>
     <string name="new_session_add_project">Proje ekle…</string>
     <string name="new_session_run_in_project">%1$s içinde çalıştır</string>
     <string name="new_session_current_checkout">%1$s · geçerli checkout</string>

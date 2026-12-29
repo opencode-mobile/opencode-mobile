@@ -598,6 +598,7 @@
     <string name="session_chat_variant_default">Numatytasis</string>
     <string name="session_chat_model_chip_placeholder">Modelis</string>
     <string name="session_chat_model_chip_loading">Įkeliamas modelis…</string>
+    <string name="session_chat_folder_missing">Aplankas serveryje nerastas. Galbūt jis perkeltas arba ištrintas.</string>
     <string name="session_chat_model_notice_load_failed">Nepavyko įkelti modelių. Bakstelėkite „Modelis“, kad bandytumėte dar kartą.</string>
     <string name="session_chat_model_notice_none_usable">Tinkamų modelių nėra. Bakstelėkite „Modelis“, kad bandytumėte dar kartą.</string>
     <string name="session_chat_model_notice_variant_unavailable">Įsimintas variantas nepasiekiamas. Naudojamas numatytasis.</string>
@@ -734,6 +735,7 @@
     <string name="new_session_created_on_send">Sukuriama išsiuntus</string>
     <string name="new_session_search_projects">Ieškoti projektų</string>
     <string name="new_session_no_project_matches">Nėra atitinkančių projektų</string>
+    <string name="new_session_folder_not_found">Aplankas nerastas</string>
     <string name="new_session_add_project">Pridėti projektą…</string>
     <string name="new_session_run_in_project">Vykdyti: %1$s</string>
     <string name="new_session_current_checkout">%1$s · dabartinis checkout</string>

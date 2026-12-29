@@ -578,6 +578,7 @@
     <string name="session_chat_variant_default">पूर्वनिर्धारित</string>
     <string name="session_chat_model_chip_placeholder">मोडेल</string>
     <string name="session_chat_model_chip_loading">मोडेल लोड हुँदैछ…</string>
+    <string name="session_chat_folder_missing">सर्भरमा फोल्डर फेला परेन। यसलाई सारिएको वा मेटिएको हुन सक्छ।</string>
     <string name="session_chat_model_notice_load_failed">मोडेलहरू लोड गर्न सकिएन। फेरि प्रयास गर्न मोडेलमा ट्याप गर्नुहोस्।</string>
     <string name="session_chat_model_notice_none_usable">प्रयोग गर्न मिल्ने मोडेल उपलब्ध छैन। फेरि प्रयास गर्न मोडेलमा ट्याप गर्नुहोस्।</string>
     <string name="session_chat_model_notice_variant_unavailable">सम्झिएको भेरिएन्ट उपलब्ध छैन। पूर्वनिर्धारित प्रयोग गरिँदैछ।</string>
@@ -690,6 +691,7 @@
     <string name="new_session_created_on_send">पठाउँदा बन्छ</string>
     <string name="new_session_search_projects">परियोजना खोज्नुहोस्</string>
     <string name="new_session_no_project_matches">मिल्ने परियोजना छैन</string>
+    <string name="new_session_folder_not_found">फोल्डर फेला परेन</string>
     <string name="new_session_add_project">परियोजना थप्नुहोस्…</string>
     <string name="new_session_run_in_project">%1$s मा चलाउनुहोस्</string>
     <string name="new_session_current_checkout">%1$s · हालको चेकआउट</string>

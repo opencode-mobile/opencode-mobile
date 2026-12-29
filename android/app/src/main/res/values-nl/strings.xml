@@ -578,6 +578,7 @@
     <string name="session_chat_variant_default">Standaard</string>
     <string name="session_chat_model_chip_placeholder">Model</string>
     <string name="session_chat_model_chip_loading">Model laden…</string>
+    <string name="session_chat_folder_missing">Map niet gevonden op de server. Misschien is de map verplaatst of verwijderd.</string>
     <string name="session_chat_model_notice_load_failed">Kan modellen niet laden. Tik op Model om opnieuw te proberen.</string>
     <string name="session_chat_model_notice_none_usable">Geen bruikbare modellen beschikbaar. Tik op Model om opnieuw te proberen.</string>
     <string name="session_chat_model_notice_variant_unavailable">De onthouden variant is niet beschikbaar. De standaardinstelling wordt gebruikt.</string>
@@ -690,6 +691,7 @@
     <string name="new_session_created_on_send">Wordt gemaakt bij verzenden</string>
     <string name="new_session_search_projects">Projecten zoeken</string>
     <string name="new_session_no_project_matches">Geen passende projecten</string>
+    <string name="new_session_folder_not_found">Map niet gevonden</string>
     <string name="new_session_add_project">Project toevoegen…</string>
     <string name="new_session_run_in_project">Uitvoeren in %1$s</string>
     <string name="new_session_current_checkout">%1$s · huidige checkout</string>

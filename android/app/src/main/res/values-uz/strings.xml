@@ -578,6 +578,7 @@
     <string name="session_chat_variant_default">Standart</string>
     <string name="session_chat_model_chip_placeholder">Model</string>
     <string name="session_chat_model_chip_loading">Model yuklanmoqda…</string>
+    <string name="session_chat_folder_missing">Papka serverda topilmadi. U ko‘chirilgan yoki o‘chirilgan bo‘lishi mumkin.</string>
     <string name="session_chat_model_notice_load_failed">Modellarni yuklab bo‘lmadi. Qayta urinish uchun Model’ni bosing.</string>
     <string name="session_chat_model_notice_none_usable">Foydalanish mumkin bo‘lgan modellar yo‘q. Qayta urinish uchun Model’ni bosing.</string>
     <string name="session_chat_model_notice_variant_unavailable">Eslab qolingan Variant mavjud emas. Standart ishlatilmoqda.</string>
@@ -690,6 +691,7 @@
     <string name="new_session_created_on_send">Yuborganingizda yaratiladi</string>
     <string name="new_session_search_projects">Loyihalarni qidirish</string>
     <string name="new_session_no_project_matches">Mos loyiha topilmadi</string>
+    <string name="new_session_folder_not_found">Papka topilmadi</string>
     <string name="new_session_add_project">Loyiha qo‘shish…</string>
     <string name="new_session_run_in_project">%1$s ichida ishga tushirish</string>
     <string name="new_session_current_checkout">%1$s · joriy checkout</string>

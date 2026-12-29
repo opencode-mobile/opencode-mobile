@@ -578,6 +578,7 @@
     <string name="session_chat_variant_default">ޑިފޯލްޓް</string>
     <string name="session_chat_model_chip_placeholder">މޮޑެލް</string>
     <string name="session_chat_model_chip_loading">މޮޑެލް ލޯޑުކުރަނީ…</string>
+    <string name="session_chat_folder_missing">ސަރވަރުން ފޯލްޑަރު ނުފެނުނު. އެއީ ބަދަލުކޮށްފައި ނުވަތަ ފުހެލާފައިވާ ފޯލްޑަރަކަށް ވެދާނެ.</string>
     <string name="session_chat_model_notice_load_failed">މޮޑެލްތައް ލޯޑެއް ނުކުރެވުނު. އަލުން ޖައްސަވާލުމަށް މޮޑެލް އަށް ޓެޕްކުރޭ.</string>
     <string name="session_chat_model_notice_none_usable">ބޭނުންކުރެވޭނެ މޮޑެލެއް ނެތް. އަލުން ޖައްސަވާލުމަށް މޮޑެލް އަށް ޓެޕްކުރޭ.</string>
     <string name="session_chat_model_notice_variant_unavailable">ހަނދާންކުރި ވޭރިއަންޓް ލިބެން ނެތް. ޑިފޯލްޓް ބޭނުންކުރަނީ.</string>
@@ -690,6 +691,7 @@
     <string name="new_session_created_on_send">ފޮނުވާއިރު ހެދޭނެ</string>
     <string name="new_session_search_projects">ޕްރޮޖެކްޓްތައް ހޯދާ</string>
     <string name="new_session_no_project_matches">ގުޅޭ ޕްރޮޖެކްޓެއް ނެތް</string>
+    <string name="new_session_folder_not_found">ފޯލްޑަރު ނުފެނުނު</string>
     <string name="new_session_add_project">ޕްރޮޖެކްޓެއް އިތުރުކުރޭ…</string>
     <string name="new_session_run_in_project">%1$s ގައި ދުއްވާ</string>
     <string name="new_session_current_checkout">%1$s · މިހާރުގެ ޗެކްއައުޓް</string>

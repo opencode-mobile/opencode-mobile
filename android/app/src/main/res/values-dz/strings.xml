@@ -568,6 +568,7 @@
     <string name="session_chat_variant_default">སྔོན་སྒྲིག</string>
     <string name="session_chat_model_chip_placeholder">དཔེ་ཚད།</string>
     <string name="session_chat_model_chip_loading">དཔེ་ཚད་ཁ་སྣོན་འབད་དོ…</string>
+    <string name="session_chat_folder_missing">སར་བར་གུ་སྣོད་འཛིན་མ་ཐོབ། འདི་སྤོ་ཡོདཔ་ ཡང་ན་ བཏོན་བཏང་ཡོདཔ་འོང་།</string>
     <string name="session_chat_model_notice_load_failed">དཔེ་ཚད་ཚུ་ཁ་སྣོན་འབད་མ་ཚུགས། ལོག་ཚོད་ལྟ་འབད་ནི་ལུ་ དཔེ་ཚད་ལུ་ཨེབ།</string>
     <string name="session_chat_model_notice_none_usable">ལག་ལེན་འཐབ་ཚུགསཔ་གི་དཔེ་ཚད་མེད། ལོག་ཚོད་ལྟ་འབད་ནི་ལུ་ དཔེ་ཚད་ལུ་ཨེབ།</string>
     <string name="session_chat_model_notice_variant_unavailable">དྲན་ཐོ་བཞག་མི་དབྱེ་བ་འདི་ལག་ལེན་འཐབ་མི་ཚུགས། སྔོན་སྒྲིག་ལག་ལེན་འཐབ་དོ།</string>
@@ -668,6 +669,7 @@
     <string name="new_session_created_on_send">ཁྱོད་ཀྱིས་གཏང་པའི་སྐབས་བཟོ་འོང་།</string>
     <string name="new_session_search_projects">ལས་གཞི་འཚོལ༌ནི</string>
     <string name="new_session_no_project_matches">ཆ་མཐུན་པའི་ལས་གཞི་མེད།</string>
+    <string name="new_session_folder_not_found">སྣོད་འཛིན་མ་ཐོབ།</string>
     <string name="new_session_add_project">ལས་གཞི་ཁ་སྐོང་འབད་…</string>
     <string name="new_session_run_in_project">%1$s ནང་གཡོག་བཀོལ།</string>
     <string name="new_session_current_checkout">%1$s · ད་ལྟོའི་ checkout</string>

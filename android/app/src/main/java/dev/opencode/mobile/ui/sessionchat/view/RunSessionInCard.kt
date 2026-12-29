@@ -222,8 +222,13 @@ fun NewSessionProjectSheet(
         rows.forEach { row ->
             OpenCodeListItem(
                 title = row.name,
-                subtitle = compactHomePath(NewSessionDraftPresentation.projectLocation(row.name, row.path)),
-                subtitleReadsLeftToRight = true,
+                subtitle =
+                    if (row.isMissing) {
+                        stringResource(R.string.new_session_folder_not_found)
+                    } else {
+                        compactHomePath(NewSessionDraftPresentation.projectLocation(row.name, row.path))
+                    },
+                subtitleReadsLeftToRight = !row.isMissing,
                 selected = row.selected,
                 startDecorator = badgeDecorator(row.badge),
                 onClick = { callbacks.onSelectProject(row.key) },

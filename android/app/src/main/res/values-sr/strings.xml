@@ -588,6 +588,7 @@
     <string name="session_chat_variant_default">Подразумевано</string>
     <string name="session_chat_model_chip_placeholder">Модел</string>
     <string name="session_chat_model_chip_loading">Учитавање модела…</string>
+    <string name="session_chat_folder_missing">Фасцикла није пронађена на серверу. Можда је премештена или избрисана.</string>
     <string name="session_chat_model_notice_load_failed">Модели нису учитани. Додирните Модел да покушате поново.</string>
     <string name="session_chat_model_notice_none_usable">Нема употребљивих модела. Додирните Модел да покушате поново.</string>
     <string name="session_chat_model_notice_variant_unavailable">Запамћена варијанта није доступна. Користи се Подразумевано.</string>
@@ -712,6 +713,7 @@
     <string name="new_session_created_on_send">Прави се када пошаљете</string>
     <string name="new_session_search_projects">Претражи пројекте</string>
     <string name="new_session_no_project_matches">Нема одговарајућих пројеката</string>
+    <string name="new_session_folder_not_found">Фасцикла није пронађена</string>
     <string name="new_session_add_project">Додајте пројекат…</string>
     <string name="new_session_run_in_project">Покрените у %1$s</string>
     <string name="new_session_current_checkout">%1$s · тренутни checkout</string>
