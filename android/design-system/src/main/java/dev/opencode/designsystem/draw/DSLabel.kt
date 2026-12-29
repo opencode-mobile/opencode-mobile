@@ -7,12 +7,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.constrainHeight
@@ -21,6 +23,7 @@ import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.LocalDSContentColor
 import dev.opencode.designsystem.theme.LocalDSStrongTitles
 import java.util.Locale
+import kotlin.math.ceil
 import kotlin.math.roundToInt
 
 /** Text inside a component: the role's font and case, by default in the container's content colour. */
@@ -37,18 +40,33 @@ internal fun DSLabel(
     direction: TextDirection = TextDirection.Unspecified,
     onTextLayout: ((TextLayoutResult) -> Unit)? = null,
 ) {
-    BasicText(
-        text = type.cased(text),
-        modifier = modifier.readable(text, type.text).tightLines(type.text),
-        style =
-            type.text.merge(
-                TextStyle(
-                    color = inkOnGlass(titleInk(color, type), DSMark.word),
-                    textAlign = align,
-                    textDirection = direction,
-                    textDecoration = if (underline) TextDecoration.Underline else null,
-                ),
+    val words = type.cased(text)
+    val style =
+        type.text.merge(
+            TextStyle(
+                color = inkOnGlass(titleInk(color, type), DSMark.word),
+                textAlign = align,
+                textDirection = direction,
+                textDecoration = if (underline) TextDecoration.Underline else null,
             ),
+        )
+    if (maxLines == Int.MAX_VALUE && words.any { it.isDigit() }) {
+        val kept = rememberNumbersKept()
+        val joined = AnnotatedString(kept.joined(words))
+        val numbers = rememberNumbers(joined, style, kept)
+        BasicText(
+            text = joined,
+            modifier = modifier.readable(text, type.text).tightLines(type.text, numbers?.share).then(numbers?.modifier ?: Modifier),
+            style = numbers?.style ?: style,
+            onTextLayout = onTextLayout,
+            autoSize = numbers?.autoSize,
+        )
+        return
+    }
+    BasicText(
+        text = words,
+        modifier = modifier.readable(text, type.text).tightLines(type.text),
+        style = style,
         maxLines = maxLines,
         overflow = TextOverflow.Ellipsis,
         onTextLayout = onTextLayout,
@@ -69,16 +87,25 @@ private fun titleInk(
  * Makes text exactly as high as its lines. Where a role's line height is less than the font's own, Compose adds room above
  * the first line and below the last so that nothing can be cut off, which would push the neighbours away.
  */
-internal fun Modifier.tightLines(type: TextStyle): Modifier {
+internal fun Modifier.tightLines(
+    type: TextStyle,
+    /** The share of that size that the text has in a room this wide, where a number can make it smaller. */
+    share: ((room: Int) -> Float)? = null,
+): Modifier {
     if (type.lineHeight.value >= type.fontSize.value * FONT_LINE) return this
     return layout { measurable, constraints ->
-        val placeable = measurable.measure(constraints)
-        val line = lineOf(type)
+        val part = share?.invoke(constraints.maxWidth) ?: 1f
+        val line = lineOf(type) * part
+        // A parent that asked for this height gives it back, and the letters would be cut without the room that Compose adds.
+        val added = ceil((type.fontSize.toPx() * part * FONT_LINE - line).coerceAtLeast(0f)).toInt()
+        val placeable = measurable.measure(constraints.withMoreHeight(added))
         val lines = (placeable.height / line).toInt().coerceAtLeast(1)
         val height = constraints.constrainHeight((lines * line).roundToInt())
         layout(placeable.width, height) { placeable.place(0, (height - placeable.height) / 2) }
     }
 }
+
+private fun Constraints.withMoreHeight(more: Int): Constraints = if (hasBoundedHeight) copy(maxHeight = maxHeight + more) else this
 
 /** A line of the system font by itself, as a share of the font size, rounded up. */
 private const val FONT_LINE = 1.18f

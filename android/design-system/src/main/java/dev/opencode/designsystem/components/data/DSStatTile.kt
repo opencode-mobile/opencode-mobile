@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.AlignmentLine
@@ -27,6 +28,7 @@ import androidx.compose.ui.unit.constrainWidth
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
+import dev.opencode.designsystem.draw.LocalDSKeepsNumbers
 import dev.opencode.designsystem.draw.asGround
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.spec.DSGlyph
@@ -49,24 +51,27 @@ fun DSStatTile(
     deltaAccessibilityLabel: String? = null,
 ) {
     val style = DSTheme.component("statTile")
-    DSContainer(
-        fill = dsFill("surface", stroke = style.stroke("stroke")).asGround(),
-        shape = style.shape("radius"),
-        modifier = modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
-        elevation = style.elevation("elevation"),
-    ) {
-        Column(Modifier.padding(style.space("pad")), verticalArrangement = Arrangement.spacedBy(DSTheme.space.xs)) {
-            DSLabel(label, style.text("labelText"), color = DSTheme.colors.textMuted)
-            ValueAndChange(
-                value = { DSLabel(value, style.text("valueText").tabular()) },
-                change = {
-                    if (trend != DSStatTileTrend.none &&
-                        delta != null
-                    ) {
-                        Delta(trend == DSStatTileTrend.up, delta, deltaAccessibilityLabel)
-                    }
-                },
-            )
+    // Its value breaks between words only.
+    CompositionLocalProvider(LocalDSKeepsNumbers provides false) {
+        DSContainer(
+            fill = dsFill("surface", stroke = style.stroke("stroke")).asGround(),
+            shape = style.shape("radius"),
+            modifier = modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
+            elevation = style.elevation("elevation"),
+        ) {
+            Column(Modifier.padding(style.space("pad")), verticalArrangement = Arrangement.spacedBy(DSTheme.space.xs)) {
+                DSLabel(label, style.text("labelText"), color = DSTheme.colors.textMuted)
+                ValueAndChange(
+                    value = { DSLabel(value, style.text("valueText").tabular()) },
+                    change = {
+                        if (trend != DSStatTileTrend.none &&
+                            delta != null
+                        ) {
+                            Delta(trend == DSStatTileTrend.up, delta, deltaAccessibilityLabel)
+                        }
+                    },
+                )
+            }
         }
     }
 }

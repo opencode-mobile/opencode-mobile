@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
@@ -53,6 +52,7 @@ import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.DSTone
 import dev.opencode.designsystem.draw.LocalDSOnSolid
+import dev.opencode.designsystem.draw.SelectableWords
 import dev.opencode.designsystem.draw.asGround
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.lineHeight
@@ -316,7 +316,7 @@ private fun Words(
     } else if (text != null) {
         // Selecting takes the focus, which on a keyboard is for the controls only.
         val inputs = LocalInputModeManager.current
-        SelectionContainer(Modifier.focusProperties { canFocus = inputs.inputMode == InputMode.Touch }) {
+        SelectableWords(Modifier.focusProperties { canFocus = inputs.inputMode == InputMode.Touch }) {
             val lines = remember { Lines() }
             DSLabel(text, type, if (hugs) Modifier.hugsLines(lines) else Modifier, onTextLayout = { lines.layout = it })
         }

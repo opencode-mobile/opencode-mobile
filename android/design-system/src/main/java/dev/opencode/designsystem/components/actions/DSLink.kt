@@ -55,8 +55,11 @@ import dev.opencode.designsystem.draw.focusShape
 import dev.opencode.designsystem.draw.inkOnGlass
 import dev.opencode.designsystem.draw.losesItsInk
 import dev.opencode.designsystem.draw.overlayOpacity
+import dev.opencode.designsystem.draw.placesOf
 import dev.opencode.designsystem.draw.pressOnWords
 import dev.opencode.designsystem.draw.rememberDSPress
+import dev.opencode.designsystem.draw.rememberNumbers
+import dev.opencode.designsystem.draw.rememberNumbersKept
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
@@ -206,8 +209,10 @@ private fun InlineLink(
             textDecoration = if (underlined(underline, true)) TextDecoration.Underline else TextDecoration.None,
         )
     val shown = if (press.pressed) held else rest
-    val words = type.cased(label)
-    val lead = type.cased(before)
+    val kept = rememberNumbersKept()
+    val words = kept.joined(type.cased(label))
+    val lead = kept.joined(type.cased(before))
+    val rear = kept.joined(type.cased(after))
     val text =
         buildAnnotatedString {
             append(lead)
@@ -220,9 +225,9 @@ private fun InlineLink(
             } else {
                 withStyle(shown) { link() }
             }
-            append(type.cased(after))
+            append(rear)
         }
-    val range = TextRange(lead.length, text.length - type.cased(after).length)
+    val range = TextRange(lead.length, text.length - rear.length)
 
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     var hasFocus by remember { mutableStateOf(false) }
@@ -230,6 +235,9 @@ private fun InlineLink(
     val focused = press.focused || enabled && hasFocus && keyboard
     val ring = focusRingColor()
     val corner = DSTheme.shape.xs
+    val icons = trailingIcon?.let { glyph -> mapOf(ICON to linkIcon(glyph, shown.color)) }.orEmpty()
+    val sentence = type.text.merge(TextStyle(color = inkOnGlass(sentenceTone.ink(), DSMark.word)))
+    val numbers = rememberNumbers(text, sentence, kept, text.placesOf(icons))
     BasicText(
         text = text,
         modifier =
@@ -246,11 +254,11 @@ private fun InlineLink(
                         val box = line.inflate(grow)
                         drawRoundRect(ring, box.topLeft, box.size, CornerRadius(radius), Stroke(width))
                     }
-                },
-        style = type.text.merge(TextStyle(color = inkOnGlass(sentenceTone.ink(), DSMark.word))),
+                }.then(numbers?.modifier ?: Modifier),
+        style = numbers?.style ?: sentence,
         onTextLayout = { layout = it },
-        inlineContent =
-            trailingIcon?.let { glyph -> mapOf(ICON to linkIcon(glyph, shown.color)) }.orEmpty(),
+        inlineContent = icons,
+        autoSize = numbers?.autoSize,
     )
 }
 

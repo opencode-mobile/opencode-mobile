@@ -75,6 +75,7 @@ import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.DSPressable
+import dev.opencode.designsystem.draw.LocalDSKeepsNumbers
 import dev.opencode.designsystem.draw.OnFill
 import dev.opencode.designsystem.draw.asGround
 import dev.opencode.designsystem.draw.dsFill
@@ -257,7 +258,10 @@ fun DSTable(
         }
     val table: @Composable () -> Unit = {
         val size = with(LocalDensity.current) { rowType.text.fontSize.toPx() }
-        Grid(columns, side, size, place, scroll, if (flush) focusRingRoom() else 0.dp, cells)
+        // Its columns make room for the words, and a number in one never wraps.
+        CompositionLocalProvider(LocalDSKeepsNumbers provides false) {
+            Grid(columns, side, size, place, scroll, if (flush) focusRingRoom() else 0.dp, cells)
+        }
     }
     if (card) {
         DSContainer(dsFill("surface", stroke = stroke).asGround(), style.shape("radius"), described, clipContent = true) { table() }

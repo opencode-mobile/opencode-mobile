@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.appendInlineContent
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -60,7 +59,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.em
 import dev.opencode.designsystem.components.actions.lineBoxes
 import dev.opencode.designsystem.components.actions.linkUnderline
 import dev.opencode.designsystem.components.actions.underlined
@@ -73,6 +72,8 @@ import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.DSMark
+import dev.opencode.designsystem.draw.NumbersKept
+import dev.opencode.designsystem.draw.SelectableWords
 import dev.opencode.designsystem.draw.asGround
 import dev.opencode.designsystem.draw.cased
 import dev.opencode.designsystem.draw.dsFill
@@ -82,8 +83,12 @@ import dev.opencode.designsystem.draw.inkOnGlass
 import dev.opencode.designsystem.draw.lineHeight
 import dev.opencode.designsystem.draw.onGlass
 import dev.opencode.designsystem.draw.overlayOpacity
+import dev.opencode.designsystem.draw.placesOf
 import dev.opencode.designsystem.draw.pressOnWords
 import dev.opencode.designsystem.draw.readable
+import dev.opencode.designsystem.draw.rememberNumbers
+import dev.opencode.designsystem.draw.rememberNumbersKept
+import dev.opencode.designsystem.draw.withoutJoiners
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.spec.DSTypeRole
 import dev.opencode.designsystem.theme.DSComponentStyle
@@ -118,7 +123,7 @@ fun DSRenderedMarkdown(
     CompositionLocalProvider(LocalLayoutDirection provides direction) {
         // Selecting takes the focus. On a keyboard only the links and what is in the text are stops.
         val inputs = LocalInputModeManager.current
-        SelectionContainer(modifier.fillMaxWidth().focusProperties { canFocus = inputs.inputMode == InputMode.Touch }) {
+        SelectableWords(modifier.fillMaxWidth().focusProperties { canFocus = inputs.inputMode == InputMode.Touch }) {
             Column(Modifier.fillMaxWidth()) {
                 document.blocks.forEachIndexed { index, block ->
                     if (index > 0) Spacer(Modifier.height(style.gapBetween(document.blocks[index - 1], block)))
@@ -333,7 +338,8 @@ private fun Words(
 ) {
     val looks = inlineLooks(type, isHeading)
     val onLink by rememberUpdatedState(calls.onLink)
-    val text = markdownText(inlines, looks, calls.image, type) { onLink(it) }
+    val kept = rememberNumbersKept()
+    val text = markdownText(inlines, looks, calls.image, type, kept) { onLink(it) }
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     // The colour of a bubble is no ground for the shape of code.
     val code = if (LocalDSOnBubble.current == null) style.option("inlineCode") else "plain"
@@ -351,12 +357,15 @@ private fun Words(
         with(LocalDensity.current) {
             Placeholder((icon + pad).toSp(), icon.toSp(), PlaceholderVerticalAlign.TextCenter)
         }
+    val icons = mapOf(PICTURE to InlineTextContent(pictures) { DSGlyphMark(DSGlyph.image, icon, color = muted) })
+    val words = type.text.merge(TextStyle(color = inkOnGlass(LocalDSContentColor.current, DSMark.word)))
+    val numbers = rememberNumbers(text, words, kept, text.placesOf(icons))
     BasicText(
         text = text,
         modifier =
             modifier
                 .focusShape(isControl = text.hasLinkAnnotations(0, text.length))
-                .readable(text.text, type.text)
+                .readable(text.text.withoutJoiners(), type.text)
                 .drawWithContent {
                     val drawn = layout
                     if (drawn != null && code != "plain") {
@@ -385,10 +394,11 @@ private fun Words(
                             drawRoundRect(ring, box.topLeft, box.size, CornerRadius(radius), Stroke(width))
                         }
                     }
-                },
-        style = type.text.merge(TextStyle(color = inkOnGlass(LocalDSContentColor.current, DSMark.word))),
+                }.then(numbers?.modifier ?: Modifier),
+        style = numbers?.style ?: words,
         onTextLayout = { layout = it },
-        inlineContent = mapOf(PICTURE to InlineTextContent(pictures) { DSGlyphMark(DSGlyph.image, icon, color = muted) }),
+        inlineContent = icons,
+        autoSize = numbers?.autoSize,
     )
 }
 
@@ -430,7 +440,8 @@ private fun inlineLooks(
     val weight = type.text.fontWeight ?: FontWeight.Normal
     // Without a colour of its own a link is known by its line.
     val underline = if (own == null) link.linkUnderline() else "always"
-    val pad = with(LocalDensity.current) { DSTheme.space.xs.toSp() }
+    val density = LocalDensity.current
+    val pad = with(density) { DSTheme.space.xs.toSp() }
     val rest =
         SpanStyle(
             color = color,
@@ -448,7 +459,12 @@ private fun inlineLooks(
         code =
             SpanStyle(
                 fontFamily = code.fontFamily,
-                fontSize = (type.text.fontSize.value * code.fontSize.value / body.fontSize.value).sp,
+                // A share, so that it follows a text that a number makes smaller.
+                fontSize =
+                    with(density) {
+                        (type.text.fontSize * (code.fontSize.value / body.fontSize.value)).toPx() /
+                            type.text.fontSize.toPx()
+                    }.em,
             ),
         codeRoom = SpanStyle(letterSpacing = pad),
         link = TextLinkStyles(rest, focusedStyle = SpanStyle(background = FOCUSED), pressedStyle = held),
@@ -462,12 +478,13 @@ private fun markdownText(
     looks: InlineLooks,
     imageLabel: String,
     type: DSTypeRole,
+    kept: NumbersKept,
     onLink: (String) -> Unit,
 ): AnnotatedString {
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val locale = LocalConfiguration.current.locales[0]
     // New only when it says or looks something else, or a link would lose the focus.
-    return remember(inlines, looks, imageLabel, rtl, type, locale) {
+    return remember(inlines, looks, imageLabel, rtl, type, locale, kept, kept.parted) {
         buildAnnotatedString {
             inlines(
                 inlines,
@@ -476,6 +493,7 @@ private fun markdownText(
                 rtl,
                 { type.cased(it, locale) },
                 onLink,
+                kept::joined,
             )
         }.withRoomForCode(looks.codeRoom)
     }
@@ -488,26 +506,28 @@ internal fun AnnotatedString.Builder.inlines(
     rtl: Boolean,
     cased: (String) -> String,
     onLink: (String) -> Unit,
+    /** Holds the numbers of a text together. */
+    joined: (String) -> String = { it },
 ) {
-    fun inside(children: List<DSMarkdownInline>) = inlines(children, looks, imageLabel, rtl, cased, onLink)
+    fun inside(children: List<DSMarkdownInline>) = inlines(children, looks, imageLabel, rtl, cased, onLink, joined)
     list.forEach { inline ->
         when (inline) {
-            is DSMarkdownInline.Text -> append(cased(inline.text))
+            is DSMarkdownInline.Text -> append(joined(cased(inline.text)))
             is DSMarkdownInline.Emphasis -> withStyle(SpanStyle(fontStyle = FontStyle.Italic)) { inside(inline.children) }
             is DSMarkdownInline.Strong -> withStyle(SpanStyle(fontWeight = looks.strong)) { inside(inline.children) }
-            is DSMarkdownInline.Code -> code(inline.code, looks, rtl)
+            is DSMarkdownInline.Code -> code(joined(inline.code), looks, rtl)
             is DSMarkdownInline.Link ->
                 withLink(LinkAnnotation.Clickable(LINK, looks.link) { onLink(inline.destination) }) {
-                    if (inline.children.isEmpty()) append(inline.destination) else inside(inline.children)
+                    if (inline.children.isEmpty()) append(joined(inline.destination)) else inside(inline.children)
                 }
             is DSMarkdownInline.ImageAlt -> {
                 // What a screen reader hears for the glyph. Without words of its own the picture is only the label, said once.
                 appendInlineContent(PICTURE, if (inline.alt.isEmpty()) " " else "$imageLabel ")
-                withStyle(looks.muted) { append(cased(inline.alt.ifEmpty { imageLabel })) }
+                withStyle(looks.muted) { append(joined(cased(inline.alt.ifEmpty { imageLabel }))) }
             }
             DSMarkdownInline.SoftBreak -> append(' ')
             DSMarkdownInline.HardBreak -> append('\n')
-            is DSMarkdownInline.Other -> append(inline.text)
+            is DSMarkdownInline.Other -> append(joined(inline.text))
         }
     }
 }
