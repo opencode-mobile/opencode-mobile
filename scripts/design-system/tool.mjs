@@ -64,6 +64,8 @@ const FAMILIES = ["sans", "serif", "mono", "rounded"];
 const MOTION = ["quick", "standard", "slow", "easing", "pressScale"];
 const STATE = ["press", "pressedOverlay", "disabledOpacity", "focusWidth", "focusOffset"];
 const PRESS = ["overlay", "scale", "sink"];
+/** How a press comes, where a platform has a form of its own: README, "Press, hover and haptics". Left out it is the first. */
+const PRESS_FORM = ["platform", "flat"];
 /** The name of a look, without the style's id in front of one of its own. */
 const LOOK = /^[a-z][a-zA-Z]*$/;
 const COLOR = /^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
@@ -158,6 +160,7 @@ function check() {
     for (const key of MOTION) if (style.motion?.[key] === undefined) at(`motion lacks ${key}`);
     for (const key of STATE) if (style.state?.[key] === undefined) at(`state lacks ${key}`);
     if (!PRESS.includes(style.state?.press)) at(`state.press ${style.state?.press}`);
+    if (!PRESS_FORM.includes(style.state?.pressForm ?? "platform")) at(`state.pressForm ${style.state.pressForm}`);
     if (typeof style.icon?.strokeWidth !== "number") at("icon.strokeWidth is missing");
     if (!["fill", "border"].includes(style.state?.solidBorder)) at(`state.solidBorder ${style.state?.solidBorder}`);
     for (const [component, overrides] of Object.entries(style.components ?? {})) {

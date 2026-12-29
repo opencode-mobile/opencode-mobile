@@ -53,7 +53,7 @@ rem). Colours are `#RRGGBB` or `#RRGGBBAA`.
 | `icon.strokeWidth` | Line weight of every glyph, on the 24 unit grid |
 | `elevation.<level>` | A shadow: `x`, `y`, `blur`, `opacity`. Colour is the theme's `shadow`. `blur: 0` is a hard copy of the shape, offset |
 | `motion` | `quick`, `standard`, `slow` in ms, `easing` as a cubic bezier, `pressScale` |
-| `state` | `press`, `pressedOverlay`, `disabledOpacity`, `focusWidth`, `focusOffset`, `solidBorder` (`fill` or `border`) |
+| `state` | `press`, `pressForm` (`platform` or `flat`; left out it is `platform`), `pressedOverlay`, `disabledOpacity`, `focusWidth`, `focusOffset`, `solidBorder` (`fill` or `border`) |
 | `components.<id>` | Overrides of that component's settings, and an optional `renderer` |
 | `looks.<id>.<name>` | A named look of that component: the settings it changes. "Named looks" below |
 
@@ -254,9 +254,10 @@ Four sizes are the library's own and the same in every style, since no step of a
 `xl` Avatar, a `large` Icon Button and the `large` picture of a List Item, 80 for its `wide` one, and 88 for an `xxl` Avatar. They do not grow with the text size. Where a
 `regular` Icon Button grows with it, a `large` one is never smaller than that, and its glyph never smaller than that one's.
 
-A pressed state always shows at full strength for at least 200 ms, so a quick
-tap is seen even inside a scrolling page, where a platform may hold the touch
-back to tell a tap from a scroll. The action itself is not delayed.
+### Press, hover and haptics
+
+**The form of a press belongs to the platform. Its colour, the strength it is asked for at and how far a control shrinks or sinks belong to the style.** The same is true of hover and of haptics.
+Nothing of it shows at rest.
 
 Press (`state.press`), applied by every pressable component:
 
@@ -265,6 +266,46 @@ Press (`state.press`), applied by every pressable component:
 | `overlay` | The fill's content colour at `pressedOverlay` opacity is drawn over the fill (the theme's `overlay` colour when the component has no content colour) |
 | `scale` | As `overlay`, and the control scales to `motion.pressScale` |
 | `sink` | The control moves by its elevation's `x` and `y` and its shadow is not drawn. With no elevation it behaves as `overlay` at 0.12 |
+
+**The tint** is that colour at that strength, in the control's own shape, the reach past the content of a List Item or a Picker row included. How it comes is
+the platform's:
+
+| Platform | How the tint comes | Hover with a pointer |
+| --- | --- | --- |
+| Android | The system's own ripple, through Compose Material, clipped by that shape. On glass see below | Material's hover layer, at the strength of the hover tint |
+| iOS | Flat, at once, as a filled system button does | The system's `highlight` hover effect, in the control's shape. The system owns how strong it is. On glass the hover tint instead |
+| Web | Flat, at once | The hover tint |
+
+- **The ripple** is the system's ripple in the tint's colour, asked for at the tint's strength. It starts at the place of the touch, or in the middle from a keyboard or a screen reader. Its motion, its sparkle and how it goes are the platform's and differ between Android
+  versions, so it is not promised to settle to the flat tint. It lies where the flat tint would, on the fill and under what the control holds. Its layer for focus is off, since the focus ring is the style's. Where there is no tint, as with a `sink` that has an elevation to sink into, there is no ripple.
+- **`state.pressForm: flat`** gives a style the flat tint on Android too, for an app that wants neither ripple nor wash that grows. It changes nothing on the other platforms. `check` knows both words. No component has a switch of its own.
+- **It is seen.** The flat tint shows at full strength for at least 200 ms, so that a quick tap is seen even inside a scrolling page, where a platform may hold the touch back to tell a tap
+  from a scroll. The system's ripple runs to its end after a quick tap by itself; `scale` and `sink` beside it keep the 200 ms. A press that turns into a scroll goes at once. The action itself is never delayed.
+- **Letting go** is the same on every platform: the tint, `scale` and `sink` leave together over `quick` with the style's `easing`. The system's ripple goes as the system lets it go.
+- **Hover** is the same tint at half its strength, half of `pressedOverlay`, or 6% with `sink`; nothing shrinks or moves. It comes and goes over `quick`. It is only for a pointer that can rest over a thing, never after a
+  touch. A press takes its place and is not added to it, except that Material keeps its hover layer under a ripple. A Link with `underline: pressed` has its line then too. A field for text has no hover. On the web what can be pressed has the hand as its cursor, and what is disabled or loading the usual arrow.
+- **On glass** the press is the 12% wash and hover is half way from the wash that is there to that: 6% on the plain surface, 9% on a wash, nothing on what is selected. No form, no part of it and no moment of it is stronger than 12%, press and hover together, which is what `check` proves.
+  **On Android** the system's ripple is used on glass only on a version where a measurement has shown that no frame of it passes that. Everywhere else the library draws the wash itself: it grows from the place of the touch
+  until it fills the shape and settles at the 12%. On the solid fallback it is the system's ripple again.
+- **Less motion.** When a person asked for less motion or turned animations off, the tint comes and goes at once, flat on Android too.
+- **What is disabled, loading or busy** has no press, no hover and no haptic. A thing that is held while its Context Menu is open keeps the settled tint.
+- Focus rings, what is selected, a spinner, a drag and a swipe are not press feedback and are not changed by this.
+
+**Haptics** are the platform's own, asked for through its own API, so that the person's settings count. One is given when the person changes a value, once for each change, and never when the app changes it or when nothing changes, such
+as on an option that is chosen already or a Stepper at its end.
+
+| When | Android (`HapticFeedbackType`) | iOS (`sensoryFeedback`) |
+| --- | --- | --- |
+| Something is turned on or off: Switch, Checkbox, a chip or a Selectable Card of several | `ToggleOn`, `ToggleOff` | `selection` |
+| One of a set is chosen: Radio Group, Segmented Control, a chip or a Selectable Card of one, a day of a month the library draws | `SegmentTick` | `selection` |
+| A value goes on by a step: Stepper | `SegmentTick` | `selection` |
+| A value passes a step under the finger: Slider with steps, the wheel of a Picker | `SegmentFrequentTick` | `selection` |
+| A long press or a lift: Context Menu, Reorderable List | `LongPress` | `impact`, as they have it |
+| A pull or a swipe passes the point where letting go acts: Pull to Refresh, Swipe Actions | `GestureThresholdActivate` | `impact`, light |
+| A Code Input turns to `error` | `Reject` | `error` |
+
+A Button, a Link, a row, a tab, a place in a Tab Bar and the choice in a Menu or a Select have none, since neither platform gives one there. A Code Input that is full has none either: only the app
+knows whether the code is right. What the system draws itself, such as its date picker, brings its own. The web has no haptics.
 
 Disabled components draw at `disabledOpacity` and take no input. The focus
 ring is `focusWidth` thick in the `focus` colour, `focusOffset` outside the
@@ -931,7 +972,7 @@ than the calculation says, since the backdrop is neither white nor black.
   until it is pressed. What has a fill of its own is not a wash, and what
   stands on it, or in a field, is drawn as on the page.
 - **Press on glass is that 12% wash**, in place of the style's overlay: on the glass surface itself, on a wash and on what has
-  no fill, whatever `pressedOverlay` is. What is selected and pressed stays as it is. `scale` and `sink` still move the shape. A press on something with a
+  no fill, whatever `pressedOverlay` is and whatever form the press has. What is selected and pressed stays as it is. `scale` and `sink` still move the shape. A press on something with a
   fill of its own is the style's own. Focus is the style's own, round the whole shape. The system's interactive glass is not used.
 - **Disabled.** A disabled glass surface keeps its fill, blur, rim and shadow at full
   strength, and only what stands on it is drawn at `disabledOpacity`; otherwise the page would show through

@@ -216,7 +216,7 @@ The title is "Foundations" with the style's name over it. Each block (colour,
 typography, shape and so on) is one stage. Every colour swatch shows its role name
 and its value (`#RRGGBB`) and has the tool's edge round it, so a swatch close to
 the style's `bg` is still seen. A text role (`text`, `textMuted`, `textSubtle`, `accentText`) also shows its contrast
-against `bg`, as "4.6 : 1".
+against `bg`, as "4.6 : 1". The Press block names the style's `press`, its `pressForm` (`platform` where the style says nothing) and its `pressedOverlay`.
 
 ## Components
 
@@ -242,7 +242,9 @@ against `bg`, as "4.6 : 1".
      without variants shows one specimen, "default".
   2. **States**: one block without a heading, one specimen per state, in the
      catalogue's order, captioned with the state, on the default variant only. A
-     component with a single state shows that one.
+     component with a single state shows that one. "pressed" is the settled press:
+     the flat tint, or the wash on glass, on every platform, with no ripple, no
+     hover and no haptic, so that a capture is the same each time.
   3. **Settings**: one row per setting, in the catalogue's order: its name, the
      current style's value, what a token step comes to (`md`, "12") and whether
      the style sets it or it is the default. The web then draws every value of
