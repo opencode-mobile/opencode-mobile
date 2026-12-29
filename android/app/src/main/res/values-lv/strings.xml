@@ -588,6 +588,7 @@
     <string name="session_chat_variant_default">Noklusējums</string>
     <string name="session_chat_model_chip_placeholder">Modelis</string>
     <string name="session_chat_model_chip_loading">Ielādē modeli…</string>
+    <string name="session_chat_folder_missing">Mape serverī nav atrasta. Iespējams, tā ir pārvietota vai izdzēsta.</string>
     <string name="session_chat_model_notice_load_failed">Neizdevās ielādēt modeļus. Pieskaries čipam „Modelis“, lai mēģinātu vēlreiz.</string>
     <string name="session_chat_model_notice_none_usable">Nav izmantojamu modeļu. Pieskaries čipam „Modelis“, lai mēģinātu vēlreiz.</string>
     <string name="session_chat_model_notice_variant_unavailable">Saglabātais variants nav pieejams. Tiek izmantots noklusējums.</string>
@@ -712,6 +713,7 @@
     <string name="new_session_created_on_send">Tiks izveidota, kad nosūtīsi</string>
     <string name="new_session_search_projects">Meklēt projektos</string>
     <string name="new_session_no_project_matches">Nav atbilstošu projektu</string>
+    <string name="new_session_folder_not_found">Mape nav atrasta</string>
     <string name="new_session_add_project">Pievienot projektu…</string>
     <string name="new_session_run_in_project">Palaist šeit: %1$s</string>
     <string name="new_session_current_checkout">%1$s · pašreizējais checkout</string>

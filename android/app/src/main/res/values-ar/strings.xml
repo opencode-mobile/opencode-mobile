@@ -618,6 +618,7 @@
     <string name="session_chat_variant_default">افتراضي</string>
     <string name="session_chat_model_chip_placeholder">النموذج</string>
     <string name="session_chat_model_chip_loading">جارٍ تحميل النموذج…</string>
+    <string name="session_chat_folder_missing">المجلد غير موجود على الخادم. ربما نُقل أو حُذف.</string>
     <string name="session_chat_model_notice_load_failed">تعذر تحميل النماذج. اضغط على «النموذج» لإعادة المحاولة.</string>
     <string name="session_chat_model_notice_none_usable">لا تتوفر نماذج قابلة للاستخدام. اضغط على «النموذج» لإعادة المحاولة.</string>
     <string name="session_chat_model_notice_variant_unavailable">مستوى التفكير المحفوظ غير متاح. يُستخدم الافتراضي.</string>
@@ -778,6 +779,7 @@
     <string name="new_session_created_on_send">تُنشأ عند الإرسال</string>
     <string name="new_session_search_projects">البحث في المشاريع</string>
     <string name="new_session_no_project_matches">لا توجد مشاريع مطابقة</string>
+    <string name="new_session_folder_not_found">المجلد غير موجود</string>
     <string name="new_session_add_project">إضافة مشروع…</string>
     <string name="new_session_run_in_project">التشغيل في %1$s</string>
     <string name="new_session_current_checkout">%1$s · النسخة الحالية</string>

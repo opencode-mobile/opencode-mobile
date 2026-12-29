@@ -568,6 +568,7 @@
     <string name="session_chat_variant_default">預設</string>
     <string name="session_chat_model_chip_placeholder">模型</string>
     <string name="session_chat_model_chip_loading">正在載入模型…</string>
+    <string name="session_chat_folder_missing">在伺服器上找不到該資料夾，它可能已被移動或刪除。</string>
     <string name="session_chat_model_notice_load_failed">無法載入模型。點一下「模型」重試。</string>
     <string name="session_chat_model_notice_none_usable">沒有可用的模型。點一下「模型」重試。</string>
     <string name="session_chat_model_notice_variant_unavailable">先前記住的變體已無法使用，改用預設。</string>
@@ -668,6 +669,7 @@
     <string name="new_session_created_on_send">傳送時建立</string>
     <string name="new_session_search_projects">搜尋專案</string>
     <string name="new_session_no_project_matches">沒有符合的專案</string>
+    <string name="new_session_folder_not_found">找不到資料夾</string>
     <string name="new_session_add_project">新增專案…</string>
     <string name="new_session_run_in_project">在 %1$s 中執行</string>
     <string name="new_session_current_checkout">%1$s · 目前的 checkout</string>

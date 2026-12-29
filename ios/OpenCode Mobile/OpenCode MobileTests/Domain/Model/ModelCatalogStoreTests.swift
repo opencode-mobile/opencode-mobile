@@ -134,6 +134,26 @@ struct ModelCatalogStoreTests {
         #expect(store.lastSelection(worktree: "/other", sessionID: "ses-1") == nil)
     }
 
+    @Test func missingFolder_isRecordedUntilTheFolderAnswersAgain() async throws {
+        let models = GatedCatalogRepository()
+        let store = makeStore(models: models)
+
+        models.setError(ModelSelectionError.http(statusCode: 404, message: "Not Found"))
+        _ = try? await store.refreshCatalog(worktree: "/repo")
+        #expect(store.missingFolders.directories.isEmpty)
+
+        models.setError(ModelSelectionError.http(
+            statusCode: 404,
+            message: #"{"_tag":"LocationNotFoundError","location":{"directory":"/repo"}}"#
+        ))
+        _ = try? await store.refreshCatalog(worktree: "/repo")
+        #expect(store.missingFolders.directories == ["/repo"])
+
+        models.setError(nil)
+        _ = try await store.refreshCatalog(worktree: "/repo")
+        #expect(store.missingFolders.directories.isEmpty)
+    }
+
     private static let catalog = ModelCatalogStoreTestsCatalog.value
 
     private static func selection(modelID: String = "claude-sonnet", savedAt: Int64) -> SessionModelSelection {
@@ -178,6 +198,7 @@ private final class GatedCatalogRepository: ModelRepository, @unchecked Sendable
     private var shouldFail = false
     private var catalog = ModelCatalogStoreTestsCatalog.value
     private var _directories: [String] = []
+    private var error: Error?
 
     init(isOpen: Bool = true) {
         self.isOpen = isOpen
@@ -188,6 +209,7 @@ private final class GatedCatalogRepository: ModelRepository, @unchecked Sendable
 
     func open() { withLock { isOpen = true } }
     func setFailure(_ fail: Bool) { withLock { shouldFail = fail } }
+    func setError(_ error: Error?) { withLock { self.error = error } }
     func setCatalog(_ catalog: ModelSelectionCatalog) { withLock { self.catalog = catalog } }
 
     func listModelOptions(directory: String?) async throws -> ModelSelectionCatalog {
@@ -196,6 +218,7 @@ private final class GatedCatalogRepository: ModelRepository, @unchecked Sendable
             try? await Task.sleep(for: .milliseconds(5))
         }
         let (fail, catalog) = withLock { (shouldFail, self.catalog) }
+        if let error = withLock({ self.error }) { throw error }
         if fail { throw ModelSelectionError.transport("offline") }
         return catalog
     }

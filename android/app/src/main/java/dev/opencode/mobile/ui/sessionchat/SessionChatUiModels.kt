@@ -66,6 +66,9 @@ object SessionChatVariantText {
 /** The composer's model notices; model names come from the server and stay arguments. */
 object SessionChatModelNotice {
     val loadFailed: UiText get() = UiText.resource(R.string.session_chat_model_notice_load_failed)
+
+    /** The server no longer has the session's or draft's folder. */
+    val folderMissing: UiText get() = UiText.resource(R.string.session_chat_folder_missing)
     val noneUsable: UiText get() = UiText.resource(R.string.session_chat_model_notice_none_usable)
     val variantUnavailable: UiText get() = UiText.resource(R.string.session_chat_model_notice_variant_unavailable)
 
@@ -84,6 +87,8 @@ data class SessionChatComposerState(
     val modelNotice: UiText? = null,
     val isModelSelectionReady: Boolean = false,
     val modelCatalogError: UiText? = null,
+    /** The server no longer has the folder this chat runs in; shown instead of [modelNotice]. */
+    val isFolderMissing: Boolean = false,
     val agentMentions: List<AgentMention> = emptyList(),
     val fileMentions: List<FileMention> = emptyList(),
     val skillMentions: List<SkillMention> = emptyList(),
@@ -105,10 +110,11 @@ data class SessionChatComposerState(
             selectableAgents.firstOrNull { it.id.equals(selectedMode, ignoreCase = true) }?.displayName
                 ?: SelectableAgent.displayNameFor(selectedMode)
 
-    /** The model chip: the server's model name, or app text while none is chosen or it loads. */
+    /** The model chip: the server's model name, or app text while none is chosen, it loads, or loading failed. */
     val selectedModelLabel: UiText
         get() =
             when {
+                !isModelSelectionReady && modelCatalogError != null -> UiText.resource(R.string.session_chat_model_chip_placeholder)
                 !isModelSelectionReady -> UiText.resource(R.string.session_chat_model_chip_loading)
                 else -> selectedModel?.modelLabel?.let(UiText::verbatim) ?: UiText.resource(R.string.session_chat_model_chip_placeholder)
             }

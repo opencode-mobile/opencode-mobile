@@ -3,8 +3,11 @@ package dev.opencode.mobile.domain.model
 import dev.opencode.mobile.domain.agent.AgentRepository
 import dev.opencode.mobile.domain.agent.SelectableAgent
 import dev.opencode.mobile.domain.connection.ConnectionProfile
+import dev.opencode.mobile.domain.filesystem.MissingFolderError
+import dev.opencode.mobile.domain.filesystem.MissingFolderStore
 import dev.opencode.mobile.domain.live.LiveStoreScope
 import dev.opencode.mobile.network.ActiveConnectionManager
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
@@ -46,6 +49,8 @@ class ModelCatalogStore(
     private val agentRepository: AgentRepository,
     private val currentProfile: () -> ConnectionProfile?,
     private val scope: CoroutineScope,
+    /** Folders the server reported missing, updated with every catalog answer. */
+    val missingFolders: MissingFolderStore = MissingFolderStore(),
     private val nowMs: () -> Long = { System.currentTimeMillis() },
 ) {
     @Inject
@@ -54,11 +59,13 @@ class ModelCatalogStore(
         agentRepository: AgentRepository,
         activeConnectionManager: ActiveConnectionManager,
         liveStoreScope: LiveStoreScope,
+        missingFolders: MissingFolderStore,
     ) : this(
         modelRepository = modelRepository,
         agentRepository = agentRepository,
         currentProfile = activeConnectionManager::currentProfile,
         scope = CoroutineScope(liveStoreScope.coroutineScope.coroutineContext + Dispatchers.IO),
+        missingFolders = missingFolders,
     )
 
     private data class SelectionKey(
@@ -112,6 +119,7 @@ class ModelCatalogStore(
             key = key,
             force = force,
             fetch = { modelRepository.listModelOptions(worktree) },
+            onAnswer = { result -> recordFolder(worktree, result) },
             // An empty answer (a server still loading providers) keeps the last usable catalog.
             stores = { it.options.isNotEmpty() },
         ) { entry, catalog ->
@@ -182,6 +190,19 @@ class ModelCatalogStore(
             agentFetches.clear()
             storedCatalogFetchIds.clear()
             storedAgentFetchIds.clear()
+            missingFolders.clear()
+        }
+    }
+
+    private fun recordFolder(
+        worktree: String?,
+        result: Result<ModelSelectionCatalog>,
+    ) {
+        if (worktree == null) return
+        val error = result.exceptionOrNull()
+        when {
+            error == null -> missingFolders.record(worktree, isMissing = false)
+            MissingFolderError.matches(error) -> missingFolders.record(worktree, isMissing = true)
         }
     }
 
@@ -192,6 +213,7 @@ class ModelCatalogStore(
         force: Boolean,
         fetch: suspend () -> T,
         stores: (T) -> Boolean,
+        onAnswer: (Result<T>) -> Unit = {},
         merge: (ModelCatalogEntry, T) -> ModelCatalogEntry,
     ): T {
         val inFlight =
@@ -207,6 +229,7 @@ class ModelCatalogStore(
                         try {
                             fetch().also { result ->
                                 synchronized(lock) {
+                                    if (generation == fetchGeneration) onAnswer(Result.success(result))
                                     // A profile change, or a newer fetch for this key, makes this answer stale.
                                     if (generation == fetchGeneration &&
                                         fetchId > (storedIds[key] ?: 0L) &&
@@ -219,6 +242,13 @@ class ModelCatalogStore(
                                     }
                                 }
                             }
+                        } catch (cancellation: CancellationException) {
+                            throw cancellation
+                        } catch (error: Exception) {
+                            synchronized(lock) {
+                                if (generation == fetchGeneration) onAnswer(Result.failure(error))
+                            }
+                            throw error
                         } finally {
                             synchronized(lock) {
                                 if (fetches[key] === started) fetches.remove(key)

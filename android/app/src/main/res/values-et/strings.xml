@@ -578,6 +578,7 @@
     <string name="session_chat_variant_default">Vaikimisi</string>
     <string name="session_chat_model_chip_placeholder">Mudel</string>
     <string name="session_chat_model_chip_loading">Mudeli laadimine…</string>
+    <string name="session_chat_folder_missing">Kausta ei leitud serverist. Võimalik, et see on teisaldatud või kustutatud.</string>
     <string name="session_chat_model_notice_load_failed">Mudelite laadimine ebaõnnestus. Proovi uuesti, puudutades valikut Mudel.</string>
     <string name="session_chat_model_notice_none_usable">Kasutatavaid mudeleid pole. Proovi uuesti, puudutades valikut Mudel.</string>
     <string name="session_chat_model_notice_variant_unavailable">Meelde jäetud variant pole saadaval. Kasutusel on vaikimisi valik.</string>
@@ -690,6 +691,7 @@
     <string name="new_session_created_on_send">Luuakse saatmisel</string>
     <string name="new_session_search_projects">Otsi projekte</string>
     <string name="new_session_no_project_matches">Sobivaid projekte pole</string>
+    <string name="new_session_folder_not_found">Kausta ei leitud</string>
     <string name="new_session_add_project">Lisa projekt…</string>
     <string name="new_session_run_in_project">Käivita: %1$s</string>
     <string name="new_session_current_checkout">%1$s · praegune checkout</string>

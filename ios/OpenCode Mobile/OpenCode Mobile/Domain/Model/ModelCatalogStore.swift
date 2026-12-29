@@ -27,17 +27,21 @@ final class ModelCatalogStore {
     @ObservationIgnored private let modelRepository: any ModelRepository
     @ObservationIgnored private let agentRepository: any AgentRepository
     @ObservationIgnored private let activeConnectionManager: ActiveConnectionManager
+    /// Folders the server reported missing, updated with every catalog answer.
+    @ObservationIgnored let missingFolders: MissingFolderStore
     @ObservationIgnored private let now: () -> Date
 
     init(
         modelRepository: any ModelRepository,
         agentRepository: any AgentRepository,
         activeConnectionManager: ActiveConnectionManager,
+        missingFolders: MissingFolderStore? = nil,
         now: @escaping () -> Date = Date.init
     ) {
         self.modelRepository = modelRepository
         self.agentRepository = agentRepository
         self.activeConnectionManager = activeConnectionManager
+        self.missingFolders = missingFolders ?? MissingFolderStore()
         self.now = now
     }
 
@@ -134,6 +138,7 @@ final class ModelCatalogStore {
         agentFetches = [:]
         storedCatalogFetchIDs = [:]
         storedAgentFetchIDs = [:]
+        missingFolders.clear()
     }
 
     private func finishCatalogFetch(
@@ -145,6 +150,14 @@ final class ModelCatalogStore {
         guard generation == self.generation else { return }
         if catalogFetches[key]?.id == id {
             catalogFetches[key] = nil
+        }
+        switch result {
+        case .success:
+            missingFolders.record(key.worktree, isMissing: false)
+        case let .failure(error) where MissingFolderError.matches(error):
+            missingFolders.record(key.worktree, isMissing: true)
+        case .failure:
+            break
         }
         // An empty answer (a server still loading providers) keeps the last usable catalog.
         guard case let .success(catalog) = result, !catalog.options.isEmpty else { return }

@@ -578,6 +578,7 @@
     <string name="session_chat_variant_default">Parazgjedhja</string>
     <string name="session_chat_model_chip_placeholder">Modeli</string>
     <string name="session_chat_model_chip_loading">Po ngarkohet modeli…</string>
+    <string name="session_chat_folder_missing">Dosja nuk u gjet në server. Mund të jetë zhvendosur ose fshirë.</string>
     <string name="session_chat_model_notice_load_failed">Modelet nuk u ngarkuan. Prek Modeli për të provuar sërish.</string>
     <string name="session_chat_model_notice_none_usable">Nuk ka modele të përdorshme. Prek Modeli për të provuar sërish.</string>
     <string name="session_chat_model_notice_variant_unavailable">Varianti i kujtuar nuk është i disponueshëm. Po përdoret Parazgjedhja.</string>
@@ -690,6 +691,7 @@
     <string name="new_session_created_on_send">Krijohet kur dërgon</string>
     <string name="new_session_search_projects">Kërko projekte</string>
     <string name="new_session_no_project_matches">Asnjë projekt i përputhshëm</string>
+    <string name="new_session_folder_not_found">Dosja nuk u gjet</string>
     <string name="new_session_add_project">Shto projekt…</string>
     <string name="new_session_run_in_project">Nis në %1$s</string>
     <string name="new_session_current_checkout">%1$s · checkout-i aktual</string>

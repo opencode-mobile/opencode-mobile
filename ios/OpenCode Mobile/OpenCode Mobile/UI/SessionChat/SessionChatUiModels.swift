@@ -127,6 +127,14 @@ nonisolated enum SessionChatModelNotice {
         LocalizedStringResource("session_chat.model_notice.load_failed", defaultValue: "Unable to load models. Tap Model to retry.")
     }
 
+    /// The server no longer has the session's or draft's folder.
+    static var folderMissing: LocalizedStringResource {
+        LocalizedStringResource(
+            "session_chat.folder_missing",
+            defaultValue: "Folder not found on the server. It may have been moved or deleted."
+        )
+    }
+
     static var noneUsable: LocalizedStringResource {
         LocalizedStringResource(
             "session_chat.model_notice.none_usable",
@@ -171,6 +179,8 @@ struct SessionChatComposerState: Equatable {
     var modelNotice: LocalizedStringResource?
     var isModelSelectionReady = false
     var modelCatalogError: LocalizedStringResource?
+    /// The server no longer has the folder this chat runs in; shown instead of `modelNotice`.
+    var isFolderMissing = false
     var agentMentions: [AgentMention] = []
     var fileMentions: [FileMention] = []
     var skillMentions: [SkillMention] = []
@@ -189,13 +199,14 @@ struct SessionChatComposerState: Equatable {
             ?? SelectableAgent.displayName(for: selectedMode)
     }
 
-    /// The model chip: the server's model name, or app text while none is chosen or it loads.
+    /// The model chip: the server's model name, or app text while none is chosen, it loads, or
+    /// loading failed.
     var selectedModelLabel: OpenCodeText {
-        guard isModelSelectionReady else {
+        guard isModelSelectionReady || modelCatalogError != nil else {
             return OpenCodeText(LocalizedStringResource("session_chat.model_chip.loading", defaultValue: "Loading model\u{2026}"))
         }
         // A speed variant shows as its standard model: speed lives in Model options only.
-        guard let label = selectedStandardOption?.modelLabel else {
+        guard isModelSelectionReady, let label = selectedStandardOption?.modelLabel else {
             return OpenCodeText(LocalizedStringResource("session_chat.model_chip.placeholder", defaultValue: "Model"))
         }
         return .verbatim(label)

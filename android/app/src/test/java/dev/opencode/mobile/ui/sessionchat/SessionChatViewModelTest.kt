@@ -6512,6 +6512,56 @@ class SessionChatViewModelTest {
             assertEquals("/play", viewModel.uiState.value.worktree)
         }
 
+    @Test
+    fun newSessionDraft_projectWithAMissingFolder_saysSoAndRecoversOnAnotherProject() =
+        runTest(testDispatcher) {
+            val gone =
+                HomeProject(
+                    key = "/gone",
+                    projectId = null,
+                    displayName = "gone",
+                    memberPaths = listOf("/gone"),
+                    isRepository = false,
+                    worktrees = listOf(HomeWorktree("/gone", isMain = true)),
+                )
+            val models = FakeModelRepository()
+            models.errorsByDirectory =
+                mapOf("/gone" to ModelSelectionError.Http(404, """{"_tag":"LocationNotFoundError","message":"Location not found: /gone"}"""))
+            val viewModel =
+                createViewModel(
+                    FakeMessageRepository(),
+                    modelRepository = models,
+                    homeProjectsSnapshot = draftProjects(draftProject, gone),
+                )
+            viewModel.bind(OptimisticSessionCreate.PLACEHOLDER_SESSION_ID, "New Session", "/repo")
+            advanceUntilIdle()
+
+            viewModel.selectNewSessionProject("/gone")
+            advanceUntilIdle()
+
+            val missing = viewModel.uiState.value.composer
+            assertTrue(missing.isFolderMissing)
+            assertNull(missing.modelNotice)
+            assertFalse(missing.isModelSelectionReady)
+            // Not the last project's models, and not "Loading model…" forever.
+            assertTrue(missing.modelOptions.isEmpty())
+            assertEquals(UiText.resource(R.string.session_chat_model_chip_placeholder), missing.selectedModelLabel)
+            viewModel.openNewSessionProjectSheet()
+            assertEquals(
+                listOf("repo" to false, "gone" to true),
+                viewModel.uiState.value.newSessionDraft
+                    ?.projectRows
+                    ?.map { it.name to it.isMissing },
+            )
+
+            viewModel.selectNewSessionProject("proj")
+            advanceUntilIdle()
+
+            val recovered = viewModel.uiState.value.composer
+            assertFalse(recovered.isFolderMissing)
+            assertTrue(recovered.isModelSelectionReady)
+        }
+
     /** A server whose home is /home with no subfolders. */
     private object DraftFilesystem : dev.opencode.mobile.domain.filesystem.FilesystemRepository {
         override suspend fun getPaths() =
@@ -10125,6 +10175,9 @@ private class FakeModelRepository(
     /** Per-directory answers, checked after [queued] and before [catalog]. */
     var catalogsByDirectory: Map<String, ModelSelectionCatalog> = emptyMap()
 
+    /** Per-directory failures. */
+    var errorsByDirectory: Map<String, Throwable> = emptyMap()
+
     /** While set, calls wait on it; lets a test observe state before any answer resolves. */
     var gate: CompletableDeferred<Unit>? = null
 
@@ -10139,6 +10192,7 @@ private class FakeModelRepository(
         callGates.removeFirstOrNull()?.await()
         gate?.await()
         error?.let { throw it }
+        errorsByDirectory[directory]?.let { throw it }
         queued.removeFirstOrNull()?.let { return it }
         catalogsByDirectory[directory]?.let { return it }
         catalog?.let { return it }

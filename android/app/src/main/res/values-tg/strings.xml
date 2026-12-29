@@ -578,6 +578,7 @@
     <string name="session_chat_variant_default">Пешфарз</string>
     <string name="session_chat_model_chip_placeholder">Модел</string>
     <string name="session_chat_model_chip_loading">Модел бор мешавад…</string>
+    <string name="session_chat_folder_missing">Ҷузвадон дар сервер ёфт нашуд. Шояд он кӯчонида ё нобуд карда шудааст.</string>
     <string name="session_chat_model_notice_load_failed">Моделҳо бор нашуданд. Барои аз нав кӯшиш кардан «Модел»-ро пахш кунед.</string>
     <string name="session_chat_model_notice_none_usable">Моделҳои истифодашаванда нестанд. Барои аз нав кӯшиш кардан «Модел»-ро пахш кунед.</string>
     <string name="session_chat_model_notice_variant_unavailable">Варианти ёдгирифташуда дастнорас аст. «Пешфарз» истифода мешавад.</string>
@@ -690,6 +691,7 @@
     <string name="new_session_created_on_send">Ҳангоми фиристодан сохта мешавад</string>
     <string name="new_session_search_projects">Ҷустуҷӯи лоиҳаҳо</string>
     <string name="new_session_no_project_matches">Лоиҳаи мувофиқ нест</string>
+    <string name="new_session_folder_not_found">Ҷузвадон ёфт нашуд</string>
     <string name="new_session_add_project">Илова кардани лоиҳа…</string>
     <string name="new_session_run_in_project">Иҷро дар %1$s</string>
     <string name="new_session_current_checkout">%1$s · checkout-и ҷорӣ</string>

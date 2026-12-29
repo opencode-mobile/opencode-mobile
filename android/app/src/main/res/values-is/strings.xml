@@ -578,6 +578,7 @@
     <string name="session_chat_variant_default">Sjálfgefið</string>
     <string name="session_chat_model_chip_placeholder">Líkan</string>
     <string name="session_chat_model_chip_loading">Hleð líkani…</string>
+    <string name="session_chat_folder_missing">Mappan fannst ekki á netþjóninum. Hún gæti hafa verið færð eða henni eytt.</string>
     <string name="session_chat_model_notice_load_failed">Gat ekki hlaðið líkönum. Ýttu á Líkan til að reyna aftur.</string>
     <string name="session_chat_model_notice_none_usable">Engin nothæf líkön í boði. Ýttu á Líkan til að reyna aftur.</string>
     <string name="session_chat_model_notice_variant_unavailable">Vistað afbrigði er ekki tiltækt. Nota sjálfgefið.</string>
@@ -690,6 +691,7 @@
     <string name="new_session_created_on_send">Stofnuð þegar þú sendir</string>
     <string name="new_session_search_projects">Leita í verkefnum</string>
     <string name="new_session_no_project_matches">Engin samsvarandi verkefni</string>
+    <string name="new_session_folder_not_found">Mappan fannst ekki</string>
     <string name="new_session_add_project">Bæta við verkefni…</string>
     <string name="new_session_run_in_project">Keyra í %1$s</string>
     <string name="new_session_current_checkout">%1$s · núverandi checkout</string>

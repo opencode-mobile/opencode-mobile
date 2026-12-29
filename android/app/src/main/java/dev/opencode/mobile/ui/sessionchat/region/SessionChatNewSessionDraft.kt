@@ -80,6 +80,8 @@ class SessionChatNewSessionDraft(
     private val homeWorktreesFeed: HomeWorktreesFeed,
     private val currentProfile: () -> ConnectionProfile?,
     private val protocolHint: () -> ServerProtocol,
+    /** Canonical directories the server reported missing. */
+    private val missingDirectories: () -> Set<String>,
     /** What the composer holds now. */
     private val composerState: () -> SessionChatComposerState,
     private val scope: CoroutineScope,
@@ -227,6 +229,7 @@ class SessionChatNewSessionDraft(
             projectQuery = state.projectQuery,
             baseOptions = state.baseBranches,
             submitting = state.isCreating,
+            missingDirectories = missingDirectories(),
         )
     }
 

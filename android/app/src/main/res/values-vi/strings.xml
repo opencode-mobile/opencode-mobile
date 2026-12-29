@@ -568,6 +568,7 @@
     <string name="session_chat_variant_default">Mặc định</string>
     <string name="session_chat_model_chip_placeholder">Mô hình</string>
     <string name="session_chat_model_chip_loading">Đang tải mô hình…</string>
+    <string name="session_chat_folder_missing">Không tìm thấy thư mục trên máy chủ. Có thể thư mục đã bị di chuyển hoặc xóa.</string>
     <string name="session_chat_model_notice_load_failed">Không thể tải mô hình. Chạm Mô hình để thử lại.</string>
     <string name="session_chat_model_notice_none_usable">Không có mô hình nào dùng được. Chạm Mô hình để thử lại.</string>
     <string name="session_chat_model_notice_variant_unavailable">Biến thể đã ghi nhớ không khả dụng. Đang dùng Mặc định.</string>
@@ -668,6 +669,7 @@
     <string name="new_session_created_on_send">Tạo khi bạn gửi</string>
     <string name="new_session_search_projects">Tìm kiếm dự án</string>
     <string name="new_session_no_project_matches">Không có dự án phù hợp</string>
+    <string name="new_session_folder_not_found">Không tìm thấy thư mục</string>
     <string name="new_session_add_project">Thêm dự án…</string>
     <string name="new_session_run_in_project">Chạy trong %1$s</string>
     <string name="new_session_current_checkout">%1$s · checkout hiện tại</string>

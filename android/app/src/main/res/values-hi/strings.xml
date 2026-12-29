@@ -578,6 +578,7 @@
     <string name="session_chat_variant_default">डिफ़ॉल्ट</string>
     <string name="session_chat_model_chip_placeholder">मॉडल</string>
     <string name="session_chat_model_chip_loading">मॉडल लोड हो रहा है…</string>
+    <string name="session_chat_folder_missing">सर्वर पर फ़ोल्डर नहीं मिला। हो सकता है कि उसे कहीं और ले जाया गया हो या हटा दिया गया हो।</string>
     <string name="session_chat_model_notice_load_failed">मॉडल लोड नहीं हो सके। पुनः प्रयास करने के लिए मॉडल पर टैप करें।</string>
     <string name="session_chat_model_notice_none_usable">इस्तेमाल लायक कोई मॉडल उपलब्ध नहीं है। पुनः प्रयास करने के लिए मॉडल पर टैप करें।</string>
     <string name="session_chat_model_notice_variant_unavailable">सहेजा गया वैरिएंट उपलब्ध नहीं है। डिफ़ॉल्ट इस्तेमाल हो रहा है।</string>
@@ -690,6 +691,7 @@
     <string name="new_session_created_on_send">भेजने पर बनेगा</string>
     <string name="new_session_search_projects">प्रोजेक्ट खोजें</string>
     <string name="new_session_no_project_matches">कोई मिलता-जुलता प्रोजेक्ट नहीं</string>
+    <string name="new_session_folder_not_found">फ़ोल्डर नहीं मिला</string>
     <string name="new_session_add_project">प्रोजेक्ट जोड़ें…</string>
     <string name="new_session_run_in_project">%1$s में चलाएँ</string>
     <string name="new_session_current_checkout">%1$s · मौजूदा चेकआउट</string>

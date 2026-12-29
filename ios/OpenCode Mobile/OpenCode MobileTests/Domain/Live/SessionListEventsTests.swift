@@ -256,6 +256,26 @@ struct V2LocationCacheTests {
         #expect(fetches.value == 2)
     }
 
+    @Test func reportsAMissingFolderButNotAServerWithoutTheRoute() async throws {
+        let reports = Locked<[String]>([])
+        let cache = V2LocationCache(
+            nowMs: { 0 },
+            reportMissing: { connection, directory, isMissing in
+                reports.mutate { $0.append("\(connection) \(directory) \(isMissing)") }
+            }
+        )
+
+        _ = try await cache.location(connection: "c", directory: "/a") { location(project: "proj") }
+        _ = try? await cache.location(connection: "c", directory: "/gone") {
+            throw ProjectsAPIError.httpStatus(404, #"{"_tag":"LocationNotFoundError"}"#)
+        }
+        _ = try? await cache.location(connection: "c", directory: "/old") {
+            throw ProjectsAPIError.httpStatus(404, "Not Found")
+        }
+
+        #expect(reports.value == ["c /a false", "c /gone true"])
+    }
+
     /// #1263 E2E (cause 1): with a persisted scope, project resolution does not read ahead of
     /// the list: its location read waits for the directory's first list, and doubles as the
     /// revalidation.

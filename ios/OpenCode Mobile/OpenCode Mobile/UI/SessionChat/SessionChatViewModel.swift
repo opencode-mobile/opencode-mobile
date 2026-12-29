@@ -1723,6 +1723,9 @@ final class SessionChatViewModel {
         newSessionDraft.updateContext(context)
     }
 
+    /// Folders the server reported missing, for the draft's Project sheet.
+    var missingFolderDirectories: Set<String> { composer.missingFolderDirectories }
+
     /// Project sheet pick: another project starts on its main checkout.
     func selectDraftProject(key: String) {
         guard newSessionDraft.selectProject(key: key) else { return }

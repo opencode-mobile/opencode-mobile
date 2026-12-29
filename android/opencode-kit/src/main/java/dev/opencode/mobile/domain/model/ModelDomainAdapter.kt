@@ -1,5 +1,6 @@
 package dev.opencode.mobile.domain.model
 
+import dev.opencode.mobile.data.remote.HttpBodyResponseException
 import dev.opencode.mobile.data.remote.dto.ConfigProvidersResponseDto
 import dev.opencode.mobile.data.remote.dto.ProviderModelDto
 import dev.opencode.mobile.data.remote.dto.V2ModelCostDto
@@ -112,6 +113,7 @@ class ModelDomainAdapter(
     fun mapError(throwable: Throwable): ModelSelectionError =
         when (throwable) {
             is ModelSelectionError -> throwable
+            is HttpBodyResponseException -> ModelSelectionError.Http(throwable.response.status.value, throwable.bodyText)
             is ResponseException -> ModelSelectionError.Http(throwable.response.status.value, throwable.message)
             is JsonConvertException -> ModelSelectionError.Decoding(throwable)
             else -> ModelSelectionError.Transport(throwable)

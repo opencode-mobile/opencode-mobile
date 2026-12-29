@@ -588,6 +588,7 @@
     <string name="session_chat_variant_default">Par défaut</string>
     <string name="session_chat_model_chip_placeholder">Modèle</string>
     <string name="session_chat_model_chip_loading">Chargement du modèle…</string>
+    <string name="session_chat_folder_missing">Dossier introuvable sur le serveur. Il a peut-être été déplacé ou supprimé.</string>
     <string name="session_chat_model_notice_load_failed">Impossible de charger les modèles. Touchez Modèle pour réessayer.</string>
     <string name="session_chat_model_notice_none_usable">Aucun modèle utilisable n’est disponible. Touchez Modèle pour réessayer.</string>
     <string name="session_chat_model_notice_variant_unavailable">La variante mémorisée n’est pas disponible. Utilisation de la variante par défaut.</string>
@@ -712,6 +713,7 @@
     <string name="new_session_created_on_send">Créée à l’envoi</string>
     <string name="new_session_search_projects">Rechercher des projets</string>
     <string name="new_session_no_project_matches">Aucun projet correspondant</string>
+    <string name="new_session_folder_not_found">Dossier introuvable</string>
     <string name="new_session_add_project">Ajouter un projet…</string>
     <string name="new_session_run_in_project">Exécuter dans %1$s</string>
     <string name="new_session_current_checkout">%1$s · checkout actuel</string>

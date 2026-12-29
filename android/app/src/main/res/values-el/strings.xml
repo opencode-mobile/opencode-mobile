@@ -578,6 +578,7 @@
     <string name="session_chat_variant_default">Προεπιλογή</string>
     <string name="session_chat_model_chip_placeholder">Μοντέλο</string>
     <string name="session_chat_model_chip_loading">Φόρτωση μοντέλου…</string>
+    <string name="session_chat_folder_missing">Ο φάκελος δεν βρέθηκε στον διακομιστή. Ίσως έχει μετακινηθεί ή διαγραφεί.</string>
     <string name="session_chat_model_notice_load_failed">Αδυναμία φόρτωσης μοντέλων. Πατήστε Μοντέλο για επανάληψη.</string>
     <string name="session_chat_model_notice_none_usable">Δεν υπάρχουν διαθέσιμα μοντέλα προς χρήση. Πατήστε Μοντέλο για επανάληψη.</string>
     <string name="session_chat_model_notice_variant_unavailable">Η αποθηκευμένη παραλλαγή δεν είναι διαθέσιμη. Χρήση της Προεπιλογής.</string>
@@ -690,6 +691,7 @@
     <string name="new_session_created_on_send">Δημιουργείται με την αποστολή</string>
     <string name="new_session_search_projects">Αναζήτηση έργων</string>
     <string name="new_session_no_project_matches">Δεν βρέθηκαν έργα</string>
+    <string name="new_session_folder_not_found">Ο φάκελος δεν βρέθηκε</string>
     <string name="new_session_add_project">Προσθήκη έργου…</string>
     <string name="new_session_run_in_project">Εκτέλεση στο %1$s</string>
     <string name="new_session_current_checkout">%1$s · τρέχον checkout</string>

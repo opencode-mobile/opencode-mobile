@@ -578,6 +578,7 @@
     <string name="session_chat_variant_default">Լռելյայն</string>
     <string name="session_chat_model_chip_placeholder">Մոդել</string>
     <string name="session_chat_model_chip_loading">Մոդելը բեռնվում է…</string>
+    <string name="session_chat_folder_missing">Պանակը չի գտնվել սերվերում։ Հնարավոր է՝ այն տեղափոխվել կամ ջնջվել է։</string>
     <string name="session_chat_model_notice_load_failed">Չհաջողվեց բեռնել մոդելները։ Հպեք «Մոդել»՝ կրկին փորձելու համար։</string>
     <string name="session_chat_model_notice_none_usable">Հասանելի մոդելներ չկան։ Հպեք «Մոդել»՝ կրկին փորձելու համար։</string>
     <string name="session_chat_model_notice_variant_unavailable">Հիշված տարբերակն անհասանելի է։ Օգտագործվում է «Լռելյայն»-ը։</string>
@@ -690,6 +691,7 @@
     <string name="new_session_created_on_send">Կստեղծվի ուղարկելիս</string>
     <string name="new_session_search_projects">Որոնել նախագծեր</string>
     <string name="new_session_no_project_matches">Համընկնող նախագծեր չկան</string>
+    <string name="new_session_folder_not_found">Պանակը չի գտնվել</string>
     <string name="new_session_add_project">Ավելացնել նախագիծ…</string>
     <string name="new_session_run_in_project">Գործարկել՝ %1$s</string>
     <string name="new_session_current_checkout">%1$s · ընթացիկ պանակ</string>

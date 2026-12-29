@@ -578,6 +578,7 @@
     <string name="session_chat_variant_default">Standard</string>
     <string name="session_chat_model_chip_placeholder">Model</string>
     <string name="session_chat_model_chip_loading">Indlæser model…</string>
+    <string name="session_chat_folder_missing">Mappen blev ikke fundet på serveren. Den er muligvis blevet flyttet eller slettet.</string>
     <string name="session_chat_model_notice_load_failed">Modeller kunne ikke indlæses. Tryk på Model for at prøve igen.</string>
     <string name="session_chat_model_notice_none_usable">Ingen brugbare modeller er tilgængelige. Tryk på Model for at prøve igen.</string>
     <string name="session_chat_model_notice_variant_unavailable">Den huskede variant er ikke tilgængelig. Bruger Standard.</string>
@@ -690,6 +691,7 @@
     <string name="new_session_created_on_send">Oprettes, når du sender</string>
     <string name="new_session_search_projects">Søg i projekter</string>
     <string name="new_session_no_project_matches">Ingen matchende projekter</string>
+    <string name="new_session_folder_not_found">Mappen blev ikke fundet</string>
     <string name="new_session_add_project">Tilføj projekt…</string>
     <string name="new_session_run_in_project">Kør i %1$s</string>
     <string name="new_session_current_checkout">%1$s · nuværende checkout</string>

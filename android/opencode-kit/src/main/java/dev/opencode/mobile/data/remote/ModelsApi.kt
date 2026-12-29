@@ -31,7 +31,8 @@ class ModelsApi private constructor(
             .get("config/providers") {
                 applyDirectory(directory)
                 applyCatalogTimeout()
-            }.body()
+            }.requireSuccess()
+            .body()
 
     /**
      * v1 `GET /config`: the config's `model` (`provider/model`), the model a session runs with
@@ -43,7 +44,8 @@ class ModelsApi private constructor(
             .get("config") {
                 applyDirectory(directory)
                 applyCatalogTimeout()
-            }.body<JsonObject>()
+            }.requireSuccess()
+            .body<JsonObject>()
             .let { config -> (config["model"] as? JsonPrimitive)?.takeIf { it.isString }?.content }
 
     suspend fun listProvidersV2(directory: String? = null): List<V2ProviderInfoDto> =
@@ -52,7 +54,8 @@ class ModelsApi private constructor(
             .get("api/provider") {
                 applyLocationDirectory(directory)
                 applyCatalogTimeout()
-            }.body<ApiListEnvelope<V2ProviderInfoDto>>()
+            }.requireSuccess()
+            .body<ApiListEnvelope<V2ProviderInfoDto>>()
             .data
 
     suspend fun listModelsV2(directory: String? = null): List<V2ModelInfoDto> =
@@ -61,7 +64,8 @@ class ModelsApi private constructor(
             .get("api/model") {
                 applyLocationDirectory(directory)
                 applyCatalogTimeout()
-            }.body<ApiListEnvelope<V2ModelInfoDto>>()
+            }.requireSuccess()
+            .body<ApiListEnvelope<V2ModelInfoDto>>()
             .data
 
     suspend fun getDefaultModelV2(directory: String? = null): V2ModelInfoDto =
@@ -70,7 +74,8 @@ class ModelsApi private constructor(
             .get("api/model/default") {
                 applyLocationDirectory(directory)
                 applyCatalogTimeout()
-            }.body<ApiLocatedEnvelope<V2ModelInfoDto>>()
+            }.requireSuccess()
+            .body<ApiLocatedEnvelope<V2ModelInfoDto>>()
             .data
 
     /**

@@ -162,6 +162,11 @@ final class SessionChatComposer {
         state.serverCommands = []
         state.mentionableAgents = []
         state.composer.isModelSelectionReady = false
+        // The last checkout's models, and what went wrong with them, do not apply here.
+        state.composer.modelOptions = []
+        state.composer.modelCatalogError = nil
+        state.composer.modelNotice = nil
+        state.composer.isFolderMissing = false
         seedFromCatalogStore()
         notifyChange()
         Task {
@@ -322,10 +327,25 @@ final class SessionChatComposer {
         } catch {
             // A superseded refresh is cancelled; its failure is not the catalog's state.
             guard generation == catalogLoadGeneration, !Task.isCancelled else { return }
+            let isFolderMissing = MissingFolderError.matches(error)
             OpenCodeLog.sessionChat.warning(
                 "loadCatalog failed \(DiagnosticLogCause.summarize(error)) ms=\(Self.milliseconds(since: started))"
+                    + (isFolderMissing ? " reason=folder-missing" : "")
             )
-            if emptyRetryAttempt > 0 {
+            if isFolderMissing {
+                // Asking again does not bring the folder back; the notice names the real problem.
+                let hasCatalog = loadedCatalog?.options.isEmpty == false
+                updateComposer {
+                    $0.isFolderMissing = true
+                    if !hasCatalog {
+                        $0.isModelSelectionReady = false
+                        $0.modelCatalogError = SessionChatModelNotice.folderMissing
+                        $0.modelNotice = nil
+                    }
+                }
+                return
+            }
+            if emptyRetryAttempt > 0 || Self.isServerStarting(error) {
                 scheduleEmptyCatalogRetry(attempt: emptyRetryAttempt)
             }
             // A failed refresh keeps the catalog and selection already shown.
@@ -337,6 +357,14 @@ final class SessionChatComposer {
             }
         }
     }
+
+    /// v2 answers 503 while the folder's plugins still load.
+    private static func isServerStarting(_ error: Error) -> Bool {
+        if case ModelSelectionError.http(503, _) = error { return true }
+        return false
+    }
+
+    var missingFolderDirectories: Set<String> { modelCatalogStore.missingFolders.directories }
 
     private static func milliseconds(since start: ContinuousClock.Instant) -> Int {
         Int(start.duration(to: .now) / .milliseconds(1))
@@ -2015,6 +2043,7 @@ final class SessionChatComposer {
     }
 
     private func applyCatalog(_ catalog: ModelSelectionCatalog) {
+        if state.composer.isFolderMissing { updateComposer { $0.isFolderMissing = false } }
         guard !catalog.options.isEmpty else {
             updateComposer {
                 $0.isModelSelectionReady = false

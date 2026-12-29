@@ -588,6 +588,7 @@
     <string name="session_chat_variant_default">Implicit</string>
     <string name="session_chat_model_chip_placeholder">Model</string>
     <string name="session_chat_model_chip_loading">Se încarcă modelul…</string>
+    <string name="session_chat_folder_missing">Folderul nu a fost găsit pe server. Este posibil să fi fost mutat sau șters.</string>
     <string name="session_chat_model_notice_load_failed">Modelele nu au putut fi încărcate. Atinge Model pentru a reîncerca.</string>
     <string name="session_chat_model_notice_none_usable">Nu există modele utilizabile. Atinge Model pentru a reîncerca.</string>
     <string name="session_chat_model_notice_variant_unavailable">Varianta memorată nu este disponibilă. Se folosește varianta implicită.</string>
@@ -712,6 +713,7 @@
     <string name="new_session_created_on_send">Creată la trimitere</string>
     <string name="new_session_search_projects">Caută proiecte</string>
     <string name="new_session_no_project_matches">Niciun proiect potrivit</string>
+    <string name="new_session_folder_not_found">Folderul nu a fost găsit</string>
     <string name="new_session_add_project">Adaugă proiect…</string>
     <string name="new_session_run_in_project">Rulează în %1$s</string>
     <string name="new_session_current_checkout">%1$s · checkout curent</string>

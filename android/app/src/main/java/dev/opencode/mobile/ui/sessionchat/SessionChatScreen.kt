@@ -118,6 +118,7 @@ import dev.opencode.mobile.ui.components.OpenCodeDropOverlay
 import dev.opencode.mobile.ui.components.OpenCodeDropOverlayVariant
 import dev.opencode.mobile.ui.components.OpenCodeInlineNotice
 import dev.opencode.mobile.ui.components.OpenCodeInlineNoticeAction
+import dev.opencode.mobile.ui.components.OpenCodeInlineNoticeTone
 import dev.opencode.mobile.ui.components.OpenCodeInlineNoticeVariant
 import dev.opencode.mobile.ui.components.OpenCodeLayout
 import dev.opencode.mobile.ui.components.OpenCodeListItem
@@ -1027,7 +1028,29 @@ private fun SessionChatScreenBody(
                             .testTag(SessionChatArchivedBannerTag),
                 )
             }
-            uiState.composer.modelNotice?.let { notice ->
+            if (uiState.composer.isFolderMissing) {
+                OpenCodeInlineNotice(
+                    message = SessionChatModelNotice.folderMissing.resolve(),
+                    tone = OpenCodeInlineNoticeTone.Error,
+                    variant = OpenCodeInlineNoticeVariant.Banner,
+                    action =
+                        if (uiState.newSessionDraft?.usesProjectFolder == true) {
+                            OpenCodeInlineNoticeAction(
+                                title = stringResource(R.string.new_session_choose_project),
+                                onClick = viewModel::openNewSessionProjectSheet,
+                            )
+                        } else {
+                            null
+                        },
+                    modifier =
+                        Modifier
+                            .align(Alignment.CenterHorizontally)
+                            .widthIn(max = OpenCodeLayout.ContentMaxWidth)
+                            .padding(horizontal = 14.dp, vertical = 8.dp)
+                            .testTag(SessionChatFolderMissingTag),
+                )
+            }
+            uiState.composer.modelNotice?.takeUnless { uiState.composer.isFolderMissing }?.let { notice ->
                 OpenCodeInlineNotice(
                     message = notice.resolve(),
                     modifier =
@@ -2446,6 +2469,7 @@ private val SessionChatUiState.isQuietForSuggestion: Boolean
 
 /** Test tag of Session Chat's archived banner. */
 internal const val SessionChatArchivedBannerTag = "sessionChatArchivedBanner"
+internal const val SessionChatFolderMissingTag = "sessionChatFolderMissing"
 
 /** The gallery adds videos once streamed uploads take any file. */
 private fun ComposerAttachmentSources.galleryRequest(): PickVisualMediaRequest =

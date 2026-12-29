@@ -64,6 +64,19 @@ class NewSessionDraftPresentationTest {
     )
 
     @Test
+    fun projectSheet_marksAProjectWhoseFolderIsGone() {
+        val rows = NewSessionDraftPresentation.projectRows(listOf(repo, plain), "proj", "", setOf("/plain"))
+
+        assertEquals(listOf(false, true), rows.map { it.isMissing })
+    }
+
+    @Test
+    fun usesProjectFolder_isFalseOnlyInAnotherWorktree() {
+        assertTrue(ui().usesProjectFolder)
+        assertFalse(ui(draft(place = NewSessionPlace.Worktree("/wt/busy", "feature/busy"))).usesProjectFolder)
+    }
+
+    @Test
     fun worktreeSheet_listsLocalNewWorktreeAndTheProjectsWorktrees() {
         val state = ui(sheet = NewSessionDraftSheet.Worktree)
 
