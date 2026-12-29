@@ -433,6 +433,17 @@ private struct ShelfScreen: View {
                     }
                 }
             }
+            // Inside the page, or the sheet does not know the Tab Bar and lies over it.
+            .dsBottomSheet(isPresented: $isMaking, title: "", accessibilityLabel: "Make something", edge: .aboveBar, look: .own("spotify.menu")) {
+                DSListGroup {
+                    ForEach(Self.things, id: \.title) { thing in
+                        DSListItem(
+                            thing.title, subtitle: thing.words, lines: .two, leading: .avatar, look: .strong, action: { isMaking = false },
+                            leadingContent: { DSAvatar("", size: .large, content: .icon, glyph: thing.glyph) }
+                        )
+                    }
+                }
+            }
         } topBar: {
             DSTopBar("On the Shelf", look: .own("spotify.shelf"), actions: [
                 DSBarAction(.downloadCircle, label: "Downloads") { notices.tap("Downloads") }, DSBarAction(.search, label: "Search the shelf") { notices.tap("Search the shelf") },
@@ -448,16 +459,6 @@ private struct ShelfScreen: View {
             MusicTabs(place: "Shelf", notices: notices) { isMaking = true }
         } floating: {
             DSSnackbarHost(notices.host)
-        }
-        .dsBottomSheet(isPresented: $isMaking, title: "", accessibilityLabel: "Make something", edge: .aboveBar, look: .own("spotify.menu")) {
-            DSListGroup {
-                ForEach(Self.things, id: \.title) { thing in
-                    DSListItem(
-                        thing.title, subtitle: thing.words, lines: .two, leading: .avatar, look: .strong, action: { isMaking = false },
-                        leadingContent: { DSAvatar("", size: .large, content: .icon, glyph: thing.glyph) }
-                    )
-                }
-            }
         }
     }
 

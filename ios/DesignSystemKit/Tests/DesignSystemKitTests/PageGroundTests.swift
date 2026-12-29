@@ -71,21 +71,34 @@ struct PageGroundTests {
 
     private struct Page: View {
         @Bindable var places: Places
+        /// Attached to the scaffold and not to something in its page.
+        let isOutside: Bool
 
         var body: some View {
-            DSScreenScaffold {
-                Color.clear.frame(height: 10)
-                    .dsBottomSheet(isPresented: $places.isOpen, title: "Sort", edge: .aboveBar) { Text("Nearest first") }
-            } bottomBar: {
+            if isOutside { page(Color.clear.frame(height: 10)).modifier(sheet) } else { page(Color.clear.frame(height: 10).modifier(sheet)) }
+        }
+
+        private var sheet: Sheet { Sheet(places: places) }
+
+        private func page(_ content: some View) -> some View {
+            DSScreenScaffold { content } bottomBar: {
                 DSTabBar([DSTabBarItem(id: 0, glyph: .home, label: "Home"), DSTabBarItem(id: 1, glyph: .user, label: "Profile")], selection: $places.tab)
             }
         }
     }
 
+    private struct Sheet: ViewModifier {
+        @Bindable var places: Places
+
+        func body(content: Content) -> some View {
+            content.dsBottomSheet(isPresented: $places.isOpen, title: "Sort", edge: .aboveBar) { Text("Nearest first") }
+        }
+    }
+
     /// A tap there closes the sheet and switches at once, also where the scrim lies over the page above.
-    @Test(arguments: ["docked", "floating"]) func aTabUnderASheetIsInUse(container: String) async throws {
+    @Test(arguments: ["docked", "floating"], [false, true]) func aTabUnderASheetIsInUse(container: String, isOutside: Bool) async throws {
         let places = Places(), size = CGSize(width: 300, height: 500), theme = theme.overriding("tabBar", ["container": container, "material": "solid"])
-        let host = NSHostingView(rootView: Page(places: places).frame(width: size.width, height: size.height).environment(\.dsTheme, theme))
+        let host = NSHostingView(rootView: Page(places: places, isOutside: isOutside).frame(width: size.width, height: size.height).environment(\.dsTheme, theme))
         let window = NSWindow(contentRect: CGRect(origin: CGPoint(x: -4000, y: -4000), size: size), styleMask: .borderless, backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.contentView = host

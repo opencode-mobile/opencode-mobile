@@ -124,6 +124,8 @@ struct DSOverlayPresenter<Overlay: View>: ViewModifier {
     var isAboveBar = false
     @ViewBuilder let overlay: () -> Overlay
     @State private var isMounted = false
+    /// Whether this is attached to a Screen Scaffold with a Tab Bar, and not to something in its page.
+    @State private var isRoundBar = false
     @Namespace private var id
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsHasOverlayHost) private var hasHost
@@ -136,28 +138,46 @@ struct DSOverlayPresenter<Overlay: View>: ViewModifier {
             .onChange(of: isMounted) { if !isMounted, isPresented { isPresented = false } }
     }
 
+    /// The scaffold inside shows the sheet.
+    private var goesInside: Bool { isAboveBar && !hasBar && isRoundBar }
+
     @ViewBuilder private func host(_ content: Content) -> some View {
         let stage = DSOverlayStage(
-            isPresented: $isPresented, speed: speed, isInstantWhenReduced: isInstantWhenReduced, isModal: !hasHost && !(isAboveBar && hasBar),
+            isPresented: $isPresented, speed: speed, isInstantWhenReduced: isInstantWhenReduced, isModal: !hasHost && !(isAboveBar && hasBar) && !goesInside,
             unmount: { mount(false) }, overlay: overlay
         )
             // Not inside the surface it was opened from, which may be glass.
             .environment(\.dsTheme, theme.offGlass)
             .environment(\.dsIsInPage, false)
             .dsTheme(style: theme.style, themeID: theme.colorTheme.id, dark: theme.isDark)
+        let sheet = DSBarSheets.Sheet(overlay: DSHostedOverlay(id: id, view: AnyView(stage), pane: nil)) { isPresented = false }
         if isAboveBar, hasBar {
             content.transformPreference(DSBarSheets.self) { sheets in
-                if isMounted { sheets.append(.init(overlay: DSHostedOverlay(id: id, view: AnyView(stage), pane: nil)) { isPresented = false }) }
+                if isMounted { sheets.append(sheet) }
             }
-        } else if hasHost {
+        } else if isAboveBar {
+            alone(
+                content.environment(\.dsSheetsFromOutside, isMounted && isRoundBar ? [sheet] : [])
+                    .onPreferenceChange(DSBarsForSheets.self) { bars in Task { @MainActor in isRoundBar = bars == 1 } },
+                stage
+            )
+        } else {
+            alone(content, stage)
+        }
+    }
+
+    /// Over the window or in the host around, unless a scaffold inside shows it.
+    @ViewBuilder private func alone(_ content: some View, _ stage: some View) -> some View {
+        let isHere = isMounted && !goesInside
+        if hasHost {
             content.transformPreference(DSHostedOverlays.self) { overlays in
-                if isMounted { overlays.append(DSHostedOverlay(id: id, view: AnyView(stage), pane: pane)) }
+                if isHere { overlays.append(DSHostedOverlay(id: id, view: AnyView(stage), pane: pane)) }
             }
         } else {
             #if os(iOS)
-                content.fullScreenCover(isPresented: $isMounted) { stage.presentationBackground(.clear) }
+                content.fullScreenCover(isPresented: Binding { isHere } set: { if !$0, !goesInside { isMounted = false } }) { stage.presentationBackground(.clear) }
             #else
-                content.overlay { if isMounted { stage } }
+                content.overlay { if isHere { stage } }
             #endif
         }
     }

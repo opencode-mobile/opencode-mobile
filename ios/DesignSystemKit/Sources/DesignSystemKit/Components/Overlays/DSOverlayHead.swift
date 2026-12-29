@@ -101,6 +101,8 @@ extension EnvironmentValues {
     @Entry var dsBarRoom: DSBarRoom?
     /// Whether the Screen Scaffold around has a Tab Bar to show a sheet above.
     @Entry var dsHasBarForSheet = false
+    /// The sheets attached to a Screen Scaffold itself, for the nearest one that has a Tab Bar.
+    @Entry var dsSheetsFromOutside: [DSBarSheets.Sheet] = []
     /// Closes the sheet above the Tab Bar that this is in.
     @Entry var dsClosesSheet: (@MainActor () -> Void)?
 }
@@ -115,6 +117,12 @@ struct DSBarSheets: PreferenceKey {
 
     static var defaultValue: [Sheet] { [] }
     static func reduce(value: inout [Sheet], nextValue: () -> [Sheet]) { value += nextValue() }
+}
+
+/// How many Screen Scaffolds side by side have a Tab Bar to show a sheet above. With two no one could say which.
+struct DSBarsForSheets: PreferenceKey {
+    static var defaultValue: Int { 0 }
+    static func reduce(value: inout Int, nextValue: () -> Int) { value += nextValue() }
 }
 
 /// All but the end of an area, and what lies round it.

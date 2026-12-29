@@ -82,6 +82,7 @@ public struct DSScreenScaffold<
     @Environment(\.dsTheme) private var theme
     @DSGlassReader private var glassRoom
     @Environment(\.dsHasSide) private var isBesideSide
+    @Environment(\.dsSheetsFromOutside) private var outerSheets
 
     /// How far content has to move before it counts as scrolled. More than nothing, so a large title that
     /// collapses does not come back at once.
@@ -250,7 +251,9 @@ public struct DSScreenScaffold<
             }
         }
         .environment(\.dsHasBarForSheet, barStays && !hasSide)
-        .overlayPreferenceValue(DSBarSheets.self) { sheets($0, padX: padX, covered: covered) }
+        .environment(\.dsSheetsFromOutside, barStays && !hasSide ? [] : outerSheets)
+        .overlayPreferenceValue(DSBarSheets.self) { sheets($0 + (barStays && !hasSide ? outerSheets : []), padX: padX, covered: covered) }
+        .transformPreference(DSBarsForSheets.self) { if barStays, !hasSide { $0 = 1 } }
         .environment(\.dsClosesSheet, closesSheet)
         .environment(\.dsHasSide, hasSide || isBesideSide)
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { safeBottom = $0 }
