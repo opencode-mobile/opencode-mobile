@@ -453,6 +453,7 @@ private fun ScaffoldBody(
     val statusFill = DSTheme.colors.bgSubtle.takeIf { style.option("statusFill") == "subtle" && wash == null && !header.isUsed }
     val swiped = remember { SwipedRows() }
     val fade = remember { PageFade() }
+    val fadeOver = DSTheme.size.touch * 2
     val host = remember { SheetHost() }
     val covers = host.covers
     // The status bar's glyphs are light on the picture, which draws in the dark colours.
@@ -501,7 +502,10 @@ private fun ScaffoldBody(
                     { if (strip != null) Behind(covers, content = player) },
                     { if (message != null) Behind(covers, content = notice) },
                     { if (scrolls) Box(Modifier.scrollsWithKeys(stop)) },
-                    { if (kind.fadesBehind) Spacer(Modifier.fadesBehindBar(color, space.xxl)) },
+                    {
+                        if (kind.fadesBehind) Spacer(Modifier.fadesBehindBar(color, space.xxl))
+                        if (kind.fadesOver) Spacer(Modifier.fadesOverBar(DSTheme.colors.bgSubtle))
+                    },
                     { if (stacks) floats.top?.let { Behind(covers) { InPlace(-1f) { FloatingRow(remember { RowFields() }, padX, it) } } } },
                     { if (ordered) floats.start?.let { Behind(covers) { InPlace(1f, floats.attached(atEnd = false), it) } } },
                     {
@@ -577,6 +581,7 @@ private fun ScaffoldBody(
                     floats = kind.floats,
                     rises = footHeight > 0 && !kind.stays,
                     fade = if (kind.fadesBehind) space.xxl.roundToPx() else 0,
+                    fadeOver = if (kind.fadesOver) fadeOver.roundToPx() else 0,
                 )
             // The row under the Top Bar, clear of the status bar where there is none.
             val upper = rows.map { it.measure(Constraints(across, across, 0, height)) }
@@ -621,7 +626,7 @@ private fun ScaffoldBody(
             val lowest = minOf(places.message(minOf(places.strip - overHeight, besideTop)), stackTop ?: height)
             val messages =
                 notices.map { it.measure(Constraints(maxWidth = width, maxHeight = (lowest - headHeight).coerceAtLeast(0))) }
-            val fade = fades.map { it.measure(Constraints.fixed(width, (height - places.fade).coerceAtLeast(0))) }
+            val fade = fades.map { it.measure(Constraints.fixed(width, places.fadeHeight.coerceAtLeast(0))) }
             val spot = spots.map { it.measure(Constraints.fixed(width, places.page)) }
             host.bar = height - places.barAtRest
             host.scrimEnd = if (barFloats) 0 else host.bar
@@ -847,6 +852,13 @@ private fun Modifier.fadesBehindBar(
 ): Modifier =
     drawWithCache {
         val fade = Brush.verticalGradient(*fadeBehindStops(color, above.toPx() / size.height.coerceAtLeast(1f)))
+        onDrawBehind { drawRect(fade) }
+    }
+
+/** The page fading out to [color] above a docked bar, all of it gone at the bar's top edge. A sheet that stands on the bar lies over this. */
+private fun Modifier.fadesOverBar(color: Color): Modifier =
+    drawWithCache {
+        val fade = Brush.verticalGradient(listOf(color.copy(alpha = 0f), color))
         onDrawBehind { drawRect(fade) }
     }
 

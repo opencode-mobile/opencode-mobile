@@ -95,8 +95,6 @@ import dev.opencode.designsystem.components.navigation.countPlace
 import dev.opencode.designsystem.components.navigation.dockButtonFill
 import dev.opencode.designsystem.components.navigation.dockLabelRoom
 import dev.opencode.designsystem.components.navigation.eyebrowColor
-import dev.opencode.designsystem.components.navigation.fadeReach
-import dev.opencode.designsystem.components.navigation.fadeStops
 import dev.opencode.designsystem.components.navigation.headerIconSize
 import dev.opencode.designsystem.components.navigation.itemText
 import dev.opencode.designsystem.components.navigation.labelsFit
@@ -557,13 +555,6 @@ class SettingLooksTest {
         fun fill(container: String) = look("tabBar", "fill" to "fade", "container" to container, "material" to "glass") { it.barFill(1.dp) }
         assertEquals(DSFill(Color.Transparent, colors.text), fill("docked"))
         assertEquals(DSFill(colors.bg, colors.text, colors.border, 1.dp), fill("floating"))
-    }
-
-    @Test
-    fun `nothing of the page is left from the top edge of a fading tab bar down`() {
-        val stops = fadeStops(colors.bgSubtle, 0.4f).toList()
-        assertEquals(listOf(0f to colors.bgSubtle.copy(alpha = 0f), 0.4f to colors.bgSubtle, 1f to colors.bgSubtle), stops)
-        assertEquals(1f, colors.bgSubtle.alpha)
     }
 
     @Test
@@ -1063,13 +1054,6 @@ class SettingLooksTest {
             }
         }
         assertEquals(listOf(12.dp, 0.dp), outsets)
-    }
-
-    @Test
-    fun `the page fades above a tab bar, but not over a sheet that stands on it`() {
-        assertEquals(88.dp, fadeReach(inScaffold = true, covered = false, touch = 44.dp))
-        assertEquals(0.dp, fadeReach(inScaffold = true, covered = true, touch = 44.dp))
-        assertEquals(0.dp, fadeReach(inScaffold = false, covered = false, touch = 44.dp))
     }
 
     @Test

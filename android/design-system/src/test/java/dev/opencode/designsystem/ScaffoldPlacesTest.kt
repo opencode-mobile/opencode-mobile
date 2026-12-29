@@ -18,7 +18,8 @@ class ScaffoldPlacesTest {
         rises: Boolean = false,
         outside: Int = 0,
         fade: Int = 0,
-    ) = ScaffoldPlaces(1000, head = 100, foot, strip, outside, keyboard, floats, rises, fade)
+        fadeOver: Int = 0,
+    ) = ScaffoldPlaces(1000, head = 100, foot, strip, outside, keyboard, floats, rises, fade, fadeOver)
 
     @Test
     fun `the keyboard covers a tab bar with a player and a button, and the page has their room`() {
@@ -84,6 +85,14 @@ class ScaffoldPlacesTest {
         assertEquals(listOf(500, 80, 520), listOf(open.page, open.covered, open.bar))
         assertEquals(520, open.message(900))
         assertEquals(0, open.over(70))
+    }
+
+    @Test
+    fun `a page that fades out above a docked bar is gone at its top edge, and still scrolls up to it`() {
+        val plain = places(floats = true)
+        val faded = places(floats = true, fadeOver = 88)
+        assertEquals(listOf(832, 88, 920), listOf(faded.fade, faded.fadeHeight, faded.bar))
+        assertEquals(listOf(plain.page, plain.covered), listOf(faded.page, faded.covered))
     }
 
     @Test

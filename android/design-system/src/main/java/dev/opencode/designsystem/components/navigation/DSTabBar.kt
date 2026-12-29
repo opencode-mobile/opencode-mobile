@@ -1,6 +1,6 @@
 package dev.opencode.designsystem.components.navigation
 
-import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -21,13 +21,10 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.translate
@@ -109,13 +106,11 @@ fun DSTabBar(
     val fades = !floating && style.option("fill") == "fade"
     val kind = LocalDSBottomBarKind.current
     val host = LocalDSSheetHost.current
-    // Outside a scaffold there is no page behind the bar, and what stands above it stays as it is.
-    val aim = fadeReach(inScaffold = kind != null, covered = host?.covers == true, touch = DSTheme.size.touch)
-    val reach by animateDpAsState(aim, DSTheme.motion.slowSpec(), label = "fade")
     kind?.NotePlaces(
         floats = floating || fades || style.asksForGlass("material"),
-        // The scaffold draws it, since it reaches under everything that stands at the bottom.
+        // The scaffold draws both, since they reach under everything that stands at the bottom, a sheet on the bar too.
         fadesBehind = floating && style.option("behind") == "fade",
+        fadesOver = fades,
     )
     val stroke = if (fades) DSTheme.stroke.none else style.stroke("stroke")
     val inset = style.space("inset")
@@ -156,7 +151,7 @@ fun DSTabBar(
             } else {
                 modifier
                     .fillMaxWidth()
-                    .then(if (fades) Modifier.fadesThePage(DSTheme.colors.bgSubtle, reach) else Modifier)
+                    .then(if (fades) Modifier.background(DSTheme.colors.bgSubtle) else Modifier)
                     .barEdge(fill, stroke)
             },
         elevation = style.elevation("elevation"),
@@ -409,34 +404,6 @@ internal fun DSComponentStyle.itemText(selected: Boolean): DSTypeRole {
     if (selected || option("restWeight") == "same") return type
     return DSTypeRole(type.text.copy(fontWeight = FontWeight.Normal), type.family, type.uppercase)
 }
-
-/** How far above the bar the page fades. A sheet that stands on the bar lies over the page and must not fade with it. */
-internal fun fadeReach(
-    inScaffold: Boolean,
-    covered: Boolean,
-    touch: Dp,
-): Dp = if (inScaffold && !covered) touch * 2 else touch * 0
-
-/**
- * The page fading out to [color] above a docked bar: from nothing, [reach] above it, to all of it at the bar's top edge. From there
- * down nothing of the page shows.
- */
-private fun Modifier.fadesThePage(
-    color: Color,
-    reach: Dp,
-): Modifier =
-    drawWithCache {
-        val above = reach.toPx()
-        val all = above + size.height
-        val fade = Brush.verticalGradient(*fadeStops(color, above / all), startY = -above, endY = size.height)
-        onDrawBehind { drawRect(fade, Offset(0f, -above), Size(size.width, all)) }
-    }
-
-/** Clear to [color] in a straight line until [edge], the bar's top edge, and [color] from there on. */
-internal fun fadeStops(
-    color: Color,
-    edge: Float,
-): Array<Pair<Float, Color>> = arrayOf(0f to color.copy(alpha = 0f), edge to color, 1f to color)
 
 /** The `bar` indicator, on the item's top edge. */
 @Composable
