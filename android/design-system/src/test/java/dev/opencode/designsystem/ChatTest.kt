@@ -1,8 +1,10 @@
 package dev.opencode.designsystem
 
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.data.BubbleCorners
+import dev.opencode.designsystem.components.data.ChatArrivals
 import dev.opencode.designsystem.components.data.DSChatMessageGroup
 import dev.opencode.designsystem.components.data.DSChatMessageGroup.first
 import dev.opencode.designsystem.components.data.DSChatMessageGroup.last
@@ -18,6 +20,7 @@ import dev.opencode.designsystem.components.data.avatarGoesAbove
 import dev.opencode.designsystem.components.data.bubbleCorners
 import dev.opencode.designsystem.components.data.bubbleWidth
 import dev.opencode.designsystem.components.data.chatGroups
+import dev.opencode.designsystem.components.data.groupAvatars
 import dev.opencode.designsystem.components.data.heldRow
 import dev.opencode.designsystem.components.data.joins
 import dev.opencode.designsystem.components.data.wordsDirection
@@ -78,9 +81,73 @@ class ChatTest {
 
     @Test
     fun `a group that the caller sets is right`() {
-        val groups = groups(message(reply, group = first), message(reply, group = last), message(sent))
+        val groups = groups(message(sent, group = first), message(received, group = last), message(sent))
         assertEquals(listOf(first, last, single), groups)
         assertEquals(listOf(false, true, false), groups.indices.map { joins(groups, it) })
+    }
+
+    @Test
+    fun `a reply is alone whatever the caller sets`() {
+        val groups = groups(message(sent, group = first), message(reply, group = middle), message(reply, group = last))
+        assertEquals(listOf(first, single, single), groups)
+        assertEquals(listOf(false, false, false), groups.indices.map { joins(groups, it) })
+    }
+
+    @Test
+    fun `the avatar of a group is there for all after it and for no other group`() {
+        val picture: @Composable () -> Unit = {}
+
+        fun robin(avatar: (@Composable () -> Unit)? = null) = DSChatThreadItem.Message("${count++}", received, "Robin", avatar = avatar) {}
+        val items = listOf(robin(picture), robin(), robin(), DSChatThreadItem.Date("d", "Today"), robin(), message(sent))
+        assertEquals(listOf(picture, picture, picture, null, null, null), groupAvatars(items, chatGroups(items)))
+    }
+
+    private val none = emptyList<String>()
+
+    /** A message that is whole says its key. */
+    private fun chat(vararg keys: String) =
+        keys.map { DSChatThreadItem.Message(it.removeSuffix("…"), reply, announcement = it.takeUnless { key -> key.endsWith("…") }) {} }
+
+    /** What is said at each step. */
+    private fun said(vararg steps: List<DSChatThreadItem.Message>): List<List<String>> =
+        ChatArrivals().let { all -> steps.map { all.whole(it) } }
+
+    @Test
+    fun `the first message of an empty thread is said`() = assertEquals(listOf(none, listOf("a")), said(chat(), chat("a")))
+
+    @Test
+    fun `all that come at once are said, in order and once`() {
+        val steps = said(chat("a"), chat("a", "b", "c"), chat("a", "b", "c"))
+        assertEquals(listOf(none, listOf("b", "c"), none), steps)
+    }
+
+    @Test
+    fun `one that is whole is said beside one that is not`() {
+        val steps = said(chat("a"), chat("a", "b", "c…"), chat("a", "b", "c"))
+        assertEquals(listOf(none, listOf("b"), listOf("c")), steps)
+    }
+
+    @Test
+    fun `two that come at the same time are said as each is done`() {
+        val steps = said(chat("a"), chat("a", "b…", "c…"), chat("a", "b…", "c"), chat("a", "b", "c"))
+        assertEquals(listOf(none, none, listOf("c"), listOf("b")), steps)
+    }
+
+    @Test
+    fun `history is not said`() {
+        assertEquals(listOf(none, none, listOf("e")), said(chat("c", "d"), chat("a", "b", "c", "d"), chat("a", "b", "c", "d", "e")))
+        // Earlier ones, one that was missing and a new one in the same update.
+        assertEquals(listOf(none, listOf("d")), said(chat("b", "c"), chat("a", "b", "x", "c", "d")))
+        // One that the thread opened with and that was still being written.
+        assertEquals(listOf(none, listOf("a")), said(chat("a…"), chat("a")))
+        // Another conversation, and one that leaves and comes back.
+        assertEquals(listOf(none, none, listOf("d")), said(chat("a"), chat("b", "c"), chat("b", "c", "d")))
+        assertEquals(listOf(none, none, none), said(chat("a", "b"), chat("a"), chat("a", "b")))
+        // An empty thread that was loading them.
+        val arrivals = ChatArrivals()
+        assertEquals(listOf<String>(), arrivals.whole(chat(), loadingEarlier = true))
+        assertEquals(listOf<String>(), arrivals.whole(chat("a", "b")))
+        assertEquals(listOf("c"), arrivals.whole(chat("a", "b", "c")))
     }
 
     @Test

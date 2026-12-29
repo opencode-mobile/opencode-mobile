@@ -418,7 +418,7 @@ class SettingLooksTest {
     }
 
     @Test
-    fun `a chosen chip is the selection where it is solid, and a placeholder is as faint as the theme allows`() {
+    fun `a chosen chip is the selection where it is solid, and a placeholder is muted also where the theme has a fainter colour`() {
         val spotify =
             bundledLibrary()
                 .style("spotify")
@@ -437,7 +437,7 @@ class SettingLooksTest {
                 .first()
                 .dark
         assertNotEquals(faint.textMuted, faint.textFaint)
-        assertEquals(faint.textFaint, FieldLook("filled", 0.dp, 0.dp, 2.dp, 40.dp, 8.dp).ink(faint).placeholder)
+        assertEquals(faint.textMuted, FieldLook("filled", 0.dp, 0.dp, 2.dp, 40.dp, 8.dp).ink(faint).placeholder)
     }
 
     @Test
@@ -658,7 +658,7 @@ class SettingLooksTest {
                 DSListItemTone.muted to colors.textMuted,
                 DSListItemTone.accent to colors.accentText,
                 DSListItemTone.danger to colors.dangerText,
-                DSListItemTone.faint to colors.textFaint,
+                DSListItemTone.faint to colors.textMuted,
                 DSListItemTone.link to colors.link,
             )
         inks.forEach { (tone, ink) ->

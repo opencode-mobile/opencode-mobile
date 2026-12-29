@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
@@ -39,16 +40,14 @@ import androidx.compose.ui.node.requireLayoutCoordinates
 import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.relocation.BringIntoViewModifierNode
 import androidx.compose.ui.relocation.bringIntoView
 import androidx.compose.ui.semantics.CollectionInfo
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.collectionInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.isTraversalGroup
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -84,7 +83,10 @@ sealed interface DSChatThreadItem {
     /**
      * A `DSChatMessage`, drawn by [message] with the group it is told. The thread groups messages of the same [kind] and [sender]
      * with no more than five minutes between them, when they have a time: [at], in milliseconds. A [group] given here stands.
-     * [announcement] is what a screen reader says when the message has come; give it once the message is whole.
+     * A `reply` is always alone. [announcement] is what a screen reader says when the message has come; give it once the message is
+     * whole. It is said once for each [key], and not for what the thread opens with or gets above its first message.
+     * [avatar] stands before the first message of the group, and the rest of the group keeps its room. Give it here and not to the
+     * `DSChatMessage`, which knows nothing of the others.
      */
     class Message(
         override val key: String,
@@ -93,6 +95,7 @@ sealed interface DSChatThreadItem {
         val at: Long? = null,
         val group: DSChatMessageGroup? = null,
         val announcement: String? = null,
+        val avatar: (@Composable () -> Unit)? = null,
         val message: @Composable (DSChatMessageGroup) -> Unit,
     ) : DSChatThreadItem
 
@@ -150,6 +153,7 @@ fun DSChatThread(
 ) {
     val style = DSTheme.component("chatThread")
     val groups = remember(items) { chatGroups(items) }
+    val avatars = remember(items, groups) { groupAvatars(items, groups) }
     val gap = style.space("gap")
     val groupGap = style.space("groupGap")
     val hasHead = earlier != null || loadingEarlier
@@ -161,7 +165,7 @@ fun DSChatThread(
                 joins(groups, index) -> groupGap
                 else -> gap
             }
-        Box(Modifier.fillMaxWidth().padding(top = above)) { ThreadItem(items[index], groups[index]) }
+        Box(Modifier.fillMaxWidth().padding(top = above)) { ThreadItem(items[index], groups[index], avatars[index]) }
     }
     val head: @Composable () -> Unit = {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -176,7 +180,7 @@ fun DSChatThread(
         Column(modifier.fillMaxWidth().then(label).semantics { collectionInfo = CollectionInfo(items.size, 1) }) {
             if (hasHead) head()
             items.indices.forEach { item(it) }
-            Announcer(items)
+            Announcer(items, loadingEarlier)
         }
         return
     }
@@ -210,7 +214,7 @@ fun DSChatThread(
             // Clear of what floats over a page that fills its scaffold.
             item(END) { Spacer(Modifier.layout { _, _ -> layout(0, covered()) {} }) }
         }
-        Announcer(items)
+        Announcer(items, loadingEarlier)
         if (place.isAway && (newBelow || place.hasNew(items))) {
             val scope = rememberCoroutineScope()
             val motion = DSTheme.motion
@@ -237,8 +241,13 @@ fun DSChatThread(
 private fun ThreadItem(
     item: DSChatThreadItem,
     group: DSChatMessageGroup?,
+    avatar: (@Composable () -> Unit)?,
 ) = when (item) {
-    is DSChatThreadItem.Message -> item.message(group ?: DSChatMessageGroup.single)
+    is DSChatThreadItem.Message ->
+        CompositionLocalProvider(
+            LocalDSGroupAvatar provides avatar,
+            LocalDSSaidByThread provides (item.announcement != null),
+        ) { item.message(group ?: DSChatMessageGroup.single) }
     is DSChatThreadItem.Date -> DateLine(item.date)
     is DSChatThreadItem.Content -> item.content()
 }
@@ -267,20 +276,55 @@ private fun DateLine(date: String) {
     }
 }
 
-/** Says a message that has come since the thread was opened, once it is whole. */
+/**
+ * Says each message that has come since the thread was opened, once it is whole. As an announcement and not as a live region: the
+ * end of a thread in a longer page can be out of view, where a live region says nothing, and one that changes twice loses a message.
+ */
 @Composable
-private fun Announcer(items: List<DSChatThreadItem>) {
-    val whole = items.filterIsInstance<DSChatThreadItem.Message>().lastOrNull { it.announcement != null }
-    val first = remember { whole?.key }
-    var said by remember { mutableStateOf("") }
-    LaunchedEffect(whole?.key) { if (whole != null && whole.key != first) said = whole.announcement.orEmpty() }
-    if (said.isEmpty()) return
-    Spacer(
-        Modifier.layout { _, _ -> layout(1, 1) {} }.clearAndSetSemantics {
-            liveRegion = LiveRegionMode.Polite
-            contentDescription = said
-        },
-    )
+private fun Announcer(
+    items: List<DSChatThreadItem>,
+    loadingEarlier: Boolean,
+) {
+    val view = LocalView.current
+    val arrivals = remember { ChatArrivals() }
+    val messages = items.filterIsInstance<DSChatThreadItem.Message>()
+    @Suppress("DEPRECATION")
+    SideEffect { arrivals.whole(messages, loadingEarlier).forEach(view::announceForAccessibility) }
+}
+
+/** Tells the messages that have come to a thread from its history, by their keys, and gives each of them once. */
+internal class ChatArrivals {
+    // Never made shorter: a message that leaves the list and comes back is not new.
+    private val known = mutableSetOf<String>()
+    private val done = mutableSetOf<String>()
+
+    /** The messages at the last look, or null before the first. */
+    private var before: Set<String>? = null
+    private var wasLoading = false
+
+    /**
+     * What to say now, in the order of the thread. What the thread opens with is history, and so is what does not come after the last
+     * message known so far, what comes to an empty thread that was [loadingEarlier], and another conversation in its place. A message of the
+     * history that was not whole yet is said when it is.
+     */
+    fun whole(
+        messages: List<DSChatThreadItem.Message>,
+        loadingEarlier: Boolean = false,
+    ): List<String> {
+        val was = before
+        val last = messages.indexOfLast { it.key in known }
+        val isHistory = if (was.isNullOrEmpty()) was == null || wasLoading else last < 0
+        val said =
+            messages.mapIndexedNotNull { index, message ->
+                val isNew = message.key in known || !isHistory && index > last
+                message.announcement?.takeIf { done.add(message.key) && isNew && it.isNotEmpty() }
+            }
+        val keys = messages.map { it.key }.toSet()
+        known += keys
+        before = keys
+        wasLoading = loadingEarlier
+        return said
+    }
 }
 
 /**
@@ -290,6 +334,7 @@ private fun Announcer(items: List<DSChatThreadItem>) {
 internal fun chatGroups(items: List<DSChatThreadItem>): List<DSChatMessageGroup?> =
     items.mapIndexed { index, item ->
         if (item !is DSChatThreadItem.Message) return@mapIndexed null
+        if (item.kind == DSChatMessageKind.reply) return@mapIndexed DSChatMessageGroup.single
         item.group ?: run {
             val follows = belongTogether(items.getOrNull(index - 1), item)
             val leads = belongTogether(item, items.getOrNull(index + 1))
@@ -309,6 +354,18 @@ private fun belongTogether(
     if (one !is DSChatThreadItem.Message || next !is DSChatThreadItem.Message) return false
     if (one.kind == DSChatMessageKind.reply || one.kind != next.kind || one.sender != next.sender) return false
     return one.at == null || next.at == null || next.at - one.at <= GROUP_TIME
+}
+
+/** The avatar of the group that each message belongs to, which one of its messages may give for those after it too. */
+internal fun groupAvatars(
+    items: List<DSChatThreadItem>,
+    groups: List<DSChatMessageGroup?>,
+): List<(@Composable () -> Unit)?> {
+    var last: (@Composable () -> Unit)? = null
+    return items.mapIndexed { index, item ->
+        last = (item as? DSChatThreadItem.Message)?.avatar ?: last.takeIf { joins(groups, index) }
+        last
+    }
 }
 
 /** Whether the item at [index] goes on with the group of the one before it. */

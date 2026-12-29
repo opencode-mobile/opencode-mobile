@@ -51,6 +51,7 @@ import dev.opencode.designsystem.draw.DSInteractionState
 import dev.opencode.designsystem.draw.DSTone
 import dev.opencode.designsystem.draw.LocalDSOnPicture
 import dev.opencode.designsystem.draw.OnFill
+import dev.opencode.designsystem.draw.WORDS
 import dev.opencode.designsystem.draw.dsContainer
 import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.draw.dsFill
@@ -62,7 +63,10 @@ import dev.opencode.designsystem.draw.iconXl
 import dev.opencode.designsystem.draw.materialFill
 import dev.opencode.designsystem.draw.onGlass
 import dev.opencode.designsystem.draw.outset
+import dev.opencode.designsystem.draw.pageGrounds
+import dev.opencode.designsystem.draw.primaryInk
 import dev.opencode.designsystem.draw.rememberDSPress
+import dev.opencode.designsystem.draw.withNeutral
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.spec.DSIconButtonLook
 import dev.opencode.designsystem.theme.DSComponentStyle
@@ -424,14 +428,22 @@ internal class SelectedColors(
     val onSolid: Color,
 )
 
+/** [grounds] is what the item stands on: the fill of its bar, or without one every ground of a page. */
 @Composable
-internal fun selectedColors(option: String): SelectedColors {
+internal fun selectedColors(
+    option: String,
+    grounds: List<Color> = DSTheme.colors.pageGrounds(),
+    least: Float = WORDS,
+): SelectedColors {
     val colors = DSTheme.colors
     val sunken = onGlass(colors.surfaceSunken, selected = true)
     return with(colors) {
         when (option) {
             "accent" -> SelectedColors(accentText, accentSoft, onAccentSoft, accent, onAccent)
-            "primary" -> SelectedColors(primary, sunken, primary, primary, onPrimary)
+            "primary" -> {
+                val onSoft = primaryInk(grounds + grounds.withNeutral(colors), least)
+                SelectedColors(primaryInk(grounds, least), sunken, onSoft, primary, onPrimary)
+            }
             else -> SelectedColors(text, sunken, text, surfaceInverse, textInverse)
         }
     }

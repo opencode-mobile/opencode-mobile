@@ -67,8 +67,11 @@ import dev.opencode.designsystem.draw.focusShape
 import dev.opencode.designsystem.draw.inkOnGlass
 import dev.opencode.designsystem.draw.onGlass
 import dev.opencode.designsystem.draw.onOwnGround
+import dev.opencode.designsystem.draw.pageGrounds
+import dev.opencode.designsystem.draw.primaryInk
 import dev.opencode.designsystem.draw.saysItsWidth
 import dev.opencode.designsystem.draw.settle
+import dev.opencode.designsystem.draw.withNeutral
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
 import kotlinx.coroutines.delay
@@ -428,7 +431,9 @@ private fun DSComponentStyle.onMain(): Color = if (option("color") == "primary")
 @Composable
 private fun DSComponentStyle.dayColors(): DatePickerColors {
     val colors = DSTheme.colors
-    val line = if (option("color") == "accent") colors.accentText else main()
+    // For words and lines. The colour of the chosen day is a fill, which may be too light for them.
+    val grounds = colors.pageGrounds()
+    val line = if (option("color") == "primary") colors.primaryInk(grounds + grounds.withNeutral(colors)) else colors.accentText
     val soft = option("rangeFill") == "accentSoft"
     return DatePickerDefaults.colors(
         containerColor = Color.Transparent,

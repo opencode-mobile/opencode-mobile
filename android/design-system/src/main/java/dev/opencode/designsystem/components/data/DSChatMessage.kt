@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -105,8 +106,9 @@ class DSChatMessageAction(
  * The words read in their own direction, that of the first letter of the [text] or of the [document], whatever the app's is. All
  * else goes by the app's: the side of the bubble, the avatar, the [sender], the line under it and the [actions].
  *
- * A `DSChatThread` says the [group]. [sender] and [avatar], a small one, show on the first message of it and [time] and [status] on the
- * last, or where the message has failed. [status] says in words what a state means: "Sending", "Not sent", "Reading three files".
+ * A `DSChatThread` says the [group], which for a `reply` is always `single`. [sender] and [avatar], a small one, show on the first
+ * message of it and [time] and [status] on the last, or where the message has failed. [status] says in words what a state
+ * means: "Sending", "Not sent", "Reading three files".
  *
  * A screen reader hears a message of plain words as one: who, the words, the time and the status, or [accessibilityLabel] in their
  * place. A document is read element by element, under a group with that name.
@@ -135,6 +137,13 @@ fun DSChatMessage(
     // Only an answer is waited for.
     @Suppress("NAME_SHADOWING")
     val kind = if (working) DSChatMessageKind.reply else kind
+
+    // A reply is alone, whatever it is told: it shows who wrote it and when.
+    @Suppress("NAME_SHADOWING")
+    val group = if (kind == DSChatMessageKind.reply) DSChatMessageGroup.single else group
+
+    @Suppress("NAME_SHADOWING")
+    val avatar = avatar ?: LocalDSGroupAvatar.current
     val style = DSTheme.component("chatMessage", look)
     val space = DSTheme.space
     val opens = group == DSChatMessageGroup.first || group == DSChatMessageGroup.single
@@ -219,6 +228,12 @@ fun DSChatMessage(
         if (actions.isNotEmpty()) Actions(actions, atEnd = sent, edge = edge, modifier = Modifier.padding(top = space.sm))
     }
 }
+
+/** The avatar of the group in a thread, for its first message to draw and for the others to keep the room of. */
+internal val LocalDSGroupAvatar = compositionLocalOf<(@Composable () -> Unit)?> { null }
+
+/** Whether the thread itself says that the message is whole. */
+internal val LocalDSSaidByThread = compositionLocalOf { false }
 
 /** The colour of everything in a bubble with a colour of its own. Null in a neutral one, on what has a ground of its own there, and outside. */
 internal val LocalDSOnBubble = staticCompositionLocalOf<Color?> { null }
@@ -361,6 +376,8 @@ private class Lines {
 private fun Modifier.hugsLines(lines: Lines): Modifier =
     layout { measurable, constraints ->
         val content = measurable.measure(constraints)
+        // Only asked how wide it wants to be: the lines are still those of the words before.
+        if (!constraints.hasBoundedWidth) return@layout layout(content.width, content.height) { content.place(0, 0) }
         val all = lines.layout?.let { text -> (0 until text.lineCount).map { text.getLineLeft(it) to text.getLineRight(it) } }.orEmpty()
         val left = floor(all.minOfOrNull { it.first } ?: 0f).toInt().coerceIn(0, content.width)
         val right = ceil(all.maxOfOrNull { it.second } ?: content.width.toFloat()).toInt().coerceIn(left, content.width)
@@ -398,7 +415,7 @@ private fun Foot(
     val semantics =
         when {
             working -> Modifier.clearAndSetSemantics { say(status.orEmpty()) }
-            worked -> Modifier.clearAndSetSemantics { say(name) }
+            worked && !LocalDSSaidByThread.current -> Modifier.clearAndSetSemantics { say(name) }
             isRead -> Modifier.clearAndSetSemantics {}
             else -> Modifier
         }

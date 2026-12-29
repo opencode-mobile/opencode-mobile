@@ -216,13 +216,12 @@ private fun twoDays(): List<DSChatThreadItem> {
         key: String,
         text: String,
         minute: Int,
-    ) = DSChatThreadItem.Message(key, DSChatMessageKind.received, "Robin", minute * MINUTE) { group ->
+    ) = DSChatThreadItem.Message(key, DSChatMessageKind.received, "Robin", minute * MINUTE, avatar = { SmallAvatar() }) { group ->
         DSChatMessage(
             text = text,
             kind = DSChatMessageKind.received,
             group = group,
             sender = "Robin",
-            avatar = { SmallAvatar() },
             time = "9:%02d".format(minute),
         )
     }

@@ -23,7 +23,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawOutline
@@ -52,9 +55,12 @@ import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
+import dev.opencode.designsystem.draw.GLYPHS
 import dev.opencode.designsystem.draw.asGround
 import dev.opencode.designsystem.draw.cased
 import dev.opencode.designsystem.draw.dsFill
+import dev.opencode.designsystem.draw.ground
+import dev.opencode.designsystem.draw.isSolid
 import dev.opencode.designsystem.draw.lineHeight
 import dev.opencode.designsystem.draw.losesItsInk
 import dev.opencode.designsystem.draw.materialFill
@@ -313,7 +319,7 @@ private fun RowScope.TabBarItem(
     onClick: () -> Unit,
 ) {
     val indicator = style.option("indicator")
-    val colors = selectedColors(style.option("selectedColor"))
+    val colors = selectedColors(style.option("selectedColor"), style.barGround())
     val rounded = style.option("container") == "floating" || indicator == "pill"
     val washed = selected && indicator == "none" && losesItsInk()
     val content =
@@ -362,14 +368,10 @@ private fun RowScope.TabBarItem(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(DSTheme.space.xxs, if (low) Alignment.Bottom else Alignment.CenterVertically),
         ) {
-            Box(contentAlignment = Alignment.Center) {
-                DSGlyphMark(
-                    item.glyph,
-                    glyph,
-                    color = mark ?: LocalDSContentColor.current,
-                    solid =
-                        washed || selected && style.option("selectedGlyph") == "solid",
-                )
+            val solid = washed || selected && style.option("selectedGlyph") == "solid"
+            val line = selected && style.needsLine(labelled, item.glyph.isSolid(solid))
+            Box(if (line) Modifier.lineBelow() else Modifier, contentAlignment = Alignment.Center) {
+                DSGlyphMark(item.glyph, glyph, color = mark ?: LocalDSContentColor.current, solid = solid)
                 item.badge?.let { CountOnGlyph(it, tone, glyph, overGlyph) }
                 if (item.dot && item.badge == null) DSBadge(Modifier.onGlyphCorner(glyph, inside = true, dot = true), tone = tone)
             }
@@ -386,7 +388,7 @@ private fun RowScope.TabBarItem(
 /** What stands behind the selected item: the indicator when it is a shape, or on glass the wash that takes the place of a colour. */
 @Composable
 internal fun DSComponentStyle.selectedItemFill(): Color {
-    val colors = selectedColors(option("selectedColor"))
+    val colors = selectedColors(option("selectedColor"), barGround())
     return when (option("indicator")) {
         "pill" -> colors.soft
         "block" -> colors.solid
@@ -400,7 +402,47 @@ internal fun DSComponentStyle.selectedItemFill(): Color {
 internal fun DSComponentStyle.selectedGlyphInk(): Color? {
     val word = option("selectedGlyphColor")
     if (word == "same" || option("indicator") != "none" && option("indicator") != "bar") return null
-    return selectedColors(word).on
+    return selectedColors(word, barGround(), GLYPHS).on
+}
+
+/** The colour that the items stand on without glass, where the page fades out behind them too. */
+@Composable
+private fun DSComponentStyle.barGround(): List<Color> {
+    val colors = DSTheme.colors
+    return listOf(
+        when (option("fill")) {
+            "surface" -> colors.ground(colors.surface)
+            "fade" if option("container") == "docked" -> colors.bgSubtle
+            else -> colors.bg
+        },
+    )
+}
+
+/**
+ * Whether the item shows that it is selected by a wash on glass and nothing else: without a [labelled] word, and with a glyph that is
+ * not [solid]. It then has a line under the glyph too, as "What stands on it" in the spec's README says.
+ */
+@Composable
+internal fun DSComponentStyle.needsLine(
+    labelled: Boolean,
+    solid: Boolean,
+): Boolean {
+    val indicator = option("indicator")
+    val onlyWash = indicator == "none" || indicator == "pill" && option("selectedColor") != "accent"
+    return onlyWash && !labelled && !solid && losesItsInk()
+}
+
+/** The line under a glyph, which takes no room. */
+@Composable
+private fun Modifier.lineBelow(): Modifier {
+    val color = DSTheme.colors.text
+    val width = DSTheme.size.iconSm
+    val thick = DSTheme.stroke.thick
+    val gap = DSTheme.space.xxs
+    return drawBehind {
+        val line = Size(width.toPx(), thick.toPx())
+        drawRoundRect(color, Offset((size.width - line.width) / 2, size.height + gap.toPx()), line, CornerRadius(line.height / 2))
+    }
 }
 
 /** How high the line of a label is, selected or not. */

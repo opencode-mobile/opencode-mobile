@@ -137,7 +137,7 @@ internal fun FieldLook.ink(colors: DSColors): FieldInk =
         val ink = colors.textInverse
         FieldInk(ink, ink.copy(alpha = ink.alpha * INVERSE_PLACEHOLDER), ink, ink, ink.copy(alpha = ink.alpha * INVERSE_SELECTION))
     } else {
-        FieldInk(colors.text, colors.textFaint, colors.textMuted, colors.accentText, colors.accentSoft)
+        FieldInk(colors.text, colors.textMuted, colors.textMuted, colors.accentText, colors.accentSoft)
     }
 
 /** The line of a field nothing is wrong with and nobody is in. Without a fill it is all there is of the field. */

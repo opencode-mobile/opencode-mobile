@@ -147,13 +147,14 @@ fun DSListItem(
     val rowInk = ink.takeIf { toneOf != DSListItemToneOf.title }
     val under = onTonal ?: ink?.takeIf { toneOf == DSListItemToneOf.whole } ?: quiet
     val value = onTonal ?: rowInk ?: style.color("valueColor")
-    val chevron = onTonal ?: rowInk ?: style.glyphColor("chevronColor")
-    val glyph = onTonal ?: rowInk ?: style.glyphColor("leadingColor")
+    val glyphInk = if (tone == DSListItemTone.faint && rowInk != null) DSTheme.colors.textFaint else rowInk
+    val chevron = onTonal ?: glyphInk ?: style.glyphColor("chevronColor")
+    val glyph = onTonal ?: glyphInk ?: style.glyphColor("leadingColor")
     // On glass the glyph of a row that takes something away stays red beside its words.
     val redGlyph = tone == DSListItemTone.danger && rowInk != null
     // Content of the row's own, such as an Icon, is not quiet unless its tone says so.
     val own = onTonal ?: DSTheme.colors.text
-    val ownGlyph = onTonal ?: rowInk ?: own
+    val ownGlyph = onTonal ?: glyphInk ?: own
     val ownLeading = leadingContent != null && (leading != DSListItemLeading.icon || leadingIcon == null)
     val ownTrailing = trailingContent != null && trailing != DSListItemTrailing.value
     val state =
@@ -229,7 +230,7 @@ fun DSListItem(
                     when (leading) {
                         DSListItemLeading.none -> null
                         DSListItemLeading.icon ->
-                            leadingIcon?.let { { LeadingIcon(it, style, style.iconFill(onTonal, rowInk, redGlyph), solid = washed) } }
+                            leadingIcon?.let { { LeadingIcon(it, style, style.iconFill(onTonal, glyphInk, redGlyph), solid = washed) } }
                                 ?: leadingContent
                         DSListItemLeading.avatar, DSListItemLeading.control -> leadingContent
                     }
@@ -350,7 +351,7 @@ internal fun titleColor(
         else -> tone ?: fill.content
     }
 
-/** What a row with this tone draws in, or null for its usual colours. */
+/** What the words of a row with this tone draw in, or null for its usual colours. */
 @Composable
 internal fun DSListItemTone.ink(): Color? =
     when (this) {
@@ -358,7 +359,8 @@ internal fun DSListItemTone.ink(): Color? =
         DSListItemTone.muted -> DSTheme.colors.textMuted
         DSListItemTone.accent -> DSTheme.colors.accentText
         DSListItemTone.danger -> DSTheme.colors.dangerText
-        DSListItemTone.faint -> DSTheme.colors.textFaint
+        // Its words invite somebody to do something. Only its glyphs are as faint as the theme allows.
+        DSListItemTone.faint -> DSTheme.colors.textMuted
         DSListItemTone.link -> DSTheme.colors.link
     }
 

@@ -70,6 +70,7 @@ import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.asGround
+import dev.opencode.designsystem.draw.ground
 import dev.opencode.designsystem.draw.saysItsWidth
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSComponentStyle
@@ -287,7 +288,7 @@ private fun RailItem(
     onClick: () -> Unit,
 ) {
     val indicator = style.option("indicator")
-    val colors = selectedColors(style.option("selectedColor"))
+    val colors = selectedColors(style.option("selectedColor"), listOf(DSTheme.colors.ground(style.color("fill"))))
     val content =
         when {
             !selected -> style.color("restColor")

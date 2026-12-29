@@ -2,6 +2,8 @@ package dev.opencode.designsystem
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
@@ -18,6 +20,7 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.Clipboard
 import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.captureToImage
@@ -28,6 +31,7 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.withKeyDown
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.opencode.designsystem.components.data.DSMarkdownBlock
@@ -218,15 +222,44 @@ class CodeRoomTest {
         assertEquals("where the letters start", 4.8f, letter, 1.2f)
     }
 
+    /** All widths in one picture, small enough for the screen to hold them. */
     @Test
     fun theShapeNeverLeavesTheColumn() {
-        showColumn()
+        val style = DSLibrary.load(InstrumentationRegistry.getInstrumentation().targetContext).style("opencode")
+        val words = listOf(DSMarkdownInline.Text("HHH HH "), DSMarkdownInline.Code("GroupWalk"), DSMarkdownInline.Text(" HHH"))
         // At some of these widths the code starts a line, at some it ends one, and at the smallest it breaks inside.
-        for (width in 40..200 step 4) {
-            val (start, end) =
-                column(width, DSMarkdownInline.Text("HHH HH "), DSMarkdownInline.Code("GroupWalk"), DSMarkdownInline.Text(" HHH")).drawn()
-            assertTrue("it starts at $start in $width", start >= -0.6f)
-            assertTrue("it ends at $end in $width", end <= width + 0.6f)
+        val widths = (40..200 step 4).toList()
+        rule.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                DSTheme(style) {
+                    FlowRow(Modifier.fillMaxWidth().background(Color.White).testTag("page")) {
+                        widths.forEach { width ->
+                            Box(Modifier.testTag("$width").padding(MARGIN.dp).width(width.dp)) {
+                                DSRenderedMarkdown(
+                                    DSMarkdownDocument(listOf(DSMarkdownBlock.Paragraph(words))),
+                                    "Image",
+                                    "Copy",
+                                    "Copied",
+                                    "Table",
+                                    onLink = {},
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        val page = rule.onNodeWithTag("page").captureToImage().toPixelMap()
+        val origin = rule.onNodeWithTag("page").fetchSemanticsNode().boundsInRoot
+        assertEquals("all of the page is in the picture", origin.height, page.height.toFloat(), 1f)
+        for (width in widths) {
+            val cell = rule.onNodeWithTag("$width").fetchSemanticsNode().boundsInRoot
+            val left = (cell.left - origin.left).toInt()
+            val rows = (cell.top - origin.top).toInt() until (cell.bottom - origin.top).toInt()
+            val white = page[left, rows.first]
+            val drawn = (0 until width + 2 * MARGIN).filter { x -> rows.any { page[left + x, it] != white } }
+            assertTrue("it starts at ${drawn.first() - MARGIN} in $width", drawn.first() >= MARGIN)
+            assertTrue("it ends at ${drawn.last() + 1 - MARGIN} in $width", drawn.last() < MARGIN + width)
         }
     }
 

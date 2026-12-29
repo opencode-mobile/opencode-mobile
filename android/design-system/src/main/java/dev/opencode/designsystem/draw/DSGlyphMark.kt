@@ -43,7 +43,7 @@ internal fun DSGlyphMark(
     lineWidth: Float? = null,
 ) {
     val spec = glyph.drawing()
-    val filled = spec != null && (spec.shape || solid && spec.solid)
+    val filled = spec?.isSolid(solid) == true
     val ink = inkOnGlass(color, DSMark.glyph)
     val stroke = Stroke(lineWidth?.times(GRID) ?: DSTheme.iconStrokeWidth, cap = StrokeCap.Round, join = StrokeJoin.Round)
     val label =
@@ -69,6 +69,12 @@ internal fun DSGlyphMark(
         },
     )
 }
+
+/** Whether this glyph is drawn filled in, which one that is a shape always is and others only when [asked] and drawn for it. */
+@Composable
+internal fun DSGlyph.isSolid(asked: Boolean): Boolean = drawing()?.isSolid(asked) == true
+
+private fun DSIconSpec.isSolid(asked: Boolean): Boolean = shape || asked && solid
 
 /** The dot of its own colour before the label of a Button or a chip. The words beside it say the same, so nothing reads it out. */
 @Composable
