@@ -38,6 +38,7 @@ import dev.opencode.designsystem.playground.Block
 import dev.opencode.designsystem.playground.SettingSection
 import dev.opencode.designsystem.playground.WideSpecimen
 import dev.opencode.designsystem.spec.DSGlyph
+import dev.opencode.designsystem.spec.DSIconButtonLook
 
 /** What stands at the end of a field in the examples below, by its caption. */
 private val parts: List<Pair<String, @Composable () -> Unit>> =
@@ -104,6 +105,12 @@ internal fun SearchFieldTrailing() =
         parts.forEach { (name, part) ->
             WideSpecimen("$name, empty") { Search("", trailing = part) }
             WideSpecimen("$name, filled") { Search("harbour", trailing = part) }
+        }
+        // In `primary` also where the style fills its Icon Button in `accent`: on an `inverse` field it turns round.
+        WideSpecimen("Icon Button, look strong") {
+            Search("harbour") {
+                DSIconButton(DSGlyph.send, "Send", {}, emphasis = DSIconButtonEmphasis.primary, look = DSIconButtonLook.strong)
+            }
         }
         wideParts.forEach { (name, part) -> WideSpecimen(name) { Search("harbour", 200.dp, part) } }
     }

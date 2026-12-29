@@ -73,7 +73,7 @@ enum class DSLinkEmphasis { default, quiet }
 /**
  * Text that goes somewhere when pressed. A `standalone` link is a control of its own. An `inline` one is part of the
  * sentence [before] + [label] + [after], which wraps as one text in the [sentenceRole]; the link keeps the sentence's
- * font and size, and [sentenceTone] is the colour of the words around it.
+ * font and size. [sentenceTone] colours the words around it only: the link keeps the colour of its own.
  */
 @Composable
 fun DSLink(

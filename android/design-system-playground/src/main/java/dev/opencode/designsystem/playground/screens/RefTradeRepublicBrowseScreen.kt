@@ -91,7 +91,7 @@ internal fun RefTradeRepublicBrowseScreen() {
                 )
             }
         }
-        DSBottomFade(fixed = true)
+        DSBottomFade()
     }
 }
 

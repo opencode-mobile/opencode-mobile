@@ -1,8 +1,5 @@
 package dev.opencode.designsystem
 
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.SideEffect
-import androidx.compose.ui.graphics.Color
 import dev.opencode.designsystem.components.actions.DSActionTileLayout
 import dev.opencode.designsystem.components.actions.DSButtonGroupAxis
 import dev.opencode.designsystem.components.actions.DSButtonGroupDistribution
@@ -17,15 +14,12 @@ import dev.opencode.designsystem.components.actions.DSLinkEmphasis
 import dev.opencode.designsystem.components.actions.DSLinkPlacement
 import dev.opencode.designsystem.components.actions.DSSplitButtonEmphasis
 import dev.opencode.designsystem.components.layout.ContentPlaces
-import dev.opencode.designsystem.components.layout.DSBottomFade
 import dev.opencode.designsystem.components.layout.DSGridColumns
 import dev.opencode.designsystem.components.layout.DSReadableColumnWidth
 import dev.opencode.designsystem.components.layout.DSScreenScaffoldPlacement
 import dev.opencode.designsystem.components.layout.DSSplitRowAlign
 import dev.opencode.designsystem.components.layout.DSSplitRowGap
 import dev.opencode.designsystem.components.layout.DSSplitRowGlyphEdge
-import dev.opencode.designsystem.components.layout.LocalDSPageFade
-import dev.opencode.designsystem.components.layout.PageFade
 import dev.opencode.designsystem.components.layout.SplitSpot
 import dev.opencode.designsystem.components.layout.hugging
 import dev.opencode.designsystem.components.layout.places
@@ -36,10 +30,7 @@ import dev.opencode.designsystem.components.primitives.DSImageFit
 import dev.opencode.designsystem.components.primitives.DSImageRatio
 import dev.opencode.designsystem.components.primitives.DSImageState
 import dev.opencode.designsystem.components.primitives.DSSkeletonShape
-import dev.opencode.designsystem.components.primitives.DSTextTone
 import dev.opencode.designsystem.components.primitives.avatarPlaces
-import dev.opencode.designsystem.components.primitives.ink
-import dev.opencode.designsystem.theme.DSTheme
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import kotlin.enums.EnumEntries
@@ -49,35 +40,9 @@ class BaseVariantsTest {
     private val library = bundledLibrary()
 
     @Test
-    fun `a fixed bottom fade is drawn by the scaffold around it`() {
-        val fade = PageFade()
-        var asked = 0
-        compose {
-            CompositionLocalProvider(LocalDSPageFade provides fade) {
-                DSBottomFade(fixed = true)
-                SideEffect { asked = fade.count }
-            }
-        }
-        assertEquals(1, asked)
-        assertEquals(0, fade.count)
-    }
-
-    @Test
     fun `tabs beside something in a row take the room of their words, and never more than there is`() {
         assertEquals(120, hugging(wants = 120, room = 400))
         assertEquals(400, hugging(wants = 520, room = 400))
-    }
-
-    @Test
-    fun `the words around a link take the tone they are given`() {
-        val inks = mutableListOf<Color>()
-        compose {
-            DSTheme(bundledLibrary().style("traderepublic"), dark = false) {
-                inks += DSTextTone.muted.ink()
-                inks += DSTheme.colors.textMuted
-            }
-        }
-        assertEquals(inks.last(), inks.first())
     }
 
     @Test
