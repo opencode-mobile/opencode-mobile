@@ -84,8 +84,7 @@ public struct DSLink: View {
             Text("\(Text(verbatim: keep(before)))\(link(keep(label), color, style).underline(isUnderlined))\(icon)\(Text(verbatim: keep(after)))")
                 .dsTextStyle(theme.type[sentenceRole])
         }
-        // The usual words have the colour of what they stand in.
-        .foregroundStyle(sentenceTone == .default ? AnyShapeStyle(.foreground) : AnyShapeStyle(sentenceTone.color(sentenceRole, on: contentColor, in: theme)))
+        .foregroundStyle(sentenceTone.color(sentenceRole, on: contentColor, in: theme))
         .tint(color)
         .environment(\.openURL, OpenURLAction { _ in
             action()

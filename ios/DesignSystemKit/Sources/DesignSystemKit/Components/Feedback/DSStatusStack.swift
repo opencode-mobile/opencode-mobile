@@ -90,11 +90,12 @@ public struct DSStatusStack: View {
             if depth < all.count {
                 let fill = theme.grounds.fill(word, tone: word == .surface ? .neutral : all[depth].notice.tone.fillTone, stroke: style.stroke("stroke"))
                 let line = fill.border == nil ? 0 : fill.borderWidth
+                // Twice as high as what shows, or its corners would be half as round.
+                let hidden = theme.space.sm + line
                 Color.clear
-                    // Its upper line is behind the notice before it.
-                    .frame(height: theme.space.sm + line)
+                    .frame(height: hidden + theme.space.sm)
                     .dsBox(square(fill, radius: min(radius, theme.space.sm)))
-                    .padding(.top, -line)
+                    .padding(.top, -hidden)
                     .clipped()
                     .padding(.horizontal, max(radius, theme.space.md) * CGFloat(depth))
                     .accessibilityHidden(true)

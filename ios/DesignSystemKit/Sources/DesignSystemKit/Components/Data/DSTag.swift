@@ -33,7 +33,7 @@ public struct DSTag: View {
         let isBare = style.option("fill") == "ghost"
         TagFrame(isSquare: isIconOnly) {
             HStack(spacing: theme.space.xs) {
-                if let leadingIcon { LineHighGlyph(glyph: leadingIcon).dsTextStyle(style.text("text")) }
+                if let leadingIcon { LineHighGlyph(glyph: leadingIcon, text: style.text("text")) }
                 if !isIconOnly { DSWords(label, style.text("text")) }
             }
             .padding(.horizontal, isIconOnly || isBare ? 0 : theme.space.sm)
@@ -58,10 +58,11 @@ public struct DSTag: View {
 /// A glyph as high as a line of the surrounding text, so a tag is equally high with and without it.
 private struct LineHighGlyph: View {
     let glyph: DSGlyph
+    let text: DSTextStyle
 
     var body: some View {
         SquareOfLineHeight {
-            Text(verbatim: "0").hidden()
+            Text(verbatim: "0").dsTextStyle(text).hidden()
             GeometryReader { DSGlyphView(glyph: glyph, size: $0.size.height) }
         }
         .accessibilityHidden(true)

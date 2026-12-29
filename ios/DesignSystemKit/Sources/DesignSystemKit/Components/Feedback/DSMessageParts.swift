@@ -30,14 +30,12 @@ struct DSMessageDismiss: View {
     let label: String
     let color: Color
     /// Behind the glyph. Nil for none.
-    var circle: Color?
+    var circle: DSFillStyle?
     let action: () -> Void
     @Environment(\.dsTheme) private var theme
 
     private var fill: DSFillStyle {
-        var fill = theme.fill(.ghost).recoloured(color)
-        fill.background = circle
-        return fill
+        circle?.withContent(color) ?? theme.fill(.ghost).recoloured(color)
     }
 
     var body: some View {

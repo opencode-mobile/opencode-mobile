@@ -95,7 +95,8 @@ public struct DSInlineNotice: View {
             if isDismissible {
                 DSMessageDismiss(
                     label: dismissLabel, color: hasCircle && !isSolid ? theme.colors.text : fill.content,
-                    circle: !hasCircle ? nil : isSolid ? fill.content.opacity(Self.circleOnSolid) : theme.fill(.tonal).background, action: onDismiss
+                    circle: !hasCircle ? nil : isSolid ? DSFillStyle(background: fill.content.opacity(Self.circleOnSolid), content: fill.content, border: nil, borderWidth: 0) : theme.fill(.tonal, stroke: theme.component("iconButton").stroke("stroke")),
+                    action: onDismiss
                 )
                 .modifier(DSStackFocus(focus: stackFocus))
                 #if os(iOS)

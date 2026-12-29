@@ -91,7 +91,7 @@ public struct DSInputChips: View {
         // A ghost has no shape to close.
         let word = style.option("fill") == "ghost" ? DSFill.tonal : style.fill("fill")
         let fill = theme.fill(word, stroke: style.stroke("stroke"))
-        return HStack(spacing: 0) {
+        return HStack(spacing: theme.space.xs) {
             HStack(spacing: theme.space.xs) {
                 if let icon = token.icon { DSIcon(icon, size: .small) }
                 Text(token.label).dsTextStyle(style.text("text")).lineLimit(1)

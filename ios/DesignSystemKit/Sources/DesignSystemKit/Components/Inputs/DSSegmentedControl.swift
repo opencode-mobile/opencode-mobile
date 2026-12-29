@@ -48,6 +48,7 @@ public struct DSSegmentedControl<Value: Hashable>: View {
             .dsTouchGap(horizontal: look.isStacked ? .infinity : 0, vertical: look.isStacked ? 0 : .infinity)
             .padding(look.pad + look.line)
             .dsBox(DSBox(look.track, radius: look.radius))
+            .dsDimsWhenDisabled()
     }
 
     private func buttons(_ look: DSSegmentLook) -> some View {

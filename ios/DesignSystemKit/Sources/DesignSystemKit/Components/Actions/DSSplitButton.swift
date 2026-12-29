@@ -86,9 +86,11 @@ public struct DSSplitButton: View {
         return DSBox(fill, radius: style.radius("radius"), elevation: style.elevation("elevation"))
     }
 
-    /// The border's colour. A solid fill whose border is the fill itself takes a tint of its content.
+    /// The border's colour, also where the button has no line of its own. A solid fill whose border is the fill itself takes a tint of
+    /// its content.
     private func separator(_ fill: DSFillStyle) -> Color {
         if let border = fill.border, border != fill.background { return border }
+        if fill.border == nil, emphasis == .secondary, fill.background != theme.fill(.solid).background { return theme.colors.border }
         return fill.content.opacity(Self.lineOnFill)
     }
 }
