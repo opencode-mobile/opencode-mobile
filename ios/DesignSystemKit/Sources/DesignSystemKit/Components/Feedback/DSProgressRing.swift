@@ -49,6 +49,8 @@ public struct DSProgressRing: View {
                     .trim(from: 0, to: fraction)
                     .stroke(theme.marks.accentText, style: StrokeStyle(lineWidth: stroke, lineCap: cap))
                     .rotationEffect(.degrees(-90))
+                    // From the top, as a clock goes, or right-to-left would turn the angle round.
+                    .environment(\.layoutDirection, .leftToRight)
                     .padding(stroke / 2)
                     .animation(reducesMotion ? nil : theme.motion.animation(.standard), value: fraction)
             }

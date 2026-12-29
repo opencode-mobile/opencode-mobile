@@ -89,7 +89,6 @@ struct DSBarActionButton: View {
     let action: DSBarAction
     let look: DSBarButtonLook
     @Environment(\.dsTheme) private var theme
-    @Environment(\.layoutDirection) private var layoutDirection
     @DSIconScale private var iconScale
 
     init(_ action: DSBarAction, look: DSBarButtonLook = DSBarButtonLook()) {
@@ -111,12 +110,12 @@ struct DSBarActionButton: View {
 }
 
 extension DSBarActionButton {
-    /// From the middle of the button to the top trailing corner of its glyph.
+    /// From the middle of the button to the top trailing corner of its glyph. An offset counts towards the end in both directions.
     private var badgeOffset: CGSize {
         let corner = look.glyph.length(theme) * iconScale / 2
         let dot = theme.space.sm + theme.component("badge").stroke("stroke") * 2
         let x = corner - theme.space.xs + dot / 2
-        return CGSize(width: layoutDirection == .rightToLeft ? -x : x, height: dot / 4 - corner - theme.space.xxs)
+        return CGSize(width: x, height: dot / 4 - corner - theme.space.xxs)
     }
 }
 

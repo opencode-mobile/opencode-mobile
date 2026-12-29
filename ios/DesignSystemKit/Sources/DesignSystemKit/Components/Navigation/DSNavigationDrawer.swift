@@ -33,7 +33,6 @@ public struct DSNavigationDrawer<ID: Hashable, Header: View, Footer: View>: View
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsPreviewState) private var previewState
     @Environment(\.dsOverlayPhase) private var phase
-    @Environment(\.layoutDirection) private var layoutDirection
 
     /// - Parameters:
     ///   - accessibilityLabel: What VoiceOver reads for the panel, such as "Menu".
@@ -63,13 +62,14 @@ public struct DSNavigationDrawer<ID: Hashable, Header: View, Footer: View>: View
             let past = area.safeAreaInsets.leading
             DSOverlayLayer(
                 scrim: theme.colors.scrim, alignment: .leading,
-                transition: .move(edge: .leading).combined(with: .offset(x: layoutDirection == .rightToLeft ? past : -past)),
+                transition: .move(edge: .leading).combined(with: .offset(x: -past)),
                 onTapOutside: onDismiss, onEscape: onDismiss, dismissLabel: dismissLabel, isInstantWhenReduced: true, scrimSpeed: .standard
             ) {
                 panel
                     .frame(width: width)
                     .background { box }
-                    .offset(x: layoutDirection == .rightToLeft ? shift : -shift)
+                    // An offset counts towards the end in both directions.
+                    .offset(x: -shift)
                     .modifier(DSSwipeGesture(
                         onMove: { drag = max(0, -$0) },
                         // Past a quarter of its width it closes.

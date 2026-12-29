@@ -82,7 +82,7 @@ func dsProgressText(_ fraction: Double) -> String {
 }
 
 /// The filled part. In styles that outline the track, a line also closes its open ends.
-private struct ProgressFill: View {
+struct ProgressFill: View {
     let color: Color
     let radius: CGFloat
     let line: CGFloat
@@ -101,12 +101,11 @@ private struct ProgressFill: View {
 }
 
 /// Crosses the track from start to end, again and again. With reduced motion it rests in the middle.
-private struct TravellingBar: View {
+struct TravellingBar: View {
     let width: CGFloat
     let bar: ProgressFill
     let isStill: Bool
     @Environment(\.dsTheme) private var theme
-    @Environment(\.layoutDirection) private var direction
 
     private static let share = 0.4
 
@@ -121,7 +120,7 @@ private struct TravellingBar: View {
     }
 
     private func placed(at start: Double) -> some View {
-        bar.frame(width: width * Self.share)
-            .offset(x: width * start * (direction == .rightToLeft ? -1 : 1))
+        // An offset counts towards the end in both directions.
+        bar.frame(width: width * Self.share).offset(x: width * start)
     }
 }

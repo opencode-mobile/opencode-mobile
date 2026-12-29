@@ -106,6 +106,7 @@ private struct DefaultSpinner: View {
             .trim(from: 0, to: 0.75)
             .stroke(configuration.color, lineWidth: configuration.stroke)
             .rotationEffect(.degrees(phase * 360 - 45))
+            .environment(\.layoutDirection, .leftToRight)
             .padding(configuration.stroke / 2)
     }
 

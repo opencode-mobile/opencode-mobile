@@ -90,13 +90,15 @@ private struct DSShadow<S: Shape>: View {
     let elevation: DSElevation
     let shape: S
     @Environment(\.dsTheme) private var theme
+    @Environment(\.layoutDirection) private var layoutDirection
 
     var body: some View {
         if !elevation.isNone {
             // A CSS blur of `b` is a Gaussian with half that radius.
             shape.fill(theme.colors.shadow.opacity(elevation.opacity))
                 .blur(radius: elevation.blur / 2)
-                .offset(x: elevation.x, y: elevation.y)
+                // The light stays where it is, and an offset would turn round.
+                .offset(x: layoutDirection == .rightToLeft ? -elevation.x : elevation.x, y: elevation.y)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
         }
@@ -111,6 +113,7 @@ struct DSBoxModifier: ViewModifier {
     /// It lies over the box's own line, and is part of its glass, which would cover it.
     var mark: DSCornerMark?
     @Environment(\.dsTheme) private var theme
+    @Environment(\.layoutDirection) private var layoutDirection
     @Environment(\.dsOver) private var over
 
     func body(content: Content) -> some View {
@@ -149,7 +152,7 @@ struct DSBoxModifier: ViewModifier {
             // Outside the clip, which would cut off its rim.
             .dsGlass(box.glass, fill: box.glassFill, in: shape)
             .dsShadow(sinks ? .none : elevation, shape)
-            .offset(x: sinks ? elevation.x : 0, y: sinks ? elevation.y : 0)
+            .offset(x: sinks ? layoutDirection == .rightToLeft ? -elevation.x : elevation.x : 0, y: sinks ? elevation.y : 0)
             .scaleEffect(isPressed && scales ? theme.pressScale : 1)
     }
 }

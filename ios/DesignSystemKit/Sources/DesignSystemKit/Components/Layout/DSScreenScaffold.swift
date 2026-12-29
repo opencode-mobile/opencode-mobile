@@ -80,6 +80,7 @@ public struct DSScreenScaffold<
     @State private var hasSheet = false
     @State private var closesSheet: (@MainActor () -> Void)?
     @Environment(\.dsTheme) private var theme
+    @Environment(\.layoutDirection) private var layoutDirection
     @DSGlassReader private var glassRoom
     @Environment(\.dsHasSide) private var isBesideSide
     @Environment(\.dsSheetsFromOutside) private var outerSheets
@@ -364,7 +365,8 @@ public struct DSScreenScaffold<
                         .fixedSize(horizontal: false, vertical: true)
                         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { message.state.height = $0 }
                         .frame(width: place.width, height: max(0, place.maxY), alignment: .bottom)
-                        .offset(x: place.minX)
+                        // A place counts from the left, an offset towards the end.
+                        .offset(x: layoutDirection == .rightToLeft ? area.size.width - place.maxX : place.minX)
                 }
             }
             .accessibilityElement(children: .contain)

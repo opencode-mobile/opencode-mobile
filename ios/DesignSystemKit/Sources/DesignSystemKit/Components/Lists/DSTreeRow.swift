@@ -255,7 +255,6 @@ private struct DSTreeRowButton: View {
     let state: String?
     let action: () -> Void
     @Environment(\.dsTheme) private var theme
-    @Environment(\.layoutDirection) private var layoutDirection
     @DSIconScale private var iconScale
 
     private enum Selection: String, CaseIterable { case tonal, text }
@@ -302,7 +301,8 @@ private struct DSTreeRowButton: View {
     private func chevron(_ color: Color) -> some View {
         DSIcon(.chevronRight, size: .small)
             .environment(\.dsContentColor, color)
-            .rotationEffect(.degrees(isOpen ? layoutDirection == .rightToLeft ? -90 : 90 : 0))
+            // Right-to-left turns the angle round with the glyph.
+            .rotationEffect(.degrees(isOpen ? 90 : 0))
     }
 }
 

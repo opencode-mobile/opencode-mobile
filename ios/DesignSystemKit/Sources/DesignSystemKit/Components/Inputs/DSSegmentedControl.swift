@@ -156,9 +156,6 @@ private struct DSSegment<Value: Hashable>: View {
     let look: DSSegmentLook
     let phase: DSControlPhase
     @Environment(\.dsTheme) private var theme
-    @Environment(\.layoutDirection) private var layoutDirection
-
-    private var isRightToLeft: Bool { layoutDirection == .rightToLeft }
 
     var body: some View {
         let box = isSelected ? look.selected : look.unselected
@@ -170,7 +167,7 @@ private struct DSSegment<Value: Hashable>: View {
                     // In the gap before the cell.
                     Rectangle().fill(theme.colors.borderStrong)
                         .frame(width: look.isStacked ? nil : look.line, height: look.isStacked ? look.line : nil)
-                        .offset(x: look.isStacked ? 0 : (isRightToLeft ? look.line : -look.line), y: look.isStacked ? -look.line : 0)
+                        .offset(x: look.isStacked ? 0 : -look.line, y: look.isStacked ? -look.line : 0)
                 }
             }
             .dsFocusRing(radius: box.radius, isFocused: phase.isFocused)
