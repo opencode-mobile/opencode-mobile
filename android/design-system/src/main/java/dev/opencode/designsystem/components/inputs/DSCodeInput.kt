@@ -31,7 +31,6 @@ import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentType
@@ -53,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.data.tabular
 import dev.opencode.designsystem.components.feedback.animationsAreOff
 import dev.opencode.designsystem.components.overlays.entryField
+import dev.opencode.designsystem.draw.DSAskedLayout
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.InField
 import dev.opencode.designsystem.draw.dsDisabled
@@ -275,13 +275,21 @@ private fun CellRow(
     split: Dp,
     widest: Dp,
     cells: @Composable () -> Unit,
-) = Layout(cells, Modifier.fillMaxWidth().clearAndSetSemantics {}) { measurables, constraints ->
+) = DSAskedLayout(
+    contents = listOf(cells),
+    modifier = Modifier.fillMaxWidth().clearAndSetSemantics {},
+    narrowest = { (each) ->
+        val cell = each.maxOf { it.minIntrinsicWidth(Constraints.Infinity) }
+        (cell + gap.roundToPx()) * each.size - gap.roundToPx() + split.roundToPx()
+    },
+    widest = { (each) -> (widest + gap).roundToPx() * each.size - gap.roundToPx() + split.roundToPx() },
+) { (measurables), constraints, take ->
     val count = measurables.size
     val between = gap.roundToPx()
     val middle = split.roundToPx()
     val taken = between * (count - 1) + middle
     val width = ((constraints.maxWidth - taken) / count).coerceIn(0, widest.roundToPx())
-    val placed = measurables.map { it.measure(Constraints.fixedWidth(width)) }
+    val placed = measurables.map { take(it, Constraints.fixedWidth(width)) }
     val height = placed.maxOf { it.height }
     val left = if (layoutDirection == LayoutDirection.Rtl) constraints.maxWidth - width * count - taken else 0
     layout(constraints.maxWidth, height) {

@@ -60,6 +60,7 @@ import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.missing
+import dev.opencode.designsystem.draw.saysItsWidth
 import dev.opencode.designsystem.draw.settle
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.spec.DSMotion
@@ -179,7 +180,7 @@ fun DSChatThread(
     place.Follow(items, hasHead)
     val covered = LocalDSCovered.current
     val room = DSTheme.space
-    Box(modifier.fillMaxSize().semantics { isTraversalGroup = true }) {
+    Box(modifier.fillMaxSize().saysItsWidth(DSTheme.size.touch * 3).semantics { isTraversalGroup = true }) {
         LazyColumn(
             modifier = Modifier.fillMaxSize().onPlaced { place.coordinates = it }.then(label),
             state = list,

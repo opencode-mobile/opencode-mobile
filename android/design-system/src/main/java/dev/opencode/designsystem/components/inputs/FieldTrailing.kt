@@ -13,7 +13,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
@@ -29,6 +28,7 @@ import dev.opencode.designsystem.components.actions.GlyphRoom
 import dev.opencode.designsystem.components.actions.LocalDSBarSpot
 import dev.opencode.designsystem.components.actions.LocalDSFieldInk
 import dev.opencode.designsystem.components.actions.LocalDSOnBar
+import dev.opencode.designsystem.draw.DSAskedLayout
 import dev.opencode.designsystem.draw.DSPress
 import dev.opencode.designsystem.draw.InField
 import dev.opencode.designsystem.draw.LocalDSOverPage
@@ -92,7 +92,7 @@ internal fun TrailingInField(
     val space = DSTheme.space
     val most = look.height - space.xs * 2
     val ink = look.ink(DSTheme.colors)
-    Layout(
+    DSAskedLayout(
         contents =
             listOf(
                 { CompositionLocalProvider(LocalDSFieldRoom provides room, content = field) },
@@ -123,7 +123,7 @@ internal fun TrailingInField(
                     }
                 },
             ),
-    ) { (fields, rules, ends), constraints ->
+    ) { (fields, rules, ends), constraints, take ->
         val end = ends.firstOrNull()
         val rule = rules.firstOrNull()?.measure(Constraints())
         val gap = space.sm.roundToPx()
@@ -134,14 +134,16 @@ internal fun TrailingInField(
 
         // From the field's end to its text, with a part this wide in it.
         fun reserved(part: Int) = edge(end, look, space.xs, labels) + part + gap + if (rule == null) 0 else rule.width + gap
-        if (end != null && bounded && !labels.isEmpty) {
+        if (end != null && bounded && !labels.isEmpty && !take.isAsked) {
             labels.fit(taken + reserved(end.maxIntrinsicWidth(Constraints.Infinity)), width)
         }
         val widest = if (bounded) (width - under * 2).coerceAtLeast(0) else width
-        val part = end?.measure(Constraints(maxWidth = widest, maxHeight = most.roundToPx()))
+        val part = end?.let { take(it, Constraints(maxWidth = widest, maxHeight = most.roundToPx())) }
         val isBelow = part != null && bounded && labels.anyFixed && taken + reserved(part.width) > width
-        room.end = if (part == null || isBelow) null else reserved(part.width)
-        room.below = if (part != null && isBelow) under + part.height + under else 0
+        if (!take.isAsked) {
+            room.end = if (part == null || isBelow) null else reserved(part.width)
+            room.below = if (part != null && isBelow) under + part.height + under else 0
+        }
         val body = fields.first().measure(constraints)
         layout(body.width, body.height) {
             body.place(0, 0)

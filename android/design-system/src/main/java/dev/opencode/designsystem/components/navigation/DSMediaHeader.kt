@@ -70,6 +70,7 @@ import dev.opencode.designsystem.draw.DSOnTint
 import dev.opencode.designsystem.draw.LocalDSOnPicture
 import dev.opencode.designsystem.draw.OnPicture
 import dev.opencode.designsystem.draw.holdFocus
+import dev.opencode.designsystem.draw.saysItsWidth
 import dev.opencode.designsystem.draw.shade
 import dev.opencode.designsystem.draw.tinted
 import dev.opencode.designsystem.spec.DSColors
@@ -148,7 +149,7 @@ fun DSMediaHeader(
         )
     }
     // It reaches over the page's margin and over the room at its top.
-    BoxWithConstraints(modifier.reachesOut(side) { place?.top ?: 0 }) {
+    BoxWithConstraints(modifier.saysItsWidth(DSTheme.size.touch * 3).reachesOut(side) { place?.top ?: 0 }) {
         // Asked in here, where the scaffold has measured itself.
         val window = with(density) { (place?.pageHeight ?: whole).toDp() }
         val tall = height.on(maxWidth, window, tallest)

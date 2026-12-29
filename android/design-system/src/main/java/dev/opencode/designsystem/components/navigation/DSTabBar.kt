@@ -58,6 +58,7 @@ import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.lineHeight
 import dev.opencode.designsystem.draw.losesItsInk
 import dev.opencode.designsystem.draw.materialFill
+import dev.opencode.designsystem.draw.saysItsWidth
 import dev.opencode.designsystem.draw.selectedOnGlass
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.spec.DSTypeRole
@@ -157,7 +158,7 @@ fun DSTabBar(
         elevation = style.elevation("elevation"),
     ) {
         val gap = if (floating) space.xxs else space.none
-        BoxWithConstraints(inner.fillMaxWidth()) {
+        BoxWithConstraints(inner.fillMaxWidth().saysItsWidth(DSTheme.size.touch * items.size)) {
             val crowded = !labelsFit(style, items, selected, labels, (maxWidth - gap * (items.size - 1)) / items.size)
             val anyLabel = labels == DSTabBarLabels.always && !crowded || labels != DSTabBarLabels.none && selected in items.indices
             val low = style.option("itemPlace") == "low" && labels == DSTabBarLabels.always && !crowded

@@ -2,7 +2,6 @@ package dev.opencode.designsystem.components.layout
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.ParentDataModifier
 import androidx.compose.ui.layout.Placeable
@@ -13,6 +12,7 @@ import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.actions.GlyphRoom
+import dev.opencode.designsystem.draw.DSAskedLayout
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
 
@@ -43,7 +43,11 @@ fun DSSplitRow(
     val lineGap = style.space("lineGap")
     val startOut = glyphEdge == DSSplitRowGlyphEdge.start || glyphEdge == DSSplitRowGlyphEdge.both
     val endOut = glyphEdge == DSSplitRowGlyphEdge.end || glyphEdge == DSSplitRowGlyphEdge.both
-    Layout(contents = listOf(start, end), modifier = modifier) { (starts, ends), constraints ->
+    DSAskedLayout(
+        contents = listOf(start, end),
+        modifier = modifier,
+        narrowest = { parts -> parts.flatten().maxOfOrNull { it.minIntrinsicWidth(Constraints.Infinity) } ?: 0 },
+    ) { (starts, ends), constraints, take ->
         val hangStart = if (startOut) glyphRoom(starts.firstOrNull()) else 0
         val hangEnd = if (endOut) glyphRoom(ends.lastOrNull()) else 0
         val loose = Constraints(maxWidth = constraints.maxWidth)
@@ -52,7 +56,7 @@ fun DSSplitRow(
         val wanted = (starts + ends).map { it.maxIntrinsicWidth(Constraints.Infinity) }
         val placed =
             (starts + ends).zip(wanted) { item, width ->
-                item.measure(if (item.parentData == HugsRow) loose.copy(maxWidth = hugging(width, loose.maxWidth)) else loose)
+                take(item, if (item.parentData == HugsRow) loose.copy(maxWidth = hugging(width, loose.maxWidth)) else loose)
             }
         val first = placed.take(starts.size)
         val last = placed.drop(starts.size)

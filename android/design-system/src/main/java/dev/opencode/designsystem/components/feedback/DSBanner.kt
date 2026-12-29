@@ -11,12 +11,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.dismiss
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.lists.goesBelow
+import dev.opencode.designsystem.draw.DSAskedLayout
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
@@ -114,15 +114,20 @@ private fun MessageAndButton(
     val between = DSTheme.space.md
     val under = DSTheme.space.sm
     val leastWords = DSTheme.size.touch * 2
-    Layout(contents = listOf({ DSLabel(message, DSTheme.type.caption) }, button), modifier = modifier) { (texts, buttons), constraints ->
+    DSAskedLayout(
+        contents = listOf({ DSLabel(message, DSTheme.type.caption) }, button),
+        modifier = modifier,
+        narrowest = { parts -> parts.maxOf { it.first().minIntrinsicWidth(Constraints.Infinity) } },
+        widest = { parts -> parts.sumOf { it.first().maxIntrinsicWidth(Constraints.Infinity) } + between.roundToPx() },
+    ) { (texts, buttons), constraints, take ->
         val gap = between.roundToPx()
         val width = constraints.maxWidth
         val words = texts.first()
         val natural = buttons.first().maxIntrinsicWidth(Constraints.Infinity)
         val least = maxOf(words.minIntrinsicWidth(Constraints.Infinity), leastWords.roundToPx())
         val below = goesBelow(width, natural, gap, least)
-        val action = buttons.first().measure(Constraints(maxWidth = width))
-        val text = words.measure(Constraints.fixedWidth(if (below) width else width - action.width - gap))
+        val action = take(buttons.first(), Constraints(maxWidth = width))
+        val text = take(words, Constraints.fixedWidth(if (below) width else width - action.width - gap))
         val height = if (below) text.height + under.roundToPx() + action.height else maxOf(text.height, action.height)
         layout(width, height) {
             text.placeRelative(0, if (below) 0 else (height - text.height) / 2)

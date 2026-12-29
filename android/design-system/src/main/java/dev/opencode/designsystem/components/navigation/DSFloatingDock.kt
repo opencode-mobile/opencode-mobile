@@ -42,6 +42,7 @@ import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.forDanger
 import dev.opencode.designsystem.draw.materialFill
 import dev.opencode.designsystem.draw.rememberDSPress
+import dev.opencode.designsystem.draw.saysItsWidth
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
 
@@ -71,7 +72,7 @@ fun DSFloatingDock(
     ) {
         if (labelled) {
             // The room is known before anything is drawn, so the labels never come and go in one place.
-            BoxWithConstraints(propagateMinConstraints = true) {
+            BoxWithConstraints(Modifier.saysItsWidth(DSTheme.size.touch * actions.size), propagateMinConstraints = true) {
                 val room = with(LocalDensity.current) { dockLabelRoom(maxWidth, actions.size, space.sm, space.xs).toPx() }
                 val named = labelsFit(measuredLabels(actions, room), room)
                 LabelledActions(actions, named, wide, fill.content, style.shape("radius"))

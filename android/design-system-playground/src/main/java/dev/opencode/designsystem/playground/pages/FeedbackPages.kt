@@ -52,7 +52,7 @@ private val wide: (SpecimenProps) -> Boolean = { true }
 
 val FeedbackPages: PageMap =
     mapOf(
-        "spinner" to ComponentSample { DSSpinner(size = it.variant("size"), tone = it.variant("tone")) },
+        "spinner" to ComponentSample { DSSpinner(size = it.variant("size"), tone = it.variant("tone"), accessibilityLabel = "Loading") },
         "progressBar" to
             ComponentSample(wide, extra = { BarValues() }) {
                 DSProgressBar(

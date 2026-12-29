@@ -25,9 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.requireLayoutCoordinates
 import androidx.compose.ui.platform.InspectorInfo
@@ -37,13 +35,17 @@ import androidx.compose.ui.relocation.bringIntoView
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.layout.LocalDSEdgeInset
+import dev.opencode.designsystem.draw.AskedRoom
+import dev.opencode.designsystem.draw.DSAskedLayout
 import dev.opencode.designsystem.draw.DSCarouselItem
 import dev.opencode.designsystem.draw.LocalDSCarouselItem
 import dev.opencode.designsystem.draw.OnPicture
 import dev.opencode.designsystem.draw.PicturePill
+import dev.opencode.designsystem.draw.RoomForScroll
 import dev.opencode.designsystem.draw.scrollsAcross
 import dev.opencode.designsystem.draw.settle
 import dev.opencode.designsystem.spec.DSCarouselLook
@@ -201,31 +203,49 @@ private fun CarouselRow(
                 }
             }
         }
-    Layout(
-        content = {
-            CompositionLocalProvider(LocalDSEdgeInset provides 0.dp, LocalDSCarouselItem provides item) {
-                pages.forEachIndexed { index, page -> Box(ItemInViewElement(index, show)) { page() } }
-            }
-        },
-        modifier =
-            modifier
-                .layout { measurable, constraints ->
-                    val extra = room.roundToPx()
-                    val across = constraints.maxWidth
-                    view.intValue = across
-                    val row = measurable.measure(constraints.copy(minWidth = across + 2 * extra, maxWidth = across + 2 * extra))
-                    layout(across, row.height) { row.place(-extra, 0) }
-                }.scrollsAcross(scroll, flingBehavior = rememberSnapFlingBehavior(snap)),
-    ) { measurables, _ ->
-        val edge = inset.roundToPx()
-        val content = (view.intValue - 2 * edge).coerceAtLeast(0)
+    val touch = DSTheme.size.touch
+    val asked = remember { AskedRoom() }
+    val itemIn: Density.(Int) -> Int = { across ->
+        val content = (across - 2 * inset.roundToPx()).coerceAtLeast(0)
         val wished =
             when (itemWidth) {
                 is DSCarouselWidth.Fixed -> itemWidth.width.roundToPx()
                 is DSCarouselWidth.Share -> (content * itemWidth.share).roundToInt()
             }
         // The end of a wider one, and a button there, would come to rest off the screen.
-        val across = wished.coerceAtMost(content)
+        wished.coerceAtMost(content)
+    }
+    DSAskedLayout(
+        contents =
+            listOf {
+                CompositionLocalProvider(LocalDSEdgeInset provides 0.dp, LocalDSCarouselItem provides item) {
+                    pages.forEachIndexed { index, page -> Box(ItemInViewElement(index, show)) { page() } }
+                }
+            },
+        narrowest = { (parts) ->
+            maxOf(parts.maxOfOrNull { it.minIntrinsicWidth(Constraints.Infinity) } ?: 0, touch.roundToPx()) + 2 * inset.roundToPx()
+        },
+        widest = { (parts) ->
+            maxOf(parts.maxOfOrNull { it.maxIntrinsicWidth(Constraints.Infinity) } ?: 0, touch.roundToPx()) + 2 * inset.roundToPx()
+        },
+        height = { (parts), _ ->
+            val across = itemIn(asked.width ?: view.intValue)
+            maxOf(parts.maxOfOrNull { it.maxIntrinsicHeight(across) } ?: 0, leastHeight?.roundToPx() ?: 0)
+        },
+        modifier =
+            modifier
+                .then(
+                    RoomForScroll(asked) { measurable, constraints ->
+                        val extra = room.roundToPx()
+                        val across = constraints.maxWidth
+                        view.intValue = across
+                        val row = measurable.measure(constraints.copy(minWidth = across + 2 * extra, maxWidth = across + 2 * extra))
+                        layout(across, row.height) { row.place(-extra, 0) }
+                    },
+                ).scrollsAcross(scroll, flingBehavior = rememberSnapFlingBehavior(snap)),
+    ) { (measurables), _, _ ->
+        val edge = inset.roundToPx()
+        val across = itemIn(view.intValue)
         val between = gap.roundToPx()
         val size =
             when (leastHeight) {

@@ -70,6 +70,7 @@ import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.asGround
+import dev.opencode.designsystem.draw.saysItsWidth
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
@@ -154,6 +155,7 @@ fun DSNavigationRail(
             modifier =
                 Modifier
                     .windowInsetsPadding(sideInsets())
+                    .saysItsWidth(whole)
                     .animatedWidth(drawn, whole, expanded)
                     .padding(vertical = space.sm)
                     .padding(end = stroke),

@@ -57,6 +57,7 @@ import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.materialFill
 import dev.opencode.designsystem.draw.outset
 import dev.opencode.designsystem.draw.rememberDSPress
+import dev.opencode.designsystem.draw.saysItsWidth
 import dev.opencode.designsystem.draw.tinted
 import dev.opencode.designsystem.draw.trackThickness
 import dev.opencode.designsystem.spec.DSGlyph
@@ -177,7 +178,12 @@ private fun Strip(
                 },
                 { Actions(actions, side, shown, accent) },
             ),
-        modifier = Modifier.fillMaxWidth().height(picture + padding * 2),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .height(picture + padding * 2)
+                // The picture, the least words and the main action.
+                .saysItsWidth(picture + (padding + gap) * 2 + LEAST_WORDS + if (actions.isEmpty()) 0.dp else side),
     ) { (pictures, titles, subtitles, buttons), constraints ->
         val any = Constraints()
         val cover = pictures.first().measure(any)

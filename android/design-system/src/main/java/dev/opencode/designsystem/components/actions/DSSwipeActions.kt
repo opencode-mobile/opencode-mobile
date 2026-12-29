@@ -508,6 +508,8 @@ private fun FittingAction(
     val large = wholes.first()
     val wanted = large.maxIntrinsicWidth(Constraints.Infinity)
     if (!constraints.hasBoundedWidth) return@Layout layout(wanted + (pad * 2).roundToPx(), constraints.minHeight) {}
+    // Asked how high it wants to be. The row decides that.
+    if (!constraints.hasBoundedHeight) return@Layout layout(constraints.maxWidth, constraints.minHeight) {}
     val height = constraints.maxHeight
     val from = start.roundToPx()
     val width = (constraints.maxWidth - from - end.roundToPx()).coerceAtLeast(0)

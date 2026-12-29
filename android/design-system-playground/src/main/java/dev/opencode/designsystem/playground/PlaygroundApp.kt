@@ -182,10 +182,11 @@ private val PlaygroundPage.title: String?
 /** Status and navigation bar icons that read on the playground's own light or dark. */
 @Composable
 private fun SystemBarIcons(dark: Boolean) {
-    val window = LocalActivity.current?.window ?: return
+    val activity = LocalActivity.current ?: return
     // Set before the page below, so a sample screen with a wash can choose its own.
-    DisposableEffect(window, dark) {
-        with(WindowCompat.getInsetsController(window, window.decorView)) {
+    DisposableEffect(activity, dark) {
+        (activity as? MainActivity)?.isDark = dark
+        with(WindowCompat.getInsetsController(activity.window, activity.window.decorView)) {
             isAppearanceLightStatusBars = !dark
             isAppearanceLightNavigationBars = !dark
         }

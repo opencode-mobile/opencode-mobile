@@ -26,6 +26,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.actions.BarLabels
 import dev.opencode.designsystem.components.actions.BarSpot
@@ -374,7 +375,20 @@ internal fun Modifier.onGlyphCorner(
     return layout { measurable, constraints ->
         val badge = measurable.measure(Constraints())
         val most = if (inside && constraints.hasBoundedWidth) constraints.maxWidth / 2 + over.roundToPx() - badge.width else Int.MAX_VALUE
-        layout(0, 0) { badge.placeRelative(minOf(start.roundToPx(), most), (bottom + down).roundToPx() - badge.height) }
+        val x = minOf(start.roundToPx(), most)
+        // `placeRelative` does not change sides in a place without a width.
+        layout(0, 0) {
+            badge.place(
+                if (layoutDirection ==
+                    LayoutDirection.Rtl
+                ) {
+                    -x - badge.width
+                } else {
+                    x
+                },
+                (bottom + down).roundToPx() - badge.height,
+            )
+        }
     }
 }
 

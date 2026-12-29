@@ -62,6 +62,7 @@ import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.cased
 import dev.opencode.designsystem.draw.ground
 import dev.opencode.designsystem.draw.lineHeight
+import dev.opencode.designsystem.draw.saysItsWidth
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.spec.DSIconButtonLook
 import dev.opencode.designsystem.spec.DSTopBarLook
@@ -479,7 +480,11 @@ private fun TopBarRow(
     actions: @Composable () -> Unit,
 ) {
     val lineGap = DSTheme.space.xs
-    Layout(contents = listOf(leading, title, actions)) { (leadingPart, titlePart, actionsPart), constraints ->
+    // Its labels go by the width it gets, so there is no telling before.
+    Layout(
+        listOf(leading, title, actions),
+        Modifier.saysItsWidth(DSTheme.size.touch * 3),
+    ) { (leadingPart, titlePart, actionsPart), constraints ->
         val loose = Constraints(maxWidth = constraints.maxWidth)
         val slack = gap.roundToPx()
         val needed = if (labels.isEmpty) null else titleRoom?.invoke(this)

@@ -42,7 +42,6 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -68,6 +67,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import dev.opencode.designsystem.components.overlays.entryField
+import dev.opencode.designsystem.draw.DSAskedLayout
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
@@ -377,13 +377,20 @@ private fun ChipLines(
     lineGap: Dp,
     least: Dp,
     content: @Composable () -> Unit,
-) = Layout(content, Modifier.fillMaxWidth()) { measurables, constraints ->
+) = DSAskedLayout(
+    contents = listOf(content),
+    modifier = Modifier.fillMaxWidth(),
+    narrowest = { least.roundToPx() },
+    widest = { (parts) ->
+        parts.dropLast(1).sumOf { it.maxIntrinsicWidth(Constraints.Infinity) + gap.roundToPx() } + least.roundToPx()
+    },
+) { (measurables), constraints, take ->
     val width = constraints.maxWidth
     val between = gap.roundToPx()
-    val chips = measurables.dropLast(1).map { it.measure(Constraints(maxWidth = width)) }
+    val chips = measurables.dropLast(1).map { take(it, Constraints(maxWidth = width)) }
     val lines = chipLines(chips.map { it.width }, width, between, least.roundToPx())
     val taken = lines.last().sumOf { chips[it].width + between }
-    val field = measurables.last().measure(Constraints.fixedWidth((width - taken).coerceAtLeast(0)))
+    val field = take(measurables.last(), Constraints.fixedWidth((width - taken).coerceAtLeast(0)))
     val rows: List<List<Placeable>> =
         lines.mapIndexed { index, line ->
             line.map(chips::get) +

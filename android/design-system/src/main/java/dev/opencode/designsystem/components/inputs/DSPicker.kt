@@ -57,7 +57,6 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -79,6 +78,7 @@ import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.lists.DSSectionHeader
 import dev.opencode.designsystem.components.primitives.DSDivider
+import dev.opencode.designsystem.draw.DSAskedLayout
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSGlyphMark
@@ -95,6 +95,7 @@ import dev.opencode.designsystem.draw.dsInsetFocusRing
 import dev.opencode.designsystem.draw.focusShape
 import dev.opencode.designsystem.draw.lineHeight
 import dev.opencode.designsystem.draw.outset
+import dev.opencode.designsystem.draw.saysItsWidth
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
@@ -396,16 +397,31 @@ private fun OptionParts(
 ) {
     val space = DSTheme.space
     val first = @Composable { if (leading != null) Box(Modifier.clearAndSetSemantics {}) { leading() } }
-    Layout(listOf(first, text, mark), modifier) { (leads, texts, marks), constraints ->
+    DSAskedLayout(
+        contents = listOf(first, text, mark),
+        modifier = modifier,
+        narrowest = { (leads, texts, marks) ->
+            val end = marks.firstOrNull()?.let { it.maxIntrinsicWidth(Constraints.Infinity) + space.lg.roundToPx() } ?: 0
+            maxOf(
+                texts.first().minIntrinsicWidth(Constraints.Infinity),
+                leads.firstOrNull()?.maxIntrinsicWidth(Constraints.Infinity) ?: 0,
+            ) +
+                end
+        },
+        widest = { parts ->
+            val each = parts.mapNotNull { it.firstOrNull()?.maxIntrinsicWidth(Constraints.Infinity) }
+            each.sum() + space.lg.roundToPx() * (each.size - 1)
+        },
+    ) { (leads, texts, marks), constraints, take ->
         val gap = space.lg.roundToPx()
         val word = texts.first().minIntrinsicWidth(Constraints.Infinity)
         val loose = constraints.copy(minWidth = 0, minHeight = 0)
-        val end = marks.firstOrNull()?.measure(loose)
-        val start = leads.firstOrNull()?.measure(loose)
+        val end = marks.firstOrNull()?.let { take(it, loose) }
+        val start = leads.firstOrNull()?.let { take(it, loose) }
         val line = constraints.maxWidth - if (end == null) 0 else end.width + gap
         val beside = line - if (start == null) 0 else start.width + gap
         val above = start != null && word > beside
-        val words = texts.first().measure(Constraints.fixedWidth((if (above) line else beside).coerceAtLeast(0)))
+        val words = take(texts.first(), Constraints.fixedWidth((if (above) line else beside).coerceAtLeast(0)))
         val top = if (above) start.height + space.sm.roundToPx() else 0
         val row = maxOf(words.height, end?.height ?: 0, if (above) 0 else start?.height ?: 0)
         val height = constraints.constrainHeight(top + row)
@@ -563,6 +579,7 @@ private fun Wheel(
                 Modifier
                     .fillMaxWidth()
                     .height(row * rows)
+                    .saysItsWidth(DSTheme.size.touch * 2)
                     .nestedScroll(KeepScroll)
                     .fadedEnds(),
             state = list,

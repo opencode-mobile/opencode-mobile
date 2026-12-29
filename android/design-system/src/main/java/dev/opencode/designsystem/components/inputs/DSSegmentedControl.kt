@@ -26,6 +26,7 @@ import androidx.compose.ui.layout.IntrinsicMeasureScope
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LayoutModifier
 import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasurePolicy
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.semantics.Role
@@ -161,6 +162,23 @@ fun DSSegmentedControl(
 private class SegmentFit {
     var side by mutableIntStateOf(0)
     var stacked by mutableStateOf(false)
+    private var trial: SegmentWidths? = null
+
+    /** What [heights] come to with [widths], which change nothing yet. A parent asks this too, before it measures. */
+    fun <T> trying(
+        widths: SegmentWidths,
+        heights: () -> T,
+    ): T {
+        trial = widths
+        return try {
+            heights()
+        } finally {
+            trial = null
+        }
+    }
+
+    /** The padding and whether they are stacked, for one who asks how high a segment is. */
+    fun tried(): Pair<Int, Boolean> = trial?.let { it.side to it.stacked } ?: (side to stacked)
 
     fun corner(radius: (stacked: Boolean) -> Dp): CornerSize = FitCorner(this, radius(false), radius(true))
 }
@@ -224,8 +242,9 @@ private data class SegmentRoom(
         height: (Int) -> Int,
     ): Int {
         val line = divider.roundToPx()
-        val inside = width - fit.side * 2 - if (fit.stacked) 0 else line
-        return height(inside.coerceAtLeast(0)) + if (fit.stacked) line else 0
+        val (side, stacked) = fit.tried()
+        val inside = width - side * 2 - if (stacked) 0 else line
+        return height(inside.coerceAtLeast(0)) + if (stacked) line else 0
     }
 }
 
@@ -236,43 +255,88 @@ private fun SegmentRow(
     modifier: Modifier,
     content: @Composable () -> Unit,
 ) {
-    val most = DSTheme.space.md
-    val tight = DSTheme.space.xs
+    val padding = DSTheme.space.xs..DSTheme.space.md
     val touch = DSTheme.size.touch
-    Layout(content, modifier) { segments, constraints ->
-        val widths =
-            segmentWidths(
-                natural = segments.map { it.maxIntrinsicWidth(Constraints.Infinity) },
-                words = segments.map { it.minIntrinsicWidth(Constraints.Infinity) },
-                room = if (constraints.hasBoundedWidth) constraints.maxWidth else null,
-                fill = fill,
-                padding = tight.roundToPx()..most.roundToPx(),
-                least = touch.roundToPx(),
-            )
+    Layout(content, modifier, remember(fit, fill, padding, touch) { SegmentPolicy(fit, fill, padding, touch) })
+}
+
+/**
+ * Only measuring tells [fit] what came out. A parent that asks for a width or a height first, such as a Grid, would otherwise change it
+ * back and forth and never come to rest.
+ */
+private class SegmentPolicy(
+    private val fit: SegmentFit,
+    private val fill: Boolean,
+    private val padding: ClosedRange<Dp>,
+    private val touch: Dp,
+) : MeasurePolicy {
+    private fun Density.widths(
+        segments: List<IntrinsicMeasurable>,
+        room: Int?,
+    ) = segmentWidths(
+        natural = segments.map { it.maxIntrinsicWidth(Constraints.Infinity) },
+        words = segments.map { it.minIntrinsicWidth(Constraints.Infinity) },
+        room = room,
+        fill = fill,
+        padding = paddingPx(),
+        least = touch.roundToPx(),
+    )
+
+    private fun Density.paddingPx() = padding.start.roundToPx()..padding.endInclusive.roundToPx()
+
+    private fun Density.heights(
+        segments: List<IntrinsicMeasurable>,
+        widths: SegmentWidths,
+    ): List<Int> {
+        val least = if (widths.stacked) touch.roundToPx() else 0
+        return fit.trying(widths) { segments.mapIndexed { i, it -> maxOf(it.minIntrinsicHeight(widths.each[i]), least) } }
+    }
+
+    override fun MeasureScope.measure(
+        measurables: List<Measurable>,
+        constraints: Constraints,
+    ): MeasureResult {
+        val widths = widths(measurables, if (constraints.hasBoundedWidth) constraints.maxWidth else null)
         fit.side = widths.side
         fit.stacked = widths.stacked
-        val needed = segments.zip(widths.each).map { (segment, width) -> segment.minIntrinsicHeight(width) }
-        if (widths.stacked) {
-            val rows = segments.mapIndexed { i, it -> it.measure(Constraints.fixed(widths.each[i], maxOf(needed[i], touch.roundToPx()))) }
-            layout(widths.each.max(), rows.sumOf { it.height }) {
-                var y = 0
-                rows.forEach {
-                    it.placeRelative(0, y)
-                    y += it.height
-                }
-            }
-        } else {
-            val height = maxOf(needed.maxOrNull() ?: 0, constraints.minHeight)
-            val cells = segments.mapIndexed { i, it -> it.measure(Constraints.fixed(widths.each[i], height)) }
-            layout(widths.each.sum(), height) {
-                var x = 0
-                cells.forEach {
-                    it.placeRelative(x, 0)
-                    x += it.width
-                }
+        val needed = heights(measurables, widths)
+        val row = maxOf(needed.maxOrNull() ?: 0, constraints.minHeight)
+        val parts =
+            measurables.mapIndexed { i, it -> it.measure(Constraints.fixed(widths.each[i], if (widths.stacked) needed[i] else row)) }
+        val width = if (widths.stacked) widths.each.max() else widths.each.sum()
+        return layout(width, if (widths.stacked) parts.sumOf { it.height } else row) {
+            var at = 0
+            parts.forEach {
+                if (widths.stacked) it.placeRelative(0, at) else it.placeRelative(at, 0)
+                at += if (widths.stacked) it.height else it.width
             }
         }
     }
+
+    /** Under each other they need no more than the longest word. */
+    override fun IntrinsicMeasureScope.minIntrinsicWidth(
+        measurables: List<IntrinsicMeasurable>,
+        height: Int,
+    ): Int = measurables.maxOfOrNull { maxOf(it.minIntrinsicWidth(Constraints.Infinity) + 2 * paddingPx().first, touch.roundToPx()) } ?: 0
+
+    override fun IntrinsicMeasureScope.maxIntrinsicWidth(
+        measurables: List<IntrinsicMeasurable>,
+        height: Int,
+    ): Int = widths(measurables, null).each.sum()
+
+    override fun IntrinsicMeasureScope.minIntrinsicHeight(
+        measurables: List<IntrinsicMeasurable>,
+        width: Int,
+    ): Int {
+        val widths = widths(measurables, width.takeIf { it != Constraints.Infinity })
+        val needed = heights(measurables, widths)
+        return if (widths.stacked) needed.sum() else needed.maxOrNull() ?: 0
+    }
+
+    override fun IntrinsicMeasureScope.maxIntrinsicHeight(
+        measurables: List<IntrinsicMeasurable>,
+        width: Int,
+    ): Int = minIntrinsicHeight(measurables, width)
 }
 
 /** The width of [each] segment, the padding at the [side]s of all of them, and whether they stand under each other. */

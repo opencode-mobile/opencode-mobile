@@ -77,6 +77,7 @@ import dev.opencode.designsystem.draw.ChosenRow
 import dev.opencode.designsystem.draw.claimFocus
 import dev.opencode.designsystem.draw.focusShape
 import dev.opencode.designsystem.draw.holdFocus
+import dev.opencode.designsystem.draw.saysItsWidth
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
 import kotlin.math.abs
@@ -201,7 +202,7 @@ fun DSSplitPane(
 ) {
     val stroke = DSTheme.component("splitPane").stroke("stroke")
     val touch = DSTheme.size.touch
-    BoxWithConstraints(modifier.fillMaxSize().clipToBounds()) {
+    BoxWithConstraints(modifier.fillMaxSize().clipToBounds().saysItsWidth(touch * 3)) {
         val all = maxWidth
         val stacked = PaneWidths.stacked(all)
         val speed = DSTheme.motion.standardSpec<Float>()

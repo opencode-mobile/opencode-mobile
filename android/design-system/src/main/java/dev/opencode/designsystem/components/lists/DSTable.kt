@@ -41,7 +41,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.IntrinsicMeasurable
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -64,12 +64,15 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import dev.opencode.designsystem.components.data.tabular
 import dev.opencode.designsystem.components.layout.LocalDSScreenColor
+import dev.opencode.designsystem.draw.AskedRoom
+import dev.opencode.designsystem.draw.DSAskedLayout
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSGlyphMark
@@ -77,6 +80,7 @@ import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.DSPressable
 import dev.opencode.designsystem.draw.LocalDSKeepsNumbers
 import dev.opencode.designsystem.draw.OnFill
+import dev.opencode.designsystem.draw.RoomForScroll
 import dev.opencode.designsystem.draw.asGround
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsInsetFocusRing
@@ -520,37 +524,47 @@ private fun Grid(
                 .focusable(interactionSource = interactions)
         }
     Box(Modifier.fillMaxWidth().then(stop).onGloballyPositioned(place::follow)) {
-        Layout(
-            cells,
-            Modifier
-                .fillMaxWidth()
-                .outset(start = ringRoom, end = ringRoom)
-                .horizontalScroll(scroll, enabled = place.over)
-                .showsFocus(scroll, Orientation.Horizontal, edge = ringRoom)
-                .padding(horizontal = ringRoom),
-        ) { measurables, constraints ->
+        val asked = remember { AskedRoom() }
+        val wants: Density.(List<IntrinsicMeasurable>) -> List<ColumnWants> = { all ->
+            columns.mapIndexed { index, column ->
+                val own = all.filterIndexed { cell, _ -> cell % columns.size == index }
+                val sides = side(index).let { (it.start + it.end).roundToPx() }
+                ColumnWants(
+                    natural = own.maxOf { it.maxIntrinsicWidth(Constraints.Infinity) },
+                    word = own.maxOf { it.minIntrinsicWidth(Constraints.Infinity) },
+                    sides = sides,
+                    number = column.align == DSTableAlign.number,
+                )
+            }
+        }
+        val rowHeights: (List<IntrinsicMeasurable>, TableWidths) -> List<Int> = { all, fitted ->
+            all.chunked(columns.size).map { row ->
+                row.withIndex().maxOf { (index, cell) -> cell.minIntrinsicHeight(fitted.each[index]) }
+            }
+        }
+        DSAskedLayout(
+            contents = listOf(cells),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .then(remember { RoomForScroll(asked) })
+                    .outset(start = ringRoom, end = ringRoom)
+                    .horizontalScroll(scroll, enabled = place.over)
+                    .showsFocus(scroll, Orientation.Horizontal, edge = ringRoom)
+                    .padding(horizontal = ringRoom),
+            // It scrolls sideways. One column has to show.
+            narrowest = { (all) -> wants(all).maxOf { it.word } },
+            widest = { (all) -> wants(all).sumOf { it.natural } },
+            height = { (all), width -> rowHeights(all, tableWidths(wants(all), textSize, asked.width ?: width)).sum() },
+        ) { (measurables), constraints, _ ->
             val count = columns.size
             // The scroll takes the width away; the least it has to be is that of the place.
             val room = constraints.minWidth
-            val wants =
-                columns.mapIndexed { index, column ->
-                    val own = measurables.filterIndexed { cell, _ -> cell % count == index }
-                    val sides = side(index).let { (it.start + it.end).roundToPx() }
-                    ColumnWants(
-                        natural = own.maxOf { it.maxIntrinsicWidth(Constraints.Infinity) },
-                        word = own.maxOf { it.minIntrinsicWidth(Constraints.Infinity) },
-                        sides = sides,
-                        number = column.align == DSTableAlign.number,
-                    )
-                }
-            val fitted = tableWidths(wants, textSize, room)
+            val fitted = tableWidths(wants(measurables), textSize, room)
             place.over = fitted.over
             place.pinned = fitted.pinned
             place.firstWidth = if (fitted.pinned) fitted.each[0] else 0
-            val heights =
-                measurables.chunked(count).map { row ->
-                    row.withIndex().maxOf { (index, cell) -> cell.minIntrinsicHeight(fitted.each[index]) }
-                }
+            val heights = rowHeights(measurables, fitted)
             val drawn =
                 measurables.mapIndexed { cell, it -> it.measure(Constraints.fixed(fitted.each[cell % count], heights[cell / count])) }
             place.headHeight = heights.first()

@@ -2,6 +2,7 @@ package dev.opencode.designsystem
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
@@ -15,8 +16,12 @@ import androidx.test.platform.app.InstrumentationRegistry
 import dev.opencode.designsystem.components.actions.DSButton
 import dev.opencode.designsystem.components.actions.DSButtonEmphasis
 import dev.opencode.designsystem.components.actions.DSButtonSize
+import dev.opencode.designsystem.components.actions.DSIconButton
+import dev.opencode.designsystem.components.actions.DSIconButtonEmphasis
+import dev.opencode.designsystem.components.actions.DSIconButtonSize
 import dev.opencode.designsystem.components.data.DSCharts
 import dev.opencode.designsystem.components.data.DSChartsKind
+import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.spec.DSLibrary
 import dev.opencode.designsystem.theme.DSTheme
 import org.junit.Assert.assertEquals
@@ -49,13 +54,23 @@ class PartSizeTest {
 
     @Test
     fun theSpinnerOfAMiniButtonIsAsLargeAsItsGlyph() {
-        rule.mainClock.autoAdvance = false
-        rule.setContent {
-            DSTheme(style) {
-                DSButton("Save", {}, Modifier.testTag("button"), DSButtonEmphasis.tertiary, DSButtonSize.mini, loading = true)
+        assertEquals(12f, spinnerWidth { DSButton("Save", {}, it, DSButtonEmphasis.tertiary, DSButtonSize.mini, loading = true) }, 1.5f)
+    }
+
+    @Test
+    fun theSpinnerOfALargeIconButtonIsAsLargeAsItsGlyph() {
+        val glyph = style.size.iconLg.value
+        val drawn =
+            spinnerWidth {
+                DSIconButton(DSGlyph.map, "Map", {}, it, DSIconButtonEmphasis.tertiary, DSIconButtonSize.large, loading = true)
             }
-        }
-        // Over a whole turn the ring reaches its full width.
+        assertEquals(glyph, drawn, 1.5f)
+    }
+
+    /** The widest that the spinner of a [button] without a fill gets, over a whole turn. */
+    private fun spinnerWidth(button: @Composable (Modifier) -> Unit): Float {
+        rule.mainClock.autoAdvance = false
+        rule.setContent { DSTheme(style) { button(Modifier.testTag("button")) } }
         val widest =
             (0 until 12).maxOf {
                 rule.mainClock.advanceTimeBy(80)
@@ -64,6 +79,6 @@ class PartSizeTest {
                 val drawn = (0 until pixels.width).filter { x -> (0 until pixels.height).any { y -> pixels[x, y] != page } }
                 drawn.last() - drawn.first() + 1
             }
-        assertEquals(12f, with(rule.density) { widest.toDp() }.value, 1.5f)
+        return with(rule.density) { widest.toDp() }.value
     }
 }

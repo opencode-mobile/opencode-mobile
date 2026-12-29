@@ -95,6 +95,7 @@ import dev.opencode.designsystem.draw.ground
 import dev.opencode.designsystem.draw.holdFocus
 import dev.opencode.designsystem.draw.isGlassHere
 import dev.opencode.designsystem.draw.passesFocusOn
+import dev.opencode.designsystem.draw.saysItsWidth
 import dev.opencode.designsystem.draw.scrollsWithKeys
 import dev.opencode.designsystem.draw.showsFocus
 import dev.opencode.designsystem.spec.DSScreenScaffoldLook
@@ -233,7 +234,7 @@ fun DSScreenScaffold(
         body(modifier.passesFocusOn())
         return
     }
-    BoxWithConstraints(modifier.passesFocusOn().fillMaxSize()) {
+    BoxWithConstraints(modifier.passesFocusOn().fillMaxSize().saysItsWidth(DSTheme.size.touch * 3)) {
         val room = WindowRoom.of(maxWidth)
         val sided = room != WindowRoom.Compact
         val places = remember { DSPlacesFocus() }
@@ -559,7 +560,8 @@ private fun ScaffoldBody(
                     .background(color)
                     .topWash(wash, reachOfWash, scroll)
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-                    .onConsumedWindowInsetsChanged { bars.used = it },
+                    .onConsumedWindowInsetsChanged { bars.used = it }
+                    .saysItsWidth(DSTheme.size.touch * 3),
         ) { parts, constraints ->
             val (tops, pages, bottoms, buttons, controls) = parts
             val (strips, notices, spots, fades) = parts.drop(STRIP)

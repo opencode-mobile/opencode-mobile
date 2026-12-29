@@ -67,6 +67,7 @@ import dev.opencode.designsystem.draw.focusShape
 import dev.opencode.designsystem.draw.inkOnGlass
 import dev.opencode.designsystem.draw.onGlass
 import dev.opencode.designsystem.draw.onOwnGround
+import dev.opencode.designsystem.draw.saysItsWidth
 import dev.opencode.designsystem.draw.settle
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
@@ -325,7 +326,7 @@ private fun TimeOfDay(
             onChange(landed)
         }
     }
-    BoxWithConstraints(Modifier.fillMaxWidth(), Alignment.TopCenter) {
+    BoxWithConstraints(Modifier.fillMaxWidth().saysItsWidth(DSTheme.size.touch * 3, CLOCK_WIDTH), Alignment.TopCenter) {
         val own = LocalDensity.current
         val dial = dialScale(maxWidth / CLOCK_WIDTH, own.fontScale)
         if (dial == null) {
@@ -371,7 +372,7 @@ internal fun dialScale(
 private fun AsWideAs(
     width: Dp,
     content: @Composable () -> Unit,
-) = BoxWithConstraints(Modifier.fillMaxWidth(), Alignment.TopCenter) {
+) = BoxWithConstraints(Modifier.fillMaxWidth().saysItsWidth(DSTheme.size.touch * 3, width), Alignment.TopCenter) {
     val own = LocalDensity.current
     val scale = minOf(1f, maxWidth / width)
     CompositionLocalProvider(LocalDensity provides Density(own.density * scale, own.fontScale.coerceAtMost(LARGEST_TEXT))) {

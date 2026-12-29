@@ -34,8 +34,13 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollDispatcher
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.IntrinsicMeasurable
+import androidx.compose.ui.layout.IntrinsicMeasureScope
 import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.LayoutModifier
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.node.GlobalPositionAwareModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.TraversableNode.Companion.TraverseDescendantsAction
@@ -133,11 +138,8 @@ fun DSClampedContent(
                 .nestedScroll(NoConnection, dispatcher)
                 .then(if (clamp.isCut) Modifier.clipToBounds() else Modifier)
                 .then(if (clamp.isCut && fades) Modifier.fadesOut { fade.toPx() * (1 - clamp.open) } else Modifier)
-                .layout { measurable, constraints ->
-                    val whole = measurable.measure(constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity))
-                    clamp.measured(whole.height, limit, spare, byLines = !fades)
-                    layout(whole.width, clamp.shown()) { whole.place(0, 0) }
-                }.then(ClampElement(clamp)),
+                .then(ClampRoom(clamp, limit, spare, byLines = !fades))
+                .then(ClampElement(clamp)),
         ) { content() }
         if (clamp.isLong && (!expanded || lessLabel != null)) {
             val button = DSTheme.component("button")
@@ -184,6 +186,43 @@ private fun Modifier.fadesOut(reach: Density.() -> Float): Modifier =
         }
     }
 
+/** Cuts the content. Only measuring notes how high it is: a parent that asks first gets an answer and changes nothing. */
+private data class ClampRoom(
+    val clamp: Clamp,
+    val limit: Int,
+    val spare: Int,
+    val byLines: Boolean,
+) : LayoutModifier {
+    override fun MeasureScope.measure(
+        measurable: Measurable,
+        constraints: Constraints,
+    ): MeasureResult {
+        val whole = measurable.measure(constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity))
+        clamp.measured(whole.height, limit, spare, byLines)
+        return layout(whole.width, clamp.shown()) { whole.place(0, 0) }
+    }
+
+    override fun IntrinsicMeasureScope.minIntrinsicWidth(
+        measurable: IntrinsicMeasurable,
+        height: Int,
+    ): Int = measurable.minIntrinsicWidth(Constraints.Infinity)
+
+    override fun IntrinsicMeasureScope.maxIntrinsicWidth(
+        measurable: IntrinsicMeasurable,
+        height: Int,
+    ): Int = measurable.maxIntrinsicWidth(Constraints.Infinity)
+
+    override fun IntrinsicMeasureScope.minIntrinsicHeight(
+        measurable: IntrinsicMeasurable,
+        width: Int,
+    ): Int = clamp.wouldShow(measurable.minIntrinsicHeight(width), limit, spare)
+
+    override fun IntrinsicMeasureScope.maxIntrinsicHeight(
+        measurable: IntrinsicMeasurable,
+        width: Int,
+    ): Int = clamp.wouldShow(measurable.maxIntrinsicHeight(width), limit, spare)
+}
+
 private object NoConnection : NestedScrollConnection
 
 /** How much of the content shows, and where the focus goes at the cut. */
@@ -222,6 +261,13 @@ internal class Clamp(
         cut = if (byLines && lineEnd in 1..limit) lineEnd else limit
         isMeasured = true
     }
+
+    /** How much of content [height] high would show. It does not look at the lines, so it is at most one line too high. */
+    fun wouldShow(
+        height: Int,
+        limit: Int,
+        spare: Int,
+    ): Int = if (isTooLong(height, limit, spare)) (limit + (height - limit) * open).roundToInt() else height
 
     fun shown(): Int = if (isLong) (cut + (whole - cut) * open).roundToInt() else whole
 

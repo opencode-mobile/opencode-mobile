@@ -36,6 +36,7 @@ import dev.opencode.designsystem.draw.DSPressable
 import dev.opencode.designsystem.draw.cased
 import dev.opencode.designsystem.draw.claimFocus
 import dev.opencode.designsystem.draw.dsFill
+import dev.opencode.designsystem.draw.saysItsWidth
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
@@ -57,10 +58,12 @@ fun DSBreadcrumbs(
 ) {
     val style = DSTheme.component("breadcrumbs")
     BoxWithConstraints(
-        modifier.fillMaxWidth().semantics {
-            isTraversalGroup = true
-            contentDescription = accessibilityLabel
-        },
+        modifier
+            .fillMaxWidth()
+            .semantics {
+                isTraversalGroup = true
+                contentDescription = accessibilityLabel
+            }.saysItsWidth(DSTheme.size.touch * 3),
     ) {
         val room = constraints.maxWidth
         val firstMost = maxWidth * FIRST_PART

@@ -23,7 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.InputMode
-import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.IntrinsicMeasurable
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -46,6 +46,7 @@ import dev.opencode.designsystem.components.actions.DSIconButtonEmphasis
 import dev.opencode.designsystem.components.actions.DSIconButtonSize
 import dev.opencode.designsystem.components.feedback.DSSpinner
 import dev.opencode.designsystem.components.feedback.DSSpinnerSize
+import dev.opencode.designsystem.draw.DSAskedLayout
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSGlyphMark
@@ -497,11 +498,26 @@ private fun MessageRow(
     val small = DSTheme.size.controlSm
     val most = DSTheme.size.touch * MOST_TOUCHES
     val sent = kind == DSChatMessageKind.sent
-    Layout(contents = listOf(avatar, body), modifier = modifier) { (pictures, parts), constraints ->
+    val besideWords: Density.(IntrinsicMeasurable?) -> Int = { picture ->
+        if (hasAvatar) maxOf(picture?.maxIntrinsicWidth(Constraints.Infinity) ?: 0, small.roundToPx()) + gap.roundToPx() else 0
+    }
+    DSAskedLayout(
+        contents = listOf(avatar, body),
+        modifier = modifier,
+        // The avatar goes above them, and a bubble leaves a part of the width free.
+        narrowest = { (pictures, parts) ->
+            val words = parts.maxOfOrNull { if (fills) 0 else it.minIntrinsicWidth(Constraints.Infinity) } ?: 0
+            maxOf((words / WIDE).toInt(), besideWords(pictures.firstOrNull()), small.roundToPx())
+        },
+        widest = { (pictures, parts) ->
+            val words = parts.maxOfOrNull { it.maxIntrinsicWidth(Constraints.Infinity) } ?: 0
+            minOf((words / WIDE).toInt(), most.roundToPx()) + besideWords(pictures.firstOrNull())
+        },
+    ) { (pictures, parts), constraints, take ->
         val wide = constraints.maxWidth
         val density: Density = this
         val allowed = if (kind == DSChatMessageKind.reply) wide else bubbleWidth(wide, density.fontScale, most.roundToPx())
-        val picture = pictures.firstOrNull()?.measure(Constraints(maxWidth = wide))
+        val picture = pictures.firstOrNull()?.let { take(it, Constraints(maxWidth = wide)) }
         val taken = if (hasAvatar) maxOf(picture?.width ?: 0, small.roundToPx()) + gap.roundToPx() else 0
         // A word in something that scrolls sideways asks for nothing.
         val word = if (hasAvatar) parts.maxOfOrNull { if (fills) 0 else it.minIntrinsicWidth(Constraints.Infinity) } ?: 0 else 0
@@ -511,7 +527,7 @@ private fun MessageRow(
         val own =
             parts.mapIndexed { index, part ->
                 val filled = kind == DSChatMessageKind.reply || fills && index == 0
-                part.measure(Constraints(minWidth = if (filled) room else 0, maxWidth = room))
+                take(part, Constraints(minWidth = if (filled) room else 0, maxWidth = room))
             }
         val head = if (above && picture != null) picture.height + gap.roundToPx() else 0
         // Level with the first line; one that is taller than it starts at the top.

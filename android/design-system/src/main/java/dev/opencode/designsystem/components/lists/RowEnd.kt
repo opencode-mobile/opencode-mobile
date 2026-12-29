@@ -4,13 +4,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.opencode.designsystem.draw.DSAskedLayout
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.spec.DSTypeRole
 import dev.opencode.designsystem.theme.DSTheme
@@ -47,7 +47,7 @@ internal fun TitleRow(
 ) {
     val between = DSTheme.space.md
     val under = DSTheme.space.sm
-    Layout(contents = listOf(before, text, end), modifier = modifier) { (befores, texts, ends), constraints ->
+    DSAskedLayout(contents = listOf(before, text, end), modifier = modifier) { (befores, texts, ends), constraints, take ->
         val gap = between.roundToPx()
         val afterLead = (leadGap ?: between).roundToPx()
         val apart = under.roundToPx()
@@ -58,7 +58,7 @@ internal fun TitleRow(
         val most = if (bounded) (width * mostEnd).toInt() else width
         val words = texts.first()
         val side = ends.firstOrNull()
-        val lead = befores.firstOrNull()?.measure(Constraints(maxWidth = most))
+        val lead = befores.firstOrNull()?.let { take(it, Constraints(maxWidth = most)) }
         val natural = side?.maxIntrinsicWidth(Constraints.Infinity)?.coerceAtMost(if (button) width else most) ?: 0
         val places =
             if (bounded) {
@@ -77,20 +77,23 @@ internal fun TitleRow(
             }
         val startX = if (lead == null || places.beforeIsAbove) 0 else lead.width + afterLead
         val last =
-            side?.measure(
-                Constraints(
-                    maxWidth =
-                        if (places.endIsBelow) {
-                            width - startX
-                        } else if (button) {
-                            width
-                        } else {
-                            most
-                        },
-                ),
-            )
+            side?.let {
+                take(
+                    it,
+                    Constraints(
+                        maxWidth =
+                            if (places.endIsBelow) {
+                                width - startX
+                            } else if (button) {
+                                width
+                            } else {
+                                most
+                            },
+                    ),
+                )
+            }
         val taken = if (last == null || places.endIsBelow) 0 else last.width + gap
-        val body = words.measure(if (bounded) Constraints.fixedWidth((width - startX - taken).coerceAtLeast(0)) else Constraints())
+        val body = take(words, if (bounded) Constraints.fixedWidth((width - startX - taken).coerceAtLeast(0)) else Constraints())
         val all = if (bounded) width else startX + body.width + taken
 
         val head = if (lead != null && places.beforeIsAbove) lead.height + apart else 0

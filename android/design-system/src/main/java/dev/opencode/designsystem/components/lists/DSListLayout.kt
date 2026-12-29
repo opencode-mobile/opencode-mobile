@@ -7,7 +7,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.IntrinsicMeasurable
+import androidx.compose.ui.layout.IntrinsicMeasureScope
+import androidx.compose.ui.layout.LayoutModifier
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.theme.DSComponentStyle
@@ -80,8 +86,13 @@ internal fun rowInset(
 }
 
 /** Never wider than half of what the row has left, so the other side keeps room. */
-internal fun Modifier.atMostHalfWidth(): Modifier =
-    layout { measurable, constraints ->
+internal fun Modifier.atMostHalfWidth(): Modifier = then(HalfWidth)
+
+private object HalfWidth : LayoutModifier {
+    override fun MeasureScope.measure(
+        measurable: Measurable,
+        constraints: Constraints,
+    ): MeasureResult {
         val limited =
             if (constraints.hasBoundedWidth) {
                 constraints.copy(minWidth = 0, maxWidth = constraints.maxWidth / 2)
@@ -89,5 +100,17 @@ internal fun Modifier.atMostHalfWidth(): Modifier =
                 constraints
             }
         val side = measurable.measure(limited)
-        layout(side.width, side.height) { side.place(0, 0) }
+        return layout(side.width, side.height) { side.place(0, 0) }
     }
+
+    // A row that asks how high this is has given it its own width already, not that of the row.
+    override fun IntrinsicMeasureScope.minIntrinsicHeight(
+        measurable: IntrinsicMeasurable,
+        width: Int,
+    ): Int = measurable.minIntrinsicHeight(width)
+
+    override fun IntrinsicMeasureScope.maxIntrinsicHeight(
+        measurable: IntrinsicMeasurable,
+        width: Int,
+    ): Int = measurable.maxIntrinsicHeight(width)
+}
