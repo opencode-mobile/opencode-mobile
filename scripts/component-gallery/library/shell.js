@@ -555,13 +555,16 @@
   addEventListener("resize", () => {
     const now = shapeNow(), bars = innerWidth === width && matchMedia("(pointer: coarse)").matches; // A phone's browser shows or hides its own bars while the reader scrolls.
     [width, height] = [innerWidth, innerHeight];
-    if (now !== shape) { shape = now; paint(); return; }
+    const back = () => { keep.restore(root); if (place) keep.writePage(reading(), place); };
+    // Once more when parts that measure themselves, such as numbers, have fitted the new width. What has focus waits for that.
+    const after = () => { const release = focus.wait(); requestAnimationFrame(() => requestAnimationFrame(() => { back(); release(); })); };
+    if (now !== shape) { shape = now; paint(); after(); return; }
     if (!bars) focus.settle();
     fit();
     fitStages();
     if (bars) return;
-    keep.restore(root);
-    if (place) keep.writePage(reading(), place);
+    back();
+    after();
   });
   // A press shows on the innermost thing that has a pressed look, for at least SEEN ms so a quick tap is seen. The tap itself does not wait.
   // A scroll takes it off at once. The value tells presses apart, so an earlier one does not end a later one.

@@ -155,10 +155,12 @@
     held = !adrift && clear(el);
   }
   /** What is round it changed, or is still moving. What is kept in view goes back into it, unless that was just tried and there is no room. */
-  let tried;
+  let tried, waiting = 0;
+  /** Leaves what has focus where it is until the function that this returns is called: a new width is not laid out in one go. */
+  const wait = () => { waiting++; return () => { if (!--waiting) follow(); }; };
   function follow() {
     const el = focused();
-    if (!el || quiet) return;
+    if (!el || quiet || waiting) return;
     if (adrift && !moving()) { adrift = false; held = clear(el); }
     if (held && !clear(el, true)) {
       const place = () => { const { x, y, scrolled: at } = standing(el); return [Math.round(x), Math.round(y), at, innerWidth, innerHeight].join(); };
@@ -254,5 +256,5 @@
     document.addEventListener("scroll", scrolled, { capture: true, passive: true });
     addEventListener("resize", () => { settle(); if (held) requestAnimationFrame(() => { if (held) reveal(); }); });
   }
-  window.DSLibrary.focus = { FOCUSABLE, cover, reveal, redrawing, controls, scrolls, leave, gone, settle, settled };
+  window.DSLibrary.focus = { FOCUSABLE, cover, reveal, redrawing, controls, scrolls, leave, gone, settle, settled, wait };
 })();
