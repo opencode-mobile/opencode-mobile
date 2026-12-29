@@ -97,13 +97,11 @@ private struct SplitSample: View {
 /// A labelled cell for the layouts to place.
 private struct SampleCell: View {
     let text: String
-    @Environment(\.dsTheme) private var theme
 
     var body: some View {
         DSSurface {
             DSText(text, role: .label)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-                .padding(theme.space.lg)
         }
     }
 }
