@@ -73,7 +73,7 @@ private fun document(vararg names: String): DSMarkdownDocument? {
     val context = LocalContext.current
     return remember(context, names.joinToString()) {
         val parts = names.mapNotNull { sampleDocument(it) { DSMarkdownSamples.load(context) }.getOrNull() }
-        DSMarkdownDocument(parts.flatMap { it.blocks }).takeIf { it.blocks.isNotEmpty() }
+        DSMarkdownDocument(parts.flatMap { it.blocks }, parts.firstNotNullOfOrNull { it.direction }).takeIf { it.blocks.isNotEmpty() }
     }
 }
 

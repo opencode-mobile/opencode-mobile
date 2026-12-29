@@ -1,5 +1,6 @@
 package dev.opencode.designsystem
 
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.data.BubbleCorners
 import dev.opencode.designsystem.components.data.DSChatMessageGroup
@@ -19,6 +20,7 @@ import dev.opencode.designsystem.components.data.bubbleWidth
 import dev.opencode.designsystem.components.data.chatGroups
 import dev.opencode.designsystem.components.data.heldRow
 import dev.opencode.designsystem.components.data.joins
+import dev.opencode.designsystem.components.data.wordsDirection
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -35,6 +37,15 @@ class ChatTest {
     ) = DSChatThreadItem.Message("${count++}", kind, sender, minute?.let { it * 60_000L }, group) {}
 
     private fun groups(vararg items: DSChatThreadItem) = chatGroups(items.toList())
+
+    @Test
+    fun `words read in the direction of their first letter`() {
+        assertEquals(LayoutDirection.Ltr, wordsDirection("On my way"))
+        assertEquals(LayoutDirection.Rtl, wordsDirection("«12» \u0627\u0644\u0645\u064a\u0646\u0627\u0621 ferry"))
+        for (letter in listOf("\u05d0", "\u0627", "\u0710", "\u0780", "\u07ca")) assertEquals(LayoutDirection.Rtl, wordsDirection(letter))
+        assertEquals("one for all lines", LayoutDirection.Ltr, wordsDirection("Ferry\n\u0627\u0644\u0645"))
+        for (none in listOf("", "123 456?", "\ud83d\ude42")) assertEquals(null, wordsDirection(none))
+    }
 
     @Test
     fun `the states are the catalogue's`() {

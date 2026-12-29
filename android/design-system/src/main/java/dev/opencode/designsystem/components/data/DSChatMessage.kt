@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -26,6 +27,7 @@ import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.layout.IntrinsicMeasurable
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -36,6 +38,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.actions.DSButton
@@ -98,6 +101,9 @@ class DSChatMessageAction(
  * One message of a conversation: a bubble at the end side that the person `sent`, one at the start side that somebody else wrote,
  * or a long `reply` over the whole width, without a bubble. Its words are [text], which keeps its line breaks, or a [document],
  * drawn as [markdown] says. [attachments] stand before the words and [content] after them.
+ *
+ * The words read in their own direction, that of the first letter of the [text] or of the [document], whatever the app's is. All
+ * else goes by the app's: the side of the bubble, the avatar, the [sender], the line under it and the [actions].
  *
  * A `DSChatThread` says the [group]. [sender] and [avatar], a small one, show on the first message of it and [time] and [status] on the
  * last, or where the message has failed. [status] says in words what a state means: "Sending", "Not sent", "Reading three files".
@@ -166,12 +172,21 @@ fun DSChatMessage(
         if (hasWords) {
             Bubble(kind, group, style, name) {
                 // A long word is measured here, so the part that hugs its words comes right inside.
-                Column(verticalArrangement = Arrangement.spacedBy(space.sm)) {
+                val across = if (kind == DSChatMessageKind.reply) Modifier.fillMaxWidth() else Modifier
+                Column(across, verticalArrangement = Arrangement.spacedBy(space.sm)) {
                     if (opens) {
                         sender?.let { DSLabel(it, style.text("metaText"), color = LocalDSOnBubble.current ?: DSTheme.colors.textMuted) }
                     }
                     attachments?.invoke()
-                    Words(text, document, markdown, style.text("text"), hugs = kind != DSChatMessageKind.reply)
+                    val interfaceDirection = LocalLayoutDirection.current
+                    val own = document?.let { it.direction?.layout } ?: text?.takeIf { document == null }?.let(::wordsDirection)
+                    // Where something else makes the bubble wider, the words stand at the side that they start from.
+                    val side = if (own == null || own == interfaceDirection) Alignment.Start else Alignment.End
+                    Box(Modifier.align(side)) {
+                        CompositionLocalProvider(LocalLayoutDirection provides (own ?: interfaceDirection)) {
+                            Words(text, document, markdown, style.text("text"), hugs = kind != DSChatMessageKind.reply)
+                        }
+                    }
                     content?.invoke()
                 }
             }
@@ -321,6 +336,19 @@ private fun Words(
             val lines = remember { Lines() }
             DSLabel(text, type, if (hugs) Modifier.hugsLines(lines) else Modifier, onTextLayout = { lines.layout = it })
         }
+    }
+}
+
+private val DSMarkdownDirection.layout: LayoutDirection
+    get() = if (this == DSMarkdownDirection.rtl) LayoutDirection.Rtl else LayoutDirection.Ltr
+
+/** The direction of the first letter of [text], for all of it. Null without a letter. */
+internal fun wordsDirection(text: String): LayoutDirection? {
+    val letter = text.codePoints().filter(Character::isLetter).findFirst()
+    if (!letter.isPresent) return null
+    return when (Character.getDirectionality(letter.asInt)) {
+        Character.DIRECTIONALITY_RIGHT_TO_LEFT, Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC -> LayoutDirection.Rtl
+        else -> LayoutDirection.Ltr
     }
 }
 

@@ -13,12 +13,14 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -40,6 +42,7 @@ import dev.opencode.designsystem.spec.DSLibrary
 import dev.opencode.designsystem.theme.DSTheme
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -69,7 +72,15 @@ class LargeTitleTest {
                         Box(Modifier.requiredSize(320.dp, 480.dp)) {
                             DSScreenScaffold(
                                 modifier = Modifier.testTag("page"),
-                                topBar = { DSTopBar("Kept for Winter", size = DSTopBarSize.large, scrolled = scroll.value > 0) },
+                                topBar = {
+                                    DSTopBar(
+                                        "Kept for Winter",
+                                        Modifier.testTag("bar"),
+                                        size = DSTopBarSize.large,
+                                        scrolled =
+                                            scroll.value > 0,
+                                    )
+                                },
                                 scroll = scroll,
                             ) {
                                 Column(Modifier.requiredHeight(page.content), Arrangement.SpaceBetween) {
@@ -171,6 +182,43 @@ class LargeTitleTest {
             rule.onNodeWithTag("page").performTouchInput { swipeUp() }
             rule.waitForIdle()
             assertTrue("${scroll.maxValue} at text $text", scroll.maxValue in 100..560)
+        }
+    }
+
+    private fun to(place: Int) {
+        rule.runOnIdle { runBlocking { scroll.scrollTo(place) } }
+        rule.waitForIdle()
+    }
+
+    /** The lowest row of the bar in the middle. */
+    private fun line() =
+        rule
+            .onNodeWithTag("bar")
+            .captureToImage()
+            .toPixelMap()
+            .let { it[it.width / 2, it.height - 1] }
+
+    @Test
+    fun theTitleFoldsWhereThePageStaysMoreThanTheLeastTooLong() {
+        show()
+        for (text in listOf(1f, 2f)) {
+            open(600, text)
+            to(100)
+            val title = 600 - scroll.maxValue
+            open(title + 8, text)
+            val still = line()
+            to(20)
+            assertEquals("8 more at text $text", title + 8, scroll.maxValue)
+            assertNotEquals("the line under the bar at text $text", still, line())
+            to(title + 8)
+            assertEquals(title + 8, scroll.value)
+            open(title + 9, text)
+            to(5)
+            assertEquals("9 more at text $text", 9, scroll.maxValue)
+            to(1)
+            assertEquals("folded until the start at text $text", 9, scroll.maxValue)
+            to(0)
+            assertEquals("back at the start at text $text", title + 9, scroll.maxValue)
         }
     }
 
