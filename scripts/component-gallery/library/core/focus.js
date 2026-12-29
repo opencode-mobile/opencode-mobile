@@ -60,6 +60,8 @@
   function show(el, keep) { for (const all of [false, true]) pass(el, keep, all); }
   /** Whether `el` is where `show` would put it. With `ring`, its ring too. */
   const clear = (el, ring = false) => !pass(el, true, true, ring ? "look" : "bare");
+  /** Whether `box` is under a large title that has folded, which its start would unfold. */
+  const folded = (box) => !!box.closest(".ds-screenScaffold")?.querySelector(':scope > .ds-screenScaffold-topBar > .ds-topBar[data-size="large"][data-state="scrolled"]:not([data-stays])');
   /** With `look` nothing scrolls. It says whether anything would. */
   function pass(el, keep, all, look) {
     const [, whole] = SHAPES.find(([part]) => el.matches(part)) ?? [], shape = (whole && el.closest(whole)) ?? el;
@@ -86,7 +88,9 @@
       if (heart) ({ top, bottom } = heart.getBoundingClientRect());
       // Room for the ring as well, where there is any.
       const by = (low, high, from, to) => { const room = Math.max(0, Math.min(ring * k, (free[high] - free[low] - (to - from)) / 2)); return missing(from - room, to + room, free[low], free[high], keep) / k; };
-      const dx = x ? by("left", "right", left, right) : 0, dy = y ? by("top", "bottom", top, bottom) : 0;
+      const dx = x ? by("left", "right", left, right) : 0, back = y ? by("top", "bottom", top, bottom) : 0;
+      // For the room of the ring alone a page does not go back to its start: that would unfold the title, which takes far more room.
+      const dy = back < 0 && !page && top >= free.top - 0.5 && box.scrollTop + back < 1 && folded(box) ? 0 : back;
       if (Math.abs(dx) <= 0.5 && Math.abs(dy) <= 0.5) continue;
       if (look) return true;
       box.scrollBy({ left: dx, top: dy, behavior: "instant" });
@@ -171,11 +175,8 @@
     if (!el || quiet || waiting) return;
     land();
     if (held && !clear(el, true)) {
-      const place = () => { const { x, y, scrolled: at } = standing(el); return [Math.round(x), Math.round(y), at].join(); }, size = [innerWidth, innerHeight].join();
-      // A scroll can change what is round it: a large title folds, and there is more room or less. All of it in view is enough then, or
-      // the room for the ring would undo that scroll, unfold the title and begin again.
-      const again = tried?.el === el && tried.size === size;
-      if (!again || (tried.place !== place() && !clear(el))) { show(el, true); tried = { el, size, place: place() }; }
+      const place = () => { const { x, y, scrolled: at } = standing(el); return [Math.round(x), Math.round(y), at, innerWidth, innerHeight].join(); };
+      if (tried?.el !== el || tried.place !== place()) { show(el, true); tried = { el, place: place() }; }
     }
     if (settled()) stand();
   }
