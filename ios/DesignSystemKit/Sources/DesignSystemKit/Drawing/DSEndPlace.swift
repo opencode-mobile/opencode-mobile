@@ -16,6 +16,15 @@ struct DSEndPlace {
     /// A button is never taller.
     var cap: CGFloat { height - step * 2 }
 
+    /// A button's fill here. On an inverse field `primary` can be the colour of the field itself, so the button takes that of its words.
+    /// What has no fill has only the colour of the words.
+    func worn(_ fill: DSFillStyle, isPrimary: Bool, in theme: DSTheme) -> DSFillStyle {
+        guard let ink else { return fill }
+        guard fill.background != nil else { return fill.withContent(ink) }
+        guard isPrimary else { return fill }
+        return DSFillStyle(background: ink, content: theme.colors.surfaceInverse, border: fill.border == nil ? nil : ink, borderWidth: fill.borderWidth)
+    }
+
     /// The padding after a button: one with a shape at rest stands a small step from the end, and the content of a bare one, `inset` inside
     /// it, on the padding.
     func offset(isBare: Bool, inset: CGFloat) -> CGFloat { isBare ? -inset : step - edge }

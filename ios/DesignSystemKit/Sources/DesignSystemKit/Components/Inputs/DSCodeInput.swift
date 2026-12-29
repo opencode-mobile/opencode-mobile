@@ -11,6 +11,7 @@ public struct DSCodeInput: View {
 
     public enum Kind: String, CaseIterable, Sendable { case digits, secure }
     private enum Split: String, CaseIterable { case none, middle }
+    private enum DotColor: String, CaseIterable { case text, success }
 
     @Binding private var value: String
     private let length: Length
@@ -50,10 +51,11 @@ public struct DSCodeInput: View {
 
     public var body: some View {
         let style = theme.component("codeInput")
-        let look = DSFieldLook(cell: style)
-        cells(style, look)
+        Group {
+            if style.option("field") == "dots" { dots(style) } else { cells(style, DSFieldLook(cell: style)) }
+        }
             .accessibilityHidden(true)
-            .overlay { field(look) }
+            .overlay { field(style.text("text")) }
             .dsDimsWhenDisabled()
             .onChange(of: isWrong, initial: true) { wrongValue = isWrong ? digits : nil }
     }
@@ -91,10 +93,34 @@ public struct DSCodeInput: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    @ViewBuilder private func field(_ look: DSFieldLook) -> some View {
+    /// No cells and no digits: how many there are, and never which. The next one has the focus line.
+    private func dots(_ style: DSComponentStyle) -> some View {
+        let typed = digits.count, count = length.count, current = isActive ? min(typed, count - 1) : nil
+        let isSplit = style.option("split", as: Split.self) == .middle
+        let ink = showsError ? theme.colors.danger : style.option("dotColor", as: DotColor.self) == .success ? theme.colors.success : theme.colors.text
+        let line = max(style.stroke("stroke"), theme.stroke.thin), focus = style.stroke("focusStroke")
+        return HStack(spacing: style.space("gap")) {
+            ForEach(0 ..< count, id: \.self) { index in
+                Group {
+                    if index < typed {
+                        Circle().fill(ink)
+                    } else {
+                        let color = showsError ? theme.colors.danger : index == current ? theme.colors.focus : theme.colors.borderControl
+                        Circle().strokeBorder(color, lineWidth: index == current ? max(line, focus) : line)
+                    }
+                }
+                .dsIconFrame(theme.size.iconSm)
+                .padding(.leading, isSplit && index == count / 2 ? theme.space.md : 0)
+            }
+        }
+        .environment(\.layoutDirection, .leftToRight)
+        .frame(maxWidth: .infinity, minHeight: theme.size.touch)
+    }
+
+    @ViewBuilder private func field(_ text: DSTextStyle) -> some View {
         #if os(iOS)
             DSNativeField(
-                text: Binding { digits } set: { edit($0) }, isFocused: outerFocus ?? $ownFocus, kind: .code(isSecure: kind == .secure), style: look.text,
+                text: Binding { digits } set: { edit($0) }, isFocused: outerFocus ?? $ownFocus, kind: .code(isSecure: kind == .secure), style: text,
                 color: .clear, label: label ?? form?.label ?? "", hint: [form?.requirement, form?.note].compactMap(\.self).joined(separator: ". ")
             )
         #endif

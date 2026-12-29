@@ -2,25 +2,14 @@
 /// that is there after all, so the lists can only get shorter. A round that adds to the catalogue first names here what iOS
 /// still owes. The web and Android have lists of their own.
 enum CatalogPending {
-    static let components: Set<String> = [
-        "fieldGroup",
-    ]
+    static let components: Set<String> = []
     static let options: Set<String> = []
     static let content: Set<String> = []
-    static let settings: Set<String> = [
-        "textInput.fieldFill",
-        "searchField.align",
-        "codeInput.dotColor",
-        "textInput.focusColor",
-    ]
+    static let settings: Set<String> = []
     /// New words of a setting that is read already.
-    static let settingValues: Set<String> = [
-        "codeInput.field: dots",
-    ]
+    static let settingValues: Set<String> = []
     /// What has looks and does not take one yet. No test sees it: whoever draws one takes it off by hand.
-    static let looks: Set<String> = [
-        "textInput",
-    ]
+    static let looks: Set<String> = []
     /// Owed too, but no test can see it. Whoever draws it takes it off by hand.
     static let byHand: Set<String> = []
 

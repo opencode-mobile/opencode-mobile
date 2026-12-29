@@ -204,7 +204,7 @@ public struct DSIconButton: View {
             return DSBox(circle, radius: theme.shape.full).glass(barLook.isGlass && !barLook.isInCapsule && emphasis != .primary, holds: .glyphs)
         }
         if let cell { return DSBox(.plain(cell.color), radius: style.radius("radius")) }
-        let inked = endPlace?.ink.map { fill.background == nil ? fill.withContent($0) : fill } ?? fill
+        let inked = endPlace?.worn(fill, isPrimary: emphasis == .primary && style.option("primaryColor") == "primary", in: theme) ?? fill
         var box = DSBox(inked, radius: style.radius("radius"), elevation: style.elevation("elevation"))
         // What floats over a page that scrolls stays whole, and so does what is only a wash.
         if emphasis == .secondary, style.option("secondaryStrength", as: Strength.self) == .half, over != .page, !theme.isOnGlass { box = box.halved }

@@ -3,6 +3,8 @@ import SwiftUI
 /// The settings every field shares: Text Input, Text Area, Search Field and Select.
 struct DSFieldLook {
     enum Field: String, CaseIterable { case outlined, filled, underlined, inverse }
+    enum Ground: String, CaseIterable { case auto, surface, bg, deep }
+    enum FocusColor: String, CaseIterable { case focus, accent }
 
     let field: Field
     private(set) var radius: CGFloat
@@ -13,17 +15,47 @@ struct DSFieldLook {
     let text: DSTextStyle
     /// Whether other components stand in it, such as chips.
     var isGround = false
+    /// What lies under the text, in place of the ground of `field`.
+    private(set) var ground = Ground.auto
+    /// The colour of the line while the field is in use.
+    private(set) var focusColor = FocusColor.focus
 
     /// For one cell of a Code Input, which has no padding of its own.
     init(cell style: DSComponentStyle) {
-        // `dots` is not drawn here yet, and is `filled` until it is.
-        let field = style.option("field") == "dots" ? .filled : style.option("field", as: Field.self)
-        self.init(style, field: field, focusStroke: style.stroke("focusStroke"), padX: 0, text: style.text("text"))
+        self.init(style, field: style.option("field", as: Field.self), focusStroke: style.stroke("focusStroke"), padX: 0, text: style.text("text"))
     }
 
     /// For `textInput` and the components that extend it.
     init(input style: DSComponentStyle) {
         self.init(style, field: style.option("field", as: Field.self), focusStroke: style.stroke("focusStroke"), padX: style.space("padX"), text: style.text("text"))
+        focusColor = style.option("focusColor", as: FocusColor.self)
+        // The others that extend Text Input keep the ground of their field.
+        if ["textInput", "fieldGroup"].contains(style.id) { ground = style.option("fieldFill", as: Ground.self) }
+    }
+
+    /// For the box of a Field Group and the rows in it. It is as round as one row can be, and without a ground its text starts at its edge.
+    init(group style: DSComponentStyle) {
+        self.init(input: style)
+        radius = min(radius, height / 2)
+        if field == .underlined { padX = 0 }
+    }
+
+    func fill(_ theme: DSTheme) -> DSFillStyle {
+        let theme = isGround ? theme.grounds : theme
+        var fill: DSFillStyle
+        switch field {
+        case .outlined: fill = theme.fill(.surface)
+        case .filled: fill = theme.fill(.sunken)
+        case .underlined: return theme.fill(.ghost)
+        case .inverse: return theme.fill(.inverse)
+        }
+        switch ground {
+        case .auto: break
+        case .surface: fill.background = theme.colors.surface
+        case .bg: fill.background = theme.colors.bg
+        case .deep: fill.background = theme.colors.bgDeep
+        }
+        return fill
     }
 
     /// Search Field has no settings for focus stroke, padding and text; the spec names them.
@@ -105,23 +137,29 @@ private struct DSFieldFrame: ViewModifier {
     @Environment(\.dsTheme) private var outside
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.dsSkipsDimming) private var skipsDimming
+    @Environment(\.dsFieldRow) private var row
 
     private var strength: Double { status.fadesApart && !isEnabled && !skipsDimming ? theme.state.disabledOpacity : 1 }
 
     func body(content: Content) -> some View {
-        let width = lineWidth
+        if let row { inGroup(content, row) } else { alone(content) }
+    }
+
+    /// The box of the group has the ground, the corners and the line. A press stays inside its corners.
+    private func inGroup(_ content: Content, _ row: DSGroupRow) -> some View {
         content
             .padding(.horizontal, look.padX)
             .frame(maxWidth: .infinity, minHeight: look.height)
-            .overlay {
-                if width > 0 {
-                    DSFieldLine(radius: look.radius, isUnderline: look.field == .underlined, width: width)
-                        .stroke(lineColor, style: StrokeStyle(lineWidth: width, dash: status.isReadOnly ? [width * 3, width * 3] : []))
-                        .opacity(strength)
-                        .allowsHitTesting(false)
-                        .accessibilityHidden(true)
-                }
-            }
+            .modifier(DSBoxModifier(box: row.box(theme.fill(.ghost), radius: look.radius), isPressed: status.isPressed))
+            .environment(\.dsTheme, theme)
+            .preference(key: DSFieldRowStatus.self, value: DSFieldRowStatus.Value(isActive: status.isActive, isError: status.isError, isActiveError: status.isActive && status.isError))
+    }
+
+    private func alone(_ content: Content) -> some View {
+        content
+            .padding(.horizontal, look.padX)
+            .frame(maxWidth: .infinity, minHeight: look.height)
+            .overlay { DSFieldEdge(look: look, status: status).opacity(strength) }
             .modifier(DSBoxModifier(box: DSBox(fill, radius: look.radius).solid(in: outside), isPressed: status.isPressed))
             .environment(\.dsTheme, theme)
             .overlay {
@@ -140,18 +178,29 @@ private struct DSFieldFrame: ViewModifier {
     }
 
     private var wholeFill: DSFillStyle {
-        guard !status.isReadOnly else { return theme.fill(.ghost) }
-        return switch look.field {
-        case .outlined: (look.isGround ? theme.grounds : theme).fill(.surface)
-        case .filled: (look.isGround ? theme.grounds : theme).fill(.sunken)
-        case .underlined: theme.fill(.ghost)
-        case .inverse: theme.fill(.inverse)
+        status.isReadOnly ? theme.fill(.ghost) : look.fill(theme)
+    }
+}
+
+/// The line of a field, at rest and in every state.
+struct DSFieldEdge: View {
+    let look: DSFieldLook
+    let status: DSFieldStatus
+    @DSFieldTheme private var theme
+
+    var body: some View {
+        let width = lineWidth
+        if width > 0 {
+            DSFieldLine(radius: look.radius, isUnderline: look.field == .underlined, width: width)
+                .stroke(lineColor, style: StrokeStyle(lineWidth: width, dash: status.isReadOnly ? [width * 3, width * 3] : []))
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
         }
     }
 
     private var lineColor: Color {
         if status.isError { return theme.colors.danger }
-        if status.isActive { return theme.colors.focus }
+        if status.isActive { return look.focusColor == .accent ? theme.colors.accent : theme.colors.focus }
         if status.isReadOnly { return theme.colors.textSubtle }
         return look.field == .filled ? theme.colors.border : theme.colors.borderControl
     }

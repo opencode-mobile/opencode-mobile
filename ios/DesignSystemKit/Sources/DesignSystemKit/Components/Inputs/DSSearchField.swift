@@ -8,6 +8,7 @@ public struct DSSearchField: View {
     public enum Icon: String, CaseIterable, Sendable { case search, none }
 
     private enum Clear: String, CaseIterable { case plain, filled }
+    private enum Align: String, CaseIterable { case start, center }
 
     @Binding private var text: String
     private let placeholder: String
@@ -55,6 +56,7 @@ public struct DSSearchField: View {
         } words: {
             TextField(text: $text, prompt: theme.placeholder(placeholder, color: inverse?.opacity(Self.inverseMuted))) { EmptyView() }
                 .textFieldStyle(.plain)
+                .multilineTextAlignment(Self.alignment(text, in: theme))
                 .dsTextStyle(look.text)
                 .tint(inverse ?? theme.colors.accentText)
                 .focused($isFocused)
@@ -75,6 +77,11 @@ public struct DSSearchField: View {
         .dsFieldTap { isFocused = true }
         // Not a group for VoiceOver: Full Keyboard Access passes over a text field in one.
         .dsDimsWhenDisabled(trailing == nil)
+    }
+
+    /// Only the placeholder stands in the middle.
+    static func alignment(_ text: String, in theme: DSTheme) -> TextAlignment {
+        text.isEmpty && theme.component("searchField").option("align", as: Align.self) == .center ? .center : .leading
     }
 
     /// From the end of the field's content to the edge of the disc, which is `sm` from the end of the field, or stands before `trailing`.

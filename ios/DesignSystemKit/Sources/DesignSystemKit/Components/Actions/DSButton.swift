@@ -171,7 +171,8 @@ public struct DSButton: View {
         case .tertiary: inked(theme.fill(style.fill("tertiaryFill")), style, "tertiaryColor")
         case .danger: theme.fill(style.fill("dangerFill"), tone: .danger, stroke: stroke)
         }
-        var box = DSBox(endPlace?.ink.map { fill.background == nil ? fill.withContent($0) : fill } ?? fill, radius: style.radius("radius"), elevation: style.elevation("elevation"))
+        let isPrimary = emphasis == .primary && style.fill("primaryFill") == .solid && style.option("primaryColor") == "primary"
+        var box = DSBox(endPlace?.worn(fill, isPrimary: isPrimary, in: theme) ?? fill, radius: style.radius("radius"), elevation: style.elevation("elevation"))
         box.squareEdges = squareEdges
         box.isBare = emphasis == .tertiary
         return box

@@ -33,6 +33,18 @@ struct ButtonLineTests {
         }
     }
 
+    /// The line between its two parts goes with it.
+    @Test func aSplitButtonsLinesHaveTheColourToo() throws {
+        for (word, role) in [("strong", DSColorRole.borderStrong), ("faint", .border), ("control", .borderControl), ("label", .accentText)] {
+            let theme = try made(["button": ["secondaryFill": "outline", "outlineColor": word, "secondaryColor": "accent", "stroke": "thin"], "splitButton": ["separator": "thick"]], [role])
+            let image = try picture(DSSplitButton("", emphasis: .secondary, menuAccessibilityLabel: "", isMenuOpen: .constant(false)) {}, theme: theme)
+            #expect(try red(image).width == CGFloat(image.width), "\(word)")
+            // Between the outer lines and before the glyph.
+            let inner = try red(#require(image.cropping(to: CGRect(x: 4, y: 6, width: image.width - Int(theme.size.touch) + 2, height: 4))))
+            #expect(!inner.isNull && inner.width <= 3, "\(word): \(inner)")
+        }
+    }
+
     // MARK: Button
 
     @Test func aButtonMayBeFilledWithTheSelectionColour() throws {

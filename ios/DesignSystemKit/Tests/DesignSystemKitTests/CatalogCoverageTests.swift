@@ -60,6 +60,7 @@ struct CatalogCoverageTests {
         "radioGroup.axis": values(DSRadioGroupAxis.self),
         "segmentedControl.width": values(DSSegmentedControlWidth.self), "segmentedControl.content": values(DSSegmentedControlContent.self),
         "slider.kind": values(DSSlider.Kind.self),
+        "fieldGroup.rail": values(DSFieldGroupRail.self),
         "codeInput.length": values(DSCodeInput.Length.self), "codeInput.kind": values(DSCodeInput.Kind.self),
         "picker.kind": values(DSPickerKind.self),
         "select.shape": values(DSSelectShape.self), "dateTimePicker.kind": values(DSDateAndTimePicker.Kind.self),
@@ -149,7 +150,7 @@ struct CatalogCoverageTests {
 
     /// Files that read the settings of a component handed to them.
     private static let sharedReaders = [
-        "textInput": ["FieldFrame"], "codeInput": ["FieldFrame"], "meter": ["DSComponentStyle"], "progressBar": ["DSComponentStyle"], "progressRing": ["DSComponentStyle"],
+        "textInput": ["FieldFrame"], "fieldGroup": ["FieldFrame", "DSTextInput"], "codeInput": ["FieldFrame"], "meter": ["DSComponentStyle"], "progressBar": ["DSComponentStyle"], "progressRing": ["DSComponentStyle"],
     ]
 }
 

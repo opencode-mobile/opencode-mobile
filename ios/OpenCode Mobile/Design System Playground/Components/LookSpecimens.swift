@@ -90,6 +90,7 @@ enum LookSamples {
                 DSChips(["Quiet", "Garden", "Late"].map { DSInputOption($0) }, selection: $0, look: name.map(DSChipsLook.own), accessibilityLabel: "Filters")
             }
         },
+        "textInput": LookSample(isWide: true) { name, _ in InputsPages.named("Autumn walks", look: name.map(DSTextInputLook.own)) },
         "listItem": LookSample(isWide: true) { name, _ in
             DSListItem(
                 "Harbour walk", subtitle: "Two hours, mostly flat", lines: .two, leading: .icon, trailing: .chevron, look: name.map(DSListItemLook.own),

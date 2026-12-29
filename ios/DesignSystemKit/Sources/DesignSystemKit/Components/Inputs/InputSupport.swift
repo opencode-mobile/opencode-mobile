@@ -22,9 +22,9 @@ public extension DSInputOption where Value == String {
     init(_ label: String, icon: DSGlyph? = nil, dot: Color? = nil) { self.init(label, label: label, icon: icon, dot: dot) }
 }
 
-/// What a Form Field tells the control inside it.
+/// What a Form Field tells the control inside it, or a Field Group a field in it, which has a label of its own.
 struct DSFormContext {
-    let label: String
+    let label: String?
     let note: String?
     let isError: Bool
     /// The word for "required" or "optional".

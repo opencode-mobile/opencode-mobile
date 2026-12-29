@@ -10,6 +10,7 @@ enum InputsPages {
         "textArea": textArea,
         "searchField": searchField,
         "formField": formField,
+        "fieldGroup": fieldGroup,
         "select": SpecimenPage(isWide: { $0["shape"] == "field" }, extra: [
             ExtraBlock(
                 "leading",
@@ -51,7 +52,26 @@ enum InputsPages {
         ExtraBlock("textInput", setting: "trailingRule", ["none", "hairline", "thick"], isWide: true) {
             InputDemo("") { DSTextInput(text: $0, placeholder: "Name this list", accessibilityLabel: "Name") { DSButton("Suggest", emphasis: .tertiary, size: .compact) {} } }
         },
+        ExtraBlock("textInput", setting: "fieldFill", ["auto", "surface", "bg", "deep"], isWide: true) { named("Autumn walks") },
+        ExtraBlock("textInput", setting: "focusColor", ["focus", "accent"], isWide: true) { named("Autumn walks").dsPreviewState(.focused) },
     ]) { TextInputSample(props: $0) }
+
+    static func named(_ value: String, look: DSTextInputLook? = nil) -> some View {
+        InputDemo(value) { DSTextInput(text: $0, placeholder: "Name this list", accessibilityLabel: "Name", look: look) }
+    }
+
+    private static let fieldGroup = SpecimenPage.wide(extra: [
+        ExtraBlock("in use", ExtraItem("the second row, with a part at its end", isWide: true) { TripFields(rail: .marks, to: "", isInUse: true) }),
+        ExtraBlock("other pairs", ExtraItem("sign in", isWide: true) { SignInFields() }, ExtraItem("two Selects", isWide: true) { DayFields() }),
+        ExtraBlock("three stops", ExtraItem(isWide: true) { TripFields(rail: .marks, to: "Upper lock", stop: "Harbour bandstand") }),
+        ExtraBlock("in a Form Field, with an error of the whole", ExtraItem(isWide: true) {
+            DSFormField("Trip", error: "The road between these is closed today.") { TripFields(to: "Upper lock") }
+        }),
+    ], settings: [
+        ExtraBlock("fieldGroup", setting: "divider", ["inset", "full", "none"], isWide: true) { TripFields(rail: .marks) },
+        ExtraBlock("fieldGroup", setting: "startMark", ["text", "accent"], isWide: true) { TripFields(rail: .marks) },
+        ExtraBlock("fieldGroup", setting: "outset", ["none", "sm"], isWide: true) { TripFields() },
+    ]) { TripFields(rail: $0.variant("rail"), error: $0.state == "error" ? "Choose where the trip ends." : nil) }
 
     private static let searchField = SpecimenPage.wide(extra: EndParts.blocks(button: "Near me", icon: .pin) { text, isOff, part in
         InputDemo(text ? "harbour" : "") { DSSearchField(text: $0, placeholder: "Search places", clearLabel: "Clear", trailing: { part }).disabled(isOff) }
@@ -75,6 +95,7 @@ enum InputsPages {
             InputDemo("harbour") { DSSearchField(text: $0, placeholder: "Search places", clearLabel: "Clear", trailing: { EndParts.camera(.tertiary) }) }
                 .specimenSettings("searchField", ["field": "inverse"])
         }),
+        ExtraBlock("searchField", setting: "align", ["start", "center"], isWide: true) { search("") },
         ExtraBlock("searchField", setting: "quietHeight", ["controlSm", "controlMd", "controlLg"], isWide: true) { search(tone: .quiet) },
     ]) { search($0.state == "empty" ? "" : "harbour", tone: $0.variant("tone"), icon: $0.variant("icon")) }
 
@@ -119,6 +140,53 @@ enum InputsPages {
                 error: isError ? "Enter a full address, like name@example.com." : nil
             ) { DSTextInput(text: text, placeholder: "Email address", kind: .email) }
         }
+    }
+}
+
+private struct TripFields: View {
+    var rail = DSFieldGroupRail.none
+    @State var to = ""
+    @State var stop: String?
+    var error: String?
+    var isInUse = false
+    @State private var from = "Mill Lane 4"
+
+    var body: some View {
+        let first = DSGroupField { DSTextInput(text: $from, placeholder: "Where from?", accessibilityLabel: "From") }
+        let last = DSGroupField(error: error) {
+            if isInUse {
+                DSTextInput(text: $to, placeholder: "Where to?", accessibilityLabel: "To") { DSIconButton(.map, accessibilityLabel: "Choose it on the map", size: .compact) {} }
+                    .dsPreviewState(.focused)
+            } else {
+                DSTextInput(text: $to, placeholder: "Where to?", accessibilityLabel: "To")
+            }
+        }
+        let middle = stop.map { stop in DSGroupField { DSTextInput(text: Binding { stop } set: { self.stop = $0 }, accessibilityLabel: "Stop") } }
+        DSFieldGroup(fields: [first, middle, last].compactMap(\.self), rail: rail, accessibilityLabel: "Trip")
+    }
+}
+
+private struct SignInFields: View {
+    @State private var name = "hello@example.com"
+    @State private var password = "paper-lantern"
+
+    var body: some View {
+        DSFieldGroup(fields: [
+            DSGroupField { DSTextInput(text: $name, placeholder: "Email address", kind: .email, accessibilityLabel: "Email address") },
+            DSGroupField { DSTextInput(text: $password, placeholder: "Password", kind: .secure, accessibilityLabel: "Password") },
+        ], accessibilityLabel: "Sign in")
+    }
+}
+
+private struct DayFields: View {
+    @State private var first: String? = "Friday 3 May"
+    @State private var last: String?
+
+    var body: some View {
+        DSFieldGroup(fields: [
+            DSGroupField { DSSelect(["Friday 3 May", "Saturday 4 May"].map { DSInputOption($0) }, selection: $first, placeholder: "First day", accessibilityLabel: "First day") },
+            DSGroupField { DSSelect(["Sunday 5 May", "Monday 6 May"].map { DSInputOption($0) }, selection: $last, placeholder: "Last day", accessibilityLabel: "Last day") },
+        ], accessibilityLabel: "Dates")
     }
 }
 

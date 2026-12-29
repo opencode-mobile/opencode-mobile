@@ -76,9 +76,12 @@ public struct DSSplitButton: View {
         let fill = switch emphasis {
         case .primary: theme.fill(style.fill("primaryFill"), tone: style.tone("primaryColor"), stroke: stroke)
         case .secondary:
-            style.fill("secondaryFill") == .soft || style.option("secondaryColor") == "text" || theme.isOnGlass
-                ? theme.fill(style.fill("secondaryFill"), stroke: stroke)
-                : theme.fill(style.fill("secondaryFill"), stroke: stroke).withContent(style.color("secondaryColor"))
+            style.lined(
+                style.fill("secondaryFill") == .soft || style.option("secondaryColor") == "text" || theme.isOnGlass
+                    ? theme.fill(style.fill("secondaryFill"), stroke: stroke)
+                    : theme.fill(style.fill("secondaryFill"), stroke: stroke).withContent(style.color("secondaryColor")),
+                as: style.fill("secondaryFill"), "outlineColor"
+            )
         }
         return DSBox(fill, radius: style.radius("radius"), elevation: style.elevation("elevation"))
     }

@@ -21,7 +21,8 @@ extension InputsPages {
         "codeInput": .wide(usualState: "filled", extra: [
             ExtraBlock("partly filled", ExtraItem("focused, three of six", isWide: true) { code("246").dsPreviewState(.focused) }),
         ], settings: [
-            ExtraBlock("codeInput", setting: "field", ["outlined", "filled", "underlined"], isWide: true) { code("246") },
+            ExtraBlock("codeInput", setting: "field", ["outlined", "filled", "underlined", "dots"], isWide: true) { code("246", kind: .secure) },
+            ExtraBlock("codeInput", setting: "dotColor", ["text", "success"], isWide: true) { code("246", kind: .secure).specimenSettings("codeInput", ["field": "dots"]) },
             ExtraBlock("codeInput", setting: "split", ["none", "middle"], isWide: true) { code() },
             ExtraBlock("codeInput", setting: "gap", ["xs", "sm", "md"], isWide: true) { code() },
         ]) { props in

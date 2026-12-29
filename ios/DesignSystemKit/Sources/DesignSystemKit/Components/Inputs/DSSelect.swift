@@ -108,6 +108,7 @@ private struct DSSelectTrigger: View {
     let phase: DSControlPhase
     let leading: DSSelectLeading?
     @Environment(\.dsTheme) private var theme
+    @Environment(\.dsFieldRow) private var row
 
     /// A picture is as wide as a large glyph.
     @ViewBuilder private var mark: some View {
@@ -130,7 +131,7 @@ private struct DSSelectTrigger: View {
 
     private var field: some View {
         let theme = theme.offGlass
-        let look = DSFieldLook(input: theme.component("select"))
+        let look = row == nil ? DSFieldLook(input: theme.component("select")) : DSFieldLook(group: theme.component("fieldGroup"))
         return HStack(spacing: theme.space.sm) {
             mark
             Text(text)
@@ -138,10 +139,12 @@ private struct DSSelectTrigger: View {
                 .foregroundStyle(isFilled ? theme.colors.text : theme.colors.textFaint)
                 .lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .dsRowRoom(row)
             DSSelectIndicator().foregroundStyle(theme.component("select").option("indicatorColor") == "accent" ? theme.colors.accentText : theme.colors.textMuted)
         }
         .dsFieldFrame(look, DSFieldStatus(isActive: isOpen, isError: isError, isPressed: phase.isPressed))
-        .dsFocusRing(radius: look.radius, isFocused: phase.isFocused)
+        .dsFocusRing(radius: row == nil ? look.radius : theme.shape.xs, isFocused: phase.isFocused)
+        .transformEnvironment(\.dsRingIsInside) { if row != nil { $0 = true } }
     }
 
     private var chip: some View {

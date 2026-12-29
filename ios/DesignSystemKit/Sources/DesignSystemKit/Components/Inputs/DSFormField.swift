@@ -63,18 +63,25 @@ public struct DSFormField<Input: View>: View {
     @ViewBuilder private func note(_ text: DSTextStyle) -> some View {
         if let message = error ?? helper {
             HStack(alignment: .top, spacing: theme.space.xs) {
-                if error != nil {
-                    // Centred on the first line.
-                    Text(verbatim: " ").dsTextStyle(text).hidden()
-                        .frame(width: theme.size.iconSm)
-                        .overlay { DSIcon(.error, size: .small, tone: .danger) }
-                        .accessibilityHidden(true)
-                }
+                if error != nil { DSErrorMark(text: text) }
                 Text(message).dsTextStyle(text)
             }
             .foregroundStyle(error == nil ? theme.colors.textMuted : theme.content(.dangerText, .word))
             .accessibilityElement(children: .combine)
         }
+    }
+}
+
+/// The glyph before an error, centred on its first line.
+struct DSErrorMark: View {
+    let text: DSTextStyle
+    @Environment(\.dsTheme) private var theme
+
+    var body: some View {
+        Text(verbatim: " ").dsTextStyle(text).hidden()
+            .frame(width: theme.size.iconSm)
+            .overlay { DSIcon(.error, size: .small, tone: .danger) }
+            .accessibilityHidden(true)
     }
 }
 
