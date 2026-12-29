@@ -203,50 +203,33 @@ private struct GroupPage: View {
     }
 }
 
-/// A sample screen under the playground's controls, which captures leave out.
+/// A sample screen in the whole window, with the playground's controls in a bubble over it, which captures leave out.
 struct ScreenPage: View {
     let id: String
     @Environment(PlaygroundModel.self) private var model
     @Environment(\.dsTheme) private var theme
-    @Environment(\.verticalSizeClass) private var height
 
     /// The notices of what is open on the overlays screen.
     @State private var front = ScreenNotices()
     @State private var width: CGFloat?
+    @State private var isBubbleOpen = false
 
     var body: some View {
         let screen = DrawnScreen.named(id)
         ZStack {
-            if width == nil {
-                Color.clear
-            } else if let screen {
-                let view = screen.view(model.isCapturing ? SampleOverlay.picked(in: model) : nil, front)
-                    // At its end with `@1`.
-                    .defaultScrollAnchor(model.startScreenful == 0 ? .topLeading : .bottomLeading)
-                    // What a person does on the screen lasts as long as this. A change of style does not touch it.
-                    .id(model.screenIdentity)
-                // The controls above stay in use while the screen has something open.
-                if model.isCapturing, !isInColumn(screen) {
-                    view
+            let isOverWindow = !(screen.map(hasBubbleInFront) ?? false)
+            // First for a screen reader.
+            if !model.isCapturing, width != nil, isOverWindow { bubble(isInPage: false).accessibilitySortPriority(1).zIndex(1) }
+            Group {
+                if width == nil {
+                    Color.clear
+                } else if let screen {
+                    shown(screen)
                 } else {
-                    view.environment(model)
-                        .inStyle()
-                        .dsOverlayHost(maxSize: isInColumn(screen) ? WindowRoom.phone : nil) {
-                            if !model.isCapturing { bar(screen).environment(model) }
-                        } front: {
-                            ZStack {
-                                frontNotices
-                                if isInColumn(screen) { edge }
-                            }
-                        }
-                        .onChange(of: model.screenIdentity) { front = ScreenNotices() }
-                }
-            } else {
-                VStack(spacing: 0) {
-                    bar(nil)
                     Text("There is no screen \"\(id)\".").tool(.body, .danger).frame(maxHeight: .infinity)
                 }
             }
+            .modifier(OutOfReach(isOn: isBubbleOpen && isOverWindow))
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
@@ -256,7 +239,38 @@ struct ScreenPage: View {
         }
     }
 
+    @ViewBuilder private func shown(_ screen: DrawnScreen) -> some View {
+        let view = screen.view(model.isCapturing ? SampleOverlay.picked(in: model) : nil, front)
+            // At its end with `@1`.
+            .defaultScrollAnchor(model.startScreenful == 0 ? .topLeading : .bottomLeading)
+            // What a person does on the screen lasts as long as this. A change of style does not touch it.
+            .id(model.screenIdentity)
+        if model.isCapturing, !isInColumn(screen) {
+            view
+        } else {
+            // The bubble stays in use while the screen has something open, which a cover of the window would lie over.
+            view.environment(model)
+                .inStyle()
+                .dsOverlayHost(maxSize: isInColumn(screen) ? WindowRoom.phone : nil) {} front: {
+                    ZStack {
+                        frontNotices
+                        if isInColumn(screen) { edge }
+                        if hasBubbleInFront(screen), !model.isCapturing { bubble(isInPage: true).environment(model).accessibilitySortPriority(1) }
+                    }
+                }
+                .onChange(of: model.screenIdentity) { front = ScreenNotices() }
+        }
+    }
+
     private func isInColumn(_ screen: DrawnScreen) -> Bool { !(model.screens.screen(screen.id)?.hasWideForm ?? false) && width ?? 0 >= WindowRoom.column }
+
+    private func bubble(isInPage: Bool) -> some View {
+        ControlBubble(title: model.screens.screen(id)?.title ?? id, hasOverlays: id == SampleScreen.overlays.id, isInPage: isInPage, isOpen: $isBubbleOpen)
+    }
+
+    /// There Tab goes round the screen and the bubble alike. A phone's screen in a wide window cuts off what lies beside it, so the
+    /// bubble lies over the window instead.
+    private func hasBubbleInFront(_ screen: DrawnScreen) -> Bool { !isInColumn(screen) }
 
     private var edge: some View {
         Rectangle().strokeBorder(ToolColor.edge).allowsHitTesting(false).accessibilityHidden(true)
@@ -268,36 +282,18 @@ struct ScreenPage: View {
             .padding(.vertical, theme.size.row * 2)
             .frame(maxHeight: .infinity, alignment: SampleOverlay.picked(in: model) == .bottomSheet ? .top : .bottom)
     }
+}
 
-    private func bar(_ screen: DrawnScreen?) -> some View {
-        ControlBar(hasOneLine: height == .compact || width ?? 0 >= ToolWindow.wide) {
-            HStack(spacing: 12) {
-                BackButton(title: "Screens", label: "Back to the playground") { model.open(page: nil) }
-                if screen?.id == SampleScreen.overlays.id { overlays }
-            }
-        } tools: {
-            ModeButton()
-            ToolButton("Reset", glyph: .refresh) { model.reset() }
-        }
-        .environment(\.toolMargin, height != .compact && width ?? 0 >= ToolWindow.wide ? 40 : 16)
-    }
+/// Keeps a keyboard and a screen reader off the screen while the panel over it is open.
+private struct OutOfReach: ViewModifier {
+    let isOn: Bool
 
-    /// Choosing the one that is open opens it again.
-    private var overlays: some View {
-        Menu {
-            ForEach(SampleOverlay.allCases, id: \.self) { overlay in Button(overlay.title) { model.pick(overlay: overlay.rawValue) } }
-        } label: {
-            ToolMenuLabel(SampleOverlay.picked(in: model).title)
-                .padding(.horizontal, 10)
-                .frame(minHeight: 32)
-                .overlay { RoundedRectangle(cornerRadius: ToolSize.control).strokeBorder(ToolColor.edge) }
-                .padding(.vertical, 6)
-                .contentShape(Rectangle())
+    func body(content: Content) -> some View {
+        // Hidden with `false` would bring out what the screen itself hides.
+        if #available(iOS 18, *) {
+            content.allowsHitTesting(!isOn).accessibilityHidden(true, isEnabled: isOn)
+        } else {
+            content.allowsHitTesting(!isOn).accessibilityHidden(isOn)
         }
-        .menuOrder(.fixed)
-        .buttonStyle(.plain)
-        .padding(.vertical, -6)
-        .accessibilityLabel("Overlay")
-        .accessibilityValue(SampleOverlay.picked(in: model).title)
     }
 }

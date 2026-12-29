@@ -22,7 +22,7 @@ public final class PlaygroundModel {
     }
 
     /// What is kept from one start to the next.
-    private enum Kept { static let style = "keptStyle", themes = "keptThemes", group = "keptScreenGroup" }
+    private enum Kept { static let style = "keptStyle", themes = "keptThemes", group = "keptScreenGroup", side = "keptBubbleSide", share = "keptBubbleShare" }
 
     public let library: DSLibrary
     public let screens: ScreenList
@@ -56,9 +56,12 @@ public final class PlaygroundModel {
     private var starts = 0
     private let startOverlay: String?
 
+    /// Where the bubble with the controls lies over a sample screen.
+    public private(set) var bubble: BubblePlace
+
     /// How many screenfuls a page starts scrolled down, for captures of long pages (`button@1`).
     public let startScreenful: Int
-    /// `capture-ios.sh` is taking a picture, so sample screens show without the playground's bar.
+    /// `capture-ios.sh` is taking a picture, so sample screens show without the playground's bubble.
     public let isCapturing: Bool
     /// Asks for the window to be wide, for captures on a tablet: `-dsSize wide`.
     public let wantsLandscape: Bool
@@ -76,6 +79,8 @@ public final class PlaygroundModel {
         self.isCapturing = isCapturing
         let kept = isCapturing ? nil : arguments
         self.kept = kept
+        let side = kept?.string(forKey: Kept.side).flatMap(BubblePlace.Side.init), share = kept?.object(forKey: Kept.share) as? Double
+        bubble = BubblePlace(side: side ?? BubblePlace.start.side, share: share.map { max(0, min(1, $0)) } ?? BubblePlace.start.share)
         let parts = (arguments.string(forKey: "dsPage") ?? "components").split(separator: "@")
         let names = (parts.first ?? "").split(separator: ":").map(String.init)
 
@@ -193,6 +198,13 @@ public final class PlaygroundModel {
     public func reset() {
         starts += 1
         pick(overlay: startOverlay)
+    }
+
+    /// Kept across screens and starts.
+    public func move(bubble place: BubblePlace) {
+        bubble = place
+        kept?.set(place.side.rawValue, forKey: Kept.side)
+        kept?.set(Double(place.share), forKey: Kept.share)
     }
 
     public func pick(overlay: String?) {
