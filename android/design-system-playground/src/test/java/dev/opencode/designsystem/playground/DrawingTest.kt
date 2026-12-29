@@ -13,7 +13,8 @@ class DrawingTest {
     @Test
     fun `it draws the shapes in order, in their colours, and moves a group`() {
         val body =
-            """<rect y="4" width="8" height="4" fill="#abc"/><g transform="translate(3 5)"><circle cx="2" cy="2" r="2" fill="#E4572E"/></g>""" +
+            """<rect y="4" width="8" height="4" fill="#abc"/>""" +
+                """<g transform="translate(3 5)"><circle cx="2" cy="2" r="2" fill="#E4572E"/></g>""" +
                 """<path fill="none" stroke="#1F1D3D" stroke-width=".5" opacity=".5" d="M0 0h8"/>"""
         val picture = drawing(8, 6, body, left = 1, top = 2)
         assertEquals(listOf(8f, 6f), listOf(picture.viewportWidth, picture.viewportHeight))
