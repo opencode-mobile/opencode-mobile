@@ -12,7 +12,7 @@ extension DataPages {
     // MARK: Charts
 
     private static let charts = SpecimenPage.wide(ownStates: ["empty"], extra: [
-        ExtraBlock("bar, none chosen", ExtraItem(isWide: true) { ChartSample(kind: .bar, chosen: .none) }),
+        ExtraBlock("bar, none chosen", ExtraItem(isWide: true) { ChartSample(kind: .bar, chosen: .some(nil)) }),
         ExtraBlock("bar, its value shown", ExtraItem(isWide: true) { ChartSample(kind: .bar, showsValue: true) }),
         ExtraBlock("bar, many", ExtraItem(isWide: true) { ChartSample(kind: .bar, points: many, chosen: 29) }),
         ExtraBlock("proportion, more parts than colours", ExtraItem(isWide: true) { ChartSample(kind: .proportion, points: parts) }),

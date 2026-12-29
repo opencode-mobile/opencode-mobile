@@ -237,6 +237,9 @@ struct DSBadgeFit: Equatable {
 
     /// How much of a badge is past the end of its item, which is `room` from the badge's start.
     static func overhang(width: CGFloat, room: CGFloat) -> CGFloat { max(0, width - room) }
+
+    /// How far up the glyph a badge's lower edge is. A dot is much lower than a count, so it sits higher to be on the same corner.
+    static func lift(isCount: Bool) -> CGFloat { isCount ? 0.4 : 0.65 }
 }
 
 private struct DSTabBarButton<ID: Hashable>: View {
@@ -343,7 +346,7 @@ private struct DSTabBarButton<ID: Hashable>: View {
             return badge.scaleEffect(fit.scale, anchor: .bottomLeading).offset(x: -over, y: fit.drop)
         }
         .padding(.leading, side * 0.75)
-        .padding(.bottom, side * 0.4)
+        .padding(.bottom, side * DSBadgeFit.lift(isCount: isCount))
         .accessibilityHidden(true)
     }
 

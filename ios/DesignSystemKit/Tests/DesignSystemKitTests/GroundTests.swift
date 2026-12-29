@@ -102,6 +102,19 @@ struct GroundTests {
         }
     }
 
+    /// A dot is much lower than a count, so its lower edge is higher up the glyph.
+    @Test func aDotIsOnTheCornerOfItsGlyph() throws {
+        let base = try theme("opencode", dark: false).overriding("tabBar", ["badgeTone": "danger"]).overriding("navigationRail", ["badgeTone": "danger"])
+        let theme = base.with(colors: base.colors.replacing([.danger: .red]), wash: nil)
+        func up(_ view: (DSTabBarBadge) -> some View) throws -> CGFloat {
+            try red(picture(view(1), width: 300, theme: theme)).maxY - red(picture(view(.dot(accessibilityLabel: "New")), width: 300, theme: theme)).maxY
+        }
+        func items(_ badge: DSTabBarBadge) -> [DSTabBarItem<Int>] { [DSTabBarItem(id: 0, glyph: .home, label: "A"), DSTabBarItem(id: 1, glyph: .chart, label: "B", badge: badge)] }
+        #expect(try abs(up { DSTabBar(items($0), selection: .constant(0)) } - theme.size.iconMd * 0.25) <= 1)
+        #expect(DSCornerBadge(icon: 20, above: 0, beside: 2, gap: 2, isCount: false).place(CGSize(width: 9, height: 9), in: 60).down == 2)
+        #expect(DSCornerBadge(icon: 20, above: 0, beside: 2, gap: 2).place(CGSize(width: 9, height: 9), in: 60).down == 0)
+    }
+
     @Test func aCountShrinksToItsRoomAndThenMovesDown() {
         func fit(_ height: CGFloat, _ bottom: CGFloat) -> [CGFloat] {
             let fit = DSBadgeFit(height: height, usual: 20, bottom: bottom)

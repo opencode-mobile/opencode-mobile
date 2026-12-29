@@ -194,7 +194,7 @@ struct DSNavigationItem<ID: Hashable>: View {
         let icon = DSIcon(item.glyph, fill: isSelected ? style.option("selectedGlyph", as: DSIcon.Fill.self) : .outline)
         if isCompact {
             VStack(spacing: theme.space.xxs) {
-                DSCornerBadge(icon: theme.size.iconMd * iconScale, above: theme.space.sm, beside: theme.space.xxs, gap: theme.space.xxs) {
+                DSCornerBadge(icon: theme.size.iconMd * iconScale, above: theme.space.sm, beside: theme.space.xxs, gap: theme.space.xxs, isCount: item.badge?.isCount != false) {
                     icon
                     badge
                 }
@@ -235,12 +235,16 @@ struct DSNavigationItem<ID: Hashable>: View {
 struct DSCornerBadge: Layout {
     /// The side of the icon, the room of its item over it and at its sides, and what is between it and a large badge.
     let icon, above, beside, gap: CGFloat
+    var isCount = true
+
+    /// How far down the icon the badge's lower edge is.
+    private var low: CGFloat { icon * (1 - DSBadgeFit.lift(isCount: isCount)) }
 
     /// How far the icon moves down for a badge, and where the badge starts, from the start of the icon.
     func place(_ badge: CGSize, in width: CGFloat) -> (down: CGFloat, start: CGFloat) {
         let start = badge.height > icon * 1.5 ? icon + gap : icon * 0.75
         // It stays in its item.
-        return (max(0, badge.height - icon * 0.6 - above), min(start, (width + beside * 2 + icon) / 2 - badge.width))
+        return (max(0, badge.height - low - above), min(start, (width + beside * 2 + icon) / 2 - badge.width))
     }
 
     private func badge(_ subviews: Subviews) -> CGSize { subviews.count > 1 ? subviews[1].sizeThatFits(.unspecified) : .zero }
@@ -254,6 +258,6 @@ struct DSCornerBadge: Layout {
         let badge = badge(subviews), place = place(badge, in: bounds.width), start = bounds.midX - icon / 2, top = bounds.minY + place.down
         subviews[0].place(at: CGPoint(x: start, y: top), proposal: ProposedViewSize(width: icon, height: icon))
         guard subviews.count > 1 else { return }
-        subviews[1].place(at: CGPoint(x: start + place.start, y: top + icon * 0.6 - badge.height), proposal: .unspecified)
+        subviews[1].place(at: CGPoint(x: start + place.start, y: top + low - badge.height), proposal: .unspecified)
     }
 }
