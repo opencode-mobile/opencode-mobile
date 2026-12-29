@@ -10,6 +10,41 @@ struct SessionChatShellsTests {
         SessionChatShells(sessionID: "ses-1", worktree: "/tmp/project", repository: repository, nowMs: { 42 })
     }
 
+    @Test func reopenedSessionStartsWithTheShellsLastSeenRunning() async throws {
+        let source = ScriptedShellRepository()
+        let repository = DefaultAgentShellRepository(v1: source, v2: source, activeConnectionManager: nil)
+        let first = makeRegion(repository)
+        first.start()
+        try #require(await waitUntil { source.listSubscriptions == 1 })
+        source.yieldList([running])
+        try #require(await waitUntil { first.state.shells.count == 1 })
+        first.stop()
+
+        #expect(makeRegion(repository).state.shells == [running])
+
+        let reopened = makeRegion(repository)
+        reopened.start()
+        try #require(await waitUntil { source.listSubscriptions == 2 })
+        source.yieldList([])
+        try #require(await waitUntil { reopened.state.shells.isEmpty })
+        #expect(makeRegion(repository).state.shells.isEmpty)
+        reopened.stop()
+    }
+
+    @Test func shellMemoryKeepsRunningShellsOfTheLatestSessions() {
+        let memory = RunningShellMemory()
+        var ended = running
+        ended.status = .stopped
+        memory.note([ended], sessionID: "ended")
+        #expect(memory.running(sessionID: "ended").isEmpty)
+
+        for index in 0...RunningShellMemory.maxSessions {
+            memory.note([running], sessionID: "ses-\(index)")
+        }
+        #expect(memory.running(sessionID: "ses-0").isEmpty)
+        #expect(memory.running(sessionID: "ses-1") == [running])
+    }
+
     @Test func openShellThatLeavesTheListEndsAsExited() async throws {
         let repository = ScriptedShellRepository()
         let region = makeRegion(repository)

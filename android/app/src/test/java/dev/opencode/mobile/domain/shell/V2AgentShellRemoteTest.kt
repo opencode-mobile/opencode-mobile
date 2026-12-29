@@ -69,6 +69,16 @@ class V2AgentShellRemoteTest {
         }
 
     @Test
+    fun saysNothingBeforeTheListAnswers() =
+        runTest { scope ->
+            val remote = remote(FakeEventStream()) { respondJson(AgentShellFixtures.listBody(AgentShellFixtures.shellInfo())) }
+
+            val first = remote.shells(session).first()
+
+            assertEquals(listOf(AgentShellFixtures.RUNNING_ID), first.map { it.id })
+        }
+
+    @Test
     fun createdExitedAndDeletedEventsUpdateTheList() =
         runTest { scope ->
             val stream = FakeEventStream()

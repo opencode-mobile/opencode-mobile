@@ -126,7 +126,16 @@ class SessionChatShells(
         if (session?.sessionId == sessionId && session?.directory == directory) return
         reset()
         session = next
-        listJob = scope.launch { repository.shells(next).collect(::onShells) }
+        // Known from the first frame, so its pill does not push the messages up mid-open.
+        val known = SessionChatBackgroundWork.runningShells(repository.lastSeenRunning(sessionId))
+        if (known.isNotEmpty()) _state.value = SessionChatShellsRegionState(shells = known)
+        listJob =
+            scope.launch {
+                repository.shells(next).collect { shells ->
+                    repository.noteSeen(shells, sessionId)
+                    onShells(shells)
+                }
+            }
     }
 
     fun reset() {

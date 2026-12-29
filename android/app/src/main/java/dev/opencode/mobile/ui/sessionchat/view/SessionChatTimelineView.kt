@@ -635,6 +635,9 @@ private fun SessionChatTimelineReadyView(
             userScroll = userScroll,
         )
 
+    // The newest row, and the reply still streaming above prompts sent while it runs.
+    val growingRowIds = remember(committedMessages) { sessionChatGrowingRowIds(committedMessages) }
+
     LaunchedEffect(hasActivityRow, timeline.isPinnedToEnd) {
         reservesActivityRow =
             SessionChatPillSlots.reservesActivityRow(
@@ -759,12 +762,12 @@ private fun SessionChatTimelineReadyView(
                         activityCardFooters = activityCardFooters,
                         debouncedStepIds = debouncedStepIds,
                         onOpenActivityCard = onOpenActivityCard,
-                        // While following the end, the newest row's height glides as text
+                        // While following the end, the newest rows' height glides as text
                         // streams in, so each batch slides the thread up instead of jumping it.
                         // Off the end nothing animates: the reader's place must not move.
                         animateSizeChanges =
                             timeline.isPinnedToEnd &&
-                                message.id == committedMessages.lastOrNull()?.id,
+                                message.id in growingRowIds,
                         onContentSizeAnimationFinished = onContentSizeSettled,
                         modifier =
                             Modifier
@@ -956,6 +959,15 @@ private data class SessionChatReveal(
 )
 
 private const val REVEAL_HIGHLIGHT_ALPHA = 0.12f
+
+/**
+ * Rows whose height glides while the list follows the end: the newest one, and the reply that
+ * goes on streaming above prompts sent while it runs.
+ */
+internal fun sessionChatGrowingRowIds(messages: List<SessionChatMessageItem>): Set<String> {
+    val reply = messages.lastOrNull { it.role != MessageRole.User && it.role != MessageRole.Notice }
+    return setOfNotNull(messages.lastOrNull()?.id, reply?.id)
+}
 
 /** Fades a revealed row's tint in, holds it, fades it out, then reports [onFinished] with its token. */
 @Composable

@@ -48,6 +48,26 @@ export const P1 = [
     ],
   },
   {
+    id: "long-turn-history",
+    priority: "P1",
+    title: "Long turn that loads in several pages when opened",
+    category: "timeline",
+    prompt: "Walk through the invoice code and explain each part.",
+    expect:
+      "Let the turn finish, then open the session from Home. It opens at the end of the reply and stays there while older pages of the same turn load above it: no drop, no slide back, no frame at another place. Reopen it after a relaunch and after a warm return from Home.",
+    modelCalls: [
+      ...Array.from({ length: 36 }, (_, i) => ({
+        steps: [
+          say(`**Part ${i + 1}.** ${"The totals add up in cents and only turn into text at the edge. ".repeat(1 + (i * 5) % 7)}`),
+          longTurnStep(i + 1),
+          ...(i % 3 === 0 ? [longTurnStep(i + 2)] : []),
+        ],
+      })),
+      { steps: [say("Every part goes through `formatMoney` or `totalCents`.\n\n- **Totals:** summed in cents\n- **Text:** formatted once, at the edge\n\nNothing else touches the amounts.")] },
+    ],
+    checkTimeoutMs: 120000,
+  },
+  {
     id: "permission-reject-in-app",
     priority: "P1",
     title: "Shell permission rejected; turn continues",
