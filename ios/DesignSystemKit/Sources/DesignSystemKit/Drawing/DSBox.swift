@@ -27,7 +27,7 @@ public struct DSBox: Sendable {
     /// How far the fill stays inside the edges.
     var fillInset: CGFloat = 0
     /// Lies under the fill inside glass, so that nothing of the glass shows through, and over a page or a picture.
-    fileprivate(set) var ground: Color?
+    var ground: Color?
     /// Its fill lets a picture through, as the style asks.
     private(set) var isHalved = false
     /// A quiet button, which has no fill over a page either. See `DSOver`.
@@ -120,7 +120,7 @@ struct DSBoxModifier: ViewModifier {
         let shape = DSBoxShape(radius: box.radius, squareEdges: box.squareEdges, corners: box.corners)
         let box = theme.settled(over.map { box.over($0, in: theme) } ?? box), rest = theme.inside(box)
         let elevation = theme.isWash(box.fill.background) ? .none : box.elevation
-        let sinks = isPressed && theme.state.press == .sink && !elevation.isNone
+        let sinks = isPressed && theme.state.press == .sink && !theme.pressIsOnlyTint && !elevation.isNone
         content
             .underline(box.fill.isUnderlined)
             .foregroundStyle(box.fill.content)
@@ -187,7 +187,7 @@ extension DSTheme {
     /// The same for what stands on glass too, where it is a wash whatever the style says.
     var pressStrength: Double { wash?.adding(.most) ?? flatPressOverlay }
     /// The size of something pressed.
-    var pressScale: CGFloat { state.press == .scale ? motion.pressScale : 1 }
+    var pressScale: CGFloat { state.press == .scale && !pressIsOnlyTint ? motion.pressScale : 1 }
 }
 
 /// Clips to a shape, or to nothing, without changing the view's identity.

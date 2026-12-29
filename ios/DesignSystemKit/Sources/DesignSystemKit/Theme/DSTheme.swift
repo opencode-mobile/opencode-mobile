@@ -42,6 +42,8 @@ public struct DSTheme: Equatable, Sendable {
     public var elevation: DSScale<DSElevationLevel, DSElevation> { style.elevation }
     public var motion: DSMotion { style.motion }
     public var state: DSStateStyle { style.state }
+    /// Something pressed shows only the tint, in its own size and place, as what an open menu belongs to.
+    var pressIsOnlyTint = false
     public var iconStrokeWidth: CGFloat { style.icon.strokeWidth }
 
     /// The resolved settings of a component, by catalogue id. A `look` that the style does not define changes nothing.
@@ -109,6 +111,7 @@ public struct DSTheme: Equatable, Sendable {
 
     public static func == (lhs: DSTheme, rhs: DSTheme) -> Bool {
         lhs.style.id == rhs.style.id && lhs.colorTheme.id == rhs.colorTheme.id && lhs.isDark == rhs.isDark && lhs.wash == rhs.wash && lhs.ink == rhs.ink
+            && lhs.pressIsOnlyTint == rhs.pressIsOnlyTint
             && lhs.style.components == rhs.style.components && lhs.style.looks == rhs.style.looks
             && lhs.style.between == rhs.style.between
     }

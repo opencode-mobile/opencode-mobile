@@ -154,10 +154,11 @@ public struct DSReorderableList<Item: Identifiable, Row: View>: View {
     }
 
     private func face(_ item: Item, _ index: Int, _ count: Int, isLifted: Bool, _ style: DSComponentStyle) -> some View {
-        var fill = style.option("liftFill", as: Lift.self) == .tonal ? theme.fill(.soft, stroke: style.stroke("liftStroke")) : theme.grounds.fill(.raised, stroke: style.stroke("liftStroke"))
+        let isTonal = style.option("liftFill", as: Lift.self) == .tonal
+        var fill = isTonal ? theme.fill(.soft, stroke: style.stroke("liftStroke")) : theme.grounds.fill(.raised, stroke: style.stroke("liftStroke"))
         if !isLifted { fill = .plain(theme.colors.text) }
         let box = DSBox(fill, radius: style.radius("liftRadius"), elevation: isLifted ? style.elevation("liftElevation") : .none)
-        let words = row(item).environment(\.dsRowIsFlush, true).frame(maxWidth: .infinity, alignment: .leading)
+        let words = row(item).environment(\.dsRowIsFlush, true).environment(\.dsRowLiftInk, isLifted && isTonal ? fill.content : nil).frame(maxWidth: .infinity, alignment: .leading)
             // Asked for a height, its words would be cut to fit in it.
             .fixedSize(horizontal: false, vertical: true)
         return HStack(spacing: theme.space.xs) {
@@ -337,6 +338,11 @@ public struct DSReorderableList<Item: Identifiable, Row: View>: View {
         // Leaving the handle puts the row down.
         if !hasFocus, carry?.id == item.id { putDown(isCancelled: false) }
     }
+}
+
+extension EnvironmentValues {
+    /// The colour of all words and glyphs of a row that is lifted on a tonal fill.
+    @Entry var dsRowLiftInk: Color?
 }
 
 private struct DSReorderHandle: View {

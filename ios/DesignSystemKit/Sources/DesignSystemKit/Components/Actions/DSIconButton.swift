@@ -216,7 +216,7 @@ public struct DSIconButton: View {
         var box = DSBox(inked, radius: style.radius("radius"), elevation: style.elevation("elevation"))
         // What floats over a page that scrolls stays whole, and so does what is only a wash.
         if emphasis == .secondary, style.option("secondaryStrength", as: Strength.self) == .half, over != .page, !theme.isOnGlass { box = box.halved }
-        return box
+        return endPlace?.laid(box, in: theme) ?? box
     }
 
     private func secondary(_ style: DSComponentStyle) -> DSFillStyle {

@@ -98,8 +98,8 @@ enum ListsPages {
         },
         ExtraItem("leadingSlot: two Icons", isWide: true) {
             DSListItem("Book the ferry", leading: .avatar, trailing: .value, action: {}) {
-                DSIcon(.priority, tone: .muted)
-                DSIcon(.circle)
+                DSIcon(.priority, size: .small, tone: .muted)
+                DSIcon(.circle, size: .small)
             } trailingContent: { DSRowValue("2d") }
         }
     )

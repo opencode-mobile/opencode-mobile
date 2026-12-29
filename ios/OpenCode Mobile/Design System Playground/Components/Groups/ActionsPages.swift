@@ -53,7 +53,7 @@ enum ActionsPages {
             ),
             ExtraBlock(
                 "trailing, inline",
-                ExtraItem("an Icon") { DSActionTile(.eye, label: "Who can read this", layout: .inline) {} trailing: { DSIcon(.chevronRight) }.specimenWidth(rows: 4) },
+                ExtraItem("an Icon") { DSActionTile(.eye, label: "Who can read this", layout: .inline) {} trailing: { DSIcon(.chevronRight, size: .small) }.specimenWidth(rows: 4) },
                 ExtraItem("a compact Button") {
                     DSActionTile(.pin, label: "Pier", layout: .inline) {} trailing: { DSButton("Go", emphasis: .secondary, size: .compact) {} }.specimenWidth(rows: 4)
                 },

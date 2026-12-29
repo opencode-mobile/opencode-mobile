@@ -430,8 +430,10 @@ private struct DSMarkdownLine: View {
         // It reads left to right in any text.
         let isolated = layoutDirection == .rightToLeft ? "\u{2066}\(code)\u{2069}" : code, words = draw(isolated, look, codeFont(look))
         guard codeLook != .plain else { return words }
-        // Narrow spaces that do not break are the room between the letters and the box.
-        let room = Text(verbatim: "\u{202F}")
+        // Narrow spaces that do not break are the room between the letters and the box, each made as wide as the rule asks. Where the
+        // system breaks a line inside the code there is none: a text has no room at the ends of a line.
+        let bare = (style.width(of: "\u{202F}") - style.tracking * style.size) * size / style.size
+        let room = Text(verbatim: "\u{202F}").font(style.font(size: size)).tracking(theme.space.xs - bare)
         return Text("\(room)\(words)\(room)").dsInWordBox()
     }
 }

@@ -54,6 +54,7 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
     @Environment(\.dsSheetMargin) private var sheetMargin
     @Environment(\.dsPaneIsAlone) private var paneIsAlone
     @Environment(\.dsRowIsFlush) private var isFlush
+    @Environment(\.dsRowLiftInk) private var liftInk
     @DSTextScale private var lineHeight
 
     /// `isSelected` shows in the first pane of a Split Pane only while the second one is beside it.
@@ -139,11 +140,12 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
         case .text: theme.selectedByInk(theme.fill(.ghost))
         case .bar, .outline, nil: theme.fill(.ghost)
         }
-        return DSRowChrome(fill: fill, selection: selection, radius: style.radius("selectedRadius"))
+        if let liftInk { return DSRowChrome(fill: .plain(liftInk), selection: selection == .tonal ? nil : selection, isTonal: true, radius: style.radius("selectedRadius")) }
+        return DSRowChrome(fill: fill, selection: selection, isTonal: selection == .tonal, radius: style.radius("selectedRadius"))
     }
 
     private func row(_ style: DSComponentStyle, _ chrome: DSRowChrome) -> some View {
-        let quiet = chrome.selection == .tonal ? chrome.fill.content : theme.colors.textMuted
+        let quiet = chrome.isTonal ? chrome.fill.content : theme.colors.textMuted
         let rowInk = rowTone(chrome, .word), column = style.size("leadingColumn", or: "auto")
         return DSRowParts(space: theme.space, leadGap: style.space("leadingGap", or: "auto"), lead: lines == .three ? .top : .center, isTop: lines == .three, end: end(style)) {
             Group {
@@ -168,8 +170,8 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
             case .none: EmptyView()
             case .control: control(quiet).environment(\.dsRowPicture, trailingPicture(style)).environment(\.dsEndsRow, true).layoutValue(key: DSRowPart.self, value: .control)
             case .chevron:
-                slot(DSIcon(.chevronRight).sized(style.glyphSize("chevronSize")), chrome.selection == .tonal ? quiet : rowInk ?? style.color("chevronColor"))
-            case .value: slot(trailingContent.dsTextStyle(style.text("subtitleText")).environment(\.dsValueText, style.text("subtitleText")).lineLimit(titleLimit), chrome.selection == .tonal ? quiet : rowInk ?? style.color("valueColor"))
+                slot(DSIcon(.chevronRight).sized(style.glyphSize("chevronSize")), chrome.isTonal ? quiet : rowInk ?? style.color("chevronColor"))
+            case .value: slot(trailingContent.dsTextStyle(style.text("subtitleText")).environment(\.dsValueText, style.text("subtitleText")).lineLimit(titleLimit), chrome.isTonal ? quiet : rowInk ?? style.color("valueColor"))
                 .environment(\.dsRowPicture, trailingPicture(style))
             case .badge: slot(trailingContent, quiet).environment(\.dsRowPicture, trailingPicture(style))
             }
@@ -184,7 +186,7 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
         // The usual size is left to the Icon itself.
         let side = style.option("leadingGlyph") == "iconMd" ? nil : style.size("leadingGlyph")
         if container == .none {
-            slot(leadingContent, chrome.selection == .tonal ? quiet : toned ?? style.color("leadingColor")).environment(\.dsGlyphSide, side)
+            slot(leadingContent, chrome.isTonal ? quiet : toned ?? style.color("leadingColor")).environment(\.dsGlyphSide, side)
         } else {
             let solid = theme.fill(.solid, tone: .primary), shape = dsShape(style.radius("iconRadius"))
             let ink = switch container {
@@ -207,15 +209,11 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
     }
 
     private func titleColor(_ chrome: DSRowChrome) -> Color {
-        switch chrome.selection {
-        case .text: theme.colors.accentText
-        case .tonal: chrome.fill.content
-        case .bar, .outline, nil: ink(.word) ?? chrome.fill.content
-        }
+        if chrome.isTonal { chrome.fill.content } else if chrome.selection == .text { theme.colors.accentText } else { ink(.word) ?? chrome.fill.content }
     }
 
     /// The colour of `tone` for what follows the title in it.
-    private func rowTone(_ chrome: DSRowChrome, _ mark: DSMark) -> Color? { toneOf != .title && chrome.selection != .tonal ? ink(mark) : nil }
+    private func rowTone(_ chrome: DSRowChrome, _ mark: DSMark) -> Color? { toneOf != .title && !chrome.isTonal ? ink(mark) : nil }
 
     /// On glass every word has the colour of the glass, and only a destructive glyph keeps its own.
     private func ink(_ mark: DSMark) -> Color? {
@@ -338,6 +336,8 @@ struct DSRowChrome {
 
     let fill: DSFillStyle
     let selection: Selection?
+    /// Whether all its words and glyphs have the colour of a tonal fill: its own, or that of a lifted row round it.
+    let isTonal: Bool
     /// The corners of a row on the page or in a plain group.
     let radius: CGFloat
 }

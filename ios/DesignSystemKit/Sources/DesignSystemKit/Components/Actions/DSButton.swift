@@ -177,7 +177,7 @@ public struct DSButton: View {
         var box = DSBox(endPlace?.worn(fill, isPrimary: isPrimary, in: theme) ?? fill, radius: style.radius("radius"), elevation: style.elevation("elevation"))
         box.squareEdges = squareEdges
         box.isBare = emphasis == .tertiary
-        return box
+        return endPlace?.laid(box, in: theme) ?? box
     }
 }
 

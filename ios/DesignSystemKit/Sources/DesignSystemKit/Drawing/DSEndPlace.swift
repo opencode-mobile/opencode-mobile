@@ -25,6 +25,14 @@ struct DSEndPlace {
         return DSFillStyle(background: ink, content: theme.colors.surfaceInverse, border: fill.border == nil ? nil : ink, borderWidth: fill.borderWidth)
     }
 
+    /// The button's box with that fill. On an inverse field a see-through one lies over the page's colour, or its glyph could not be read.
+    func laid(_ box: DSBox, in theme: DSTheme) -> DSBox {
+        guard ink != nil, let background = box.fill.background, background.resolve(in: EnvironmentValues()).opacity < 1 else { return box }
+        var box = box
+        box.ground = theme.colors.bg
+        return box
+    }
+
     /// The padding after a button: one with a shape at rest stands a small step from the end, and the content of a bare one, `inset` inside
     /// it, on the padding.
     func offset(isBare: Bool, inset: CGFloat) -> CGFloat { isBare ? -inset : step - edge }

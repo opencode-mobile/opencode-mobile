@@ -93,4 +93,59 @@ struct SmallPartTests {
         let under = try places("HHHHHHHHHHHH", "HHHHHHHH", 200)
         #expect(under.value.minX <= 2 && under.value.minY > under.key.maxY && under.value.height < 16, "\(under)")
     }
+
+    private struct Place: Identifiable { let id: String }
+
+    @Test func allWordsOfARowOnATonalLiftHaveTheColourOfItsFill() throws {
+        func extent(_ lift: String) throws -> (all: CGRect, height: CGFloat) {
+            let theme = marked(.text, .textMuted, .textFaint, .accentText, in: base.overriding("reorderableList", ["liftFill": lift]))
+            let words = DSReorderWords(
+                handle: { $0 }, lifted: { name, _, _ in name }, moved: { place, _ in "\(place)" }, dropped: { name, _, _ in name }, cancelled: { name, _, _ in name },
+                moveUp: "Up", moveDown: "Down", moveToTop: "Top", moveToBottom: "Bottom"
+            )
+            // The second row is the lifted one.
+            let list = DSReorderableList(rows: [Place(id: "Hill"), Place(id: "Bay")], accessibilityLabel: "Stops", words: words, name: \.id, onMove: { _, _ in }) {
+                DSListItem($0.id, subtitle: "Two hours", meta: "By boat", lines: .two, leading: .icon, trailing: .value, leadingContent: { DSIcon(.pin) }, trailingContent: { DSRowValue("9:40") })
+            }
+            let image = try picture(list.padding(12).dsPreviewState(.pressed), width: 320, theme: theme)
+            return try (red(image), CGFloat(image.height))
+        }
+        let raised = try extent("raised"), tonal = try extent("tonal")
+        #expect(raised.all.maxY > raised.height * 0.6, "\(raised)")
+        #expect(!tonal.all.isNull && tonal.all.maxY < tonal.height * 0.55, "\(tonal)")
+    }
+
+    @Test func whatAnOpenMenuBelongsToKeepsItsSize() throws {
+        let style = try #require(DSLibrary.shared.styles.first { $0.state.press == .scale })
+        let theme = marked(.primary, in: DSTheme(style: style).overriding("contextMenu", ["lift": "none"]).overriding("button", ["primaryFill": "solid", "primaryColor": "primary"]))
+        let button = DSButton("Open the map", width: .fill) {}
+        func width(_ view: some View) throws -> CGFloat { try red(picture(view, width: 300, theme: theme)).width }
+        #expect(try width(button.dsPreviewState(.pressed)) < 296)
+        #expect(try width(DSContextMenu([[.plain("Copy") {}]]) { button }) >= 299)
+    }
+
+    @Test func aSeeThroughButtonOnAnInverseFieldLiesOverThePage() throws {
+        // The bare one stays bare, and so does everything on a field with the page's colours.
+        for (fill, ink, isLaid) in [("tonal", Color.white, true), ("tonal", nil, false), ("ghost", .white, false)] {
+            var theme = base.overriding("button", ["secondaryFill": fill, "stroke": "none"]).overriding("iconButton", ["secondaryFill": fill, "stroke": "none"])
+            theme = theme.with(colors: theme.colors.replacing([.bg: .red, .surfaceSunken: .black.opacity(0.02)]), wash: nil)
+            func ground(_ button: some View) throws -> CGRect { try red(picture(button.environment(\.dsEndPlace, DSEndPlace(height: 48, edge: 12, step: 4, ink: ink)), theme: theme)) }
+            #expect(try ground(DSButton("Near me", emphasis: .secondary, size: .mini) {}).isNull == !isLaid, "\(fill)")
+            #expect(try ground(DSIconButton(.pin, accessibilityLabel: "Near me", emphasis: .secondary) {}).isNull == !isLaid, "\(fill)")
+        }
+    }
+
+    @Test func inlineCodeHasRoomAtItsSides() throws {
+        for size in [DynamicTypeSize.large, .xxxLarge] {
+            let theme = marked(.surfaceSunken, in: base.overriding("renderedMarkdown", ["inlineCode": "tonal"]))
+            let words = DSMarkdownWords(list: { "\($0)" }, quote: "", table: "", copy: "", copied: "")
+            func width(_ code: String) throws -> CGFloat {
+                let text = DSRenderedMarkdown(DSMarkdownDocument([.paragraph([.text("Run "), .code(code), .text(" now")])]), imageLabel: "", words: words) { _ in }
+                return try red(picture(text.dynamicTypeSize(size), width: 300, theme: theme)).width
+            }
+            // Twice the letters are twice as wide, and the room stays.
+            let one = try width("HHHH"), two = try width("HHHHHHHH"), room = 2 * one - two
+            #expect(abs(room - 2 * theme.space.xs) <= 1.5, "\(room)")
+        }
+    }
 }

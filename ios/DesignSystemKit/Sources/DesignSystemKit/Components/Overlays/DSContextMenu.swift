@@ -21,6 +21,7 @@ public struct DSContextMenu<Target: View>: View {
         VStack(alignment: .leading, spacing: theme.space.xs) {
             target
                 .dsPreviewState(isRaised ? nil : .pressed)
+                .dsPressIsOnlyTint(!isRaised)
                 .onPreferenceChange(DSRowReach.self) { reach in Task { @MainActor in self.reach = reach } }
                 .modifier(DSLifted(isOn: isRaised, reach: reach))
             DSContextMenu.menu(sections) {}.padding(.leading, -reach)
@@ -53,6 +54,11 @@ public extension View {
 extension EnvironmentValues {
     /// The labels of the custom actions a container already gives VoiceOver, so a menu inside does not repeat them.
     @Entry var dsSpokenActions: Set<String> = []
+}
+
+private extension View {
+    /// For what stands in its place while its menu is open.
+    func dsPressIsOnlyTint(_ isOn: Bool) -> some View { transformEnvironment(\.dsTheme) { if isOn { $0.pressIsOnlyTint = true } } }
 }
 
 private extension DSTheme {
@@ -104,6 +110,7 @@ private struct DSContextMenuPresenter: ViewModifier {
         let anchor = anchor, reach = reach, isRaised = theme.liftsContextTarget
         content
             .dsPreviewState(isPresented.wrappedValue && !isRaised ? .pressed : previewState)
+            .dsPressIsOnlyTint(isPresented.wrappedValue && !isRaised)
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { self.anchor = $0 }
             .onPreferenceChange(DSRowReach.self) { reach in Task { @MainActor in self.reach = reach } }
             .modifier(DSHoldGesture {

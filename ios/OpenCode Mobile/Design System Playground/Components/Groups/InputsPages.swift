@@ -15,7 +15,7 @@ enum InputsPages {
             ExtraBlock(
                 "leading",
                 ExtraItem("a picture, in a chip") { room(.chip) { DSAvatar("", content: .image, source: .sample(.five)) } },
-                ExtraItem("a glyph, in a chip") { room(.chip) { DSIcon(.home) } },
+                ExtraItem("a glyph, in a chip") { room(.chip) { DSIcon(.home, size: .small) } },
                 ExtraItem("a picture, in a field", isWide: true) { room(.field) { DSAvatar("", content: .image, source: .sample(.five)) } }
             ),
         ], settings: [

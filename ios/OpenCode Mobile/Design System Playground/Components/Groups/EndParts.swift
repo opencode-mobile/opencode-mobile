@@ -20,7 +20,7 @@ enum EndParts {
             ExtraBlock(
                 "trailing, \(hasText ? "filled" : "empty")",
                 item("Icon Button, tertiary", hasText: hasText, camera(.tertiary)), item("Icon Button, secondary", hasText: hasText, camera(.secondary)),
-                item("Button, mini", hasText: hasText, DSButton(button, emphasis: .secondary, size: .mini) {}), item("Icon", hasText: hasText, DSIcon(.lock, tone: .muted))
+                item("Button, mini", hasText: hasText, DSButton(button, emphasis: .secondary, size: .mini) {}), item("Icon", hasText: hasText, DSIcon(.lock, size: .small, tone: .muted))
             )
         }
         return [
