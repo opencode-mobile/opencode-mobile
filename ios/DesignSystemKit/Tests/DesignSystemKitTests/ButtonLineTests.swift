@@ -62,6 +62,17 @@ struct ButtonLineTests {
         #expect(try height(2 * least - 8, ["Gathering", "Gathering"], join: "attached") < 2 * one)
     }
 
+    /// Also when they are one shape.
+    @Test(arguments: ["separate", "attached"]) func glyphsOfButtonsThatShareALineKeepTheirSize(join: String) throws {
+        let theme = try made(["buttonGroup": ["join": join]])
+        func draw(_ growth: CGFloat?, _ distribution: DSButtonGroup.Distribution) throws -> CGImage {
+            let group = DSButtonGroup(["One", "Two"].map { DSButtonGroupItem($0, leadingIcon: .search) {} }, distribution: distribution)
+            return try picture(group.environment(\.dsIconGrowth, growth), width: 300, theme: theme)
+        }
+        #expect(try !differ(draw(nil, .fill), draw(1.6, .fill)))
+        #expect(try differ(draw(nil, .hug), draw(1.6, .hug)), "a row that is only as wide as its words has the room")
+    }
+
     // MARK: Button
 
     @Test func aButtonMayBeFilledWithTheSelectionColour() throws {

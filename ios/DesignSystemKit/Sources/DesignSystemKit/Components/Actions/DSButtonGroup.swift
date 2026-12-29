@@ -55,7 +55,6 @@ public struct DSButtonGroup: View {
     private let look: DSButtonGroupLook?
     private let label: String?
     @Environment(\.dsTheme) private var theme
-    @Environment(\.dynamicTypeSize) private var textSize
 
     /// `look` is for a group that differs from the others, such as `joined` for a number with a button beside it.
     public init(
@@ -87,9 +86,9 @@ public struct DSButtonGroup: View {
             } else if axis == .stack {
                 DSButtonStack(gap: gap, fills: distribution == .fill) { content(isAttached: isAttached, stretches: true) }
             } else if isAttached || distribution == .fill {
-                // At large text the room of two buttons beside each other is for their words, and not for larger glyphs.
+                // The room of buttons that share a line is for their words, and not for larger glyphs.
                 DSButtonRow(gap: gap, fills: distribution == .fill, stacksToFit: !isAttached) { content(isAttached: isAttached, stretches: true) }
-                    .transformEnvironment(\.dsHoldsIconSize) { if !isAttached, textSize.isAccessibilitySize { $0 = true } }
+                    .transformEnvironment(\.dsHoldsIconSize) { if distribution == .fill { $0 = true } }
             } else {
                 DSFlow(gap: gap) { content(isAttached: false, stretches: false) }
             }
