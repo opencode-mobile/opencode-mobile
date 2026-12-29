@@ -30,53 +30,64 @@ async function inPage(work) {
 
 /** In the page: every glyph and word of every specimen of the style that cannot be told from its ground, once for each pair of colours. */
 function unseen(styleId, themeId, mode, least) {
-  const { catalog, components, contrast, createContext, resolveSettings } = window.DSLibrary, found = new Map();
+  const { catalog, components, contrast, createContext, resolveSettings, looksOf } = window.DSLibrary, found = new Map();
+  let onPictures = 0;
   const rgba = (value) => { const n = value.match(/[\d.]+/g)?.map(Number) ?? [0, 0, 0, 0]; const k = value.startsWith("color(srgb") ? 255 : 1; return [n[0] * k, n[1] * k, n[2] * k, n[3] ?? 1]; };
   const over = (top, under) => [0, 1, 2].map((i) => top[i] * top[3] + under[i] * (1 - top[3])).concat(1);
   const hex = (c) => `#${c.slice(0, 3).map((x) => Math.round(x).toString(16).padStart(2, "0")).join("")}`;
   const ctx = createContext({ style: styleId, theme: themeId, mode });
   const holder = document.createElement("div");
   document.body.append(holder);
-  /** What is painted behind `el`: the fills of what it stands in. Undefined over a picture, or when something on the way is faded. */
+  const WHITE = [255, 255, 255, 1], BLACK = [0, 0, 0, 1];
+  /**
+   * What is painted behind `el`: the fills of what it stands in, on the white page. On a picture that is two grounds, since a picture may be
+   * white or black there; README, "Words on a picture". Undefined when something on the way is faded or is a picture itself.
+   */
   const behind = (el) => {
-    const layers = [];
+    const layers = [], picture = el.closest(".ds-onPicture");
     for (let at = el; at && at !== holder; at = at.parentElement) {
       const look = getComputedStyle(at);
       if (look.opacity !== "1" || look.visibility === "hidden" || look.display === "none" || look.clipPath !== "none") return undefined;
       if (look.backgroundImage !== "none" || at.querySelector(":scope > img, :scope > .ds-image")) return undefined;
       layers.push(rgba(look.backgroundColor));
+      // The shade lies beside the words it is for.
+      const shade = at.matches(".ds-onPicture-words, .ds-onPicture-dots") && picture?.querySelector(".ds-onPicture-shade");
+      if (shade) layers.push(rgba(getComputedStyle(shade).backgroundColor));
       for (const part of ["::before", "::after"]) { const drawn = getComputedStyle(at, part); if (drawn.content !== "none" && rgba(drawn.backgroundColor)[3] > 0) return undefined; }
+      if (at === picture) break;
     }
-    return layers.reverse().reduce((under, top) => over(top, under), [255, 255, 255, 1]);
+    return (picture ? [WHITE, BLACK] : [WHITE]).map((page) => layers.toReversed().reduce((under, top) => over(top, under), page));
   };
   const look = (id, what) => {
     for (const el of holder.querySelectorAll("*")) {
       const glyph = el.matches("svg.ds-glyph"), words = !glyph && [...el.childNodes].some((x) => x.nodeType === 3 && x.data.trim());
-      // A picture lies beside what stands on it, and a hidden digit is a disc of its own.
-      if ((!glyph && !words) || !el.getClientRects().length || el.closest(".ds-onPicture, .ds-pictureOverlay, .ds-mediaHeader, .ds-codeInput")) continue;
-      const ground = behind(el);
-      if (!ground) continue;
-      const ink = over(rgba(getComputedStyle(el).color), ground), ratio = contrast(hex(ink), hex(ground));
-      if (ratio < least) found.set(`${id} ${hex(ink)} ${hex(ground)}`, `${styleId} ${themeId} ${mode} ${id}, ${what}: ${glyph ? "a glyph" : `"${el.textContent.trim().slice(0, 24)}"`} ${hex(ink)} on ${hex(ground)} is ${ratio.toFixed(2)}:1`);
+      // A hidden digit is a disc of its own.
+      if ((!glyph && !words) || !el.getClientRects().length || el.closest(".ds-codeInput")) continue;
+      for (const ground of behind(el) ?? []) {
+        if (el.closest(".ds-onPicture")) onPictures++;
+        const ink = over(rgba(getComputedStyle(el).color), ground), ratio = contrast(hex(ink), hex(ground));
+        if (ratio < least) found.set(`${id} ${hex(ink)} ${hex(ground)}`, `${styleId} ${themeId} ${mode} ${id}, ${what}: ${glyph ? "a glyph" : `"${el.textContent.trim().slice(0, 24)}"`} ${hex(ink)} on ${hex(ground)} is ${ratio.toFixed(2)}:1`);
+      }
     }
   };
   for (const c of catalog.components) {
     const def = components.get(c.id), draw = (what, props, settings) => {
-      const own = settings ? ctx.withSettings(c.id, settings) : ctx;
-      holder.innerHTML = own.scope(own.render(c.id, props));
+      const own = settings ? ctx.withSettings(c.id, settings) : ctx, html = own.render(c.id, props);
+      holder.innerHTML = own.scope(props.look === "onPicture" ? components.get("pictureOverlay").parts.partOnPicture(own, html) : html);
       if (props.tone === "inverse") holder.firstElementChild.style.background = "var(--ds-color-surfaceInverse)";
       look(c.id, what);
     };
     for (const [axis, values] of Object.entries(c.variants)) for (const value of values) draw(`${axis} ${value}`, { ...def.axes?.[axis], [axis]: value });
     for (const state of c.states) if (state !== "disabled") draw(state, { state });
     for (const { title, items } of def.extra ?? []) for (const { label, make, props = make?.(ctx), settings } of items) draw(`${title}, ${label}`, props, settings);
+    for (const [name] of looksOf(ctx.style, c.id)) for (const props of [{}, ...Object.entries(c.variants).flatMap(([axis, values]) => values.map((value) => ({ ...def.axes?.[axis], [axis]: value })))]) draw(`look ${name} ${JSON.stringify(props)}`, { ...props, look: name });
     for (const row of def.settings ?? []) {
       const { spec } = resolveSettings(ctx.style, c.id)[row.key] ?? {};
       if (spec?.options) for (const value of row.values ?? spec.options) draw(`${row.key} ${value}`, row.make?.(ctx) ?? row.props ?? {}, { ...row.with, [row.key]: value });
     }
   }
   holder.remove();
-  return [...found.values()];
+  return { found: [...found.values()], onPictures };
 }
 
 /** Samples of a setting in a value that the style does not choose. If it did, it would be drawn so everywhere and fail here. */
@@ -86,7 +97,11 @@ test("every glyph and word that is drawn can be told from what is behind it", { 
   await inPage(async (page) => {
     const themes = await page.evaluate(() => window.DSLibrary.styles.flatMap((s) => s.themes.map((t) => [s.id, t.id])));
     const found = [];
-    for (const [style, theme] of themes) for (const mode of ["light", "dark"]) found.push(...await page.evaluate(unseen, style, theme, mode, GLYPHS));
+    for (const [style, theme] of themes) for (const mode of ["light", "dark"]) {
+      const seen = await page.evaluate(unseen, style, theme, mode, GLYPHS);
+      assert.ok(seen.onPictures > 0, `${style} ${theme} ${mode}: something on a picture was measured`);
+      found.push(...seen.found);
+    }
     assert.deepEqual(found.filter((x) => !NOT_CHOSEN.some((known) => known.test(x))), []);
   });
 });

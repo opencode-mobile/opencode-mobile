@@ -536,6 +536,8 @@
     const v = mode === "dark" ? ctx.inMode("dark") : ctx;
     return v.mode === ctx.mode ? `<div class="ds-onPicture ${name}">${html}</div>` : v.scope(html, `ds-onPicture ${name}`);
   };
+  /** `html`, such as a button, as it is drawn on a picture: in the dark colours, with a fill that nothing shows through. */
+  const partOnPicture = (ctx, html) => onPicture(ctx, "", `<div class="ds-onPicture-corner">${html}</div>`);
   /** How much of a picture words may take before they move out from it. */
   const WORDS_MOST = 0.6;
   /** Keeps the words of `el` on its picture while they fit, and puts them under it when they take too much of it. `turned` hears which. */
@@ -566,7 +568,7 @@
   const heart = (ctx) => ctx.render("iconButton", { emphasis: "secondary", size: "compact", look: "onPicture", glyph: "heart", accessibilityLabel: "Save" });
   define({
     id: "pictureOverlay",
-    parts: { onPicture, settleWords },
+    parts: { onPicture, partOnPicture, settleWords },
     wide: true,
     sample: { accessibilityLabel: "" },
     extra: [

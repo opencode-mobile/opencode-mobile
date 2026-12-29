@@ -96,7 +96,7 @@
     const def = components.get(id), full = window.DSLibrary.withSample(def, props);
     const own = settings && ctx.withSettings(id, settings);
     const wide = typeof def.wide === "function" ? def.wide(full) : def.wide;
-    const behind = overBackdrop(own ?? ctx, id, full), drawn = own ? own.scope(own.render(id, props)) : ctx.render(id, props);
+    const behind = overBackdrop(own ?? ctx, id, full), plain = own ? own.scope(own.render(id, props)) : ctx.render(id, props), drawn = picture ? components.get("pictureOverlay").parts.partOnPicture(ctx, plain) : plain;
     return `<figure class="lib-specimen" ${wide ? "data-wide" : ""}><div class="lib-specimen-body" ${behind ? "data-behind " : ""}${picture ? "data-picture " : ""}${FROZEN.includes(full.state) ? "inert " : ""}${full.tone === "inverse" ? "data-inverse" : ""}>${behind ? BEHIND : ""}${picture ? `<img class="lib-picture" src="${esc(window.DSLibrary.pictureUrl("sample:2"))}" alt="">` : ""}${(own ?? ctx).materialOf(id) === "glass" ? drawn.replace(EMPTY_PAGE, () => EMPTY_PAGE + BEHIND) : drawn}</div>${label ? `<figcaption data-tool-text="caption">${esc(label)}</figcaption>` : ""}</figure>`;
   }
   /** What lies behind a specimen that is asked to be glass. An overlay over a sample page has that page, and in a Top Bar the shapes lie on the bar. A Popover's page is empty, so it lies in there. */

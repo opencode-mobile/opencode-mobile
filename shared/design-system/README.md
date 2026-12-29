@@ -168,6 +168,10 @@ has it, `needs` is looked at with the look's values in place, and variants, stat
   style that wants the same is the reason to make it a common name.
 - **A look is for one instance.** It does not go on to what is inside: a List Group with a look says nothing about its rows, and a Bottom
   Sheet nothing about its buttons. A component that reads another one's settings, as a Select reads Menu's, reads them without a look.
+- **`onPicture` brings no colours.** What lies on a picture does not follow the mode, but a look cannot say that, and this one is for tinted
+  pages too, whose words do follow it. The dark colours and the fill under a see-through button come from what holds the picture: Picture
+  Overlay, Media Header or a Carousel. So a button without a fill of its own, such as a `tertiary` one, goes on a picture only through one
+  of them, and a sample of the look is drawn as on a Picture Overlay.
 - **Beside another cue.** Two looks that differ in colour only do not tell two kinds of thing apart.
 - `check` holds every look to all the style itself is held to: the setting and the value exist, contrast, lines, and glass with everything it needs.
   It fails a name that is neither common nor the style's own. The web draws the look in the same HTML; the apps take a small type with one constant for each
