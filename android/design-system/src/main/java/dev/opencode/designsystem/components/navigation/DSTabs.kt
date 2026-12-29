@@ -27,6 +27,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
@@ -35,6 +36,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import dev.opencode.designsystem.components.layout.LocalDSEdgeInset
 import dev.opencode.designsystem.draw.DSGlyphMark
@@ -47,7 +49,8 @@ import dev.opencode.designsystem.spec.DSTabsLook
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.dsShape
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.filterNotNull
 
 enum class DSTabsWidth { scroll, fill }
 
@@ -58,7 +61,10 @@ class DSTabsItem(
     val trailingIcon: DSGlyph? = null,
 )
 
-/** Switches between views inside one screen. With `scroll` the selected tab stays in view; `fill` shares the width. */
+/**
+ * Switches between views inside one screen. With `scroll` the selected tab stays in view; `fill` shares the width. A label is never cut:
+ * where one does not fit its share, the row is as with `scroll` until all of them fit again.
+ */
 @Composable
 fun DSTabs(
     items: List<DSTabsItem>,
@@ -89,39 +95,32 @@ fun DSTabs(
     val room = with(LocalDensity.current) { scrollInset.roundToPx() } * 2
     val spans = remember(items) { mutableStateMapOf<Int, IntRange>() }
     val motion = DSTheme.motion
-    if (!fill) {
-        LaunchedEffect(selected, items, motion) {
-            val span = snapshotFlow { spans[selected]?.takeIf { scroll.viewportSize > 0 } }.first { it != null } ?: return@LaunchedEffect
-            when {
-                span.first < scroll.value -> scroll.animateScrollTo(span.first, motion.standardSpec())
-                span.last > scroll.value + scroll.viewportSize ->
-                    scroll.animateScrollTo(span.last - scroll.viewportSize, motion.standardSpec())
+    LaunchedEffect(selected, items, motion) {
+        // Again when the tabs or the room for them change their size, so that the selected one stays in view.
+        snapshotFlow { spans[selected]?.takeIf { scroll.viewportSize > 0 }?.let { it to scroll.viewportSize } }
+            .filterNotNull()
+            .collectLatest { (span, room) ->
+                when {
+                    span.first < scroll.value -> scroll.animateScrollTo(span.first, motion.standardSpec())
+                    span.last > scroll.value + room -> scroll.animateScrollTo(span.last - room, motion.standardSpec())
+                }
             }
-        }
     }
 
-    Row(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                // Under the tabs, so the selected one's underline or block covers it.
-                .bottomRule(rule, ruleColor)
-                .then(
-                    if (fill) {
-                        Modifier
-                    } else {
-                        Modifier
-                            .scrollsAcross(
-                                scroll,
-                            ).showsFocus(scroll, Orientation.Horizontal)
-                            .padding(horizontal = scrollInset)
-                    },
-                ).height(IntrinsicSize.Min)
-                .padding(vertical = if (pill && style.option("itemHeight") == "auto") space.xs else space.none)
-                .selectableGroup()
-                .semantics { accessibilityLabel?.let { contentDescription = it } },
-        horizontalArrangement = Arrangement.spacedBy(if (pill || indicator == "none") style.space("gap") else space.none),
-    ) {
+    val gap = if (pill || indicator == "none") style.space("gap") else space.none
+    val place =
+        modifier
+            .fillMaxWidth()
+            // Under the tabs, so the selected one's underline or block covers it.
+            .bottomRule(rule, ruleColor)
+            .scrollsAcross(scroll)
+            .showsFocus(scroll, Orientation.Horizontal)
+            .padding(horizontal = scrollInset)
+            .height(IntrinsicSize.Min)
+            .padding(vertical = if (pill && style.option("itemHeight") == "auto") space.xs else space.none)
+            .selectableGroup()
+            .semantics { accessibilityLabel?.let { contentDescription = it } }
+    TabRow(fill, gap, moreAtEnds = (style.space("padX") - space.xs) * 2, place) {
         items.forEachIndexed { index, item ->
             val current = index == selected
             val padX = if (fill) space.xs else style.space("padX")
@@ -144,7 +143,6 @@ fun DSTabs(
                 shape = shape,
                 modifier =
                     Modifier
-                        .then(if (fill) Modifier.weight(1f) else Modifier)
                         .then(if (pill) Modifier else Modifier.fillMaxHeight())
                         .onPlaced {
                             val start = it.positionInParent().x.toInt()
@@ -202,6 +200,55 @@ fun DSTabs(
             }
         }
     }
+}
+
+/** The tabs from the start, or with [fill] in equal parts of the room as long as every one fits its part. */
+@Composable
+private fun TabRow(
+    fill: Boolean,
+    gap: Dp,
+    moreAtEnds: Dp,
+    modifier: Modifier,
+    tabs: @Composable () -> Unit,
+) {
+    if (!fill) return Row(modifier, Arrangement.spacedBy(gap)) { tabs() }
+    Layout(tabs, modifier) { measurables, constraints ->
+        // It scrolls, so the room it has is the least that it may take.
+        val apart = gap.roundToPx()
+        val own = measurables.map { it.maxIntrinsicWidth(Constraints.Infinity) }
+        val widths = tabWidths(constraints.minWidth, own, apart, moreAtEnds.roundToPx())
+        val placeables =
+            measurables.mapIndexed { index, it ->
+                it.measure(constraints.copy(minWidth = widths[index], maxWidth = Constraints.Infinity, minHeight = 0))
+            }
+        val wide = placeables.sumOf { it.width } + apart * (placeables.size - 1).coerceAtLeast(0)
+        val high = placeables.maxOfOrNull { it.height } ?: 0
+        layout(maxOf(wide, constraints.minWidth), maxOf(high, constraints.minHeight)) {
+            var x = 0
+            placeables.forEach {
+                it.placeRelative(x, 0)
+                x += it.width + apart
+            }
+        }
+    }
+}
+
+/**
+ * How wide each tab is that shares [room] with the others: equal parts, or when one of them needs more than its part, each what it needs
+ * by itself, [own], and [more] for the padding that a row that scrolls has.
+ */
+internal fun tabWidths(
+    room: Int,
+    own: List<Int>,
+    gap: Int,
+    more: Int,
+): List<Int> {
+    if (own.isEmpty()) return emptyList()
+    val shared = (room - gap * (own.size - 1)).coerceAtLeast(0)
+    val part = shared / own.size
+    if (own.any { it > part }) return own.map { it + more.coerceAtLeast(0) }
+    val left = shared % own.size
+    return own.indices.map { if (it < left) part + 1 else part }
 }
 
 /** The least height of a tab in the page. One lower than `touch` still takes the touches around it, as every control does. */

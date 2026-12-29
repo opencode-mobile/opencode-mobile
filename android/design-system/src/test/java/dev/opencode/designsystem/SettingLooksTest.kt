@@ -108,6 +108,7 @@ import dev.opencode.designsystem.components.navigation.pillFill
 import dev.opencode.designsystem.components.navigation.selectedColors
 import dev.opencode.designsystem.components.navigation.selectedGlyphInk
 import dev.opencode.designsystem.components.navigation.tabHeight
+import dev.opencode.designsystem.components.navigation.tabWidths
 import dev.opencode.designsystem.components.overlays.barSettings
 import dev.opencode.designsystem.components.overlays.footLift
 import dev.opencode.designsystem.components.overlays.hasHead
@@ -1083,6 +1084,14 @@ class SettingLooksTest {
             ) { hangs += buttonHang(BarButtonLook(false, 32.dp, 16.dp, false, 0.dp), actions.last(), 16.dp) }
         }
         assertEquals(listOf(16.dp), hangs)
+    }
+
+    @Test
+    fun `tabs that share the width scroll as soon as one label does not fit its part`() {
+        assertEquals(listOf(101, 100, 100), tabWidths(room = 301, own = listOf(60, 100, 40), gap = 0, more = 24))
+        assertEquals(listOf(84, 125, 64), tabWidths(room = 301, own = listOf(60, 101, 40), gap = 0, more = 24))
+        assertEquals(listOf(96, 96, 96), tabWidths(room = 304, own = listOf(60, 96, 40), gap = 8, more = 24))
+        assertEquals(listOf(60, 97, 40), tabWidths(room = 304, own = listOf(60, 97, 40), gap = 8, more = -8))
     }
 
     /** What [read] gives for [component] in the sample style with these [settings]. */
