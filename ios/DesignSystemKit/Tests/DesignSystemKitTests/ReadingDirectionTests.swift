@@ -71,6 +71,17 @@ struct ReadingDirectionTests {
         #expect(try shadow(.leftToRight).minX == 60 && shadow(.rightToLeft) == shadow(.leftToRight))
     }
 
+    /// Only the code itself always reads from left to right.
+    @Test func theTickOfACopiedCodeStandsAtItsEnd() throws {
+        let base = try DSTheme(style: #require(DSLibrary.shared.style("opencode"))), marked = base.with(colors: base.colors.replacing([.text: .red]), wash: nil)
+        func code(_ direction: LayoutDirection) throws -> CGRect {
+            let snippet = DSCodeSnippet("███", copyLabel: "Copy", copiedLabel: "Copied", isCopied: true)
+            return try red(picture(snippet.environment(\.layoutDirection, direction), width: 200, theme: marked))
+        }
+        let usual = try code(.leftToRight), turned = try code(.rightToLeft)
+        #expect(!usual.isNull && turned.minX - usual.minX > 8 && abs(200 - usual.maxX - turned.minX) <= 2, "\(usual) \(turned)")
+    }
+
     /// The mean row of what is dark in a picture.
     private func rows(_ image: CGImage) throws -> Double {
         let context = try #require(CGContext(

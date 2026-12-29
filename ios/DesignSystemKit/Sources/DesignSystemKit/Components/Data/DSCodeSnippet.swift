@@ -58,9 +58,9 @@ public struct DSCodeSnippet: View {
                 Text(code)
                     .dsTextStyle(theme.type.code)
                     .multilineTextAlignment(.leading)
+                    .environment(\.layoutDirection, .leftToRight)
                 if isCopied { DSIcon(.check, size: .small) }
             }
-            .environment(\.layoutDirection, .leftToRight)
             .padding(.horizontal, theme.space.sm)
             .padding(.vertical, theme.space.xxs)
         }
