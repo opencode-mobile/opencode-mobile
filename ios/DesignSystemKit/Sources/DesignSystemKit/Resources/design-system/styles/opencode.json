@@ -177,7 +177,7 @@
     "overline":   { "family": "sans", "size": 12, "weight": 600, "lineHeight": 16, "tracking": 0.042, "case": "upper" },
     "code":       { "family": "mono", "size": 14, "weight": 400, "lineHeight": 20, "tracking": 0, "case": "none" }
   },
-  "platforms": { "ios": { "lines": "font", "components": { "switch": { "onColor": "accent", "thumbColor": "light" } } } },
+  "platforms": { "android": { "lines": "trimmed" }, "ios": { "lines": "font", "components": { "switch": { "onColor": "accent", "thumbColor": "light" } } } },
   "shape": { "none": 0, "xs": 4, "sm": 8, "md": 12, "lg": 18, "xl": 24, "full": 999 },
   "spacing": { "none": 0, "xxs": 2, "xs": 4, "sm": 8, "md": 12, "lg": 16, "xl": 24, "xxl": 32, "screen": 20 },
   "size": { "controlSm": 32, "controlMd": 40, "controlLg": 48, "touch": 44, "row": 52, "iconSm": 16, "iconMd": 20, "iconLg": 24 },

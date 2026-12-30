@@ -68,6 +68,8 @@ const STATE = ["press", "pressedOverlay", "disabledOpacity", "focusWidth", "focu
 const PRESS = ["overlay", "scale", "sink"];
 /** How a press comes, where a platform has a form of its own: README, "Press, hover and haptics". Left out it is the first. */
 const PRESS_FORM = ["platform", "flat"];
+/** How a platform may draw lines of text other than by the role: README, the same place. */
+const LINES_OF = ["font", "trimmed"];
 /** The settings a style may set for one platform: README, "Where an app differs between its platforms". */
 const PER_PLATFORM = ["switch.onColor", "switch.thumbColor"];
 /** The name of a look, without the style's id in front of one of its own. */
@@ -167,7 +169,7 @@ function check() {
     if (!PRESS_FORM.includes(style.state?.pressForm ?? "platform")) at(`state.pressForm ${style.state.pressForm}`);
     for (const [platform, own] of Object.entries(style.platforms ?? {})) {
       if (!["android", "ios", "web"].includes(platform)) at(`platforms has unknown ${platform}`);
-      for (const [key, value] of Object.entries(own)) if (!(key === "components" || (key === "lines" && value === "font"))) at(`platforms.${platform}.${key} cannot be ${value}`);
+      for (const [key, value] of Object.entries(own)) if (!(key === "components" || (key === "lines" && LINES_OF.includes(value)))) at(`platforms.${platform}.${key} cannot be ${value}`);
       for (const [component, values] of Object.entries(own.components ?? {})) for (const [key, value] of Object.entries(values)) {
         if (!PER_PLATFORM.includes(`${component}.${key}`)) at(`platforms.${platform}: ${component}.${key} cannot differ between platforms`);
         else if (!byId.get(component).style[key].options.includes(value)) at(`platforms.${platform}: ${component}.${key} cannot be ${value}`);

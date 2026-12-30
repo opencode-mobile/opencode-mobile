@@ -87,8 +87,12 @@ never by the person's setting on its own.
 A style looks the same on every platform. `platforms.<android|ios|web>` in a style is the exception, for a style that follows a shipped app which differs between its own
 platforms, and what it says holds on that platform only. OpenCode is the one style with it, and it can say two things:
 
-- `lines: font`. The lines of text keep the height and the tracking the font has by itself there, and a role gives only its family, size, weight and case.
-  Left out, the role's `lineHeight` and `tracking` are drawn.
+- `lines`, how tall the lines of all text are. Left out, every line is the role's `lineHeight` tall, the first and the last too, with the role's `tracking`.
+  - `font`: the lines keep the height and the tracking the font has by itself there, and a role gives only its family, size, weight and case.
+  - `trimmed`: from one line to the next it is the role's `lineHeight`, with the role's `tracking`. Above the first line and below the last there is only the font's own
+    height, with nothing added, so a text of one line is as tall as the font makes it. Compose draws text like this when it is told nothing.
+
+  Neither changes a padding, a least height or a target. What stands level with a line, such as a glyph beside the first one, goes by the line as it is drawn. OpenCode has `font` on iOS and `trimmed` on Android.
 - `components.switch`, with `onColor` and `thumbColor`. It is read before the style's own `components.switch`, and after a named look.
   The app's switch that is on is its ink on Android and its accent with a white thumb on iOS.
 
