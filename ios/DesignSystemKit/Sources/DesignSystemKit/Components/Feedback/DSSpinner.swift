@@ -2,25 +2,27 @@ import SwiftUI
 
 /// Shows that work is going on, with no known length. Hidden from VoiceOver unless it has a label.
 public struct DSSpinner: View {
-    public enum Size: String, CaseIterable, Sendable { case small, medium, large }
-    public enum Tone: String, CaseIterable, Sendable { case `default`, accent, inverse }
+    public enum Size: String, CaseIterable, Sendable { case small, medium, large, xl }
+    public enum Tone: String, CaseIterable, Sendable { case `default`, accent, inverse, muted }
 
     private let size: Size
     private let tone: Tone
+    private let look: DSSpinnerLook?
     private let label: String?
     /// Set by a button, whose spinner is as large as its glyph.
     var side: CGFloat?
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsContentColor) private var contentColor
 
-    public init(size: Size = .medium, tone: Tone = .default, accessibilityLabel: String? = nil) {
+    public init(size: Size = .medium, tone: Tone = .default, look: DSSpinnerLook? = nil, accessibilityLabel: String? = nil) {
         self.size = size
         self.tone = tone
+        self.look = look
         label = accessibilityLabel
     }
 
     public var body: some View {
-        let style = theme.component("spinner")
+        let style = theme.component("spinner", look: look)
         DSRendered(renderer: style.renderer, configuration: configuration(style)) { DefaultSpinner(configuration: $0) }
             .accessibilityElement()
             .accessibilityLabel(label ?? "")
@@ -29,21 +31,24 @@ public struct DSSpinner: View {
     }
 
     private func configuration(_ style: DSComponentStyle) -> DSSpinnerConfiguration {
-        let length = switch size {
+        let length: CGFloat = switch size {
         case .small: theme.size.iconSm
         case .medium: theme.size.iconMd
         case .large: theme.size.iconLg
+        case .xl: 32
         }
         let color = switch tone {
         case .default: contentColor ?? theme.colors.text
         case .accent: theme.colors.accentText
         case .inverse: theme.colors.textInverse
+        case .muted: theme.colors.textMuted
         }
         return DSSpinnerConfiguration(
             kind: style.option("kind", as: DSSpinnerConfiguration.Kind.self),
             size: side ?? length,
             color: color,
-            stroke: style.stroke("stroke"),
+            stroke: (size == .xl && side == nil ? style.between("strokeXl") : nil) ?? style.stroke("stroke"),
+            track: style.option("track") == "none" ? nil : style.color("track"),
             period: theme.motion.seconds(.slow) * 3
         )
     }
@@ -59,12 +64,14 @@ extension DSSpinner {
 
 /// What a spinner renderer draws from.
 public struct DSSpinnerConfiguration: Sendable {
-    public enum Kind: String, CaseIterable, Sendable { case ring, dots, bars }
+    public enum Kind: String, CaseIterable, Sendable { case ring, dots, bars, system }
 
     public let kind: Kind
     public let size: CGFloat
     public let color: Color
     public let stroke: CGFloat
+    /// The whole circle behind a ring. The system's spokes have none.
+    public let track: Color?
     /// Seconds for one round.
     public let period: Double
 }
@@ -100,14 +107,24 @@ private struct DefaultSpinner: View {
     let configuration: DSSpinnerConfiguration
 
     var body: some View {
+        Group { if configuration.kind == .system { system } else { drawn } }
+            .frame(width: configuration.size, height: configuration.size)
+    }
+
+    /// The system draws it 20 units wide.
+    private var system: some View {
+        ProgressView().controlSize(.regular).tint(configuration.color).scaleEffect(configuration.size / 20)
+    }
+
+    private var drawn: some View {
         DSPhase(period: configuration.period) { phase in
             switch configuration.kind {
             case .ring: ring(phase)
             case .dots: dots(phase)
             case .bars: bars(phase)
+            case .system: EmptyView()
             }
         }
-        .frame(width: configuration.size, height: configuration.size)
     }
 
     private func ring(_ phase: Double) -> some View {
@@ -117,6 +134,7 @@ private struct DefaultSpinner: View {
             .stroke(configuration.color, lineWidth: configuration.stroke)
             .rotationEffect(.degrees(phase * 360 - 45))
             .environment(\.layoutDirection, .leftToRight)
+            .background { if let track = configuration.track { Circle().stroke(track, lineWidth: configuration.stroke) } }
             .padding(configuration.stroke / 2)
     }
 

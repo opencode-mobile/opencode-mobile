@@ -47,7 +47,8 @@ struct FeedbackTests {
             case "text": words = ["title", "code"]
             case "space": words = ["none", "xxl"]
             case "size": words = ["iconSm", "touch"]
-            default: words = setting.options ?? []
+            // `md` is as much as `auto` under a glyph.
+            default: words = (setting.options ?? []).filter { "\(id).\(key).\($0)" != "emptyState.iconGap.md" }
             }
             var pictures: [Data] = []
             for word in words {
@@ -63,19 +64,33 @@ struct FeedbackTests {
 
     @ViewBuilder private func specimen(_ id: String) -> some View {
         switch id {
-        case "progressBar": DSProgressBar(value: 0.5, accessibilityLabel: "Upload")
+        case "progressBar":
+            VStack {
+                DSProgressBar(value: 0.5, accessibilityLabel: "Upload")
+                TravellingBarSample()
+            }
         case "progressRing": DSProgressRing(value: 0.5, label: "Synced", size: .large)
         case "inlineNotice": DSInlineNotice(title: "Upload failed", body: "Try again.", tone: .danger, action: .link, actionLabel: "Retry")
         case "banner": DSBanner("Back online.", tone: .success)
         case "snackbar": DSSnackbar("Moved to the archive")
-        case "emptyState": DSEmptyState(title: "Nothing here yet", body: "Trips you save show up here.")
+        case "emptyState": DSEmptyState(title: "Nothing here yet", body: "Trips you save show up here, with the harbour and the hour they leave.", actionLabel: "Plan a trip")
         default: DSStatusLabel("Connected", tone: .success)
+        }
+    }
+
+    /// The moving piece at one moment, as the settings have it.
+    private struct TravellingBarSample: View {
+        @Environment(\.dsTheme) private var theme
+
+        var body: some View {
+            let style = theme.component("progressBar"), bar = ProgressFill(color: .red, radius: 0, line: 0, hasStartLine: false, hasEndLine: false)
+            TravellingBar(width: 200, bar: bar, isStill: false, isNarrow: style.option("segment") == "narrow", isEven: style.option("travel") == "even", moment: 0.3).frame(width: 200, height: 4)
         }
     }
 
     private func picture(_ view: some View, _ theme: DSTheme) throws -> Data {
         let renderer = ImageRenderer(content: view
-            .frame(width: 320)
+            .frame(width: 460)
             .padding(40)
             .background(theme.colors.bg)
             .drawnStill(in: theme))

@@ -21,6 +21,8 @@ public struct DSStyle: Decodable, Sendable, Identifiable {
     public internal(set) var looks: [String: [String: [String: String]]]
     /// Sizes between two steps, per component id: "Sizes between two steps" in the spec.
     var between: [String: DSBetweenSizes]
+    /// Pills have the system's own round ends, as SwiftUI's `Capsule` draws them, and no true arcs.
+    let hasSystemCorners: Bool
     /// How strong `fill: tint` is, per component id and tone.
     var tint: [String: [String: Double]]
 
@@ -32,6 +34,7 @@ public struct DSStyle: Decodable, Sendable, Identifiable {
     private struct Platform: Decodable {
         let lines: String?
         let haptics: [String]?
+        let corners: String?
         let components: [String: DSOverrides]?
     }
 
@@ -45,6 +48,7 @@ public struct DSStyle: Decodable, Sendable, Identifiable {
             throw DecodingError.dataCorruptedError(forKey: .themes, in: container, debugDescription: "a style needs a theme")
         }
         let platform = try container.decodeIfPresent([String: Platform].self, forKey: .platforms)?["ios"]
+        hasSystemCorners = platform?.corners == "system"
         let keepsLines = platform?.lines == "font"
         typography = try container.decode(DSScale<DSTextRole, DSTextStyle>.self, forKey: .typography).mapSteps { role, text in
             let own = keepsLines ? text.withFontLines : text
@@ -263,9 +267,12 @@ public struct DSMotion: Decodable, Sendable {
         }
     }
 
-    public func animation(_ speed: Speed) -> Animation {
-        guard easing.count == 4 else { return .linear(duration: seconds(speed)) }
-        return .timingCurve(easing[0], easing[1], easing[2], easing[3], duration: seconds(speed))
+    public func animation(_ speed: Speed) -> Animation { animation(seconds: seconds(speed)) }
+
+    /// The style's easing over a time of a component's own.
+    func animation(seconds: Double) -> Animation {
+        guard easing.count == 4 else { return .linear(duration: seconds) }
+        return .timingCurve(easing[0], easing[1], easing[2], easing[3], duration: seconds)
     }
 }
 

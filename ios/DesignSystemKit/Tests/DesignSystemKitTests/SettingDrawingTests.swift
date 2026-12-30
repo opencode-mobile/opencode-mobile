@@ -15,7 +15,7 @@ struct SettingDrawingTests {
     ])
     func everyWordDrawsDifferently(id: String, key: String) throws {
         // Its page, surface and sunken colours differ, and so do accent and primary, and the roles that Hex takes from others.
-        let theme = try DSTheme(style: testStyle(["components": ["topBar": ["actionFill": "ghost"]]], colors: ["textFaint": "#A8A8A8", "link": "#0B7A55"]))
+        let theme = try DSTheme(style: testStyle(["components": ["topBar": ["actionFill": "ghost"]]], colors: ["surfaceQuiet": "#F4F1E8", "textFaint": "#A8A8A8", "link": "#0B7A55"]))
         let words = try CatalogPending.drawn(#require(DSLibrary.shared.catalog.component(id)?.settings[key]?.options), of: "\(id).\(key)")
         var pictures: [Data] = []
         for word in words {

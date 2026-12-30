@@ -7,13 +7,36 @@ public struct DSInputOption<Value: Hashable>: Identifiable {
     public let icon: DSGlyph?
     /// A dot in place of the icon, for a label with a colour of its own. Chips draw it.
     public let dot: Color?
+    /// A number after the label, and a dot after that for something new, which a screen reader hears as `unseenLabel`.
+    /// Segmented Control draws them.
+    public let count: Int?
+    public let isUnseen: Bool
+    public let unseenLabel: String
+    /// For the app's tests.
+    public let identifier: String?
+    /// Takes the place of all the words a screen reader hears otherwise.
+    public let accessibilityLabel: String?
     public var id: Value { value }
 
-    public init(_ value: Value, label: String, icon: DSGlyph? = nil, dot: Color? = nil) {
+    public init(
+        _ value: Value, label: String, icon: DSGlyph? = nil, dot: Color? = nil, count: Int? = nil, isUnseen: Bool = false, unseenLabel: String = "",
+        identifier: String? = nil, accessibilityLabel: String? = nil
+    ) {
+        self.count = count
+        self.isUnseen = isUnseen
+        self.unseenLabel = unseenLabel
+        self.identifier = identifier
+        self.accessibilityLabel = accessibilityLabel
         self.value = value
         self.label = label
         self.icon = icon
         self.dot = dot
+    }
+}
+
+extension DSInputOption {
+    var spoken: String {
+        accessibilityLabel ?? ([label] + [count.map(String.init), isUnseen ? unseenLabel : nil].compactMap(\.self).filter { !$0.isEmpty }).joined(separator: ", ")
     }
 }
 

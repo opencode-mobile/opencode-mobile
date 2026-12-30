@@ -111,7 +111,8 @@ public extension View {
 
 extension View {
     /// Faint glass would show the page sharply, so a surface that is glass dims what stands on it and not itself.
-    func dsDimsWhenDisabled(_ isOn: Bool) -> some View { modifier(DSDisabledModifier(isOn: isOn)) }
+    /// `opacity` is for a component with a strength of its own, else it is the style's.
+    func dsDimsWhenDisabled(_ isOn: Bool, to opacity: CGFloat? = nil) -> some View { modifier(DSDisabledModifier(isOn: isOn, opacity: opacity)) }
 
     /// One layer, or the parts of a faint view show through each other. Glass in a layer has nothing behind it to show.
     @ViewBuilder func dsLayer(isGlass: Bool) -> some View { if isGlass { self } else { compositingGroup() } }
@@ -128,12 +129,13 @@ private struct DSFocusRingModifier: ViewModifier {
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsPreviewState) private var previewState
     @Environment(\.dsRingIsInside) private var isInside
+    @Environment(\.dsFocusHook) private var hook
 
     func body(content: Content) -> some View {
         content.overlay {
-            if isFocused || previewState == .focused {
+            if isFocused && hook == nil || previewState == .focused {
                 let outset = isInside ? 0 : theme.state.focusOffset + theme.state.focusWidth
-                DSBoxShape(radius: radius == 0 ? 0 : radius + outset, squareEdges: squareEdges)
+                DSBoxShape(radius: radius == 0 ? 0 : radius + outset, squareEdges: squareEdges).like(theme)
                     .strokeBorder(theme.component("focusRing").color("color"), lineWidth: theme.state.focusWidth)
                     .padding(-outset)
                     .allowsHitTesting(false)
@@ -145,6 +147,7 @@ private struct DSFocusRingModifier: ViewModifier {
 
 private struct DSDisabledModifier: ViewModifier {
     let isOn: Bool
+    let opacity: CGFloat?
     @Environment(\.dsTheme) private var theme
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.dsSkipsDimming) private var skips
@@ -153,7 +156,7 @@ private struct DSDisabledModifier: ViewModifier {
         content
             .environment(\.dsSkipsDimming, skips || isOn && !isEnabled)
             .dsLayer(isGlass: !isOn)
-            .opacity(!isOn || isEnabled || skips ? 1 : theme.state.disabledOpacity)
+            .opacity(!isOn || isEnabled || skips ? 1 : opacity.map(Double.init) ?? theme.state.disabledOpacity)
     }
 }
 

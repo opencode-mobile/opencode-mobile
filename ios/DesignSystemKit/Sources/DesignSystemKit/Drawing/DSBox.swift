@@ -135,7 +135,7 @@ struct DSBoxModifier: ViewModifier {
     @Environment(\.dsOver) private var over
 
     func body(content: Content) -> some View {
-        let shape = DSBoxShape(radius: box.radius, squareEdges: box.squareEdges, corners: box.corners)
+        let shape = DSBoxShape(radius: box.radius, squareEdges: box.squareEdges, corners: box.corners).like(theme)
         let box = theme.settled(over.map { box.over($0, in: theme) } ?? box), rest = theme.inside(box)
         let elevation = theme.isWash(box.fill.background) ? .none : box.elevation
         let isHovered = isUnderPointer && hovers && pointer.canRest && rest.isOnGlass && !isPressed

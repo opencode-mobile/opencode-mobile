@@ -46,10 +46,12 @@ public struct DSProgressBar: View {
         GeometryReader { area in
             let bar = ProgressFill(color: color, radius: radius, line: stroke, hasStartLine: isMoving, hasEndLine: isMoving || fraction < 1)
             if isMoving {
-                TravellingBar(width: area.size.width, bar: bar, isStill: reducesMotion)
+                TravellingBar(
+                    width: area.size.width, bar: bar, isStill: reducesMotion, isNarrow: style.option("segment") == "narrow", isEven: style.option("travel") == "even"
+                )
             } else if fraction > 0 {
                 bar.frame(width: area.size.width * fraction)
-                    .animation(reducesMotion ? nil : theme.motion.animation(.standard), value: fraction)
+                    .animation(reducesMotion ? nil : theme.motion.animation(seconds: style.between("fill").map { $0 / 1000 } ?? theme.motion.seconds(.standard)), value: fraction)
             }
         }
         .frame(height: max(0, (own.thickness ?? style.track("track")) - stroke * 2))
@@ -94,7 +96,7 @@ struct ProgressFill: View {
         color
             .overlay(alignment: .leading) { if hasStartLine { edge } }
             .overlay(alignment: .trailing) { if hasEndLine { edge } }
-            .clipShape(dsShape(radius))
+            .clipShape(dsShape(radius).like(theme))
     }
 
     private var edge: some View { theme.colors.border.frame(width: line) }
@@ -105,22 +107,32 @@ struct TravellingBar: View {
     let width: CGFloat
     let bar: ProgressFill
     let isStill: Bool
+    /// 30% of the track, or 24 units where that is more, and not 40%.
+    var isNarrow = false
+    /// At one pace, a round in 1.4 seconds.
+    var isEven = false
+    /// For a test: one moment of the round, from 0 to 1.
+    var moment: Double?
     @Environment(\.dsTheme) private var theme
 
-    private static let share = 0.4
+    var length: CGFloat { isNarrow ? max(24, width * 0.3) : width * 0.4 }
 
     var body: some View {
         if isStill {
-            placed(at: (1 - Self.share) / 2)
+            placed(at: (width - length) / 2)
+        } else if let moment {
+            moving(moment)
         } else {
-            DSPhase(period: theme.motion.seconds(.slow) * 5) { phase in
-                placed(at: -Self.share + (1 + Self.share) * UnitCurve.easeInOut.value(at: phase))
-            }
+            DSPhase(period: isEven ? 1.4 : theme.motion.seconds(.slow) * 5) { moving($0) }
         }
     }
 
-    private func placed(at start: Double) -> some View {
+    private func moving(_ phase: Double) -> some View {
+        placed(at: -length + (width + length) * (isEven ? phase : UnitCurve.easeInOut.value(at: phase)))
+    }
+
+    private func placed(at start: CGFloat) -> some View {
         // An offset counts towards the end in both directions.
-        bar.frame(width: width * Self.share).offset(x: width * start)
+        bar.frame(width: length).offset(x: start)
     }
 }
