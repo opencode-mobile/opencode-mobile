@@ -31,6 +31,7 @@ import dev.opencode.designsystem.draw.dsFocusRing
 import dev.opencode.designsystem.draw.dsPressMotion
 import dev.opencode.designsystem.draw.focusRingRoom
 import dev.opencode.designsystem.draw.focusShape
+import dev.opencode.designsystem.draw.rememberDSHaptics
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.dsShape
@@ -62,6 +63,7 @@ fun DSSwitch(
 ) {
     val style = DSTheme.component("switch")
     val press = rememberInputPress(enabled)
+    val haptics = rememberDSHaptics()
     val stroke = style.stroke("stroke")
     val onFill = dsFill("solid", DSTone.of(style.option("onColor")), stroke)
     val config =
@@ -82,10 +84,13 @@ fun DSSwitch(
             .toggleable(
                 value = on,
                 interactionSource = press.interactions,
-                indication = null,
+                indication = press.touch,
                 enabled = press.takesInput,
                 role = Role.Switch,
-                onValueChange = onChange,
+                onValueChange = {
+                    haptics.turned(it)
+                    onChange(it)
+                },
             ).dsDisabled(!press.enabled),
     ) {
         DSRendered(style, config) { switch, drawn -> DefaultSwitch(switch, drawn) }

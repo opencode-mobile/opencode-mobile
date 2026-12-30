@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,6 +56,7 @@ import dev.opencode.designsystem.draw.dsNaturalWidth
 import dev.opencode.designsystem.draw.focusRingRoom
 import dev.opencode.designsystem.draw.focusShape
 import dev.opencode.designsystem.draw.onGlass
+import dev.opencode.designsystem.draw.rememberDSHaptics
 import dev.opencode.designsystem.draw.tone
 import dev.opencode.designsystem.draw.trackThickness
 import dev.opencode.designsystem.theme.DSComponentStyle
@@ -64,7 +66,7 @@ import kotlin.math.roundToInt
 
 enum class DSSliderKind { continuous, stepped }
 
-/** What a slider renderer draws. While dragging, `press.fraction` is 1. */
+/** What a slider renderer draws. While dragging, `press.moved` is 1. */
 @Immutable
 internal class DSSliderConfig(
     /** Where the value sits, 0 to 1. */
@@ -119,11 +121,19 @@ fun DSSlider(
             thumbHeight = thumbSize.height,
         )
     val touch = DSTheme.size.touch
+    val haptics = rememberDSHaptics()
+    // The finger can be further than the value the caller has handed back so far.
+    val felt = remember { FeltValue() }
     val change by rememberUpdatedState { fraction: Float ->
         val next = scale.value(fraction)
+        if (positions > 0 && next != (felt.value ?: value)) haptics.passed()
+        felt.value = next
         if (next != value) onValueChange(next)
     }
-    val finished by rememberUpdatedState(onValueChangeFinished)
+    val finished by rememberUpdatedState {
+        felt.value = null
+        onValueChangeFinished()
+    }
     val input =
         if (press.takesInput) {
             Modifier
@@ -132,7 +142,7 @@ fun DSSlider(
                     finished()
                 }.focusShape(focusRingRoom())
                 .focusable(interactionSource = press.interactions)
-                .sliderDrag(config.thumbWidth, press, { change(it) }, { finished() })
+                .sliderDrag(config.thumbWidth, press, { felt.value = null }, { change(it) }, { finished() })
         } else {
             Modifier
         }
@@ -182,6 +192,11 @@ internal fun DSComponentStyle.sliderThumbSize(): DpSize {
 @Composable
 internal fun sliderGap(thumb: Dp): Dp = if (thumb < THUMB_SMALL) DSTheme.space.none else DSTheme.space.xxs
 
+/** The value a person last felt a tick for, or null when no finger is on the slider. */
+private class FeltValue {
+    var value: Float? = null
+}
+
 /** Turns values into fractions of the way along the track and back, on the steps when there are any. */
 private class SliderScale(
     private val range: ClosedFloatingPointRange<Float>,
@@ -229,6 +244,7 @@ private fun Modifier.sliderKeys(
 private fun Modifier.sliderDrag(
     thumbWidth: Dp,
     press: DSPress,
+    begin: () -> Unit,
     move: (Float) -> Unit,
     finish: () -> Unit,
 ): Modifier {
@@ -242,6 +258,7 @@ private fun Modifier.sliderDrag(
         }
         awaitEachGesture {
             val down = awaitFirstDown()
+            begin()
             val drag =
                 awaitHorizontalTouchSlopOrCancellation(down.id) { change, _ -> change.consume() }
             if (drag == null) {
@@ -302,7 +319,7 @@ private fun DefaultSlider(
                 .dsFocusRing(config.press.focused, dsShape(corner))
                 .drawBehind {
                     val radius = minOf(corner.toPx(), size.minDimension / 2)
-                    val held = config.press.fraction
+                    val held = config.press.moved
                     if (!lined && gap > 0.dp) {
                         // Without a line, a gap in the page colour keeps the thumb apart from its track.
                         val grow = gap.toPx()

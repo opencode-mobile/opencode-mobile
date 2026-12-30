@@ -52,6 +52,8 @@ import dev.opencode.designsystem.draw.dsNaturalWidth
 import dev.opencode.designsystem.draw.focusRingColor
 import dev.opencode.designsystem.draw.focusRingRoom
 import dev.opencode.designsystem.draw.focusShape
+import dev.opencode.designsystem.draw.hoverOnWords
+import dev.opencode.designsystem.draw.hoverOpacity
 import dev.opencode.designsystem.draw.inkOnGlass
 import dev.opencode.designsystem.draw.losesItsInk
 import dev.opencode.designsystem.draw.overlayOpacity
@@ -150,7 +152,7 @@ private fun StandaloneLink(
                 text = label,
                 type = if (quiet) DSTheme.type.caption else style.text("text"),
                 modifier = Modifier.weight(1f, fill = false),
-                underline = underlined(style.linkUnderline(quiet), press.pressed),
+                underline = underlined(style.linkUnderline(quiet), press.pressed || press.hovered),
             )
             trailingIcon?.let { DSGlyphMark(it, DSTheme.size.iconSm) }
         }
@@ -209,6 +211,7 @@ private fun InlineLink(
             background = color.copy(alpha = pressOnWords(state.overlayOpacity(DSTheme.elevation.none))),
             textDecoration = if (underlined(underline, true)) TextDecoration.Underline else TextDecoration.None,
         )
+    val hovered = held.copy(background = color.copy(alpha = hoverOnWords(state.hoverOpacity())))
     val shown = if (press.pressed) held else rest
     val kept = rememberNumbersKept()
     val words = kept.joined(type.cased(label))
@@ -222,7 +225,9 @@ private fun InlineLink(
                 if (trailingIcon != null) appendInlineContent(ICON, alternateText = " ")
             }
             if (enabled) {
-                withLink(LinkAnnotation.Clickable(ICON, TextLinkStyles(shown, pressedStyle = held), listener)) { link() }
+                withLink(
+                    LinkAnnotation.Clickable(ICON, TextLinkStyles(shown, hoveredStyle = hovered, pressedStyle = held), listener),
+                ) { link() }
             } else {
                 withStyle(shown) { link() }
             }

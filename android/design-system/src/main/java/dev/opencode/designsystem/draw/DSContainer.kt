@@ -20,7 +20,6 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.addOutline
-import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.semantics.Role
@@ -56,13 +55,14 @@ internal fun Modifier.dsContainer(
         shape = shape,
         sunk = { if (sinks) press?.moved ?: 0f else 0f },
     ).background(fill.overPage().background, shape)
-        .drawWithCache {
-            val outline = shape.createOutline(size, layoutDirection, this)
-            onDrawBehind {
-                val opacity = overlayOpacity * (press?.fraction ?: 0f)
-                if (opacity > 0f) drawOutline(outline, tint, alpha = opacity)
-            }
-        }.then(
+        .then(
+            if (press == null) {
+                Modifier
+            } else {
+                val hovered = fill.hoverOnGlass() ?: DSTheme.state.hoverOpacity()
+                Modifier.dsPressTint(press, shape, tint, overlayOpacity, hovered, onGlass != null)
+            },
+        ).then(
             when {
                 !bordered -> Modifier
                 fill.dashed -> Modifier.dashedBorder(fill.borderWidth, fill.border, shape)

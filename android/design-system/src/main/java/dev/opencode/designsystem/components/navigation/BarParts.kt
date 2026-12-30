@@ -493,7 +493,7 @@ internal fun EdgePressable(
             modifier =
                 modifier
                     .focusShape(isControl = enabled)
-                    .clickable(press.interactions, indication = null, enabled = enabled, role = role, onClick = onClick)
+                    .clickable(press.interactions, indication = press.touch, enabled = enabled, role = role, onClick = onClick)
                     .dsPressMotion(press, none)
                     .dsDisabled(!enabled)
                     .dsContainer(fill, shape, none, press)

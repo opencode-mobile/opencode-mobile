@@ -223,6 +223,9 @@ class DSMotion internal constructor(
 
 enum class DSPressStyle { overlay, scale, sink }
 
+/** How the tint of a press comes: as the [platform] does it, here the system's ripple, or [flat], all of it at once. */
+enum class DSPressForm { platform, flat }
+
 /** The colour of a solid fill's border: the [fill] itself, or `borderStrong`. */
 enum class DSSolidBorder { fill, border }
 
@@ -230,6 +233,7 @@ enum class DSSolidBorder { fill, border }
 @Immutable
 class DSStateStyle internal constructor(
     val press: DSPressStyle,
+    val pressForm: DSPressForm,
     val pressedOverlay: Float,
     val disabledOpacity: Float,
     val focusWidth: Dp,

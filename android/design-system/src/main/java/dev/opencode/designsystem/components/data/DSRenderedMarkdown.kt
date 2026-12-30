@@ -26,6 +26,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.layout.Layout
@@ -84,6 +85,8 @@ import dev.opencode.designsystem.draw.cased
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.focusRingColor
 import dev.opencode.designsystem.draw.focusShape
+import dev.opencode.designsystem.draw.hoverOnWords
+import dev.opencode.designsystem.draw.hoverOpacity
 import dev.opencode.designsystem.draw.inkOnGlass
 import dev.opencode.designsystem.draw.lineHeight
 import dev.opencode.designsystem.draw.onGlass
@@ -393,7 +396,7 @@ private fun Words(
                     val grow = state.focusOffset.toPx() + width / 2
                     val radius = if (corner.value > 0f) corner.toPx() + grow else 0f
                     // The text draws a focused link in a style that shows nothing, which says where the ring goes.
-                    drawn.layoutInput.text.spanStyles.filter { it.item.background == FOCUSED }.forEach { span ->
+                    drawn.layoutInput.text.spanStyles.filter { it.item.shadow == FOCUSED }.forEach { span ->
                         drawn.lineBoxes(TextRange(span.start, span.end)).forEach { line ->
                             val box = line.inflate(grow)
                             drawRoundRect(ring, box.topLeft, box.size, CornerRadius(radius), Stroke(width))
@@ -459,6 +462,7 @@ private fun inlineLooks(
             background = color.copy(alpha = pressOnWords(DSTheme.state.overlayOpacity(DSTheme.elevation.none))),
             textDecoration = if (underlined(underline, true)) TextDecoration.Underline else TextDecoration.None,
         )
+    val hovered = held.copy(background = color.copy(alpha = hoverOnWords(DSTheme.state.hoverOpacity())))
     return InlineLooks(
         // A strong part of a heading keeps the heading's weight.
         strong = if (isHeading) null else maxOf(DSTheme.type.bodyStrong.text.fontWeight ?: FontWeight.Bold, weight),
@@ -473,7 +477,7 @@ private fun inlineLooks(
                     }.em,
             ),
         codeRoom = codeRoom,
-        link = TextLinkStyles(rest, focusedStyle = SpanStyle(background = FOCUSED), pressedStyle = held),
+        link = TextLinkStyles(rest, focusedStyle = SpanStyle(shadow = FOCUSED), hoveredStyle = hovered, pressedStyle = held),
         muted = SpanStyle(color = own ?: inkOnGlass(colors.textMuted, DSMark.word)),
     )
 }
@@ -601,4 +605,4 @@ private const val END_OF_DIRECTION = '\u2069'
 private const val MEASURED = 100
 
 /** See-through, and unlike any colour of a style. */
-private val FOCUSED = Color(red = 1, green = 2, blue = 3, alpha = 0)
+private val FOCUSED = Shadow(Color.Transparent, Offset(1f, 2f), 0f)

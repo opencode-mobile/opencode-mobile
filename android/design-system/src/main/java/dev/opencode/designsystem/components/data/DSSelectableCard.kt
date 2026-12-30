@@ -28,6 +28,7 @@ import dev.opencode.designsystem.draw.asGround
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsNaturalWidth
 import dev.opencode.designsystem.draw.lineHeight
+import dev.opencode.designsystem.draw.rememberDSHaptics
 import dev.opencode.designsystem.draw.rememberDSPress
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSTheme
@@ -58,8 +59,13 @@ fun DSSelectableCard(
     val fill = if (ringed) base.copy(border = DSTheme.colors.accentText, borderWidth = selectedStroke) else base
     val heading = DSTheme.type.heading
 
+    val haptics = rememberDSHaptics()
+
     DSPressable(
-        onClick = onClick,
+        onClick = {
+            if (!selected) haptics.ticked()
+            onClick()
+        },
         fill = fill,
         shape = style.shape("radius"),
         modifier = modifier.fillMaxWidth().semantics { this.selected = selected },

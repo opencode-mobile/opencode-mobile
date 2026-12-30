@@ -1,6 +1,5 @@
 package dev.opencode.designsystem
 
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableFloatStateOf
@@ -26,6 +25,7 @@ import dev.opencode.designsystem.draw.DSGlassPlace
 import dev.opencode.designsystem.draw.DSMark
 import dev.opencode.designsystem.draw.DSPress
 import dev.opencode.designsystem.draw.DSTone
+import dev.opencode.designsystem.draw.DSTouch
 import dev.opencode.designsystem.draw.LocalDSDestructive
 import dev.opencode.designsystem.draw.LocalDSGlassPlace
 import dev.opencode.designsystem.draw.LocalDSMoreContrast
@@ -375,15 +375,20 @@ class GlassTest {
             inside {
                 val seen = mutableListOf<Float>()
                 listOf(0f, 1f).forEach { fraction ->
+                    val none = mutableFloatStateOf(0f)
                     val press =
                         DSPress(
-                            MutableInteractionSource(),
+                            listOf(DSTouch()),
                             enabled = true,
                             busy = false,
                             loading = false,
                             pressed = fraction > 0f,
+                            hovered = false,
                             focused = false,
                             progress = mutableFloatStateOf(fraction),
+                            standing = none,
+                            mouse = none,
+                            motion = none,
                         )
                     OnFill(dsFill("ghost"), press) { seen += dsFill("tonal").background.alpha }
                 }

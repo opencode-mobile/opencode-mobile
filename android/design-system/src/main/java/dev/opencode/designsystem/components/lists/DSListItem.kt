@@ -60,6 +60,7 @@ import dev.opencode.designsystem.draw.glyph
 import dev.opencode.designsystem.draw.lineHeight
 import dev.opencode.designsystem.draw.losesItsInk
 import dev.opencode.designsystem.draw.outset
+import dev.opencode.designsystem.draw.rememberDSHaptics
 import dev.opencode.designsystem.draw.rememberDSPress
 import dev.opencode.designsystem.draw.selectedOnGlass
 import dev.opencode.designsystem.spec.DSGlyph
@@ -292,8 +293,12 @@ fun DSListItem(
                     ),
         ) { content() }
     } else {
+        val haptics = rememberDSHaptics()
         DSPressable(
-            onClick = onClick,
+            onClick = {
+                checked?.let { haptics.turned(!it) }
+                onClick()
+            },
             fill = fill,
             shape = shape,
             modifier = placed.then(state),

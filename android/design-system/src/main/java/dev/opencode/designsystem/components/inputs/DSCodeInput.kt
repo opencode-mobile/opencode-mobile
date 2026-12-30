@@ -55,6 +55,7 @@ import dev.opencode.designsystem.components.overlays.entryField
 import dev.opencode.designsystem.draw.DSAskedLayout
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.InField
+import dev.opencode.designsystem.draw.RejectsWhen
 import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.draw.focusShape
 import dev.opencode.designsystem.draw.lineHeight
@@ -90,6 +91,7 @@ fun DSCodeInput(
     val form = LocalFormField.current
     val wrong = error || form?.error != null
     val message = form?.error.orEmpty()
+    RejectsWhen(wrong && press.takesInput)
     val label = accessibilityLabel ?: form?.label
     val hasFocus by press.interactions.collectIsFocusedAsState()
     val clear = TextSelectionColors(Color.Transparent, Color.Transparent)

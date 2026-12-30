@@ -95,11 +95,13 @@ import dev.opencode.designsystem.draw.dsInsetFocusRing
 import dev.opencode.designsystem.draw.focusShape
 import dev.opencode.designsystem.draw.lineHeight
 import dev.opencode.designsystem.draw.outset
+import dev.opencode.designsystem.draw.rememberDSHaptics
 import dev.opencode.designsystem.draw.saysItsWidth
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.dsShape
+import kotlinx.coroutines.flow.drop
 import kotlin.math.roundToInt
 
 enum class DSPickerKind { list, wheel }
@@ -240,6 +242,7 @@ private fun PickerList(
     val all = sections.flatMap { it.options }
     val spots = remember(all.size) { all.map { FocusRequester() } }
     var focused by remember { mutableStateOf<Int?>(null) }
+    val choose = ticking(value, onValueChange)
     // The one stop of the group: the row with the focus, else the choice, else the first.
     val stop = focused ?: value?.takeIf { all.getOrNull(it)?.enabled == true } ?: all.choosable(0, 1, 0)
     Column(
@@ -254,7 +257,7 @@ private fun PickerList(
                 if (event.type == KeyEventType.KeyDown && to != at) {
                     focused = to
                     spots[to].requestFocus()
-                    onValueChange(to)
+                    choose(to)
                 }
                 true
             },
@@ -285,11 +288,24 @@ private fun PickerList(
                                             focused = null
                                         }
                                     },
-                        ) { onValueChange(at) }
+                        ) { choose(at) }
                     }
                 }
             }
         }
+    }
+}
+
+/** Hands a choice on, with a tick when it is another than [now]. */
+@Composable
+private fun ticking(
+    now: Int?,
+    choose: (Int) -> Unit,
+): (Int) -> Unit {
+    val haptics = rememberDSHaptics()
+    return { to ->
+        if (to != now) haptics.ticked()
+        choose(to)
     }
 }
 
@@ -451,6 +467,7 @@ private fun StandingWheel(
     val spots = remember(options.size) { options.map { FocusRequester() } }
     val typed = remember { TypedLetters() }
     var focused by remember { mutableStateOf<Int?>(null) }
+    val choose = ticking(chosen, onValueChange)
     val stop = focused ?: chosen
     Column(
         modifier
@@ -464,7 +481,7 @@ private fun StandingWheel(
                 if (event.type == KeyEventType.KeyDown && to != at) {
                     focused = to
                     spots[to].requestFocus()
-                    onValueChange(to)
+                    choose(to)
                 }
                 true
             },
@@ -472,7 +489,7 @@ private fun StandingWheel(
         options.forEachIndexed { index, option ->
             val on = index == chosen
             DSPressable(
-                onClick = { onValueChange(index) },
+                onClick = { choose(index) },
                 fill = if (on) style.bandFill() else dsFill("ghost"),
                 shape = style.shape("radius"),
                 modifier =
@@ -527,14 +544,20 @@ private fun Wheel(
     val press = rememberInputPress(enabled)
     val list = rememberLazyListState(chosen)
     val choose by rememberUpdatedState(onValueChange)
+    val haptics = rememberDSHaptics()
     val keyed = remember { mutableStateOf(false) }
     val middle = followWheel(list, options, chosen, row, keyed) { if (it != chosen) choose(it) }
     val typed = remember { TypedLetters() }
 
+    // One tick for a choice that no finger turns the wheel to; followWheel gives those of one that does.
     fun go(to: Int): Boolean {
-        if (to != chosen) choose(to)
+        if (to != chosen) {
+            haptics.passed()
+            choose(to)
+        }
         return true
     }
+    val turnTo by rememberUpdatedState(::go)
     Box(
         modifier
             .fillMaxWidth()
@@ -596,7 +619,7 @@ private fun Wheel(
                         .height(row)
                         .dsDisabled(!options[index].enabled)
                         .pointerInput(index, press.takesInput) {
-                            if (press.takesInput) detectTapGestures { if (options[index].enabled) choose(index) }
+                            if (press.takesInput) detectTapGestures { if (options[index].enabled) turnTo(index) }
                         }.padding(horizontal = DSTheme.space.lg),
                     Alignment.Center,
                 ) {
@@ -632,13 +655,28 @@ private fun followWheel(
     val rest by rememberUpdatedState(onRest)
     val now by rememberUpdatedState(chosen)
     val choices by rememberUpdatedState(options)
+    val haptics = rememberDSHaptics()
+    // The wheel also turns by itself, to a choice made elsewhere, and that is not felt.
+    val turnsItself = remember { mutableStateOf(false) }
+
+    suspend fun turnTo(option: Int) {
+        turnsItself.value = true
+        try {
+            list.animateScrollToItem(option)
+        } finally {
+            turnsItself.value = false
+        }
+    }
+    LaunchedEffect(list) {
+        snapshotFlow { middle }.drop(1).collect { if (list.isScrollInProgress && !turnsItself.value) haptics.passed() }
+    }
     LaunchedEffect(list, chosen) {
         // The movement is for a finger. What a key chose is in place at once.
         if (keyed.value) {
             keyed.value = false
             list.scrollToItem(chosen)
         } else if (middle != chosen || list.firstVisibleItemScrollOffset != 0) {
-            list.animateScrollToItem(chosen)
+            turnTo(chosen)
         }
     }
     LaunchedEffect(list) {
@@ -649,7 +687,7 @@ private fun followWheel(
                 if (to != now) {
                     rest(to)
                 } else if (to != middle) {
-                    list.animateScrollToItem(to)
+                    turnTo(to)
                 }
             }
             moved = moves

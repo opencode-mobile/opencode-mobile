@@ -29,6 +29,7 @@ import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsFocusRing
 import dev.opencode.designsystem.draw.dsPressMotion
 import dev.opencode.designsystem.draw.onOwnGround
+import dev.opencode.designsystem.draw.rememberDSHaptics
 import dev.opencode.designsystem.draw.tone
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSTheme
@@ -49,6 +50,7 @@ fun DSCheckbox(
 ) {
     val style = DSTheme.component("checkbox")
     val press = rememberInputPress(enabled)
+    val haptics = rememberDSHaptics()
     val tone = DSTone.of(style.option("onColor"))
     val mark = style.option("mark")
     val on = checked || indeterminate
@@ -68,10 +70,13 @@ fun DSCheckbox(
                         else -> ToggleableState.Off
                     },
                 interactionSource = press.interactions,
-                indication = null,
+                indication = press.touch,
                 enabled = press.takesInput,
                 role = Role.Checkbox,
-                onClick = { onChange(!checked) },
+                onClick = {
+                    haptics.turned(!checked)
+                    onChange(!checked)
+                },
             ),
     ) {
         val dash = DSTheme.stroke.thick

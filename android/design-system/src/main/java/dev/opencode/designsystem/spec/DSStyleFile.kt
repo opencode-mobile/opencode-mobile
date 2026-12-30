@@ -80,6 +80,7 @@ internal class DSStyleFile(
         val focusWidth: Float,
         val focusOffset: Float,
         val solidBorder: String = "fill",
+        val pressForm: String = "platform",
     )
 
     fun toStyle(
@@ -103,6 +104,7 @@ internal class DSStyleFile(
             state =
                 DSStateStyle(
                     press = DSPressStyle.entries.firstOrNull { it.name == state.press } ?: DSPressStyle.overlay,
+                    pressForm = DSPressForm.entries.firstOrNull { it.name == state.pressForm } ?: DSPressForm.platform,
                     pressedOverlay = state.pressedOverlay,
                     disabledOpacity = state.disabledOpacity,
                     focusWidth = state.focusWidth.dp,

@@ -21,9 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.collapse
@@ -45,8 +43,10 @@ import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsFocusRing
 import dev.opencode.designsystem.draw.dsNaturalWidth
 import dev.opencode.designsystem.draw.dsPressMotion
+import dev.opencode.designsystem.draw.dsPressTint
 import dev.opencode.designsystem.draw.focusRingRoom
 import dev.opencode.designsystem.draw.focusShape
+import dev.opencode.designsystem.draw.hoverOpacity
 import dev.opencode.designsystem.draw.rememberDSPress
 import dev.opencode.designsystem.draw.roundOneLine
 import dev.opencode.designsystem.spec.DSButtonLook
@@ -155,7 +155,8 @@ private fun Half(
 ) {
     val tint = LocalDSContentColor.current
     // On glass the whole shape has all the wash there may be.
-    val opacity = if (LocalDSGlassPlace.current == DSGlassPlace.onGlass) 0f else DSTheme.state.pressedOverlay
+    val onGlass = LocalDSGlassPlace.current == DSGlassPlace.onGlass
+    val state = DSTheme.state
     Box(
         modifier =
             modifier
@@ -163,13 +164,16 @@ private fun Half(
                 .fillMaxHeight()
                 .defaultMinSize(minWidth = DSTheme.size.touch)
                 .focusShape(focusRingRoom())
-                .clickable(press.interactions, indication = null, enabled = press.enabled, role = Role.Button, onClick = onClick)
+                .clickable(press.interactions, press.touch, enabled = press.enabled, role = Role.Button, onClick = onClick)
                 .dsFocusRing(press.focused, shape)
-                .drawBehind {
-                    // Nothing when both are held, as in a forced state: the whole shape is tinted already.
-                    val strength = opacity * (press.fraction - other.fraction).coerceIn(0f, 1f)
-                    if (strength > 0f) drawOutline(shape.createOutline(size, layoutDirection, this), tint, alpha = strength)
-                },
+                .dsPressTint(
+                    press = rememberAlone(press, other),
+                    shape = shape,
+                    color = tint,
+                    pressed = if (onGlass) 0f else state.pressedOverlay,
+                    hovered = if (onGlass) 0f else state.hoverOpacity(),
+                    onGlass = onGlass,
+                ),
         contentAlignment = Alignment.Center,
         content = content,
     )
@@ -183,15 +187,41 @@ private fun rememberEither(
 ): DSPress {
     val one by rememberUpdatedState(first)
     val two by rememberUpdatedState(second)
-    val progress = remember { derivedStateOf { maxOf(one.fraction, two.fraction) } }
     return DSPress(
-        interactions = first.interactions,
+        touches = remember(first.touch, second.touch) { listOf(first.touch, second.touch) },
         enabled = first.enabled,
         busy = false,
         loading = false,
         pressed = first.pressed || second.pressed,
+        hovered = first.hovered || second.hovered,
         focused = false,
-        progress = progress,
+        progress = remember { derivedStateOf { maxOf(one.fraction, two.fraction) } },
+        standing = remember { derivedStateOf { maxOf(one.settled, two.settled) } },
+        mouse = remember { derivedStateOf { maxOf(one.hover, two.hover) } },
+        motion = remember { derivedStateOf { maxOf(one.moved, two.moved) } },
+    )
+}
+
+/** What [press] shows beyond [other]: nothing when both are held, as in a forced state, since the whole shape is tinted already. */
+@Composable
+private fun rememberAlone(
+    press: DSPress,
+    other: DSPress,
+): DSPress {
+    val one by rememberUpdatedState(press)
+    val two by rememberUpdatedState(other)
+    return DSPress(
+        touches = press.touches,
+        enabled = press.enabled,
+        busy = false,
+        loading = false,
+        pressed = press.pressed,
+        hovered = press.hovered,
+        focused = false,
+        progress = remember { derivedStateOf { (one.fraction - two.fraction).coerceAtLeast(0f) } },
+        standing = remember { derivedStateOf { (one.settled - two.settled).coerceAtLeast(0f) } },
+        mouse = remember { derivedStateOf { one.hover } },
+        motion = remember { derivedStateOf { one.moved } },
     )
 }
 

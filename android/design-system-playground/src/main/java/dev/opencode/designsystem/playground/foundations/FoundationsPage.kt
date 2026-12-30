@@ -288,7 +288,9 @@ private fun Motion() {
     Track("standard · ${motion.standard} ms", standard)
     Track("slow · ${motion.slow} ms", slow)
     DSButton("Play", { moved = !moved }, emphasis = DSButtonEmphasis.secondary, size = DSButtonSize.compact)
-    ToolText("Press: ${DSTheme.state.press.name}", style = ToolType.caption, color = Tool.colors.muted)
+    val state = DSTheme.state
+    val press = "Press: ${state.press.name}, ${state.pressForm.name}, overlay ${state.pressedOverlay}"
+    ToolText(press, style = ToolType.caption, color = Tool.colors.muted)
     SpecimenRow {
         DSInteractionState.entries.forEach { state ->
             Specimen(state.name) { DSForcedState(state) { DSButton("Press me", {}) } }

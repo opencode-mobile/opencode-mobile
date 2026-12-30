@@ -63,9 +63,11 @@ import dev.opencode.designsystem.draw.dsContainer
 import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsFocusRing
+import dev.opencode.designsystem.draw.dsPressTint
 import dev.opencode.designsystem.draw.focusRingRoom
 import dev.opencode.designsystem.draw.focusShape
 import dev.opencode.designsystem.draw.ground
+import dev.opencode.designsystem.draw.hoverOpacity
 import dev.opencode.designsystem.draw.onOwnGround
 import dev.opencode.designsystem.draw.overlayOpacity
 import dev.opencode.designsystem.draw.rememberDSPress
@@ -198,12 +200,17 @@ internal fun Modifier.fieldFrame(
             else -> look.restingLine(thin)
         }
     val tint = colors.text
-    val overlay = DSTheme.state.overlayOpacity(DSTheme.elevation.none)
+    val state = DSTheme.state
+    val tinted =
+        if (press == null) {
+            Modifier
+        } else {
+            Modifier.dsPressTint(press, look.shape, tint, state.overlayOpacity(DSTheme.elevation.none), state.hoverOpacity())
+        }
     return drawBehind {
+        drawRoundRect(background, cornerRadius = CornerRadius(minOf(look.radius.toPx(), size.minDimension / 2)))
+    }.then(tinted).drawBehind {
         val radius = minOf(look.radius.toPx(), size.minDimension / 2)
-        drawRoundRect(background, cornerRadius = CornerRadius(radius))
-        val pressed = overlay * (press?.fraction ?: 0f)
-        if (pressed > 0f) drawRoundRect(tint, cornerRadius = CornerRadius(radius), alpha = pressed)
         val stroke = width.toPx()
         if (stroke <= 0f) return@drawBehind
         val dash = if (readOnly) PathEffect.dashPathEffect(floatArrayOf(stroke * DASH, stroke * DASH)) else null

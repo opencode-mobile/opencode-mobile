@@ -25,6 +25,7 @@ import dev.opencode.designsystem.draw.OnFill
 import dev.opencode.designsystem.draw.dsContainer
 import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.draw.dsFill
+import dev.opencode.designsystem.draw.rememberDSHaptics
 import dev.opencode.designsystem.draw.rememberDSPress
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSTheme
@@ -46,6 +47,11 @@ fun DSStepper(
     val press = rememberInputPress(enabled)
     val fill = dsFill(style.option("fill"), stroke = style.stroke("stroke"))
     val line = fill.borderWidth
+    val haptics = rememberDSHaptics()
+    val step = { by: Int ->
+        haptics.ticked()
+        onValueChange(value + by)
+    }
     val height = style.size("height")
     val inner = (style.radius("radius") - line).coerceAtLeast(0.dp)
     Row(
@@ -60,7 +66,7 @@ fun DSStepper(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         OnFill(fill) {
-            StepButton(DSGlyph.minus, decreaseLabel, value > range.first, press.takesInput, height, inner) { onValueChange(value - 1) }
+            StepButton(DSGlyph.minus, decreaseLabel, value > range.first, press.takesInput, height, inner) { step(-1) }
             Spacer(Modifier.width(line).fillMaxHeight().background(fill.border))
             Box(
                 modifier = Modifier.defaultMinSize(minWidth = height).padding(horizontal = DSTheme.space.sm),
@@ -75,7 +81,7 @@ fun DSStepper(
                 )
             }
             Spacer(Modifier.width(line).fillMaxHeight().background(fill.border))
-            StepButton(DSGlyph.plus, increaseLabel, value < range.last, press.takesInput, height, inner) { onValueChange(value + 1) }
+            StepButton(DSGlyph.plus, increaseLabel, value < range.last, press.takesInput, height, inner) { step(1) }
         }
     }
 }

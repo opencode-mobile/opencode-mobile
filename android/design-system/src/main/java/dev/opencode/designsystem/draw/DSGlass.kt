@@ -154,7 +154,14 @@ internal fun OnFill(
     val place = LocalDSGlassPlace.current
     val inside = fill.placeInside(place, DSTheme.colors)
     val shows by remember(press) { derivedStateOf { press != null && press.fraction > 0f } }
-    val under = if (inside == DSGlassPlace.onGlass && shows) SELECTED else fill.washInside(place, washHere(), DSTheme.colors)
+    val rest = fill.washInside(place, washHere(), DSTheme.colors)
+    val under =
+        when {
+            inside != DSGlassPlace.onGlass -> rest
+            shows -> SELECTED
+            press?.hovered == true -> hoverWash(rest)
+            else -> rest
+        }
     CompositionLocalProvider(
         LocalDSContentColor provides fill.content,
         LocalDSGlassPlace provides inside,
@@ -193,7 +200,10 @@ internal fun DSFill.washInside(
     when {
         placeInside(place, colors) != DSGlassPlace.onGlass || material == DSFillMaterial.glass -> 0f
         // A colour holds its alpha in steps, so what two come to is only near the strength that was meant.
-        else -> (1 - (1 - under) * (1 - background.alpha)).let { all -> listOf(0f, WASH, SELECTED).minBy { abs(it - all) } }
+        else ->
+            (1 - (1 - under) * (1 - background.alpha)).let { all ->
+                listOf(0f, WASH, hoverWash(WASH), SELECTED).minBy { abs(it - all) }
+            }
     }
 
 /** How strongly a press covers this fill on glass, whatever the style's overlay is, or null where the press is the style's own. */
@@ -204,6 +214,24 @@ internal fun DSFill.pressOnGlass(): Float? {
     if (placeInside(place, colors) != DSGlassPlace.onGlass) return null
     return washOver(SELECTED, washInside(place, washHere(), colors))
 }
+
+/** How strongly a resting mouse covers this fill on glass: half of the way from the wash that is here to that of a press. */
+@Composable
+internal fun DSFill.hoverOnGlass(): Float? {
+    val place = LocalDSGlassPlace.current
+    val colors = DSTheme.colors
+    if (placeInside(place, colors) != DSGlassPlace.onGlass) return null
+    val under = washInside(place, washHere(), colors)
+    return washOver(hoverWash(under), under)
+}
+
+/** All the wash there is under a resting mouse, where there is [under] without it. */
+internal fun hoverWash(under: Float): Float = (under + SELECTED) / 2
+
+/** The same as [pressOnWords] for a mouse that rests on them. */
+@Composable
+internal fun hoverOnWords(own: Float): Float =
+    if (LocalDSGlassPlace.current == DSGlassPlace.onGlass) washHere().let { washOver(hoverWash(it), it) } else own
 
 /** How strongly a press covers words that stand here without a fill, [own] off glass. */
 @Composable

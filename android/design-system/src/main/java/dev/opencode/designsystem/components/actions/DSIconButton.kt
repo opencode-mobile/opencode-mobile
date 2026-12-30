@@ -362,7 +362,7 @@ private fun LabelledIconButton(
                 .loads(press)
                 .clickable(
                     interactionSource = press.interactions,
-                    indication = null,
+                    indication = press.touch,
                     enabled = press.enabled && !press.busy,
                     role = Role.Button,
                     onClick = { if (!press.loading) onClick() },

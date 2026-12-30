@@ -24,7 +24,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
@@ -34,6 +33,8 @@ import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.draw.DSPress
 import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.draw.dsInsetFocusRing
+import dev.opencode.designsystem.draw.dsPressTint
+import dev.opencode.designsystem.draw.hoverOpacity
 import dev.opencode.designsystem.draw.outset
 import dev.opencode.designsystem.draw.overlayOpacity
 import dev.opencode.designsystem.theme.DSComponentStyle
@@ -157,14 +158,15 @@ internal fun Modifier.rowFrame(
     press: DSPress? = null,
 ): Modifier {
     val tint = DSTheme.colors.text
-    val overlay = DSTheme.state.overlayOpacity(DSTheme.elevation.none)
-    val shape = row.place.shape(row.look.radius)
-    return drawBehind {
-        val pressed = overlay * (press?.fraction ?: 0f)
-        if (pressed <= 0f) return@drawBehind
-        val outline = shape.createOutline(size, layoutDirection, this)
-        drawOutline(outline, tint, alpha = pressed)
-    }.dsInsetFocusRing(ring, row.place.shape(row.look.radius, inner = DSTheme.shape.xs))
+    val state = DSTheme.state
+    val tinted =
+        if (press == null) {
+            this
+        } else {
+            val pressed = state.overlayOpacity(DSTheme.elevation.none)
+            dsPressTint(press, row.place.shape(row.look.radius), tint, pressed, state.hoverOpacity())
+        }
+    return tinted.dsInsetFocusRing(ring, row.place.shape(row.look.radius, inner = DSTheme.shape.xs))
 }
 
 /** The corners of the box that a row's field reaches, and [inner] ones where it reaches none. */

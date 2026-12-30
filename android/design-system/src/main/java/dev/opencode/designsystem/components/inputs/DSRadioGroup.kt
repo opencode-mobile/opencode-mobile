@@ -16,6 +16,7 @@ import androidx.compose.ui.semantics.Role
 import dev.opencode.designsystem.draw.DSTone
 import dev.opencode.designsystem.draw.focusRingRoom
 import dev.opencode.designsystem.draw.focusShape
+import dev.opencode.designsystem.draw.rememberDSHaptics
 import dev.opencode.designsystem.theme.DSTheme
 
 enum class DSRadioGroupAxis { stack, row }
@@ -53,6 +54,7 @@ private fun Radio(
 ) {
     val style = DSTheme.component("radioGroup")
     val press = rememberInputPress(enabled)
+    val haptics = rememberDSHaptics()
     val line = maxOf(style.stroke("stroke"), DSTheme.stroke.thin)
     val dot = style.option("mark") == "dot"
     val fill = choiceFill(selected, solid = !dot, tone = DSTone.of(style.option("onColor")), line = line)
@@ -63,10 +65,13 @@ private fun Radio(
             Modifier.focusShape(focusRingRoom()).selectable(
                 selected = selected,
                 interactionSource = press.interactions,
-                indication = null,
+                indication = press.touch,
                 enabled = press.takesInput,
                 role = Role.RadioButton,
-                onClick = onSelect,
+                onClick = {
+                    if (!selected) haptics.ticked()
+                    onSelect()
+                },
             ),
     ) {
         ChoiceMark(fill, CircleShape, press, line) { side ->

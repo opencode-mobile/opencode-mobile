@@ -132,7 +132,7 @@ private fun SelectTrigger(
                 .focusShape()
                 .clickable(
                     interactionSource = press.interactions,
-                    indication = null,
+                    indication = press.touch,
                     enabled = press.takesInput,
                     role = Role.DropdownList,
                     onClick = onOpen,

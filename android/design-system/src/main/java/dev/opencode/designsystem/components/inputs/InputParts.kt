@@ -70,7 +70,7 @@ internal fun Modifier.innerPressable(
     focusShape(isControl = press.takesInput)
         .clickable(
             interactionSource = press.interactions,
-            indication = null,
+            indication = press.touch,
             enabled = press.takesInput,
             role = role,
             onClick = onClick,

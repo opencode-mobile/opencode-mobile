@@ -53,6 +53,8 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     // Only for the system's date and time pickers.
     implementation(libs.androidx.compose.material3)
+    // The system's own ripple, which is what a press looks like off glass.
+    implementation(libs.androidx.compose.material.ripple)
     implementation(libs.kotlinx.serialization.json)
 
     testImplementation(libs.junit)

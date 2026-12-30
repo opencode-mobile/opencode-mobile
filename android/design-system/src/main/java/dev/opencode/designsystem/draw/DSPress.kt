@@ -2,12 +2,15 @@ package dev.opencode.designsystem.draw
 
 import android.os.SystemClock
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.foundation.IndicationNodeFactory
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.Interaction
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -33,6 +36,9 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.node.DelegatableNode
+import androidx.compose.ui.node.requireLayoutCoordinates
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.disabled
@@ -66,7 +72,8 @@ fun DSForcedState(
 /** The interaction state of one pressable. Make it with [rememberDSPress] and hand it to the modifiers below. */
 @Stable
 internal class DSPress(
-    val interactions: MutableInteractionSource,
+    /** Where it is touched: one place, or the two halves of a Split Button. */
+    val touches: List<DSTouch>,
     /** False dims the control and stops input. */
     val enabled: Boolean,
     /** Stops input without dimming. */
@@ -74,15 +81,55 @@ internal class DSPress(
     /** Works on what was asked: it keeps the focus and takes no press. */
     val loading: Boolean,
     val pressed: Boolean,
+    /** A mouse rests on it. */
+    val hovered: Boolean,
     val focused: Boolean,
     private val progress: State<Float>,
-    private val motion: State<Float> = progress,
+    private val standing: State<Float>,
+    private val mouse: State<Float>,
+    private val motion: State<Float>,
 ) {
-    /** 0 at rest, 1 fully pressed. Read it while drawing, not while composing. */
+    val interactions: MutableInteractionSource get() = touches.first().interactions
+
+    /** For the control's own `clickable`: it draws nothing, and says where the touch is. The tint is [dsPressTint]'s. */
+    val touch: DSTouch get() = touches.first()
+
+    /** 0 at rest, 1 fully pressed: there at once, and gone over `quick`. Read it while drawing, not while composing. */
     val fraction: Float get() = progress.value
+
+    /** The same, only of a press that no finger makes: one that is held for a picture, or while its menu is open. */
+    val settled: Float get() = standing.value
+
+    /** 1 while a mouse rests on it. */
+    val hover: Float get() = mouse.value
 
     /** How far it has moved or shrunk. A thing that is only held while its menu is open keeps the tint and stands in its own place. */
     val moved: Float get() = motion.value
+}
+
+/** Where a control is touched. Given to its `clickable` as the indication, it knows the place that a press is counted from. */
+@Stable
+internal class DSTouch : IndicationNodeFactory {
+    val interactions = MutableInteractionSource()
+    private var node: Modifier.Node? = null
+
+    val coordinates: LayoutCoordinates? get() = node?.takeIf { it.isAttached }?.requireLayoutCoordinates()
+
+    override fun create(interactionSource: InteractionSource): DelegatableNode = PlaceNode()
+
+    override fun equals(other: Any?): Boolean = this === other
+
+    override fun hashCode(): Int = System.identityHashCode(this)
+
+    private inner class PlaceNode : Modifier.Node() {
+        override fun onAttach() {
+            this@DSTouch.node = this
+        }
+
+        override fun onDetach() {
+            if (this@DSTouch.node === this) this@DSTouch.node = null
+        }
+    }
 }
 
 @Composable
@@ -91,7 +138,8 @@ internal fun rememberDSPress(
     busy: Boolean = false,
     loading: Boolean = false,
 ): DSPress {
-    val interactions = remember { MutableInteractionSource() }
+    val touch = remember { DSTouch() }
+    val interactions = touch.interactions
     val forced = LocalForcedState.current
     val touched by interactions.collectShownPress(shortestPress(DSTheme.motion.quick.toLong()))
     val hasFocus by interactions.collectIsFocusedAsState()
@@ -99,9 +147,15 @@ internal fun rememberDSPress(
     val held = LocalDSThing.current?.held == true
     val pressed = enabled && (!busy && !loading && (touched || held) || forced == DSInteractionState.pressed)
     val focused = enabled && (hasFocus && keyboard || forced == DSInteractionState.focused)
-    val progress = animateFloatAsState(if (pressed) 1f else 0f, DSTheme.motion.quickSpec(), label = "press")
-    val moves = animateFloatAsState(if (pressed && !held) 1f else 0f, DSTheme.motion.quickSpec(), label = "press motion")
-    return DSPress(interactions, enabled, busy, loading, pressed, focused, progress, moves)
+    val hasMouse by interactions.collectIsHoveredAsState()
+    val hovered = enabled && !busy && !loading && hasMouse
+    val stands = pressed && (held || forced == DSInteractionState.pressed)
+    val quick = DSTheme.motion.quickSpec<Float>()
+    val progress = animateFloatAsState(if (pressed) 1f else 0f, if (pressed) snap() else quick, label = "press")
+    val standing = animateFloatAsState(if (stands) 1f else 0f, if (stands) snap() else quick, label = "held")
+    val mouse = animateFloatAsState(if (hovered) 1f else 0f, quick, label = "hover")
+    val moves = animateFloatAsState(if (pressed && !held) 1f else 0f, quick, label = "press motion")
+    return DSPress(remember(touch) { listOf(touch) }, enabled, busy, loading, pressed, hovered, focused, progress, standing, mouse, moves)
 }
 
 /**
@@ -117,7 +171,7 @@ private fun InteractionSource.collectShownPress(hold: Long): State<Boolean> {
     return shown
 }
 
-/** How long a press shows at least, in milliseconds: the time it takes to appear, [quick], and [PRESS_SHOWN]. */
+/** How long a press shows at least, in milliseconds: the time it takes to shrink the control, [quick], and [PRESS_SHOWN]. */
 internal fun shortestPress(quick: Long): Long = quick + PRESS_SHOWN
 
 /** Calls [show] as presses begin and end. A release waits until [hold] has passed; a press that turns into a scroll ends at once. */
@@ -163,7 +217,7 @@ internal fun Modifier.dsPressable(
         .loads(press)
         .clickable(
             interactionSource = press.interactions,
-            indication = null,
+            indication = press.touch,
             enabled = press.enabled && !press.busy,
             role = role,
             onClick = { if (!press.loading) onClick() },
@@ -207,6 +261,9 @@ internal fun DSStateStyle.overlayOpacity(elevation: DSElevation): Float =
         elevation.isNone -> SINK_WITHOUT_SHADOW_OVERLAY
         else -> 0f
     }
+
+/** How strongly the tint covers a fill while a mouse rests on it: half as much as a press. */
+internal fun DSStateStyle.hoverOpacity(): Float = (if (press == DSPressStyle.sink) SINK_WITHOUT_SHADOW_OVERLAY else pressedOverlay) / 2
 
 @Composable
 internal fun focusRingColor(): Color = LocalDSOnSolid.current ?: DSTheme.component("focusRing").color("color")

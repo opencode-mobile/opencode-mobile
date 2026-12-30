@@ -52,6 +52,7 @@ import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.onGlass
 import dev.opencode.designsystem.draw.oneLineRadius
+import dev.opencode.designsystem.draw.rememberDSHaptics
 import dev.opencode.designsystem.draw.rememberDSPress
 import dev.opencode.designsystem.draw.selected
 import dev.opencode.designsystem.spec.DSGlyph
@@ -87,6 +88,7 @@ fun DSSegmentedControl(
     val style = DSTheme.component("segmentedControl")
     val colors = DSTheme.colors
     val press = rememberInputPress(enabled)
+    val haptics = rememberDSHaptics()
     val stroke = style.stroke("stroke")
     val track = style.option("track")
     val indicator = style.option("indicator")
@@ -149,7 +151,10 @@ fun DSSegmentedControl(
                         first = index == 0,
                         last = index == segments.lastIndex,
                         icon = content == DSSegmentedControlContent.icon,
-                    ) { onSelect(index) }
+                    ) {
+                        if (index != selected) haptics.ticked()
+                        onSelect(index)
+                    }
                 }
             }
         }

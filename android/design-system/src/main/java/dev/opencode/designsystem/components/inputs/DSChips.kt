@@ -53,6 +53,7 @@ import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsNaturalWidth
 import dev.opencode.designsystem.draw.filledOverPage
 import dev.opencode.designsystem.draw.losesItsInk
+import dev.opencode.designsystem.draw.rememberDSHaptics
 import dev.opencode.designsystem.draw.rememberRowPlaces
 import dev.opencode.designsystem.draw.scrollWithRoom
 import dev.opencode.designsystem.draw.selected
@@ -109,11 +110,17 @@ fun DSChips(
         Modifier
             .inputLabel(accessibilityLabel)
             .then(if (selection == DSChipsSelection.single) Modifier.selectableGroup() else Modifier)
+    val haptics = rememberDSHaptics()
     val places = rememberRowPlaces()
     val chips: @Composable () -> Unit = {
         items.forEachIndexed { index, chip ->
             ForcedStateFor(index == 0) {
                 Chip(chip, index in selected, selection, enabled, style, mini, places.ofItem(index)) {
+                    when (selection) {
+                        DSChipsSelection.single -> if (selected != setOf(index)) haptics.ticked()
+                        DSChipsSelection.multiple -> haptics.turned(index !in selected)
+                        DSChipsSelection.none -> Unit
+                    }
                     onPress(index)
                     when (selection) {
                         DSChipsSelection.single -> onSelectedChange(setOf(index))
