@@ -91,6 +91,10 @@ internal class FieldLook(
     val fill: String = "auto",
     /** The line of a field in use: `focus` or `accent`. The keyboard's ring round anything else stays in `focus`. */
     val focusColor: String = "focus",
+    /** The line of a `filled` field at rest, `border` or `borderSoft`. */
+    val line: String = "border",
+    /** `textMuted` or `textFaint`. An `inverse` field has its own. */
+    val placeholder: String = "textMuted",
 ) {
     val underlined = field == "underlined"
     val inverse = field == "inverse"
@@ -98,11 +102,19 @@ internal class FieldLook(
     /** An underline runs the whole width, so it has no corners. */
     val radius = if (underlined) radius * 0 else radius
     val shape = dsShape(this.radius)
+
+    /** This look with some of it changed. */
+    fun with(
+        radius: Dp = this.radius,
+        padX: Dp = this.padX,
+        fill: String = this.fill,
+    ) = FieldLook(field, radius, stroke, focusStroke, height, padX, fill, focusColor, line, placeholder)
 }
 
 internal fun FieldLook.background(colors: DSColors): Color =
     when {
         underlined -> Color.Transparent
+        inverse -> usualBackground(colors)
         fill == "surface" -> colors.surface
         fill == "bg" -> colors.bg
         fill == "deep" -> colors.bgDeep
@@ -139,11 +151,28 @@ internal fun FieldLook.ink(colors: DSColors): FieldInk =
         val ink = colors.textInverse
         FieldInk(ink, ink.copy(alpha = ink.alpha * INVERSE_PLACEHOLDER), ink, ink, ink.copy(alpha = ink.alpha * INVERSE_SELECTION))
     } else {
-        FieldInk(colors.text, colors.textMuted, colors.textMuted, colors.accentText, colors.accentSoft)
+        FieldInk(
+            colors.text,
+            if (placeholder ==
+                "textFaint"
+            ) {
+                colors.textFaint
+            } else {
+                colors.textMuted
+            },
+            colors.textMuted,
+            colors.accentText,
+            colors.accentSoft,
+        )
     }
 
 /** The line of a field nothing is wrong with and nobody is in. Without a fill it is all there is of the field. */
-internal fun FieldLook.restingLineColor(colors: DSColors): Color = if (field == "filled") colors.border else colors.borderControl
+internal fun FieldLook.restingLineColor(colors: DSColors): Color =
+    when {
+        field != "filled" -> colors.borderControl
+        line == "borderSoft" -> colors.borderSoft
+        else -> colors.border
+    }
 
 /** The line of a field that is in use. */
 internal fun FieldLook.lineInUse(colors: DSColors): Color = if (focusColor == "accent") colors.accent else colors.focus
@@ -162,9 +191,9 @@ internal fun FieldLook.lineColor(
         else -> restingLineColor(colors)
     }
 
-/** The look of `textInput` and the components that extend it. Only Text Input and Field Group take their ground from `fieldFill`: [fills]. */
+/** The look of `textInput` and the components that extend it. */
 @Composable
-internal fun DSComponentStyle.inputLook(fills: Boolean = false): FieldLook =
+internal fun DSComponentStyle.inputLook(): FieldLook =
     FieldLook(
         field = option("field"),
         radius = radius("radius"),
@@ -172,8 +201,10 @@ internal fun DSComponentStyle.inputLook(fills: Boolean = false): FieldLook =
         focusStroke = stroke("focusStroke"),
         height = size("height"),
         padX = space("padX"),
-        fill = if (fills) option("fieldFill") else "auto",
+        fill = option("fieldFill"),
         focusColor = option("focusColor"),
+        line = option("lineColor"),
+        placeholder = option("placeholderColor"),
     )
 
 /** Background and line of a field. The line is drawn over the edge, so a thicker one on focus does not move the text. */

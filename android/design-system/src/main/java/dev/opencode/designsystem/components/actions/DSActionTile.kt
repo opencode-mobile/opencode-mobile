@@ -43,6 +43,7 @@ import dev.opencode.designsystem.draw.rememberDSPress
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.LocalDSContentColor
+import dev.opencode.designsystem.theme.dsShape
 
 enum class DSActionTileLayout { stacked, inline }
 
@@ -79,7 +80,7 @@ fun DSActionTile(
     DSPressable(
         onClick = onClick,
         fill = fill,
-        shape = style.shape("radius"),
+        shape = dsShape(style.sizeBetween("radius") ?: style.radius("radius")),
         modifier = modifier.fillMaxWidth().then(if (selected) Modifier.semantics { this.selected = true } else Modifier),
         elevation = style.elevation("elevation"),
         press = rememberDSPress(enabled),

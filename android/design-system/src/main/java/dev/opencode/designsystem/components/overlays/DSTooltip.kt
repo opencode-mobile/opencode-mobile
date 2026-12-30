@@ -51,6 +51,7 @@ import dev.opencode.designsystem.draw.LocalDSGlassPlace
 import dev.opencode.designsystem.draw.asGround
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.theme.DSTheme
+import dev.opencode.designsystem.theme.KeepTextSize
 import kotlinx.coroutines.delay
 
 enum class DSTooltipEdge { above, below }
@@ -140,18 +141,21 @@ private fun TipPopup(
     val visible = remember { MutableTransitionState(false) }
     visible.targetState = shown
     if (!visible.currentState && !visible.targetState) return
-    val gap = with(LocalDensity.current) { DSTheme.space.xs.roundToPx() }
+    val density = LocalDensity.current
+    val gap = with(density) { DSTheme.space.xs.roundToPx() }
     Popup(popupPositionProvider = remember(edge, gap) { TipPosition(edge, gap) }) {
         val motion = DSTheme.motion
         val opacity by rememberTransition(visible, "tooltip").animateFloat({ motion.quickSpec() }, "opacity") { if (it) 1f else 0f }
-        CompositionLocalProvider(LocalDSGlassPlace provides DSGlassPlace.outside) {
-            Tip(
-                text = text,
-                modifier =
-                    Modifier
-                        .graphicsLayer { alpha = opacity.coerceIn(0f, 1f) }
-                        .semantics { liveRegion = LiveRegionMode.Polite },
-            )
+        KeepTextSize(density) {
+            CompositionLocalProvider(LocalDSGlassPlace provides DSGlassPlace.outside) {
+                Tip(
+                    text = text,
+                    modifier =
+                        Modifier
+                            .graphicsLayer { alpha = opacity.coerceIn(0f, 1f) }
+                            .semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            }
         }
     }
 }

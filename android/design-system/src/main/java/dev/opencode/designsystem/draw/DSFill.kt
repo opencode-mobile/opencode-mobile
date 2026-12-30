@@ -85,7 +85,7 @@ internal data class DSFill(
 }
 
 /**
- * The spec's fill words (`solid`, `tonal`, `soft`, `muted`, `link`, `outline`, `surface`, `subtle`, `bg`, `raised`, `ghost`, `underline`, `sunken`, `neutral`,
+ * The spec's fill words (`solid`, `tonal`, `soft`, `muted`, `link`, `outline`, `surface`, `quiet`, `subtle`, `bg`, `raised`, `ghost`, `underline`, `sunken`, `neutral`,
  * `inverse`) for [tone].
  * [stroke] is the component's `stroke` setting. On glass the surface colours are a wash.
  */
@@ -110,7 +110,7 @@ private fun isSurface(
     tone: DSTone,
 ): Boolean =
     when (word) {
-        "surface", "raised", "sunken", "neutral", "subtle", "bg" -> true
+        "surface", "quiet", "raised", "sunken", "neutral", "subtle", "bg" -> true
         "tonal" -> tone == DSTone.neutral || tone == DSTone.primary
         else -> false
     }
@@ -141,6 +141,7 @@ internal fun DSColors.fill(
                 borderWidth = max(stroke, strokes.thin),
             )
         "surface" -> DSFill(surface, text, border, stroke)
+        "quiet" -> DSFill(surfaceQuiet, text, border, stroke)
         "subtle" -> DSFill(bgSubtle, text, border, stroke)
         "raised" -> DSFill(surfaceRaised, text, border, stroke)
         "ghost" -> DSFill(Color.Transparent, colors.ink)

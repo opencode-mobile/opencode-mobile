@@ -75,6 +75,7 @@ import dev.opencode.designsystem.draw.passesFocusOn
 import dev.opencode.designsystem.draw.settle
 import dev.opencode.designsystem.spec.DSMotion
 import dev.opencode.designsystem.theme.DSTheme
+import dev.opencode.designsystem.theme.KeepTextSize
 import dev.opencode.designsystem.theme.LocalDSStrongTitles
 import kotlinx.coroutines.flow.first
 
@@ -196,6 +197,7 @@ internal fun OverlayWindow(
     val dark = DSTheme.isDark
     // The window would keep the state inside it by itself, apart from the page it belongs to.
     val registry = LocalSaveableStateRegistry.current
+    val density = LocalDensity.current
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(dismissOnClickOutside = false, usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
@@ -215,8 +217,10 @@ internal fun OverlayWindow(
         val progress = transition.animateFloat({ duration.spec(motion) }, label = "overlay") { if (it) 1f else 0f }
         val dim = transition.animateFloat({ scrim.spec(motion) }, label = "scrim") { if (it) 1f else 0f }
         Box(Modifier.passesFocusOn().within(LocalOverlayArea.current).fillMaxSize()) {
-            CompositionLocalProvider(LocalSaveableStateRegistry provides registry) {
-                OutsideAnyPart { content(remember(progress, dim) { OverlayMotion(progress, dim) }) }
+            KeepTextSize(density) {
+                CompositionLocalProvider(LocalSaveableStateRegistry provides registry) {
+                    OutsideAnyPart { content(remember(progress, dim) { OverlayMotion(progress, dim) }) }
+                }
             }
         }
     }

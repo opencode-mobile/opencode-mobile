@@ -113,13 +113,13 @@ class DSLibraryTest {
         assertThrows(
             IllegalArgumentException::class.java,
         ) { DSGlyph.register("app.scooter", listOf("M4 18h16"), solid = true, filled = listOf(1)) }
-        assertNull(DSGlyph.registered("app.scooter"))
+        assertNull(DSGlyph.registered("app.scooter", emptyMap()))
         DSGlyph.register("app.scooter", listOf("M4 18h16", "M6 6h4v4H6Z"), solid = true)
         assertEquals(DSGlyph.own("app.scooter"), DSGlyph.own("app.scooter"))
-        assertEquals(listOf(0, 1), DSGlyph.registered("app.scooter")?.filled)
+        assertEquals(listOf(0, 1), DSGlyph.registered("app.scooter", emptyMap())?.filled)
         assertFalse(DSGlyph.own("app.scooter") in DSGlyph.entries)
         DSGlyph.register("app.scooter", listOf("M4 4h16v16H4Z"), shape = true)
-        assertTrue(DSGlyph.registered("app.scooter")?.shape == true)
+        assertTrue(DSGlyph.registered("app.scooter", emptyMap())?.shape == true)
     }
 
     @Test

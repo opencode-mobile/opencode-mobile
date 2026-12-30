@@ -105,7 +105,7 @@ internal fun DSGlyphDisc(
 /** What is drawn for this glyph. Null for a name nobody registered. */
 @Composable
 private fun DSGlyph.drawing(): DSIconSpec? {
-    val spec = DSTheme.style.icons[name] ?: DSGlyph.registered(name)
+    val spec = DSTheme.style.icons.let { it[name] ?: DSGlyph.registered(name, it) }
     if (spec == null) {
         if (BuildConfig.DEBUG) error("Design system: no glyph is called \"$name\". An app's own needs DSGlyph.register first")
         Log.e("DesignSystem", "no glyph is called \"$name\"")

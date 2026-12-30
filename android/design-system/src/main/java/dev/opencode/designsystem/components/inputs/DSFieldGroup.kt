@@ -67,7 +67,7 @@ fun DSFieldGroup(
     accessibilityLabel: String? = null,
 ) {
     val style = DSTheme.component("fieldGroup")
-    val look = style.inputLook(fills = true).joined()
+    val look = style.inputLook().joined()
     val form = LocalFormField.current
     val outset = style.space("outset")
     val uses = remember { mutableMapOf<Int, FieldUse>() }
@@ -147,8 +147,7 @@ internal fun FieldRow.Tells(
 }
 
 /** A box is as round as one of its rows can be. Without a ground its text starts at its edge. */
-internal fun FieldLook.joined(): FieldLook =
-    FieldLook(field, minOf(radius, height / 2), stroke, focusStroke, height, if (underlined) 0.dp else padX, fill, focusColor)
+internal fun FieldLook.joined(): FieldLook = with(radius = minOf(radius, height / 2), padX = if (underlined) 0.dp else padX)
 
 /** In place of the frame a field has by itself: the overlay of a [press], and the keyboard's [ring] inside for one without a caret. */
 @Composable

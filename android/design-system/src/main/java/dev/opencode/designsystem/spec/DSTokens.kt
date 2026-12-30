@@ -32,6 +32,9 @@ class DSColors internal constructor(
     /** The deepest ground, under `bgSubtle`. */
     val bgDeep = step("bgDeep")
     val surface = step("surface")
+
+    /** A block that lies as flat as its page and is known by its line. */
+    val surfaceQuiet = step("surfaceQuiet")
     val surfaceRaised = step("surfaceRaised")
     val surfaceSunken = step("surfaceSunken")
     val surfaceInverse = step("surfaceInverse")
@@ -48,6 +51,9 @@ class DSColors internal constructor(
     val textDisabled = step("textDisabled")
     val textInverse = step("textInverse")
     val border = step("border")
+
+    /** A second, quieter hairline inside a block or round a field. */
+    val borderSoft = step("borderSoft")
     val borderStrong = step("borderStrong")
 
     /** The line of a control that is nothing but its line while it is off or empty; [borderStrong] is for cards and dividers. */

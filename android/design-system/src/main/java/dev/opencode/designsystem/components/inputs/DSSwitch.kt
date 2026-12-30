@@ -104,6 +104,7 @@ internal fun DSComponentStyle.thumbColor(
 ): Color =
     when {
         option("thumbColor") == "inverse" -> DSTheme.colors.surfaceInverse
+        option("thumbColor") == "light" -> Color.White
         on -> onFill.content
         else -> DSTheme.colors.bg
     }

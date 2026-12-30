@@ -104,8 +104,8 @@ fun DSInputChips(
     accessibilityLabel: String? = null,
     look: DSChipsLook? = null,
 ) {
-    val frame = DSTheme.component("textInput").inputLook()
     val style = DSTheme.component("inputChips", look)
+    val frame = DSTheme.component("textInput").inputLook().with(fill = style.option("fieldFill"))
     val space = DSTheme.space
     val height = style.size("height")
     val press = rememberInputPress(enabled)

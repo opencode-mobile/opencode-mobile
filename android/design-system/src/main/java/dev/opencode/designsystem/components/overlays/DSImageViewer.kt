@@ -100,7 +100,7 @@ import dev.opencode.designsystem.components.primitives.LocalDSBareImage
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.claimFocus
 import dev.opencode.designsystem.draw.dsInsetFocusRing
-import dev.opencode.designsystem.draw.lineHeight
+import dev.opencode.designsystem.draw.lineHeights
 import dev.opencode.designsystem.draw.rememberScrollStop
 import dev.opencode.designsystem.draw.verticalScroll
 import dev.opencode.designsystem.spec.DSGlyph
@@ -471,7 +471,7 @@ private fun ViewerFoot(
                 type = type,
                 modifier =
                     Modifier
-                        .heightIn(max = type.lineHeight() * CAPTION_LINES)
+                        .heightIn(max = type.lineHeights(CAPTION_LINES))
                         .verticalScroll(rememberScrollStop())
                         .then(if (spoken) Modifier else Modifier.clearAndSetSemantics {}),
                 align = TextAlign.Center,

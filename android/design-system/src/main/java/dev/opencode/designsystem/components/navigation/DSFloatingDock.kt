@@ -45,6 +45,7 @@ import dev.opencode.designsystem.draw.rememberDSPress
 import dev.opencode.designsystem.draw.saysItsWidth
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
+import dev.opencode.designsystem.theme.dsShape
 
 /**
  * A pill of actions floating above the content. The caller places it. Where the style puts the labels below, all actions are drawn alike and
@@ -62,9 +63,10 @@ fun DSFloatingDock(
     val fill = style.materialFill("material", dsFill(style.option("fill"), stroke = style.stroke("stroke")).asGround())
     val labelled = style.option("labels") == "below"
     val wide = style.option("width") == "fill"
+    val shape = dsShape(style.sizeBetween("radius") ?: style.radius("radius"))
     DSContainer(
         fill = fill,
-        shape = style.shape("radius"),
+        shape = shape,
         modifier =
             (if (wide) modifier.padding(horizontal = LocalDSDockInset.current).fillMaxWidth() else modifier)
                 .semantics { accessibilityLabel?.let { contentDescription = it } },
@@ -75,7 +77,7 @@ fun DSFloatingDock(
             BoxWithConstraints(Modifier.saysItsWidth(DSTheme.size.touch * actions.size), propagateMinConstraints = true) {
                 val room = with(LocalDensity.current) { dockLabelRoom(maxWidth, actions.size, space.sm, space.xs).toPx() }
                 val named = labelsFit(measuredLabels(actions, room), room)
-                LabelledActions(actions, named, wide, fill.content, style.shape("radius"))
+                LabelledActions(actions, named, wide, fill.content, shape)
             }
         } else {
             Row(

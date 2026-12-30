@@ -162,11 +162,10 @@ class SettingLooksTest {
 
     @Test
     fun `red words have a role of their own and what is painted keeps danger`() {
-        val opencode = bundledLibrary().style("opencode")
-        val red = opencode.themes.first { it.id == "phosphor" }.dark
+        val red = style.themes.last().dark
         assertNotEquals(red.danger, red.dangerText)
 
-        fun fill(word: String) = red.fill(word, DSTone.danger, 1.dp, opencode.stroke, DSSolidBorder.fill)
+        fun fill(word: String) = red.fill(word, DSTone.danger, 1.dp, strokes, DSSolidBorder.fill)
         assertEquals(listOf(red.danger, red.onDanger), fill("solid").run { listOf(background, content) })
         assertEquals(listOf(red.dangerSoft, red.dangerText), fill("tonal").run { listOf(background, content) })
         assertEquals(listOf(red.danger, red.dangerText), fill("outline").run { listOf(border, content) })
@@ -315,12 +314,12 @@ class SettingLooksTest {
         assertEquals(listOf(colors.accentSoft, colors.onAccentSoft), fill("secondaryFill" to "soft"))
         assertEquals(listOf(colors.surfaceInverse, colors.textInverse), fill("secondaryFill" to "inverse", accent))
         val half = arrayOf("secondaryFill" to "tonal", "secondaryStrength" to "half")
-        assertEquals(colors.surfaceSunken.copy(alpha = 0.5f), fill(*half).first())
+        assertEquals(colors.surfaceSunken.run { copy(alpha = alpha * 0.5f) }, fill(*half).first())
         var floating: DSFill? = null
         look("iconButton", *half) {
             CompositionLocalProvider(LocalDSOverPage provides true) { floating = it.iconButtonFill(DSIconButtonEmphasis.secondary) }
         }
-        assertEquals(1f, floating?.background?.alpha)
+        assertEquals(colors.surfaceSunken, floating?.background)
         val quiet =
             listOf("textFaint", "link").map { word ->
                 look("iconButton", "tertiaryColor" to word) { it.iconButtonFill(DSIconButtonEmphasis.tertiary) }.content
@@ -350,13 +349,13 @@ class SettingLooksTest {
 
     @Test
     fun `a field has the ground and the line in use that its style says`() {
-        fun ground(vararg settings: Pair<String, String>) = look("textInput", *settings) { it.inputLook(fills = true) }.background(colors)
+        fun ground(vararg settings: Pair<String, String>) = look("textInput", *settings) { it.inputLook() }.background(colors)
         val filled = "field" to "filled"
         val grounds = listOf("auto", "surface", "bg", "deep").map { ground(filled, "fieldFill" to it) }
         assertEquals(listOf(colors.surfaceSunken, colors.surface, colors.bg, colors.bgDeep), grounds)
         assertEquals(Color.Transparent, ground("field" to "underlined", "fieldFill" to "deep"))
-        // Text Area and Select keep their own.
-        assertEquals(colors.surfaceSunken, look("select", filled, "fieldFill" to "deep") { it.inputLook() }.background(colors))
+        // Text Area and Select take theirs from Text Input too.
+        assertEquals(colors.bgDeep, look("select", filled, "fieldFill" to "deep") { it.inputLook() }.background(colors))
         val lines = listOf("focus", "accent").map { word -> look("select", "focusColor" to word) { it.inputLook() }.lineInUse(colors) }
         assertEquals(listOf(colors.focus, colors.accent), lines)
         val dots = listOf("text", "success").map { word -> look("codeInput", "dotColor" to word) { it.dotColor(wrong = false) } }
@@ -429,7 +428,7 @@ class SettingLooksTest {
         fun fill(word: String) = spotify.fill(word, DSTone.selection, 0.dp, strokes, DSSolidBorder.fill)
         assertEquals(listOf(spotify.selection, spotify.onSelection), fill("solid").run { listOf(background, content) })
         assertEquals(spotify.accentText, fill("outline").content)
-        assertEquals(colors.accent, look("chips", "selectedFill" to "solid") { it.chipFill(true) }.background)
+        assertEquals(colors.selection, look("chips", "selectedFill" to "solid") { it.chipFill(true) }.background)
         val faint =
             bundledLibrary()
                 .style("linear")
@@ -701,10 +700,10 @@ class SettingLooksTest {
             listOf(colors.textInverse, colors.surfaceInverse),
             button(DSButtonEmphasis.primary, true).run { listOf(background, content) },
         )
-        assertEquals(listOf(colors.primary, colors.onPrimary), button(DSButtonEmphasis.primary).run { listOf(background, content) })
+        assertEquals(listOf(colors.selection, colors.onSelection), button(DSButtonEmphasis.primary).run { listOf(background, content) })
         // On any other field it stays as it is.
         val quiet = look("button", "primaryFill" to "solid") { it.buttonFill(DSButtonEmphasis.primary).inField(true) }
-        assertEquals(listOf(colors.primary, colors.onPrimary), listOf(quiet.background, quiet.content))
+        assertEquals(listOf(colors.selection, colors.onSelection), listOf(quiet.background, quiet.content))
     }
 
     @Test

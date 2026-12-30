@@ -95,6 +95,9 @@ internal fun DSComponentStyle.searchLook(tone: DSSearchFieldTone): FieldLook {
         focusStroke = DSTheme.stroke.thick,
         height = size(if (quiet) "quietHeight" else "height"),
         padX = if (field == "underlined") DSTheme.space.none else DSTheme.space.md,
+        fill = option("fieldFill"),
+        line = option("lineColor"),
+        placeholder = option("placeholderColor"),
     )
 }
 

@@ -23,7 +23,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
-import dev.opencode.designsystem.components.primitives.DSDivider
+import dev.opencode.designsystem.components.primitives.DividerLine
+import dev.opencode.designsystem.components.primitives.separatorColor
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSLabel
@@ -67,7 +68,7 @@ fun DSListGroup(
     val stroke = style.stroke("stroke")
     val block =
         when (container) {
-            "card" -> Block(dsFill("surface", stroke = stroke).asGround(), style.radius("radius"), style.elevation("elevation"))
+            "card" -> Block(dsFill(style.option("fill"), stroke = stroke).asGround(), style.radius("radius"), style.elevation("elevation"))
             "inset" -> Block(dsFill("sunken", stroke = stroke).asGround(), style.radius("radius"), DSTheme.elevation.none)
             else -> null
         }
@@ -93,7 +94,7 @@ fun DSListGroup(
                 Column {
                     list.forEachIndexed { index, row ->
                         key(row.key ?: index) {
-                            if (separator == "divider" && index > 0) DSDivider()
+                            if (separator == "divider" && index > 0) DividerLine(color = style.separatorColor())
                             GroupRow(index, block.corners(index == 0, index == list.lastIndex), row, block != null) { content -> content() }
                         }
                     }

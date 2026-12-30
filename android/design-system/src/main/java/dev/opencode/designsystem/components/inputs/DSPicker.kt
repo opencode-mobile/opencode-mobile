@@ -77,7 +77,8 @@ import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.lists.DSSectionHeader
-import dev.opencode.designsystem.components.primitives.DSDivider
+import dev.opencode.designsystem.components.primitives.DividerLine
+import dev.opencode.designsystem.components.primitives.separatorColor
 import dev.opencode.designsystem.draw.DSAskedLayout
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSFill
@@ -322,14 +323,14 @@ private fun SectionRows(
     val rows = @Composable {
         Column {
             repeat(count) { index ->
-                if (index > 0 && style.option("separator") == "divider") DSDivider()
+                if (index > 0 && style.option("separator") == "divider") DividerLine(color = style.separatorColor())
                 row(index, if (card) cornersOf(index, count, (radius - stroke).coerceAtLeast(0.dp)) else dsShape(radius))
             }
         }
     }
     if (card) {
         DSContainer(
-            dsFill("surface", stroke = stroke).asGround(),
+            dsFill(style.option("fill"), stroke = stroke).asGround(),
             dsShape(radius),
             Modifier.fillMaxWidth(),
         ) { Box(Modifier.padding(stroke)) { rows() } }

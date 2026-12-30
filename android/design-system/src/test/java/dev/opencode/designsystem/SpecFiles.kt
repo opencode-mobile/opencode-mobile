@@ -23,7 +23,7 @@ internal fun libraryWith(
             "catalog.json" ->
                 catalog.replaceFirst(
                     "{",
-                    """{ "colorFallback": { "borderControl": "borderStrong", "dangerText": "danger", "bgDeep": "bgSubtle", "textSoft": "text",
+                    """{ "colorFallback": { "surfaceQuiet": "surface", "borderSoft": "border", "borderControl": "borderStrong", "dangerText": "danger", "bgDeep": "bgSubtle", "textSoft": "text",
                        "textStrong": "text", "textFaint": "textMuted", "link": "accentText", "selection": "accent", "onSelection": "onAccent" },
                        "textFallback": { "displayLarge": "display", "figure": "title", "bodyTight": "body", "micro": "labelSmall" },""",
                 )
@@ -51,7 +51,10 @@ private fun sampleStyleFile(): String {
     val base = Json.parseToJsonElement(File("src/main/assets/design-system/styles/opencode.json").readText()).jsonObject
     val theme = base.getValue("themes").jsonArray.first()
     val first = theme.with("""{ "id": "first", "name": "First" }""")
-    val second = theme.with("""{ "id": "second", "name": "Second", "light": { "accent": "#FFE600" } }""")
+    val second =
+        theme.with(
+            """{ "id": "second", "name": "Second", "light": { "accent": "#FFE600" }, "dark": { "dangerText": "#FF9A8A" } }""",
+        )
     return base
         .with(
             """

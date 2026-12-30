@@ -2,9 +2,11 @@ package dev.opencode.designsystem.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalAccessorScope
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.compositionLocalWithComputedDefaultOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
@@ -20,6 +22,7 @@ import dev.opencode.designsystem.spec.DSStateStyle
 import dev.opencode.designsystem.spec.DSStrokes
 import dev.opencode.designsystem.spec.DSStyle
 import dev.opencode.designsystem.spec.DSTypography
+import java.util.concurrent.ConcurrentHashMap
 
 @Immutable
 private class DSThemeValues(
@@ -32,20 +35,48 @@ private class DSThemeValues(
 
 // Static: a change of style, theme or mode redraws everything below, which is what it should do.
 private val LocalDSTheme =
-    staticCompositionLocalOf<DSThemeValues> { error("No DSTheme. Wrap the content in DSTheme(style) { }") }
+    staticCompositionLocalOf<DSThemeValues?> { null }
+
+/** The theme here, or outside every [DSTheme] the one that the app named for that. */
+private val CompositionLocalAccessorScope.themeHere: DSThemeValues
+    get() = LocalDSTheme.currentValue ?: DSFallback.values() ?: error(NO_THEME)
+
+private const val NO_THEME = "No DSTheme. Wrap the content in DSTheme(style) { }"
+
+/** What [DSTheme.setFallback] named, made once for each theme and mode it can be. */
+private object DSFallback {
+    @Volatile
+    var choice: (() -> DSThemeChoice)? = null
+    private val made = ConcurrentHashMap<DSThemeChoice, DSThemeValues>()
+
+    fun values(): DSThemeValues? =
+        choice?.invoke()?.let { made.getOrPut(it) { DSThemeValues(it.style, it.style.theme(it.themeId), it.dark) } }
+}
+
+/** A style with its colour theme and mode. */
+@Immutable
+data class DSThemeChoice(
+    val style: DSStyle,
+    val themeId: String?,
+    val dark: Boolean,
+)
 
 /** The content colour of the nearest filled container, which `default` tones draw in. */
-internal val LocalDSContentColor = staticCompositionLocalOf<Color> { error("No DSTheme") }
+internal val LocalDSContentColor = compositionLocalWithComputedDefaultOf<Color> { themeHere.colors.text }
 
 /** Whether titles draw in `textStrong` here. Not on a fill, on glass or in a button, where they have the colour of what they stand on. */
 internal val LocalDSStrongTitles = staticCompositionLocalOf { true }
 
-/** Draws [content] in one style, colour theme and mode. Nest it to show another style inside. */
+/**
+ * Draws [content] in one style, colour theme and mode. Nest it to show another style inside. [textSize] is how large all text in it is;
+ * null is as around it, which is [DSTextSize.System] in the outermost.
+ */
 @Composable
 fun DSTheme(
     style: DSStyle,
     themeId: String? = null,
     dark: Boolean = isSystemInDarkTheme(),
+    textSize: DSTextSize? = null,
     content: @Composable () -> Unit,
 ) {
     val values = remember(style, themeId, dark) { DSThemeValues(style, style.theme(themeId), dark) }
@@ -53,27 +84,38 @@ fun DSTheme(
         LocalDSTheme provides values,
         LocalDSContentColor provides values.colors.text,
         LocalDSStrongTitles provides true,
-        content = content,
-    )
+    ) { ProvideTextSize(textSize, content) }
 }
 
 /** Reads the current style. Values are the tokens of `styles/<id>.json`, by the same names. */
 object DSTheme {
+    /**
+     * The theme of a component outside every host. Without it such a component throws. [theme] is asked while drawing, so it may read
+     * the state that holds the app's choice, and it is the place to report that a host is missing.
+     */
+    fun setFallback(theme: (() -> DSThemeChoice)?) {
+        DSFallback.choice = theme
+    }
+
+    private val values: DSThemeValues
+        @Composable @ReadOnlyComposable
+        get() = LocalDSTheme.current ?: DSFallback.values() ?: error(NO_THEME)
+
     val style: DSStyle
         @Composable @ReadOnlyComposable
-        get() = LocalDSTheme.current.style
+        get() = values.style
 
     val colorTheme: DSColorTheme
         @Composable @ReadOnlyComposable
-        get() = LocalDSTheme.current.colorTheme
+        get() = values.colorTheme
 
     val isDark: Boolean
         @Composable @ReadOnlyComposable
-        get() = LocalDSTheme.current.dark
+        get() = values.dark
 
     val colors: DSColors
         @Composable @ReadOnlyComposable
-        get() = LocalDSTheme.current.colors
+        get() = values.colors
 
     val type: DSTypography
         @Composable @ReadOnlyComposable
@@ -117,7 +159,7 @@ object DSTheme {
         id: String,
         look: DSLook? = null,
     ): DSComponentStyle {
-        val values = LocalDSTheme.current
+        val values = values
         return remember(values, id, look) {
             DSComponentStyle(id, values.style, values.colors, values.style.refusesGlass(id, values.colorTheme.id, values.dark), look)
         }

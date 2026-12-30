@@ -31,7 +31,16 @@ internal class DSStyleFile(
     val looks: Map<String, Map<String, Map<String, String>>> = emptyMap(),
     /** By component: a size, or under the name of a look the sizes that count with it. */
     val between: Map<String, Map<String, JsonElement>> = emptyMap(),
+    /** What the style says for one platform alone, by `android`, `ios` or `web`. */
+    val platforms: Map<String, Platform> = emptyMap(),
 ) {
+    /** [lines] is `trimmed`, or `font`, which no style asks of Android; [components] come before the style's own. */
+    @Serializable
+    class Platform(
+        val lines: String? = null,
+        val components: Map<String, Map<String, String>> = emptyMap(),
+    )
+
     @Serializable
     class Theme(
         val id: String,
@@ -87,13 +96,20 @@ internal class DSStyleFile(
         catalog: DSCatalog,
         icons: Map<String, DSIconSpec>,
         glass: DSGlassFile,
-    ): DSStyle =
-        DSStyle(
+    ): DSStyle {
+        val here = platforms[PLATFORM]
+        require(here?.lines == null || here.lines == TRIMMED) { "$id: Android does not draw `lines: ${here?.lines}`" }
+        return DSStyle(
             id = id,
             name = name,
             blurb = blurb,
             themes = themes.map { DSColorTheme(it.id, it.name, colors(it.light, catalog), colors(it.dark, catalog)) },
-            type = DSTypography(complete(typography, catalog.textFallback).mapValues { (name, role) -> role.toRole(name in TITLE_ROLES) }),
+            type =
+                DSTypography(
+                    complete(typography, catalog.textFallback).mapValues { (name, role) ->
+                        role.toRole(name in TITLE_ROLES, here?.lines)
+                    },
+                ),
             shape = DSShapes(shape.mapValues { it.value.dp }),
             space = DSSpacing(spacing.mapValues { it.value.dp }),
             size = DSSizes(size.mapValues { it.value.dp }),
@@ -113,11 +129,12 @@ internal class DSStyleFile(
                 ),
             catalog = catalog,
             icons = icons,
-            components = components,
+            components = components + here?.components.orEmpty().mapValues { (id, own) -> components[id].orEmpty() + own },
             looks = looks,
             between = between,
             glass = glass,
         )
+    }
 
     private fun colors(
         roles: Map<String, String>,
@@ -130,28 +147,37 @@ internal class DSStyleFile(
         fallback: Map<String, String>,
     ): Map<String, T> = roles + fallback.filter { (role, other) -> role !in roles && other in roles }.mapValues { roles.getValue(it.value) }
 
-    private fun TypeRole.toRole(isTitle: Boolean) =
-        DSTypeRole(
-            text =
-                TextStyle(
-                    fontFamily =
-                        when (family) {
-                            "serif" -> FontFamily.Serif
-                            "mono" -> FontFamily.Monospace
-                            // Android has no system rounded face, so `rounded` is `sans`.
-                            else -> FontFamily.Default
-                        },
-                    fontSize = size.sp,
-                    fontWeight = FontWeight(weight),
-                    lineHeight = lineHeight.sp,
-                    letterSpacing = tracking.em,
-                    lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
-                ),
-            family = family,
-            uppercase = case == "upper",
-            isTitle = isTitle,
-        )
+    private fun TypeRole.toRole(
+        isTitle: Boolean,
+        lines: String?,
+    ) = DSTypeRole(
+        text =
+            TextStyle(
+                fontFamily =
+                    when (family) {
+                        "serif" -> FontFamily.Serif
+                        "mono" -> FontFamily.Monospace
+                        // Android has no system rounded face, so `rounded` is `sans`.
+                        else -> FontFamily.Default
+                    },
+                fontSize = size.sp,
+                fontWeight = FontWeight(weight),
+                lineHeight = lineHeight.sp,
+                letterSpacing = tracking.em,
+                lineHeightStyle = if (lines == TRIMMED) LineHeightStyle.Default else EVEN_LINES,
+            ),
+        family = family,
+        uppercase = case == "upper",
+        isTitle = isTitle,
+    )
 }
+
+/** The name of this platform in a style's `platforms`. */
+private const val PLATFORM = "android"
+private const val TRIMMED = "trimmed"
+
+/** Every line as tall as its role says, the first and the last too. `trimmed` is what Compose does when it is told nothing. */
+private val EVEN_LINES = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
 
 /** The roles that a theme with a `textStrong` draws in it. */
 private val TITLE_ROLES = setOf("displayLarge", "display", "figure", "title", "heading")

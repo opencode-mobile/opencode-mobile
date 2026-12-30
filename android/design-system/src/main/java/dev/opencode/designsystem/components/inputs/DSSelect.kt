@@ -149,7 +149,7 @@ private fun SelectTrigger(
                 text = value ?: placeholder,
                 type = (row?.style ?: style).text("text"),
                 modifier = Modifier.weight(1f).padding(vertical = if (row == null) DSTheme.space.none else DSTheme.space.sm),
-                color = if (value == null) colors.textMuted else colors.text,
+                color = if (value == null) look.ink(colors).placeholder else colors.text,
                 maxLines = 1,
             )
             SelectIndicator(indicator, accent ?: colors.textMuted)

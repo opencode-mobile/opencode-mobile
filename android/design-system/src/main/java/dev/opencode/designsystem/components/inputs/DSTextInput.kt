@@ -56,7 +56,7 @@ fun DSTextInput(
 ) {
     val row = LocalFieldRow.current
     val style = row?.style ?: DSTheme.component("textInput", look)
-    val look = row?.look ?: style.inputLook(fills = true)
+    val look = row?.look ?: style.inputLook()
     val press = rememberInputPress(enabled)
     val space = DSTheme.space
     val size = DSTheme.size

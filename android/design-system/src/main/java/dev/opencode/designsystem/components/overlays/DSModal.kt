@@ -54,6 +54,7 @@ import dev.opencode.designsystem.components.navigation.DSTopBarLeading
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.ground
+import dev.opencode.designsystem.spec.DSColors
 import dev.opencode.designsystem.spec.DSModalLook
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
@@ -107,7 +108,7 @@ fun DSModal(
         ModalPanel(
             title = title,
             card = card,
-            color = if (style.option("fill") == "surface") DSTheme.colors.ground(DSTheme.colors.surface) else DSTheme.colors.bg,
+            color = style.ground(DSTheme.colors),
             radius = if (card) style.radius("radius") else DSTheme.shape.none,
             motion = motion,
             onDismiss = onDismiss,
@@ -159,6 +160,14 @@ fun DSModal(
         }
     }
 }
+
+/** What the panel of a Modal is filled with. */
+internal fun DSComponentStyle.ground(colors: DSColors): Color =
+    when (option("fill")) {
+        "surface" -> colors.ground(colors.surface)
+        "quiet" -> colors.ground(colors.surfaceQuiet)
+        else -> colors.bg
+    }
 
 /** What the bar of a Modal has in place of the Top Bar's own settings. The bar of a card is not under the status bar and keeps no room to it. */
 internal fun DSComponentStyle.barSettings(): Map<String, String> =

@@ -139,6 +139,8 @@ class CatalogCoverageTest {
                 "topBar" to listOf("BarParts"),
                 "bottomSheet" to listOf("SheetHead"),
                 "charts" to listOf("DSTrack"),
+                "listGroup" to listOf("DSDivider"),
+                "picker" to listOf("DSDivider"),
             )
 
         /** What the README of the spec says that Android's own pickers do not let a style choose. */

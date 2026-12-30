@@ -146,7 +146,7 @@ fun DSTopBar(
     val rulesAbove = style.flag("ruleAbove")
     val ruled = scrolled || style.flag("ruleAlways")
     val ruleColor by animateColorAsState(
-        if (ruled) colors.border else colors.border.copy(alpha = 0f),
+        style.color("ruleColor").let { if (ruled) it else it.copy(alpha = 0f) },
         DSTheme.motion.quickSpec(),
         label = "rule",
     )

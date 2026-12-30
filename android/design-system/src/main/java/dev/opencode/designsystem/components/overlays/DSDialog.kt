@@ -32,6 +32,7 @@ import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.asGround
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.theme.DSTheme
+import dev.opencode.designsystem.theme.dsShape
 
 enum class DSDialogKind { alert, confirm, destructive }
 
@@ -80,8 +81,8 @@ private fun DialogPanel(
     val centered = style.option("align") == "center"
     val align = if (centered) TextAlign.Center else TextAlign.Start
     DSContainer(
-        fill = dsFill("raised", stroke = style.stroke("stroke")).asGround(),
-        shape = style.shape("radius"),
+        fill = dsFill(style.option("fill"), stroke = style.stroke("stroke")).asGround(),
+        shape = dsShape(style.sizeBetween("radius") ?: style.radius("radius")),
         modifier =
             Modifier
                 .widthIn(max = DSTheme.size.touch * MAX_WIDTH_TOUCHES)

@@ -104,9 +104,10 @@ fun DSSegmentedControl(
     val fit = remember { SegmentFit() }
     val indent = line + inset
     val text = style.text("text")
-    val radius = minOf(style.radius("radius"), oneLineRadius(style.size("height"), text, DSTheme.space.xxs + indent))
+    val height = style.sizeBetween("height") ?: style.size("height")
+    val radius = minOf(style.sizeBetween("radius") ?: style.radius("radius"), oneLineRadius(height, text, DSTheme.space.xxs + indent))
     // Under each other the segments make a shape that is too high for a pill.
-    val stackedRadius = minOf(radius, style.size("height") / 2)
+    val stackedRadius = minOf(radius, height / 2)
     val trackFill =
         DSFill(
             background = if (track == "sunken") onGlass(colors.surfaceSunken) else Color.Transparent,
@@ -116,7 +117,7 @@ fun DSSegmentedControl(
         )
     val look =
         SegmentLook(
-            fill = segmentFill(indicator, stroke, trackFill),
+            fill = segmentFill(indicator, style.option("thumbFill"), stroke, trackFill),
             radius = if (indicator == "underline") 0.dp else (radius - indent).coerceAtLeast(0.dp),
             stackedRadius = if (indicator == "underline") 0.dp else (stackedRadius - indent).coerceAtLeast(0.dp),
             raised = indicator == "raised",
@@ -134,7 +135,7 @@ fun DSSegmentedControl(
                 .then(if (fill) Modifier.fillMaxWidth() else Modifier)
                 .dsDisabled(!press.enabled)
                 .dsContainer(trackFill, RoundedCornerShape(fit.corner { if (it) stackedRadius else radius }))
-                .defaultMinSize(minHeight = style.size("height"))
+                .defaultMinSize(minHeight = height)
                 .padding(indent)
                 .selectableGroup(),
     ) {
@@ -397,6 +398,7 @@ private class SegmentLook(
 @Composable
 private fun segmentFill(
     indicator: String,
+    thumb: String,
     stroke: Dp,
     track: DSFill,
 ): DSFill =
@@ -404,7 +406,7 @@ private fun segmentFill(
         "solid" -> dsFill("solid", DSTone.primary)
         "outline" -> dsFill("outline", DSTone.primary, stroke)
         "underline" -> dsFill("ghost")
-        else -> dsFill("raised", stroke = stroke).selected(track)
+        else -> dsFill(thumb, stroke = stroke).selected(track)
     }
 
 @Composable
