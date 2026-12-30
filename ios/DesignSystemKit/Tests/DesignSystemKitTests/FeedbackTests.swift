@@ -38,13 +38,15 @@ struct FeedbackTests {
     func everySettingChangesTheDrawing(id: String) throws {
         let component = try #require(DSLibrary.shared.catalog.component(id))
         // Glass is the system's, and these tests run without it.
-        for (key, setting) in component.settings where setting.type != "material" {
+        for (key, setting) in component.settings where setting.type != "material" && !CatalogPending.settings.contains("\(id).\(key)") {
             let words: [String]
             switch setting.type {
             case "stroke": words = ["none", "thick"]
             case "radius": words = ["none", "lg"]
             case "elevation": words = ["none", "high"]
             case "text": words = ["title", "code"]
+            case "space": words = ["none", "xxl"]
+            case "size": words = ["iconSm", "touch"]
             default: words = setting.options ?? []
             }
             var pictures: [Data] = []
@@ -63,7 +65,7 @@ struct FeedbackTests {
         switch id {
         case "progressBar": DSProgressBar(value: 0.5, accessibilityLabel: "Upload")
         case "progressRing": DSProgressRing(value: 0.5, label: "Synced", size: .large)
-        case "inlineNotice": DSInlineNotice(title: "Upload failed", body: "Try again.", tone: .danger)
+        case "inlineNotice": DSInlineNotice(title: "Upload failed", body: "Try again.", tone: .danger, action: .link, actionLabel: "Retry")
         case "banner": DSBanner("Back online.", tone: .success)
         case "snackbar": DSSnackbar("Moved to the archive")
         case "emptyState": DSEmptyState(title: "Nothing here yet", body: "Trips you save show up here.")

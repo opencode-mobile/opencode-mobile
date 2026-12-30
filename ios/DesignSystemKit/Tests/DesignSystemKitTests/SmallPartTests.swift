@@ -75,7 +75,7 @@ struct SmallPartTests {
     }
 
     @Test func aValueGoesUnderItsKeyBeforeAWordBreaks() throws {
-        let theme = DSTheme(style: DSLibrary.shared.defaultStyle).overriding("keyValueRow", ["keyColor": "textMuted"])
+        let theme = DSTheme(style: DSLibrary.shared.defaultStyle).overriding("keyValueRow", ["keyColor": "textMuted", "inlineOverflow": "stack", "gap": "lg"])
         func places(_ key: String, _ value: String, _ width: CGFloat) throws -> (key: CGRect, value: CGRect) {
             func draw(_ color: DSColorRole) throws -> CGRect {
                 let marked = theme.with(colors: theme.colors.replacing([color: .red]), wash: nil)

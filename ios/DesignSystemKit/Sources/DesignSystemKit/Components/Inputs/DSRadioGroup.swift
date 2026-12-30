@@ -30,7 +30,7 @@ public struct DSRadioGroup<Value: Hashable>: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(label)
-        .dsHaptic(.changed, changes)
+        .dsTicks("radioGroup", changes)
     }
 
     private func change(to new: Value) {

@@ -46,7 +46,7 @@ public struct DSStepper: View {
             @unknown default: break
             }
         }
-        .dsHaptic(.changed, changes)
+        .dsTicks("stepper", changes)
     }
 
     private func side(_ color: Color?, _ width: CGFloat) -> some View {

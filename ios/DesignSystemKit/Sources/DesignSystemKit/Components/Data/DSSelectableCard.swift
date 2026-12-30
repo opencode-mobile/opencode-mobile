@@ -54,7 +54,7 @@ public struct DSSelectableCard: View {
             if let tapped, tapped.duration(to: .now) < .seconds(1) { changes += 1 }
             tapped = nil
         }
-        .dsHaptic(.changed, changes)
+        .dsTicks("selectableCard", changes)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }

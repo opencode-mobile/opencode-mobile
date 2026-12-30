@@ -46,7 +46,7 @@ public struct DSSegmentedControl<Value: Hashable>: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(label)
-        .dsHaptic(.changed, changes)
+        .dsTicks("segmentedControl", changes)
     }
 
     private func change(to new: Value) {

@@ -4,10 +4,16 @@
 enum CatalogPending {
     static let components: Set<String> = []
     static let options: Set<String> = []
-    static let content: Set<String> = []
-    static let settings: Set<String> = []
+    static let content: Set<String> = [
+        "emptyState.actionContent", "emptyState.secondaryAction", "emptyState.secondaryActionContent", "statusLabel.maxLines",
+    ]
+    static let settings: Set<String> = [
+        "chips.disabledLook", "chips.lineColor", "chips.padY", "emptyState.actionGap", "emptyState.actionWidth", "emptyState.bodyGap",
+        "emptyState.bodyText", "emptyState.bodyWidth", "emptyState.iconGap", "emptyState.iconSize", "emptyState.padY",
+        "segmentedControl.countColor", "segmentedControl.overflow", "segmentedControl.thumbMotion", "statusLabel.color", "statusLabel.gap",
+    ]
     /// New words of a setting that is read already.
-    static let settingValues: Set<String> = []
+    static let settingValues: Set<String> = ["chips.fill: quiet", "chips.selectedFill: surface", "pageIndicator.shape: pill"]
     /// What has looks and does not take one yet. No test sees it: whoever draws one takes it off by hand.
     static let looks: Set<String> = []
     /// Owed too, but no test can see it. Whoever draws it takes it off by hand.

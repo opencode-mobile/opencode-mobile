@@ -21,14 +21,17 @@ public struct DSStyle: Decodable, Sendable, Identifiable {
     public internal(set) var looks: [String: [String: [String: String]]]
     /// Sizes between two steps, per component id: "Sizes between two steps" in the spec.
     var between: [String: DSBetweenSizes]
+    /// How strong `fill: tint` is, per component id and tone.
+    var tint: [String: [String: Double]]
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, blurb, themes, typography, shape, spacing, size, stroke, icon, elevation, motion, state, components, looks, between, platforms
+        case id, name, blurb, themes, typography, shape, spacing, size, stroke, icon, elevation, motion, state, components, looks, between, tint, platforms
     }
 
     /// What the style says for this platform alone: "Where an app differs between its platforms" in the spec.
     private struct Platform: Decodable {
         let lines: String?
+        let haptics: [String]?
         let components: [String: DSOverrides]?
     }
 
@@ -54,11 +57,14 @@ public struct DSStyle: Decodable, Sendable, Identifiable {
         icon = try container.decode(DSIconMetrics.self, forKey: .icon)
         elevation = try container.decode(DSScale<DSElevationLevel, DSElevation>.self, forKey: .elevation)
         motion = try container.decode(DSMotion.self, forKey: .motion)
-        state = try container.decode(DSStateStyle.self, forKey: .state)
+        var state = try container.decode(DSStateStyle.self, forKey: .state)
+        if let haptics = platform?.haptics { state.haptics = haptics }
+        self.state = state
         components = try (container.decodeIfPresent([String: DSOverrides].self, forKey: .components)?.mapValues(\.values) ?? [:])
             .merging(platform?.components?.mapValues(\.values) ?? [:]) { $0.merging($1) { $1 } }
         looks = try container.decodeIfPresent([String: [String: DSOverrides]].self, forKey: .looks)?.mapValues { $0.mapValues(\.values) } ?? [:]
         between = try container.decodeIfPresent([String: DSBetweenSizes].self, forKey: .between) ?? [:]
+        tint = try container.decodeIfPresent([String: [String: Double]].self, forKey: .tint) ?? [:]
     }
 }
 
@@ -274,4 +280,6 @@ public struct DSStateStyle: Decodable, Sendable {
     public let focusWidth: CGFloat
     public let focusOffset: CGFloat
     public let solidBorder: SolidBorder
+    /// The components that tick when a person changes their value. Nil is all of them.
+    var haptics: [String]?
 }

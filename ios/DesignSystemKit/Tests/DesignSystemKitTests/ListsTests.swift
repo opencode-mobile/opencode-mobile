@@ -193,7 +193,13 @@ struct ListsTests {
                 DSListItem("Alerts")
             }
         case "sectionHeader": DSSectionHeader("This week", action: .link, actionContent: "See all") {}
-        case "keyValueRow": DSKeyValueRow("Departure", value: "Friday 9:40")
+        case "keyValueRow":
+            VStack {
+                DSKeyValueRow("Departure", value: "Friday 9:40")
+                DSKeyValueRow("Departure", value: "Friday 9:40", layout: .stacked)
+                DSKeyValueRow("The harbour by the old lighthouse", value: "Friday morning at nine")
+                DSKeyValueRow("Harbourmasterslodge", value: "Lighthousekeepers")
+            }
         case "accordion":
             DSAccordion([DSAccordionItem("What should I pack?", content: "A warm layer.")], expandedLabel: "Open", collapsedLabel: "Closed", initiallyExpanded: ["What should I pack?"])
         case "featureItem":

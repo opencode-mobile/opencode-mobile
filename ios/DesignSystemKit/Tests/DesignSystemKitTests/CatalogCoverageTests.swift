@@ -94,6 +94,7 @@ struct CatalogCoverageTests {
         "spinner.size": values(DSSpinner.Size.self), "spinner.tone": values(DSSpinner.Tone.self),
         "progressBar.kind": values(DSProgressBar.Kind.self), "progressBar.tone": values(DSProgressBar.Tone.self),
         "progressRing.size": values(DSProgressRing.Size.self),
+        "tag.size": values(DSTag.Size.self),
         "inlineNotice.tone": values(DSMessageTone.self), "inlineNotice.action": values(DSInlineNotice.Action.self),
         "inlineNotice.emphasis": values(DSInlineNotice.Emphasis.self),
         "banner.tone": values(DSMessageTone.self), "banner.action": values(DSBanner.Action.self),

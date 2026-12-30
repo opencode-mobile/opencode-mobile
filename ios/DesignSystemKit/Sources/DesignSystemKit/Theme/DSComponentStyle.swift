@@ -75,6 +75,25 @@ public struct DSComponentStyle: Sendable {
     public func fill(_ key: String) -> DSFill { step(key, DSFill.self) ?? .surface }
     /// For options that name the colour of a fill, such as `primary` or `accent`.
     public func tone(_ key: String) -> DSTone { step(key, DSTone.self) ?? .neutral }
+    /// `fill: tint`: the tone's own colour, see-through, with the words `tonal` has there.
+    func tinted(_ tone: DSTone, stroke: CGFloat = 0) -> DSFillStyle {
+        guard tone != .neutral else { return theme.fill(.raised, stroke: stroke) }
+        var fill = theme.fill(.tonal, tone: tone, stroke: stroke)
+        fill.background = theme.solid(tone).opacity(theme.style.tint[id]?[tone.rawValue] ?? 0.12)
+        return fill
+    }
+
+    /// The words of a role in the weight the setting names, or in the role's own.
+    func text(_ key: String, weight: String) -> DSTextStyle {
+        let text = text(key)
+        return switch option(weight) {
+        case "medium": text.weighing(500)
+        case "semibold": text.weighing(600)
+        case "bold": text.weighing(700)
+        default: text
+        }
+    }
+
     /// `fill` with its line in the colour the setting `key` names, where the fill is an `outline`: `borderStrong` unless it says otherwise.
     func lined(_ fill: DSFillStyle, as word: DSFill, _ key: String) -> DSFillStyle {
         guard word == .outline, fill.border != nil else { return fill }

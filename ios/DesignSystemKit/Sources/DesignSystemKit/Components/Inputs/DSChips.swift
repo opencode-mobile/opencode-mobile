@@ -88,7 +88,7 @@ public struct DSChips<Value: Hashable>: View {
         }
         .dsTouchGap(horizontal: gap, vertical: layout == .wrap ? lineGap(gap) : .infinity)
         .accessibilityElement(children: .contain)
-        .dsHaptic(.changed, changes)
+        .dsTicks("chips", changes)
         .layoutValue(key: DSScrollsSideways.self, value: layout == .scroll)
     }
 

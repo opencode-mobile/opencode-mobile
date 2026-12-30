@@ -7,12 +7,26 @@ public struct DSKeyValueRow: View {
     private let key: String
     private let value: String
     private let layout: Layout
+    private let keyMaxLines, valueMaxLines: Int?
+    private let minScale: CGFloat
+    private let ownPadding: Bool
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsGroupCorner) private var groupCorner
     @Environment(\.dsGroupHasEdges) private var groupHasEdges
+    @Environment(\.dsFillsCell) private var fillsCell
     @DSDrawnTextSize private var dynamicTypeSize
 
-    public init(_ key: String, value: String, layout: Layout = .inline) {
+    /// - Parameters:
+    ///   - keyMaxLines, valueMaxLines: After so many lines the words are cut with an ellipsis. Without them they wrap.
+    ///   - minScale: How small the words that `maxLines` holds may get before they are cut, as a share of their size.
+    ///   - ownPadding: For a row in a List Group that its caller has put into padding already.
+    public init(
+        _ key: String, value: String, layout: Layout = .inline, keyMaxLines: Int? = nil, valueMaxLines: Int? = nil, minScale: CGFloat = 1, ownPadding: Bool = false
+    ) {
+        self.keyMaxLines = keyMaxLines
+        self.valueMaxLines = valueMaxLines
+        self.minScale = minScale
+        self.ownPadding = ownPadding
         self.key = key
         self.value = value
         self.layout = layout
@@ -21,7 +35,7 @@ public struct DSKeyValueRow: View {
     public var body: some View {
         let style = theme.component("keyValueRow")
         let item = theme.component("listItem")
-        let isGroupRow = groupCorner != nil
+        let isGroupRow = groupCorner != nil && !ownPadding
         let insets = DSRowInsets(theme, hasEdges: groupHasEdges)
         content(style)
             .padding(.horizontal, isGroupRow ? insets.content - insets.outset : 0)
@@ -34,31 +48,37 @@ public struct DSKeyValueRow: View {
     }
 
     @ViewBuilder private func content(_ style: DSComponentStyle) -> some View {
-        let keyLabel = DSWords(key, style.text("keyText")).foregroundStyle(style.color("keyColor"))
-        let valueLabel = DSWords(value, style.text("valueText"))
+        let isStacked = layout == .stacked, wraps = style.option("inlineOverflow") == "wrap", gap = style.space("gap")
+        let valueText = style.text(isStacked && style.option("stackedText") != "auto" ? "stackedText" : "valueText")
+        let keyLabel = DSWords(key, style.text("keyText")).lineLimit(keyMaxLines).minimumScaleFactor(keyMaxLines == nil ? 1 : minScale)
+            .foregroundStyle(style.color("keyColor"))
+        let valueLabel = DSWords(value, valueText).lineLimit(valueMaxLines).minimumScaleFactor(valueMaxLines == nil ? 1 : minScale)
         // Side by side, the accessibility text sizes would leave a few letters per line.
-        let stacked = VStack(alignment: .leading, spacing: theme.space.xxs) {
+        let stacked = VStack(alignment: .leading, spacing: style.between("stackedGap") ?? theme.space.xxs) {
             keyLabel
             valueLabel
         }
         .multilineTextAlignment(.leading)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        if layout == .stacked || dynamicTypeSize.isAccessibilitySize {
+        if isStacked, groupCorner == nil, !fillsCell {
+            // As wide as its longer text.
             stacked
+        } else if isStacked || !wraps && dynamicTypeSize.isAccessibilitySize {
+            stacked.frame(maxWidth: .infinity, alignment: .leading)
         } else {
             let words = Group {
                 DSLongestWord(key, style.text("keyText"))
-                DSLongestWord(value, style.text("valueText"))
+                DSLongestWord(value, valueText)
             }
-            DSKeyValueSize(gap: theme.space.lg) {
+            let beside = DSKeyBesideValue(gap: gap, wraps: wraps) {
+                keyLabel.multilineTextAlignment(.leading)
+                valueLabel.multilineTextAlignment(.trailing)
+                words
+            }
+            DSKeyValueSize(gap: gap, wraps: wraps) {
                 ViewThatFits(in: .horizontal) {
-                    DSKeyBesideValue(gap: theme.space.lg) {
-                        keyLabel.multilineTextAlignment(.leading)
-                        valueLabel.multilineTextAlignment(.trailing)
-                        words
-                    }
+                    beside
                     // Before a word breaks or a number gets smaller.
-                    stacked
+                    if !wraps { stacked.frame(maxWidth: .infinity, alignment: .leading) }
                 }
                 Group {
                     keyLabel
@@ -79,16 +99,27 @@ enum DSKeyValueShare {
         guard keyWord + gap + valueWord <= row else { return nil }
         return min(max(row / 2, keyWord), row - gap - valueWord)
     }
+
+    /// The same where the value never goes under the key: all that the key's words ask for on one line, and never the room of the value's
+    /// longest word.
+    static func wrapping(row: CGFloat, gap: CGFloat, key: CGFloat, keyWord: CGFloat, valueWord: CGFloat) -> CGFloat {
+        let room = max(0, row - gap)
+        return min(key, max(room - valueWord, min(keyWord, room / 2)))
+    }
 }
 
 /// The key, the value at the end of the same line, and the longest word of each. Without a width it needs just those two words, which is
 /// what `ViewThatFits` asks.
 private struct DSKeyBesideValue: Layout {
     let gap: CGFloat
+    /// The value never goes under the key.
+    let wraps: Bool
 
     private func sizes(_ row: CGFloat, _ subviews: Subviews) -> (key: LayoutSubview, value: LayoutSubview, keyRoom: ProposedViewSize, valueRoom: ProposedViewSize) {
         let words = subviews.suffix(2).map { $0.sizeThatFits(.unspecified).width }
-        let most = DSKeyValueShare.key(row: row, gap: gap, keyWord: words[0], valueWord: words[1]) ?? max(0, row - gap) / 2
+        let most = wraps
+            ? DSKeyValueShare.wrapping(row: row, gap: gap, key: subviews[0].sizeThatFits(.unspecified).width, keyWord: words[0], valueWord: words[1])
+            : DSKeyValueShare.key(row: row, gap: gap, keyWord: words[0], valueWord: words[1]) ?? max(0, row - gap) / 2
         let keyRoom = ProposedViewSize(width: most, height: nil), key = subviews[0].sizeThatFits(keyRoom).width
         return (subviews[0], subviews[1], keyRoom, ProposedViewSize(width: max(0, row - gap - key), height: nil))
     }
@@ -126,11 +157,13 @@ private struct DSKeyBesideValue: Layout {
 /// can go under the key. Without a width the row is as wide as all its words on one line.
 private struct DSKeyValueSize: Layout {
     let gap: CGFloat
+    /// The two always stand beside each other.
+    let wraps: Bool
 
     private func width(_ proposal: ProposedViewSize, _ subviews: Subviews) -> CGFloat {
         func widths(_ range: Range<Int>) -> [CGFloat] { range.map { subviews[$0].sizeThatFits(.unspecified).width } }
         guard let width = proposal.width else { return widths(1 ..< 3).reduce(gap, +) }
-        return proposal.asksForLeast ? widths(3 ..< 5).max() ?? 0 : width
+        return proposal.asksForLeast ? (wraps ? widths(3 ..< 5).reduce(gap, +) : widths(3 ..< 5).max() ?? 0) : width
     }
 
     private func room(_ proposal: ProposedViewSize, _ subviews: Subviews) -> ProposedViewSize { ProposedViewSize(width: width(proposal, subviews), height: nil) }
