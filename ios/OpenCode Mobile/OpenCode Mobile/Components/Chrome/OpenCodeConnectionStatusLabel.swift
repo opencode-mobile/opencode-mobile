@@ -1,3 +1,4 @@
+import DesignSystemKit
 import SwiftUI
 
 enum OpenCodeSessionConnectionStatus: String, Equatable, Sendable, CaseIterable {
@@ -11,15 +12,8 @@ struct OpenCodeConnectionStatusLabel: View {
     let status: OpenCodeSessionConnectionStatus
 
     var body: some View {
-        HStack(alignment: .center, spacing: 4) {
-            Circle()
-                .fill(status.dotColor)
-                .frame(width: 6, height: 6)
-            Text(status.label)
-                .font(OpenCodeTypography.caption)
-                .foregroundStyle(OpenCodeColors.textBase)
-                .lineLimit(1)
-        }
+        DSStatusLabel(String(localized: status.label), tone: status.libraryTone, maxLines: 1)
+            .openCodeLibraryFixedText()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(status.accessibilityLabel))
         .accessibilityIdentifier("liveUpdatesStatus")
@@ -45,14 +39,12 @@ extension OpenCodeSessionConnectionStatus {
 }
 
 private extension OpenCodeSessionConnectionStatus {
-    var dotColor: Color {
+    /// Connecting is not the library's `working`, whose dot pulses.
+    var libraryTone: DSStatusLabel.Tone {
         switch self {
-        case .live:
-            OpenCodeColors.success
-        case .connecting:
-            OpenCodeColors.warning
-        case .offline, .authFailed:
-            OpenCodeColors.error
+        case .live: .success
+        case .connecting: .warning
+        case .offline, .authFailed: .danger
         }
     }
 }
