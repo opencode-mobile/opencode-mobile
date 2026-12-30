@@ -382,17 +382,22 @@
   }
 
   /**
-   * Call when the look of a press or of a pointer has just gone from `el`: its tint keeps a picture to fade in until `quick` is over. After a `press` what
-   * lies in it on glass keeps its own wash back as well, so that the two never add up; core/base.css, "Washes do not add up".
+   * Call when the look of a press or of a pointer has just gone from `el`: its tint keeps a picture to fade in until it has really gone, however often the
+   * pointer goes out and in meanwhile. After a `press` what lies in it on glass keeps its own wash back for as long, and a pointer that leaves
+   * does not end that; core/base.css, "Washes do not add up".
    */
   let fades = 0;
   const fading = new WeakMap();
   const fadeOut = (el, after = "press") => {
-    const mine = ++fades, quick = parseFloat(getComputedStyle(el).getPropertyValue("--ds-motion-quick")) || 0;
+    const mine = ++fades;
     fading.set(el, mine);
-    el.dataset.leaving = after;
-    // A frame more than the fade, which starts with the next one.
-    setTimeout(() => requestAnimationFrame(() => { if (fading.get(el) === mine) el.removeAttribute("data-leaving"); }), quick + 20);
+    if (el.dataset.leaving !== "press") el.dataset.leaving = after;
+    const isFading = () => el.getAnimations({ subtree: true }).some((a) => a.transitionProperty === "--ds-tint-on" && (a.effect.target === el || a.effect.target.parentElement === el));
+    const look = () => {
+      if (fading.get(el) !== mine) return;
+      if (isFading()) requestAnimationFrame(look); else el.removeAttribute("data-leaving");
+    };
+    requestAnimationFrame(look);
   };
 
   window.DSLibrary = {

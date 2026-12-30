@@ -722,7 +722,7 @@ first and is the reference for anything not listed here.
 | Chat Message | It is not a surface that floats and is never glass. In a sheet that is glass its bubble is a wash like any neutral fill, and a `soft`, `accent` or `primary` one keeps its colours |
 | Chat Thread | The messages in the caller's order, the oldest first: `items` are Chat Messages, date lines (`date`, words such as "Today") and other content over the full width. `groupGap` stands within a group, `gap` between groups and round a date line. It finds the groups itself: messages after each other of the same `kind` and `sender`, with no date line, no `content` item and no more than five minutes between them when they have times. A caller that sets `group` is right. A `reply` is always `single`, whatever `group` a caller gives it, here and as a Chat Message alone, and so is any message that is `working`, since it is drawn as one |
 | Chat Thread | `time` is words and is only drawn. For the five minutes a message may also give `at`, a moment in the form of its platform, which is not drawn. Between two messages of which one has no `at` the minutes do not count |
-| Chat Thread | **New messages are announced politely, each once, when it is whole**, with `start: top` as with `bottom`. New is what comes after the last message that was there, and an answer that was `working` and is done, wherever it stands. When one update brings several, all are said in the order of the thread; one that is still `working` is left out and said when it is done. What a thread opens with, what is added above, and what fills an empty thread while it is `loadingEarlier` is history and is not announced. The first message of an empty thread is new |
+| Chat Thread | **New messages are announced politely, each once, when it is whole**, with `start: top` as with `bottom`. New is what comes after the last message that was there, and an answer that was `working` and is done, wherever it stands. When one update brings several, all are said in the order of the thread; one that is still `working` is left out and said when it is done. What a thread opens with, what is added above, and what fills an empty thread while it is `loadingEarlier` is history and is not announced. The first message of an empty thread is new. A message the person **sent** is announced like any other, since nothing else tells them by ear that it went. **What was there or was said once is never said again in that conversation**, also when it goes and comes back or the thread is emptied and filled again; this needs an `id`. Another conversation starts afresh, with what it opens with as history |
 | Chat Thread | A thread that scrolls by itself cuts nothing at its sides: the buttons under a message, which stand with their glyph on the edge, show their whole shape and focus ring |
 | Chat Thread | A date line is `dateText` in `textMuted`, centred. `rule` has a Divider at both sides, `md` from the words; `pill` a neutral fill with `xs` and `md` of padding. It is a heading of the second level for a screen reader, so a person can go from day to day. It scrolls with the page |
 | Chat Thread | `start: bottom` is for a page of its own: few messages stand at the bottom of the room, it opens at its end, and **it stays there while new words come, as long as the person is within `touch` of the end**. Once they have scrolled up nothing moves under them; `newBelow` then shows one small Floating Action Button `arrowDown` with `newLabel` as its name, `sm` above the end of the room in the middle, which goes to the end over `standard`, at once with reduced motion. `start: top` starts at the top and leaves scrolling to the page |
@@ -791,7 +791,7 @@ its text.
 
 | | Web | iOS | Android |
 | --- | --- | --- | --- |
-| Drawn by | The library | `DatePicker`, `graphical` for a day and `wheel` for a time | Material 3 `DatePicker`, `DateRangePicker` and `TimePicker` |
+| Drawn by | The library | `DatePicker`, `graphical` for a day where its one tint can be read, see below, and else the library's own month; `wheel` for a time | Material 3 `DatePicker`, `DateRangePicker` and `TimePicker` |
 | `range` | Yes | The system has no range picker. The library draws the month itself, as the web does, for this kind only | Yes |
 | To any month at once | The month's name opens two wheels | The system's own, also two wheels. The month the library draws for `range` does as the web does | The system's own, a list of years |
 | `color` | Yes | As the tint. It colours the two arrows, the one beside the month's name and today. It does not colour the chosen day, except when that is today | Yes |
@@ -805,8 +805,13 @@ its text.
 | `minuteStep` | Yes | On the system's `UIDatePicker` | Yes, once the hand rests. It follows the finger over every minute, and after 350 ms goes to the nearest one of the step. The caller only ever gets a time on the step |
 | `disabled` | Yes | Yes | Drawn at `disabledOpacity`, without input |
 
-What the iOS column says of a day holds for `date` and `dateTime`. The month of a
+What the iOS column says of a day holds for `date` and `dateTime` where the system draws the month. The month of a
 `range` is drawn by the library there and honours every setting.
+
+**On iOS a single day is the system's calendar only in a theme and mode where one tint can be read in all its uses.** The system has one tint for the disc of
+today when it is chosen, for today's number and for the arrows, and writes the number on that disc itself, black on a very light tint and else white. The tint is the picker's own `color` or `accentText`,
+whichever has the better contrast in its worst use, and it has to reach 4.5 : 1 under the number on the disc and 4.5 : 1 as today's number, and with that 3 : 1 as an arrow, on every ground a calendar can stand on. Where neither does, the library
+draws the month, as for a `range`. That is calculated and not a list. Today it is so in dark mode in OpenCode (all five themes), Linear and Spotify.
 
 Four more things are Material's own on Android:
 

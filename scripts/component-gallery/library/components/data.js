@@ -499,28 +499,39 @@
       return p.boxed || (p.start === "bottom" && !p.items) ? `<div class="ds-chatThread-box">${thread}</div>` : thread;
     },
     attach(el) {
-      const list = el.querySelector(":scope > .ds-chatThread-list"), said = el.querySelector(":scope > .ds-chatThread-said");
+      const list = el.querySelector(":scope > .ds-chatThread-list"), status = el.querySelector(":scope > .ds-chatThread-said");
       const rows = () => [...list.children].filter((x) => x.dataset.key && !("date" in x.dataset)), isWorking = (x) => !!x.querySelector(".ds-chatMessage-working"), keys = (items) => items.map((x) => x.dataset.key);
 
-      /* What is announced: README, "New messages are announced politely". */
+      /*
+       * What is announced: README, "New messages are announced politely". `said` holds the ids that were there whole or were announced, and `due` the ones
+       * that were still working, both for as long as the conversation lives, so that a message that goes and comes back is not said again. A message
+       * without an id is known by its number, and only from one state to the next.
+       */
       let waiting = [], known, isLoading = el.dataset.state === "loadingEarlier";
-      const now = () => { const all = rows(); return { keys: keys(all), working: keys(all.filter(isWorking)), isLoading }; };
-      /** The rows that came after the last one of `was`. */
+      const hasId = (x) => "known" in x.dataset, isDue = (was, x) => (hasId(x) ? was.due : was.working).includes(x.dataset.key), isSaid = (was, x) => hasId(x) && was.said.includes(x.dataset.key);
+      const wasThere = (was, x) => (hasId(x) ? isSaid(was, x) || isDue(was, x) : was.keys.includes(x.dataset.key));
+      /** With nothing left of what was there it is another conversation. One that is only empty for now is still the same. */
+      const isOther = (was, all) => was.keys.length > 0 && all.length > 0 && !all.some((x) => wasThere(was, x));
+      const now = (was) => {
+        const all = rows(), before = !was || isOther(was, all) ? { said: [], due: [] } : was, ids = all.filter(hasId);
+        const said = [...new Set([...before.said, ...keys(ids.filter((x) => !isWorking(x)))])];
+        return { keys: keys(all), working: keys(all.filter(isWorking)), said, due: [...new Set([...before.due, ...keys(ids.filter(isWorking))])].filter((key) => !said.includes(key)), isLoading };
+      };
+      /** The rows that came after the last one that was there. */
       const fresh = (was, all) => {
-        if (!was.keys.length) return was.isLoading ? [] : all;
-        const had = new Set(was.keys), last = all.findLastIndex((x) => had.has(x.dataset.key));
-        return last < 0 ? [] : all.slice(last + 1); // With nothing left of what was there it is another thread.
+        if (isOther(was, all) || (!was.keys.length && was.isLoading)) return [];
+        return all.slice(all.findLastIndex((x) => wasThere(was, x)) + 1);
       };
       const speak = () => requestAnimationFrame(() => {
         if (!waiting.length || !el.isConnected) return;
-        said.replaceChildren(...waiting.flatMap((words) => [Object.assign(document.createElement("span"), { textContent: words }), " "]));
+        status.replaceChildren(...waiting.flatMap((words) => [Object.assign(document.createElement("span"), { textContent: words }), " "]));
         waiting = [];
       });
       /** Says what is whole now and was not in `was`, in the thread's order. */
       const tell = (was) => {
-        const all = rows(), isNew = new Set(fresh(was, all)), had = new Set(was.working);
-        const whole = all.filter((x) => (isNew.has(x) || had.has(x.dataset.key)) && !isWorking(x));
-        known = now();
+        const all = rows(), isNew = new Set(fresh(was, all));
+        const whole = all.filter((x) => (isNew.has(x) || isDue(was, x)) && !isSaid(was, x) && !isWorking(x));
+        known = now(was);
         waiting.push(...whole.map((x) => (x.querySelector(".ds-chatMessage-heard, .ds-renderedMarkdown") ?? x).textContent.trim()));
         if (waiting.length) speak();
       };

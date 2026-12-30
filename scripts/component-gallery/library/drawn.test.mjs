@@ -442,7 +442,7 @@ test("a Chat Thread says every new message once, when it is whole, and no histor
       const heard = (steps) => page.evaluate(async (start, steps) => {
         document.body.lastElementChild.replaceChildren(); // Another thread, not the next state of this one.
         window.heard.length = 0;
-        const make = ([id, state]) => window.message(id, `words of ${id}`, state ? { kind: "reply", state, status: "Reading" } : id === "today" ? { kind: undefined, date: "Today" } : {});
+        const make = ([id, state]) => window.message(id, `words of ${id}`, state === "sent" ? { kind: "sent" } : state ? { kind: "reply", state, status: "Reading" } : id === "today" ? { kind: undefined, date: "Today" } : {});
         for (const { ids, props, soon } of steps) { window.thread(ids.map((x) => make([].concat(x))), { start, ...props }); if (!soon) await window.frames(); }
         return window.heard.map((x) => x.map((words) => words.replace("words of ", "")));
       }, start, steps);
@@ -456,6 +456,12 @@ test("a Chat Thread says every new message once, when it is whole, and no histor
       assert.deepEqual(await heard([{ ids: ["c", "d"] }, { ids: ["a", "b", "c", "d"] }, { ids: ["a", "b", "c", "d", "today", "e"] }]), [["e"]], `${start}: earlier ones above, then a new one`);
       assert.deepEqual(await heard([{ ids: ["a"] }, { ids: ["a", "b"], soon: true }, { ids: ["a", "b", "c"] }]), [["b", "c"]], `${start}: two updates before the first is said`);
       assert.deepEqual(await heard([{ ids: ["a"] }, { ids: ["a", "b"] }, { ids: ["a", "b"] }]), [["b"]], `${start}: drawn again`);
+      assert.deepEqual(await heard([{ ids: ["a"] }, { ids: ["a", "b"] }, { ids: ["a"] }, { ids: ["a", "b"] }]), [["b"]], `${start}: gone and back`);
+      assert.deepEqual(await heard([{ ids: ["a", "b"] }, { ids: [] }, { ids: ["a", "b"] }, { ids: ["a", "b", "c"] }]), [["c"]], `${start}: emptied and filled again, then a new one`);
+      assert.deepEqual(await heard([{ ids: ["a", "c"] }, { ids: ["a", "b", "c"] }]), [], `${start}: one that is put in before the last`);
+      assert.deepEqual(await heard([{ ids: ["a", w("b")] }, { ids: ["a"] }, { ids: ["a", "b"] }, { ids: ["a", w("b")] }, { ids: ["a", "b"] }]), [["b"]], `${start}: done while it was away, and done a second time`);
+      assert.deepEqual(await heard([{ ids: ["a"] }, { ids: ["a", "b"] }, { ids: ["x", "y"] }, { ids: ["x", "y", "b"] }]), [["b"], ["b"]], `${start}: another conversation starts afresh`);
+      assert.deepEqual(await heard([{ ids: ["a"] }, { ids: ["a", ["mine", "sent"]] }]), [["mine"]], `${start}: one the person sent`);
     }
   });
 });
@@ -658,5 +664,49 @@ test("on glass a pointer adds half way to the strongest wash, and no moment is s
       holds.removeAttribute("data-leaving"); return [down, most, window.stacked(own)];
     });
     near(strongest[0], 0.12, "pressed"); assert.ok(strongest[1] <= 0.121, `while it leaves: ${strongest[1]}`); assert.ok(strongest[2] > 0.05, `its own wash is back: ${strongest[2]}`);
+  });
+});
+
+test("on glass a press and what lies in it never pass the strongest wash together, whatever the pointer does while the press leaves", { skip }, async () => {
+  await inGallery(async (page, address) => {
+    await page.goto(`${address}#page=button&style=opencode&mode=dark`);
+    await page.waitForSelector(".lib-specimen");
+    await page.evaluate(() => {
+      const ctx = window.DSLibrary.createContext({ style: "opencode", mode: "dark" }).withSettings("surface", { material: "glass" }), on = ctx.on(true), at = document.createElement("div");
+      at.style.cssText = "position:fixed;inset:0;z-index:99;padding:40px";
+      // Slower than the style's, for more frames of it.
+      at.innerHTML = ctx.scope(`<div ${ctx.look({ class: "ds-surface", fill: "surface", glass: true, ground: true })}><div id="holds" ${on.look({ press: true })}><span id="neutral" ${on.look({ fill: "surface", ground: true })}>neutral</span><span id="selected" style="background-color:var(--ds-wash-selected)">selected</span></div></div>`);
+      document.body.append(at);
+      const holds = document.querySelector("#holds");
+      holds.style.cssText += ";padding:30px;--ds-motion-quick:300ms";
+      const alpha = (c) => { const n = c?.replace("srgb", "").match(/[\d.e-]+/g)?.map(Number); return n ? n[3] ?? 1 : 0; };
+      const tint = () => { const image = getComputedStyle(holds).backgroundImage; return image === "none" ? 0 : alpha(image.match(/(?:rgba?|color)\([^()]*\)/)[0]); };
+      window.sums = () => { const under = 1 - tint(); return { tint: 1 - under, leaving: holds.dataset.leaving, ...Object.fromEntries(["neutral", "selected"].map((id) => [id, 1 - under * (1 - alpha(getComputedStyle(document.querySelector(`#${id}`)).backgroundColor))])) }; };
+      window.watch = () => { window.frames = []; const mine = (window.turn = (window.turn ?? 0) + 1), look = () => { if (window.turn !== mine) return; window.frames.push(window.sums()); requestAnimationFrame(look); }; look(); };
+      /** Waits for a frame in which the press has begun to leave and is not gone. */
+      window.leaves = () => new Promise((done) => { const look = () => { const { tint, leaving } = window.sums(); if (leaving === "press" && tint < 0.115 && tint > 0.02) done(); else requestAnimationFrame(look); }; look(); });
+      window.rests = () => new Promise((done) => { let still = 0; const look = () => { still = window.sums().tint === 0 && !holds.dataset.leaving && !holds.dataset.touched ? still + 1 : 0; if (still > 3) done(); else requestAnimationFrame(look); }; look(); });
+    });
+    const rest = await page.evaluate(() => window.sums()), { x, y } = await page.evaluate(() => { const r = document.querySelector("#holds").getBoundingClientRect(); return { x: r.x + 10, y: r.y + 10 }; });
+    assert.ok(rest.tint === 0 && rest.neutral > 0.05 && rest.selected > 0.11, JSON.stringify(rest));
+    const touch = await page.createCDPSession(), finger = (type) => touch.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchStart" ? [{ x, y }] : [] });
+    const leaves = () => page.evaluate(() => window.leaves()), into = () => page.mouse.move(x, y), out = () => page.mouse.move(2, 2), click = async () => { await page.mouse.down(); await page.mouse.up(); };
+    for (const [name, act] of [
+      ["let go, then out", async () => { await into(); await click(); await leaves(); await out(); }],
+      ["out, in and out again", async () => { await into(); await click(); await leaves(); await out(); await into(); await out(); }],
+      ["let go outside", async () => { await into(); await page.mouse.down(); await out(); await page.mouse.up(); }],
+      ["let go and stay, then out", async () => { await into(); await click(); await page.waitForFunction(() => window.sums().leaving === "press"); await page.waitForFunction(() => !window.sums().leaving); await out(); }],
+      ["only over it", async () => { await into(); await page.waitForFunction(() => window.sums().tint > 0.05); await out(); }],
+      ["a finger", async () => { await finger("touchStart"); await finger("touchEnd"); }],
+      ["a finger that is cancelled", async () => { await finger("touchStart"); await finger("touchCancel"); }],
+    ]) {
+      await page.evaluate(() => window.watch());
+      await act();
+      await page.evaluate(() => window.rests());
+      const seen = await page.evaluate(() => window.frames), most = (id) => Math.max(...seen.map((f) => f[id])), partly = seen.filter((f) => f.tint > 0.005 && f.tint < 0.115).length;
+      assert.ok(partly >= 3, `${name}: ${partly} frames of the fade`);
+      for (const id of ["neutral", "selected"]) assert.ok(most(id) <= 0.1215, `${name}, ${id}: ${most(id).toFixed(4)}`);
+      assert.deepEqual(await page.evaluate(() => window.sums()), rest, `${name}: as before`);
+    }
   });
 });
