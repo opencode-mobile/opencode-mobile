@@ -8,8 +8,6 @@ import UIKit
 @MainActor
 struct OpenCodeIconLibraryTests {
     private static let side: CGFloat = 96
-    /// To be redrawn in the library as the app has them, before a component draws one.
-    private static let drawnOtherwise: Set<OpenCodeIcon> = [.contentPaste, .link, .unarchive]
 
     /// How dark each pixel is, 0 to 255.
     private func picture(_ view: some View, _ direction: LayoutDirection) throws -> [UInt8] {
@@ -36,11 +34,7 @@ struct OpenCodeIconLibraryTests {
             let library = try picture(DSPlainGlyph(icon.libraryGlyph, side: Self.side, line: theme.iconStrokeWidth), direction)
             let apart = zip(app, library).filter { abs(Int($0) - Int($1)) > 96 }.count
             #expect(app.contains { $0 < 64 }, "\(icon.rawValue) drew nothing")
-            if Self.drawnOtherwise.contains(icon) {
-                withKnownIssue("The library has another Lucide drawing of it") { #expect(apart <= 24) }
-            } else {
-                #expect(apart <= 24, "\(icon.rawValue) differs in \(apart) pixels, \(direction)")
-            }
+            #expect(apart <= 24, "\(icon.rawValue) differs in \(apart) pixels, \(direction)")
         }
     }
 }
