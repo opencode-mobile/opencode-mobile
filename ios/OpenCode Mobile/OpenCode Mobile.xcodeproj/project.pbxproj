@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		VEK000000000000000000003 /* VoiceEngineKit in Frameworks */ = {isa = PBXBuildFile; productRef = VEK000000000000000000002 /* VoiceEngineKit */; };
 		OCK000000000000000000003 /* OpenCodeKit in Frameworks */ = {isa = PBXBuildFile; productRef = OCK000000000000000000002 /* OpenCodeKit */; };
+		DSK000000000000000000003 /* DesignSystemKit in Frameworks */ = {isa = PBXBuildFile; productRef = DSK000000000000000000002 /* DesignSystemKit */; };
 		638DA94C2FCB348E0055985D /* Factory in Frameworks */ = {isa = PBXBuildFile; productRef = 63OC00022FA93400002BDFFC /* Factory */; };
 		638DA94D2FCB348E0055985D /* Factory in Frameworks */ = {isa = PBXBuildFile; productRef = 63OC00022FA93400002BDFFC /* Factory */; };
 		63OCFIREBF00100002BDFFC /* FirebaseAnalyticsCore in Frameworks */ = {isa = PBXBuildFile; productRef = 63OCFIREPROD001002BDFFC /* FirebaseAnalyticsCore */; };
@@ -97,6 +98,7 @@
 			files = (
 				638DA94C2FCB348E0055985D /* Factory in Frameworks */,
 				OCK000000000000000000003 /* OpenCodeKit in Frameworks */,
+				DSK000000000000000000003 /* DesignSystemKit in Frameworks */,
 				VEK000000000000000000003 /* VoiceEngineKit in Frameworks */,
 				63OCFIREBF00100002BDFFC /* FirebaseAnalyticsCore in Frameworks */,
 				63OCFIREBF00200002BDFFC /* FirebaseCrashlytics in Frameworks */,
@@ -188,6 +190,7 @@
 				63OCFIREPROD004002BDFFC /* FirebaseAppCheck */,
 				63OCPUSH0017000002BDFFC0 /* FirebaseMessaging */,
 				OCK000000000000000000002 /* OpenCodeKit */,
+				DSK000000000000000000002 /* DesignSystemKit */,
 				VEK000000000000000000002 /* VoiceEngineKit */,
 			);
 			productName = "OpenCode Mobile";
@@ -366,6 +369,7 @@
 				63OC00012FA93400002BDFFC /* XCRemoteSwiftPackageReference "Factory" */,
 				63OCFIREPKG00100002BDFFC /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
 				OCK000000000000000000001 /* XCLocalSwiftPackageReference "../OpenCodeKit" */,
+				DSK000000000000000000001 /* XCLocalSwiftPackageReference "../DesignSystemKit" */,
 				VEK000000000000000000001 /* XCLocalSwiftPackageReference "../../shared/voice-engine" */,
 			);
 			preferredProjectObjectVersion = 77;
@@ -1160,6 +1164,10 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = ../OpenCodeKit;
 		};
+		DSK000000000000000000001 /* XCLocalSwiftPackageReference "../DesignSystemKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../DesignSystemKit;
+		};
 		VEK000000000000000000001 /* XCLocalSwiftPackageReference "../../shared/voice-engine" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = ../../shared/voice-engine;
@@ -1215,6 +1223,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = OCK000000000000000000001 /* XCLocalSwiftPackageReference "../OpenCodeKit" */;
 			productName = OpenCodeKit;
+		};
+		DSK000000000000000000002 /* DesignSystemKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = DSK000000000000000000001 /* XCLocalSwiftPackageReference "../DesignSystemKit" */;
+			productName = DesignSystemKit;
 		};
 		63OCPUSH0017000002BDFFC0 /* FirebaseMessaging */ = {
 			isa = XCSwiftPackageProductDependency;
