@@ -184,7 +184,7 @@ struct TopBarTests {
         #expect(try height(isScrolled: true, keeps: false) < whole)
         // Its line is drawn all the same.
         let base = try DSTheme(style: #require(DSLibrary.shared.style("opencode"))).overriding("topBar", ["rule": "thin"])
-        let marked = base.with(colors: base.colors.replacing([.border: .red]), wash: nil)
+        let marked = base.with(colors: base.colors.replacing([.borderSoft: .red]), wash: nil)
         func line(_ isScrolled: Bool) throws -> CGRect {
             let bar = DSTopBar("Kept for Winter", size: .large).environment(\.dsScreenIsScrolled, isScrolled).environment(\.dsKeepsLargeTitle, isScrolled)
             return try red(DesignSystemKitTests.picture(bar, width: 320, theme: marked))

@@ -64,7 +64,7 @@ public struct DSTextInput: View {
         DSFieldContent(look: look, trailing: trailing, hasClear: hasClear && !text.isEmpty, rule: style.stroke("trailingRule")) {
             if adornment == .leadingIcon { icon(leadingIcon) }
         } words: {
-            control
+            control(look)
                 .dsTextStyle(look.text)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .dsRowRoom(row)
@@ -83,13 +83,13 @@ public struct DSTextInput: View {
         .dsDimsWhenDisabled(trailing == nil)
     }
 
-    @ViewBuilder private var control: some View {
+    @ViewBuilder private func control(_ look: DSFieldLook) -> some View {
         if isReadOnly {
             Text(text.isEmpty ? placeholder : shownText)
-                .foregroundStyle(text.isEmpty ? theme.colors.textMuted : theme.colors.text)
+                .foregroundStyle(text.isEmpty ? theme.colors[look.placeholder] : theme.colors.text)
                 .lineLimit(1)
         } else {
-            editor
+            editor(look)
                 .textFieldStyle(.plain)
                 .dsStartsWithTheApp()
                 .tint(theme.colors.accentText)
@@ -98,11 +98,11 @@ public struct DSTextInput: View {
         }
     }
 
-    @ViewBuilder private var editor: some View {
+    @ViewBuilder private func editor(_ look: DSFieldLook) -> some View {
         if kind == .secure {
-            SecureField(text: $text, prompt: theme.placeholder(placeholder)) { EmptyView() }
+            SecureField(text: $text, prompt: theme.placeholder(placeholder, look)) { EmptyView() }
         } else {
-            TextField(text: $text, prompt: theme.placeholder(placeholder)) { EmptyView() }
+            TextField(text: $text, prompt: theme.placeholder(placeholder, look)) { EmptyView() }
         }
     }
 

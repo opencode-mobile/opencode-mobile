@@ -79,7 +79,8 @@ struct SearchBarTests {
     // MARK: Top Bar
 
     private func place(_ bar: DSTopBar, width: CGFloat) throws -> CGRect {
-        try #require(try extent(of: theme.colors.surfaceSunken, in: image(bar, width: width)))
+        let fill = try #require(DSFieldLook(search: theme, isQuiet: true).fill(theme).background)
+        return try #require(try extent(of: fill, in: image(bar, width: width)))
     }
 
     @Test func aSearchFillsTheRoomBetweenTheButtons() throws {

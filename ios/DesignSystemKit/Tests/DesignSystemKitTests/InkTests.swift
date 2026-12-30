@@ -36,7 +36,7 @@ import Testing
             #expect(try contrast(DSTextInput(text: .constant(""), placeholder: hint, isReadOnly: true), theme) >= 4.45, "Text Input, \(name)")
             #expect(try contrast(DSSelect([DSInputOption(1, label: "One")], selection: Binding<Int?>.constant(nil), placeholder: hint, accessibilityLabel: "Stop"), theme) >= 4.45, "Select, \(name)")
             // The fields that the system draws take their hint from here.
-            let alone = DSTextInput(text: .constant(""), isReadOnly: true).overlay(alignment: .leading) { theme.placeholder(hint).dsTextStyle(theme.type.body).padding(.leading, 16) }
+            let alone = DSTextInput(text: .constant(""), isReadOnly: true).overlay(alignment: .leading) { theme.placeholder(hint, DSFieldLook(input: theme.component("textInput"))).dsTextStyle(theme.type.body).padding(.leading, 16) }
             #expect(try contrast(alone, theme) >= 4.45, "typed in, \(name)")
         }
     }

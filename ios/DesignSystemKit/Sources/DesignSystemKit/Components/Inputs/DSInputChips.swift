@@ -55,7 +55,8 @@ public struct DSInputChips: View {
 
     public var body: some View {
         let style = theme.component("inputChips", look: look)
-        let field = DSFieldLook(input: theme.component("textInput"))
+        var field = DSFieldLook(input: theme.component("textInput"))
+        let _ = field.ground = style.option("fieldFill", as: DSFieldLook.Ground.self)
         let padY = max(theme.space.xs, (field.height - style.size("height")) / 2)
         let padX = field.field == .underlined ? 0 : field.padX
         var look = field
@@ -156,7 +157,7 @@ public struct DSInputChips: View {
 
     @ViewBuilder private func prompt(_ look: DSFieldLook) -> some View {
         if value.wrappedValue.isEmpty {
-            theme.placeholder(placeholder).dsTextStyle(look.text).lineLimit(1).allowsHitTesting(false).accessibilityHidden(true)
+            theme.placeholder(placeholder, look).dsTextStyle(look.text).lineLimit(1).allowsHitTesting(false).accessibilityHidden(true)
         }
     }
 

@@ -67,6 +67,10 @@ public struct DSTheme: Equatable, Sendable {
     public func overriding(_ component: String, _ settings: [String: String]) -> DSTheme {
         var copy = self
         copy.style.components[component, default: [:]].merge(settings) { _, new in new }
+        // A step that is asked for goes before the style's size between two steps.
+        if let sizes = copy.style.between[component] {
+            copy.style.between[component] = DSBetweenSizes(sizes.sizes.filter { settings[$0.key] == nil }, looks: sizes.looks)
+        }
         return copy
     }
 

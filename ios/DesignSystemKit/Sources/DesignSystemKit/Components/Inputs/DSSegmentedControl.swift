@@ -112,7 +112,7 @@ private struct DSSegmentLook {
 
     /// `line` is the height of one line of a label, or of its icon.
     init(_ theme: DSTheme, line lineOfLabel: CGFloat, isStacked: Bool = false) {
-        let style = theme.component("segmentedControl")
+        let style = theme.component("segmentedControl"), usual = style.between("height") ?? style.size("height")
         let stroke = style.stroke("stroke")
         let kind = style.option("track", as: Track.self)
         indicator = style.option("indicator", as: Indicator.self)
@@ -126,13 +126,13 @@ private struct DSSegmentLook {
         }
         line = track.border == nil ? 0 : track.borderWidth
         pad = kind == .none || isAttached || indicator == .underline ? 0 : theme.space.xxs
-        height = isStacked ? theme.size.touch : style.size("height") - 2 * (pad + line)
+        height = isStacked ? theme.size.touch : usual - 2 * (pad + line)
         radius = isStacked
-            ? min(style.radius("radius"), style.size("height") / 2)
+            ? min(style.radius("radius"), usual / 2)
             : DSBox.radius(style.radius("radius"), oneLine: max(height, lineOfLabel + 2 * theme.space.xxs) + 2 * (pad + line))
 
         let fill: DSFill = switch indicator {
-        case .raised: .raised
+        case .raised: style.fill("thumbFill")
         case .solid: .solid
         case .outline: .outline
         case .underline: .ghost

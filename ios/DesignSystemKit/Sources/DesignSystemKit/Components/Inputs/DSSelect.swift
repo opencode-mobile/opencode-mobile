@@ -136,7 +136,7 @@ private struct DSSelectTrigger: View {
             mark
             Text(text)
                 .dsTextStyle(look.text)
-                .foregroundStyle(isFilled ? theme.colors.text : theme.colors.textMuted)
+                .foregroundStyle(isFilled ? theme.colors.text : theme.colors[look.placeholder])
                 .lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .dsRowRoom(row)

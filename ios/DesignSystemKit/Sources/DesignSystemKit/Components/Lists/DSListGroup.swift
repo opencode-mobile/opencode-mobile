@@ -69,7 +69,7 @@ public struct DSListGroup: View {
         let isApart = separator == .gap
         return VStack(spacing: isApart ? theme.space.xs : 0) {
             ForEach(rows.indices, id: \.self) { index in
-                if separator == .divider, index > 0 { DSDivider() }
+                if separator == .divider, index > 0 { DSDivider(color: style.separatorColor) }
                 row(index, corner: corner, hasEdges: box != nil)
                     .coordinateSpace(isApart ? .dsRowBlock : .named("dsRowInBlock"))
                     .modifier(DSGroupBox(box: isApart ? box : nil))
@@ -85,7 +85,7 @@ public struct DSListGroup: View {
         let stroke = style.stroke("stroke")
         let radius = style.radius("radius")
         return switch container {
-        case .card: DSBox(theme.grounds.fill(.surface, stroke: stroke), radius: radius, elevation: style.elevation("elevation"))
+        case .card: DSBox(theme.grounds.fill(style.fill("fill"), stroke: stroke), radius: radius, elevation: style.elevation("elevation"))
         case .inset: DSBox(theme.grounds.fill(.sunken, stroke: stroke), radius: radius)
         case .plain: nil
         }
@@ -99,8 +99,9 @@ public struct DSListGroup: View {
     }
 
     private var ground: Color? {
-        switch theme.component("listGroup", look: look).option("container", as: Container.self) {
-        case .card: theme.grounds.colors.surface
+        let style = theme.component("listGroup", look: look)
+        return switch style.option("container", as: Container.self) {
+        case .card: theme.grounds.fill(style.fill("fill")).background
         case .inset: theme.grounds.colors.surfaceSunken
         case .plain: nil
         }

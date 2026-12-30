@@ -41,7 +41,7 @@ public struct DSTextArea: View {
     public var body: some View {
         let look = DSFieldLook(input: theme.component("textArea"))
         VStack(alignment: .trailing, spacing: theme.space.xs) {
-            editor.dsTextStyle(look.text)
+            editor(look).dsTextStyle(look.text)
             if let count = counter ?? limit.map({ "\(text.count) / \($0)" }) {
                 DSText(count, role: .caption, tone: .muted).monospacedDigit()
             }
@@ -58,8 +58,8 @@ public struct DSTextArea: View {
 
     /// A text field reserves lines of the font's own height, so hidden lines in the style's line height
     /// give the room instead.
-    @ViewBuilder private var editor: some View {
-        let field = TextField(text: $text, prompt: theme.placeholder(placeholder), axis: .vertical) { EmptyView() }
+    @ViewBuilder private func editor(_ look: DSFieldLook) -> some View {
+        let field = TextField(text: $text, prompt: theme.placeholder(placeholder, look), axis: .vertical) { EmptyView() }
             .textFieldStyle(.plain)
             .dsStartsWithTheApp()
             .tint(theme.colors.accentText)
