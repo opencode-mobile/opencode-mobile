@@ -1,3 +1,4 @@
+import DesignSystemKit
 import SwiftUI
 
 enum OpenCodeStatusStackStyle {
@@ -71,17 +72,13 @@ struct OpenCodeStatusStack: View {
                 .modifier(OptionalAccessibilityIdentifier(accessibilityIdentifier))
 
             if style == .labeled {
-                Text(openCode: title)
-                    .font(OpenCodeTypography.body)
-                    .foregroundStyle(OpenCodeColors.textBase)
-                    .multilineTextAlignment(.center)
-                    .accessibilityHidden(true)
-
-                Text(openCode: subtitle)
-                    .font(OpenCodeTypography.caption)
-                    .foregroundStyle(OpenCodeColors.textWeaker)
-                    .multilineTextAlignment(.center)
-                    .accessibilityHidden(true)
+                Group {
+                    DSText(title.resolved, role: .body, tone: .muted)
+                    DSText(subtitle.resolved, role: .caption, tone: .faint)
+                }
+                .multilineTextAlignment(.center)
+                .openCodeLibraryFixedText()
+                .accessibilityHidden(true)
             }
         }
         .padding(.horizontal, 24)
