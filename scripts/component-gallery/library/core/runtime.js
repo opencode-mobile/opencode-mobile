@@ -18,7 +18,7 @@
   };
   const TRACKS = { slim: 4, regular: 8, chunky: 14 };
   /** Sizes that are the library's own, the same in every style. README, "Words that mean the same everywhere". `--ds-units-<n>` in CSS. */
-  const UNITS = [10, 12, 16, 64, 80, 88];
+  const UNITS = [6, 10, 12, 16, 64, 80, 88];
   const SMALL_THUMB = 14, HALO = 8;
   /** README, "Words on a picture". */
   const SHADE = 0.8;
@@ -146,7 +146,7 @@
     for (const [key, units] of Object.entries(sizes)) {
       if (typeof units === "object") continue;
       const [from, to] = byId.get(id).between[key].map((end) => style.typography[end]);
-      if (!from) { v[`--ds-${id}-${key}`] = `${units}px`; if (id === "slider" && units < SMALL_THUMB) v["--ds-slider-gap"] = "0px"; continue; }
+      if (!from) { v[`--ds-${id}-${key}`] = key === "slide" ? `${units}ms` : key === "disabled" ? units : `${units}px`; if (id === "slider" && units < SMALL_THUMB) v["--ds-slider-gap"] = "0px"; continue; }
       const part = (units - from.size) / (to.size - from.size), mix = (name) => +(from[name] + (to[name] - from[name]) * part).toFixed(4);
       Object.assign(v, { [`--ds-${id}-${key}`]: `${from.weight} ${at(units)}/${at(mix("lineHeight"))} ${FAMILIES[from.family]}`, [`--ds-${id}-${key}-tracking`]: `${mix("tracking")}em`, [`--ds-${id}-${key}-glyph`]: `${Math.round(12 * units / from.size)}px` });
     }
@@ -274,7 +274,7 @@
     /** What a component is asked to be made of. A value whose `needs` are not met counts as the default. */
     const materialOf = (id, key = "material") => { const { value, spec } = resolved(id)[key] ?? {}; return spec && (works(spec, settings(id)) ? value : spec.default); };
     /** The corners of a component for look(): its step, or the variable of a size between two. README, "Sizes between two steps". */
-    const corner = (id) => (style.between?.[id]?.radius === undefined ? settings(id).radius : `var(--ds-${id}-radius)`);
+    const corner = (id) => ((worn?.id === id ? style.between?.[id]?.[worn.name]?.radius : undefined) === undefined && style.between?.[id]?.radius === undefined ? settings(id).radius : `var(--ds-${id}-radius)`);
     /** Whether that is drawn as glass, here and now. `fits: false` is for a placement that is always solid. */
     const refusesGlass = (id) => Boolean(refused[style.id]?.[theme.id]?.[mode]?.[id]?.includes("web"));
     const glass = (id, { key, fits = true } = {}) => drawsGlass({ material: materialOf(id, key), fits, inside, refused: refusesGlass(id), less: Boolean(lessGlass?.matches), able: canBlur() });

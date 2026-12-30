@@ -240,7 +240,7 @@
 
 /* ---------- Segmented Control ---------- */
 /* Its corners are those of one line of words, `--one`, however many a segment has. */
-.ds-segmentedControl { --round: min(var(--ds-segmentedControl-radius), max(var(--ds-segmentedControl-height), var(--one) + 2 * (var(--ds-space-xxs) + var(--pad) + var(--line-width))) / 2); --pad: var(--ds-space-xxs); --line-width: var(--ds-segmentedControl-stroke); display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(min-content, 1fr); max-width: 100%; min-height: var(--ds-segmentedControl-height); padding: var(--pad); border: var(--line-width) solid var(--ds-color-border); border-radius: var(--round); }
+.ds-segmentedControl { --round: min(var(--ds-segmentedControl-radius), max(var(--ds-segmentedControl-height), var(--one) + 2 * (var(--ds-space-xxs) + var(--pad) + var(--line-width))) / 2); --pad: var(--ds-segmentedControl-inset, var(--ds-space-xxs)); --line-width: var(--ds-segmentedControl-stroke); display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(min-content, 1fr); max-width: 100%; min-height: var(--ds-segmentedControl-height); padding: var(--pad); border: var(--line-width) solid var(--ds-color-border); border-radius: var(--round); }
 .ds-segmentedControl[data-width="fill"] { display: grid; width: 100%; }
 .ds-segmentedControl[data-set-track="sunken"] { background: var(--ds-color-surfaceSunken); }
 .ds-segmentedControl[data-set-track="outline"] { --line-width: max(var(--ds-segmentedControl-stroke), var(--ds-stroke-thin)); border-color: var(--ds-color-borderStrong); }
@@ -271,7 +271,7 @@
 /* ---------- Chips ---------- */
 .ds-chips { --tall: var(--ds-chips-height); display: flex; gap: var(--ds-chips-gap); min-width: 0; }
 .ds-chips[data-size="mini"] { --tall: var(--ds-chips-heightMini); gap: var(--ds-space-sm) var(--ds-space-xs); }
-.ds-chips[data-size="mini"] .ds-chip { min-height: var(--tall); padding-inline: var(--ds-space-sm); }
+.ds-chips[data-size="mini"] .ds-chip { min-height: var(--tall); padding: var(--ds-space-xxs) var(--ds-space-sm); }
 .ds-chips[data-layout="wrap"] { flex-wrap: wrap; }
 /* The chip carries the touch target, which stops half way to the next row. */
 .ds-root .ds-chips[data-layout="wrap"] .ds-native { width: 100%; height: 100%; }
@@ -281,7 +281,7 @@
 .ds-chips:has(> .ds-chips-leading) { align-items: center; }
 .ds-chips-leading { display: grid; flex: none; margin-inline-end: calc(var(--ds-chips-leadingGap) - var(--ds-chips-gap)); }
 .ds-chips-items { display: contents; }
-.ds-chip { display: inline-flex; align-items: center; justify-content: center; flex: none; gap: var(--ds-space-xs); max-width: 100%; min-height: var(--ds-chips-height); padding: var(--ds-space-xxs) var(--ds-space-md); white-space: nowrap; }
+.ds-chip { display: inline-flex; align-items: center; justify-content: center; flex: none; gap: var(--ds-space-xs); max-width: 100%; min-height: var(--ds-chips-height); padding: var(--ds-chips-padY) var(--ds-space-md); white-space: nowrap; }
 .ds-chips:not([data-size="mini"]) .ds-chip { gap: var(--ds-chips-glyphGap); }
 .ds-chips[data-set-glyph-size="between"]:not([data-size="mini"]) .ds-chip > .ds-glyph { --at: calc((var(--ds-size-iconSm) + var(--ds-size-iconMd)) / 2); width: var(--at); height: var(--at); }
 .ds-chips[data-set-glyph-size="iconMd"]:not([data-size="mini"]) .ds-chip > .ds-glyph { width: var(--ds-size-iconMd); height: var(--ds-size-iconMd); }
@@ -452,3 +452,23 @@
 .ds-date-time > div { flex: 1; min-inline-size: 0; }
 /* The wheels read hour, then minute, in every language. */
 :is(.ds-date-time, .ds-date-wheels) .ds-picker-turn { padding-inline: var(--ds-space-xs); }
+
+/* What stands beside a segment's label: a count, and a dot for something not seen yet. */
+.ds-segment-parts { display: inline-flex; align-items: center; justify-content: center; gap: var(--ds-units-6); min-width: 0; max-width: 100%; }
+.ds-segment-count { flex: none; font-variant-numeric: tabular-nums; color: var(--ds-ink-textMuted); }
+.ds-segmentedControl[data-set-count-color="textSubtle"] .ds-segment-count { color: var(--ds-ink-textSubtle); }
+.ds-segmentedControl[data-set-indicator="solid"] .ds-segment:has(:checked) .ds-segment-count { color: inherit; }
+.ds-segment-unseen { flex: none; width: var(--ds-units-6); height: var(--ds-units-6); border-radius: var(--ds-radius-full); background: var(--ds-color-accent); }
+.ds-segmentedControl[data-set-indicator="solid"] .ds-segment:has(:checked) .ds-segment-unseen { background: currentColor; }
+/* `shrink`: one height at every text size, and one line that gets smaller before it is cut. */
+.ds-segmentedControl[data-set-overflow="shrink"] { height: var(--ds-segmentedControl-height); min-height: 0; grid-auto-columns: minmax(0, 1fr); }
+.ds-segmentedControl[data-set-overflow="shrink"] > .ds-segment { min-width: 0; grid-template-columns: var(--ds-space-sm) minmax(0, 1fr) var(--ds-space-sm); padding: 0; }
+.ds-segmentedControl[data-set-overflow="shrink"] .ds-segment-label { min-width: 0; max-width: 100%; }
+/* The thumb on its way. Its time and curve are read from here. */
+.ds-segmentedControl { position: relative; }
+.ds-segmentedControl[data-set-thumb-motion="slide"] > .ds-segment-thumb { position: absolute; pointer-events: none; transition: left var(--ds-segmentedControl-slide, var(--ds-motion-standard)) var(--ds-motion-easing); }
+.ds-root .ds-segmentedControl[data-sliding] > .ds-segment { position: relative; background-color: transparent; box-shadow: none; }
+.ds-root .ds-segmentedControl[aria-disabled="true"] { opacity: var(--ds-segmentedControl-disabled, var(--ds-disabled-opacity)); }
+/* A disabled chip in colours of its own. */
+.ds-root .ds-chips[data-set-disabled-look="plain"][aria-disabled="true"] { opacity: 1; }
+.ds-root .ds-chips[data-set-disabled-look="plain"][aria-disabled="true"] .ds-chip { background-color: var(--ds-color-surface); border-color: var(--ds-color-borderSoft); color: var(--ds-ink-textMuted); }

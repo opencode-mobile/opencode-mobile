@@ -96,7 +96,7 @@ platforms, and what it says holds on that platform only. OpenCode is the one sty
 - `haptics`, which controls tick there: "Haptics" below.
 - `components`, a few settings of a few components. They are read before the style's own `components`, and after a named look.
   - Switch, `onColor` and `thumbColor`. The app's switch that is on is its ink on Android and its accent with a white thumb on iOS.
-  - Tag, `text`, `textSmall` and `neutralColor`; Key Value Row, `stackedText` and `gap`; List Group, `strokePlace`. The app's two sides differ there in the size and the colour of a few words, and in where a hairline lies.
+  - Tag, `text`, `textSmall` and `neutralColor`; Key Value Row, `stackedText` and `gap`; List Group, `strokePlace`; Empty State, `titleText`. The app's two sides differ there in the size and the colour of a few words, and in where a hairline lies.
 
 `check` refuses any other component or setting there. A second use is a decision of its own, and not a way round a rule of this file.
 
@@ -242,6 +242,12 @@ set one.
 | `actionTile.radius`, `codeSnippet.radius`, `dialog.radius`, `floatingDock.radius`, `segmentedControl.radius` | The corner. The thumb of a Segmented Control stays concentric with its track | the setting of that name |
 | `tag.padX`, `tag.padY`, `tag.padXSmall`, `tag.padYSmall` | The padding at the sides, and above and below, of each `size` | `sm`, `xxs`, `xs` and `none` |
 | `keyValueRow.stackedGap` | The room between the key and the value of `stacked` | `xxs` |
+| `segmentedControl.inset` | Between the track and its thumb. The thumb's corner stays concentric | `xxs` |
+| `segmentedControl.slide` | How long the thumb moves, in milliseconds | `standard` |
+| `segmentedControl.disabled` | How strong the control is when disabled, from 0 to 1 | `disabledOpacity` |
+| `chips.radius` | The corner of a chip | the setting of that name |
+| `statusLabel.dot` | The dot of `marker: dot` | `sm` |
+| `pageIndicator.dot`, `pageIndicator.gap`, `pageIndicator.wide` | A dot, the room between two, and the width of the current one, with `shape: pill` | `sm`, `sm` and `xl` |
 | `segmentedControl.height` | The height of one line. A target is still `touch` tall | the setting of that name |
 | `fab.size` | The side of a `regular` button that does not fill the width | `controlLg` and `sm` |
 | `slider.thumb` | The thumb, whatever `thumbSize` says. Under the 14 units of `small` it has no gap in `bg` round it: the gap would be nearly as large as the thumb, and would show on a page of another colour | `thumbSize` |
@@ -507,6 +513,7 @@ first and is the reference for anything not listed here.
 | Accordion | `container: card` makes each item its own card |
 | Step List | Done markers fill with `surfaceInverse`. Markers use the `full` radius |
 | Page Indicator | The pages that are not current draw in `textDisabled` |
+| Page Indicator | `shape: pill` draws dots, and the current one as wide as `xl`. When the page changes, the widths of the old and the new one move over `standard`, or at once for a person who asked for less motion. The style may set the dot, the gap and the wide one in `between` |
 | Feature Item | `tonal` is the neutral soft fill |
 | Feature Item | `titleText` and `bodyText` are text roles. `lone: center` is for a title without a body: it stands level with the middle of the icon, and stays at the top beside a body |
 | Avatar, Feature Item | `outlineColor` is the line of an `outline`: `strong` is `borderStrong`, `faint` is `border`. The line is decoration and is held to nothing |
@@ -536,8 +543,12 @@ first and is the reference for anything not listed here.
 | Checkbox, Radio Group, Selectable Card | The line of an empty box or ring, that of `selected: check` included, is `borderControl` |
 | Radio Group | A radio is always a circle, whatever the style's radii, so it never reads as a checkbox |
 | Chips, Segmented Control | Selected chips use the accent tone. A `solid` segment uses `primary` |
+| Segmented Control | A segment can have a `count`, a number after its label with digits of one width in `countColor`, and `unseen`, a dot of 6 units in `accent` after that. The three stand 6 units apart. A segment also takes an identifier for the app's tests. A screen reader hears the label, the count and `unseenLabel`, with commas between, or the segment's own `accessibilityLabel` |
+| Segmented Control | `overflow: shrink` is one height at every text size, and one line in each segment: `sm` at the sides, and a label that does not fit gets smaller down to 80% and is cut after that. The count is never cut. `stack` is the reading below |
+| Segmented Control | `thumbMotion: slide` moves the thumb of `indicator: raised` from the old choice to the new one over `standard`, or the time the style sets in `between`. It does not move when the control first shows, nor for a person who asked for less motion |
 | Segmented Control | `thumbFill` is what the `raised` segment is filled with: `surfaceRaised`, or `bg` with `bg`. It keeps its shadow |
 | Chips | `leading` is one component before the first chip, such as a small Avatar or an Icon Button. It stands `leadingGap` before the first chip, in the middle of the line, and belongs to the row: with `layout: scroll` it scrolls away with the chips, and with `wrap` it is the first thing on the first line. It is not one of the choices, so a screen reader reads it before the group and not in it |
+| Chips | `lineColor` is the line of a chip that is not chosen. `selectedFill: surface` is `surface` with the line in `border` and the label in `text`. `padY` counts for `size: regular`. `disabledLook: plain` does not fade the chips: each is `surface` with its line in `borderSoft` and its label in `textMuted` |
 | Chips | `glyphSize` and `glyphGap` are for `size: regular`; a `mini` chip keeps its own. A chosen chip with `selectedFill: solid` is `selection` with `onSelection` on it; the other fills stay in the accent |
 | Switch | Off is a `textSubtle` track with a `bg` thumb. With `thumbColor: light` the thumb is white on and off, in light and dark, as the switch of iOS is. With `thumbColor: inverse` the thumb is `surfaceInverse` on and off, so the style's on colour and `textSubtle` must both differ from `surfaceInverse`; the check fails a style where either is under 1.5:1. The `bg` thumb is held to 3:1 on the off track |
 | Slider | `steps` counts positions, both ends included. A `square` thumb uses the `xs` radius. While dragging, a halo in the slider's colour at 0.16 opacity reaches 8 units past the thumb on every side, in the thumb's shape: a circle for `round`, otherwise a rectangle whose radius is the thumb's plus 8. It lies over the track and under the thumb. The thumb itself keeps its size |
@@ -600,6 +611,7 @@ first and is the reference for anything not listed here.
 | Media Tile | `pictureHeight` is for `wide`: a step shows the whole picture at that height, without a fill or a line behind it. `auto` keeps 16 to 9 and fills it. `badgePlace: topStart` is the start corner, where the badge stands `xs` out over both edges of the picture |
 | Media Tile | The whole tile is one button and one element for a screen reader, which reads all of the title and then the caption, cut or not. `accessibilityLabel` replaces that; a tile without words needs one. The picture has no label of its own. The pressed tint covers the picture only, in `text`; `sink` works as `overlay`. The focus ring goes round the whole tile, with the picture's corners but no rounder than `sm`, so that it stays clear of the words; without words it has the picture's own shape |
 | Status Label | `working` is the accent tone with a pulse |
+| Status Label | `gap` and `color` are for `marker: dot`. With `none` the word has the tone's colour, as before |
 | Dialog | An action row aligns to the end, or fills the width when the dialog is centred. A stack puts the main action first |
 | Bottom Sheet, Dialog | `leadingAction` is one more action, with a label and an emphasis (`secondary` when it names none), for what stands apart from the answer, such as "Deny" or "Discard". With one, the actions are a Split Row with that component's gaps: the leading action at the start, the `actions` in their order at the end, all of them `compact` and as wide as their content. When they do not fit on one line, `actions` go below, at the end edge. This replaces the full-width stack of a Bottom Sheet and the filled row of a centred Dialog. Without `actions` it stands alone at the start |
 | Bottom Sheet, Dialog | In a Dialog whose `actions` setting is `stack`, the leading action is the last Button of the stack, full width like the others: the main action, the other actions, then the leading one. The reading and focus order is what is seen: leading first in a row, last in a stack. It closes the overlay as the other actions do. The actions keep their place at the bottom while the content above them scrolls |
@@ -682,6 +694,8 @@ first and is the reference for anything not listed here.
 | Mini Player | The strip is pressable as a whole: a tap anywhere on it outside its actions' targets, on the picture, the words, the padding or the progress too, presses it. It shows the style's own press over the whole strip: the tint lies on the fill, under the picture, the words and the actions, and with `scale` and `sink` everything in the strip moves with it. The actions are targets of their own: pressing one does not press the strip, and pressing the strip does not press them. Keyboard focus goes to the strip first, with the ring round its whole shape, and then to each action that is shown |
 | Select | Its `chip` shape reads Chips' settings, so it takes the `ghost` and `neutral` fills too |
 | Toolbar | At the bottom, one that holds a Button Group or a `fill` Floating Action Button has `screen` padding at its sides and `sm` above and below, so its ends line up with the page. Items beside a `fill` button are `sm` apart |
+| Empty State | `secondaryAction` stands `sm` under the action, a `secondary` Button unless its slot is used. `actionWidth: fill` makes both as wide as the block. `glyph: none` draws none, and nothing in its place |
+| Empty State | `iconSize` is the glyph without an `iconContainer`. `iconGap`, `bodyGap` and `actionGap` are the room under the glyph, between title and body, and above the first action. `bodyWidth: fill` lets the body be as wide as the block |
 | Toolbar, Empty State | The inline toolbar and the empty state's icon box use Surface's radius |
 | Modal | `cover: full` covers the whole screen, the status bar's area too. `cover: card` starts under the status bar, rounds its two top corners by `radius`, and lets the page show above it, dimmed by the scrim. It has no handle and is not dragged. On a wide screen the content and a `card` are at most 14 times `touch` wide, centred |
 | Modal | Its bar is a Top Bar of the regular size with no fill, and `titleAlign` takes the place of the Top Bar's own setting. The leading button is `close` or `back`; both close the Modal. `action` is one compact Button or one Icon Button at the bar's end. `actions` stand at the foot as in a Bottom Sheet, full width in a stack, and stay there while the content scrolls between bar and foot. A form uses one of the two, not both. At 320 wide and 200% text the bar follows the Top Bar's readings and the content scrolls |

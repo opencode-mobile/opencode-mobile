@@ -113,7 +113,7 @@
 .ds-root .ds-mediaTile[data-shape="wide"][data-set-picture-height="controlLg"] > .ds-mediaTile-picture > .ds-image { block-size: var(--ds-size-controlLg); aspect-ratio: auto; background: none; border-color: transparent; }
 .ds-root .ds-mediaTile-badge > .ds-tag { background: linear-gradient(var(--ds-box-bg), var(--ds-box-bg)) var(--ds-color-bg); }
 /* README, "A badge on a corner": at large text it grows only while it is no taller than half of the part. */
-.ds-mediaTile-badge > .ds-tag { --line: max(var(--ds-tag-line), min(var(--ds-tag-line-now), var(--part) / 2 - 2 * (var(--ds-space-xxs) + var(--ds-box-stroke, 0px)))); font-size: calc(var(--line) * var(--ds-tag-em)); line-height: var(--line); }
+.ds-mediaTile-badge > .ds-tag { --line: max(var(--ds-tag-line), min(var(--ds-tag-line-now), var(--part) / 2 - 2 * (var(--ds-tag-padY, var(--ds-space-xxs)) + var(--ds-box-stroke, 0px)))); font-size: calc(var(--line) * var(--ds-tag-em)); line-height: var(--line); }
 .ds-mediaTile-badge > .ds-tag[data-set-fill="ghost"] { padding: var(--ds-space-xxs) var(--ds-space-sm); }
 .ds-mediaTile-words { display: grid; grid-template-columns: minmax(0, 1fr); overflow-wrap: break-word; }
 .ds-mediaTile[data-align="center"] { text-align: center; }
@@ -145,6 +145,9 @@
 .ds-pageIndicator > i { width: var(--ds-space-sm); height: var(--ds-space-sm); background: var(--ds-color-textDisabled); border-radius: var(--ds-pageIndicator-radius); }
 .ds-pageIndicator[data-set-shape="bar"] { gap: var(--ds-space-xs); }
 .ds-pageIndicator[data-set-shape="bar"] > i { width: var(--ds-space-xl); height: var(--ds-track-slim); }
+.ds-pageIndicator[data-set-shape="pill"] { gap: var(--ds-pageIndicator-gap, var(--ds-space-sm)); }
+.ds-pageIndicator[data-set-shape="pill"] > i { width: var(--ds-pageIndicator-dot, var(--ds-space-sm)); height: var(--ds-pageIndicator-dot, var(--ds-space-sm)); transition: width var(--ds-motion-standard) var(--ds-motion-easing); }
+.ds-pageIndicator[data-set-shape="pill"] > i[data-current] { width: var(--ds-pageIndicator-wide, var(--ds-space-xl)); }
 .ds-pageIndicator > i[data-current] { background: var(--on); }
 .ds-pageIndicator[data-set-shape="number"] { color: var(--ds-ink-textMuted); }
 .ds-pageIndicator b { font-weight: inherit; color: var(--on); }

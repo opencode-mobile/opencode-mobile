@@ -32,7 +32,7 @@
   define({
     id: "tag",
     sample: { label: "Draft" },
-    settings: [{ key: "fill", props: { tone: "success" } }, { key: "weight" }, { key: "weightSmall", props: { size: "small" } }, { key: "neutralColor" }, { key: "neutralColorSmall", props: { size: "small" } }],
+    settings: [{ key: "fill", props: { tone: "success" } }, { key: "weight" }, { key: "weightSmall", props: { size: "small" } }, { key: "neutralColor" }, { key: "neutralColorSmall", values: ["text", "textMuted"], props: { size: "small" } }],
     extra: [{ title: "size: small", items: ["neutral", "accent", "success", "warning", "danger", "info"].map((tone) => ({ label: tone, props: { tone, size: "small" } })) }, { title: "maxLines: 1", items: [{ label: "", props: { label: "Everything the harbour choir sang between spring and autumn", maxLines: 1 } }] }, { title: "leading icon", items: [{ label: "success", props: { tone: "success", label: "Paid", leadingIcon: "check" } }, { label: "danger", props: { tone: "danger", label: "Late", leadingIcon: "clock" } }] }, { title: "icon only", items: ["success", "warning", "danger"].map((tone, i) => ({ label: tone, props: { tone, label: "", leadingIcon: ["check", "clock", "close"][i], accessibilityLabel: ["On time", "Running late", "Cancelled"][i] } })) }],
     compare: [{}, { tone: "accent", label: "New" }, { tone: "success", label: "Paid", leadingIcon: "check" }, { tone: "danger", label: "Late" }],
     // With an empty `label` the tag is a round or square mark, named by `accessibilityLabel`.

@@ -995,3 +995,25 @@ test("rows of a List Group carry their identity, and two cannot share one", () =
   assert.match(group("a", "b"), /data-key="a".*data-key="b"/s);
   assert.throws(() => group("a", "a"), /same id/);
 });
+
+test("a segment says its count and what is new, and shrinks only where the style asks for it", () => {
+  const props = { segments: [{ label: "All", count: 12, unseen: true }, { label: "Mine" }], unseenLabel: "new" };
+  const html = ctx("opencode").render("segmentedControl", props);
+  assert.match(html, /aria-label="All, 12, new"/);
+  assert.match(html, /data-max-lines="1" data-min-scale="0.8"/);
+  assert.doesNotMatch(ctx("hex").render("segmentedControl", props), /data-max-lines/);
+  assert.doesNotMatch(ctx("hex").render("segmentedControl", { segments: [{ label: "Mine" }] }), /aria-label="Mine"/);
+});
+
+test("an Empty State takes the caller's own actions, two of them, and no glyph", () => {
+  const html = ctx("opencode").render("emptyState", { glyph: "none", actionContent: "<b>one</b>", secondaryActionContent: "<b>two</b>" });
+  assert.match(html, /<b>one<\/b>.*<b>two<\/b>/s);
+  assert.doesNotMatch(html, /ds-button|ds-emptyState-glyph/);
+});
+
+test("the badge look of OpenCode's Chips has its corner between two steps", () => {
+  const chips = (look) => ctx("opencode").render("chips", { look, items: [{ label: "One" }], selected: [0] });
+  assert.match(chips("opencode.badge"), /--ds-chips-radius:16px/);
+  assert.match(chips("opencode.badge"), /--ds-box-radius:var\(--ds-chips-radius\)/);
+  assert.doesNotMatch(chips(), /--ds-chips-radius:16px/);
+});

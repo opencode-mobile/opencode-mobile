@@ -43,9 +43,10 @@ export function webCoverage(edit = () => {}) {
     });
   };
   const watch = (ctx) => {
-    const { settings: own, withSettings, inMode, glass, on } = ctx;
+    const { settings: own, withSettings, inMode, glass, on, corner } = ctx;
     ctx.settings = (id) => watched(id, own(id), settings, new Map());
     ctx.glass = (id, how = {}) => { note(settings, id, how.key ?? "material"); return glass(id, how); };
+    ctx.corner = (id) => { note(settings, id, "radius"); return corner(id); };
     ctx.on = (yes) => (yes ? watch(on(yes)) : ctx);
     ctx.withSettings = (...a) => watch(withSettings(...a));
     ctx.inMode = (...a) => watch(inMode(...a));

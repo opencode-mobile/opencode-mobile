@@ -1,6 +1,6 @@
 // Feedback and status. Recipe: ../README.md
 (() => {
-  const { define, components, esc, focus: { leave } } = window.DSLibrary;
+  const { define, components, esc, cutTo, focus: { leave } } = window.DSLibrary;
 
   /* ---------- Parts shared by the feedback, navigation and overlay groups ---------- */
   let ids = 0;
@@ -238,11 +238,15 @@
     id: "emptyState",
     wide: true,
     compare: [{}, { kind: "error" }],
-    // Every kind has its own default content. Pass actionLabel: "" for no action.
+    settings: [{ key: "bodyWidth", props: { body: "Trips you save show up in this list, with the newest one at the top and the ones you have finished below it." } }, { key: "actionWidth" }],
+    extra: [{ title: "two actions", items: [{ label: "", props: { secondaryAction: "Import trips" } }] }, { title: "glyph: none", items: [{ label: "", props: { glyph: "none" } }] }],
+    // Every kind has its own default content. Pass actionLabel: "" for no action, and glyph: "none" for no glyph.
+    // `actionContent` and `secondaryActionContent` are HTML in place of the Buttons.
     render(p, ctx) {
       const s = ctx.settings("emptyState"), c = { ...EMPTY[p.kind], ...p }, tone = p.kind === "error" ? "danger" : "neutral";
-      const glyph = s.iconContainer === "none" ? ctx.icon(c.glyph, "large") : `<span ${ctx.look({ class: "ds-emptyState-box", fill: s.iconContainer, tone, radius: ctx.settings("surface").radius })}>${ctx.icon(c.glyph, "large")}</span>`;
-      return `<div ${ctx.attrs("emptyState", p)}><span class="ds-emptyState-glyph">${glyph}</span><span ${ctx.look({ text: s.titleText })}>${esc(c.title)}</span><span ${ctx.look({ class: "ds-emptyState-body", text: "body" })}>${esc(c.body)}</span>${c.actionLabel ? `<span class="ds-emptyState-action">${ctx.render("button", { label: c.actionLabel, emphasis: c.emphasis })}</span>` : ""}</div>`;
+      const glyph = c.glyph === "none" ? "" : s.iconContainer === "none" ? ctx.icon(c.glyph, "large") : `<span ${ctx.look({ class: "ds-emptyState-box", fill: s.iconContainer, tone, radius: ctx.settings("surface").radius })}>${ctx.icon(c.glyph, "large")}</span>`;
+      const first = p.actionContent ?? (c.actionLabel ? ctx.render("button", { label: c.actionLabel, emphasis: c.emphasis, width: s.actionWidth }) : ""), second = p.secondaryActionContent ?? (p.secondaryAction ? ctx.render("button", { label: p.secondaryAction, emphasis: "secondary", width: s.actionWidth }) : "");
+      return `<div ${ctx.attrs("emptyState", p)}>${c.glyph === "none" ? "" : `<span class="ds-emptyState-glyph">${glyph}</span>`}<span ${ctx.look({ text: s.titleText })}>${esc(c.title)}</span><span ${ctx.look({ class: "ds-emptyState-body", text: s.bodyText })}>${esc(c.body)}</span>${first ? `<span class="ds-emptyState-action">${first}</span>` : ""}${second ? `<span class="ds-emptyState-action">${second}</span>` : ""}</div>`;
     },
   });
 
@@ -254,7 +258,7 @@
       const s = ctx.settings("statusLabel"), pill = s.marker === "pill";
       const look = { text: s.text, ...(pill ? { fill: "tonal", tone: p.tone === "working" ? "accent" : p.tone, radius: "full" } : {}) };
       const dot = s.marker === "dot" || (pill && p.tone === "working") ? "<i></i>" : "";
-      return `<span ${ctx.attrs("statusLabel", p, look)}>${dot}<span>${esc(p.label ?? STATUS_LABEL[p.tone])}</span></span>`;
+      return `<span ${ctx.attrs("statusLabel", p, look)}>${dot}<span${cutTo(p.maxLines)}>${esc(p.label ?? STATUS_LABEL[p.tone])}</span></span>`;
     },
   });
 

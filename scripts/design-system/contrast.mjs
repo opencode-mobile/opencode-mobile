@@ -163,6 +163,7 @@ export function faintWords(style, styled) {
       const strength = style.tint?.[component]?.[tone] ?? TINT, page = stackOf(colors, []), under = composite(faded(parseColor(colors[tone]), strength), page), ratio = ratioOf(composite(parseColor(colors[role]), under), under);
       if (ratio < WORDS) found.push(`${where} ${component}, ${role} on a tint of ${Math.round(strength * 100)}% is ${shown(ratio)}:1, under ${WORDS}:1`);
     }
+    if (styled("segmentedControl", "countColor") === "textSubtle") for (const ground of ["surfaceSunken", styled("segmentedControl", "thumbFill") === "bg" ? "bg" : "surfaceRaised"]) hold("segmentedControl.countColor ", "textSubtle", ground);
     if (styled("tag", "neutralColorSmall") === "textSubtle") hold("tag.neutralColorSmall ", "textSubtle", styled("tag", "fill") === "tint" ? "surfaceRaised" : "surfaceSunken");
     // The initials of an Avatar with a fill that is made for another role.
     { const pair = { muted: ["text", "borderStrong"], link: ["bg", "link"] }[styled("avatar", "fill")]; if (pair) hold("avatar.fill ", ...pair); }
