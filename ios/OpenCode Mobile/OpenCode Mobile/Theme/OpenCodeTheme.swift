@@ -194,6 +194,7 @@ struct OpenCodeThemeModifier: ViewModifier {
             .tint(OpenCodeColors.textInteractiveBase)
             .foregroundStyle(OpenCodeColors.textStrong)
             .background(OpenCodeColors.backgroundBase)
+            .openCodeLibraryTheme()
     }
 }
 

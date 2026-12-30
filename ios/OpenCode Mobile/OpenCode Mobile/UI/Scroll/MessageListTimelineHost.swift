@@ -1272,6 +1272,7 @@ where Item.ID == String {
             cell.contentConfiguration = UIHostingConfiguration {
                 self.itemContent(item)
                     .openCodeFocusGroup(focusGroup)
+                    .openCodeLibraryTheme()
                     .environment(\.openCodeTextScale, textScale)
             }
             .margins(.all, 0)

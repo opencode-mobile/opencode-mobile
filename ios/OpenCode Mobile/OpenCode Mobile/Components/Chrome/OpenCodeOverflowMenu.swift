@@ -369,6 +369,7 @@ private struct OpenCodeOverflowMenuOverlayContent: View {
             overlay(containerWidth: proxy.size.width, containerHeight: proxy.size.height)
         }
         .ignoresSafeArea()
+        .openCodeLibraryTheme()
     }
 
     private func overlay(containerWidth: CGFloat, containerHeight: CGFloat) -> some View {

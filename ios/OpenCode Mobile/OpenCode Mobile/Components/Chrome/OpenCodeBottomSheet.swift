@@ -1448,6 +1448,7 @@ private struct OpenCodeBottomSheetOverlayContent<PinnedTop: View, SheetContent: 
         .ignoresSafeArea()
         .animation(.easeOut(duration: 0.25), value: keyboardOverlap)
         .accessibilityAction(.escape, onDismiss)
+        .openCodeLibraryTheme()
     }
 }
 

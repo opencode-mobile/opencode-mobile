@@ -214,6 +214,7 @@ struct OpenCodeDialogOverlayContent<Card: View>: View {
             }
             .animation(.easeOut(duration: 0.25), value: keyboardOverlap)
         }
+        .openCodeLibraryTheme()
     }
 }
 

@@ -1,3 +1,4 @@
+import DesignSystemKit
 import SwiftUI
 import UIKit
 
@@ -100,9 +101,8 @@ private struct OpenCodeTextScaleRegion: ViewModifier {
     @State private var preferences = AppearancePreferences.shared
 
     func body(content: Content) -> some View {
-        content.environment(
-            \.openCodeTextScale,
-            OpenCodeTypography.textScale(size: preferences.textSize(for: region), dynamicTypeSize: dynamicTypeSize)
+        content.openCodeTextScale(
+            factor: OpenCodeTypography.textScale(size: preferences.textSize(for: region), dynamicTypeSize: dynamicTypeSize)
         )
     }
 }
@@ -135,15 +135,20 @@ extension View {
     }
 }
 
+private extension View {
+    /// For the app's own text and the library's.
+    func openCodeTextScale(factor: CGFloat) -> some View {
+        environment(\.openCodeTextScale, factor)
+            .transformEnvironment(\.dsTheme) { $0 = $0.drawing(textSize: .given(factor)) }
+    }
+}
+
 private struct OpenCodeFixedTextScale: ViewModifier {
     let size: AppTextSize
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     func body(content: Content) -> some View {
-        content.environment(
-            \.openCodeTextScale,
-            OpenCodeTypography.textScale(size: size, dynamicTypeSize: dynamicTypeSize)
-        )
+        content.openCodeTextScale(factor: OpenCodeTypography.textScale(size: size, dynamicTypeSize: dynamicTypeSize))
     }
 }
 
