@@ -1017,3 +1017,12 @@ test("the badge look of OpenCode's Chips has its corner between two steps", () =
   assert.match(chips("opencode.badge"), /--ds-box-radius:var\(--ds-chips-radius\)/);
   assert.doesNotMatch(chips(), /--ds-chips-radius:16px/);
 });
+
+test("OpenCode's Spinner is the platform's own, with a track where an instance asks for one, and its Progress Bar fills in 250 ms", () => {
+  const spinner = (props) => ctx("opencode").render("spinner", { accessibilityLabel: "Loading", ...props });
+  assert.match(spinner({ size: "xl", tone: "muted", look: "opencode.track" }), /data-set-kind="system"[^>]*data-set-track="borderSoft"|data-set-track="borderSoft"[^>]*data-set-kind="system"/);
+  assert.match(spinner({}), /data-set-track="none"/);
+  const vars = ctx("opencode").vars;
+  assert.equal(vars["--ds-spinner-strokeXl"], "2.5px");
+  assert.equal(vars["--ds-progressBar-fill"], "250ms");
+});

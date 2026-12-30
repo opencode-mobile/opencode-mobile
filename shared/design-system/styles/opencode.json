@@ -192,8 +192,9 @@
   "motion": { "quick": 120, "standard": 200, "slow": 320, "easing": [0.2, 0, 0, 1], "pressScale": 1 },
   "state": { "press": "overlay", "pressedOverlay": 0.16, "disabledOpacity": 0.4, "focusWidth": 2, "focusOffset": 2, "solidBorder": "fill", "haptics": [] },
   "tint": { "tag": { "success": 0.14, "warning": 0.14 }, "inlineNotice": { "danger": 0.1 } },
-  "between": { "tag": { "padX": 10, "padY": 5, "padXSmall": 6, "padYSmall": 1 }, "keyValueRow": { "stackedGap": 6 }, "actionTile": { "radius": 14 }, "segmentedControl": { "radius": 10, "height": 36, "inset": 3, "slide": 180, "disabled": 0.5 }, "chips": { "opencode.badge": { "radius": 16 } }, "statusLabel": { "dot": 6 }, "pageIndicator": { "dot": 7, "gap": 6, "wide": 18 }, "codeSnippet": { "radius": 10 }, "floatingDock": { "radius": 26 }, "dialog": { "radius": 16 } },
+  "between": { "tag": { "padX": 10, "padY": 5, "padXSmall": 6, "padYSmall": 1 }, "keyValueRow": { "stackedGap": 6 }, "actionTile": { "radius": 14 }, "segmentedControl": { "radius": 10, "height": 36, "inset": 3, "slide": 180, "disabled": 0.5 }, "chips": { "opencode.badge": { "radius": 16 } }, "statusLabel": { "dot": 6 }, "spinner": { "strokeXl": 2.5 }, "progressBar": { "fill": 250 }, "pageIndicator": { "dot": 7, "gap": 6, "wide": 18 }, "codeSnippet": { "radius": 10 }, "floatingDock": { "radius": 26 }, "dialog": { "radius": 16 } },
   "looks": {
+    "spinner": { "opencode.track": { "track": "borderSoft" } },
     "chips": { "opencode.badge": { "fill": "quiet", "lineColor": "borderSoft", "selectedFill": "surface", "radius": "lg", "padY": "sm", "disabledLook": "plain" } }
   },
   "components": {
@@ -245,8 +246,8 @@
     "pageIndicator": { "shape": "pill", "radius": "full", "color": "text" },
     "renderedMarkdown": { "h1Text": "title", "h2Text": "heading", "h3Text": "bodyStrong", "gap": "md", "headingGap": "xl", "itemGap": "xs", "indent": "xl", "marker": "dot", "markerColor": "textMuted", "quote": "bar", "inlineCode": "tonal" },
     "codeSnippet": { "radius": "sm", "stroke": "none", "fill": "surface" },
-    "spinner": { "kind": "ring", "stroke": "thick" },
-    "progressBar": { "track": "slim", "radius": "full", "stroke": "none", "color": "primary", "trackColor": "border" },
+    "spinner": { "kind": "system", "stroke": "thick" },
+    "progressBar": { "track": "slim", "radius": "full", "stroke": "none", "color": "primary", "segment": "narrow", "travel": "even", "trackColor": "border" },
     "progressRing": { "stroke": "thick", "cap": "round" },
     "inlineNotice": { "radius": "sm", "fill": "tint", "stroke": "none", "padX": "md", "actionPlace": "end", "bodyColor": "tone", "accent": "none" },
     "banner": { "fill": "tonal", "stroke": "none" },

@@ -112,8 +112,10 @@
     id: "spinner",
     sample: { accessibilityLabel: "Loading" },
     compare: [{ size: "small" }, { size: "medium" }, { size: "large" }, { size: "large", tone: "accent" }],
+    // The web has no indicator of its own, so `system` is drawn as `ring`.
+    settings: [{ key: "kind", values: ["ring", "dots", "bars"] }, { key: "track" }],
     render(p, ctx) {
-      const parts = { ring: 1, dots: 3, bars: 3 }[ctx.settings("spinner").kind];
+      const parts = { ring: 1, system: 1, dots: 3, bars: 3 }[ctx.settings("spinner").kind];
       return `<span ${ctx.attrs("spinner", p)} role="progressbar" aria-label="${esc(p.accessibilityLabel)}">${ctx.draw("spinner", p, () => `<span class="ds-spinner-default">${"<i></i>".repeat(parts)}</span>`)}</span>`;
     },
   });
@@ -125,6 +127,7 @@
     id: "progressBar",
     sample: { value: 0.64, accessibilityLabel: "Upload" },
     wide: true,
+    settings: [{ key: "segment", props: { kind: "indeterminate" } }],
     extra: [{ title: "value", items: [0, 0.08, 0.5, 1].map((value) => ({ label: `${value * 100}%`, props: { value } })) }],
     compare: [{ value: 0.64 }, { tone: "success", value: 0.4 }, { kind: "indeterminate" }, { tone: "danger", value: 0.85 }],
     render(p, ctx) {

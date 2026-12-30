@@ -247,6 +247,8 @@ set one.
 | `segmentedControl.disabled` | How strong the control is when disabled, from 0 to 1 | `disabledOpacity` |
 | `chips.radius` | The corner of a chip | the setting of that name |
 | `statusLabel.dot` | The dot of `marker: dot` | `sm` |
+| `spinner.strokeXl` | The line of a Spinner of `size: xl` | the setting `stroke` |
+| `progressBar.fill` | How long the bar takes to a new value, in milliseconds | `standard` |
 | `pageIndicator.dot`, `pageIndicator.gap`, `pageIndicator.wide` | A dot, the room between two, and the width of the current one, with `shape: pill` | `sm`, `sm` and `xl` |
 | `segmentedControl.height` | The height of one line. A target is still `touch` tall | the setting of that name |
 | `fab.size` | The side of a `regular` button that does not fill the width | `controlLg` and `sm` |
@@ -433,7 +435,9 @@ component's own shape, and shows for keyboard focus only.
   number: `2.8 km` reads number, then unit, and a unit in Arabic or Hebrew
   letters stands at the left of its number. The first letter of the two decides.
 - A shadow's `x` offset does not flip in right-to-left layouts. The light stays where it is.
-- Spinner sizes are `iconSm`, `iconMd` and `iconLg`. One turn takes three times `motion.slow`.
+- Spinner sizes are `iconSm`, `iconMd` and `iconLg`, and `xl` is 32 units in every style. One turn takes three times `motion.slow`.
+- A Spinner's `kind: system` is the platform's own indicator with the size and the colour of the Spinner: the spokes on iOS, Material's `CircularProgressIndicator` on
+  Android. How it moves is the platform's. `stroke` and `track` count only on Android, since the spokes have neither. The web has none of its own and draws `ring`.
 
 Where the catalogue has no setting, every renderer uses the same reading. The
 web renderer in `scripts/component-gallery/library/components/` was built
@@ -592,6 +596,8 @@ first and is the reference for anything not listed here.
 | Tab Bar | `behind: fade` is for a `floating` bar on a Screen Scaffold: the page fades out behind the bar, so no sharp piece of it stands in the gap beside the round button, at the sides or under the bar. The fade is as wide as the screen. It starts `xxl` above the bar's top edge at 0%, goes in a straight line to 90% at that edge, and in another straight line to 100% at the bottom of the screen, the home indicator's area included. The colour is the Screen Scaffold's own `fill`, `bg` or `bgSubtle`, at those opacities, so at 0% it is that colour and not black. It has straight edges and no blur, line or shadow. It is drawn over the page and under the bar, its round button and the floating slot. It takes no taps, a screen reader does not know it, and it is the same with `glass`, with its fallback and with `solid`. The end of the page and whatever has focus come clear of the fade, not only of the bar: the room under them is counted from `xxl` above the bar. The page does not jump when the keyboard hides the bar: bar and fade go together. A `docked` bar, and a bar outside a Screen Scaffold, ignore it |
 | Tabs, Tab Bar | Selected `pill` fills with `accentSoft` for `accent` and `surfaceSunken` for `text` and `primary`. Selected `block` fills with `accent`, `surfaceInverse` and `primary`. The Tabs pill uses the `full` radius |
 | Meter | `segments` is a whole number of dashes, 8 when left out; they share the width equally, `xs` apart, and the value lights the nearest whole number of them. `kind: bar` ignores it. `valueText` takes the place of the percentage, in the same style; an empty one shows nothing there, and a screen reader still hears the percentage |
+| Progress Bar | With `kind: indeterminate` one piece runs along the track in the reading direction, from wholly outside one end to wholly outside the other. `segment` is how long it is and `travel` how it goes. For a person who asked for less motion it stands still in the middle, as long as `segment` says |
+| Spinner | `track` is the whole circle behind the part that turns, as thick as that part. `tone: muted` is `textMuted` |
 | Meter, Progress Bar, Progress Ring | The value is a fraction from 0 to 1. The ring draws in `accentText`; its small size shows no label |
 | Modal | `titleText` sizes the title in the bar. `auto` is the Top Bar's own `titleText` |
 | Snackbar | A tone shows as a small solid icon chip, since status colours are hard to read on the inverse fill |

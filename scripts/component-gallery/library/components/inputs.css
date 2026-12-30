@@ -465,7 +465,7 @@
 .ds-segmentedControl[data-set-overflow="shrink"] > .ds-segment { min-width: 0; grid-template-columns: var(--ds-space-sm) minmax(0, 1fr) var(--ds-space-sm); padding: 0; }
 .ds-segmentedControl[data-set-overflow="shrink"] .ds-segment-label { min-width: 0; max-width: 100%; }
 /* The thumb on its way. Its time and curve are read from here. */
-.ds-segmentedControl { position: relative; }
+.ds-segmentedControl[data-set-thumb-motion="slide"] { position: relative; }
 .ds-segmentedControl[data-set-thumb-motion="slide"] > .ds-segment-thumb { position: absolute; pointer-events: none; transition: left var(--ds-segmentedControl-slide, var(--ds-motion-standard)) var(--ds-motion-easing); }
 .ds-root .ds-segmentedControl[data-sliding] > .ds-segment { position: relative; background-color: transparent; box-shadow: none; }
 .ds-root .ds-segmentedControl[aria-disabled="true"] { opacity: var(--ds-segmentedControl-disabled, var(--ds-disabled-opacity)); }

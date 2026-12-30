@@ -18,7 +18,7 @@
   };
   const TRACKS = { slim: 4, regular: 8, chunky: 14 };
   /** Sizes that are the library's own, the same in every style. README, "Words that mean the same everywhere". `--ds-units-<n>` in CSS. */
-  const UNITS = [6, 10, 12, 16, 64, 80, 88];
+  const UNITS = [6, 10, 12, 16, 24, 32, 64, 80, 88];
   const SMALL_THUMB = 14, HALO = 8;
   /** README, "Words on a picture". */
   const SHADE = 0.8;
@@ -146,7 +146,7 @@
     for (const [key, units] of Object.entries(sizes)) {
       if (typeof units === "object") continue;
       const [from, to] = byId.get(id).between[key].map((end) => style.typography[end]);
-      if (!from) { v[`--ds-${id}-${key}`] = key === "slide" ? `${units}ms` : key === "disabled" ? units : `${units}px`; if (id === "slider" && units < SMALL_THUMB) v["--ds-slider-gap"] = "0px"; continue; }
+      if (!from) { v[`--ds-${id}-${key}`] = ["slide", "fill"].includes(key) ? `${units}ms` : key === "disabled" ? units : `${units}px`; if (id === "slider" && units < SMALL_THUMB) v["--ds-slider-gap"] = "0px"; continue; }
       const part = (units - from.size) / (to.size - from.size), mix = (name) => +(from[name] + (to[name] - from[name]) * part).toFixed(4);
       Object.assign(v, { [`--ds-${id}-${key}`]: `${from.weight} ${at(units)}/${at(mix("lineHeight"))} ${FAMILIES[from.family]}`, [`--ds-${id}-${key}-tracking`]: `${mix("tracking")}em`, [`--ds-${id}-${key}-glyph`]: `${Math.round(12 * units / from.size)}px` });
     }
@@ -170,6 +170,7 @@
     for (const [type, scale] of Object.entries(SCALES)) for (const step of catalog.settingTypes[type]) v[`--ds-${type}-${step}`] = `${style[scale][step]}px`;
     for (const [step, units] of Object.entries(TRACKS)) v[`--ds-track-${step}`] = `${units}px`;
     for (const units of UNITS) v[`--ds-units-${units}`] = `${units}px`;
+    v["--ds-even-round"] = "1400ms"; // README, Progress Bar: `travel: even`.
     // A count on a corner grows with the text only so far: base.css, "A badge on a corner".
     for (const part of ["badge", "tag"]) { const t = style.typography[resolveSettings(style, part).text.value]; Object.assign(v, { [`--ds-${part}-line`]: `${t.lineHeight}px`, [`--ds-${part}-line-now`]: `calc(${t.lineHeight / 16}rem * var(--ds-text-scale, 1))`, [`--ds-${part}-em`]: t.size / t.lineHeight }); }
     v["--ds-thumb-light"] = "#FFFFFF"; // README, Switch: the one colour that is no role.
