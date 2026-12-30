@@ -9,6 +9,9 @@ import Testing
         style.themes.flatMap { theme in [false, true].map { DSTheme(style: style, themeID: theme.id, dark: $0) } }
     }
 
+    /// OpenCode draws a shipped app's colours, and `accepted.json` lists where they are hard to read. `check` holds it to that list.
+    private static let readable = themes.filter { $0.style.id != "opencode" }
+
     private func theme(_ style: String, _ id: String, dark: Bool) throws -> DSTheme {
         let style = try #require(DSLibrary.shared.style(style))
         try #require(style.themes.contains { $0.id == id }, "\(style.themes.map(\.id))")
@@ -28,7 +31,7 @@ import Testing
     private static let blocks = "\u{2588}\u{2588}\u{2588}\u{2588}"
 
     @Test func aHintReadsOnAFieldOnARaisedSurface() throws {
-        for theme in try [theme("linear", #require(DSLibrary.shared.style("linear")).themes[0].id, dark: true)] + Self.themes {
+        for theme in try [theme("linear", #require(DSLibrary.shared.style("linear")).themes[0].id, dark: true)] + Self.readable {
             let name = "\(theme.style.id) \(theme.colorTheme.id) \(theme.isDark)", hint = Self.blocks
             #expect(try contrast(DSTextInput(text: .constant(""), placeholder: hint, isReadOnly: true), theme) >= 4.45, "Text Input, \(name)")
             #expect(try contrast(DSSelect([DSInputOption(1, label: "One")], selection: Binding<Int?>.constant(nil), placeholder: hint, accessibilityLabel: "Stop"), theme) >= 4.45, "Select, \(name)")
@@ -51,7 +54,7 @@ import Testing
     // MARK: A brand colour as ink
 
     @Test func theInkOfACalendarReadsOnAllItStandsOn() throws {
-        for theme in Self.themes {
+        for theme in Self.readable {
             let tone = theme.component("dateTimePicker").tone("color"), ink = theme.ink(tone, .word, on: theme.withNeutralFill(theme.everyGround))
             #expect(theme.withNeutralFill(theme.everyGround).allSatisfy { theme.ground(ink).contrast(with: $0) >= 4.5 }, "\(theme.style.id) \(theme.colorTheme.id) \(theme.isDark) \(ink)")
         }
@@ -76,13 +79,14 @@ import Testing
             }
         }
         #expect(library == [
-            "opencode porcelain dark", "opencode linen dark", "opencode signal dark", "opencode hotline dark", "opencode phosphor dark", "spotify night dark", "linear standard dark",
+            "opencode porcelain dark", "opencode linen dark", "opencode signal dark", "opencode hotline dark", "opencode phosphor dark",
+            "opencode linen light", "opencode hotline light", "opencode phosphor light", "spotify night dark", "linear standard dark",
         ])
     }
 
     /// The month the library draws, in every theme: a style can come to need it.
     @Test func allOfTheLibrarysMonthReadsOnEveryGround() {
-        for theme in Self.themes {
+        for theme in Self.readable {
             let name = "\(theme.style.id) \(theme.colorTheme.id) \(theme.isDark ? "dark" : "light")", tone = theme.component("dateTimePicker").tone("color")
             let fill: DSColorRole = tone == .accent ? .accent : .primary, on: DSColorRole = tone == .accent ? .onAccent : .onPrimary, today = theme.ink(tone, .word, on: theme.withNeutralFill(theme.everyGround))
             #expect(theme.ground(on, on: fill).contrast(with: theme.ground(fill)) >= 4.5, "\(name): the chosen day")

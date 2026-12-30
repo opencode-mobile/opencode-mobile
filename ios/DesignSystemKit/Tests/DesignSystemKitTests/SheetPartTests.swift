@@ -84,7 +84,9 @@ struct SheetPartTests {
         }
         let bare = try height("", grabber: "none"), grabbed = try height("", grabber: "bar"), titled = try height("Sort", grabber: "none")
         #expect(grabbed == bare + 2 * theme.space.xs + theme.space.md)
-        #expect(titled == bare - theme.space.sm + theme.space.xs + theme.space.lg + theme.component("bottomSheet").text("titleText").lineHeight + theme.space.md)
+        // A line of text is as tall as whole pixels.
+        let line = theme.component("bottomSheet").text("titleText").lineHeight
+        #expect(abs(titled - (bare - theme.space.sm + theme.space.xs + theme.space.lg + line + theme.space.md)) < 1)
         #expect(try height("", grabber: "none", [DSBarAction(.close, label: "Close") {}]) > bare)
     }
 

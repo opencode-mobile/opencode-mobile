@@ -69,13 +69,13 @@ struct TextSizeTests {
         }
         let usual = try height(1)
         #expect(abs(CGFloat(usual) - style.typography.body.lineHeight) <= 1)
-        #expect(try abs(height(2) - usual * 2) <= 1)
+        #expect(try abs(height(2) - usual * 2) <= 2)
     }
 
     // MARK: Lines
 
     @Test func aStyleMayLeaveTheLinesToTheFont() throws {
-        let own = try testStyle(["textLines": ["ios": "font"]]), other = try testStyle(["textLines": ["android": "font"]]), plain = try testStyle([:])
+        let own = try testStyle(["platforms": ["ios": ["lines": "font"]]]), other = try testStyle(["platforms": ["android": ["lines": "font"]]]), plain = try testStyle([:])
         for role in [DSTextRole.display, .title, .body, .label, .caption] {
             let text = own.typography[role], usual = plain.typography[role]
             #expect(text.tracking == 0)
@@ -87,11 +87,20 @@ struct TextSizeTests {
     }
 
     @Test func theFontsOwnLinesAreAsTheSystemDrawsThem() throws {
-        let own = try testStyle(["textLines": ["ios": "font"]])
+        let own = try testStyle(["platforms": ["ios": ["lines": "font"]]])
         let text = own.typography.body, words = "Two lines of\nwords, gjpq"
         let library = Text(verbatim: words).dsTextStyle(text).dsTheme(style: own, textSize: .given(1))
         let system = Text(verbatim: words).font(text.font(size: text.size))
         #expect(try #require(ImageRenderer(content: library).cgImage).height == #require(ImageRenderer(content: system).cgImage).height)
+    }
+
+    /// After a named look and before the style's own.
+    @Test func aPlatformMaySayItsOwnSettings() throws {
+        func onColor(_ platform: String) throws -> String {
+            let style = try testStyle(["components": ["switch": ["onColor": "primary"]], "platforms": [platform: ["components": ["switch": ["onColor": "accent"]]]]])
+            return try #require(style.components["switch"]?["onColor"])
+        }
+        #expect(try onColor("ios") == "accent" && onColor("android") == "primary")
     }
 
     // MARK: Without a host

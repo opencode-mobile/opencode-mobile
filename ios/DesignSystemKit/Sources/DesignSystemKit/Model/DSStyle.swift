@@ -23,12 +23,13 @@ public struct DSStyle: Decodable, Sendable, Identifiable {
     var between: [String: DSBetweenSizes]
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, blurb, themes, typography, shape, spacing, size, stroke, icon, elevation, motion, state, components, looks, between, textLines
+        case id, name, blurb, themes, typography, shape, spacing, size, stroke, icon, elevation, motion, state, components, looks, between, platforms
     }
 
-    /// Whether the style leaves the height and the tracking of lines to the font on this platform: "Text size and lines" in the spec.
-    private static func keepsFontLines(_ container: KeyedDecodingContainer<CodingKeys>) -> Bool {
-        (try? container.decodeIfPresent([String: String].self, forKey: .textLines))?["ios"] == "font"
+    /// What the style says for this platform alone: "Where an app differs between its platforms" in the spec.
+    private struct Platform: Decodable {
+        let lines: String?
+        let components: [String: DSOverrides]?
     }
 
     public init(from decoder: any Decoder) throws {
@@ -40,7 +41,9 @@ public struct DSStyle: Decodable, Sendable, Identifiable {
         guard !themes.isEmpty else {
             throw DecodingError.dataCorruptedError(forKey: .themes, in: container, debugDescription: "a style needs a theme")
         }
-        typography = try container.decode(DSScale<DSTextRole, DSTextStyle>.self, forKey: .typography).mapSteps { [keepsLines = Self.keepsFontLines(container)] role, text in
+        let platform = try container.decodeIfPresent([String: Platform].self, forKey: .platforms)?["ios"]
+        let keepsLines = platform?.lines == "font"
+        typography = try container.decode(DSScale<DSTextRole, DSTextStyle>.self, forKey: .typography).mapSteps { role, text in
             let own = keepsLines ? text.withFontLines : text
             return role.isTitle ? own.asTitle : own
         }
@@ -52,7 +55,8 @@ public struct DSStyle: Decodable, Sendable, Identifiable {
         elevation = try container.decode(DSScale<DSElevationLevel, DSElevation>.self, forKey: .elevation)
         motion = try container.decode(DSMotion.self, forKey: .motion)
         state = try container.decode(DSStateStyle.self, forKey: .state)
-        components = try container.decodeIfPresent([String: DSOverrides].self, forKey: .components)?.mapValues(\.values) ?? [:]
+        components = try (container.decodeIfPresent([String: DSOverrides].self, forKey: .components)?.mapValues(\.values) ?? [:])
+            .merging(platform?.components?.mapValues(\.values) ?? [:]) { $0.merging($1) { $1 } }
         looks = try container.decodeIfPresent([String: [String: DSOverrides]].self, forKey: .looks)?.mapValues { $0.mapValues(\.values) } ?? [:]
         between = try container.decodeIfPresent([String: DSBetweenSizes].self, forKey: .between) ?? [:]
     }

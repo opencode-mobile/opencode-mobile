@@ -49,12 +49,22 @@ public struct DSGlyph: Hashable, Sendable {
         )
     }
 
+    /// Adds one of the library's glyphs under a name of the app's own, for an app whose glyph turns from right to left where the
+    /// library's does not, or the other way round.
+    public static func register(_ name: String, like glyph: DSGlyph, mirrors: Bool) throws {
+        guard name.hasPrefix(ownPrefix), name.count > ownPrefix.count else { throw DSGlyphError.nameWithoutPrefix(name) }
+        guard let drawing = DSLibrary.shared.drawing(of: glyph) else { throw DSGlyphError.unknown(glyph.rawValue) }
+        ownDrawings.set(drawing.mirroring(mirrors), for: name)
+    }
+
     var ownDrawing: DSGlyphDrawing? { Self.ownDrawings.drawing(rawValue) }
 }
 
 public enum DSGlyphError: Error, Equatable {
     /// The name of an app's own glyph starts with `app.`, so that it never is one of the library's.
     case nameWithoutPrefix(String)
+    /// Nobody has a drawing for that glyph.
+    case unknown(String)
 }
 
 /// Registered from anywhere, and read while drawing.
@@ -80,6 +90,9 @@ extension DSGlyph: CaseIterable {
         .thumbsDown, .award, .sparkles, .translate, .help, .history, .mailOpen, .shuffle, .loop, .previousTrack, .nextTrack,
         .queue, .downloadCircle, .bag, .tag, .ticket, .receipt, .percent, .parcel, .ruler, .shirt, .banknote, .coins, .lockOpen,
         .calendarClock, .plane, .bus, .bike, .glass, .mobile, .cursor, .swap, .seal,
+        .arrowUpRight, .cornerDownRight, .redoArrow, .restart, .expand, .collapse, .foldVertical, .link, .at, .code,
+        .slash, .terminal, .keyboard, .textSelect, .paste, .folderPlus, .folderCheck, .archive, .unarchive, .branch, .fork,
+        .message, .review, .brain, .component, .cloud, .plug, .wrench, .qrCode, .stopCircle, .circleDot, .circleOutline,
     ]
 }
 
@@ -217,4 +230,36 @@ public extension DSGlyph {
     static var cursor: Self { library() }
     static var swap: Self { library() }
     static var seal: Self { library() }
+    static var arrowUpRight: Self { library() }
+    static var cornerDownRight: Self { library() }
+    static var redoArrow: Self { library() }
+    static var restart: Self { library() }
+    static var expand: Self { library() }
+    static var collapse: Self { library() }
+    static var foldVertical: Self { library() }
+    static var link: Self { library() }
+    static var at: Self { library() }
+    static var code: Self { library() }
+    static var slash: Self { library() }
+    static var terminal: Self { library() }
+    static var keyboard: Self { library() }
+    static var textSelect: Self { library() }
+    static var paste: Self { library() }
+    static var folderPlus: Self { library() }
+    static var folderCheck: Self { library() }
+    static var archive: Self { library() }
+    static var unarchive: Self { library() }
+    static var branch: Self { library() }
+    static var fork: Self { library() }
+    static var message: Self { library() }
+    static var review: Self { library() }
+    static var brain: Self { library() }
+    static var component: Self { library() }
+    static var cloud: Self { library() }
+    static var plug: Self { library() }
+    static var wrench: Self { library() }
+    static var qrCode: Self { library() }
+    static var stopCircle: Self { library() }
+    static var circleDot: Self { library() }
+    static var circleOutline: Self { library() }
 }

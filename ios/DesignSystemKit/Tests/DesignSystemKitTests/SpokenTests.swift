@@ -96,7 +96,7 @@ import Testing
     }
 
     @Test func aLongMessageHasAllOfItsHeightInTheSlot() async throws {
-        let messages = DSSnackbarHostState(), text = "The path by the river is closed until the water has gone down again"
+        let messages = DSSnackbarHostState(), text = "The path by the river is closed until the water has gone down again, which may take a day or two"
         func height(_ text: String) async throws -> CGFloat {
             let shown = Task { await messages.show(text) }
             defer { shown.cancel() }

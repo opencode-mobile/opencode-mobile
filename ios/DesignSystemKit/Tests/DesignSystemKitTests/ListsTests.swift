@@ -128,7 +128,7 @@ struct ListsTests {
     /// Two or more words for every setting must give as many different pictures.
     @Test(arguments: ["listItem", "listGroup", "sectionHeader", "keyValueRow", "accordion", "featureItem", "stepList"])
     func everySettingChangesTheDrawing(id: String) throws {
-        let own = DSTheme(style: try #require(DSLibrary.shared.style("opencode")))
+        let own = try DSTheme(style: openCodeWithItsLines())
             .overriding("accordion", ["container": "card"])
         // This style leaves the faintest colour to `textMuted`.
         let base = own.with(colors: own.colors.replacing([.textFaint: Color(white: 0.6)]), wash: nil)
