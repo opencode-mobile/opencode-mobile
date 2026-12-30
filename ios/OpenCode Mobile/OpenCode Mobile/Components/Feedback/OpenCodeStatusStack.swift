@@ -63,12 +63,7 @@ struct OpenCodeStatusStack: View {
 
     var body: some View {
         VStack(spacing: 14) {
-            ProgressView()
-                .controlSize(.regular)
-                .tint(OpenCodeColors.textBase)
-                .scaleEffect(32.0 / 20.0)
-                .frame(width: 32, height: 32)
-                .accessibilityLabel(accessibilityLabel)
+            DSSpinner(size: .xl, tone: .muted, accessibilityLabel: accessibilityLabel)
                 .modifier(OptionalAccessibilityIdentifier(accessibilityIdentifier))
 
             if style == .labeled {
