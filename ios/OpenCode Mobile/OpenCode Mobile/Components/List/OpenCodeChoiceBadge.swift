@@ -1,3 +1,4 @@
+import DesignSystemKit
 import SwiftUI
 
 enum OpenCodeChoiceBadgeVariant: Hashable {
@@ -39,23 +40,16 @@ struct OpenCodeChoiceBadge: View {
     }
 
     private var standardBadge: some View {
-        Button(action: action) {
-            Text(openCode: label)
-                .font(OpenCodeTypography.button)
-                .foregroundStyle(standardLabelColor)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
-                .frame(minHeight: 32)
-                .background(standardBackgroundColor, in: RoundedRectangle(cornerRadius: 16))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 16)
-                        .strokeBorder(standardBorderColor, lineWidth: 1)
-                )
-        }
-        .buttonStyle(.plain)
+        DSChips(
+            [DSInputOption(true, label: label.resolved)],
+            selection: Binding { selected ? true : nil } set: { _ in action() },
+            layout: .wrap,
+            look: .own("opencode.badge"),
+            accessibilityLabel: ""
+        )
+        .environment(\.dsFocusHook, .openCode)
+        .openCodeLibraryFixedText()
         .disabled(!enabled)
-        .accessibilityAddTraits(selected ? .isSelected : [])
-        .openCodeKeyboardFocusable(.roundedRectangle(cornerRadius: 16), enabled: enabled, activate: action)
     }
 
     private var glassBadge: some View {
@@ -78,20 +72,6 @@ struct OpenCodeChoiceBadge: View {
         .opacity(enabled ? 1 : 0.5)
         .accessibilityAddTraits(selected ? .isSelected : [])
         .openCodeKeyboardFocusable(.capsule, enabled: enabled, activate: action)
-    }
-
-    private var standardLabelColor: Color {
-        enabled ? OpenCodeColors.textStrong : OpenCodeColors.textBase
-    }
-
-    private var standardBackgroundColor: Color {
-        guard enabled else { return OpenCodeColors.surfaceRaisedBase }
-        return selected ? OpenCodeColors.surfaceRaisedBase : OpenCodeColors.surfaceBase
-    }
-
-    private var standardBorderColor: Color {
-        guard enabled else { return OpenCodeColors.borderWeakerBase }
-        return selected ? OpenCodeColors.borderWeakBase : OpenCodeColors.borderWeakerBase
     }
 
     private var glassLabelColor: Color {
