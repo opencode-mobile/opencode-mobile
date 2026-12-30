@@ -1,5 +1,6 @@
 import DesignSystemKit
-import OSLog
+import OpenCodeKit
+import os
 import SwiftUI
 
 /// The design system library's theme for what the app shows: the OpenCode style, the selected preset, light or dark, and the
@@ -13,7 +14,6 @@ nonisolated enum OpenCodeLibraryTheme {
     }
 
     private static let themes = OSAllocatedUnfairLock<[Key: DSTheme]>(initialState: [:])
-    private static let reportedMissingHost = OSAllocatedUnfairLock(initialState: false)
 
     private static let style: DSStyle = {
         guard let style = DSLibrary.shared.style(styleID) else { fatalError("DesignSystemKit has no style \(styleID)") }
@@ -38,16 +38,16 @@ nonisolated enum OpenCodeLibraryTheme {
         setFallback()
     }
 
-    /// A library component outside every `openCodeTheme()` still draws in the selected preset, and says once that it had to.
-    static func setFallback() {
+    /// A library component outside every `openCodeTheme()` still draws in the selected preset, and the diagnostic log says once
+    /// that it had to, in Android's words.
+    static func setFallback(report: @escaping @Sendable (DiagnosticLogArea, String) -> Void = { DiagnosticLog.error($0, $1) }) {
+        let reported = OSAllocatedUnfairLock(initialState: false)
         DSTheme.setFallback {
-            let isFirst = reportedMissingHost.withLock { reported in
+            let isFirst = reported.withLock { reported in
                 defer { reported = true }
                 return !reported
             }
-            if isFirst {
-                Logger(subsystem: "dev.opencode.mobile", category: "theme").fault("library theme missing: a view is outside openCodeTheme()")
-            }
+            if isFirst { report(.ui, "library theme missing reason=no-host") }
             return theme(
                 presetID: UserDefaults.standard.string(forKey: ThemePersistence.selectedThemeIDKey) ?? "",
                 isDark: UITraitCollection.current.userInterfaceStyle == .dark

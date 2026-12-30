@@ -1,4 +1,6 @@
 import DesignSystemKit
+import OpenCodeKit
+import os
 import SwiftUI
 import Testing
 import UIKit
@@ -71,6 +73,16 @@ struct OpenCodeLibraryThemeTests {
         #expect(theme.style.id == "opencode")
         #expect(theme.colorTheme.id == selected)
         #expect(theme.isDark)
+    }
+
+    /// The same line as on Android, so one search works on either exported log.
+    @Test func aMissingThemeIsReportedOnce() {
+        let lines = OSAllocatedUnfairLock(initialState: [String]())
+        OpenCodeLibraryTheme.setFallback { area, line in lines.withLock { $0.append("\(area.rawValue) \(line)") } }
+        defer { OpenCodeLibraryTheme.setFallback() }
+        _ = DSTheme.fallback
+        _ = DSTheme.fallback
+        #expect(lines.withLock { $0 } == ["ui library theme missing reason=no-host"])
     }
 
     /// The report of a missing theme is made once, so the bridge itself must not set it off.
