@@ -963,3 +963,11 @@ test("a variant that is left out has the value the catalogue names", () => {
   assert.match(ctx().render("icon", { glyph: "home" }), /data-size="medium"/);
   for (const c of lib.catalog.components) for (const [key, value] of Object.entries(c.defaults ?? {})) assert.ok(c.variants[key].includes(value), `${c.id} ${key} ${value}`);
 });
+
+test("Input Chips takes the line and the placeholder of the style's Text Input", () => {
+  for (const [style, line, placeholder] of [["opencode", "borderSoft", "textFaint"], ["hex", "border", "textMuted"]]) {
+    const html = ctx(style).render("inputChips", { state: "empty" });
+    assert.match(html, new RegExp(`data-set-line-color="${line}"`), style);
+    assert.match(html, new RegExp(`data-set-placeholder-color="${placeholder}"`), style);
+  }
+});

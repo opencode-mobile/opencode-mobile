@@ -360,6 +360,10 @@ component's own shape, and shows for keyboard focus only.
   - It does not count where words never break inside, since they have a reading of their own: Stat Tile, a Table's columns, a text that is cut with an ellipsis. A screen reader hears the text as it was written.
   - *Whose words.* The rule holds for every text a component is given as words, such as a title, a `value` or a label, and for Text. In a slot a screen puts parts of the library, a Text for words, and the rule holds in them; what it draws there with the platform's own text is not covered.
   - *Two texts on a line.* A number and the words beside it go under each other before either gets smaller: the size changes only when a number does not fit a line of its own.
+- **`maxLines` cuts words, and only when the caller asks.** It is content, a whole number from 1, on a component whose entry in the catalogue lists it, and holds for the label or title there. Left out, the words wrap or are cut as the component's own readings say.
+  - With it the words wrap up to that many lines, and the last one ends in an ellipsis. It is a limit, not a height: fewer words take fewer lines.
+  - It holds at every text size, since the caller chose it. It comes before the rules above on breaking a word and on making a number smaller: a text with `maxLines` keeps its size.
+  - A screen reader hears all of the words.
 - A loading button keeps its width and shows a spinner in place of its label. It keeps keyboard focus too, takes no press and no key until it is done, and a screen reader hears that it is busy.
 - Shadows apply to filled emphases only. A `ghost` or `underline` control never has one.
 - When a content name equals a variant name (`leading` on List Item and Top
