@@ -32,6 +32,12 @@ nonisolated enum OpenCodeLibraryTheme {
         return theme.drawing(textSize: .given(textScale))
     }
 
+    /// At launch. The library's files are read beside the rest of the start, since the first view already asks for a theme.
+    static func prepare() {
+        Task.detached(priority: .userInitiated) { _ = DSLibrary.shared }
+        setFallback()
+    }
+
     /// A library component outside every `openCodeTheme()` still draws in the selected preset, and says once that it had to.
     static func setFallback() {
         DSTheme.setFallback {
