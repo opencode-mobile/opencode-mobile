@@ -1,0 +1,11 @@
+/* Reddit: replies beside the line of the comment they answer. */
+.screen-thread { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--ds-space-lg); }
+/* Numbers side by side with lines between them. */
+.screen-reddit-figures { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--ds-space-sm); }
+.screen-reddit-figures > .ds-divider { min-block-size: 0; }
+/* At large text the age goes under the name, and the buttons at the end keep their place beside it. */
+.screen-reddit-byline > .ds-splitRow { flex-wrap: nowrap; }
+.screen-reddit-byline > .ds-splitRow > .ds-splitRow-end { flex: none; }
+/* A paid post: words, a picture a third as wide, and the app's own small picture. */
+.screen-reddit-ad { display: grid; grid-template-columns: minmax(0, 1fr) 35%; gap: var(--ds-space-xl); align-items: start; }
+.screen-reddit-app { inline-size: calc(var(--ds-size-controlSm) + var(--ds-space-xs)); }

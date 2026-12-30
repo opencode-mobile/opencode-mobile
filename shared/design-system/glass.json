@@ -1,0 +1,70 @@
+{
+  "refused": {
+    "wise": {
+      "green": {
+        "dark": {
+          "tabBar": [
+            "ios",
+            "web",
+            "android"
+          ],
+          "fab": [
+            "ios",
+            "web",
+            "android"
+          ],
+          "topBar": [
+            "ios"
+          ],
+          "miniPlayer": [
+            "ios",
+            "web",
+            "android"
+          ],
+          "snackbar": [
+            "ios",
+            "web",
+            "android"
+          ],
+          "floatingDock": [
+            "ios"
+          ],
+          "toolbar": [
+            "ios",
+            "web",
+            "android"
+          ],
+          "bottomSheet": [
+            "ios",
+            "web",
+            "android"
+          ],
+          "menu": [
+            "ios",
+            "web",
+            "android"
+          ],
+          "contextMenu": [
+            "ios",
+            "web",
+            "android"
+          ],
+          "popover": [
+            "ios",
+            "web",
+            "android"
+          ]
+        },
+        "light": {
+          "topBar": [
+            "ios"
+          ],
+          "miniPlayer": [
+            "ios",
+            "web"
+          ]
+        }
+      }
+    }
+  }
+}

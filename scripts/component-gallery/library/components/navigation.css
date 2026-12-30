@@ -1,0 +1,440 @@
+/* Navigation. Variables and data attributes only. */
+
+/* What a selected item draws with, from the selectedColor setting. */
+:is(.ds-tabBar, .ds-tabs, [data-rail-indicator]) { --on: var(--ds-color-text); --mark: var(--ds-color-text); --soft: var(--ds-color-surfaceSunken); --on-soft: var(--ds-color-text); --solid: var(--ds-color-surfaceInverse); --on-solid: var(--ds-color-textInverse); }
+:is(:is(.ds-tabBar, .ds-tabs)[data-set-selected-color="accent"], [data-rail-selectedcolor="accent"]) { --on: var(--ds-ink-accentText); --mark: var(--ds-color-accentText); --soft: var(--ds-color-accentSoft); --on-soft: var(--ds-color-onAccentSoft); --solid: var(--ds-color-accent); --on-solid: var(--ds-color-onAccent); }
+:is(:is(.ds-tabBar, .ds-tabs)[data-set-selected-color="primary"], [data-rail-selectedcolor="primary"]) { --on: var(--ds-ink-primary); --mark: var(--ds-color-primary); --on-soft: var(--ds-ink-primary); --solid: var(--ds-color-primary); --on-solid: var(--ds-color-onPrimary); }
+/* README, "Contrast": `primary` cannot be read there, so its ink is accentText. */
+[data-primary-ink="accent"] { --on: var(--ds-ink-accentText); --on-soft: var(--ds-ink-accentText); }
+
+/* Top Bar */
+.ds-topBar { --rule: transparent; padding: var(--ds-space-xs) var(--ds-screenScaffold-padX); border-block-end: var(--ds-topBar-rule) solid var(--rule); transition: border-color var(--ds-motion-quick) var(--ds-motion-easing); }
+.ds-topBar:not(.ds-topBar-loose) { padding-block-start: calc(var(--ds-space-xs) + var(--ds-topBar-topGap)); }
+.ds-root .ds-modal[data-set-cover="card"] .ds-modal-bar > .ds-topBar { padding-block-start: var(--ds-space-xs); }
+.ds-topBar[data-set-fill="bg"] { background: var(--ds-color-bg); }
+.ds-topBar[data-set-fill="surface"] { background: var(--ds-ground-surface); }
+.ds-topBar[data-set-fill="transparent"] { background: transparent; }
+.ds-topBar[data-search][data-set-search-fill="raised"] { background: var(--ds-ground-surfaceRaised); }
+.ds-topBar:is([data-state="scrolled"], [data-set-rule-always="true"]) { --rule: var(--ds-color-border); }
+/* The same line over the row, under the status bar. */
+.ds-topBar[data-set-rule-above="true"] { border-block-start: var(--ds-topBar-rule) solid var(--rule); }
+/* Actions drawn as this bar's in the head of a sheet, without the bar. */
+.ds-topBar-loose { padding: 0; border: 0; background: none; }
+.ds-topBar-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; min-block-size: var(--ds-size-controlLg); }
+.ds-topBar-side { display: flex; align-items: center; gap: var(--ds-space-xs); }
+/* Plain icon buttons line their glyph up with the page edge. */
+.ds-topBar-side { --glyph: var(--ds-size-iconSm); --hang: calc((var(--glyph) - var(--ds-iconButton-sizeCompact)) / 2); }
+.ds-topBar-side:not([data-end]):has(> .ds-iconButton) { margin-inline: var(--hang) var(--ds-space-xs); }
+.ds-topBar-side[data-end]:has(> .ds-iconButton) { margin-inline: var(--ds-space-sm) var(--hang); }
+/* A button with a fill of its own shows its edge, so that edge is on the margin and not its glyph. */
+.ds-topBar-side[data-end]:has(> .ds-iconButton:is([data-emphasis="primary"], [data-emphasis="secondary"]):last-child) { margin-inline-end: 0; }
+/* In circles it is the circle that lines up with the edge. */
+.ds-topBar[data-set-action-fill="tonal"] .ds-topBar-side { --glyph: var(--ds-size-iconMd); --hang: 0px; gap: var(--ds-space-sm); }
+.ds-topBar[data-set-action-fill="tonal"] .ds-topBar-side:not([data-end]):has(> .ds-iconButton) { margin-inline-end: var(--ds-space-sm); }
+.ds-root .ds-topBar[data-set-action-fill="tonal"] .ds-topBar-side .ds-iconButton { width: var(--ds-topBar-actionSize); height: var(--ds-topBar-actionSize); border-radius: var(--ds-radius-full); }
+.ds-root .ds-topBar[data-set-action-fill="tonal"] .ds-topBar-side .ds-iconButton:not([data-emphasis="primary"], [data-look]) { background-color: var(--ds-color-surfaceSunken); border: var(--ds-topBar-actionStroke) solid var(--ds-color-border); }
+.ds-root .ds-topBar[data-set-action-fill="tonal"] .ds-topBar-side .ds-iconButton:not([data-emphasis="primary"], [data-emphasis="danger"], [data-look]) { color: var(--ds-color-text); }
+/* One with a look stands by its own shape: a disc on the edge, and a bare one with its glyph there. */
+.ds-topBar-side:not([data-end]):has(> .ds-iconButton[data-look]:is([data-emphasis="primary"], [data-emphasis="secondary"]):first-child) { margin-inline-start: 0; }
+/* A shape of its own is as wide as the bar says, also where the bar draws no circles. */
+.ds-root .ds-topBar-side > .ds-iconButton[data-look]:is([data-emphasis="primary"], [data-emphasis="secondary"]) { width: var(--ds-topBar-actionSize); height: var(--ds-topBar-actionSize); }
+/* A picture before the title keeps clear of it, as the back circle does. */
+.ds-topBar-side:not([data-end]):has(> .ds-avatar:last-child) { margin-inline-end: var(--ds-space-sm); }
+.ds-topBar[data-set-action-fill="tonal"] .ds-topBar-side { --bare: calc((var(--glyph) - var(--ds-topBar-actionSize)) / 2); }
+.ds-topBar[data-set-action-fill="tonal"] .ds-topBar-side:not([data-end]):has(> .ds-iconButton[data-look]:is([data-emphasis="tertiary"], [data-emphasis="danger"]):first-child) { margin-inline-start: var(--bare); }
+.ds-topBar[data-set-action-fill="tonal"] .ds-topBar-side[data-end]:has(> .ds-iconButton[data-look]:is([data-emphasis="tertiary"], [data-emphasis="danger"]):last-child) { margin-inline-end: var(--bare); }
+.ds-topBar[data-set-action-glyph="iconMd"] .ds-topBar-side { --glyph: var(--ds-size-iconMd); }
+.ds-topBar[data-set-action-glyph="iconLg"] .ds-topBar-side { --glyph: var(--ds-size-iconLg); }
+.ds-topBar[data-set-action-glyph="iconXl"] .ds-topBar-side { --glyph: calc(var(--ds-size-iconLg) * 4 / 3); }
+.ds-topBar:is([data-set-action-fill="tonal"], [data-set-action-glyph="iconMd"], [data-set-action-glyph="iconLg"], [data-set-action-glyph="iconXl"]) .ds-iconButton > .ds-glyph { width: var(--glyph); height: var(--glyph); }
+/* One capsule for the joined actions. Each is a round cell in it and the cells touch, so a press or focus stays inside its own cell. */
+.ds-topBar-group { display: flex; background: var(--ds-color-surfaceSunken); border-radius: var(--ds-radius-full); box-shadow: inset 0 0 0 var(--ds-topBar-actionStroke) var(--ds-color-border); }
+.ds-topBar-side[data-end]:has(> .ds-topBar-group) { margin-inline-start: var(--ds-space-sm); }
+.ds-root .ds-topBar[data-set-action-group="joined"] .ds-topBar-side .ds-topBar-group .ds-iconButton { background-color: transparent; border-width: 0; }
+/* Glass is each circle, or the capsule, and never the bar. base.css says how it looks. The class twice, to win over the solid circle above. */
+.ds-root .ds-topBar.ds-topBar-glass .ds-topBar-side :is(.ds-iconButton:not([data-emphasis="primary"], [data-look], .ds-topBar-group *), .ds-topBar-group) { position: relative; background-color: var(--ds-glass-surfaceSunken); border-color: transparent; box-shadow: none; backdrop-filter: var(--ds-glass-blur); }
+.ds-topBar-glass .ds-topBar-side :is(.ds-iconButton:not([data-emphasis="primary"], [data-look], .ds-topBar-group *), .ds-topBar-group)::after { content: ""; position: absolute; inset: calc(var(--ds-topBar-actionStroke) * -1); border: var(--ds-stroke-hairline) solid var(--ds-glass-rim); border-radius: inherit; pointer-events: none; }
+.ds-topBar-glass .ds-topBar-side .ds-topBar-group::after { inset: 0; }
+/* Disabled: as base.css has it for every glass surface. */
+.ds-root .ds-topBar-glass .ds-topBar-side .ds-iconButton[aria-disabled="true"]:not([data-emphasis="primary"], [data-look], .ds-topBar-group *) { opacity: 1; }
+.ds-root .ds-topBar-glass .ds-topBar-side .ds-iconButton[aria-disabled="true"]:not([data-emphasis="primary"], [data-look], .ds-topBar-group *, [aria-busy="true"]) > * { opacity: var(--ds-disabled-opacity); }
+/* In a glass surface they are washes. */
+@scope (.ds-glass) to (:scope :is(.ds-overlay, .ds-overlay-still, .ds-anchored, .ds-select-menu, .ds-snackbar, [popover])) {
+  :scope .ds-topBar.ds-topBar.ds-topBar .ds-topBar-side :is(.ds-iconButton:not([data-emphasis="primary"], [data-look], .ds-topBar-group *), .ds-topBar-group) { background-color: var(--ds-color-surfaceSunken); border-color: transparent; box-shadow: none; backdrop-filter: none; }
+  :scope .ds-topBar.ds-topBar.ds-topBar .ds-topBar-side :is(.ds-iconButton:not([data-emphasis="primary"], [data-look], .ds-topBar-group *), .ds-topBar-group)::after { content: none; }
+}
+.ds-root .ds-topBar-group .ds-iconButton:is(:focus-visible, [data-state="focused"]) { outline-offset: calc(var(--ds-focus-width) * -1); }
+/* Buttons with a label keep their own look and stand level with the circles. What does not fit wraps. */
+.ds-topBar-row:has(> .ds-topBar-side > .ds-button) { display: flex; flex-wrap: wrap; gap: var(--ds-space-xs) 0; }
+.ds-topBar-row:has(> .ds-topBar-side > .ds-button) > .ds-topBar-title { flex: 1 1 0; min-inline-size: min(100%, var(--readable, 0px)); }
+.ds-topBar-row:has(> .ds-topBar-side > .ds-button) > .ds-topBar-side:not(:empty, :has(> .ds-iconButton)) + .ds-topBar-title:not(:empty) { padding-inline-start: var(--ds-space-sm); }
+.ds-topBar-row:has(> [data-end] > .ds-button) > .ds-topBar-title:not(:empty) { padding-inline-end: var(--ds-space-sm); }
+.ds-topBar-side:has(> .ds-button) { flex-wrap: wrap; gap: var(--ds-space-sm); max-inline-size: 100%; }
+.ds-topBar-side[data-end]:has(> .ds-button) { justify-content: flex-end; margin-inline: auto 0; }
+.ds-topBar[data-set-action-fill="tonal"] .ds-topBar-side > .ds-button { --tall: var(--ds-topBar-actionSize); }
+/* A Button that dropped its label is as wide as it is tall. The label stays for a screen reader, and keeps its size so that a change of text size is noticed. */
+.ds-topBar .ds-button { --tall: var(--ds-button-heightCompact); }
+.ds-topBar[data-set-action-fill="tonal"] .ds-button { --tall: var(--ds-topBar-actionSize); }
+.ds-topBar .ds-button[data-no-label] { inline-size: var(--tall); padding: 0; }
+.ds-topBar .ds-button[data-no-label] > .ds-button-content { position: relative; overflow: clip; }
+.ds-topBar .ds-button[data-no-label] .ds-button-content > span { position: absolute; white-space: nowrap; clip-path: inset(50%); }
+.ds-topBar .ds-button[data-no-label] .ds-glyph { inline-size: var(--glyph); block-size: var(--glyph); }
+.ds-topBar .ds-button[data-no-label] .ds-glyph ~ .ds-glyph { display: none; }
+/* While navigation.js measures: everything on one line, as wide as it wants to be. */
+.ds-topBar[data-measuring] .ds-topBar-side { flex: none; flex-wrap: nowrap; max-inline-size: none; }
+.ds-topBar[data-measuring] .ds-button { flex: none; max-inline-size: none; white-space: nowrap; }
+/* A Search Field in the title's place. */
+.ds-root .ds-topBar .ds-topBar-row > .ds-topBar-search { flex: 1 1 0; padding-inline: 0; text-align: start; }
+.ds-root .ds-topBar .ds-topBar-side:not(:empty) + .ds-topBar-search { padding-inline-start: var(--ds-space-sm); }
+.ds-root .ds-topBar .ds-topBar-search:has(+ .ds-topBar-side:not(:empty)) { padding-inline-end: var(--ds-space-sm); }
+.ds-root .ds-topBar .ds-topBar-row:has(> .ds-topBar-search) { grid-template-columns: auto minmax(0, 1fr) auto; }
+.ds-root .ds-topBar .ds-topBar-row:has(> .ds-topBar-search) > .ds-topBar-side:not([data-end]) { margin-inline-end: 0; }
+.ds-root .ds-topBar .ds-topBar-row:has(> .ds-topBar-search) > .ds-topBar-side[data-end] { margin-inline-start: 0; }
+/* One part under the row. A row that scrolls runs to both edges of the bar, as in an Edge to Edge, and starts on the page's edge. */
+.ds-topBar-below { margin-block-start: var(--ds-space-sm); margin-block-end: calc(var(--ds-topBar-belowFoot) - var(--ds-space-xs)); }
+.ds-topBar-below > .ds-chips[data-layout="scroll"] { margin-inline: calc(var(--ds-screenScaffold-padX) * -1); padding-inline: var(--ds-screenScaffold-padX); }
+.ds-topBar-below > .ds-buttonGroup[data-layout="scroll"] { margin-inline: calc(var(--ds-screenScaffold-padX) * -1); padding-inline: var(--ds-screenScaffold-padX); scroll-padding-inline: var(--ds-screenScaffold-padX); }
+.ds-topBar-below > .ds-tabs > .ds-tabs-list { margin-inline: calc(var(--ds-screenScaffold-padX) * -1); padding-inline: var(--ds-screenScaffold-padX); scroll-padding-inline: var(--ds-screenScaffold-padX); }
+/* A badge of an action is on the corner of its glyph, whose size the bar sets, and inside its cell of a joined capsule. */
+.ds-topBar-side .ds-iconButton-badge.ds-iconButton-badge { --at: var(--glyph); }
+.ds-topBar[data-set-action-fill="tonal"] .ds-topBar-side .ds-iconButton-badge { --side: var(--ds-topBar-actionSize); }
+.ds-topBar-group .ds-iconButton-badge.ds-iconButton-badge[data-on="glyph"] { --over: calc((var(--ds-topBar-actionSize) - var(--at)) / 2 - 50%); }
+.ds-topBar-title { display: grid; min-width: 0; }
+.ds-topBar-small > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The state of what the page is about. The colours are Status Label's. */
+/* A status is worth reading whole, so its title takes a second line before it is cut short. */
+.ds-topBar-small > :has(> .ds-topBar-status) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; }
+.ds-topBar-status { --tone: var(--ds-ink-textMuted); --mark: var(--ds-color-textMuted); color: var(--tone); }
+.ds-topBar-status[data-tone="success"] { --tone: var(--ds-ink-success); --mark: var(--ds-color-success); }
+.ds-topBar-status[data-tone="warning"] { --tone: var(--ds-ink-warning); --mark: var(--ds-color-warning); }
+.ds-topBar-status[data-tone="danger"] { --tone: var(--ds-ink-dangerText); --mark: var(--ds-color-danger); }
+.ds-topBar-status[data-tone="working"] { --tone: var(--ds-ink-accentText); --mark: var(--ds-color-accentText); }
+.ds-topBar-status > i { display: inline-block; inline-size: var(--ds-space-sm); block-size: var(--ds-space-sm); margin-inline-end: var(--ds-space-sm); vertical-align: middle; border-radius: var(--ds-radius-full); background: var(--mark); }
+.ds-topBar-status[data-tone="working"] > i { animation: ds-pulse calc(var(--ds-motion-slow) * 5) infinite; }
+.ds-topBar-subtitle { color: var(--ds-ink-textMuted); }
+.ds-topBar[data-set-subtitle-color="text"] .ds-topBar-subtitle { color: var(--ds-color-text); }
+.ds-topBar-title { row-gap: var(--ds-topBar-textGap); }
+/* The style's own room between bare or separate actions, and between what leads and the title. */
+.ds-topBar[data-set-action-gap="sm"] .ds-topBar-side { gap: var(--ds-space-sm); }
+.ds-topBar[data-set-action-gap="md"] .ds-topBar-side { gap: var(--ds-space-md); }
+.ds-topBar[data-set-action-gap="lg"] .ds-topBar-side { gap: var(--ds-space-lg); }
+.ds-topBar[data-set-action-gap="xl"] .ds-topBar-side { gap: var(--ds-space-xl); }
+.ds-topBar[data-set-leading-gap="md"] .ds-topBar-side:not([data-end], :empty) + .ds-topBar-small:not(:empty) { padding-inline-start: calc(var(--ds-space-md) - var(--ds-space-sm)); }
+.ds-topBar[data-set-leading-gap="lg"] .ds-topBar-side:not([data-end], :empty) + .ds-topBar-small:not(:empty) { padding-inline-start: calc(var(--ds-space-lg) - var(--ds-space-sm)); }
+/* It is read after the title all the same. */
+.ds-topBar[data-set-subtitle-place="above"] .ds-topBar-small > .ds-topBar-subtitle { order: -1; }
+.ds-topBar[data-set-title-align="center"] .ds-topBar-row { grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr); }
+.ds-topBar[data-set-title-align="center"] .ds-topBar-title { text-align: center; }
+.ds-topBar[data-set-title-align="center"] .ds-topBar-side[data-end] { justify-content: flex-end; }
+/* A word wider than the whole bar breaks rather than being cut. */
+.ds-topBar-large { padding-block: var(--ds-space-xs) var(--ds-space-md); overflow-wrap: anywhere; }
+.ds-topBar[data-size="large"][data-state="scrolled"]:not([data-stays]) > .ds-topBar-large { display: none; }
+.ds-topBar[data-size="large"]:is([data-state="resting"], [data-stays]) .ds-topBar-small { visibility: hidden; }
+/* Too little of the title would show. It keeps its place and is still read out. */
+.ds-topBar[data-size="large"][data-state="scrolled"][data-no-room] .ds-topBar-small { opacity: 0; }
+.ds-topBar-live { display: flex; flex-direction: column; }
+.ds-topBar-live > .ds-topBar { flex: none; }
+.ds-topBar-scroller { flex: 1; min-block-size: 0; overflow-y: auto; }
+.ds-root .ds-topBar-scroller:focus-visible { outline-offset: calc(var(--ds-focus-width) * -1); }
+
+/* Tab Bar */
+.ds-tabBar { display: flex; align-items: stretch; inline-size: 100%; }
+.ds-root .ds-tabBar[data-set-container="docked"] { border-width: 0; border-block-start-width: var(--ds-tabBar-stroke); }
+.ds-tabBar[data-set-container="floating"] { gap: var(--ds-space-xxs); padding: var(--ds-space-xs); }
+.ds-tabBar-item { flex: 1 1 0; min-inline-size: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--ds-space-xxs); min-block-size: var(--ds-tabBar-height); padding: var(--ds-space-xs); text-align: center; color: var(--ds-ink-textMuted); }
+.ds-tabBar[data-set-item-place="low"][data-labels="always"]:not([data-tight]) > .ds-tabBar-item { justify-content: flex-end; }
+.ds-tabBar:is([data-set-container="floating"], [data-set-indicator="pill"]) > .ds-tabBar-item { border-radius: var(--ds-tabBar-radius); }
+.ds-tabBar[data-set-container="docked"][data-set-indicator="pill"] { padding: var(--ds-space-xs); }
+.ds-tabBar[data-set-rest-color="text"] > .ds-tabBar-item { color: var(--ds-color-text); }
+.ds-tabBar[data-set-rest-color="textSubtle"] > .ds-tabBar-item { color: var(--ds-ink-textSubtle); }
+.ds-tabBar > .ds-tabBar-item[aria-current] { color: var(--on); }
+.ds-tabBar:is([data-set-indicator="none"], [data-set-indicator="bar"])[data-set-selected-glyph-color="accent"] > [aria-current] > .ds-tabBar-icon { color: var(--ds-ink-accentText); }
+.ds-tabBar:is([data-set-indicator="none"], [data-set-indicator="bar"])[data-set-selected-glyph-color="primary"] > [aria-current] > .ds-tabBar-icon { color: var(--ds-ink-primary); }
+.ds-root .ds-tabBar[data-primary-glyph="accent"] > [aria-current] > .ds-tabBar-icon { color: var(--ds-ink-accentText); }
+/* The wash that shows the current item on glass, where the style has no indicator, keeps clear of the edges of a docked bar. */
+.ds-glass.ds-tabBar[data-set-container="docked"][data-set-indicator="none"] > .ds-tabBar-item[aria-current] { background-clip: content-box; }
+/* A regular label keeps the width it has when it is selected. */
+.ds-tabBar[data-set-rest-weight="regular"] > :not([aria-current]) > .ds-tabBar-label { font-weight: 400; }
+.ds-tabBar-label[data-words]::after { content: attr(data-words) / ""; display: block; block-size: 0; overflow: hidden; visibility: hidden; font: var(--words-font); }
+/* No fill, line or shadow of its own: the page goes over into bgSubtle behind it, from above its top edge to the bottom of the screen. */
+.ds-root .ds-tabBar[data-set-container="docked"][data-set-fill="fade"] { position: relative; z-index: 0; border-block-start-width: 0; background: none; }
+.ds-tabBar[data-set-container="docked"][data-set-fill="fade"]::before { --above: calc(var(--ds-size-touch) * 2); content: ""; position: absolute; z-index: -1; inset: calc(var(--above) * -1) 0 calc(var(--home, 0px) * -1); background: linear-gradient(transparent, var(--ds-color-bgSubtle) var(--above)); pointer-events: none; }
+/* A specimen stands alone, so its fade stops at the bar. */
+.lib-specimen-body:has(.ds-tabBar[data-set-container="docked"][data-set-fill="fade"]) { overflow: clip; }
+/* The sides and the bottom of a docked bar are the edge of the screen. */
+:is(.ds-tabBar[data-set-container="docked"], .ds-toolbar[data-placement="bottom"]).ds-glass::after { inset-inline: 0; inset-block-end: 0; border-width: var(--ds-stroke-hairline) 0 0; }
+.ds-tabBar[data-set-indicator="pill"] > .ds-tabBar-item[aria-current] { background-color: var(--soft); color: var(--on-soft); }
+.ds-tabBar[data-set-indicator="block"] > .ds-tabBar-item[aria-current] { background-color: var(--solid); color: var(--on-solid); }
+.ds-tabBar[data-set-indicator="bar"] > [aria-current]::after { content: ""; position: absolute; inset-block-start: 0; inset-inline: var(--ds-space-md); block-size: var(--ds-stroke-thick); background: var(--mark); border-radius: var(--ds-tabBar-radius); }
+.ds-tabBar-item:not([aria-current]) .ds-glyph-fill { display: none; }
+.ds-tabBar-icon { position: relative; display: inline-flex; }
+/* README, "What stands on it": on glass a wash is all that shows the current item here, so a line under its glyph says it too. */
+.ds-glass.ds-tabBar[data-labels="none"]:is([data-set-indicator="none"], [data-set-indicator="pill"]:not([data-set-selected-color="accent"])) > [aria-current] > .ds-tabBar-icon:not(:has(> .ds-glyph > :is(.ds-glyph-fill, .ds-glyph-onGlass)))::after { content: ""; position: absolute; inset-block-start: calc(100% + var(--ds-space-xxs)); inset-inline-start: calc((100% - var(--ds-size-iconSm)) / 2); inline-size: var(--ds-size-iconSm); block-size: var(--ds-stroke-thick); border-radius: var(--ds-radius-full); background: var(--ds-color-text); }
+.ds-tabBar-label { max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ds-tabBar[data-labels="none"] .ds-tabBar-label, .ds-tabBar[data-labels="selected"] > :not([aria-current]) .ds-tabBar-label { display: none; }
+/* A label did not fit, so only the selected item has one, in all the width the others leave. */
+.ds-tabBar[data-tight] > :not([aria-current]) .ds-tabBar-label { display: none; }
+/* The only label left has most of the bar's width, and the corners of a taller item would reach into it. */
+.ds-tabBar[data-tight]:is([data-set-container="floating"], [data-set-indicator="pill"]) > .ds-tabBar-item[aria-current] { border-radius: min(var(--ds-tabBar-radius), var(--ds-tabBar-height) / 2); }
+.ds-tabBar[data-tight] > .ds-tabBar-item:not([aria-current]) { flex: 0 1 var(--ds-size-touch); }
+.ds-tabBar[data-tight] > .ds-tabBar-item:not([aria-current]):has(.ds-tabBar-badge > :not([data-kind="dot"])) { flex-basis: calc(var(--ds-size-touch) * 1.5); }
+.ds-tabBar-badge { position: absolute; inset-block-end: 40%; inset-inline-start: 75%; display: inline-flex; }
+/* A dot is much lower than a count, so it sits higher to be on the same corner. */
+/* A count that is made smaller to stay in the bar keeps its corner on the glyph. */
+.ds-tabBar-badge > * { transform-origin: left bottom; }
+.ds-tabBar-badge:dir(rtl) > * { transform-origin: right bottom; }
+.ds-tabBar-badge:has(> [data-kind="dot"]) { inset-block-end: 65%; }
+.ds-tabBar-count { min-inline-size: var(--ds-size-iconSm); padding-inline: var(--ds-space-xs); text-align: center; }
+.ds-root .ds-tabBar-item:focus-visible { outline-offset: calc(var(--ds-focus-width) * -1); }
+
+/* Tabs */
+.ds-tabs { display: grid; grid-template-columns: minmax(0, 1fr); inline-size: 100%; }
+.ds-tabs-list { display: flex; overflow-x: auto; scrollbar-width: none; box-shadow: inset 0 calc(var(--ds-tabs-rule) * -1) var(--ds-color-border); }
+.ds-tabs-item { flex: none; display: grid; place-items: center; min-block-size: var(--ds-size-touch); padding-inline: var(--ds-tabs-padX); white-space: nowrap; color: var(--ds-ink-textMuted); }
+.ds-tabs[data-width="fill"] .ds-tabs-item { flex: 1 1 0; min-inline-size: 0; padding-inline: var(--ds-space-xs); }
+.ds-tabs[data-width="fill"] .ds-tabs-item > span { max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; }
+.ds-tabs-item:has(> .ds-tabs-mark) { grid-auto-flow: column; gap: var(--ds-space-sm); }
+.ds-tabs-mark { display: grid; place-items: center; block-size: var(--ds-size-iconMd); }
+.ds-tabs[data-set-indicator="pill"] .ds-tabs-mark { padding-inline-start: var(--ds-space-sm); border-inline-start: var(--ds-stroke-hairline) solid var(--ds-color-borderStrong); }
+.ds-tabs-item[aria-selected="true"] { color: var(--on); }
+.ds-tabs[data-set-indicator="underline"] [aria-selected="true"]::after { content: ""; position: absolute; inset-block-end: 0; inset-inline: 0; block-size: var(--ds-stroke-thick); background: var(--mark); }
+.ds-tabs[data-set-indicator="pill"] .ds-tabs-list { gap: var(--ds-tabs-gap); padding-block: var(--ds-space-xs); }
+.ds-tabs[data-set-indicator="pill"] .ds-tabs-item { min-block-size: var(--ds-size-controlMd); border-radius: var(--ds-radius-full); }
+.ds-tabs[data-set-indicator="pill"] [aria-selected="true"] { background-color: var(--soft); color: var(--on-soft); }
+.ds-tabs[data-set-indicator="pill"] .ds-tabs-item { border-radius: var(--ds-tabs-pillRadius); }
+.ds-tabs[data-set-indicator="pill"][data-set-pill-fill="subtle"][data-set-selected-color="text"] [aria-selected="true"] { background-color: var(--ds-color-bgSubtle); }
+.ds-tabs[data-set-indicator="none"] .ds-tabs-list { gap: var(--ds-tabs-gap); }
+.ds-tabs[data-set-indicator="block"] [aria-selected="true"] { background-color: var(--solid); color: var(--on-solid); }
+/* A lower item keeps its touch area: the row has the room for it and gives it back outside. */
+.ds-tabs:is([data-set-item-height="controlSm"], [data-set-item-height="controlMd"]) > .ds-tabs-list { --room: calc(max(0px, var(--ds-size-touch) - var(--tall)) / 2); margin-block: calc(var(--room) * -1); padding-block: var(--room); box-shadow: none; background: linear-gradient(var(--ds-color-border), var(--ds-color-border)) 0 calc(100% - var(--room)) / 100% var(--ds-tabs-rule) no-repeat; }
+.ds-tabs[data-set-item-height="controlSm"] { --tall: var(--ds-size-controlSm); }
+.ds-tabs[data-set-item-height="controlMd"] { --tall: var(--ds-size-controlMd); }
+.ds-tabs.ds-tabs:is([data-set-item-height="controlSm"], [data-set-item-height="controlMd"]) .ds-tabs-item { min-block-size: var(--tall); }
+.ds-tabs[data-width="scroll"][data-set-edge="label"]:not([data-tight]):is([data-set-indicator="underline"], [data-set-indicator="none"]) .ds-tabs-item:first-child { padding-inline-start: 0; }
+.ds-tabs[data-width="scroll"][data-set-edge="label"]:not([data-tight]):is([data-set-indicator="underline"], [data-set-indicator="none"]) .ds-tabs-item:last-child { padding-inline-end: 0; }
+.ds-tabs[data-set-indicator="underline"][data-set-indicator-width="label"] [aria-selected="true"]::after { content: none; }
+.ds-tabs[data-set-indicator="underline"][data-set-indicator-width="label"] [aria-selected="true"] > span:first-child { align-self: stretch; display: block; align-content: center; background: linear-gradient(var(--mark), var(--mark)) bottom / 100% var(--ds-stroke-thick) no-repeat; }
+.ds-tabs > [role="tabpanel"] { padding-block: var(--ds-space-lg); }
+.ds-root .ds-tabs-item:focus-visible { outline-offset: calc(var(--ds-focus-width) * -1); }
+
+/* Toolbar and Floating Dock */
+.ds-toolbar { display: flex; align-items: center; justify-content: space-around; gap: var(--ds-space-xs); inline-size: 100%; min-block-size: var(--ds-size-controlLg); padding: var(--ds-space-xs) var(--ds-space-sm); }
+/* Labelled buttons line up with the page; bare glyphs keep their own margin. */
+.ds-toolbar[data-placement="bottom"]:has(> :is(.ds-buttonGroup, .ds-fab[data-width="fill"])) { padding: var(--ds-space-sm) var(--ds-space-screen); }
+.ds-toolbar:has(> .ds-fab[data-width="fill"]) { gap: var(--ds-space-sm); }
+.ds-toolbar[data-placement="inline"] { display: inline-flex; inline-size: auto; max-inline-size: 100%; padding-inline: var(--ds-space-xs); }
+.ds-root .ds-toolbar[data-placement="bottom"] { border-width: 0; border-block-start-width: var(--ds-toolbar-stroke); }
+.ds-floatingDock { display: inline-flex; align-items: center; gap: var(--ds-space-sm); max-inline-size: 100%; padding: var(--ds-space-sm); }
+.ds-root .ds-floatingDock > .ds-iconButton[data-emphasis="tertiary"] { color: inherit; }
+/* The dock carries the shadow; its buttons lie flat on it. */
+.ds-root .ds-floatingDock > .ds-iconButton { box-shadow: none; }
+/* Each glyph over its word, and the press and the focus on both. */
+.ds-floatingDock[data-set-labels="below"] { padding-block: var(--ds-space-xs); }
+.ds-root .ds-floatingDock[data-set-labels="below"] > .ds-iconButton { --side: var(--ds-size-iconMd); flex: 1 1 0; gap: var(--ds-space-xxs); justify-content: center; min-block-size: var(--ds-size-touch); padding-inline: var(--ds-space-xs); border-radius: var(--ds-floatingDock-radius); }
+.ds-root .ds-floatingDock[data-set-labels="below"] > .ds-iconButton > .ds-iconButton-shape > .ds-glyph { width: var(--ds-size-iconMd); height: var(--ds-size-iconMd); }
+.ds-root .ds-floatingDock[data-set-labels="below"] > .ds-iconButton > :is(.ds-iconButton-shape, .ds-iconButton-label) { color: inherit; }
+/* As wide as it has to be: every action has the width of the widest, or an equal share of the room. */
+.ds-floatingDock[data-set-labels="below"][data-set-width="hug"] { display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+.ds-floatingDock > .ds-iconButton > .ds-iconButton-label { overflow-wrap: normal; }
+/* No room for the words: they keep their size out of sight, so that it shows when there is room again. */
+.ds-floatingDock[data-tight] > .ds-iconButton { position: relative; }
+.ds-floatingDock[data-tight] > .ds-iconButton > .ds-iconButton-label { position: absolute; inset-block-end: 0; inset-inline: var(--ds-space-xs); clip-path: inset(50%); }
+.ds-floatingDock[data-set-width="fill"] { display: flex; inline-size: 100%; }
+.ds-floatingDock[data-set-width="fill"] > .ds-iconButton { flex: 1 1 0; }
+.ds-root .ds-floatingDock[data-set-fill="primary"] > .ds-iconButton[data-emphasis="primary"] { background-color: var(--ds-color-onPrimary); color: var(--ds-ink-primary); }
+.ds-floatingDock-place { position: absolute; inset-block-end: var(--ds-space-xl); inset-inline: 0; display: grid; justify-items: center; }
+/* An inverse dock is the primary colour in most styles, so its primary action swaps. */
+.ds-root .ds-floatingDock[data-set-fill="inverse"] > .ds-iconButton[data-emphasis="primary"] { background-color: var(--ds-color-surface); color: var(--ds-color-text); }
+
+@media (prefers-reduced-motion: reduce) { .ds-topBar { transition: none; } .ds-topBar-status > i { animation: none !important; } }
+
+/* Page Header */
+.ds-pageHeader, .ds-pageHeader-name { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: var(--ds-pageHeader-gap); }
+.ds-pageHeader-title { overflow-wrap: break-word; max-inline-size: 100%; }
+.ds-pageHeader-icon { display: grid; align-items: center; }
+/* Beside the title it stands in the middle of the first line. */
+.ds-pageHeader[data-icon="beside"] > .ds-pageHeader-name:has(> .ds-pageHeader-icon) { grid-template-columns: auto minmax(0, 1fr); }
+.ds-pageHeader[data-icon="beside"] .ds-pageHeader-icon { block-size: 1lh; }
+
+/* Mini Player. The picture sets the height; the actions, and the words at a large text size, reach into the padding. */
+.ds-miniPlayer { display: flex; align-items: center; gap: var(--ds-miniPlayer-gap); --side: calc(var(--ds-miniPlayer-padding) - var(--ds-miniPlayer-stroke)); position: relative; block-size: calc(var(--ds-miniPlayer-pictureSize) + 2 * var(--ds-miniPlayer-padding)); padding-inline: var(--side); }
+/* Presses the strip. It lies under the actions, and what is drawn over it lets taps through. */
+.ds-miniPlayer-hit { position: absolute; inset: calc(var(--ds-miniPlayer-stroke) * -1); border-radius: inherit; cursor: inherit; }
+.ds-root .ds-miniPlayer .ds-miniPlayer-hit:focus-visible { outline: none; }
+.ds-miniPlayer:has(> .ds-miniPlayer-hit:focus-visible) { outline: var(--ds-focus-width) solid var(--ds-focusRing-color); outline-offset: var(--ds-focus-offset); }
+.ds-miniPlayer-picture { flex: none; inline-size: var(--ds-miniPlayer-pictureSize); block-size: var(--ds-miniPlayer-pictureSize); border-radius: var(--ds-miniPlayer-pictureRadius); object-fit: cover; }
+.ds-miniPlayer-words { pointer-events: none; display: grid; grid-template-columns: minmax(0, 1fr); position: relative; flex: 1 1 0; min-inline-size: 0; }
+/* A colour taken from the picture. The words are in the text colour, the second line a little fainter. */
+.ds-root .ds-miniPlayer[data-tinted] { background-color: var(--tint); }
+.ds-miniPlayer[data-tinted] .ds-miniPlayer-subtitle { color: color-mix(in srgb, var(--ds-color-text) 80%, transparent); }
+.ds-miniPlayer-words > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ds-miniPlayer-subtitle { color: var(--ds-ink-textMuted); }
+.ds-miniPlayer[data-set-fill="inverse"] .ds-miniPlayer-subtitle { color: color-mix(in srgb, currentColor 70%, transparent); }
+/* The subtitle when there is no room for it: a screen reader still reads it. */
+.ds-miniPlayer-words > [data-unseen] { position: absolute; max-inline-size: 100%; clip-path: inset(50%); }
+.ds-miniPlayer-actions { display: flex; flex: none; }
+.ds-miniPlayer-actions > .ds-iconButton { --reach-start: 0px; --reach-end: 0px; inline-size: var(--ds-miniPlayer-actionSize); block-size: var(--ds-miniPlayer-actionSize); }
+.ds-root .ds-miniPlayer-actions > .ds-iconButton { color: inherit; }
+.ds-root .ds-miniPlayer .ds-miniPlayer-actions > .ds-iconButton[data-emphasis="tertiary"][data-tone="accent"] { color: var(--ds-ink-accentText); }
+.ds-miniPlayer-actions > .ds-iconButton:first-child { --reach-start: 100vmax; }
+.ds-miniPlayer-actions > .ds-iconButton:last-child { --reach-end: 100vmax; }
+.ds-miniPlayer-actions > [hidden] { display: none; }
+.ds-miniPlayer-progress { position: absolute; inset-block-end: calc(var(--ds-miniPlayer-stroke) * -1); inset-inline: var(--side); pointer-events: none; }
+.ds-miniPlayer[data-set-progress-track="line"] .ds-progressBar { block-size: var(--ds-stroke-thick); }
+/* Along a whole edge, cut off by the strip's own corners. */
+.ds-miniPlayer:is([data-set-progress="bottom"], [data-set-progress="top"]) > .ds-miniPlayer-progress { inset: 0; display: grid; align-items: end; overflow: hidden; border-radius: max(0px, calc(var(--ds-miniPlayer-radius) - var(--ds-miniPlayer-stroke))); }
+.ds-miniPlayer[data-set-progress="top"] > .ds-miniPlayer-progress { align-items: start; }
+.ds-root .ds-miniPlayer:is([data-set-progress="bottom"], [data-set-progress="top"]) .ds-progressBar, .ds-miniPlayer:is([data-set-progress="bottom"], [data-set-progress="top"]) .ds-progressBar > i { border-radius: 0; }
+
+/* Breadcrumbs. One line; the place you are at is cut before anything else is. */
+.ds-breadcrumbs { min-inline-size: 0; }
+.ds-breadcrumbs > ol { display: flex; align-items: center; min-inline-size: 0; min-block-size: var(--ds-size-controlSm); margin: 0; padding: 0; list-style: none; }
+.ds-breadcrumbs li { display: flex; align-items: center; flex: none; min-inline-size: 0; }
+.ds-breadcrumbs li:first-child { max-inline-size: 45%; }
+.ds-breadcrumbs li:last-child { flex: 0 1 auto; }
+.ds-breadcrumbs > ol[data-measure] > li { flex: none; max-inline-size: none; }
+.ds-breadcrumbs li[hidden] { display: none; }
+.ds-breadcrumbs-step { min-inline-size: 0; text-transform: inherit; border-radius: var(--ds-radius-xs); color: var(--ds-ink-textMuted); }
+.ds-breadcrumbs[data-set-color="accent"] .ds-breadcrumbs-step { color: var(--ds-ink-accentText); }
+.ds-breadcrumbs-step > span, .ds-breadcrumbs-here { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ds-breadcrumbs-here { min-inline-size: 0; }
+.ds-breadcrumbs-between { flex: none; padding-inline: var(--ds-breadcrumbs-gap); color: var(--ds-ink-textSubtle); }
+.ds-breadcrumbs-more { position: relative; }
+.ds-breadcrumbs-menu { position: absolute; z-index: 5; inset-block-start: calc(100% + var(--ds-space-sm)); inset-inline-start: 0; color: var(--ds-color-text); }
+.ds-breadcrumbs-menu[hidden] { display: none; }
+
+/* Navigation Rail. Its items are also the Navigation Drawer's. */
+.ds-navigationRail { display: flex; flex-direction: column; flex: none; box-sizing: border-box; inline-size: var(--expanded); max-inline-size: 100%; block-size: 100%; padding-block: calc(var(--ds-space-sm) + var(--ds-safe-top, env(safe-area-inset-top, 0px))) calc(var(--ds-space-sm) + var(--ds-safe-bottom, env(safe-area-inset-bottom, 0px))); overflow: hidden; background: var(--ds-color-bg); color: var(--ds-color-text); border-inline-end: var(--ds-navigationRail-stroke) solid var(--ds-color-border); }
+.ds-navigationRail[data-width="compact"] { inline-size: var(--compact); }
+/* Only the person's own change of width moves. */
+.ds-navigationRail[data-moves] { transition: inline-size var(--ds-motion-standard) var(--ds-motion-easing); }
+.ds-navigationRail[data-set-fill="bgSubtle"] { background: var(--ds-color-bgSubtle); }
+.ds-navigationRail[data-set-fill="surface"] { background: var(--ds-ground-surface); }
+.ds-rail-list { flex: 1; min-block-size: 0; overflow: hidden auto; display: flex; flex-direction: column; gap: var(--ds-navigationRail-gap); padding: var(--ds-space-sm) var(--ds-space-md); scrollbar-width: none; }
+.ds-navigationRail[data-width="compact"] > .ds-rail-list { gap: max(var(--ds-navigationRail-gap), var(--ds-space-xs)); padding-inline: var(--ds-space-xs); }
+.ds-rail-list > [role="group"] { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ds-navigationRail-gap); }
+.ds-rail-item { flex: none; position: relative; display: flex; align-items: center; gap: var(--ds-space-md); min-block-size: var(--ds-navigationRail-itemHeight); padding: var(--ds-space-xs) var(--ds-space-md); border-radius: var(--ds-navigationRail-radius); text-align: start; color: var(--ds-ink-textMuted); }
+[data-rail-restcolor="text"] .ds-rail-item { color: var(--ds-color-text); }
+.ds-rail-item[aria-current] { color: var(--on); }
+[data-rail-indicator="pill"] .ds-rail-item[aria-current] { background-color: var(--soft); color: var(--on-soft); }
+[data-rail-indicator="block"] .ds-rail-item[aria-current] { background-color: var(--solid); color: var(--on-solid); }
+/* The bar stands on the edge of the rail, past the room at its side. */
+[data-rail-indicator="bar"] { --bar-line: var(--mark); }
+[data-rail-indicator="bar"][data-rail-barcolor="accent"] { --bar-line: var(--ds-color-accentText); }
+.ds-rail-list { --side: var(--ds-space-md); }
+.ds-navigationRail[data-width="compact"] > .ds-rail-list { --side: var(--ds-space-xs); }
+[data-rail-indicator="bar"] .ds-rail-item[aria-current]::after { content: ""; position: absolute; inset-inline-start: calc(var(--side) * -1); inset-block: 20%; inline-size: var(--ds-space-xs); background: var(--bar-line); }
+.ds-rail-item:not([aria-current]) .ds-glyph-fill { display: none; }
+.ds-rail-icon { flex: none; position: relative; display: inline-flex; }
+.ds-rail-label { flex: 1; min-inline-size: 0; overflow-wrap: break-word; }
+/* On the corner of the glyph, or clear of it when it is much larger. One too tall for the room above moves the glyph down, not itself. */
+.ds-rail-dot { display: none; position: absolute; inset-block-end: 40%; inset-inline-start: var(--badge-at, 75%); }
+.ds-rail-dot:has(> [data-kind="dot"]) { inset-block-end: 65%; }
+[data-width="compact"] > .ds-rail-list .ds-rail-icon:has(.ds-badge) { margin-block-start: var(--badge-over, 0px); }
+.ds-rail-end { flex: none; display: inline-flex; }
+/* Compact: the label under the glyph. */
+[data-width="compact"] > .ds-rail-list > .ds-rail-item { flex-direction: column; justify-content: center; gap: var(--ds-space-xxs); min-block-size: var(--ds-size-row); padding: var(--ds-space-sm) var(--ds-space-xxs); text-align: center; }
+[data-width="compact"] > .ds-rail-list > .ds-rail-item > .ds-rail-label { flex: none; max-inline-size: 100%; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+/* A round item is a capsule only while it is one line high. */
+[data-width="compact"] > .ds-rail-list > .ds-rail-item { border-radius: min(var(--ds-navigationRail-radius), var(--ds-radius-lg)); }
+[data-width="compact"] > .ds-rail-list .ds-rail-dot { display: flex; }
+[data-width="compact"] > .ds-rail-list .ds-rail-end { display: none; }
+.ds-navigationRail-header, .ds-navigationRail-footer { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-space-xs); padding: var(--ds-space-xs) var(--ds-space-md); }
+.ds-navigationRail-header > .ds-splitRow { flex: 1; }
+.ds-navigationRail[data-width="compact"] > :is(.ds-navigationRail-header, .ds-navigationRail-footer) { flex-direction: column; padding-inline: var(--ds-space-xs); }
+.ds-navigationRail[data-narrow] .ds-rail-toggle { display: none; }
+.ds-root .ds-rail-item:focus-visible { outline-offset: calc(var(--ds-focus-width) * -1); }
+.lib-specimen-body > .ds-navigationRail { block-size: calc(var(--ds-size-row) * 8); }
+
+/* Navigation Drawer */
+.ds-navigationDrawer-panel { position: absolute; inset-block: 0; inset-inline-start: 0; display: flex; flex-direction: column; inline-size: min(calc(var(--ds-track-slim) * 80), calc(100% - var(--ds-size-touch))); padding-block: calc(var(--ds-space-sm) + var(--ds-safe-top, env(safe-area-inset-top, 0px))) calc(var(--ds-space-sm) + var(--ds-safe-bottom, env(safe-area-inset-bottom, 0px))); touch-action: pan-y; transition: translate var(--ds-motion-slow) var(--ds-motion-easing); }
+.ds-root .ds-navigationDrawer-panel { border-block-width: 0; border-inline-start-width: 0; border-start-start-radius: 0; border-end-start-radius: 0; }
+.ds-navigationDrawer-panel[data-dragged] { transition: none; user-select: none; }
+.ds-navigationDrawer-panel > .ds-rail-list { gap: var(--ds-space-lg); }
+.ds-navigationDrawer-header, .ds-navigationDrawer-footer { flex: none; padding: var(--ds-space-sm) var(--ds-space-lg); }
+/* A row brings its own padding. */
+.ds-navigationDrawer-header:has(> .ds-listItem) { padding-inline: max(0px, calc(var(--ds-space-lg) + var(--ds-space-xs) - var(--ds-listItem-padX))); }
+.ds-navigationDrawer-title { padding: var(--ds-space-xs) var(--ds-space-md); }
+.ds-overlay-still.ds-navigationDrawer[data-state="dragging"] > .ds-navigationDrawer-panel { translate: calc(var(--ds-size-touch) * -1) 0; }
+[dir="rtl"] .ds-overlay-still.ds-navigationDrawer[data-state="dragging"] > .ds-navigationDrawer-panel { translate: var(--ds-size-touch) 0; }
+.ds-overlay:not([open]) > .ds-navigationDrawer-panel { translate: -100% 0; }
+@starting-style { .ds-overlay[open] > .ds-navigationDrawer-panel { translate: -100% 0; } }
+[dir="rtl"] .ds-overlay:not([open]) > .ds-navigationDrawer-panel { translate: 100% 0; }
+@starting-style { [dir="rtl"] .ds-overlay[open] > .ds-navigationDrawer-panel { translate: 100% 0; } }
+
+/* Split Pane. The divider takes no room but its line; a drag starts `md` to either side of it. */
+.ds-splitPane { --line: var(--ds-color-border); display: flex; position: relative; inline-size: 100%; min-inline-size: 0; block-size: 100%; overflow: hidden; }
+.ds-splitPane-primary { flex: none; inline-size: var(--at); min-inline-size: 0; overflow: hidden; transition: margin var(--ds-motion-standard) var(--ds-motion-easing); }
+.ds-splitPane-secondary { flex: 1; min-inline-size: 0; overflow: hidden; }
+.ds-splitPane-divider { flex: none; position: relative; z-index: 2; inline-size: var(--ds-splitPane-stroke); background: var(--line); cursor: col-resize; touch-action: none; outline: none; }
+.ds-splitPane-divider::before { content: ""; position: absolute; inset-block: 0; inset-inline: calc(var(--ds-space-md) * -1); }
+.ds-splitPane-divider > i { position: absolute; inset: 0 calc(var(--ds-size-touch) / -2); margin: auto; block-size: calc(var(--ds-size-touch) * 1.5); }
+.ds-splitPane-divider > i::before { content: ""; position: absolute; inset: 0; margin: auto; inline-size: var(--ds-space-xs); block-size: var(--ds-size-controlSm); border-radius: var(--ds-radius-full); background: var(--ds-color-borderStrong); }
+.ds-splitPane[data-set-handle="none"]:not([data-closed]) .ds-splitPane-divider > i { display: none; }
+.ds-splitPane { --active: var(--ds-color-accentText); }
+.ds-splitPane[data-set-active-color="text"] { --active: var(--ds-color-text); }
+.ds-splitPane[data-state="dragging"], .ds-splitPane:has(> .ds-splitPane-divider:focus-visible) { --line: var(--active); }
+/* The active line is `thick`, over the panes, so nothing moves. */
+.ds-splitPane[data-state="dragging"] > .ds-splitPane-divider::after, .ds-splitPane-divider:focus-visible::after { content: ""; position: absolute; inset-block: 0; inset-inline: calc(var(--ds-stroke-thick) / -2); background: var(--active); }
+.ds-splitPane[data-state="dragging"] > .ds-splitPane-divider > i::before, .ds-splitPane-divider:focus-visible > i::before { z-index: 1; background: var(--active); }
+/* Closed: the first pane is off the edge, and the handle stands just inside it. */
+.ds-splitPane[data-closed] > .ds-splitPane-primary { margin-inline-start: calc(var(--at) * -1); visibility: hidden; transition: margin var(--ds-motion-standard) var(--ds-motion-easing), visibility var(--ds-motion-standard); }
+.ds-splitPane[data-closed] > .ds-splitPane-divider > i { inset-inline: 0 auto; inline-size: var(--ds-size-touch); }
+.ds-splitPane[data-closed] > .ds-splitPane-divider > i::before { margin-inline: var(--ds-space-xs) auto; }
+.ds-splitPane[data-closed] > .ds-splitPane-divider::before { inset-inline-start: 0; }
+/* No room for two: one at a time, over the whole width. */
+.ds-splitPane[data-stacked] > .ds-splitPane-divider, .ds-splitPane[data-stacked][data-showing="primary"] > .ds-splitPane-secondary, .ds-splitPane[data-stacked][data-showing="secondary"] > .ds-splitPane-primary { display: none; }
+.ds-splitPane[data-stacked] > .ds-splitPane-primary { flex: 1; inline-size: auto; }
+/* The way back is only for one pane at a time. */
+.ds-splitPane:not([data-stacked]) > .ds-splitPane-secondary .ds-topBar[data-leading="back"] .ds-topBar-side:not([data-end]) { margin: 0; }
+.ds-splitPane:not([data-stacked]) > .ds-splitPane-secondary .ds-topBar[data-leading="back"] .ds-topBar-side:not([data-end]) > * { display: none; }
+.ds-splitPane-sample > div { inline-size: calc(var(--ds-size-touch) * 15); block-size: calc(var(--ds-size-touch) * 7); border: var(--ds-stroke-thin) solid var(--ds-color-borderStrong); border-radius: var(--ds-radius-md); overflow: hidden; background: var(--ds-color-bg); }
+.ds-splitPane-sample[data-of="stacked"] > div { inline-size: min(100%, calc(var(--ds-size-touch) * 7)); }
+.ds-splitPane-list { display: grid; align-content: start; gap: var(--ds-space-sm); padding: var(--ds-space-lg); }
+
+/* Media Header. The picture runs to the page's edges and up behind the status bar. */
+.ds-mediaHeader { --shade: transparent; position: relative; min-inline-size: 0; }
+.ds-screenScaffold-content .ds-mediaHeader { margin-inline: calc(var(--ds-screenScaffold-padX) * -1); margin-block-start: calc((var(--ds-space-xl) + var(--ds-safe-top, env(safe-area-inset-top, 0px))) * -1); }
+.ds-mediaHeader-frame { display: grid; position: relative; isolation: isolate; overflow: hidden; inline-size: 100%; aspect-ratio: 1; max-block-size: min(var(--ds-mediaHeader-height, var(--tallest)), var(--window, 100vh) * 0.6); }
+.ds-mediaHeader[data-height="short"] > .ds-mediaHeader-frame { aspect-ratio: 1 / 0.56; max-block-size: calc(var(--window, 100vh) * 0.6); }
+.ds-mediaHeader[data-height="tall"] > .ds-mediaHeader-frame { aspect-ratio: 1 / 1.25; max-block-size: calc(var(--window, 100vh) * 0.6); }
+.ds-mediaHeader[data-wide] > .ds-mediaHeader-frame { aspect-ratio: auto; block-size: var(--wide); }
+.ds-mediaHeader-frame > * { grid-area: 1 / 1; min-inline-size: 0; min-block-size: 0; }
+.ds-root .ds-mediaHeader-frame > .ds-image { position: absolute; inset: 0; aspect-ratio: auto; border: 0; border-radius: 0; }
+.ds-mediaHeader-on { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr); align-content: end; padding: var(--ds-space-lg) var(--ds-screenScaffold-padX) calc(var(--ds-space-lg) + var(--ds-mediaHeader-pageRadius)); }
+.ds-mediaHeader-on > * { grid-area: 1 / 1; }
+.ds-mediaHeader-on > .ds-onPicture-shade { margin: calc(var(--ds-space-sm) * -1) calc(var(--ds-screenScaffold-padX) * -1) calc((var(--ds-space-lg) + var(--ds-mediaHeader-pageRadius)) * -1); }
+.ds-mediaHeader .ds-onPicture-words { grid-template-columns: minmax(0, 1fr); gap: var(--ds-space-sm); justify-items: start; }
+/* A word wider than the page breaks inside. */
+.ds-mediaHeader .ds-onPicture-words > * { max-inline-size: 100%; }
+.ds-mediaHeader > .ds-onPicture-words { padding: var(--ds-space-lg) var(--ds-screenScaffold-padX) 0; }
+.ds-mediaHeader > .ds-onPicture-words > .ds-onPicture-caption { color: var(--ds-ink-textMuted); }
+.ds-mediaHeader[data-title-place="under"][data-avatar] > .ds-onPicture-words { margin-block-start: calc(var(--ds-size-controlLg) / -2); padding-block-start: 0; }
+/* The words are read in the order title, subtitle, wherever the subtitle stands. */
+.ds-mediaHeader[data-set-title-align="center"] .ds-onPicture-words { justify-items: center; text-align: center; }
+.ds-mediaHeader[data-set-subtitle-place="above"] .ds-onPicture-caption { order: -1; }
+.ds-mediaHeader[data-set-subtitle-place="above"] .ds-onPicture-words > :not(.ds-onPicture-title, .ds-onPicture-caption) { order: -2; }
+/* The picture runs out into the page: under the words in the room below them, without words over a longer way. */
+.ds-mediaHeader-foot { position: relative; z-index: 1; align-self: end; block-size: var(--ds-space-xxl); background: linear-gradient(to top, var(--ds-fade-color, var(--ds-color-bg)), transparent); pointer-events: none; }
+/* With a tint the picture runs out into that, and that into the page, behind what follows. */
+.ds-mediaHeader[data-tinted] { --ds-fade-color: var(--tint); --onto: color-mix(in srgb, var(--tint) 80%, transparent); }
+.ds-mediaHeader[data-tinted] .ds-mediaHeader-on { --shade: var(--onto); }
+.ds-mediaHeader[data-tinted]::after { content: ""; position: absolute; z-index: -1; inset: 100% 0 auto; block-size: calc(var(--ds-size-touch) * 3); background: linear-gradient(var(--tint), transparent); pointer-events: none; }
+.ds-mediaHeader[data-tinted][data-out]::after, .ds-mediaHeader[data-tinted][data-title-place="under"]::after { inset-block-start: calc(100% - var(--under, 0px)); }
+.ds-screenScaffold-content:has(.ds-mediaHeader[data-tinted]) { isolation: isolate; }
+.ds-mediaHeader:not([data-out]) .ds-mediaHeader-foot[data-words] { block-size: var(--ds-space-lg); }
+.ds-mediaHeader[data-out] .ds-onPicture-shade { display: none; }
+.ds-mediaHeader-page { position: relative; z-index: 2; align-self: end; block-size: var(--ds-mediaHeader-pageRadius); margin-block-end: calc(var(--ds-stroke-thin) * -1); background: var(--ds-fade-color, var(--ds-color-bg)); border-start-start-radius: var(--ds-mediaHeader-pageRadius); border-start-end-radius: var(--ds-mediaHeader-pageRadius); }
+.ds-mediaHeader-bar { position: absolute; z-index: 3; inset: 0 0 auto; display: grid; pointer-events: none; }
+.ds-mediaHeader-bar > * { grid-area: 1 / 1; min-inline-size: 0; padding-block-start: var(--ds-safe-top, env(safe-area-inset-top, 0px)); transition: opacity var(--ds-motion-quick) var(--ds-motion-easing); }
+.ds-mediaHeader-bar > [inert] { opacity: 0; }
+.ds-mediaHeader-over { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--ds-space-sm); padding-inline: var(--ds-space-screen); padding-block-end: var(--ds-space-xs); }
+.ds-mediaHeader-side { gap: var(--ds-space-sm); min-block-size: var(--ds-size-controlLg); margin-block-start: calc(var(--ds-space-xs) + var(--ds-topBar-topGap)); }
+.ds-mediaHeader-side[data-end] { justify-content: flex-end; }
+.ds-root .ds-mediaHeader-side > .ds-iconButton { width: var(--ds-topBar-actionSize); height: var(--ds-topBar-actionSize); }
+.ds-mediaHeader-side[data-glyph="iconMd"] > .ds-iconButton > .ds-glyph { width: var(--ds-size-iconMd); height: var(--ds-size-iconMd); }
+.ds-mediaHeader-side[data-glyph="iconLg"] > .ds-iconButton > .ds-glyph { width: var(--ds-size-iconLg); height: var(--ds-size-iconLg); }
+.ds-mediaHeader-bar:not([data-state="scrolled"]) > .ds-mediaHeader-top, .ds-mediaHeader-bar > [inert] * { pointer-events: none; }
+.ds-mediaHeader-bar[data-state="scrolled"] > .ds-mediaHeader-top { pointer-events: auto; background: var(--ds-color-bg); }
+.ds-mediaHeader-bar > .ds-mediaHeader-top:has(> .ds-topBar[data-set-fill="surface"]) { background: var(--ds-ground-surface); }
+@media (prefers-reduced-motion: reduce) { .ds-mediaHeader-bar > * { transition: none; } }

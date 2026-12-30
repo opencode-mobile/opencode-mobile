@@ -1,0 +1,30 @@
+/* Bolt: a drawn map, a card over it, a panel at rest over it, and a picture wider than a row takes. */
+.screen-map { position: absolute; inset: 0; background: var(--ds-color-surfaceSunken); }
+.screen-map > svg { display: block; inline-size: 100%; block-size: 100%; }
+.screen-map .water { fill: var(--ds-color-infoSoft); }
+.screen-map .park { fill: var(--ds-color-accentSoft); }
+.screen-map :is(.street, .route) { fill: none; stroke: var(--ds-color-bg); stroke-width: 6; stroke-linejoin: round; }
+.screen-map .route { stroke: var(--ds-color-text); stroke-width: 3; }
+.screen-map .start { fill: var(--ds-color-accent); stroke: var(--ds-color-bg); stroke-width: 2; }
+.screen-map .end { fill: var(--ds-color-text); stroke: var(--ds-color-bg); stroke-width: 2; }
+.screen-bolt-ride { position: absolute; inset: 0; display: flex; flex-direction: column; overflow-y: auto; padding-block-start: var(--top); scroll-padding-block: var(--top) var(--ds-space-xl); }
+.screen-bolt-ride > * { flex: none; margin-block-start: auto; }
+.screen-bolt-ride:focus-visible { outline-offset: calc(var(--ds-focus-width) * -1); }
+.ds-root .screen-resting > .ds-surface { border-end-start-radius: 0; border-end-end-radius: 0; --ds-screenScaffold-padX: var(--ds-space-xl); padding: var(--ds-space-sm) var(--ds-screenScaffold-padX) var(--ds-space-xl); }
+.screen-grabber { display: block; inline-size: var(--ds-size-controlSm); block-size: var(--ds-space-xs); margin: 0 auto var(--ds-space-md); border-radius: var(--ds-radius-full); background: var(--ds-color-borderStrong); }
+.screen-car { inline-size: calc(var(--ds-size-controlLg) * 2); }
+.ds-root .screen-car > .ds-image { background: none; }
+/* A map in a card, a way to travel in one block, the band between two parts, and a field with a button after it. */
+.screen-bolt-mapBox { position: relative; aspect-ratio: 5 / 2; }
+.ds-root .screen-bolt-way > .ds-surface { block-size: 100%; padding: var(--ds-space-sm); }
+/* The last trip: its button stands under the words, beside the picture. */
+.screen-bolt-last { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--ds-space-md); }
+.ds-root .screen-bolt-last > .ds-image { inline-size: var(--ds-units-64); }
+/* The band between two parts, with the round corners of the part before it and of the part after it. */
+.screen-bolt-band { --r: var(--ds-radius-lg); position: relative; block-size: var(--ds-space-sm); background: var(--ds-color-surfaceSunken); }
+.screen-bolt-band::before, .screen-bolt-band::after { content: ""; position: absolute; inset-inline: 0; block-size: var(--r); --corner: transparent calc(var(--r) - var(--ds-stroke-hairline)), var(--ds-color-surfaceSunken) var(--r); background: radial-gradient(circle at 100% var(--at), var(--corner)) left / var(--r) 100% no-repeat, radial-gradient(circle at 0 var(--at), var(--corner)) right / var(--r) 100% no-repeat; }
+.screen-bolt-band::before { --at: 0; inset-block-end: 100%; }
+.screen-bolt-band::after { --at: 100%; inset-block-start: 100%; }
+.screen-bolt-ends { display: flex; gap: var(--ds-space-md); margin-block-start: calc(var(--ds-space-md) * -1); }
+.screen-bolt-ends > .ds-fieldGroup { flex: 1; }
+.screen-bolt-beside { display: grid; grid-auto-rows: 1fr; align-items: center; margin-inline-end: calc(var(--ds-space-md) * -1); }

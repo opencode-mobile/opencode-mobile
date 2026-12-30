@@ -1,0 +1,712 @@
+// What only a drawing shows: the colours a browser gives each glyph and word, against what is really behind it. Run: npm run gallery:test
+// `tool.mjs check` compares the colour roles that belong together. It cannot see a part that takes the wrong one, such as an Icon in a slot.
+// Needs Google Chrome (or CHROME_PATH) and puppeteer-core; without them the test says that it was skipped, and fails in CI.
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { dirname, join } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { GLYPHS } from "../../design-system/contrast.mjs";
+import { scripts, sheets } from "./sources.mjs";
+import { specScript } from "./spec.mjs";
+
+const here = dirname(fileURLToPath(import.meta.url)), root = join(here, "../../..");
+const chrome = process.env.CHROME_PATH ?? ["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/usr/bin/google-chrome"].find(existsSync);
+const puppeteer = (() => { try { return createRequire(join(root, "package.json"))("puppeteer-core"); } catch { return undefined; } })();
+if (process.env.CI && (!chrome || !puppeteer)) throw new Error("CI has to draw: no Chrome or no puppeteer-core here");
+const skip = !chrome || !puppeteer ? "no Chrome or no puppeteer-core here" : false;
+
+/** A mouse, whatever the machine has: one without any, such as CI, says `hover: none`. Blink's HoverType 2 is hover, PointerType 4 is fine. */
+const MOUSE = "--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4";
+/** Runs `work` in a page that has the library and nothing drawn yet. */
+async function inPage(work) {
+  const browser = await puppeteer.launch({ headless: "new", executablePath: chrome, args: [MOUSE, ...(process.env.CI ? ["--no-sandbox"] : [])] });
+  try {
+    const page = await browser.newPage(), text = (file) => readFileSync(join(here, file), "utf8");
+    await page.setViewport({ width: 402, height: 874 });
+    await page.setContent(`<!doctype html><style>${sheets.map(text).join("\n")}</style><body></body>`);
+    for (const content of [specScript(root), ...scripts.map(text)]) await page.addScriptTag({ content });
+    await work(page);
+  } finally { await browser.close(); }
+}
+
+/** In the page: every glyph and word of every specimen of the style that cannot be told from its ground, once for each pair of colours. */
+function unseen(styleId, themeId, mode, least) {
+  const { catalog, components, contrast, createContext, resolveSettings, looksOf } = window.DSLibrary, found = new Map();
+  let onPictures = 0;
+  const rgba = (value) => { const n = value.match(/[\d.]+/g)?.map(Number) ?? [0, 0, 0, 0]; const k = value.startsWith("color(srgb") ? 255 : 1; return [n[0] * k, n[1] * k, n[2] * k, n[3] ?? 1]; };
+  const over = (top, under) => [0, 1, 2].map((i) => top[i] * top[3] + under[i] * (1 - top[3])).concat(1);
+  const hex = (c) => `#${c.slice(0, 3).map((x) => Math.round(x).toString(16).padStart(2, "0")).join("")}`;
+  const ctx = createContext({ style: styleId, theme: themeId, mode });
+  const holder = document.createElement("div");
+  document.body.append(holder);
+  const WHITE = [255, 255, 255, 1], BLACK = [0, 0, 0, 1];
+  /**
+   * What is painted behind `el`: the fills of what it stands in, on the white page. On a picture that is two grounds, since a picture may be
+   * white or black there; README, "Words on a picture". Undefined when something on the way is faded or is a picture itself.
+   */
+  const behind = (el) => {
+    const layers = [], picture = el.closest(".ds-onPicture");
+    for (let at = el; at && at !== holder; at = at.parentElement) {
+      const look = getComputedStyle(at);
+      if (look.opacity !== "1" || look.visibility === "hidden" || look.display === "none" || look.clipPath !== "none") return undefined;
+      if (look.backgroundImage !== "none" || at.querySelector(":scope > img, :scope > .ds-image")) return undefined;
+      layers.push(rgba(look.backgroundColor));
+      // The shade lies beside the words it is for.
+      const shade = at.matches(".ds-onPicture-words, .ds-onPicture-dots") && picture?.querySelector(".ds-onPicture-shade");
+      if (shade) layers.push(rgba(getComputedStyle(shade).backgroundColor));
+      for (const part of ["::before", "::after"]) { const drawn = getComputedStyle(at, part); if (drawn.content !== "none" && rgba(drawn.backgroundColor)[3] > 0) return undefined; }
+      if (at === picture) break;
+    }
+    return (picture ? [WHITE, BLACK] : [WHITE]).map((page) => layers.toReversed().reduce((under, top) => over(top, under), page));
+  };
+  const look = (id, what) => {
+    for (const el of holder.querySelectorAll("*")) {
+      const glyph = el.matches("svg.ds-glyph"), words = !glyph && [...el.childNodes].some((x) => x.nodeType === 3 && x.data.trim());
+      // A hidden digit is a disc of its own.
+      if ((!glyph && !words) || !el.getClientRects().length || el.closest(".ds-codeInput")) continue;
+      for (const ground of behind(el) ?? []) {
+        if (el.closest(".ds-onPicture")) onPictures++;
+        const ink = over(rgba(getComputedStyle(el).color), ground), ratio = contrast(hex(ink), hex(ground));
+        if (ratio < least) found.set(`${id} ${hex(ink)} ${hex(ground)}`, `${styleId} ${themeId} ${mode} ${id}, ${what}: ${glyph ? "a glyph" : `"${el.textContent.trim().slice(0, 24)}"`} ${hex(ink)} on ${hex(ground)} is ${ratio.toFixed(2)}:1`);
+      }
+    }
+  };
+  for (const c of catalog.components) {
+    const def = components.get(c.id), draw = (what, props, settings) => {
+      const own = settings ? ctx.withSettings(c.id, settings) : ctx, html = own.render(c.id, props);
+      holder.innerHTML = own.scope(props.look === "onPicture" ? components.get("pictureOverlay").parts.partOnPicture(own, html) : html);
+      if (props.tone === "inverse") holder.firstElementChild.style.background = "var(--ds-color-surfaceInverse)";
+      look(c.id, what);
+    };
+    for (const [axis, values] of Object.entries(c.variants)) for (const value of values) draw(`${axis} ${value}`, { ...def.axes?.[axis], [axis]: value });
+    for (const state of c.states) if (state !== "disabled") draw(state, { state });
+    for (const { title, items } of def.extra ?? []) for (const { label, make, props = make?.(ctx), settings } of items) draw(`${title}, ${label}`, props, settings);
+    for (const [name] of looksOf(ctx.style, c.id)) for (const props of [{}, ...Object.entries(c.variants).flatMap(([axis, values]) => values.map((value) => ({ ...def.axes?.[axis], [axis]: value })))]) draw(`look ${name} ${JSON.stringify(props)}`, { ...props, look: name });
+    for (const row of def.settings ?? []) {
+      const { spec } = resolveSettings(ctx.style, c.id)[row.key] ?? {};
+      if (spec?.options) for (const value of row.values ?? spec.options) draw(`${row.key} ${value}`, row.make?.(ctx) ?? row.props ?? {}, { ...row.with, [row.key]: value });
+    }
+  }
+  holder.remove();
+  return { found: [...found.values()], onPictures };
+}
+
+test("every glyph and word that is drawn can be told from what is behind it", { skip }, async () => {
+  await inPage(async (page) => {
+    const themes = await page.evaluate(() => window.DSLibrary.styles.flatMap((s) => s.themes.map((t) => [s.id, t.id])));
+    const found = [];
+    for (const [style, theme] of themes) for (const mode of ["light", "dark"]) {
+      const seen = await page.evaluate(unseen, style, theme, mode, GLYPHS);
+      assert.ok(seen.onPictures > 0, `${style} ${theme} ${mode}: something on a picture was measured`);
+      found.push(...seen.found);
+    }
+    assert.deepEqual(found, []);
+  });
+});
+
+/** Draws `id` in a phone's width, brings it to life, and measures it there. */
+const drawn = (page, style, id, props, settings, measure) => page.evaluate(async (style, id, props, settings, measure) => {
+  const lib = window.DSLibrary, ctx = lib.createContext({ style, mode: "light" }), own = settings ? ctx.withSettings(id, settings) : ctx;
+  const value = (v) => (v?.component ? ctx.render(v.component, v.props) : v), given = Object.fromEntries(Object.entries(props).map(([k, v]) => [k, value(v)]));
+  const holder = document.createElement("div");
+  holder.innerHTML = own.scope(own.render(id, given));
+  document.body.append(holder);
+  for (const [name, def] of lib.components) if (def.attach) holder.querySelectorAll(`[data-ds="${name}"]`).forEach((el) => def.attach(el));
+  await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  const words = (el) => { const range = document.createRange(); range.selectNodeContents(el); return range.getBoundingClientRect(); };
+  try { return new Function("el", "words", "look", `return ${measure}`)(holder.querySelector(`[data-ds="${id}"]`), words, getComputedStyle); } finally { holder.remove(); }
+}, style, id, props, settings, measure);
+
+test("what a drawing has to keep to in every style, once its script has run", { skip }, async () => {
+  await inPage(async (page) => {
+    const styles = await page.evaluate(() => window.DSLibrary.styles.map((s) => s.id)), cancel = { component: "button", props: { size: "compact", emphasis: "tertiary", label: "Cancel" } };
+    for (const style of styles) {
+      const at = (...of) => drawn(page, style, ...of);
+      assert.equal(await at("inputChips", { state: "focused" }, null, "look(el).outlineStyle"), "none", `${style}: one line round a focused Input Chips`);
+      const heads = await at("table", { columns: [{ label: "Walk", sortable: true }, { label: "Length", sortable: true }], rows: [["Hill", "5"]], sort: { column: 1, direction: "ascending" } }, null, '[...el.querySelectorAll("thead th")].map((x) => look(x).color)');
+      assert.notEqual(heads[0], heads[1], `${style}: only the header that sorts is in the text colour`);
+      assert.equal(await at("floatingDock", {}, { labels: "below", width: "hug" }, 'el.hasAttribute("data-tight")'), false, `${style}: a dock keeps labels it has room for`);
+      const steps = await at("breadcrumbs", { items: ["Home", "Trips", "Boat"] }, { text: "overline" }, '[...el.querySelectorAll(".ds-breadcrumbs-step > span, .ds-breadcrumbs-here")].map((x) => look(x).textTransform)');
+      assert.equal(new Set(steps).size, 1, `${style}: all places of Breadcrumbs are written alike`);
+      const [line, step] = await at("tabs", { items: [{ label: "Active", trailingIcon: "filter" }, { label: "Done" }] }, { indicator: "pill" }, '[el.querySelector(".ds-tabs-mark").offsetHeight, parseFloat(look(el).getPropertyValue("--ds-size-iconMd"))]');
+      assert.equal(line, step, `${style}: the line before a tab's glyph is iconMd tall`);
+      const lifted = await at("reorderableList", { state: "lifted", rows: ["Hill", "Bay"].map((title) => ({ title, subtitle: "Two hours", lines: "two", leading: "icon", leadingContent: "pin" })) }, { liftFill: "tonal" }, '[...el.querySelectorAll("[data-lifted] :is(.ds-listItem-title, .ds-listItem-subtitle, .ds-listItem-leading, .ds-reorder-handle)")].map((x) => look(x).color).concat(look(el.querySelector("[data-lifted] > .ds-reorder-face")).color)');
+      assert.deepEqual([lifted.length, new Set(lifted).size], [5, 1], `${style}: all of a row on a tonal lift is in the colour of its fill`);
+      const arrow = await at("pullToRefresh", { state: "pulling" }, { indicator: "arrow", color: "accent" }, '[look(el.querySelector(".ds-pullToRefresh-arrow")).color, look(el.querySelector(".ds-pullToRefresh-spot")).color]');
+      assert.equal(arrow[0], arrow[1], `${style}: the arrow is in the accent`);
+      const [room, pad] = await at("searchField", { state: "filled", value: "Boots", trailing: cancel }, { trailingRule: "hairline" }, '[el.getBoundingClientRect().right - words(el.querySelector(".ds-field-trailing .ds-button-content span")).right, parseFloat(look(el).paddingInlineEnd)]');
+      assert.ok(Math.abs(room - pad) < 1, `${style}: a bare Button ends ${room} from the field's end and not ${pad}`);
+    }
+  });
+});
+
+/** Runs `measure(holder, lib, frames)` in the page on `html`, drawn in `style` in a box `width` wide, `dir` way round, with the text at `text` percent. */
+const placed = (page, { style, width = 370, dir = "ltr", text = 100 }, html, measure) => page.evaluate(async (style, width, dir, text, html, measure) => {
+  const lib = window.DSLibrary, ctx = lib.createContext({ style, mode: "light" }), holder = document.createElement("div");
+  holder.dir = dir;
+  holder.style.cssText = `inline-size:${width}px;--ds-text-scale:${text / 100}`;
+  holder.innerHTML = ctx.scope(new Function("ctx", `return ${html}`)(ctx));
+  document.body.append(holder);
+  const frames = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  for (const [name, def] of lib.components) if (def.attach) holder.querySelectorAll(`[data-ds="${name}"]`).forEach((el) => def.attach(el));
+  lib.keepNumbers(holder);
+  await frames();
+  try { return await new Function("holder", "frames", `return (${measure})(holder, frames)`)(holder, frames); } finally { holder.remove(); }
+}, style, width, dir, text, html, String(measure));
+
+test("right-to-left, a number stands before its unit and a placeholder that is cut keeps its start", { skip }, async () => {
+  await inPage(async (page) => {
+    const order = (html) => placed(page, { style: "opencode", dir: "rtl" }, html, (holder) => {
+      const walk = document.createTreeWalker(holder, NodeFilter.SHOW_TEXT), at = (node, i) => { const range = document.createRange(); range.setStart(node, i); range.setEnd(node, i + 1); return range.getBoundingClientRect().left; };
+      for (let node; (node = walk.nextNode());) { const i = node.data.search(/2\.8/), unit = node.data.search(/km|كم/); if (i >= 0 && unit >= 0) return at(node, i) < at(node, unit) ? "number, unit" : "unit, number"; }
+      return `not drawn: ${holder.textContent}`;
+    });
+    const chart = (unit) => `ctx.render("charts", { kind: "proportion", points: [{ label: "Path", value: 2.8, text: "2.8 ${unit}" }, { label: "Street", value: 5, text: "5 ${unit}" }] })`;
+    assert.equal(await order(chart("km")), "number, unit");
+    assert.equal(await order(chart("كم")), "unit, number", "a unit in Arabic letters stands at the left of its number");
+    assert.equal(await order('ctx.render("keyValueRow", { key: "Path", value: "2.8 km" })'), "number, unit");
+    const cut = (dir, placeholder, width) => placed(page, { style: "opencode", dir, width, text: 200 }, `ctx.render("searchField", { state: "empty", value: "", placeholder: "${placeholder}" })`, (holder) => holder.querySelector(".ds-field-control").hasAttribute("data-cut"));
+    assert.equal(await cut("rtl", "Search places", 200), true);
+    assert.equal(await cut("rtl", "Search places", 700), false, "one that fits stands as the interface reads");
+    assert.equal(await cut("rtl", "ابحث عن الأماكن القريبة", 200), false);
+    assert.equal(await cut("ltr", "ابحث عن الأماكن القريبة", 200), true);
+  });
+});
+
+test("the corners of a pill do not reach the words of a second line, and one line keeps its pill", { skip }, async () => {
+  await inPage(async (page) => {
+    for (const text of [100, 200]) for (const [id, make] of [["button", (label) => `ctx.withSettings("button", { radius: "full" }).render("button", { label: "${label}", width: "fill" })`],
+      ["segmentedControl", (label) => `ctx.withSettings("segmentedControl", { radius: "full" }).render("segmentedControl", { width: "fill", segments: [{ label: "${label}" }, { label: "Year" }] })`]]) {
+      const measure = (holder) => { const el = holder.querySelector(".ds-button, .ds-segment"), css = getComputedStyle(el); return { tall: el.offsetHeight, round: parseFloat(css.borderTopLeftRadius) }; };
+      const draw = (label, width) => placed(page, { style: "wise", text, width }, `ctx.scope(${make(label)})`, measure);
+      const one = await draw("Six", 370), more = await draw("Six long and rainy months", 150);
+      assert.ok(one.round >= one.tall / 2 - 0.5, `${id} ${text}: one line, ${JSON.stringify(one)}`);
+      assert.ok(more.tall > one.tall && more.round <= one.tall / 2 + 0.5, `${id} ${text}: several lines, ${JSON.stringify([one, more])}`);
+    }
+  });
+});
+
+test("a chosen item of a row that scrolls is still in view after the width changes, unless it was scrolled away", { skip }, async () => {
+  await inPage(async (page) => {
+    const labels = '["Quiet", "Near water", "Garden", "Workshop", "Late", "Under trees"].map((label) => ({ label }))';
+    const rows = [["chips", `ctx.render("chips", { layout: "scroll", selection: "single", selected: [2], items: ${labels} })`, ".ds-chips", ".ds-chip:has(:checked)"], ["tabs", `ctx.render("tabs", { width: "scroll", selected: 2, items: ${labels} })`, ".ds-tabs-list", '[aria-selected="true"]']];
+    for (const [id, html, row, chosen] of rows) for (const dir of ["ltr", "rtl"]) {
+      const seen = await placed(page, { style: "opencode", dir }, html, `async (holder, frames) => {
+        const row = holder.querySelector('${row}'), item = holder.querySelector('${chosen}');
+        const inView = () => { const a = row.getBoundingClientRect(), b = item.getBoundingClientRect(); return b.left > a.left - 1 && b.right < a.right + 1; }, wide = async (to) => { holder.style.inlineSize = to; await frames(); };
+        const first = [inView(), row.scrollLeft];
+        await wide("170px");
+        const narrow = inView();
+        row.scrollLeft = ${dir === "rtl" ? -9999 : 9999};
+        await frames();
+        await wide("200px");
+        return { first, narrow, away: inView() };
+      }`);
+      assert.deepEqual(seen, { first: [true, 0], narrow: true, away: false }, `${id} ${dir}`);
+    }
+  });
+});
+
+test("a press beside an open swipe row closes it and does nothing more, and one outside the page leaves it open", { skip }, async () => {
+  await inPage(async (page) => {
+    await page.evaluate(() => {
+      const lib = window.DSLibrary, ctx = lib.createContext({ style: "opencode", mode: "light" }), holder = document.createElement("div"), tool = document.createElement("button");
+      holder.innerHTML = ctx.scope(ctx.render("button", { label: "Add" }) + ctx.render("swipeActions", { state: "revealed" }));
+      tool.textContent = "Tool";
+      tool.id = "tool";
+      document.body.append(holder, tool);
+      for (const [name, def] of lib.components) if (def.attach) holder.querySelectorAll(`[data-ds="${name}"]`).forEach((el) => def.attach(el));
+      window.presses = 0;
+      for (const x of [holder.querySelector('[data-ds="button"]'), tool]) x.addEventListener("click", () => { window.presses++; });
+    });
+    const seen = () => page.evaluate(() => [document.querySelectorAll(".ds-swipeActions[data-open]").length, window.presses, document.activeElement === document.body]);
+    const reopen = () => page.evaluate(() => document.querySelector(".ds-swipeActions").swipe.write("trailing"));
+    if ((await seen())[0] === 0) await reopen();
+    assert.deepEqual(await seen(), [1, 0, true]);
+    await page.click('[data-ds="button"]');
+    assert.deepEqual(await seen(), [0, 0, true], "the press only closes the row");
+    await page.click('[data-ds="button"]');
+    assert.equal((await seen())[1], 1, "the next one is the button's");
+    await reopen();
+    const rows = await page.evaluate(() => {
+      const lib = window.DSLibrary, ctx = lib.createContext({ style: "opencode", mode: "light" }), group = document.querySelector('[data-ds="swipeActions"]').parentElement;
+      group.insertAdjacentHTML("beforeend", ctx.render("swipeActions", {}));
+      const second = group.lastElementChild, box = (lib.components.get("swipeActions").attach(second), second.getBoundingClientRect());
+      return [box.right - 20, box.top + box.height / 2];
+    });
+    await page.mouse.move(...rows);
+    await page.mouse.down();
+    await page.mouse.move(rows[0] - 110, rows[1], { steps: 8 }); // Not so far that letting go does the action.
+    await page.mouse.up();
+    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll(".ds-swipeActions")].map((x) => "open" in x.dataset)), [false, true], "a swipe on another row closes the first and opens that one");
+    await page.click("#tool");
+    assert.deepEqual((await seen()).slice(0, 2), [1, 2], "what is not part of the page gets its press and leaves the row open");
+  });
+});
+
+test("large text: a Tag on a picture, the only label of a Tab Bar, and a row that is reordered", { skip }, async () => {
+  await inPage(async (page) => {
+    for (const style of await page.evaluate(() => window.DSLibrary.styles.map((s) => s.id))) {
+      for (const high of ["controlLg", "auto"]) {
+        const tile = `ctx.withSettings("mediaTile", { pictureHeight: "${high}" }).render("mediaTile", { shape: "wide", source: "sample:3", badge: { label: "New", tone: "accent" }, badgePlace: "topStart" })`;
+        const tall = async (text) => placed(page, { style, text }, `ctx.scope(${tile})`, (holder) => [".ds-tag", ".ds-mediaTile-picture"].map((x) => holder.querySelector(x).offsetHeight));
+        const [[usual], [large, picture]] = [await tall(100), await tall(200)];
+        assert.ok(large <= Math.max(usual, picture / 2 + 1), `${style} ${high}: a Tag is ${large} tall on a picture of ${picture}, and ${usual} at 100%`);
+        if (picture > usual * 4) assert.ok(large > usual * 1.5, `${style} ${high}: a Tag grows where it has the room, ${usual} to ${large} on ${picture}`);
+      }
+      for (const state of ["resting", "lifted"]) {
+        const rows = await placed(page, { style }, `ctx.render("reorderableList", { state: "${state}", rows: [{ title: "Hill" }, { title: "Bay" }] })`, (holder) => [...holder.querySelectorAll(".ds-reorder-face")].map((x) => [x.offsetHeight, x.querySelector(".ds-listItem").offsetHeight]));
+        for (const [row, item] of rows) assert.equal(row, item, `${style}, ${state}: a row is as tall as its List Item`);
+      }
+    }
+    const bar = await placed(page, { style: "linear", width: 240, text: 200 }, 'ctx.render("tabBar", {})', (holder) => {
+      const el = holder.querySelector("[aria-current]"), css = getComputedStyle(el), most = parseFloat(css.getPropertyValue("--ds-tabBar-height")) || holder.querySelector(".ds-tabBar-item").offsetHeight;
+      return { tight: !!holder.querySelector("[data-tight]"), round: parseFloat(css.borderTopLeftRadius), half: el.offsetHeight / 2, most };
+    });
+    assert.ok(bar.tight && bar.round < bar.half - 4, JSON.stringify(bar));
+  });
+});
+
+test("a Chat Thread that scrolls cuts no focus ring at its sides", { skip }, async () => {
+  await inPage(async (page) => {
+    for (const style of await page.evaluate(() => window.DSLibrary.styles.map((s) => s.id))) for (const dir of ["ltr", "rtl"]) {
+      const past = await placed(page, { style, dir, width: 320 }, 'ctx.render("chatThread", { start: "bottom" })', (holder) => {
+        const list = holder.querySelector(".ds-chatThread-list").getBoundingClientRect(), buttons = [...holder.querySelectorAll(".ds-chatMessage-actions button")];
+        const css = getComputedStyle(buttons[0]), ring = parseFloat(css.getPropertyValue("--ds-focus-width")) + parseFloat(css.getPropertyValue("--ds-focus-offset"));
+        return Math.max(...buttons.map((x) => { const r = x.getBoundingClientRect(); return Math.max(list.left - r.left, r.right - list.right) + ring; }));
+      });
+      assert.ok(past <= 1, `${style} ${dir}: a ring reaches ${past} past the list`);
+    }
+  });
+});
+
+// README holds the edge of an Avatar to no contrast, since its letters or its glyph say what it is. But its disc must be there.
+test("on the sample screens an Avatar can be told from what it lies on", { skip }, async () => {
+  await inPage(async (page) => {
+    const found = await page.evaluate(() => {
+      const lib = window.DSLibrary, faint = [];
+      const rgba = (value) => { const n = value.match(/[\d.]+/g).map(Number); return [n[0], n[1], n[2], n[3] ?? 1]; };
+      const over = (top, under) => [0, 1, 2].map((i) => top[i] * top[3] + under[i] * (1 - top[3])).concat(1), hex = (c) => `#${c.slice(0, 3).map((x) => Math.round(x).toString(16).padStart(2, "0")).join("")}`;
+      for (const [id, screen] of lib.screens) for (const mode of ["light", "dark"]) {
+        const own = lib.styles.find((s) => id.toLowerCase().startsWith(`ref${s.id}`)), ctx = lib.createContext({ style: own?.id ?? "opencode", mode }), holder = document.createElement("div");
+        holder.innerHTML = ctx.scope(screen.render(ctx, { size: "phone" }));
+        document.body.append(holder);
+        for (const el of holder.querySelectorAll('.ds-avatar:not(:has(img))')) {
+          const fills = [];
+          let picture = false;
+          for (let at = el; at !== holder; at = at.parentElement) { const css = getComputedStyle(at); fills.push(rgba(css.backgroundColor)); picture ||= at !== el && css.backgroundImage !== "none"; }
+          if (picture || parseFloat(getComputedStyle(el).borderTopWidth) > 0) continue;
+          const [fill, ground] = [fills, fills.slice(1)].map((layers) => hex(layers.toReversed().reduce((under, top) => over(top, under), [255, 255, 255, 1])));
+          if (lib.contrast(fill, ground) < 1.05) faint.push(`${id} ${mode}: ${fill} on ${ground}`);
+        }
+        holder.remove();
+      }
+      return [...new Set(faint)];
+    });
+    assert.deepEqual(found, []);
+  });
+});
+
+test("the press that closes a swipe row does not move a Slider beside it, and the next one does", { skip }, async () => {
+  await inPage(async (page) => {
+    const at = await page.evaluate(() => {
+      const lib = window.DSLibrary, ctx = lib.createContext({ style: "opencode", mode: "light" }), holder = document.createElement("div");
+      holder.innerHTML = ctx.scope(ctx.render("slider", { value: 30, accessibilityLabel: "Volume" }) + ctx.render("swipeActions", { state: "revealed" }));
+      document.body.append(holder);
+      for (const [name, def] of lib.components) if (def.attach) holder.querySelectorAll(`[data-ds="${name}"]`).forEach((el) => def.attach(el));
+      document.querySelector(".ds-swipeActions").swipe.write("trailing");
+      const r = holder.querySelector("input[type=range]").getBoundingClientRect();
+      return [r.left + r.width * 0.32, r.top + r.height / 2, r.width];
+    });
+    const drag = async () => {
+      await page.mouse.move(at[0], at[1]);
+      await page.mouse.down();
+      await page.mouse.move(at[0] + at[2] * 0.4, at[1], { steps: 6 });
+      await page.mouse.up();
+      return page.evaluate(() => [document.querySelectorAll(".ds-swipeActions[data-open]").length, Number(document.querySelector("input[type=range]").value)]);
+    };
+    assert.deepEqual(await drag(), [0, 30], "the press only closes the row");
+    assert.ok((await drag())[1] > 50, "the next one is the slider's");
+  });
+});
+
+/** In the page: colours as [r, g, b, a], one laid over another, and what lies under `el` up to `top`, on white. */
+const COLOURS = `
+  const rgba = (value) => { const n = value.match(/[\\d.]+/g).map(Number), k = value.startsWith("color(srgb") ? 255 : 1; return [n[0] * k, n[1] * k, n[2] * k, n[3] ?? 1]; };
+  const over = (top, under) => [0, 1, 2].map((i) => top[i] * top[3] + under[i] * (1 - top[3])).concat(1), hex = (c) => "#" + c.slice(0, 3).map((x) => Math.round(x).toString(16).padStart(2, "0")).join("");
+  const under = (el, from = [255, 255, 255, 1]) => { const fills = []; for (let at = el; at && at !== document.body; at = at.parentElement) fills.push(rgba(getComputedStyle(at).backgroundColor)); return fills.reduceRight((ground, fill) => over(fill, ground), from); };
+  const ratio = (ink, ground) => window.DSLibrary.contrast(hex(over(rgba(ink), ground)), hex(ground));`;
+
+test("a placeholder can be read on the fill its field has, on every ground and in every look", { skip }, async () => {
+  await inPage(async (page) => {
+    const seen = await page.evaluate(new Function(`${COLOURS}
+      const lib = window.DSLibrary, faint = [], holder = document.createElement("div"); let drawn = 0;
+      document.body.append(holder);
+      for (const style of lib.styles) for (const theme of style.themes) for (const mode of ["light", "dark"]) {
+        const ctx = lib.createContext({ style: style.id, theme: theme.id, mode }), plain = { state: "empty", value: "", placeholder: "Write here" };
+        const fields = { fieldGroup: ctx.render("fieldGroup", { fields: [plain, plain] }), "searchField quiet": ctx.render("searchField", { ...plain, tone: "quiet" }), select: ctx.render("select", { ...plain, options: ["One"] }), inputChips: ctx.render("inputChips", { ...plain, tokens: [] }) };
+        for (const id of ["textInput", "textArea", "searchField"]) for (const look of [undefined, ...lib.looksOf(ctx.style, id).map(([name]) => name)]) fields[id + " " + (look ?? "")] = ctx.render(id, { ...plain, look });
+        for (const ground of ["bg", "bgSubtle", "bgDeep", "surface", "surfaceRaised", "surfaceSunken"]) for (const [name, html] of Object.entries(fields)) {
+          holder.innerHTML = ctx.scope('<div style="background:var(--ds-color-bg)"><div style="background:var(--ds-color-' + ground + ')">' + html + "</div></div>");
+          const inputs = [...holder.querySelectorAll("input, textarea")].filter((x) => x.placeholder && !x.value), words = [...holder.querySelectorAll(".ds-select-value")];
+          for (const [el, ink] of [...inputs.map((x) => [x, getComputedStyle(x, "::placeholder").color]), ...words.map((x) => [x, getComputedStyle(x).color])]) {
+            drawn++;
+            const reads = ratio(ink, under(el));
+            if (reads < 4.5) faint.push([style.id, theme.id, mode, name, "on", ground, reads.toFixed(2)].join(" "));
+          }
+          if (!inputs.length && !words.length) faint.push(name + " shows no placeholder");
+        }
+      }
+      holder.remove();
+      return { faint: [...new Set(faint)], drawn };`));
+    assert.deepEqual(seen.faint, []);
+    assert.ok(seen.drawn > 1000, `${seen.drawn} placeholders were measured`);
+  });
+});
+
+test("the ink of a calendar can be read: today, chosen or not, in a range, and the line round it", { skip }, async () => {
+  await inPage(async (page) => {
+    const faint = await page.evaluate(new Function(`${COLOURS}
+      const lib = window.DSLibrary, faint = [], holder = document.createElement("div");
+      document.body.append(holder);
+      const cases = { "not chosen": { value: "2025-06-20" }, chosen: { value: "2025-06-14" }, "in a range": { kind: "range", value: "2025-06-10", end: "2025-06-20" } };
+      for (const style of lib.styles) for (const theme of style.themes) for (const mode of ["light", "dark"]) for (const color of ["accent", "primary"]) for (const today of ["text", "outline"]) for (const rangeFill of ["accentSoft", "sunken"]) for (const [name, props] of Object.entries(cases)) {
+        if (rangeFill === "sunken" && name !== "in a range") continue;
+        const ctx = lib.createContext({ style: style.id, theme: theme.id, mode }).withSettings("dateTimePicker", { color, today, rangeFill });
+        for (const ground of ["surfaceRaised", "surfaceSunken"]) {
+          holder.innerHTML = ctx.scope('<div style="background:var(--ds-color-bg)"><div style="background:var(--ds-color-' + ground + ')">' + ctx.render("dateTimePicker", { kind: "date", today: "2025-06-14", ...props }) + "</div></div>");
+          const cell = holder.querySelector(".ds-date-day[aria-current]"), shape = cell.firstElementChild, css = getComputedStyle(shape), band = getComputedStyle(cell, "::after"), said = [style.id, theme.id, mode, color, today, name, rangeFill, ground].join(" ");
+          if ("chosen" in cell.dataset !== (name === "chosen") || (cell.dataset.range === "in") !== (name === "in a range")) { faint.push(said + ": not drawn so"); continue; }
+          const beside = cell.dataset.range ? over(rgba(band.backgroundColor), under(cell)) : under(cell), ground2 = over(rgba(css.backgroundColor), beside);
+          if (ratio(css.color, ground2) < 4.5) faint.push(said + ": the number is " + ratio(css.color, ground2).toFixed(2));
+          if (parseFloat(css.borderTopWidth) && ratio(css.borderTopColor, beside) < 3) faint.push(said + ": the line is " + ratio(css.borderTopColor, beside).toFixed(2));
+        }
+      }
+      holder.remove();
+      return [...new Set(faint)];`));
+    assert.deepEqual(faint, []);
+  });
+});
+
+test("on glass a line shows the current item of a Tab Bar that has neither a label nor a solid glyph", { skip }, async () => {
+  await inPage(async (page) => {
+    const seen = await page.evaluate(new Function(`${COLOURS}
+      const lib = window.DSLibrary, out = [], holder = document.createElement("div");
+      document.body.append(holder);
+      const plain = lib.icons.glyphs.find?.((g) => !g.solid)?.id ?? Object.entries(lib.icons.glyphs).find(([, g]) => !g.solid)[0];
+      const items = [{ glyph: plain, label: "One" }, { glyph: "home", label: "Two" }];
+      for (const style of lib.styles) for (const mode of ["light", "dark"]) for (const indicator of ["none", "pill", "bar", "block"]) for (const labels of ["none", "always"]) for (const selected of [0, 1]) for (const material of ["glass", "solid"]) for (const selectedGlyph of ["outline", "solid"]) {
+        const ctx = lib.createContext({ style: style.id, mode }).withSettings("tabBar", { indicator, material, fill: "surface", selectedColor: "text", selectedGlyph });
+        holder.innerHTML = ctx.scope(ctx.render("tabBar", { items, labels, selected }));
+        const bar = holder.querySelector(".ds-tabBar"), item = bar.querySelector("[aria-current]"), icon = item.querySelector(".ds-tabBar-icon"), line = getComputedStyle(icon, "::after"), has = line.content !== "none", glass = bar.matches(".ds-glass");
+        const solid = selected === 1 && (indicator === "none" || selectedGlyph === "solid"), wants = glass && labels === "none" && ["none", "pill"].includes(indicator) && !solid;
+        const said = [style.id, mode, indicator, labels, material, selectedGlyph, selected].join(" ");
+        if (has !== wants) out.push(said + (has ? ": a line too many" : ": no line"));
+        if (has) { out.drawn = (out.drawn ?? 0) + 1; for (const behind of [[255, 255, 255, 1], [0, 0, 0, 1]]) for (const el of [item, bar]) { const reads = ratio(line.backgroundColor, under(el, behind)); if (reads < 3) out.push(said + ": " + reads.toFixed(2)); }
+          const at = icon.getBoundingClientRect(), box = item.getBoundingClientRect(); if (at.bottom + parseFloat(line.top) - at.height + parseFloat(line.height) > box.bottom + 0.5) out.push(said + ": the line leaves the item"); }
+      }
+      holder.remove();
+      return { out: [...out], drawn: out.drawn };`));
+    assert.deepEqual(seen.out, []);
+    assert.ok(seen.drawn > 20, `${seen.drawn} lines were drawn`);
+  });
+});
+
+/** A thread in the page that is drawn again the way the gallery does it: the old one is read, the new one is attached and written. `window.heard` holds each thing that was said. */
+const threadPage = (page) => page.evaluate(() => {
+  const lib = window.DSLibrary, holder = document.createElement("div");
+  document.body.append(holder);
+  window.heard = [];
+  window.frames = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  window.thread = (items, { start = "bottom", text = 100, height = 400, ...props } = {}) => {
+    const was = holder.firstElementChild ? lib.keep.read(holder) : undefined, ctx = lib.createContext({ style: "opencode", mode: "light" });
+    holder.style.cssText = `inline-size:360px;block-size:${height}px;--ds-text-scale:${text / 100}`;
+    holder.innerHTML = ctx.scope(`<div style="block-size:${height}px">${ctx.render("chatThread", { start, items, accessibilityLabel: "Talk", newLabel: "New", ...props })}</div>`);
+    for (const [name, def] of lib.components) if (def.attach) holder.querySelectorAll(`[data-ds="${name}"]`).forEach((el) => def.attach(el));
+    new MutationObserver(() => { const words = [...holder.querySelector(".ds-chatThread-said").children].map((x) => x.textContent); if (words.length) window.heard.push(words); }).observe(holder.querySelector(".ds-chatThread-said"), { childList: true });
+    if (was) lib.keep.write(holder, was);
+  };
+  window.message = (id, text = id, more) => ({ id, kind: "received", text, ...more });
+  window.off = (id) => holder.querySelector(`[data-key="${id}"]`).getBoundingClientRect().top - holder.querySelector(".ds-chatThread-list").getBoundingClientRect().top;
+  window.scroll = (top) => { holder.querySelector(".ds-chatThread-list").scrollTop = top; };
+});
+
+test("a Chat Thread says every new message once, when it is whole, and no history", { skip }, async () => {
+  await inPage(async (page) => {
+    await page.addScriptTag({ content: readFileSync(join(here, "keep.js"), "utf8") });
+    await threadPage(page);
+    for (const start of ["bottom", "top"]) {
+      const heard = (steps) => page.evaluate(async (start, steps) => {
+        document.body.lastElementChild.replaceChildren(); // Another thread, not the next state of this one.
+        window.heard.length = 0;
+        const make = ([id, state]) => window.message(id, `words of ${id}`, state === "sent" ? { kind: "sent" } : state ? { kind: "reply", state, status: "Reading" } : id === "today" ? { kind: undefined, date: "Today" } : {});
+        for (const { ids, props, soon } of steps) { window.thread(ids.map((x) => make([].concat(x))), { start, ...props }); if (!soon) await window.frames(); }
+        return window.heard.map((x) => x.map((words) => words.replace("words of ", "")));
+      }, start, steps);
+      const w = (id) => [id, "working"];
+      assert.deepEqual(await heard([{ ids: ["a", "b"] }]), [], `${start}: what it opens with`);
+      assert.deepEqual(await heard([{ ids: [] }, { ids: ["a"] }]), [["a"]], `${start}: the first of an empty thread`);
+      assert.deepEqual(await heard([{ ids: [], props: { state: "loadingEarlier" } }, { ids: ["a", "b"] }]), [], `${start}: history that fills an empty thread`);
+      assert.deepEqual(await heard([{ ids: ["a"] }, { ids: ["a", "b", "c"] }]), [["b", "c"]], `${start}: two in one update`);
+      assert.deepEqual(await heard([{ ids: ["a"] }, { ids: ["a", "b", w("c")] }, { ids: ["a", "b", "c"] }]), [["b"], ["c"]], `${start}: one whole and one working`);
+      assert.deepEqual(await heard([{ ids: ["a", w("b"), w("c")] }, { ids: ["a", w("b"), "c"] }, { ids: ["a", "b", "c"] }]), [["c"], ["b"]], `${start}: two answers at once`);
+      assert.deepEqual(await heard([{ ids: ["c", "d"] }, { ids: ["a", "b", "c", "d"] }, { ids: ["a", "b", "c", "d", "today", "e"] }]), [["e"]], `${start}: earlier ones above, then a new one`);
+      assert.deepEqual(await heard([{ ids: ["a"] }, { ids: ["a", "b"], soon: true }, { ids: ["a", "b", "c"] }]), [["b", "c"]], `${start}: two updates before the first is said`);
+      assert.deepEqual(await heard([{ ids: ["a"] }, { ids: ["a", "b"] }, { ids: ["a", "b"] }]), [["b"]], `${start}: drawn again`);
+      assert.deepEqual(await heard([{ ids: ["a"] }, { ids: ["a", "b"] }, { ids: ["a"] }, { ids: ["a", "b"] }]), [["b"]], `${start}: gone and back`);
+      assert.deepEqual(await heard([{ ids: ["a", "b"] }, { ids: [] }, { ids: ["a", "b"] }, { ids: ["a", "b", "c"] }]), [["c"]], `${start}: emptied and filled again, then a new one`);
+      assert.deepEqual(await heard([{ ids: ["a", "c"] }, { ids: ["a", "b", "c"] }]), [], `${start}: one that is put in before the last`);
+      assert.deepEqual(await heard([{ ids: ["a", w("b")] }, { ids: ["a"] }, { ids: ["a", "b"] }, { ids: ["a", w("b")] }, { ids: ["a", "b"] }]), [["b"]], `${start}: done while it was away, and done a second time`);
+      assert.deepEqual(await heard([{ ids: ["a"] }, { ids: ["a", "b"] }, { ids: ["x", "y"] }, { ids: ["x", "y", "b"] }]), [["b"], ["b"]], `${start}: another conversation starts afresh`);
+      assert.deepEqual(await heard([{ ids: ["a"] }, { ids: ["a", ["mine", "sent"]] }]), [["mine"]], `${start}: one the person sent`);
+    }
+  });
+});
+
+test("what is read in a Chat Thread keeps its place when earlier messages come, also under a date", { skip }, async () => {
+  await inPage(async (page) => {
+    await page.addScriptTag({ content: readFileSync(join(here, "keep.js"), "utf8") });
+    await threadPage(page);
+    for (const text of [100, 200]) for (const loading of [false, true]) {
+      const [before, after, date] = await page.evaluate(async (text, loading) => {
+        document.body.lastElementChild.replaceChildren();
+        const many = (name, n) => Array.from({ length: n }, (_, i) => window.message(`${name}${i}`, `Number ${i}, with words enough for more than a single line of it`)), today = { id: "day", date: "Today" };
+        window.thread([today, ...many("late", 12)], { text, ...(loading ? { state: "loadingEarlier" } : { earlier: "Show earlier messages" }) });
+        await window.frames();
+        window.scroll(window.off("day") + document.querySelector(".ds-chatThread-list").scrollTop + 4); // The date is cut by the top edge.
+        await window.frames();
+        const before = window.off("late0"), date = window.off("day");
+        window.thread([today, ...many("early", 5), ...many("late", 12)], { text });
+        await window.frames();
+        return [before, window.off("late0"), date];
+      }, text, loading);
+      assert.ok(date < 0 && before > 0, `the date is at the top edge: ${date}, ${before}`);
+      assert.ok(Math.abs(before - after) < 1, `${text}%, ${loading ? "loading" : "a button"}: from ${before} to ${after}`);
+    }
+  });
+});
+
+/** Runs `work(page, address)` with the gallery itself served, where `address` is that of its page. */
+async function inGallery(work) {
+  const port = String(7600 + (process.pid % 300)), server = spawn(process.execPath, [join(here, "../serve.mjs")], { env: { ...process.env, PORT: port, GALLERY_STATIC: "1" }, stdio: ["ignore", "pipe", "inherit"] });
+  try {
+    await new Promise((ready, fail) => { server.stdout.once("data", ready); server.once("exit", () => fail(new Error("the gallery's server ended"))); });
+    await inPage((page) => work(page, `http://127.0.0.1:${port}/library/index.html`));
+  } finally { server.kill(); }
+}
+
+test("the settings table of a component page fits a phone 320 wide", { skip }, async () => {
+  await inGallery(async (page, address) => {
+    await page.setViewport({ width: 320, height: 640 });
+    const styles = await page.evaluate(() => window.DSLibrary.styles.map((s) => s.id));
+    for (const style of styles) for (const id of ["iconButton", "tabBar", "topBar", "button"]) {
+      await page.goto(`${address}?${style}${id}#page=${id}&style=${style}&mode=light`);
+      const past = await page.waitForSelector(".lib-table").then(() => page.evaluate(() => Math.max(...[...document.querySelectorAll(".lib-scroll")].map((x) => x.scrollWidth - x.clientWidth))));
+      assert.equal(past, 0, `${style} ${id}: the table reaches ${past} past the page`);
+    }
+  });
+});
+
+test("the panel over the map of refBoltRide: at 320 with text at 200% the keyboard shows every control and a press reaches it", { skip }, async () => {
+  await inGallery(async (page, address) => {
+    for (const height of [568, 640]) {
+      await page.setViewport({ width: 320, height });
+      await page.goto(`${address}?${height}#page=screen:refBoltRide&style=bolt&mode=light&text=200&bare=1`);
+      await page.waitForSelector(".screen-bolt-ride");
+      const frames = () => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+      await frames();
+      const wanted = await page.evaluate(() => {
+        const controls = [...document.querySelectorAll("button")].filter((x) => x.getClientRects().length);
+        controls.forEach((x, i) => { x.dataset.nth = i; x.addEventListener("click", () => { window.pressed = i; }, true); });
+        return controls.map((x) => (x.getAttribute("aria-label") ?? x.textContent).trim());
+      });
+      assert.deepEqual(wanted.length, 7, wanted.join(", "));
+      /** The control in focus, and whether its middle and both its ends in height show with nothing over them. */
+      const focused = () => page.evaluate(() => {
+        const el = document.activeElement, r = el.getBoundingClientRect(), x = r.left + r.width / 2;
+        if (el.dataset.nth === undefined) return undefined;
+        return { nth: Number(el.dataset.nth), shows: [r.top + 3, r.top + r.height / 2, r.bottom - 3].every((y) => el.contains(document.elementFromPoint(x, y))), at: [x, r.top + r.height / 2] };
+      });
+      for (const back of [false, true]) {
+        const seen = new Set();
+        await page.evaluate(() => document.activeElement.blur());
+        for (let step = 0; step < 24 && seen.size < wanted.length; step++) {
+          if (back) await page.keyboard.down("Shift");
+          await page.keyboard.press("Tab");
+          if (back) await page.keyboard.up("Shift");
+          await frames();
+          const at = await focused();
+          if (!at) continue;
+          assert.ok(at.shows, `${height}, ${back ? "backwards" : "forwards"}: "${wanted[at.nth]}" has focus and does not show`);
+          await page.evaluate(() => { window.pressed = undefined; });
+          await page.mouse.click(...at.at);
+          assert.equal(await page.evaluate(() => window.pressed), at.nth, `${height}: a press on "${wanted[at.nth]}"`);
+          seen.add(at.nth);
+        }
+        assert.equal(seen.size, wanted.length, `${height}, ${back ? "backwards" : "forwards"}: ${[...seen].map((i) => wanted[i]).join(", ")}`);
+      }
+    }
+  });
+});
+
+/** In the page: `tintOf(el)` is how strong the tint on it is, and `put(html)` shows only that. */
+const pressTools = () => {
+  window.tintOf = (el, part) => { const look = getComputedStyle(el, part); if (part && look.content === "none") return 0; const c = (part ? look.backgroundColor : look.backgroundImage).match(/(?:rgba?|color)\([^()]*\)/)?.[0]; if (!c) return 0; const n = c.replace("srgb", "").match(/[\d.e-]+/g).map(Number); return n[3] ?? 1; };
+  window.put = (html) => { document.querySelector("#at")?.remove(); const at = document.createElement("div"); at.id = "at"; at.style.cssText = "padding:24px;width:354px"; at.innerHTML = html; document.body.append(at); const parts = window.DSLibrary.components; for (const el of at.querySelectorAll("[data-ds]")) (parts.get?.(el.dataset.ds) ?? parts[el.dataset.ds])?.attach?.(el); };
+};
+/** Rests the mouse on the middle of the first `selector`, and gives what each of `parts` shows once it has settled. */
+async function rest(page, selector, parts) {
+  await page.mouse.move(1, 1);
+  const { x, y } = await page.evaluate((s) => { const r = document.querySelector(s).getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, selector);
+  await page.mouse.move(x, y);
+  return page.evaluate(async (all) => { await Promise.all(document.getAnimations().filter((a) => a instanceof CSSTransition).map((a) => a.finished.catch(() => {}))); return all.map((p) => { const [s, pseudo] = p.split("::"); return window.tintOf(document.querySelector(s), pseudo && `::${pseudo}`); }); }, parts);
+}
+const near = (a, b, what) => assert.ok(Math.abs(a - b) < 0.0021, `${what}: ${a}, not ${b}`);
+
+test("under a pointer what can be pressed has half of its press, on its own shape, and never after a touch", { skip }, async () => {
+  await inPage(async (page) => {
+    await page.evaluate(pressTools);
+    for (const style of ["opencode", "hex", "linear", "bolt"]) {
+      const full = await page.evaluate((id) => window.DSLibrary.createContext({ style: id }).style.state, style), half = (full.press === "sink" ? 0.12 : full.pressedOverlay) / 2;
+      const draw = (id, props, mode) => page.evaluate((s, i, p) => { const ctx = window.DSLibrary.createContext({ style: s, mode: "light" }); window.put(ctx.scope(ctx.render(i, p))); }, style, id, props, mode);
+      for (const [id, props, on, shows] of [
+        ["button", { label: "Go" }, ".ds-button", ".ds-button"],
+        ["listItem", { title: "Row" }, ".ds-listItem", ".ds-listItem"],
+        ["checkbox", { label: "Agree" }, ".ds-checkbox", ".ds-checkbox-box"],
+        ["mediaTile", { title: "Album" }, ".ds-mediaTile", ".ds-mediaTile-picture::after"],
+        ["dateTimePicker", { kind: "date" }, ".ds-date-day", ".ds-date-day > span"],
+      ]) {
+        await draw(id, props);
+        near((await rest(page, on, [shows]))[0], half, `${style} ${id}`);
+        await page.evaluate(() => document.documentElement.setAttribute("data-ds-touch", ""));
+        near((await rest(page, on, [shows]))[0], 0, `${style} ${id} after a touch`);
+        await page.evaluate(() => document.documentElement.removeAttribute("data-ds-touch"));
+        await page.mouse.move(1, 1);
+      }
+      await draw("button", { label: "Go", state: "pressed" });
+      near((await rest(page, ".ds-button", [".ds-button"]))[0], full.press === "sink" ? 0 : full.pressedOverlay, `${style}: a press is not added to`);
+      for (const state of ["disabled", "loading"]) {
+        await draw("button", { label: "Go", state });
+        near((await rest(page, ".ds-button", [".ds-button"]))[0], 0, `${style} ${state}`);
+        assert.equal(await page.evaluate(() => { const r = document.querySelector(".ds-button").getBoundingClientRect(); return getComputedStyle(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)).cursor; }), "auto", `${style} ${state}: no hand`);
+      }
+    }
+    // It comes over quick, also where the tint has a part of its own that is not there at rest.
+    for (const [id, props, on, part] of [["button", { label: "Go" }, ".ds-button", undefined], ["mediaTile", { title: "Album" }, ".ds-mediaTile", "::after"]]) {
+      await page.mouse.move(1, 1);
+      await page.evaluate((i, p) => { const ctx = window.DSLibrary.createContext({ style: "opencode" }); window.put(ctx.scope(ctx.render(i, p))); window.came = []; document.addEventListener("transitionrun", (e) => { if (e.propertyName === "--ds-tint-on") window.came.push(e.pseudoElement); }); }, id, props);
+      await rest(page, on, []);
+      assert.ok((await page.evaluate(() => window.came)).includes(part ?? ""), `${id} fades in`);
+    }
+    // The innermost thing only: a row under its own Switch shows nothing.
+    await page.evaluate(() => { const ctx = window.DSLibrary.createContext({ style: "opencode" }); window.put(ctx.scope(`<div class="ds-press" data-ds-press="overlay" id="row" style="padding:20px">${ctx.render("switch", { state: "off" })}</div>`)); });
+    const [row, track] = await rest(page, ".ds-switch", ["#row", ".ds-switch-track"]);
+    near(row, 0, "the row round a Switch"); assert.ok(track > 0, "the Switch itself");
+  });
+});
+
+test("a press is there at once and leaves over quick with the style's easing, or at once with less motion", { skip }, async () => {
+  await inPage(async (page) => {
+    await page.evaluate(pressTools);
+    const run = (style, id, props, hold, part) => page.evaluate((s, i, p, h, w) => {
+      const ctx = window.DSLibrary.createContext({ style: s, mode: "light" }); window.put(ctx.scope(ctx.render(i, p)));
+      const held = document.querySelector(h), [sel, pseudo] = w.split("::"), el = document.querySelector(sel), tint = () => window.tintOf(el, pseudo && `::${pseudo}`);
+      const before = tint(), unpainted = pseudo ? getComputedStyle(el, `::${pseudo}`).content === "none" : getComputedStyle(el).backgroundImage === "none"; held.dataset.touched = "1"; const down = tint();
+      held.dataset.leaving = "press"; held.removeAttribute("data-touched"); tint();
+      const fades = document.getAnimations().filter((a) => a.transitionProperty === "--ds-tint-on" && a.effect.target === el), all = document.getAnimations().filter((a) => ["--ds-tint-on", "scale"].includes(a.transitionProperty)).map((a) => a.effect.getTiming());
+      const half = fades.map((a) => { a.pause(); a.currentTime = ctx.style.motion.quick / 3; return tint(); })[0];
+      for (const a of document.getAnimations()) if (a instanceof CSSTransition) a.finish();
+      held.removeAttribute("data-leaving");
+      return { before, unpainted, down, half, after: tint(), quick: ctx.style.motion.quick, easing: `cubic-bezier(${ctx.style.motion.easing.join(", ")})`, times: all.map((t) => [t.duration, t.easing]), full: ctx.style.state.pressedOverlay };
+    }, style, id, props, hold, part);
+    const cases = [["button", { label: "Go" }, ".ds-button", ".ds-button"], ["switch", { state: "off" }, ".ds-switch", ".ds-switch-track"], ["checkbox", { label: "Agree" }, ".ds-checkbox", ".ds-checkbox-box"], ["mediaTile", { title: "Album" }, ".ds-mediaTile", ".ds-mediaTile-picture::after"], ["dateTimePicker", { kind: "date" }, ".ds-date-day", ".ds-date-day > span"]];
+    for (const style of ["opencode", "hex", "linear"]) for (const [id, ...rest] of cases) {
+      const r = await run(style, id, ...rest), at = `${style} ${id}`;
+      near(r.before, 0, `${at} at rest`); assert.ok(r.unpainted, `${at} at rest has no picture to draw`); near(r.down, r.full, `${at} pressed`); near(r.after, 0, `${at} after`);
+      assert.ok(r.half > 0 && r.half < r.full, `${at} fades: ${r.half}`);
+      for (const [duration, easing] of r.times) assert.deepEqual([duration, easing], [r.quick, r.easing], at);
+    }
+    await page.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: "reduce" }]);
+    for (const [id, ...rest] of cases) { const r = await run("opencode", id, ...rest); near(r.down, r.full, `${id} pressed, less motion`); assert.equal(r.times.length, 0, `${id} moves with less motion`); }
+  });
+});
+
+test("on glass a pointer adds half way to the strongest wash, and no moment is stronger than that", { skip }, async () => {
+  await inPage(async (page) => {
+    await page.evaluate(pressTools);
+    // Everything the text colour lays over the glass at one place, from the surface down to `el`.
+    await page.evaluate(() => { window.stacked = (el) => { let clear = 1; for (let at = el; at && !at.matches(".ds-root"); at = at.parentElement) { const bg = getComputedStyle(at).backgroundColor, n = bg.replace("srgb", "").match(/[\d.e-]+/g)?.map(Number) ?? []; if (!at.matches(".ds-glass")) clear *= 1 - (bg.startsWith("rgb(") ? 1 : n[3] ?? 1); if (at.matches(".ds-press")) clear *= 1 - window.tintOf(at); } return 1 - clear; }; });
+    const glass = (id, props, more = "") => page.evaluate((i, p, m) => { const ctx = window.DSLibrary.createContext({ style: "opencode", mode: "dark" }).withSettings(i, { material: "glass", ...m.settings }); const inside = m.row ? ctx.on(true).render("listItem", { title: "Row", trailing: ctx.on(true).render("tag", { label: "New", tone: "neutral" }) }) : undefined; window.put(ctx.scope(ctx.render(i, { ...p, ...(inside ? { content: inside } : {}) }))); }, id, props, more || {});
+    await glass("tabBar", { selected: 0, items: ["home", "search", "bell"].map((g) => ({ glyph: g, label: g })) }, { settings: { indicator: "pill", selectedColor: "text" } });
+    assert.ok(await page.evaluate(() => !!document.querySelector(".ds-glass")), "a Tab Bar on glass");
+    near((await rest(page, ".ds-tabBar-item:nth-of-type(2)", [".ds-tabBar-item:nth-of-type(2)"]))[0], 0.06, "an item on the plain surface");
+    near((await rest(page, ".ds-tabBar-item[aria-current]", [".ds-tabBar-item[aria-current]"]))[0], 0, "the current item");
+    await page.evaluate(() => {
+      const ctx = window.DSLibrary.createContext({ style: "opencode", mode: "dark" }).withSettings("surface", { material: "glass" }), on = ctx.on(true);
+      window.put(ctx.scope(`<div ${ctx.look({ class: "ds-surface", fill: "surface", glass: true, ground: true })}>${on.render("button", { label: "Wash", emphasis: "secondary" })}<div id="holds" ${on.look({ press: true })} style="padding:16px"><span id="own" ${on.look({ fill: "surface", ground: true })}>own wash</span></div></div>`));
+    });
+    const most = () => page.evaluate(() => Math.max(...[...document.querySelectorAll("#at .ds-glass *")].map(window.stacked)));
+    await rest(page, ".ds-button", []);
+    const wash = await page.evaluate(() => { const b = document.querySelector(".ds-button"); return window.stacked(b); });
+    assert.ok(wash > 0.03 && wash <= 0.121, `a wash under a pointer: ${wash}`);
+    await rest(page, "#own", []);
+    assert.ok((await most()) <= 0.121, "a wash in what a pointer is on");
+    await page.mouse.move(1, 1);
+    // Letting go: the wash inside waits until the press has gone. DSLibrary.fadeOut says data-leaving for that long.
+    const strongest = await page.evaluate(() => {
+      const holds = document.querySelector("#holds"), own = document.querySelector("#own");
+      holds.dataset.touched = "1"; const down = window.stacked(own); holds.removeAttribute("data-touched"); holds.dataset.leaving = "press";
+      window.stacked(own); let most = down;
+      for (const a of document.getAnimations().filter((x) => x.transitionProperty === "--ds-tint-on")) { a.pause(); const end = a.effect.getTiming().duration; for (let t = 0; t <= end; t += end / 20) { a.currentTime = t; most = Math.max(most, window.stacked(own)); } a.finish(); }
+      holds.removeAttribute("data-leaving"); return [down, most, window.stacked(own)];
+    });
+    near(strongest[0], 0.12, "pressed"); assert.ok(strongest[1] <= 0.121, `while it leaves: ${strongest[1]}`); assert.ok(strongest[2] > 0.05, `its own wash is back: ${strongest[2]}`);
+  });
+});
+
+test("on glass a press and what lies in it never pass the strongest wash together, whatever the pointer does while the press leaves", { skip }, async () => {
+  await inGallery(async (page, address) => {
+    await page.goto(`${address}#page=button&style=opencode&mode=dark`);
+    await page.waitForSelector(".lib-specimen");
+    await page.evaluate(() => {
+      const ctx = window.DSLibrary.createContext({ style: "opencode", mode: "dark" }).withSettings("surface", { material: "glass" }), on = ctx.on(true), at = document.createElement("div");
+      at.style.cssText = "position:fixed;inset:0;z-index:99;padding:40px";
+      // Slower than the style's, for more frames of it.
+      at.innerHTML = ctx.scope(`<div ${ctx.look({ class: "ds-surface", fill: "surface", glass: true, ground: true })}><div id="holds" ${on.look({ press: true })}><span id="neutral" ${on.look({ fill: "surface", ground: true })}>neutral</span><span id="selected" style="background-color:var(--ds-wash-selected)">selected</span></div></div>`);
+      document.body.append(at);
+      const holds = document.querySelector("#holds");
+      holds.style.cssText += ";padding:30px;--ds-motion-quick:300ms";
+      const alpha = (c) => { const n = c?.replace("srgb", "").match(/[\d.e-]+/g)?.map(Number); return n ? n[3] ?? 1 : 0; };
+      const tint = () => { const image = getComputedStyle(holds).backgroundImage; return image === "none" ? 0 : alpha(image.match(/(?:rgba?|color)\([^()]*\)/)[0]); };
+      window.sums = () => { const under = 1 - tint(); return { tint: 1 - under, leaving: holds.dataset.leaving, ...Object.fromEntries(["neutral", "selected"].map((id) => [id, 1 - under * (1 - alpha(getComputedStyle(document.querySelector(`#${id}`)).backgroundColor))])) }; };
+      window.watch = () => { window.frames = []; const mine = (window.turn = (window.turn ?? 0) + 1), look = () => { if (window.turn !== mine) return; window.frames.push(window.sums()); requestAnimationFrame(look); }; look(); };
+      /** Waits for a frame in which the press has begun to leave and is not gone. */
+      window.leaves = () => new Promise((done) => { const look = () => { const { tint, leaving } = window.sums(); if (leaving === "press" && tint < 0.115 && tint > 0.02) done(); else requestAnimationFrame(look); }; look(); });
+      window.rests = () => new Promise((done) => { let still = 0; const look = () => { still = window.sums().tint === 0 && !holds.dataset.leaving && !holds.dataset.touched ? still + 1 : 0; if (still > 3) done(); else requestAnimationFrame(look); }; look(); });
+    });
+    const rest = await page.evaluate(() => window.sums()), { x, y } = await page.evaluate(() => { const r = document.querySelector("#holds").getBoundingClientRect(); return { x: r.x + 10, y: r.y + 10 }; });
+    assert.ok(rest.tint === 0 && rest.neutral > 0.05 && rest.selected > 0.11, JSON.stringify(rest));
+    const touch = await page.createCDPSession(), finger = (type) => touch.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchStart" ? [{ x, y }] : [] });
+    const leaves = () => page.evaluate(() => window.leaves()), into = () => page.mouse.move(x, y), out = () => page.mouse.move(2, 2), click = async () => { await page.mouse.down(); await page.mouse.up(); };
+    for (const [name, act] of [
+      ["let go, then out", async () => { await into(); await click(); await leaves(); await out(); }],
+      ["out, in and out again", async () => { await into(); await click(); await leaves(); await out(); await into(); await out(); }],
+      ["let go outside", async () => { await into(); await page.mouse.down(); await out(); await page.mouse.up(); }],
+      ["let go and stay, then out", async () => { await into(); await click(); await page.waitForFunction(() => window.sums().leaving === "press"); await page.waitForFunction(() => !window.sums().leaving); await out(); }],
+      ["only over it", async () => { await into(); await page.waitForFunction(() => window.sums().tint > 0.05); await out(); }],
+      ["a finger", async () => { await finger("touchStart"); await finger("touchEnd"); }],
+      ["a finger that is cancelled", async () => { await finger("touchStart"); await finger("touchCancel"); }],
+    ]) {
+      await page.evaluate(() => window.watch());
+      await act();
+      await page.evaluate(() => window.rests());
+      const seen = await page.evaluate(() => window.frames), most = (id) => Math.max(...seen.map((f) => f[id])), partly = seen.filter((f) => f.tint > 0.005 && f.tint < 0.115).length;
+      assert.ok(partly >= 3, `${name}: ${partly} frames of the fade`);
+      for (const id of ["neutral", "selected"]) assert.ok(most(id) <= 0.1215, `${name}, ${id}: ${most(id).toFixed(4)}`);
+      assert.deepEqual(await page.evaluate(() => window.sums()), rest, `${name}: as before`);
+    }
+  });
+});

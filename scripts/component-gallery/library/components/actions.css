@@ -1,0 +1,209 @@
+/* Actions. Variables and data attributes only. */
+
+/* Button. Heights are minimums, so larger text grows the control. */
+.ds-button { --tall: var(--ds-button-height); display: inline-grid; place-items: center; max-width: 100%; min-height: var(--tall); padding: var(--ds-space-xs) var(--ds-button-padX); text-align: center; overflow-wrap: break-word; }
+.ds-button[data-size="compact"] { --tall: var(--ds-button-heightCompact); }
+.ds-button[data-size="medium"] { --tall: var(--ds-button-heightMedium); }
+/* README, "A pill round several lines": no corner is rounder than half of what the shape is tall with one line, so it never reaches the words. */
+.ds-root .ds-button.ds-box { border-radius: min(var(--ds-box-radius), max(var(--tall), 1lh + 2 * (var(--ds-space-xs) + var(--ds-box-stroke))) / 2); }
+/* For a line of small text. A bar and the actions of a panel have no such line, and draw it as a compact one. */
+.ds-button[data-size="mini"] { --tall: var(--ds-button-heightMini); padding: var(--ds-space-xxs) var(--ds-space-sm); }
+.ds-button[data-size="mini"] > .ds-button-content { gap: var(--ds-space-xs); }
+/* A style may set these words between two roles. The glyph keeps its size to them. */
+.ds-button[data-size="mini"] { font: var(--ds-button-textMini, var(--ds-text-labelSmall-font)); letter-spacing: var(--ds-button-textMini-tracking, var(--ds-text-labelSmall-tracking)); }
+.ds-button[data-size="mini"] :is(.ds-glyph, .ds-spinner) { width: var(--ds-button-textMini-glyph, var(--ds-units-12)); height: var(--ds-button-textMini-glyph, var(--ds-units-12)); }
+.ds-iconButton[data-size="mini"] .ds-spinner { width: var(--ds-units-12); height: var(--ds-units-12); }
+:is(.ds-topBar, .ds-toolbar, .ds-dialog-actions, .ds-bottomSheet-actions) .ds-button[data-size="mini"] { --tall: var(--ds-button-heightCompact); padding: var(--ds-space-xs) var(--ds-button-padX); font: var(--usual); }
+:is(.ds-topBar, .ds-toolbar, .ds-dialog-actions, .ds-bottomSheet-actions) .ds-button[data-size="mini"] :is(.ds-glyph, .ds-spinner) { width: var(--ds-size-iconSm); height: var(--ds-size-iconSm); }
+/* The colour of the words. Whatever a button stands on may set another. */
+.ds-root :is(.ds-button, .ds-splitButton):where([data-emphasis="secondary"][data-set-secondary-color="textMuted"]:not([data-set-secondary-fill="soft"])), .ds-root .ds-button:where([data-emphasis="tertiary"][data-set-tertiary-color="textMuted"]) { color: var(--ds-ink-textMuted); }
+.ds-root :is(.ds-button, .ds-splitButton):where([data-emphasis="secondary"][data-set-secondary-color="accent"]:not([data-set-secondary-fill="soft"])), .ds-root .ds-button:where([data-emphasis="tertiary"][data-set-tertiary-color="accent"]) { color: var(--ds-ink-accentText); }
+.ds-button[data-width="fill"] { display: grid; width: 100%; }
+.ds-button > * { grid-area: 1 / 1; }
+.ds-button-content { display: inline-flex; align-items: center; justify-content: center; gap: var(--ds-space-sm); min-width: 0; }
+.ds-button[data-state="loading"] .ds-button-content { visibility: hidden; }
+
+/* Only its glyph shows; the label is still its name. */
+.ds-button[data-words="hidden"]:has(> .ds-button-content > .ds-glyph) > .ds-button-content > span { position: absolute; white-space: nowrap; clip-path: inset(50%); }
+
+/* Icon Button */
+.ds-iconButton { display: inline-grid; place-items: center; --side: var(--ds-iconButton-size); flex: none; width: var(--side); height: var(--side); }
+/* On glass a glyph without its word is in the text colour, and one with its label below stays red. */
+.ds-root .ds-iconButton[data-emphasis="danger"] { color: var(--ds-ink-dangerText); }
+.ds-root .ds-iconButton[data-set-secondary-color="accent"][data-emphasis="secondary"], .ds-root .ds-iconButton[data-set-secondary-color="accent"][data-emphasis="secondary"] > .ds-iconButton-shape { color: var(--ds-ink-accentText); }
+.ds-root .ds-iconButton[data-set-tertiary-color="textMuted"][data-emphasis="tertiary"], .ds-root .ds-iconButton[data-set-tertiary-color="textMuted"][data-emphasis="tertiary"] > .ds-iconButton-shape { color: var(--ds-ink-textMuted); }
+.ds-root .ds-iconButton[data-set-tertiary-color="textFaint"][data-emphasis="tertiary"], .ds-root .ds-iconButton[data-set-tertiary-color="textFaint"][data-emphasis="tertiary"] > .ds-iconButton-shape { color: var(--ds-ink-textFaint); }
+.ds-root .ds-iconButton[data-set-tertiary-color="link"][data-emphasis="tertiary"], .ds-root .ds-iconButton[data-set-tertiary-color="link"][data-emphasis="tertiary"] > .ds-iconButton-shape { color: var(--ds-ink-link); }
+.ds-root .ds-iconButton[data-set-tertiary-color="accent"][data-emphasis="tertiary"], .ds-root .ds-iconButton[data-set-tertiary-color="accent"][data-emphasis="tertiary"] > .ds-iconButton-shape { color: var(--ds-ink-accentText); }
+.ds-root .ds-iconButton[data-set-secondary-fill="inverse"][data-emphasis="secondary"][data-emphasis], .ds-root .ds-iconButton[data-set-secondary-fill="inverse"][data-emphasis="secondary"][data-emphasis] > .ds-iconButton-shape { color: var(--ds-color-textInverse); }
+/* On a bar, and on a notice, a plain glyph has the content colour of what it stands on. */
+.ds-root :is(.ds-topBar, .ds-toolbar, .ds-floatingDock, .ds-miniPlayer, .ds-dismiss) .ds-iconButton[data-emphasis="tertiary"][data-set-tertiary-color] { color: inherit; }
+
+/* With its label below, the button holds the shape and the label, and only the shape shows the press tint and the focus ring. */
+.ds-iconButton[data-label="below"] { --side: var(--ds-iconButton-sizeLabelled); display: inline-flex; flex-direction: column; align-items: center; gap: var(--ds-iconButton-labelGap); width: auto; height: auto; min-inline-size: 0; max-inline-size: 100%; }
+.ds-root .ds-iconButton[data-label="below"] { --ds-tint-image: none; }
+/* On a picture: what is behind shows through. What floats over a page that scrolls stays whole. */
+.ds-root .ds-iconButton[data-set-secondary-strength="half"][data-emphasis="secondary"]:not(.ds-screenScaffold-floats *, .ds-glass *) { background-color: color-mix(in srgb, var(--ds-box-bg) 50%, transparent); }
+.ds-iconButton[data-size="compact"] { --side: var(--ds-iconButton-sizeCompact); }
+.ds-iconButton[data-size="mini"] { --side: var(--ds-iconButton-sizeMini); }
+.ds-iconButton[data-size="match"] { --side: var(--ds-button-height); }
+.ds-iconButton[data-size="large"] { --side: var(--ds-units-64); }
+/* A badge: on the edge of the shape half way round its corner, or on the corner of a glyph without one. There a wide count moves in over the glyph before it leaves the button's touch area. */
+.ds-iconButton-badge { --part: var(--side); --at: var(--ds-size-iconMd); --in: min(14.6%, var(--ds-box-radius) * 0.293); inset-inline-end: var(--in); inset-block-start: var(--in); }
+.ds-iconButton[data-size="compact"] .ds-iconButton-badge { --at: var(--ds-size-iconSm); }
+.ds-iconButton[data-size="mini"] .ds-iconButton-badge { --at: var(--ds-units-12); }
+.ds-iconButton[data-size="large"] .ds-iconButton-badge { --at: var(--ds-size-iconLg); }
+.ds-iconButton-badge[data-place="bottom"] { inset-block: auto var(--in); }
+.ds-iconButton-badge[data-on="glyph"] { --in: calc(50% - var(--at) / 2); --over: calc((max(var(--side), var(--ds-size-touch)) - var(--at)) / 2 - 50%); }
+.ds-iconButton-badge[data-on="glyph"] > .ds-badge { translate: min(0px, var(--over)) 0; }
+.ds-iconButton-badge[data-on="glyph"]:dir(rtl) > .ds-badge { translate: max(0px, -1 * var(--over)) 0; }
+.ds-iconButton-shape { display: grid; place-items: center; flex: none; inline-size: var(--side); block-size: var(--side); }
+.ds-iconButton-label { max-inline-size: 100%; color: var(--ds-color-text); text-align: center; overflow-wrap: break-word; }
+.ds-iconButton[data-set-label-tone="muted"] > .ds-iconButton-label { color: var(--ds-ink-textMuted); }
+.ds-iconButton[data-set-label-tone="accent"] > .ds-iconButton-label { color: var(--ds-ink-accentText); }
+.ds-root .ds-iconButton[data-emphasis="danger"] > .ds-iconButton-shape { color: var(--ds-color-dangerText); }
+.ds-root .ds-iconButton:is([data-state="pressed"], [data-touched], :active) > .ds-iconButton-shape { --ds-tint-on: 1; background-image: var(--ds-tint-image); transition: none; }
+.ds-root .ds-iconButton[data-ds-press="sink"]:is([data-state="pressed"], [data-touched], :active) > .ds-iconButton-shape { --ds-tint-on: 0; background-image: none; translate: var(--ds-box-x) var(--ds-box-y); box-shadow: none; }
+.ds-root .ds-iconButton[data-label="below"]:is(:focus-visible, [data-state="focused"]) { outline: none; }
+.ds-iconButton[data-label="below"]:is(:focus-visible, [data-state="focused"]) > .ds-iconButton-shape { outline: var(--ds-focus-width) solid var(--ds-focusRing-color); outline-offset: var(--ds-focus-offset); }
+.ds-grid > .ds-iconButton[data-label="below"] { place-self: start center; }
+
+/* A spinner inside a button takes the button's content colour. */
+:is(.ds-button, .ds-iconButton, .ds-iconButton-shape) > .ds-spinner[data-tone] { color: inherit; }
+
+/* Button Group */
+.ds-buttonGroup { display: inline-flex; flex-wrap: wrap; gap: var(--ds-buttonGroup-gap); max-inline-size: 100%; }
+.ds-buttonGroup[data-axis="stack"] { flex-flow: column nowrap; align-items: stretch; }
+.ds-buttonGroup[data-distribution="fill"] { display: flex; inline-size: 100%; }
+.ds-buttonGroup[data-axis="row"][data-distribution="fill"] { flex-wrap: nowrap; }
+.ds-buttonGroup[data-axis="row"][data-distribution="fill"] > .ds-button { flex: 1 1 0; min-inline-size: 0; }
+/* No word breaks while the row can hold it: a share grows to its longest word, and then they all go under each other. */
+.ds-buttonGroup[data-axis="row"][data-distribution="fill"]:not([data-layout="scroll"], [data-set-join="attached"]):not([data-under]) > .ds-button, .ds-buttonGroup[data-axis="row"][data-distribution="fill"]:not([data-layout="scroll"], [data-set-join="attached"]):not([data-under]) > .ds-button > .ds-button-content { min-inline-size: min-content; }
+.ds-buttonGroup[data-axis="row"][data-distribution="fill"]:not([data-layout="scroll"], [data-set-join="attached"])[data-measure] > .ds-button { flex: none; inline-size: min-content; max-inline-size: none; }
+.ds-buttonGroup[data-axis="row"][data-distribution="fill"]:not([data-layout="scroll"], [data-set-join="attached"])[data-under] { flex-flow: column nowrap; align-items: stretch; }
+.ds-buttonGroup[data-axis="row"][data-distribution="fill"]:not([data-layout="scroll"], [data-set-join="attached"])[data-under] > .ds-button { flex: none; }
+/* One line that scrolls. Its box has room for the focus ring and the touch area, and never widens the page. */
+.ds-buttonGroup[data-layout="scroll"][data-axis="row"] { --room: max(calc(var(--ds-focus-width) + var(--ds-focus-offset)), calc((var(--ds-size-touch) - var(--ds-buttonGroup-scrollHeight)) / 2)); display: flex; flex-wrap: nowrap; inline-size: auto; max-inline-size: none; margin: calc(var(--room) * -1); padding: var(--room); scroll-padding-inline: var(--room); overflow-x: auto; scrollbar-width: none; contain: inline-size; }
+.ds-buttonGroup[data-layout="scroll"][data-axis="row"] > .ds-button { flex: none; max-inline-size: none; --tall: var(--ds-buttonGroup-scrollHeight); white-space: nowrap; }
+/* Attached: one shape. Neighbours share a border and only the outer corners stay round. */
+.ds-buttonGroup[data-set-join="attached"] { flex-wrap: nowrap; gap: 0; }
+.ds-buttonGroup[data-set-join="attached"] > .ds-button:is(:focus-visible, [data-state="focused"]) { z-index: 1; }
+.ds-buttonGroup[data-set-join="attached"][data-axis="row"] > .ds-button:not(:first-child) { margin-inline-start: calc(var(--ds-button-stroke) * -1); border-start-start-radius: 0; border-end-start-radius: 0; }
+.ds-buttonGroup[data-set-join="attached"][data-axis="row"] > .ds-button:not(:last-child) { border-start-end-radius: 0; border-end-end-radius: 0; }
+.ds-buttonGroup[data-set-join="attached"][data-axis="stack"] > .ds-button:not(:first-child) { margin-block-start: calc(var(--ds-button-stroke) * -1); border-start-start-radius: 0; border-start-end-radius: 0; }
+.ds-buttonGroup[data-set-join="attached"][data-axis="stack"] > .ds-button:not(:last-child) { border-end-start-radius: 0; border-end-end-radius: 0; }
+
+/* Split Button. The whole shape presses; the half under the finger tints once more. */
+.ds-splitButton { --line: var(--ds-box-line); display: inline-flex; align-items: stretch; max-inline-size: 100%; min-block-size: var(--ds-splitButton-height); }
+.ds-root .ds-splitButton.ds-box { border-radius: min(var(--ds-box-radius), max(var(--ds-splitButton-height), 1lh + 2 * (var(--ds-space-xs) + var(--ds-box-stroke))) / 2); }
+.ds-splitButton-plain { --line: color-mix(in srgb, var(--ds-box-fg) 35%, transparent); }
+.ds-splitButton > button { position: relative; border-radius: inherit; text-transform: inherit; }
+/* The touch target reaches past the shape when the control is shorter than it. */
+.ds-splitButton > button::before { content: ""; position: absolute; inset-inline: 0; inset-block: min(0px, calc((100% - var(--ds-size-touch)) / 2)); }
+.ds-root .ds-splitButton > button:active { --ds-tint-on: 1; background-image: var(--ds-tint-image); transition: none; }
+.ds-splitButton > button:focus-visible { z-index: 1; }
+.ds-splitButton-main { min-inline-size: 0; padding: var(--ds-space-xs) var(--ds-splitButton-padX); }
+.ds-splitButton > .ds-splitButton-main { border-start-end-radius: 0; border-end-end-radius: 0; }
+.ds-splitButton-menu { display: grid; place-items: center; flex: none; min-inline-size: var(--ds-size-touch); }
+.ds-splitButton > .ds-splitButton-menu { border-start-start-radius: 0; border-end-start-radius: 0; border-inline-start: var(--ds-splitButton-separator) solid var(--line); }
+.ds-splitButton-menu > .ds-glyph { transition: rotate var(--ds-motion-quick) var(--ds-motion-easing); }
+.ds-splitButton-menu[aria-expanded="true"] > .ds-glyph { rotate: 180deg; }
+
+/* Floating Action Button */
+.ds-fab { display: inline-flex; align-items: center; justify-content: center; gap: var(--ds-space-sm); flex: none; max-inline-size: 100%; --side: var(--ds-fab-size, calc(var(--ds-size-controlLg) + var(--ds-space-sm))); min-block-size: var(--side); min-inline-size: var(--side); }
+.ds-fab[data-size="small"] { min-block-size: var(--ds-size-controlMd); min-inline-size: var(--ds-size-controlMd); }
+.ds-fab[data-label="extended"] { padding-block: var(--ds-space-xs); padding-inline: var(--ds-space-lg) var(--ds-space-xl); }
+.ds-fab[data-size="small"][data-label="extended"] { padding-inline: var(--ds-space-md) var(--ds-space-lg); }
+/* Fill: what its place offers, shared with what stands beside it. */
+.ds-fab[data-width="fill"] { flex: 0 1 auto; inline-size: 100%; }
+.ds-fab[data-width="fill"][data-size="regular"] { min-block-size: var(--ds-size-controlLg); }
+.ds-fab[data-width="fill"][data-label="extended"] { padding-inline: var(--ds-space-lg); }
+.ds-fab[data-label="extended"]:not(:has(> .ds-glyph)) { padding-inline: var(--ds-space-lg); }
+
+/* Link. Colours carry .ds-root so a page's own rule for `a` does not win. */
+.ds-root .ds-link { color: var(--ds-ink-accentText); border-radius: var(--ds-radius-xs); text-decoration: none; text-underline-offset: var(--ds-space-xs); text-decoration-thickness: var(--ds-stroke-thin); }
+.ds-root .ds-link[data-set-color="text"] { color: var(--ds-color-text); }
+.ds-root .ds-link[data-state="visited"] { color: var(--ds-ink-textMuted); }
+.ds-link[data-set-underline="always"], .ds-link[data-set-underline="pressed"]:is(:active, [data-touched], [data-state="pressed"]) { text-decoration-line: underline; }
+@media (hover: hover) { :root:not([data-ds-touch]) .ds-link[data-set-underline="pressed"]:not([data-emphasis="quiet"]):hover { text-decoration-line: underline; } }
+.ds-root .ds-link[data-emphasis="quiet"] { color: var(--ds-ink-textMuted); text-decoration-line: none; }
+.ds-link[data-placement="standalone"] { display: inline-flex; inline-size: fit-content; align-items: center; gap: var(--ds-space-xs); }
+/* In a sentence the hit area is the text itself, so it never covers the line above. */
+.ds-link[data-placement="inline"] { font-weight: var(--ds-link-weight, inherit); user-select: auto; }
+.ds-link[data-placement="inline"]::before { content: none; }
+.ds-link[data-placement="inline"] > .ds-glyph { display: inline-block; margin-inline-start: var(--ds-space-xs); vertical-align: middle; }
+
+/* Action Tile. It fills its grid cell. */
+.ds-actionTile { display: flex; gap: var(--ds-space-md); inline-size: 100%; min-block-size: var(--ds-size-touch); padding: var(--ds-space-md); text-align: start; }
+.ds-actionTile[data-layout="stacked"] { flex-direction: column; justify-content: space-between; min-block-size: calc(var(--ds-size-row) * 2); }
+.ds-actionTile[data-layout="inline"] { align-items: center; }
+.ds-actionTile-words { display: grid; gap: var(--ds-space-xxs); min-inline-size: 0; overflow-wrap: anywhere; }
+.ds-actionTile[data-layout="inline"] > .ds-actionTile-words { flex: 1; }
+/* A picture stands flush with the tile's edge, as tall as the tile. The words set the height, so the picture lies beside them. */
+.ds-actionTile[data-picture] { overflow: hidden; padding: 0; padding-inline-end: var(--ds-space-md); gap: var(--ds-space-sm); }
+.ds-actionTile-picture { flex: none; align-self: stretch; inline-size: var(--ds-size-touch); min-block-size: var(--ds-size-touch); object-fit: cover; }
+.ds-actionTile[data-picture] > .ds-actionTile-words { padding-block: var(--ds-space-xs); }
+.ds-actionTile[data-picture] .ds-actionTile-label { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+.ds-actionTile-caption { color: var(--ds-ink-textMuted); }
+.ds-actionTile[data-state="selected"] .ds-actionTile-caption { color: inherit; }
+.ds-root .ds-actionTile[data-state="selected"] { border-color: var(--ds-color-accentText); }
+/* What stands at the end of an inline tile. */
+.ds-actionTile-trailing { display: flex; flex: none; color: var(--ds-ink-textMuted); }
+.ds-actionTile[data-state="selected"] > .ds-actionTile-trailing { color: inherit; }
+.ds-root .ds-actionTile-trailing > .ds-icon { color: inherit; }
+.ds-actionTile-trailing > .ds-icon > .ds-glyph { inline-size: var(--ds-size-iconSm); block-size: var(--ds-size-iconSm); }
+.ds-actionTile-trailing > :is(.ds-button, .ds-iconButton) { margin-block: calc(var(--ds-space-xs) - var(--ds-space-md)); }
+.ds-actionTile[data-measure] > .ds-actionTile-words { flex: none; inline-size: min-content; overflow-wrap: normal; }
+.ds-actionTile[data-under] { flex-wrap: wrap; row-gap: var(--ds-space-sm); }
+.ds-actionTile[data-under] > .ds-actionTile-trailing { flex: 1 0 100%; justify-content: flex-end; }
+.ds-actionTile[data-under] > .ds-actionTile-trailing > :is(.ds-button, .ds-iconButton) { margin-block: 0 calc(var(--ds-space-xs) - var(--ds-space-md)); }
+.ds-actionTile-hit { cursor: inherit; }
+.ds-actionTile-hit::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.ds-actionTile > .ds-actionTile-trailing > :is(.ds-button, .ds-iconButton) { z-index: 1; }
+.ds-root .ds-actionTile .ds-actionTile-hit:focus-visible { outline: none; }
+.ds-actionTile:has(.ds-actionTile-hit:focus-visible) { outline: var(--ds-focus-width) solid var(--ds-focusRing-color); outline-offset: var(--ds-focus-offset); }
+.ds-actionTile[data-layout="stacked"] > .ds-actionTile-check { position: absolute; inset-block-start: var(--ds-space-md); inset-inline-end: var(--ds-space-md); }
+.lib-specimen-body > .ds-actionTile { inline-size: calc(var(--ds-size-row) * 2.7); max-inline-size: 100%; }
+.lib-specimen-body > .ds-actionTile[data-layout="inline"] { inline-size: calc(var(--ds-size-row) * 4); }
+
+/* Swipe Actions. The actions lie under the row and the row slides off them. It takes the room a List Item grows into, so both are as wide as its fill. */
+.ds-swipeActions { --bleed: max(0px, calc(var(--ds-space-sm) - var(--ds-listItem-padX))); --under: var(--ds-swipe-under, var(--ds-color-bg)); position: relative; margin-inline: calc(var(--bleed) * -1); }
+.ds-listGroup[data-set-container="card"] { --ds-swipe-under: var(--ds-color-surface); }
+.ds-listGroup[data-set-container="inset"] { --ds-swipe-under: var(--ds-color-surfaceSunken); }
+.ds-listGroup:not([data-set-container="plain"]) .ds-swipeActions { --bleed: 0px; margin-inline: 0; }
+.ds-swipeActions[data-open] { overflow: clip; }
+/* In a block the first and last rows have its corners, and a row that is open is cut by them. */
+.ds-listGroup:not([data-set-container="plain"], [data-set-separator="gap"]) .ds-listGroup-row:first-child > .ds-swipeActions, .ds-listGroup:not([data-set-container="plain"], [data-set-separator="gap"]) .ds-listGroup-row:first-child > .ds-swipeActions .ds-listItem { border-start-start-radius: var(--corner); border-start-end-radius: var(--corner); }
+.ds-listGroup:not([data-set-container="plain"], [data-set-separator="gap"]) .ds-listGroup-row:last-child > .ds-swipeActions, .ds-listGroup:not([data-set-container="plain"], [data-set-separator="gap"]) .ds-listGroup-row:last-child > .ds-swipeActions .ds-listItem { border-end-start-radius: var(--corner); border-end-end-radius: var(--corner); }
+.ds-listGroup[data-set-separator="gap"]:not([data-set-container="plain"]) .ds-swipeActions { border-radius: var(--corner); }
+.ds-swipeActions-row { position: relative; z-index: 1; touch-action: pan-y; transition: translate var(--ds-motion-standard) var(--ds-motion-easing); }
+.ds-swipeActions[data-open] > .ds-swipeActions-row { background-color: var(--under); }
+.ds-listGroup:not([data-set-container="plain"]) .ds-swipeActions .ds-listItem, .ds-swipeActions .ds-listItem { width: 100%; margin-inline: 0; padding-inline: calc(var(--ds-listItem-padX) + max(0px, calc(var(--ds-space-sm) - var(--ds-listItem-padX)))); }
+.ds-swipeActions[data-open="leading"] > .ds-swipeActions-row { border-start-start-radius: var(--ds-swipeActions-radius); border-end-start-radius: var(--ds-swipeActions-radius); }
+.ds-swipeActions[data-open="trailing"] > .ds-swipeActions-row { border-start-end-radius: var(--ds-swipeActions-radius); border-end-end-radius: var(--ds-swipeActions-radius); }
+/* The action next to the row reaches under its rounded corners. */
+.ds-swipeActions-side { --tuck: var(--ds-swipeActions-radius); position: absolute; inset-block: 0; display: flex; inline-size: calc(var(--out, 0px) + var(--ds-swipeActions-radius)); max-inline-size: 100%; overflow: hidden; opacity: 0; pointer-events: none; touch-action: pan-y; transition: inline-size var(--ds-motion-standard) var(--ds-motion-easing); }
+.ds-swipeActions[data-open="leading"] > [data-edge="leading"], .ds-swipeActions[data-open="trailing"] > [data-edge="trailing"] { opacity: 1; pointer-events: auto; }
+.ds-swipeActions-side[data-edge="leading"] { inset-inline-start: 0; border-start-start-radius: var(--ds-swipeActions-radius); border-end-start-radius: var(--ds-swipeActions-radius); }
+.ds-swipeActions-side[data-edge="trailing"] { inset-inline-end: 0; border-start-end-radius: var(--ds-swipeActions-radius); border-end-end-radius: var(--ds-swipeActions-radius); }
+.ds-swipeActions-side[data-measure] { --tuck: 0px; inline-size: 0 !important; transition: none !important; }
+.ds-swipeActions-side[data-measure] > .ds-swipeActions-action { flex: none; }
+.ds-swipeActions-action { --pad: var(--ds-space-md); display: flex; flex: 1 1 auto; align-items: center; justify-content: center; min-inline-size: calc(var(--ds-size-touch) * 1.5); padding: var(--ds-space-xs) var(--pad); overflow: hidden; white-space: nowrap; }
+.ds-root .ds-swipeActions-action { box-shadow: none; }
+.ds-swipeActions[data-set-label="below"] .ds-swipeActions-action { flex-direction: column; gap: var(--ds-space-xxs); }
+.ds-swipeActions[data-set-label="beside"] .ds-swipeActions-action { --pad: var(--ds-space-xl); gap: var(--ds-space-sm); }
+[data-edge="leading"] > .ds-swipeActions-action:last-child, .ds-swipeActions[data-state="committed"] [data-edge="leading"] > :first-child { min-inline-size: calc(var(--ds-size-touch) * 1.5 + var(--tuck)); padding-inline-end: calc(var(--pad) + var(--tuck)); }
+[data-edge="trailing"] > .ds-swipeActions-action:first-child, .ds-swipeActions[data-state="committed"] [data-edge="trailing"] > :last-child { min-inline-size: calc(var(--ds-size-touch) * 1.5 + var(--tuck)); padding-inline-start: calc(var(--pad) + var(--tuck)); }
+.ds-swipeActions[data-set-label="hidden"] .ds-swipeActions-label, .ds-swipeActions-side[data-bare] .ds-swipeActions-label { display: none; }
+/* A swipe that will do the outermost action gives it all the room. */
+.ds-swipeActions[data-state="committed"] [data-edge="leading"] > :not(:first-child), .ds-swipeActions[data-state="committed"] [data-edge="trailing"] > :not(:last-child) { display: none; }
+.ds-root .ds-swipeActions-action:focus-visible { outline-offset: calc(var(--ds-focus-width) * -2); }
+/* The action next to the row reaches under it, so its ring goes round the part that shows. */
+.ds-swipeActions-side > .ds-swipeActions-action { position: relative; }
+.ds-root :is([data-edge="leading"] > .ds-swipeActions-action:last-child, [data-edge="trailing"] > .ds-swipeActions-action:first-child):focus-visible { outline-color: transparent; }
+:is([data-edge="leading"] > .ds-swipeActions-action:last-child, [data-edge="trailing"] > .ds-swipeActions-action:first-child):focus-visible::after { content: ""; position: absolute; inset: 0; outline: var(--ds-focus-width) solid var(--ds-focusRing-color); outline-offset: calc(var(--ds-focus-width) * -2); }
+[data-edge="leading"] > .ds-swipeActions-action:last-child:focus-visible::after { inset-inline-end: var(--tuck); }
+[data-edge="trailing"] > .ds-swipeActions-action:first-child:focus-visible::after { inset-inline-start: var(--tuck); }
+.ds-root .ds-swipeActions[data-moving] > * { transition: none; }
+
+@media (prefers-reduced-motion: reduce) { .ds-root .ds-swipeActions > * { transition: none; } }

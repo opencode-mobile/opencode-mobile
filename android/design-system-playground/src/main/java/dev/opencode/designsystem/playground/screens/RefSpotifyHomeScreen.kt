@@ -1,0 +1,120 @@
+package dev.opencode.designsystem.playground.screens
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import dev.opencode.designsystem.components.actions.DSActionTile
+import dev.opencode.designsystem.components.actions.DSActionTileLayout
+import dev.opencode.designsystem.components.actions.DSButtonEmphasis
+import dev.opencode.designsystem.components.data.DSCarouselWidth
+import dev.opencode.designsystem.components.data.DSMediaTile
+import dev.opencode.designsystem.components.inputs.DSChip
+import dev.opencode.designsystem.components.inputs.DSChips
+import dev.opencode.designsystem.components.layout.DSEdgeToEdge
+import dev.opencode.designsystem.components.layout.DSEdgeToEdgeKind
+import dev.opencode.designsystem.components.layout.DSGrid
+import dev.opencode.designsystem.components.primitives.DSAvatar
+import dev.opencode.designsystem.components.primitives.DSAvatarContent
+import dev.opencode.designsystem.components.primitives.DSIconFill
+import dev.opencode.designsystem.components.primitives.DSSurface
+import dev.opencode.designsystem.components.primitives.DSSurfaceCorner
+import dev.opencode.designsystem.components.primitives.DSSurfaceLevel
+import dev.opencode.designsystem.components.primitives.DSText
+import dev.opencode.designsystem.components.primitives.DSTextAlign
+import dev.opencode.designsystem.components.primitives.DSTextRole
+import dev.opencode.designsystem.components.primitives.DSTextTone
+import dev.opencode.designsystem.spec.DSGlyph
+import dev.opencode.designsystem.theme.DSTheme
+
+private val tiles =
+    listOf(
+        "Night Ferry Demo" to 6,
+        "Pocket Finds" to 1,
+        "Slow Trains" to 2,
+        "Low Tide Club" to 3,
+        "Good Things" to null,
+        "Fern and Fox II" to 4,
+        "Paper Harbour" to 5,
+        "Two Stops Early Again" to 1,
+    )
+
+/** The home of a music app, made for Spotify in dark. */
+@Composable
+internal fun RefSpotifyHomeScreen() =
+    SampleScaffold(bottomBar = { MusicTabBar(selected = 0) }, strip = { MusicPlayer() }) {
+        Groups {
+            ScreenColumn {
+                var shown by sample("shown") { 0 }
+                DSEdgeToEdge(kind = DSEdgeToEdgeKind.scroll) {
+                    DSChips(
+                        items = listOf("Now", "Quiet", "Outdoors", "With Robin").map { DSChip(it) },
+                        selected = setOf(shown),
+                        onSelectedChange = { shown = it.first() },
+                        accessibilityLabel = "Show",
+                        leading = {
+                            DSAvatar("RO", content = DSAvatarContent.image, source = picture(5), accessibilityLabel = "Robin")
+                        },
+                    )
+                }
+                DSGrid { tiles.forEach { (label, source) -> Tile(label, source) } }
+            }
+            YearInSound()
+            Part("Slow Sunday") {
+                val covers =
+                    listOf(
+                        "Fern and Fox and Lark share a kettle" to 3,
+                        "For peeling and for tea" to 4,
+                        "Three quiet ones for naps" to 2,
+                    )
+                PageCarousel(
+                    label = "Slow Sunday",
+                    width = DSCarouselWidth.Fixed(164.dp),
+                    pages =
+                        covers.map { (words, source) -> { DSMediaTile(picture(source), tapNotice(words), caption = words) } },
+                )
+            }
+        }
+    }
+
+@Composable
+private fun Tile(
+    label: String,
+    source: Int?,
+) = DSActionTile(
+    glyph = DSGlyph.heart.takeIf { source == null },
+    label = label,
+    onClick = tapNotice(label),
+    layout = DSActionTileLayout.inline,
+    glyphFill = DSIconFill.solid,
+    source = source?.let { picture(it) },
+)
+
+@Composable
+private fun YearInSound() =
+    DSSurface(Modifier.fillMaxWidth(), level = DSSurfaceLevel.sunken, corner = DSSurfaceCorner.lg) {
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = INVITATION)
+                    .padding(vertical = DSTheme.space.lg),
+            verticalArrangement = Arrangement.spacedBy(DSTheme.space.sm, Alignment.CenterVertically),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            val middle = DSTextAlign.center
+            DSText("One song, one lamp", role = DSTextRole.display, tone = DSTextTone.accent, align = middle, isHeading = true)
+            DSText("Put both in the window and see who waves.", tone = DSTextTone.accent, align = middle)
+            Box(Modifier.padding(top = DSTheme.space.lg)) { SmallButton("Light it", DSButtonEmphasis.primary) }
+        }
+    }
+
+private val INVITATION = 188.dp

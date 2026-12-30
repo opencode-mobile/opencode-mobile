@@ -1,0 +1,22 @@
+/* Trade Republic: a notice in the middle. */
+.screen-traderepublic-news { display: grid; justify-items: center; }
+/* A small line in a row, and the drawn blocks. */
+.screen-traderepublic-line { flex: none; inline-size: var(--ds-size-controlMd); }
+/* In a row the line repeats the change after it, so where the row is narrower than seven touch targets it is gone and the name has its room. */
+.ds-listItem:has(.screen-traderepublic-line) { container-type: inline-size; }
+.ds-listItem-trailing > .screen-traderepublic-line { --spare: calc((100cqi - var(--ds-size-touch) * 7) * 99); overflow: hidden; inline-size: clamp(0px, var(--spare), var(--ds-size-controlMd)); margin-inline-end: clamp(calc(var(--ds-space-sm) * -1), var(--spare), 0px); }
+.screen-traderepublic-blocks { display: block; inline-size: 100%; }
+.screen-traderepublic-blocks { font: var(--ds-text-overline-font); }
+.screen-traderepublic-blocks text { font-size: min(100%, var(--ds-size-iconSm)); letter-spacing: 0; }
+.screen-traderepublic-blocks :is(text, path) { fill: var(--ds-color-text); }
+.screen-traderepublic-map { display: grid; gap: var(--ds-space-sm); position: relative; }
+/* For a screen reader only. */
+.screen-traderepublic-values { position: absolute; inset: 0; overflow: hidden; margin: 0; padding: 0; list-style: none; opacity: 0; pointer-events: none; }
+.screen-traderepublic-blocks .up > rect { fill: color-mix(in srgb, var(--ds-color-success) 60%, var(--ds-color-bg)); }
+.screen-traderepublic-blocks .down > rect { fill: color-mix(in srgb, var(--ds-color-danger) 60%, var(--ds-color-bg)); }
+/* The code in the middle, and the glyph of the last key under the digits. */
+/* It stands about half way between the title and the keys. */
+.screen-traderepublic-code { display: grid; justify-items: center; gap: var(--ds-space-xl); padding-block-end: calc(var(--ds-space-xxl) * 3); }
+/* The page is one that was pulled up, and can be pulled down. */
+.screen-traderepublic-grabber { display: block; inline-size: var(--ds-size-iconLg); block-size: var(--ds-space-xs); margin: calc(var(--ds-space-xs) * -1) auto var(--ds-space-lg); border-radius: var(--ds-radius-full); background: var(--ds-color-borderStrong); }
+.screen-traderepublic-back { display: grid; place-items: center; block-size: 100%; }

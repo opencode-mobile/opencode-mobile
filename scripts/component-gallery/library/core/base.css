@@ -1,0 +1,141 @@
+/* What every component shares. Reads variables from the nearest .ds-root and from look() in runtime.js. */
+
+/* A style whose titles are stronger than its text. On a fill of its own, and on glass, a title has the colour of what stands there. */
+.ds-filled, .ds-glass { --ds-ink-textStrong: initial; }
+.ds-root :where([data-ds-text="displayLarge"], [data-ds-text="display"], [data-ds-text="figure"], [data-ds-text="title"], [data-ds-text="heading"]):where(:not(.ds-box, button, button *)) { color: var(--ds-ink-textStrong, inherit); }
+.ds-root { color-scheme: light; background: var(--ds-color-bg); color: var(--ds-color-text); font: var(--ds-text-body-font); letter-spacing: var(--ds-text-body-tracking); -webkit-font-smoothing: antialiased; }
+.ds-root[data-mode="dark"] { color-scheme: dark; }
+.ds-root, .ds-root *, .ds-root *::before, .ds-root *::after { box-sizing: border-box; }
+.ds-root :where(button, input, textarea, select) { margin: 0; font: inherit; letter-spacing: inherit; color: inherit; }
+.ds-root :where(button) { appearance: none; padding: 0; border: 0; background: none; text-align: inherit; cursor: pointer; }
+
+/* Typography */
+[data-ds-text="display"] { font: var(--ds-text-display-font); letter-spacing: var(--ds-text-display-tracking); text-transform: var(--ds-text-display-case); }
+[data-ds-text="displayLarge"] { font: var(--ds-text-displayLarge-font); letter-spacing: var(--ds-text-displayLarge-tracking); text-transform: var(--ds-text-displayLarge-case); }
+[data-ds-text="figure"] { font: var(--ds-text-figure-font); letter-spacing: var(--ds-text-figure-tracking); text-transform: var(--ds-text-figure-case); }
+[data-ds-text="bodyTight"] { font: var(--ds-text-bodyTight-font); letter-spacing: var(--ds-text-bodyTight-tracking); text-transform: var(--ds-text-bodyTight-case); }
+[data-ds-text="micro"] { font: var(--ds-text-micro-font); letter-spacing: var(--ds-text-micro-tracking); text-transform: var(--ds-text-micro-case); }
+[data-ds-text="title"] { font: var(--ds-text-title-font); letter-spacing: var(--ds-text-title-tracking); text-transform: var(--ds-text-title-case); }
+[data-ds-text="heading"] { font: var(--ds-text-heading-font); letter-spacing: var(--ds-text-heading-tracking); text-transform: var(--ds-text-heading-case); }
+[data-ds-text="body"] { font: var(--ds-text-body-font); letter-spacing: var(--ds-text-body-tracking); text-transform: var(--ds-text-body-case); }
+[data-ds-text="bodyStrong"] { font: var(--ds-text-bodyStrong-font); letter-spacing: var(--ds-text-bodyStrong-tracking); text-transform: var(--ds-text-bodyStrong-case); }
+[data-ds-text="label"] { font: var(--ds-text-label-font); letter-spacing: var(--ds-text-label-tracking); text-transform: var(--ds-text-label-case); }
+[data-ds-text="labelSmall"] { font: var(--ds-text-labelSmall-font); letter-spacing: var(--ds-text-labelSmall-tracking); text-transform: var(--ds-text-labelSmall-case); }
+[data-ds-text="caption"] { font: var(--ds-text-caption-font); letter-spacing: var(--ds-text-caption-tracking); text-transform: var(--ds-text-caption-case); }
+[data-ds-text="overline"] { font: var(--ds-text-overline-font); letter-spacing: var(--ds-text-overline-tracking); text-transform: var(--ds-text-overline-case); }
+[data-ds-text="code"] { font: var(--ds-text-code-font); letter-spacing: var(--ds-text-code-tracking); text-transform: var(--ds-text-code-case); }
+
+/* A filled, bordered, raised shape */
+.ds-root .ds-box { background-color: var(--ds-box-bg); color: var(--ds-box-fg); border: var(--ds-box-stroke) solid var(--ds-box-line); border-radius: var(--ds-box-radius); box-shadow: var(--ds-box-shadow); }
+.ds-underline { text-decoration: underline; text-decoration-thickness: var(--ds-stroke-thin); text-underline-offset: var(--ds-space-xs); }
+
+/* Glass: README, "Glass". What `look({ glass })` marks is see-through over a blurred page, with a rim in place of its line. The border keeps its width, so nothing moves. */
+.ds-root .ds-glass { background-color: var(--ds-box-glass); border-color: transparent; backdrop-filter: var(--ds-glass-blur); }
+:where(.ds-glass) { position: relative; }
+.ds-glass::after { content: ""; position: absolute; inset: calc(var(--ds-box-stroke) * -1); border: var(--ds-stroke-hairline) solid var(--ds-glass-rim); border-radius: inherit; pointer-events: none; }
+/* What stands on it. A neutral fill is a wash of the text colour, one that is selected or pressed a stronger one; words and glyphs are in the text colour. */
+.ds-glass, .ds-topBar-glass .ds-topBar-side :is(.ds-iconButton:not([data-emphasis="primary"], [data-look], .ds-topBar-group *), .ds-topBar-group) { --ds-color-surface: var(--ds-wash-plain); --ds-ground-surface: var(--ds-wash-plain); --ds-ground-bgSubtle: var(--ds-wash-plain); --ds-color-surfaceRaised: var(--ds-wash-plain); --ds-ground-surfaceRaised: var(--ds-wash-plain); --ds-color-surfaceSunken: var(--ds-wash-plain); --ds-ground-surfaceSunken: var(--ds-wash-plain); --ds-wash: var(--ds-wash-plain); --ds-wash-selected: var(--ds-wash-most); --ds-press-overlay: var(--ds-wash-most); --ds-press-overlay-flat: var(--ds-wash-most); --ds-ink-textSoft: var(--ds-glass-ink-textSoft); --ds-ink-textFaint: var(--ds-glass-ink-textFaint); --ds-ink-link: var(--ds-glass-ink-link); --ds-ink-textMuted: var(--ds-glass-ink-textMuted); --ds-ink-textSubtle: var(--ds-glass-ink-textSubtle); --ds-ink-accentText: var(--ds-glass-ink-accentText); --ds-ink-dangerText: var(--ds-glass-ink-dangerText); --ds-ink-success: var(--ds-glass-ink-success); --ds-ink-warning: var(--ds-glass-ink-warning); --ds-ink-info: var(--ds-glass-ink-info); --ds-ink-primary: var(--ds-glass-ink-primary); }
+/* What has a fill of its own, a field, and what is presented over the page by itself: there everything is as on the page, also when it was opened from glass. */
+.ds-glass .ds-filled, .ds-glass .ds-field, .ds-glass :is(.ds-overlay, .ds-overlay-still, .ds-anchored, .ds-select-menu, .ds-snackbar, [popover]):not(.ds-glass) { --ds-color-surface: var(--ds-solid-surface); --ds-ground-surface: var(--ds-opaque-surface); --ds-ground-bgSubtle: var(--ds-opaque-bgSubtle); --ds-color-surfaceRaised: var(--ds-solid-surfaceRaised); --ds-ground-surfaceRaised: var(--ds-opaque-surfaceRaised); --ds-color-surfaceSunken: var(--ds-solid-surfaceSunken); --ds-ground-surfaceSunken: var(--ds-opaque-surfaceSunken); --ds-press-overlay: var(--ds-press-tint); --ds-press-overlay-flat: var(--ds-press-tint-flat); --ds-ink-textSoft: var(--ds-color-textSoft); --ds-ink-textFaint: var(--ds-color-textFaint); --ds-ink-link: var(--ds-color-link); --ds-ink-textMuted: var(--ds-color-textMuted); --ds-ink-textSubtle: var(--ds-color-textSubtle); --ds-ink-accentText: var(--ds-color-accentText); --ds-ink-dangerText: var(--ds-color-dangerText); --ds-ink-success: var(--ds-color-success); --ds-ink-warning: var(--ds-color-warning); --ds-ink-info: var(--ds-color-info); --ds-ink-primary: var(--ds-color-primary); }
+/* Inside a glass surface, up to anything that starts afresh. The scope ends there, so this holds for no surface that is only opened from glass. */
+@scope (.ds-glass) to (:scope :is(.ds-overlay, .ds-overlay-still, .ds-anchored, .ds-select-menu, .ds-snackbar, [popover])) {
+  /* No glass on glass, and no line or shadow. */
+  :scope .ds-glass.ds-glass { background-color: var(--ds-box-bg); backdrop-filter: none; }
+  :scope .ds-glass.ds-glass::after { content: none; }
+  :scope .ds-ground.ds-ground { border-color: transparent; box-shadow: none; }
+  /* A field's fill lets no glass through, and one that has none gets the page's. */
+  :scope .ds-field:not([data-set-field="inverse"]) { background-color: var(--ds-color-bg); }
+  :scope .ds-field[data-set-field="outlined"]:not([data-state="readOnly"]) { background-color: var(--ds-opaque-surface); }
+  :scope .ds-field[data-set-field="filled"]:not([data-state="readOnly"]) { background-color: var(--ds-opaque-surfaceSunken); }
+  /* An empty Checkbox and Radio are fields in this. */
+  :scope :is(.ds-checkbox-box, .ds-radioGroup-ring) { --ds-choice-empty: var(--ds-opaque-surface); }
+  /* A destructive action's word is in the text colour and its glyph is not. */
+  :scope .ds-button[data-emphasis="danger"]:not(.ds-filled) .ds-glyph { color: var(--ds-color-dangerText); }
+}
+
+/* Washes do not add up. Inside one, up to what has a fill of its own, a neutral fill draws none and what is selected or pressed only what is missing; inside that nothing draws any. */
+@scope (.ds-glass) to (:scope :is(.ds-overlay, .ds-overlay-still, .ds-anchored, .ds-select-menu, .ds-snackbar, [popover], .ds-field, .ds-filled)) {
+  :scope :is(.ds-ground, .ds-segmentedControl[data-set-track="sunken"], .ds-topBar-group, .ds-table[data-set-header-fill="sunken"] thead th, .ds-table[data-set-stripes="rows"] tbody tr:nth-child(even) > *) * { --ds-color-surface: transparent; --ds-ground-surface: transparent; --ds-ground-bgSubtle: transparent; --ds-color-surfaceRaised: transparent; --ds-ground-surfaceRaised: transparent; --ds-color-surfaceSunken: transparent; --ds-ground-surfaceSunken: transparent; --ds-wash: transparent; --ds-wash-selected: var(--ds-wash-rest); }
+  :scope :is(.ds-ground, .ds-topBar[data-set-action-fill="tonal"] .ds-topBar-side .ds-iconButton), :scope :is(.ds-ground, .ds-segmentedControl[data-set-track="sunken"], .ds-topBar-group) * { --ds-press-overlay: var(--ds-wash-rest); --ds-press-overlay-flat: var(--ds-wash-rest); }
+  /* Selected, and told by it where the style changes only the ink. */
+  :scope :is(.ds-tabBar[data-set-indicator="none"] > [aria-current], .ds-tabBar[data-set-indicator="pill"]:not([data-set-selected-color="accent"]) > [aria-current], .ds-tabs[data-set-indicator="pill"]:not([data-set-selected-color="accent"]) [aria-selected="true"], .ds-segmentedControl[data-set-indicator="raised"] .ds-segment:has(:checked), .ds-chips:is([data-set-selected-fill="outline"], [data-set-selected-fill="neutral"]) .ds-chip:has(:checked), .ds-listItem[data-set-selected="text"][data-state="selected"], .ds-treeRow[data-set-selected="text"] .ds-tree-row[data-state="selected"]).ds-press { background-color: var(--ds-wash-selected); color: var(--ds-color-text); box-shadow: none; --ds-press-overlay: transparent; --ds-press-overlay-flat: transparent; }
+  :scope .ds-segmentedControl[data-set-indicator="raised"] .ds-segment:has(:checked)::after { content: none; }
+  :scope :is(.ds-tabBar[data-set-indicator="none"] > [aria-current], .ds-listItem[data-set-selected="text"][data-state="selected"], .ds-treeRow[data-set-selected="text"] .ds-tree-row[data-state="selected"], .ds-chips[data-set-selected-fill="outline"] .ds-chip:has(:checked)) .ds-glyph-onGlass { display: inline; }
+  :scope :is(.ds-tabBar[data-set-indicator="none"] > [aria-current], .ds-tabBar[data-set-indicator="pill"]:not([data-set-selected-color="accent"]) > [aria-current], .ds-tabs[data-set-indicator="pill"]:not([data-set-selected-color="accent"]) [aria-selected="true"], .ds-segmentedControl[data-set-indicator="raised"] .ds-segment:has(:checked), .ds-chips:is([data-set-selected-fill="outline"], [data-set-selected-fill="neutral"]) .ds-chip:has(:checked), .ds-listItem[data-set-selected="text"][data-state="selected"], .ds-treeRow[data-set-selected="text"] .ds-tree-row[data-state="selected"]) *, :scope .ds-press:is([data-state="pressed"], [data-touched], [data-held], [data-leaving="press"], :active:not(:has(.ds-press:active, [data-touched]))):not(.ds-iconButton[data-label="below"]) *, :scope:is(.ds-press:is([data-state="pressed"], [data-touched], [data-held], [data-leaving="press"], :active:not(:has(.ds-press:active, [data-touched]))):not(.ds-iconButton[data-label="below"])) * { --ds-color-surface: transparent; --ds-ground-surface: transparent; --ds-ground-bgSubtle: transparent; --ds-color-surfaceRaised: transparent; --ds-ground-surfaceRaised: transparent; --ds-color-surfaceSunken: transparent; --ds-ground-surfaceSunken: transparent; --ds-wash: transparent; --ds-wash-selected: transparent; --ds-press-overlay: transparent; --ds-press-overlay-flat: transparent; }
+  /* Under a pointer, and until its tint has gone, a selected thing inside draws what is missing to the strongest wash and no more. */
+  :scope .ds-press[data-leaving] *, :scope.ds-press[data-leaving] * { --ds-wash-selected: var(--ds-wash-rest); }
+  :scope .ds-ground.ds-press.ds-press[data-leaving] *, :scope .ds-ground .ds-press.ds-press[data-leaving] * { --ds-wash-selected: color-mix(in srgb, var(--ds-wash-rest) 50%, transparent); }
+  @media (hover: hover) {
+    :where(:root:not([data-ds-touch])) :scope .ds-press:hover *, :where(:root:not([data-ds-touch])) :scope.ds-press:hover * { --ds-wash-selected: var(--ds-wash-rest); }
+    :where(:root:not([data-ds-touch])) :scope .ds-ground.ds-press.ds-press:hover *, :where(:root:not([data-ds-touch])) :scope .ds-ground .ds-press.ds-press:hover * { --ds-wash-selected: color-mix(in srgb, var(--ds-wash-rest) 50%, transparent); }
+  }
+  /* A part with a fill of its own shows the style's press. */
+  :scope :is(.ds-hold-part, .ds-mediaTile-picture) { --ds-press-overlay: var(--ds-press-tint); --ds-press-overlay-flat: var(--ds-press-tint-flat); }
+  /* The colour of a link is gone, so its line stays. */
+  :scope .ds-link.ds-link.ds-link { text-decoration-line: underline; }
+}
+.ds-glyph-onGlass { display: none; }
+
+/* Press and hover: README, "Press, hover and haptics". data-state="pressed" holds the look for specimens. The page sets data-touched on every press, since :active is too short for a quick tap and unreliable under a finger. A press inside a nested control does not press its container. */
+/* The tint is a picture over the fill, and at rest there is none: even one that is all transparent changes how a browser draws a rounded edge. While it fades the page says data-leaving (DSLibrary.fadeOut). */
+/* How much of the tint shows: 1 pressed, 0.5 under a pointer, 0 at rest. A registered number, so that it can fade; the tint itself keeps the colour it takes from what it lies on. */
+@property --ds-tint-on { syntax: "<number>"; inherits: false; initial-value: 0; }
+.ds-press { position: relative; cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; }
+.ds-press, .ds-iconButton-shape, .ds-splitButton > button, .ds-date-day > span, .ds-picker-band { --ds-tint: var(--ds-press-overlay); --ds-tint-image: linear-gradient(color-mix(in srgb, var(--ds-tint) calc(var(--ds-tint-on) * 100%), transparent), color-mix(in srgb, var(--ds-tint) calc(var(--ds-tint-on) * 100%), transparent)); }
+.ds-press, .ds-iconButton-shape, .ds-splitButton > button, .ds-date-day > span, .ds-picker-band, .ds-mediaTile-picture::after { transition: translate var(--ds-motion-quick) var(--ds-motion-easing), scale var(--ds-motion-quick) var(--ds-motion-easing), box-shadow var(--ds-motion-quick) var(--ds-motion-easing), --ds-tint-on var(--ds-motion-quick) var(--ds-motion-easing); }
+.ds-press:is([data-ds-press="flat"], [data-ds-press="sink"]), :is([data-ds-press="flat"], [data-ds-press="sink"]) > .ds-iconButton-shape, :is([data-ds-press="flat"], [data-ds-press="sink"]) > .ds-mediaTile-picture::after, .ds-date-day[data-ds-press="flat"] > span { --ds-tint: var(--ds-press-overlay-flat); }
+/* The touch target, centred on the shape. --reach-* stops it half way to a neighbour whose own target would overlap it. */
+.ds-press::before { --out: min(0px, calc((100% - var(--ds-size-touch)) / 2)); content: ""; position: absolute; inset-block: max(var(--out), calc(var(--reach-top, 100vmax) * -1)) max(var(--out), calc(var(--reach-bottom, 100vmax) * -1)); inset-inline: max(var(--out), calc(var(--reach-start, 100vmax) * -1)) max(var(--out), calc(var(--reach-end, 100vmax) * -1)); }
+.ds-stack[data-axis="row"] > .ds-press:not(:first-child) { --reach-start: calc(var(--ds-stack-gap) / 2); }
+.ds-stack[data-axis="row"] > .ds-press:not(:last-child) { --reach-end: calc(var(--ds-stack-gap) / 2); }
+/* Only a pointer that can rest over a thing, and not what a finger left behind: the page says so with data-ds-touch. */
+@media (hover: hover) {
+  :where(:root:not([data-ds-touch])) .ds-press:where(:hover:not(:has(:is(.ds-press, .ds-hold):hover))), :where(:root:not([data-ds-touch])) .ds-hold:where(:hover) > .ds-hold-part, :where(:root:not([data-ds-touch])) .ds-splitButton > button:where(:hover), :where(:root:not([data-ds-touch])) .ds-iconButton:where(:hover) > .ds-iconButton-shape, :where(:root:not([data-ds-touch])) .ds-date-day:where(:hover) > span { --ds-tint-on: 0.5; background-image: var(--ds-tint-image); }
+  :where(:root:not([data-ds-touch]) .ds-mediaTile:hover > .ds-mediaTile-picture)::after { --ds-tint-on: 0.5; }
+  :where(:root:not([data-ds-touch])) .ds-mediaTile:where(:hover) > .ds-mediaTile-picture::after { content: ""; }
+}
+.ds-press[data-leaving], .ds-hold[data-leaving] > .ds-hold-part, .ds-splitButton > button[data-leaving], .ds-iconButton[data-leaving] > .ds-iconButton-shape, .ds-date-day[data-leaving] > span { background-image: var(--ds-tint-image); }
+.ds-root .ds-press:is([data-state="pressed"], [data-touched], :active:not(:has(.ds-press:active, [data-touched]))) { --ds-tint-on: 1; background-image: var(--ds-tint-image); }
+.ds-press[data-ds-press="scale"]:is([data-state="pressed"], [data-touched], :active:not(:has(.ds-press:active, [data-touched]))) { scale: var(--ds-press-scale); }
+.ds-root .ds-press[data-ds-press="sink"]:is([data-state="pressed"], [data-touched], :active:not(:has(.ds-press:active, [data-touched]))) { --ds-tint-on: 0; background-image: none; translate: var(--ds-box-x) var(--ds-box-y); box-shadow: none; }
+/* Full strength from the first frame: only the way back is animated. A part inside a control keeps its other movements. What a pressed part lies in loses its own tint at once too, so that the two never add up. */
+.ds-press:is([data-state="pressed"], [data-touched], :active:not(:has(.ds-press:active, [data-touched])), :has([data-touched])), .ds-root .ds-accordion-item:has(> [data-touched]) { transition: none; }
+.ds-root .ds-hold:is([data-touched], :active) > .ds-hold-part { transition-property: inset-inline-start, background-color, border-color; }
+
+/* Focus and disabled */
+.ds-root :focus { outline: none; }
+.ds-root :is(:focus-visible, [data-state="focused"]) { outline: var(--ds-focus-width) solid var(--ds-focusRing-color); outline-offset: var(--ds-focus-offset); }
+.ds-root [aria-disabled="true"] { opacity: var(--ds-disabled-opacity); pointer-events: none; }
+.ds-root [aria-disabled="true"] [aria-disabled="true"], .ds-root [aria-disabled="true"][aria-busy="true"] { opacity: 1; }
+/* Disabled glass: the surface keeps its strength, so that what is behind it does not show through, and only what stands on it fades. */
+.ds-root .ds-glass[aria-disabled="true"] { opacity: 1; }
+.ds-root .ds-glass[aria-disabled="true"]:not([aria-busy="true"]) > * { opacity: var(--ds-disabled-opacity); }
+@scope (.ds-glass) to (:scope :is(.ds-overlay, .ds-overlay-still, .ds-anchored, .ds-select-menu, .ds-snackbar, [popover])) {
+  :scope .ds-glass.ds-glass[aria-disabled="true"] { opacity: var(--ds-disabled-opacity); }
+  :scope .ds-glass.ds-glass[aria-disabled="true"] > * { opacity: 1; }
+}
+
+/* README, "A number never breaks in the middle" (core/numbers.js). While a part measures its words they have the person's own size. */
+ds-order { unicode-bidi: plaintext; }
+ds-number[data-keep="whole"], ds-number[data-keep="digits"] > ds-digits { white-space: nowrap; }
+[data-fit]:not([data-measure], [data-measure] *) { font-size: var(--fit) !important; line-height: var(--fit-line) !important; }
+
+/* A badge on a corner of a part `--part` wide. It is centred on a point, takes no taps, and grows with the text only while it is no taller than half of the part. */
+.ds-corner { position: absolute; z-index: 1; display: grid; place-content: center; inline-size: 0; block-size: 0; pointer-events: none; }
+.ds-corner > * { inline-size: max-content; white-space: nowrap; }
+.ds-corner > .ds-badge { --line: max(var(--ds-badge-line), min(var(--ds-badge-line-now), var(--part) / 2 - 2 * (var(--ds-space-xxs) + var(--ds-badge-stroke)))); font-size: calc(var(--line) * var(--ds-badge-em)); line-height: var(--line); }
+
+/* Glyphs */
+.ds-glyph { display: block; flex: none; width: var(--ds-size-iconMd); height: var(--ds-size-iconMd); fill: none; stroke: currentColor; stroke-width: var(--ds-icon-stroke); stroke-linecap: round; stroke-linejoin: round; }
+.ds-glyph-fill, .ds-glyph-onGlass { fill: currentColor; fill-rule: evenodd; stroke: none; }
+.ds-glyph[data-size="mini"] { width: var(--ds-units-12); height: var(--ds-units-12); }
+.ds-glyph[data-size="small"] { width: var(--ds-size-iconSm); height: var(--ds-size-iconSm); }
+.ds-glyph[data-size="large"] { width: var(--ds-size-iconLg); height: var(--ds-size-iconLg); }
+[dir="rtl"] .ds-mirror { scale: -1 1; }
+
+.ds-stack { display: flex; flex-direction: column; gap: var(--ds-stack-gap); min-width: 0; }
+.ds-stack[data-axis="row"] { flex-flow: row wrap; align-items: center; }
+
+@media (prefers-reduced-motion: reduce) { .ds-root :is(.ds-press, .ds-iconButton-shape, .ds-splitButton > button, .ds-date-day > span, .ds-picker-band), .ds-root .ds-mediaTile-picture::after { transition: none; } }
+/* The mark of a label, in the label's own colour. */
+.ds-dot { flex: none; inline-size: var(--ds-units-10); block-size: var(--ds-units-10); border-radius: var(--ds-radius-full); }

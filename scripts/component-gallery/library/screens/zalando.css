@@ -1,0 +1,35 @@
+/* Zalando: a mosaic of pictures, a kept thing, a feed in two uneven columns, a price that no longer holds, pictures to choose a colour by. */
+.screen-feed { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ds-space-sm); align-items: start; }
+.screen-feed > div { display: grid; gap: var(--ds-space-lg); }
+.screen-was { color: var(--ds-color-textMuted); }
+.screen-looks { display: flex; gap: var(--ds-space-sm); }
+.screen-looks > span { inline-size: calc(var(--ds-size-controlLg) * 1.5); padding-block-end: var(--ds-space-xs); border-block-end: var(--ds-stroke-thick) solid transparent; }
+.screen-looks > [data-chosen] { border-color: var(--ds-color-text); }
+.screen-buy { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--ds-space-sm); align-items: center; inline-size: 100%; }
+.screen-zalando-mosaic { display: grid; gap: var(--ds-space-xs); grid-template: repeat(2, minmax(0, 1fr)) / 2.3fr 1fr 1fr; aspect-ratio: 5 / 3; min-block-size: 0; }
+.screen-zalando-mosaic > :first-child { grid-row: 1 / -1; }
+.screen-zalando-mosaic[data-kind="board"] { grid-template: repeat(3, minmax(0, 1fr)) / 4fr 1fr; aspect-ratio: 9 / 10; }
+.ds-root .screen-zalando-mosaic > .ds-image { inline-size: 100%; block-size: 100%; min-block-size: 0; aspect-ratio: auto; }
+.ds-root .screen-zalando-mosaic[data-kind="board"] > .ds-image { background: var(--ds-color-bg); }
+.screen-zalando-kept { display: grid; grid-template-columns: calc(var(--ds-size-touch) * 2 + var(--ds-space-xs)) minmax(0, 1fr) auto; gap: var(--ds-space-lg); align-items: start; }
+/* The picture fills the row from line to line. */
+.ds-root .screen-zalando-kept > .ds-image { block-size: 100%; min-block-size: calc(var(--ds-size-touch) * 3 - var(--ds-space-xxs)); padding: 0; aspect-ratio: auto; }
+.screen-zalando-kept > div { padding-block-start: var(--ds-space-sm); }
+.screen-zalando-kept > .end { display: grid; align-content: space-between; justify-items: center; block-size: 100%; }
+.screen-zalando-kept > .end > div { display: grid; }
+.screen-zalando-choice { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-space-sm); }
+/* A list that starts right under the bar, at the page's edge. */
+.screen-zalando-index { padding-inline: var(--ds-screenScaffold-padX); }
+.screen-zalando-links { display: flex; gap: var(--ds-space-md); overflow-x: auto; scrollbar-width: none; margin-inline-end: calc(var(--ds-space-lg) * -1); }
+.screen-zalando-links > * { flex: none; }
+.screen-zalando-wide, .screen-zalando-tall { display: grid; aspect-ratio: 25 / 12; min-block-size: 0; }
+.screen-zalando-tall { aspect-ratio: 5 / 7; }
+.screen-zalando-higher { margin-block-start: calc(var(--ds-space-md) * -1); }
+.screen-zalando-higher[data-by="sm"] { margin-block-start: calc(var(--ds-space-sm) * -1); }
+.ds-root :is(.screen-zalando-wide, .screen-zalando-tall) > .ds-image { block-size: 100%; min-block-size: 0; }
+/* Three things held like cards, the middle one in front. */
+.screen-zalando-fan { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: center; }
+.ds-root .screen-zalando-fan > * { background: var(--ds-color-bg); border-radius: var(--ds-radius-sm); }
+.screen-zalando-fan > :first-child { rotate: -12deg; }
+.screen-zalando-fan > :nth-child(2) { position: relative; z-index: 1; scale: 1.2; }
+.screen-zalando-fan > :last-child { rotate: 12deg; }

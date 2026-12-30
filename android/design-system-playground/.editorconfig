@@ -1,0 +1,3 @@
+# Page registries are top-level maps named after their file.
+[*.{kt,kts}]
+ktlint_standard_property-naming = disabled

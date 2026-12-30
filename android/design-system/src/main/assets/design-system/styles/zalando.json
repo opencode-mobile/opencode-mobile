@@ -1,0 +1,168 @@
+{
+  "id": "zalando",
+  "name": "Zalando",
+  "blurb": "White pages where pictures do the talking: black pill buttons, thin black outlines, softly rounded pictures and one hot orange for where you are. Modelled on the Zalando mobile app.",
+  "themes": [
+    {
+      "id": "standard",
+      "name": "Standard",
+      "light": { "bg": "#FFFFFF", "bgSubtle": "#F1F1F1", "surface": "#FFFFFF", "surfaceRaised": "#FFFFFF", "surfaceSunken": "#F1F1F1", "surfaceInverse": "#000000", "text": "#000000", "textMuted": "#5C6169", "textSubtle": "#8F959C", "textDisabled": "#B9C0C6", "textInverse": "#FFFFFF", "border": "#D2D8DD", "borderStrong": "#000000", "primary": "#FF4C00", "onPrimary": "#000000", "accent": "#000000", "onAccent": "#FFFFFF", "accentSoft": "#F1F1F1", "onAccentSoft": "#000000", "accentText": "#000000", "success": "#007A50", "onSuccess": "#FFFFFF", "successSoft": "#E4F5EE", "warning": "#8F5200", "onWarning": "#FFFFFF", "warningSoft": "#FFF3E0", "danger": "#DA0410", "onDanger": "#FFFFFF", "dangerSoft": "#FFF0F0", "info": "#5C6169", "onInfo": "#FFFFFF", "infoSoft": "#F1F1F1", "focus": "#000000", "scrim": "#00000080", "shadow": "#000000", "overlay": "#000000" },
+      "dark": { "bg": "#000000", "bgSubtle": "#16181A", "surface": "#000000", "surfaceRaised": "#16181A", "surfaceSunken": "#2A2C31", "surfaceInverse": "#FFFFFF", "text": "#FFFFFF", "textMuted": "#90979E", "textSubtle": "#5C6169", "textDisabled": "#5C6169", "textInverse": "#000000", "border": "#5C6169", "borderStrong": "#FFFFFF", "primary": "#FF4C00", "onPrimary": "#000000", "accent": "#FFFFFF", "onAccent": "#000000", "accentSoft": "#2A2C31", "onAccentSoft": "#FFFFFF", "accentText": "#FFFFFF", "success": "#4CC79A", "onSuccess": "#000000", "successSoft": "#0B2A1F", "warning": "#F0A63A", "onWarning": "#000000", "warningSoft": "#33230A", "danger": "#F8323C", "dangerText": "#F95D64", "onDanger": "#000000", "dangerSoft": "#33090C", "info": "#B9C0C6", "onInfo": "#000000", "infoSoft": "#2A2C31", "focus": "#FFFFFF", "scrim": "#000000B3", "shadow": "#000000", "overlay": "#FFFFFF" }
+    }
+  ],
+  "typography": {
+    "display": { "family": "sans", "size": 26, "weight": 500, "lineHeight": 30, "tracking": -0.006, "case": "none" },
+    "title": { "family": "sans", "size": 22, "weight": 500, "lineHeight": 26, "tracking": -0.003, "case": "none" },
+    "heading": { "family": "sans", "size": 18, "weight": 500, "lineHeight": 22, "tracking": 0, "case": "none" },
+    "body": { "family": "sans", "size": 16, "weight": 400, "lineHeight": 24, "tracking": 0, "case": "none" },
+    "bodyStrong": { "family": "sans", "size": 16, "weight": 650, "lineHeight": 24, "tracking": 0, "case": "none" },
+    "label": { "family": "sans", "size": 14, "weight": 650, "lineHeight": 20, "tracking": 0, "case": "none" },
+    "labelSmall": { "family": "sans", "size": 12, "weight": 650, "lineHeight": 16, "tracking": 0, "case": "none" },
+    "caption": { "family": "sans", "size": 14, "weight": 400, "lineHeight": 20, "tracking": 0, "case": "none" },
+    "overline": { "family": "sans", "size": 12, "weight": 400, "lineHeight": 16, "tracking": 0, "case": "none" },
+    "code": { "family": "mono", "size": 14, "weight": 400, "lineHeight": 20, "tracking": 0, "case": "none" }
+  },
+  "shape": { "none": 0, "xs": 4, "sm": 8, "md": 12, "lg": 16, "xl": 20, "full": 999 },
+  "spacing": { "none": 0, "xxs": 2, "xs": 4, "sm": 8, "md": 12, "lg": 16, "xl": 24, "xxl": 36, "screen": 16 },
+  "size": { "controlSm": 32, "controlMd": 40, "controlLg": 48, "touch": 48, "row": 56, "iconSm": 16, "iconMd": 20, "iconLg": 24 },
+  "icon": { "strokeWidth": 1.5 },
+  "stroke": { "none": 0, "hairline": 1, "thin": 1, "thick": 2 },
+  "elevation": {
+    "none": { "x": 0, "y": 0, "blur": 0, "opacity": 0 },
+    "low": { "x": 0, "y": 0, "blur": 12, "opacity": 0.12 },
+    "mid": { "x": 0, "y": 2, "blur": 12, "opacity": 0.16 },
+    "high": { "x": 0, "y": 8, "blur": 32, "opacity": 0.2 }
+  },
+  "motion": { "quick": 100, "standard": 200, "slow": 300, "easing": [0.2, 0, 0, 1], "pressScale": 0.97 },
+  "state": { "press": "overlay", "pressedOverlay": 0.12, "disabledOpacity": 0.25, "focusWidth": 2, "focusOffset": 2, "solidBorder": "fill" },
+  "between": { "fab": { "size": 47 } },
+  "components": {
+    "surface": { "radius": "sm", "stroke": "none", "elevation": "none" },
+    "divider": { "stroke": "hairline", "line": "solid", "color": "border" },
+    "image": { "radius": "sm", "stroke": "none" },
+    "avatar": { "radius": "full", "fill": "tonal", "stroke": "none", "text": "labelSmall" },
+    "skeleton": { "radius": "md", "animation": "shimmer" },
+    "button": { "radius": "full", "height": "controlLg", "heightCompact": "controlSm", "padX": "xl", "text": "bodyStrong", "primaryFill": "solid", "primaryColor": "accent", "secondaryFill": "outline", "tertiaryFill": "ghost", "dangerFill": "solid", "stroke": "hairline", "elevation": "none" },
+    "iconButton": { "radius": "full", "size": "controlMd", "sizeCompact": "controlSm", "primaryColor": "accent", "secondaryFill": "surface", "stroke": "none", "elevation": "none", "sizeLabelled": "controlMd", "labelText": "caption" },
+    "buttonGroup": { "join": "separate", "gap": "sm", "scrollHeight": "controlSm" },
+    "splitButton": { "separator": "hairline" },
+    "fab": { "radius": "full", "color": "accent", "elevation": "mid", "stroke": "none" },
+    "link": { "underline": "always", "color": "text", "text": "label" },
+    "actionTile": { "radius": "sm", "stroke": "none", "fill": "tonal", "elevation": "none" },
+    "swipeActions": { "radius": "none", "fill": "solid", "label": "below" },
+    "imageViewer": { "mode": "dark", "position": "indicator" },
+    "contextMenu": { "lift": "raised" },
+    "pullToRefresh": { "placement": "over", "indicator": "spinner", "color": "accent" },
+    "inputChips": { "fill": "outline", "stroke": "hairline" },
+    "textInput": { "field": "outlined", "radius": "xs", "stroke": "hairline", "focusStroke": "thick", "height": "controlLg", "padX": "md", "text": "body" },
+    "searchField": { "field": "underlined", "radius": "none", "quietRadius": "full", "stroke": "none", "height": "controlLg", "quietHeight": "controlMd", "clear": "plain" },
+    "formField": { "labelText": "labelSmall", "helperText": "overline", "gap": "sm" },
+    "switch": { "radius": "full", "stroke": "none", "onColor": "accent", "thumb": "inset", "thumbColor": "content" },
+    "checkbox": { "radius": "none", "stroke": "hairline", "onColor": "accent", "mark": "check" },
+    "radioGroup": { "stroke": "hairline", "onColor": "accent", "mark": "dot" },
+    "segmentedControl": { "radius": "full", "indicator": "solid", "track": "outline", "stroke": "hairline", "height": "controlMd", "text": "caption" },
+    "slider": { "track": "slim", "radius": "full", "thumb": "round", "stroke": "none", "color": "accent", "thumbSize": "regular", "trackColor": "border" },
+    "stepper": { "radius": "full", "stroke": "hairline", "fill": "outline", "height": "controlMd" },
+    "select": { "indicator": "chevron" },
+    "picker": { "selection": "check", "container": "plain", "radius": "sm", "rowHeight": "row", "padY": "md", "separator": "divider", "titleText": "body" },
+    "dateTimePicker": { "radius": "full", "selection": "fill", "color": "accent", "today": "outline", "rangeFill": "sunken", "titleText": "bodyStrong" },
+    "chips": { "radius": "full", "stroke": "hairline", "fill": "surface", "selectedFill": "outline", "height": "controlLg", "text": "body", "gap": "sm", "leadingGap": "sm", "selectedStroke": "thick" },
+    "codeInput": { "field": "outlined", "radius": "xs", "stroke": "hairline", "gap": "sm", "focusStroke": "thick", "height": "controlLg" },
+    "listItem": { "minHeight": "row", "padX": "none", "padY": "md", "titleText": "bodyStrong", "subtitleText": "caption", "selected": "text", "selectedRadius": "sm", "iconContainer": "none" },
+    "listGroup": { "container": "plain", "separator": "divider", "radius": "lg", "stroke": "none", "elevation": "none" },
+    "sectionHeader": { "text": "title", "color": "text", "rule": "none", "padX": "none" },
+    "keyValueRow": { "keyText": "caption", "valueText": "caption", "keyColor": "textMuted" },
+    "treeRow": { "indicator": "end", "indent": "tight", "guide": "line", "minHeight": "touch", "gap": "sm", "text": "body", "selected": "tonal", "radius": "sm" },
+    "reorderableList": { "handle": "bars", "liftFill": "raised", "liftElevation": "high", "liftStroke": "none", "liftRadius": "xs", "place": "empty" },
+    "accordion": { "container": "plain", "indicator": "chevron", "radius": "xs", "stroke": "hairline" },
+    "table": { "container": "plain", "stroke": "none", "headerText": "label", "text": "caption" },
+    "featureItem": { "iconContainer": "none", "radius": "xs" },
+    "stepList": { "marker": "dot", "connector": "line", "stroke": "thick" },
+    "card": { "radius": "sm", "stroke": "none", "elevation": "none", "pad": "md" },
+    "selectableCard": { "elevation": "none", "selected": "outline", "selectedStroke": "thick" },
+    "tag": { "radius": "xs", "fill": "tonal", "stroke": "none", "text": "labelSmall" },
+    "badge": { "radius": "full", "stroke": "none", "text": "overline" },
+    "statTile": { "elevation": "none", "valueText": "title", "labelText": "caption", "stroke": "none", "radius": "none", "pad": "none" },
+    "charts": { "color": "text", "restColor": "border", "radius": "full", "barEnds": "both", "gap": "xs", "stroke": "thick", "line": "straight", "track": "regular", "parts": "tints", "labelText": "caption" },
+    "meter": { "radius": "full", "track": "chunky", "stroke": "none", "color": "accent", "trackColor": "sunken" },
+    "mediaTile": { "pictureRadius": "md", "gap": "xs", "titleText": "heading", "captionText": "caption", "titleLines": "two" },
+    "carousel": { "gap": "sm" },
+    "pageIndicator": { "shape": "bar", "radius": "full", "color": "text" },
+    "renderedMarkdown": { "h1Text": "title", "h2Text": "heading", "h3Text": "bodyStrong", "gap": "sm", "headingGap": "lg", "itemGap": "xs", "indent": "lg", "marker": "dot", "markerColor": "text", "quote": "bar", "inlineCode": "tonal" },
+    "codeSnippet": { "radius": "sm", "stroke": "none", "fill": "sunken" },
+    "spinner": { "kind": "ring", "stroke": "thick" },
+    "progressBar": { "track": "slim", "radius": "full", "stroke": "none", "color": "accent", "trackColor": "sunken" },
+    "progressRing": { "stroke": "thick", "cap": "round", "trackColor": "border" },
+    "inlineNotice": { "radius": "xs", "fill": "tonal", "stroke": "none", "accent": "icon" },
+    "banner": { "fill": "tonal", "stroke": "none" },
+    "snackbar": { "radius": "xs", "fill": "inverse", "stroke": "none", "elevation": "none" },
+    "emptyState": { "align": "center", "iconContainer": "none", "titleText": "heading" },
+    "statusStack": { "gap": "sm", "collapsed": "list" },
+    "statusLabel": { "marker": "none", "text": "caption" },
+    "topBar": { "titleAlign": "start", "titleText": "bodyStrong", "largeTitleText": "display", "fill": "bg", "rule": "none", "ruleAlways": "false", "actionGlyph": "iconXl" },
+    "tabBar": { "fill": "bg", "indicator": "none", "container": "docked", "radius": "none", "stroke": "none", "elevation": "none", "text": "labelSmall", "selectedColor": "text", "selectedGlyph": "solid", "glyphSize": "iconLg", "badgeTone": "accent", "restColor": "text", "selectedGlyphColor": "primary" },
+    "navigationRail": { "indicator": "bar", "barColor": "accent", "radius": "xs", "itemHeight": "touch", "gap": "none", "text": "label", "selectedColor": "text", "selectedGlyph": "solid", "fill": "surface", "stroke": "none" },
+    "navigationDrawer": { "radius": "none", "stroke": "none", "elevation": "high" },
+    "splitPane": { "stroke": "none", "handle": "bar", "activeColor": "text" },
+    "tabs": { "indicator": "underline", "text": "body", "rule": "hairline", "selectedColor": "text", "padX": "lg" },
+    "miniPlayer": { "radius": "sm", "elevation": "low", "inset": "sm", "gap": "md", "pictureRadius": "xs", "actionSize": "controlMd", "progressTrack": "line" },
+    "breadcrumbs": { "separator": "chevron", "text": "overline" },
+    "toolbar": { "fill": "bg", "stroke": "none", "elevation": "low" },
+    "floatingDock": { "radius": "full", "fill": "surface", "stroke": "none", "elevation": "high" },
+    "bottomSheet": { "radius": "lg", "grabber": "none", "stroke": "none", "elevation": "high", "titleText": "title" },
+    "dialog": { "radius": "lg", "stroke": "none", "elevation": "high", "align": "start", "actions": "stack", "titleText": "title" },
+    "modal": { "cover": "full", "fill": "bg", "titleAlign": "start" },
+    "menu": { "radius": "xs", "stroke": "none", "elevation": "mid", "itemHeight": "touch", "text": "body" },
+    "popover": { "radius": "xs", "stroke": "none", "elevation": "mid", "arrow": "true", "pad": "md" },
+    "tooltip": { "radius": "xs", "fill": "inverse", "stroke": "none", "text": "caption" },
+    "pictureOverlay": { "pad": "sm" },
+    "pageSection": { "padY": "xl" },
+    "screenScaffold": { "padX": "screen", "fill": "bg", "statusFill": "subtle" },
+    "flowLayout": { "gap": "sm" },
+    "grid": { "gap": "sm" },
+    "splitRow": { "gap": "sm", "gapTight": "xs", "between": "md" },
+    "bottomFade": { "height": "xxl" }
+  },
+  "looks": {
+    "carousel": {
+      "roomy": { "gap": "lg" },
+      "tight": { "gap": "xs" }
+    },
+    "listItem": {
+      "zalando.way": { "leadingGlyph": "iconLg", "leadingColor": "text", "chevronSize": "iconXl", "chevronColor": "text" }
+    },
+    "iconButton": {
+      "quiet": { "secondaryFill": "tonal" },
+      "strong": { "secondaryFill": "outline", "stroke": "hairline" },
+      "onPicture": { "secondaryFill": "surface" }
+    },
+    "button": {
+      "quiet": { "secondaryFill": "tonal" },
+      "onPicture": { "secondaryFill": "surface" },
+      "zalando.plain": { "text": "body" },
+      "zalando.link": { "text": "label", "padX": "xs" },
+      "zalando.block": { "text": "caption", "radius": "sm" }
+    },
+    "card": {
+      "zalando.level": { "pad": "lg", "outset": "md" }
+    },
+    "divider": {
+      "zalando.between": { "inset": "none" }
+    },
+    "surface": {
+      "tight": { "pad": "xs" }
+    },
+    "tag": {
+      "plain": { "fill": "outline", "stroke": "hairline" },
+      "quiet": { "fill": "neutral" }
+    },
+    "topBar": {
+      "ruled": { "rule": "hairline", "ruleAlways": "true", "ruleAbove": "true", "leadingGap": "lg" }
+    },
+    "screenScaffold": {
+      "zalando.white": { "padX": "xl", "statusFill": "page" },
+      "tight": { "padX": "md" },
+      "roomy": { "padX": "xl" }
+    }
+  }
+}

@@ -1,0 +1,50 @@
+import SwiftUI
+
+/// What a person feels, by the table of "Press, hover and haptics" in the spec. A Button, a row, a tab and a choice in a menu give none.
+enum DSHaptic: CaseIterable {
+    /// A value that the person changed: turned on or off, chosen, or a step further.
+    case changed
+    /// A long press that opens something.
+    case held
+    /// A row that comes off its list.
+    case lifted
+    /// A pull or a swipe is where letting go acts.
+    case armed
+    /// The component itself knows that it is wrong.
+    case rejected
+
+    var feedback: SensoryFeedback {
+        switch self {
+        case .changed: .selection
+        case .held: .impact(weight: .medium)
+        case .lifted: .impact
+        case .armed: .impact(weight: .light)
+        case .rejected: .error
+        }
+    }
+}
+
+extension EnvironmentValues {
+    /// Hears of every haptic that is asked for. For tests.
+    @Entry var dsHapticHeard: (@MainActor (DSHaptic) -> Void)?
+}
+
+extension View {
+    /// Asks the system for `haptic` when `trigger` changes. What the app changes gives none, so a control counts what its person did.
+    func dsHaptic<Trigger: Equatable>(_ haptic: DSHaptic, _ trigger: Trigger, when: @escaping (Trigger, Trigger) -> Bool = { _, _ in true }) -> some View {
+        modifier(DSHapticGiver(haptic: haptic, trigger: trigger, when: when))
+    }
+}
+
+private struct DSHapticGiver<Trigger: Equatable>: ViewModifier {
+    let haptic: DSHaptic
+    let trigger: Trigger
+    let when: (Trigger, Trigger) -> Bool
+    @Environment(\.dsHapticHeard) private var heard
+
+    func body(content: Content) -> some View {
+        content
+            .sensoryFeedback(haptic.feedback, trigger: trigger, condition: when)
+            .onChange(of: trigger) { if when($0, $1) { heard?(haptic) } }
+    }
+}

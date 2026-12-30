@@ -89,7 +89,7 @@ function elementToPath(tagName, tag) {
   }
 }
 
-function parseSvg(svgText) {
+export function parseSvg(svgText) {
   const viewBoxMatch = svgText.match(/viewBox="([^"]+)"/);
   let viewportMinX = 0;
   let viewportMinY = 0;

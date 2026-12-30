@@ -5,6 +5,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
+import { checkLibrary } from "./library/check.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 execFileSync(process.execPath, [join(here, "build.mjs")], { stdio: "ignore" });
@@ -28,3 +29,7 @@ if (stale.length) console.error(`In groups.js but not a page: ${stale.join(", ")
 if (twice.length) console.error(`Twice in groups.js: ${twice.join(", ")}`);
 if (missing.length || extra.length || uncovered.length || ungrouped.length || stale.length || twice.length) process.exit(1);
 console.log(`Gallery coverage OK: ${html.length} pages cover ${nativeEntries.length} native gallery entries.`);
+
+const library = checkLibrary();
+if (library.errors.length) { console.error(library.errors.join("\n")); process.exit(1); }
+console.log(library.summary);

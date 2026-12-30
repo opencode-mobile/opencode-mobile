@@ -1,0 +1,24 @@
+/* Layout glue for the reference screens: a centred part, a picture narrower than the page. */
+.screen-center { display: grid; justify-items: center; text-align: center; }
+.screen-payCard { display: flex; flex-direction: column; justify-content: space-between; block-size: 100%; }
+/* 40 by 30 units. */
+.screen-chip > .ds-surface { inline-size: calc(var(--ds-track-slim) * 10); aspect-ratio: 4 / 3; }
+.screen-end { display: grid; justify-items: end; }
+/* Empty room at the top of an account card. */
+.screen-wallet { display: grid; gap: var(--ds-space-sm); grid-template-columns: minmax(0, 1fr); padding-block-start: var(--ds-space-xxl); }
+.screen-wallet > .ds-button { justify-self: start; }
+.screen-wise-middle { display: grid; justify-items: center; text-align: center; }
+/* A sentence with some more room before the buttons. */
+.screen-wise-note { padding-block-end: var(--ds-space-sm); }
+.screen-wise-middle > .ds-stack, .screen-wise-middle > .ds-stack > .ds-stack { align-items: center; justify-content: center; }
+/* The page as a panel over the end of what is before it. */
+.screen-wise-rise { position: relative; margin-block-start: calc(-1 * var(--ds-space-xl)); padding: var(--ds-space-xl) var(--ds-screenScaffold-padX) 0; border-radius: var(--ds-radius-xl) var(--ds-radius-xl) 0 0; background: var(--ds-color-bg); }
+.screen-wise-behind { padding-block-start: var(--ds-space-xs); padding-inline: calc(var(--ds-screenScaffold-padX) + var(--ds-space-xs)); }
+.screen-wise-behind > .ds-surface { padding-block: var(--ds-space-xl) calc(var(--ds-space-xl) + var(--ds-space-xl)); }
+/* A large title a little lower in its bar, and what follows close under it. */
+.ds-screenScaffold:has(.screen-wise-higher) > .ds-screenScaffold-topBar > .ds-topBar { margin-block-start: var(--ds-space-sm); }
+.screen-wise-higher { margin-block-start: calc(var(--ds-space-md) * -1); }
+/* A drawing on nothing. */
+.ds-root .screen-wise-drawing > .ds-image { background: none; }
+.screen-wise-drawing[data-small] { inline-size: calc(var(--ds-size-touch) * 6); max-inline-size: 100%; margin-inline: auto; }
+.ds-listItem-leading > .screen-wise-drawing { inline-size: var(--ds-size-controlLg); }

@@ -1,0 +1,78 @@
+package dev.opencode.designsystem.components.lists
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import dev.opencode.designsystem.theme.DSComponentStyle
+import dev.opencode.designsystem.theme.DSTheme
+
+/** The shape a List Group gives the row at this place, so its fill and focus ring follow the group's corners. */
+internal val LocalDSRowShape = staticCompositionLocalOf<Shape> { RectangleShape }
+
+/** True inside a List Group, where a Key Value Row takes List Item's padding. */
+internal val LocalDSInListGroup = staticCompositionLocalOf { false }
+
+/** True where a List Group draws a block around its rows, which their fills must stay inside. */
+internal val LocalDSInBlock = staticCompositionLocalOf { false }
+
+/** The fill of the block a List Group draws around its rows. Null without one. */
+internal val LocalDSRowGround = staticCompositionLocalOf<Color?> { null }
+
+/** True inside Swipe Actions, which have the row's outset themselves, so the row is as wide as its place. */
+internal val LocalDSWideRow = staticCompositionLocalOf { false }
+
+/** True in a Bottom Sheet, where a row outside a List Group lines its content, not its edge, up with the title. */
+internal val LocalDSFlushRows = staticCompositionLocalOf { false }
+
+/** True in a row of another component, such as a Reorderable List, which has the room at the sides itself. */
+internal val LocalDSBareRow = staticCompositionLocalOf { false }
+
+/** The colour of everything in a row that a Reorderable List has lifted on a `tonal` fill, or null. */
+internal val LocalDSLiftedInk = staticCompositionLocalOf<Color?> { null }
+
+/** How far a row's fill reaches past the row on each side, and how far inside the fill its content starts. */
+@Immutable
+internal class DSRowInset(
+    val outset: Dp,
+    val padding: Dp,
+) {
+    /** Where the content starts, seen from the row's own edge. */
+    val content: Dp get() = padding - outset
+}
+
+/**
+ * The sides of a List Item, and of what lines up with it. A selected or pressed fill always keeps `sm` clear of the
+ * text: where List Item's `padX` is less, the fill reaches out over the page margin, and inside a List Group's block,
+ * where it cannot, the content moves in.
+ */
+@Composable
+internal fun rowInset(item: DSComponentStyle = DSTheme.component("listItem")): DSRowInset =
+    if (LocalDSBareRow.current) {
+        DSRowInset(0.dp, 0.dp)
+    } else {
+        rowInset(
+            padX = item.space("padX"),
+            clear = DSTheme.space.sm,
+            inBlock = LocalDSInBlock.current || LocalDSWideRow.current,
+            flush = LocalDSFlushRows.current && !LocalDSInListGroup.current,
+        )
+    }
+
+internal fun rowInset(
+    padX: Dp,
+    clear: Dp,
+    inBlock: Boolean,
+    flush: Boolean,
+): DSRowInset {
+    val padding = maxOf(padX, clear)
+    return when {
+        inBlock -> DSRowInset(0.dp, padding)
+        flush -> DSRowInset(padding, padding)
+        else -> DSRowInset(padding - padX, padding)
+    }
+}

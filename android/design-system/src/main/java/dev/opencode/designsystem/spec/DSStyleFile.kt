@@ -1,0 +1,187 @@
+package dev.opencode.designsystem.spec
+
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
+
+/** The JSON shape of `styles/<id>.json`, turned into a [DSStyle] by [toStyle]. */
+@Serializable
+internal class DSStyleFile(
+    val id: String,
+    val name: String,
+    val blurb: String = "",
+    val themes: List<Theme>,
+    val typography: Map<String, TypeRole>,
+    val shape: Map<String, Float>,
+    val spacing: Map<String, Float>,
+    val size: Map<String, Float>,
+    val stroke: Map<String, Float>,
+    val icon: Icon,
+    val elevation: Map<String, Shadow>,
+    val motion: Motion,
+    val state: State,
+    val components: Map<String, Map<String, String>> = emptyMap(),
+    val looks: Map<String, Map<String, Map<String, String>>> = emptyMap(),
+    /** By component: a size, or under the name of a look the sizes that count with it. */
+    val between: Map<String, Map<String, JsonElement>> = emptyMap(),
+) {
+    @Serializable
+    class Theme(
+        val id: String,
+        val name: String,
+        val light: Map<String, String>,
+        val dark: Map<String, String>,
+    )
+
+    @Serializable
+    class TypeRole(
+        val family: String,
+        val size: Float,
+        val weight: Int,
+        val lineHeight: Float,
+        val tracking: Float = 0f,
+        val case: String = "none",
+    )
+
+    @Serializable
+    class Icon(
+        val strokeWidth: Float,
+    )
+
+    @Serializable
+    class Shadow(
+        val x: Float,
+        val y: Float,
+        val blur: Float,
+        val opacity: Float,
+    )
+
+    @Serializable
+    class Motion(
+        val quick: Int,
+        val standard: Int,
+        val slow: Int,
+        val easing: List<Float>,
+        val pressScale: Float,
+    )
+
+    @Serializable
+    class State(
+        val press: String,
+        val pressedOverlay: Float,
+        val disabledOpacity: Float,
+        val focusWidth: Float,
+        val focusOffset: Float,
+        val solidBorder: String = "fill",
+        val pressForm: String = "platform",
+    )
+
+    fun toStyle(
+        catalog: DSCatalog,
+        icons: Map<String, DSIconSpec>,
+        glass: DSGlassFile,
+    ): DSStyle =
+        DSStyle(
+            id = id,
+            name = name,
+            blurb = blurb,
+            themes = themes.map { DSColorTheme(it.id, it.name, colors(it.light, catalog), colors(it.dark, catalog)) },
+            type = DSTypography(complete(typography, catalog.textFallback).mapValues { (name, role) -> role.toRole(name in TITLE_ROLES) }),
+            shape = DSShapes(shape.mapValues { it.value.dp }),
+            space = DSSpacing(spacing.mapValues { it.value.dp }),
+            size = DSSizes(size.mapValues { it.value.dp }),
+            stroke = DSStrokes(stroke.mapValues { it.value.dp }),
+            iconStrokeWidth = icon.strokeWidth,
+            elevation = DSElevations(elevation.mapValues { (_, s) -> DSElevation(s.x.dp, s.y.dp, s.blur.dp, s.opacity) }),
+            motion = DSMotion(motion.quick, motion.standard, motion.slow, DSMotion.easing(motion.easing), motion.pressScale),
+            state =
+                DSStateStyle(
+                    press = DSPressStyle.entries.firstOrNull { it.name == state.press } ?: DSPressStyle.overlay,
+                    pressForm = DSPressForm.entries.firstOrNull { it.name == state.pressForm } ?: DSPressForm.platform,
+                    pressedOverlay = state.pressedOverlay,
+                    disabledOpacity = state.disabledOpacity,
+                    focusWidth = state.focusWidth.dp,
+                    focusOffset = state.focusOffset.dp,
+                    solidBorder = DSSolidBorder.entries.firstOrNull { it.name == state.solidBorder } ?: DSSolidBorder.fill,
+                ),
+            catalog = catalog,
+            icons = icons,
+            components = components,
+            looks = looks,
+            between = between,
+            glass = glass,
+        )
+
+    private fun colors(
+        roles: Map<String, String>,
+        catalog: DSCatalog,
+    ): DSColors = DSColors(complete(roles, catalog.colorFallback).mapValues { parseColor(it.value) })
+
+    /** [roles], and for each one left out the one that stands in for it. */
+    private fun <T : Any> complete(
+        roles: Map<String, T>,
+        fallback: Map<String, String>,
+    ): Map<String, T> = roles + fallback.filter { (role, other) -> role !in roles && other in roles }.mapValues { roles.getValue(it.value) }
+
+    private fun TypeRole.toRole(isTitle: Boolean) =
+        DSTypeRole(
+            text =
+                TextStyle(
+                    fontFamily =
+                        when (family) {
+                            "serif" -> FontFamily.Serif
+                            "mono" -> FontFamily.Monospace
+                            // Android has no system rounded face, so `rounded` is `sans`.
+                            else -> FontFamily.Default
+                        },
+                    fontSize = size.sp,
+                    fontWeight = FontWeight(weight),
+                    lineHeight = lineHeight.sp,
+                    letterSpacing = tracking.em,
+                    lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
+                ),
+            family = family,
+            uppercase = case == "upper",
+            isTitle = isTitle,
+        )
+}
+
+/** The roles that a theme with a `textStrong` draws in it. */
+private val TITLE_ROLES = setOf("displayLarge", "display", "figure", "title", "heading")
+
+/** `glass.json`: where glass is refused, by style, theme, mode and component, and on which platforms. */
+@Serializable
+internal class DSGlassFile(
+    private val refused: Map<String, Map<String, Map<String, Map<String, List<String>>>>> = emptyMap(),
+) {
+    fun refuses(
+        style: String,
+        theme: String,
+        dark: Boolean,
+        component: String,
+    ): Boolean {
+        val mode = if (dark) "dark" else "light"
+        return "android" in
+            refused[style]
+                ?.get(theme)
+                ?.get(mode)
+                ?.get(component)
+                .orEmpty()
+    }
+}
+
+/** `#RRGGBB` or `#RRGGBBAA`. */
+internal fun parseColor(hex: String): Color {
+    val digits = hex.removePrefix("#")
+    val value = digits.toLongOrNull(16)
+    require(value != null && (digits.length == 6 || digits.length == 8)) { "Not a colour: $hex" }
+    val argb = if (digits.length == 6) 0xFF000000 or value else (value and 0xFF shl 24) or (value shr 8)
+    return Color(argb)
+}

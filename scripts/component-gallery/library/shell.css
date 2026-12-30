@@ -1,0 +1,406 @@
+/*
+ * The playground itself. It has one look of its own, the same whatever style is shown: neutral and without a colour, so that every colour on
+ * a page is one of the style's. Its values are the `--tool-*` ones here, and are listed in shared/design-system/playground.md, "The tool's
+ * own look", for the apps to draw the same; a test keeps the two the same.
+ * Nothing of the tool reads a `--ds-*` colour, font or space. Those exist only inside a `.ds-root`: a stage, or a phone.
+ */
+.lib {
+  color-scheme: light;
+  --tool-page: #ffffff; --tool-side: #fafafa; --tool-raised: #ffffff; --tool-text: #111113; --tool-muted: #52525b; --tool-faint: #6b6b74;
+  --tool-line: #00000014; --tool-edge: #00000024; --tool-hover: #0000000a; --tool-fill: #00000012; --tool-focus: #7c3aed; --tool-danger: #b42318;
+  --tool-pill: 0 0 0 1px #0000000f, 0 1px 2px #0000001f; --tool-over: 0 16px 40px #00000029;
+  --tool-family: system-ui, sans-serif; --tool-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --tool-display: 600 1.5rem/2rem var(--tool-family); --tool-title: 600 1.25rem/1.75rem var(--tool-family); --tool-heading: 600 1rem/1.5rem var(--tool-family);
+  --tool-body: 400 0.875rem/1.25rem var(--tool-family); --tool-ui: 400 0.8125rem/1.25rem var(--tool-family); --tool-strong: 500 0.8125rem/1.25rem var(--tool-family);
+  --tool-caption: 400 0.75rem/1rem var(--tool-family); --tool-label: 500 0.75rem/1rem var(--tool-family); --tool-code: 400 0.75rem/1rem var(--tool-mono);
+  --tool-control: 6px; --tool-track: 8px; --tool-stage: 10px;
+  --side: 40px;
+  --ds-focus-width: 2px; --ds-focus-offset: 2px; /* What core/focus.js keeps clear round what has focus. */
+  min-height: 100vh; background: var(--tool-page); color: var(--tool-text); font: var(--tool-ui); -webkit-font-smoothing: antialiased;
+}
+.lib[data-mode="dark"] {
+  color-scheme: dark;
+  --tool-page: #0c0c0d; --tool-side: #0c0c0d; --tool-raised: #38383d; --tool-text: #ededef; --tool-muted: #a1a1aa; --tool-faint: #85858f;
+  --tool-line: #ffffff14; --tool-edge: #ffffff2e; --tool-hover: #ffffff0d; --tool-fill: #ffffff17; --tool-focus: #a78bfa; --tool-danger: #ff9b93;
+  --tool-pill: 0 0 0 1px #ffffff0f, 0 1px 2px #00000066; --tool-over: 0 16px 40px #000000a3;
+}
+/* Past the ends of the page. */
+html { background: #ffffff; }
+html[data-mode="dark"] { background: #0c0c0d; }
+body { margin: 0; }
+/* No weight in these, so a style's own rules win on its stages. */
+:where(.lib, .lib *, .lib *::before, .lib *::after) { box-sizing: border-box; }
+:where(.lib) :where(button, input, select) { margin: 0; font: inherit; color: inherit; }
+:where(.lib) :where(button) { appearance: none; padding: 0; border: 0; background: none; text-align: inherit; cursor: pointer; }
+:where(.lib) :where(a) { color: inherit; }
+:where(.lib) :where(:focus) { outline: none; }
+:where(.lib) :where(:focus-visible) { outline: 2px solid var(--tool-focus); outline-offset: 2px; }
+.lib :is(h1, h2, h3, p, figure) { margin: 0; }
+.lib :is(h1, h2, h3, p, summary) { min-width: 0; overflow-wrap: anywhere; }
+.lib [hidden] { display: none; }
+.lib [data-tool-text] { letter-spacing: 0; text-transform: none; }
+.lib [data-tool-text="display"] { font: var(--tool-display); letter-spacing: -.015em; }
+.lib [data-tool-text="title"] { font: var(--tool-title); letter-spacing: -.01em; }
+.lib [data-tool-text="heading"] { font: var(--tool-heading); letter-spacing: -.005em; }
+.lib [data-tool-text="body"] { font: var(--tool-body); }
+.lib [data-tool-text="strong"] { font: var(--tool-strong); }
+.lib [data-tool-text="caption"] { font: var(--tool-caption); color: var(--tool-muted); }
+.lib [data-tool-text="label"] { font: var(--tool-label); }
+.lib [data-tool-text="code"] { font: var(--tool-code); }
+.lib .ds-glyph:not(.ds-root *) { flex: none; inline-size: 16px; block-size: 16px; stroke-width: 1.5; }
+
+/* ---------- Controls ---------- */
+/* A quiet button: nothing round it until it is pointed at. What is chosen has a fill and full strength. */
+.lib-chip { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 28px; padding: 4px 8px; border-radius: var(--tool-control); color: var(--tool-muted); font: var(--tool-ui); text-decoration: none; }
+.lib-chip:hover, .lib-select:hover > select { background: var(--tool-hover); color: var(--tool-text); }
+.lib-chip:is([aria-pressed="true"], :active) { background: var(--tool-fill); color: var(--tool-text); }
+.lib-chip[aria-pressed="true"] { font-weight: 500; }
+.lib .lib-preview select { color: var(--tool-muted); }
+/* Of one width whatever they say, so nothing beside them moves. */
+.lib-preview [data-control="text"] { inline-size: 6.25rem; }
+.lib-preview [data-control="mode"] { min-inline-size: 4.25rem; justify-content: flex-start; }
+.lib .lib-preview .lib-chip { font-weight: 400; }
+.lib-chips { display: flex; align-items: center; gap: 2px; }
+.lib-select { position: relative; display: inline-flex; min-width: 0; max-width: 100%; }
+.lib-select > select { appearance: none; field-sizing: content; min-width: 0; max-width: 100%; min-height: 28px; padding: 4px 24px 4px 8px; background: none; border: 0; border-radius: var(--tool-control); color: var(--tool-text); font: var(--tool-ui); text-overflow: ellipsis; cursor: pointer; }
+.lib-select > select > * { background: var(--tool-page); color: var(--tool-text); }
+.lib .lib-select > .ds-glyph { position: absolute; inset: calc(50% - 6px) 7px auto auto; inline-size: 12px; block-size: 12px; stroke-width: 2; color: var(--tool-faint); pointer-events: none; }
+.lib-field > select { min-height: 32px; padding-inline-start: 10px; border: 1px solid var(--tool-edge); }
+/* One track, and on it the chosen one as a raised pill. A style's themes are in its pill. */
+.lib-seg { display: flex; align-items: center; min-width: 0; padding: 2px; background: var(--tool-fill); border-radius: var(--tool-track); }
+.lib-seg button { position: relative; min-height: 28px; padding: 4px 10px; border-radius: var(--tool-control); color: var(--tool-muted); font: var(--tool-ui); text-align: center; }
+.lib-seg button:hover { color: var(--tool-text); }
+.lib-seg button[aria-pressed="true"] { color: var(--tool-text); font-weight: 500; }
+.lib-on { display: flex; align-items: center; min-width: 0; background: var(--tool-raised); border-radius: var(--tool-control); box-shadow: var(--tool-pill); }
+.lib-theme { display: flex; align-items: center; min-width: 0; margin-inline-start: -10px; color: var(--tool-faint); }
+.lib-theme::before { content: "·"; padding-inline: 5px 0; }
+.lib-theme > span:first-child { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.lib-theme select { padding-inline-start: 5px; color: var(--tool-muted); }
+.lib-theme .lib-select:hover > select { background: none; }
+
+/* ---------- The top ---------- */
+/* The areas, then the controls. It stays in view. When the controls do not fit on a line (.lib-tight) only their button does. */
+.lib-top { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 24px; padding-inline: 16px; background: var(--tool-page); border-bottom: 1px solid var(--tool-line); }
+.lib-bar nav { display: flex; flex-wrap: wrap; margin-inline-start: -10px; }
+.lib-bar nav a, .lib-tab { position: relative; display: flex; align-items: center; min-height: 48px; padding-inline: 10px; color: var(--tool-muted); font: var(--tool-ui); text-decoration: none; }
+:is(.lib-bar nav a, .lib-tab):hover { color: var(--tool-text); }
+:is(.lib-bar nav a, .lib-tab)[aria-current] { color: var(--tool-text); font-weight: 500; }
+:is(.lib-bar nav a, .lib-tab)[aria-current]::after { content: ""; position: absolute; inset: auto 10px -1px; height: 2px; background: var(--tool-text); }
+:is(.lib-bar nav a, .lib-tab):focus-visible { outline-offset: -4px; border-radius: var(--tool-track); }
+.lib-tools { display: flex; align-items: center; min-width: 0; min-height: 48px; }
+.lib-controls { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.lib-tools > .lib-controls { overflow: hidden; padding: 4px; margin: -4px; }
+.lib-tools > .lib-controls > * { flex: none; }
+.lib-control { display: flex; align-items: center; gap: 2px; min-width: 0; }
+.lib-control > span { color: var(--tool-faint); font: var(--tool-ui); }
+.lib-control > .lib-word { padding-inline-end: 6px; }
+.lib-tools .lib-of-style > .lib-word { display: none; }
+.lib-preview { padding-inline-start: 12px; border-inline-start: 1px solid var(--tool-line); }
+.lib-opener { display: none; }
+.lib-now { display: none; }
+/* On a line of their own under the areas. */
+.lib-wrapped .lib-bar { flex: 0 0 calc(100% + 32px); margin-inline: -16px; padding-inline: 16px; border-bottom: 1px solid var(--tool-line); }
+
+.lib-tight { --side: 16px; }
+.lib-tight > .lib-top { display: contents; }
+.lib-tight .lib-bar { padding: 0 16px; border-bottom: 1px solid var(--tool-line); }
+.lib-tight .lib-bar nav { margin-inline: -8px; }
+.lib-tight .lib-bar nav a { min-height: 44px; padding-inline: 8px; }
+.lib-tight .lib-bar nav a[aria-current]::after { inset-inline: 8px; }
+.lib-tight .lib-tools { position: sticky; top: 0; z-index: 20; justify-content: space-between; gap: 8px; padding: 0 8px 0 16px; background: var(--tool-page); border-bottom: 1px solid var(--tool-line); }
+.lib-tight .lib-now { display: block; min-width: 0; white-space: nowrap; color: var(--tool-muted); font: var(--tool-ui); }
+.lib-short .lib-now > span { display: none; }
+.lib-tight .lib-now > b { color: var(--tool-text); font-weight: 500; }
+.lib-tight .lib-opener { display: inline-flex; order: 1; }
+.lib-tight .lib-controls { display: none; }
+/* The panel: the style with its themes, then the preview. */
+.lib-tight.lib-open .lib-controls { position: absolute; top: 100%; inset-inline: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; max-height: calc(100dvh - 100%); max-height: calc(100dvh - var(--bar)); margin: 0; padding: 16px 16px 20px; overflow: auto; background: var(--tool-page); border-bottom: 1px solid var(--tool-edge); box-shadow: var(--tool-over); }
+.lib-tight .lib-controls > .lib-control { flex-wrap: wrap; padding: 0; border: 0; }
+.lib-tight .lib-controls > .lib-control > .lib-word { display: block; flex: 0 0 100%; padding: 0 0 6px; font: var(--tool-label); }
+.lib-tight .lib-controls > .lib-control:not(.lib-of-style) { margin-inline-start: -8px; }
+.lib-tight .lib-controls > .lib-control:not(.lib-of-style) > .lib-word { padding-inline-start: 8px; }
+/* The track across the window: the styles, and under them, on the same track, the themes of the chosen one. */
+.lib-tight :is(.lib-controls, .lib-stacked) .lib-seg { flex: 1 0 100%; flex-wrap: wrap; row-gap: 4px; }
+.lib-tight :is(.lib-controls, .lib-stacked) .lib-seg button { flex: 1 1 auto; min-height: 40px; padding-inline: 8px; }
+.lib-tight :is(.lib-controls, .lib-stacked) .lib-on { display: contents; }
+.lib-tight :is(.lib-controls, .lib-stacked) .lib-on > button { background: var(--tool-raised); box-shadow: var(--tool-pill); }
+.lib-tight :is(.lib-controls, .lib-stacked) .lib-theme { order: 1; flex: 1 0 100%; justify-content: space-between; margin: 2px 0 0; padding-inline-start: 10px; border-top: 1px solid var(--tool-line); }
+.lib-tight :is(.lib-controls, .lib-stacked) .lib-theme::before { content: none; }
+.lib-tight :is(.lib-controls, .lib-stacked) .lib-theme > span:first-child { position: static; inline-size: auto; block-size: auto; clip-path: none; min-width: 0; padding-block: 4px; white-space: normal; font: var(--tool-ui); color: var(--tool-muted); }
+.lib-tight :is(.lib-controls, .lib-stacked) .lib-theme > .lib-select { flex: none; }
+.lib-tight :is(.lib-controls, .lib-stacked) .lib-theme select { color: var(--tool-text); font-weight: 500; }
+
+/* ---------- The page ---------- */
+.lib-body { display: flex; align-items: flex-start; }
+.lib-body > main { flex: 1; min-width: 0; max-width: 1120px; margin-inline: auto; padding: 32px var(--side) 96px; }
+.lib-body > main:is(.lib-compare, :has(.lib-phones)) { max-width: none; }
+.lib-side { position: sticky; top: var(--bar, 0px); flex: none; width: 232px; height: calc(100vh - var(--bar, 0px)); overflow: auto; padding: 8px 8px 24px; background: var(--tool-side); border-inline-end: 1px solid var(--tool-line); }
+.lib-side h2 { margin: 16px 0 4px; padding-inline: 8px; color: var(--tool-faint); }
+.lib-side :is(a, button) { display: block; padding: 4px 8px; border-radius: var(--tool-control); color: var(--tool-muted); font: var(--tool-ui); text-decoration: none; }
+.lib-side :is(a, button):hover { background: var(--tool-hover); color: var(--tool-text); }
+.lib-side :is(a, button)[aria-current] { background: var(--tool-fill); color: var(--tool-text); font-weight: 500; }
+.lib-side :is(a, button):focus-visible { outline-offset: -2px; }
+.lib-side button { display: flex; justify-content: space-between; gap: 8px; inline-size: 100%; }
+.lib-side button > span { color: var(--tool-faint); font-weight: 400; }
+.lib-tight .lib-side:not(.lib-groups) { display: none; }
+.lib-group-pick { margin-bottom: 24px; }
+/* Heard, not seen. */
+.lib-heard { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.lib-head { display: grid; gap: 4px; margin-bottom: 24px; }
+.lib-head > span { color: var(--tool-faint); }
+.lib-head > p { max-width: 640px; color: var(--tool-muted); font: var(--tool-body); text-wrap: pretty; }
+.lib-tight .lib-body > main { padding-top: 24px; }
+.lib-block { margin-bottom: 32px; }
+.lib-block > h2 { margin-bottom: 8px; }
+.lib-block > h2[data-tool-text="code"] { color: var(--tool-faint); }
+.lib-block > .lib-hint { margin: -4px 0 12px; }
+.lib-section { scroll-margin-top: calc(var(--bar, 0px) + var(--jumps, 0px) + 20px); margin-bottom: 64px; }
+.lib-section > h2 { margin-bottom: 16px; }
+.lib-values { margin-top: 40px; }
+/* The sections of a component, a family with the areas at the top. */
+.lib-jumps { position: sticky; top: var(--bar, 0px); z-index: 10; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 8px; margin: 0 0 32px; background: var(--tool-page); border-bottom: 1px solid var(--tool-line); }
+.lib-jumps > nav { display: flex; flex-wrap: wrap; margin-inline-start: -10px; }
+.lib-tab { min-height: 44px; }
+.lib-tight .lib-jumps { margin-inline: calc(var(--side) * -1); padding-inline: var(--side); }
+.lib-jumps > .lib-chip { margin-inline-end: -8px; }
+
+/*
+ * A stage: the only place where a style shows. It is the style's own `bg` with the tool's line round it, and holds all specimens of a group
+ * with their captions. The text size and the direction are the stage's. What does not fit its width scrolls inside it (`data-scrolls`).
+ */
+.lib-stage { min-width: 0; padding: 24px; border: 1px solid var(--tool-edge); border-radius: var(--tool-stage); }
+[data-scrolls] { overflow-x: auto; }
+.lib-specimens { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 24px 32px; }
+.lib-specimen { display: grid; grid-template-columns: minmax(0, auto); gap: 8px; justify-items: start; min-width: 0; max-width: 100%; }
+.lib-specimen-body { display: grid; grid-template-columns: minmax(0, 1fr); max-width: 100%; }
+.lib-specimen[data-wide], .lib-specimen[data-wide] > .lib-specimen-body { width: 100%; }
+.lib-refused { display: block; margin-block-start: 4px; color: var(--tool-muted); }
+/* Something to see behind glass: playground.md, "Behind glass there is something to see". */
+.lib-specimen-body[data-behind] { position: relative; isolation: isolate; padding: 24px; }
+.lib-specimen-body[data-behind] > .ds-root { background: none; } /* One with other settings brings its own ground, which would hide it. */
+.ds-popover-stage:has(> .lib-behind) { position: relative; isolation: isolate; block-size: 100%; }
+.lib-behind { --bar: var(--ds-space-sm); --step: calc(var(--bar) + var(--ds-space-md)); --ink: var(--ds-color-textSubtle); position: absolute; z-index: -1; inset: 0; overflow: hidden; pointer-events: none; }
+.lib-behind > b { position: absolute; inset-block: 0; inset-inline-start: 0; background: repeating-linear-gradient(var(--ink) 0 var(--bar), transparent var(--bar) calc(var(--step) * 3)); }
+.lib-behind > i { position: absolute; inset-block-start: calc(50% - var(--ds-size-controlLg) / 2); inline-size: var(--ds-size-controlLg); block-size: var(--ds-size-controlLg); border-radius: var(--ds-radius-full); }
+.lib-behind > i:nth-last-of-type(2) { inset-inline-start: min(40px, calc(50% - var(--ds-size-controlLg))); background: var(--ds-color-accent); }
+.lib-behind > i:last-of-type { inset-inline-end: min(40px, calc(50% - var(--ds-size-controlLg))); background: var(--ds-color-warning); }
+.lib-specimen-body[data-picture] { position: relative; isolation: isolate; padding: 24px; }
+.lib-picture { position: absolute; z-index: -1; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; border-radius: var(--ds-radius-sm); }
+.lib-specimen-body[data-inverse] { padding: var(--ds-space-md); background: var(--ds-color-surfaceInverse); border-radius: var(--ds-radius-md); }
+/* On a narrow window it runs from side to side, so a specimen has the width it has on a phone. */
+@media (max-width: 699px) { .lib-stage { margin-inline: -16px; padding-inline: 16px; border-inline: 0; border-radius: 0; } }
+
+/* ---------- Lists, tables ---------- */
+.lib-find { position: relative; max-width: 320px; margin-bottom: 32px; }
+.lib-find > .ds-glyph { position: absolute; inset-block-start: calc(50% - 8px); inset-inline-start: 10px; color: var(--tool-faint); pointer-events: none; }
+.lib-find > input { inline-size: 100%; min-block-size: 32px; padding: 5px 10px 5px 34px; background: none; border: 1px solid var(--tool-edge); border-radius: var(--tool-control); }
+.lib-find > input::placeholder { color: var(--tool-faint); opacity: 1; }
+.lib-none { color: var(--tool-muted); }
+.lib-plans > summary { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
+.lib-plans > summary::before { content: "›"; transition: rotate .15s; }
+.lib-plans[open] > summary::before { rotate: 90deg; }
+.lib-planned { margin-bottom: 32px; padding: 24px; border: 1px dashed var(--tool-edge); border-radius: var(--tool-stage); color: var(--tool-muted); }
+.lib-planned > b { color: var(--tool-text); }
+.lib-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 232px), 1fr)); gap: 4px 16px; margin-inline: -12px; }
+.lib-card { display: grid; gap: 2px; align-content: start; padding: 10px 12px; border-radius: var(--tool-track); text-decoration: none; }
+.lib-card:hover { background: var(--tool-hover); }
+.lib-card:active { background: var(--tool-fill); }
+.lib-scroll { overflow-x: auto; }
+.lib-table { width: 100%; border-collapse: collapse; font: var(--tool-ui); }
+.lib-table :is(th, td) { padding: 8px 16px 8px 0; text-align: start; vertical-align: top; border-bottom: 1px solid var(--tool-line); }
+.lib-table th { color: var(--tool-faint); }
+.lib-table td { color: var(--tool-muted); }
+.lib-table :is(b, code) { color: var(--tool-text); font-weight: 500; }
+.lib-table code { font: var(--tool-code); line-height: 1.25rem; }
+@media (max-width: 600px) { .lib-table :is(th, td):nth-child(5) { display: none; } .lib-table :is(th, td) { padding-inline-end: 12px; } .lib-table :is(th, td):nth-child(4) { padding-inline-end: 0; } }
+/* The narrowest phones: the name of a setting has a line of its own over its value, what that resolves to and where it is from. */
+@media (max-width: 359px) {
+  .lib-table tr { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 5fr) minmax(0, 3fr); padding-block: 8px; border-bottom: 1px solid var(--tool-line); }
+  .lib-table :is(th, td) { padding-block: 0; border-bottom: 0; overflow-wrap: anywhere; }
+  .lib-table :is(th, td):is(:first-child, :nth-child(2):last-child) { grid-column: 1 / -1; }
+}
+.lib-dot { display: inline-block; width: 10px; height: 10px; border: 1px solid var(--tool-edge); border-radius: 3px; }
+
+/* ---------- Foundations ---------- */
+.lib-tokens { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 24px 16px; }
+.lib-token { display: grid; gap: 2px; align-content: start; min-width: 0; overflow-wrap: anywhere; }
+.lib-token small { white-space: pre-line; }
+.lib :is(.lib-token, .lib-bars, .lib-motion, .lib-types) b { color: var(--tool-text); }
+.lib-token > i { display: block; height: 56px; margin-bottom: 6px; }
+.lib-swatch { border: 1px solid var(--tool-edge); border-radius: var(--tool-track); }
+.lib-shape { background: var(--ds-color-surfaceSunken); border: var(--ds-stroke-thin) solid var(--ds-color-borderStrong); }
+.lib-raise { background: var(--ds-color-surfaceRaised); border: var(--ds-stroke-hairline) solid var(--ds-color-border); border-radius: var(--ds-radius-md); }
+.lib-token > .lib-line { height: 12px; border-top: 0 solid var(--ds-color-text); }
+.lib-glyph { justify-items: center; gap: 10px; text-align: center; }
+.lib-types { display: grid; gap: 24px; }
+.lib-types > div { display: grid; gap: 4px; min-width: 0; }
+.lib-bars { display: grid; gap: 8px; }
+.lib-bars > div { display: flex; align-items: center; gap: 12px; }
+.lib-bars b { width: 88px; }
+.lib-bars i { height: 8px; background: var(--ds-color-text); border-radius: 2px; }
+.lib-motion { display: grid; gap: 16px; }
+.lib-motion span { display: block; margin-top: 6px; padding: var(--ds-space-xs); background: var(--ds-color-surfaceSunken); border-radius: var(--ds-radius-sm); container-type: inline-size; }
+.lib-motion i { display: block; width: 32px; height: 32px; background: var(--ds-color-primary); border-radius: var(--ds-radius-xs); transition: translate var(--ds-motion-easing); }
+.lib-motion span:hover i { translate: calc(100cqw - 32px) 0; }
+/* A style's themes. The chosen one has the ring. */
+.lib-themes { display: flex; flex-wrap: wrap; gap: 16px; }
+.lib-themes > button { display: grid; gap: 8px; width: 160px; color: var(--tool-muted); font: var(--tool-ui); border-radius: var(--tool-stage); }
+.lib-themes > button > .ds-root { display: flex; align-items: flex-end; gap: 6px; height: 72px; padding: 12px; border: 1px solid var(--tool-edge); border-radius: var(--tool-stage); }
+.lib-themes i { width: 20px; height: 20px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--tool-edge); }
+.lib-themes > button[aria-pressed="true"] { color: var(--tool-text); font-weight: 500; }
+.lib-themes > button[aria-pressed="true"] > .ds-root { border-color: var(--tool-text); box-shadow: 0 0 0 1px var(--tool-text); }
+
+/* ---------- Compare ---------- */
+.lib-pick { display: flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; color: var(--tool-faint); font: var(--tool-ui); }
+.lib-compare-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 0; padding: 12px 16px; position: relative; z-index: 10; background: var(--tool-page); } /* Over an open overlay of a side. */
+.lib-tight .lib-body > main.lib-compare, .lib-body > main.lib-compare { padding: 0; }
+/* A and B side by side: each half of the window, in rows they share, and one page that scrolls both. Under its bar a side is one stage. */
+.lib-halves { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(var(--rows), auto) 1fr; min-height: calc(100vh - var(--bar, 0px)); border-top: 1px solid var(--tool-line); }
+.lib-half { position: relative; display: grid; grid-row: 1 / -1; grid-template: subgrid / minmax(0, 1fr); min-width: 0; }
+.lib-half:not(:last-child) { border-inline-end: 1px solid var(--tool-edge); }
+.lib-side-bar { position: sticky; top: var(--bar, 0px); z-index: 10; display: flex; align-items: center; gap: 4px 8px; min-width: 0; min-height: 48px; padding: 4px 8px 4px 16px; background: var(--tool-page); border-bottom: 1px solid var(--tool-edge); }
+.lib-side-bar > label { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--tool-faint); font: var(--tool-ui); }
+.lib-side-bar > .lib-select { margin-inline-start: auto; }
+.lib-side-bar > .lib-select select { color: var(--tool-muted); }
+.lib-steps { display: flex; flex: none; }
+.lib-step { flex: none; min-width: 28px; padding-inline: 4px; }
+.lib-ground { display: grid; grid-row: 2 / -1; grid-template: subgrid / minmax(0, 1fr); align-items: start; padding: 0 16px 80px; }
+.lib .lib-ground > * { margin-top: 24px; }
+.lib-part { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; }
+/* The margin is inside it, because a row may reach into it. */
+.lib-part { margin-inline: -16px; padding-inline: 16px; }
+.lib-part > :is(.ds-chips, .ds-stack) { justify-content: start; }
+.lib-ground > h3 { color: var(--tool-text); }
+.lib-over { color: var(--tool-muted); }
+/* An overlay of one side covers that side, under its bar. */
+.lib-half dialog.ds-overlay { inset: var(--ds-pinned-top, 0px) auto 0 0; inline-size: 50%; block-size: auto; z-index: 9; }
+.lib-half + .lib-half dialog.ds-overlay { inset-inline: auto; left: 50%; }
+/* A sample screen in both. Two wide ones with no room side by side stand one above the other. */
+.lib-framed { grid-template-rows: auto 1fr; }
+.lib-framed .lib-phone { margin: 16px auto; }
+.lib-framed.lib-over-under { grid-template: none / minmax(0, 1fr); }
+.lib-over-under > .lib-half { grid-row: auto; grid-template: none / minmax(0, 1fr); border-inline-end: 0; }
+.lib-compare-head > .lib-picks { margin: 0; }
+/* A and B on a narrow window. */
+.lib-pair { position: sticky; top: var(--bar, 0px); z-index: 10; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 6px 16px 8px; background: var(--tool-page); border-block: 1px solid var(--tool-edge); }
+.lib-pair > label { flex: 1 1 0; display: flex; align-items: center; gap: 6px; min-width: 0; color: var(--tool-faint); font: var(--tool-ui); }
+.lib-pair > label > .lib-select { flex: 1; }
+.lib-pair > label select { inline-size: 100%; }
+.lib-switch { display: flex; align-items: center; flex: 1 0 100%; gap: 4px; min-width: 0; }
+.lib-switch > .lib-step { min-height: 44px; min-width: 36px; }
+.lib .lib-switch > .lib-seg { flex: 1 1 0; }
+.lib-switch > .lib-seg > * { flex: 1 1 0; }
+.lib-pair .lib-on { justify-content: center; }
+.lib-pair:not(.lib-stacked) .lib-on > * { flex: none; }
+.lib-pair:not(.lib-stacked) .lib-on > .lib-theme { min-width: max-content; }
+.lib-pair .lib-seg button { min-height: 40px; }
+.lib-pair .lib-on > button { flex: 0 1 auto; }
+.lib-pair .lib-on > button:only-child { flex: 1; }
+/* With the theme on its own row the bar is low enough to stay under a quarter of a phone's height, with large text too. */
+.lib-tight .lib-stacked :is(select, .lib-seg button) { padding-block: 0; }
+.lib-tight .lib-stacked .lib-theme > span:first-child { padding-block: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lib-one { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; min-height: 60vh; padding: 0 16px 80px; }
+.lib .lib-one > * { margin-top: 24px; }
+.lib-compare > .lib-control { padding-inline: 8px; }
+.lib-frame { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; padding: 16px 0 80px; }
+
+/* ---------- Screens ---------- */
+.lib-phones { display: flex; flex-wrap: wrap; gap: 32px 24px; }
+.lib-phones figure { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; max-width: 100%; }
+.lib-phones figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; padding-inline: 8px; color: var(--tool-faint); }
+.lib-phones figcaption > a { text-decoration: none; }
+.lib-phones .lib-own { flex-basis: 100%; }
+.lib-page > .lib-phone + .lib-own { margin-block: 12px 0; }
+.lib-phones figcaption > a:hover { color: var(--tool-text); }
+.lib-phones figcaption > a:first-child { color: var(--tool-text); font: var(--tool-strong); }
+/* The whole picture is its link. */
+.lib-phones figcaption > a:first-child::after { content: ""; position: absolute; inset: 0; }
+.lib-phones figcaption > a + a { position: relative; margin-block: -12px; padding-block: 12px; }
+/* The phone's status bar over a sample screen, in the fill of what is below it: the Top Bar, or the page. */
+.lib-phone, .lib-bare-screen { --ds-safe-top: 54px; }
+/* Alone in the window it stands in for a phone of today: as much room at the top, and the home indicator at the foot. */
+.lib-bare-screen:not(.lib-bare-wide) { --ds-safe-top: 62px; --ds-safe-bottom: 34px; position: relative; }
+.lib-bare-screen:not(.lib-bare-wide, [data-full])::after { content: ""; position: absolute; z-index: 9; inset: auto 0 8px; inline-size: 106px; block-size: 5px; margin-inline: auto; border-radius: 3px; background: var(--ds-color-text); pointer-events: none; }
+.lib-status { position: absolute; inset: 0 0 auto; display: flex; align-items: center; justify-content: space-between; height: var(--ds-safe-top); padding-inline: 40px 30px; background: var(--ds-color-bg); color: var(--ds-color-text); font: 600 16px/1 system-ui, sans-serif; pointer-events: none; }
+.ds-screenScaffold[data-set-fill="bgSubtle"]:not(:has(> .ds-screenScaffold-topBar > .ds-topBar[data-set-fill="bg"])) + .lib-status { background: var(--ds-color-bgSubtle); }
+.ds-screenScaffold:has(> .ds-screenScaffold-topBar > .ds-topBar[data-set-fill="surface"]) + .lib-status { background: var(--ds-color-surface); }
+.ds-screenScaffold:has(> .ds-screenScaffold-topBar > .ds-topBar[data-search][data-set-search-fill="raised"]) + .lib-status { background: var(--ds-color-surfaceRaised); }
+.ds-screenScaffold[data-set-status-fill="subtle"] + .lib-status { background: var(--ds-color-bgSubtle); }
+.ds-screenScaffold[data-set-status-fill="subtle"]:has(> .ds-screenScaffold-wash) + .lib-status { background: none; }
+/* Over a Media Header the picture shows behind the status bar, whose glyphs are light until the bar has its fill. */
+.ds-screenScaffold:has(> .ds-screenScaffold-middle > .ds-mediaHeader-bar) + .lib-status { z-index: 1; background: none; }
+.ds-screenScaffold:has(> .ds-screenScaffold-middle > .ds-mediaHeader-bar[data-state="resting"]) + .lib-status { color: #fff; }
+[data-covers] > .lib-status { z-index: 2; background: none; }
+.lib-status > svg { width: 72px; height: 13px; fill: currentColor; }
+.lib-status-case { fill: none; stroke: currentColor; opacity: .45; }
+.lib-phone { --ds-safe-bottom: 12px; box-sizing: content-box; color: var(--ds-color-text); width: 402px; max-width: calc(100% - 16px); height: var(--phone, 874px); zoom: var(--fit, 1); overflow: hidden; background: var(--ds-color-bg); border: 8px solid #000; outline: 1px solid var(--tool-edge); border-radius: 44px; }
+.lib-picks { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; margin-bottom: 16px; }
+.lib-page .lib-control { gap: 10px; }
+.lib-page .lib-chips { flex-wrap: wrap; }
+/* A screen with its controls beside it. */
+.lib-body > main.lib-beside { display: flex; align-items: flex-start; justify-content: center; gap: 48px; max-width: 1200px; padding-block: 16px; }
+.lib-aside { display: grid; gap: 16px; flex: 1 1 260px; max-width: 420px; min-width: 0; }
+.lib-aside > .lib-head { margin: 0 0 8px; }
+.lib-aside > .lib-control { flex-wrap: wrap; }
+.lib-aside > .lib-control > span { flex: 0 0 100%; font: var(--tool-label); }
+.lib-aside > .lib-control > .lib-chips { margin-inline-start: -8px; }
+.lib-aside > .lib-picks { gap: 4px; margin: 8px 0 0 -8px; }
+.lib-beside > .lib-phone { flex: none; position: sticky; top: calc((var(--bar, 0px) + 16px) / var(--fit, 1)); }
+/* The whole length of a screen, for captures. */
+.lib-phone[data-full] { height: auto; min-height: 874px; }
+:is(.lib-phone, .lib-bare-screen)[data-full] .screen { block-size: auto; min-block-size: 100%; }
+:is(.lib-phone, .lib-bare-screen)[data-full] .ds-screenScaffold { block-size: auto; min-block-size: inherit; }
+:is(.lib-phone, .lib-bare-screen)[data-full] .ds-screenScaffold-content { overflow: visible; }
+.lib-bare .lib-body > main:not(.lib-bare-screen) { padding-bottom: 24px; }
+.lib-body > .lib-bare-screen { align-self: stretch; max-width: none; height: 100vh; padding: 0; }
+.lib-bare .lib-bare-screen[data-full] { height: auto; min-height: 100vh; }
+.lib-bare-screen[data-full] .screen { min-block-size: 100vh; }
+
+/* The wide form of a screen: a tablet on its side. */
+.lib-phone[data-wide], .lib-bare-wide { --ds-safe-top: 24px; }
+.lib-phone[data-wide] { --ds-safe-bottom: 20px; width: 1194px; max-width: none; height: 834px; zoom: var(--fit-wide, 1); border-radius: 32px; }
+.lib-phones .lib-phone[data-wide] { zoom: .5; }
+.lib-phones figure:has(> .lib-phone[data-wide]) { max-width: none; align-self: start; }
+.lib-page > .lib-hint:has(+ .lib-phone) { margin-block: 0 12px; }
+.lib-body > main.lib-wide { max-width: none; padding-top: 16px; }
+.lib-wide > .lib-head { margin-bottom: 8px; }
+.lib-wide > .lib-picks { margin-bottom: 12px; }
+.lib-wide > .lib-phone { margin-inline: auto; }
+.lib-wide > .lib-head > h1, .lib-picks .lib-control { margin: 0; }
+/* What is under the strip draws its own top: the side, and the bar of each pane. */
+.ds-screenScaffold[data-placement="fill"] + .lib-status, .ds-screenScaffold[data-window]:not([data-window="compact"]) + .lib-status { background: none; }
+.lib-status:is(.lib-phone[data-wide] *, .lib-bare-wide *) { font-size: 13px; padding-inline: 20px; }
+
+/* In place of a specimen, a screen or a page that could not be drawn. */
+.lib-broken { background: var(--tool-page); font: var(--tool-ui); display: grid; gap: 4px; padding: 16px; border: 1px solid var(--tool-danger); border-radius: var(--tool-control); color: var(--tool-text); overflow-wrap: anywhere; }
+.lib-broken > b { color: var(--tool-danger); }
+.lib-broken > p { margin: 0; }
+.lib-phone > .lib-broken { margin: 80px 16px; }
+
+/* On a narrow window the overlays are one line that scrolls, so the phone under it starts high. */
+.lib-tight .lib-page > .lib-control { margin-bottom: 12px; }
+.lib-tight .lib-page > .lib-control > span { display: none; }
+.lib-tight .lib-page > .lib-control > .lib-chips { flex-wrap: nowrap; overflow-x: auto; padding: 8px 4px; margin: -8px -12px; }
+.lib-tight .lib-page > .lib-control .lib-chip { flex: none; }
+.lib-tight .lib-page:has(> .lib-phone) > .lib-head { margin-bottom: 12px; }
+.lib-tight .lib-body > .lib-page:has(> .lib-phone) { padding-top: 12px; }
+
+/* For a finger everything is 44 tall, whatever it looks like. */
+.lib-tight .lib-chip::before { content: ""; position: absolute; inset: -8px 0; }
+.lib-tight .lib-select > select { min-height: 44px; }
+.lib-tight .lib-side-bar { min-height: 54px; } /* The ring of its theme fits in it. */
+.lib-tight .lib-find { max-width: none; }
+.lib-tight .lib-find > input { min-block-size: 44px; font-size: 1rem; }
+.lib-tight .lib-seg button::before { content: ""; position: absolute; inset: -2px 0; }
+.lib-tight .lib-side :is(a, button) { padding-block: 12px; }
+@media (pointer: coarse) {
+  .lib-chip::before { content: ""; position: absolute; inset: -8px 0; }
+  .lib-select > select, .lib-find > input { min-height: 44px; }
+  .lib-side-bar { min-height: 54px; }
+  .lib-side :is(a, button) { padding-block: 12px; }
+  /* In the bar the pill and its track stay as low as they are. Only what a finger can hit is taller, and nothing cuts it off. */
+  .lib-seg button::before { content: ""; position: absolute; inset: -8px 0; }
+  .lib:not(.lib-tight) .lib-seg select { margin-block: -8px; }
+  .lib:not(.lib-tight) .lib-tools > .lib-controls { padding-block: 8px; margin-block: -8px; }
+}
