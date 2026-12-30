@@ -96,5 +96,25 @@
     keepOrder(el);
     for (const box of new Set(textsIn(el).map(boxOf).filter(Boolean))) watch(box);
   }
-  Object.assign(window.DSLibrary, { NUMBER, numbersIn, keepNumbers });
+  /** README, "`maxLines` cuts words": the attributes of a text that is cut after `lines`, and may shrink to `least` of its size first. */
+  const cutTo = (lines, least = 1) => (lines ? ` data-max-lines="${lines}" data-min-scale="${least}" style="--ds-max-lines:${lines}"` : "");
+  /** Makes such a text just small enough to fit, down to its `least`. */
+  function shrink(el) {
+    const least = parseFloat(el.dataset.minScale);
+    el.style.removeProperty("font-size"); el.style.removeProperty("line-height");
+    if (!(least < 1) || !el.clientHeight) return;
+    const css = getComputedStyle(el), size = parseFloat(css.fontSize), line = parseFloat(css.lineHeight);
+    for (let share = 1; share > least && (el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1);) {
+      share = Math.max(least, share - 0.02);
+      el.style.fontSize = `${size * share}px`; el.style.lineHeight = `${line * share}px`;
+    }
+  }
+  /** Shrinks every such text in `root` now, and again when its box gets another width. */
+  function keepLines(root) {
+    for (const el of root.querySelectorAll("[data-max-lines]")) {
+      let width;
+      new ResizeObserver(() => { const now = el.parentElement.clientWidth; if (now !== width) { width = now; shrink(el); } }).observe(el.parentElement);
+    }
+  }
+  Object.assign(window.DSLibrary, { NUMBER, numbersIn, keepNumbers, cutTo, keepLines });
 })();

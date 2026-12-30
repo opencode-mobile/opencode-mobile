@@ -85,7 +85,7 @@ never by the person's setting on its own.
 ### Where an app differs between its platforms
 
 A style looks the same on every platform. `platforms.<android|ios|web>` in a style is the exception, for a style that follows a shipped app which differs between its own
-platforms, and what it says holds on that platform only. OpenCode is the one style with it, and it can say two things:
+platforms, and what it says holds on that platform only. OpenCode is the one style with it, and it can say three things:
 
 - `lines`, how tall the lines of all text are. Left out, every line is the role's `lineHeight` tall, the first and the last too, with the role's `tracking`.
   - `font`: the lines keep the height and the tracking the font has by itself there, and a role gives only its family, size, weight and case.
@@ -93,8 +93,10 @@ platforms, and what it says holds on that platform only. OpenCode is the one sty
     height, with nothing added, so a text of one line is as tall as the font makes it. Compose draws text like this when it is told nothing.
 
   Neither changes a padding, a least height or a target. What stands level with a line, such as a glyph beside the first one, goes by the line as it is drawn. OpenCode has `font` on iOS and `trimmed` on Android.
-- `components.switch`, with `onColor` and `thumbColor`. It is read before the style's own `components.switch`, and after a named look.
-  The app's switch that is on is its ink on Android and its accent with a white thumb on iOS.
+- `haptics`, which controls tick there: "Haptics" below.
+- `components`, a few settings of a few components. They are read before the style's own `components`, and after a named look.
+  - Switch, `onColor` and `thumbColor`. The app's switch that is on is its ink on Android and its accent with a white thumb on iOS.
+  - Tag, `text`, `textSmall` and `neutralColor`; Key Value Row, `stackedText` and `gap`; List Group, `strokePlace`. The app's two sides differ there in the size and the colour of a few words, and in where a hairline lies.
 
 `check` refuses any other component or setting there. A second use is a decision of its own, and not a way round a rule of this file.
 
@@ -238,6 +240,8 @@ set one.
 | `button.heightCompact` | The least height of `size: compact` | the setting of that name |
 | `button.textMini` | The words of `size: mini`. Line height and tracking lie as far between the two roles, weight and family are those of the smaller one, and the glyph grows with the words, from 12 units | `labelSmall` |
 | `actionTile.radius`, `codeSnippet.radius`, `dialog.radius`, `floatingDock.radius`, `segmentedControl.radius` | The corner. The thumb of a Segmented Control stays concentric with its track | the setting of that name |
+| `tag.padX`, `tag.padY`, `tag.padXSmall`, `tag.padYSmall` | The padding at the sides, and above and below, of each `size` | `sm`, `xxs`, `xs` and `none` |
+| `keyValueRow.stackedGap` | The room between the key and the value of `stacked` | `xxs` |
 | `segmentedControl.height` | The height of one line. A target is still `touch` tall | the setting of that name |
 | `fab.size` | The side of a `regular` button that does not fill the width | `controlLg` and `sm` |
 | `slider.thumb` | The thumb, whatever `thumbSize` says. Under the 14 units of `small` it has no gap in `bg` round it: the gap would be nearly as large as the thumb, and would show on a page of another colour | `thumbSize` |
@@ -264,6 +268,10 @@ Fills:
 | `underline` | none | `text`, underlined | none |
 | `sunken` | `surfaceSunken` | `text` | the component's `stroke` in `border` |
 | `inverse` | `surfaceInverse` | `textInverse` | as `solid` |
+
+**A tint of the tone.** `fill: tint` is for a style that follows an app which mixes the colour of a state with what is under it. In the tone `neutral` it is `surfaceRaised` with `text`; in another it is the
+tone's own colour, see-through, with the words `tonal` has there: `onAccentSoft` for accent, the status colour for a status. It is 12% strong, or as strong as the style says for that component and tone in `tint`, next to `components`:
+`"tint": { "tag": { "success": 0.14 } }`. Tag and Inline Notice take it. `check` holds the words on it over `bg`, as it holds those on a soft colour.
 
 **A see-through ground.** A style may give `surfaceSunken`, or another surface role, some
 transparency. What it comes to then depends on what draws it:
@@ -328,6 +336,10 @@ the platform's:
 - **What is disabled, loading or busy** has no press, no hover and no haptic. A thing that is held while its Context Menu is open keeps the settled tint.
 - Focus rings, what is selected, a spinner, a drag and a swipe are not press feedback and are not changed by this.
 
+**Which controls tick.** `state.haptics` is a list of components: `switch`, `checkbox`, `chips`, `selectableCard`, `radioGroup`, `segmentedControl`, `dateTimePicker`, `stepper`, `slider`, `picker`. Only those named in it give the haptic of a changed
+value, the first four rows of the table below. An empty list is none, and without one all of them do. `platforms.<id>.haptics` takes its place on that platform. It says nothing about a long press, a pull, a swipe or a Code Input.
+OpenCode has an empty list, and `switch` on iOS, where the system's own switch ticks and the app has always drawn that one.
+
 **Haptics** are the platform's own, asked for through its own API, so that the person's settings count. One is given when the person changes a value, once for each change, and never when the app changes it or when nothing changes, such
 as on an option that is chosen already or a Stepper at its end.
 
@@ -362,8 +374,13 @@ component's own shape, and shows for keyboard focus only.
   - *Two texts on a line.* A number and the words beside it go under each other before either gets smaller: the size changes only when a number does not fit a line of its own.
 - **`maxLines` cuts words, and only when the caller asks.** It is content, a whole number from 1, on a component whose entry in the catalogue lists it, and holds for the label or title there. Left out, the words wrap or are cut as the component's own readings say.
   - With it the words wrap up to that many lines, and the last one ends in an ellipsis. It is a limit, not a height: fewer words take fewer lines.
-  - It holds at every text size, since the caller chose it. It comes before the rules above on breaking a word and on making a number smaller: a text with `maxLines` keeps its size.
+  - It holds at every text size, since the caller chose it. It comes before the rules above on breaking a word and on making a number smaller: a text with `maxLines` keeps its size, unless `minScale` says otherwise.
   - A screen reader hears all of the words.
+  - `minScale`, a number under 1 beside it, lets the words get smaller first, all of them together and only as far as they need, down to that share of their size. Only after that are they cut. Left out, they keep their size.
+  - A component with two texts has one for each, named after it, such as `keyMaxLines` and `valueMaxLines`.
+- **A part inside a component can be the caller's own.** A component that holds another one a person can press, such as the action of an Inline Notice, takes it either as words, and draws the style's own part from them, or as a slot. The slot is content named
+  after the part with `Content` behind it, `actionContent` for an `action`, and holds one component the caller draws. It stands where the library's part would, at its own size, with the same room round it, and its colour, state, label and press are its own.
+  With both given the slot wins. The words stay the default.
 - A loading button keeps its width and shows a spinner in place of its label. It keeps keyboard focus too, takes no press and no key until it is done, and a screen reader hears that it is busy.
 - Shadows apply to filled emphases only. A `ghost` or `underline` control never has one.
 - When a content name equals a variant name (`leading` on List Item and Top
@@ -465,8 +482,14 @@ first and is the reference for anything not listed here.
 | Action Tile | Selected is an `accentSoft` fill, an `accentText` border and a check mark |
 | Action Tile | `source` is a picture, for the `inline` layout only (`stacked` keeps its glyph). It takes the glyph's place: `touch` wide and as tall as the tile, so a square until large text makes the tile taller, when it is cropped as `cover` does. It is flush with the tile's start, top and bottom and clipped by the tile's radius, with the words `sm` after it. The tile is then `touch` tall at least, and the label takes up to two lines. `glyphFill` works as on Icon Button |
 | List Group, Picker | `fill` is the ground of a `card`, and of the shapes of `separator: gap`. An `inset` block stays `surfaceSunken`. `separatorColor` is the line between two rows; `auto` is the Divider's own `color`. The line round the block is `border` |
+| List Group | `strokePlace` is where the line of a `card` lies. `beside`: round the rows, which begin inside it. `over`: on the outer edge of the rows, on top of what they draw. `edge`: on the edge of the block, half of the line outside it. With the last two a row begins at the edge of the block and the block is no taller than its rows. With `separator: gap` it counts for nothing |
+| List Group | A row can carry an `id`. It says which row is the same one when rows are put in, taken out or moved, so that what the row holds stays with it, such as a swipe that is open or focus. Two rows with the same one are an error. Without ids a row is known by its place |
 | List Group | `separator: gap` makes each row its own shape. `container: inset` is a sunken block with inner padding and no shadow. `plain` ignores radius, stroke and elevation |
-| Key Value Row | Inside a List Group it uses List Item's padding |
+| Key Value Row | Inside a List Group it uses List Item's padding. With `ownPadding` it has none there, for a row whose caller has put it into padding already |
+| Key Value Row | `stackedText` is the role of the value in `stacked`; `auto` is `valueText`. `gap` is the least room between the two of `inline`. `inlineOverflow: wrap` never puts the value under the key, at any width or text size: the key has the room its words ask for on one line and the value the rest, each wraps between words, and the key gives way only where the longest word of the value would not fit |
+| Key Value Row | A `stacked` row asks for no more width than its longer text, and fills what stretches it. Both texts begin at the start edge either way. The style may set the room between them in `between` |
+| Tag | `size: small` is for a word beside a title: `xs` at the sides, nothing above and below, in `textSmall`. `medium` is the Tag as it was. The style may set the four paddings in `between`. `weight` and `weightSmall` take the place of the weight of the role: 500, 600 or 700 |
+| Tag | `neutralColor` and `neutralColorSmall` colour the word and the glyph of a `neutral` Tag on every fill but `solid` |
 | Key Value Row | `inline` draws the key and the value on one line, at least `lg` apart. The key has up to half of the row and wraps between words there. That half is a share, not a limit: the longest word of the key and the longest word or number of the value each get the room they need first, so the key may take more than half, or less. A number counts with its unit, "4 km" as one word. Only where the two do not fit beside each other does the value go under the key, as `stacked` draws it, before a word breaks or a number gets smaller. This is measured again when the width, the text size or the words change. iOS also draws it so at every accessibility text size, whatever the words |
 | Section Header, List Item, Page Header, Tab Bar | `textSubtle` is a style's faintest readable text. Where `color`, `valueColor`, `eyebrowColor` or `restColor` asks for it, "Contrast" holds it to 4.5 : 1 |
 | Section Header | Its rule uses Divider's stroke and colour |
@@ -563,6 +586,8 @@ first and is the reference for anything not listed here.
 | Snackbar | A tone shows as a small solid icon chip, since status colours are hard to read on the inverse fill |
 | Snackbar | Its message breaks between words only. Beside its action it narrows to its longest word, or to 2 times `touch` when that is more and the message is that long. When the two do not fit, the action goes on a line below the message, its label on the message's start edge. The icon chip stays at the middle of the whole |
 | Inline Notice | `accent: none` shows no icon and no bar |
+| Inline Notice | `emphasis: plain` is the words, and the action, on what the notice stands on: no fill, line, bar or padding, whatever the style says. Its colours are those of `soft` |
+| Inline Notice | `padX` is the padding at the sides. `actionPlace: end` puts the action beside the words, `md` from them and in the middle of the height, and the words have the rest of the line. It goes under them only where the longest word would not fit beside it. `bodyColor: tone` draws the body in the colour of the title, and in `textMuted` in the tone `neutral` |
 | Inline Notice | `action: button` is a Button, secondary compact, where the link would be, `sm` under the text. `dismissible` adds the close button at the top end beside whatever `action` is, so a notice can have both; `action: dismiss` stays and is the same as `dismissible` with no other action. The close button is a compact Icon Button: `secondary` in a style whose Icon Button has `secondaryFill: tonal`, its circle `sm` from the notice's top and end edges and its glyph in `text`; `tertiary` in the other styles, with its glyph on the notice's padding. With either, the notice is at least as tall as the button plus `sm` above and below. A dismissed notice leaves no gap. A Banner's close button is always `tertiary` |
 | Inline Notice | `media` is a picture drawn in place of the icon, whatever `accent` says: `controlLg` plus `sm` wide, ratio `wide`, corners `xs`, lined up with the top of the text. It is decoration, so a screen reader skips it |
 | Inline Notice | `emphasis: solid` fills the notice with the tone's own colour and draws title, body, icon, bar and link in its `on` colour, whatever `fill` and `stroke` say; `neutral` is `surfaceInverse` with `textInverse`. Its action Button is filled with the `on` colour and has its label in the tone's colour. Its close button keeps the emphasis above, with the glyph in the `on` colour and the circle in the `on` colour at 12%. A focus ring inside it is the `on` colour. `soft` is the notice as the style's `fill` draws it |

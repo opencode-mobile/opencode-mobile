@@ -1,6 +1,6 @@
 // Cards and data display. Recipe: ../README.md
 (() => {
-  const { define, esc, components } = window.DSLibrary;
+  const { define, esc, components, cutTo } = window.DSLibrary;
 
   let serial = 0;
 
@@ -32,12 +32,13 @@
   define({
     id: "tag",
     sample: { label: "Draft" },
-    extra: [{ title: "leading icon", items: [{ label: "success", props: { tone: "success", label: "Paid", leadingIcon: "check" } }, { label: "danger", props: { tone: "danger", label: "Late", leadingIcon: "clock" } }] }, { title: "icon only", items: ["success", "warning", "danger"].map((tone, i) => ({ label: tone, props: { tone, label: "", leadingIcon: ["check", "clock", "close"][i], accessibilityLabel: ["On time", "Running late", "Cancelled"][i] } })) }],
+    settings: [{ key: "fill", props: { tone: "success" } }, { key: "weight" }, { key: "weightSmall", props: { size: "small" } }, { key: "neutralColor" }, { key: "neutralColorSmall", props: { size: "small" } }],
+    extra: [{ title: "size: small", items: ["neutral", "accent", "success", "warning", "danger", "info"].map((tone) => ({ label: tone, props: { tone, size: "small" } })) }, { title: "maxLines: 1", items: [{ label: "", props: { label: "Everything the harbour choir sang between spring and autumn", maxLines: 1 } }] }, { title: "leading icon", items: [{ label: "success", props: { tone: "success", label: "Paid", leadingIcon: "check" } }, { label: "danger", props: { tone: "danger", label: "Late", leadingIcon: "clock" } }] }, { title: "icon only", items: ["success", "warning", "danger"].map((tone, i) => ({ label: tone, props: { tone, label: "", leadingIcon: ["check", "clock", "close"][i], accessibilityLabel: ["On time", "Running late", "Cancelled"][i] } })) }],
     compare: [{}, { tone: "accent", label: "New" }, { tone: "success", label: "Paid", leadingIcon: "check" }, { tone: "danger", label: "Late" }],
     // With an empty `label` the tag is a round or square mark, named by `accessibilityLabel`.
     render(p, ctx) {
-      const s = ctx.settings("tag"), bare = !p.label;
-      return `<span ${ctx.attrs("tag", p, { fill: s.fill, tone: p.tone, stroke: s.stroke, radius: s.radius, text: s.text })}${bare ? ` data-bare role="img" aria-label="${esc(p.accessibilityLabel)}"` : ""}>${p.leadingIcon ? ctx.icon(p.leadingIcon, "small") : ""}${bare ? "" : `<span>${esc(p.label)}</span>`}</span>`;
+      const s = ctx.settings("tag"), bare = !p.label, small = p.size === "small", weight = small ? s.weightSmall : s.weight, quiet = p.tone === "neutral" && s.fill !== "solid" ? (small ? s.neutralColorSmall : s.neutralColor) : "text";
+      return `<span ${ctx.attrs("tag", p, { fill: s.fill, tone: p.tone, stroke: s.stroke, radius: s.radius, text: small ? s.textSmall : s.text })}${weight === "auto" ? "" : ` data-weight="${weight}"`}${quiet === "text" ? "" : ` data-ink="${quiet}"`}${bare ? ` data-bare role="img" aria-label="${esc(p.accessibilityLabel)}"` : ""}>${p.leadingIcon ? ctx.icon(p.leadingIcon, "small") : ""}${bare ? "" : `<span${cutTo(p.maxLines)}>${esc(p.label)}</span>`}</span>`;
     },
   });
 

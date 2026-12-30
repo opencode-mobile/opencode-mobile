@@ -211,12 +211,14 @@
 
   /* ---------- Fills ---------- */
   const STATUS = ["success", "warning", "danger", "info"];
+  /** README, "A tint of the tone". contrast.mjs has the same number. */
+  const TINT = 0.12;
   /** The colour role of the fills that become a wash on glass, and that glass can be made of. */
   const GROUNDS = { bg: "bg", subtle: "bgSubtle", surface: "surface", quiet: "surfaceQuiet", raised: "surfaceRaised", sunken: "surfaceSunken" };
   /** The components that other components or words of any role stand on. Their fill is opaque, however deep they stand. A part that is a ground says so in look(). */
   const GROUND_COMPONENTS = new Set(["surface", "card", "selectableCard", "statTile", "accordion", "inlineNotice", "banner", "snackbar", "codeSnippet", "miniPlayer", "toolbar", "floatingDock", "tabBar"]);
   /** README, "Words that mean the same everywhere". Returns { bg, fg, line, stroke, underline } as CSS values and a stroke step. */
-  function resolveFill(style, fill, tone = "neutral", stroke = "none") {
+  function resolveFill(style, fill, tone = "neutral", stroke = "none", tinted) {
     const none = "transparent", on = (t) => color("on" + t[0].toUpperCase() + t.slice(1));
     // `accent` is a fill colour; accentText is the one that stays readable on a background.
     // Words in the danger tone have a red of their own; its line is painted.
@@ -228,6 +230,9 @@
       case "tonal":
         if (tone === "accent") return box(color("accentSoft"), color("onAccentSoft"));
         return STATUS.includes(tone) ? box(color(tone + "Soft"), own) : box(color("surfaceSunken"), color("text"));
+      case "tint":
+        if (tone === "neutral") return box(color("surfaceRaised"), color("text"));
+        return box(`color-mix(in srgb, ${color(tone)} ${+((style.tint?.[tinted]?.[tone] ?? TINT) * 100).toFixed(2)}%, transparent)`, tone === "accent" ? color("onAccentSoft") : own);
       case "neutral": return box(color("surfaceSunken"), own ?? color("text"));
       case "soft": return box(color("accentSoft"), color("onAccentSoft"));
       case "muted": return box(color("borderStrong"), color("text"));
@@ -277,10 +282,10 @@
     const on = (glass) => (glass ? createContext({ ...same, inside: true }) : ctx);
 
     /** class, data and style attributes for one element. All values are catalogue words, never CSS. */
-    function look({ class: name = "", fill, tone, stroke = "none", radius = "none", elevation = "none", text, press = false, glass = false, ground = false, line, vars: own } = {}) {
+    function look({ class: name = "", fill, tone, stroke = "none", radius = "none", elevation = "none", text, press = false, glass = false, ground = false, line, tinted, vars: own } = {}) {
       const classes = [name], vars = { ...own }, data = {};
       if (fill) {
-        const f = resolveFill(style, fill, tone, stroke), role = GROUNDS[fill] ?? (fill === "tonal" && (tone ?? "neutral") === "neutral" ? "surfaceSunken" : undefined);
+        const f = resolveFill(style, fill, tone, stroke, tinted), role = GROUNDS[fill] ?? ((tone ?? "neutral") === "neutral" ? { tonal: "surfaceSunken", tint: "surfaceRaised" }[fill] : undefined);
         if (line) f.line = color(line);
         if (ground && role) f.bg = `var(--ds-ground-${role})`;
         classes.push("ds-box");
@@ -315,7 +320,7 @@
         else if (spec.type === "material") data[`data-set-${kebab(key)}`] = materialOf(id, key); // Says what is asked for. Whether it is drawn is on the surface itself, as ds-glass.
       }
       if (props.state === "disabled") data["aria-disabled"] = "true";
-      return `${look({ ground: GROUND_COMPONENTS.has(id), ...options, vars, class: `ds-${id} ${options.class ?? ""}`.trim() })} ${Object.entries(data).map(([k, v]) => `${k}="${esc(v)}"`).join(" ")}`;
+      return `${look({ ground: GROUND_COMPONENTS.has(id), tinted: id, ...options, vars, class: `ds-${id} ${options.class ?? ""}`.trim() })} ${Object.entries(data).map(([k, v]) => `${k}="${esc(v)}"`).join(" ")}`;
     }
 
     const EVERY_GROUND = ["bg", "bgSubtle", "bgDeep", "surface", "surfaceQuiet", "surfaceRaised", "surfaceSunken"];

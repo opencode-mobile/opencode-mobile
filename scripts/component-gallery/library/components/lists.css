@@ -108,10 +108,10 @@
 .ds-listGroup { display: grid; gap: var(--ds-space-sm); min-width: 0; }
 .ds-listGroup-rows, .ds-listGroup-row { min-width: 0; }
 .ds-listGroup-footer { padding-inline: var(--ds-sectionHeader-padX); color: var(--ds-ink-textMuted); }
-.ds-listGroup-row > .ds-keyValueRow { padding: var(--ds-listItem-padY) var(--ds-listItem-padX); }
+.ds-listGroup-row > .ds-keyValueRow:not([data-own-padding]) { padding: var(--ds-listItem-padY) var(--ds-listItem-padX); }
 /* A block has an edge of its own, so its rows move their content in instead of growing past it. */
 .ds-listGroup:not([data-set-container="plain"]) .ds-listItem { width: 100%; margin-inline: 0; border-radius: 0; }
-.ds-listGroup:not([data-set-container="plain"]) .ds-listGroup-row > .ds-keyValueRow { padding-inline: calc(var(--ds-listItem-padX) + var(--bleed)); }
+.ds-listGroup:not([data-set-container="plain"]) .ds-listGroup-row > .ds-keyValueRow:not([data-own-padding]) { padding-inline: calc(var(--ds-listItem-padX) + var(--bleed)); }
 .ds-listGroup:not([data-set-container="plain"]) { --corner: max(0px, calc(var(--ds-listGroup-radius) - var(--ds-listGroup-stroke))); }
 .ds-listGroup[data-set-separator="gap"] > .ds-listGroup-rows { display: grid; gap: var(--ds-space-xs); }
 .ds-listGroup[data-set-separator="gap"]:not([data-set-container="plain"]) .ds-listItem { border-radius: var(--corner); }
@@ -135,10 +135,11 @@
 .ds-root .ds-sectionHeader[data-set-band="sunken"] { border-inline: 0; border-radius: 0; margin-inline: calc(var(--ds-edge, 0px) * -1); }
 
 /* Key Value Row */
-.ds-keyValueRow { display: flex; align-items: baseline; justify-content: space-between; gap: var(--ds-space-xxs) var(--ds-space-lg); margin: 0; }
+.ds-keyValueRow { display: flex; align-items: baseline; justify-content: space-between; gap: var(--ds-space-xxs) var(--ds-keyValueRow-gap); margin: 0; }
 .ds-keyValueRow > dt { flex: none; max-width: var(--key, 50%); overflow-wrap: anywhere; }
 .ds-keyValueRow > dd { min-width: 0; margin: 0; text-align: end; overflow-wrap: anywhere; }
 .ds-keyValueRow:is([data-layout="stacked"], [data-under]) { flex-direction: column; align-items: stretch; justify-content: flex-start; }
+.ds-keyValueRow[data-layout="stacked"] { row-gap: var(--ds-keyValueRow-stackedGap, var(--ds-space-xxs)); }
 .ds-keyValueRow:is([data-layout="stacked"], [data-under]) > dt { max-width: none; }
 .ds-keyValueRow:is([data-layout="stacked"], [data-under]) > dd { text-align: start; }
 /* As narrow as the longest word of each. */
@@ -307,3 +308,11 @@
 /* A specimen shows the row a little out of its place. */
 .ds-reorderableList[data-state="lifted"]:not(:has([data-carried])) .ds-reorder-item[data-lifted] > .ds-reorder-face:not([style*="translate"]) { translate: 0 var(--ds-space-md); }
 @media (prefers-reduced-motion: reduce) { .ds-root .ds-tree-row + .ds-tree-under, .ds-tree-chevron > .ds-glyph, .ds-root .ds-reorder-face { transition: none; } }
+/* `wrap`: the key has what its words ask for and the value the rest, and each gives way only as far as the other's longest word. */
+.ds-keyValueRow[data-layout="inline"][data-set-inline-overflow="wrap"] > dt { flex: 0 1 auto; max-width: none; min-width: min-content; }
+.ds-keyValueRow[data-layout="inline"][data-set-inline-overflow="wrap"] > dd { flex: 1 1 0; min-width: min-content; }
+/* The line of a card over the rows or on the block's edge takes no room from them. */
+.ds-root .ds-listGroup:is([data-set-stroke-place="over"], [data-set-stroke-place="edge"])[data-set-container="card"]:not([data-set-separator="gap"]) > .ds-listGroup-rows { position: relative; border-width: 0; }
+.ds-listGroup:is([data-set-stroke-place="over"], [data-set-stroke-place="edge"])[data-set-container="card"]:not([data-set-separator="gap"]) > .ds-listGroup-rows::after { content: ""; position: absolute; inset: 0; border: var(--ds-listGroup-stroke) solid var(--ds-color-border); border-radius: inherit; pointer-events: none; }
+.ds-listGroup[data-set-stroke-place="edge"][data-set-container="card"]:not([data-set-separator="gap"]) > .ds-listGroup-rows { overflow: visible; }
+.ds-listGroup[data-set-stroke-place="edge"][data-set-container="card"]:not([data-set-separator="gap"]) > .ds-listGroup-rows::after { inset: calc(var(--ds-listGroup-stroke) / -2); border-radius: calc(var(--ds-listGroup-radius) + var(--ds-listGroup-stroke) / 2); }

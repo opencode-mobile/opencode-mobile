@@ -139,3 +139,7 @@ ds-number[data-keep="whole"], ds-number[data-keep="digits"] > ds-digits { white-
 @media (prefers-reduced-motion: reduce) { .ds-root :is(.ds-press, .ds-iconButton-shape, .ds-splitButton > button, .ds-date-day > span, .ds-picker-band), .ds-root .ds-mediaTile-picture::after { transition: none; } }
 /* The mark of a label, in the label's own colour. */
 .ds-dot { flex: none; inline-size: var(--ds-units-10); block-size: var(--ds-units-10); border-radius: var(--ds-radius-full); }
+
+/* README, "`maxLines` cuts words". One line does not break at all, so its ellipsis stands after the last letter that fits. */
+.ds-root [data-max-lines] { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: var(--ds-max-lines); overflow-wrap: anywhere; }
+.ds-root [data-max-lines="1"] { display: block; white-space: nowrap; text-overflow: ellipsis; }

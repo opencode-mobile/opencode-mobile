@@ -58,6 +58,10 @@ export const SHADE = 0.8;
 export const HALF = 0.5;
 /** The words of a Tag in each tone, for the fills that leave them on the neutral fill or on the ground itself. */
 const TAG_TONES = ["accentText", "success", "warning", "dangerText", "info"];
+/** README, "A tint of the tone": how strong a tint is where the style does not say. runtime.js has the same number. */
+export const TINT = 0.12;
+/** The components whose `fill` may be `tint`, and the word each tone draws on it. */
+const TINTED = ["tag", "inlineNotice"], TINT_WORDS = { accent: "onAccentSoft", success: "success", warning: "warning", danger: "dangerText", info: "info" };
 /** The settings that may put a fainter role on words, and the setting that says how large those are. */
 const FAINT = [["sectionHeader", "color", "text"], ["listItem", "valueColor", null], ["pageHeader", "eyebrowColor", "eyebrowText"]];
 
@@ -154,6 +158,12 @@ export function faintWords(style, styled) {
       const ratio = wordOnStack(colors, role, [ground], tag === "neutral" ? "surfaceSunken" : undefined);
       if (ratio < WORDS) found.push(`${where} tag.fill ${tag}: ${role} on ${ground} is ${shown(ratio)}:1, under ${WORDS}:1`);
     }
+    for (const component of TINTED) if (styled(component, "fill") === "tint") for (const [tone, role] of Object.entries(TINT_WORDS)) {
+      if ((component === "inlineNotice" && tone === "accent") || !known(colors, role, tone, "bg")) continue;
+      const strength = style.tint?.[component]?.[tone] ?? TINT, page = stackOf(colors, []), under = composite(faded(parseColor(colors[tone]), strength), page), ratio = ratioOf(composite(parseColor(colors[role]), under), under);
+      if (ratio < WORDS) found.push(`${where} ${component}, ${role} on a tint of ${Math.round(strength * 100)}% is ${shown(ratio)}:1, under ${WORDS}:1`);
+    }
+    if (styled("tag", "neutralColorSmall") === "textSubtle") hold("tag.neutralColorSmall ", "textSubtle", styled("tag", "fill") === "tint" ? "surfaceRaised" : "surfaceSunken");
     // The initials of an Avatar with a fill that is made for another role.
     { const pair = { muted: ["text", "borderStrong"], link: ["bg", "link"] }[styled("avatar", "fill")]; if (pair) hold("avatar.fill ", ...pair); }
     // Words on a picture stand on a shade, whatever the picture is.

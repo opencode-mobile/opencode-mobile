@@ -71,7 +71,9 @@ const PRESS_FORM = ["platform", "flat"];
 /** How a platform may draw lines of text other than by the role: README, the same place. */
 const LINES_OF = ["font", "trimmed"];
 /** The settings a style may set for one platform: README, "Where an app differs between its platforms". */
-const PER_PLATFORM = ["switch.onColor", "switch.thumbColor"];
+const PER_PLATFORM = ["switch.onColor", "switch.thumbColor", "tag.text", "tag.textSmall", "tag.neutralColor", "keyValueRow.stackedText", "keyValueRow.gap", "listGroup.strokePlace"];
+/** The controls whose change of value may tick: README, "Haptics". */
+const TICKS = ["switch", "checkbox", "chips", "selectableCard", "radioGroup", "segmentedControl", "dateTimePicker", "stepper", "slider", "picker"];
 /** The name of a look, without the style's id in front of one of its own. */
 const LOOK = /^[a-z][a-zA-Z]*$/;
 const COLOR = /^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
@@ -167,12 +169,16 @@ function check() {
     for (const key of STATE) if (style.state?.[key] === undefined) at(`state lacks ${key}`);
     if (!PRESS.includes(style.state?.press)) at(`state.press ${style.state?.press}`);
     if (!PRESS_FORM.includes(style.state?.pressForm ?? "platform")) at(`state.pressForm ${style.state.pressForm}`);
+    for (const [where, list] of [["state", style.state], ...Object.entries(style.platforms ?? {})].map(([where, own]) => [where, own?.haptics])) if (list !== undefined) {
+      if (!Array.isArray(list)) at(`${where}.haptics is not a list`);
+      else for (const name of list) if (!TICKS.includes(name)) at(`${where}.haptics has ${name}, whose value does not tick`);
+    }
     for (const [platform, own] of Object.entries(style.platforms ?? {})) {
       if (!["android", "ios", "web"].includes(platform)) at(`platforms has unknown ${platform}`);
-      for (const [key, value] of Object.entries(own)) if (!(key === "components" || (key === "lines" && LINES_OF.includes(value)))) at(`platforms.${platform}.${key} cannot be ${value}`);
+      for (const [key, value] of Object.entries(own)) if (!(key === "components" || (key === "lines" && LINES_OF.includes(value)) || key === "haptics")) at(`platforms.${platform}.${key} cannot be ${value}`);
       for (const [component, values] of Object.entries(own.components ?? {})) for (const [key, value] of Object.entries(values)) {
         if (!PER_PLATFORM.includes(`${component}.${key}`)) at(`platforms.${platform}: ${component}.${key} cannot differ between platforms`);
-        else if (!byId.get(component).style[key].options.includes(value)) at(`platforms.${platform}: ${component}.${key} cannot be ${value}`);
+        else if (!(byId.get(component).style[key].options ?? types[byId.get(component).style[key].type]).includes(value)) at(`platforms.${platform}: ${component}.${key} cannot be ${value}`);
       }
     }
     if (typeof style.icon?.strokeWidth !== "number") at("icon.strokeWidth is missing");
@@ -190,6 +196,13 @@ function check() {
         else if (!setting) at(`${component}.${key} is not a setting of that component`);
         else if (!(setting.type ? types[setting.type] : setting.options).includes(value)) at(`${component}.${key} cannot be ${value}`);
       }
+    }
+    // README, "A tint of the tone": how strong, for a component whose `fill` may be one.
+    for (const [component, tones] of Object.entries(style.tint ?? {})) for (const [tone, strength] of Object.entries(tones)) {
+      const c = byId.get(component);
+      if (!c?.style.fill?.options?.includes("tint")) at(`tint has ${component}, which takes no fill tint`);
+      else if (tone === "neutral" || !c.variants.tone.includes(tone)) at(`tint ${component} has the tone ${tone}, which has no tint`);
+      else if (!(typeof strength === "number" && strength > 0 && strength < 1)) at(`tint ${component}.${tone} is ${strength}, and has to lie between 0 and 1`);
     }
     // Sizes between two steps: README, "Sizes between two steps".
     for (const [component, sizes] of Object.entries(style.between ?? {})) {

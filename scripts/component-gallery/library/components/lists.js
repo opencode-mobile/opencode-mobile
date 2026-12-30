@@ -1,6 +1,6 @@
 // Lists and rows. Recipe: ../README.md
 (() => {
-  const { define, esc } = window.DSLibrary;
+  const { define, esc, cutTo, keepLines } = window.DSLibrary;
 
   let serial = 0;
   /** A page-unique name, for native radio-like groups. */
@@ -173,14 +173,15 @@
     extra: [{ title: "rows of values", items: [{ label: "Key Value Row", props: { header: "Booking", footer: "", rows: [{ key: "Leaves", value: "Friday 9:40" }, { key: "Seats", value: "21 and 22" }, { key: "Price", value: "48.00" }] } }] }],
     compare: [{}],
     settings: [{ key: "container", props: { footer: "" } }, { key: "fill", props: { footer: "" }, with: { container: "card" } }, { key: "separatorColor", props: { footer: "" }, with: { separator: "divider" } }],
-    // `rows` holds List Item props, Key Value Row props (they have a `key`) or HTML.
+    // `rows` holds List Item props, Key Value Row props (they have a `key`) or HTML. `id` is the identity of a row.
     render(p, ctx) {
-      const s = ctx.settings("listGroup"), apart = s.separator === "gap";
+      const s = ctx.settings("listGroup"), apart = s.separator === "gap", ids = p.rows.map((r) => r.id).filter((id) => id !== undefined);
+      if (new Set(ids).size < ids.length) throw new Error("listGroup: two rows have the same id");
       const box = { card: { fill: s.fill, stroke: s.stroke, radius: s.radius, elevation: s.elevation }, inset: { fill: "sunken", stroke: s.stroke, radius: s.radius }, plain: {} }[s.container];
       const row = (r) => (typeof r === "string" ? r : ctx.render("key" in r ? "keyValueRow" : "listItem", r));
       // With a gap, every row is a shape of its own; otherwise the rows share one.
       const line = s.separator === "divider" ? `<div class="ds-listGroup-line" aria-hidden="true">${ctx.render("divider")}</div>` : "";
-      const rows = p.rows.map((r) => `<div role="listitem" ${ctx.look({ class: "ds-listGroup-row", ...(apart ? box : {}), ground: true })}>${row(r)}</div>`).join(line);
+      const rows = p.rows.map((r) => `<div role="listitem"${r.id === undefined ? "" : ` data-key="${esc(r.id)}"`} ${ctx.look({ class: "ds-listGroup-row", ...(apart ? box : {}), ground: true })}>${row(r)}</div>`).join(line);
       return `<div ${ctx.attrs("listGroup", p)} role="group"${p.header ? ` aria-label="${esc(p.header)}"` : ""}>${p.header ? ctx.render("sectionHeader", { title: p.header }) : ""}`
         + `<div role="list" ${ctx.look({ class: "ds-listGroup-rows", ...(apart ? {} : box), ground: true })}>${rows}</div>`
         + `${p.footer ? `<span ${ctx.look({ class: "ds-listGroup-footer", text: "caption" })}>${esc(p.footer)}</span>` : ""}</div>`;
@@ -214,7 +215,7 @@
     const [k, v] = [key, value].map((part, i) => Math.ceil(Math.max(words[i], ...widthsOfNumbers(part)) / scale));
     row.removeAttribute("data-measure");
     const share = shareOfKey(room, gap, k, v);
-    row.toggleAttribute("data-under", share === undefined);
+    row.toggleAttribute("data-under", share === undefined && row.dataset.setInlineOverflow !== "wrap");
     if (share === undefined || share === room / 2) row.style.removeProperty("--key"); else row.style.setProperty("--key", `${share}px`);
   }
   /** A number counts with its unit, also where a space stands between them. */
@@ -230,15 +231,17 @@
     id: "keyValueRow",
     sample: { key: "Departure", value: "Friday 9:40" },
     wide: true,
-    extra: [{ title: "long value", items: ["inline", "stacked"].map((layout) => ({ label: layout, props: { layout, key: "Notes", value: "Bring the small tent, two mugs and the map with the pencil marks" } })) }],
+    extra: [{ title: "long value", items: ["inline", "stacked"].map((layout) => ({ label: layout, props: { layout, key: "Notes", value: "Bring the small tent, two mugs and the map with the pencil marks" } })) }, { title: "at most two lines, down to 85% first", items: [{ label: "", props: { layout: "stacked", key: "Notes", value: "Bring the small tent, two mugs, the map with the pencil marks and the blue rope from the shed behind the house", keyMaxLines: 1, valueMaxLines: 2, minScale: 0.85 } }] }],
+    settings: [{ key: "stackedText", props: { layout: "stacked" } }, { key: "inlineOverflow", props: { key: "Accommodation", value: "Lighthouse-keepers' accommodation" } }],
     compare: [{}, { layout: "stacked", key: "Platform", value: "Four, by the clock" }],
     render(p, ctx) {
       const s = ctx.settings("keyValueRow");
-      return `<dl ${ctx.attrs("keyValueRow", p)}><dt ${ctx.look({ text: s.keyText })}>${esc(p.key)}</dt><dd ${ctx.look({ text: s.valueText })}>${esc(p.value)}</dd></dl>`;
+      return `<dl ${ctx.attrs("keyValueRow", p)}${p.ownPadding ? " data-own-padding" : ""}><dt ${ctx.look({ text: s.keyText })}${cutTo(p.keyMaxLines)}>${esc(p.key)}</dt><dd ${ctx.look({ text: p.layout === "stacked" && s.stackedText !== "auto" ? s.stackedText : s.valueText })}${cutTo(p.valueMaxLines, p.minScale)}>${esc(p.value)}</dd></dl>`;
     },
     attach(el) {
       fitKey(el);
       new ResizeObserver(() => fitKey(el)).observe(el);
+      keepLines(el);
     },
   });
 

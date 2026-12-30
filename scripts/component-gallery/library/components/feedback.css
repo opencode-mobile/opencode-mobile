@@ -82,7 +82,7 @@
 .ds-root .ds-inlineNotice[data-emphasis="solid"] .ds-dismiss > .ds-iconButton[data-emphasis="secondary"] { background-color: color-mix(in srgb, var(--on) 12%, transparent); border-color: transparent; }
 
 /* The icon or picture and the text share a line until the action's longest word needs all of it. The close button stands in the corner. */
-.ds-inlineNotice { position: relative; display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--ds-space-sm) var(--ds-space-md); padding: var(--ds-space-md) var(--ds-space-lg); }
+.ds-inlineNotice { position: relative; display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--ds-space-sm) var(--ds-space-md); padding: var(--ds-space-md) var(--ds-inlineNotice-padX); }
 .ds-inlineNotice[data-set-accent="bar"] { overflow: hidden; padding-inline-start: calc(var(--ds-space-lg) + var(--ds-stroke-thick) * 2); }
 .ds-inlineNotice[data-set-accent="bar"]::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: 0; inline-size: calc(var(--ds-stroke-thick) * 2); background: var(--mark); }
 /* The icon sits on the first line of the title. */
@@ -93,6 +93,13 @@
 .ds-inlineNotice .ds-dismiss:has(> [data-emphasis="secondary"]) { --in: var(--ds-space-sm); inset-block-start: var(--ds-space-sm); }
 .ds-inlineNotice:has(> .ds-dismiss) { padding-inline-end: calc(var(--ds-space-lg) + var(--ds-iconButton-sizeCompact) - var(--ds-space-sm) + var(--ds-space-md)); min-block-size: calc(var(--ds-iconButton-sizeCompact) + var(--ds-space-sm) * 2); }
 .ds-inlineNotice-body { color: var(--ds-color-text); }
+.ds-inlineNotice[data-set-body-color="tone"] .ds-inlineNotice-body { color: var(--tone); }
+.ds-inlineNotice[data-set-body-color="tone"][data-tone="neutral"]:not([data-emphasis="solid"]) .ds-inlineNotice-body { color: var(--ds-ink-textMuted); }
+/* Beside the words: the action stands in the middle of them, and goes under them only where a word would break. */
+.ds-inlineNotice[data-set-action-place="end"] > :is(.ds-inlineNotice-link, .ds-inlineNotice-button) { flex: none; align-self: center; margin: 0; max-inline-size: 100%; }
+.ds-inlineNotice[data-set-action-place="end"] > .ds-inlineNotice-text { align-self: center; }
+.ds-inlineNotice[data-emphasis="plain"] { padding: 0; }
+.ds-inlineNotice[data-emphasis="plain"]::before { display: none; }
 .ds-inlineNotice-link { margin-block-start: var(--ds-space-xs); align-self: start; }
 .ds-inlineNotice-button { margin-block-start: var(--ds-space-sm); align-self: start; }
 .ds-inlineNotice-media { flex: none; inline-size: calc(var(--ds-size-controlLg) + var(--ds-space-sm)); }
