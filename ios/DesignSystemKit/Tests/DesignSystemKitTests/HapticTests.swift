@@ -146,6 +146,28 @@ import Testing
         #expect(!live.value && live.heard.isEmpty)
     }
 
+    /// Porcelain dark is a theme whose single date the library draws.
+    @Test func aDayOfTheLibrarysMonthIsChosenAndFelt() async throws {
+        func june(_ day: Int) -> DSDay { DSDay(year: 2025, month: 6, day: day) }
+        let locale = Locale(identifier: "en-GB"), style = try #require(DSLibrary.shared.style("opencode")), theme = DSTheme(style: style, themeID: "porcelain", dark: true)
+        func name(_ day: DSDay) -> String { day.formatted(locale) { $0.weekday(.wide).day().month(.wide).year() } }
+        let live = await Live(june(14)) { DSDateAndTimePicker(value: $0, locale: locale, accessibilityLabel: "Day").environment(\.dsTheme, theme) }
+        try await live.press(name(june(19)))
+        #expect(live.value == june(19) && live.heard == [.changed])
+        try await live.press(name(june(16)))
+        #expect(live.value == june(16) && live.heard == [.changed, .changed], "a day before it is as good")
+        try await live.press(name(june(16)))
+        #expect(live.heard.count == 2, "it was chosen already")
+        // Without words of the app a month button has the name of its month.
+        try await live.press("July 2025")
+        try await live.press(name(DSDay(year: 2025, month: 7, day: 1)))
+        #expect(live.value == DSDay(year: 2025, month: 7, day: 1))
+        await live.set(DSDay(year: 2026, month: 2, day: 3))
+        #expect(live.heard.count == 3, "the app chose")
+        try await live.press(name(DSDay(year: 2026, month: 2, day: 4)))
+        #expect(live.value.day == 4, "its month is shown")
+    }
+
     @Test func aWrongCodeIsFeltAndAFullOneIsNot() async {
         let code = await Live("12345") { DSCodeInput(value: $0, isError: $0.wrappedValue == "000000", accessibilityLabel: "Code") }
         await code.set("123456")

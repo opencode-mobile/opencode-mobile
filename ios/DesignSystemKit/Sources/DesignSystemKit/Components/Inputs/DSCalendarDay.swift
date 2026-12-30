@@ -20,6 +20,22 @@ public struct DSDay: Hashable, Comparable, Sendable {
         self.init(year: parts.year ?? 1, month: parts.month ?? 1, day: parts.day ?? 1)
     }
 
+    /// Today where the person is.
+    static var now: DSDay {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        let parts = calendar.dateComponents([.year, .month, .day], from: .now)
+        return DSDay(year: parts.year ?? 1, month: parts.month ?? 1, day: parts.day ?? 1)
+    }
+
+    /// The system's word for today.
+    static func today(_ locale: Locale) -> String {
+        let format = RelativeDateTimeFormatter()
+        format.locale = locale
+        format.dateTimeStyle = .named
+        return format.localizedString(from: DateComponents(day: 0))
+    }
+
     static let calendar: Calendar = {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = .gmt

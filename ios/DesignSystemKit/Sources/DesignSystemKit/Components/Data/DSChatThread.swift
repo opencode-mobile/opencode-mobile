@@ -216,38 +216,48 @@ struct DSThreadNews {
     struct State: Equatable {
         struct Line: Equatable {
             let id: AnyHashable
-            let isWorking, isSent: Bool
+            let isWorking: Bool
         }
 
         var lines: [Line]
         var isLoading = false
 
         init(_ items: [DSChatThreadItem], isLoading: Bool) {
-            lines = items.compactMap { item in item.message.map { Line(id: item.id, isWorking: $0.state == .working, isSent: $0.kind == .sent) } }
+            lines = items.compactMap { item in item.message.map { Line(id: item.id, isWorking: $0.state == .working) } }
             self.isLoading = isLoading
         }
     }
 
-    /// Every message there has been, so that a list that is emptied and filled again is not new.
-    private var seen: Set<AnyHashable> = []
+    /// Every message that was there whole or was told of, for as long as the conversation lives. None is told again.
+    private var done: Set<AnyHashable> = []
+    /// Those still at work, also while they are away.
     private var working: Set<AnyHashable> = []
+    private var shown: Set<AnyHashable> = []
     /// Whether the messages that come first are those the thread opens with.
     private var isOpening = true
 
-    /// The messages to tell of, in their order: new ones, and those that began or ended their work. What stands above the first one
-    /// known is history. So is all of a thread that has just opened or was being loaded, and only what is at work in it is told.
+    /// The messages to tell of, in their order: those after the last one known, whoever wrote them, those that begin their work, and those
+    /// that have ended it, wherever they stand. What a conversation opens with or was loading is history, and only what is at work in it is told.
     mutating func came(_ state: State) -> [AnyHashable] {
-        let first = state.lines.firstIndex { seen.contains($0.id) }
+        let ids = Set(state.lines.map(\.id))
+        // Nothing is left of what was there: another conversation. An empty thread is still the same one.
+        if !shown.isEmpty, !ids.isEmpty, shown.isDisjoint(with: ids) { self = DSThreadNews() }
+        let last = state.lines.lastIndex { done.contains($0.id) || working.contains($0.id) } ?? -1
         let told = state.lines.enumerated().filter { index, line in
-            if seen.contains(line.id) { return line.isWorking != working.contains(line.id) }
-            if isOpening { return line.isWorking }
-            return (line.isWorking || !line.isSent) && first.map { index > $0 } ?? seen.isEmpty
+            if done.contains(line.id) { return false }
+            if working.contains(line.id) { return !line.isWorking }
+            return line.isWorking || !isOpening && index > last
         }.map(\.element.id)
-        for line in state.lines {
-            seen.insert(line.id)
-            if line.isWorking { working.insert(line.id) } else { working.remove(line.id) }
+        for line in state.lines where !done.contains(line.id) {
+            if line.isWorking {
+                working.insert(line.id)
+            } else {
+                working.remove(line.id)
+                done.insert(line.id)
+            }
         }
-        isOpening = seen.isEmpty && state.isLoading
+        shown = ids
+        isOpening = done.isEmpty && working.isEmpty && state.isLoading
         return told
     }
 }

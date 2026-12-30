@@ -56,7 +56,7 @@ private struct DateSample: View {
         if kind == .range {
             DSDateAndTimePicker(value: $value, end: $end, min: min, max: max, today: june(12), locale: locale, accessibilityLabel: "Days", words: .sample)
         } else {
-            DSDateAndTimePicker(value: $value, time: $time, kind: kind, min: min, max: max, minuteStep: 5, locale: locale, accessibilityLabel: "Day")
+            DSDateAndTimePicker(value: $value, time: $time, kind: kind, min: min, max: max, minuteStep: 5, locale: locale, accessibilityLabel: "Day", words: .sample)
         }
     }
 }

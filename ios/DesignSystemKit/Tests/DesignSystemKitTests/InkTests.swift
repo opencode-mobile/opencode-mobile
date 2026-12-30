@@ -61,16 +61,37 @@ import Testing
     }
 
     /// The system's calendar has one tint for today's number, the arrows and the disc of today when it is chosen.
-    @Test func theTintOfTheSystemsCalendarDoesNotCostTheChosenDay() throws {
+    @Test func theSystemsCalendarStandsOnlyWhereOneTintReads() throws {
+        var library: Set<String> = []
         for theme in Self.themes {
             let name = "\(theme.style.id) \(theme.colorTheme.id) \(theme.isDark ? "dark" : "light")", tone = theme.component("dateTimePicker").tone("color")
-            let own = theme.calendarContrast(tone == .accent ? .accent : .primary), text = theme.calendarContrast(.accentText), tint = theme.calendarContrast(theme.calendarTint(tone))
-            // Above 4.5 a little less is no loss: Wise light has 13.9 for 14.2, and its arrows read.
-            #expect(tint.chosen >= min(own.chosen, 4.5), "\(name): \(tint) worse for the chosen day than the picker's own colour, \(own)")
-            #expect(tint.least == max(own.least, text.least), "\(name): \(tint) is not the better of \(own) and \(text)")
+            let own = theme.calendarContrast(tone == .accent ? .accent : .primary), text = theme.calendarContrast(.accentText)
+            if let role = theme.calendarTint(tone) {
+                let tint = theme.calendarContrast(role)
+                #expect(tint.chosen >= 4.5 && tint.ink >= 4.5, "\(name): \(tint)")
+                #expect(tint.least == max(own.least, text.least), "\(name): \(tint) is not the better of \(own) and \(text)")
+            } else {
+                library.insert(name)
+                #expect(max(own.least, text.least) < 4.5, "\(name)")
+            }
         }
-        let linear = try theme("linear", "standard", dark: true), indigo = try theme("hex", "indigo", dark: true), wise = try theme("wise", "everyday", dark: false)
-        #expect(linear.calendarTint(.accent) == .accent && indigo.calendarTint(.primary) == .accentText && wise.calendarTint(.primary) == .accentText)
+        #expect(library == [
+            "opencode porcelain dark", "opencode linen dark", "opencode signal dark", "opencode hotline dark", "opencode phosphor dark", "spotify night dark", "linear standard dark",
+        ])
+    }
+
+    /// The month the library draws, in every theme: a style can come to need it.
+    @Test func allOfTheLibrarysMonthReadsOnEveryGround() {
+        for theme in Self.themes {
+            let name = "\(theme.style.id) \(theme.colorTheme.id) \(theme.isDark ? "dark" : "light")", tone = theme.component("dateTimePicker").tone("color")
+            let fill: DSColorRole = tone == .accent ? .accent : .primary, on: DSColorRole = tone == .accent ? .onAccent : .onPrimary, today = theme.ink(tone, .word, on: theme.withNeutralFill(theme.everyGround))
+            #expect(theme.ground(on, on: fill).contrast(with: theme.ground(fill)) >= 4.5, "\(name): the chosen day")
+            for ground in theme.everyGround {
+                #expect(theme.ground(.text).contrast(with: ground) >= 4.5, "\(name): a day, and an arrow")
+                #expect(theme.ground(today).contrast(with: ground) >= 4.5, "\(name): today")
+                #expect(theme.ground(.borderControl).contrast(with: ground) >= 3, "\(name): the line round today")
+            }
+        }
     }
 
     /// Read from the system's own calendar on a simulator with iOS 27.2.

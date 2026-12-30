@@ -3,7 +3,8 @@ import SwiftUI
     import UIKit
 #endif
 
-/// What VoiceOver reads for the parts of the month the library draws, which is that of a `range`.
+/// What VoiceOver reads for the parts of the month the library draws: that of a `range`, and that of a `date` in a theme where the
+/// system's cannot be read.
 public struct DSDateAndTimePickerWords {
     let previousMonth, nextMonth, month, year, today, expanded, collapsed: String
 
@@ -24,8 +25,8 @@ public struct DSDateAndTimePickerWords {
 /// opens it in a Bottom Sheet.
 ///
 /// A day and a time are the system's own `DatePicker`, which takes only some of the style: its colour, the family of its
-/// font, and nothing about the shape of a day, `today` or an outline. The system has no picker for a `range`, so that month
-/// is drawn here.
+/// font, and nothing about the shape of a day, `today` or an outline. The month is drawn here instead for a `range`, which the
+/// system has no picker for, and in a theme where no colour can be read in all that the system uses its one tint for.
 public struct DSDateAndTimePicker: View {
     public enum Kind: String, CaseIterable, Sendable { case date, time, dateTime, range }
 
@@ -48,11 +49,14 @@ public struct DSDateAndTimePicker: View {
     ///   - min: The first day that can be chosen, and `max` the last.
     ///   - minuteStep: Has to divide an hour evenly.
     ///   - locale: Says how days, months and hours are written and when a week begins. That of the page when it is nil.
+    ///   - words: For the month the library draws in some themes. Without them the system's names of the months and of today are
+    ///     read, and nothing says whether the wheels for month and year are open.
     public init(
         value: Binding<DSDay> = .constant(DSDay(year: 2000, month: 1, day: 1)), time: Binding<DSTime> = .constant(DSTime(hour: 0, minute: 0)), kind: Kind = .date,
-        min: DSDay? = nil, max: DSDay? = nil, minuteStep: Int = 1, locale: Locale? = nil, accessibilityLabel: String
+        min: DSDay? = nil, max: DSDay? = nil, minuteStep: Int = 1, locale: Locale? = nil, accessibilityLabel: String,
+        words: DSDateAndTimePickerWords? = nil
     ) {
-        self.init(kind, value, .constant(nil), time, min, max, nil, minuteStep, locale, accessibilityLabel, nil)
+        self.init(kind, value, .constant(nil), time, min, max, nil, minuteStep, locale, accessibilityLabel, words)
     }
 
     /// The days from `value` to `end`. While `end` is nil, the next tap on a later day sets it.
@@ -83,8 +87,8 @@ public struct DSDateAndTimePicker: View {
     public var body: some View {
         let locale = locale ?? pageLocale
         Group {
-            if kind == .range, let words {
-                DSRangeMonth(value: $value, end: $end, limits: DSDayLimits(min: min, max: max), today: today, locale: locale, label: label, words: words)
+            if kind == .range {
+                DSMonth(value: $value, end: $end, isRange: true, limits: DSDayLimits(min: min, max: max), today: today, locale: locale, label: label, words: words)
             } else {
                 VStack(spacing: theme.space.lg) {
                     if kind != .time { day(locale) }
@@ -116,13 +120,21 @@ public struct DSDateAndTimePicker: View {
         }
     }
 
-    private func day(_ locale: Locale) -> some View {
+    @ViewBuilder private func day(_ locale: Locale) -> some View {
+        if let tint = theme.calendarTint(theme.component("dateTimePicker").tone("color")) {
+            systemDay(locale, tint)
+        } else {
+            DSMonth(value: $value, end: .constant(nil), isRange: false, limits: DSDayLimits(min: min, max: max), today: .now, locale: locale, label: label, words: words)
+        }
+    }
+
+    private func systemDay(_ locale: Locale, _ tint: DSColorRole) -> some View {
         let style = theme.component("dateTimePicker"), days = (min?.date ?? .distantPast) ... (max?.date ?? .distantFuture)
         return DatePicker(label, selection: Binding { value.date } set: { value = DSDay($0) }, in: days, displayedComponents: .date)
             .datePickerStyle(.graphical)
             .labelsHidden()
             .fontDesign(style.text("titleText").design)
-            .tint(theme.marks[theme.calendarTint(style.tone("color"))])
+            .tint(theme.marks[tint])
             .environment(\.calendar, DSDay.calendar(locale))
             .environment(\.locale, locale)
             .environment(\.timeZone, .gmt)
@@ -233,14 +245,16 @@ enum DSDayRange {
     }
 }
 
-private struct DSRangeMonth: View {
+/// The month as the library draws it, for one day or for a range.
+private struct DSMonth: View {
     @Binding var value: DSDay
     @Binding var end: DSDay?
+    let isRange: Bool
     let limits: DSDayLimits
     let today: DSDay?
     let locale: Locale
     let label: String
-    let words: DSDateAndTimePickerWords
+    let words: DSDateAndTimePickerWords?
     /// The first day of the month that is shown.
     @State private var month: DSDay
     /// The day the keyboard is on.
@@ -254,9 +268,13 @@ private struct DSRangeMonth: View {
     @Environment(\.dsTheme) private var theme
     @Environment(\.layoutDirection) private var layoutDirection
 
-    init(value: Binding<DSDay>, end: Binding<DSDay?>, limits: DSDayLimits, today: DSDay?, locale: Locale, label: String, words: DSDateAndTimePickerWords) {
+    init(
+        value: Binding<DSDay>, end: Binding<DSDay?>, isRange: Bool, limits: DSDayLimits, today: DSDay?, locale: Locale, label: String,
+        words: DSDateAndTimePickerWords?
+    ) {
         _value = value
         _end = end
+        self.isRange = isRange
         self.limits = limits
         self.today = today
         self.locale = locale
@@ -274,11 +292,19 @@ private struct DSRangeMonth: View {
             }
         }
         .dsKeys([DSKey(.escape) { isChoosing = false }], isOn: isChoosing)
+        .onChange(of: value) {
+            // One day that the app sets is shown, as the system does it.
+            guard !isRange, !value.isInMonth(of: month) else { return }
+            cursor = nil
+            show(value, isSaid: false)
+        }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(label)
     }
 
-    private var title: String {
+    private var title: String { title(month) }
+
+    private func title(_ month: DSDay) -> String {
         let name = month.formatted(locale) { $0.month(.wide).year() }
         return name.prefix(1).uppercased(with: locale) + name.dropFirst()
     }
@@ -306,21 +332,21 @@ private struct DSRangeMonth: View {
             .frame(minHeight: theme.size.touch)
         }
         .buttonStyle(.dsPressable(DSBox(.plain(theme.colors.text), radius: theme.shape.xs)))
-        .accessibilityValue(isChoosing ? words.expanded : words.collapsed)
+        .accessibilityValue((isChoosing ? words?.expanded : words?.collapsed) ?? "")
     }
 
     private var arrows: some View {
         HStack(spacing: theme.space.sm) {
-            turn(.chevronLeft, words.previousMonth, by: -1)
-            turn(.chevronRight, words.nextMonth, by: 1)
+            turn(.chevronLeft, words?.previousMonth, by: -1)
+            turn(.chevronRight, words?.nextMonth, by: 1)
         }
         .opacity(isChoosing ? 0 : 1)
         .dsBusy(isChoosing)
         .dsHidesContent(isChoosing)
     }
 
-    private func turn(_ glyph: DSGlyph, _ label: String, by months: Int) -> some View {
-        DSIconButton(glyph, accessibilityLabel: label, emphasis: .tertiary, size: .compact) { show(month.adding(months: months)) }
+    private func turn(_ glyph: DSGlyph, _ label: String?, by months: Int) -> some View {
+        DSIconButton(glyph, accessibilityLabel: label ?? title(month.adding(months: months)), emphasis: .tertiary, size: .compact) { show(month.adding(months: months)) }
             .disabled(!limits.allowsMonth(of: month.adding(months: months)))
     }
 
@@ -334,7 +360,7 @@ private struct DSRangeMonth: View {
 
     private var grid: some View {
         DSMonthGrid(
-            month: month, value: value, end: end, limits: limits, today: today, cursor: hasFocus ? cursor ?? start : nil, locale: locale, todayLabel: words.today,
+            month: month, value: value, end: end, limits: limits, today: today, cursor: hasFocus ? cursor ?? start : nil, locale: locale, todayLabel: words?.today ?? DSDay.today(locale),
             style: theme.type.body, choose: choose
         )
         .dsKeyStop($hasFocus, action: press)
@@ -348,7 +374,7 @@ private struct DSRangeMonth: View {
 
     private func choose(_ day: DSDay) {
         guard limits.allows(day) else { return }
-        let old = (value, end), new = DSDayRange.tapping(day, value: value, end: end)
+        let old = (value, end), new = isRange ? DSDayRange.tapping(day, value: value, end: end) : (day, nil)
         (value, end) = new
         if old != new { changes += 1 }
         cursor = day
@@ -385,12 +411,12 @@ private struct DSRangeMonth: View {
         let years = Array(limits.years(value: value, today: today))
         let month = DSPicker(options: (1 ... 12).map { number in
             DSPickerOption(number, label: DSDay(year: 2025, month: number, day: 1).formatted(locale) { $0.month(.wide) })
-        }, selection: Binding { self.month.month } set: { go(to: $0, self.month.year) }, kind: .wheel, accessibilityLabel: words.month)
+        }, selection: Binding { self.month.month } set: { go(to: $0, self.month.year) }, kind: .wheel, accessibilityLabel: words?.month ?? label)
         let year = DSPicker(options: years.map { number in
             DSPickerOption(number, label: DSDay(year: number, month: 1, day: 1).formatted(locale) { $0.year() })
-        }, selection: Binding { self.month.year } set: { go(to: self.month.month, $0) }, kind: .wheel, accessibilityLabel: words.year)
+        }, selection: Binding { self.month.year } set: { go(to: self.month.month, $0) }, kind: .wheel, accessibilityLabel: words?.year ?? label)
         return HStack(spacing: theme.space.xs) {
-            if DSRangeMonth.hasYearFirst(locale) {
+            if DSMonth.hasYearFirst(locale) {
                 year
                 month
             } else {

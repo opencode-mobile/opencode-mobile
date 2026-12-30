@@ -37,11 +37,16 @@ extension DSTheme {
     }
 
     /// The tint of the system's calendar, which has one for three things: today's number and the arrows on the ground, and the disc of
-    /// today when it is chosen. It is the picker's own colour or `accentText`, whichever is easier to read where it is hardest.
-    func calendarTint(_ tone: DSTone) -> DSColorRole {
+    /// today when it is chosen. It is the picker's own colour or `accentText`, whichever is easier to read where it is hardest. Nil where
+    /// neither reads in all of them: the library draws the month there.
+    func calendarTint(_ tone: DSTone) -> DSColorRole? {
         let own: DSColorRole = tone == .accent ? .accent : .primary
-        return calendarContrast(.accentText).least > calendarContrast(own).least ? .accentText : own
+        let best = calendarContrast(.accentText).least > calendarContrast(own).least ? .accentText : own
+        return calendarContrast(best).least >= Self.leastCalendarContrast ? best : nil
     }
+
+    /// Of a number. The arrows are in the same colour on the same ground, and need less.
+    static let leastCalendarContrast = 4.5
 
     /// How well the number reads on a disc of `role`, and `role` on everything a calendar can stand on.
     func calendarContrast(_ role: DSColorRole) -> (chosen: Double, ink: Double, least: Double) {

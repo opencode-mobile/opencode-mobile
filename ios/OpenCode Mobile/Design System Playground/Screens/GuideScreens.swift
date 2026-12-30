@@ -76,7 +76,7 @@ struct PlanScreen: View {
                     DSSectionHeader("When")
                     DSDateAndTimePicker(
                         value: $day, time: $time, kind: .dateTime, min: DSDay(year: 2025, month: 6, day: 12), max: DSDay(year: 2025, month: 9, day: 30),
-                        minuteStep: 5, locale: Locale(identifier: "en-GB"), accessibilityLabel: "Day of the walk"
+                        minuteStep: 5, locale: Locale(identifier: "en-GB"), accessibilityLabel: "Day of the walk", words: .sample
                     )
                 }
                 ScreenGroup {

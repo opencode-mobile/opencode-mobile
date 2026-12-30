@@ -70,7 +70,7 @@ import Testing
         let live = Live(start)
         #expect(try await live.show([whole("a")]) == [], "what is there when it opens is not new")
         // One announcement: the system may drop the first of two that come together.
-        #expect(try await live.show([whole("a"), whole("b"), whole("mine", .sent), whole("c", .reply)]) == ["Words of b\nWords of c"])
+        #expect(try await live.show([whole("a"), whole("b"), whole("mine", .sent), whole("c", .reply)]) == ["Words of b\nWords of mine\nWords of c"])
         #expect(live.heard.allSatisfy { $0.accessibilitySpeechAnnouncementPriority == .low })
     }
 
@@ -78,8 +78,8 @@ import Testing
         let live = Live(start)
         _ = try await live.show([whole("a")])
         #expect(try await live.show([whole("a"), whole("b"), working("c")]) == ["Words of b\nWorking on c"])
-        // It comes in before the one that is still working.
-        #expect(try await live.show([whole("a"), whole("b"), whole("d"), working("c")]) == ["Words of d"])
+        // Put in before one that was there: history, as anything that is not after the last.
+        #expect(try await live.show([whole("a"), whole("b"), whole("d"), working("c")]) == [])
         #expect(try await live.show([whole("a"), whole("b"), whole("d"), whole("c", .reply)]) == ["Words of c"])
     }
 
@@ -100,6 +100,44 @@ import Testing
         // A list that is emptied and filled again.
         #expect(try await live.show([]) == [])
         #expect(try await live.show([today, whole("c"), whole("d"), whole("e")]) == ["Words of e"])
+    }
+
+    /// New is what comes after the last message that was there, whoever wrote it.
+    @Test(arguments: DSChatThreadStart.allCases) func whatIsFilledInBetweenIsHistory(start: DSChatThreadStart) async throws {
+        let live = Live(start)
+        #expect(try await live.show([whole("a"), whole("c")]) == [])
+        #expect(try await live.show([whole("a"), whole("b"), whole("c")]) == [])
+        #expect(try await live.show([whole("a"), whole("b"), whole("c"), whole("mine", .sent)]) == ["Words of mine"])
+        // An answer that is whole is said wherever it stands.
+        #expect(try await live.show([whole("a"), whole("mine", .sent), working("d")]) == ["Working on d"])
+        #expect(try await live.show([whole("a"), whole("mine", .sent), working("d"), whole("e")]) == ["Words of e"])
+        #expect(try await live.show([whole("a"), whole("mine", .sent), whole("x"), whole("d", .reply), whole("e"), whole("f")]) == ["Words of d\nWords of f"])
+    }
+
+    @Test(arguments: DSChatThreadStart.allCases) func eachIsSaidOnceInAConversation(start: DSChatThreadStart) async throws {
+        let live = Live(start)
+        #expect(try await live.show([whole("a")]) == [])
+        #expect(try await live.show([whole("a"), whole("b")]) == ["Words of b"])
+        #expect(try await live.show([whole("a")]) == [])
+        #expect(try await live.show([whole("a"), whole("b")]) == [], "it left and came back")
+        #expect(try await live.show([]) == [])
+        #expect(try await live.show([whole("a"), whole("b")]) == [], "emptied and filled again")
+        #expect(try await live.show([whole("a"), whole("b"), whole("c")]) == ["Words of c"])
+        #expect(try await live.show([]) == [])
+        #expect(try await live.show([whole("new")]) == ["Words of new"], "nobody has seen it")
+        // An answer that is away while it ends its work, and one that is done over again.
+        #expect(try await live.show([whole("new"), working("d")]) == ["Working on d"])
+        #expect(try await live.show([whole("new")]) == [])
+        #expect(try await live.show([whole("new"), whole("d", .reply)]) == ["Words of d"])
+        #expect(try await live.show([whole("new"), working("d")]) == [])
+        #expect(try await live.show([whole("new"), whole("d", .reply)]) == [])
+    }
+
+    @Test(arguments: DSChatThreadStart.allCases) func anotherConversationStartsAfresh(start: DSChatThreadStart) async throws {
+        let live = Live(start)
+        #expect(try await live.show([whole("a"), whole("b")]) == [])
+        #expect(try await live.show([whole("x"), whole("y")]) == [], "what it opens with is history")
+        #expect(try await live.show([whole("x"), whole("y"), whole("b")]) == ["Words of b"], "an id of the other one is new here")
     }
 
     @Test func aMessageByItselfStillSaysWhenItIsWhole() async throws {
