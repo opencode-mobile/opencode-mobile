@@ -9,7 +9,7 @@ renderer has a bug.
 | --- | --- |
 | `catalog.json` | Every component: its variants, states, content, and the style settings it reads with their defaults. `defaults` names the value of a variant that a caller leaves out, the same on every platform: an Icon is `medium`. Where it names none, say the value: the platforms may differ |
 | `glass.json` | Where glass is refused because it could not be read. `sync` calculates it; nobody edits it |
-| `icons.json` | The glyph set as stroke paths on a 24 unit grid, generated from Lucide by `scripts/design-system/icons.mjs`, which draws four itself: `circle`, `priority`, `triangleDown` and `seal` |
+| `icons.json` | The glyph set as stroke paths on a 24 unit grid, generated from Lucide by `scripts/design-system/icons.mjs`, which draws four itself: `circle`, `priority`, `triangleDown` and `seal`. A glyph keeps its drawing when Lucide changes its own, and a new one that the app has too takes the app's |
 | `renderers.md` | How each custom renderer a style names is drawn |
 | `screens.md` | The sample screens every playground builds, with their exact content |
 | `screens.json` | The same screens as data: title, group, the mode to judge each in, and which are drawn on the web only |
