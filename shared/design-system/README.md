@@ -96,7 +96,7 @@ platforms, and what it says holds on that platform only. OpenCode is the one sty
 - `haptics`, which controls tick there: "Haptics" below.
 - `components`, a few settings of a few components. They are read before the style's own `components`, and after a named look.
   - Switch, `onColor` and `thumbColor`. The app's switch that is on is its ink on Android and its accent with a white thumb on iOS.
-  - Tag, `text`, `textSmall` and `neutralColor`; Key Value Row, `stackedText` and `gap`; List Group, `strokePlace`; Empty State, `titleText`. The app's two sides differ there in the size and the colour of a few words, and in where a hairline lies.
+  - Tag, `text`, `textSmall` and `neutralColor`; Key Value Row, `stackedText` and `gap`; List Group, `strokePlace` and `separatorStroke`; Empty State, `titleText`. The app's two sides differ there in the size and the colour of a few words, and in where a hairline lies and how thick it is.
 
 `check` refuses any other component or setting there. A second use is a decision of its own, and not a way round a rule of this file.
 
@@ -492,6 +492,7 @@ first and is the reference for anything not listed here.
 | Action Tile | Selected is an `accentSoft` fill, an `accentText` border and a check mark |
 | Action Tile | `source` is a picture, for the `inline` layout only (`stacked` keeps its glyph). It takes the glyph's place: `touch` wide and as tall as the tile, so a square until large text makes the tile taller, when it is cropped as `cover` does. It is flush with the tile's start, top and bottom and clipped by the tile's radius, with the words `sm` after it. The tile is then `touch` tall at least, and the label takes up to two lines. `glyphFill` works as on Icon Button |
 | List Group, Picker | `fill` is the ground of a `card`, and of the shapes of `separator: gap`. An `inset` block stays `surfaceSunken`. `separatorColor` is the line between two rows; `auto` is the Divider's own `color`. The line round the block is `border` |
+| List Group | `separatorStroke: system` is the platform's own divider in `separatorColor`, as thick as the platform draws it at the text size of the moment: one pixel on iOS at the usual sizes, more at the largest. Where a platform has none of its own, as on the web, it is `hairline`. The line round the block keeps `stroke` |
 | List Group | `strokePlace` is where the line of a `card` lies. `beside`: round the rows, which begin inside it. `over`: on the outer edge of the rows, on top of what they draw. `edge`: on the edge of the block, half of the line outside it. With the last two a row begins at the edge of the block and the block is no taller than its rows. With `separator: gap` it counts for nothing |
 | List Group | A row can carry an `id`. It says which row is the same one when rows are put in, taken out or moved, so that what the row holds stays with it, such as a swipe that is open or focus. Two rows with the same one are an error. Without ids a row is known by its place |
 | List Group | `separator: gap` makes each row its own shape. `container: inset` is a sunken block with inner padding and no shadow. `plain` ignores radius, stroke and elevation |

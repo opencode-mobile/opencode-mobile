@@ -509,6 +509,7 @@
         "elevation": { "type": "elevation", "default": "none" },
         "strokePlace": { "options": ["beside", "over", "edge"], "default": "beside", "note": "Where the line round a `card` lies: round the rows, over their edge, or half on each side of the block's edge" },
         "fill": { "options": ["surface", "quiet"], "default": "surface", "note": "`card` only. `quiet` is `surfaceQuiet`" },
+        "separatorStroke": { "options": ["auto", "system"], "default": "auto", "note": "How thick the line between two rows is. `auto` is the Divider's own, `system` that of the platform's own divider" },
         "separatorColor": { "options": ["auto", "borderSoft"], "default": "auto", "note": "`auto` is the Divider's own" }
       } },
     { "id": "sectionHeader", "title": "Section Header", "group": "lists", "wave": 1,

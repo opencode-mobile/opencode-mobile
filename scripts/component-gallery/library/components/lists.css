@@ -118,6 +118,7 @@
 .ds-listGroup:not([data-set-separator="gap"], [data-set-container="plain"]) .ds-listGroup-row:first-child > .ds-listItem { border-start-start-radius: var(--corner); border-start-end-radius: var(--corner); }
 .ds-listGroup:not([data-set-separator="gap"], [data-set-container="plain"]) .ds-listGroup-row:last-child > .ds-listItem { border-end-start-radius: var(--corner); border-end-end-radius: var(--corner); }
 .ds-listGroup[data-set-separator-color="borderSoft"] .ds-listGroup-line, .ds-picker[data-set-separator-color="borderSoft"] .ds-picker-rows { --ds-divider-color: var(--ds-color-borderSoft); }
+.ds-listGroup[data-set-separator-stroke="system"] .ds-listGroup-line { --ds-divider-stroke: var(--ds-stroke-hairline); }
 /* An inset block holds its rows off its own edge. */
 .ds-listGroup[data-set-container="inset"]:not([data-set-separator="gap"]) > .ds-listGroup-rows { padding: var(--ds-space-xs); }
 
