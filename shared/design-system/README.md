@@ -109,6 +109,8 @@ so a screen may ask for any of them in every style. `check` holds each like the 
 | `textSoft` | `text` | Long reading text a little softer than a title. Text with `tone: soft`. It is read anywhere `text` is |
 | `textStrong` | `text` | Titles, in an app whose titles are stronger than its text. "Strong titles" below |
 | `textFaint` | `textMuted` | Marks beside something stronger. "The faintest words" below |
+| `surfaceQuiet` | `surface` | A block that lies as flat as its page and is known by its line: `fill: quiet` of List Group, Picker, Card, Dialog and Modal |
+| `borderSoft` | `border` | A second, quieter hairline inside a block or round a field: `separatorColor` of List Group and Picker, `ruleColor` of Top Bar, `lineColor` of Text Input and Search Field, `color` of Divider |
 | `link` | `accentText` | Words that lead somewhere, in an app whose accent is no colour. Text and List Item with `tone: link` |
 | `bgDeep` | `bgSubtle` | A ground darker than the page: a band between posts, a field in a dark bar |
 
@@ -122,7 +124,7 @@ nearest colour to its app's that reaches that. It may be used for:
 - a glyph that repeats what words beside it say: `leadingColor` and `chevronColor` of List Item, `tertiaryColor` of Icon Button.
 
 It may not be used for a placeholder, a caption, a heading, the label of a tab, a subtitle, or any words that say something found nowhere else: those are
-`textMuted`. A placeholder is often the only name or instruction a field shows, as in a Search Field or the field of a chat, and a field cannot know whether it is. `check` refuses a setting that offers it anywhere but in the three places named here. A `tone` is the caller's, and no check sees what its words say.
+`textMuted`. A placeholder is often the only name or instruction a field shows, as in a Search Field or the field of a chat, and a field cannot know whether it is. `check` refuses a setting that offers it anywhere but in the three places named here and on a placeholder, where `placeholderColor: textFaint` fails in every style but one with an accepted exception. A `tone` is the caller's, and no check sees what its words say.
 
 ### Strong titles
 
@@ -231,6 +233,8 @@ set one.
 |---|---|---|
 | `button.heightCompact` | The least height of `size: compact` | the setting of that name |
 | `button.textMini` | The words of `size: mini`. Line height and tracking lie as far between the two roles, weight and family are those of the smaller one, and the glyph grows with the words, from 12 units | `labelSmall` |
+| `actionTile.radius`, `codeSnippet.radius`, `dialog.radius`, `floatingDock.radius`, `segmentedControl.radius` | The corner. The thumb of a Segmented Control stays concentric with its track | the setting of that name |
+| `segmentedControl.height` | The height of one line. A target is still `touch` tall | the setting of that name |
 | `fab.size` | The side of a `regular` button that does not fill the width | `controlLg` and `sm` |
 | `slider.thumb` | The thumb, whatever `thumbSize` says. Under the 14 units of `small` it has no gap in `bg` round it: the gap would be nearly as large as the thumb, and would show on a page of another colour | `thumbSize` |
 | `mediaHeader.height` | The tallest a `regular` picture gets. It is still no taller than the page is wide, nor than 60% of the window | 400 |
@@ -357,7 +361,7 @@ component's own shape, and shows for keyboard focus only.
 - When a content name equals a variant name (`leading` on List Item and Top
   Bar), the content parameter is named `<name>Content`.
 - The Spinner's accent tone draws in `accentText`.
-- A placeholder, and the value of a Select with nothing chosen, draws in `textMuted`, also in a theme with a `textFaint`. It reaches 4.5 to 1 on the field's own fill over every ground the field may stand on, in every theme and every look (`tool.mjs check` fails otherwise). An `underlined` field has no fill, so there it is held on the grounds themselves. On an `inverse` Search Field `textMuted` belongs to the wrong surface; there the placeholder is `textInverse` at 0.7 opacity, held to the same 4.5.
+- A placeholder, and the value of a Select with nothing chosen, draws in `placeholderColor`: `textMuted`, also in a theme with a `textFaint`. Text Input's holds for Text Area, Select, Field Group and Input Chips too, and Search Field has its own. It reaches 4.5 to 1 on the field's own fill over every ground the field may stand on, in every theme and every look (`tool.mjs check` fails otherwise). An `underlined` field has no fill, so there it is held on the grounds themselves. On an `inverse` Search Field `textMuted` belongs to the wrong surface; there the placeholder is `textInverse` at 0.7 opacity, held to the same 4.5.
 - The touch target of everything tappable is at least `touch` in both directions, centred on the visible shape, which keeps its own size (a `controlSm` button, a field's clear button). Where two targets would overlap they meet halfway.
 - A modal overlay (Bottom Sheet, Dialog, Menu, Modal, Popover, Context Menu, Image Viewer, Navigation Drawer) keeps keyboard focus inside itself: Tab and Shift+Tab go round its own controls, Escape closes it from wherever focus is, and focus returns to what opened it.
 - **Keyboard focus is always in view.** "Keyboard focus" below says what that means for scroll areas, overlays and parts that are hidden.
@@ -452,6 +456,7 @@ first and is the reference for anything not listed here.
 | Button Group | `layout: scroll` keeps the Buttons on one line, each as wide as its content with its label on one line, and scrolls sideways. As with scrolling Chips, the row runs to both edges of the screen while the first Button starts on the page's text edge, there is no scroll bar, and nothing snaps. Every Button is drawn as a `compact` one, whatever its own `size`, and is `scrollHeight` tall, or taller when large text needs it. A Button that gets keyboard focus scrolls into view, clear of the edges. It is for `axis: row`: a `stack` ignores `layout`, and `scroll` ignores `distribution`. `join: attached` works in both |
 | Action Tile | Selected is an `accentSoft` fill, an `accentText` border and a check mark |
 | Action Tile | `source` is a picture, for the `inline` layout only (`stacked` keeps its glyph). It takes the glyph's place: `touch` wide and as tall as the tile, so a square until large text makes the tile taller, when it is cropped as `cover` does. It is flush with the tile's start, top and bottom and clipped by the tile's radius, with the words `sm` after it. The tile is then `touch` tall at least, and the label takes up to two lines. `glyphFill` works as on Icon Button |
+| List Group, Picker | `fill` is the ground of a `card`, and of the shapes of `separator: gap`. An `inset` block stays `surfaceSunken`. `separatorColor` is the line between two rows; `auto` is the Divider's own `color`. The line round the block is `border` |
 | List Group | `separator: gap` makes each row its own shape. `container: inset` is a sunken block with inner padding and no shadow. `plain` ignores radius, stroke and elevation |
 | Key Value Row | Inside a List Group it uses List Item's padding |
 | Key Value Row | `inline` draws the key and the value on one line, at least `lg` apart. The key has up to half of the row and wraps between words there. That half is a share, not a limit: the longest word of the key and the longest word or number of the value each get the room they need first, so the key may take more than half, or less. A number counts with its unit, "4 km" as one word. Only where the two do not fit beside each other does the value go under the key, as `stacked` draws it, before a word breaks or a number gets smaller. This is measured again when the width, the text size or the words change. iOS also draws it so at every accessibility text size, whatever the words |
@@ -459,6 +464,7 @@ first and is the reference for anything not listed here.
 | Section Header | Its rule uses Divider's stroke and colour |
 | Divider | `thickness: band` is a strip `sm` tall filled with `color`, for a break between two parts of a page. `stroke` and `line` do not count then, and a `vertical` Divider is always a line |
 | Card | `content` is a free slot between the body and the actions; the title is optional. Card, Selectable Card, Stat Tile, Meter and a block Code Snippet fill the width they are given; Tag, Badge and Page Indicator fit their content. A Code Snippet's copied state lasts six times `motion.slow`. A Badge count above 99 shows "99+" |
+| Card, Dialog, Modal | `fill: quiet` is `surfaceQuiet`. Everything on it draws as on the page |
 | Card | `fill` is the ground of a `plain` Card. `raised` and `tonal` keep theirs |
 | Card | `line: dashed` dashes the card's own line. It says that the card offers something, so it belongs in a look, and it is never what tells a chosen card from another |
 | Surface, Card | `outset` widens it by that much at both sides, past the text edge of the page. Use it in a look that also has a small `pad`, and never more than the page's own `padX` |
@@ -475,7 +481,8 @@ first and is the reference for anything not listed here.
 | Avatar, Feature Item | `outlineColor` is the line of an `outline`: `strong` is `borderStrong`, `faint` is `border`. The line is decoration and is held to nothing |
 | Text Input, Search Field | `outlined` is `surface` with a `borderControl` line of at least `thin`. `filled` is `surfaceSunken`, with its `stroke` in `border`. `underlined` is a bottom line in `borderControl` only and ignores `radius`. On focus the line becomes `focusStroke` in `focus`, in place of the outer ring. Read-only is a dashed line with no fill. Search Field uses `thick`, `md` and `body` for focus stroke, padding and text |
 | Text Input | **Right-to-left.** What is in a field begins where the interface begins, whatever language it is in: the placeholder, the caret of an empty field and the typed text stand at the same side, so nothing moves on the first key. That is the right in right-to-left. Letters and digits keep the order of their own language, and a mark at the end of the text stands where the interface reads on, at the left of "Hello" in "Hello!". It holds for every `kind`, `email` and `number` too, and for Text Area, Search Field, Input Chips and the fields of a Field Group. Only a Code Input's digits always run from left to right, in cells that stand at the interface's start. A Chat Message is not a field: its words follow their own language. A placeholder too long for its field is cut at the end of its own words, whichever way they read: the start of "Search places" shows in right-to-left too. Before iOS 26 the system starts typed Latin letters at the left in right-to-left, and an app cannot change it: a noted exception |
-| Text Input | `fieldFill` changes the ground of a `filled` or `outlined` field and not its line. `underlined` has no ground |
+| Text Input, Search Field | `fieldFill` goes on from Text Input to Text Area, Select and Field Group, unless the style sets their own; Input Chips and Search Field have their own. A read-only field still has no fill. `fieldFill` changes the ground of a `filled` or `outlined` field and not its line. `underlined` has no ground, and an `inverse` Search Field keeps its own. A `quiet` one takes it as well |
+| Text Input, Search Field | `lineColor` is the line of a `filled` field at rest. In use and in error it has the colours every field has. An `outlined` field is known by its line, so that stays `borderControl` |
 | Text Input, Text Area, Select, Field Group | `focusColor` is the line of a field in use, in place of `focus`. `check` holds it at 3 : 1 on every ground. The ring that the keyboard draws round anything else stays in `focus` |
 | Chips | `fill: soft` is `accentSoft` with the label in its own colour. `selectedStroke` is the least width of the line round a selected chip; the chip does not grow by it |
 | List Item, Top Bar | A glyph of `iconXl` is a third larger than `iconLg`. It is for a chevron or a back arrow, whose drawing fills little of its box |
@@ -498,6 +505,7 @@ first and is the reference for anything not listed here.
 | Checkbox, Radio Group, Selectable Card | The line of an empty box or ring, that of `selected: check` included, is `borderControl` |
 | Radio Group | A radio is always a circle, whatever the style's radii, so it never reads as a checkbox |
 | Chips, Segmented Control | Selected chips use the accent tone. A `solid` segment uses `primary` |
+| Segmented Control | `thumbFill` is what the `raised` segment is filled with: `surfaceRaised`, or `bg` with `bg`. It keeps its shadow |
 | Chips | `leading` is one component before the first chip, such as a small Avatar or an Icon Button. It stands `leadingGap` before the first chip, in the middle of the line, and belongs to the row: with `layout: scroll` it scrolls away with the chips, and with `wrap` it is the first thing on the first line. It is not one of the choices, so a screen reader reads it before the group and not in it |
 | Chips | `glyphSize` and `glyphGap` are for `size: regular`; a `mini` chip keeps its own. A chosen chip with `selectedFill: solid` is `selection` with `onSelection` on it; the other fills stay in the accent |
 | Switch | Off is a `textSubtle` track with a `bg` thumb. With `thumbColor: light` the thumb is white on and off, in light and dark, as the switch of iOS is. With `thumbColor: inverse` the thumb is `surfaceInverse` on and off, so the style's on colour and `textSubtle` must both differ from `surfaceInverse`; the check fails a style where either is under 1.5:1. The `bg` thumb is held to 3:1 on the off track |
@@ -1048,7 +1056,7 @@ There are no warnings: a pair is held to a limit or is not named here. Words are
   - The selected label of a Tab Bar, a Navigation Rail and Tabs is held on what its `indicator` draws.
   - On a control's own `surfaceSunken`, which may be see-through, `text`, `textMuted` and `accentText` are held over each of the five grounds, and
     `text` also over `accentSoft` and the soft fill of each status, for a Button in a notice.
-  - A placeholder is held at 4.5 : 1 on the fill its field really has, the one of a look, of `tone: quiet` and of a Field Group included, laid over each of the grounds.
+  - A placeholder is held at 4.5 : 1 on the fill its field really has, the one of a look, of `tone: quiet` and of a Field Group included, laid over each of the grounds. Through an opaque fill no ground shows, so it is then measured once.
 - **Red has two roles.** `dangerText` is for ink: every word and every glyph in the danger tone that does not stand on a
   `danger` fill. That is Text and Icon with `tone: danger`, a `danger` Icon Button, a `danger` Button whose `dangerFill` is not `solid`, a destructive item of a Menu, the error and the
   required mark of a Form Field, the words and the glyph of a danger Tag, Inline Notice, Banner, Status Label or Empty State

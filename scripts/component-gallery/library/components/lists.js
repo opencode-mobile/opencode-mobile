@@ -172,11 +172,11 @@
     wide: true,
     extra: [{ title: "rows of values", items: [{ label: "Key Value Row", props: { header: "Booking", footer: "", rows: [{ key: "Leaves", value: "Friday 9:40" }, { key: "Seats", value: "21 and 22" }, { key: "Price", value: "48.00" }] } }] }],
     compare: [{}],
-    settings: [{ key: "container", props: { footer: "" } }],
+    settings: [{ key: "container", props: { footer: "" } }, { key: "fill", props: { footer: "" }, with: { container: "card" } }, { key: "separatorColor", props: { footer: "" }, with: { separator: "divider" } }],
     // `rows` holds List Item props, Key Value Row props (they have a `key`) or HTML.
     render(p, ctx) {
       const s = ctx.settings("listGroup"), apart = s.separator === "gap";
-      const box = { card: { fill: "surface", stroke: s.stroke, radius: s.radius, elevation: s.elevation }, inset: { fill: "sunken", stroke: s.stroke, radius: s.radius }, plain: {} }[s.container];
+      const box = { card: { fill: s.fill, stroke: s.stroke, radius: s.radius, elevation: s.elevation }, inset: { fill: "sunken", stroke: s.stroke, radius: s.radius }, plain: {} }[s.container];
       const row = (r) => (typeof r === "string" ? r : ctx.render("key" in r ? "keyValueRow" : "listItem", r));
       // With a gap, every row is a shape of its own; otherwise the rows share one.
       const line = s.separator === "divider" ? `<div class="ds-listGroup-line" aria-hidden="true">${ctx.render("divider")}</div>` : "";

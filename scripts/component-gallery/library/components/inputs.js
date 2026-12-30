@@ -94,7 +94,7 @@
     sample: { accessibilityLabel: "Text" },
     compare: [{ state: "empty", adornment: "leadingIcon", kind: "email" }, { state: "filled", adornment: "clear" }, { state: "focused" }, { state: "error", kind: "email", value: "hello@example" }],
     extra: trailingRows("Name this list", { glyph: "camera", accessibilityLabel: "Read it from a photo" }, { label: "Suggest", leadingIcon: "bolt" }),
-    settings: [{ key: "focusColor", props: { state: "focused" } }, { key: "fieldFill" }, { key: "trailingRule", make: (ctx) => ({ state: "empty", trailing: ctx.render("button", { size: "compact", emphasis: "tertiary", label: "Suggest" }) }) }],
+    settings: [{ key: "focusColor", props: { state: "focused" } }, { key: "fieldFill" }, { key: "lineColor", with: { field: "filled" } }, { key: "placeholderColor", props: { state: "empty", value: "" } }, { key: "trailingRule", make: (ctx) => ({ state: "empty", trailing: ctx.render("button", { size: "compact", emphasis: "tertiary", label: "Suggest" }) }) }],
     render(p, ctx) {
       const s = ctx.settings("textInput"), kind = SAMPLES[p.kind];
       const value = p.state === "empty" && p.adornment !== "clear" ? "" : p.value ?? kind.value;
@@ -136,7 +136,7 @@
     wide: (p) => !p.narrow,
     sample: { value: "harbour", placeholder: "Search places", accessibilityLabel: "Search" },
     compare: [{ state: "empty" }, { state: "filled" }],
-    settings: [{ key: "align", props: { state: "empty" } }, { key: "field", props: { state: "empty" } }, { key: "field", note: "filled", props: { state: "filled" }, values: ["inverse"] }, { key: "field", note: "focused", props: { state: "focused" }, values: ["inverse"] }, { key: "clear", props: { state: "filled" } }, { key: "clear", note: "quiet", props: { state: "filled", tone: "quiet" }, values: ["filled"] }, { key: "quietHeight", props: { state: "filled", tone: "quiet" }, values: ["controlSm", "controlMd", "controlLg"] }, { key: "trailingRule", make: (ctx) => ({ state: "empty", trailing: ctx.render("button", { size: "compact", emphasis: "tertiary", label: "Near me" }) }) }],
+    settings: [{ key: "align", props: { state: "empty" } }, { key: "fieldFill", with: { field: "filled" } }, { key: "lineColor", with: { field: "filled" } }, { key: "placeholderColor", props: { state: "empty", value: "" }, with: { field: "filled" } }, { key: "field", props: { state: "empty" } }, { key: "field", note: "filled", props: { state: "filled" }, values: ["inverse"] }, { key: "field", note: "focused", props: { state: "focused" }, values: ["inverse"] }, { key: "clear", props: { state: "filled" } }, { key: "clear", note: "quiet", props: { state: "filled", tone: "quiet" }, values: ["filled"] }, { key: "quietHeight", props: { state: "filled", tone: "quiet" }, values: ["controlSm", "controlMd", "controlLg"] }, { key: "trailingRule", make: (ctx) => ({ state: "empty", trailing: ctx.render("button", { size: "compact", emphasis: "tertiary", label: "Near me" }) }) }],
     extra: [...trailingRows("Search places", { glyph: "camera", accessibilityLabel: "Search with a photo" }, { label: "Near me", leadingIcon: "pin" }), { title: "icon: none", items: [{ label: "empty", props: { icon: "none", state: "empty" } }, { label: "quiet, with a value", props: { icon: "none", tone: "quiet", state: "filled" } }] }],
     // The quiet tone is the filled field, whatever the style draws otherwise.
     render: (p, ctx) => `<div ${withVars(ownState((p.tone === "quiet" ? ctx.withSettings("searchField", { field: "filled" }) : ctx).attrs("searchField", p, { class: "ds-field" }), p), `${fieldVars("searchField")};--ds-field-rule:var(--ds-searchField-trailingRule)` + (p.tone === "quiet" ? ";--ds-field-radius:var(--ds-searchField-quietRadius);--ds-field-height:var(--ds-searchField-quietHeight)" : ""))} role="search">${p.icon === "none" ? "" : ctx.icon("search")}<input class="ds-field-control" data-ds-text="body" type="search" enterkeyhint="search" value="${p.state === "empty" ? "" : esc(p.value)}" placeholder="${esc(p.placeholder)}" aria-label="${esc(p.accessibilityLabel)}" autocomplete="off"${flags({ disabled: p.state === "disabled" })}>${clearButton(ctx, ctx.settings("searchField").clear === "filled")}${trailingPart(p.trailing)}</div>`,
@@ -334,12 +334,13 @@
   define({
     id: "segmentedControl",
     wide: (p) => p.width === "fill",
+    settings: [{ key: "thumbFill", with: { indicator: "raised" } }],
     sample: { segments: [{ label: "Day", glyph: "sun" }, { label: "Week", glyph: "list" }, { label: "Month", glyph: "calendar" }], accessibilityLabel: "Range" },
     compare: [{ width: "fill" }, { content: "icon", state: "selected" }],
     // `selected` is an index. The pressed state holds the second segment, which is not selected.
     render(p, ctx) {
       const s = ctx.settings("segmentedControl"), name = uid("segment"), selected = p.selected ?? (p.state === "selected" ? 1 : 0);
-      const fill = { raised: "raised", solid: "solid", outline: "outline", underline: "ghost" }[s.indicator];
+      const fill = { raised: s.thumbFill, solid: "solid", outline: "outline", underline: "ghost" }[s.indicator];
       const segment = (g, i) => `<label ${ctx.look({ class: "ds-segment", press: true, text: s.text })}${p.state === "pressed" && i === 1 ? ' data-state="pressed"' : ""}><input class="ds-native" type="radio" name="${name}"${p.content === "icon" ? ` aria-label="${esc(g.label)}"` : ""}${flags({ checked: i === selected, disabled: p.state === "disabled" })}>${p.content === "icon" ? ctx.icon(g.glyph) : `<span>${esc(g.label)}</span>`}</label>`;
       return `<div ${withVars(ctx.attrs("segmentedControl", p), `${onVars(ctx, "primary", fill, s.stroke)};--one:var(--ds-text-${s.text}-line)`)} role="radiogroup" aria-label="${esc(p.accessibilityLabel)}">${p.segments.map(segment).join("")}</div>`;
     },
@@ -538,7 +539,7 @@
     wide: true,
     sample: { accessibilityLabel: "Pace" },
     compare: [{}, { kind: "wheel" }],
-    settings: [{ key: "selection" }, { key: "selection", note: "wheel", props: { kind: "wheel" } }, { key: "container" }, { key: "separator" }],
+    settings: [{ key: "selection" }, { key: "selection", note: "wheel", props: { kind: "wheel" } }, { key: "container" }, { key: "separator" }, { key: "fill", with: { container: "card" } }, { key: "separatorColor", with: { separator: "divider" } }],
     extra: [
       { title: "sections, with leading content", items: [{ label: "", make: (ctx) => ({ sections: [["Used before", [["AL", "Alma"], ["MK", "Mika"]]], ["Everyone", [["JO", "Jo"], ["RO", "Robin"]]]].map(([title, people]) => ({ title, options: people.map(([initials, label]) => ({ label, leading: ctx.render("avatar", { initials, accessibilityLabel: "" }) })) })) }) }] },
       { title: "one option disabled", items: [{ label: "", props: { options: [...PACES.slice(0, 2), { ...PACES[2], disabled: true }] } }] },
@@ -557,7 +558,7 @@
         const i = ++n, dim = off || o.disabled;
         return `<label ${ctx.look({ class: "ds-picker-row", press: true })}${i === 0 && p.state === "pressed" ? ' data-state="pressed"' : ""}${dim && !off ? ' aria-disabled="true"' : ""}><input class="ds-native" type="radio" name="${name}"${flags({ checked: i === value, disabled: dim })}>${o.leading ? `<span class="ds-picker-leading" aria-hidden="true">${o.leading}</span>` : ""}<span class="ds-picker-words"><span class="ds-picker-text"><span data-ds-text="${s.titleText}">${esc(o.label)}</span>${o.detail ? `<span class="ds-picker-detail" data-ds-text="caption">${esc(o.detail)}</span>` : ""}</span>${s.selection === "check" ? `<span class="ds-picker-check">${ctx.icon("check")}</span>` : ""}</span></label>`;
       };
-      const card = s.container === "card" ? ctx.look({ class: "ds-picker-rows", fill: "surface", ground: true, stroke: ctx.settings("listGroup").stroke, radius: s.radius }) : 'class="ds-picker-rows"';
+      const card = s.container === "card" ? ctx.look({ class: "ds-picker-rows", fill: s.fill, ground: true, stroke: ctx.settings("listGroup").stroke, radius: s.radius }) : 'class="ds-picker-rows"';
       const line = s.separator === "divider" ? ctx.render("divider") : "";
       return `<div ${outer(` role="radiogroup" aria-label="${esc(p.accessibilityLabel)}"`)}>${sections.map((x) => `<div class="ds-picker-section"${x.title ? ` role="group" aria-label="${esc(x.title)}"` : ""}>${x.title ? ctx.render("sectionHeader", { title: x.title }) : ""}<div ${card}>${x.options.map(row).join(line)}</div></div>`).join("")}</div>`;
     },

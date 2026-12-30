@@ -8,9 +8,9 @@
     "space": ["none", "xxs", "xs", "sm", "md", "lg", "xl", "xxl", "screen"],
     "size": ["controlSm", "controlMd", "controlLg", "touch", "row", "iconSm", "iconMd", "iconLg"],
     "text": ["displayLarge", "display", "figure", "title", "heading", "body", "bodyTight", "bodyStrong", "label", "labelSmall", "caption", "micro", "overline", "code"],
-    "color": ["bg", "bgSubtle", "bgDeep", "surface", "surfaceRaised", "surfaceSunken", "surfaceInverse", "text", "textStrong", "textSoft", "textMuted", "textSubtle", "textFaint", "textDisabled", "textInverse", "border", "borderStrong", "borderControl", "primary", "onPrimary", "accent", "onAccent", "accentSoft", "onAccentSoft", "accentText", "link", "selection", "onSelection", "success", "onSuccess", "successSoft", "warning", "onWarning", "warningSoft", "danger", "dangerText", "onDanger", "dangerSoft", "info", "onInfo", "infoSoft", "focus", "scrim", "shadow", "overlay"]
+    "color": ["bg", "bgSubtle", "bgDeep", "surface", "surfaceQuiet", "surfaceRaised", "surfaceSunken", "surfaceInverse", "text", "textStrong", "textSoft", "textMuted", "textSubtle", "textFaint", "textDisabled", "textInverse", "border", "borderSoft", "borderStrong", "borderControl", "primary", "onPrimary", "accent", "onAccent", "accentSoft", "onAccentSoft", "accentText", "link", "selection", "onSelection", "success", "onSuccess", "successSoft", "warning", "onWarning", "warningSoft", "danger", "dangerText", "onDanger", "dangerSoft", "info", "onInfo", "infoSoft", "focus", "scrim", "shadow", "overlay"]
   },
-  "colorFallback": { "borderControl": "borderStrong", "dangerText": "danger", "bgDeep": "bgSubtle", "textSoft": "text", "textStrong": "text", "textFaint": "textMuted", "link": "accentText", "selection": "accent", "onSelection": "onAccent" },
+  "colorFallback": { "surfaceQuiet": "surface", "borderSoft": "border", "borderControl": "borderStrong", "dangerText": "danger", "bgDeep": "bgSubtle", "textSoft": "text", "textStrong": "text", "textFaint": "textMuted", "link": "accentText", "selection": "accent", "onSelection": "onAccent" },
   "textFallback": { "displayLarge": "display", "figure": "title", "bodyTight": "body", "micro": "labelSmall" },
   "groups": [
     { "id": "primitives", "title": "Primitives", "hint": "The parts every other component is made of" },
@@ -216,6 +216,7 @@
       "variants": { "layout": ["stacked", "inline"] },
       "states": ["enabled", "pressed", "disabled", "selected"],
       "content": ["glyph", "glyphFill", "source", "label", "caption", "trailing"],
+      "between": { "radius": ["md", "lg"] },
       "style": {
         "radius": { "type": "radius", "default": "md" },
         "stroke": { "type": "stroke", "default": "hairline" },
@@ -250,7 +251,9 @@
         "text": { "type": "text", "default": "body" },
         "trailingRule": { "type": "stroke", "default": "none", "note": "A line between the field's text and `trailing`" },
         "focusColor": { "options": ["focus", "accent"], "default": "focus", "note": "The line of the field that is in use. The keyboard's focus ring stays in `focus`" },
-        "fieldFill": { "options": ["auto", "surface", "bg", "deep"], "default": "auto", "note": "`auto` is `surfaceSunken` for a `filled` field and `surface` for an `outlined` one. `deep` is `bgDeep`" }
+        "fieldFill": { "options": ["auto", "surface", "bg", "deep"], "default": "auto", "note": "`auto` is `surfaceSunken` for a `filled` field and `surface` for an `outlined` one. `deep` is `bgDeep`" },
+        "lineColor": { "options": ["border", "borderSoft"], "default": "border", "note": "The line of a `filled` field at rest. An `outlined` one has `borderControl`" },
+        "placeholderColor": { "options": ["textMuted", "textFaint"], "default": "textMuted", "note": "`textFaint` only where it is accepted: README, Accepted exceptions" }
       } },
     { "id": "textArea", "title": "Text Area", "group": "inputs", "wave": 2,
       "summary": "Several lines of text that grow with the content.",
@@ -273,7 +276,10 @@
         "quietHeight": { "type": "size", "default": "controlMd", "note": "The height of `tone: quiet`. A style that sets `height` sets this too, to the same size unless the quiet field differs" },
         "clear": { "options": ["plain", "filled"], "default": "plain", "note": "`filled` draws the clear button as a disc in `textMuted` with the cross cut out" },
         "trailingRule": { "type": "stroke", "default": "none", "note": "A line between the field's text and `trailing`" },
-        "align": { "options": ["start", "center"], "default": "start", "note": "The placeholder of an empty field" }
+        "align": { "options": ["start", "center"], "default": "start", "note": "The placeholder of an empty field" },
+        "placeholderColor": { "options": ["textMuted", "textFaint"], "default": "textMuted", "note": "As for Text Input. An `inverse` field has its own" },
+        "fieldFill": { "options": ["auto", "surface", "bg", "deep"], "default": "auto", "note": "As for Text Input, of a `filled` or `outlined` field and of `tone: quiet`" },
+        "lineColor": { "options": ["border", "borderSoft"], "default": "border", "note": "As for Text Input" }
       } },
     { "id": "formField", "title": "Form Field", "group": "inputs", "wave": 1,
       "summary": "A label, helper text and error message around any input.",
@@ -334,13 +340,15 @@
       "variants": { "width": ["hug", "fill"], "content": ["label", "icon"] },
       "states": ["enabled", "selected", "pressed", "disabled"],
       "content": ["segments"],
+      "between": { "radius": ["sm", "md"], "height": ["controlSm", "controlMd"] },
       "style": {
         "radius": { "type": "radius", "default": "sm" },
         "indicator": { "options": ["raised", "solid", "outline", "underline"], "default": "raised" },
         "track": { "options": ["sunken", "outline", "none"], "default": "sunken" },
         "stroke": { "type": "stroke", "default": "none" },
         "height": { "type": "size", "default": "controlMd" },
-        "text": { "type": "text", "default": "label" }
+        "text": { "type": "text", "default": "label" },
+        "thumbFill": { "options": ["raised", "bg"], "default": "raised", "note": "`indicator: raised` only" }
       } },
     { "id": "slider", "title": "Slider", "group": "inputs", "wave": 1,
       "summary": "Picks a value from a range by dragging.",
@@ -390,7 +398,9 @@
         "radius": { "type": "radius", "default": "md" },
         "rowHeight": { "type": "size", "default": "row" },
         "padY": { "type": "space", "default": "sm", "note": "`list` only" },
-        "titleText": { "type": "text", "default": "body" }
+        "titleText": { "type": "text", "default": "body" },
+        "fill": { "options": ["surface", "quiet"], "default": "surface", "note": "`card` only. `quiet` is `surfaceQuiet`" },
+        "separatorColor": { "options": ["auto", "borderSoft"], "default": "auto", "note": "`auto` is the Divider's own" }
       } },
     { "id": "dateTimePicker", "title": "Date and Time Picker", "group": "inputs", "wave": 2,
       "summary": "Picks a day, a time, both, or the days from one to another.",
@@ -431,7 +441,8 @@
       "states": ["empty", "filled", "focused", "error", "disabled"],
       "content": ["tokens", "value", "placeholder"],
       "style": {
-        "fill": { "options": ["tonal", "outline", "surface", "soft"], "default": "tonal", "note": "The chips. The field around them reads Text Input's settings" }
+        "fill": { "options": ["tonal", "outline", "surface", "soft"], "default": "tonal", "note": "The chips. The field around them reads Text Input's settings" },
+        "fieldFill": { "options": ["auto", "surface", "bg", "deep"], "default": "auto", "note": "As for Text Input. Its other field settings are Text Input's" }
       } },
     { "id": "codeInput", "title": "Code Input", "group": "inputs", "wave": 2,
       "summary": "A short code typed one character per cell.",
@@ -488,7 +499,9 @@
         "separator": { "options": ["divider", "none", "gap"], "default": "divider" },
         "radius": { "type": "radius", "default": "md" },
         "stroke": { "type": "stroke", "default": "hairline" },
-        "elevation": { "type": "elevation", "default": "none" }
+        "elevation": { "type": "elevation", "default": "none" },
+        "fill": { "options": ["surface", "quiet"], "default": "surface", "note": "`card` only. `quiet` is `surfaceQuiet`" },
+        "separatorColor": { "options": ["auto", "borderSoft"], "default": "auto", "note": "`auto` is the Divider's own" }
       } },
     { "id": "sectionHeader", "title": "Section Header", "group": "lists", "wave": 1,
       "summary": "The title above a section, with an optional action.",
@@ -601,7 +614,7 @@
         "stroke": { "type": "stroke", "default": "hairline" },
         "elevation": { "type": "elevation", "default": "low", "note": "Applies to the raised emphasis" },
         "pad": { "type": "space", "default": "lg" },
-        "fill": { "options": ["surface", "bg", "subtle"], "default": "surface", "note": "Of the `plain` emphasis. `subtle` is `bgSubtle`" },
+        "fill": { "options": ["surface", "bg", "subtle", "quiet"], "default": "surface", "note": "Of the `plain` emphasis. `subtle` is `bgSubtle`, `quiet` is `surfaceQuiet`" },
         "outset": { "type": "space", "default": "none", "note": "For a look: how far it reaches out over the text edge at both sides" },
         "line": { "options": ["solid", "dashed"], "default": "solid" }
       } },
@@ -714,6 +727,7 @@
       "variants": { "kind": ["inline", "block"] },
       "states": ["enabled", "copied"],
       "content": ["code", "tones"],
+      "between": { "radius": ["sm", "md"] },
       "style": {
         "radius": { "type": "radius", "default": "sm" },
         "stroke": { "type": "stroke", "default": "hairline" },
@@ -905,6 +919,7 @@
         "fill": { "options": ["bg", "surface", "transparent"], "default": "bg" },
         "searchFill": { "options": ["fill", "raised"], "default": "fill", "note": "What the bar is filled with while it holds a search field: its own `fill`, or `surfaceRaised`" },
         "rule": { "type": "stroke", "default": "none", "note": "Drawn on the bottom edge once scrolled" },
+        "ruleColor": { "options": ["border", "borderSoft"], "default": "border" },
         "ruleAlways": { "options": ["false", "true"], "default": "false" },
         "actionFill": { "options": ["ghost", "tonal"], "default": "ghost", "note": "`tonal` puts each icon button of the bar in a circle filled `surfaceSunken`" },
         "actionStroke": { "type": "stroke", "default": "none", "note": "With `actionFill: tonal`, a line in `border` round each action's own shape, round the capsule when joined" },
@@ -1065,6 +1080,7 @@
       "variants": {},
       "states": ["enabled"],
       "content": ["actions"],
+      "between": { "radius": ["xl", 32] },
       "style": {
         "radius": { "type": "radius", "default": "full" },
         "fill": { "options": ["surface", "inverse", "primary"], "default": "surface" },
@@ -1123,13 +1139,15 @@
       "variants": { "kind": ["alert", "confirm", "destructive"] },
       "states": ["closed", "open"],
       "content": ["title", "body", "actions", "leadingAction"],
+      "between": { "radius": ["md", "lg"] },
       "style": {
         "radius": { "type": "radius", "default": "lg" },
         "stroke": { "type": "stroke", "default": "none" },
         "elevation": { "type": "elevation", "default": "high" },
         "align": { "options": ["start", "center"], "default": "start" },
         "actions": { "options": ["row", "stack"], "default": "row" },
-        "titleText": { "type": "text", "default": "heading" }
+        "titleText": { "type": "text", "default": "heading" },
+        "fill": { "options": ["raised", "quiet"], "default": "raised", "note": "`quiet` is `surfaceQuiet`" }
       } },
     { "id": "modal", "title": "Modal", "group": "overlays", "wave": 2,
       "summary": "A page over the app for one task, closed when it is done.",
@@ -1140,7 +1158,7 @@
       "style": {
         "cover": { "options": ["full", "card"], "default": "full", "note": "`card` leaves the status bar free and rounds the top corners" },
         "radius": { "type": "radius", "default": "xl", "note": "`card` only" },
-        "fill": { "options": ["bg", "surface"], "default": "bg" },
+        "fill": { "options": ["bg", "surface", "quiet"], "default": "bg", "note": "`quiet` is `surfaceQuiet`" },
         "titleAlign": { "options": ["start", "center"], "default": "start" },
         "padX": { "type": "space", "default": "screen", "note": "At the sides of content, foot and actions" },
         "titleText": { "options": ["auto", "heading", "bodyStrong", "label"], "default": "auto", "note": "`auto` is the Top Bar's own" }

@@ -41,7 +41,7 @@ const PAIRS = [
   ...["success", "warning", "danger", "info"].flatMap((tone) => [[`on${tone[0].toUpperCase()}${tone.slice(1)}`, tone], [tone === "danger" ? "dangerText" : tone, `${tone}Soft`]]),
 ];
 /** What a page, a card or a panel can be filled with, and so what a component can stand on. */
-const GROUNDS = ["bg", "bgSubtle", "bgDeep", "surface", "surfaceRaised", "surfaceSunken"];
+const GROUNDS = ["bg", "bgSubtle", "bgDeep", "surface", "surfaceQuiet", "surfaceRaised", "surfaceSunken"];
 /** The soft fills of a notice and of what is selected. A control on one has its label in `text`. */
 const SOFT = ["accentSoft", "successSoft", "warningSoft", "dangerSoft", "infoSoft"];
 /** What may stand on a control's own `surfaceSunken`, which stays see-through: README, "A see-through ground". */
@@ -50,6 +50,8 @@ const ON_CONTROL = ["text", "textMuted", "accentText"];
 const ANYWHERE = ["text", "textSoft", "textStrong", "textMuted", "accentText", "link", "dangerText"];
 /** The settings that may ask for `textFaint`: glyphs, and nothing a person has to read. README, "The faintest words". */
 export const FAINTEST = ["listItem.leadingColor", "listItem.chevronColor", "iconButton.tertiaryColor"];
+/** And the two that put it on a placeholder, which passes only where it is accepted: `faintPlaceholders` measures it. */
+export const FAINT_PLACEHOLDER = ["textInput.placeholderColor", "searchField.placeholderColor"];
 /** The strength of the shade under words on a picture: the fill it fades to is the mode's own `bg`. README, "Words on a picture". */
 export const SHADE = 0.8;
 /** What is left of a `secondary` Icon Button's fill with `secondaryStrength: half`, over any picture. Its glyph is held as a glyph. */
@@ -108,14 +110,15 @@ export function contrastOnGlass(colors, fill, strength, wash = 0, role = "text")
 }
 
 /** A role a theme may leave out, and the one it then is: `colorFallback` in the catalogue. */
-export const FALLBACK = { borderControl: "borderStrong", dangerText: "danger", bgDeep: "bgSubtle", textSoft: "text", textStrong: "text", textFaint: "textMuted", link: "accentText", selection: "accent", onSelection: "onAccent" };
+export const FALLBACK = { surfaceQuiet: "surface", borderSoft: "border", borderControl: "borderStrong", dangerText: "danger", bgDeep: "bgSubtle", textSoft: "text", textStrong: "text", textFaint: "textMuted", link: "accentText", selection: "accent", onSelection: "onAccent" };
 /** The same for a typography role: `textFallback` in the catalogue. */
 export const TEXT_FALLBACK = { displayLarge: "display", figure: "title", bodyTight: "body", micro: "labelSmall" };
 /** The roles that only a style with the need for one sets. Left out, one is held as the role it stands for, and not twice. */
-const OWN = ["bgDeep", "textSoft", "textStrong", "textFaint", "link", "selection", "onSelection"];
+const OWN = ["surfaceQuiet", "borderSoft", "bgDeep", "textSoft", "textStrong", "textFaint", "link", "selection", "onSelection"];
 const eachMode = function* (style) {
   for (const theme of style.themes ?? []) for (const mode of ["light", "dark"]) {
     const own = theme[mode] ?? {}, colors = { ...Object.fromEntries(Object.entries(FALLBACK).filter(([role]) => !OWN.includes(role)).map(([role, other]) => [role, own[other]])), ...own };
+    if (["bg", "surface", "surfaceRaised"].some((other) => colors[other] === colors.surfaceQuiet)) delete colors.surfaceQuiet; // The same ground is not held twice.
     yield [colors, `theme ${theme.id} ${mode}`, { theme: theme.id, mode }];
   }
 };
@@ -198,14 +201,16 @@ const FIELDS = [["textInput"], ["textArea"], ["fieldGroup"], ["select"], ["input
 export function faintPlaceholders(style, styled) {
   const found = new Map();
   for (const [own, where] of eachMode(style)) {
-    const colors = { bgDeep: own.bgSubtle, ...own };
+    const colors = { bgDeep: own.bgSubtle, textFaint: own.textMuted, ...own };
     for (const [name, id = name, as] of FIELDS) {
-      const field = as ?? styled(id, "field"), fill = (field !== "underlined" && id !== "searchField" && OTHER_FILL[styled(id, "fieldFill")]) || FIELD_FILL[field], role = field === "inverse" ? "textInverse" : "textMuted";
-      for (const ground of GROUNDS) {
+      const field = as ?? styled(id, "field"), fill = (!["underlined", "inverse"].includes(field) && OTHER_FILL[styled(name === "inputChips" ? name : id, "fieldFill")]) || FIELD_FILL[field], role = field === "inverse" ? "textInverse" : styled(id, "placeholderColor");
+      // Through an opaque fill no ground shows, so one says it for all.
+      const opaque = fill && known(colors, fill) && parseColor(colors[fill])[3] === 1;
+      for (const ground of opaque ? ["bg"] : GROUNDS) {
         if (!known(colors, role, fill ?? "bg", ground, "bg")) continue;
         const under = stackOf(colors, [ground], fill), ratio = ratioOf(composite(faded(parseColor(colors[role]), field === "inverse" ? INVERSE_PLACEHOLDER : 1), under), under);
         if (ratio >= WORDS) continue;
-        const what = `${where} placeholder ${role} ${fill ? `on ${fill} ` : ""}on ${ground} is ${shown(ratio)}:1, under ${WORDS}:1, in `;
+        const what = `${where} placeholder ${role} ${fill ? `on ${fill} ` : ""}${opaque ? "" : `on ${ground} `}is ${shown(ratio)}:1, under ${WORDS}:1, in `;
         found.set(what, [...(found.get(what) ?? []), name]);
       }
     }

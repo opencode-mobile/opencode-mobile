@@ -16,6 +16,7 @@
 .ds-topBar[data-set-fill="transparent"] { background: transparent; }
 .ds-topBar[data-search][data-set-search-fill="raised"] { background: var(--ds-ground-surfaceRaised); }
 .ds-topBar:is([data-state="scrolled"], [data-set-rule-always="true"]) { --rule: var(--ds-color-border); }
+.ds-topBar[data-set-rule-color="borderSoft"]:is([data-state="scrolled"], [data-set-rule-always="true"]) { --rule: var(--ds-color-borderSoft); }
 /* The same line over the row, under the status bar. */
 .ds-topBar[data-set-rule-above="true"] { border-block-start: var(--ds-topBar-rule) solid var(--rule); }
 /* Actions drawn as this bar's in the head of a sheet, without the bar. */

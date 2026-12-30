@@ -187,14 +187,15 @@ test("the faintest words are held at 3 : 1, and a style without the role is not 
 test("a placeholder is held at 4.5 : 1 on the fill its field has, over every ground", () => {
   const styles = catalog.styles ?? read("styles/manifest.json").styles;
   for (const id of styles) assert.deepEqual(left(styleOf(id), faintPlaceholders(styleOf(id), lookup(styleOf(id)))), [], id);
-  const style = styleOf("linear"), dark = style.themes[0].dark;
+  const linear = () => styleOf("linear"), style = linear(), dark = style.themes[0].dark;
   dark.textMuted = dark.textFaint; // What it was drawn in: on a raised Surface that is 2.51.
   const found = faintPlaceholders(style, lookup(style));
   assert.ok(found.some((m) => m.startsWith("theme standard dark placeholder textMuted on surfaceSunken on surfaceRaised is 2.51:1") && m.includes("textInput") && m.includes("searchField, quiet")), found.join("\n"));
   const reddit = styleOf("reddit");
   reddit.themes[0].light.bgDeep = "#B0B8BC";
   assert.deepEqual(faintPlaceholders(reddit, lookup(reddit)).filter((m) => m.includes("on bgDeep on")), []);
-  assert.ok(faintPlaceholders(reddit, lookup(reddit, { textInput: { fieldFill: "deep" } })).some((m) => m.includes("on bgDeep on bg is") && m.includes("fieldGroup")), "the fill of a look");
+  assert.ok(faintPlaceholders(reddit, lookup(reddit, { textInput: { fieldFill: "deep" } })).some((m) => m.includes("on bgDeep is") && m.includes("fieldGroup")), "the fill of a look");
+  assert.ok(faintPlaceholders(linear(), (id, key) => (key === "placeholderColor" ? "textFaint" : lookup(linear())(id, key))).length > 0, "a style that may not have a faint one");
   const spotify = styleOf("spotify");
   spotify.themes[0].dark.textInverse = "#808080";
   assert.ok(faintPlaceholders(spotify, lookup(spotify)).some((m) => m.includes("textInverse on surfaceInverse")), "an inverse Search Field");

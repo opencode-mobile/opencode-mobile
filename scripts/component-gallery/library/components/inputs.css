@@ -23,13 +23,17 @@
 .ds-field::after { content: ""; position: absolute; inset: 0; border: var(--width) solid var(--line); border-radius: inherit; pointer-events: none; }
 .ds-field[data-set-field="outlined"] { background-color: var(--ds-color-surface); }
 .ds-field[data-set-field="filled"] { background-color: var(--ds-color-surfaceSunken); --line: var(--ds-color-border); --width: var(--ds-field-stroke); }
-.ds-textInput[data-set-field-fill="surface"] { background-color: var(--ds-color-surface); }
-.ds-textInput[data-set-field-fill="bg"] { background-color: var(--ds-color-bg); }
-.ds-textInput[data-set-field-fill="deep"] { background-color: var(--ds-color-bgDeep); }
-.ds-textInput[data-set-field-fill][data-set-field="underlined"] { background: none; }
+.ds-field[data-set-field="filled"]:where([data-set-line-color="borderSoft"]), .ds-fieldGroup[data-set-field="filled"]:where([data-set-line-color="borderSoft"]) > .ds-fieldGroup-box { --line: var(--ds-color-borderSoft); }
+.ds-field:where(.ds-textInput, .ds-textArea, .ds-searchField:not([data-set-field="inverse"]))[data-set-field-fill="surface"], .ds-select[data-set-field-fill="surface"] > :where(.ds-field) { background-color: var(--ds-color-surface); }
+.ds-field:where(.ds-textInput, .ds-textArea, .ds-searchField:not([data-set-field="inverse"]))[data-set-field-fill="bg"], .ds-select[data-set-field-fill="bg"] > :where(.ds-field) { background-color: var(--ds-color-bg); }
+.ds-field:where(.ds-textInput, .ds-textArea, .ds-searchField:not([data-set-field="inverse"]))[data-set-field-fill="deep"], .ds-select[data-set-field-fill="deep"] > :where(.ds-field) { background-color: var(--ds-color-bgDeep); }
+.ds-field[data-set-field="underlined"] { background: none; }
 .ds-searchField[data-set-align="center"][data-state="empty"] > .ds-field-control:placeholder-shown { text-align: center; }
 /* Chips stand in it, so it is a ground. */
 .ds-inputChips[data-set-field="filled"] { background-color: var(--ds-ground-surfaceSunken); }
+.ds-inputChips.ds-field[data-set-field-fill="surface"]:not([data-set-field="underlined"]) { background-color: var(--ds-ground-surface); }
+.ds-inputChips.ds-field[data-set-field-fill="bg"]:not([data-set-field="underlined"]) { background-color: var(--ds-color-bg); }
+.ds-inputChips.ds-field[data-set-field-fill="deep"]:not([data-set-field="underlined"]) { background-color: var(--ds-color-bgDeep); }
 .ds-field[data-set-field="underlined"] { border-radius: 0; }
 .ds-field[data-set-field="underlined"]::after { border-width: 0 0 var(--width); }
 .ds-searchField[data-set-field="underlined"] { padding-inline: 0; }
@@ -44,6 +48,7 @@
 .ds-field-control { flex: 1; min-width: 0; width: 100%; min-height: inherit; padding: 0; border: 0; border-radius: 0; background: none; appearance: none; }
 .ds-root .ds-field-control:focus-visible { outline: none; }
 .ds-field-control::placeholder { color: var(--ds-ink-textMuted); opacity: 1; }
+.ds-field-control:is([data-set-placeholder-color="textFaint"] *)::placeholder, .ds-select[data-set-placeholder-color="textFaint"][data-shape="field"][data-filled="false"] .ds-select-value.ds-select-value { color: var(--ds-ink-textFaint); }
 /* README, "Text Input": one that is cut is cut at the end of its own words. */
 .ds-field-control[data-cut]::placeholder { unicode-bidi: plaintext; }
 .ds-field-control::-webkit-search-cancel-button { display: none; }

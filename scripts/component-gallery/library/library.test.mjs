@@ -925,6 +925,11 @@ test("a size between two steps reaches the control it names, and a style without
   assert.equal(ctx("spotify").vars["--ds-slider-gap"], "0px");
   assert.equal(ctx("spotify").vars["--ds-mediaHeader-height"], "384px");
   assert.equal("--ds-slider-gap" in plainStyle, false);
+  assert.equal(plainStyle["--ds-segmentedControl-height"], "36px");
+  assert.equal(plainStyle["--ds-segmentedControl-radius"], "10px");
+  assert.match(ctx("opencode").render("actionTile"), /--ds-box-radius:var\(--ds-actionTile-radius\)/);
+  assert.match(ctx("opencode").withSettings("actionTile", { radius: "xl" }).render("actionTile"), /--ds-box-radius:var\(--ds-radius-xl\)/, "a step that is asked for wins");
+  assert.match(ctx("hex").render("actionTile"), /--ds-box-radius:var\(--ds-radius-/);
   assert.match(ctx("reddit").render("button", { size: "compact", look: "reddit.filter" }), /--ds-button-heightCompact:36px/);
   assert.doesNotMatch(ctx("reddit").render("button", { size: "compact" }), /heightCompact:36px/);
   assert.match(linear["--ds-button-textMini"], /^500 calc\(0\.90625rem \* var\(--ds-text-scale, 1\)\)\/calc\(/);

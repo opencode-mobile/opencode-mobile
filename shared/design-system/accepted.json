@@ -24,6 +24,7 @@
     {"pair":"onPrimary on primary","limit":"under 4.5:1","why":"the app's shipped value: the thumb of a switch, no words","at":{"hotline light":"3.63","phosphor light":"4.23"}},
     {"pair":"onAccent on accent","limit":"under 4.5:1","why":"the app's shipped value: the label of the accent button","at":{"hotline light":"3.63","hotline dark":"2.94","phosphor light":"4.23"}},
     {"pair":"onAccentSoft on accentSoft","limit":"under 4.5:1","why":"the app's shipped value: the word of an accent tag","at":{"hotline light":"4.27"}},
+    {"pair":"onDanger on danger","limit":"under 4.5:1","why":"the app's shipped value: the label of a red button","at":{"hotline light":"4.46"}},
     {"pair":"info on infoSoft","limit":"under 4.5:1","why":"the app's shipped value: the initial of a name on its tint","at":{"hotline light":"3.89","phosphor light":"2.63"}},
     {"pair":"accentText on bg","limit":"under 4.5:1","why":"the app's shipped value: links, the action of a section, a chosen chip","at":{"hotline light":"3.31","phosphor light":"3.83"}},
     {"pair":"accentText on bgSubtle","limit":"under 4.5:1","why":"the app's shipped value: links, the action of a section, a chosen chip","at":{"hotline light":"3.05","phosphor light":"3.56"}},
@@ -34,11 +35,6 @@
     {"pair":"accentText on a control's surfaceSunken on surface","limit":"under 4.5:1","why":"the app's shipped value: links, the action of a section, a chosen chip","at":{"hotline light":"3.10","phosphor light":"3.60"}},
     {"pair":"accentText on a control's surfaceSunken on surfaceRaised","limit":"under 4.5:1","why":"the app's shipped value: links, the action of a section, a chosen chip","at":{"hotline light":"3.10","phosphor light":"3.60"}},
     {"pair":"radioGroup, chosen, accentText on surfaceSunken","limit":"under 3:1","why":"the app's shipped value: links, the action of a section, a chosen chip","at":{"hotline light":"2.83"}},
-    {"pair":"placeholder textMuted on surfaceSunken on bg","limit":"under 4.5:1, in searchField, quiet","why":"the app's shipped value: the segments that are not chosen, the words of a quiet button","at":{"porcelain light":"4.03"}},
-    {"pair":"placeholder textMuted on surfaceSunken on bgSubtle","limit":"under 4.5:1, in searchField, quiet","why":"the app's shipped value: the segments that are not chosen, the words of a quiet button","at":{"porcelain light":"3.76"}},
-    {"pair":"placeholder textMuted on surfaceSunken on bgDeep","limit":"under 4.5:1, in searchField, quiet","why":"the app's shipped value: the segments that are not chosen, the words of a quiet button","at":{"porcelain light":"3.76"}},
-    {"pair":"placeholder textMuted on surfaceSunken on surface","limit":"under 4.5:1, in searchField, quiet","why":"the app's shipped value: the segments that are not chosen, the words of a quiet button","at":{"porcelain light":"4.28"}},
-    {"pair":"placeholder textMuted on surfaceSunken on surfaceRaised","limit":"under 4.5:1, in searchField, quiet","why":"the app's shipped value: the segments that are not chosen, the words of a quiet button","at":{"porcelain light":"4.28"}},
-    {"pair":"placeholder textMuted on surfaceSunken on surfaceSunken","limit":"under 4.5:1, in searchField, quiet","why":"the app's shipped value: the segments that are not chosen, the words of a quiet button","at":{"porcelain light":"3.46","linen light":"4.24"}}
+    {"pair":"placeholder textFaint on surface","limit":"under 4.5:1, in textInput and textArea and fieldGroup and select and inputChips and searchField and searchField, quiet","why":"the app's shipped value: the placeholder of a field, and of a search","at":{"porcelain light":"1.69","porcelain dark":"2.11","linen light":"1.95","linen dark":"2.17","signal light":"3.83","hotline light":"2.08","hotline dark":"2.29","phosphor light":"2.23","phosphor dark":"2.12"}}
   ]
 }

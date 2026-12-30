@@ -109,6 +109,7 @@
 /* Modal. A `card` stops under the status bar and shows the dimmed page behind its corners. */
 .ds-modal-panel { --ds-screenScaffold-padX: var(--ds-modal-padX); position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--ds-color-bg); color: var(--ds-color-text); transition: translate var(--ds-motion-slow) var(--ds-motion-easing); }
 .ds-modal[data-set-fill="surface"] .ds-modal-panel { background: var(--ds-ground-surface); }
+.ds-modal[data-set-fill="quiet"] .ds-modal-panel { background: var(--ds-ground-surfaceQuiet); }
 .ds-modal[data-set-cover="card"] .ds-modal-panel { inset-block-start: max(var(--ds-safe-top, env(safe-area-inset-top, 0px)), var(--ds-space-xl)); max-inline-size: calc(var(--ds-size-touch) * 14); margin-inline: auto; overflow: hidden; border-start-start-radius: var(--ds-modal-radius); border-start-end-radius: var(--ds-modal-radius); }
 .ds-modal-bar { flex: none; padding-block-start: var(--ds-space-sm); }
 .ds-modal[data-set-cover="full"] .ds-modal-bar { padding-block-start: var(--ds-safe-top, env(safe-area-inset-top, 0px)); }

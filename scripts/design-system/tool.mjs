@@ -7,7 +7,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 import { screenErrors } from "./screens.mjs";
-import { FAINTEST, FALLBACK, GLASS, TEXT_FALLBACK, accept, contrast, edgelessButton, faintLines, faintPlaceholders, faintWords, refusedGlass, shown, unreadableGlass } from "./contrast.mjs";
+import { FAINTEST, FAINT_PLACEHOLDER, FALLBACK, GLASS, TEXT_FALLBACK, accept, contrast, edgelessButton, faintLines, faintPlaceholders, faintWords, refusedGlass, shown, unreadableGlass } from "./contrast.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const source = join(root, "shared", "design-system");
@@ -83,7 +83,7 @@ function check() {
   const types = catalog.settingTypes;
   const groups = new Set(catalog.groups.map((g) => g.id));
   if (JSON.stringify(catalog.colorFallback) !== JSON.stringify(FALLBACK)) errors.push("catalog: colorFallback is not FALLBACK in contrast.mjs");
-  for (const c of catalog.components) for (const [key, spec] of Object.entries(c.style)) if (spec.options?.includes("textFaint") && !FAINTEST.includes(`${c.id}.${key}`)) errors.push(`catalog: ${c.id}.${key} cannot offer textFaint, which is not for words: README, "The faintest words"`);
+  for (const c of catalog.components) for (const [key, spec] of Object.entries(c.style)) if (spec.options?.includes("textFaint") && ![...FAINTEST, ...FAINT_PLACEHOLDER].includes(`${c.id}.${key}`)) errors.push(`catalog: ${c.id}.${key} cannot offer textFaint, which is not for words: README, "The faintest words"`);
   if (JSON.stringify(catalog.textFallback) !== JSON.stringify(TEXT_FALLBACK)) errors.push("catalog: textFallback is not TEXT_FALLBACK in contrast.mjs");
   const byId = new Map();
   for (const c of catalog.components) {
@@ -110,7 +110,7 @@ function check() {
     if (!Object.keys(c.style).length || c.variants.look || c.content.includes("look")) errors.push(`catalog: ${c.id} cannot take looks: it has no settings, or a variant or content called look`);
   }
   for (const c of catalog.components) for (const [key, ends] of Object.entries(c.between ?? {})) {
-    if (ends.length !== 2 || !ends.every((end) => typeof end === "number" || types.size.includes(end) || types.text.includes(end))) errors.push(`catalog: ${c.id}.between.${key} needs two steps or numbers`);
+    if (ends.length !== 2 || !ends.every((end) => typeof end === "number" || types.size.includes(end) || types.radius.includes(end) || types.text.includes(end))) errors.push(`catalog: ${c.id}.between.${key} needs two steps or numbers`);
   }
   for (const c of catalog.components) if (c.extends && !byId.has(c.extends)) errors.push(`catalog: ${c.id} extends unknown ${c.extends}`);
 
@@ -195,7 +195,7 @@ function check() {
         if (name && !style.looks?.[component]?.[name]) at(`between has ${component} look ${name}, which the style does not define`);
         const ends = byId.get(component)?.between?.[key];
         if (!ends) { at(`between has ${component}.${key}, which the catalogue does not name`); continue; }
-        const [from, to] = ends.map((end) => (typeof end === "number" ? end : style.size?.[end] ?? style.typography?.[end]?.size));
+        const [from, to] = ends.map((end) => (typeof end === "number" ? end : style.size?.[end] ?? style.shape?.[end] ?? style.typography?.[end]?.size));
         if (typeof units !== "number" || !(units > from && units < to)) at(`between ${component}.${key} is ${units}, and has to lie between ${from} and ${to} (${ends.join(", ")})`);
       }
     }

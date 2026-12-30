@@ -156,7 +156,7 @@
     const v = {};
     for (const [role, value] of Object.entries(colors)) v[`--ds-color-${role}`] = value;
     // What a glass surface with this fill is filled with. A fill that is see-through itself is laid over the page first.
-    for (const role of ["bg", "bgSubtle", "surface", "surfaceRaised", "surfaceSunken"]) {
+    for (const role of ["bg", "bgSubtle", "surface", "surfaceQuiet", "surfaceRaised", "surfaceSunken"]) {
       v[`--ds-glass-${role}`] = fade(over(colors[role], colors.bg), GLASS_FILL);
       v[`--ds-solid-${role}`] = colors[role]; // The colour roles turn into washes on glass, and what opens over it needs its own again.
       v[`--ds-opaque-${role}`] = over(colors[role], colors.bg); // A ground lets nothing through, nor does a field on glass.
@@ -212,7 +212,7 @@
   /* ---------- Fills ---------- */
   const STATUS = ["success", "warning", "danger", "info"];
   /** The colour role of the fills that become a wash on glass, and that glass can be made of. */
-  const GROUNDS = { bg: "bg", subtle: "bgSubtle", surface: "surface", raised: "surfaceRaised", sunken: "surfaceSunken" };
+  const GROUNDS = { bg: "bg", subtle: "bgSubtle", surface: "surface", quiet: "surfaceQuiet", raised: "surfaceRaised", sunken: "surfaceSunken" };
   /** The components that other components or words of any role stand on. Their fill is opaque, however deep they stand. A part that is a ground says so in look(). */
   const GROUND_COMPONENTS = new Set(["surface", "card", "selectableCard", "statTile", "accordion", "inlineNotice", "banner", "snackbar", "codeSnippet", "miniPlayer", "toolbar", "floatingDock", "tabBar"]);
   /** README, "Words that mean the same everywhere". Returns { bg, fg, line, stroke, underline } as CSS values and a stroke step. */
@@ -236,6 +236,7 @@
       case "bg": return box(color("bg"), color("text"));
       case "subtle": return box(color("bgSubtle"), color("text"));
       case "surface": return box(color("surface"), color("text"));
+      case "quiet": return box(color("surfaceQuiet"), color("text"));
       case "raised": return box(color("surfaceRaised"), color("text"));
       case "sunken": return box(color("surfaceSunken"), color("text"));
       case "inverse": return box(color("surfaceInverse"), color("textInverse"));
@@ -251,6 +252,8 @@
   function createContext({ style: styleId, theme: themeId, mode = "light", overrides = {}, inside = false, worn } = {}) {
     const base = styles.find((s) => s.id === styleId) ?? styles.find((s) => s.id === manifest.default) ?? styles[0];
     const style = { ...base, components: { ...base.components, ...Object.fromEntries(Object.entries(overrides).map(([id, values]) => [id, { ...base.components[id], ...values }])) } };
+    // A step that is asked for here takes the place of a size between two.
+    if (base.between) style.between = Object.fromEntries(Object.entries(base.between).map(([id, sizes]) => [id, Object.fromEntries(Object.entries(sizes).filter(([key]) => !(key in (overrides[id] ?? {}))))]));
     const theme = style.themes.find((t) => t.id === themeId) ?? style.themes[0];
     const colors = theme[mode], cache = new Map(), same = { style: style.id, theme: theme.id, mode, overrides, inside, worn };
     const resolved = (id) => resolveSettings(style, id, worn?.id === id ? worn.name : undefined);
@@ -265,6 +268,8 @@
 
     /** What a component is asked to be made of. A value whose `needs` are not met counts as the default. */
     const materialOf = (id, key = "material") => { const { value, spec } = resolved(id)[key] ?? {}; return spec && (works(spec, settings(id)) ? value : spec.default); };
+    /** The corners of a component for look(): its step, or the variable of a size between two. README, "Sizes between two steps". */
+    const corner = (id) => (style.between?.[id]?.radius === undefined ? settings(id).radius : `var(--ds-${id}-radius)`);
     /** Whether that is drawn as glass, here and now. `fits: false` is for a placement that is always solid. */
     const refusesGlass = (id) => Boolean(refused[style.id]?.[theme.id]?.[mode]?.[id]?.includes("web"));
     const glass = (id, { key, fits = true } = {}) => drawsGlass({ material: materialOf(id, key), fits, inside, refused: refusesGlass(id), less: Boolean(lessGlass?.matches), able: canBlur() });
@@ -286,7 +291,7 @@
         if (glass) { classes.push("ds-glass"); vars["--ds-box-glass"] = `var(--ds-glass-${GROUNDS[fill]})`; }
         Object.assign(vars, {
           "--ds-box-bg": f.bg, "--ds-box-fg": f.fg, "--ds-box-line": f.line, "--ds-box-stroke": `var(--ds-stroke-${f.stroke})`,
-          "--ds-box-radius": `var(--ds-radius-${radius})`, "--ds-box-shadow": `var(--ds-elevation-${elevation})`,
+          "--ds-box-radius": radius.startsWith("var(") ? radius : `var(--ds-radius-${radius})`, "--ds-box-shadow": `var(--ds-elevation-${elevation})`,
           "--ds-box-x": `var(--ds-elevation-${elevation}-x)`, "--ds-box-y": `var(--ds-elevation-${elevation}-y)`,
         });
       }
@@ -313,7 +318,7 @@
       return `${look({ ground: GROUND_COMPONENTS.has(id), ...options, vars, class: `ds-${id} ${options.class ?? ""}`.trim() })} ${Object.entries(data).map(([k, v]) => `${k}="${esc(v)}"`).join(" ")}`;
     }
 
-    const EVERY_GROUND = ["bg", "bgSubtle", "bgDeep", "surface", "surfaceRaised", "surfaceSunken"];
+    const EVERY_GROUND = ["bg", "bgSubtle", "bgDeep", "surface", "surfaceQuiet", "surfaceRaised", "surfaceSunken"];
     /**
      * The attribute that turns `primary` as ink into accentText where it cannot be read at `least`: README, "Contrast". `fills` are the colour roles it
      * stands on, every ground unless given, laid over `bg`, with `neutral` also a neutral fill on each. Nothing when a setting asks for another colour.
@@ -378,7 +383,7 @@
     const plain = () => (worn ? (bare ??= createContext({ ...same, worn: undefined })) : ctx);
 
     let vars;
-    const ctx = { style, theme, mode, colors, get vars() { return (vars ??= styleVars(style, colors)); }, hasLook, drawSelf: (def, props) => def.render(props, ctx), settings, materialOf, refusesGlass, glass, on, look, attrs, icon, draw, render, tinted, dot, stack, scope, withSettings, inMode, primaryInk };
+    const ctx = { style, theme, mode, colors, get vars() { return (vars ??= styleVars(style, colors)); }, hasLook, drawSelf: (def, props) => def.render(props, ctx), settings, materialOf, refusesGlass, glass, on, corner, look, attrs, icon, draw, render, tinted, dot, stack, scope, withSettings, inMode, primaryInk };
     return ctx;
   }
 

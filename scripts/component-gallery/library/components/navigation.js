@@ -99,7 +99,7 @@
       { title: "scroll it", items: [{ label: "regular", props: { live: true, leading: "back" } }, { label: "large", props: { live: true, size: "large", subtitle: "Three stops" } }] },
     ],
     compare: [{ leading: "back", state: "scrolled" }, { size: "large", leading: "menu", subtitle: "Three stops" }],
-    settings: [
+    settings: [{ key: "ruleColor", props: { state: "scrolled" }, with: { rule: "hairline" } }, 
       { key: "actionFill", props: { leading: "back", actions: [{ glyph: "bell", label: "Alerts", badge: true }, { glyph: "plus", label: "Add", emphasis: "primary" }] } },
       ...["separate", "joined"].map((actionGroup) => ({ key: "actionStroke", note: actionGroup === "joined" ? "joined" : "", values: ["none", "hairline", "thick"], props: { leading: "back" }, with: { actionFill: "tonal", actionGroup } })),
       { key: "actionSize", values: ["controlSm", "controlMd", "touch"], props: { leading: "back" }, with: { actionFill: "tonal", actionGroup: "separate" } },
@@ -575,7 +575,7 @@
     settings: [{ key: "material", with: { fill: "surface" } }, { key: "labels" }, { key: "width" }],
     render(p, ctx) {
       const s = ctx.settings("floatingDock"), glass = ctx.glass("floatingDock"), on = ctx.on(glass), below = s.labels === "below", own = below ? on.withSettings("iconButton", { labelText: "labelSmall" }) : on, fill = s.fill === "primary" ? { fill: "solid", tone: "primary" } : { fill: s.fill };
-      const dock = `<div ${ctx.attrs("floatingDock", p, { ...fill, stroke: s.stroke, radius: s.radius, elevation: s.elevation, glass })} role="toolbar" aria-label="${esc(p.accessibilityLabel)}">${p.actions.map((a) => (below ? iconButton(own, { ...a, emphasis: "tertiary" }, undefined, { label: "below" }) : iconButton(own, a))).join("")}</div>`;
+      const dock = `<div ${ctx.attrs("floatingDock", p, { ...fill, stroke: s.stroke, radius: ctx.corner("floatingDock"), elevation: s.elevation, glass })} role="toolbar" aria-label="${esc(p.accessibilityLabel)}">${p.actions.map((a) => (below ? iconButton(own, { ...a, emphasis: "tertiary" }, undefined, { label: "below" }) : iconButton(own, a))).join("")}</div>`;
       return p.framed ? frame(ctx, `<div class="ds-floatingDock-place">${dock}</div>`, { crop: "bottom" }) : dock;
     },
     attach(el) {

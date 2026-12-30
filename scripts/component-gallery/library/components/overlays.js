@@ -191,13 +191,13 @@
   define({
     id: "dialog",
     compare: [{ kind: "destructive", state: "open" }],
-    settings: [{ key: "actions", props: { state: "open", ...DISCARD } }],
+    settings: [{ key: "actions", props: { state: "open", ...DISCARD } }, { key: "fill", props: { state: "open" } }],
     extra: [{ title: "leadingAction", items: [{ label: "", props: { state: "open", ...DISCARD } }, { label: "too long for one line", props: { state: "open", ...DISCARD, leadingAction: { label: "Throw the changes away", emphasis: "danger" } } }] }],
     // actions: [{ label, emphasis }], the main one last. A stack shows it first, and `leadingAction` after all of them.
     render(p, ctx) {
       const s = ctx.settings("dialog"), c = { ...DIALOG[p.kind], ...p }, stacked = s.actions === "stack", leading = c.leadingAction, title = uid(), body = uid();
       const actions = leading && !stacked ? split(ctx, leading, c.actions) : (stacked ? [...c.actions].reverse().concat(leading ? { emphasis: "secondary", ...leading } : []) : c.actions).map((a) => ctx.render("button", { label: a.label, emphasis: a.emphasis ?? "primary", size: stacked ? "regular" : "compact", width: stacked || s.align === "center" ? "fill" : "hug" })).join("");
-      const panel = `<div ${ctx.look({ class: "ds-dialog-panel", ground: true, fill: "raised", stroke: s.stroke, radius: s.radius, elevation: s.elevation })} role="${p.kind === "confirm" ? "group" : "alert"}" aria-labelledby="${title}" aria-describedby="${body}"><span ${ctx.look({ text: s.titleText })} id="${title}" role="heading" aria-level="2">${esc(c.title)}</span><div class="ds-dialog-body" id="${body}">${esc(c.body)}</div><div class="ds-overlay-actions ds-dialog-actions">${actions}</div></div>`;
+      const panel = `<div ${ctx.look({ class: "ds-dialog-panel", ground: true, fill: s.fill, stroke: s.stroke, radius: ctx.corner("dialog"), elevation: s.elevation })} role="${p.kind === "confirm" ? "group" : "alert"}" aria-labelledby="${title}" aria-describedby="${body}"><span ${ctx.look({ text: s.titleText })} id="${title}" role="heading" aria-level="2">${esc(c.title)}</span><div class="ds-dialog-body" id="${body}">${esc(c.body)}</div><div class="ds-overlay-actions ds-dialog-actions">${actions}</div></div>`;
       return modal("dialog", { ...p, title: c.title }, ctx, c.open, panel);
     },
     // An alert has to be answered, so only a confirm closes from the scrim. A destructive one starts on Cancel.

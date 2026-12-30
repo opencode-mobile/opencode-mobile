@@ -170,7 +170,7 @@
     render(p, ctx) {
       const picture = p.source && p.layout === "inline" ? `<img class="ds-actionTile-picture" src="${esc(window.DSLibrary.pictureUrl(p.source))}" alt="" draggable="false">` : "";
       const s = ctx.settings("actionTile"), selected = p.state === "selected";
-      const look = { fill: selected ? "tonal" : s.fill, tone: selected ? "accent" : "neutral", stroke: s.stroke, radius: s.radius, elevation: s.elevation, press: true };
+      const look = { fill: selected ? "tonal" : s.fill, tone: selected ? "accent" : "neutral", stroke: s.stroke, radius: ctx.corner("actionTile"), elevation: s.elevation, press: true };
       const trailing = p.layout === "inline" && p.trailing ? `<span class="ds-actionTile-trailing">${p.trailing}</span>` : "", two = /<(button|a) /.test(trailing);
       const pressed = selected ? ' aria-pressed="true"' : "", hit = ` type="button" aria-label="${esc([p.label, p.caption].filter(Boolean).join(", "))}"${pressed}${off(p)}`;
       const words = `<span class="ds-actionTile-words"><${two ? "button" : "span"} ${ctx.look({ class: `ds-actionTile-label${two ? " ds-actionTile-hit" : ""}`, text: "label" })}${two ? hit : ""}>${esc(p.label)}</${two ? "button" : "span"}>${p.caption ? `<span ${ctx.look({ class: "ds-actionTile-caption", text: "caption" })}>${esc(p.caption)}</span>` : ""}</span>`;

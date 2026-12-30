@@ -221,7 +221,7 @@
     // `tones` colours the lines of a block, by place: "success", "danger", "muted" or nothing.
     // Inline code copies when pressed; a block has a copy button. Both show the copied state for a moment.
     render(p, ctx) {
-      const s = ctx.settings("codeSnippet"), look = { fill: s.fill, stroke: s.stroke, radius: s.radius };
+      const s = ctx.settings("codeSnippet"), look = { fill: s.fill, stroke: s.stroke, radius: ctx.corner("codeSnippet") };
       const status = `<span class="ds-codeSnippet-copied" data-ds-text="labelSmall">${ctx.icon("check", "small")}<span>Copied</span></span>`;
       if (p.kind === "inline") return `<button type="button" ${ctx.attrs("codeSnippet", p, { ...look, text: "code", press: true })} aria-label="Copy ${esc(p.code)}"><code dir="ltr">${esc(p.code)}</code><span class="ds-codeSnippet-copied">${ctx.icon("check", "small")}</span></button>`;
       return `<div ${ctx.attrs("codeSnippet", p, look)}><pre tabindex="0" dir="ltr" data-ds-text="code"><code>${p.tones ? p.code.split("\n").map((line, i) => `<span class="ds-codeSnippet-line"${p.tones[i] ? ` data-tone="${p.tones[i]}"` : ""}>${esc(line)}\n</span>`).join("") : esc(p.code)}</code></pre>`
