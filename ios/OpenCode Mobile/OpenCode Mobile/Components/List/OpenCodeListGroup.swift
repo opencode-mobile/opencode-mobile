@@ -1,3 +1,4 @@
+import DesignSystemKit
 import SwiftUI
 
 struct OpenCodeListGroup<Data: RandomAccessCollection, ID: Hashable, RowContent: View>: View {
@@ -17,25 +18,10 @@ struct OpenCodeListGroup<Data: RandomAccessCollection, ID: Hashable, RowContent:
 
     var body: some View {
         if !items.isEmpty {
-            VStack(spacing: 0) {
-                ForEach(items, id: itemID) { item in
-                    rowContent(item)
-                    if items.last?[keyPath: itemID] != item[keyPath: itemID] {
-                        Divider().overlay(OpenCodeColors.borderWeakerBase)
-                    }
-                }
-            }
-            .openCodeFocusGroup(.vertical)
-            .background(OpenCodeColors.surfaceBase)
-            .clipShape(RoundedRectangle(cornerRadius: Self.cornerRadius))
-            .overlay {
-                RoundedRectangle(cornerRadius: Self.cornerRadius)
-                    .stroke(OpenCodeColors.borderWeakBase, lineWidth: 1)
-            }
+            DSListGroup(items, id: itemID, row: rowContent)
+                .openCodeFocusGroup(.vertical)
         }
     }
-
-    private static var cornerRadius: CGFloat { 12 }
 }
 
 #Preview("List Group") {

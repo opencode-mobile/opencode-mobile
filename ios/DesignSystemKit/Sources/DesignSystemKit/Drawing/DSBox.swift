@@ -17,6 +17,8 @@ public struct DSBox: Sendable {
     var corners: RectangleCornerRadii?
     /// Its line is dashed.
     var isDashed = false
+    /// Its line lies half on each side of the edge, not inside it.
+    var hasLineOnEdge = false
     /// False for a box that floats over a page and lets a tap through to it.
     public let takesTaps: Bool
     /// Drawn as the system's glass. The room for the line stays, so nothing moves.
@@ -161,7 +163,8 @@ struct DSBoxModifier: ViewModifier {
             .clipShape(DSOptionalClip(shape: box.clipsContent ? shape : nil))
             .overlay {
                 if let border = box.fill.border {
-                    shape.strokeBorder(border, style: StrokeStyle(lineWidth: box.fill.borderWidth, dash: box.isDashed ? [box.fill.borderWidth * 4, box.fill.borderWidth * 3] : []))
+                    shape.inset(by: box.hasLineOnEdge ? -box.fill.borderWidth / 2 : 0)
+                        .strokeBorder(border, style: StrokeStyle(lineWidth: box.fill.borderWidth, dash: box.isDashed ? [box.fill.borderWidth * 4, box.fill.borderWidth * 3] : []))
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
                 }
