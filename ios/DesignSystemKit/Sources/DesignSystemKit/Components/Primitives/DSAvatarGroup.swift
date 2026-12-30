@@ -68,7 +68,7 @@ public struct DSAvatarGroup: View {
         }
         .fixedSize()
         // The line cannot wrap, so it does not grow with the text either.
-        .dynamicTypeSize(.large)
+        .dsUsualTextSize()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spoken)
         .accessibilityAddTraits(.isImage)

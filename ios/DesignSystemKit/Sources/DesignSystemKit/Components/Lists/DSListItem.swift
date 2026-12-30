@@ -48,7 +48,7 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
     private let leadingContent: LeadingContent
     private let trailingContent: TrailingContent
     @Environment(\.dsTheme) private var theme
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @DSDrawnTextSize private var dynamicTypeSize
     @Environment(\.dsGroupCorner) private var groupCorner
     @Environment(\.dsGroupHasEdges) private var groupHasEdges
     @Environment(\.dsSheetMargin) private var sheetMargin
@@ -422,7 +422,7 @@ public struct DSRowValue: View {
     private let words: String
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsValueText) private var style
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @DSDrawnTextSize private var dynamicTypeSize
 
     public init(_ words: String) { self.words = words }
 

@@ -23,7 +23,12 @@ public struct DSStyle: Decodable, Sendable, Identifiable {
     var between: [String: DSBetweenSizes]
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, blurb, themes, typography, shape, spacing, size, stroke, icon, elevation, motion, state, components, looks, between
+        case id, name, blurb, themes, typography, shape, spacing, size, stroke, icon, elevation, motion, state, components, looks, between, textLines
+    }
+
+    /// Whether the style leaves the height and the tracking of lines to the font on this platform: "Text size and lines" in the spec.
+    private static func keepsFontLines(_ container: KeyedDecodingContainer<CodingKeys>) -> Bool {
+        (try? container.decodeIfPresent([String: String].self, forKey: .textLines))?["ios"] == "font"
     }
 
     public init(from decoder: any Decoder) throws {
@@ -35,7 +40,10 @@ public struct DSStyle: Decodable, Sendable, Identifiable {
         guard !themes.isEmpty else {
             throw DecodingError.dataCorruptedError(forKey: .themes, in: container, debugDescription: "a style needs a theme")
         }
-        typography = try container.decode(DSScale<DSTextRole, DSTextStyle>.self, forKey: .typography).mapSteps { $0.isTitle ? $1.asTitle : $1 }
+        typography = try container.decode(DSScale<DSTextRole, DSTextStyle>.self, forKey: .typography).mapSteps { [keepsLines = Self.keepsFontLines(container)] role, text in
+            let own = keepsLines ? text.withFontLines : text
+            return role.isTitle ? own.asTitle : own
+        }
         shape = try container.decode(DSScale<DSRadiusStep, CGFloat>.self, forKey: .shape)
         spacing = try container.decode(DSScale<DSSpaceStep, CGFloat>.self, forKey: .spacing)
         size = try container.decode(DSScale<DSSizeStep, CGFloat>.self, forKey: .size)
@@ -150,6 +158,14 @@ public struct DSTextStyle: Decodable, Sendable, Equatable {
         var copy = self
         copy.isTitle = true
         return copy
+    }
+
+    /// The height and the tracking the font has by itself.
+    var withFontLines: DSTextStyle {
+        DSTextStyle(
+            family: family, size: size, weight: weight, lineHeight: size * (family.metrics.ascent + family.metrics.descent), tracking: 0, case: `case`,
+            isTitle: isTitle
+        )
     }
 
     func weighing(_ weight: Int) -> DSTextStyle {

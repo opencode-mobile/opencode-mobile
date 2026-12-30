@@ -13,7 +13,7 @@ public struct DSEmptyState: View {
     private let actionLabel: String?
     private let action: () -> Void
     @Environment(\.dsTheme) private var theme
-    @Environment(\.dynamicTypeSize) private var typeSize
+    @DSDrawnTextSize private var typeSize
     @Environment(\.dsScreenMargin) private var screenMargin
 
     /// `glyph` nil shows the kind's own. Without `actionLabel` there is no button.

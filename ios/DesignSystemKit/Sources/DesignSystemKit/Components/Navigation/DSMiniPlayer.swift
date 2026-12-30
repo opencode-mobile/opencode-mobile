@@ -165,7 +165,7 @@ public struct DSMiniPlayer: View {
             }
             .dsTouchGap(horizontal: 0)
             // The strip does not grow, so its buttons do not either. The words get the room.
-            .dynamicTypeSize(...DynamicTypeSize.large)
+            .dsTextSize(atMost: .large)
             .environment(\.dsPreviewState, nil)
             .accessibilitySortPriority(1)
         }
@@ -184,7 +184,7 @@ public struct DSMiniPlayer: View {
         }
         .lineLimit(1)
         // Twice the usual size is all that a strip of this height holds.
-        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+        .dsTextSize(atMost: .accessibility2)
     }
 
     private func button(_ item: DSMiniPlayerAction, side: CGFloat, color: Color) -> DSIconButton {

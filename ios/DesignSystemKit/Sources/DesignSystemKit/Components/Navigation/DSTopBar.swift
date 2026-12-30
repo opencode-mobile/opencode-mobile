@@ -49,6 +49,7 @@ public struct DSTopBar: View {
     @Environment(\.dsScreenHasWash) private var screenHasWash
     @Environment(\.dsPreviewState) private var previewState
     @Environment(\.dynamicTypeSize) private var textSize
+    @Environment(\.dsTextBounds) private var textBounds
     @Environment(\.dsHasSide) private var hasSide
     @Environment(\.dsPaneBack) private var paneBack
     @Environment(\.dsPageMargin) private var pageMargin
@@ -118,7 +119,7 @@ public struct DSTopBar: View {
     private func buttons(_ side: HorizontalEdge) -> some View {
         HStack(spacing: rowLook(isCentered: false).gap) { trailingSide }
             .padding(.leading, side == .leading && actions.first.map { [.tertiary, .danger].contains($0.emphasis) } == true ? hang : 0)
-            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+            .dsTextSize(atMost: .accessibility1)
     }
 
     private var bar: some View {
@@ -162,7 +163,7 @@ public struct DSTopBar: View {
                 leadingSide.accessibilitySortPriority(search == nil ? 0 : 3)
                 if let search {
                     // Its text grows as far as in any other place.
-                    search.environment(\.dynamicTypeSize, textSize).accessibilitySortPriority(2)
+                    search.environment(\.dynamicTypeSize, textSize).environment(\.dsTextBounds, textBounds).accessibilitySortPriority(2)
                 } else if title != nil {
                     smallTitles(smallText, align: align)
                         .opacity(showsLargeTitle || isOnPicture ? 0 : 1)
@@ -178,7 +179,7 @@ public struct DSTopBar: View {
             }
             .frame(minHeight: theme.size.controlLg)
             // Larger icons would leave the title no room.
-            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+            .dsTextSize(atMost: .accessibility1)
             .dsGlassGroup(gap: look.gap)
             if showsLargeTitle {
                 titles(style.text("largeTitleText"), align: align, isLarge: true)

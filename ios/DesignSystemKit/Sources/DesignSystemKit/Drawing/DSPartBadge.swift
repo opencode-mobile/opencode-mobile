@@ -20,10 +20,10 @@ public enum DSBadgePlace: String, CaseIterable, Sendable { case top, bottom }
 /// How large one line of text is with the user's text size.
 @propertyWrapper
 struct DSTextScale: DynamicProperty {
-    @ScaledMetric(relativeTo: .body) private var body: CGFloat = 1
-    @ScaledMetric(relativeTo: .caption) private var caption: CGFloat = 1
-    @ScaledMetric(relativeTo: .title2) private var title: CGFloat = 1
-    @ScaledMetric(relativeTo: .largeTitle) private var large: CGFloat = 1
+    @DSScaledMetric(relativeTo: .body) private var body: CGFloat = 1
+    @DSScaledMetric(relativeTo: .caption) private var caption: CGFloat = 1
+    @DSScaledMetric(relativeTo: .title2) private var title: CGFloat = 1
+    @DSScaledMetric(relativeTo: .largeTitle) private var large: CGFloat = 1
     @Environment(\.dsTextFit) private var fit
 
     var wrappedValue: (DSTextStyle) -> CGFloat {

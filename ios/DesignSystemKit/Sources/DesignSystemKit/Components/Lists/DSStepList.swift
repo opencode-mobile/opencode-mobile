@@ -24,7 +24,7 @@ public struct DSStepList: View {
     private let axis: Axis
     private let stateLabel: (DSStep.State) -> String
     @Environment(\.dsTheme) private var theme
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @DSDrawnTextSize private var dynamicTypeSize
 
     /// VoiceOver reads what `stateLabel` gives for a step's state after its number.
     public init(_ steps: [DSStep], axis: Axis = .vertical, stateLabel: @escaping (DSStep.State) -> String) {

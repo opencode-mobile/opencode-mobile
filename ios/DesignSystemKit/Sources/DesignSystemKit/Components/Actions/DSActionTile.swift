@@ -16,7 +16,7 @@ public struct DSActionTile: View {
     private let trailing: DSEndPart?
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsFillsCell) private var fillsCell
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @DSDrawnTextSize private var dynamicTypeSize
     @DSIconScale private var iconScale
     @DSTextScale private var lineHeight
 

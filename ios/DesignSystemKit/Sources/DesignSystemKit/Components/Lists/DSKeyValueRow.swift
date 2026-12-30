@@ -10,7 +10,7 @@ public struct DSKeyValueRow: View {
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsGroupCorner) private var groupCorner
     @Environment(\.dsGroupHasEdges) private var groupHasEdges
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @DSDrawnTextSize private var dynamicTypeSize
 
     public init(_ key: String, value: String, layout: Layout = .inline) {
         self.key = key

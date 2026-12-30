@@ -4,7 +4,7 @@ import SwiftUI
 /// size, or a bar would have room for nothing but its icons.
 @propertyWrapper
 struct DSIconScale: DynamicProperty {
-    @ScaledMetric(relativeTo: .body) private var scale: CGFloat = 1
+    @DSScaledMetric(relativeTo: .body) private var scale: CGFloat = 1
 
     @Environment(\.dsHoldsIconSize) private var isHeld
 

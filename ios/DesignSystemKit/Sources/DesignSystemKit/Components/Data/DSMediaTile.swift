@@ -20,7 +20,7 @@ public struct DSMediaTile: View {
     private let action: () -> Void
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsRowPicture) private var rowPicture
-    @Environment(\.dynamicTypeSize) private var textSize
+    @DSDrawnTextSize private var textSize
 
     /// VoiceOver reads the title and the caption, or `accessibilityLabel` in their place. A tile without words needs one.
     /// `badge` is a Badge or a Tag on the picture, and VoiceOver says its label last.

@@ -187,10 +187,10 @@ private struct DSChatMessageBody: View {
     let style: DSComponentStyle
     let text, meta: DSTextStyle
     /// The height of a line of words, and of the first line in the message.
-    @ScaledMetric private var line: CGFloat
-    @ScaledMetric private var firstLine: CGFloat
+    @DSScaledMetric private var line: CGFloat
+    @DSScaledMetric private var firstLine: CGFloat
     @Environment(\.dsTheme) private var theme
-    @Environment(\.dynamicTypeSize) private var textSize
+    @DSDrawnTextSize private var textSize
     @Environment(\.layoutDirection) private var layoutDirection
 
     init(message: DSChatMessage, style: DSComponentStyle, text: DSTextStyle, meta: DSTextStyle, first: DSTextStyle) {
@@ -198,8 +198,8 @@ private struct DSChatMessageBody: View {
         self.style = style
         self.text = text
         self.meta = meta
-        _line = ScaledMetric(wrappedValue: text.lineHeight, relativeTo: text.reference)
-        _firstLine = ScaledMetric(wrappedValue: first.lineHeight, relativeTo: first.reference)
+        _line = DSScaledMetric(wrappedValue: text.lineHeight, relativeTo: text.reference)
+        _firstLine = DSScaledMetric(wrappedValue: first.lineHeight, relativeTo: first.reference)
     }
 
     private var isBubble: Bool { message.kind != .reply }
