@@ -72,4 +72,28 @@ struct OpenCodeLibraryThemeTests {
         #expect(theme.colorTheme.id == selected)
         #expect(theme.isDark)
     }
+
+    /// The report of a missing theme is made once, so the bridge itself must not set it off.
+    @Test func onlyAViewWithoutTheThemeAsksForTheFallback() throws {
+        // The rendering here is synchronous on the main actor, so no other test's view is counted.
+        nonisolated(unsafe) var asked = 0
+        DSTheme.setFallback {
+            if Thread.isMainThread { asked += 1 }
+            return OpenCodeLibraryTheme.theme(presetID: "porcelain", isDark: false)
+        }
+        defer { OpenCodeLibraryTheme.setFallback() }
+
+        _ = ImageRenderer(content: ThemeReader().openCodeTextScale(.large).openCodeTheme()).cgImage
+        #expect(asked == 0)
+        _ = ImageRenderer(content: ThemeReader()).cgImage
+        #expect(asked > 0)
+    }
+}
+
+private struct ThemeReader: View {
+    @Environment(\.dsTheme) private var theme
+
+    var body: some View {
+        Text(theme.colorTheme.id)
+    }
 }

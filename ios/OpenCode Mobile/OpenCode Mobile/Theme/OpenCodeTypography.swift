@@ -139,7 +139,7 @@ private extension View {
     /// For the app's own text and the library's.
     func openCodeTextScale(factor: CGFloat) -> some View {
         environment(\.openCodeTextScale, factor)
-            .transformEnvironment(\.dsTheme) { $0 = $0.drawing(textSize: .given(factor)) }
+            .transformEnvironment(\.dsHostTheme) { $0 = $0?.drawing(textSize: .given(factor)) }
     }
 }
 

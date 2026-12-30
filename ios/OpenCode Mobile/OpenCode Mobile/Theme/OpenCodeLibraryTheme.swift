@@ -63,7 +63,7 @@ private struct OpenCodeLibraryThemeModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content.environment(
-            \.dsTheme,
+            \.dsHostTheme,
             OpenCodeLibraryTheme.theme(presetID: themes.currentTheme.id, isDark: colorScheme == .dark, textScale: textScale)
         )
     }

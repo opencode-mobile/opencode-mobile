@@ -148,7 +148,14 @@ private final class DSFallbackTheme: @unchecked Sendable {
 }
 
 public extension EnvironmentValues {
-    @Entry var dsTheme = DSTheme.fallback
+    /// The theme a host has set, nil outside every host. An app's own host writes this one: SwiftUI reads a value before it
+    /// writes it, and reading `dsTheme` there would ask for the fallback although nothing is missing.
+    @Entry var dsHostTheme: DSTheme?
+    /// What a component draws with.
+    var dsTheme: DSTheme {
+        get { dsHostTheme ?? .fallback }
+        set { dsHostTheme = newValue }
+    }
     /// The content colour of the box a view sits in, so plain text and icons read on any fill.
     @Entry internal(set) var dsContentColor: Color?
 }
