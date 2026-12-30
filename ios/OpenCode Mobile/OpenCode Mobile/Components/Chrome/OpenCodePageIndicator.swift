@@ -1,3 +1,4 @@
+import DesignSystemKit
 import SwiftUI
 
 /// Pager position dots: the current page is a wide capsule, the others short dots.
@@ -12,16 +13,7 @@ struct OpenCodePageIndicator: View {
     }
 
     var body: some View {
-        HStack(spacing: 6) {
-            ForEach(0..<pageCount, id: \.self) { index in
-                Capsule()
-                    .fill(index == currentPage ? OpenCodeColors.textStrong : OpenCodeColors.textWeaker)
-                    .frame(width: index == currentPage ? 18 : 7, height: 7)
-            }
-        }
-        .animation(.easeInOut(duration: 0.2), value: currentPage)
-        .accessibilityElement()
-        .accessibilityLabel(Text(pageLabel))
+        DSPageIndicator(count: pageCount, current: currentPage + 1, accessibilityLabel: String(localized: pageLabel))
     }
 
     private var pageLabel: LocalizedStringResource {
