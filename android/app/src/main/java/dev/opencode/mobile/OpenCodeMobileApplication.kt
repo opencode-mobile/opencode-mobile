@@ -25,6 +25,7 @@ import dev.opencode.mobile.domain.textmate.TextMateProcessPressureObserver
 import dev.opencode.mobile.platform.ComposeFoundationWorkarounds
 import dev.opencode.mobile.platform.FrameworkSdkLevel
 import dev.opencode.mobile.platform.LegacyAppLanguage
+import dev.opencode.mobile.theme.OpenCodeLibrary
 import dev.opencode.mobile.theme.ThemeManager
 import dev.opencode.mobile.ui.components.SplitPanePreferences
 
@@ -39,6 +40,7 @@ class OpenCodeMobileApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         ComposeFoundationWorkarounds.apply()
+        OpenCodeLibrary.prepare(this)
         ThemeManager.initialize(this)
         HomeDisplayPreferences.initialize(this)
         AppearancePreferences.initialize(this)

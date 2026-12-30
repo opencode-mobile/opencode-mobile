@@ -1,0 +1,70 @@
+package dev.opencode.mobile.theme
+
+import android.content.Context
+import android.content.res.Configuration
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import dev.opencode.designsystem.spec.DSLibrary
+import dev.opencode.designsystem.spec.DSStyle
+import dev.opencode.designsystem.theme.DSTextSize
+import dev.opencode.designsystem.theme.DSTheme
+import dev.opencode.designsystem.theme.DSThemeChoice
+import dev.opencode.mobile.BuildConfig
+import dev.opencode.mobile.domain.diagnostic.DiagnosticLog
+import dev.opencode.mobile.domain.diagnostic.DiagnosticLogArea
+import dev.opencode.mobile.domain.preferences.AppearancePreferences
+import dev.opencode.mobile.ui.icons.registerOpenCodeGlyphs
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.concurrent.thread
+
+/** The style of the design system library that draws this app. */
+internal const val LIBRARY_STYLE_ID = "opencode"
+
+private fun libraryStyle(context: Context): DSStyle = DSLibrary.loadStyle(context, LIBRARY_STYLE_ID)
+
+/** The library's colour theme for the app's theme [id]: they go by the same names, and Porcelain from code is Porcelain. */
+internal fun libraryThemeId(id: String): String = if (id == ThemeManager.FALLBACK_THEME_ID) ThemeManager.DEFAULT_PRESET_ID else id
+
+/**
+ * The library's theme for what the app shows. Only [OpenCodeTheme] calls it. Text is as large as the density here says, which carries
+ * the phone's setting and the app's own size of an [OpenCodeTextRegion].
+ */
+@Composable
+internal fun OpenCodeLibraryTheme(
+    darkTheme: Boolean,
+    content: @Composable () -> Unit,
+) {
+    val context = LocalContext.current
+    val style = remember(context) { libraryStyle(context) }
+    DSTheme(style, libraryThemeId(ThemeManager.currentTheme.id), darkTheme, DSTextSize.System, content)
+}
+
+/** What the app does once for the library, when it starts. */
+internal object OpenCodeLibrary {
+    private val reportedMissingHost = AtomicBoolean(false)
+
+    fun prepare(context: Context) {
+        registerOpenCodeGlyphs()
+        // Read beside the rest of the start, since the first frame asks for it.
+        thread(name = "design-system") { libraryStyle(context) }
+        DSTheme.setFallback { withoutHost(context) }
+    }
+
+    /**
+     * A component of the library outside every [OpenCodeTheme] is a mistake: a debug build stops there. A release draws it in the
+     * selected theme and mode, and says once in the log that it had to.
+     */
+    private fun withoutHost(context: Context): DSThemeChoice {
+        check(!BuildConfig.DEBUG) { "A component of the design system is outside OpenCodeTheme" }
+        if (reportedMissingHost.compareAndSet(false, true)) {
+            DiagnosticLog.error(DiagnosticLogArea.Ui, "library theme missing reason=no-host")
+        }
+        val systemDark = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+        return DSThemeChoice(
+            style = libraryStyle(context),
+            themeId = libraryThemeId(ThemeManager.currentTheme.id),
+            dark = AppearancePreferences.mode.isDark(systemDark),
+        )
+    }
+}
