@@ -7,7 +7,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 import { screenErrors } from "./screens.mjs";
-import { FAINTEST, FALLBACK, GLASS, TEXT_FALLBACK, contrast, edgelessButton, faintLines, faintPlaceholders, faintWords, refusedGlass, shown, unreadableGlass } from "./contrast.mjs";
+import { FAINTEST, FALLBACK, GLASS, TEXT_FALLBACK, accept, contrast, edgelessButton, faintLines, faintPlaceholders, faintWords, refusedGlass, shown, unreadableGlass } from "./contrast.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const source = join(root, "shared", "design-system");
@@ -29,6 +29,8 @@ function samples() {
 /** What counts as a number in a text, with cases that every platform tests its own code against. */
 const NUMBERS = join("samples", "numbers.json");
 const REFUSED = "glass.json";
+/** The colours that are too faint and stay, because the shipped app draws them. It is read here only, no renderer loads it. */
+const ACCEPTED = "accepted.json";
 /** Where glass is refused, for every renderer to read: contrast.mjs calculates it. */
 function refused() {
   const { styles } = read(join(source, "styles", "manifest.json"));
@@ -66,6 +68,8 @@ const STATE = ["press", "pressedOverlay", "disabledOpacity", "focusWidth", "focu
 const PRESS = ["overlay", "scale", "sink"];
 /** How a press comes, where a platform has a form of its own: README, "Press, hover and haptics". Left out it is the first. */
 const PRESS_FORM = ["platform", "flat"];
+/** The settings a style may set for one platform: README, "Where an app differs between its platforms". */
+const PER_PLATFORM = ["switch.onColor", "switch.thumbColor"];
 /** The name of a look, without the style's id in front of one of its own. */
 const LOOK = /^[a-z][a-zA-Z]*$/;
 const COLOR = /^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
@@ -74,7 +78,7 @@ const COLOR = /^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
 const THUMB_FAIL = 1.5;
 
 function check() {
-  const errors = [];
+  const errors = [], accepted = read(join(source, ACCEPTED)), taken = [];
   const catalog = read(join(source, "catalog.json"));
   const types = catalog.settingTypes;
   const groups = new Set(catalog.groups.map((g) => g.id));
@@ -161,6 +165,14 @@ function check() {
     for (const key of STATE) if (style.state?.[key] === undefined) at(`state lacks ${key}`);
     if (!PRESS.includes(style.state?.press)) at(`state.press ${style.state?.press}`);
     if (!PRESS_FORM.includes(style.state?.pressForm ?? "platform")) at(`state.pressForm ${style.state.pressForm}`);
+    for (const [platform, own] of Object.entries(style.platforms ?? {})) {
+      if (!["android", "ios", "web"].includes(platform)) at(`platforms has unknown ${platform}`);
+      for (const [key, value] of Object.entries(own)) if (!(key === "components" || (key === "lines" && value === "font"))) at(`platforms.${platform}.${key} cannot be ${value}`);
+      for (const [component, values] of Object.entries(own.components ?? {})) for (const [key, value] of Object.entries(values)) {
+        if (!PER_PLATFORM.includes(`${component}.${key}`)) at(`platforms.${platform}: ${component}.${key} cannot differ between platforms`);
+        else if (!byId.get(component).style[key].options.includes(value)) at(`platforms.${platform}: ${component}.${key} cannot be ${value}`);
+      }
+    }
     if (typeof style.icon?.strokeWidth !== "number") at("icon.strokeWidth is missing");
     if (!["fill", "border"].includes(style.state?.solidBorder)) at(`state.solidBorder ${style.state?.solidBorder}`);
     for (const [component, overrides] of Object.entries(style.components ?? {})) {
@@ -213,7 +225,10 @@ function check() {
       return settingsOf(id)[key].default;
     };
     const faint = new Set([...faintWords(style, styled), ...faintLines(style, styled), ...faintPlaceholders(style, styled)]);
-    faint.forEach(at);
+    const held = accept(id, [...faint], accepted);
+    held.left.forEach(at);
+    errors.push(...held.errors);
+    taken.push(...held.taken.map((t) => ({ id, ...t })));
     edgelessButton(style, styled).forEach(at);
     // Glass. The settings it depends on must allow it, and it must be readable over anything on every platform.
     const glassErrors = (component, value) => Object.entries(settingsOf(component)).flatMap(([key, setting]) => {
@@ -260,6 +275,10 @@ function check() {
   if (errors.length) {
     console.error(errors.join("\n"));
     process.exit(1);
+  }
+  if (taken.length) {
+    console.log(`accepted exceptions to the contrast rules, ${taken.length}:`);
+    for (const { id, message, why } of taken) console.log(`  ${id}: ${message} (${why})`);
   }
   const waves = [1, 2, 3].map((w) => catalog.components.filter((c) => c.wave === w).length);
   console.log(`design system ok: ${catalog.components.length} components (waves ${waves.join(", ")}), ${manifest.styles.length} styles`);

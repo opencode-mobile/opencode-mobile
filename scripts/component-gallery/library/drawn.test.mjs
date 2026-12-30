@@ -20,6 +20,12 @@ const skip = !chrome || !puppeteer ? "no Chrome or no puppeteer-core here" : fal
 
 /** A mouse, whatever the machine has: one without any, such as CI, says `hover: none`. Blink's HoverType 2 is hover, PointerType 4 is fine. */
 const MOUSE = "--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4";
+/** README, "Accepted exceptions": what is too faint and not in a colour that is accepted as ink in that theme and mode. A drawing stands on more grounds than `check` names, so the colour is what counts. */
+const [ACCEPTS, RECORDS] = Object.entries(JSON.parse(readFileSync(join(root, "shared/design-system/accepted.json"), "utf8")))[0], { themes: THEMES } = JSON.parse(readFileSync(join(root, `shared/design-system/styles/${ACCEPTS}.json`), "utf8"));
+const unaccepted = (found) => found.filter((line) => {
+  const [id, theme, mode] = line.split(" "), ink = line.match(/ (?:in )?(#[0-9a-f]{6})(?= on #|$)/)?.[1], colors = THEMES.find((t) => t.id === theme)?.[mode];
+  return id !== ACCEPTS || !RECORDS.some(({ pair, at }) => { const role = pair.split(" on ")[0].split(" ").at(-1); return at[`${theme} ${mode}`] && (colors[role] ?? { dangerText: colors.danger }[role])?.toLowerCase() === ink; });
+});
 /** Runs `work` in a page that has the library and nothing drawn yet. */
 async function inPage(work) {
   const browser = await puppeteer.launch({ headless: "new", executablePath: chrome, args: [MOUSE, ...(process.env.CI ? ["--no-sandbox"] : [])] });
@@ -103,7 +109,7 @@ test("every glyph and word that is drawn can be told from what is behind it", { 
       assert.ok(seen.onPictures > 0, `${style} ${theme} ${mode}: something on a picture was measured`);
       found.push(...seen.found);
     }
-    assert.deepEqual(found, []);
+    assert.deepEqual(unaccepted(found), []);
   });
 });
 
@@ -355,14 +361,14 @@ test("a placeholder can be read on the fill its field has, on every ground and i
           for (const [el, ink] of [...inputs.map((x) => [x, getComputedStyle(x, "::placeholder").color]), ...words.map((x) => [x, getComputedStyle(x).color])]) {
             drawn++;
             const reads = ratio(ink, under(el));
-            if (reads < 4.5) faint.push([style.id, theme.id, mode, name, "on", ground, reads.toFixed(2)].join(" "));
+            if (reads < 4.5) faint.push([style.id, theme.id, mode, name, "on", ground, reads.toFixed(2), "in", hex(over(rgba(ink), under(el)))].join(" "));
           }
           if (!inputs.length && !words.length) faint.push(name + " shows no placeholder");
         }
       }
       holder.remove();
       return { faint: [...new Set(faint)], drawn };`));
-    assert.deepEqual(seen.faint, []);
+    assert.deepEqual(unaccepted(seen.faint), []);
     assert.ok(seen.drawn > 1000, `${seen.drawn} placeholders were measured`);
   });
 });
@@ -381,13 +387,13 @@ test("the ink of a calendar can be read: today, chosen or not, in a range, and t
           const cell = holder.querySelector(".ds-date-day[aria-current]"), shape = cell.firstElementChild, css = getComputedStyle(shape), band = getComputedStyle(cell, "::after"), said = [style.id, theme.id, mode, color, today, name, rangeFill, ground].join(" ");
           if ("chosen" in cell.dataset !== (name === "chosen") || (cell.dataset.range === "in") !== (name === "in a range")) { faint.push(said + ": not drawn so"); continue; }
           const beside = cell.dataset.range ? over(rgba(band.backgroundColor), under(cell)) : under(cell), ground2 = over(rgba(css.backgroundColor), beside);
-          if (ratio(css.color, ground2) < 4.5) faint.push(said + ": the number is " + ratio(css.color, ground2).toFixed(2));
-          if (parseFloat(css.borderTopWidth) && ratio(css.borderTopColor, beside) < 3) faint.push(said + ": the line is " + ratio(css.borderTopColor, beside).toFixed(2));
+          if (ratio(css.color, ground2) < 4.5) faint.push(said + ": the number is " + ratio(css.color, ground2).toFixed(2) + " in " + hex(over(rgba(css.color), ground2)));
+          if (parseFloat(css.borderTopWidth) && ratio(css.borderTopColor, beside) < 3) faint.push(said + ": the line is " + ratio(css.borderTopColor, beside).toFixed(2) + " in " + hex(over(rgba(css.borderTopColor), beside)));
         }
       }
       holder.remove();
       return [...new Set(faint)];`));
-    assert.deepEqual(faint, []);
+    assert.deepEqual(unaccepted(faint), []);
   });
 });
 

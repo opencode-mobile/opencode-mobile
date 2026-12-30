@@ -208,6 +208,7 @@
 :checked + .ds-switch-track { border-color: var(--ds-on-line); background-color: var(--ds-on-bg); color: var(--ds-on-fg); }
 :checked + .ds-switch-track .ds-switch-thumb { inset-inline-start: calc(100% - var(--pad) - var(--thumb)); background: var(--ds-on-fg); }
 .ds-root .ds-switch[data-set-thumb-color="inverse"] .ds-switch-thumb { background: var(--ds-color-surfaceInverse); }
+.ds-root .ds-switch[data-set-thumb-color="light"] .ds-switch-thumb { background: var(--ds-thumb-light); }
 .ds-switch-thumb { transition: var(--ds-motion-standard) var(--ds-motion-easing); transition-property: inset-inline-start, background-color, border-color, scale; }
 /* The first three belong to the value, the others to the press, and base.css keeps the first three while it is pressed. */
 .ds-switch-track { transition: inset-inline-start var(--ds-motion-standard) var(--ds-motion-easing), background-color var(--ds-motion-standard) var(--ds-motion-easing), border-color var(--ds-motion-standard) var(--ds-motion-easing), translate var(--ds-motion-quick) var(--ds-motion-easing), scale var(--ds-motion-quick) var(--ds-motion-easing), box-shadow var(--ds-motion-quick) var(--ds-motion-easing), --ds-tint-on var(--ds-motion-quick) var(--ds-motion-easing); }

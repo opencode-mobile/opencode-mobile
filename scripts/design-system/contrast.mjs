@@ -283,3 +283,43 @@ export function refusedGlass(styles, catalog) {
   }
   return refused;
 }
+
+/** The one style that may keep a colour that is too faint, because a shipped app draws it: README, "Accepted exceptions". */
+export const ACCEPTS = "opencode";
+const AT = /^theme (\S+ \S+) (.+) is ([\d.]+):1, (under .+)$/;
+/**
+ * Holds the messages of a style against what `accepted.json` records for it: `{ left, taken, errors }`. An exception is one pair in one theme and mode with the
+ * ratio it was accepted at. One that is not met any more is an error, so a colour that changes is looked at again.
+ */
+export function accept(id, messages, records = {}) {
+  const errors = Object.keys(records).filter((other) => other !== ACCEPTS).map((other) => `accepted.json: ${other} cannot have exceptions, only ${ACCEPTS} can`);
+  const open = new Map(), taken = [];
+  for (const { pair, limit, why, at } of id === ACCEPTS ? records[id] ?? [] : []) {
+    if (!why) errors.push(`accepted.json: ${pair} does not say why`);
+    for (const [where, ratio] of Object.entries(at)) {
+      const message = `theme ${where} ${pair} is ${ratio}:1, ${limit}`;
+      if (open.has(message)) errors.push(`accepted.json: twice: ${message}`);
+      open.set(message, why);
+    }
+  }
+  const left = messages.filter((message) => {
+    if (!open.has(message)) return true;
+    taken.push({ message, why: open.get(message) });
+    open.delete(message);
+    return false;
+  });
+  errors.push(...[...open.keys()].map((message) => `accepted.json: not so any more, take it out or look at it again: ${message}`));
+  return { left, taken, errors };
+}
+/** The records for `messages`, for whoever writes accepted.json: one for each pair and limit. `why(pair)` says why. */
+export function recordsOf(messages, why) {
+  const found = new Map();
+  for (const message of messages) {
+    const [, where, pair, ratio, limit] = message.match(AT) ?? [];
+    if (!pair) throw new Error(`Cannot be accepted: ${message}`);
+    const key = `${pair}|${limit}`;
+    if (!found.has(key)) found.set(key, { pair, limit, why: why(pair), at: {} });
+    found.get(key).at[where] = ratio;
+  }
+  return [...found.values()];
+}

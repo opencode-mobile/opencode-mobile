@@ -2,6 +2,8 @@
 // Writes shared/design-system/icons.json: every library glyph as stroke path data on a 24 unit grid, from Lucide.
 // Android, iOS and the web draw from that one file, so a glyph looks the same everywhere and a style can set the
 // stroke weight. Run after changing GLYPHS: node scripts/design-system/icons.mjs
+// A glyph that is there already keeps its paths, so that a new version of Lucide redraws none of them in any style. To take
+// Lucide's new drawing of one, delete its entry from icons.json first.
 import { readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
@@ -33,8 +35,13 @@ const GLYPHS = {
   bag: "shopping-bag", tag: "tag", ticket: "ticket", receipt: "receipt", percent: "badge-percent", parcel: "package", ruler: "ruler", shirt: "shirt",
   banknote: "banknote", coins: "coins", lockOpen: "lock-open", calendarClock: "calendar-clock", plane: "plane", bus: "bus", bike: "bike", glass: "wine",
   mobile: "smartphone", cursor: "mouse-pointer-2", swap: "arrow-up-down", seal: "badge-check",
+  arrowUpRight: "arrow-up-right", cornerDownRight: "corner-down-right", redoArrow: "redo-2", restart: "rotate-ccw", expand: "maximize-2", collapse: "minimize-2",
+  foldVertical: "fold-vertical", link: "link", at: "at-sign", code: "code", slash: "square-slash", terminal: "square-terminal", keyboard: "keyboard", textSelect: "text-select",
+  paste: "clipboard-paste", folderPlus: "folder-plus", folderCheck: "folder-check", archive: "archive", unarchive: "archive-restore", branch: "git-branch", fork: "git-fork",
+  message: "message-square", review: "message-square-heart", brain: "brain", component: "component", cloud: "cloud", plug: "plug", wrench: "wrench", qrCode: "qr-code",
+  stopCircle: "circle-stop", circleDot: "circle-dot", circleOutline: "circle",
 };
-const MIRRORED = new Set(["chevronRight", "chevronLeft", "arrowLeft", "arrowRight", "externalLink", "send", "logOut", "list", "sidebar", "reply", "shareArrow", "returnArrow", "queue"]);
+const MIRRORED = new Set(["chevronRight", "chevronLeft", "arrowLeft", "arrowRight", "externalLink", "send", "logOut", "list", "sidebar", "reply", "shareArrow", "returnArrow", "queue", "arrowUpRight", "cornerDownRight", "redoArrow", "textSelect", "message", "review"]);
 
 // Glyphs that still read when filled: an Icon with `fill: solid` fills these and leaves every other glyph an outline.
 // `filled` lists the paths to fill, by index. The others are only stroked: a lock's shackle, a microphone's stand.
@@ -55,10 +62,11 @@ const OWN = {
 
 const require = createRequire(import.meta.url);
 const lucide = dirname(require.resolve("lucide-static/package.json"));
+const out = join(REPO_ROOT, "shared", "design-system", "icons.json");
+const drawn = new Map(JSON.parse(readFileSync(out, "utf8")).glyphs.map((g) => [g.id, g]));
 const glyphs = Object.entries(GLYPHS).map(([id, name]) => {
-  const paths = OWN[id] ?? parseSvg(readFileSync(join(lucide, "icons", `${name}.svg`), "utf8")).paths;
+  const paths = OWN[id] ?? (drawn.get(id)?.lucide === name ? drawn.get(id).paths : undefined) ?? parseSvg(readFileSync(join(lucide, "icons", `${name}.svg`), "utf8")).paths;
   return { id, lucide: name, mirror: MIRRORED.has(id), solid: SOLID.has(id), ...(SOLID.has(id) ? { filled: FILLED[id] ?? paths.map((_, i) => i) } : {}), paths };
 });
-const out = join(REPO_ROOT, "shared", "design-system", "icons.json");
 writeFileSync(out, `${JSON.stringify({ viewBox: 24, source: "Lucide (ISC)", glyphs }, null, 1)}\n`);
 console.log(`wrote ${glyphs.length} glyphs to ${out}`);

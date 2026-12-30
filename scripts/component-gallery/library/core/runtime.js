@@ -172,6 +172,7 @@
     for (const units of UNITS) v[`--ds-units-${units}`] = `${units}px`;
     // A count on a corner grows with the text only so far: base.css, "A badge on a corner".
     for (const part of ["badge", "tag"]) { const t = style.typography[resolveSettings(style, part).text.value]; Object.assign(v, { [`--ds-${part}-line`]: `${t.lineHeight}px`, [`--ds-${part}-line-now`]: `calc(${t.lineHeight / 16}rem * var(--ds-text-scale, 1))`, [`--ds-${part}-em`]: t.size / t.lineHeight }); }
+    v["--ds-thumb-light"] = "#FFFFFF"; // README, Switch: the one colour that is no role.
     v["--ds-thumb-small"] = `${SMALL_THUMB}px`;
     v["--ds-halo"] = `${HALO}px`;
     for (const [level, e] of Object.entries(style.elevation)) {
@@ -404,6 +405,8 @@
     fadeOut,
     /** How much larger than usual text is drawn in `el`. */
     textScale: (el) => (parseFloat(getComputedStyle(document.documentElement).fontSize) / 16) * (parseFloat(getComputedStyle(el).getPropertyValue("--ds-text-scale")) || 1),
+    /** README, "Text size": what `--ds-text-scale` has to be on a host for `textSize: given(scale)`, whatever text size the person has set. */
+    givenTextScale: (scale) => { if (!(scale > 0)) throw new Error(`A text scale is a number above 0, not ${scale}`); return scale / (parseFloat(getComputedStyle(document.documentElement).fontSize) / 16); },
     CUT_UP_TO: 1.3, // Above this text size the words of a Media Tile and a List Item are shown in full.
     catalog, icons, manifest, styles, components, screens, renderers,
     define, defineGlyph, defineRenderer, defineScreen, createContext, looksOf, commonLooks, resolveSettings, settingRows, tokenValue, accepts, INKS, onGlass, drawsGlass, lessGlass, resolveFill, rendererKey, solidPath, esc, SCALES, sampleDocument, withSample,

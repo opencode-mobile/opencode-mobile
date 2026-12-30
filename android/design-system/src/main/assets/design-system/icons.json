@@ -1545,6 +1545,386 @@
     "M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z",
     "M9.24 10.76 10.5 12.03 14.76 7.76 17.24 10.24 10.5 16.97 6.76 13.24Z"
    ]
+  },
+  {
+   "id": "arrowUpRight",
+   "lucide": "arrow-up-right",
+   "mirror": true,
+   "solid": false,
+   "paths": [
+    "M7 7h10v10",
+    "M7 17 17 7"
+   ]
+  },
+  {
+   "id": "cornerDownRight",
+   "lucide": "corner-down-right",
+   "mirror": true,
+   "solid": false,
+   "paths": [
+    "m15 10 5 5-5 5",
+    "M4 4v7a4 4 0 0 0 4 4h12"
+   ]
+  },
+  {
+   "id": "redoArrow",
+   "lucide": "redo-2",
+   "mirror": true,
+   "solid": false,
+   "paths": [
+    "m15 14 5-5-5-5",
+    "M20 9H9.5A5.5 5.5 0 0 0 4 14.5 5.5 5.5 0 0 0 9.5 20H13"
+   ]
+  },
+  {
+   "id": "restart",
+   "lucide": "rotate-ccw",
+   "mirror": false,
+   "solid": false,
+   "paths": [
+    "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8",
+    "M3 3v5h5"
+   ]
+  },
+  {
+   "id": "expand",
+   "lucide": "maximize-2",
+   "mirror": false,
+   "solid": false,
+   "paths": [
+    "M15 3h6v6",
+    "m21 3-7 7",
+    "m3 21 7-7",
+    "M9 21H3v-6"
+   ]
+  },
+  {
+   "id": "collapse",
+   "lucide": "minimize-2",
+   "mirror": false,
+   "solid": false,
+   "paths": [
+    "m14 10 7-7",
+    "M20 10h-6V4",
+    "m3 21 7-7",
+    "M4 14h6v6"
+   ]
+  },
+  {
+   "id": "foldVertical",
+   "lucide": "fold-vertical",
+   "mirror": false,
+   "solid": false,
+   "paths": [
+    "M10 12H8",
+    "M12 22v-6",
+    "M12 8V2",
+    "m15 19-3-3-3 3",
+    "m15 5-3 3-3-3",
+    "M16 12h-2",
+    "M22 12h-2",
+    "M4 12H2"
+   ]
+  },
+  {
+   "id": "link",
+   "lucide": "link",
+   "mirror": false,
+   "solid": false,
+   "paths": [
+    "m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13",
+    "m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11",
+    "m9 15 6-6"
+   ]
+  },
+  {
+   "id": "at",
+   "lucide": "at-sign",
+   "mirror": false,
+   "solid": false,
+   "paths": [
+    "M 8 12 a 4 4 0 1 0 8 0 a 4 4 0 1 0 -8 0",
+    "M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"
+   ]
+  },
+  {
+   "id": "code",
+   "lucide": "code",
+   "mirror": false,
+   "solid": false,
+   "paths": [
+    "m16 18 6-6-6-6",
+    "m8 6-6 6 6 6"
+   ]
+  },
+  {
+   "id": "slash",
+   "lucide": "square-slash",
+   "mirror": false,
+   "solid": false,
+   "paths": [
+    "M 5 3 h 14 a 2 2 0 0 1 2 2 v 14 a 2 2 0 0 1 -2 2 h -14 a 2 2 0 0 1 -2 -2 v -14 a 2 2 0 0 1 2 -2 z",
+    "M 9 15 L 15 9"
+   ]
+  },
+  {
+   "id": "terminal",
+   "lucide": "square-terminal",
+   "mirror": false,
+   "solid": false,
+   "paths": [
+    "m7 11 2-2-2-2",
+    "M11 13h4",
+    "M 5 3 h 14 a 2 2 0 0 1 2 2 v 14 a 2 2 0 0 1 -2 2 h -14 a 2 2 0 0 1 -2 -2 v -14 a 2 2 0 0 1 2 -2 z"
+   ]
+  },
+  {
+   "id": "keyboard",
+   "lucide": "keyboard",
+   "mirror": false,
+   "solid": false,
+   "paths": [
+    "M10 8h.01",
+    "M12 12h.01",
+    "M14 8h.01",
+    "M16 12h.01",
+    "M18 8h.01",
+    "M6 8h.01",
+    "M7 16h10",
+    "M8 12h.01",
+    "M 4 4 h 16 a 2 2 0 0 1 2 2 v 12 a 2 2 0 0 1 -2 2 h -16 a 2 2 0 0 1 -2 -2 v -12 a 2 2 0 0 1 2 -2 z"
+   ]
+  },
+  {
+   "id": "textSelect",
+   "lucide": "text-select",
+   "mirror": true,
+   "solid": false,
+   "paths": [
+    "M14 21h1",
+    "M14 3h1",
+    "M19 3a2 2 0 0 1 2 2",
+    "M21 14v1",
+    "M21 19a2 2 0 0 1-2 2",
+    "M21 9v1",
+    "M3 14v1",
+    "M3 9v1",
+    "M5 21a2 2 0 0 1-2-2",
+    "M5 3a2 2 0 0 0-2 2",
+    "M7 12h10",
+    "M7 16h6",
+    "M7 8h8",
+    "M9 21h1",
+    "M9 3h1"
+   ]
+  },
+  {
+   "id": "paste",
+   "lucide": "clipboard-paste",
+   "mirror": false,
+   "solid": false,
+   "paths": [
+    "M12 14h8",
+    "M16 4h2a2 2 0 0 1 2 2v2.37",
+    "m17 17 3-3-3-3",
+    "M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-.37",
+    "M 9 2 h 6 a 1 1 0 0 1 1 1 v 2 a 1 1 0 0 1 -1 1 h -6 a 1 1 0 0 1 -1 -1 v -2 a 1 1 0 0 1 1 -1 z"
+   ]
+  },
+  {
+   "id": "folderPlus",
+   "lucide": "folder-plus",
+   "mirror": false,
+   "solid": false,
+   "paths": [
+    "M12 10v6",
+    "M9 13h6",
+    "M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"
+   ]
+  },
+  {
+   "id": "folderCheck",
+   "lucide": "folder-check",
+   "mirror": false,
+   "solid": false,
+   "paths": [
+    "M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z",
+    "m9 13 2 2 4-4"
+   ]
+  },
+  {
+   "id": "archive",
+   "lucide": "archive",
+   "mirror": false,
+   "solid": false,
+   "paths": [
+    "M 3 3 h 18 a 1 1 0 0 1 1 1 v 3 a 1 1 0 0 1 -1 1 h -18 a 1 1 0 0 1 -1 -1 v -3 a 1 1 0 0 1 1 -1 z",
+    "M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8",
+    "M10 12h4"
+   ]
+  },
+  {
+   "id": "unarchive",
+   "lucide": "archive-restore",
+   "mirror": false,
+   "solid": false,
+   "paths": [
+    "M12 13v8",
+    "M20 8v11a2 2 0 0 1-2 2h-2",
+    "M4 8v11a2 2 0 0 0 2 2h2",
+    "m9 16 3-3 3 3",
+    "M 3 3 h 18 a 1 1 0 0 1 1 1 v 3 a 1 1 0 0 1 -1 1 h -18 a 1 1 0 0 1 -1 -1 v -3 a 1 1 0 0 1 1 -1 z"
+   ]
+  },
+  {
+   "id": "branch",
+   "lucide": "git-branch",
+   "mirror": false,
+   "solid": false,
+   "paths": [
+    "M15 6a9 9 0 0 0-9 9V3",
+    "M 15 6 a 3 3 0 1 0 6 0 a 3 3 0 1 0 -6 0",
+    "M 3 18 a 3 3 0 1 0 6 0 a 3 3 0 1 0 -6 0"
+   ]
+  },
+  {
+   "id": "fork",
+   "lucide": "git-fork",
+   "mirror": false,
+   "solid": false,
+   "paths": [
+    "M 9 18 a 3 3 0 1 0 6 0 a 3 3 0 1 0 -6 0",
+    "M 3 6 a 3 3 0 1 0 6 0 a 3 3 0 1 0 -6 0",
+    "M 15 6 a 3 3 0 1 0 6 0 a 3 3 0 1 0 -6 0",
+    "M18 9v2c0 .6-.4 1-1 1H7c-.6 0-1-.4-1-1V9",
+    "M12 12v3"
+   ]
+  },
+  {
+   "id": "message",
+   "lucide": "message-square",
+   "mirror": true,
+   "solid": false,
+   "paths": [
+    "M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"
+   ]
+  },
+  {
+   "id": "review",
+   "lucide": "message-square-heart",
+   "mirror": true,
+   "solid": false,
+   "paths": [
+    "M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z",
+    "M7.5 9.5c0 .687.265 1.383.697 1.844l3.009 3.264a1.14 1.14 0 0 0 .407.314 1 1 0 0 0 .783-.004 1.14 1.14 0 0 0 .398-.31l3.008-3.264A2.77 2.77 0 0 0 16.5 9.5 2.5 2.5 0 0 0 12 8a2.5 2.5 0 0 0-4.5 1.5"
+   ]
+  },
+  {
+   "id": "brain",
+   "lucide": "brain",
+   "mirror": false,
+   "solid": false,
+   "paths": [
+    "M12 18V5",
+    "M15 13a4.17 4.17 0 0 1-3-4 4.17 4.17 0 0 1-3 4",
+    "M17.707 6.294A3 3 0 1 0 12 5a3 3 0 1 0-5.707 1.294",
+    "M17.996 5.125a4 4 0 0 1 2.526 5.77",
+    "M18 18a4 4 0 0 0 2-7.465",
+    "M19.967 17.482a4 4 0 1 1-7.967.517 4 4 0 1 1-7.967-.517",
+    "M6 18a4 4 0 0 1-2-7.465",
+    "M6.004 5.125a4 4 0 0 0-2.526 5.77"
+   ]
+  },
+  {
+   "id": "component",
+   "lucide": "component",
+   "mirror": false,
+   "solid": false,
+   "paths": [
+    "M15.536 11.293a1 1 0 0 0 0 1.414l2.376 2.377a1 1 0 0 0 1.414 0l2.377-2.377a1 1 0 0 0 0-1.414l-2.377-2.377a1 1 0 0 0-1.414 0z",
+    "M2.297 11.293a1 1 0 0 0 0 1.414l2.377 2.377a1 1 0 0 0 1.414 0l2.377-2.377a1 1 0 0 0 0-1.414L6.088 8.916a1 1 0 0 0-1.414 0z",
+    "M8.916 17.912a1 1 0 0 0 0 1.415l2.377 2.376a1 1 0 0 0 1.414 0l2.377-2.376a1 1 0 0 0 0-1.415l-2.377-2.376a1 1 0 0 0-1.414 0z",
+    "M8.916 4.674a1 1 0 0 0 0 1.414l2.377 2.376a1 1 0 0 0 1.414 0l2.377-2.376a1 1 0 0 0 0-1.414l-2.377-2.377a1 1 0 0 0-1.414 0z"
+   ]
+  },
+  {
+   "id": "cloud",
+   "lucide": "cloud",
+   "mirror": false,
+   "solid": false,
+   "paths": [
+    "M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9"
+   ]
+  },
+  {
+   "id": "plug",
+   "lucide": "plug",
+   "mirror": false,
+   "solid": false,
+   "paths": [
+    "M12 22v-5",
+    "M15 8V2",
+    "M17 8a1 1 0 0 1 1 1v4a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1z",
+    "M9 8V2"
+   ]
+  },
+  {
+   "id": "wrench",
+   "lucide": "wrench",
+   "mirror": false,
+   "solid": false,
+   "paths": [
+    "M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z"
+   ]
+  },
+  {
+   "id": "qrCode",
+   "lucide": "qr-code",
+   "mirror": false,
+   "solid": false,
+   "paths": [
+    "M 4 3 h 3 a 1 1 0 0 1 1 1 v 3 a 1 1 0 0 1 -1 1 h -3 a 1 1 0 0 1 -1 -1 v -3 a 1 1 0 0 1 1 -1 z",
+    "M 17 3 h 3 a 1 1 0 0 1 1 1 v 3 a 1 1 0 0 1 -1 1 h -3 a 1 1 0 0 1 -1 -1 v -3 a 1 1 0 0 1 1 -1 z",
+    "M 4 16 h 3 a 1 1 0 0 1 1 1 v 3 a 1 1 0 0 1 -1 1 h -3 a 1 1 0 0 1 -1 -1 v -3 a 1 1 0 0 1 1 -1 z",
+    "M21 16h-3a2 2 0 0 0-2 2v3",
+    "M21 21v.01",
+    "M12 7v3a2 2 0 0 1-2 2H7",
+    "M3 12h.01",
+    "M12 3h.01",
+    "M12 16v.01",
+    "M16 12h1",
+    "M21 12v.01",
+    "M12 21v-1"
+   ]
+  },
+  {
+   "id": "stopCircle",
+   "lucide": "circle-stop",
+   "mirror": false,
+   "solid": false,
+   "paths": [
+    "M 2 12 a 10 10 0 1 0 20 0 a 10 10 0 1 0 -20 0",
+    "M 10 9 h 4 a 1 1 0 0 1 1 1 v 4 a 1 1 0 0 1 -1 1 h -4 a 1 1 0 0 1 -1 -1 v -4 a 1 1 0 0 1 1 -1 z"
+   ]
+  },
+  {
+   "id": "circleDot",
+   "lucide": "circle-dot",
+   "mirror": false,
+   "solid": false,
+   "paths": [
+    "M 11 12 a 1 1 0 1 0 2 0 a 1 1 0 1 0 -2 0",
+    "M 2 12 a 10 10 0 1 0 20 0 a 10 10 0 1 0 -20 0"
+   ]
+  },
+  {
+   "id": "circleOutline",
+   "lucide": "circle",
+   "mirror": false,
+   "solid": false,
+   "paths": [
+    "M 2 12 a 10 10 0 1 0 20 0 a 10 10 0 1 0 -20 0"
+   ]
   }
  ]
 }

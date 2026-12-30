@@ -40,12 +40,13 @@ paddings, and no component accepts them.
 
 Lengths are density-independent units: dp on Android, pt on iOS, px on the
 web. Text sizes follow the user's text size setting (sp, Dynamic Type scaling,
-rem). Colours are `#RRGGBB` or `#RRGGBBAA`.
+rem), unless the app says how large text is: "Text size" below. Colours are `#RRGGBB` or `#RRGGBBAA`.
 
 | Field | Meaning |
 | --- | --- |
 | `themes[].light` / `.dark` | One value for every colour role in `settingTypes.color`. A role named in the catalogue's `colorFallback` may be left out, and is then the role given there. "Roles a style may leave out" below |
 | `typography.<role>` | `family` (`sans`, `serif`, `mono`, `rounded`), `size`, `weight` (100 to 900), `lineHeight` (absolute), `tracking` (em), `case` (`none`, `upper`) |
+| `platforms.<id>` | What differs on one platform, and may be left out. "Where an app differs between its platforms" below |
 | `shape` | Corner radius per step, `none` to `full`. `full` is a pill unless the style sets it lower |
 | `spacing` | Gaps and paddings per step. `screen` is the page edge |
 | `size` | Control heights, the smallest touch target, the row height, icon sizes |
@@ -67,6 +68,32 @@ A `weight` between two hundreds, such as 580, is drawn as it is where the
 platform's font has it. Where the font has steps only, it is the nearest step
 it has, and of two equally near the heavier: 580 is drawn as 600 and not as 500.
 
+### Text size
+
+How large text is drawn is the app's to say and not a style's, because it has to be the same for the library's text and the app's own beside it.
+The theme host takes a `textSize`:
+
+- **`system`**, what it is when the app says nothing. Text follows the person's setting as the platform scales it, without a limit.
+  On Android that is the density the host stands in, so an app that provides a density of its own for a part of a screen has said it already.
+- **`given(scale)`**. Every size, line height and tracking is multiplied by `scale`, a number above 0, and the person's setting is not looked at again.
+  It is for an app that keeps some text at a fixed size, or stops at a largest one: it passes the number it draws its own text with, 1 for text that does not grow.
+
+A host inside a host may give another. The innermost counts, and the two are not multiplied. What opens over the page, such as a menu, takes that of the place
+that opened it. Whatever else goes by the text size, a glyph that grows with its words or a row that stacks above a limit, goes by the scale that is drawn and
+never by the person's setting on its own.
+
+### Where an app differs between its platforms
+
+A style looks the same on every platform. `platforms.<android|ios|web>` in a style is the exception, for a style that follows a shipped app which differs between its own
+platforms, and what it says holds on that platform only. OpenCode is the one style with it, and it can say two things:
+
+- `lines: font`. The lines of text keep the height and the tracking the font has by itself there, and a role gives only its family, size, weight and case.
+  Left out, the role's `lineHeight` and `tracking` are drawn.
+- `components.switch`, with `onColor` and `thumbColor`. It is read before the style's own `components.switch`, and after a named look.
+  The app's switch that is on is its ink on Android and its accent with a white thumb on iOS.
+
+`check` refuses any other component or setting there. A second use is a decision of its own, and not a way round a rule of this file.
+
 ### Roles a style may leave out
 
 These are for styles whose app has a size or a colour that the others do not. A style that leaves one out draws it as the role beside it,
@@ -76,7 +103,7 @@ so a screen may ask for any of them in every style. `check` holds each like the 
 | --- | --- | --- |
 | `displayLarge` | `display` | The one very large title of a page, about 50 units |
 | `figure` | `title` | An amount that is the subject of the page |
-| `bodyTight` | `body` | Dense reading text with little room between its lines, such as replies |
+| `bodyTight` | `body` | Dense reading text with little room between its lines, such as replies, or a second and smaller body |
 | `micro` | `labelSmall` | The smallest words: under a number, under the glyph of a bar, small print |
 | `selection`, `onSelection` | `accent`, `onAccent` | The `solid` fill of what is chosen, where the app does not use its accent there: Chips, and a Select shaped as one |
 | `textSoft` | `text` | Long reading text a little softer than a title. Text with `tone: soft`. It is read anywhere `text` is |
@@ -126,10 +153,11 @@ counts as its default.
 A renderer resolves a setting in this order and uses the first hit:
 
 1. `style.looks[<id>][<name>][<key>]`, when the instance names a look, then the same of `<parent>`
-2. `style.components[<id>][<key>]`
-3. `style.components[<parent>][<key>]`, when the catalogue entry has `extends`
-4. the catalogue default for `<id>`
-5. the catalogue default for `<parent>`
+2. `style.platforms[<platform>].components[<id>][<key>]`, on that platform
+3. `style.components[<id>][<key>]`
+4. `style.components[<parent>][<key>]`, when the catalogue entry has `extends`
+5. the catalogue default for `<id>`
+6. the catalogue default for `<parent>`
 
 A component with `extends` reads its parent's settings as well as its own.
 
@@ -472,7 +500,7 @@ first and is the reference for anything not listed here.
 | Chips, Segmented Control | Selected chips use the accent tone. A `solid` segment uses `primary` |
 | Chips | `leading` is one component before the first chip, such as a small Avatar or an Icon Button. It stands `leadingGap` before the first chip, in the middle of the line, and belongs to the row: with `layout: scroll` it scrolls away with the chips, and with `wrap` it is the first thing on the first line. It is not one of the choices, so a screen reader reads it before the group and not in it |
 | Chips | `glyphSize` and `glyphGap` are for `size: regular`; a `mini` chip keeps its own. A chosen chip with `selectedFill: solid` is `selection` with `onSelection` on it; the other fills stay in the accent |
-| Switch | Off is a `textSubtle` track with a `bg` thumb. With `thumbColor: inverse` the thumb is `surfaceInverse` on and off, so the style's on colour and `textSubtle` must both differ from `surfaceInverse`; the check fails a style where either is under 1.5:1. The `bg` thumb is held to 3:1 on the off track |
+| Switch | Off is a `textSubtle` track with a `bg` thumb. With `thumbColor: light` the thumb is white on and off, in light and dark, as the switch of iOS is. With `thumbColor: inverse` the thumb is `surfaceInverse` on and off, so the style's on colour and `textSubtle` must both differ from `surfaceInverse`; the check fails a style where either is under 1.5:1. The `bg` thumb is held to 3:1 on the off track |
 | Slider | `steps` counts positions, both ends included. A `square` thumb uses the `xs` radius. While dragging, a halo in the slider's colour at 0.16 opacity reaches 8 units past the thumb on every side, in the thumb's shape: a circle for `round`, otherwise a rectangle whose radius is the thumb's plus 8. It lies over the track and under the thumb. The thumb itself keeps its size |
 | Surface | `corner` replaces the style's radius for one Surface; `style` (the default) keeps it. A Surface without content has no padding, and the caller sets its size |
 | Surface | `pad` is the padding at all four sides. The Surface adds it itself on every platform, so what stands in one adds none of its own |
@@ -1051,6 +1079,18 @@ There are no warnings: a pair is held to a limit or is not named here. Words are
 - `textDisabled` and what is disabled are held to nothing, nor is a mark that repeats what words say.
 - On glass "What is guaranteed" above holds instead.
 
+### Accepted exceptions
+
+The OpenCode style draws a shipped app, and where that app has words in a colour under these limits the style keeps the app's colour.
+`accepted.json` lists each one: the pair, the limit, what the app draws there, and for every theme and mode the ratio it was accepted at.
+
+- `check` passes with them and prints them all, so that nobody takes them for readable.
+- An entry holds for that ratio only. When a colour changes, its entry is no longer met and `check` fails until someone has looked again.
+- Only OpenCode may have entries. A style made after an app that cannot be read takes the nearest colour that can.
+- A colour is held on every ground a component can stand on, so an entry may name a ground the app itself never puts it on. It follows from the same colour.
+- They are for the app's own values. A colour the app does not have, such as `borderControl`, is chosen so that it passes.
+- `textFaint` is the app's colour for a time, a caption or the number of a line. In OpenCode it may stand on those; "The faintest words" holds for every other style.
+
 ## Keyboard focus
 
 This holds for every component, on every platform, whenever focus is moved
@@ -1195,7 +1235,6 @@ since a decision changes how OpenCode or Hex looks on one side. A decided one le
 | --- | --- | --- |
 | Avatar, the initials of `xl` and `xxl` | The size is that of `title` and `display` everywhere. **Web:** their weight, tracking and case too; in Hex 600. **iOS and Android:** the weight, tracking and case of the setting `text`; in Hex 500 | As iOS and Android: a larger Avatar is the same Avatar |
 | Modal, `titleAlign: center` with a labelled Button as `action` | **Web:** in the middle of what the two sides leave, so beside the middle of the bar. **iOS and Android:** in the middle of the bar, moved only as far as the wider side pushes it. OpenCode and Hex start the title at the side and do not show it | As iOS and Android |
-| Pull to Refresh, `indicator: arrow` with `color: text` and `placement: push`, as in Hex | **Web:** the arrow is `text`. **iOS and Android:** `textMuted` | As iOS and Android: it is a passing mark beside the content |
 | Tag with the `full` radius and words on two lines, as in OpenCode at 200% text on a narrow phone | **Web:** a pill still, whose corners reach up to 1.1 units into the words. **iOS and Android:** not measured | "A pill round several lines" for a Tag too |
 
 ## Shipped styles

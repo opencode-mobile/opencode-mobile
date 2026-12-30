@@ -306,7 +306,7 @@
         "stroke": { "type": "stroke", "default": "none" },
         "onColor": { "options": ["accent", "primary", "success"], "default": "accent" },
         "thumb": { "options": ["inset", "flush"], "default": "inset" },
-        "thumbColor": { "options": ["content", "inverse"], "default": "content", "note": "`content` is the on colour's content colour when on and `bg` when off; `inverse` is `surfaceInverse` in both" }
+        "thumbColor": { "options": ["content", "inverse", "light"], "default": "content", "note": "`content` is the on colour's content colour when on and `bg` when off; `inverse` is `surfaceInverse` in both; `light` is white in both, in light and dark" }
       } },
     { "id": "checkbox", "title": "Checkbox", "group": "inputs", "wave": 1,
       "summary": "Picks any number of options from a set.",
