@@ -136,6 +136,8 @@ struct ListsTests {
         #expect(try !picturesDiffer(picture(id, base), picture(id, base)))
         for resolved in base.component(id).settings where !CatalogPending.settings.contains("\(id).\(resolved.key)") {
             let words = try CatalogPending.drawn(#require(resolved.setting.options ?? Self.steps[resolved.setting.type ?? ""]), of: "\(id).\(resolved.key)")
+                // On the Mac the system's own divider is as thick as `hairline`. The app's pictures show it on iOS.
+                .filter { "\(id).\(resolved.key).\($0)" != "listGroup.separatorStroke.system" }
             var pictures: [Data] = []
             // The corners and the line of something that is there only with another setting.
             let container = ["iconRadius": "tonal", "outlineColor": "outline"][resolved.key]

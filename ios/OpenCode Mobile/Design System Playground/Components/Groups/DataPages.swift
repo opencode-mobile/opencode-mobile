@@ -132,16 +132,20 @@ enum DataPages {
             ExtraItem("danger") { DSTag("Late", tone: .danger, leadingIcon: .clock) }
         ),
         ExtraBlock(
+            "maxLines: 1",
+            ExtraItem("cut") { DSTag("Waiting for the ferry to come back", maxLines: 1).frame(width: 120) }
+        ),
+        ExtraBlock(
             "icon only",
             ExtraItem("success") { DSTag(icon: .check, tone: .success, accessibilityLabel: "On time") },
             ExtraItem("warning") { DSTag(icon: .clock, tone: .warning, accessibilityLabel: "Running late") },
             ExtraItem("danger") { DSTag(icon: .close, tone: .danger, accessibilityLabel: "Cancelled") }
         ),
     ], settings: [
-        ExtraBlock("tag", setting: "fill", ["tonal", "outline", "solid", "neutral", "ghost"], isWide: true) {
+        ExtraBlock("tag", setting: "fill", ["tonal", "tint", "outline", "solid", "neutral", "ghost"], isWide: true) {
             DSFlowLayout { ForEach(DSTag.Tone.allCases, id: \.self) { DSTag($0.rawValue.capitalized, tone: $0) } }
         },
-    ]) { DSTag("Draft", tone: $0.variant("tone")) }
+    ]) { DSTag("Draft", tone: $0.variant("tone"), size: $0.variant("size")) }
 
     private static func count(_ count: Int) -> ExtraItem { ExtraItem(count.formatted()) { DSBadge(kind: .count, count: count) } }
 

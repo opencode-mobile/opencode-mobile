@@ -93,7 +93,7 @@ public struct DSListGroup: View {
         let isApart = separator == .gap
         return VStack(spacing: isApart ? theme.space.xs : 0) {
             ForEach(placed, id: \.id) { index, _ in
-                if separator == .divider, index > 0 { DSDivider(color: style.separatorColor) }
+                if separator == .divider, index > 0 { line(style) }
                 row(index, corner: corner, hasEdges: box != nil)
                     .coordinateSpace(isApart ? .dsRowBlock : .named("dsRowInBlock"))
                     .modifier(DSGroupBox(box: isApart ? box : nil))
@@ -112,6 +112,15 @@ public struct DSListGroup: View {
         case .card: card(style, radius: radius, stroke: stroke)
         case .inset: DSBox(theme.grounds.fill(.sunken, stroke: stroke), radius: radius)
         case .plain: nil
+        }
+    }
+
+    /// The system's own divider is a pixel thick, and thicker at the large text sizes.
+    @ViewBuilder private func line(_ style: DSComponentStyle) -> some View {
+        if style.option("separatorStroke") == "system" {
+            Divider().overlay(style.separatorColor.map { theme.colors[$0] } ?? theme.component("divider").color("color")).accessibilityHidden(true)
+        } else {
+            DSDivider(color: style.separatorColor)
         }
     }
 
