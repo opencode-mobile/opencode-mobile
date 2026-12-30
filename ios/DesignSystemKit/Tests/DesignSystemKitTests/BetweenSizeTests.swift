@@ -29,6 +29,7 @@ struct BetweenSizeTests {
                     let units = units, range = try #require(ends[key]).map { end -> CGFloat in
                         switch end {
                         case let .units(value): value
+                        case let .step(name) where key == "radius": DSRadiusStep(rawValue: name).map { style.shape[$0] } ?? .nan
                         case let .step(name): DSSizeStep(rawValue: name).map { style.size[$0] } ?? DSTextRole(rawValue: name).map { style.typography[$0].size } ?? .nan
                         }
                     }

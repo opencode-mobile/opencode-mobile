@@ -35,7 +35,7 @@ public struct DSTheme: Equatable, Sendable {
         isDark = dark
         let values = dark ? colorTheme.dark : colorTheme.light
         marks = values.mapValues(\.color)
-        opaque = [DSColorRole.surface, .surfaceRaised, .surfaceSunken].reduce(into: [:]) { if values[$1].alpha < 1 { $0[$1] = values[$1].over(values.bg) } }
+        opaque = [DSColorRole.surface, .surfaceQuiet, .surfaceRaised, .surfaceSunken].reduce(into: [:]) { if values[$1].alpha < 1 { $0[$1] = values[$1].over(values.bg) } }
         colors = marks
     }
 
@@ -97,8 +97,8 @@ public struct DSTheme: Equatable, Sendable {
     func inked(_ color: Color) -> DSTheme {
         var changes: [DSColorRole: Color] = [:]
         for role in [DSColorRole.text, .textStrong, .textSoft, .textMuted, .textSubtle, .textFaint, .accentText, .link, .dangerText] { changes[role] = color }
-        for role in [DSColorRole.border, .borderStrong, .borderControl] { changes[role] = color.opacity(0.4) }
-        for role in [DSColorRole.surface, .surfaceRaised, .surfaceSunken] { changes[role] = .clear }
+        for role in [DSColorRole.border, .borderSoft, .borderStrong, .borderControl] { changes[role] = color.opacity(0.4) }
+        for role in [DSColorRole.surface, .surfaceQuiet, .surfaceRaised, .surfaceSunken] { changes[role] = .clear }
         var copy = with(colors: marks.replacing(changes), wash: nil)
         copy.ink = color
         return copy
