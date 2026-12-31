@@ -22,7 +22,7 @@
       },
       "dark": {
         "bg": "#121212", "bgSubtle": "#181818",
-        "surface": "#1C1C1C", "surfaceQuiet": "#121212", "surfaceRaised": "#1C1C1C", "surfacePressed": "#1E1E1E", "surfaceSunken": "#EDEDED14", "surfaceInverse": "#EDEDED",
+        "surface": "#1C1C1C", "surfaceQuiet": "#121212", "surfaceRaised": "#1C1C1C", "surfaceFloating": "#2F2F2F", "surfacePressed": "#1E1E1E", "surfaceSunken": "#EDEDED14", "surfaceInverse": "#EDEDED",
         "text": "#EDEDED", "textMuted": "#A0A0A0", "textSubtle": "#707070", "textFaint": "#505050", "glyphMuted": "#7E7E7E", "glyphFaint": "#424242", "textDisabled": "#505050", "textInverse": "#121212",
         "border": "#282828", "borderSoft": "#232323", "borderStrong": "#3A3A3A", "borderControl": "#7C7C7C",
         "primary": "#EDEDED", "onPrimary": "#121212",
@@ -54,7 +54,7 @@
       },
       "dark": {
         "bg": "#12100C", "bgSubtle": "#181510",
-        "surface": "#1C1914", "surfaceQuiet": "#12100C", "surfaceRaised": "#1C1914", "surfacePressed": "#1E1C18", "surfaceSunken": "#F2E8D814", "surfaceInverse": "#F2E8D8",
+        "surface": "#1C1914", "surfaceQuiet": "#12100C", "surfaceRaised": "#1C1914", "surfaceFloating": "#2F2C27", "surfacePressed": "#1E1C18", "surfaceSunken": "#F2E8D814", "surfaceInverse": "#F2E8D8",
         "text": "#F2E8D8", "textMuted": "#B8A890", "textSubtle": "#8A7A68", "textFaint": "#5A4E42", "glyphMuted": "#8A7A68", "glyphFaint": "#434039", "textDisabled": "#5A4E42", "textInverse": "#12100C",
         "border": "#2C261E", "borderSoft": "#221C16", "borderStrong": "#403931", "borderControl": "#7D7973",
         "primary": "#F2E8D8", "onPrimary": "#12100C",
@@ -86,7 +86,7 @@
       },
       "dark": {
         "bg": "#000000", "bgSubtle": "#0A0A0A",
-        "surface": "#141414", "surfaceQuiet": "#000000", "surfaceRaised": "#141414", "surfacePressed": "#0D0D0D", "surfaceSunken": "#FFFFFF14", "surfaceInverse": "#FFFFFF",
+        "surface": "#141414", "surfaceQuiet": "#000000", "surfaceRaised": "#141414", "surfaceFloating": "#272727", "surfacePressed": "#0D0D0D", "surfaceSunken": "#FFFFFF14", "surfaceInverse": "#FFFFFF",
         "text": "#FFFFFF", "textMuted": "#E0E0E0", "textSubtle": "#C0C0C0", "textFaint": "#8A8A8A", "glyphMuted": "#E0E0E0", "glyphFaint": "#383838", "textDisabled": "#8A8A8A", "textInverse": "#000000",
         "border": "#E8E8E8", "borderSoft": "#5A5A5A", "borderStrong": "#FFFFFF",
         "primary": "#FFFFFF", "onPrimary": "#000000",
@@ -118,7 +118,7 @@
       },
       "dark": {
         "bg": "#141214", "bgSubtle": "#1A181A",
-        "surface": "#1E1C1E", "surfaceQuiet": "#141214", "surfaceRaised": "#1E1C1E", "surfacePressed": "#201E20", "surfaceSunken": "#F4EEF214", "surfaceInverse": "#F4EEF2",
+        "surface": "#1E1C1E", "surfaceQuiet": "#141214", "surfaceRaised": "#1E1C1E", "surfaceFloating": "#312F31", "surfacePressed": "#201E20", "surfaceSunken": "#F4EEF214", "surfaceInverse": "#F4EEF2",
         "text": "#F4EEF2", "textMuted": "#C4B8C0", "textSubtle": "#8A8088", "textFaint": "#5A5458", "glyphMuted": "#8A8088", "glyphFaint": "#454245", "textDisabled": "#5A5458", "textInverse": "#141214",
         "border": "#2C282C", "borderSoft": "#222022", "borderStrong": "#403C40", "borderControl": "#807D80",
         "primary": "#FF4EC4", "onPrimary": "#141214",
@@ -150,7 +150,7 @@
       },
       "dark": {
         "bg": "#101210", "bgSubtle": "#151815",
-        "surface": "#181C18", "surfaceQuiet": "#101210", "surfaceRaised": "#181C18", "surfacePressed": "#1C1E1C", "surfaceSunken": "#E8EDE814", "surfaceInverse": "#E8EDE8",
+        "surface": "#181C18", "surfaceQuiet": "#101210", "surfaceRaised": "#181C18", "surfaceFloating": "#2B2F2B", "surfacePressed": "#1C1E1C", "surfaceSunken": "#E8EDE814", "surfaceInverse": "#E8EDE8",
         "text": "#E8EDE8", "textMuted": "#A8B4A8", "textSubtle": "#7A847A", "textFaint": "#4A5248", "glyphMuted": "#7A847A", "glyphFaint": "#404240", "textDisabled": "#4A5248", "textInverse": "#101210",
         "border": "#282C28", "borderSoft": "#1C201C", "borderStrong": "#3B3F3B", "borderControl": "#7D807D",
         "primary": "#39FF14", "onPrimary": "#101210",
@@ -177,7 +177,7 @@
     "overline":   { "family": "sans", "size": 12, "weight": 600, "lineHeight": 16, "tracking": 0.042, "case": "upper" },
     "code":       { "family": "mono", "size": 14, "weight": 400, "lineHeight": 20, "tracking": 0, "case": "none" }
   },
-  "platforms": { "android": { "lines": "trimmed", "state": { "pressedOverlay": 0.1 }, "looks": { "selectableCard": { "opencode.option": { "titleText": "bodyStrong", "tagGap": "xxs" } }, "link": { "strong": { "text": "bodyTight", "weight": "semibold" } } }, "between": { "charts": { "dot": 5, "inset": 3.5, "fade": 0.22, "stripCorner": 1.5 }, "card": { "opencode.chart": { "padY": 12 } }, "statTile": { "padY": 12 }, "slider": { "thumb": 22, "track": 2, "tick": 8, "tickDefault": 8 }, "meter": { "least": 0 }, "treeRow": { "radius": 8, "chevronGap": 8, "height": 36, "heightTwo": 48, "padStart": 2, "padEnd": 8, "padY": 6, "spinner": 14, "dimmed": 0.5 } }, "components": { "button": { "labelCut": "clip" }, "slider": { "trackColor": "border", "thumbFill": "surface", "tickPassed": "plain", "defaultMark": "faint" }, "meter": { "trackColor": "borderSoft", "rowSplit": "shares" }, "actionTile": { "disabledColor": "muted" }, "treeRow": { "subtitleColor": "textFaint", "chevronColor": "glyphMuted" }, "featureItem": { "bodyColor": "textSubtle" }, "statTile": { "gap": "xxs", "labelText": "labelSmall", "detailText": "labelSmall" }, "charts": { "range": "padded", "gapWidth": "slot", "baseline": "under", "highColor": "textFaint" }, "tag": { "text": "labelSmall", "textSmall": "labelSmall", "neutralColor": "textMuted" }, "keyValueRow": { "stackedText": "bodyTight" } } }, "ios": { "lines": "font", "state": { "press": "scale", "pressedOverlay": 0.14, "pressScale": 0.97 }, "haptics": ["switch"], "corners": "system", "pixels": "system", "looks": { "selectableCard": { "opencode.option": { "press": "auto" } }, "link": { "strong": { "press": "system" } } }, "between": { "button": { "pressFade": 0.92, "pressScale": 0.98 }, "iconButton": { "letters": 18 }, "sectionHeader": { "words": 13 }, "charts": { "highSize": 10 }, "segmentedControl": { "shadow": 4 } }, "components": { "button": { "press": "fade", "disabledLine": "over" }, "emptyState": { "titleText": "heading" }, "listGroup": { "strokePlace": "edge", "separatorStroke": "system" }, "keyValueRow": { "gap": "xxl" }, "segmentedControl": { "press": "system" }, "chips": { "press": "system" }, "treeRow": { "press": "system" }, "selectableCard": { "press": "system" }, "sectionHeader": { "actionPress": "system" }, "switch": { "onColor": "accent", "thumbColor": "light" } } } },
+  "platforms": { "android": { "lines": "trimmed", "state": { "pressedOverlay": 0.1 }, "looks": { "selectableCard": { "opencode.option": { "titleText": "bodyStrong", "tagGap": "xxs" } }, "link": { "strong": { "text": "bodyTight", "weight": "semibold" } }, "fab": { "quiet": { "surfaceFill": "floating", "surfaceLine": "text" } }, "chips": { "opencode.menu": { "fill": "surface", "text": "label" } } }, "between": { "splitButton": { "menuWidth": 30 }, "chips": { "opencode.menu": { "padStart": 10, "padMenu": 8, "glyph": 16, "labelWidth": 240, "selectedLine": 0.32 } }, "charts": { "dot": 5, "inset": 3.5, "fade": 0.22, "stripCorner": 1.5 }, "card": { "opencode.chart": { "padY": 12 } }, "statTile": { "padY": 12 }, "slider": { "thumb": 22, "track": 2, "tick": 8, "tickDefault": 8 }, "meter": { "least": 0 }, "treeRow": { "radius": 8, "chevronGap": 8, "height": 36, "heightTwo": 48, "padStart": 2, "padEnd": 8, "padY": 6, "spinner": 14, "dimmed": 0.5 } }, "components": { "button": { "labelCut": "clip" }, "slider": { "trackColor": "border", "thumbFill": "surface", "tickPassed": "plain", "defaultMark": "faint" }, "meter": { "trackColor": "borderSoft", "rowSplit": "shares" }, "actionTile": { "disabledColor": "muted" }, "treeRow": { "subtitleColor": "textFaint", "chevronColor": "glyphMuted" }, "featureItem": { "bodyColor": "textSubtle" }, "statTile": { "gap": "xxs", "labelText": "labelSmall", "detailText": "labelSmall" }, "charts": { "range": "padded", "gapWidth": "slot", "baseline": "under", "highColor": "textFaint" }, "tag": { "text": "labelSmall", "textSmall": "labelSmall", "neutralColor": "textMuted" }, "keyValueRow": { "stackedText": "bodyTight" } } }, "ios": { "lines": "font", "state": { "press": "scale", "pressedOverlay": 0.14, "pressScale": 0.97 }, "haptics": ["switch"], "corners": "system", "pixels": "system", "looks": { "selectableCard": { "opencode.option": { "press": "auto" } }, "link": { "strong": { "press": "system" } }, "fab": { "quiet": { "material": "glass", "press": "fade" } } }, "between": { "fab": { "quiet": { "disabled": 0.72 } }, "chips": { "opencode.menu": { "disabled": 0.5 } }, "button": { "pressFade": 0.92, "pressScale": 0.98 }, "iconButton": { "letters": 18 }, "sectionHeader": { "words": 13 }, "charts": { "highSize": 10 }, "segmentedControl": { "shadow": 4 } }, "components": { "button": { "press": "fade", "disabledLine": "over" }, "emptyState": { "titleText": "heading" }, "listGroup": { "strokePlace": "edge", "separatorStroke": "system" }, "keyValueRow": { "gap": "xxl" }, "segmentedControl": { "press": "system" }, "chips": { "press": "system" }, "treeRow": { "press": "system" }, "selectableCard": { "press": "system" }, "sectionHeader": { "actionPress": "system" }, "switch": { "onColor": "accent", "thumbColor": "light" } } } },
   "shape": { "none": 0, "xs": 4, "sm": 8, "md": 12, "lg": 18, "xl": 24, "full": 999 },
   "spacing": { "none": 0, "xxs": 2, "xs": 4, "sm": 8, "md": 12, "lg": 16, "xl": 24, "xxl": 32, "screen": 20 },
   "size": { "controlSm": 32, "controlMd": 40, "controlLg": 48, "touch": 44, "row": 52, "iconSm": 16, "iconMd": 20, "iconLg": 24 },
@@ -193,15 +193,17 @@
   "state": { "press": "overlay", "pressedOverlay": 0.16, "disabledOpacity": 0.4, "focusWidth": 2, "focusOffset": 2, "solidBorder": "fill", "haptics": [] },
   "alpha": { "surfaceSunken": 0.08 },
   "tint": { "tag": { "success": 0.14, "warning": 0.14 }, "inlineNotice": { "danger": 0.1 }, "featureItem": { "success": 0.14 } },
-  "between": { "button": { "padX": 14, "padY": 10, "pillPadX": 18, "pillWidth": 96, "wash": 0.06, "accentOff": 0.96, "hold": 400 }, "iconButton": { "glyph": 18 }, "sectionHeader": { "tracking": 0.5 }, "tag": { "padX": 10, "padY": 5, "padXSmall": 6, "padYSmall": 1 }, "keyValueRow": { "stackedGap": 6 }, "actionTile": { "radius": 14, "padX": 14, "padTop": 18, "padBottom": 16, "minHeight": 88, "disabled": 0.7, "pressScale": 0.97 }, "grid": { "gap": 10 }, "slider": { "tick": 6, "tickDefault": 10, "shadow": 4, "shadowStrength": 0.15 }, "meter": { "track": 6, "gap": 10, "labelWidth": 112, "least": 4 }, "progressRing": { "inset": 1, "fill": 250 }, "segmentedControl": { "radius": 10, "height": 36, "inset": 3, "slide": 180, "disabled": 0.5 }, "chips": { "opencode.badge": { "radius": 16 } }, "statusLabel": { "dot": 6 }, "spinner": { "strokeXl": 2.5 }, "progressBar": { "fill": 250 }, "charts": { "stroke": 1.5, "dot": 6, "inset": 3, "fade": 0.28, "barCorner": 1.5, "stripCorner": 2 }, "card": { "opencode.chart": { "padX": 14, "padY": 14, "slotGap": 10 } }, "pageIndicator": { "dot": 7, "gap": 6, "wide": 18 }, "codeSnippet": { "radius": 10, "padX": 12, "padY": 10 }, "statTile": { "padX": 14, "padY": 14 }, "treeRow": { "radius": 6, "gap": 6, "chevronGap": 6, "height": 40, "padStart": 12, "padEnd": 12, "padY": 0, "icon": 18, "dimmed": 0.55 }, "featureItem": { "box": 40, "gap": 14 }, "selectableCard": { "previewGap": 10, "check": 18, "opencode.option": { "radius": 14, "minHeight": 72, "disabled": 0.5 } }, "floatingDock": { "radius": 26 }, "dialog": { "radius": 16 } },
+  "between": { "button": { "padX": 14, "padY": 10, "pillPadX": 18, "pillWidth": 96, "wash": 0.06, "accentOff": 0.96, "hold": 400 }, "iconButton": { "glyph": 18 }, "buttonGroup": { "lineInset": 10 }, "splitButton": { "halfGap": 2, "innerRadius": 3, "menuWidth": 32 }, "fab": { "quiet": { "sizeSmall": 36, "padX": 14, "gap": 6, "glyph": 16, "shadow": 8, "shadowY": 2, "shadowStrength": 0.12 } }, "sectionHeader": { "tracking": 0.5 }, "tag": { "padX": 10, "padY": 5, "padXSmall": 6, "padYSmall": 1 }, "keyValueRow": { "stackedGap": 6 }, "actionTile": { "radius": 14, "padX": 14, "padTop": 18, "padBottom": 16, "minHeight": 88, "disabled": 0.7, "pressScale": 0.97 }, "grid": { "gap": 10 }, "slider": { "tick": 6, "tickDefault": 10, "shadow": 4, "shadowStrength": 0.15 }, "meter": { "track": 6, "gap": 10, "labelWidth": 112, "least": 4 }, "progressRing": { "inset": 1, "fill": 250 }, "segmentedControl": { "radius": 10, "height": 36, "inset": 3, "slide": 180, "disabled": 0.5 }, "chips": { "opencode.badge": { "radius": 16 }, "opencode.menu": { "padStart": 12, "padEnd": 12, "padMenu": 12, "glyphGap": 6, "glyph": 14, "letter": 18, "letterText": 10, "wash": 0.08, "selectedWash": 0.14, "selectedLine": 0.3 } }, "statusLabel": { "dot": 6 }, "spinner": { "strokeXl": 2.5 }, "progressBar": { "fill": 250 }, "charts": { "stroke": 1.5, "dot": 6, "inset": 3, "fade": 0.28, "barCorner": 1.5, "stripCorner": 2 }, "card": { "opencode.chart": { "padX": 14, "padY": 14, "slotGap": 10 } }, "pageIndicator": { "dot": 7, "gap": 6, "wide": 18 }, "codeSnippet": { "radius": 10, "padX": 12, "padY": 10 }, "statTile": { "padX": 14, "padY": 14 }, "treeRow": { "radius": 6, "gap": 6, "chevronGap": 6, "height": 40, "padStart": 12, "padEnd": 12, "padY": 0, "icon": 18, "dimmed": 0.55 }, "featureItem": { "box": 40, "gap": 14 }, "selectableCard": { "previewGap": 10, "check": 18, "opencode.option": { "radius": 14, "minHeight": 72, "disabled": 0.5 } }, "floatingDock": { "radius": 26 }, "dialog": { "radius": 16 } },
   "looks": {
+    "buttonGroup": { "joined": { "join": "one" } },
+    "fab": { "quiet": { "radius": "full", "color": "surface", "surfaceLine": "borderSoft", "disabledLook": "plain" } },
     "button": { "quiet": { "secondaryFill": "wash" } },
     "link": { "strong": { "underline": "always", "color": "text", "disabledLook": "plain" } },
     "card": { "opencode.chart": { "fill": "quiet" } },
     "codeSnippet": { "opencode.quiet": { "fill": "quiet" } },
     "selectableCard": { "opencode.option": { "stroke": "hairline", "selected": "wash", "mark": "radio", "ringColor": "glyphFaint", "bodyColor": "textSubtle", "gap": "md", "previewPlace": "end" } },
     "spinner": { "opencode.track": { "track": "borderSoft" } },
-    "chips": { "opencode.badge": { "fill": "quiet", "lineColor": "borderSoft", "selectedFill": "surface", "radius": "lg", "padY": "sm", "disabledLook": "plain", "overflow": "wrap" } }
+    "chips": { "opencode.menu": { "fill": "wash", "selectedFill": "wash", "text": "caption", "weight": "semibold", "labelColor": "textMuted", "disabledLook": "faint", "press": "auto" }, "opencode.badge": { "fill": "quiet", "lineColor": "borderSoft", "selectedFill": "surface", "radius": "lg", "padY": "sm", "disabledLook": "plain", "overflow": "wrap" } }
   },
   "components": {
     "surface": { "radius": "md", "stroke": "hairline", "elevation": "none" },
@@ -212,7 +214,7 @@
     "button": { "radius": "sm", "primaryColor": "selection", "secondaryFill": "surface", "tertiaryFill": "ghost", "tertiaryColor": "textMuted", "stroke": "thin", "elevation": "none", "lineColor": "borderSoft", "disabledLook": "plain" },
     "iconButton": { "radius": "full", "primaryColor": "selection", "secondaryFill": "surface", "tertiaryColor": "textMuted", "dangerFill": "solid", "stroke": "thin", "elevation": "none" },
     "buttonGroup": { "join": "separate", "gap": "sm" },
-    "splitButton": { "separator": "thin" },
+    "splitButton": { "separator": "thin", "halves": "apart" },
     "fab": { "radius": "lg", "color": "primary", "elevation": "low", "stroke": "none" },
     "link": { "underline": "none", "color": "accent", "text": "bodyStrong" },
     "actionTile": { "radius": "md", "stroke": "none", "fill": "surface", "elevation": "none", "labelText": "body", "press": "ground", "disabledLook": "quiet" },

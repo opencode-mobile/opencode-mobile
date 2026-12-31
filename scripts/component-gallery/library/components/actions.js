@@ -75,21 +75,22 @@
 
   define({
     id: "buttonGroup",
-    // `buttons` is a list of Button props.
+    // `buttons` is a list of Button props. In one that has `active` something is on now.
     sample: { buttons: [{ label: "Save" }, { label: "Discard", emphasis: "secondary" }], accessibilityLabel: "Sample actions" },
     wide: (p) => p.distribution === "fill" || p.layout === "scroll",
     compare: [{}, { axis: "stack", distribution: "fill" }],
     extra: [
       { title: "scroll, more than fit", items: [{ label: "", props: { layout: "scroll", buttons: [{ label: "Set off" }, ...["Add a stop", "Ask Mika", "Pick a day"].map((label) => ({ label, emphasis: "secondary" })), { label: "Scan", emphasis: "secondary", leadingIcon: "focus" }] } }] },
       { title: "a number, and one without words", items: [{ label: "", props: { look: "joined", accessibilityLabel: "Votes", buttons: [{ label: "214", leadingIcon: "chevronUp" }, { label: "Vote down", words: "hidden", leadingIcon: "chevronDown" }].map((x) => ({ emphasis: "secondary", size: "compact", ...x })) } }] },
+      { title: "join: one", items: [{ label: "", settings: { join: "one" }, props: { accessibilityLabel: "Map", buttons: [{ label: "Walks", active: true }, { label: "Boats" }, { label: "Find me", words: "hidden", leadingIcon: "pin" }, { label: "Snow", state: "disabled" }] } }] },
       { title: "three buttons", items: [{ label: "", props: { buttons: ["Day", "Week", "Month"].map((label) => ({ label, emphasis: "secondary", size: "compact" })) } }] },
       { title: "stack, fill", items: [{ label: "", props: { axis: "stack", distribution: "fill" } }] },
       { title: "fill, words that do not fit side by side", items: [{ label: "", props: { distribution: "fill", buttons: [{ label: "Accommodation" }, { label: "Transportation", emphasis: "secondary" }, { label: "Recommendations", emphasis: "secondary" }] } }] },
     ],
     render(p, ctx) {
       const scrolls = p.layout === "scroll" && p.axis === "row"; // It has no width to share, and one size for all.
-      const same = scrolls ? { size: "compact" } : p.distribution === "fill" ? { width: "fill" } : {};
-      return `<div ${ctx.attrs("buttonGroup", p)} role="group" aria-label="${esc(p.accessibilityLabel)}">${p.buttons.map((b) => ctx.render("button", { ...b, ...same })).join("")}</div>`;
+      const one = ctx.settings("buttonGroup").join === "one" && !scrolls && p.axis === "row", same = one ? { emphasis: "tertiary", size: "medium", shape: "auto", maxLines: 1 } : scrolls ? { size: "compact" } : p.distribution === "fill" ? { width: "fill" } : {};
+      return `<div ${ctx.attrs("buttonGroup", p)} ${one ? "data-one " : ""}role="group" aria-label="${esc(p.accessibilityLabel)}">${p.buttons.map((b) => ctx.render("button", { ...b, ...same }).replace("<button ", b.active === undefined ? "<button " : `<button aria-pressed="${Boolean(b.active)}" `)).join(one ? '<span class="ds-buttonGroup-line" aria-hidden="true"></span>' : "")}</div>`;
     },
     attach(el) {
       if (!el.matches('[data-axis="row"][data-distribution="fill"]:not([data-layout="scroll"], [data-set-join="attached"])')) return;
@@ -111,16 +112,24 @@
     id: "splitButton",
     sample: { label: "Merge", menuGlyph: "chevronDown", menuLabel: "More ways to merge" },
     compare: [{ emphasis: "primary" }, { emphasis: "secondary" }],
+    settings: [{ key: "halves", props: { size: "medium" } }],
     // One shape that holds two buttons. Its settings are Button's, so the two match side by side.
     render(p, ctx) {
-      const s = ctx.settings("splitButton");
-      const [fill, tone] = p.emphasis === "primary" ? [s.primaryFill, s.primaryColor] : [s.secondaryFill, "neutral"];
-      const look = { fill, tone, stroke: s.stroke, radius: s.radius, elevation: s.elevation, text: s.text, press: true, ...(p.emphasis === "secondary" && fill === "outline" ? { line: outlineRole(s) } : {}), class: fill === "solid" && ctx.style.state.solidBorder === "fill" ? "ds-splitButton-plain" : "" };
-      return `<div ${ctx.attrs("splitButton", p, look)} role="group" aria-label="${esc(p.label)}"><button type="button" class="ds-splitButton-main"${off(p)}>${esc(p.label)}</button><button type="button" class="ds-splitButton-menu" aria-label="${esc(p.menuLabel)}" aria-haspopup="menu" aria-expanded="false"${off(p)}>${ctx.icon(p.menuGlyph)}</button></div>`;
+      const s = ctx.settings("splitButton"), open = `aria-haspopup="menu" aria-expanded="${Boolean(p.menuOpen)}"`;
+      if (s.halves === "apart") {
+        const same = { emphasis: p.emphasis, state: p.state === "disabled" ? "disabled" : "enabled" }, tall = p.size === "medium" ? "medium" : "regular";
+        const main = ctx.render("button", { ...same, state: p.state, size: tall, label: p.label, longPress: p.longPress, maxLines: 1 });
+        const menu = ctx.render("iconButton", { ...same, shape: "square", size: tall === "medium" ? "regular" : "match", glyph: p.menuGlyph, accessibilityLabel: p.menuLabel }).replace("<button ", `<button ${open} `);
+        return `<div ${ctx.attrs("splitButton", p)} role="group" aria-label="${esc(p.label)}">${main}${menu}</div>`;
+      }
+      const [fill, tone] = p.emphasis === "accent" ? ["solid", "accent"] : p.emphasis === "primary" ? [s.primaryFill, s.primaryColor] : [s.secondaryFill, "neutral"];
+      const look = { fill, tone, stroke: s.stroke, radius: s.radius, ...surfaceLine(s, fill), elevation: s.elevation, text: s.text, press: true, ...(p.emphasis === "secondary" && fill === "outline" ? { line: outlineRole(s) } : {}), class: fill === "solid" && ctx.style.state.solidBorder === "fill" ? "ds-splitButton-plain" : "" };
+      return `<div ${ctx.attrs("splitButton", p, look)}${manner(p, s)} role="group" aria-label="${esc(p.label)}"><button type="button" class="ds-splitButton-main"${off(p)}>${esc(p.label)}</button><button type="button" class="ds-splitButton-menu" aria-label="${esc(p.menuLabel)}" ${open}${off(p)}>${ctx.icon(p.menuGlyph)}</button></div>`;
     },
     // The menu itself belongs to the caller. This keeps the open state, which turns the glyph.
     attach(el) {
-      const menu = el.querySelector(".ds-splitButton-menu");
+      const menu = el.querySelector("[aria-haspopup]"), main = el.querySelector(".ds-splitButton-main");
+      if (main) settle(el);
       const open = (on) => menu.setAttribute("aria-expanded", String(on));
       el.pop = { read: () => menu.getAttribute("aria-expanded") === "true", write: open };
       menu.addEventListener("click", () => open(menu.getAttribute("aria-expanded") !== "true"));
@@ -134,13 +143,13 @@
     sample: { glyph: "plus", labelContent: "New note" },
     wide: (p) => p.width === "fill",
     compare: [{ label: "icon" }, { size: "small" }, { label: "extended" }],
-    settings: [{ key: "surfaceStroke", with: { color: "surface", material: "solid" } }, { key: "color", props: { label: "extended" } }, { key: "color", note: "pressed", values: ["surface"], props: { state: "pressed" } }, { key: "material", with: { color: "surface" } }, { key: "material", note: "extended", with: { color: "surface" }, props: { label: "extended" } }],
+    settings: [{ key: "surfaceStroke", with: { color: "surface", material: "solid" } }, { key: "surfaceFill", with: { color: "surface", material: "solid" } }, { key: "surfaceLine", with: { color: "surface", material: "solid" } }, { key: "press", props: { state: "pressed" } }, { key: "disabledLook", props: { state: "disabled" } }, { key: "color", props: { label: "extended" } }, { key: "color", note: "pressed", values: ["surface"], props: { state: "pressed" } }, { key: "material", with: { color: "surface" } }, { key: "material", note: "extended", with: { color: "surface" }, props: { label: "extended" } }],
     extra: [{ title: "small, extended", items: [{ label: "", props: { size: "small", label: "extended" } }, { label: "no glyph", props: { size: "small", label: "extended", glyph: "" } }] }, { title: "extended, fill", items: ["regular", "small"].map((size) => ({ label: size, props: { size, label: "extended", width: "fill" } })) }],
     // An extended button may leave out its glyph. `label` is the variant, so the text is `labelContent`. It is the accessible name when only the icon shows.
     render(p, ctx) {
       const s = ctx.settings("fab"), extended = p.label === "extended";
-      const fill = s.color === "surface" ? { fill: "raised", stroke: s.surfaceStroke } : { fill: "solid", tone: s.color, stroke: s.stroke };
-      const look = { ...fill, radius: s.radius, elevation: s.elevation, text: "label", press: true, glass: ctx.glass("fab") };
+      const fill = s.color === "surface" ? { fill: s.surfaceFill === "floating" ? "floating" : "raised", stroke: s.surfaceStroke, ...(s.surfaceLine === "border" ? {} : { line: s.surfaceLine }) } : { fill: "solid", tone: s.color, stroke: s.stroke };
+      const look = { ...fill, radius: s.radius, elevation: s.elevation, text: "label", press: s.press === "auto", glass: ctx.glass("fab") };
       return `<button type="button" ${ctx.attrs("fab", p, look)}${extended ? "" : ` aria-label="${esc(p.labelContent)}"`}${off(p)}>${p.glyph || !extended ? ctx.icon(p.glyph, p.size === "small" || p.width === "fill" ? "medium" : "large") : ""}${extended ? `<span>${esc(p.labelContent)}</span>` : ""}</button>`;
     },
   });

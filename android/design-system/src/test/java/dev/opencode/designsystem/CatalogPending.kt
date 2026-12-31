@@ -10,6 +10,9 @@ internal object CatalogPending {
 
     val options =
         setOf(
+            "splitButton.emphasis: accent",
+            "splitButton.size: regular",
+            "splitButton.size: medium",
             "button.emphasis: accent",
             "button.shape: auto",
             "button.shape: pill",
@@ -50,6 +53,12 @@ internal object CatalogPending {
 
     val content =
         setOf(
+            "chips.leadingLetter",
+            "chips.trailing",
+            "chips.menuOpen",
+            "chips.role",
+            "buttonGroup.active",
+            "splitButton.longPress",
             "button.maxLines",
             "button.minScale",
             "button.longPress",
@@ -105,6 +114,13 @@ internal object CatalogPending {
 
     val settings =
         setOf(
+            "chips.weight",
+            "chips.labelColor",
+            "splitButton.halves",
+            "fab.surfaceFill",
+            "fab.surfaceLine",
+            "fab.press",
+            "fab.disabledLook",
             "button.press",
             "button.disabledLook",
             "button.disabledLine",
@@ -160,6 +176,10 @@ internal object CatalogPending {
     /** New words of a setting that is read already. Whoever draws one moves it to `drawn-words.txt`. */
     val settingValues =
         setOf(
+            "chips.disabledLook: faint",
+            "chips.fill: wash",
+            "chips.selectedFill: wash",
+            "buttonGroup.join: one",
             "slider.color: text",
             "slider.trackColor: borderSoft",
             "treeRow.selected: surface",
@@ -173,7 +193,7 @@ internal object CatalogPending {
         )
 
     /** Colour roles a theme may have that [dev.opencode.designsystem.spec.DSColors] does not name. */
-    val colorRoles = setOf("glyphMuted", "glyphFaint", "surfacePressed")
+    val colorRoles = setOf("glyphMuted", "glyphFaint", "surfacePressed", "surfaceFloating")
 
     /** Fields of a style file that are not read. The platform's are those under `android`. */
     val styleFields = emptySet<String>()
@@ -190,6 +210,30 @@ internal object CatalogPending {
     /** Sizes between two steps that no component asks for yet. */
     val between =
         setOf(
+            "chips.padStart",
+            "chips.padEnd",
+            "chips.padMenu",
+            "chips.glyphGap",
+            "chips.glyph",
+            "chips.letter",
+            "chips.letterText",
+            "chips.labelWidth",
+            "chips.wash",
+            "chips.selectedWash",
+            "chips.selectedLine",
+            "chips.disabled",
+            "buttonGroup.lineInset",
+            "splitButton.halfGap",
+            "splitButton.innerRadius",
+            "splitButton.menuWidth",
+            "fab.sizeSmall",
+            "fab.padX",
+            "fab.gap",
+            "fab.glyph",
+            "fab.shadow",
+            "fab.shadowY",
+            "fab.shadowStrength",
+            "fab.disabled",
             "button.padX",
             "button.padY",
             "button.pillPadX",

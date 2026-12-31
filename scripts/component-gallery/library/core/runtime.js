@@ -146,7 +146,7 @@
     for (const [key, units] of Object.entries(sizes)) {
       if (typeof units === "object") continue;
       const [from, to] = byId.get(id).between[key].map((end) => style.typography[end]);
-      if (!from) { v[`--ds-${id}-${key}`] = ["slide", "fill", "hold"].includes(key) ? `${units}ms` : ["wash", "accentOff", "pressFade", "disabled", "fade", "dimmed", "pressScale", "shadowStrength"].includes(key) ? units : `${units}px`; if (id === "slider" && key === "thumb" && units < SMALL_THUMB) v["--ds-slider-gap"] = "0px"; continue; }
+      if (!from) { v[`--ds-${id}-${key}`] = ["slide", "fill", "hold"].includes(key) ? `${units}ms` : ["wash", "accentOff", "pressFade", "disabled", "fade", "dimmed", "pressScale", "shadowStrength", "selectedWash", "selectedLine"].includes(key) ? units : `${units}px`; if (id === "slider" && key === "thumb" && units < SMALL_THUMB) v["--ds-slider-gap"] = "0px"; continue; }
       const part = (units - from.size) / (to.size - from.size), mix = (name) => +(from[name] + (to[name] - from[name]) * part).toFixed(4);
       Object.assign(v, { [`--ds-${id}-${key}`]: `${from.weight} ${at(units)}/${at(mix("lineHeight"))} ${FAMILIES[from.family]}`, [`--ds-${id}-${key}-tracking`]: `${mix("tracking")}em`, [`--ds-${id}-${key}-glyph`]: `${Math.round(12 * units / from.size)}px` });
     }
@@ -218,7 +218,7 @@
   /** README, "A tint of the tone". contrast.mjs has the same number. */
   const TINT = 0.12;
   /** The colour role of the fills that become a wash on glass, and that glass can be made of. */
-  const GROUNDS = { bg: "bg", subtle: "bgSubtle", surface: "surface", quiet: "surfaceQuiet", raised: "surfaceRaised", sunken: "surfaceSunken" };
+  const GROUNDS = { bg: "bg", subtle: "bgSubtle", surface: "surface", quiet: "surfaceQuiet", raised: "surfaceRaised", floating: "surfaceFloating", sunken: "surfaceSunken" };
   /** The components that other components or words of any role stand on. Their fill is opaque, however deep they stand. A part that is a ground says so in look(). */
   const GROUND_COMPONENTS = new Set(["surface", "card", "selectableCard", "statTile", "accordion", "inlineNotice", "banner", "snackbar", "codeSnippet", "miniPlayer", "toolbar", "floatingDock", "tabBar"]);
   /** README, "Words that mean the same everywhere". Returns { bg, fg, line, stroke, underline } as CSS values and a stroke step. */
@@ -247,6 +247,7 @@
       case "subtle": return box(color("bgSubtle"), color("text"));
       case "surface": return box(color("surface"), color("text"));
       case "quiet": return box(color("surfaceQuiet"), color("text"));
+      case "floating": return box(color("surfaceFloating"), color("text"));
       case "raised": return box(color("surfaceRaised"), color("text"));
       case "sunken": return box(color("surfaceSunken"), color("text"));
       case "inverse": return box(color("surfaceInverse"), color("textInverse"));

@@ -86,7 +86,7 @@ never by the person's setting on its own.
 ### Where an app differs between its platforms
 
 A style looks the same on every platform. `platforms.<android|ios|web>` in a style is the exception, for a style that follows a shipped app which differs between its own
-platforms, and what it says holds on that platform only. OpenCode is the one style with it, and it can say seven things:
+platforms, and what it says holds on that platform only. OpenCode is the one style with it, and it can say eight things:
 
 - `lines`, how tall the lines of all text are. Left out, every line is the role's `lineHeight` tall, the first and the last too, with the role's `tracking`.
   - `font`: the lines keep the height and the tracking the font has by itself there, and a role gives only its family, size, weight and case.
@@ -104,8 +104,8 @@ platforms, and what it says holds on that platform only. OpenCode is the one sty
   corner at every radius, as SwiftUI draws a `Capsule`, and what is round and square stays a circle. Android and the web have arcs in any case.
 - `pixels`, on iOS only. It is about an edge or a line of text that lies between two pixels. Left out it is `auto`: the library rounds it as it draws. `system` rounds it as the platform's own views do: the library
   adds no clip, scale or layer that changes nothing, and a fill ends exactly where its content does. It is for an app whose own views stood there before, and moves an edge by a pixel at most.
-- `looks`, a few settings of a few looks the style defines, in the place of what the look itself says: `titleText`, `tagGap` and `press` of Selectable Card, and `text`, `weight` and `press` of Link.
-- `between`, sizes between two steps, of Button, Icon Button, Section Header, Charts, Card, Stat Tile, Segmented Control, Tree Row, Slider and Meter only. Each one takes the place of the same size in the style's own `between`.
+- `looks`, a few settings of a few looks the style defines, in the place of what the look itself says: `titleText`, `tagGap` and `press` of Selectable Card; `text`, `weight` and `press` of Link; `fill` and `text` of Chips; `surfaceFill`, `surfaceLine`, `material` and `press` of Floating Action Button.
+- `between`, sizes between two steps, of Chips, Button, Icon Button, Split Button, Floating Action Button, Section Header, Charts, Card, Stat Tile, Segmented Control, Tree Row, Slider and Meter only. Each one takes the place of the same size in the style's own `between`.
 
 `check` refuses any other component or setting there. A second use is a decision of its own, and not a way round a rule of this file.
 
@@ -126,6 +126,7 @@ so a screen may ask for any of them in every style. `check` holds each like the 
 | `textFaint` | `textMuted` | Marks beside something stronger. "The faintest words" below |
 | `glyphMuted` | `textMuted` | A glyph at rest, in an app that draws its glyphs in a colour no words have: `chevronColor` and `glyphColor` of Tree Row. `check` holds it at 3 : 1 |
 | `surfacePressed` | `surfaceSunken` | The fill of a tile while it is pressed, in an app that changes the ground and lays no tint over it: `press: ground` of Action Tile. `check` holds `text` on it |
+| `surfaceFloating` | `surfaceRaised` | The fill of a small button that floats over a page, in an app that lifts it off a dark page: `surfaceFill: floating` of Floating Action Button. `check` holds `text` on it |
 | `glyphFaint` | `borderStrong` | The ring of a choice that is not chosen, in an app that draws it fainter than the line of a field: `ringColor` of Selectable Card, and `chevronColor` of Tree Row. `check` holds it at 3 : 1 as it does `borderControl`, so it needs an accepted exception |
 | `surfaceQuiet` | `surface` | A block that lies as flat as its page and is known by its line: `fill: quiet` of List Group, Picker, Card, Dialog and Modal |
 | `borderSoft` | `border` | A second, quieter hairline inside a block or round a field: `separatorColor` of List Group and Picker, `ruleColor` of Top Bar, `lineColor` of Text Input and Search Field, `color` of Divider |
@@ -264,6 +265,11 @@ set one.
 | `button.wash`, `button.accentOff` | How strong `secondaryFill: wash` is, and the size a disabled `accent` button with `disabledLook: plain` shrinks to, each from 0 to 1 | 0.08 and 1 |
 | `button.pressFade`, `button.pressScale` | How strong a filled button with `press: fade` is while pressed, and the size it shrinks to | 0.92 and 0.98 |
 | `button.hold` | How long until a long press, in milliseconds, where the system has no time of its own | 500 |
+| `buttonGroup.lineInset` | How far the lines of `join: one` end from the edge of the pill | `sm` |
+| `splitButton.halfGap`, `splitButton.innerRadius`, `splitButton.menuWidth` | The room between two halves that are `apart`, their corners there, and the width of the second | `xxs`, `xs` and `controlSm` |
+| `fab.sizeSmall`, `fab.padX`, `fab.gap`, `fab.glyph` | The least height and width of a `small` button, and of an `extended` one with a look the padding at its sides, the room after the glyph, and the glyph | `controlMd`, `lg`, `sm` and `iconMd` |
+| `fab.shadow`, `fab.shadowY`, `fab.shadowStrength` | The blur, the offset and the strength of the shadow of a button with a look | those of its `elevation` |
+| `fab.disabled` | How strong a disabled button with `disabledLook: plain` is, from 0 to 1 | 1 |
 | `iconButton.glyph` | The glyph of a `regular` and of a `match` button | `iconMd` |
 | `iconButton.letters` | `letters`. Weight and family are those of `bodyStrong` | the setting `lettersText` |
 | `button.textMini` | The words of `size: mini`. Line height and tracking lie as far between the two roles, weight and family are those of the smaller one, and the glyph grows with the words, from 12 units | `labelSmall` |
@@ -276,6 +282,10 @@ set one.
 | `segmentedControl.disabled` | How strong the control is when disabled, from 0 to 1 | `disabledOpacity` |
 | `sectionHeader.words` | The title. Line height and tracking lie as far between the two roles, weight, family and case are those of `overline` | the setting `text` |
 | `sectionHeader.tracking` | The room added between the letters of that title, in units, also where the lines are the font's own | the tracking of the role |
+| `chips.padStart`, `chips.padEnd`, `chips.padMenu` | The padding before the content of a `regular` chip, after it, and after it with `trailing: menu`, the line included | `md` and the line |
+| `chips.glyph`, `chips.letter`, `chips.letterText` | The glyphs of a `regular` chip with `glyphSize: iconSm`, the ground of `leadingLetter`, and the letter on it | `iconSm`, `iconMd` and 10 |
+| `chips.labelWidth` | How wide the label of a chip with a look may be before it is cut with an ellipsis. It counts as well in a row that scrolls | no end |
+| `chips.wash`, `chips.selectedWash`, `chips.selectedLine`, `chips.disabled` | The strength of `fill: wash`, of `selectedFill: wash` and its line, and of `disabledLook: faint`, each from 0 to 1 | 0.08, 0.12, 0.3 and 1 |
 | `chips.radius` | The corner of a chip | the setting of that name |
 | `statusLabel.dot` | The dot of `marker: dot` | `sm` |
 | `spinner.strokeXl` | The line of a Spinner of `size: xl` | the setting `stroke` |
@@ -553,6 +563,11 @@ first and is the reference for anything not listed here.
 | Chips | `size: mini` is `heightMini` tall, with `sm` at the sides, the label in `labelSmall`, a glyph of 12 units and `xs` between the chips. One row has one size. In `wrap` the lines stand `sm` apart, and the targets of two lines meet halfway |
 | Tag | `neutral` and `ghost` leave the word in the tone's colour: on the grey fill, and on nothing. `ghost` has no padding, so its word stands on the text edge. `check` holds the word of every tone there in a style that uses one |
 | Button Group | `attached` ignores `gap` |
+| Button Group | `join: one` is a pill in `surface` with a line in `borderSoft`, as tall as a `medium` Button, line included. Its Buttons are `medium` ones on one line without a fill, a line or corners of their own; one without words is as wide as the pill is tall. Lines in `borderSoft` stand between them, `buttonGroup.lineInset` short of its edges. The label is in `text`, that of a disabled one in `textSubtle` at full strength. A press tints the Button from edge to edge inside the pill and shrinks nothing. It counts for a `row` that does not scroll |
+| Button Group | `active` on a Button means that what it stands for is on now: its label is semibold and its content in `onAccentSoft` with `join: one`, and a screen reader hears that it is selected. A Button that is one of a set of choices belongs in a Segmented Control |
+| Split Button | `halves: apart` draws a Button and a square Icon Button, `splitButton.halfGap` apart, equally tall, with the corner `splitButton.innerRadius` where they meet. Each is pressed by itself and has its own focus ring, and the glyph does not turn. `size: medium` is `heightMedium` tall |
+| Split Button | `longPress` on the main half opens the same menu as the second half, as a secondary click does. `menuOpen` says that the menu is open now, and the caller changes it |
+| Floating Action Button | `look: quiet` is for something the page offers for a moment, such as the way back to its end, beside the main action other screens have. `press: fade` moves only what stands on the button. With `disabledLook: plain` the whole is `fab.disabled` strong |
 | Button Group | **Side by side, or under each other.** In a `row` with `fill` the Buttons share the width equally. When a word of a label does not fit its share, that Button takes the width its longest word needs and the others share the rest. When the longest words of all, with their glyphs and padding, do not fit beside each other, all the Buttons go under each other, `gap` apart, in the same order, each as wide as the group. No Button drops its label or its glyph for it, and where glyphs grow with the text, those of Buttons side by side keep their usual size, since the room is for the words. A `hug` group puts what does not fit on a new line. `attached` Buttons stay one shape. Measured again when the width, the text size or the words change |
 | Button Group | `layout: scroll` keeps the Buttons on one line, each as wide as its content with its label on one line, and scrolls sideways. As with scrolling Chips, the row runs to both edges of the screen while the first Button starts on the page's text edge, there is no scroll bar, and nothing snaps. Every Button is drawn as a `compact` one, whatever its own `size`, and is `scrollHeight` tall, or taller when large text needs it. A Button that gets keyboard focus scrolls into view, clear of the edges. It is for `axis: row`: a `stack` ignores `layout`, and `scroll` ignores `distribution`. `join: attached` works in both |
 | Action Tile | `badge` is a slot in the top corner at the end of a `stacked` tile, `md` in from both edges, for a Badge. It says nothing by itself: the caller puts it into `accessibilityLabel`, which takes the place of label and caption. A selected tile shows its check mark there instead |
@@ -636,6 +651,10 @@ first and is the reference for anything not listed here.
 | Chips | `lineColor` is the line of a chip that is not chosen. `selectedFill: surface` is `surface` with the line in `border` and the label in `text`. `padY` counts for `size: regular`. `disabledLook: plain` does not fade the chips: each is `surface` with its line in `borderSoft` and its label in `textMuted` |
 | Chips | `overflow: wrap` lets a label that is wider than its place go on to a second line, from the start edge, and the chip grows. It counts with `layout: wrap`; a row that scrolls has room for every label |
 | Inline Notice | `announce: none` is for an app whose notices stand on a page as part of it, and do not report something that has just happened. The notice is read when a person comes to it, like any other text. `auto` says it when it appears: `danger` at once, the others politely where the platform has that. Banner, Snackbar and Status Stack report events and have no such setting |
+| Chips | An item with `trailing: menu` has a chevron after its label and opens a menu of other values for what it shows, with `menuOpen` while that is open. It belongs to `selection: none`: a tap runs the caller's action, and the menu is the caller's too. An index in `selected` draws such a chip as a chosen one, when what it shows is not the usual |
+| Chips | `leadingLetter` is one letter, or an emoji, on a round ground before the label. Both colours come from the caller, who has them from what the letter stands for, and who sees to it that they can be told apart. It is decoration, so a screen reader skips it |
+| Chips | An item's `accessibilityLabel` is read in the place of its label. `role: switch` is for a chip with `selection: multiple` that turns one thing on or off by itself, and is not one of a set: it is heard as a switch |
+| Chips | `fill: wash` is `text` at `chips.wash` of its strength, without a line but with the room for one. `selectedFill: wash` is `accent` at `chips.selectedWash` with a line of it at `chips.selectedLine` and the content in `accentText`. `disabledLook: faint` keeps the chip and draws its content in `textFaint`, at `chips.disabled` of its strength |
 | Chips | `glyphSize` and `glyphGap` are for `size: regular`; a `mini` chip keeps its own. A chosen chip with `selectedFill: solid` is `selection` with `onSelection` on it; the other fills stay in the accent |
 | Switch | Off is a `textSubtle` track with a `bg` thumb. With `thumbColor: light` the thumb is white on and off, in light and dark, as the switch of iOS is. With `thumbColor: inverse` the thumb is `surfaceInverse` on and off, so the style's on colour and `textSubtle` must both differ from `surfaceInverse`; the check fails a style where either is under 1.5:1. The `bg` thumb is held to 3:1 on the off track |
 | Slider | `stepLabels` has a name for each position of a `stepped` slider. A screen reader hears that name for the value, and nothing shows it: the caller writes it beside the slider where it is wanted. `defaultStep` marks one position, counted from 0, with `tick: dot` only |

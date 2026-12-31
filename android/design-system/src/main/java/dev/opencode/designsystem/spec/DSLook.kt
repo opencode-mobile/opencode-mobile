@@ -329,3 +329,15 @@ value class DSSpinnerLook private constructor(
         fun own(name: String) = DSSpinnerLook(name)
     }
 }
+
+/** A look of `DSFloatingActionButton`. */
+@JvmInline
+value class DSFloatingActionButtonLook private constructor(
+    override val name: String,
+) : DSLook {
+    companion object {
+        val quiet = DSFloatingActionButtonLook("quiet")
+
+        fun own(name: String) = DSFloatingActionButtonLook(name)
+    }
+}
