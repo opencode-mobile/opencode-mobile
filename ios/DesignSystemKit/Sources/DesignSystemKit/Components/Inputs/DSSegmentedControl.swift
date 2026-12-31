@@ -253,13 +253,18 @@ private struct DSSegment<Value: Hashable>: View {
     }
 }
 
-/// One shape with the system's own shadow.
+/// One shape with the system's own shadow. Where the style does not draw as the system, it does not show through a faded thumb.
 private struct DSSegmentThumb: View {
     let box: DSBox
     let blur: CGFloat
     @Environment(\.dsTheme) private var theme
+    @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
+        if theme.drawsAsSystem { bordered } else { bordered.dsLayer(isGlass: isEnabled) }
+    }
+
+    @ViewBuilder private var bordered: some View {
         if let border = box.fill.border { thumb.overlay { shape.strokeBorder(border, lineWidth: box.fill.borderWidth) } } else { thumb }
     }
 

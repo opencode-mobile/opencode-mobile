@@ -45,17 +45,17 @@ public struct DSTag: View {
         let padX = isSmall ? style.between("padXSmall") ?? theme.space.xs : style.between("padX") ?? theme.space.sm
         let padY = isSmall ? style.between("padYSmall") ?? 0 : style.between("padY") ?? theme.space.xxs
         Group {
-            if let leadingIcon {
+            if leadingIcon != nil || !theme.drawsAsSystem {
                 TagFrame(isSquare: isIconOnly) {
                     HStack(spacing: theme.space.xs) {
-                        LineHighGlyph(glyph: leadingIcon, text: text)
+                        if let leadingIcon { LineHighGlyph(glyph: leadingIcon, text: text) }
                         if !isIconOnly { DSWords(label, text).lineLimit(maxLines) }
                     }
                     .padding(.horizontal, isIconOnly || isBare ? 0 : padX)
                     .padding(.vertical, isBare ? 0 : padY)
                 }
             } else {
-                // Alone the words keep their own place, which a stack rounds.
+                // Alone the words keep their own place between two pixels, which a stack rounds.
                 DSWords(label, text).lineLimit(maxLines).padding(.horizontal, isBare ? 0 : padX).padding(.vertical, isBare ? 0 : padY)
             }
         }

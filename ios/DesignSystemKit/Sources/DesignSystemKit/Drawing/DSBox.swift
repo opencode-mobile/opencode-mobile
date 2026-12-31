@@ -141,7 +141,7 @@ struct DSBoxModifier: ViewModifier {
         let box = theme.settled(over.map { box.over($0, in: theme) } ?? box), rest = theme.inside(box)
         let elevation = theme.isWash(box.fill.background) ? .none : box.elevation
         let isHovered = isUnderPointer && hovers && pointer.canRest && rest.isOnGlass && !isPressed
-        let isExact = box.fillsExactly && box.ground == nil && box.fillInset == 0 && box.takesTaps && box.fill.background != nil
+        let isExact = theme.drawsAsSystem && box.fillsExactly && box.ground == nil && box.fillInset == 0 && box.takesTaps && box.fill.background != nil
         let sinks = isPressed && theme.state.press == .sink && !theme.pressIsOnlyTint && !elevation.isNone
         content
             .underline(box.fill.isUnderlined)
@@ -228,13 +228,20 @@ extension DSTheme {
     var pressScale: CGFloat { state.press == .scale && !pressIsOnlyTint ? motion.pressScale : 1 }
 }
 
-/// Only in a style that shrinks what is pressed: a scale of 1 still changes how a text between two pixels is rounded.
+extension DSTheme {
+    /// The style follows an app drawn with the platform's own views, down to where an edge or a text between two pixels ends. For the others
+    /// what is there stays: a clip or a scale that changes nothing still moves some of theirs by a pixel.
+    var drawsAsSystem: Bool { style.hasSystemCorners }
+}
+
+/// Where a style draws as the system and does not shrink what is pressed, there is no scale at all: one of 1 still changes how a text between
+/// two pixels is rounded.
 struct DSPressScale: ViewModifier {
     let isPressed: Bool
     @Environment(\.dsTheme) private var theme
 
     func body(content: Content) -> some View {
-        if theme.state.press == .scale { content.scaleEffect(isPressed ? theme.pressScale : 1) } else { content }
+        if theme.state.press == .scale || !theme.drawsAsSystem { content.scaleEffect(isPressed ? theme.pressScale : 1) } else { content }
     }
 }
 
@@ -245,11 +252,15 @@ private struct DSExactFill: ViewModifier {
     func body(content: Content) -> some View { if let color { content.background(color, in: shape) } else { content } }
 }
 
-/// A clip that cuts nothing still changes how the shadow of something faded inside is drawn. Whether a box clips is its component's, and stays.
+/// A clip that cuts nothing still changes how the shadow of something faded inside is drawn, so a style that draws as the system has none.
+/// Whether a box clips is its component's, and stays.
 private struct DSBoxClip: ViewModifier {
     let shape: DSBoxShape?
+    @Environment(\.dsTheme) private var theme
 
-    func body(content: Content) -> some View { if let shape { content.clipShape(shape) } else { content } }
+    func body(content: Content) -> some View {
+        if shape != nil || !theme.drawsAsSystem { content.clipShape(DSOptionalClip(shape: shape)) } else { content }
+    }
 }
 
 /// Clips to a shape, or to nothing, without changing the view's identity.
