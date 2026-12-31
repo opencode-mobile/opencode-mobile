@@ -15,6 +15,7 @@
 [data-ds-text="figure"] { font: var(--ds-text-figure-font); letter-spacing: var(--ds-text-figure-tracking); text-transform: var(--ds-text-figure-case); }
 [data-ds-text="bodyTight"] { font: var(--ds-text-bodyTight-font); letter-spacing: var(--ds-text-bodyTight-tracking); text-transform: var(--ds-text-bodyTight-case); }
 [data-ds-text="micro"] { font: var(--ds-text-micro-font); letter-spacing: var(--ds-text-micro-tracking); text-transform: var(--ds-text-micro-case); }
+[data-ds-text="supporting"] { font: var(--ds-text-supporting-font); letter-spacing: var(--ds-text-supporting-tracking); text-transform: var(--ds-text-supporting-case); }
 [data-ds-text="title"] { font: var(--ds-text-title-font); letter-spacing: var(--ds-text-title-tracking); text-transform: var(--ds-text-title-case); }
 [data-ds-text="heading"] { font: var(--ds-text-heading-font); letter-spacing: var(--ds-text-heading-tracking); text-transform: var(--ds-text-heading-case); }
 [data-ds-text="body"] { font: var(--ds-text-body-font); letter-spacing: var(--ds-text-body-tracking); text-transform: var(--ds-text-body-case); }

@@ -13,6 +13,8 @@ internal object CatalogPending {
 
     val content =
         setOf(
+            "listItem.titleMaxLines",
+            "listItem.subtitleMaxLines",
             "splitPane.hint",
             "splitPane.width",
             "splitPane.collapsed",
@@ -30,6 +32,9 @@ internal object CatalogPending {
 
     val settings =
         setOf(
+            "button.labelAlign",
+            "fab.shadowForm",
+            "listItem.footerStroke",
             "splitPane.activeOn",
             "splitPane.handleColor",
             "splitPane.handleHover",
@@ -68,6 +73,7 @@ internal object CatalogPending {
     /** New words of a setting that is read already. Whoever draws one moves it to `drawn-words.txt`. */
     val settingValues =
         setOf(
+            "iconButton.secondaryFill: wash",
             "inlineNotice.actionOverflow: halves",
             "keyValueRow.inlineOverflow: halves",
             "splitPane.activeColor: accentFill",
@@ -79,11 +85,14 @@ internal object CatalogPending {
     val colorRoles = setOf("glyphMuted", "glyphFaint", "surfacePressed", "surfaceFloating")
 
     /** Fields of a style file that are not read. The platform's are those under `android`. */
-    val styleFields = emptySet<String>()
+    val styleFields = setOf("platforms.typography")
 
     /** Owed too, but no test can see it. Whoever draws it takes it off by hand. */
     val byHand =
         setOf(
+            "platforms.state: pressPlace",
+            "platforms.state: hoverOverlay",
+            "platforms.state: focusOverlay",
             "surface.material: glass",
             "moves: splitPane.pane",
             "moves: fab.press",
@@ -92,6 +101,7 @@ internal object CatalogPending {
     /** Sizes between two steps that no component asks for yet. */
     val between =
         setOf(
+            "listItem.wordsEnd",
             "splitPane.least",
             "splitPane.most",
             "splitPane.leastSecond",
