@@ -26,7 +26,8 @@ public struct DSStatusLabel: View {
             case .dot:
                 HStack(spacing: style.space("gap")) {
                     DSStatusDot(color: theme.marker(tone), isPulsing: isWorking, side: style.between("dot"))
-                    text.foregroundStyle(theme.content(DSColorRole(rawValue: style.option("color")) ?? .text, .word))
+                    // `text` is the colour of the place it stands in.
+                    if style.option("color") == "textMuted" { text.foregroundStyle(theme.content(.textMuted, .word)) } else { text }
                 }
             case .pill:
                 let fill = theme.fill(.tonal, tone: tone.fillTone)
