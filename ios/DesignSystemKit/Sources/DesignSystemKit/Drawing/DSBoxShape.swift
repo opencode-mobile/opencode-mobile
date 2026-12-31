@@ -23,9 +23,9 @@ public struct DSBoxShape: InsettableShape {
     }
 
     /// As the style of `theme` draws its corners.
-    func like(_ theme: DSTheme, isCapsule: Bool = false) -> DSBoxShape {
+    func like(_ theme: DSTheme, isCapsule: Bool = false, isEllipse: Bool = false) -> DSBoxShape {
         var copy = self
-        (copy.isSystem, copy.isCapsule) = (theme.style.hasSystemCorners, isCapsule)
+        (copy.isSystem, copy.isCapsule, copy.isEllipse) = (theme.style.hasSystemCorners, isCapsule, isEllipse)
         return copy
     }
 

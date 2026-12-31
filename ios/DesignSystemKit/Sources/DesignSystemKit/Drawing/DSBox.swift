@@ -161,8 +161,7 @@ struct DSBoxModifier: ViewModifier {
     @Environment(\.dsOver) private var over
 
     func body(content: Content) -> some View {
-        var shape = DSBoxShape(radius: box.radius, squareEdges: box.squareEdges, corners: box.corners, hasArcs: box.hasArcs).like(theme)
-        shape.isEllipse = box.isEllipse
+        let shape = DSBoxShape(radius: box.radius, squareEdges: box.squareEdges, corners: box.corners, hasArcs: box.hasArcs).like(theme, isEllipse: box.isEllipse)
         let own = isPressed ? box.pressed(look) : box
         let box = theme.settled(over.map { own.over($0, in: theme) } ?? own), rest = theme.inside(box)
         let elevation = theme.isWash(box.fill.background) ? .none : box.elevation
