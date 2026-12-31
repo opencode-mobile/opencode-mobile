@@ -84,27 +84,34 @@ extension View {
 extension DSFocusHook {
     /// Controls inside a library component take the keyboard as every control of the app does.
     static let openCode = DSFocusHook(id: "opencode") { control, radius, activate in
-        AnyView(OpenCodeHookedControl(control: control, ring: .roundedRectangle(cornerRadius: radius), activate: activate))
+        AnyView(OpenCodeHookedControl(control: control, ring: .roundedRectangle(cornerRadius: radius), radius: radius, activate: activate))
     }
 
     /// The same with the ring inside the control, for rows that touch each other or the edge.
     static let openCodeInset = DSFocusHook(id: "opencode.inset") { control, radius, activate in
-        AnyView(OpenCodeHookedControl(control: control, ring: .insetRoundedRectangle(cornerRadius: radius), activate: activate))
+        AnyView(OpenCodeHookedControl(control: control, ring: .insetRoundedRectangle(cornerRadius: radius), radius: radius, activate: activate))
     }
 }
 
 private struct OpenCodeHookedControl: View {
     let control: AnyView
     let ring: OpenCodeFocusRingShape
+    let radius: CGFloat
     let activate: () -> Void
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.dsSplitHalf) private var half
+    @Environment(\.dsFocusInset) private var inset
 
     var body: some View {
         control
-            .openCodeKeyboardFocusable(ring, enabled: isEnabled, activate: activate)
+            .openCodeKeyboardFocusable(place, enabled: isEnabled, activate: activate)
             // A key set on a split button names its label half.
             .transformEnvironment(\.openCodeFocusKey) { if half == .menu { $0 = nil } }
+    }
+
+    private var place: OpenCodeFocusRingShape {
+        guard let inset else { return ring }
+        return .insetRoundedRectangle(cornerRadius: radius, horizontalInset: inset.width, verticalInset: inset.height)
     }
 }
 

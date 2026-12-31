@@ -1,3 +1,4 @@
+import DesignSystemKit
 import SwiftUI
 
 private let listItemCornerRadius: CGFloat = 8
@@ -11,36 +12,16 @@ private let listItemLetterGlyphSize: CGFloat = 14
 private let listItemLetterStatusDotSize: CGFloat = 10
 private let listItemIconDecoratorSize: CGFloat = 24
 private let listItemIconCircleGlyphSize: CGFloat = 16
-private let listItemSubtitleIconSize: CGFloat = 12
-private let listItemVerticalPadding: CGFloat = 12
-private let listItemTitleSubtitleSpacing: CGFloat = 2
-private let listItemMetaSpacing: CGFloat = 4
 private let listItemCompactBadgeSize: CGFloat = 32
 private let listItemCompactGlyphSize: CGFloat = 13
 private let listItemCompactStatusDotSize: CGFloat = 8
 private let listItemCompactStatusRingWidth: CGFloat = 2.5
 /// Moves the ringed dot from the frame corner onto the badge's edge at 45 degrees.
 private let listItemCompactStatusDotOffset: CGFloat = 2
-private let listItemCompactHeight: CGFloat = 66
-private let listItemCompactLineSpacing: CGFloat = 5
-private func listItemCompactTitleFont(_ scale: CGFloat) -> Font { Font.system(size: 16 * scale, weight: .medium) }
-private func listItemCompactEmphasizedTitleFont(_ scale: CGFloat) -> Font {
-    Font.system(size: 16 * scale, weight: .semibold)
-}
 private func listItemCompactPathFont(_ scale: CGFloat) -> Font { Font.system(size: 13.5 * scale, weight: .regular) }
 private let listItemCompactPathSpacing: CGFloat = 5
-/// Same size as the path beside it, one weight up.
-private func listItemCompactStatusFont(_ scale: CGFloat) -> Font { Font.system(size: 13.5 * scale, weight: .semibold) }
-/// The `captionMark` glyph and its gap before the caption.
-private let listItemCaptionMarkSize: CGFloat = 14
-private let listItemCaptionMarkSpacing: CGFloat = 4
 private let listItemPulseDuration: Double = 1.2
 private let listItemPulseMinOpacity: Double = 0.3
-private let listItemPressedScale: CGFloat = 0.965
-private let listItemPopPeakScale: CGFloat = 1.035
-private let listItemPressAnimation = Animation.easeOut(duration: 0.12)
-private let listItemPopAnimation = Animation.spring(response: 0.28, dampingFraction: 0.52)
-private let listItemPopSettleAnimation = Animation.spring(response: 0.34, dampingFraction: 0.72)
 
 enum OpenCodeListItemStyle {
     case plain
@@ -140,20 +121,6 @@ enum OpenCodeListItemTextFlow {
     /// Every word shows, for rows whose text is the choice being made. The start decorator stays
     /// beside the first line. Put these rows in a container that scrolls.
     case wrapped
-
-    fileprivate var lineLimit: Int? {
-        switch self {
-        case .singleLine: 1
-        case .wrapped: nil
-        }
-    }
-
-    fileprivate var rowAlignment: VerticalAlignment {
-        switch self {
-        case .singleLine: .center
-        case .wrapped: .top
-        }
-    }
 }
 
 /// Its own tap target on the start decorator, such as editing a server's icon from its badge.
@@ -207,10 +174,10 @@ struct OpenCodeListItem<Trailing: View>: View {
     /// the row action stays on the row above it.
     let footer: AnyView?
 
-    @State private var isPressing = false
-    @State private var popScale: CGFloat = 1
     /// Region text scale (#1044): type, the letter badge and the compact row height follow it.
     @Environment(\.openCodeTextScale) private var textScale
+    @Environment(\.openCodePressedPreview) private var pressedPreview
+    @Environment(\.isEnabled) private var isPlaceEnabled
 
     init(
         variant: OpenCodeListItemVariant = .standard,
@@ -266,49 +233,101 @@ struct OpenCodeListItem<Trailing: View>: View {
     }
 
     var body: some View {
-        if let footer {
-            VStack(spacing: 0) {
-                row
-                Rectangle()
-                    .fill(OpenCodeColors.borderWeakerBase)
-                    .frame(height: 1)
-                    .padding(.horizontal, style == .card ? 0 : 16)
-                footer
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 12)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .background {
-                if style == .card {
-                    RoundedRectangle(cornerRadius: listItemCornerRadius)
-                        .fill(OpenCodeColors.surfaceBase)
-                }
-            }
-            .clipShape(RoundedRectangle(cornerRadius: listItemCornerRadius))
-            .overlay {
-                if style == .card {
-                    RoundedRectangle(cornerRadius: listItemCornerRadius)
-                        .stroke(OpenCodeColors.borderWeakerBase, lineWidth: 1)
-                }
-            }
+        let row = libraryRow
+            .dsKeepsIconSize()
+            .dsPreviewState(pressedPreview.matches() ? .pressed : nil)
+            .environment(\.dsFocusHook, .openCode)
+            .environment(\.dsHeldHaptic, OpenCodeHaptics.contextAction)
+            .disabled(!enabled)
+            // The app has never said that a row is the selected one.
+            .accessibilityRemoveTraits(selected ? .isSelected : [])
+            // Right-click opens what a long-press opens.
+            .openCodeSecondaryClick(enabled ? onLongPress : nil)
+        if let startDecoratorAction, enabled {
+            row.accessibilityAction(named: Text(openCode: startDecoratorAction.accessibilityLabel)) { startDecoratorAction.action() }
         } else {
             row
         }
     }
 
     @ViewBuilder
-    private var row: some View {
-        let base = rowBody
-            .openCodeKeyboardFocusable(focusRing, enabled: enabled && keyboardActivate != nil, activate: keyboardActivate)
-            // Right-click opens what a long-press opens.
-            .openCodeSecondaryClick(enabled ? onLongPress : nil)
-        if let startDecoratorAction, enabled {
-            base.accessibilityAction(named: Text(openCode: startDecoratorAction.accessibilityLabel)) {
-                startDecoratorAction.action()
-            }
+    private var libraryRow: some View {
+        if isPressable {
+            item
         } else {
-            base
+            item.openCodeKeyboardFocusable(focusRing, enabled: enabled && keyboardActivate != nil, activate: keyboardActivate)
         }
+    }
+
+    private var isPressable: Bool { action != nil || onLongPress != nil }
+
+    /// Every word shows. A card names a setting or a destination, so longer translations stay whole there.
+    private var isWrapped: Bool { variant == .standard && textFlow == .wrapped }
+    private var maxLines: Int { variant == .standard && style == .card ? .max : 1 }
+
+    private var item: some View {
+        let isStandard = variant == .standard
+        return DSListItem(
+            title.resolved,
+            subtitle: subtitle?.resolved,
+            lines: isWrapped && !isToggle ? .three : .two,
+            leading: hasStartDecorator ? .avatar : .none,
+            trailing: trailingPlace,
+            look: .own(isStandard ? style == .card ? "opencode.card" : "opencode.row" : "opencode.compact"),
+            controlIsSeparate: true,
+            isSelected: selected,
+            emphasized: !isStandard && emphasized,
+            wrap: isWrapped,
+            titleMaxLines: maxLines,
+            subtitleMaxLines: maxLines,
+            highlight: titleHighlight,
+            titleContent: isStandard && (titleTag != nil || isNew) ? AnyView(titleTags) : nil,
+            subtitleRuns: subtitleSegments?.map(run),
+            subtitleContent: isStandard ? nil : path.map { AnyView(OpenCodeListItemPathLine(path: $0, enabled: enabled, scale: textScale)) },
+            detailRuns: isStandard ? detailSegments?.map(run) : nil,
+            caption: caption?.resolved,
+            captionMark: captionMark.map { DSListItemCaptionMark($0.icon.libraryGlyph, accessibilityLabel: $0.accessibilityLabel.resolved) },
+            status: status.map { DSListItemStatus($0.text.resolved, tone: $0.tone.library) },
+            longPress: onLongPress.map { DSLongPress(action: $0) },
+            footer: footer.map { AnyView($0.dsKeepsIconSize(false).environment(\.isEnabled, isPlaceEnabled)) },
+            action: action,
+            leadingContent: { startDecoratorSlot.dsKeepsIconSize(false) },
+            trailingContent: { trailingSlot.dsKeepsIconSize(false).environment(\.isEnabled, isPressable ? isPlaceEnabled && enabled : isPlaceEnabled) }
+        )
+    }
+
+    /// A row that is not pressed keeps what stands in it apart for VoiceOver, as a row with a control does.
+    private var trailingPlace: DSListItemTrailing {
+        if !isPressable { return .control }
+        if case .disclosure = accessory, Trailing.self == EmptyView.self { return .chevron }
+        return accessory == nil && Trailing.self == EmptyView.self ? .none : .badge
+    }
+
+    private var isToggle: Bool { if case .toggle = accessory { true } else { false } }
+    private var hasStartDecorator: Bool { if case .none = startDecorator { false } else { true } }
+
+    @ViewBuilder
+    private var trailingSlot: some View {
+        trailing()
+            .foregroundStyle(OpenCodeColors.iconStrongBase)
+        accessoryView
+    }
+
+    @ViewBuilder
+    private var titleTags: some View {
+        if let titleTag { OpenCodeTag(titleTag, size: .small) }
+        if isNew { OpenCodeTag("common.new", size: .small, tone: .accent) }
+    }
+
+    private func run(_ segment: OpenCodeListItemSubtitleSegment) -> DSListItemRun {
+        let (tone, color): (DSListItemRunTone, Color?) = switch segment.tone {
+        case .secondary: (.default, nil)
+        case .tertiary: (.subtle, nil)
+        case .addition: (.default, OpenCodeColors.diffAdd)
+        case .deletion: (.default, OpenCodeColors.diffDelete)
+        case .removed: (.faint, nil)
+        }
+        return DSListItemRun(segment.text, tone: tone, glyph: segment.icon?.libraryGlyph, isStruck: segment.tone == .removed, color: color)
     }
 
     /// The start decorator, as its own button when `startDecoratorAction` is set.
@@ -348,349 +367,6 @@ struct OpenCodeListItem<Trailing: View>: View {
         }
     }
 
-    @ViewBuilder
-    private var rowBody: some View {
-        Group {
-            if let onLongPress {
-                // Gestures must sit above Text in an overlay. Putting onTap/onLongPress
-                // directly on `content` lets Text claim the touch, so long-press only
-                // works on padding/Spacer (background) and fails on the title/subtitle.
-                content
-                    .background { pressHighlight }
-                    .scaleEffect(rowScale)
-                    .animation(listItemPressAnimation, value: isPressing)
-                    .animation(listItemPopAnimation, value: popScale)
-                    .overlay {
-                        Color.clear
-                            .contentShape(Rectangle())
-                            .onTapGesture {
-                                guard enabled else { return }
-                                action?()
-                            }
-                            .onLongPressGesture(
-                                minimumDuration: 0.42,
-                                maximumDistance: 18,
-                                pressing: { pressing in
-                                    guard enabled else { return }
-                                    isPressing = pressing
-                                    if pressing {
-                                        OpenCodeHaptics.prepareContextAction()
-                                    }
-                                },
-                                perform: {
-                                    guard enabled else { return }
-                                    isPressing = false
-                                    triggerContextActionPop()
-                                    OpenCodeHaptics.contextAction()
-                                    onLongPress()
-                                }
-                            )
-                    }
-                    .allowsHitTesting(enabled)
-                    .accessibilityAddTraits(.isButton)
-            } else if let action {
-                Button(action: action) {
-                    content
-                }
-                .buttonStyle(OpenCodeListItemPressStyle(enabled: enabled, style: style))
-                .disabled(!enabled)
-            } else {
-                content
-            }
-        }
-    }
-
-    private var rowScale: CGFloat {
-        if isPressing { return listItemPressedScale }
-        return popScale
-    }
-
-    @ViewBuilder
-    private var pressHighlight: some View {
-        if isPressing || popScale != 1 {
-            listItemHighlightShape(style: style)
-                .fill(OpenCodeColors.surfaceRaisedBase.opacity(isPressing ? 0.92 : 0.55))
-        }
-    }
-
-    private func triggerContextActionPop() {
-        popScale = listItemPressedScale
-        withAnimation(listItemPopAnimation) {
-            popScale = listItemPopPeakScale
-        }
-        Task { @MainActor in
-            try? await Task.sleep(nanoseconds: 90_000_000)
-            withAnimation(listItemPopSettleAnimation) {
-                popScale = 1
-            }
-        }
-    }
-
-    /// The title, with `titleHighlight` on an interactive tint in the strong text colour.
-    private var titleText: Text {
-        guard let titleHighlight,
-              let highlighted = Self.highlightedTitle(title.resolved, range: titleHighlight, enabled: enabled)
-        else { return Text(openCode: title) }
-        return Text(highlighted)
-    }
-
-    /// Nil when `range` is empty or does not fall on the title's characters.
-    static func highlightedTitle(_ title: String, range: Range<String.Index>, enabled: Bool = true) -> AttributedString? {
-        guard !range.isEmpty, range.lowerBound >= title.startIndex, range.upperBound <= title.endIndex else { return nil }
-        var attributed = AttributedString(title)
-        guard let lower = AttributedString.Index(range.lowerBound, within: attributed),
-              let upper = AttributedString.Index(range.upperBound, within: attributed),
-              lower < upper
-        else { return nil }
-        attributed[lower ..< upper].backgroundColor = OpenCodeColors.interactive.opacity(enabled ? 0.22 : 0.10)
-        attributed[lower ..< upper].foregroundColor = enabled ? OpenCodeColors.textStrong : OpenCodeColors.textWeaker
-        return attributed
-    }
-
-    private var hasMeta: Bool {
-        status != nil || hasCaptionContent
-    }
-
-    /// A caption or a caption mark to draw.
-    private var hasCaptionContent: Bool {
-        caption?.isEmpty == false || captionMark != nil
-    }
-
-    private var content: some View {
-        rowContent
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .contentShape(Rectangle())
-            .padding(.horizontal, 16)
-            .padding(.vertical, variant == .compact ? 0 : listItemVerticalPadding * min(textScale, 1))
-            .frame(height: variant == .compact ? listItemCompactHeight * textScale : nil)
-            .background {
-                containerBackground
-            }
-            .overlay {
-                // With a footer the outer card draws the border around both.
-                if style == .card, footer == nil {
-                    RoundedRectangle(cornerRadius: listItemCornerRadius)
-                        .stroke(OpenCodeColors.borderWeakerBase, lineWidth: 1)
-                }
-            }
-            .opacity(enabled ? 1 : 0.7)
-    }
-
-    @ViewBuilder
-    private var rowContent: some View {
-        switch variant {
-        case .standard: standardContent
-        case .compact: compactContent
-        }
-    }
-
-    private var compactContent: some View {
-        HStack(alignment: .center, spacing: 12) {
-            startDecoratorSlot
-
-            VStack(alignment: .leading, spacing: listItemCompactLineSpacing * textScale) {
-                HStack(spacing: 8) {
-                    titleText
-                        .font(emphasized ? listItemCompactEmphasizedTitleFont(textScale) : listItemCompactTitleFont(textScale))
-                        .foregroundStyle(enabled ? OpenCodeColors.textStrong : OpenCodeColors.textWeaker)
-                        .lineLimit(1)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    // The mark sits right before the time; the title gives way, never the two.
-                    if hasCaptionContent {
-                        captionWithMark(
-                            font: OpenCodeTypography.Style.caption.font(scale: textScale).monospacedDigit(),
-                            color: enabled ? OpenCodeColors.textWeak : OpenCodeColors.textWeaker
-                        )
-                        .fixedSize()
-                    }
-                }
-
-                HStack(spacing: 8) {
-                    compactSecondLine
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    if let status {
-                        compactStatusLabel(status)
-                            .fixedSize()
-                    }
-                }
-            }
-
-            trailing()
-                .foregroundStyle(OpenCodeColors.iconStrongBase)
-
-            accessoryView
-        }
-    }
-
-    @ViewBuilder
-    private var compactSecondLine: some View {
-        if let path {
-            OpenCodeListItemPathLine(path: path, enabled: enabled, scale: textScale)
-        } else if let subtitleSegments {
-            semanticSubtitle(subtitleSegments)
-                .font(listItemCompactPathFont(textScale))
-                .lineLimit(1)
-        } else if let subtitle {
-            Text(openCode: subtitle)
-                .font(listItemCompactPathFont(textScale))
-                .foregroundStyle(enabled ? OpenCodeColors.textBase : OpenCodeColors.textWeaker)
-                .lineLimit(1)
-        }
-    }
-
-    private var textLineLimit: Int? {
-        style == .card ? nil : textFlow.lineLimit
-    }
-
-    /// Wrapped rows align to the top for the start decorator; next to a switch a single line of
-    /// text centers on it instead.
-    private var standardRowAlignment: VerticalAlignment {
-        if case .toggle = accessory { return .center }
-        return textFlow.rowAlignment
-    }
-
-    private var standardContent: some View {
-        HStack(alignment: standardRowAlignment, spacing: 12) {
-            startDecoratorSlot
-
-            VStack(alignment: .leading, spacing: listItemTitleSubtitleSpacing * textScale) {
-                HStack(spacing: 6) {
-                    titleText
-                        .font(OpenCodeTypography.Style.body.font(scale: textScale).weight(.semibold))
-                        .foregroundStyle(enabled ? OpenCodeColors.textStrong : OpenCodeColors.textWeaker)
-                        .lineLimit(textLineLimit)
-                        .fixedSize(horizontal: false, vertical: textLineLimit == nil)
-                    if let titleTag {
-                        OpenCodeTag(titleTag, size: .small)
-                    }
-                    if isNew {
-                        OpenCodeTag("common.new", size: .small, tone: .accent)
-                    }
-                }
-
-                if let subtitleSegments {
-                    semanticSubtitle(subtitleSegments)
-                        .font(OpenCodeTypography.Style.caption.font(scale: textScale))
-                        .lineLimit(1)
-                } else if let subtitle {
-                    Text(openCode: subtitle)
-                        .font(OpenCodeTypography.Style.caption.font(scale: textScale))
-                        .foregroundStyle(enabled ? OpenCodeColors.textBase : OpenCodeColors.textWeaker)
-                        .lineLimit(textLineLimit)
-                        .fixedSize(horizontal: false, vertical: textLineLimit == nil)
-                }
-
-                if let detailSegments {
-                    semanticSubtitle(detailSegments)
-                        .font(OpenCodeTypography.Style.caption.font(scale: textScale))
-                        .lineLimit(1)
-                }
-            }
-
-            Spacer(minLength: 8)
-
-            if hasMeta {
-                metaColumn
-            }
-
-            trailing()
-                .foregroundStyle(OpenCodeColors.iconStrongBase)
-
-            accessoryView
-        }
-    }
-
-    private var metaColumn: some View {
-        VStack(alignment: .trailing, spacing: listItemMetaSpacing) {
-            if hasCaptionContent {
-                captionWithMark(
-                    font: OpenCodeTypography.Style.caption.font(scale: textScale),
-                    color: enabled ? OpenCodeColors.textBase : OpenCodeColors.textWeaker
-                )
-                .frame(maxWidth: .infinity, alignment: .trailing)
-                .padding(.trailing, 2)
-            }
-            if let status {
-                statusPill(status)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
-            }
-        }
-        .fixedSize(horizontal: true, vertical: false)
-    }
-
-    /// The caption, after the `captionMark` glyph when there is one. One VoiceOver element:
-    /// the mark's label, then the caption.
-    @ViewBuilder
-    private func captionWithMark(font: Font, color: Color) -> some View {
-        let caption = caption.flatMap { $0.isEmpty ? nil : $0 }
-        if let captionMark {
-            HStack(spacing: listItemCaptionMarkSpacing) {
-                OpenCodeIconImage(icon: captionMark.icon, size: listItemCaptionMarkSize * textScale)
-                    .foregroundStyle(enabled ? OpenCodeColors.textWeak : OpenCodeColors.textWeaker)
-                if let caption {
-                    Text(openCode: caption)
-                        .font(font)
-                        .foregroundStyle(color)
-                        .lineLimit(1)
-                }
-            }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(verbatim: [captionMark.accessibilityLabel.resolved, caption?.resolved]
-                .compactMap { $0 }
-                .joined(separator: ", ")))
-        } else if let caption {
-            Text(openCode: caption)
-                .font(font)
-                .foregroundStyle(color)
-                .lineLimit(1)
-        }
-    }
-
-    private func statusPill(_ status: OpenCodeListItemStatus) -> some View {
-        Text(openCode: status.text)
-            .font(OpenCodeTypography.Style.caption.font(scale: textScale).weight(.semibold))
-            .foregroundStyle(statusForeground(status.tone))
-            .lineLimit(1)
-            .padding(.horizontal, 8 * textScale)
-            .padding(.vertical, 4 * textScale)
-            .background(statusBackground(status.tone), in: Capsule())
-    }
-
-    /// Compact rows show the status as coloured text, without the pill's capsule.
-    private func compactStatusLabel(_ status: OpenCodeListItemStatus) -> some View {
-        Text(openCode: status.text)
-            .font(listItemCompactStatusFont(textScale))
-            .foregroundStyle(statusForeground(status.tone))
-            .lineLimit(1)
-    }
-
-    private func semanticSubtitle(_ segments: [OpenCodeListItemSubtitleSegment]) -> Text {
-        segments.reduce(Text("")) { result, segment in
-            let color = subtitleColor(segment.tone)
-            var text = result
-            if let icon = segment.icon, let image = OpenCodeInlineIcon.image(icon, pointSize: listItemSubtitleIconSize * textScale) {
-                text = text + Text(image).foregroundColor(color).baselineOffset(-1) + Text("\u{2009}")
-            }
-            return text + Text(segment.text).foregroundColor(color).strikethrough(segment.tone == .removed)
-        }
-    }
-
-    private func subtitleColor(_ tone: OpenCodeListItemSubtitleTone) -> Color {
-        guard enabled else { return OpenCodeColors.textWeaker }
-        switch tone {
-        case .secondary:
-            return OpenCodeColors.textBase
-        case .tertiary:
-            return OpenCodeColors.textWeak
-        case .addition:
-            return OpenCodeColors.diffAdd
-        case .deletion:
-            return OpenCodeColors.diffDelete
-        case .removed:
-            return OpenCodeColors.textWeaker
-        }
-    }
-
     private func statusForeground(_ tone: OpenCodeListItemStatusTone) -> Color {
         guard enabled else { return OpenCodeColors.textWeaker }
         switch tone {
@@ -724,20 +400,6 @@ struct OpenCodeListItem<Trailing: View>: View {
             return OpenCodeColors.textStrong.opacity(0.10)
         case .stale:
             return OpenCodeColors.textStrong.opacity(0.06)
-        }
-    }
-
-    @ViewBuilder
-    private var containerBackground: some View {
-        switch (style, selected) {
-        case (.plain, false):
-            Color.clear
-        case (.plain, true), (.card, true):
-            listItemHighlightShape(style: style)
-                .fill(OpenCodeColors.surfaceRaisedBase)
-        case (.card, false):
-            RoundedRectangle(cornerRadius: listItemCornerRadius)
-                .fill(OpenCodeColors.surfaceBase)
         }
     }
 
@@ -959,55 +621,16 @@ private func letterBadge(_ glyph: BadgeGlyph, _ accent: LetterAccent, size: CGFl
         .accessibilityHidden(true)
 }
 
-/// Selection/press highlight shape. Plain rows inset the highlight inside the row
-/// frame; card rows keep the full-bleed rounded container.
-private func listItemHighlightShape(style: OpenCodeListItemStyle) -> some InsettableShape {
-    switch style {
-    case .plain:
-        return InsetRoundedHighlight(
-            cornerRadius: listItemSelectionCornerRadius,
-            horizontalInset: listItemSelectionHorizontalInset,
-            verticalInset: listItemSelectionVerticalInset
-        )
-    case .card:
-        return InsetRoundedHighlight(cornerRadius: listItemCornerRadius, horizontalInset: 0, verticalInset: 0)
-    }
-}
-
-private struct InsetRoundedHighlight: InsettableShape {
-    let cornerRadius: CGFloat
-    let horizontalInset: CGFloat
-    let verticalInset: CGFloat
-    var extraInset: CGFloat = 0
-
-    func path(in rect: CGRect) -> Path {
-        let insetRect = rect.insetBy(dx: horizontalInset + extraInset, dy: verticalInset + extraInset)
-        return RoundedRectangle(cornerRadius: cornerRadius).path(in: insetRect)
-    }
-
-    func inset(by amount: CGFloat) -> InsetRoundedHighlight {
-        var copy = self
-        copy.extraInset += amount
-        return copy
-    }
-}
-
-private struct OpenCodeListItemPressStyle: ButtonStyle {
-    let enabled: Bool
-    let style: OpenCodeListItemStyle
-    @Environment(\.openCodePressedPreview) private var pressedPreview
-
-    func makeBody(configuration: Configuration) -> some View {
-        let isPressed = configuration.isPressed || pressedPreview.matches()
-        return configuration.label
-            .background {
-                if isPressed && enabled {
-                    listItemHighlightShape(style: style)
-                        .fill(OpenCodeColors.surfaceRaisedBase.opacity(0.92))
-                }
-            }
-            .scaleEffect(isPressed && enabled ? listItemPressedScale : 1)
-            .animation(listItemPressAnimation, value: configuration.isPressed)
+private extension OpenCodeListItemStatusTone {
+    var library: DSListItemStatusTone {
+        switch self {
+        case .interactive: .accent
+        case .success: .success
+        case .warning: .warning
+        case .error: .danger
+        case .info: .neutral
+        case .stale: .stale
+        }
     }
 }
 

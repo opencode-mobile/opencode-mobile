@@ -101,7 +101,11 @@ extension OpenCodeIcon {
 
 extension DSGlyphHook {
     /// The library's glyphs in the app's own pictures.
-    static let openCode = DSGlyphHook(id: "opencode") { glyph, side in icons[glyph].map { AnyView(OpenCodeIconImage(icon: $0, size: side)) } }
+    static let openCode = DSGlyphHook(id: "opencode") { glyph, side in
+        icons[glyph].map { AnyView(OpenCodeIconImage(icon: $0, size: side)) }
+    } inText: { glyph, side in
+        icons[glyph].flatMap { OpenCodeInlineIcon.image($0, pointSize: side) }
+    }
 
     private static let icons = Dictionary(OpenCodeIcon.allCases.map { ($0.libraryGlyph, $0) }) { first, _ in first }
 }
