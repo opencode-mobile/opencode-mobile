@@ -231,7 +231,7 @@ data class DSSplitPaneLimits(
     internal val standAlone: Boolean get() = most != null && leastSecond == 0.dp
 
     /** Whether [all] has no room for both panes. */
-    internal fun stacked(all: Dp): Boolean = all - leastSecond < least
+    internal fun stacked(all: Dp): Boolean = all - maxOf(leastSecond, 320.dp) < least
 
     /** The first pane's width where [wished] is asked for and both have [all] together. */
     internal fun held(

@@ -320,7 +320,7 @@ menu.glyphColumn: item menu
 menu.dangerColor: dangerText danger
 menu.disabledLook: fade faint
 menu.press: auto system none
-menu.runs: afterClose beforeClose
+menu.runs: afterClose auto beforeClose
 menu.tallest: share room
 menu.noRoom: flip stay
 menu.strokePlace: beside over
