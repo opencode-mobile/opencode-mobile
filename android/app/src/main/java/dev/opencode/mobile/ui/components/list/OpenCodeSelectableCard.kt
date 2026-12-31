@@ -5,8 +5,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import dev.opencode.designsystem.components.data.DSSelectableCard
+import dev.opencode.mobile.R
 import dev.opencode.mobile.theme.OpenCodeMediumShape
 import dev.opencode.mobile.theme.OpenCodeTheme
 
@@ -29,6 +32,8 @@ fun OpenCodeSelectableCard(
             // Cut out as well as filled, which the round corners show.
             modifier = modifier.clip(OpenCodeMediumShape).openCodeControl(),
             body = blurb,
+            role = Role.Button,
+            markLabel = stringResource(R.string.common_selected),
             preview = preview,
         )
     }
