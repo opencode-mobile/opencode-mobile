@@ -10,6 +10,13 @@ internal object CatalogPending {
 
     val options =
         setOf(
+            "button.emphasis: accent",
+            "button.shape: auto",
+            "button.shape: pill",
+            "iconButton.emphasis: accent",
+            "iconButton.shape: auto",
+            "iconButton.shape: circle",
+            "iconButton.shape: square",
             "sectionHeader.emphasis: default",
             "sectionHeader.emphasis: quiet",
             "sectionHeader.inset: page",
@@ -48,6 +55,11 @@ internal object CatalogPending {
 
     val content =
         setOf(
+            "button.maxLines",
+            "button.minScale",
+            "button.longPress",
+            "iconButton.letters",
+            "iconButton.longPress",
             "actionTile.labelMaxLines",
             "actionTile.badge",
             "actionTile.accessibilityLabel",
@@ -108,6 +120,17 @@ internal object CatalogPending {
 
     val settings =
         setOf(
+            "button.press",
+            "button.disabledLook",
+            "button.disabledLine",
+            "button.lineColor",
+            "button.labelCut",
+            "iconButton.squareRadius",
+            "iconButton.lettersText",
+            "iconButton.dangerFill",
+            "link.weight",
+            "link.press",
+            "link.disabledLook",
             "actionTile.labelText",
             "actionTile.press",
             "actionTile.disabledLook",
@@ -223,6 +246,16 @@ internal object CatalogPending {
     /** Sizes between two steps that no component asks for yet. */
     val between =
         setOf(
+            "button.padX",
+            "button.padY",
+            "button.pillPadX",
+            "button.pillWidth",
+            "button.accentOff",
+            "button.pressFade",
+            "button.pressScale",
+            "button.hold",
+            "iconButton.glyph",
+            "iconButton.letters",
             "actionTile.padX",
             "actionTile.padTop",
             "actionTile.padBottom",

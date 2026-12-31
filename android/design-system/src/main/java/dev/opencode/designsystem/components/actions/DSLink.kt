@@ -64,6 +64,7 @@ import dev.opencode.designsystem.draw.rememberNumbers
 import dev.opencode.designsystem.draw.rememberNumbersKept
 import dev.opencode.designsystem.draw.spoken
 import dev.opencode.designsystem.spec.DSGlyph
+import dev.opencode.designsystem.spec.DSLinkLook
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.dsShape
@@ -92,9 +93,10 @@ fun DSLink(
     trailingIcon: DSGlyph? = null,
     enabled: Boolean = true,
     visited: Boolean = false,
+    look: DSLinkLook? = null,
 ) {
     LocalDSRowButtons.current?.NoteLink()
-    val style = DSTheme.component("link")
+    val style = DSTheme.component("link", look)
     val quiet = emphasis == DSLinkEmphasis.quiet
     val onSolid = LocalDSOnSolid.current
     val own =
@@ -106,9 +108,10 @@ fun DSLink(
         }
     val color = inkOnGlass(own, DSMark.word)
     when (placement) {
-        DSLinkPlacement.standalone -> StandaloneLink(label, onClick, modifier, color, quiet, trailingIcon, enabled)
+        DSLinkPlacement.standalone -> StandaloneLink(style, label, onClick, modifier, color, quiet, trailingIcon, enabled)
         DSLinkPlacement.inline ->
             InlineLink(
+                style = style,
                 label = label,
                 onClick = onClick,
                 modifier = modifier,
@@ -126,6 +129,7 @@ fun DSLink(
 
 @Composable
 private fun StandaloneLink(
+    style: DSComponentStyle,
     label: String,
     onClick: () -> Unit,
     modifier: Modifier,
@@ -134,7 +138,6 @@ private fun StandaloneLink(
     trailingIcon: DSGlyph?,
     enabled: Boolean,
 ) {
-    val style = DSTheme.component("link")
     val press = rememberDSPress(enabled)
     DSPressable(
         onClick = onClick,
@@ -171,6 +174,7 @@ internal fun DSComponentStyle.linkUnderline(quiet: Boolean = false): String =
 /** The platform's text link does input and semantics; the focus ring is drawn around its lines here. */
 @Composable
 private fun InlineLink(
+    style: DSComponentStyle,
     label: String,
     onClick: () -> Unit,
     modifier: Modifier,
@@ -183,7 +187,6 @@ private fun InlineLink(
     trailingIcon: DSGlyph?,
     enabled: Boolean,
 ) {
-    val style = DSTheme.component("link")
     val state = DSTheme.state
     val type = DSTheme.type[sentenceRole.name] ?: DSTheme.type.body
     val underline = style.linkUnderline(quiet)

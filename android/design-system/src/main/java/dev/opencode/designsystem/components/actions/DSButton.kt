@@ -91,6 +91,8 @@ internal fun DSComponentStyle.buttonFill(emphasis: DSButtonEmphasis): DSFill {
         DSButtonEmphasis.primary -> dsFill(option("primaryFill"), DSTone.of(option("primaryColor")), stroke)
         DSButtonEmphasis.secondary -> {
             val word = secondaryButtonFill(LocalDSInMessage.current)
+            val text = DSTheme.colors.text
+            if (word == "wash") return DSFill(text.copy(alpha = sizeBetween("wash")?.value ?: USUAL_WASH), text)
             val fill = dsFill(word, DSTone.neutral, stroke)
             when (word) {
                 "soft" -> fill
@@ -302,3 +304,6 @@ private fun Modifier.sidePadding(
         val content = measurable.measure(constraints.offset(horizontal = -2 * side))
         layout(constraints.constrainWidth(content.width + 2 * side), content.height) { content.placeRelative(side, 0) }
     }
+
+/** How strong a wash is where the style does not say. */
+private const val USUAL_WASH = 0.08f

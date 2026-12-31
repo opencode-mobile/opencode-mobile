@@ -307,3 +307,15 @@ value class DSCardLook private constructor(
         fun own(name: String) = DSCardLook(name)
     }
 }
+
+/** A look of `DSLink`. */
+@JvmInline
+value class DSLinkLook private constructor(
+    override val name: String,
+) : DSLook {
+    companion object {
+        val strong = DSLinkLook("strong")
+
+        fun own(name: String) = DSLinkLook(name)
+    }
+}

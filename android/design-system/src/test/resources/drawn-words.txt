@@ -8,14 +8,14 @@ avatar.outlineColor: strong faint
 skeleton.animation: shimmer pulse none
 button.primaryFill: solid outline
 button.primaryColor: primary accent selection
-button.secondaryFill: outline tonal surface soft
+button.secondaryFill: outline tonal surface soft wash
 button.tertiaryFill: ghost underline
 button.dangerFill: solid tonal outline
 button.secondaryColor: text textMuted accent
 button.tertiaryColor: text textMuted accent
 button.outlineColor: strong faint control label
 iconButton.labelTone: default muted accent
-iconButton.primaryColor: primary accent
+iconButton.primaryColor: primary accent selection
 iconButton.secondaryFill: outline tonal surface subtle soft inverse
 iconButton.secondaryColor: text accent
 iconButton.tertiaryColor: text textMuted accent textFaint link
