@@ -108,8 +108,8 @@
 .ds-menu-panel[data-set-label-cut="end"] .ds-menu-item > span > span:first-child { overflow: hidden; text-overflow: ellipsis; }
 .ds-menu-panel[data-set-label-cut="end"] .ds-menu-subtitle { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; white-space: normal; }
 .ds-root .ds-menu-panel[data-set-width="content"] { max-inline-size: none; }
-.ds-root .ds-menu-panel[data-set-danger-color="danger"] .ds-menu-item[data-danger]:not([aria-disabled="true"]) { color: var(--ds-color-danger); }
-.ds-root .ds-menu-panel[data-set-danger-color="danger"] .ds-menu-item[data-danger]:not([aria-disabled="true"]) > .ds-glyph { color: var(--ds-color-danger); }
+.ds-root .ds-menu-panel[data-set-danger-color="danger"]:not(.ds-glass) .ds-menu-item[data-danger]:not([aria-disabled="true"]) { color: var(--ds-color-danger); }
+.ds-root .ds-menu-panel[data-set-danger-color="danger"]:not(.ds-glass) .ds-menu-item[data-danger]:not([aria-disabled="true"]) > .ds-glyph { color: var(--ds-color-danger); }
 .ds-root .ds-menu-panel[data-set-disabled-look="faint"] .ds-menu-item[aria-disabled="true"] { opacity: var(--ds-menu-disabled, var(--ds-disabled-opacity)); color: var(--ds-ink-textSubtle); }
 .ds-root .ds-menu-panel[data-set-disabled-look="faint"] .ds-menu-item[aria-disabled="true"] > .ds-glyph { color: var(--ds-ink-glyphMuted); }
 .ds-root .ds-menu-panel[data-set-disabled-look="faint"] .ds-menu-item[aria-disabled="true"] > .ds-menu-end { color: var(--ds-ink-textSubtle); }

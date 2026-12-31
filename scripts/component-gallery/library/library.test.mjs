@@ -496,7 +496,9 @@ test("a component colours its words and glyphs with an ink, which glass can chan
   // These stand on a fill of their own.
   const OWN = /-soft\)|successSoft|dangerSoft/i;
   // The glyph of a destructive action, with its word beside it.
-  const WITH_WORD = ['.ds-menu-item[data-danger] > .ds-glyph', '.ds-root .ds-iconButton[data-emphasis="danger"] > .ds-iconButton-shape'];
+  // And the word itself where a style asks for it, not on glass: `check` holds it on a menu's own ground.
+  const PLAIN = '.ds-root .ds-menu-panel[data-set-danger-color="danger"]:not(.ds-glass) .ds-menu-item[data-danger]:not([aria-disabled="true"])';
+  const WITH_WORD = [PLAIN, `${PLAIN} > .ds-glyph`, '.ds-menu-item[data-danger] > .ds-glyph', '.ds-root .ds-iconButton[data-emphasis="danger"] > .ds-iconButton-shape'];
   for (const file of readdirSync(join(here, "components")).filter((x) => x.endsWith(".css"))) for (const [, selector, body] of sheet(`components/${file}`).matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
     const found = body.match(new RegExp(`(?<![\\w-])color: var\\(--ds-color-(${[...lib.INKS, "danger"].join("|")})\\)`));
     if (found && !WITH_WORD.includes(selector.trim())) assert.match(body, OWN, `${file}: ${selector.trim()}`);

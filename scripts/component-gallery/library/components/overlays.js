@@ -259,7 +259,7 @@
       { title: "placement", items: ["below", "belowEnd", "above", "barEnd", "beside"].map((placement) => ({ label: placement, props: { placement } })) },
     ],
     compare: [{ item: "danger", state: "open" }, { item: "checked", state: "open" }, { state: "open", sections: FULL }],
-    settings: [{ key: "material", props: { state: "open", item: "danger" } }, ...["subtitleText", "subtitleColor", "headingText", "headingWeight", "headingCase", "labelCut", "width", "glyphColumn", "dangerColor", "disabledLook"].map((key) => ({ key, ...(key.endsWith("Text") ? { values: ["caption", "overline", "labelSmall"] } : {}), props: { state: "open", sections: FULL } })), { key: "press", props: { state: "pressed" } }, { key: "runs" }],
+    settings: [{ key: "material", props: { state: "open", item: "danger" } }, ...["subtitleText", "subtitleColor", "headingText", "headingWeight", "headingCase", "labelCut", "width", "glyphColumn", "dangerColor", "disabledLook"].map((key) => ({ key, ...(key.endsWith("Text") ? { values: ["caption", "overline", "labelSmall"] } : key === "subtitleColor" ? { values: ["textMuted"] } : {}), props: { state: "open", sections: FULL } })), { key: "press", props: { state: "pressed" } }, { key: "runs" }],
     // sections: [[{ label, glyph, checked, danger, disabled, subtitle, shortcut, count, countLabel, accessibilityLabel, id }]], or `items` for one section without dividers.
     // `placement`: below, belowEnd, above, barEnd (what opened it is a bar) or beside.
     render(p, ctx) {

@@ -1342,7 +1342,7 @@
         "itemHeight": { "type": "size", "default": "touch" },
         "text": { "type": "text", "default": "body" },
         "subtitleText": { "type": "text", "default": "caption" },
-        "subtitleColor": { "options": ["textMuted", "textSubtle"], "default": "textMuted", "note": "Of the subtitle and of a shortcut" },
+        "subtitleColor": { "options": ["textMuted", "textSubtle"], "default": "textMuted", "note": "Of the subtitle and of a shortcut. `textSubtle` only where it is accepted: README, Accepted exceptions" },
         "headingText": { "type": "text", "default": "overline", "note": "The heading of a section" },
         "headingWeight": { "options": ["auto", "semibold"], "default": "auto" },
         "headingCase": { "options": ["role", "upper"], "default": "role" },
