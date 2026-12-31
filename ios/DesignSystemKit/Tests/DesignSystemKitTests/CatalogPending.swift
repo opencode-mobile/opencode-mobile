@@ -4,6 +4,7 @@
 enum CatalogPending {
     static let components: Set<String> = []
     static let options: Set<String> = [
+        "sectionHeader.emphasis: default", "sectionHeader.emphasis: quiet", "sectionHeader.inset: none", "sectionHeader.inset: page",
         "bottomFade.strength: full", "bottomFade.strength: part",
         "charts.kind: strip", "charts.tone: accent", "charts.tone: auto", "charts.tone: danger", "charts.tone: success", "charts.tone: warning",
         "codeSnippet.copy: button", "codeSnippet.copy: none", "codeSnippet.lines: scroll", "codeSnippet.lines: wrap",
@@ -12,6 +13,7 @@ enum CatalogPending {
         "progressRing.kind: determinate", "progressRing.kind: indeterminate", "progressRing.tone: accent", "progressRing.tone: danger", "progressRing.tone: muted", "progressRing.tone: success", "progressRing.tone: text", "progressRing.tone: warning",
     ]
     static let content: Set<String> = [
+        "sectionHeader.accessibilityLabel", "sectionHeader.detail", "sectionHeader.maxLines", "sectionHeader.pressable", "sectionHeader.titleCut", "sectionHeader.value",
         "actionTile.accessibilityLabel", "actionTile.badge", "actionTile.labelMaxLines",
         "bottomFade.height",
         "charts.gaps",
@@ -27,6 +29,8 @@ enum CatalogPending {
         "treeRow.dimmed", "treeRow.leading", "treeRow.loadingLabel", "treeRow.subtitle", "treeRow.subtitleCut", "treeRow.subtitleMaxLines", "treeRow.tag", "treeRow.tagContent", "treeRow.titleCut", "treeRow.titleMaxLines",
     ]
     static let settings: Set<String> = [
+        "sectionHeader.actionPress", "sectionHeader.actionText", "sectionHeader.detailColor", "sectionHeader.gap", "sectionHeader.quietText",
+        "selectableCard.press", "treeRow.press",
         "actionTile.disabledColor", "actionTile.disabledLook", "actionTile.labelText", "actionTile.press",
         "charts.barWidth", "charts.baseline", "charts.gapWidth", "charts.highColor", "charts.range", "charts.zero",
         "featureItem.bodyColor",
