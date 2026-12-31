@@ -1,5 +1,6 @@
 package dev.opencode.mobile.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -18,10 +19,6 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import dev.opencode.designsystem.components.inputs.DSChip
-import dev.opencode.designsystem.components.inputs.DSChips
-import dev.opencode.designsystem.components.inputs.DSChipsLayout
-import dev.opencode.designsystem.spec.DSChipsLook
 import dev.opencode.mobile.theme.OpenCodePillShape
 import dev.opencode.mobile.theme.OpenCodeTheme
 import dev.opencode.mobile.theme.openCodeColor
@@ -34,6 +31,7 @@ enum class OpenCodeChoiceBadgeVariant {
     Glass,
 }
 
+private val StandardShape = RoundedCornerShape(16.dp)
 private val GlassShape = OpenCodePillShape
 private val BadgePaddingHorizontal = 12.dp
 private val BadgePaddingVertical = 8.dp
@@ -67,7 +65,6 @@ fun OpenCodeChoiceBadge(
     }
 }
 
-/** The Design System library draws it, as Chips with one item in the look `opencode.badge`. */
 @Composable
 private fun StandardChoiceBadge(
     label: String,
@@ -75,20 +72,48 @@ private fun StandardChoiceBadge(
     enabled: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-) = DSChips(
-    items = listOf(DSChip(label)),
-    // The app cuts the badge out as well, which its round corners show.
-    modifier = modifier.clip(BadgeShape),
-    selected = if (selected) setOf(0) else emptySet(),
-    onSelectedChange = { onClick() },
-    layout = DSChipsLayout.wrap,
-    enabled = enabled,
-    look = BadgeLook,
-)
+) {
+    val containerColor =
+        when {
+            !enabled -> openCodeColor("surface-raised-base")
+            selected -> openCodeColor("surface-raised-base")
+            else -> openCodeColor("surface-base")
+        }
+    val borderColor =
+        when {
+            !enabled -> openCodeColor("border-weaker-base")
+            selected -> openCodeColor("border-weak-base")
+            else -> openCodeColor("border-weaker-base")
+        }
+    val contentColor =
+        when {
+            !enabled -> openCodeColor("text-base")
+            else -> openCodeColor("text-strong")
+        }
 
-private val BadgeShape = RoundedCornerShape(16.dp)
-
-private val BadgeLook = DSChipsLook.own("opencode.badge")
+    Surface(
+        modifier =
+            modifier
+                .clip(StandardShape)
+                .semantics { this.selected = selected }
+                .openCodeFocusRing(StandardShape, enabled)
+                .clickable(enabled = enabled, onClick = onClick),
+        shape = StandardShape,
+        color = containerColor,
+        contentColor = contentColor,
+        border = BorderStroke(1.dp, borderColor),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            modifier =
+                Modifier.padding(
+                    horizontal = BadgePaddingHorizontal,
+                    vertical = BadgePaddingVertical,
+                ),
+        )
+    }
+}
 
 @Composable
 private fun GlassChoiceBadge(
