@@ -58,6 +58,12 @@ internal object CatalogPending {
 
     val content =
         setOf(
+            "splitPane.hint",
+            "splitPane.width",
+            "splitPane.collapsed",
+            "splitPane.stacked",
+            "splitPane.dividerRoom",
+            "splitPane.locked",
             "menu.placement",
             "contextMenu.at",
             "topBar.titleAction",
@@ -149,6 +155,16 @@ internal object CatalogPending {
 
     val settings =
         setOf(
+            "splitPane.activeOn",
+            "splitPane.handleColor",
+            "splitPane.handleHover",
+            "splitPane.closedHandle",
+            "splitPane.grab",
+            "splitPane.tap",
+            "splitPane.closes",
+            "splitPane.closing",
+            "splitPane.heardAs",
+            "splitPane.handleKeys",
             "treeRow.indentLimit",
             "card.strokePlace",
             "menu.subtitleText",
@@ -285,6 +301,8 @@ internal object CatalogPending {
     /** New words of a setting that is read already. Whoever draws one moves it to `drawn-words.txt`. */
     val settingValues =
         setOf(
+            "splitPane.activeColor: accentFill",
+            "splitPane.activeColor: onAccentSoft",
             "topBar.actionFill: own",
             "listItem.selected: inset",
             "chips.fill: wash",
@@ -322,6 +340,7 @@ internal object CatalogPending {
             "surface.material: glass",
             "charts: a point's tone, and one that was not measured",
             "charts: bars that are all zero are a line at the foot",
+            "moves: splitPane.pane",
             "moves: button.press",
             "moves: button.enable",
             "moves: iconButton.press",
@@ -345,6 +364,14 @@ internal object CatalogPending {
     /** Sizes between two steps that no component asks for yet. */
     val between =
         setOf(
+            "splitPane.least",
+            "splitPane.most",
+            "splitPane.leastSecond",
+            "splitPane.closeAt",
+            "splitPane.grip",
+            "splitPane.gripHeight",
+            "splitPane.targetWidth",
+            "splitPane.targetHeight",
             "treeRow.wordsGap",
             "menu.padX",
             "menu.padY",

@@ -393,22 +393,29 @@
 @starting-style { [dir="rtl"] .ds-overlay[open] > .ds-navigationDrawer-panel { translate: 100% 0; } }
 
 /* Split Pane. The divider takes no room but its line; a drag starts `md` to either side of it. */
-.ds-splitPane { --line: var(--ds-color-border); display: flex; position: relative; inline-size: 100%; min-inline-size: 0; block-size: 100%; overflow: hidden; }
-.ds-splitPane-primary { flex: none; inline-size: var(--at); min-inline-size: 0; overflow: hidden; transition: margin var(--ds-motion-standard) var(--ds-motion-easing); }
+.ds-splitPane { --pane-move: var(--ds-move-splitPane-pane, var(--ds-motion-standard) var(--ds-motion-easing)); --line: var(--ds-color-border); display: flex; position: relative; inline-size: 100%; min-inline-size: 0; block-size: 100%; overflow: hidden; }
+.ds-splitPane-primary { flex: none; inline-size: var(--at); min-inline-size: 0; overflow: hidden; margin-inline-start: calc(var(--cut, 0px) * -1); transition: margin var(--pane-move); }
 .ds-splitPane-secondary { flex: 1; min-inline-size: 0; overflow: hidden; }
 .ds-splitPane-divider { flex: none; position: relative; z-index: 2; inline-size: var(--ds-splitPane-stroke); background: var(--line); cursor: col-resize; touch-action: none; outline: none; }
 .ds-splitPane-divider::before { content: ""; position: absolute; inset-block: 0; inset-inline: calc(var(--ds-space-md) * -1); }
-.ds-splitPane-divider > i { position: absolute; inset: 0 calc(var(--ds-size-touch) / -2); margin: auto; block-size: calc(var(--ds-size-touch) * 1.5); }
-.ds-splitPane-divider > i::before { content: ""; position: absolute; inset: 0; margin: auto; inline-size: var(--ds-space-xs); block-size: var(--ds-size-controlSm); border-radius: var(--ds-radius-full); background: var(--ds-color-borderStrong); }
+.ds-splitPane[data-set-grab="handle"] > .ds-splitPane-divider { pointer-events: none; }
+.ds-splitPane[data-set-grab="handle"] > .ds-splitPane-divider::before { display: none; }
+.ds-splitPane-divider > i { pointer-events: auto; position: absolute; inset: 0 calc(var(--ds-splitPane-targetWidth, var(--ds-size-touch)) / -2); margin: auto; block-size: var(--ds-splitPane-targetHeight, calc(var(--ds-size-touch) * 1.5)); }
+.ds-splitPane-divider > i::before { content: ""; position: absolute; inset: 0; margin: auto; inline-size: var(--ds-splitPane-grip, var(--ds-space-xs)); block-size: var(--ds-splitPane-gripHeight, var(--ds-size-controlSm)); border-radius: var(--ds-radius-full); background: var(--grip, var(--ds-color-borderStrong)); }
+.ds-splitPane[data-set-handle-color="textSubtle"] { --grip: var(--ds-color-textSubtle); }
+.ds-splitPane[data-set-handle-color="textFaint"] { --grip: var(--ds-color-textFaint); }
 .ds-splitPane[data-set-handle="none"]:not([data-closed]) .ds-splitPane-divider > i { display: none; }
 .ds-splitPane { --active: var(--ds-color-accentText); }
 .ds-splitPane[data-set-active-color="text"] { --active: var(--ds-color-text); }
+.ds-splitPane[data-set-active-color="accentFill"] { --active: var(--ds-color-accent); }
+.ds-splitPane[data-set-active-color="onAccentSoft"] { --active: var(--ds-color-onAccentSoft); }
+@media (hover: hover) { .ds-splitPane[data-set-handle-hover="active"] > .ds-splitPane-divider > i:hover::before { background: var(--active); } }
 .ds-splitPane[data-state="dragging"], .ds-splitPane:has(> .ds-splitPane-divider:focus-visible) { --line: var(--active); }
 /* The active line is `thick`, over the panes, so nothing moves. */
 .ds-splitPane[data-state="dragging"] > .ds-splitPane-divider::after, .ds-splitPane-divider:focus-visible::after { content: ""; position: absolute; inset-block: 0; inset-inline: calc(var(--ds-stroke-thick) / -2); background: var(--active); }
 .ds-splitPane[data-state="dragging"] > .ds-splitPane-divider > i::before, .ds-splitPane-divider:focus-visible > i::before { z-index: 1; background: var(--active); }
 /* Closed: the first pane is off the edge, and the handle stands just inside it. */
-.ds-splitPane[data-closed] > .ds-splitPane-primary { margin-inline-start: calc(var(--at) * -1); visibility: hidden; transition: margin var(--ds-motion-standard) var(--ds-motion-easing), visibility var(--ds-motion-standard); }
+.ds-splitPane[data-closed] > .ds-splitPane-primary { margin-inline-start: calc(var(--at) * -1); visibility: hidden; transition: margin var(--pane-move), visibility var(--pane-move); }
 .ds-splitPane[data-closed] > .ds-splitPane-divider > i { inset-inline: 0 auto; inline-size: var(--ds-size-touch); }
 .ds-splitPane[data-closed] > .ds-splitPane-divider > i::before { margin-inline: var(--ds-space-xs) auto; }
 .ds-splitPane[data-closed] > .ds-splitPane-divider::before { inset-inline-start: 0; }
@@ -418,6 +425,20 @@
 /* The way back is only for one pane at a time. */
 .ds-splitPane:not([data-stacked]) > .ds-splitPane-secondary .ds-topBar[data-leading="back"] .ds-topBar-side:not([data-end]) { margin: 0; }
 .ds-splitPane:not([data-stacked]) > .ds-splitPane-secondary .ds-topBar[data-leading="back"] .ds-topBar-side:not([data-end]) > * { display: none; }
+.ds-splitPane[data-set-active-on="handle"] { --line: var(--ds-color-border); }
+.ds-splitPane[data-set-active-on="handle"] > .ds-splitPane-divider::after { display: none; }
+/* `closing: cover`: the first pane stands still at its width, and its room closes. */
+.ds-splitPane[data-set-closing="cover"]:not([data-stacked]) > .ds-splitPane-primary { inline-size: calc(var(--at) - var(--cut, 0px)); margin: 0; transition: none; }
+.ds-splitPane[data-set-closing="cover"]:not([data-stacked]) > .ds-splitPane-primary > * { min-inline-size: var(--at); }
+.ds-splitPane[data-set-closing="cover"][data-closed] > .ds-splitPane-primary { inline-size: 0; }
+.ds-splitPane[data-set-closing="cover"][data-moving] > .ds-splitPane-primary { transition: inline-size var(--pane-move), visibility var(--pane-move); }
+.ds-splitPane[data-set-closing="slide"][data-set-closes="release"][data-moving] > .ds-splitPane-primary { transition: margin var(--pane-move), inline-size var(--pane-move), visibility var(--pane-move); }
+.ds-splitPane[data-set-closes="release"][data-state="dragging"] > .ds-splitPane-primary { transition: none; }
+.ds-splitPane[data-set-closed-handle="none"][data-closed] > .ds-splitPane-divider { inline-size: 0; visibility: hidden; }
+/* A divider that stands in a fold is as wide as it, with a shorter line in its middle. */
+.ds-splitPane[data-room] > .ds-splitPane-divider { inline-size: var(--room); background: linear-gradient(var(--line), var(--line)) center / var(--ds-splitPane-stroke) calc(100% - var(--ds-space-md) * 2) no-repeat; }
+.ds-splitPane[data-locked] > .ds-splitPane-divider { cursor: auto; pointer-events: none; }
+.ds-splitPane[data-locked] > .ds-splitPane-divider > i { display: none; }
 .ds-splitPane-sample > div { inline-size: calc(var(--ds-size-touch) * 15); block-size: calc(var(--ds-size-touch) * 7); border: var(--ds-stroke-thin) solid var(--ds-color-borderStrong); border-radius: var(--ds-radius-md); overflow: hidden; background: var(--ds-color-bg); }
 .ds-splitPane-sample[data-of="stacked"] > div { inline-size: min(100%, calc(var(--ds-size-touch) * 7)); }
 .ds-splitPane-list { display: grid; align-content: start; gap: var(--ds-space-sm); padding: var(--ds-space-lg); }

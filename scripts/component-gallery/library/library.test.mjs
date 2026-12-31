@@ -331,6 +331,14 @@ test("marked gaps without one value are drawn and not empty, and an unknown bar 
   assert.match(draw({ kind: "bar", points: [{ label: "a", value: 3, unknown: true }, { label: "b", value: 6 }] }), /ds-charts-unknown"><\/i><i class="ds-charts-bar"/);
 });
 
+test("the divider of a Split Pane is heard as a button with a hint where the style says so, and is no stop without its keys", () => {
+  const draw = (settings, props) => ctx("opencode").withSettings("splitPane", settings).render("splitPane", { primary: "a", secondary: "b", label: "Resize", hint: "Drag", ...props });
+  assert.match(draw({}), /role="button" tabindex="0" aria-label="Resize" aria-description="Drag"/);
+  assert.doesNotMatch(draw({}), /role="separator"|aria-value/);
+  assert.match(draw({ handleKeys: "off" }), /role="button" tabindex="-1"/);
+  assert.match(draw({}, { locked: true }), /data-locked[\s\S]*tabindex="-1"/);
+});
+
 test("Rendered Markdown draws every block, drops nothing it does not know, and never names a picture's address", () => {
   const { samples } = sandbox.DS_SPEC, draw = (name) => ctx().render("renderedMarkdown", { document: samples[name].document, imageLabel: "Image" }), guide = draw("guide");
   assert.deepEqual([...guide.matchAll(/aria-level="(\d)"/g)].map((m) => m[1]).join(""), "12324");
