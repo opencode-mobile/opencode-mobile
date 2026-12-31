@@ -1,6 +1,5 @@
 package dev.opencode.mobile.ui.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -17,23 +16,26 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import dev.opencode.mobile.theme.OpenCodeMediumShape
+import dev.opencode.designsystem.components.data.DSCard
+import dev.opencode.designsystem.spec.DSCardLook
 import dev.opencode.mobile.theme.openCodeColor
 import dev.opencode.mobile.ui.components.layout.endTextAlign
 import dev.opencode.mobile.ui.components.layout.startTextAlign
@@ -69,23 +71,20 @@ private fun OpenCodeChartLegendSwatch.color(): Color =
         OpenCodeChartLegendSwatch.Unobserved -> openCodeColor("border-weaker-base")
     }
 
-/** The card surface shared by charts and stat tiles. */
+private val ChartLook = DSCardLook.own("opencode.chart")
+
+/** The card surface shared by charts and lists of facts, as wide as its place. The Design System library draws it. */
 @Composable
 internal fun OpenCodeChartSurface(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Surface(
-        modifier = modifier,
-        shape = OpenCodeMediumShape,
-        color = openCodeColor("surface-base"),
-        border = BorderStroke(1.dp, openCodeColor("border-weak-base")),
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-            content = content,
-        )
+    val textColor = openCodeColor("text-strong")
+    // A screen reader goes through one card before the next.
+    DSCard(modifier = modifier.semantics { isTraversalGroup = true }, look = ChartLook) {
+        CompositionLocalProvider(LocalContentColor provides textColor) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
+        }
     }
 }
 
