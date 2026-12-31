@@ -36,6 +36,12 @@ import java.util.Locale
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 
+/**
+ * For an app that moves to the library, as [DSPressHook] is, and no choice of a style. Words with no limit on their lines, in less height
+ * than they need: true cuts them off where the room ends, false ends the last line that fits with "…".
+ */
+val LocalDSCutsAtHeight = staticCompositionLocalOf { false }
+
 /** Hears of the lines of every label inside, which a test cannot ask for where a component has a name of its own. */
 internal val LocalDSLabelLines = staticCompositionLocalOf<((label: Any, lines: TextLayoutResult) -> Unit)?> { null }
 
@@ -109,7 +115,7 @@ internal fun DSLabel(
         modifier = modifier.readable(text, type.text).tightLines(type.text).spoken(drawn),
         style = style,
         maxLines = maxLines,
-        overflow = if (clips) TextOverflow.Clip else cut.overflow(maxLines),
+        overflow = if (clips || maxLines == Int.MAX_VALUE && LocalDSCutsAtHeight.current) TextOverflow.Clip else cut.overflow(maxLines),
         softWrap = wraps,
         onTextLayout = laidOut,
         autoSize = if (minScale < 1f) smaller(type.text, minScale) else null,
