@@ -30,8 +30,11 @@ private fun libraryStyle(context: Context): DSStyle = DSLibrary.loadStyle(contex
 /** The library's colour theme for the app's theme [id]: they go by the same names, and Porcelain from code is Porcelain. */
 internal fun libraryThemeId(id: String): String = if (id == ThemeManager.FALLBACK_THEME_ID) ThemeManager.DEFAULT_PRESET_ID else id
 
-/** The one role whose mix this app rounds down and the style file rounds up. */
-private fun libraryColors(faintIcon: Color): Map<String, Color> = mapOf("glyphFaint" to faintIcon)
+/** The roles whose mix this app rounds down and the style file rounds up. */
+private fun libraryColors(
+    faintIcon: Color,
+    pressedGround: Color,
+): Map<String, Color> = mapOf("glyphFaint" to faintIcon, "surfacePressed" to pressedGround)
 
 /**
  * The library's theme for what the app shows. Only [OpenCodeTheme] calls it. Text is as large as the density here says, which carries
@@ -45,7 +48,8 @@ internal fun OpenCodeLibraryTheme(
     val context = LocalContext.current
     val style = remember(context) { libraryStyle(context) }
     val faint = openCodeColor("icon-weak-base", darkTheme)
-    val colors = remember(faint) { libraryColors(faint) }
+    val pressed = openCodeColor("surface-raised-base-hover", darkTheme)
+    val colors = remember(faint, pressed) { libraryColors(faint, pressed) }
     DSTheme(style, libraryThemeId(ThemeManager.currentTheme.id), darkTheme, DSTextSize.System, colors) {
         CompositionLocalProvider(LocalDSGlyphHook provides OpenCodeGlyphHook, content = content)
     }
@@ -77,7 +81,7 @@ internal object OpenCodeLibrary {
             style = libraryStyle(context),
             themeId = libraryThemeId(ThemeManager.currentTheme.id),
             dark = dark,
-            colors = libraryColors(openCodeColor("icon-weak-base", dark)),
+            colors = libraryColors(openCodeColor("icon-weak-base", dark), openCodeColor("surface-raised-base-hover", dark)),
         )
     }
 }
