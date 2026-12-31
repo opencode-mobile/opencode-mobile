@@ -640,6 +640,8 @@ final class SessionChatCommands {
     }
 
     private func refreshRevertNow() async {
+        // A New session draft has no session on the server to read (#1427).
+        guard !OptimisticSessionCreate.isPlaceholder(sessionID) else { return }
         guard let session = try? await sessionRepository.getSession(id: sessionID, directory: worktree) else { return }
         setRevertBoundary(session.revert?.messageID)
     }

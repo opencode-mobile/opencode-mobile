@@ -5828,6 +5828,8 @@ class SessionChatViewModelTest {
 
             val state = viewModel.uiState.value
             assertEquals(0, sessionRepository.createSessionCallCount)
+            // The server has no session to read yet (#1427).
+            assertNull(sessionRepository.getSessionRequest)
             assertEquals(emptyList<CreateWorktreeRequest>(), worktrees.requests)
             assertEquals(SessionChatTimelineState.Draft, state.timeline)
             assertEquals(OptimisticSessionCreate.PLACEHOLDER_SESSION_ID, state.sessionId)
@@ -5868,6 +5870,11 @@ class SessionChatViewModelTest {
             assertEquals("claude-sonnet", repository.sentOptions?.model?.modelId)
             val state = viewModel.uiState.value
             assertEquals("ses-new", state.sessionId)
+            // The route still holds the placeholder; screens opened from here get the created session (#1427).
+            assertEquals(
+                "ses-new",
+                OptimisticSessionCreate.currentSessionId(OptimisticSessionCreate.PLACEHOLDER_SESSION_ID, state.sessionId),
+            )
             assertNull(state.newSessionDraft)
             assertNotEquals(SessionChatTimelineState.Draft, state.timeline)
             // A successful first send ends the draft.

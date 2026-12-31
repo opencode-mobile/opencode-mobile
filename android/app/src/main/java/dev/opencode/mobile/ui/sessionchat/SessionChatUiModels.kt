@@ -580,11 +580,13 @@ data class ChangesNavigationTarget(
     val initialFilePath: String? = null,
 )
 
+/** A session Session Chat opens. Only a child (subagent) session carries [parentId]. */
 data class ChildSessionNavigationTarget(
     val sessionId: String,
     val sessionTitle: String,
     val worktree: String,
     val optimisticNavigationInstanceId: String? = null,
+    val parentId: String? = null,
 )
 
 data class PendingTerminalOpen(

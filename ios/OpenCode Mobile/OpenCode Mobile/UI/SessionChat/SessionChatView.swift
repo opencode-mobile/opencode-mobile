@@ -215,6 +215,15 @@ struct SessionChatView: View {
         return session.navigationID + "@" + movedWorktree
     }
 
+    /// The session this chat shows: after a New session's first send, the created one rather than
+    /// the placeholder the route keeps (#1427).
+    private var currentSessionID: String {
+        SessionChatMoveToWorktree.reboundSessionID(
+            routeID: session.id,
+            currentID: viewModelStorage?.uiState.sessionID
+        )
+    }
+
     /// The session as opened, in the worktree the server moved it to, or where a New session
     /// draft moved (or its first send created) the checkout.
     private var boundSession: SessionListItem {
@@ -231,10 +240,7 @@ struct SessionChatView: View {
             )
         }
         return SessionListItem(
-            id: SessionChatMoveToWorktree.reboundSessionID(
-                routeID: session.id,
-                currentID: viewModelStorage?.uiState.sessionID
-            ),
+            id: currentSessionID,
             title: session.title,
             worktree: movedWorktree,
             parentID: session.parentID,
@@ -675,7 +681,7 @@ struct SessionChatView: View {
                     sessionTitle: title,
                     worktree: boundSession.worktree,
                     optimisticNavigationInstanceID: nil,
-                    parentID: session.id
+                    parentID: currentSessionID
                 )
             },
             onChangesReviewTap: { assistantMessageID, initialFilePath in
@@ -819,7 +825,7 @@ struct SessionChatView: View {
                         sessionTitle: subagent.title ?? subagent.agentName,
                         worktree: boundSession.worktree,
                         optimisticNavigationInstanceID: nil,
-                        parentID: session.id
+                        parentID: currentSessionID
                     )
                 },
                 onOpenShell: { shell in
@@ -984,7 +990,7 @@ struct SessionChatView: View {
                 SessionChatToolGroupView(
                     target: target,
                     worktree: boundSession.worktree,
-                    parentSessionID: session.id,
+                    parentSessionID: currentSessionID,
                     supportsSessionMessageDiff: viewModel.uiState.supportsSessionMessageDiff,
                     makeChangesTarget: { assistantMessageID, initialFilePath in
                         viewModel.uiState.fileChangeNavigationTarget(

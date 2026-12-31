@@ -173,7 +173,7 @@ fun SessionChatPlaygroundScreen(
                     worktree = bound.directory ?: PlaygroundContent.WORKTREE,
                     parentId = bound.parentId,
                     onNavigateBack = onNavigateBack,
-                    onSessionContextClick = { notAvailable("Session context") },
+                    onSessionContextClick = { _, _ -> notAvailable("Session context") },
                     onReviewChangesClick = { notAvailable("Changes") },
                     onChildSessionClick = { notAvailable("Opening a subagent") },
                     onToolGroupClick = { notAvailable("Tool groups") },
