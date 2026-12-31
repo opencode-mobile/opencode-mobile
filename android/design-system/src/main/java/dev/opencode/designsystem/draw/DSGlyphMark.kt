@@ -8,15 +8,18 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.paint
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -55,6 +58,12 @@ internal fun DSGlyphMark(
                 role = Role.Image
             }
         }
+    // A line of another width is none that a picture has.
+    val picture = if (filled || lineWidth != null) null else LocalDSGlyphHook.current?.picture(glyph, size)
+    if (picture != null) {
+        Spacer(modifier.then(label).size(size).paint(picture, contentScale = ContentScale.Fit, colorFilter = ColorFilter.tint(ink)))
+        return
+    }
     Spacer(
         modifier.then(label).size(size).drawBehind {
             if (spec == null) return@drawBehind
