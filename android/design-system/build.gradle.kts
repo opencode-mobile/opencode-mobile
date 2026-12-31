@@ -81,3 +81,8 @@ tasks.withType<Test>().configureEach {
             },
         ).withPathSensitivity(PathSensitivity.RELATIVE)
 }
+
+// The pages of the playground show whether Android draws every word a style sets, so they are drawn after each run of these tests.
+tasks.matching { it.name == "testDebugUnitTest" }.configureEach {
+    finalizedBy(":design-system-playground:testDebugUnitTest")
+}

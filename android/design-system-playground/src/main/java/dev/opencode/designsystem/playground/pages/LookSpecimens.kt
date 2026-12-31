@@ -9,8 +9,10 @@ import dev.opencode.designsystem.components.actions.DSButton
 import dev.opencode.designsystem.components.actions.DSButtonEmphasis
 import dev.opencode.designsystem.components.actions.DSButtonGroup
 import dev.opencode.designsystem.components.actions.DSButtonGroupItem
+import dev.opencode.designsystem.components.actions.DSFloatingActionButton
 import dev.opencode.designsystem.components.actions.DSIconButton
 import dev.opencode.designsystem.components.actions.DSIconButtonEmphasis
+import dev.opencode.designsystem.components.actions.DSLink
 import dev.opencode.designsystem.components.actions.DSSplitButton
 import dev.opencode.designsystem.components.actions.DSSplitButtonEmphasis
 import dev.opencode.designsystem.components.data.DSCard
@@ -18,6 +20,7 @@ import dev.opencode.designsystem.components.data.DSChatMessage
 import dev.opencode.designsystem.components.data.DSChatMessageKind
 import dev.opencode.designsystem.components.data.DSTag
 import dev.opencode.designsystem.components.data.DSTagTone
+import dev.opencode.designsystem.components.feedback.DSSpinner
 import dev.opencode.designsystem.components.inputs.DSChip
 import dev.opencode.designsystem.components.inputs.DSChips
 import dev.opencode.designsystem.components.inputs.DSInputChips
@@ -48,15 +51,18 @@ import dev.opencode.designsystem.spec.DSCarouselLook
 import dev.opencode.designsystem.spec.DSChatMessageLook
 import dev.opencode.designsystem.spec.DSChipsLook
 import dev.opencode.designsystem.spec.DSDividerLook
+import dev.opencode.designsystem.spec.DSFloatingActionButtonLook
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.spec.DSIconButtonLook
 import dev.opencode.designsystem.spec.DSImageLook
+import dev.opencode.designsystem.spec.DSLinkLook
 import dev.opencode.designsystem.spec.DSListGroupLook
 import dev.opencode.designsystem.spec.DSListItemLook
 import dev.opencode.designsystem.spec.DSMediaHeaderLook
 import dev.opencode.designsystem.spec.DSModalLook
 import dev.opencode.designsystem.spec.DSPageSectionLook
 import dev.opencode.designsystem.spec.DSScreenScaffoldLook
+import dev.opencode.designsystem.spec.DSSpinnerLook
 import dev.opencode.designsystem.spec.DSSurfaceLook
 import dev.opencode.designsystem.spec.DSTabsLook
 import dev.opencode.designsystem.spec.DSTagLook
@@ -117,6 +123,10 @@ val lookSpecimens: Map<String, LookSpecimen> =
                     }
                 }
             },
+        "fab" to
+            { look, _ -> DSFloatingActionButton(DSGlyph.plus, "New trip", {}, look = look?.let(DSFloatingActionButtonLook::own)) },
+        "link" to { look, _ -> DSLink("Read more", {}, look = look?.let(DSLinkLook::own)) },
+        "spinner" to { look, _ -> DSSpinner(look = look?.let(DSSpinnerLook::own)) },
         "chips" to
             { look, _ ->
                 val chips = listOf(DSChip("Quiet", DSGlyph.moon), DSChip("Near water"), DSChip("Garden"))
