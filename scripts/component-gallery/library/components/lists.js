@@ -174,7 +174,7 @@
         + trailing + (wrapped ? "</span>" : "") + `</${tag}>`;
       if (!p.footer) return html;
       const card = s.container === "card"; // With a footer the card is round both.
-      return `<div ${ctx.look({ class: "ds-listItem-whole", ...(card ? { fill: "quiet", stroke: "thin", radius: s.containerRadius, line: "borderSoft" } : {}) })}${card ? " data-card" : ""}>${html}<div class="ds-listItem-footer">${p.footer}</div></div>`;
+      return `<div ${ctx.look({ class: "ds-listItem-whole", vars: ctx.sizes("listItem"), ...(card ? { fill: "quiet", stroke: "thin", radius: s.containerRadius, line: "borderSoft" } : {}) })}${card ? " data-card" : ""}>${html}<div class="ds-listItem-footer">${p.footer}</div></div>`;
     },
     attach(element) {
       const row = element.matches(".ds-listItem-whole") ? element.querySelector(":scope > .ds-listItem") : element;

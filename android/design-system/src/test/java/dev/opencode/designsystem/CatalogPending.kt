@@ -297,6 +297,9 @@ internal object CatalogPending {
     /** Sizes between two steps that no component asks for yet. */
     val between =
         setOf(
+            "listItem.footerInset",
+            "listItem.footerPadX",
+            "listItem.footerPadY",
             "swipeActions.actionWidth",
             "swipeActions.actionRadius",
             "swipeActions.actionGap",

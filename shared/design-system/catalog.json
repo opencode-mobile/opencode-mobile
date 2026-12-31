@@ -514,7 +514,7 @@
       "variants": { "lines": ["one", "two", "three"], "leading": ["none", "icon", "avatar", "control"], "trailing": ["none", "chevron", "value", "control", "badge"], "leadingSize": ["regular", "large", "wide"], "tone": ["default", "muted", "accent", "danger", "faint", "link"], "toneOf": ["title", "row", "whole"] },
       "states": ["enabled", "pressed", "selected", "disabled"],
       "content": ["title", "titleIcon", "subtitle", "leading", "trailing", "meta", "emphasized", "wrap", "highlight", "titleContent", "subtitleRuns", "subtitleContent", "detailRuns", "caption", "captionMark", "status", "longPress", "footer"],
-      "between": { "minHeight": [44, 80], "textGap": [2, 8], "subtitleWords": ["labelSmall", "bodyTight"], "leadingGlyph": [16, 32], "chevron": [16, 24], "selectedX": [0, 16], "selectedY": [0, 8], "captionMark": [12, 20], "captionEnd": [0, 4], "statusX": [4, 12], "statusY": [1, 8], "quietWash": [0, 0.2], "staleWash": [0, 0.2], "highlight": [0, 0.5], "pressStrength": [0.5, 1], "pressScale": [0.9, 1], "pop": [1, 1.1], "hold": [300, 800], "disabled": [0.3, 1] },
+      "between": { "minHeight": [44, 80], "textGap": [2, 8], "subtitleWords": ["labelSmall", "bodyTight"], "leadingGlyph": [16, 32], "chevron": [16, 24], "selectedX": [0, 16], "selectedY": [0, 8], "captionMark": [12, 20], "captionEnd": [0, 4], "statusX": [4, 12], "statusY": [1, 8], "quietWash": [0, 0.2], "staleWash": [0, 0.2], "highlight": [0, 0.5], "pressStrength": [0.5, 1], "pressScale": [0.9, 1], "pop": [1, 1.1], "hold": [300, 800], "disabled": [0.3, 1], "footerInset": [0, 24], "footerPadX": [0, 24], "footerPadY": [0, 24] },
       "looks": ["plain", "disc", "tight", "roomy", "strong"],
       "style": {
         "minHeight": { "type": "size", "default": "row" },
