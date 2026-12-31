@@ -53,7 +53,7 @@ export const FAINTEST = ["listItem.leadingColor", "listItem.chevronColor", "icon
 /** And the two that put it on a placeholder, which passes only where it is accepted: `faintPlaceholders` measures it. */
 export const FAINT_PLACEHOLDER = ["textInput.placeholderColor", "searchField.placeholderColor"];
 /** Words that are held at 4.5, as others are, and can be this faint only where that is accepted. */
-export const FAINT_WORDS = ["charts.highColor", "treeRow.subtitleColor"];
+export const FAINT_WORDS = ["charts.highColor", "treeRow.subtitleColor", "listItem.staleColor"];
 /** The strength of the shade under words on a picture: the fill it fades to is the mode's own `bg`. README, "Words on a picture". */
 export const SHADE = 0.8;
 /** What is left of a `secondary` Icon Button's fill with `secondaryStrength: half`, over any picture. Its glyph is held as a glyph. */

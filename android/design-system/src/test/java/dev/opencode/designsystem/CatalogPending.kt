@@ -58,6 +58,18 @@ internal object CatalogPending {
 
     val content =
         setOf(
+            "listItem.emphasized",
+            "listItem.wrap",
+            "listItem.highlight",
+            "listItem.titleContent",
+            "listItem.subtitleRuns",
+            "listItem.subtitleContent",
+            "listItem.detailRuns",
+            "listItem.caption",
+            "listItem.captionMark",
+            "listItem.status",
+            "listItem.longPress",
+            "listItem.footer",
             "chips.leadingLetter",
             "chips.trailing",
             "chips.menuOpen",
@@ -129,6 +141,20 @@ internal object CatalogPending {
 
     val settings =
         setOf(
+            "listItem.titleWeight",
+            "listItem.subtitleWeight",
+            "listItem.container",
+            "listItem.containerRadius",
+            "listItem.captionPlace",
+            "listItem.captionText",
+            "listItem.captionColor",
+            "listItem.captionMarkColor",
+            "listItem.captionDigits",
+            "listItem.status",
+            "listItem.statusText",
+            "listItem.staleColor",
+            "listItem.press",
+            "listItem.disabledLook",
             "chips.weight",
             "chips.labelColor",
             "splitButton.halves",
@@ -226,6 +252,7 @@ internal object CatalogPending {
     /** New words of a setting that is read already. Whoever draws one moves it to `drawn-words.txt`. */
     val settingValues =
         setOf(
+            "listItem.selected: inset",
             "chips.fill: wash",
             "chips.selectedFill: wash",
             "buttonGroup.join: one",
@@ -265,6 +292,25 @@ internal object CatalogPending {
     /** Sizes between two steps that no component asks for yet. */
     val between =
         setOf(
+            "listItem.minHeight",
+            "listItem.textGap",
+            "listItem.subtitleWords",
+            "listItem.leadingGlyph",
+            "listItem.chevron",
+            "listItem.selectedX",
+            "listItem.selectedY",
+            "listItem.captionMark",
+            "listItem.captionEnd",
+            "listItem.statusX",
+            "listItem.statusY",
+            "listItem.quietWash",
+            "listItem.staleWash",
+            "listItem.highlight",
+            "listItem.pressStrength",
+            "listItem.pressScale",
+            "listItem.pop",
+            "listItem.hold",
+            "listItem.disabled",
             "chips.padStart",
             "chips.padEnd",
             "chips.padMenu",

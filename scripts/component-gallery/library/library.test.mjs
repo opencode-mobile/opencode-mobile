@@ -1192,3 +1192,16 @@ test("a chip may open a menu, begin with a letter, have a name of its own, and b
   assert.match(draw("hex", { selection: "multiple", items: [{ label: "Past ones", role: "switch" }] }), /type="checkbox"[^>]*role="switch"/);
   assert.doesNotMatch(draw("hex", {}), /data-menu|data-chosen|role="switch"|ds-chip-letter/);
 });
+
+test("a List Item says a caption, a status and a detail, shows what was found, and asks for more when it is held", () => {
+  const draw = (style, props) => ctx(style).render("listItem", { title: "Harbour walk", ...props });
+  const row = draw("opencode", { look: "opencode.compact", lines: "two", subtitle: "Along the water", caption: "9:41", captionMark: { glyph: "pin", accessibilityLabel: "Kept" }, status: { label: "Under way", tone: "accent" }, highlight: [0, 7], longPress: true });
+  assert.match(row, /role="img" aria-label="Kept, 9:41"/);
+  assert.match(row, /<mark class="ds-listItem-found">Harbour<\/mark> walk/);
+  assert.match(row, /data-long-press/);
+  assert.equal(row.match(/ds-listItem-row/g).length, 2);
+  assert.match(draw("hex", { status: { label: "Two left" } }), /ds-listItem-side/);
+  assert.doesNotMatch(draw("hex", { highlight: [4, 90] }), /<mark/);
+  assert.doesNotMatch(draw("hex", { lines: "two", subtitle: "Along the water" }), /ds-listItem-(row|side|status|caption|run)|data-(long-press|wrap|emphasized)/);
+  assert.match(draw("opencode", { look: "opencode.card", footer: "<i>Bring a coat</i>" }), /ds-listItem-whole[^>]*data-card>.*ds-listItem-footer"><i>Bring a coat/s);
+});

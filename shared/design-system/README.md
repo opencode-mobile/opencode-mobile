@@ -104,8 +104,8 @@ platforms, and what it says holds on that platform only. OpenCode is the one sty
   corner at every radius, as SwiftUI draws a `Capsule`, and what is round and square stays a circle. Android and the web have arcs in any case.
 - `pixels`, on iOS only. It is about an edge or a line of text that lies between two pixels. Left out it is `auto`: the library rounds it as it draws. `system` rounds it as the platform's own views do: the library
   adds no clip, scale or layer that changes nothing, and a fill ends exactly where its content does. It is for an app whose own views stood there before, and moves an edge by a pixel at most.
-- `looks`, a few settings of a few looks the style defines, in the place of what the look itself says: `titleText`, `tagGap` and `press` of Selectable Card; `text`, `weight` and `press` of Link; `fill` and `text` of Chips; `surfaceFill`, `surfaceLine`, `material` and `press` of Floating Action Button.
-- `between`, sizes between two steps, of Chips, Button, Icon Button, Split Button, Floating Action Button, Section Header, Charts, Card, Stat Tile, Segmented Control, Tree Row, Slider and Meter only. Each one takes the place of the same size in the style's own `between`.
+- `looks`, a few settings of a few looks the style defines, in the place of what the look itself says: `titleText`, `tagGap` and `press` of Selectable Card; `text`, `weight` and `press` of Link; `fill` and `text` of Chips; `subtitleText`, `subtitleWeight`, `captionText`, `statusText` and `staleColor` of List Item; `surfaceFill`, `surfaceLine`, `material` and `press` of Floating Action Button.
+- `between`, sizes between two steps, of List Item, Chips, Button, Icon Button, Split Button, Floating Action Button, Section Header, Charts, Card, Stat Tile, Segmented Control, Tree Row, Slider and Meter only. Each one takes the place of the same size in the style's own `between`.
 
 `check` refuses any other component or setting there. A second use is a decision of its own, and not a way round a rule of this file.
 
@@ -142,10 +142,11 @@ nearest colour to its app's that reaches that. It may be used for:
 - a unit or a mark beside a value that is itself in `text`: Text and Icon with `tone: faint`;
 - `highText` of a `bar` in Charts, `highColor`, whose values a screen reader hears one by one. It is words, so it holds 4.5 : 1 and needs an accepted exception;
 - `subtitle` of a Tree Row, `subtitleColor`, under the same two conditions;
+- a `status` of a List Item in the tone `stale`, `staleColor`, under the same two conditions;
 - a glyph that repeats what words beside it say: `leadingColor` and `chevronColor` of List Item, `tertiaryColor` of Icon Button.
 
 It may not be used for a placeholder, a caption, a heading, the label of a tab, a subtitle, or any words that say something found nowhere else: those are
-`textMuted`. A placeholder is often the only name or instruction a field shows, as in a Search Field or the field of a chat, and a field cannot know whether it is. `check` refuses a setting that offers it anywhere but in the four places named here and on a placeholder, where `placeholderColor: textFaint` fails in every style but one with an accepted exception. A `tone` is the caller's, and no check sees what its words say.
+`textMuted`. A placeholder is often the only name or instruction a field shows, as in a Search Field or the field of a chat, and a field cannot know whether it is. `check` refuses a setting that offers it anywhere but in the places named here and on a placeholder, where `placeholderColor: textFaint` fails in every style but one with an accepted exception. A `tone` is the caller's, and no check sees what its words say.
 
 ### Strong titles
 
@@ -270,6 +271,14 @@ set one.
 | `fab.sizeSmall`, `fab.padX`, `fab.gap`, `fab.glyph` | The least height and width of a `small` button, and of an `extended` one with a look the padding at its sides, the room after the glyph, and the glyph | `controlMd`, `lg`, `sm` and `iconMd` |
 | `fab.shadow`, `fab.shadowY`, `fab.shadowStrength` | The blur, the offset and the strength of the shadow of a button with a look | those of its `elevation` |
 | `fab.disabled` | How strong a disabled button with `disabledLook: plain` is, from 0 to 1 | 1 |
+| `listItem.minHeight`, `listItem.textGap` | The least height, and the room between the title and the subtitle | the setting of that name |
+| `listItem.subtitleWords` | The words of the subtitle, the detail and a `status: text`, of a row with a look | their own settings |
+| `listItem.leadingGlyph`, `listItem.chevron` | The glyph of `leading: icon` without a container, and the chevron, of a row with a look | the settings `leadingGlyph` and `chevronSize` |
+| `listItem.selectedX`, `listItem.selectedY` | How far `selected: inset` and `press: ground` stay inside the row | 0 |
+| `listItem.captionMark`, `listItem.captionEnd` | The glyph of `captionMark`, and how far a caption with `captionPlace: end` stays from the end of its column | `iconSm` and 0 |
+| `listItem.statusX`, `listItem.statusY` | The padding of `status: pill` | `sm` and `xxs` |
+| `listItem.quietWash`, `listItem.staleWash`, `listItem.highlight`, `listItem.pressStrength`, `listItem.disabled` | Strengths from 0 to 1: README, "Component settings", List Item | 0.1, 0.08, 0.2, 1 and 1 |
+| `listItem.pressScale`, `listItem.pop`, `listItem.hold` | The size a pressed row shrinks to, the one it grows to when it was held, and how long until then in milliseconds | `motion.pressScale`, no growth, and 500 |
 | `iconButton.glyph` | The glyph of a `regular` and of a `match` button | `iconMd` |
 | `iconButton.letters` | `letters`. Weight and family are those of `bodyStrong` | the setting `lettersText` |
 | `button.textMini` | The words of `size: mini`. Line height and tracking lie as far between the two roles, weight and family are those of the smaller one, and the glyph grows with the words, from 12 units | `labelSmall` |
@@ -767,6 +776,13 @@ first and is the reference for anything not listed here.
 | List Item | A tappable row that holds a button of its own keeps the two apart: pressing the button does not press the row, and pressing the row does not press the button |
 | List Item | `titleIcon` is a glyph `xs` after the title, small, in `accentText`, `solid` when it can be. A long title is cut short before it, so it always shows; over 130% text it keeps its room after the words. It takes an accessibility label, read after the title |
 | List Item | `textGap` stands between the title and the subtitle. The row grows by it only when the two no longer fit in `minHeight` |
+| List Item | `caption` is a few characters that say when or how much, and `captionMark` a glyph before it with an `accessibilityLabel`; the two are one thing for a screen reader, the mark first. `status` is a word or two with a `tone`, and never only a colour: `accent`, `success`, `warning`, `danger`, `neutral`, or `stale` for one that no longer moves. With `captionPlace: end` they stand under each other after the words, the caption on top. With `title` the caption ends the title's line and the status the subtitle's; the title and the subtitle give way, they never do |
+| List Item | `status: pill` is the tone at 12% under the word. `neutral` is `text` at `listItem.quietWash`, with the word in `textMuted`, and `stale` at `listItem.staleWash`, with the word in `staleColor`. `text` has no ground |
+| List Item | `subtitleRuns` and `detailRuns` are lines of short pieces, each with a `tone`, a `glyph`, or `struck` for what is gone. `color` is for a colour the caller owns. The detail is one line more under the subtitle. `subtitleContent` is a slot in the place of the subtitle, for a line only the app can lay out |
+| List Item | `highlight` names the part of the title that a search found, from one character to another, on `accent` at `listItem.highlight`. A range that is not in the title draws nothing. A screen reader hears the title as before. `titleContent` takes Tags after the title. `emphasized` makes the title semibold. `wrap` shows all of the title and the subtitle, and puts what stands beside them at the top |
+| List Item | `longPress` asks for more about the row, after `listItem.hold` on iOS and the web and after the system's own time on Android, with the haptic of a long press; the row is then not pressed. A secondary click and the menu key do the same, and a screen reader offers it as an action. The row then grows to `listItem.pop` for a moment, but not where the person wants less motion |
+| List Item | `footer` is a slot under the row, `md` and `lg` from the edges, with a line in `borderSoft` above it, and not part of what is pressed. With `container: card` the card is round both |
+| List Item | `container: card` is a row that is a card by itself, in `surfaceQuiet` with a line in `borderSoft`. `selected: inset` is `surface` under the words, `listItem.selectedX` and `selectedY` inside the row, with `selectedRadius`, or the corners of the card. `press: ground` is the same shape at `listItem.pressStrength`, and the row shrinks to `listItem.pressScale` over `quick`. `disabledLook: faint` draws every word in `textFaint`, at `listItem.disabled` of its strength |
 | List Item | `leadingGap` stands after the leading part, in place of the `md` between all parts |
 | List Item | `meta` is one short line under the subtitle, or under the title without one: a time, an age, a place. It is in `subtitleText` and `textMuted`, and is cut short like the subtitle. It is for what must not get lost at the end of a long subtitle; a row that has it reads title, subtitle, `meta`. Over 130% text it is not cut |
 | List Item | `leadingSlot` also takes two Icons, `xs` apart. `trailingSlot` also takes a compact Button or an Icon Button, which is a target of its own beside the row |

@@ -23,6 +23,19 @@
     badge: (p, ctx) => ctx.render("badge", { kind: "count", count: p.trailingContent ?? 3 }),
   };
 
+  /* What an app says about a row beside its title and subtitle. README, "Component settings", List Item. */
+  /** `runs` are { text, tone, color, glyph, struck }, one after the other on one line. */
+  const runs = (ctx, list) => list.map((r) => `<span class="ds-listItem-run"${r.tone ? ` data-tone="${r.tone}"` : ""}${r.struck ? " data-struck" : ""}${r.color ? ` style="color:${esc(r.color)}"` : ""}>${r.glyph ? ctx.icon(r.glyph, "mini") : ""}${esc(r.text)}</span>`).join("");
+  /** The title with the part `highlight` names, [from, to] in characters, on a tint. */
+  const found = (title, at) => (at && at[0] < at[1] && at[0] >= 0 && at[1] <= title.length ? `${esc(title.slice(0, at[0]))}<mark class="ds-listItem-found">${esc(title.slice(...at))}</mark>${esc(title.slice(at[1]))}` : esc(title));
+  /** `caption` with its mark. Both are one thing to hear: what the mark means, then the caption. */
+  const captionOf = (p, ctx, s) => {
+    if (!p.caption && !p.captionMark) return "";
+    const mark = p.captionMark, spoken = mark ? ` role="img" aria-label="${esc([mark.accessibilityLabel, p.caption].filter(Boolean).join(", "))}"` : "";
+    return `<span ${ctx.look({ class: "ds-listItem-caption", text: s.captionText })}${spoken}>${mark ? ctx.icon(mark.glyph, "small") : ""}${p.caption ? `<span>${esc(p.caption)}</span>` : ""}</span>`;
+  };
+  const statusOf = (p, ctx, s) => (p.status ? `<span ${ctx.look({ class: "ds-listItem-status", text: s.statusText, vars: { "--usual": `var(--ds-text-${s.statusText}-font)` } })} data-tone="${p.status.tone ?? "neutral"}">${esc(p.status.label)}</span>` : "");
+
   /**
    * README.md, "A title beside a control": what stands round `words` gives way before a word in it breaks. A Button with a label wraps
    * below by itself, at the width this sets; then `data-up` puts what is before the words above them, and `data-down` what is after them below.
@@ -84,6 +97,12 @@
       { label: "icon and chevron", props: { lines: "two", leading: "icon", leadingContent: "bell", trailing: "chevron", title: "Reminders", subtitle: "Two set for today" } },
       { label: "avatar and badge", props: { lines: "two", leading: "avatar", trailing: "badge", title: "Book club", subtitle: "Chapter nine is up" } },
       { label: "icon and control", props: { leading: "icon", leadingContent: "moon", trailing: "control", title: "Quiet hours" } },
+    ] }, { title: "caption, status and detail", items: [
+      { label: "a status, and a caption with a mark", props: { lines: "two", title: "Harbour walk", subtitle: "Along the water", caption: "9:41", captionMark: { glyph: "pin", accessibilityLabel: "Kept" }, status: { label: "Under way", tone: "accent" }, pressable: true } },
+      ...["success", "warning", "danger", "neutral", "stale"].map((tone) => ({ label: tone, props: { title: "Harbour walk", status: { label: "Two left", tone } } })),
+      { label: "runs, a part found, a tag", make: (ctx) => ({ title: "Harbour walk", highlight: [0, 7], titleContent: ctx.render("tag", { label: "New", size: "small", tone: "accent" }), subtitleRuns: [{ text: "3 stops", glyph: "pin" }, { text: " · " }, { text: "one gone", tone: "faint", struck: true }], detailRuns: [{ text: "+12 min", tone: "success" }, { text: " −4 min", tone: "danger" }] }) },
+      { label: "wrap", props: { wrap: true, lines: "two", title: "Everything the harbour choir sang between spring and autumn", subtitle: "Along the river and back over the old bridge, before the shops open" } },
+      { label: "a long press, and a footer", make: (ctx) => ({ longPress: true, lines: "two", title: "Harbour walk", subtitle: "Along the water", footer: ctx.render("text", { role: "caption", text: "Bring a coat" }) }) },
     ] }, { title: "own leading and trailing content", items: [
       { label: "leadingSlot: Image, trailing icon button", make: (ctx) => ({ lines: "two", title: "Harbour at dawn", subtitle: "Twelve photos", leadingSlot: ctx.render("image", { ratio: "square" }), trailing: "control", trailingContent: ctx.render("iconButton", { emphasis: "tertiary", size: "compact", glyph: "more", accessibilityLabel: "More" }) }) },
       { label: "pressable, with a button of its own", make: (ctx) => ({ pressable: true, title: "Morning walk", trailing: "control", trailingContent: ctx.render("iconButton", { emphasis: "tertiary", size: "compact", glyph: "more", accessibilityLabel: "More" }) }) },
@@ -104,8 +123,13 @@
       { leading: "icon", leadingContent: "calendar", trailing: "value", title: "Repeat", state: "selected" },
       { leading: "icon", trailing: "chevron", tone: "danger", toneOf: "row", title: "Remove it", state: "selected" },
       { leading: "icon", trailing: "chevron", tone: "muted", toneOf: "row", title: "No day yet", state: "disabled" },
+      { lines: "two", title: "Harbour walk", subtitle: "Along the water", caption: "9:41", status: { label: "Under way", tone: "accent" } },
     ],
     settings: [
+      { key: "titleWeight" }, { key: "subtitleWeight", props: { lines: "two", title: "Harbour walk", subtitle: "Along the water" } }, { key: "container" }, { key: "containerRadius", with: { container: "card" }, values: ["none", "sm", "lg"] },
+      ...["captionPlace", "captionText", "captionColor", "status", "statusText", "captionMarkColor", "captionDigits"].map((key) => ({ key, props: { lines: "two", title: "Harbour walk", subtitle: "Along the water", caption: "9:41", status: { label: "Under way", tone: "accent" } }, ...({ captionText: { values: ["caption", "labelSmall"] }, statusText: { values: ["caption", "labelSmall"] }, captionColor: { values: ["textMuted"] }, captionMarkColor: { props: { title: "Harbour walk", caption: "9:41", captionMark: { glyph: "pin", accessibilityLabel: "Kept" } }, values: ["auto"] }, captionDigits: { props: { title: "Harbour walk", caption: "11:11" } } })[key] })),
+      { key: "staleColor", values: ["textMuted"], props: { status: { label: "Two left", tone: "stale" } } },
+      { key: "press", props: { state: "pressed" } }, { key: "disabledLook", props: { state: "disabled" } },
       { key: "valueColor", props: { trailing: "value" } },
       { key: "selected", props: { state: "selected", leading: "icon", trailing: "value", lines: "two", subtitle: "Along the river" } },
       { key: "selectedRadius", props: { state: "selected", leading: "icon" }, values: ["none", "sm", "lg", "full"] },
@@ -128,22 +152,38 @@
     // `titleIcon` is a glyph after the title and `titleIconLabel` says what it means.
     // A row that holds a control is not a button itself: pressing it presses the control. With `pressable` it is one as well, for a
     // row that opens something next to, say, a More button: the title becomes a button that covers the row, under the control.
+    // README, "Component settings", List Item, has the rest: `emphasized`, `wrap`, `highlight`, `titleContent`, `subtitleRuns`, `subtitleContent`, `detailRuns`, `caption`, `captionMark`, `status`, `longPress` and `footer`.
     render(p, ctx) {
       const s = ctx.settings("listItem"), holdsControl = p.leading === "control" || p.trailing === "control";
       const tag = holdsControl ? "div" : "button", off = p.state === "disabled" && !holdsControl;
       const slot = (side, html) => (html ? `<span class="ds-listItem-${side}">${html}</span>` : "");
-      const subtitle = p.lines !== "one" && p.subtitle ? `<span class="ds-listItem-subtitle"><span ${ctx.look({ class: "ds-listItem-clamp", text: s.subtitleText })}>${soft(p.subtitle)}</span></span>` : "";
+      const line = (html, own = "") => `<span class="ds-listItem-subtitle${own}"><span ${ctx.look({ class: "ds-listItem-clamp", text: s.subtitleText, vars: { "--usual": `var(--ds-text-${s.subtitleText}-font)` } })}>${html}</span></span>`;
+      const second = p.subtitleContent ? `<span class="ds-listItem-subtitle">${p.subtitleContent}</span>` : p.subtitleRuns ? line(runs(ctx, p.subtitleRuns), " ds-listItem-runs") : p.lines !== "one" && p.subtitle ? line(soft(p.subtitle)) : "";
+      const inLine = s.captionPlace === "title", caption = captionOf(p, ctx, s), status = statusOf(p, ctx, s), row = (html, end) => (inLine && end ? `<span class="ds-listItem-row">${html || "<span></span>"}${end}</span>` : html);
+      const subtitle = row(second, status) + (p.detailRuns ? line(runs(ctx, p.detailRuns), " ds-listItem-runs") : "");
+      const side = !inLine && (caption || status) ? `<span class="ds-listItem-side">${caption}${status}</span>` : "", words = found(p.title, p.highlight);
       const meta = p.meta ? `<span ${ctx.look({ class: "ds-listItem-meta", text: s.subtitleText })}>${esc(p.meta)}</span>` : "";
       const hit = p.pressable && holdsControl, title = ctx.look({ class: `ds-listItem-title${hit ? " ds-listItem-hit" : ""}`, text: s.titleText }), current = p.state === "selected" ? ' aria-current="true"' : "";
-      const named = (html) => (p.titleIcon ? `<span class="ds-listItem-named">${html}<span class="ds-listItem-mark"${p.titleIconLabel ? ` role="img" aria-label="${esc(p.titleIconLabel)}"` : ""}>${ctx.icon(p.titleIcon, "small", "solid")}</span></span>` : html);
+      const own = `${p.longPress ? " data-long-press" : ""}${p.emphasized ? " data-emphasized" : ""}${p.wrap ? " data-wrap" : ""}${p.footer ? " data-bare" : ""}`;
+      const named = (html) => (p.titleContent ? `<span class="ds-listItem-named ds-listItem-tagged">${html}${p.titleContent}</span>` : p.titleIcon ? `<span class="ds-listItem-named">${html}<span class="ds-listItem-mark"${p.titleIconLabel ? ` role="img" aria-label="${esc(p.titleIconLabel)}"` : ""}>${ctx.icon(p.titleIcon, "small", "solid")}</span></span>` : html);
       const last = p.trailingSlot ?? trailingSlot[p.trailing](p, ctx), level = s.trailingAlign === "title", beside = /class="ds-button /.test(last);
       const trailing = last ? `<span ${ctx.look({ class: "ds-listItem-trailing", text: level ? s.titleText : undefined })}>${last}</span>` : "", wrapped = beside || (level && last);
-      return `<${tag}${holdsControl ? "" : ' type="button"'} ${ctx.attrs("listItem", p, { press: true })}${off ? " disabled" : ""}${holdsControl ? "" : current}>`
+      const html = `<${tag}${holdsControl ? "" : ' type="button"'} ${ctx.attrs("listItem", p, { press: s.press === "auto" })}${own}${off ? " disabled" : ""}${holdsControl ? "" : current}>`
         + slot("leading", p.leadingSlot ?? leadingSlot[p.leading](p, ctx))
-        + (wrapped ? `<span class="ds-listItem-${beside ? "beside" : "line"}"${beside ? ` style="--words:${WORDS}px"` : ""}>` : "") + `<span class="ds-listItem-text">${named(hit ? `<button type="button" ${title}${current}${p.state === "disabled" ? " disabled" : ""}>${esc(p.title)}</button>` : `<span ${title}>${esc(p.title)}</span>`)}${subtitle}${meta}</span>`
+        + (wrapped ? `<span class="ds-listItem-${beside ? "beside" : "line"}"${beside ? ` style="--words:${WORDS}px"` : ""}>` : "") + `<span class="ds-listItem-text">${row(named(hit ? `<button type="button" ${title}${current}${p.state === "disabled" ? " disabled" : ""}>${words}</button>` : `<span ${title}>${words}</span>`), caption)}${subtitle}${meta}</span>${side}`
         + trailing + (wrapped ? "</span>" : "") + `</${tag}>`;
+      if (!p.footer) return html;
+      const card = s.container === "card"; // With a footer the card is round both.
+      return `<div ${ctx.look({ class: "ds-listItem-whole", ...(card ? { fill: "quiet", stroke: "thin", radius: s.containerRadius, line: "borderSoft" } : {}) })}${card ? " data-card" : ""}>${html}<div class="ds-listItem-footer">${p.footer}</div></div>`;
     },
     attach(element) {
+      const row = element.matches(".ds-listItem-whole") ? element.querySelector(":scope > .ds-listItem") : element;
+      if (row.matches("[data-long-press]") && row.dataset.state !== "disabled") window.DSLibrary.parts.hold(row, () => row, () => {
+        const pop = parseFloat(getComputedStyle(row).getPropertyValue("--ds-listItem-pop"));
+        if (pop > 1 && !matchMedia("(prefers-reduced-motion: reduce)").matches) row.animate([{ scale: 1 }, { scale: pop, offset: 0.35 }, { scale: 1 }], { duration: 260, easing: "ease-out" });
+        row.dispatchEvent(new CustomEvent("ds-long-press", { bubbles: true }));
+      }, parseFloat(getComputedStyle(row).getPropertyValue("--ds-listItem-hold")) || undefined);
+      if (row !== element) return;
       const whole = window.DSLibrary.textScale(element) > window.DSLibrary.CUT_UP_TO;
       element.toggleAttribute("data-whole", whole);
       if (whole) giveWay(element, { before: ":scope > .ds-listItem-leading", words: ".ds-listItem-text", after: ".ds-listItem-trailing", least: WORDS });
