@@ -121,6 +121,7 @@ internal fun DSContainer(
     press: DSPress? = null,
     contentAlignment: Alignment = Alignment.TopStart,
     clipContent: Boolean = false,
+    fades: Boolean = true,
     content: @Composable BoxScope.() -> Unit,
 ) {
     Box(
@@ -132,7 +133,7 @@ internal fun DSContainer(
                     fill.shadow(elevation),
                     press,
                 ).then(if (clipContent) Modifier.clip(shape) else Modifier)
-                .dsDisabled(fill.staysWhenDisabled && press?.enabled == false),
+                .dsDisabled(fades && fill.staysWhenDisabled && press?.enabled == false),
         contentAlignment = contentAlignment,
     ) {
         OnFill(fill, press) { CompositionLocalProvider(LocalDSToEdge provides 0.dp, LocalDSOverPage provides false) { content() } }
@@ -156,16 +157,29 @@ internal fun DSPressable(
     clipContent: Boolean = false,
     joined: Boolean = false,
     ringShape: Shape = shape,
+    /** False where a disabled one has colours of its own and keeps its strength. */
+    fades: Boolean = true,
     content: @Composable BoxScope.() -> Unit,
 ) {
     DSContainer(
         fill = fill,
         shape = shape,
-        modifier = modifier.dsPressable(press, onClick, shape, fill.shadow(elevation), role, joined, fades = !fill.staysWhenDisabled),
+        modifier =
+            modifier.dsPressable(
+                press,
+                onClick,
+                shape,
+                fill.shadow(elevation),
+                role,
+                joined,
+                fades =
+                    fades && !fill.staysWhenDisabled,
+            ),
         elevation = elevation,
         press = press,
         contentAlignment = contentAlignment,
         clipContent = clipContent,
+        fades = fades,
     ) {
         // "In a button a title keeps the colour of what it stands on."
         val strong = LocalDSStrongTitles.current && role != Role.Button

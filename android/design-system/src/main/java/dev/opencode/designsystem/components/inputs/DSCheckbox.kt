@@ -50,7 +50,7 @@ fun DSCheckbox(
 ) {
     val style = DSTheme.component("checkbox")
     val press = rememberInputPress(enabled)
-    val haptics = rememberDSHaptics()
+    val haptics = rememberDSHaptics("checkbox")
     val tone = DSTone.of(style.option("onColor"))
     val mark = style.option("mark")
     val on = checked || indeterminate

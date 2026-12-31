@@ -65,6 +65,35 @@ class PlatformTest {
     }
 
     @Test
+    fun `sizes, looks and the press of a platform come before the style's own, one by one`() {
+        val sizes =
+            """{}, "between": { "switch": { "width": 40, "height": 20, "quiet": { "width": 44, "height": 24 } } },
+            "looks": { "switch": { "quiet": { "onColor": "success", "stroke": "thin" } } },
+            "platforms": { "android": {
+              "between": { "switch": { "width": 42, "quiet": { "height": 26 } } },
+              "looks": { "switch": { "quiet": { "stroke": "thick" } } },
+              "state": { "pressedOverlay": 0.1, "pressScale": 0.9 }, "haptics": ["switch"] } }"""
+        val style = libraryWith(catalog, sizes).defaultStyle
+
+        fun size(
+            key: String,
+            look: String? = null,
+        ) = style.between("switch", key, look)
+        assertEquals(listOf(42f, 20f), listOf(size("width"), size("height")))
+        assertEquals(listOf(44f, 26f), listOf(size("width", "quiet"), size("height", "quiet")))
+        assertEquals(mapOf("onColor" to "success", "stroke" to "thick"), style.looks("switch")["quiet"])
+        assertEquals(0.1f to 0.9f, style.state.pressedOverlay to style.motion.pressScale)
+        assertEquals(setOf("switch"), style.state.haptics)
+    }
+
+    @Test
+    fun `OpenCode has no haptics and a faint press here, and every other style ticks`() {
+        assertEquals(emptySet<String>(), openCode.state.haptics)
+        assertEquals(0.1f, openCode.state.pressedOverlay)
+        library.styles.filter { it.id != "opencode" }.forEach { assertNull(it.id, it.state.haptics) }
+    }
+
+    @Test
     fun `only the OpenCode style trims its lines, and every style has a line height`() {
         library.styles.forEach { style ->
             style.roles().forEach { role ->

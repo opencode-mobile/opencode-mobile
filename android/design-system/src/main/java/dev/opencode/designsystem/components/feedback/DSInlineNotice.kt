@@ -20,6 +20,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.semantics.dismiss
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
@@ -47,7 +51,7 @@ enum class DSInlineNoticeTone { info, success, warning, danger, neutral }
 
 enum class DSInlineNoticeAction { none, link, button, dismiss }
 
-enum class DSInlineNoticeEmphasis { soft, solid }
+enum class DSInlineNoticeEmphasis { soft, solid, plain }
 
 /**
  * A message inside the page about the content near it. [actionLabel] is the text of the link or button, or what a screen
@@ -55,7 +59,9 @@ enum class DSInlineNoticeEmphasis { soft, solid }
  *
  * With [dismissible] the notice has the close button beside any other [action]: [dismissLabel] is what a screen reader says
  * for it, and [onDismiss] reports it. [media] is a picture in place of the icon. A `solid` [emphasis] fills the notice
- * with the tone's own colour.
+ * with the tone's own colour, and a `plain` one is the words and the action alone, on what the notice stands on.
+ *
+ * [actionContent] is a control of the caller's own where the link or the button would be.
  */
 @Composable
 fun DSInlineNotice(
@@ -72,16 +78,29 @@ fun DSInlineNotice(
     onDismiss: () -> Unit = {},
     media: Painter? = null,
     emphasis: DSInlineNoticeEmphasis = DSInlineNoticeEmphasis.soft,
+    actionContent: (@Composable () -> Unit)? = null,
 ) {
     val style = DSTheme.component("inlineNotice")
     val space = DSTheme.space
     val type = DSTheme.type
     val messageTone = DSTone.of(tone.name)
     val solid = emphasis == DSInlineNoticeEmphasis.solid
-    val fill = style.noticeFill(messageTone, solid)
+    val plain = emphasis == DSInlineNoticeEmphasis.plain
+    val fill = style.noticeFill(messageTone, solid).let { if (plain) DSFill(Color.Transparent, it.content) else it }
     val ink = if (solid) fill.content else DSTheme.colors.tone(messageTone).ink
     val line = if (solid) fill.content else DSTheme.colors.tone(messageTone).line
-    val accent = style.option("accent")
+    val accent = if (plain) "none" else style.option("accent")
+    val said = if (style.option("announce") == "none") null else messageTone
+    val beside = style.option("actionPlace") == "end"
+    val padX = if (plain) space.none else style.space("padX")
+    val padY = if (plain) space.none else space.md
+    val bodyInk =
+        when {
+            solid -> fill.content
+            style.option("bodyColor") == "text" -> DSTheme.colors.text
+            messageTone == DSTone.neutral -> DSTheme.colors.textMuted
+            else -> fill.content
+        }
     val closes = dismissible || action == DSInlineNoticeAction.dismiss
     val closeLabel = if (dismissible) dismissLabel else actionLabel
     val inStack = LocalDSDismissFocus.current
@@ -106,7 +125,7 @@ fun DSInlineNotice(
         shape = style.shape("radius"),
         modifier =
             modifier.fillMaxWidth().semantics {
-                announce(messageTone)
+                said?.let { announce(it) }
                 if (closes) {
                     dismiss {
                         onClose()
@@ -124,19 +143,28 @@ fun DSInlineNotice(
                         .then(bar)
                         .heightIn(min = if (closes) closeSide + space.sm * 2 else space.none)
                         .padding(
-                            start = space.lg + if (barred) barWidth + fill.borderWidth else space.none,
-                            end = if (closes) space.lg + closeSide - space.sm + space.md else space.lg,
-                        ).padding(vertical = space.md),
+                            start = padX + if (barred) barWidth + fill.borderWidth else space.none,
+                            end = if (closes) padX + closeSide - space.sm + space.md else padX,
+                        ).padding(vertical = padY),
+                beside = beside,
                 mark = { NoticeMark(media, (glyph ?: messageTone.messageGlyph()).takeIf { accent == "icon" }, ink) },
                 words = {
                     title?.let { DSLabel(it, type.bodyStrong) }
-                    body?.let { DSLabel(it, type.caption, color = if (solid) fill.content else DSTheme.colors.text) }
+                    body?.let { DSLabel(it, type.caption, color = bodyInk) }
                 },
                 action = {
-                    when (action) {
-                        DSInlineNoticeAction.link -> Box(Modifier.padding(top = space.xs)) { DSLink(actionLabel, onAction) }
-                        DSInlineNoticeAction.button ->
-                            Box(Modifier.padding(top = space.sm - space.xxs)) {
+                    // The layout keeps `xxs` between the lines already.
+                    val aboveLink = if (beside) space.none else space.xs
+                    val aboveButton = if (beside) space.none else space.sm - space.xxs
+                    when {
+                        actionContent != null ->
+                            Box(Modifier.padding(top = if (action == DSInlineNoticeAction.link) aboveLink else aboveButton)) {
+                                actionContent()
+                            }
+                        action == DSInlineNoticeAction.link ->
+                            Box(Modifier.padding(top = aboveLink)) { DSLink(actionLabel, onAction) }
+                        action == DSInlineNoticeAction.button ->
+                            Box(Modifier.padding(top = aboveButton)) {
                                 if (solid) {
                                     val button = DSFill(background = fill.content, content = fill.background)
                                     MessageButton(
@@ -164,7 +192,7 @@ fun DSInlineNotice(
                             .then(inStack?.let { Modifier.focusRequester(it) } ?: Modifier)
                             .padding(
                                 top = if (circled) space.sm else space.md - space.sm,
-                                end = if (circled) space.sm else space.lg - space.sm,
+                                end = if (circled) space.sm else (padX - space.sm).coerceAtLeast(space.none),
                             ),
                     fill = closeFill(circled, solid, fill.content),
                 )
@@ -225,10 +253,14 @@ private fun NoticeMark(
 /**
  * The [mark] with the text beside it, or above the text when the longest word of the text or of the [action] would not fit beside it. The
  * parent's end padding already leaves the close button's room.
+ *
+ * With [beside] the action stands at the end, in the middle of the height, and the words have the rest. It goes under them only where
+ * their longest word would not fit then.
  */
 @Composable
 private fun NoticeLayout(
     modifier: Modifier,
+    beside: Boolean,
     mark: @Composable () -> Unit,
     words: @Composable () -> Unit,
     action: @Composable () -> Unit,
@@ -236,6 +268,13 @@ private fun NoticeLayout(
     val space = DSTheme.space
     Layout(contents = listOf(mark, words, action), modifier = modifier) { (marks, lines, actions), constraints ->
         val pic = marks.firstOrNull()?.measure(Constraints())
+        val last = actions.singleOrNull()
+        if (beside && last != null) {
+            val start = if (pic == null) 0 else pic.width + space.md.roundToPx()
+            val rest = constraints.maxWidth - start - space.md.roundToPx() - last.maxIntrinsicWidth(Constraints.Infinity)
+            val word = lines.maxOfOrNull { it.minIntrinsicWidth(Constraints.Infinity) } ?: 0
+            if (rest >= word) return@Layout actionAtEnd(pic, start, lines, last, constraints, space.md.roundToPx(), space.xxs.roundToPx())
+        }
         val least = (lines + actions).maxOfOrNull { it.minIntrinsicWidth(Constraints.Infinity) } ?: 0
         val aside = if (pic == null) 0 else pic.width + space.md.roundToPx()
         val above = pic != null && aside + least > constraints.maxWidth
@@ -255,6 +294,34 @@ private fun NoticeLayout(
                 y += it.height + gap
             }
         }
+    }
+}
+
+/** The [pic] and the [lines] with [action] beside them, `between` away, all in the middle of the height. */
+private fun MeasureScope.actionAtEnd(
+    pic: Placeable?,
+    start: Int,
+    lines: List<Measurable>,
+    action: Measurable,
+    constraints: Constraints,
+    between: Int,
+    gap: Int,
+): MeasureResult {
+    val wide = constraints.maxWidth
+    val button = action.measure(Constraints(maxWidth = wide))
+    val text = lines.map { it.measure(Constraints(maxWidth = (wide - start - between - button.width).coerceAtLeast(0))) }
+    val textHeight = text.sumOf { it.height } + gap * (text.size - 1).coerceAtLeast(0)
+    val own = maxOf(textHeight, pic?.height ?: 0)
+    val height = constraints.constrainHeight(maxOf(own, button.height))
+    return layout(wide, height) {
+        val top = Alignment.CenterVertically.align(own, height)
+        pic?.placeRelative(0, top)
+        var y = top
+        text.forEach {
+            it.placeRelative(start, y)
+            y += it.height + gap
+        }
+        button.placeRelative(wide - button.width, Alignment.CenterVertically.align(button.height, height))
     }
 }
 

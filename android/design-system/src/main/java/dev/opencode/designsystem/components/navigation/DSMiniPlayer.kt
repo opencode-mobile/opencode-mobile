@@ -59,6 +59,7 @@ import dev.opencode.designsystem.draw.outset
 import dev.opencode.designsystem.draw.rememberDSPress
 import dev.opencode.designsystem.draw.saysItsWidth
 import dev.opencode.designsystem.draw.tinted
+import dev.opencode.designsystem.draw.tone
 import dev.opencode.designsystem.draw.trackThickness
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSComponentStyle
@@ -311,7 +312,7 @@ private fun BoxScope.PlayerProgress(
         ProgressTrack(
             value = value,
             modifier = Modifier.semantics(mergeDescendants = true) { traversalIndex = 1f },
-            barTone = DSTone.of(style.option("progressColor")),
+            barColor = DSTheme.colors.tone(DSTone.of(style.option("progressColor"))).solid,
             shape = if (inset) bar.shape("radius") else RectangleShape,
             thickness = if (style.option("progressTrack") == "line") DSTheme.stroke.thick else bar.trackThickness(),
             accessibilityLabel = label,

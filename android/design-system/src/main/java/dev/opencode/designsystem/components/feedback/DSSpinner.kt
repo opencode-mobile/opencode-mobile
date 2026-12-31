@@ -7,6 +7,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.State
@@ -30,22 +31,24 @@ import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.draw.DSMark
 import dev.opencode.designsystem.draw.DSRendered
 import dev.opencode.designsystem.draw.inkOnGlass
+import dev.opencode.designsystem.spec.DSSpinnerLook
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.LocalDSContentColor
 import kotlin.math.PI
 import kotlin.math.sin
 
-enum class DSSpinnerSize { small, medium, large }
+enum class DSSpinnerSize { small, medium, large, xl }
 
-enum class DSSpinnerTone { default, accent, inverse }
+enum class DSSpinnerTone { default, accent, inverse, muted }
 
-/** What a spinner renderer draws: a [size] square in [color]. [kind] and [stroke] are the component's settings. */
+/** What a spinner renderer draws: a [size] square in [color], over a whole circle in [track]. [kind] and [stroke] are the component's settings. */
 @Immutable
 internal class DSSpinnerConfig(
     val size: Dp,
     val color: Color,
     val kind: String,
     val stroke: Dp,
+    val track: Color = Color.Transparent,
 )
 
 /** Shows that work is going on, with no known length. */
@@ -55,16 +58,19 @@ fun DSSpinner(
     size: DSSpinnerSize = DSSpinnerSize.medium,
     tone: DSSpinnerTone = DSSpinnerTone.default,
     accessibilityLabel: String? = null,
+    look: DSSpinnerLook? = null,
 ) = SizedSpinner(
     side =
         when (size) {
             DSSpinnerSize.small -> DSTheme.size.iconSm
             DSSpinnerSize.medium -> DSTheme.size.iconMd
             DSSpinnerSize.large -> DSTheme.size.iconLg
+            DSSpinnerSize.xl -> XL
         },
     modifier = modifier,
     tone = tone,
     accessibilityLabel = accessibilityLabel,
+    look = look,
 )
 
 /** A spinner [side] wide, such as in a button, where it is as large as the glyph. */
@@ -74,8 +80,10 @@ internal fun SizedSpinner(
     modifier: Modifier = Modifier,
     tone: DSSpinnerTone = DSSpinnerTone.default,
     accessibilityLabel: String? = null,
+    look: DSSpinnerLook? = null,
 ) {
-    val style = DSTheme.component("spinner")
+    val style = DSTheme.component("spinner", look)
+    val ownStroke = if (side == XL) style.sizeBetween("strokeXl") else null
     val config =
         DSSpinnerConfig(
             size = side,
@@ -85,11 +93,13 @@ internal fun SizedSpinner(
                         DSSpinnerTone.default -> LocalDSContentColor.current
                         DSSpinnerTone.accent -> DSTheme.colors.accentText
                         DSSpinnerTone.inverse -> DSTheme.colors.textInverse
+                        DSSpinnerTone.muted -> DSTheme.colors.textMuted
                     },
                     DSMark.glyph,
                 ),
             kind = style.option("kind"),
-            stroke = style.stroke("stroke"),
+            stroke = ownStroke ?: style.stroke("stroke"),
+            track = if (style.option("track") == "none") Color.Transparent else style.color("track"),
         )
     val semantics =
         Modifier.semantics {
@@ -104,16 +114,36 @@ private fun DefaultSpinner(
     config: DSSpinnerConfig,
     modifier: Modifier,
 ) {
-    val turn = if (LocalDSStillSpinner.current) STILL else rememberTurn()
+    val still = LocalDSStillSpinner.current
+    if (config.kind == "system") {
+        SystemSpinner(config, still, modifier)
+        return
+    }
+    val turn = if (still) STILL else rememberTurn()
     Spacer(
         modifier.size(config.size).drawBehind {
             when (config.kind) {
                 "dots" -> dots(config.color, turn.value)
                 "bars" -> bars(config.color, turn.value)
-                else -> ring(config.color, maxOf(config.stroke, 1.dp).toPx(), turn.value)
+                else -> ring(config.color, config.track, maxOf(config.stroke, 1.dp).toPx(), turn.value)
             }
         },
     )
+}
+
+/** The platform's own indicator. How it moves is the platform's too. */
+@Composable
+private fun SystemSpinner(
+    config: DSSpinnerConfig,
+    still: Boolean,
+    modifier: Modifier,
+) {
+    val sized = modifier.size(config.size)
+    if (still) {
+        CircularProgressIndicator({ RING }, sized, config.color, config.stroke, config.track)
+    } else {
+        CircularProgressIndicator(sized, config.color, config.stroke, config.track)
+    }
 }
 
 /** True where a spinner waits for the work to start, such as under a page that is being pulled down. */
@@ -133,19 +163,27 @@ private fun rememberTurn(): State<Float> =
 
 private fun DrawScope.ring(
     color: Color,
+    track: Color,
     stroke: Float,
     turn: Float,
 ) {
+    if (track.alpha > 0f) drawCircle(track, (size.minDimension - stroke) / 2, style = Stroke(stroke))
     drawArc(
         color = color,
         startAngle = 360f * turn,
-        sweepAngle = 270f,
+        sweepAngle = 360f * RING,
         useCenter = false,
         topLeft = Offset(stroke / 2, stroke / 2),
         size = Size(size.width - stroke, size.height - stroke),
         style = Stroke(stroke, cap = StrokeCap.Round),
     )
 }
+
+/** How much of the circle turns. */
+private const val RING = 0.75f
+
+/** The side of `size: xl`, in every style. */
+private val XL = 32.dp
 
 /** Three dots that swell one after the other. */
 private fun DrawScope.dots(

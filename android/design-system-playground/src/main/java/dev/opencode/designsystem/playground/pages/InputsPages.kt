@@ -101,7 +101,7 @@ val InputsPages: PageMap =
         "radioGroup" to
             ComponentSample { SampleRadios(if (it.state == "unselected") null else 0, it.variant("axis"), it.enabled) },
         "segmentedControl" to
-            ComponentSample({ it["width"] == "fill" }) {
+            ComponentSample({ it["width"] == "fill" }, extra = { CountedSegments() }, settings = { SegmentSettings() }) {
                 SampleSegments(if (it.state == "selected") 1 else 0, it.variant("width"), it.variant("content"), it.enabled)
             },
         "slider" to
@@ -292,12 +292,41 @@ private fun SliderSettings() {
 }
 
 @Composable
+private fun CountedSegments() =
+    Block("count and unseen") {
+        SampleSegments(
+            listOf(DSSegment("All"), DSSegment("Open", count = 12), DSSegment("New", count = 3, unseen = true, unseenLabel = "unseen")),
+        )
+    }
+
+@Composable
+private fun SegmentSettings() {
+    SettingSection("segmentedControl", "overflow") {
+        SampleSegments(listOf(DSSegment("Everything"), DSSegment("Permissions"), DSSegment("Notifications"), DSSegment("Off")))
+    }
+    SettingSection("segmentedControl", "thumbMotion") { SampleSegments(listOf(DSSegment("Day"), DSSegment("Week"), DSSegment("Month"))) }
+    SettingSection("segmentedControl", "countColor") { SampleSegments(listOf(DSSegment("All", count = 12), DSSegment("Open", count = 3))) }
+}
+
+@Composable
+private fun SampleSegments(segments: List<DSSegment>) {
+    var chosen by remember { mutableIntStateOf(0) }
+    DSSegmentedControl(segments, chosen, { chosen = it }, width = DSSegmentedControlWidth.fill)
+}
+
+@Composable
 private fun ChipsSettings() {
     SettingSection("chips", "fill") { SampleChips() }
     SettingSection("chips", "selectedFill") { SampleChips() }
     SettingSection("chips", "selectedStroke", with = mapOf("selectedFill" to "outline")) { SampleChips() }
     SettingSection("chips", "glyphSize") { SampleChips() }
     SettingSection("chips", "glyphGap", values = listOf("xs", "sm", "md")) { SampleChips() }
+    SettingSection("chips", "padY", values = listOf("xxs", "xs", "sm")) { SampleChips() }
+    SettingSection("chips", "lineColor", with = mapOf("fill" to "surface")) { SampleChips() }
+    SettingSection("chips", "disabledLook") { DSChips(listOf(DSChip("Food"), DSChip("Trains")), enabled = false) }
+    SettingSection("chips", "overflow") {
+        DSChips(listOf(DSChip("A label that is much too long for the one line that it is given on a phone")), layout = DSChipsLayout.wrap)
+    }
     SettingSection("chips", "leadingGap", values = listOf("xs", "md", "xl")) { SampleChips(leading = { SamplePerson() }) }
 }
 

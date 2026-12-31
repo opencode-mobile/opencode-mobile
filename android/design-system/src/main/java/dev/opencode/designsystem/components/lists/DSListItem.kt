@@ -293,7 +293,7 @@ fun DSListItem(
                     ),
         ) { content() }
     } else {
-        val haptics = rememberDSHaptics()
+        val haptics = rememberDSHaptics(if (leading == DSListItemLeading.control) "checkbox" else "switch")
         DSPressable(
             onClick = {
                 checked?.let { haptics.turned(!it) }

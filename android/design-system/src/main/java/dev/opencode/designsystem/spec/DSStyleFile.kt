@@ -10,6 +10,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 /** The JSON shape of `styles/<id>.json`, turned into a [DSStyle] by [toStyle]. */
 @Serializable
@@ -36,11 +37,23 @@ internal class DSStyleFile(
     /** What the style says for one platform alone, by `android`, `ios` or `web`. */
     val platforms: Map<String, Platform> = emptyMap(),
 ) {
-    /** [lines] is `trimmed`, or `font`, which no style asks of Android; [components] come before the style's own. */
+    /** [lines] is `trimmed`, or `font`, which no style asks of Android. The others come before the same thing of the style's own. */
     @Serializable
     class Platform(
         val lines: String? = null,
         val components: Map<String, Map<String, String>> = emptyMap(),
+        val looks: Map<String, Map<String, Map<String, String>>> = emptyMap(),
+        val between: Map<String, Map<String, JsonElement>> = emptyMap(),
+        val state: Press? = null,
+        val haptics: List<String>? = null,
+    )
+
+    /** How a press looks on one platform. */
+    @Serializable
+    class Press(
+        val press: String? = null,
+        val pressedOverlay: Float? = null,
+        val pressScale: Float? = null,
     )
 
     @Serializable
@@ -92,6 +105,8 @@ internal class DSStyleFile(
         val focusOffset: Float,
         val solidBorder: String = "fill",
         val pressForm: String = "platform",
+        /** The components that tick. Without it all of them do. */
+        val haptics: List<String>? = null,
     )
 
     fun toStyle(
@@ -118,22 +133,30 @@ internal class DSStyleFile(
             stroke = DSStrokes(stroke.mapValues { it.value.dp }),
             iconStrokeWidth = icon.strokeWidth,
             elevation = DSElevations(elevation.mapValues { (_, s) -> DSElevation(s.x.dp, s.y.dp, s.blur.dp, s.opacity) }),
-            motion = DSMotion(motion.quick, motion.standard, motion.slow, DSMotion.easing(motion.easing), motion.pressScale),
+            motion =
+                DSMotion(
+                    motion.quick,
+                    motion.standard,
+                    motion.slow,
+                    DSMotion.easing(motion.easing),
+                    here?.state?.pressScale ?: motion.pressScale,
+                ),
             state =
                 DSStateStyle(
-                    press = DSPressStyle.entries.firstOrNull { it.name == state.press } ?: DSPressStyle.overlay,
+                    press = DSPressStyle.entries.firstOrNull { it.name == (here?.state?.press ?: state.press) } ?: DSPressStyle.overlay,
                     pressForm = DSPressForm.entries.firstOrNull { it.name == state.pressForm } ?: DSPressForm.platform,
-                    pressedOverlay = state.pressedOverlay,
+                    pressedOverlay = here?.state?.pressedOverlay ?: state.pressedOverlay,
                     disabledOpacity = state.disabledOpacity,
                     focusWidth = state.focusWidth.dp,
                     focusOffset = state.focusOffset.dp,
                     solidBorder = DSSolidBorder.entries.firstOrNull { it.name == state.solidBorder } ?: DSSolidBorder.fill,
+                    haptics = (here?.haptics ?: state.haptics)?.toSet(),
                 ),
             catalog = catalog,
             icons = icons,
-            components = components + here?.components.orEmpty().mapValues { (id, own) -> components[id].orEmpty() + own },
-            looks = looks,
-            between = between,
+            components = components.under(here?.components) { usual, own -> usual + own },
+            looks = looks.under(here?.looks) { usual, own -> usual.under(own) { look, changed -> look + changed } },
+            between = between.under(here?.between) { usual, own -> usual.under(own, ::sizes) },
             tint = tint,
             glass = glass,
         )
@@ -174,6 +197,18 @@ internal class DSStyleFile(
         isTitle = isTitle,
     )
 }
+
+/** This with what the platform says [over] it, [joined] where both say something. */
+private fun <T : Any> Map<String, T>.under(
+    over: Map<String, T>?,
+    joined: (usual: T, own: T) -> T,
+): Map<String, T> = this + over.orEmpty().mapValues { (id, own) -> this[id]?.let { joined(it, own) } ?: own }
+
+/** The sizes of a look are joined one by one, and a size by itself takes the place of the other. */
+private fun sizes(
+    usual: JsonElement,
+    own: JsonElement,
+): JsonElement = if (usual is JsonObject && own is JsonObject) JsonObject(usual + own) else own
 
 /** The name of this platform in a style's `platforms`. */
 private const val PLATFORM = "android"

@@ -71,13 +71,15 @@ val ListsPages: PageMap =
                     SampleListItem(it.variant("lines"), it.variant("leading"), it.variant("trailing"), it.state == "selected", it.enabled)
                 }
             },
-        "listGroup" to ComponentSample(wide, extra = { ValueRows() }) { TripGroup() },
+        "listGroup" to ComponentSample(wide, extra = { ValueRows() }, settings = { GroupSettings() }) { TripGroup() },
         "sectionHeader" to
             ComponentSample(wide, settings = { HeaderSettings() }) {
                 DSSectionHeader("This week", action = it.variant("action"), actionContent = "See all")
             },
         "keyValueRow" to
-            ComponentSample(wide, extra = { LongValues() }) { DSKeyValueRow("Departure", "Friday 9:40", layout = it.variant("layout")) },
+            ComponentSample(wide, extra = {
+                LongValues()
+            }, settings = { ValueSettings() }) { DSKeyValueRow("Departure", "Friday 9:40", layout = it.variant("layout")) },
         "accordion" to
             ComponentSample(wide, extra = { SeveralOpen() }, settings = { AccordionSettings() }) {
                 DSAccordion(
@@ -427,3 +429,17 @@ internal fun stepWords(state: DSStepState): String =
 
 @Composable
 private fun HeaderSettings() = listOf("color", "band").forEach { SettingSection("sectionHeader", it) { DSSectionHeader("This week") } }
+
+@Composable
+private fun GroupSettings() {
+    SettingSection("listGroup", "strokePlace", with = mapOf("container" to "card", "stroke" to "thin")) { TripGroup() }
+    SettingSection("listGroup", "separatorStroke") { TripGroup() }
+}
+
+@Composable
+private fun ValueSettings() {
+    SettingSection("keyValueRow", "inlineOverflow") {
+        DSKeyValueRow("Neighbourhood", "The old harbour, behind the fish market and its warehouses")
+    }
+    SettingSection("keyValueRow", "stackedText") { DSKeyValueRow("Departure", "Friday 9:40", layout = DSKeyValueRowLayout.stacked) }
+}

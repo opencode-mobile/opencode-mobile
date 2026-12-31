@@ -1,11 +1,13 @@
 package dev.opencode.designsystem.components.data
 
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -34,9 +36,15 @@ fun DSPageIndicator(
     val page = localNumber(current)
     val pages = localNumber(count)
     val described = accessibilityLabel ?: "$page / $pages"
+    val gap =
+        when (marks) {
+            "dot" -> space.sm
+            "pill" -> style.sizeBetween("gap") ?: space.sm
+            else -> space.xs
+        }
     Row(
         modifier = modifier.clearAndSetSemantics { contentDescription = described },
-        horizontalArrangement = Arrangement.spacedBy(if (marks == "dot") space.sm else space.xs),
+        horizontalArrangement = Arrangement.spacedBy(gap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (marks == "number") {
@@ -44,6 +52,14 @@ fun DSPageIndicator(
             DSLabel(page, type, color = on)
             DSLabel("/", type, color = colors.textMuted)
             DSLabel(pages, type, color = colors.textMuted)
+        } else if (marks == "pill") {
+            val dot = style.sizeBetween("dot") ?: space.sm
+            val wide = style.sizeBetween("wide") ?: space.xl
+            repeat(count) { index ->
+                val isCurrent = index + 1 == current
+                val width by animateDpAsState(if (isCurrent) wide else dot, DSTheme.motion.standardSpec(), label = "page")
+                Spacer(Modifier.size(width, dot).background(if (isCurrent) on else colors.textDisabled, style.shape("radius")))
+            }
         } else {
             val mark = if (marks == "bar") Modifier.size(space.xl, BAR) else Modifier.size(space.sm)
             repeat(count) { index ->

@@ -63,7 +63,7 @@ fun DSSwitch(
 ) {
     val style = DSTheme.component("switch")
     val press = rememberInputPress(enabled)
-    val haptics = rememberDSHaptics()
+    val haptics = rememberDSHaptics("switch")
     val stroke = style.stroke("stroke")
     val onFill = dsFill("solid", DSTone.of(style.option("onColor")), stroke)
     val config =

@@ -1,0 +1,239 @@
+package dev.opencode.designsystem
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.assertContentDescriptionEquals
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.width
+import androidx.test.platform.app.InstrumentationRegistry
+import dev.opencode.designsystem.components.data.DSPageIndicator
+import dev.opencode.designsystem.components.feedback.DSEmptyState
+import dev.opencode.designsystem.components.feedback.DSInlineNotice
+import dev.opencode.designsystem.components.feedback.DSInlineNoticeEmphasis
+import dev.opencode.designsystem.components.feedback.DSInlineNoticeTone
+import dev.opencode.designsystem.components.feedback.DSSpinner
+import dev.opencode.designsystem.components.feedback.DSSpinnerSize
+import dev.opencode.designsystem.components.inputs.DSSegment
+import dev.opencode.designsystem.components.inputs.DSSegmentedControl
+import dev.opencode.designsystem.components.inputs.DSSegmentedControlWidth
+import dev.opencode.designsystem.components.lists.DSKeyValueRow
+import dev.opencode.designsystem.components.lists.DSListGroup
+import dev.opencode.designsystem.spec.DSLibrary
+import dev.opencode.designsystem.theme.DSTheme
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+
+/** The small parts of the OpenCode style, laid out as the app has them. */
+class LeafPartsTest {
+    @get:Rule
+    val rule = createComposeRule()
+
+    private val library = DSLibrary.load(InstrumentationRegistry.getInstrumentation().targetContext)
+    private var text by mutableStateOf(1f)
+
+    private fun show(
+        style: String = "opencode",
+        content: @Composable () -> Unit,
+    ) = rule.setContent {
+        DSTheme(library.style(style)) {
+            CompositionLocalProvider(LocalDensity provides Density(1f, text)) { Box(Modifier.width(320.dp)) { content() } }
+        }
+    }
+
+    private fun bounds(tag: String) = rule.onNodeWithTag(tag, useUnmergedTree = true).getUnclippedBoundsInRoot()
+
+    private fun assertNear(
+        what: String,
+        expected: Dp,
+        actual: Dp,
+    ) = assertEquals(what, expected.value, actual.value, 1f)
+
+    @Test
+    fun aSegmentedControlIsAsHighAtEveryTextSize() {
+        show {
+            DSSegmentedControl(
+                listOf(DSSegment("Everything there is to see", identifier = "a"), DSSegment("B", identifier = "b")),
+                selected = 0,
+                onSelect = {},
+                modifier = Modifier.testTag("control"),
+                width = DSSegmentedControlWidth.fill,
+            )
+        }
+        for (scale in listOf(1f, 2f)) {
+            text = scale
+            rule.waitForIdle()
+            assertNear("at $scale", 36.dp, bounds("control").height)
+            assertNear("equally wide at $scale", bounds("a").width, bounds("b").width)
+        }
+    }
+
+    @Test
+    fun aSegmentSaysItsCountAndIsChosen() {
+        var chosen by mutableIntStateOf(0)
+        show {
+            DSSegmentedControl(
+                listOf(
+                    DSSegment("All", identifier = "a"),
+                    DSSegment("Open", count = 3, unseen = true, unseenLabel = "New", identifier = "b"),
+                ),
+                selected = chosen,
+                onSelect = { chosen = it },
+            )
+        }
+        rule.onNodeWithTag("b").assertContentDescriptionEquals("Open, 3, New").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("b").assertIsSelected()
+        assertEquals(1, chosen)
+    }
+
+    @Test
+    fun aLineOverTheRowsTakesNoRoom() {
+        show {
+            Column {
+                DSListGroup(Modifier.testTag("over")) { row { Spacer(Modifier.fillMaxWidth().height(40.dp).testTag("row")) } }
+            }
+        }
+        assertNear("as tall as its row", 40.dp, bounds("over").height)
+        assertNear("as wide as its row", bounds("over").width, bounds("row").width)
+    }
+
+    @Test
+    fun aLineBesideTheRowsTakesRoom() {
+        val style =
+            library.styles.first {
+                it.id != "opencode" &&
+                    it.settings("listGroup").any { s -> s.key == "stroke" && s.value != "none" }
+            }
+        show(style.id) { DSListGroup(Modifier.testTag("beside")) { row { Spacer(Modifier.fillMaxWidth().height(40.dp).testTag("row")) } } }
+        assertTrue(bounds("beside").width > bounds("row").width)
+    }
+
+    @Test
+    fun aRowWithAnIdKeepsWhatItHolds() {
+        var ids by mutableStateOf(listOf("a", "b"))
+        val made = mutableMapOf<String, Any>()
+        show {
+            DSListGroup {
+                ids.forEach { id ->
+                    row(id) {
+                        val held = remember { Any() }
+                        made[id] = held
+                        Spacer(Modifier.size(10.dp))
+                    }
+                }
+            }
+        }
+        rule.waitForIdle()
+        val before = made.toMap()
+        ids = listOf("c", "b", "a")
+        rule.waitForIdle()
+        assertTrue(before.all { (id, held) -> made[id] === held })
+    }
+
+    @Test
+    fun aLongValueStaysBesideItsKey() {
+        show {
+            DSKeyValueRow("Directory", "a value of many words that does not fit on one line beside its key", Modifier.testTag("row"))
+        }
+        val key = rule.onNodeWithText("Directory", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val value = rule.onNodeWithText("a value", substring = true, useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertTrue("$value beside $key", value.left >= key.right + 8.dp && value.top == key.top)
+    }
+
+    @Test
+    fun theActionOfANoticeStandsAtTheEndInTheMiddle() {
+        show {
+            DSInlineNotice(
+                title = null,
+                modifier = Modifier.testTag("notice"),
+                body = "The connection was lost, and what you wrote is kept until it is back again.",
+                tone = DSInlineNoticeTone.danger,
+                actionContent = { Spacer(Modifier.size(60.dp, 20.dp).testTag("action")) },
+            )
+        }
+        val notice = bounds("notice")
+        val action = bounds("action")
+        assertNear("12 from the end", 12.dp, notice.right - action.right)
+        assertNear("in the middle", (notice.top + notice.bottom) / 2, (action.top + action.bottom) / 2)
+        val said = rule.onNodeWithTag("notice").fetchSemanticsNode().config
+        assertTrue("It stands on a page and is no event", SemanticsProperties.LiveRegion !in said)
+    }
+
+    @Test
+    fun aPlainNoticeIsTheWordsAlone() {
+        show {
+            Column {
+                DSInlineNotice(null, Modifier.testTag("plain"), body = "Saved", emphasis = DSInlineNoticeEmphasis.plain)
+                DSInlineNotice(null, Modifier.testTag("soft"), body = "Saved")
+            }
+        }
+        assertNear("24 for the padding", bounds("plain").height + 24.dp, bounds("soft").height)
+    }
+
+    @Test
+    fun aNoticeThatReportsIsHeardInAnotherStyle() {
+        show("linear") { DSInlineNotice("Saved", Modifier.testTag("notice")) }
+        assertTrue(SemanticsProperties.LiveRegion in rule.onNodeWithTag("notice").fetchSemanticsNode().config)
+    }
+
+    @Test
+    fun anEmptyStateHasTheRoomOfTheApp() {
+        show {
+            DSEmptyState(
+                title = "Nothing here",
+                modifier = Modifier.testTag("state"),
+                body = "Add the first one",
+                showsGlyph = false,
+                actionContent = { Spacer(Modifier.fillMaxWidth().height(30.dp).testTag("first")) },
+                secondaryActionContent = { Spacer(Modifier.fillMaxWidth().height(30.dp).testTag("second")) },
+            )
+        }
+        val title = rule.onNodeWithText("Nothing here").getUnclippedBoundsInRoot()
+        val body = rule.onNodeWithText("Add the first one").getUnclippedBoundsInRoot()
+        assertNear("no room above", bounds("state").top, title.top)
+        assertNear("title to body", 12.dp, body.top - title.bottom)
+        assertNear("body to action", 16.dp, bounds("first").top - body.bottom)
+        assertNear("action to action", 8.dp, bounds("second").top - bounds("first").bottom)
+        assertNear("24 at the sides", 320.dp - 48.dp, bounds("first").width)
+    }
+
+    @Test
+    fun aPagePillAndALoaderHaveTheirSizes() {
+        show {
+            Column {
+                DSPageIndicator(3, 2, Modifier.testTag("pages"))
+                DSSpinner(Modifier.testTag("loader"), size = DSSpinnerSize.xl)
+            }
+        }
+        assertNear("two dots, a pill and two gaps", 44.dp, bounds("pages").width)
+        assertNear("high", 7.dp, bounds("pages").height)
+        assertNear("loader", 32.dp, bounds("loader").width)
+    }
+}

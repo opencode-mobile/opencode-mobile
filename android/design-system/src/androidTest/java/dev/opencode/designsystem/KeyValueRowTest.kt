@@ -34,7 +34,7 @@ class KeyValueRowTest {
     @get:Rule
     val rule = createComposeRule()
 
-    private val style = DSLibrary.load(InstrumentationRegistry.getInstrumentation().targetContext).style("opencode")
+    private val style = DSLibrary.load(InstrumentationRegistry.getInstrumentation().targetContext).style("linear")
     private var wide by mutableStateOf(360.dp)
     private var text by mutableStateOf(1f)
     private var layout by mutableStateOf(DSKeyValueRowLayout.inline)

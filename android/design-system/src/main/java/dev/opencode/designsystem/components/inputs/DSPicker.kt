@@ -303,7 +303,7 @@ private fun ticking(
     now: Int?,
     choose: (Int) -> Unit,
 ): (Int) -> Unit {
-    val haptics = rememberDSHaptics()
+    val haptics = rememberDSHaptics("picker")
     return { to ->
         if (to != now) haptics.ticked()
         choose(to)
@@ -545,7 +545,7 @@ private fun Wheel(
     val press = rememberInputPress(enabled)
     val list = rememberLazyListState(chosen)
     val choose by rememberUpdatedState(onValueChange)
-    val haptics = rememberDSHaptics()
+    val haptics = rememberDSHaptics("picker")
     val keyed = remember { mutableStateOf(false) }
     val middle = followWheel(list, options, chosen, row, keyed) { if (it != chosen) choose(it) }
     val typed = remember { TypedLetters() }
@@ -656,7 +656,7 @@ private fun followWheel(
     val rest by rememberUpdatedState(onRest)
     val now by rememberUpdatedState(chosen)
     val choices by rememberUpdatedState(options)
-    val haptics = rememberDSHaptics()
+    val haptics = rememberDSHaptics("picker")
     // The wheel also turns by itself, to a choice made elsewhere, and that is not felt.
     val turnsItself = remember { mutableStateOf(false) }
 

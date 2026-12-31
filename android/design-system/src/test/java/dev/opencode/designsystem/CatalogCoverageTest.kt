@@ -207,8 +207,16 @@ class CatalogCoverageTest {
                 "picker" to listOf("DSDivider"),
             )
 
-        /** What the README of the spec says that Android's own pickers do not let a style choose. */
-        val drawnBySystem = setOf("dateTimePicker.radius", "dateTimePicker.selection", "dateTimePicker.today")
+        /** What the README of the spec says that Android's own controls do not let a style choose. */
+        val drawnBySystem =
+            setOf(
+                "dateTimePicker.radius",
+                "dateTimePicker.selection",
+                "dateTimePicker.today",
+                // `auto` and `system` are the same here: "On Android the ripple is the system's already, so nothing changes."
+                "segmentedControl.press",
+                "chips.press",
+            )
     }
 }
 

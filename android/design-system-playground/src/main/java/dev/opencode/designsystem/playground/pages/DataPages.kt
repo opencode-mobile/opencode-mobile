@@ -98,7 +98,10 @@ val DataPages: PageMap =
                     enabled = it.enabled,
                 )
             },
-        "tag" to ComponentSample(extra = { Tags() }, settings = { TagFills() }) { DSTag("Draft", tone = it.variant("tone")) },
+        "tag" to
+            ComponentSample(extra = { Tags() }, settings = { TagFills() }) {
+                DSTag("Draft", tone = it.variant("tone"), size = it.variant("size"))
+            },
         "badge" to
             ComponentSample(extra = { Badges() }) {
                 DSBadge(kind = it.variant("kind"), tone = it.variant("tone"), count = 3, accessibilityLabel = "3 new")

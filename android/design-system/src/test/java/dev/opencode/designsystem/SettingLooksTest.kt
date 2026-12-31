@@ -137,6 +137,7 @@ import dev.opencode.designsystem.spec.DSButtonLook
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.spec.DSLook
 import dev.opencode.designsystem.spec.DSSolidBorder
+import dev.opencode.designsystem.spec.DSStyle
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
 import org.junit.Assert.assertEquals
@@ -532,11 +533,20 @@ class SettingLooksTest {
 
     @Test
     fun `a small slider thumb is 14 across and a bar keeps its width`() {
-        val large = style.size.iconLg
-        assertEquals(DpSize(large, large), look("slider", "thumbSize" to "regular", "thumb" to "round") { it.sliderThumbSize() })
-        assertEquals(DpSize(14.dp, 14.dp), look("slider", "thumbSize" to "small", "thumb" to "square") { it.sliderThumbSize() })
-        val bar = look("slider", "thumbSize" to "small", "thumb" to "bar", "stroke" to "none") { it.sliderThumbSize() }
+        // OpenCode gives its thumb a size of its own, which comes before all of these.
+        val linear = bundledLibrary().style("linear")
+        val large = linear.size.iconLg
+        assertEquals(
+            DpSize(large, large),
+            look("slider", "thumbSize" to "regular", "thumb" to "round", of = linear) { it.sliderThumbSize() },
+        )
+        assertEquals(
+            DpSize(14.dp, 14.dp),
+            look("slider", "thumbSize" to "small", "thumb" to "square", of = linear) { it.sliderThumbSize() },
+        )
+        val bar = look("slider", "thumbSize" to "small", "thumb" to "bar", "stroke" to "none", of = linear) { it.sliderThumbSize() }
         assertEquals(DpSize(4.dp, 14.dp), bar)
+        assertEquals("The app's on Android", DpSize(22.dp, 22.dp), look("slider") { it.sliderThumbSize() })
     }
 
     @Test
@@ -633,9 +643,14 @@ class SettingLooksTest {
         val inks =
             mapOf(DSTagTone.neutral to colors.text, DSTagTone.accent to colors.accentText, DSTagTone.danger to colors.dangerText)
         inks.forEach { (tone, ink) ->
-            val neutral = look("tag", "fill" to "neutral", "stroke" to "thin") { it.tagFill(tone) }
+            val neutral = look("tag", "fill" to "neutral", "stroke" to "thin", "neutralColor" to "text") { it.tagFill(tone) }
             assertEquals(DSFill(colors.surfaceSunken, ink, colors.border, 1.dp), neutral)
-            assertEquals(DSFill(Color.Transparent, ink), look("tag", "fill" to "ghost", "stroke" to "thin") { it.tagFill(tone) })
+            assertEquals(
+                DSFill(Color.Transparent, ink),
+                look("tag", "fill" to "ghost", "stroke" to "thin", "neutralColor" to "text") {
+                    it.tagFill(tone)
+                },
+            )
         }
     }
 
@@ -1113,11 +1128,12 @@ class SettingLooksTest {
     private fun <T> look(
         component: String,
         vararg settings: Pair<String, String>,
+        of: DSStyle = style,
         read: @Composable (DSComponentStyle) -> T,
     ): T {
         val results = mutableListOf<T>()
         compose {
-            DSTheme(style.withSettings(mapOf(component to settings.toMap())), dark = false) {
+            DSTheme(of.withSettings(mapOf(component to settings.toMap())), dark = false) {
                 results +=
                     read(DSTheme.component(component))
             }

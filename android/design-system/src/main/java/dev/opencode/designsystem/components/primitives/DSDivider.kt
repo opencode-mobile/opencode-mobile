@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.DividerDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -38,13 +39,20 @@ internal fun DividerLine(
     inset: DSDividerInset = DSDividerInset.none,
     look: DSDividerLook? = null,
     color: Color?,
+    /** Whether it is as thick as the system's own divider, whatever the style's is. */
+    system: Boolean = false,
 ) {
     val style = DSTheme.component("divider", look)
     val ink = color ?: style.color("color")
     // A strip is a break between two parts of a page. It has neither a stroke nor dashes.
-    val isBand = style.option("thickness") == "band" && axis == DSDividerAxis.horizontal
-    val line = if (isBand) "solid" else style.option("line")
-    val thickness = if (isBand) DSTheme.space.sm else style.stroke("stroke")
+    val isBand = !system && style.option("thickness") == "band" && axis == DSDividerAxis.horizontal
+    val line = if (isBand || system) "solid" else style.option("line")
+    val thickness =
+        when {
+            system -> DividerDefaults.Thickness
+            isBand -> DSTheme.space.sm
+            else -> style.stroke("stroke")
+        }
     val start = if (inset == DSDividerInset.none) DSTheme.space.none else style.space("inset")
     val end = if (inset == DSDividerInset.both) style.space("inset") else DSTheme.space.none
     val sized =

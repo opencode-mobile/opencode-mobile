@@ -23,8 +23,6 @@ internal object CatalogPending {
             "sectionHeader.inset: none",
             "featureItem.tone: neutral",
             "featureItem.tone: success",
-            "tag.size: medium",
-            "tag.size: small",
             "charts.kind: strip",
             "charts.tone: auto",
             "charts.tone: accent",
@@ -38,8 +36,6 @@ internal object CatalogPending {
             "codeSnippet.copy: none",
             "codeSnippet.lines: scroll",
             "codeSnippet.lines: wrap",
-            "spinner.size: xl",
-            "spinner.tone: muted",
             "progressRing.kind: determinate",
             "progressRing.kind: indeterminate",
             "progressRing.tone: accent",
@@ -48,7 +44,6 @@ internal object CatalogPending {
             "progressRing.tone: success",
             "progressRing.tone: warning",
             "progressRing.tone: danger",
-            "inlineNotice.emphasis: plain",
             "bottomFade.strength: full",
             "bottomFade.strength: part",
         )
@@ -71,10 +66,6 @@ internal object CatalogPending {
             "sectionHeader.maxLines",
             "sectionHeader.titleCut",
             "sectionHeader.accessibilityLabel",
-            "keyValueRow.keyMaxLines",
-            "keyValueRow.valueMaxLines",
-            "keyValueRow.minScale",
-            "keyValueRow.ownPadding",
             "treeRow.leading",
             "treeRow.subtitle",
             "treeRow.titleMaxLines",
@@ -93,7 +84,6 @@ internal object CatalogPending {
             "selectableCard.titleMaxLines",
             "selectableCard.bodyMaxLines",
             "selectableCard.accessibilityLabel",
-            "tag.maxLines",
             "statTile.detail",
             "statTile.labelMaxLines",
             "statTile.valueMaxLines",
@@ -104,11 +94,6 @@ internal object CatalogPending {
             "codeSnippet.codeColors",
             "progressRing.diameter",
             "progressRing.decorative",
-            "inlineNotice.actionContent",
-            "emptyState.actionContent",
-            "emptyState.secondaryAction",
-            "emptyState.secondaryActionContent",
-            "statusLabel.maxLines",
             "readableColumn.maxWidth",
             "flowLayout.gap",
             "flowLayout.lineGap",
@@ -135,29 +120,15 @@ internal object CatalogPending {
             "actionTile.press",
             "actionTile.disabledLook",
             "actionTile.disabledColor",
-            "segmentedControl.press",
-            "segmentedControl.overflow",
-            "segmentedControl.thumbMotion",
-            "segmentedControl.countColor",
             "slider.trackEnds",
             "slider.thumbFill",
             "slider.tick",
             "slider.tickPassed",
             "slider.defaultMark",
-            "chips.press",
-            "chips.overflow",
-            "chips.padY",
-            "chips.lineColor",
-            "chips.disabledLook",
-            "listGroup.strokePlace",
-            "listGroup.separatorStroke",
             "sectionHeader.quietText",
             "sectionHeader.detailColor",
             "sectionHeader.actionText",
             "sectionHeader.actionPress",
-            "keyValueRow.stackedText",
-            "keyValueRow.inlineOverflow",
-            "keyValueRow.gap",
             "treeRow.subtitleText",
             "treeRow.subtitleColor",
             "treeRow.chevronColor",
@@ -173,11 +144,6 @@ internal object CatalogPending {
             "selectableCard.previewPlace",
             "selectableCard.tagGap",
             "selectableCard.press",
-            "tag.textSmall",
-            "tag.weight",
-            "tag.weightSmall",
-            "tag.neutralColor",
-            "tag.neutralColorSmall",
             "statTile.gap",
             "statTile.labelColor",
             "statTile.detailText",
@@ -189,22 +155,6 @@ internal object CatalogPending {
             "charts.highColor",
             "meter.rowText",
             "meter.rowSplit",
-            "spinner.track",
-            "progressBar.segment",
-            "progressBar.travel",
-            "inlineNotice.actionPlace",
-            "inlineNotice.bodyColor",
-            "inlineNotice.announce",
-            "emptyState.bodyText",
-            "emptyState.bodyWidth",
-            "emptyState.actionWidth",
-            "emptyState.iconSize",
-            "emptyState.iconGap",
-            "emptyState.bodyGap",
-            "emptyState.actionGap",
-            "emptyState.padY",
-            "statusLabel.gap",
-            "statusLabel.color",
         )
 
     /** New words of a setting that is read already. Whoever draws one moves it to `drawn-words.txt`. */
@@ -212,18 +162,13 @@ internal object CatalogPending {
         setOf(
             "slider.color: text",
             "slider.trackColor: borderSoft",
-            "chips.fill: quiet",
-            "chips.selectedFill: surface",
             "treeRow.selected: surface",
             "featureItem.iconContainer: surface",
             "selectableCard.selected: wash",
             "charts.area: fade",
             "meter.trackColor: borderSoft",
             "meter.trackColor: surface",
-            "pageIndicator.shape: pill",
             "codeSnippet.fill: quiet",
-            "spinner.kind: system",
-            "progressBar.color: text",
             "progressRing.trackColor: tint",
         )
 
@@ -231,14 +176,13 @@ internal object CatalogPending {
     val colorRoles = setOf("glyphMuted", "glyphFaint", "surfacePressed")
 
     /** Fields of a style file that are not read. The platform's are those under `android`. */
-    val styleFields = setOf("state.haptics", "platforms.state", "platforms.looks", "platforms.between")
+    val styleFields = emptySet<String>()
 
     /** Owed too, but no test can see it. Whoever draws it takes it off by hand. */
     val byHand =
         setOf(
             "featureItem.iconContainer: surface, tinted in the tone success",
             "treeRow.states: loading",
-            "listGroup: a row's id",
             "charts: a point's tone, and one that was not measured",
             "charts: bars that are all zero are a line at the foot",
         )
@@ -262,19 +206,13 @@ internal object CatalogPending {
             "actionTile.minHeight",
             "actionTile.disabled",
             "actionTile.pressScale",
-            "segmentedControl.inset",
-            "segmentedControl.slide",
-            "segmentedControl.disabled",
-            "segmentedControl.shadow",
             "slider.track",
             "slider.tick",
             "slider.tickDefault",
             "slider.shadow",
             "slider.shadowStrength",
-            "chips.radius",
             "sectionHeader.words",
             "sectionHeader.tracking",
-            "keyValueRow.stackedGap",
             "treeRow.radius",
             "treeRow.gap",
             "treeRow.chevronGap",
@@ -296,10 +234,6 @@ internal object CatalogPending {
             "selectableCard.previewGap",
             "selectableCard.check",
             "selectableCard.disabled",
-            "tag.padX",
-            "tag.padY",
-            "tag.padXSmall",
-            "tag.padYSmall",
             "statTile.padX",
             "statTile.padY",
             "charts.stroke",
@@ -313,16 +247,10 @@ internal object CatalogPending {
             "meter.gap",
             "meter.labelWidth",
             "meter.least",
-            "pageIndicator.dot",
-            "pageIndicator.gap",
-            "pageIndicator.wide",
             "codeSnippet.padX",
             "codeSnippet.padY",
-            "spinner.strokeXl",
-            "progressBar.fill",
             "progressRing.inset",
             "progressRing.fill",
-            "statusLabel.dot",
             "grid.gap",
         )
 
@@ -330,7 +258,7 @@ internal object CatalogPending {
     val looks = emptySet<String>()
 
     /** What has looks that only a style names, and does not take one yet. */
-    val looksOfAStyle = setOf("selectableCard", "codeSnippet", "spinner")
+    val looksOfAStyle = setOf("selectableCard", "codeSnippet")
 
     /** The options of a variant that are drawn: `drawn(options, "badge.kind")`. */
     fun drawn(

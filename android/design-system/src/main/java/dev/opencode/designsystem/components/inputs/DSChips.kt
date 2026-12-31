@@ -62,6 +62,7 @@ import dev.opencode.designsystem.spec.DSChipsLook
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
+import dev.opencode.designsystem.theme.dsShape
 
 enum class DSChipsSelection { single, multiple, none }
 
@@ -110,12 +111,13 @@ fun DSChips(
         Modifier
             .inputLabel(accessibilityLabel)
             .then(if (selection == DSChipsSelection.single) Modifier.selectableGroup() else Modifier)
-    val haptics = rememberDSHaptics()
+    val haptics = rememberDSHaptics("chips")
+    val wraps = layout == DSChipsLayout.wrap && style.option("overflow") == "wrap"
     val places = rememberRowPlaces()
     val chips: @Composable () -> Unit = {
         items.forEachIndexed { index, chip ->
             ForcedStateFor(index == 0) {
-                Chip(chip, index in selected, selection, enabled, style, mini, places.ofItem(index)) {
+                Chip(chip, index in selected, selection, enabled, style, mini, wraps, places.ofItem(index)) {
                     when (selection) {
                         DSChipsSelection.single -> if (selected != setOf(index)) haptics.ticked()
                         DSChipsSelection.multiple -> haptics.turned(index !in selected)
@@ -227,6 +229,8 @@ private fun Chip(
     enabled: Boolean,
     style: DSComponentStyle,
     mini: Boolean,
+    /** Whether a label that is wider than its place goes on to a second line. */
+    wraps: Boolean,
     modifier: Modifier,
     onClick: () -> Unit,
 ) {
@@ -258,7 +262,12 @@ private fun Chip(
         } else {
             chip.leadingIcon?.let { DSGlyphMark(it, if (mini) DSFixedSize.glyph else style.chipGlyph(), solid = solid) }
         }
-        DSLabel(chip.label, if (mini) DSTheme.type.labelSmall else style.text("text"), Modifier.weight(1f, fill = false), maxLines = 1)
+        DSLabel(
+            text = chip.label,
+            type = if (mini) DSTheme.type.labelSmall else style.text("text"),
+            modifier = Modifier.weight(1f, fill = false),
+            maxLines = if (wraps) Int.MAX_VALUE else 1,
+        )
     }
 }
 
@@ -276,8 +285,18 @@ internal fun DSComponentStyle.chipGlyph(): Dp =
 internal fun DSComponentStyle.chipFill(selected: Boolean): DSFill {
     val fill = restingOrSelectedFill(selected)
     val bare = option(if (selected) "selectedFill" else "fill") in setOf("neutral", "ghost")
-    return if (selected && !bare) fill.copy(borderWidth = maxOf(fill.borderWidth, stroke("selectedStroke"))) else fill
+    return when {
+        bare -> fill
+        selected -> fill.copy(borderWidth = maxOf(fill.borderWidth, stroke("selectedStroke")))
+        option("lineColor") == "auto" -> fill
+        else -> fill.copy(border = color("lineColor"))
+    }
 }
+
+/** A disabled chip with `disabledLook: plain`, which keeps its strength. */
+@Composable
+internal fun DSComponentStyle.plainChipFill(): DSFill =
+    dsFill("surface", stroke = stroke("stroke")).copy(content = DSTheme.colors.textMuted, border = DSTheme.colors.borderSoft)
 
 @Composable
 private fun DSComponentStyle.restingOrSelectedFill(selected: Boolean): DSFill {
@@ -310,23 +329,28 @@ internal fun ChipFrame(
     content: @Composable RowScope.(DSComponentStyle) -> Unit,
 ) {
     val stroke = style.stroke("stroke")
-    val usual = style.chipFill(filled).filledOverPage()
+    val plain = !press.enabled && style.option("disabledLook") == "plain"
+    val usual = (if (plain) style.plainChipFill() else style.chipFill(filled)).filledOverPage()
     val fill =
         if (isError) usual.copy(border = DSTheme.colors.danger, borderWidth = maxOf(stroke, DSTheme.stroke.thin)) else usual
     DSPressable(
         onClick = onClick,
         fill = fill,
-        shape = style.shape("radius"),
+        shape = style.sizeBetween("radius")?.let(::dsShape) ?: style.shape("radius"),
         modifier = modifier,
         press = press,
         role = role,
+        fades = !plain,
     ) {
         Row(
             modifier =
                 Modifier
                     .dsNaturalWidth()
                     .defaultMinSize(minHeight = style.size(if (mini) "heightMini" else "height"))
-                    .padding(horizontal = if (mini) DSTheme.space.sm else DSTheme.space.md, vertical = DSTheme.space.xxs),
+                    .padding(
+                        horizontal = if (mini) DSTheme.space.sm else DSTheme.space.md,
+                        vertical = if (mini) DSTheme.space.xxs else style.space("padY"),
+                    ),
             horizontalArrangement = Arrangement.spacedBy(gap),
             verticalAlignment = Alignment.CenterVertically,
         ) { content(style) }

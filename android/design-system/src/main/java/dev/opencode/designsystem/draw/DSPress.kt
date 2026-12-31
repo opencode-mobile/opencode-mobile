@@ -308,16 +308,18 @@ internal fun Modifier.dsInsetFocusRing(
 
 /** Fades the control as one picture, its shadow included, so its layers do not show through each other. */
 @Composable
-internal fun Modifier.dsDisabled(disabled: Boolean): Modifier {
+internal fun Modifier.dsDisabled(
+    disabled: Boolean,
+    strength: Float = DSTheme.state.disabledOpacity,
+): Modifier {
     if (!disabled) return this
-    val state = DSTheme.state
     val high = DSTheme.elevation.high
     return drawWithContent {
         // A plain alpha layer would cut the shadow off at the control's bounds.
         val reach = (maxOf(high.x, high.y, 0.dp) + high.blur * 2).toPx()
         val bounds = Rect(-reach, -reach, size.width + reach, size.height + reach)
         val canvas = drawContext.canvas
-        canvas.saveLayer(bounds, Paint().apply { alpha = state.disabledOpacity })
+        canvas.saveLayer(bounds, Paint().apply { alpha = strength })
         drawContent()
         canvas.restore()
     }

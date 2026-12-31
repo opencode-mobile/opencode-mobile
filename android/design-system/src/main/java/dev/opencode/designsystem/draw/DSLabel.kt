@@ -3,6 +3,7 @@ package dev.opencode.designsystem.draw
 import android.graphics.Paint
 import android.graphics.Typeface
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -49,6 +50,8 @@ internal fun DSLabel(
     align: TextAlign = TextAlign.Unspecified,
     /** `Ltr` for a number with its sign, `Content` for words that may be one. Otherwise the layout's own. */
     direction: TextDirection = TextDirection.Unspecified,
+    /** How small the words get, as a share of their size, before [maxLines] cuts them. */
+    minScale: Float = 1f,
     onTextLayout: ((TextLayoutResult) -> Unit)? = null,
 ) {
     val words = type.cased(text)
@@ -101,8 +104,14 @@ internal fun DSLabel(
         maxLines = maxLines,
         overflow = TextOverflow.Ellipsis,
         onTextLayout = laidOut,
+        autoSize = if (minScale < 1f) smaller(type.text, minScale) else null,
     )
 }
+
+private fun smaller(
+    type: TextStyle,
+    least: Float,
+): TextAutoSize = TextAutoSize.StepBased(minFontSize = type.fontSize * least, maxFontSize = type.fontSize)
 
 /** [color], or `textStrong` for a title that would be in `text`. */
 @Composable

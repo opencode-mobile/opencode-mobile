@@ -1,15 +1,25 @@
 package dev.opencode.designsystem.components.inputs
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -29,7 +39,9 @@ import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasurePolicy
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -41,7 +53,9 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
+import androidx.compose.ui.util.lerp
 import dev.opencode.designsystem.components.actions.withRoomForWords
+import dev.opencode.designsystem.components.data.tabular
 import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
@@ -55,24 +69,45 @@ import dev.opencode.designsystem.draw.oneLineRadius
 import dev.opencode.designsystem.draw.rememberDSHaptics
 import dev.opencode.designsystem.draw.rememberDSPress
 import dev.opencode.designsystem.draw.selected
+import dev.opencode.designsystem.spec.DSElevation
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.spec.DSTypeRole
 import dev.opencode.designsystem.theme.DSTheme
+import kotlin.math.roundToInt
 
 enum class DSSegmentedControlWidth { hug, fill }
 
 enum class DSSegmentedControlContent { label, icon }
 
-/** One segment. The label is also the screen reader name when the control shows icons. */
+/**
+ * One segment. The label is also the screen reader name when the control shows icons. [count] is a number after it, and [unseen] a dot
+ * after that for something new. A screen reader hears the three with [unseenLabel] for the dot, or [accessibilityLabel] in their place.
+ * [identifier] is a tag for the app's tests.
+ */
 @Immutable
 data class DSSegment(
     val label: String,
     val glyph: DSGlyph? = null,
+    val count: Int? = null,
+    val unseen: Boolean = false,
+    val unseenLabel: String = "",
+    val identifier: String? = null,
+    val accessibilityLabel: String? = null,
 )
+
+/** What a screen reader hears where the label by itself is not all of it, or null. */
+internal fun DSSegment.spokenName(icon: Boolean): String? =
+    when {
+        accessibilityLabel != null -> accessibilityLabel
+        icon || count != null || unseen ->
+            listOfNotNull(label, count?.toString(), unseenLabel.takeIf { unseen && it.isNotEmpty() }).joinToString(", ")
+        else -> null
+    }
 
 /**
  * Picks one of two to five views or modes. All segments are as wide as the widest. Where the labels do not fit, their side padding
- * gives way first, then each segment gets the room its longest word needs, and at last they stand under each other.
+ * gives way first, then each segment gets the room its longest word needs, and at last they stand under each other. A style can keep
+ * one height and one line instead, with labels that get smaller and are cut at last, and can let the thumb slide to a new choice.
  */
 @Composable
 fun DSSegmentedControl(
@@ -88,7 +123,7 @@ fun DSSegmentedControl(
     val style = DSTheme.component("segmentedControl")
     val colors = DSTheme.colors
     val press = rememberInputPress(enabled)
-    val haptics = rememberDSHaptics()
+    val haptics = rememberDSHaptics("segmentedControl")
     val stroke = style.stroke("stroke")
     val track = style.option("track")
     val indicator = style.option("indicator")
@@ -100,12 +135,34 @@ fun DSSegmentedControl(
         }
     // Solid segments in an outlined track fill it edge to edge and share their lines, like the cells of a table row.
     val cells = track == "outline" && indicator == "solid"
-    val inset = if (cells || track == "none" || indicator == "underline") DSTheme.space.none else DSTheme.space.xxs
+    val inset =
+        if (cells ||
+            track == "none" ||
+            indicator == "underline"
+        ) {
+            DSTheme.space.none
+        } else {
+            style.sizeBetween("inset") ?: DSTheme.space.xxs
+        }
+    val shrinks = style.option("overflow") == "shrink"
+    val low = DSTheme.elevation.low
     val fit = remember { SegmentFit() }
     val indent = line + inset
     val text = style.text("text")
     val height = style.sizeBetween("height") ?: style.size("height")
-    val radius = minOf(style.sizeBetween("radius") ?: style.radius("radius"), oneLineRadius(height, text, DSTheme.space.xxs + indent))
+    val radius =
+        minOf(
+            style.sizeBetween("radius") ?: style.radius("radius"),
+            if (shrinks) {
+                height / 2
+            } else {
+                oneLineRadius(
+                    height,
+                    text,
+                    DSTheme.space.xxs + indent,
+                )
+            },
+        )
     // Under each other the segments make a shape that is too high for a pill.
     val stackedRadius = minOf(radius, height / 2)
     val trackFill =
@@ -124,18 +181,26 @@ fun DSSegmentedControl(
             underline = indicator == "underline",
             cellLine = if (cells) line else 0.dp,
             text = text,
+            elevation = style.sizeBetween("shadow")?.let { low.copy(blur = it) } ?: low,
+            slides = indicator == "raised" && style.option("thumbMotion") == "slide",
+            shrinks = shrinks,
+            countInk = style.color("countColor"),
         )
+    val slide = style.sizeBetween("slide")?.value?.roundToInt() ?: DSTheme.motion.standard
+    val strength = style.sizeBetween("disabled")?.value ?: DSTheme.state.disabledOpacity
     val fill = width == DSSegmentedControlWidth.fill
     SegmentRow(
         fit = fit,
         fill = fill,
+        look = look,
+        thumbAt = if (look.slides && selected in segments.indices) rememberThumbPlace(selected, slide) else null,
         modifier =
             modifier
                 .inputLabel(accessibilityLabel)
                 .then(if (fill) Modifier.fillMaxWidth() else Modifier)
-                .dsDisabled(!press.enabled)
+                .dsDisabled(!press.enabled, strength)
                 .dsContainer(trackFill, RoundedCornerShape(fit.corner { if (it) stackedRadius else radius }))
-                .defaultMinSize(minHeight = height)
+                .then(if (shrinks) Modifier.height(height) else Modifier.defaultMinSize(minHeight = height))
                 .padding(indent)
                 .selectableGroup(),
     ) {
@@ -256,16 +321,37 @@ private data class SegmentRoom(
     }
 }
 
+/** Where the thumb is, counted in segments. It starts at the first choice, so that it only moves from one to another. */
+@Composable
+private fun rememberThumbPlace(
+    selected: Int,
+    millis: Int,
+): State<Float> = animateFloatAsState(selected.toFloat(), tween(millis, easing = DSTheme.motion.easing), label = "thumb")
+
 @Composable
 private fun SegmentRow(
     fit: SegmentFit,
     fill: Boolean,
+    look: SegmentLook,
+    thumbAt: State<Float>?,
     modifier: Modifier,
     content: @Composable () -> Unit,
 ) {
-    val padding = DSTheme.space.xs..DSTheme.space.md
+    val space = DSTheme.space
+    val padding = if (look.shrinks) space.sm..space.sm else space.xs..space.md
     val touch = DSTheme.size.touch
-    Layout(content, modifier, remember(fit, fill, padding, touch) { SegmentPolicy(fit, fill, padding, touch) })
+    val policy =
+        remember(fit, fill, padding, touch, thumbAt, look.shrinks) { SegmentPolicy(fit, fill, padding, touch, thumbAt, look.shrinks) }
+    Layout(
+        content = {
+            if (thumbAt != null) {
+                Spacer(Modifier.dsContainer(look.fill, RoundedCornerShape(fit.corner { look.radiusOf(it) }), look.elevation))
+            }
+            content()
+        },
+        modifier = modifier,
+        measurePolicy = policy,
+    )
 }
 
 /**
@@ -277,8 +363,22 @@ private class SegmentPolicy(
     private val fill: Boolean,
     private val padding: ClosedRange<Dp>,
     private val touch: Dp,
+    /** Where the thumb is, which comes before the segments then. */
+    private val thumbAt: State<Float>?,
+    private val shrinks: Boolean,
 ) : MeasurePolicy {
+    private fun <T> List<T>.segments(): List<T> = if (thumbAt == null) this else drop(1)
+
     private fun Density.widths(
+        segments: List<IntrinsicMeasurable>,
+        room: Int?,
+    ) = if (shrinks) {
+        evenWidths(segments.map { it.maxIntrinsicWidth(Constraints.Infinity) }, room, fill, paddingPx().first, touch.roundToPx())
+    } else {
+        fittedWidths(segments, room)
+    }
+
+    private fun Density.fittedWidths(
         segments: List<IntrinsicMeasurable>,
         room: Int?,
     ) = segmentWidths(
@@ -304,15 +404,23 @@ private class SegmentPolicy(
         measurables: List<Measurable>,
         constraints: Constraints,
     ): MeasureResult {
-        val widths = widths(measurables, if (constraints.hasBoundedWidth) constraints.maxWidth else null)
+        val segments = measurables.segments()
+        val widths = widths(segments, if (constraints.hasBoundedWidth) constraints.maxWidth else null)
         fit.side = widths.side
         fit.stacked = widths.stacked
-        val needed = heights(measurables, widths)
+        // One height at every text size: the words fit it, not the other way round.
+        val needed = if (shrinks) emptyList() else heights(segments, widths)
         val row = maxOf(needed.maxOrNull() ?: 0, constraints.minHeight)
         val parts =
-            measurables.mapIndexed { i, it -> it.measure(Constraints.fixed(widths.each[i], if (widths.stacked) needed[i] else row)) }
+            segments.mapIndexed { i, it -> it.measure(Constraints.fixed(widths.each[i], if (widths.stacked) needed[i] else row)) }
         val width = if (widths.stacked) widths.each.max() else widths.each.sum()
+        val place = thumbAt?.let { thumbPlace(it.value, parts.map { part -> if (widths.stacked) part.height else part.width }) }
+        val thumb =
+            place?.let { (_, long) ->
+                measurables.first().measure(if (widths.stacked) Constraints.fixed(width, long) else Constraints.fixed(long, row))
+            }
         return layout(width, if (widths.stacked) parts.sumOf { it.height } else row) {
+            if (widths.stacked) thumb?.placeRelative(0, place.first) else thumb?.placeRelative(place?.first ?: 0, 0)
             var at = 0
             parts.forEach {
                 if (widths.stacked) it.placeRelative(0, at) else it.placeRelative(at, 0)
@@ -325,19 +433,22 @@ private class SegmentPolicy(
     override fun IntrinsicMeasureScope.minIntrinsicWidth(
         measurables: List<IntrinsicMeasurable>,
         height: Int,
-    ): Int = measurables.maxOfOrNull { maxOf(it.minIntrinsicWidth(Constraints.Infinity) + 2 * paddingPx().first, touch.roundToPx()) } ?: 0
+    ): Int =
+        measurables.segments().maxOfOrNull { maxOf(it.minIntrinsicWidth(Constraints.Infinity) + 2 * paddingPx().first, touch.roundToPx()) }
+            ?: 0
 
     override fun IntrinsicMeasureScope.maxIntrinsicWidth(
         measurables: List<IntrinsicMeasurable>,
         height: Int,
-    ): Int = widths(measurables, null).each.sum()
+    ): Int = widths(measurables.segments(), null).each.sum()
 
     override fun IntrinsicMeasureScope.minIntrinsicHeight(
         measurables: List<IntrinsicMeasurable>,
         width: Int,
     ): Int {
-        val widths = widths(measurables, width.takeIf { it != Constraints.Infinity })
-        val needed = heights(measurables, widths)
+        val segments = measurables.segments()
+        val widths = widths(segments, width.takeIf { it != Constraints.Infinity })
+        val needed = heights(segments, widths)
         return if (widths.stacked) needed.sum() else needed.maxOrNull() ?: 0
     }
 
@@ -345,6 +456,36 @@ private class SegmentPolicy(
         measurables: List<IntrinsicMeasurable>,
         width: Int,
     ): Int = minIntrinsicHeight(measurables, width)
+}
+
+/** Where a thumb [at] a place between segments of these [lengths] starts, and how long it is there. */
+internal fun thumbPlace(
+    at: Float,
+    lengths: List<Int>,
+): Pair<Int, Int> {
+    val here = at.coerceIn(0f, lengths.lastIndex.toFloat())
+    val before = here.toInt()
+    val after = (before + 1).coerceAtMost(lengths.lastIndex)
+    val part = here - before
+    val start = lengths.take(before).sum() + lengths[before] * part
+    return start.roundToInt() to lerp(lengths[before].toFloat(), lengths[after].toFloat(), part).roundToInt()
+}
+
+/** The widths where labels get smaller in place of their room: all the same, whatever the labels need. */
+internal fun evenWidths(
+    natural: List<Int>,
+    room: Int?,
+    fill: Boolean,
+    side: Int,
+    least: Int,
+): SegmentWidths {
+    val count = natural.size
+    if (count == 0) return SegmentWidths(emptyList(), side, stacked = false)
+    val wished = maxOf(natural.max() + 2 * side, least)
+    val all = room ?: (wished * count)
+    if (!fill && wished * count <= all) return SegmentWidths(List(count) { wished }, side, stacked = false)
+    val even = (all / count.toFloat()).roundToInt()
+    return SegmentWidths(List(count) { minOf(even, (all - even * it).coerceAtLeast(0)) }, side, stacked = false)
 }
 
 /** The width of [each] segment, the padding at the [side]s of all of them, and whether they stand under each other. */
@@ -393,7 +534,16 @@ private class SegmentLook(
     /** Width of the line between cells; 0 when segments stand apart. */
     val cellLine: Dp,
     val text: DSTypeRole,
-)
+    /** Under the `raised` one. */
+    val elevation: DSElevation,
+    /** One thumb goes from choice to choice, and the segments have none of their own. */
+    val slides: Boolean,
+    /** One height and one line, in which a label gets smaller. */
+    val shrinks: Boolean,
+    val countInk: Color,
+) {
+    fun radiusOf(stacked: Boolean): Dp = if (stacked) stackedRadius else radius
+}
 
 @Composable
 private fun segmentFill(
@@ -428,8 +578,7 @@ private fun Segment(
         fit.corner {
             when {
                 look.cellLine > 0.dp && !(if (it) stacked else beside) -> 0.dp
-                it -> look.stackedRadius
-                else -> look.radius
+                else -> look.radiusOf(it)
             }
         }
     }
@@ -440,16 +589,24 @@ private fun Segment(
             bottomEnd = corner(last, last),
             bottomStart = corner(first, last),
         )
-    val fill = if (chosen) look.fill else dsFill("ghost").copy(content = colors.textMuted)
-    val elevation = if (chosen && look.raised) DSTheme.elevation.low else DSTheme.elevation.none
+    val fill =
+        when {
+            !chosen -> dsFill("ghost").copy(content = colors.textMuted)
+            look.slides -> dsFill("ghost").copy(content = look.fill.content)
+            else -> look.fill
+        }
+    val elevation = if (chosen && look.raised && !look.slides) look.elevation else DSTheme.elevation.none
     val divider = if (first) 0.dp else look.cellLine
     val bar = if (chosen && look.underline) DSTheme.stroke.thick else 0.dp
-    val name = if (icon) Modifier.semantics { contentDescription = segment.label } else Modifier
+    val spoken = segment.spokenName(icon)
+    val name = if (spoken != null) Modifier.semantics { contentDescription = spoken } else Modifier
+    val tag = segment.identifier?.let { Modifier.testTag(it) } ?: Modifier
     Box(
         modifier =
             Modifier
                 .semantics { selected = chosen }
                 .then(name)
+                .then(tag)
                 .innerPressable(press, onSelect, shape, elevation, Role.RadioButton)
                 .drawWithContent {
                     drawContent()
@@ -461,15 +618,45 @@ private fun Segment(
                     if (height > 0f) drawRect(colors.primary, Offset(0f, size.height - height), Size(size.width, height))
                 }.dsContainer(fill, shape, elevation, press)
                 .then(SegmentRoom(fit, divider))
-                .padding(vertical = DSTheme.space.xxs),
+                .padding(vertical = if (look.shrinks) DSTheme.space.none else DSTheme.space.xxs),
         contentAlignment = Alignment.Center,
     ) {
         OnFill(fill, press) {
             if (icon && segment.glyph != null) {
                 DSGlyphMark(segment.glyph, DSTheme.size.iconMd)
+            } else if (segment.count == null && !segment.unseen) {
+                SegmentLabel(segment, look, if (spoken == null) Modifier else Modifier.clearAndSetSemantics {})
             } else {
-                DSLabel(segment.label, look.text, align = TextAlign.Center)
+                Row(
+                    modifier = Modifier.clearAndSetSemantics {},
+                    horizontalArrangement = Arrangement.spacedBy(AFTER_LABEL),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    SegmentLabel(segment, look, Modifier.weight(1f, fill = false))
+                    segment.count?.let { DSLabel(it.toString(), look.text.tabular(), color = look.countInk, maxLines = 1) }
+                    if (segment.unseen) Spacer(Modifier.size(AFTER_LABEL).background(colors.accent, CircleShape))
+                }
             }
         }
     }
 }
+
+@Composable
+private fun SegmentLabel(
+    segment: DSSegment,
+    look: SegmentLook,
+    modifier: Modifier,
+) = DSLabel(
+    text = segment.label,
+    type = look.text,
+    modifier = modifier,
+    maxLines = if (look.shrinks) 1 else Int.MAX_VALUE,
+    align = TextAlign.Center,
+    minScale = if (look.shrinks) LEAST_LABEL else 1f,
+)
+
+/** Between a label, its count and its dot, and how wide the dot is. */
+private val AFTER_LABEL = 6.dp
+
+/** How small a label gets before it is cut. */
+private const val LEAST_LABEL = 0.8f

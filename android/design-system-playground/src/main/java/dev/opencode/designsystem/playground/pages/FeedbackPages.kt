@@ -26,6 +26,7 @@ import dev.opencode.designsystem.components.feedback.DSInlineNoticeAction
 import dev.opencode.designsystem.components.feedback.DSInlineNoticeEmphasis
 import dev.opencode.designsystem.components.feedback.DSInlineNoticeTone
 import dev.opencode.designsystem.components.feedback.DSProgressBar
+import dev.opencode.designsystem.components.feedback.DSProgressBarKind
 import dev.opencode.designsystem.components.feedback.DSProgressRing
 import dev.opencode.designsystem.components.feedback.DSSnackbar
 import dev.opencode.designsystem.components.feedback.DSSnackbarAction
@@ -34,6 +35,7 @@ import dev.opencode.designsystem.components.feedback.DSSnackbarHostState
 import dev.opencode.designsystem.components.feedback.DSSnackbarState
 import dev.opencode.designsystem.components.feedback.DSSnackbarTone
 import dev.opencode.designsystem.components.feedback.DSSpinner
+import dev.opencode.designsystem.components.feedback.DSSpinnerSize
 import dev.opencode.designsystem.components.feedback.DSStatusLabel
 import dev.opencode.designsystem.components.feedback.DSStatusLabelTone
 import dev.opencode.designsystem.components.primitives.DSSamplePicture
@@ -52,9 +54,12 @@ private val wide: (SpecimenProps) -> Boolean = { true }
 
 val FeedbackPages: PageMap =
     mapOf(
-        "spinner" to ComponentSample { DSSpinner(size = it.variant("size"), tone = it.variant("tone"), accessibilityLabel = "Loading") },
+        "spinner" to
+            ComponentSample(settings = { SpinnerSettings() }) {
+                DSSpinner(size = it.variant("size"), tone = it.variant("tone"), accessibilityLabel = "Loading")
+            },
         "progressBar" to
-            ComponentSample(wide, extra = { BarValues() }) {
+            ComponentSample(wide, extra = { BarValues() }, settings = { BarSettings() }) {
                 DSProgressBar(
                     value = 0.64f,
                     kind = it.variant("kind"),
@@ -66,7 +71,9 @@ val FeedbackPages: PageMap =
         "progressRing" to
             ComponentSample { DSProgressRing(0.64f, "Synced", size = it.variant("size"), complete = it.state == "complete") },
         "inlineNotice" to
-            ComponentSample(wide, extra = { Notices() }) { SampleNotice(it.variant("tone"), it.variant("action"), it.variant("emphasis")) },
+            ComponentSample(wide, extra = {
+                Notices()
+            }, settings = { NoticeSettings() }) { SampleNotice(it.variant("tone"), it.variant("action"), it.variant("emphasis")) },
         "banner" to ComponentSample(wide) { SampleBanner(it.variant("tone"), it.variant("action")) },
         "snackbar" to
             ComponentSample(
@@ -89,9 +96,12 @@ val FeedbackPages: PageMap =
                     state = DSSnackbarState.valueOf(it.state),
                 )
             },
-        "emptyState" to ComponentSample(wide) { SampleEmptyState(it.variant("kind")) },
+        "emptyState" to
+            ComponentSample(wide, extra = { TwoActions() }, settings = { EmptySettings() }) { SampleEmptyState(it.variant("kind")) },
         "statusLabel" to
-            ComponentSample {
+            ComponentSample(
+                settings = { SettingSection("statusLabel", "color") { DSStatusLabel("Connected", tone = DSStatusLabelTone.success) } },
+            ) {
                 val tone = it.variant<DSStatusLabelTone>("tone")
                 DSStatusLabel(statusWords.getValue(tone), tone = tone)
             },
@@ -277,5 +287,47 @@ private fun LiveSnackbars() {
             )
         }
         DSSnackbarHost(host, Modifier.align(Alignment.BottomCenter).padding(DSTheme.space.lg))
+    }
+}
+
+@Composable
+private fun SpinnerSettings() {
+    SettingSection("spinner", "kind") { DSSpinner(size = DSSpinnerSize.xl) }
+    SettingSection("spinner", "track") { DSSpinner(size = DSSpinnerSize.xl) }
+}
+
+@Composable
+private fun BarSettings() {
+    SettingSection("progressBar", "color") { DSProgressBar(0.64f) }
+    SettingSection("progressBar", "segment") { DSProgressBar(0f, kind = DSProgressBarKind.indeterminate) }
+    SettingSection("progressBar", "travel") { DSProgressBar(0f, kind = DSProgressBarKind.indeterminate) }
+}
+
+@Composable
+private fun NoticeSettings() {
+    val notice: @Composable () -> Unit = {
+        DSInlineNotice(
+            title = null,
+            body = "The connection was lost.",
+            tone = DSInlineNoticeTone.danger,
+            action = DSInlineNoticeAction.link,
+            actionLabel = "Try again",
+        )
+    }
+    SettingSection("inlineNotice", "actionPlace", content = notice)
+    SettingSection("inlineNotice", "bodyColor", content = notice)
+}
+
+@Composable
+private fun TwoActions() =
+    Block("two actions") {
+        DSEmptyState("No trips yet", body = "Plan the first one.", actionLabel = "Plan a trip", secondaryAction = "Look around")
+    }
+
+@Composable
+private fun EmptySettings() {
+    SettingSection("emptyState", "actionWidth") { DSEmptyState("No trips yet", body = "Plan the first one.", actionLabel = "Plan a trip") }
+    SettingSection("emptyState", "bodyWidth") {
+        DSEmptyState("No trips yet", body = "Plan the first one, and it is here on every device you use, with its tickets and its notes.")
     }
 }

@@ -59,7 +59,7 @@ fun DSSelectableCard(
     val fill = if (ringed) base.copy(border = DSTheme.colors.accentText, borderWidth = selectedStroke) else base
     val heading = DSTheme.type.heading
 
-    val haptics = rememberDSHaptics()
+    val haptics = rememberDSHaptics("selectableCard")
 
     DSPressable(
         onClick = {

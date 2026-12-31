@@ -319,3 +319,13 @@ value class DSLinkLook private constructor(
         fun own(name: String) = DSLinkLook(name)
     }
 }
+
+/** A look of `DSSpinner`. No name is common to all styles. */
+@JvmInline
+value class DSSpinnerLook private constructor(
+    override val name: String,
+) : DSLook {
+    companion object {
+        fun own(name: String) = DSSpinnerLook(name)
+    }
+}

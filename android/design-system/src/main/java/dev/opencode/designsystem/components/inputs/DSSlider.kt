@@ -121,7 +121,7 @@ fun DSSlider(
             thumbHeight = thumbSize.height,
         )
     val touch = DSTheme.size.touch
-    val haptics = rememberDSHaptics()
+    val haptics = rememberDSHaptics("slider")
     // The finger can be further than the value the caller has handed back so far.
     val felt = remember { FeltValue() }
     val change by rememberUpdatedState { fraction: Float ->

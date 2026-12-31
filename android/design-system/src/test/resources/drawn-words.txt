@@ -51,6 +51,10 @@ radioGroup.mark: dot fill
 segmentedControl.indicator: raised solid outline underline
 segmentedControl.track: sunken outline none
 segmentedControl.thumbFill: raised bg
+segmentedControl.press: auto system
+segmentedControl.overflow: stack shrink
+segmentedControl.thumbMotion: none slide
+segmentedControl.countColor: textMuted textSubtle
 slider.track: slim regular chunky
 slider.thumb: round square bar
 slider.color: accent primary
@@ -68,9 +72,13 @@ dateTimePicker.selection: fill outline
 dateTimePicker.color: accent primary
 dateTimePicker.today: text outline dot
 dateTimePicker.rangeFill: accentSoft sunken
-chips.fill: outline tonal surface ghost soft
-chips.selectedFill: solid tonal outline neutral
+chips.fill: outline tonal surface quiet ghost soft
+chips.selectedFill: solid tonal outline neutral surface
 chips.glyphSize: iconSm between iconMd
+chips.press: auto system
+chips.overflow: cut wrap
+chips.lineColor: auto borderSoft
+chips.disabledLook: fade plain
 inputChips.fill: tonal outline surface soft
 inputChips.fieldFill: auto surface bg deep
 codeInput.field: outlined filled underlined dots
@@ -91,10 +99,14 @@ listGroup.container: card plain inset
 listGroup.separator: divider none gap
 listGroup.fill: surface quiet
 listGroup.separatorColor: auto borderSoft
+listGroup.strokePlace: beside over edge
+listGroup.separatorStroke: auto system
 sectionHeader.color: textMuted text accent textSubtle
 sectionHeader.rule: none below above
 sectionHeader.band: none sunken
 keyValueRow.keyColor: textMuted text
+keyValueRow.stackedText: auto body bodyTight bodyStrong
+keyValueRow.inlineOverflow: stack wrap
 treeRow.indicator: start end none
 treeRow.indent: glyph tight
 treeRow.guide: none line
@@ -117,6 +129,10 @@ card.fill: surface bg subtle quiet
 card.line: solid dashed
 selectableCard.selected: outline fill check
 tag.fill: tonal outline solid neutral ghost tint
+tag.weight: auto medium semibold bold
+tag.weightSmall: auto medium semibold bold
+tag.neutralColor: text textMuted
+tag.neutralColorSmall: text textMuted textSubtle
 charts.color: accent primary text
 charts.restColor: soft primary border
 charts.barEnds: top both
@@ -129,7 +145,7 @@ meter.color: accent primary
 meter.trackColor: border sunken
 mediaTile.titleLines: one two
 mediaTile.pictureHeight: auto controlMd controlLg
-pageIndicator.shape: dot bar number
+pageIndicator.shape: dot bar number pill
 pageIndicator.color: text accent
 codeSnippet.fill: sunken surface inverse
 renderedMarkdown.marker: dot dash
@@ -144,20 +160,32 @@ chatThread.dateLine: none rule pill
 clampedContent.cut: fade plain
 clampedContent.align: start center
 pictureOverlay.shade: fade block
-spinner.kind: ring dots bars
+spinner.kind: ring dots bars system
+spinner.track: none borderSoft
 progressBar.track: slim regular chunky
-progressBar.color: accent primary
+progressBar.color: accent primary text
 progressBar.trackColor: border sunken
+progressBar.segment: wide narrow
+progressBar.travel: eased even
 progressRing.cap: round butt
 progressRing.trackColor: border sunken
 inlineNotice.fill: tonal outline surface tint
 inlineNotice.accent: icon bar none
+inlineNotice.actionPlace: below end
+inlineNotice.bodyColor: text tone
+inlineNotice.announce: auto none
 banner.fill: tonal solid surface
 snackbar.fill: inverse surface
 emptyState.align: center start
 emptyState.iconContainer: none tonal outline
+emptyState.bodyWidth: measure fill
+emptyState.actionWidth: hug fill
+emptyState.iconGap: auto md lg
+emptyState.bodyGap: auto md lg
+emptyState.actionGap: auto md lg
 statusStack.collapsed: list pile
 statusLabel.marker: dot pill none
+statusLabel.color: text textMuted
 pullToRefresh.placement: push over
 pullToRefresh.indicator: spinner arrow
 pullToRefresh.color: text accent

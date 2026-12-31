@@ -54,7 +54,7 @@ private fun Radio(
 ) {
     val style = DSTheme.component("radioGroup")
     val press = rememberInputPress(enabled)
-    val haptics = rememberDSHaptics()
+    val haptics = rememberDSHaptics("radioGroup")
     val line = maxOf(style.stroke("stroke"), DSTheme.stroke.thin)
     val dot = style.option("mark") == "dot"
     val fill = choiceFill(selected, solid = !dot, tone = DSTone.of(style.option("onColor")), line = line)

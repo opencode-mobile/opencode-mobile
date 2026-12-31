@@ -99,6 +99,7 @@ class HapticsTest {
         )
 
     private var shown by mutableStateOf("switch")
+    private var look = "linear"
 
     private fun start() =
         rule.setContent {
@@ -109,7 +110,7 @@ class HapticsTest {
                     }
                 }
             CompositionLocalProvider(LocalHapticFeedback provides hand) {
-                DSTheme(DSLibrary.load(InstrumentationRegistry.getInstrumentation().targetContext).style("opencode")) {
+                DSTheme(DSLibrary.load(InstrumentationRegistry.getInstrumentation().targetContext).style(look)) {
                     Column(Modifier.width(320.dp)) { key(shown) { Box { controls.getValue(shown)() } } }
                 }
             }
@@ -235,6 +236,25 @@ class HapticsTest {
         asked.clear()
         at = 0
         felt("turned by the app")
+    }
+
+    @Test
+    fun aStyleThatAsksForNoneHasNone() {
+        look = "opencode"
+        start()
+        for (name in listOf("switch", "checkbox", "row")) {
+            show(name)
+            rule.onNode(isToggleable()).tap()
+            felt("on")
+        }
+        for (name in listOf("radio", "segments", "one chip", "chips", "list")) {
+            show(name)
+            word("B").tap()
+            felt("another")
+        }
+        show("code")
+        wrong = true
+        felt("a wrong code is no change of a value", listOf(HapticFeedbackType.Reject))
     }
 
     @Test

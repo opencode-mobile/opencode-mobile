@@ -47,7 +47,7 @@ fun DSStepper(
     val press = rememberInputPress(enabled)
     val fill = dsFill(style.option("fill"), stroke = style.stroke("stroke"))
     val line = fill.borderWidth
-    val haptics = rememberDSHaptics()
+    val haptics = rememberDSHaptics("stepper")
     val step = { by: Int ->
         haptics.ticked()
         onValueChange(value + by)

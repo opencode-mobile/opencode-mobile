@@ -7,6 +7,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -178,6 +179,18 @@ class DSStrokes internal constructor(
     val thick = step("thick")
 }
 
+/** The same role in the weight [name] of a style file: `medium`, `semibold`, `bold`, or `auto` for its own. */
+internal fun DSTypeRole.weighted(name: String): DSTypeRole {
+    val weight =
+        when (name) {
+            "medium" -> FontWeight.Medium
+            "semibold" -> FontWeight.SemiBold
+            "bold" -> FontWeight.Bold
+            else -> return this
+        }
+    return DSTypeRole(text.copy(fontWeight = weight), family, uppercase, isTitle)
+}
+
 /** A shadow in the theme's `shadow` colour. [blur] 0 is a hard copy of the shape, offset. */
 @Immutable
 data class DSElevation internal constructor(
@@ -245,4 +258,6 @@ class DSStateStyle internal constructor(
     val focusWidth: Dp,
     val focusOffset: Dp,
     val solidBorder: DSSolidBorder,
+    /** The components that tick when a person changes their value, or null when all of them do. */
+    val haptics: Set<String>? = null,
 )
