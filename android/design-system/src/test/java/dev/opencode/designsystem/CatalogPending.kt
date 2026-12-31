@@ -140,6 +140,7 @@ internal object CatalogPending {
 
     val settings =
         setOf(
+            "inlineNotice.actionOverflow",
             "segmentedControl.thumbShadow",
             "inlineNotice.ground",
             "tag.labelCut",

@@ -990,6 +990,7 @@
         "stroke": { "type": "stroke", "default": "none" },
         "padX": { "type": "space", "default": "lg", "note": "At the two sides" },
         "actionPlace": { "options": ["below", "end"], "default": "below", "note": "Under the words, or beside them" },
+        "actionOverflow": { "options": ["under", "squeeze", "halves"], "default": "under", "note": "`actionPlace: end` only: what happens when the longest word does not fit beside the action. README, Inline Notice. The last two can break the message inside a word, and follow apps that shipped so" },
         "bodyColor": { "options": ["text", "tone"], "default": "text", "note": "`tone` is the colour of the title, and `textMuted` in the tone `neutral`" },
         "announce": { "options": ["auto", "none"], "default": "auto", "note": "Whether a screen reader says it by itself when it appears" },
         "accent": { "options": ["icon", "bar", "none"], "default": "icon" }
