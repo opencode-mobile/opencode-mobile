@@ -252,12 +252,18 @@
       "summary": "Actions revealed by swiping a row sideways.",
       "variants": { "edge": ["trailing", "leading"], "tone": ["neutral", "accent", "success", "warning", "danger"] },
       "states": ["resting", "revealed", "committed"],
-      "content": ["row", "leading", "trailing", "fullSwipe"],
+      "content": ["row", "leading", "trailing", "fullSwipe", "open"],
+      "looks": [],
+      "between": { "actionWidth": [60, 120], "actionRadius": [4, 16], "actionGap": [0, 12], "actionInset": [0, 8], "actionPad": [4, 24] },
       "style": {
         "radius": { "type": "radius", "default": "none", "note": "The outer corners of the actions and the row's corners on the open side" },
         "fill": { "options": ["solid", "tonal"], "default": "solid" },
         "label": { "options": ["below", "beside", "hidden"], "default": "below", "note": "Where the label stands to the glyph. `hidden` keeps it for assistive technology" },
-        "text": { "type": "text", "default": "labelSmall" }
+        "text": { "type": "text", "default": "labelSmall" },
+        "weight": { "options": ["auto", "semibold"], "default": "auto", "note": "`auto` is the weight of the role" },
+        "shape": { "options": ["band", "card"], "default": "band", "note": "`band` is as tall as the row and touches it, `card` a button of its own with room round it" },
+        "reveal": { "options": ["under", "fade", "grow"], "default": "under", "note": "How an action comes while the row moves: it lies there, it grows stronger, or it grows wider" },
+        "labelColor": { "options": ["auto", "onAccent"], "default": "auto", "note": "On an action with `fill: solid`. `auto` is the colour that belongs to its tone" }
       } },
 
     { "id": "textInput", "title": "Text Input", "group": "inputs", "wave": 1,

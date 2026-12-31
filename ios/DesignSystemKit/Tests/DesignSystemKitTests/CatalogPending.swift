@@ -17,6 +17,7 @@ enum CatalogPending {
     ]
     static let content: Set<String> = [
         "listItem.caption", "listItem.captionMark", "listItem.detailRuns", "listItem.emphasized", "listItem.footer", "listItem.highlight", "listItem.longPress", "listItem.status", "listItem.subtitleContent", "listItem.subtitleRuns", "listItem.titleContent", "listItem.wrap",
+        "swipeActions.open",
         "buttonGroup.active", "chips.leadingLetter", "chips.menuOpen", "chips.role", "chips.trailing", "splitButton.longPress", "splitButton.menuLabel", "splitButton.menuOpen",
         "button.longPress", "button.maxLines", "button.minScale", "iconButton.letters", "iconButton.longPress",
         "sectionHeader.accessibilityLabel", "sectionHeader.detail", "sectionHeader.maxLines", "sectionHeader.pressable", "sectionHeader.titleCut", "sectionHeader.value",
@@ -36,6 +37,7 @@ enum CatalogPending {
     ]
     static let settings: Set<String> = [
         "listItem.captionColor", "listItem.captionDigits", "listItem.captionMarkColor", "listItem.captionPlace", "listItem.captionText", "listItem.container", "listItem.containerRadius", "listItem.disabledLook", "listItem.press", "listItem.staleColor", "listItem.status", "listItem.statusText", "listItem.subtitleWeight", "listItem.titleWeight",
+        "swipeActions.labelColor", "swipeActions.reveal", "swipeActions.shape", "swipeActions.weight",
         "chips.labelColor", "chips.weight", "fab.disabledLook", "fab.press", "fab.surfaceFill", "fab.surfaceLine", "splitButton.halves",
         "button.disabledLine", "button.disabledLook", "button.labelCut", "button.lineColor", "button.press",
         "iconButton.dangerFill", "iconButton.lettersText", "iconButton.squareRadius", "link.disabledLook", "link.press", "link.weight",

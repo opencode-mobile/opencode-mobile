@@ -58,6 +58,7 @@ internal object CatalogPending {
 
     val content =
         setOf(
+            "swipeActions.open",
             "listItem.emphasized",
             "listItem.wrap",
             "listItem.highlight",
@@ -141,6 +142,10 @@ internal object CatalogPending {
 
     val settings =
         setOf(
+            "swipeActions.weight",
+            "swipeActions.shape",
+            "swipeActions.reveal",
+            "swipeActions.labelColor",
             "listItem.titleWeight",
             "listItem.subtitleWeight",
             "listItem.container",
@@ -292,6 +297,11 @@ internal object CatalogPending {
     /** Sizes between two steps that no component asks for yet. */
     val between =
         setOf(
+            "swipeActions.actionWidth",
+            "swipeActions.actionRadius",
+            "swipeActions.actionGap",
+            "swipeActions.actionInset",
+            "swipeActions.actionPad",
             "listItem.minHeight",
             "listItem.textGap",
             "listItem.subtitleWords",
@@ -419,7 +429,7 @@ internal object CatalogPending {
     val looks = emptySet<String>()
 
     /** What has looks that only a style names, and does not take one yet. */
-    val looksOfAStyle = setOf("selectableCard", "codeSnippet", "spinner")
+    val looksOfAStyle = setOf("selectableCard", "codeSnippet", "spinner", "swipeActions")
 
     /** The options of a variant that are drawn: `drawn(options, "badge.kind")`. */
     fun drawn(

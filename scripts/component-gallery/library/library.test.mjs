@@ -1205,3 +1205,13 @@ test("a List Item says a caption, a status and a detail, shows what was found, a
   assert.doesNotMatch(draw("hex", { lines: "two", subtitle: "Along the water" }), /ds-listItem-(row|side|status|caption|run)|data-(long-press|wrap|emphasized)/);
   assert.match(draw("opencode", { look: "opencode.card", footer: "<i>Bring a coat</i>" }), /ds-listItem-whole[^>]*data-card>.*ds-listItem-footer"><i>Bring a coat/s);
 });
+
+test("a swipe action may be words alone, on a card of its own, and the caller may say whether the row is open", () => {
+  const draw = (style, props) => ctx(style).render("swipeActions", props), one = { trailing: [{ label: "Remove", tone: "danger", accessibilityLabel: "Remove Harbour walk" }] };
+  const open = draw("opencode", { look: "opencode.reveal", open: "trailing", ...one });
+  assert.match(open, /data-state="revealed"/);
+  assert.match(open, /aria-label="Remove Harbour walk" data-plain><span class="ds-swipeActions-label">Remove</);
+  assert.match(open, /data-set-shape="card"/);
+  assert.match(draw("hex", { open: "", ...one }), /data-state="resting"/);
+  assert.doesNotMatch(draw("hex", {}), /data-plain|data-set-shape="card"/);
+});
