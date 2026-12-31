@@ -27,6 +27,32 @@ class OpenCodeLibraryThemeTest {
                     .jsonPrimitive.content
             }
 
+    /** The roles of the style that are a token of the app. */
+    private val roles =
+        mapOf(
+            "bg" to "background-base",
+            "surface" to "surface-raised-base",
+            "surfaceQuiet" to "surface-base",
+            "surfaceInverse" to "text-strong",
+            "text" to "text-strong",
+            "textMuted" to "text-base",
+            "textSubtle" to "text-weak",
+            "textFaint" to "text-weaker",
+            "textDisabled" to "text-weaker",
+            "border" to "border-weak-base",
+            "borderSoft" to "border-weaker-base",
+            "glyphMuted" to "icon-base",
+            "accent" to "interactive",
+            "accentSoft" to "surface-interactive-weak",
+            "accentText" to "interactive",
+            "selection" to "text-strong",
+            "primary" to "button-primary-base",
+            "danger" to "error",
+            "success" to "success",
+            "warning" to "warning",
+            "info" to "info",
+        ) + libraryMixedRoles
+
     @Test
     fun everyPresetFindsItsLibraryTheme() {
         assertEquals(5, presets.size)
@@ -39,6 +65,22 @@ class OpenCodeLibraryThemeTest {
         // Before ThemeManager has read the files it holds the theme from code.
         assertEquals("porcelain", libraryThemeId(ThemeManager.FALLBACK_THEME_ID))
         assertEquals("porcelain", style.theme(libraryThemeId(ThemeManager.FALLBACK_THEME_ID)).id)
+    }
+
+    /** A mix the app works out and the style file holds is a level apart where the two round it another way, so the app hands its own over. */
+    @Test
+    fun everyRoleHasTheAppsColour() {
+        val wrong =
+            presets.flatMap { id ->
+                val theme = Json { ignoreUnknownKeys = true }.decodeFromString<OpenCodeTheme>(File("src/main/assets/theme-presets/$id.json").readText())
+                listOf(false, true).flatMap { dark ->
+                    val app = ThemeResolver.resolve(if (dark) theme.dark else theme.light, dark)
+                    val library = style.theme(id).colors(dark)
+                    roles.filter { (role, token) -> library[role] != ThemeResolver.parseHexColor(app[token]) }.keys.map { "$it in $id ${if (dark) "dark" else "light"}" }
+                }
+            }
+        assertEquals(emptyList<String>(), wrong.filter { it.substringBefore(" ") !in libraryMixedRoles })
+        assertEquals("handed over without need", libraryMixedRoles.keys, wrong.map { it.substringBefore(" ") }.toSet())
     }
 
     /** Whatever draws in a window of its own begins with the theme or takes the one of the page. */

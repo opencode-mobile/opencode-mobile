@@ -2,11 +2,14 @@ package dev.opencode.mobile.theme
 
 import android.content.Context
 import android.content.res.Configuration
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.draw.LocalDSGlyphHook
 import dev.opencode.designsystem.spec.DSLibrary
 import dev.opencode.designsystem.spec.DSStyle
@@ -17,6 +20,7 @@ import dev.opencode.mobile.BuildConfig
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLog
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLogArea
 import dev.opencode.mobile.domain.preferences.AppearancePreferences
+import dev.opencode.mobile.ui.components.OpenCodeFloatingPillStyle
 import dev.opencode.mobile.ui.icons.OpenCodeGlyphHook
 import dev.opencode.mobile.ui.icons.registerOpenCodeGlyphs
 import java.util.concurrent.atomic.AtomicBoolean
@@ -30,11 +34,24 @@ private fun libraryStyle(context: Context): DSStyle = DSLibrary.loadStyle(contex
 /** The library's colour theme for the app's theme [id]: they go by the same names, and Porcelain from code is Porcelain. */
 internal fun libraryThemeId(id: String): String = if (id == ThemeManager.FALLBACK_THEME_ID) ThemeManager.DEFAULT_PRESET_ID else id
 
-/** The roles whose mix this app rounds down and the style file rounds up. */
-private fun libraryColors(
-    faintIcon: Color,
-    pressedGround: Color,
-): Map<String, Color> = mapOf("glyphFaint" to faintIcon, "surfacePressed" to pressedGround)
+/**
+ * Every role of the style that this app mixes itself, by the token it is. The theme files spell out all other colours. The app rounds a
+ * mix down and the style file rounds it, so these come from the app.
+ */
+internal val libraryMixedRoles =
+    mapOf("glyphFaint" to "icon-weak-base", "surfacePressed" to "surface-raised-base-hover")
+
+private fun libraryColors(dark: Boolean): Map<String, Color> = libraryMixedRoles.mapValues { openCodeColor(it.value, dark) }
+
+/** What the app's pills that float over a page are filled with. Material tints a surface in the colour of its own. */
+@Composable
+private fun floatingSurface(): Color {
+    val fill = OpenCodeFloatingPillStyle.fill()
+    val scheme = MaterialTheme.colorScheme
+    return if (fill == scheme.surface) scheme.surfaceColorAtElevation(FloatingTone) else fill
+}
+
+private val FloatingTone = 2.dp
 
 /**
  * The library's theme for what the app shows. Only [OpenCodeTheme] calls it. Text is as large as the density here says, which carries
@@ -47,9 +64,9 @@ internal fun OpenCodeLibraryTheme(
 ) {
     val context = LocalContext.current
     val style = remember(context) { libraryStyle(context) }
-    val faint = openCodeColor("icon-weak-base", darkTheme)
-    val pressed = openCodeColor("surface-raised-base-hover", darkTheme)
-    val colors = remember(faint, pressed) { libraryColors(faint, pressed) }
+    val mixed = libraryColors(darkTheme)
+    val floating = floatingSurface()
+    val colors = remember(mixed, floating) { mixed + ("surfaceFloating" to floating) }
     DSTheme(style, libraryThemeId(ThemeManager.currentTheme.id), darkTheme, DSTextSize.System, colors) {
         CompositionLocalProvider(LocalDSGlyphHook provides OpenCodeGlyphHook, content = content)
     }
@@ -81,7 +98,7 @@ internal object OpenCodeLibrary {
             style = libraryStyle(context),
             themeId = libraryThemeId(ThemeManager.currentTheme.id),
             dark = dark,
-            colors = libraryColors(openCodeColor("icon-weak-base", dark), openCodeColor("surface-raised-base-hover", dark)),
+            colors = libraryColors(dark),
         )
     }
 }
