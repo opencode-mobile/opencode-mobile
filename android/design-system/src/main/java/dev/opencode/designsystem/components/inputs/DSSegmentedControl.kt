@@ -413,8 +413,18 @@ private class SegmentPolicy(
         val row = maxOf(needed.maxOrNull() ?: 0, constraints.minHeight)
         val parts =
             segments.mapIndexed { i, it -> it.measure(Constraints.fixed(widths.each[i], if (widths.stacked) needed[i] else row)) }
-        val width = if (widths.stacked) widths.each.max() else widths.each.sum()
-        val place = thumbAt?.let { thumbPlace(it.value, parts.map { part -> if (widths.stacked) part.height else part.width }) }
+        val width =
+            when {
+                widths.stacked -> widths.each.max()
+                // Even widths are rounded, and what is over belongs to the end.
+                shrinks -> constraints.constrainWidth(widths.each.sum())
+                else -> widths.each.sum()
+            }
+        val place =
+            thumbAt?.let {
+                widths.share?.let { share -> (share * it.value).roundToInt() to share.roundToInt() }
+                    ?: thumbPlace(it.value, parts.map { part -> if (widths.stacked) part.height else part.width })
+            }
         val thumb =
             place?.let { (_, long) ->
                 measurables.first().measure(if (widths.stacked) Constraints.fixed(width, long) else Constraints.fixed(long, row))
@@ -484,15 +494,20 @@ internal fun evenWidths(
     val wished = maxOf(natural.max() + 2 * side, least)
     val all = room ?: (wished * count)
     if (!fill && wished * count <= all) return SegmentWidths(List(count) { wished }, side, stacked = false)
-    val even = (all / count.toFloat()).roundToInt()
-    return SegmentWidths(List(count) { minOf(even, (all - even * it).coerceAtLeast(0)) }, side, stacked = false)
+    val share = all / count.toFloat()
+    val even = share.roundToInt()
+    return SegmentWidths(List(count) { minOf(even, (all - even * it).coerceAtLeast(0)) }, side, stacked = false, share = share)
 }
 
-/** The width of [each] segment, the padding at the [side]s of all of them, and whether they stand under each other. */
+/**
+ * The width of [each] segment, the padding at the [side]s of all of them, and whether they stand under each other. [share] is the width
+ * before it was rounded, where it is one for all.
+ */
 internal data class SegmentWidths(
     val each: List<Int>,
     val side: Int,
     val stacked: Boolean,
+    val share: Float? = null,
 )
 
 /**

@@ -97,8 +97,9 @@ class LeafPartsTest {
             room: Int?,
             fill: Boolean,
         ) = evenWidths(listOf(40, 200, 60), room, fill, side = 8, least = 44)
-        assertEquals(SegmentWidths(listOf(100, 100, 100), 8, stacked = false), widths(300, fill = true))
+        assertEquals(SegmentWidths(listOf(100, 100, 100), 8, stacked = false, share = 100f), widths(300, fill = true))
         assertEquals("What is over by rounding goes from the last", listOf(334, 334, 333), widths(1001, fill = true).each)
+        assertEquals("The thumb goes by the width before it was rounded", 1001 / 3f, widths(1001, fill = true).share)
         assertEquals("As wide as the widest label asks", listOf(216, 216, 216), widths(null, fill = false).each)
         assertEquals(listOf(216, 216, 216), widths(1000, fill = false).each)
         assertEquals(emptyList<Int>(), evenWidths(emptyList(), 300, true, 8, 44).each)

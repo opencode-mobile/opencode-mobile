@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
@@ -58,7 +59,8 @@ fun DSPageIndicator(
             repeat(count) { index ->
                 val isCurrent = index + 1 == current
                 val width by animateDpAsState(if (isCurrent) wide else dot, DSTheme.motion.standardSpec(), label = "page")
-                Spacer(Modifier.size(width, dot).background(if (isCurrent) on else colors.textDisabled, style.shape("radius")))
+                // Cut out and not filled as a shape, which smooths the edge of so small a mark another way.
+                Spacer(Modifier.size(width, dot).clip(style.shape("radius")).background(if (isCurrent) on else colors.textDisabled))
             }
         } else {
             val mark = if (marks == "bar") Modifier.size(space.xl, BAR) else Modifier.size(space.sm)
