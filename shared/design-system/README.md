@@ -55,6 +55,7 @@ rem), unless the app says how large text is: "Text size" below. Colours are `#RR
 | `elevation.<level>` | A shadow: `x`, `y`, `blur`, `opacity`. Colour is the theme's `shadow`. `blur: 0` is a hard copy of the shape, offset |
 | `motion` | `quick`, `standard`, `slow` in ms, `easing` as a cubic bezier, `pressScale` |
 | `state` | `press`, `pressForm` (`platform` or `flat`; left out it is `platform`), `pressedOverlay`, `disabledOpacity`, `focusWidth`, `focusOffset`, `solidBorder` (`fill` or `border`) |
+| `alpha` | The exact strength of a colour role, and may be left out. "A share in percent" below |
 | `components.<id>` | Overrides of that component's settings, and an optional `renderer` |
 | `looks.<id>.<name>` | A named look of that component: the settings it changes. "Named looks" below |
 
@@ -85,7 +86,7 @@ never by the person's setting on its own.
 ### Where an app differs between its platforms
 
 A style looks the same on every platform. `platforms.<android|ios|web>` in a style is the exception, for a style that follows a shipped app which differs between its own
-platforms, and what it says holds on that platform only. OpenCode is the one style with it, and it can say four things:
+platforms, and what it says holds on that platform only. OpenCode is the one style with it, and it can say five things:
 
 - `lines`, how tall the lines of all text are. Left out, every line is the role's `lineHeight` tall, the first and the last too, with the role's `tracking`.
   - `font`: the lines keep the height and the tracking the font has by itself there, and a role gives only its family, size, weight and case.
@@ -96,7 +97,9 @@ platforms, and what it says holds on that platform only. OpenCode is the one sty
 - `haptics`, which controls tick there: "Haptics" below.
 - `components`, a few settings of a few components. They are read before the style's own `components`, and after a named look.
   - Switch, `onColor` and `thumbColor`. The app's switch that is on is its ink on Android and its accent with a white thumb on iOS.
-  - Tag, `text`, `textSmall` and `neutralColor`; Key Value Row, `stackedText` and `gap`; List Group, `strokePlace` and `separatorStroke`; Empty State, `titleText`; Charts, `range`, `gapWidth`, `baseline` and `highColor`. The app's two sides differ there in the size and the colour of a few words, and in where a hairline lies and how thick it is. Their charts were drawn apart from each other.
+  - Tag, `text`, `textSmall` and `neutralColor`; Key Value Row, `stackedText` and `gap`; List Group, `strokePlace` and `separatorStroke`; Empty State, `titleText`; Charts, `range`, `gapWidth`, `baseline` and `highColor`; Segmented Control and Chips, `press`. The app's two sides differ there in the size and the colour of a few words, and in where a hairline lies and how thick it is. Their charts were drawn apart from each other.
+- `corners`, on iOS only. Left out it is `arcs`: where a corner takes up most of a side, as at the ends of a pill, it is an arc of a circle. `system` is the platform's own continuous
+  corner at every radius, as SwiftUI draws a `Capsule`, and what is round and square stays a circle. Android and the web have arcs in any case.
 - `between`, sizes between two steps, of Charts and Card only. Each one takes the place of the same size in the style's own `between`.
 
 `check` refuses any other component or setting there. A second use is a decision of its own, and not a way round a rule of this file.
@@ -221,6 +224,13 @@ has it, `needs` is looked at with the look's values in place, and variants, stat
 **In a bar, on a notice, on glass.** Where a reading says that the surroundings colour a part (a `tertiary` glyph in a Toolbar, a button on a solid
 Inline Notice), they still do. The one exception is a Top Bar: "Top Bar" below. On glass a look is what the default would be there.
 
+### A share in percent
+
+Two digits of a colour hold its strength in 255 steps, so 8% is written as `14`, which is 7.84%. Where an app mixes an exact share, a style says it in
+`alpha`, next to `state`: `"alpha": { "surfaceSunken": 0.08 }`. It takes the place of the last two digits of that role in every theme, light and dark. The
+digits stay, and `check` wants the nearest ones, so a renderer that does not know `alpha` is off by less than one of the 255 steps. Compose holds a colour of its own in the same 255
+steps, so on Android the two are one colour and there is nothing to read.
+
 ### Sizes between two steps
 
 A scale has few steps, and now and then an app has one control whose size lies
@@ -340,6 +350,8 @@ the platform's:
 - **It is seen.** The flat tint shows at full strength for at least 200 ms, so that a quick tap is seen even inside a scrolling page, where a platform may hold the touch back to tell a tap
   from a scroll. The system's ripple runs to its end after a quick tap by itself; `scale` and `sink` beside it keep the 200 ms. A press that turns into a scroll goes at once. The action itself is never delayed.
 - **Letting go** is the same on every platform: the tint, `scale` and `sink` leave together over `quick` with the style's `easing`. The system's ripple goes as the system lets it go.
+- **`press: system`** of Segmented Control and Chips is the platform's own plain button in place of `state.press`. On iOS that is SwiftUI's `.plain`, which fades what it holds while it is pressed, and fades it
+  when it is disabled on top of what the component does there; how much is the system's. On Android the ripple is the system's already, so nothing changes. The web has none and fades to half while pressed.
 - **Hover** is the same tint at half its strength, half of `pressedOverlay`, or 6% with `sink`; nothing shrinks or moves. It comes and goes over `quick`. It is only for a pointer that can rest over a thing, never after a
   touch. A press takes its place and is not added to it, except that Material keeps its hover layer under a ripple. A Link with `underline: pressed` has its line then too. A field for text has no hover. On the web what can be pressed has the hand as its cursor, and what is disabled or loading the usual arrow.
 - **On glass** the press is the 12% wash and hover is half way from the wash that is there to that: 6% on the plain surface, 9% on a wash, nothing on what is selected. No form, no part of it and no moment of it is stronger than 12%, press and hover together, which is what `check` proves.
@@ -560,6 +572,8 @@ first and is the reference for anything not listed here.
 | Segmented Control | `thumbFill` is what the `raised` segment is filled with: `surfaceRaised`, or `bg` with `bg`. It keeps its shadow |
 | Chips | `leading` is one component before the first chip, such as a small Avatar or an Icon Button. It stands `leadingGap` before the first chip, in the middle of the line, and belongs to the row: with `layout: scroll` it scrolls away with the chips, and with `wrap` it is the first thing on the first line. It is not one of the choices, so a screen reader reads it before the group and not in it |
 | Chips | `lineColor` is the line of a chip that is not chosen. `selectedFill: surface` is `surface` with the line in `border` and the label in `text`. `padY` counts for `size: regular`. `disabledLook: plain` does not fade the chips: each is `surface` with its line in `borderSoft` and its label in `textMuted` |
+| Chips | `overflow: wrap` lets a label that is wider than its place go on to a second line, from the start edge, and the chip grows. It counts with `layout: wrap`; a row that scrolls has room for every label |
+| Inline Notice | `announce: none` is for an app whose notices stand on a page as part of it, and do not report something that has just happened. The notice is read when a person comes to it, like any other text. `auto` says it when it appears: `danger` at once, the others politely where the platform has that. Banner, Snackbar and Status Stack report events and have no such setting |
 | Chips | `glyphSize` and `glyphGap` are for `size: regular`; a `mini` chip keeps its own. A chosen chip with `selectedFill: solid` is `selection` with `onSelection` on it; the other fills stay in the accent |
 | Switch | Off is a `textSubtle` track with a `bg` thumb. With `thumbColor: light` the thumb is white on and off, in light and dark, as the switch of iOS is. With `thumbColor: inverse` the thumb is `surfaceInverse` on and off, so the style's on colour and `textSubtle` must both differ from `surfaceInverse`; the check fails a style where either is under 1.5:1. The `bg` thumb is held to 3:1 on the off track |
 | Slider | `steps` counts positions, both ends included. A `square` thumb uses the `xs` radius. While dragging, a halo in the slider's colour at 0.16 opacity reaches 8 units past the thumb on every side, in the thumb's shape: a circle for `round`, otherwise a rectangle whose radius is the thumb's plus 8. It lies over the track and under the thumb. The thumb itself keeps its size |

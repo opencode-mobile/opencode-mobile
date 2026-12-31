@@ -1051,3 +1051,13 @@ test("bars that are all zero stay on the ground", () => {
   const html = ctx("hex").render("charts", { kind: "bar", accessibilityLabel: "Rain", points: [{ label: "a", value: 0 }, { label: "b", value: 0 }] });
   assert.equal(html.split("data-zero style=\"block-size:0%\"").length - 1, 2);
 });
+
+test("a notice in OpenCode is not announced, and in the other styles it is", () => {
+  const draw = (style) => ctx(style).render("inlineNotice", { tone: "danger", title: "", body: "Not on this phone" });
+  assert.doesNotMatch(draw("opencode"), /role="(alert|status)"/);
+  assert.match(draw("hex"), /role="alert"/);
+});
+
+test("a share in percent takes the place of the last two digits", () => {
+  assert.equal(ctx("opencode").vars["--ds-color-surfaceSunken"], "rgb(23 23 23 / 0.08)");
+});

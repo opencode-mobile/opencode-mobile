@@ -472,3 +472,7 @@
 /* A disabled chip in colours of its own. */
 .ds-root .ds-chips[data-set-disabled-look="plain"][aria-disabled="true"] { opacity: 1; }
 .ds-root .ds-chips[data-set-disabled-look="plain"][aria-disabled="true"] .ds-chip { background-color: var(--ds-color-surface); border-color: var(--ds-color-borderSoft); color: var(--ds-ink-textMuted); }
+/* The platform's own plain button. The web has none, so it is a fade of what is inside. */
+.ds-root :is(.ds-segmentedControl[data-set-press="system"] > .ds-segment, .ds-chips[data-set-press="system"] > .ds-chip) { --ds-tint-image: none; }
+.ds-root :is(.ds-segmentedControl[data-set-press="system"] > .ds-segment, .ds-chips[data-set-press="system"] > .ds-chip):active > * { opacity: 0.5; }
+.ds-chips[data-set-overflow="wrap"][data-layout="wrap"] .ds-chip { white-space: normal; text-align: start; }

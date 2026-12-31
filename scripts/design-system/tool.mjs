@@ -71,7 +71,7 @@ const PRESS_FORM = ["platform", "flat"];
 /** How a platform may draw lines of text other than by the role: README, the same place. */
 const LINES_OF = ["font", "trimmed"];
 /** The settings a style may set for one platform: README, "Where an app differs between its platforms". */
-const PER_PLATFORM = ["switch.onColor", "switch.thumbColor", "tag.text", "tag.textSmall", "tag.neutralColor", "keyValueRow.stackedText", "keyValueRow.gap", "listGroup.strokePlace", "listGroup.separatorStroke", "emptyState.titleText", "charts.range", "charts.gapWidth", "charts.baseline", "charts.highColor"];
+const PER_PLATFORM = ["switch.onColor", "switch.thumbColor", "tag.text", "tag.textSmall", "tag.neutralColor", "keyValueRow.stackedText", "keyValueRow.gap", "listGroup.strokePlace", "listGroup.separatorStroke", "emptyState.titleText", "charts.range", "charts.gapWidth", "charts.baseline", "charts.highColor", "segmentedControl.press", "chips.press"];
 /** The sizes between two steps a style may set for one platform. */
 const BETWEEN_PER_PLATFORM = ["charts", "card"];
 /** The controls whose change of value may tick: README, "Haptics". */
@@ -177,7 +177,7 @@ function check() {
     }
     for (const [platform, own] of Object.entries(style.platforms ?? {})) {
       if (!["android", "ios", "web"].includes(platform)) at(`platforms has unknown ${platform}`);
-      for (const [key, value] of Object.entries(own)) if (!(key === "components" || (key === "lines" && LINES_OF.includes(value)) || key === "haptics" || key === "between")) at(`platforms.${platform}.${key} cannot be ${value}`);
+      for (const [key, value] of Object.entries(own)) if (!(key === "components" || (key === "lines" && LINES_OF.includes(value)) || key === "haptics" || key === "between" || (key === "corners" && platform === "ios" && ["arcs", "system"].includes(value)))) at(`platforms.${platform}.${key} cannot be ${value}`);
       for (const [component, values] of Object.entries(own.components ?? {})) for (const [key, value] of Object.entries(values)) {
         if (!PER_PLATFORM.includes(`${component}.${key}`)) at(`platforms.${platform}: ${component}.${key} cannot differ between platforms`);
         else if (!(byId.get(component).style[key].options ?? types[byId.get(component).style[key].type]).includes(value)) at(`platforms.${platform}: ${component}.${key} cannot be ${value}`);
@@ -198,6 +198,11 @@ function check() {
         else if (!setting) at(`${component}.${key} is not a setting of that component`);
         else if (!(setting.type ? types[setting.type] : setting.options).includes(value)) at(`${component}.${key} cannot be ${value}`);
       }
+    }
+    // README, "A share in percent": the two digits of the palette are what a renderer without it draws, so they have to be the nearest to it.
+    for (const [role, share] of Object.entries(style.alpha ?? {})) {
+      if (!(typeof share === "number" && share > 0 && share < 1)) at(`alpha ${role} is ${share}, and has to lie between 0 and 1`);
+      else for (const theme of style.themes ?? []) for (const mode of ["light", "dark"]) if (parseInt((theme[mode]?.[role] ?? "").slice(7) || "0", 16) !== Math.round(share * 255)) at(`alpha ${role} is ${share}, and theme ${theme.id} ${mode} has ${theme[mode]?.[role]}`);
     }
     // README, "A tint of the tone": how strong, for a component whose `fill` may be one.
     for (const [component, tones] of Object.entries(style.tint ?? {})) for (const [tone, strength] of Object.entries(tones)) {

@@ -41,6 +41,7 @@
 .ds-progressBar { --segment: 40%; }
 .ds-progressBar[data-set-segment="narrow"] { --segment: max(var(--ds-units-24), 30%); }
 .ds-progressBar[data-tone="accent"][data-set-color="primary"] > i { background: var(--ds-color-primary); }
+.ds-progressBar[data-tone="accent"][data-set-color="text"] > i { background: var(--ds-color-text); }
 .ds-progressBar[data-tone="success"] > i { background: var(--ds-color-success); }
 .ds-progressBar[data-tone="warning"] > i { background: var(--ds-color-warning); }
 .ds-progressBar[data-tone="danger"] > i { background: var(--ds-color-danger); }

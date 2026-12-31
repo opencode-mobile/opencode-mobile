@@ -177,7 +177,7 @@
     "overline":   { "family": "sans", "size": 12, "weight": 600, "lineHeight": 16, "tracking": 0.042, "case": "upper" },
     "code":       { "family": "mono", "size": 14, "weight": 400, "lineHeight": 20, "tracking": 0, "case": "none" }
   },
-  "platforms": { "android": { "lines": "trimmed", "between": { "charts": { "dot": 5, "inset": 3.5, "fade": 0.22, "stripCorner": 1.5 }, "card": { "opencode.chart": { "padY": 12 } } }, "components": { "charts": { "range": "padded", "gapWidth": "slot", "baseline": "under", "highColor": "textFaint" }, "tag": { "text": "labelSmall", "textSmall": "labelSmall", "neutralColor": "textMuted" }, "keyValueRow": { "stackedText": "bodyTight" } } }, "ios": { "lines": "font", "haptics": ["switch"], "between": { "charts": { "highSize": 10 } }, "components": { "emptyState": { "titleText": "heading" }, "listGroup": { "strokePlace": "edge", "separatorStroke": "system" }, "keyValueRow": { "gap": "xxl" }, "switch": { "onColor": "accent", "thumbColor": "light" } } } },
+  "platforms": { "android": { "lines": "trimmed", "between": { "charts": { "dot": 5, "inset": 3.5, "fade": 0.22, "stripCorner": 1.5 }, "card": { "opencode.chart": { "padY": 12 } } }, "components": { "charts": { "range": "padded", "gapWidth": "slot", "baseline": "under", "highColor": "textFaint" }, "tag": { "text": "labelSmall", "textSmall": "labelSmall", "neutralColor": "textMuted" }, "keyValueRow": { "stackedText": "bodyTight" } } }, "ios": { "lines": "font", "haptics": ["switch"], "corners": "system", "between": { "charts": { "highSize": 10 } }, "components": { "emptyState": { "titleText": "heading" }, "listGroup": { "strokePlace": "edge", "separatorStroke": "system" }, "keyValueRow": { "gap": "xxl" }, "segmentedControl": { "press": "system" }, "chips": { "press": "system" }, "switch": { "onColor": "accent", "thumbColor": "light" } } } },
   "shape": { "none": 0, "xs": 4, "sm": 8, "md": 12, "lg": 18, "xl": 24, "full": 999 },
   "spacing": { "none": 0, "xxs": 2, "xs": 4, "sm": 8, "md": 12, "lg": 16, "xl": 24, "xxl": 32, "screen": 20 },
   "size": { "controlSm": 32, "controlMd": 40, "controlLg": 48, "touch": 44, "row": 52, "iconSm": 16, "iconMd": 20, "iconLg": 24 },
@@ -191,12 +191,13 @@
   },
   "motion": { "quick": 120, "standard": 200, "slow": 320, "easing": [0.2, 0, 0, 1], "pressScale": 1 },
   "state": { "press": "overlay", "pressedOverlay": 0.16, "disabledOpacity": 0.4, "focusWidth": 2, "focusOffset": 2, "solidBorder": "fill", "haptics": [] },
+  "alpha": { "surfaceSunken": 0.08 },
   "tint": { "tag": { "success": 0.14, "warning": 0.14 }, "inlineNotice": { "danger": 0.1 } },
   "between": { "tag": { "padX": 10, "padY": 5, "padXSmall": 6, "padYSmall": 1 }, "keyValueRow": { "stackedGap": 6 }, "actionTile": { "radius": 14 }, "segmentedControl": { "radius": 10, "height": 36, "inset": 3, "slide": 180, "disabled": 0.5 }, "chips": { "opencode.badge": { "radius": 16 } }, "statusLabel": { "dot": 6 }, "spinner": { "strokeXl": 2.5 }, "progressBar": { "fill": 250 }, "charts": { "stroke": 1.5, "dot": 6, "inset": 3, "fade": 0.28, "barCorner": 1.5, "stripCorner": 2 }, "card": { "opencode.chart": { "padX": 14, "padY": 14, "slotGap": 10 } }, "pageIndicator": { "dot": 7, "gap": 6, "wide": 18 }, "codeSnippet": { "radius": 10 }, "floatingDock": { "radius": 26 }, "dialog": { "radius": 16 } },
   "looks": {
     "card": { "opencode.chart": { "fill": "quiet" } },
     "spinner": { "opencode.track": { "track": "borderSoft" } },
-    "chips": { "opencode.badge": { "fill": "quiet", "lineColor": "borderSoft", "selectedFill": "surface", "radius": "lg", "padY": "sm", "disabledLook": "plain" } }
+    "chips": { "opencode.badge": { "fill": "quiet", "lineColor": "borderSoft", "selectedFill": "surface", "radius": "lg", "padY": "sm", "disabledLook": "plain", "overflow": "wrap" } }
   },
   "components": {
     "surface": { "radius": "md", "stroke": "hairline", "elevation": "none" },
@@ -248,9 +249,9 @@
     "renderedMarkdown": { "h1Text": "title", "h2Text": "heading", "h3Text": "bodyStrong", "gap": "md", "headingGap": "xl", "itemGap": "xs", "indent": "xl", "marker": "dot", "markerColor": "textMuted", "quote": "bar", "inlineCode": "tonal" },
     "codeSnippet": { "radius": "sm", "stroke": "none", "fill": "surface" },
     "spinner": { "kind": "system", "stroke": "thick" },
-    "progressBar": { "track": "slim", "radius": "full", "stroke": "none", "color": "primary", "segment": "narrow", "travel": "even", "trackColor": "border" },
+    "progressBar": { "track": "slim", "radius": "full", "stroke": "none", "color": "text", "segment": "narrow", "travel": "even", "trackColor": "border" },
     "progressRing": { "stroke": "thick", "cap": "round" },
-    "inlineNotice": { "radius": "sm", "fill": "tint", "stroke": "none", "padX": "md", "actionPlace": "end", "bodyColor": "tone", "accent": "none" },
+    "inlineNotice": { "radius": "sm", "fill": "tint", "stroke": "none", "padX": "md", "actionPlace": "end", "bodyColor": "tone", "announce": "none", "accent": "none" },
     "banner": { "fill": "tonal", "stroke": "none" },
     "snackbar": { "radius": "sm", "fill": "surface", "stroke": "none", "elevation": "mid" },
     "emptyState": { "align": "center", "iconContainer": "none", "titleText": "title", "bodyText": "bodyTight", "bodyWidth": "fill", "actionWidth": "fill", "iconSize": "controlMd", "iconGap": "lg", "bodyGap": "md", "actionGap": "lg", "padX": "xl", "padY": "none" },

@@ -154,7 +154,7 @@
   }
   function styleVars(style, colors) {
     const v = {};
-    for (const [role, value] of Object.entries(colors)) v[`--ds-color-${role}`] = value;
+    for (const [role, value] of Object.entries(colors)) v[`--ds-color-${role}`] = style.alpha?.[role] ? `rgb(${[1, 3, 5].map((at) => parseInt(value.slice(at, at + 2), 16)).join(" ")} / ${style.alpha[role]})` : value;
     // What a glass surface with this fill is filled with. A fill that is see-through itself is laid over the page first.
     for (const role of ["bg", "bgSubtle", "surface", "surfaceQuiet", "surfaceRaised", "surfaceSunken"]) {
       v[`--ds-glass-${role}`] = fade(over(colors[role], colors.bg), GLASS_FILL);

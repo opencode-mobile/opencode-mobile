@@ -348,6 +348,7 @@
         "stroke": { "type": "stroke", "default": "none" },
         "height": { "type": "size", "default": "controlMd" },
         "text": { "type": "text", "default": "label" },
+        "press": { "options": ["auto", "system"], "default": "auto", "note": "`auto` is the style's own `state.press`, `system` the platform's own plain button: README, Press" },
         "overflow": { "options": ["stack", "shrink"], "default": "stack", "note": "What happens when the labels do not fit" },
         "thumbMotion": { "options": ["none", "slide"], "default": "none", "note": "`indicator: raised` only" },
         "countColor": { "options": ["textMuted", "textSubtle"], "default": "textMuted", "note": "`textSubtle` only where it is accepted: README, Accepted exceptions" },
@@ -435,6 +436,8 @@
         "gap": { "type": "space", "default": "sm" },
         "leadingGap": { "type": "space", "default": "sm", "note": "Between `leading` and the first chip" },
         "heightMini": { "type": "size", "default": "iconLg", "note": "`size: mini`" },
+        "press": { "options": ["auto", "system"], "default": "auto", "note": "`auto` is the style's own `state.press`, `system` the platform's own plain button: README, Press" },
+        "overflow": { "options": ["cut", "wrap"], "default": "cut", "note": "What a label does that is wider than the row, with `layout: wrap`" },
         "padY": { "type": "space", "default": "xxs", "note": "Above and below the label, of `size: regular`" },
         "lineColor": { "options": ["auto", "borderSoft"], "default": "auto", "note": "The line of a chip that is not chosen. `auto` is that of its `fill`" },
         "disabledLook": { "options": ["fade", "plain"], "default": "fade", "note": "`plain` keeps its strength: `surface`, `borderSoft` and `textMuted`" },
@@ -853,7 +856,7 @@
         "track": { "options": ["slim", "regular", "chunky"], "default": "slim" },
         "radius": { "type": "radius", "default": "full" },
         "stroke": { "type": "stroke", "default": "none" },
-        "color": { "options": ["accent", "primary"], "default": "accent", "note": "What the accent tone draws with" },
+        "color": { "options": ["accent", "primary", "text"], "default": "accent", "note": "What the accent tone draws with" },
         "segment": { "options": ["wide", "narrow"], "default": "wide", "note": "What moves in `kind: indeterminate`: 40% of the track, or 30% and at least 24 units" },
         "travel": { "options": ["eased", "even"], "default": "eased", "note": "How it moves: `even` is one round in 1.4 s at one pace" },
         "trackColor": { "options": ["border", "sunken"], "default": "border", "note": "What the unfilled track draws in: `border` or `surfaceSunken`" }
@@ -880,6 +883,7 @@
         "padX": { "type": "space", "default": "lg", "note": "At the two sides" },
         "actionPlace": { "options": ["below", "end"], "default": "below", "note": "Under the words, or beside them" },
         "bodyColor": { "options": ["text", "tone"], "default": "text", "note": "`tone` is the colour of the title, and `textMuted` in the tone `neutral`" },
+        "announce": { "options": ["auto", "none"], "default": "auto", "note": "Whether a screen reader says it by itself when it appears" },
         "accent": { "options": ["icon", "bar", "none"], "default": "icon" }
       } },
     { "id": "banner", "title": "Banner", "group": "feedback", "wave": 1,
