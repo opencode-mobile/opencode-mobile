@@ -152,6 +152,24 @@
     }
     return v;
   }
+  const CURVES = { out: "cubic-bezier(0, 0, 0.58, 1)", inOut: "cubic-bezier(0.42, 0, 0.58, 1)", standard: "cubic-bezier(0.4, 0, 0.2, 1)" };
+  /** One of a style's `moves` as a time and a curve in CSS. A spring is followed until it stays within a thousandth of its end. */
+  function moveCSS({ ms, curve, spring, damping, after = 0 }) {
+    const wait = after ? ` ${after}ms` : "";
+    if (!spring) return ms ? `${ms}ms ${CURVES[curve]}${wait}` : "0s";
+    const key = `${spring} ${damping}`;
+    if (!springs.has(key)) springs.set(key, springCSS(spring, damping));
+    return springs.get(key) + wait;
+  }
+  const springs = new Map();
+  function springCSS(spring, damping) {
+    const { PI, sqrt, exp, cos, sin, abs, round } = Math;
+    const turn = (2 * PI) / spring, swing = turn * sqrt(1 - damping ** 2);
+    const at = (t) => 1 - exp(-damping * turn * t) * (swing ? cos(swing * t) + ((damping * turn) / swing) * sin(swing * t) : 1 + turn * t);
+    let end = spring * 6;
+    while (end > 10 && abs(1 - at(end - 10)) < 0.001) end -= 10;
+    return `${round(end)}ms linear(${Array.from({ length: 33 }, (_, i) => (i === 32 ? 1 : +at((end * i) / 32).toFixed(4))).join(", ")})`;
+  }
   function styleVars(style, colors) {
     const v = {};
     for (const [role, value] of Object.entries(colors)) v[`--ds-color-${role}`] = style.alpha?.[role] ? `rgb(${[1, 3, 5].map((at) => parseInt(value.slice(at, at + 2), 16)).join(" ")} / ${style.alpha[role]})` : value;
@@ -210,6 +228,7 @@
       else if (key === "track" && TRACKS[value]) v[`--ds-${id}-track`] = `var(--ds-track-${value})`;
     }
     for (const id of Object.keys(style.between ?? {})) Object.assign(v, betweenVars(style, id, style.between[id]));
+    for (const [id, moves] of Object.entries(style.moves ?? {})) for (const [move, how] of Object.entries(moves)) v[`--ds-move-${id}-${move}`] = moveCSS(how);
     return v;
   }
 

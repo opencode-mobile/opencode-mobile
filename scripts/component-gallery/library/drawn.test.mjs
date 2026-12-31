@@ -717,3 +717,32 @@ test("on glass a press and what lies in it never pass the strongest wash togethe
     }
   });
 });
+
+test("what moves takes the style's own time, and with reduced motion nothing does", { skip }, async () => {
+  await inPage(async (page) => {
+    await page.evaluate(pressTools);
+    /** The time of every transition a component has at rest and pressed, by property. The parts a script makes are named by hand. */
+    const times = (style) => page.evaluate((id) => {
+      const ctx = window.DSLibrary.createContext({ style: id }), found = {};
+      for (const part of ["segmentedControl", "pageIndicator", "progressBar", "progressRing", "treeRow", "actionTile", "selectableCard", "button", "iconButton", "fab", "listItem", "swipeActions"]) for (const state of ["default", "pressed"]) {
+        window.put(ctx.scope(ctx.render(part, { state }) + (part === "segmentedControl" ? `<div class="ds-segmentedControl" data-set-thumb-motion="slide"><i class="ds-segment-thumb"></i></div>` : "")));
+        for (const el of document.querySelectorAll("#at *")) {
+          const css = getComputedStyle(el), long = css.transitionDuration.split(", ");
+          css.transitionProperty.split(", ").forEach((property, i) => { const ms = parseFloat(long[i % long.length]) * 1000; if (ms) found[`${part} ${state} ${property}`] = Math.round(ms); });
+        }
+      }
+      return found;
+    }, style);
+    const own = await times("opencode"), other = await times("linear");
+    assert.equal(own["segmentedControl default left"], 180);
+    assert.equal(own["pageIndicator default width"], 200);
+    assert.equal(own["progressBar default inline-size"], 250);
+    assert.equal(own["treeRow default rotate"], 150);
+    assert.equal(own["listItem pressed scale"], 120);
+    assert.ok(own["actionTile pressed scale"] > 260, "a spring lasts until it rests");
+    assert.deepEqual(Object.keys({ ...own, ...other }).filter((x) => / pressed --ds-tint-on$/.test(x) && !/segmentedControl|swipeActions/.test(x)), [], "a press has its full colour at once");
+    assert.deepEqual(Object.keys(other).filter((x) => / pressed scale$/.test(x) && !/segmentedControl|swipeActions|pageIndicator|progress/.test(x)), [], "and its size, where the style says nothing");
+    await page.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: "reduce" }]);
+    for (const style of await page.evaluate(() => window.DSLibrary.styles.map((x) => x.id))) assert.deepEqual(await times(style), {}, style);
+  });
+});

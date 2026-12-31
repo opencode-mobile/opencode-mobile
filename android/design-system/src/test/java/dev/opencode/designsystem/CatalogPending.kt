@@ -282,7 +282,7 @@ internal object CatalogPending {
     val colorRoles = setOf("glyphMuted", "glyphFaint", "surfacePressed", "surfaceFloating")
 
     /** Fields of a style file that are not read. The platform's are those under `android`. */
-    val styleFields = setOf("state.haptics", "platforms.state", "platforms.looks", "platforms.between")
+    val styleFields = setOf("state.haptics", "moves", "platforms.state", "platforms.looks", "platforms.between", "platforms.moves")
 
     /** Owed too, but no test can see it. Whoever draws it takes it off by hand. */
     val byHand =
@@ -292,6 +292,24 @@ internal object CatalogPending {
             "listGroup: a row's id",
             "charts: a point's tone, and one that was not measured",
             "charts: bars that are all zero are a line at the foot",
+            "moves: button.press",
+            "moves: button.enable",
+            "moves: iconButton.press",
+            "moves: buttonGroup.press",
+            "moves: buttonGroup.state",
+            "moves: fab.press",
+            "moves: actionTile.press",
+            "moves: swipeActions.open",
+            "moves: segmentedControl.thumb",
+            "moves: slider.thumb",
+            "moves: listItem.press",
+            "moves: listItem.pop",
+            "moves: listItem.settle",
+            "moves: treeRow.chevron",
+            "moves: selectableCard.press",
+            "moves: pageIndicator.mark",
+            "moves: progressBar.fill",
+            "moves: progressRing.fill",
         )
 
     /** Sizes between two steps that no component asks for yet. */

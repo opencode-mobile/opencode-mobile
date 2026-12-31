@@ -36,7 +36,7 @@
 /* Progress Bar */
 .ds-progressBar { position: relative; overflow: hidden; inline-size: 100%; block-size: var(--ds-progressBar-track); }
 .ds-root .ds-progressBar[data-set-track-color="border"] { background-color: var(--ds-color-border); }
-.ds-progressBar > i { display: block; block-size: 100%; background: var(--ds-color-accent); border-inline-end: var(--ds-progressBar-stroke) solid var(--ds-color-border); border-radius: var(--ds-progressBar-radius); transition: inline-size var(--ds-progressBar-fill, var(--ds-motion-standard)) var(--ds-motion-easing); }
+.ds-progressBar > i { display: block; block-size: 100%; background: var(--ds-color-accent); border-inline-end: var(--ds-progressBar-stroke) solid var(--ds-color-border); border-radius: var(--ds-progressBar-radius); transition: inline-size var(--ds-move-progressBar-fill, var(--ds-progressBar-fill, var(--ds-motion-standard)) var(--ds-motion-easing)); }
 .ds-progressBar > i[data-end] { border-inline-end: 0; }
 .ds-progressBar { --segment: 40%; }
 .ds-progressBar[data-set-segment="narrow"] { --segment: max(var(--ds-units-24), 30%); }
@@ -60,7 +60,7 @@
 .ds-progressRing-dial > svg:first-child { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; rotate: -90deg; }
 .ds-progressRing circle { cx: 50%; cy: 50%; r: calc(50% - var(--ds-progressRing-stroke) / 2 - var(--ds-progressRing-inset, 0px)); fill: none; stroke: var(--ds-color-border); stroke-width: var(--ds-progressRing-stroke); }
 .ds-progressRing[data-set-track-color="sunken"] circle { stroke: var(--ds-color-surfaceSunken); }
-.ds-progressRing[data-set-track-color] circle + circle { stroke: var(--ring); transition: stroke-dasharray var(--ds-progressRing-fill, var(--ds-motion-standard)) var(--ds-motion-easing); }
+.ds-progressRing[data-set-track-color] circle + circle { stroke: var(--ring); transition: stroke-dasharray var(--ds-move-progressRing-fill, var(--ds-progressRing-fill, var(--ds-motion-standard)) var(--ds-motion-easing)); }
 .ds-progressRing[data-set-cap="round"] circle + circle { stroke-linecap: round; }
 .ds-progressRing-dial > .ds-glyph { color: var(--ds-ink-accentText); }
 .ds-progressRing[data-tone="text"] { --ring: var(--ds-color-text); }
@@ -195,7 +195,7 @@
 @keyframes ds-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .ds-progressBar > i, .ds-progressRing circle + circle, .ds-snackbar, .ds-snackbar-float { transition: none; }
+  .ds-snackbar, .ds-snackbar-float { transition: none; }
   .ds-progressBar[data-kind="indeterminate"]:not([data-state="complete"]) > i { inset-inline-start: calc((100% - var(--segment)) / 2); animation: none; }
   .ds-progressRing[data-kind="indeterminate"]:not([data-state="complete"]) circle + circle { animation: none; }
   .ds-statusLabel > :first-child { animation: none !important; }

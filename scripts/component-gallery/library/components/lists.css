@@ -106,7 +106,8 @@
 .ds-root .ds-listItem[data-set-selected="inset"][data-state="selected"]::before { opacity: 1; }
 .ds-root .ds-listItem[data-set-container="card"]::before { border-radius: inherit; }
 .ds-root .ds-listItem[data-set-container="card"]:not([data-bare])::before { box-shadow: inset 0 0 0 var(--ds-stroke-thin) var(--ds-color-borderSoft); }
-.ds-listItem[data-set-press="ground"] { transition: scale var(--ds-motion-quick) ease-out; }
+.ds-listItem { --ds-press-move: var(--ds-move-listItem-press); }
+.ds-listItem[data-set-press="ground"] { transition: scale var(--ds-press-move, var(--ds-motion-quick) ease-out); }
 .ds-root .ds-listItem[data-set-press="ground"]:not([data-state="disabled"]):is([data-state="pressed"], [data-touched], :active:not(:has(.ds-press:active))) { scale: var(--ds-listItem-pressScale, var(--ds-press-scale)); }
 .ds-root .ds-listItem[data-set-press="ground"]:not([data-state="disabled"], [data-state="selected"]):is([data-state="pressed"], [data-touched], :active:not(:has(.ds-press:active)))::before { opacity: var(--ds-listItem-pressStrength, 1); }
 .ds-root .ds-listItem[data-set-container="card"]:not([data-bare]) { background-color: var(--ds-color-surfaceQuiet); box-shadow: inset 0 0 0 var(--ds-stroke-thin) var(--ds-color-borderSoft); border-radius: var(--ds-listItem-containerRadius); }
@@ -332,7 +333,7 @@
 .ds-root .ds-tree-row:focus-visible { outline-offset: calc(var(--ds-focus-width) * -1); }
 .ds-tree-chevron { display: grid; flex: none; inline-size: var(--ds-size-iconSm); color: var(--ds-ink-textMuted); }
 .ds-treeRow[data-set-indicator="start"] .ds-tree-chevron { margin-inline-end: calc(var(--ds-treeRow-chevronGap, var(--ds-space-xs)) - var(--ds-treeRow-gap)); }
-.ds-tree-chevron > .ds-glyph { transition: rotate var(--ds-motion-standard) var(--ds-motion-easing); }
+.ds-tree-chevron > .ds-glyph { transition: rotate var(--ds-move-treeRow-chevron, var(--ds-motion-standard) var(--ds-motion-easing)); }
 .ds-tree-row[aria-expanded="true"] > .ds-tree-chevron > .ds-glyph { rotate: 90deg; }
 [dir="rtl"] .ds-tree-row[aria-expanded="true"] > .ds-tree-chevron > .ds-glyph { rotate: -90deg; }
 .ds-tree-glyph { flex: none; color: var(--ds-ink-textMuted); }

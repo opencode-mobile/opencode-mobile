@@ -86,7 +86,7 @@ never by the person's setting on its own.
 ### Where an app differs between its platforms
 
 A style looks the same on every platform. `platforms.<android|ios|web>` in a style is the exception, for a style that follows a shipped app which differs between its own
-platforms, and what it says holds on that platform only. OpenCode is the one style with it, and it can say eight things:
+platforms, and what it says holds on that platform only. OpenCode is the one style with it, and it can say nine things:
 
 - `lines`, how tall the lines of all text are. Left out, every line is the role's `lineHeight` tall, the first and the last too, with the role's `tracking`.
   - `font`: the lines keep the height and the tracking the font has by itself there, and a role gives only its family, size, weight and case.
@@ -106,6 +106,8 @@ platforms, and what it says holds on that platform only. OpenCode is the one sty
   adds no clip, scale or layer that changes nothing, and a fill ends exactly where its content does. It is for an app whose own views stood there before, and moves an edge by a pixel at most.
 - `looks`, a few settings of a few looks the style defines, in the place of what the look itself says: `titleText`, `tagGap` and `press` of Selectable Card; `text`, `weight` and `press` of Link; `fill` and `text` of Chips; `subtitleText`, `subtitleWeight`, `captionText`, `statusText` and `staleColor` and `captionDigits` of List Item; `text`, `weight` and `reveal` of Swipe Actions; `surfaceFill`, `surfaceLine`, `material` and `press` of Floating Action Button.
 - `between`, sizes between two steps, of List Item, Swipe Actions, Chips, Button, Icon Button, Split Button, Floating Action Button, Section Header, Charts, Card, Stat Tile, Segmented Control, Tree Row, Slider and Meter only. Each one takes the place of the same size in the style's own `between`.
+
+- `moves`, how something moves there: "How something moves" below. Each one takes the place of the same one in the style's own `moves`.
 
 `check` refuses any other component or setting there. A second use is a decision of its own, and not a way round a rule of this file.
 
@@ -331,6 +333,39 @@ set one.
 The size is only what is drawn. What can be touched is still at least `touch`,
 and words still grow with the person's text size. A renderer that does not know `between`
 draws the last column.
+
+### How something moves
+
+Everything that moves takes one of the three times in `motion` and its one `easing`. A style that follows a shipped app may have movements of its own. It says so in `moves`, next to `between`:
+
+```json
+"moves": { "segmentedControl": { "thumb": { "ms": 180, "curve": "out" } }, "actionTile": { "press": { "spring": 260, "damping": 0.62 } } }
+```
+
+The catalogue names what moves, under `moves` of the component, and `check` refuses any other name. A movement is one of three:
+
+- **A time and a curve.** `ms` is from 1 to 1000. `curve` is `out`, (0, 0, 0.58, 1), `inOut`, (0.42, 0, 0.58, 1), or `standard`, (0.4, 0, 0.2, 1). They are SwiftUI's `easeOut` and `easeInOut` and Compose's `FastOutSlowInEasing`.
+- **A spring.** `spring` is how long one swing takes without damping, in milliseconds, and `damping` from 0.3 to 1, where 1 does not swing past the end. SwiftUI takes the two as `response`, in seconds, and `dampingFraction`. Compose
+  takes the `damping` and, as stiffness, the square of 2π divided by the seconds of `spring`: 162 is its `StiffnessMedium` and 314 its `StiffnessMediumLow`, and `spring()` with nothing said is 162 with 1.
+- **At once:** `{ "ms": 0 }`.
+
+`after` is how many milliseconds a movement waits, counted from the start of the one before it. Without it, it starts when that one has ended.
+
+| What | It is | Without `moves` |
+|---|---|---|
+| `segmentedControl.thumb` | The thumb with `thumbMotion: slide`, and the colour of the labels with it | `standard`, or `between` |
+| `pageIndicator.mark` | The two dots that change their width | `standard` |
+| `progressBar.fill`, `progressRing.fill` | The way to a new value | `standard`, or `between` |
+| `treeRow.chevron` | The chevron of a branch, not what opens under it | `standard` |
+| `slider.thumb` | The thumb on its way to a step | the platform's |
+| `swipeActions.open` | The row when it is let go, or opened and closed by the caller | `standard` |
+| `press` of Button, Icon Button, Button Group, Floating Action Button, Action Tile, Selectable Card and List Item | What a press does to a control, on the way in as well as on the way back. Not a ripple, which is the platform's | in at once, back over `quick` |
+| `button.enable` | An `accent` button that begins or ceases to be disabled: its colours, and its size from and to `button.accentOff` | at once |
+| `buttonGroup.state` | A part that becomes the active one, or ceases to be | at once |
+| `listItem.pop`, `listItem.settle` | A row that was held: up to `listItem.pop` in size, and back | as the renderer does it |
+
+With reduced motion each of them is at once, whatever the style says. The web draws a control anew when its state changes and has the platform's own slider, so it leaves out `button.enable`, `buttonGroup.state`, `slider.thumb`, `listItem.pop` and `listItem.settle`. The parts of its Button Group are buttons and take `button.press`, not `buttonGroup.press`.
+The times `slide` and `fill` in `between` are older; `check` holds them equal to `ms`, and they go once every renderer reads `moves`.
 
 ### Words that mean the same everywhere
 

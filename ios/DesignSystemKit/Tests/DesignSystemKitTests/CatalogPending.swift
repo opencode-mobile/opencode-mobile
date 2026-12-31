@@ -57,7 +57,13 @@ enum CatalogPending {
     /// What has looks and does not take one yet.
     static let looks: Set<String> = ["fab", "link"]
     /// Owed too, but no test can see it. Whoever draws it takes it off by hand.
-    static let byHand: Set<String> = []
+    static let byHand: Set<String> = [
+        "moves: button.press", "moves: button.enable", "moves: iconButton.press", "moves: buttonGroup.press",
+        "moves: buttonGroup.state", "moves: fab.press", "moves: actionTile.press", "moves: swipeActions.open",
+        "moves: segmentedControl.thumb", "moves: slider.thumb", "moves: listItem.press", "moves: listItem.pop",
+        "moves: listItem.settle", "moves: treeRow.chevron", "moves: selectableCard.press", "moves: pageIndicator.mark",
+        "moves: progressBar.fill", "moves: progressRing.fill",
+    ]
 
     /// The options of a variant, or the words of a setting, that are drawn: `drawn(values, of: "badge.kind")`.
     static func drawn(_ values: [String], of name: String) -> [String] {

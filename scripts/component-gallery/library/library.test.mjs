@@ -1225,3 +1225,17 @@ test("a size between two steps counts only where a style gives it, and not for e
     }
   }
 });
+
+test("the web moves as a style says, and leaves out only what the README names", () => {
+  const css = ["core/base.css", ...readdirSync(join(here, "components")).filter((x) => x.endsWith(".css")).map((x) => join("components", x))].map(sheet).join("\n");
+  const readme = readFileSync(join(here, "../../../shared/design-system/README.md"), "utf8"), without = new Set(["button.enable", "buttonGroup.press", "buttonGroup.state", "slider.thumb", "listItem.pop", "listItem.settle"]);
+  const catalog = JSON.parse(readFileSync(join(here, "../../../shared/design-system/catalog.json"), "utf8"));
+  for (const { id, moves = [] } of catalog.components) for (const move of moves) assert.equal(css.includes(`var(--ds-move-${id}-${move}`), !without.has(`${id}.${move}`), `${id}.${move}`);
+  for (const name of without) assert.ok(readme.includes(`\`${name}\``), name);
+  const { vars } = ctx("opencode"), hex = ctx("hex").vars;
+  assert.equal(vars["--ds-move-segmentedControl-thumb"], "180ms cubic-bezier(0, 0, 0.58, 1)");
+  const spring = vars["--ds-move-actionTile-press"].match(/^(\d+)ms linear\((.*)\)$/), way = spring[2].split(", ").map(Number);
+  assert.ok(+spring[1] > 260 && +spring[1] < 800 && way[0] === 0 && way.at(-1) === 1, spring[1]);
+  assert.ok(Math.max(...way) > 1.05 && Math.max(...way) < 1.12, "it swings past its end once, by about 8%");
+  assert.ok(!Object.keys(hex).some((x) => x.startsWith("--ds-move-")));
+});

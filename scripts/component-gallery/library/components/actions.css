@@ -24,7 +24,10 @@
 .ds-button-content > [data-max-lines] { min-inline-size: 0; }
 .ds-root .ds-button[data-set-label-cut="clip"]:not([data-shape="pill"]) [data-max-lines="1"] { text-overflow: clip; }
 /* Press by fading. A quiet one keeps the tint, and one with a ground of its own changes that as well. */
-.ds-root [data-press="fade"]:is([data-emphasis="primary"], [data-emphasis="danger"], [data-emphasis="accent"]).ds-filled { --ds-tint-image: none; transition: opacity var(--ds-motion-quick) var(--ds-motion-easing), scale var(--ds-motion-quick) var(--ds-motion-easing); }
+.ds-root [data-press="fade"]:is([data-emphasis="primary"], [data-emphasis="danger"], [data-emphasis="accent"]).ds-filled { --ds-tint-image: none; transition: opacity var(--ds-press-move, var(--ds-motion-quick) var(--ds-motion-easing)), scale var(--ds-press-move, var(--ds-motion-quick) var(--ds-motion-easing)); }
+.ds-button { --ds-press-move: var(--ds-move-button-press); }
+.ds-iconButton { --ds-press-move: var(--ds-move-iconButton-press); }
+.ds-actionTile { --ds-press-move: var(--ds-move-actionTile-press); }
 .ds-root [data-press="fade"]:is([data-emphasis="primary"], [data-emphasis="danger"], [data-emphasis="accent"]).ds-filled:not([data-state="disabled"]):is([data-state="pressed"], [data-touched], :active) { opacity: var(--ds-button-pressFade, 0.92); scale: var(--ds-button-pressScale, 0.98); }
 .ds-root [data-press="fade"][data-emphasis="secondary"].ds-ground:not([data-state="disabled"]):is([data-state="pressed"], [data-touched], :active) { background-color: var(--ds-color-surfacePressed); border-color: var(--ds-color-border); }
 /* Disabled at full strength. */
@@ -155,7 +158,7 @@
 .ds-fab[style*="--ds-fab-glyph:"] > .ds-glyph { width: var(--ds-fab-glyph, var(--ds-size-iconMd)); height: var(--ds-fab-glyph, var(--ds-size-iconMd)); }
 .ds-root .ds-fab[style*="--ds-fab-shadow:"]:not(.ds-glass) { box-shadow: 0 var(--ds-fab-shadowY, var(--ds-box-y)) var(--ds-fab-shadow, 0) color-mix(in srgb, var(--ds-color-shadow) calc(var(--ds-fab-shadowStrength, 0) * 100%), transparent); }
 .ds-root .ds-fab[data-set-surface-line="text"][data-set-color="surface"]:not(.ds-glass) { border-color: color-mix(in srgb, var(--ds-color-text) 10%, transparent); }
-.ds-root .ds-fab[data-set-press="fade"] > * { transition: opacity var(--ds-motion-quick) var(--ds-motion-easing), scale var(--ds-motion-quick) var(--ds-motion-easing); }
+.ds-root .ds-fab[data-set-press="fade"] > * { transition: opacity var(--ds-move-fab-press, var(--ds-motion-quick) var(--ds-motion-easing)), scale var(--ds-move-fab-press, var(--ds-motion-quick) var(--ds-motion-easing)); }
 .ds-root .ds-fab[data-set-press="fade"]:not([data-state="disabled"]):is(:active, [data-state="pressed"]) > * { opacity: var(--ds-button-pressFade, 0.92); scale: var(--ds-button-pressScale, 0.98); }
 .ds-root .ds-fab[data-set-disabled-look="plain"][data-state="disabled"] { opacity: var(--ds-fab-disabled, 1); background-color: color-mix(in srgb, var(--ds-box-bg) 70%, transparent); color: var(--ds-ink-textMuted); box-shadow: none; }
 
@@ -177,7 +180,7 @@
 .ds-actionTile[data-layout="stacked"] { flex-direction: column; justify-content: space-between; min-block-size: var(--ds-actionTile-minHeight, calc(var(--ds-size-row) * 2)); }
 .ds-actionTile[data-layout="inline"] { align-items: center; padding-block: var(--ds-space-md); }
 .ds-actionTile-badge { position: absolute; inset-block-start: var(--ds-space-md); inset-inline-end: var(--ds-space-md); display: grid; }
-.ds-actionTile[data-set-press="ground"] { transition: scale var(--ds-motion-standard) var(--ds-motion-easing); }
+.ds-actionTile[data-set-press="ground"] { transition: scale var(--ds-press-move, var(--ds-motion-standard) var(--ds-motion-easing)); }
 .ds-root .ds-actionTile[data-set-press="ground"]:not([data-state="disabled"]):is([data-state="pressed"], [data-touched], :active:not(:has(.ds-press:active))) { background-color: var(--ds-color-surfacePressed); scale: var(--ds-actionTile-pressScale, var(--ds-press-scale)); }
 .ds-root .ds-actionTile[data-set-disabled-look="quiet"][data-state="disabled"] { opacity: 1; }
 .ds-actionTile[data-set-disabled-look="quiet"][data-state="disabled"] > * { opacity: var(--ds-actionTile-disabled, 1); }
@@ -223,13 +226,13 @@
 .ds-listGroup:not([data-set-container="plain"], [data-set-separator="gap"]) .ds-listGroup-row:first-child > .ds-swipeActions, .ds-listGroup:not([data-set-container="plain"], [data-set-separator="gap"]) .ds-listGroup-row:first-child > .ds-swipeActions .ds-listItem { border-start-start-radius: var(--corner); border-start-end-radius: var(--corner); }
 .ds-listGroup:not([data-set-container="plain"], [data-set-separator="gap"]) .ds-listGroup-row:last-child > .ds-swipeActions, .ds-listGroup:not([data-set-container="plain"], [data-set-separator="gap"]) .ds-listGroup-row:last-child > .ds-swipeActions .ds-listItem { border-end-start-radius: var(--corner); border-end-end-radius: var(--corner); }
 .ds-listGroup[data-set-separator="gap"]:not([data-set-container="plain"]) .ds-swipeActions { border-radius: var(--corner); }
-.ds-swipeActions-row { position: relative; z-index: 1; touch-action: pan-y; transition: translate var(--ds-motion-standard) var(--ds-motion-easing); }
+.ds-swipeActions-row { position: relative; z-index: 1; touch-action: pan-y; transition: translate var(--ds-move-swipeActions-open, var(--ds-motion-standard) var(--ds-motion-easing)); }
 .ds-swipeActions[data-open] > .ds-swipeActions-row { background-color: var(--under); }
 .ds-listGroup:not([data-set-container="plain"]) .ds-swipeActions .ds-listItem, .ds-swipeActions .ds-listItem { width: 100%; margin-inline: 0; padding-inline: calc(var(--ds-listItem-padX) + max(0px, calc(var(--ds-space-sm) - var(--ds-listItem-padX)))); }
 .ds-swipeActions[data-open="leading"] > .ds-swipeActions-row { border-start-start-radius: var(--ds-swipeActions-radius); border-end-start-radius: var(--ds-swipeActions-radius); }
 .ds-swipeActions[data-open="trailing"] > .ds-swipeActions-row { border-start-end-radius: var(--ds-swipeActions-radius); border-end-end-radius: var(--ds-swipeActions-radius); }
 /* The action next to the row reaches under its rounded corners. */
-.ds-swipeActions-side { --tuck: var(--ds-swipeActions-radius); position: absolute; inset-block: 0; display: flex; inline-size: calc(var(--out, 0px) + var(--ds-swipeActions-radius)); max-inline-size: 100%; overflow: hidden; opacity: 0; pointer-events: none; touch-action: pan-y; transition: inline-size var(--ds-motion-standard) var(--ds-motion-easing); }
+.ds-swipeActions-side { --tuck: var(--ds-swipeActions-radius); position: absolute; inset-block: 0; display: flex; inline-size: calc(var(--out, 0px) + var(--ds-swipeActions-radius)); max-inline-size: 100%; overflow: hidden; opacity: 0; pointer-events: none; touch-action: pan-y; transition: inline-size var(--ds-move-swipeActions-open, var(--ds-motion-standard) var(--ds-motion-easing)); }
 .ds-swipeActions[data-open="leading"] > [data-edge="leading"], .ds-swipeActions[data-open="trailing"] > [data-edge="trailing"] { opacity: 1; pointer-events: auto; }
 .ds-swipeActions-side[data-edge="leading"] { inset-inline-start: 0; border-start-start-radius: var(--ds-swipeActions-radius); border-end-start-radius: var(--ds-swipeActions-radius); }
 .ds-swipeActions-side[data-edge="trailing"] { inset-inline-end: 0; border-start-end-radius: var(--ds-swipeActions-radius); border-end-end-radius: var(--ds-swipeActions-radius); }

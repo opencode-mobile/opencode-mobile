@@ -74,6 +74,8 @@ const LINES_OF = ["font", "trimmed"];
 const PER_PLATFORM = ["switch.onColor", "switch.thumbColor", "tag.text", "tag.textSmall", "tag.neutralColor", "keyValueRow.stackedText", "keyValueRow.gap", "listGroup.strokePlace", "listGroup.separatorStroke", "emptyState.titleText", "treeRow.press", "button.press", "button.disabledLine", "button.labelCut", "selectableCard.press", "sectionHeader.actionPress", "charts.range", "charts.gapWidth", "charts.baseline", "charts.highColor", "segmentedControl.press", "chips.press", "statTile.gap", "statTile.labelText", "statTile.detailText", "treeRow.subtitleColor", "treeRow.chevronColor", "featureItem.bodyColor", "actionTile.disabledColor", "slider.trackColor", "slider.thumbFill", "slider.tickPassed", "slider.defaultMark", "meter.trackColor", "meter.rowSplit"];
 /** The settings of a look a style may set for one platform. */
 const LOOK_PER_PLATFORM = ["selectableCard.titleText", "selectableCard.tagGap", "selectableCard.press", "link.text", "link.weight", "link.press", "fab.surfaceFill", "fab.surfaceLine", "fab.material", "fab.press", "chips.fill", "chips.text", "listItem.subtitleText", "listItem.subtitleWeight", "listItem.captionText", "listItem.statusText", "listItem.staleColor", "listItem.captionDigits", "swipeActions.text", "swipeActions.weight", "swipeActions.reveal"];
+/** The curves a `moves` of a style may name. README, "How something moves". */
+const CURVES = ["out", "inOut", "standard"];
 /** The sizes between two steps a style may set for one platform. */
 const BETWEEN_PER_PLATFORM = ["swipeActions", "listItem", "chips", "splitButton", "fab", "button", "iconButton", "sectionHeader", "charts", "card", "statTile", "segmentedControl", "treeRow", "slider", "meter"];
 /** The controls whose change of value may tick: README, "Haptics". */
@@ -179,7 +181,7 @@ function check() {
     }
     for (const [platform, own] of Object.entries(style.platforms ?? {})) {
       if (!["android", "ios", "web"].includes(platform)) at(`platforms has unknown ${platform}`);
-      for (const [key, value] of Object.entries(own)) if (!(key === "components" || (key === "lines" && LINES_OF.includes(value)) || key === "haptics" || key === "state" || key === "between" || key === "looks" || (key === "corners" && platform === "ios" && ["arcs", "system"].includes(value)) || (key === "pixels" && platform === "ios" && ["auto", "system"].includes(value)))) at(`platforms.${platform}.${key} cannot be ${value}`);
+      for (const [key, value] of Object.entries(own)) if (!(key === "components" || (key === "lines" && LINES_OF.includes(value)) || key === "haptics" || key === "state" || key === "between" || key === "looks" || key === "moves" || (key === "corners" && platform === "ios" && ["arcs", "system"].includes(value)) || (key === "pixels" && platform === "ios" && ["auto", "system"].includes(value)))) at(`platforms.${platform}.${key} cannot be ${value}`);
       for (const [key, value] of Object.entries(own.state ?? {})) {
         const fits = { press: () => PRESS.includes(value), pressedOverlay: () => value > 0 && value < 1, pressScale: () => value > 0 && value <= 1 }[key];
         if (!fits) at(`platforms.${platform}.state: ${key} cannot differ between platforms`);
@@ -217,6 +219,14 @@ function check() {
       if (!(c?.style.fill?.options?.includes("tint") || c?.style.iconContainer?.options.includes("surface"))) at(`tint has ${component}, which takes no fill tint`);
       else if (tone === "neutral" || !c.variants.tone.includes(tone)) at(`tint ${component} has the tone ${tone}, which has no tint`);
       else if (!(typeof strength === "number" && strength > 0 && strength < 1)) at(`tint ${component}.${tone} is ${strength}, and has to lie between 0 and 1`);
+    }
+    // How something moves: README, "How something moves".
+    for (const [from, own] of [["", style], ...Object.entries(style.platforms ?? {}).map(([name, x]) => [`platforms.${name}.`, x])]) for (const [component, moves] of Object.entries(own.moves ?? {})) for (const [move, how] of Object.entries(moves)) {
+      const here = `${from}moves ${component}.${move}`, { after = 0, ...rest } = how, keys = Object.keys(rest).sort().join(), within = (x, least, most) => typeof x === "number" && x >= least && x <= most;
+      if (!byId.get(component)?.moves?.includes(move)) at(`${here} is not in the catalogue`);
+      else if (!((keys === "ms" && rest.ms === 0) || (keys === "curve,ms" && within(rest.ms, 1, 1000) && CURVES.includes(rest.curve)) || (keys === "damping,spring" && within(rest.spring, 50, 1000) && within(rest.damping, 0.3, 1))) || !within(after, 0, 1000)) at(`${here} cannot be ${JSON.stringify(how)}`);
+      const time = own.between?.[component]?.[{ thumb: "slide", fill: "fill" }[move]];
+      if (time !== undefined && time !== how.ms) at(`${here} takes ${how.ms} ms, and between says ${time}`);
     }
     // Sizes between two steps: README, "Sizes between two steps".
     for (const [platform, own] of Object.entries(style.platforms ?? {})) for (const [component, looks] of Object.entries(own.looks ?? {})) for (const [name, values] of Object.entries(looks)) for (const [key, value] of Object.entries(values)) {

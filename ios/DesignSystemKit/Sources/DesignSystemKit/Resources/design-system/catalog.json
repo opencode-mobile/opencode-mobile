@@ -122,6 +122,7 @@
       "variants": { "emphasis": ["primary", "secondary", "tertiary", "danger", "accent"], "size": ["regular", "compact", "medium", "mini"], "width": ["hug", "fill"], "words": ["shown", "hidden"], "shape": ["auto", "pill"] },
       "states": ["enabled", "pressed", "focused", "disabled", "loading"],
       "content": ["label", "leadingIcon", "trailingIcon", "leadingDot", "maxLines", "minScale", "longPress"],
+      "moves": ["press", "enable"],
       "looks": ["quiet", "strong", "accent", "onPicture"],
       "between": { "heightCompact": ["controlSm", "controlLg"], "textMini": ["labelSmall", "label"], "padX": ["sm", "xl"], "padY": [4, 16], "pillPadX": ["md", "xl"], "pillWidth": [48, 160], "wash": [0, 0.2], "accentOff": [0.8, 1], "pressFade": [0.5, 1], "pressScale": [0.9, 1], "hold": [300, 600] },
       "style": {
@@ -153,6 +154,7 @@
       "variants": { "emphasis": ["primary", "secondary", "tertiary", "danger", "accent"], "size": ["regular", "compact", "mini", "match", "large"], "label": ["hidden", "below"], "badgePlace": ["top", "bottom"], "shape": ["auto", "circle", "square"] },
       "states": ["enabled", "pressed", "focused", "disabled", "loading"],
       "content": ["glyph", "glyphFill", "accessibilityLabel", "badge", "letters", "longPress"],
+      "moves": ["press"],
       "between": { "glyph": ["iconSm", "iconMd"], "letters": ["bodyStrong", "title"] },
       "looks": ["quiet", "strong", "accent", "onPicture"],
       "style": {
@@ -181,6 +183,7 @@
       "variants": { "axis": ["row", "stack"], "distribution": ["hug", "fill"], "layout": ["wrap", "scroll"] },
       "states": ["enabled"],
       "content": ["buttons", "active"],
+      "moves": ["press", "state"],
       "between": { "lineInset": [0, 16] },
       "looks": ["joined"],
       "style": {
@@ -204,6 +207,7 @@
       "variants": { "size": ["regular", "small"], "label": ["icon", "extended"], "width": ["hug", "fill"] },
       "states": ["enabled", "pressed", "focused", "disabled"],
       "content": ["glyph", "label"],
+      "moves": ["press"],
       "looks": ["quiet"],
       "between": { "size": ["controlMd", 64], "sizeSmall": ["controlSm", "controlLg"], "padX": ["sm", "xl"], "gap": [4, 12], "glyph": [12, 24], "shadow": [1, 32], "shadowY": [0, 12], "shadowStrength": [0, 0.4], "disabled": [0.3, 1] },
       "style": {
@@ -237,6 +241,7 @@
       "variants": { "layout": ["stacked", "inline"] },
       "states": ["enabled", "pressed", "disabled", "selected"],
       "content": ["glyph", "glyphFill", "source", "label", "labelMaxLines", "caption", "trailing", "badge", "accessibilityLabel"],
+      "moves": ["press"],
       "between": { "radius": ["md", "lg"], "padX": [12, 16], "padTop": [12, 24], "padBottom": [12, 24], "minHeight": ["touch", 104], "disabled": [0.3, 0.9], "pressScale": [0.9, 1] },
       "style": {
         "radius": { "type": "radius", "default": "md" },
@@ -253,6 +258,7 @@
       "variants": { "edge": ["trailing", "leading"], "tone": ["neutral", "accent", "success", "warning", "danger"] },
       "states": ["resting", "revealed", "committed"],
       "content": ["row", "leading", "trailing", "fullSwipe", "open"],
+      "moves": ["open"],
       "looks": [],
       "between": { "actionWidth": [60, 120], "actionRadius": [4, 16], "actionGap": [0, 12], "actionInset": [0, 8], "actionPad": [4, 24] },
       "style": {
@@ -369,6 +375,7 @@
     { "id": "segmentedControl", "title": "Segmented Control", "group": "inputs", "wave": 1,
       "summary": "Picks one of two to five views or modes.",
       "variants": { "width": ["hug", "fill"], "content": ["label", "icon"] },
+      "moves": ["thumb"],
       "states": ["enabled", "selected", "pressed", "disabled"],
       "content": ["segments"],
       "between": { "radius": ["sm", "md"], "height": ["controlSm", "controlMd"], "inset": [2, 4], "slide": [120, 200], "disabled": [0.3, 0.7], "shadow": [2, 8] },
@@ -390,6 +397,7 @@
       "variants": { "kind": ["continuous", "stepped"] },
       "states": ["enabled", "dragging", "focused", "disabled"],
       "content": ["value", "range", "steps", "stepLabels", "defaultStep"],
+      "moves": ["thumb"],
       "between": { "thumb": [4, "iconLg"], "track": [1, 8], "tick": [4, 12], "tickDefault": [4, 14], "shadow": [2, 8], "shadowStrength": [0.05, 0.3] },
       "style": {
         "track": { "options": ["slim", "regular", "chunky"], "default": "slim" },
@@ -514,6 +522,7 @@
       "variants": { "lines": ["one", "two", "three"], "leading": ["none", "icon", "avatar", "control"], "trailing": ["none", "chevron", "value", "control", "badge"], "leadingSize": ["regular", "large", "wide"], "tone": ["default", "muted", "accent", "danger", "faint", "link"], "toneOf": ["title", "row", "whole"] },
       "states": ["enabled", "pressed", "selected", "disabled"],
       "content": ["title", "titleIcon", "subtitle", "leading", "trailing", "meta", "emphasized", "wrap", "highlight", "titleContent", "subtitleRuns", "subtitleContent", "detailRuns", "caption", "captionMark", "status", "longPress", "footer"],
+      "moves": ["press", "pop", "settle"],
       "between": { "minHeight": [44, 80], "textGap": [2, 8], "subtitleWords": ["labelSmall", "bodyTight"], "leadingGlyph": [16, 32], "chevron": [16, 24], "selectedX": [0, 16], "selectedY": [0, 8], "captionMark": [12, 20], "captionEnd": [0, 4], "statusX": [4, 12], "statusY": [1, 8], "quietWash": [0, 0.2], "staleWash": [0, 0.2], "highlight": [0, 0.5], "pressStrength": [0.5, 1], "pressScale": [0.9, 1], "pop": [1, 1.1], "hold": [300, 800], "disabled": [0.3, 1], "footerInset": [0, 24], "footerPadX": [0, 24], "footerPadY": [0, 24] },
       "looks": ["plain", "disc", "tight", "roomy", "strong"],
       "style": {
@@ -605,6 +614,7 @@
       "variants": { "kind": ["branch", "leaf"] },
       "states": ["collapsed", "expanded", "selected", "pressed", "loading"],
       "content": ["glyph", "tone", "leading", "title", "subtitle", "titleMaxLines", "titleCut", "subtitleMaxLines", "subtitleCut", "depth", "dimmed", "tag", "tagContent", "trailing", "items", "accessibilityLabel", "loadingLabel"],
+      "moves": ["chevron"],
       "between": { "radius": ["xs", "md"], "gap": ["xs", "sm"], "chevronGap": [4, 10], "height": [32, "touch"], "heightTwo": [32, 52], "padStart": [0, 16], "padEnd": [4, 16], "padY": [0, 12], "icon": ["iconSm", "iconMd"], "spinner": [12, 16], "dimmed": [0.3, 0.8] },
       "style": {
         "indicator": { "options": ["start", "end", "none"], "default": "start", "note": "Where a branch has its chevron" },
@@ -708,6 +718,7 @@
       "variants": {},
       "states": ["enabled", "selected", "pressed", "disabled"],
       "content": ["title", "body", "glyph", "preview", "tag", "tagTone", "tagContent", "titleMaxLines", "bodyMaxLines", "accessibilityLabel"],
+      "moves": ["press"],
       "between": { "radius": ["md", "lg"], "minHeight": [44, 96], "previewGap": [8, 16], "check": [16, 20], "disabled": [0.3, 0.7] },
       "style": {
         "selected": { "options": ["outline", "fill", "check", "wash"], "default": "outline" },
@@ -831,6 +842,7 @@
       "variants": {},
       "states": ["enabled"],
       "content": ["count", "current"],
+      "moves": ["mark"],
       "between": { "dot": [4, 8], "gap": [4, 8], "wide": [16, 24] },
       "style": {
         "shape": { "options": ["dot", "bar", "number", "pill"], "default": "dot" },
@@ -936,6 +948,7 @@
       "variants": { "kind": ["determinate", "indeterminate"], "tone": ["accent", "success", "warning", "danger"] },
       "states": ["running", "complete"],
       "content": ["value"],
+      "moves": ["fill"],
       "between": { "fill": [150, 400] },
       "style": {
         "track": { "options": ["slim", "regular", "chunky"], "default": "slim" },
@@ -951,6 +964,7 @@
       "variants": { "kind": ["determinate", "indeterminate"], "size": ["small", "medium", "large"], "tone": ["accent", "text", "muted", "success", "warning", "danger"] },
       "states": ["running", "complete"],
       "content": ["value", "label", "diameter", "decorative"],
+      "moves": ["fill"],
       "between": { "inset": [0, 4], "fill": [150, 400] },
       "style": {
         "stroke": { "type": "stroke", "default": "thick" },
