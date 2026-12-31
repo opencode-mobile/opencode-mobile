@@ -18,7 +18,13 @@ enum FeedbackPages {
                 accessibilityLabel: "Upload"
             )
         },
-        "progressRing": SpecimenPage { DSProgressRing(value: 0.64, label: "Synced", size: $0.variant("size"), isComplete: $0.state == "complete") },
+        "progressRing": SpecimenPage(extra: [
+            ExtraBlock(
+                "diameter: 20",
+                ExtraItem("determinate") { DSProgressRing(value: 0.64, diameter: 20, tone: .warning, isDecorative: true) },
+                ExtraItem("indeterminate") { DSProgressRing(kind: .indeterminate, diameter: 20, tone: .muted, isDecorative: true) }
+            ),
+        ]) { DSProgressRing(value: 0.64, label: "Synced", size: $0.variant("size"), isComplete: $0.state == "complete") },
         "inlineNotice": .wide(extra: [
             ExtraBlock(
                 "emphasis: solid",
