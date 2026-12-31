@@ -55,6 +55,7 @@ segmentedControl.press: auto system
 segmentedControl.overflow: stack shrink
 segmentedControl.thumbMotion: none slide
 segmentedControl.countColor: textMuted textSubtle
+segmentedControl.thumbShadow: auto system
 slider.track: slim regular chunky
 slider.thumb: round square bar
 slider.color: accent primary
@@ -106,7 +107,7 @@ sectionHeader.rule: none below above
 sectionHeader.band: none sunken
 keyValueRow.keyColor: textMuted text
 keyValueRow.stackedText: auto body bodyTight bodyStrong
-keyValueRow.inlineOverflow: stack wrap
+keyValueRow.inlineOverflow: stack wrap squeeze
 treeRow.indicator: start end none
 treeRow.indent: glyph tight
 treeRow.guide: none line
@@ -133,6 +134,7 @@ tag.weight: auto medium semibold bold
 tag.weightSmall: auto medium semibold bold
 tag.neutralColor: text textMuted
 tag.neutralColorSmall: text textMuted textSubtle
+tag.labelCut: ellipsis clip
 charts.color: accent primary text
 charts.restColor: soft primary border
 charts.barEnds: top both
@@ -174,6 +176,7 @@ inlineNotice.accent: icon bar none
 inlineNotice.actionPlace: below end
 inlineNotice.bodyColor: text tone
 inlineNotice.announce: auto none
+inlineNotice.ground: opaque seeThrough
 banner.fill: tonal solid surface
 snackbar.fill: inverse surface
 emptyState.align: center start

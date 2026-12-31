@@ -79,7 +79,8 @@ private fun InlineRow(
     modifier: Modifier,
 ) {
     val between = style.space("gap")
-    val wraps = style.option("inlineOverflow") == "wrap"
+    val overflow = style.option("inlineOverflow")
+    val wraps = overflow != "stack"
     val type = style.text("valueText")
     val under = DSTheme.space.xxs
     DSAskedLayout(
@@ -106,7 +107,13 @@ private fun InlineRow(
         val gap = between.roundToPx()
         val keyWord = keys.single().minIntrinsicWidth(FREE)
         val valueWord = values.single().minIntrinsicWidth(FREE)
-        val most = if (wraps) wrappedKeyRoom(row, gap, keyWord, valueWord) else keyRoom(row, gap, keyWord, valueWord)
+        val most =
+            when (overflow) {
+                // The key has the room its words ask for, and the value what is left, inside its words if need be.
+                "squeeze" -> row
+                "wrap" -> wrappedKeyRoom(row, gap, keyWord, valueWord)
+                else -> keyRoom(row, gap, keyWord, valueWord)
+            }
         if (most == null) {
             val name = take(keys.single(), Constraints(maxWidth = row))
             val said = take(valuesUnder.single(), Constraints(maxWidth = row))

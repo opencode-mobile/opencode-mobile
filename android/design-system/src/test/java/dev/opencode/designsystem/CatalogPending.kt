@@ -140,9 +140,6 @@ internal object CatalogPending {
 
     val settings =
         setOf(
-            "segmentedControl.thumbShadow",
-            "inlineNotice.ground",
-            "tag.labelCut",
             "splitPane.activeOn",
             "splitPane.handleColor",
             "splitPane.handleHover",
@@ -255,7 +252,6 @@ internal object CatalogPending {
     val settingValues =
         setOf(
             "chips.disabledLook: faint",
-            "keyValueRow.inlineOverflow: squeeze",
             "keyValueRow.inlineOverflow: halves",
             "splitPane.activeColor: accentFill",
             "splitPane.activeColor: onAccentSoft",

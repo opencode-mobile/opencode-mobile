@@ -53,7 +53,9 @@ fun DSTag(
     val bare = style.isBare()
     val padX = if (bare) DSTheme.space.none else style.tagPadX(size)
     val padY = if (bare) DSTheme.space.none else style.tagPadY(size)
-    DSContainer(fill, style.shape("radius"), modifier) {
+    // One that clips also ends at its own corners, which very large words reach.
+    val clips = style.option("labelCut") == "clip"
+    DSContainer(fill, style.shape("radius"), modifier, clipContent = clips && !bare) {
         CornerText(type, (padY + fill.borderWidth) * 2) {
             Row(
                 modifier =
@@ -66,7 +68,7 @@ fun DSTag(
             ) {
                 // One line high, so a tag is the same height with and without it.
                 leadingIcon?.let { DSGlyphMark(it, type.lineHeight()) }
-                DSLabel(label, type, Modifier.weight(1f, fill = false), maxLines = maxLines)
+                DSLabel(label, type, Modifier.weight(1f, fill = false), maxLines = maxLines, clips = clips)
             }
         }
     }

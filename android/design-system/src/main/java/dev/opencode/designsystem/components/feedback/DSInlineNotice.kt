@@ -209,7 +209,8 @@ internal fun DSComponentStyle.noticeFill(
 ): DSFill {
     if (solid) return if (tone == DSTone.neutral) dsFill("inverse") else dsFill("solid", tone)
     val word = option("fill")
-    return toneFill(word, if (word == "surface") DSTone.neutral else tone, stroke("stroke")).asGround()
+    val fill = toneFill(word, if (word == "surface") DSTone.neutral else tone, stroke("stroke"))
+    return if (option("ground") == "seeThrough") fill else fill.asGround()
 }
 
 /** The close button's fill: a circle in a style whose secondary icon buttons are, and see-through in the others. */
@@ -273,9 +274,7 @@ private fun NoticeLayout(
             val start = if (pic == null) 0 else pic.width + space.md.roundToPx()
             val rest = constraints.maxWidth - start - space.md.roundToPx() - last.maxIntrinsicWidth(Constraints.Infinity)
             val word = lines.maxOfOrNull { it.minIntrinsicWidth(Constraints.Infinity) } ?: 0
-            if (!constraints.hasBoundedWidth ||
-                rest >= word
-            ) {
+            if (!constraints.hasBoundedWidth || rest >= word) {
                 return@Layout actionAtEnd(pic, start, lines, last, constraints, space.md.roundToPx(), space.xxs.roundToPx())
             }
         }

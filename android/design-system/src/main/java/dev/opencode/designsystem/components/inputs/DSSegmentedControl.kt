@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -28,7 +29,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -147,6 +150,7 @@ fun DSSegmentedControl(
         }
     val shrinks = style.option("overflow") == "shrink"
     val low = DSTheme.elevation.low
+    val systemShadow = style.option("thumbShadow") == "system"
     val fit = remember { SegmentFit() }
     val indent = line + inset
     val text = style.text("text")
@@ -182,6 +186,7 @@ fun DSSegmentedControl(
             underline = indicator == "underline",
             cellLine = if (cells) line else 0.dp,
             text = text,
+            systemShadow = systemShadow,
             elevation = style.sizeBetween("shadow")?.let { low.copy(blur = it) } ?: low,
             slides = indicator == "raised" && style.option("thumbMotion") == "slide",
             shrinks = shrinks,
@@ -200,7 +205,7 @@ fun DSSegmentedControl(
             modifier
                 .inputLabel(accessibilityLabel)
                 .then(if (fill) Modifier.fillMaxWidth() else Modifier)
-                .dsDisabled(!press.enabled, strength)
+                .then(if (shrinks) Modifier.alpha(if (press.enabled) 1f else strength) else Modifier.dsDisabled(!press.enabled, strength))
                 .dsContainer(trackFill, RoundedCornerShape(fit.corner { if (it) stackedRadius else radius }))
                 .then(if (shrinks) Modifier.height(height) else Modifier.defaultMinSize(minHeight = height))
                 .padding(indent)
@@ -347,7 +352,15 @@ private fun SegmentRow(
     Layout(
         content = {
             if (thumbAt != null) {
-                Spacer(Modifier.dsContainer(look.fill, RoundedCornerShape(fit.corner { look.radiusOf(it) }), look.elevation))
+                val shape = RoundedCornerShape(fit.corner { look.radiusOf(it) })
+                val ink = Color.Black.copy(alpha = look.elevation.opacity)
+                Spacer(
+                    if (look.systemShadow) {
+                        Modifier.shadow(look.elevation.y, shape, ambientColor = ink, spotColor = ink).dsContainer(look.fill, shape)
+                    } else {
+                        Modifier.dsContainer(look.fill, shape, look.elevation)
+                    },
+                )
             }
             content()
         },
@@ -432,7 +445,7 @@ private class SegmentPolicy(
                 measurables.first().measure(if (widths.stacked) Constraints.fixed(width, long) else Constraints.fixed(long, row))
             }
         return layout(width, if (widths.stacked) parts.sumOf { it.height } else row) {
-            if (widths.stacked) thumb?.placeRelative(0, place.first) else thumb?.placeRelative(place?.first ?: 0, 0)
+            if (widths.stacked) thumb?.placeRelativeWithLayer(0, place.first) else thumb?.placeRelativeWithLayer(place?.first ?: 0, 0)
             var at = 0
             parts.forEach {
                 if (widths.stacked) it.placeRelative(0, at) else it.placeRelative(at, 0)
@@ -553,6 +566,8 @@ private class SegmentLook(
     val text: DSTypeRole,
     /** Under the `raised` one. */
     val elevation: DSElevation,
+    /** The platform draws that shadow, as high as [elevation] is offset and as strong. */
+    val systemShadow: Boolean,
     /** One thumb goes from choice to choice, and the segments have none of their own. */
     val slides: Boolean,
     /** One height and one line, in which a label gets smaller. */
@@ -645,7 +660,8 @@ private fun Segment(
                 SegmentLabel(segment, look, if (spoken == null) Modifier else Modifier.clearAndSetSemantics {})
             } else {
                 Row(
-                    modifier = Modifier.clearAndSetSemantics {},
+                    // As tall as the segment where it has one height, so that each part is centred in it by itself.
+                    modifier = Modifier.clearAndSetSemantics {}.then(if (look.shrinks) Modifier.fillMaxHeight() else Modifier),
                     horizontalArrangement = Arrangement.spacedBy(AFTER_LABEL),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {

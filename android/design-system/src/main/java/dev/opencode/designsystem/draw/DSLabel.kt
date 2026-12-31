@@ -52,6 +52,8 @@ internal fun DSLabel(
     direction: TextDirection = TextDirection.Unspecified,
     /** How small the words get, as a share of their size, before [maxLines] cuts them. */
     minScale: Float = 1f,
+    /** Whether [maxLines] cuts the words without a mark. */
+    clips: Boolean = false,
     onTextLayout: ((TextLayoutResult) -> Unit)? = null,
 ) {
     val words = type.cased(text)
@@ -102,7 +104,7 @@ internal fun DSLabel(
         modifier = modifier.readable(text, type.text).tightLines(type.text).spoken(drawn),
         style = style,
         maxLines = maxLines,
-        overflow = TextOverflow.Ellipsis,
+        overflow = if (clips) TextOverflow.Clip else TextOverflow.Ellipsis,
         onTextLayout = laidOut,
         autoSize = if (minScale < 1f) smaller(type.text, minScale) else null,
     )
