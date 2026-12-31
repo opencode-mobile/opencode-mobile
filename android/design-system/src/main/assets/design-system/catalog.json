@@ -621,6 +621,7 @@
       "variants": { "emphasis": ["plain", "raised", "tonal"], "media": ["none", "top"] },
       "states": ["enabled", "pressed", "disabled"],
       "content": ["media", "title", "body", "content", "actions"],
+      "between": { "padX": [12, 16], "padY": [8, 16], "slotGap": [4, 16] },
       "looks": ["quiet", "tight"],
       "style": {
         "radius": { "type": "radius", "default": "md" },
@@ -680,10 +681,11 @@
         "labelText": { "type": "text", "default": "caption" }
       } },
     { "id": "charts", "title": "Charts", "group": "data", "wave": 2,
-      "summary": "Four small charts: a line, bars, a band and the parts of a whole.",
-      "variants": { "kind": ["sparkline", "bar", "band", "proportion"] },
+      "summary": "Five small charts: a line, bars, a band, a strip and the parts of a whole.",
+      "variants": { "kind": ["sparkline", "bar", "band", "proportion", "strip"], "tone": ["auto", "accent", "success", "warning", "danger"] },
       "states": ["enabled", "empty"],
-      "content": ["points", "chosen", "height", "accessibilityLabel", "summary", "emptyText"],
+      "content": ["points", "chosen", "height", "gaps", "highText", "accessibilityLabel", "summary", "emptyText"],
+      "between": { "stroke": [1, 2], "dot": [4, 8], "inset": [2, 4], "fade": [0.1, 0.4], "barCorner": [0, 4], "stripCorner": [0, 4], "highSize": [9, 12] },
       "style": {
         "color": { "options": ["accent", "primary", "text"], "default": "accent", "note": "The line, the chosen bar, the middle of a band" },
         "restColor": { "options": ["soft", "primary", "border"], "default": "soft", "note": "The bars that are not chosen: `color` at 27% on `surface`, `primary` or `borderStrong`" },
@@ -692,7 +694,13 @@
         "gap": { "type": "space", "default": "sm", "note": "Between bars and between bands" },
         "stroke": { "type": "stroke", "default": "thick", "note": "The line of a sparkline and the middle of a band" },
         "line": { "options": ["straight", "smooth"], "default": "straight" },
-        "area": { "options": ["none", "fill"], "default": "none", "note": "A wash under a sparkline" },
+        "area": { "options": ["none", "fill", "fade"], "default": "none", "note": "A wash under a sparkline, even or fading out towards the foot" },
+        "range": { "options": ["full", "padded", "lifted"], "default": "full", "note": "What the height of a sparkline stands for: README, Charts" },
+        "gapWidth": { "options": ["step", "slot"], "default": "step", "note": "How wide `gaps: mark` marks a gap: from one point to the next, or an equal share of the width" },
+        "barWidth": { "options": ["fill", "share"], "default": "fill", "note": "`share` is 70% of an equal share of the width, and `gap` counts for nothing" },
+        "baseline": { "options": ["none", "on", "under"], "default": "none", "note": "A line at the foot of the bars, which stand on it or reach over it" },
+        "zero": { "options": ["line", "none"], "default": "line", "note": "What a bar of zero draws" },
+        "highColor": { "options": ["textMuted", "textSubtle", "textFaint"], "default": "textMuted", "note": "`highText` of a `bar`. The last two only where they are accepted: README, Accepted exceptions" },
         "track": { "options": ["slim", "regular", "chunky"], "default": "regular", "note": "How thick a proportion is" },
         "parts": { "options": ["mixed", "tints"], "default": "mixed", "note": "The colours of a proportion: five roles, or five strengths of `color`" },
         "labelText": { "type": "text", "default": "caption" }

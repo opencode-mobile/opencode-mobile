@@ -1026,3 +1026,28 @@ test("OpenCode's Spinner is the platform's own, with a track where an instance a
   assert.equal(vars["--ds-spinner-strokeXl"], "2.5px");
   assert.equal(vars["--ds-progressBar-fill"], "250ms");
 });
+
+test("a line breaks at a gap or marks it, and keeps every point in its place", () => {
+  const points = [1, 2, null, 3, null, 4, 5].map((value, i) => ({ label: `${i}`, value })), draw = (gaps, more) => ctx("hex").render("charts", { accessibilityLabel: "Climb", points, gaps, ...more });
+  const starts = (html) => html.match(/<path d="([^"]*)"\/>/)[1].split("M").length - 1;
+  assert.equal(starts(draw("skip")), 1);
+  assert.equal(starts(draw("break")), 2);
+  assert.equal(draw("break").split("<b style").length - 1, 1, "a point alone is a dot");
+  assert.equal(draw("mark").split("ds-charts-gap").length - 1, 2);
+  assert.doesNotMatch(draw("break", { points: [...points, { label: "7", value: null }] }), /<i style/, "no dot at the end when the last one is a gap");
+});
+
+test("a strip draws every point, says what was not measured, and hides when its place says it", () => {
+  const points = [{ label: "8", value: 1, tone: "success", text: "calm" }, { label: "9", unknown: true, text: "not measured" }, { label: "10", unknown: true }];
+  const html = ctx("opencode").render("charts", { kind: "strip", points, accessibilityLabel: "Wind" });
+  assert.equal(html.split("<i data-unknown>").length - 1, 2);
+  assert.match(html, /<li>8, calm<\/li><li>9, not measured<\/li><\/ul>/);
+  const quiet = ctx("opencode").render("charts", { kind: "strip", points, accessibilityLabel: "" });
+  assert.match(quiet, /aria-hidden="true"/);
+  assert.doesNotMatch(quiet, /<ul|role="group"/);
+});
+
+test("bars that are all zero stay on the ground", () => {
+  const html = ctx("hex").render("charts", { kind: "bar", accessibilityLabel: "Rain", points: [{ label: "a", value: 0 }, { label: "b", value: 0 }] });
+  assert.equal(html.split("data-zero style=\"block-size:0%\"").length - 1, 2);
+});

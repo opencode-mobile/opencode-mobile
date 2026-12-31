@@ -18,7 +18,7 @@
   };
   const TRACKS = { slim: 4, regular: 8, chunky: 14 };
   /** Sizes that are the library's own, the same in every style. README, "Words that mean the same everywhere". `--ds-units-<n>` in CSS. */
-  const UNITS = [6, 10, 12, 16, 24, 32, 64, 80, 88];
+  const UNITS = [6, 10, 12, 14, 16, 24, 32, 64, 80, 88];
   const SMALL_THUMB = 14, HALO = 8;
   /** README, "Words on a picture". */
   const SHADE = 0.8;
@@ -146,7 +146,7 @@
     for (const [key, units] of Object.entries(sizes)) {
       if (typeof units === "object") continue;
       const [from, to] = byId.get(id).between[key].map((end) => style.typography[end]);
-      if (!from) { v[`--ds-${id}-${key}`] = ["slide", "fill"].includes(key) ? `${units}ms` : key === "disabled" ? units : `${units}px`; if (id === "slider" && units < SMALL_THUMB) v["--ds-slider-gap"] = "0px"; continue; }
+      if (!from) { v[`--ds-${id}-${key}`] = ["slide", "fill"].includes(key) ? `${units}ms` : ["disabled", "fade"].includes(key) ? units : `${units}px`; if (id === "slider" && units < SMALL_THUMB) v["--ds-slider-gap"] = "0px"; continue; }
       const part = (units - from.size) / (to.size - from.size), mix = (name) => +(from[name] + (to[name] - from[name]) * part).toFixed(4);
       Object.assign(v, { [`--ds-${id}-${key}`]: `${from.weight} ${at(units)}/${at(mix("lineHeight"))} ${FAMILIES[from.family]}`, [`--ds-${id}-${key}-tracking`]: `${mix("tracking")}em`, [`--ds-${id}-${key}-glyph`]: `${Math.round(12 * units / from.size)}px` });
     }

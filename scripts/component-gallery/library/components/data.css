@@ -8,7 +8,8 @@
 .ds-card-media > * { display: block; width: 100%; }
 .ds-card-placeholder { display: grid; place-items: center; aspect-ratio: 5 / 2; background: var(--ds-color-accentSoft); color: var(--ds-color-onAccentSoft); }
 .ds-card-content { display: flex; flex-direction: column; align-items: flex-start; gap: var(--ds-space-xs); padding: var(--ds-card-pad); overflow-wrap: anywhere; }
-.ds-card-slot { inline-size: 100%; margin-block-start: var(--ds-space-xs); }
+.ds-card-content { padding: var(--ds-card-padY, var(--ds-card-pad)) var(--ds-card-padX, var(--ds-card-pad)); }
+.ds-card-slot { inline-size: 100%; margin-block-start: calc(var(--ds-card-slotGap, calc(2 * var(--ds-space-xs))) - var(--ds-space-xs)); }
 .ds-card-slot:first-child { margin-block-start: 0; }
 /* The card already draws the outline around its picture. */
 .ds-root .ds-card-media > .ds-image { border: 0; border-radius: 0; }
@@ -202,6 +203,10 @@
 .ds-charts[data-set-color="primary"] { --main: var(--ds-color-primary); --main-fill: var(--ds-color-primary); }
 .ds-charts[data-set-color="text"] { --main: var(--ds-color-text); --main-fill: var(--ds-color-text); }
 /* The lightest of the `tints`: a soft fill alone would not be seen next to the page. */
+.ds-charts[data-tone="accent"] { --main: var(--ds-color-accentText); --main-fill: var(--ds-color-accent); }
+.ds-charts[data-tone="success"] { --main: var(--ds-color-success); --main-fill: var(--main); }
+.ds-charts[data-tone="warning"] { --main: var(--ds-color-warning); --main-fill: var(--main); }
+.ds-charts[data-tone="danger"] { --main: var(--ds-color-danger); --main-fill: var(--main); }
 .ds-charts[data-set-rest-color="soft"] { --rest: color-mix(in srgb, var(--main-fill) 27%, var(--ds-color-surface)); }
 .ds-charts[data-set-rest-color="primary"] { --rest: var(--ds-color-primary); }
 .ds-charts[data-set-rest-color="border"] { --rest: var(--ds-color-borderStrong); }
@@ -218,6 +223,31 @@
 .ds-charts[data-set-bar-ends="both"] .ds-charts-bar { border-radius: var(--corner); }
 .ds-charts-bar[data-zero] { min-block-size: var(--ds-stroke-thick); background: var(--ds-color-borderStrong); border-radius: 0; }
 .ds-charts[data-all] .ds-charts-bar:not([data-zero]), .ds-charts-column[data-chosen] .ds-charts-bar:not([data-zero]) { background: var(--main-fill); }
+.ds-charts [data-tone="accent"] { --own: var(--ds-color-accent); }
+.ds-charts [data-tone="success"] { --own: var(--ds-color-success); }
+.ds-charts [data-tone="warning"] { --own: var(--ds-color-warning); }
+.ds-charts [data-tone="danger"] { --own: var(--ds-color-danger); }
+.ds-root .ds-charts .ds-charts-bar[data-tone]:not([data-zero]) { background: var(--own); }
+.ds-charts[data-set-bar-width="share"] .ds-charts-columns { gap: 0; }
+.ds-charts[data-set-bar-width="share"] .ds-charts-bar { --corner: var(--ds-charts-barCorner, var(--ds-charts-radius)); inline-size: 70%; min-block-size: var(--ds-stroke-thick); }
+.ds-charts[data-set-zero="none"] .ds-charts-bar[data-zero] { display: none; }
+.ds-charts:is([data-set-baseline="on"], [data-set-baseline="under"]) .ds-charts-columns::after { content: ""; position: absolute; inset-inline: 0; inset-block-start: calc(var(--tall) - var(--ds-stroke-hairline)); border-block-start: var(--ds-stroke-hairline) solid var(--ds-color-border); }
+.ds-charts[data-set-baseline="on"] .ds-charts-slot { padding-block-end: var(--ds-stroke-hairline); }
+.ds-charts[data-set-baseline="under"] .ds-charts-bar { z-index: 1; }
+.ds-charts[data-high] .ds-charts-slot { padding-block-start: var(--ds-units-14); }
+.ds-charts[data-high] .ds-charts-plot { position: relative; }
+.ds-charts-high { position: absolute; inset-block-start: 0; inset-inline-end: var(--ds-space-xxs); }
+.ds-charts[data-set-high-color="textSubtle"] .ds-charts-high { color: var(--ds-ink-textSubtle); }
+.ds-charts[data-set-high-color="textFaint"] .ds-charts-high { color: var(--ds-ink-textFaint); }
+.ds-charts[data-unlabelled] .ds-charts-label { display: none; }
+/* Not measured: stripes over a faint ground, in the colour of words. */
+.ds-charts-unknown, .ds-charts-strip > [data-unknown] { background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--ds-color-text) 10%, transparent) 0 var(--ds-stroke-hairline), transparent var(--ds-stroke-hairline) calc(var(--ds-units-10) / 2.83)), color-mix(in srgb, var(--ds-color-text) 5%, transparent); }
+.ds-charts-unknown { position: absolute; inset: 0; }
+.ds-charts-strip { display: flex; gap: var(--ds-stroke-hairline); block-size: var(--tall); }
+.ds-charts-strip[data-many] { gap: calc(var(--ds-stroke-hairline) / 2); }
+.ds-charts-strip > i { flex: 1 1 0; min-inline-size: 0; border-radius: var(--ds-charts-stripCorner, var(--ds-space-xxs)); }
+.ds-charts-strip > i:not([data-unknown], [data-none]) { background: var(--own, var(--main-fill)); }
+.ds-charts[data-fill-height], .ds-charts[data-fill-height] > .ds-charts-plot, .ds-charts[data-fill-height] .ds-charts-column { block-size: 100%; }
 .ds-charts-label { justify-self: center; white-space: nowrap; }
 .ds-charts-label[data-out] { visibility: hidden; }
 .ds-charts-column[data-chosen] > .ds-charts-label { color: var(--ds-color-text); }
@@ -231,12 +261,21 @@
 .ds-charts-ends { display: flex; flex-direction: column; justify-content: space-between; block-size: var(--tall); font-variant-numeric: tabular-nums; }
 /* Sparkline. The drawing keeps clear of the edge by the size of its dot. */
 .ds-charts-line { block-size: var(--tall); padding: var(--ds-space-xs); }
+.ds-charts-line { position: relative; }
+.ds-charts:not([data-set-range="full"]) .ds-charts-line { padding: var(--ds-charts-inset, var(--ds-space-xs)) 0; }
+.ds-charts-gap { --wide: var(--step); position: absolute; inset-block: 0; inset-inline: max(0%, var(--at) - var(--wide) / 2) max(0%, 100% - var(--at) - var(--wide) / 2); background: color-mix(in srgb, var(--ds-color-danger) 14%, transparent); }
+.ds-charts[data-set-gap-width="slot"] .ds-charts-gap { --wide: var(--slot); }
+.ds-charts-fade { position: absolute; inset: 0; overflow: hidden; padding: inherit; color: var(--main); opacity: var(--ds-charts-fade, 0.14); mask-image: linear-gradient(var(--ds-color-text), transparent); }
+.ds-charts-fade > svg { display: block; inline-size: 100%; block-size: 100%; overflow: visible; }
+[dir="rtl"] .ds-charts-fade > svg { scale: -1 1; }
+.ds-root .ds-charts-fade .ds-charts-area { fill: currentColor; stroke: none; opacity: 1; }
+.ds-charts-ink > b { position: absolute; inline-size: calc(var(--ds-charts-stroke) * 2); aspect-ratio: 1; translate: -50% -50%; border-radius: var(--ds-radius-full); background: currentColor; }
 .ds-charts-ink { position: relative; block-size: 100%; color: var(--main); }
 .ds-charts-ink > svg { display: block; inline-size: 100%; block-size: 100%; overflow: visible; }
 [dir="rtl"] .ds-charts-ink > svg { scale: -1 1; }
 .ds-charts-ink path { fill: none; stroke: currentColor; stroke-width: var(--ds-charts-stroke); stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .ds-root .ds-charts-ink .ds-charts-area { fill: currentColor; stroke: none; opacity: 0.14; }
-.ds-charts-ink > i { position: absolute; inline-size: var(--ds-space-sm); aspect-ratio: 1; margin: calc(var(--ds-space-xs) * -1); border-radius: var(--ds-radius-full); background: currentColor; }
+.ds-charts-ink > i { position: absolute; inline-size: var(--ds-charts-dot, var(--ds-space-sm)); aspect-ratio: 1; margin: calc(var(--ds-charts-dot, var(--ds-space-sm)) / -2); border-radius: var(--ds-radius-full); background: currentColor; }
 /* Proportion, with its key. */
 .ds-charts-parts { display: flex; gap: var(--ds-space-xxs); block-size: var(--ds-charts-track); }
 .ds-charts-parts > i { flex-basis: 0; min-inline-size: var(--ds-space-xs); border-radius: var(--ds-charts-radius); }

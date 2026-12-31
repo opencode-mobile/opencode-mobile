@@ -52,6 +52,8 @@ const ANYWHERE = ["text", "textSoft", "textStrong", "textMuted", "accentText", "
 export const FAINTEST = ["listItem.leadingColor", "listItem.chevronColor", "iconButton.tertiaryColor"];
 /** And the two that put it on a placeholder, which passes only where it is accepted: `faintPlaceholders` measures it. */
 export const FAINT_PLACEHOLDER = ["textInput.placeholderColor", "searchField.placeholderColor"];
+/** Words that are held at 4.5, as others are, and can be this faint only where that is accepted. */
+export const FAINT_WORDS = ["charts.highColor"];
 /** The strength of the shade under words on a picture: the fill it fades to is the mode's own `bg`. README, "Words on a picture". */
 export const SHADE = 0.8;
 /** What is left of a `secondary` Icon Button's fill with `secondaryStrength: half`, over any picture. Its glyph is held as a glyph. */
@@ -163,6 +165,7 @@ export function faintWords(style, styled) {
       const strength = style.tint?.[component]?.[tone] ?? TINT, page = stackOf(colors, []), under = composite(faded(parseColor(colors[tone]), strength), page), ratio = ratioOf(composite(parseColor(colors[role]), under), under);
       if (ratio < WORDS) found.push(`${where} ${component}, ${role} on a tint of ${Math.round(strength * 100)}% is ${shown(ratio)}:1, under ${WORDS}:1`);
     }
+    for (const role of new Set([styled("charts", "highColor"), ...Object.values(style.platforms ?? {}).map((own) => own.components?.charts?.highColor)])) if (role && role !== "textMuted") for (const ground of ["bg", "surfaceQuiet"]) hold("charts.highColor ", role, ground);
     if (styled("segmentedControl", "countColor") === "textSubtle") for (const ground of ["surfaceSunken", styled("segmentedControl", "thumbFill") === "bg" ? "bg" : "surfaceRaised"]) hold("segmentedControl.countColor ", "textSubtle", ground);
     if (styled("tag", "neutralColorSmall") === "textSubtle") hold("tag.neutralColorSmall ", "textSubtle", styled("tag", "fill") === "tint" ? "surfaceRaised" : "surfaceSunken");
     // The initials of an Avatar with a fill that is made for another role.

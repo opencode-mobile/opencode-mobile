@@ -247,11 +247,20 @@
     sparkline: { points: [38, 52, 44, 61, 58, 74, 69, 88].map((value, i) => ({ label: `Week ${i + 1}`, value, text: `${value} m` })), accessibilityLabel: "Climb" },
     bar: { points: [5.1, 2.9, 0, 3.6, 2.6, 4.2, null].map((value, i) => ({ label: DAYS[i], value, text: value === null ? "" : `${value} km` })), chosen: 5, accessibilityLabel: "Distance by day" },
     band: { points: [[3.8, 5.2], [4.1, 5.6], null, [3.2, 4.9], [3.9, 5.1], [4.3, 5.9], null].map((x, i) => ({ label: DAYS[i], ...(x ? { low: x[0], high: x[1], text: `${x[0]} to ${x[1]} km/h` } : {}) })), chosen: 5, highText: "5.9", lowText: "3.2", accessibilityLabel: "Speed by day" },
+    strip: { points: ["success", "success", "warning", "success", "danger", "success", "success", null, null, "success", "success", "success"].map((tone, i) => ({ label: `${i + 8}:00`, ...(tone ? { value: 1, tone, text: { success: "calm", warning: "windy", danger: "storm" }[tone] } : { unknown: true, text: "not measured" }) })), accessibilityLabel: "Weather by hour" },
     proportion: { points: [["Path", 9.2], ["Street", 5.1], ["Forest", 2.8], ["Beach", 1.3]].map(([label, value]) => ({ label, value, text: `${value} km` })), accessibilityLabel: "Ground" },
   };
   /** How many parts have a colour of their own. After these they begin again. */
   const COLOURS = 5;
-  const TALL = { sparkline: 40, bar: 120, band: 120 };
+  const TALL = { sparkline: 40, bar: 120, band: 120, strip: 14 };
+  /** From this many on, the parts of a strip stand closer. */
+  const MANY = 70;
+  /** What the height of a sparkline stands for: README, Charts. */
+  const RANGE = {
+    full: (low, high) => [low, high],
+    padded: (low, high) => { const pad = Math.max((high - low) * 0.15, 1); return [Math.max(0, low - pad), high + pad]; },
+    lifted: (low, high) => (high > low ? [Math.max(0, low - (high - low) * 0.25), high + (high - low) * 0.15] : [0, Math.max(high * 1.25, 1)]),
+  };
   const share = (x) => `${+(x * 100).toFixed(2)}%`;
   /** A line through points in a square of 100 by 100. `smooth` rounds it without going past any of them. */
   function linePath(dots, smooth) {
@@ -268,39 +277,52 @@
       { title: "bar, its value shown", items: [{ label: "", props: { kind: "bar", showValue: true } }] },
       { title: "bar, many", items: [{ label: "", props: { kind: "bar", chosen: 29, points: Array.from({ length: 30 }, (_, i) => ({ label: `${i + 1}`, value: [3, 0, 5, 2, 4, 1, 6][(i * 3) % 7], text: "" })) } }] },
       { title: "proportion, more parts than colours", items: [{ label: "", props: { kind: "proportion", points: ["Path", "Street", "Forest", "Beach", "Bridge", "Steps"].map((label, i) => ({ label, value: 6 - i, text: `${6 - i} km` })) } }] },
+      { title: "tone", items: ["success", "warning", "danger"].map((tone) => ({ label: tone, props: { tone } })) },
+      { title: "gaps", items: ["skip", "break", "mark"].map((gaps) => ({ label: gaps, props: { gaps, points: [24, 22, 28, 31, null, null, 40, null, 33, 29, 27].map((value, i) => ({ label: `${i}`, value, text: value === null ? "" : `${value} m` })) } })) },
+      { title: "bar, with hours not measured", items: [{ label: "highText", props: { kind: "bar", tone: "warning", highText: "3", chosen: -1, points: [0, 1, 0, null, null, 3, 0, 2, 0, 1].map((value, i) => ({ label: `${i + 8}`, value, unknown: value === null, text: value === null ? "" : `${value}` })) } }] },
+      { title: "strip, many", items: [{ label: "", props: { kind: "strip", accessibilityLabel: "", points: Array.from({ length: 96 }, (_, i) => ({ label: "", ...(i % 23 > 9 && i % 23 < 14 ? { unknown: true } : { value: 1, tone: i % 23 === 0 ? "danger" : i % 23 < 3 ? "warning" : "success" }) })) } }] },
       { title: "empty", items: ["sparkline", "bar", "band", "proportion"].map((kind) => ({ label: kind, props: { kind, state: "empty" } })) },
     ],
     settings: [
       ...["sparkline", "bar", "band"].map((kind) => ({ key: "color", note: kind, props: { kind } })), { key: "restColor", props: { kind: "bar" } },
       { key: "radius", props: { kind: "bar" }, values: ["none", "xs", "full"] }, { key: "barEnds", props: { kind: "bar" }, with: { radius: "sm" } }, { key: "gap", props: { kind: "bar" }, values: ["xxs", "sm", "lg"] },
-      { key: "stroke", props: { kind: "sparkline" }, values: ["thin", "thick"] }, { key: "line", props: { kind: "sparkline" } }, { key: "area", props: { kind: "sparkline" } },
+      { key: "stroke", props: { kind: "sparkline" }, values: ["thin", "thick"] }, { key: "line", props: { kind: "sparkline" } }, { key: "area", props: { kind: "sparkline" } }, { key: "range", props: { kind: "sparkline" } }, { key: "gapWidth", props: { kind: "sparkline", gaps: "mark", points: [24, 22, null, 31, 28].map((value, i) => ({ label: `${i}`, value, text: `${value}` })) } },
+      { key: "barWidth", props: { kind: "bar" } }, { key: "baseline", props: { kind: "bar" } }, { key: "zero", props: { kind: "bar" } }, { key: "highColor", values: ["textMuted"], props: { kind: "bar", highText: "5.1" } },
       { key: "track", props: { kind: "proportion" } }, { key: "parts", props: { kind: "proportion" } },
     ],
     // `points` are { label, value, text }, with { low, high } in place of a value for a band; one without a value is a gap. `text` is the value in
-    // words. `chosen` is an index, -1 for none, and the last point of a sparkline when left out. `height` is that of the drawing, in units.
+    // words. `tone` gives a bar or a part of a strip a colour of its own, and `unknown` says that its value was not measured. `gaps` is what a line does at a point
+    // without a value. With an empty `accessibilityLabel` the chart is hidden from a screen reader, and what it says stands beside it. `height: "fill"` takes that of its place.
+    // `chosen` is an index, -1 for none, and the last point of a sparkline when left out. `height` is that of the drawing, in units.
     render(p, ctx) {
       const s = ctx.settings("charts"), own = CHART_SAMPLES[p.kind], points = p.state === "empty" ? [] : p.points ?? own.points, chosen = p.chosen ?? (p.points ? -1 : own.chosen ?? -1);
-      const known = points.filter((x) => (x.value ?? x.low) !== undefined && (x.value ?? x.low) !== null), name = p.accessibilityLabel ?? own.accessibilityLabel, high = p.highText ?? (p.points ? "" : own.highText), low = p.lowText ?? (p.points ? "" : own.lowText);
-      const outer = `${ctx.attrs("charts", { ...p, state: known.length ? p.state : "empty" })} role="group" aria-label="${esc([name, known.length ? p.summary : p.emptyText].filter(Boolean).join(", "))}"`, tall = `--tall:${p.height ?? TALL[p.kind] ?? 0}px`;
-      if (!known.length) return `<div ${outer}><div class="ds-charts-none" style="${tall}" aria-hidden="true"><span ${ctx.look({ text: s.labelText })}>${esc(p.emptyText)}</span></div></div>`;
-      const spoken = `<ul class="ds-charts-values">${known.map((x) => `<li>${esc([x.label, x.text || (x.value ?? `${x.low} – ${x.high}`)].filter((y) => y !== "").join(", "))}</li>`).join("")}</ul>`;
+      const known = points.filter((x) => (x.value ?? x.low) !== undefined && (x.value ?? x.low) !== null), drawn = p.kind === "bar" || p.kind === "strip" ? points.filter((x) => x.unknown || known.includes(x)) : known, name = p.accessibilityLabel ?? own.accessibilityLabel, high = p.highText ?? (p.points ? "" : own.highText), low = p.lowText ?? (p.points ? "" : own.lowText);
+      const outer = `${ctx.attrs("charts", { ...p, state: drawn.length ? p.state : "empty" })}${name ? ` role="group" aria-label="${esc([name, drawn.length ? p.summary : p.emptyText].filter(Boolean).join(", "))}"` : ' aria-hidden="true"'}${p.height === "fill" ? " data-fill-height" : ""}`, tall = `--tall:${p.height === "fill" ? "100%" : `${p.height ?? TALL[p.kind] ?? 0}px`}`;
+      if (!drawn.length) return `<div ${outer}><div class="ds-charts-none" style="${tall}" aria-hidden="true"><span ${ctx.look({ text: s.labelText })}>${esc(p.emptyText)}</span></div></div>`;
+      const spoken = !name ? "" : `<ul class="ds-charts-values">${drawn.filter((x) => known.includes(x) || x.text).map((x) => `<li>${esc([x.label, x.text || (x.value ?? `${x.low} – ${x.high}`)].filter((y) => y !== "").join(", "))}</li>`).join("")}</ul>`;
       if (p.kind === "proportion") {
         const total = known.reduce((n, x) => n + x.value, 0) || 1;
         return `<div ${outer}><div class="ds-charts-parts" aria-hidden="true">${known.map((x, i) => (x.value > 0 ? `<i data-part="${i % COLOURS}" style="flex-grow:${x.value / total}"></i>` : "")).join("")}</div>`
           + `<ul class="ds-charts-key" data-ds-text="${s.labelText}">${known.map((x, i) => `<li><i data-part="${i % COLOURS}" aria-hidden="true"></i><span>${esc(x.label)}</span> <b>${esc(x.text || x.value)}</b></li>`).join("")}</ul></div>`;
       }
       if (p.kind === "sparkline") {
-        const values = known.map((x) => x.value), least = Math.min(...values), most = Math.max(...values), at = Math.min(known.length - 1, p.chosen >= 0 ? p.chosen : known.length - 1);
-        const dots = values.map((v, i) => [+(known.length > 1 ? (i / (known.length - 1)) * 100 : 50).toFixed(2), +(most > least ? 100 - ((v - least) / (most - least)) * 100 : 50).toFixed(2)]), line = linePath(dots, s.line === "smooth");
-        return `<div ${outer}><div class="ds-charts-line" style="${tall}" aria-hidden="true"><div class="ds-charts-ink"><svg viewBox="0 0 100 100" preserveAspectRatio="none">${s.area === "fill" ? `<path class="ds-charts-area" d="${line}L${dots.at(-1)[0]} 100L${dots[0][0]} 100z"/>` : ""}<path d="${line}"/></svg><i style="inset-inline-start:${dots[at][0]}%;inset-block-start:${dots[at][1]}%"></i></div></div>${spoken}</div>`;
+        // With `gaps: skip` the known points share the width; otherwise each keeps its place, and the line begins again after a gap.
+        const kept = p.gaps === "break" || p.gaps === "mark" ? points : known, values = known.map((x) => x.value), [least, most] = RANGE[s.range](Math.min(...values), Math.max(...values)), at = p.chosen >= 0 ? Math.min(kept.length - 1, p.chosen) : kept.length - 1;
+        const across = (i) => +(kept.length > 1 ? (i / (kept.length - 1)) * 100 : 50).toFixed(2), dots = kept.map((x, i) => (known.includes(x) ? [across(i), +(most > least ? 100 - ((x.value - least) / (most - least)) * 100 : 50).toFixed(2)] : null));
+        const runs = [[]]; for (const dot of dots) if (dot) runs.at(-1).push(dot); else if (runs.at(-1).length) runs.push([]);
+        const lines = runs.filter((run) => run.length > 1), line = lines.map((run) => linePath(run, s.line === "smooth")).join(""), alone = runs.filter((run) => run.length === 1 && run[0] !== dots[at]);
+        const area = lines.map((run) => `${linePath(run, s.line === "smooth")}L${run.at(-1)[0]} FOOTL${run[0][0]} FOOTz`).join(""), svg = (inside) => `<svg viewBox="0 0 100 100" preserveAspectRatio="none">${inside}</svg>`;
+        const mark = (i) => `<i class="ds-charts-gap" style="--at:${across(i)}%;--step:${+(100 / Math.max(1, kept.length - 1)).toFixed(2)}%;--slot:${+(100 / kept.length).toFixed(2)}%"></i>`;
+        return `<div ${outer}><div class="ds-charts-line" style="${tall}" aria-hidden="true">${p.gaps === "mark" ? kept.map((x, i) => (dots[i] ? "" : mark(i))).join("") : ""}${s.area === "fade" && area ? `<div class="ds-charts-fade">${svg(`<path class="ds-charts-area" d="${area.replaceAll("FOOT", "300")}"/>`)}</div>` : ""}<div class="ds-charts-ink">${svg(`${s.area === "fill" && area ? `<path class="ds-charts-area" d="${area.replaceAll("FOOT", "100")}"/>` : ""}<path d="${line}"/>`)}${alone.map(([[x, y]]) => `<b style="inset-inline-start:${x}%;inset-block-start:${y}%"></b>`).join("")}${dots[at] ? `<i style="inset-inline-start:${dots[at][0]}%;inset-block-start:${dots[at][1]}%"></i>` : ""}</div></div>${spoken}</div>`;
       }
-      const band = p.kind === "band", most = Math.max(...known.map((x) => x.high ?? x.value)), least = band ? Math.min(...known.map((x) => x.low)) : 0, part = (v) => (most > least ? (v - least) / (most - least) : 1);
+      if (p.kind === "strip") return `<div ${outer}><div class="ds-charts-strip" style="${tall}" aria-hidden="true"${points.length > MANY ? " data-many" : ""}>${points.map((x) => (x.unknown ? '<i data-unknown></i>' : known.includes(x) ? `<i${x.tone ? ` data-tone="${x.tone}"` : ""}></i>` : "<i data-none></i>")).join("")}</div>${spoken}</div>`;
+      const band = p.kind === "band", most = Math.max(...known.map((x) => x.high ?? x.value), ...(known.length ? [] : [0])), least = band ? Math.min(...known.map((x) => x.low)) : 0, part = (v) => (most > least ? (v - least) / (most - least) : band ? 1 : 0);
       const columns = points.map((x, i) => {
         const on = i === chosen, none = !known.includes(x);
-        const bar = none ? "" : band ? `<i class="ds-charts-band" style="inset-block:${share(1 - part(x.high))} ${share(part(x.low))}"></i>` : `<i class="ds-charts-bar"${x.value > 0 ? "" : " data-zero"} style="block-size:${share(part(x.value))}"></i>`;
+        const bar = x.unknown ? '<i class="ds-charts-unknown"></i>' : none ? "" : band ? `<i class="ds-charts-band" style="inset-block:${share(1 - part(x.high))} ${share(part(x.low))}"></i>` : `<i class="ds-charts-bar"${x.value > 0 ? "" : " data-zero"}${x.tone ? ` data-tone="${x.tone}"` : ""} style="block-size:${share(part(x.value))}"></i>`;
         return `<div class="ds-charts-column"${on ? " data-chosen" : ""}><div class="ds-charts-slot">${on && p.showValue && !band && x.text ? `<span class="ds-charts-value" style="inset-block-end:${share(part(x.value))}">${esc(x.text)}</span>` : ""}${bar}</div><span class="ds-charts-label">${esc(x.label)}</span></div>`;
       }).join("");
-      return `<div ${outer}${chosen < 0 ? " data-all" : ""}${p.showValue ? " data-values" : ""}><div class="ds-charts-plot" style="${tall}" data-ds-text="${s.labelText}" aria-hidden="true"><div class="ds-charts-columns" style="--count:${points.length}">${columns}</div>${band && (high || low) ? `<div class="ds-charts-ends"><span>${esc(high)}</span><span>${esc(low)}</span></div>` : ""}</div>${spoken}</div>`;
+      return `<div ${outer}${chosen < 0 ? " data-all" : ""}${p.showValue ? " data-values" : ""}${high && !band ? " data-high" : ""}${points.some((x) => x.label) ? "" : " data-unlabelled"}><div class="ds-charts-plot" style="${tall}" data-ds-text="${s.labelText}" aria-hidden="true"><div class="ds-charts-columns" style="--count:${points.length}">${columns}</div>${high && !band ? `<span class="ds-charts-high">${esc(high)}</span>` : ""}${band && (high || low) ? `<div class="ds-charts-ends"><span>${esc(high)}</span><span>${esc(low)}</span></div>` : ""}</div>${spoken}</div>`;
     },
     // Labels that do not fit under their column are left out evenly, counted from the chosen one or the last.
     attach(el) {

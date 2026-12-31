@@ -7,7 +7,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 import { screenErrors } from "./screens.mjs";
-import { FAINTEST, FAINT_PLACEHOLDER, FALLBACK, GLASS, TEXT_FALLBACK, accept, contrast, edgelessButton, faintLines, faintPlaceholders, faintWords, refusedGlass, shown, unreadableGlass } from "./contrast.mjs";
+import { FAINTEST, FAINT_PLACEHOLDER, FAINT_WORDS, FALLBACK, GLASS, TEXT_FALLBACK, accept, contrast, edgelessButton, faintLines, faintPlaceholders, faintWords, refusedGlass, shown, unreadableGlass } from "./contrast.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const source = join(root, "shared", "design-system");
@@ -71,7 +71,9 @@ const PRESS_FORM = ["platform", "flat"];
 /** How a platform may draw lines of text other than by the role: README, the same place. */
 const LINES_OF = ["font", "trimmed"];
 /** The settings a style may set for one platform: README, "Where an app differs between its platforms". */
-const PER_PLATFORM = ["switch.onColor", "switch.thumbColor", "tag.text", "tag.textSmall", "tag.neutralColor", "keyValueRow.stackedText", "keyValueRow.gap", "listGroup.strokePlace", "listGroup.separatorStroke", "emptyState.titleText"];
+const PER_PLATFORM = ["switch.onColor", "switch.thumbColor", "tag.text", "tag.textSmall", "tag.neutralColor", "keyValueRow.stackedText", "keyValueRow.gap", "listGroup.strokePlace", "listGroup.separatorStroke", "emptyState.titleText", "charts.range", "charts.gapWidth", "charts.baseline", "charts.highColor"];
+/** The sizes between two steps a style may set for one platform. */
+const BETWEEN_PER_PLATFORM = ["charts", "card"];
 /** The controls whose change of value may tick: README, "Haptics". */
 const TICKS = ["switch", "checkbox", "chips", "selectableCard", "radioGroup", "segmentedControl", "dateTimePicker", "stepper", "slider", "picker"];
 /** The name of a look, without the style's id in front of one of its own. */
@@ -87,7 +89,7 @@ function check() {
   const types = catalog.settingTypes;
   const groups = new Set(catalog.groups.map((g) => g.id));
   if (JSON.stringify(catalog.colorFallback) !== JSON.stringify(FALLBACK)) errors.push("catalog: colorFallback is not FALLBACK in contrast.mjs");
-  for (const c of catalog.components) for (const [key, spec] of Object.entries(c.style)) if (spec.options?.includes("textFaint") && ![...FAINTEST, ...FAINT_PLACEHOLDER].includes(`${c.id}.${key}`)) errors.push(`catalog: ${c.id}.${key} cannot offer textFaint, which is not for words: README, "The faintest words"`);
+  for (const c of catalog.components) for (const [key, spec] of Object.entries(c.style)) if (spec.options?.includes("textFaint") && ![...FAINTEST, ...FAINT_PLACEHOLDER, ...FAINT_WORDS].includes(`${c.id}.${key}`)) errors.push(`catalog: ${c.id}.${key} cannot offer textFaint, which is not for words: README, "The faintest words"`);
   if (JSON.stringify(catalog.textFallback) !== JSON.stringify(TEXT_FALLBACK)) errors.push("catalog: textFallback is not TEXT_FALLBACK in contrast.mjs");
   const byId = new Map();
   for (const c of catalog.components) {
@@ -175,7 +177,7 @@ function check() {
     }
     for (const [platform, own] of Object.entries(style.platforms ?? {})) {
       if (!["android", "ios", "web"].includes(platform)) at(`platforms has unknown ${platform}`);
-      for (const [key, value] of Object.entries(own)) if (!(key === "components" || (key === "lines" && LINES_OF.includes(value)) || key === "haptics")) at(`platforms.${platform}.${key} cannot be ${value}`);
+      for (const [key, value] of Object.entries(own)) if (!(key === "components" || (key === "lines" && LINES_OF.includes(value)) || key === "haptics" || key === "between")) at(`platforms.${platform}.${key} cannot be ${value}`);
       for (const [component, values] of Object.entries(own.components ?? {})) for (const [key, value] of Object.entries(values)) {
         if (!PER_PLATFORM.includes(`${component}.${key}`)) at(`platforms.${platform}: ${component}.${key} cannot differ between platforms`);
         else if (!(byId.get(component).style[key].options ?? types[byId.get(component).style[key].type]).includes(value)) at(`platforms.${platform}: ${component}.${key} cannot be ${value}`);
@@ -205,7 +207,8 @@ function check() {
       else if (!(typeof strength === "number" && strength > 0 && strength < 1)) at(`tint ${component}.${tone} is ${strength}, and has to lie between 0 and 1`);
     }
     // Sizes between two steps: README, "Sizes between two steps".
-    for (const [component, sizes] of Object.entries(style.between ?? {})) {
+    for (const [platform, own] of Object.entries(style.platforms ?? {})) for (const component of Object.keys(own.between ?? {})) if (!BETWEEN_PER_PLATFORM.includes(component)) at(`platforms.${platform}.between has ${component}, whose sizes cannot differ between platforms`);
+    for (const [component, sizes] of [style, ...Object.values(style.platforms ?? {})].flatMap((from) => Object.entries(from.between ?? {}))) {
       for (const [key, units, name] of Object.entries(sizes).flatMap(([key, value]) => (typeof value === "object" ? Object.entries(value).map((size) => [...size, key]) : [[key, value]]))) {
         if (name && !style.looks?.[component]?.[name]) at(`between has ${component} look ${name}, which the style does not define`);
         const ends = byId.get(component)?.between?.[key];
