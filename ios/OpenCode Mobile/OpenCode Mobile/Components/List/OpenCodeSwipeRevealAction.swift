@@ -1,3 +1,4 @@
+import DesignSystemKit
 import SwiftUI
 
 /// Swiping a row toward its leading edge reveals one action button at its trailing edge, such as
@@ -84,25 +85,10 @@ struct OpenCodeSwipeRevealAction: ViewModifier {
     }
 
     private var revealButton: some View {
-        Button(action: action) {
-            Text(openCode: title)
-                .openCodeFont(.caption)
-                .fontWeight(.semibold)
-                .lineLimit(1)
-                .minimumScaleFactor(0.75)
-                .foregroundStyle(OpenCodeColors.textOnBrandBase)
-                .padding(.horizontal, 8)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(
-                    OpenCodeColors.error,
-                    in: RoundedRectangle(cornerRadius: 10, style: .continuous)
-                )
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .padding(.horizontal, Self.gap)
-        .padding(.vertical, 4)
-        .accessibilityLabel(Text(openCode: accessibilityLabel))
+        DSSwipeActionButton(
+            DSSwipeAction(label: title.resolved, accessibilityLabel: accessibilityLabel.resolved, tone: .danger, action: action),
+            minScale: 0.75, look: .own("opencode.reveal")
+        )
         .modifier(SwipeRevealIdentifier(identifier: accessibilityIdentifier))
     }
 
