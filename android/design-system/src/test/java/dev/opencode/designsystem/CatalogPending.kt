@@ -12,28 +12,10 @@ internal object CatalogPending {
         emptySet<String>()
 
     val content =
-        setOf(
-            "listItem.role",
-            "splitButton.maxLines",
-            "swipeActions.staysOpen",
-        )
+        emptySet<String>()
 
     val settings =
-        setOf(
-            "listItem.disabledPart",
-            "listItem.pressPlace",
-            "listItem.strokePlace",
-            "listItem.measures",
-            "button.disabledMix",
-            "buttonGroup.pressPlace",
-            "splitButton.corners",
-            "chips.letterWeight",
-            "chips.letterFace",
-            "sectionHeader.trackingGrows",
-            "swipeActions.letGo",
-            "swipeActions.labelFit",
-            "swipeActions.press",
-        )
+        emptySet<String>()
 
     /** New words of a setting that is read already. Whoever draws one moves it to `drawn-words.txt`. */
     val settingValues =
@@ -51,26 +33,11 @@ internal object CatalogPending {
 
     /** Owed too, but no test can see it. Whoever draws it takes it off by hand. */
     val byHand =
-        setOf(
-            "platforms.state: pointer",
-            "moves: iconButton.enable",
-            "moves: chips.press",
-            "moves: sectionHeader.press",
-        )
+        emptySet<String>()
 
     /** Sizes between two steps that no component asks for yet. */
     val between =
-        setOf(
-            "sectionHeader.ringRadius",
-            "listItem.highlightDisabled",
-            "listItem.popStrength",
-            "fab.glassGroundDisabled",
-            "chips.emojiText",
-            "swipeActions.resist",
-            "swipeActions.flingAt",
-            "swipeActions.dragStart",
-            "swipeActions.dragSlope",
-        )
+        emptySet<String>()
 
     /** What has looks and does not take one yet. */
     val looks = emptySet<String>()

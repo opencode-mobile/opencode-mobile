@@ -28,6 +28,7 @@ import dev.opencode.designsystem.draw.OnFill
 import dev.opencode.designsystem.draw.dsContainer
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsFocusRing
+import dev.opencode.designsystem.draw.dsPointer
 import dev.opencode.designsystem.draw.dsPressMotion
 import dev.opencode.designsystem.draw.dsPressOver
 import dev.opencode.designsystem.draw.offGlass
@@ -65,7 +66,7 @@ fun DSCheckbox(
         label = label,
         press = press,
         modifier =
-            modifier.then(named).triStateToggleable(
+            modifier.then(named).dsPointer(press.takesInput).triStateToggleable(
                 state =
                     when {
                         indeterminate -> ToggleableState.Indeterminate

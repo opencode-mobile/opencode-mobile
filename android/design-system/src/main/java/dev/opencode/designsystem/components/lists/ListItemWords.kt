@@ -92,6 +92,12 @@ internal fun foundIn(
     asked: IntRange?,
 ): IntRange? = asked?.takeIf { !it.isEmpty() && it.first >= 0 && it.last < title.length }
 
+/** How strong the tint behind what a search found is. A disabled row has its own where the style says so. */
+internal fun DSComponentStyle.foundStrength(enabled: Boolean): Float {
+    val off = if (enabled) null else sizeBetween("highlightDisabled")
+    return (off ?: sizeBetween("highlight"))?.value ?: FOUND
+}
+
 /** The title with the part a search [found] on a tint. */
 @Composable
 internal fun FoundTitle(
@@ -101,10 +107,10 @@ internal fun FoundTitle(
     type: DSTypeRole,
     color: Color,
     maxLines: Int,
+    enabled: Boolean,
     modifier: Modifier,
 ) {
-    val style = DSTheme.component("listItem", look)
-    val tint = DSTheme.colors.accent.copy(alpha = style.sizeBetween("highlight")?.value ?: FOUND)
+    val tint = DSTheme.colors.accent.copy(alpha = DSTheme.component("listItem", look).foundStrength(enabled))
     val words = type.cased(title)
     val marked =
         remember(words, found, tint) {

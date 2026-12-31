@@ -1,6 +1,7 @@
 package dev.opencode.designsystem.components.lists
 
 import androidx.compose.foundation.border
+import androidx.compose.foundation.indication
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -62,12 +63,14 @@ import dev.opencode.designsystem.draw.directionOfLayout
 import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsNaturalWidth
+import dev.opencode.designsystem.draw.dsPressMotion
 import dev.opencode.designsystem.draw.focusShape
 import dev.opencode.designsystem.draw.glyph
 import dev.opencode.designsystem.draw.lineHeight
 import dev.opencode.designsystem.draw.longPressOf
 import dev.opencode.designsystem.draw.losesItsInk
 import dev.opencode.designsystem.draw.outset
+import dev.opencode.designsystem.draw.pressLiesOver
 import dev.opencode.designsystem.draw.rememberDSHaptics
 import dev.opencode.designsystem.draw.rememberDSPress
 import dev.opencode.designsystem.draw.selectedOnGlass
@@ -96,6 +99,9 @@ enum class DSListItemTone { default, muted, accent, danger, faint, link }
 /** What takes the tone: the title, or also the leading glyph, the trailing value and the chevron, or all of them and the subtitle. */
 enum class DSListItemToneOf { title, row, whole }
 
+/** What a screen reader hears a row as where it is more than something to press. `radio` is one of a set where one is chosen. */
+enum class DSListItemRole { radio }
+
 /**
  * One row. [leadingIcon] fills the `icon` side and [trailingValue] the `value` side; an avatar, a badge or a control
  * goes in [leadingContent] or [trailingContent]. Those also take an Image, an Icon or two, or a Tag in place of what the
@@ -123,6 +129,9 @@ enum class DSListItemToneOf { title, row, whole }
  * [titleMaxLines] and [subtitleMaxLines] are for an app whose rows keep their shape at every text size. With either, the two have that many
  * lines at most, one where only the other is given, and nothing beside them gives way. `Int.MAX_VALUE` cuts nothing. [hook] is for the move
  * of such an app to the library.
+ *
+ * With the [role] `radio` the row is heard as the chosen one or not, by [checked] or, without it, by [selected]. [checked] leaves how the
+ * row looks to what stands at its end.
  *
  * [longPress] asks for more about the row, also by a secondary click and the menu key, and [longPressLabel] is what a screen reader calls it.
  * [footer] stands under the row, in its card where it has one, and is not pressed with it.
@@ -165,6 +174,7 @@ fun DSListItem(
     longPress: (() -> Unit)? = null,
     longPressLabel: String? = null,
     footer: (@Composable () -> Unit)? = null,
+    role: DSListItemRole? = null,
     hook: DSListItemHook? = null,
 ) {
     val style = DSTheme.component("listItem", look)
@@ -175,10 +185,10 @@ fun DSListItem(
     val inset = rowInset(style)
     // Most rows reach over nothing, and a long list is spared the layout.
     val reach = if (inset.outset == 0.dp) Modifier else Modifier.outset(start = inset.outset, end = inset.outset)
-    val placed = modifier.focusShape(isControl = false, isChosen = selected).then(reach)
     // The control dims itself, so the row dims only what is around it.
     val holdsControl = leading == DSListItemLeading.control || trailing == DSListItemTrailing.control
     val faint = !enabled && style.option("disabledLook") == "faint"
+    val placed = modifier.focusShape(isControl = false, isChosen = selected).then(reach).then(style.faded("row", faint))
     val dimmed = Modifier.dsDisabled(!enabled && holdsControl && !faint)
     // On a tonal fill, the row's own or that of a lifted one, everything is in the colour that belongs to it.
     // So it is in a disabled row that is faint.
@@ -198,14 +208,16 @@ fun DSListItem(
     val ownGlyph = onTonal ?: glyphInk ?: own
     val ownLeading = leadingContent != null && (leading != DSListItemLeading.icon || leadingIcon == null)
     val ownTrailing = trailingContent != null && trailing != DSListItemTrailing.value
+    val isRadio = role == DSListItemRole.radio
     val state =
         Modifier.semantics {
-            if (selected && hook == null) this.selected = true
-            hook?.choice?.let {
+            if (isRadio) {
                 this.role = Role.RadioButton
-                this.selected = it
+                this.selected = checked ?: selected
+            } else {
+                if (selected && hook == null) this.selected = true
+                checked?.let { toggleableState = ToggleableState(it) }
             }
-            checked?.let { toggleableState = ToggleableState(it) }
         }
 
     // An ellipsis would hide most of the words at a large text size, and nothing else on the row says them.
@@ -261,19 +273,20 @@ fun DSListItem(
             if (leading == DSListItemLeading.icon) DSTheme.space.xs else DSTheme.space.sm,
             if (ownLeading) ownGlyph else glyph,
             (if (leading == DSListItemLeading.control) Modifier.controlSide(checked) else dimmed)
-                .then(style.faintness(faint))
+                .then(style.faintLeading(faint))
                 .then(style.leadingColumn(leadingSize)),
         ) {
             when (leading) {
                 DSListItemLeading.none -> null
                 DSListItemLeading.icon ->
-                    leadingIcon?.let { { LeadingIcon(it, style, style.iconFill(onTonal, glyphInk, redGlyph), solid = washed) } }
+                    leadingIcon?.let { { LeadingIcon(it, style, style.iconFill(onTonal, glyphInk, redGlyph), washed, hook?.leadingLabel) } }
                         ?: leadingContent
                 DSListItemLeading.avatar, DSListItemLeading.control -> leadingContent
             }
         }
     }
-    val leastHeight = hook?.minHeight ?: maxOf(style.sizeBetween("minHeight") ?: style.size("minHeight"), DSTheme.size.touch)
+    // A size of the style's own can be less than a target. Touches beside the row count then, as they do for any small control.
+    val leastHeight = style.sizeBetween("minHeight") ?: maxOf(style.size("minHeight"), DSTheme.size.touch)
     val wordsEnd = style.sizeBetween("wordsEnd")
     val free = if (wordsEnd == null) Modifier else Modifier.padding(end = wordsEnd)
     val words: @Composable (Modifier) -> Unit = { place ->
@@ -290,6 +303,7 @@ fun DSListItem(
                     iconLabel = titleIconLabel,
                     look = look,
                     tags = titleContent,
+                    enabled = enabled,
                     modifier = it,
                 )
             }
@@ -321,6 +335,7 @@ fun DSListItem(
         val room =
             Modifier
                 .selectedMark(mark, shape)
+                .then(style.faded("words", faint))
                 .fillMaxWidth()
                 .heightIn(min = leastHeight)
                 .padding(horizontal = inset.padding, vertical = padY)
@@ -329,7 +344,14 @@ fun DSListItem(
                 modifier = if (hook == null) Modifier.dsNaturalWidth().then(room) else room,
                 onTop = top,
                 wordsInMiddle = wrap && trailing == DSListItemTrailing.control,
-                before = { if (hook == null) beginning() else leadingContent?.invoke() },
+                before = {
+                    if (hook == null || leadingIcon != null) {
+                        beginning()
+                    } else if (leadingContent != null) {
+                        // A box only where there is something to fade.
+                        if (faint) Box(style.faintLeading(true)) { leadingContent() } else leadingContent()
+                    }
+                },
                 end = {
                     if (sideAtEnd) SideColumn(side)
                     if (hook == null) {
@@ -400,14 +422,15 @@ fun DSListItem(
     val click: (() -> Unit)? =
         onClick?.let {
             {
-                checked?.let { haptics.turned(!it) }
+                if (!isRadio) checked?.let { haptics.turned(!it) }
                 it()
             }
         }
     val untouched = onClick == null && longPress == null
-    val role =
+    val control =
         when {
-            untouched -> null
+            // Said with what else the row is.
+            untouched || isRadio -> null
             checked == null -> if (hook == null) Role.Button else null
             leading == DSListItemLeading.control -> Role.Checkbox
             else -> Role.Switch
@@ -418,7 +441,7 @@ fun DSListItem(
             look = look,
             fill = fill,
             ground = rowGround(look, shape),
-            touch = RowTouch(click, hold, enabled, role),
+            touch = RowTouch(click, hold, enabled, control),
             selected = mark == "inset",
             fades = !holdsControl && !faint,
             footer = footer,
@@ -431,8 +454,9 @@ fun DSListItem(
     val isCard = style.option("container") == "card"
     val row: @Composable (Modifier) -> Unit = { place ->
         TintedRow(
-            touch = RowTouch(click, hold, enabled, role),
+            touch = RowTouch(click, hold, enabled, control),
             fill = fill,
+            under = if (style.option("pressPlace") == "under" && pressLiesOver()) rowGround(look, shape) else null,
             shape = if (isCard) style.shape("containerRadius") else shape,
             holdsControl = holdsControl,
             fades = !faint,
@@ -457,6 +481,8 @@ private fun TintedRow(
     holdsControl: Boolean,
     fades: Boolean,
     ringInside: Boolean,
+    /** Where the ripple lies under the words, on a platform that has it over them. */
+    under: RowGround?,
     modifier: Modifier,
     state: Modifier,
     content: @Composable BoxScope.() -> Unit,
@@ -474,26 +500,43 @@ private fun TintedRow(
             content = content,
         )
     } else {
+        val press = rememberDSPress(enabled = touch.enabled || holdsControl, busy = !touch.enabled)
+        val moves = if (under == null) Modifier else Modifier.dsPressMotion(press, DSTheme.elevation.none)
         DSPressable(
             onClick = touch.onClick ?: {},
             fill = fill,
             shape = shape,
-            modifier = modifier.then(state),
-            press = rememberDSPress(enabled = touch.enabled || holdsControl, busy = !touch.enabled),
+            modifier = modifier.then(state).then(moves),
+            press = press,
             role = touch.role,
             joined = ringInside,
             fades = fades,
             longPress = touch.longPress,
-            content = content,
-        )
+            tints = under == null,
+        ) {
+            if (under != null) GroundUnder(under, Color.Transparent, Modifier.indication(press.interactions, rowRipple(fill.content)))
+            content()
+        }
     }
 }
 
-/** What leads a disabled row that is [faint] keeps its colours, and is as strong as the style says. */
-private fun DSComponentStyle.faintness(faint: Boolean): Modifier {
-    val strength = sizeBetween("disabled")?.value ?: 1f
-    return if (faint && strength < 1f) Modifier.alpha(strength) else Modifier
+/** How strong this [part] of a disabled row that is [faint] is: less than 1 only for the one that `disabledPart` names. */
+internal fun DSComponentStyle.strengthOf(
+    part: String,
+    faint: Boolean,
+): Float = if (faint && option("disabledPart") == part) sizeBetween("disabled")?.value ?: 1f else 1f
+
+/** Weakens this [part] as one picture. What reaches out of it, such as a line on its edge, is not cut. */
+@Composable
+private fun DSComponentStyle.faded(
+    part: String,
+    faint: Boolean,
+): Modifier {
+    val strength = strengthOf(part, faint)
+    return if (strength < 1f) Modifier.dsDisabled(true, strength) else Modifier
 }
+
+private fun DSComponentStyle.faintLeading(faint: Boolean): Modifier = Modifier.alpha(strengthOf("leading", faint))
 
 /** The [title] on the lines it has at [most], and what stands after it and keeps its room: the small mark or the [tags]. */
 @Composable
@@ -508,11 +551,12 @@ private fun TitleLine(
     iconLabel: String?,
     look: DSListItemLook?,
     tags: (@Composable () -> Unit)?,
+    enabled: Boolean,
     modifier: Modifier,
 ) {
     val words: @Composable (Modifier) -> Unit = {
         when {
-            found != null -> FoundTitle(look, title, found, type, color, most.title, it)
+            found != null -> FoundTitle(look, title, found, type, color, most.title, enabled, it)
             most.kept -> KeptLabel(title, type, color, most.title, it)
             else -> DSLabel(title, type, it, color, maxLines = most.title)
         }
@@ -642,14 +686,15 @@ private fun LeadingIcon(
     style: DSComponentStyle,
     fill: DSFill?,
     solid: Boolean,
+    label: String?,
 ) {
     val size = style.glyphSize("leadingGlyph")
     if (fill == null) {
-        DSGlyphMark(glyph, style.sizeBetween("leadingGlyph") ?: size, solid = solid)
+        DSGlyphMark(glyph, style.sizeBetween("leadingGlyph") ?: size, accessibilityLabel = label, solid = solid)
     } else {
         val side = DSTheme.size.controlMd
         DSContainer(fill, style.shape("iconRadius"), Modifier.size(side), contentAlignment = Alignment.Center) {
-            DSGlyphMark(glyph, minOf(size, side / 2 + DSTheme.space.xs), solid = solid)
+            DSGlyphMark(glyph, minOf(size, side / 2 + DSTheme.space.xs), accessibilityLabel = label, solid = solid)
         }
     }
 }

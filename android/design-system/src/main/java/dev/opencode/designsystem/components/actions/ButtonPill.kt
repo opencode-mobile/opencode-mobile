@@ -114,7 +114,9 @@ private fun PillButton(
     val fill = DSFill(Color.Transparent, ink)
     // The pill cuts the ring to its own ends.
     val ring = dsShape(height / 2)
-    val over = DSOverTint(RectangleShape).offGlass(fill)
+    // `pressPlace: under` keeps it there whatever the platform has.
+    val staysUnder = style.option("pressPlace") == "under"
+    val over = if (staysUnder) null else DSOverTint(RectangleShape).offGlass(fill)
     Box(
         modifier =
             place
@@ -122,7 +124,14 @@ private fun PillButton(
                 .then(if (alone) Modifier.width(height) else Modifier)
                 .then(item.modifier)
                 .dsPressable(press, item.onClick, ring, joined = true, fades = false, moves = false, over = over)
-                .dsPressTint(press, RectangleShape, ink, state.overlayOpacity(DSTheme.elevation.none), state.hoverOpacity())
+                .dsPressTint(
+                    press = press,
+                    shape = RectangleShape,
+                    color = ink,
+                    pressed = state.overlayOpacity(DSTheme.elevation.none),
+                    hovered = state.hoverOpacity(),
+                    staysUnder = staysUnder,
+                )
                 .semantics {
                     selected = item.active
                     if (alone) contentDescription = item.label

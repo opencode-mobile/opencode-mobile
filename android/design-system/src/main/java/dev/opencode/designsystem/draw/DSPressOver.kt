@@ -15,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
@@ -25,7 +26,7 @@ import androidx.compose.ui.node.DelegatingNode
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.util.lerp
-import dev.opencode.designsystem.components.feedback.animationsAreOff
+import dev.opencode.designsystem.spec.DSPressForm
 import dev.opencode.designsystem.spec.DSPressPlace
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.LocalDSContentColor
@@ -44,16 +45,26 @@ internal class DSOverTint(
 )
 
 /**
- * `state.pressPlace: over`: the tint lies over what a control holds, and what takes the press draws it. On glass it stays under, and a
- * [DSPressHook] with an indication goes before the word.
+ * `state.pressPlace: over`: the tint lies over what a control holds, and what takes the press draws it. On glass it stays under, but for
+ * an app with an ink of its own. A [DSPressHook] with an indication goes before the word.
  */
 @Composable
-internal fun pressLiesOver(onGlass: Boolean = false): Boolean =
-    !onGlass && DSTheme.state.pressPlace == DSPressPlace.over && LocalDSPressHook.current?.indication == null
+internal fun pressLiesOver(onGlass: Boolean = false): Boolean {
+    val hook = LocalDSPressHook.current
+    return DSTheme.state.pressPlace == DSPressPlace.over && hook?.indication == null && (!onGlass || hook?.ink != null)
+}
 
-/** The [tint] of a control whose [fill] is known: none on glass. */
+/** Whether the line of a control with this fill lies over its press: as a [DSPressHook] with an ink says, else when it can be seen. */
 @Composable
-internal fun DSOverTint.offGlass(fill: DSFill): DSOverTint? = takeIf { fill.pressOnGlass() == null }
+internal fun DSFill.lineLiesOver(): Boolean {
+    val hook = LocalDSPressHook.current
+    return if (hook?.ink != null) hook.lineOver else border != background
+}
+
+/** The tint of a control whose [fill] is known: none where it stays under on glass. */
+@Composable
+internal fun DSOverTint.offGlass(fill: DSFill): DSOverTint? =
+    takeIf { LocalDSPressHook.current?.ink != null || fill.pressOnGlass() == null }
 
 /**
  * For the `clickable` of a control: what shows its press. That is the app's own, or [over] all of the control, or nothing here, since
@@ -61,21 +72,23 @@ internal fun DSOverTint.offGlass(fill: DSFill): DSOverTint? = takeIf { fill.pres
  */
 @Composable
 internal fun DSPress.indication(over: DSOverTint?): Indication {
-    LocalDSPressHook.current?.indication?.let { return it }
+    val hook = LocalDSPressHook.current
+    hook?.indication?.let { return it }
     if (over == null || !pressLiesOver()) return touch
     val state = DSTheme.state
     val look =
         OverLook(
             press = this,
-            shape = over.shape,
-            color = over.ink ?: LocalDSContentColor.current,
+            shape = if (hook?.ink == null) over.shape else RectangleShape,
+            color = hook?.ink ?: over.ink ?: LocalDSContentColor.current,
             pressed = if (over.shows) state.overlayOpacity(DSTheme.elevation.none) else 0f,
             hovered = state.hoverOpacity(),
             focused = state.focusOverlay ?: 0f,
             held = LocalForcedState.current == DSInteractionState.pressed,
         )
     val now = rememberUpdatedState(look)
-    val isFlat = tintForm(state.pressForm, onGlass = false, isStill = animationsAreOff()) == TintForm.flat
+    // With animations off too the system's ripple stays, as in every other app of the phone.
+    val isFlat = state.pressForm == DSPressForm.flat
     return remember(now, isFlat) { OverIndication(now, isFlat) }
 }
 
@@ -109,7 +122,7 @@ internal class OverLook(
             pressedAlpha = pressed,
         )
 
-    /** For `pressForm: flat` and with animations off, all of it at once: no more than the strongest of the three. */
+    /** For `pressForm: flat`, all of it at once: no more than the strongest of the three. */
     fun flat(
         fraction: Float = press.fraction,
         hover: Float = press.hover,

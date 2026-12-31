@@ -52,9 +52,10 @@ internal fun Modifier.dsContainer(
     val sinks = DSTheme.state.press == DSPressStyle.sink
     // A border in the fill's own colour shows only as a ring around the pressed tint. Borders take no space, so skip it. An app that
     // draws its own press over all of the control has none of that ring, and its line makes the edge as firm as in the app.
-    val coversAll = LocalDSPressHook.current?.indication != null || press != null && pressLiesOver(onGlass != null)
+    val hook = LocalDSPressHook.current
+    val coversAll = hook?.indication != null || (press != null || hook?.ink != null) && pressLiesOver(onGlass != null)
     val shows = lined && (fill.border != fill.background || coversAll)
-    val lineOver = press != null && LocalDSPressHook.current?.lineOver == true
+    val lineOver = press != null && hook?.lineOver == true
     val bordered = fill.borderWidth > 0.dp && shows && !lineOver
     return dsShadow(
         elevation = elevation,
@@ -175,7 +176,7 @@ internal fun DSPressable(
 ) {
     val over = if (tints) DSOverTint(shape).offGlass(fill) else null
     // The line lies over the tint. One in the fill's own colour stays under it, and so does that of a control that takes no press now.
-    val lineOver = over != null && press.enabled && fill.border != fill.background && pressLiesOver()
+    val lineOver = over != null && press.enabled && pressLiesOver() && fill.lineLiesOver()
     DSContainer(
         fill = fill,
         shape = shape,

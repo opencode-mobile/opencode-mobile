@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.zIndex
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSFill
@@ -43,6 +44,7 @@ import dev.opencode.designsystem.draw.DSPress
 import dev.opencode.designsystem.draw.DSPressable
 import dev.opencode.designsystem.draw.DSTone
 import dev.opencode.designsystem.draw.LocalDSGlassPlace
+import dev.opencode.designsystem.draw.directionOfLayout
 import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsFocusRing
@@ -71,6 +73,7 @@ enum class DSSplitButtonSize { regular, medium }
  * A main action with a second part that opens more choices. The menu belongs to the caller: show it while [menuOpen],
  * which also turns the glyph. [menuLabel] is what a screen reader says for the second part. With [longPress] holding the first part opens
  * the menu as well, and so do a secondary click and the menu key. A style may draw the two parts as buttons of their own.
+ * [maxLines] cuts the label; without it only a first part of its own is cut, to one line.
  */
 @Composable
 fun DSSplitButton(
@@ -86,12 +89,28 @@ fun DSSplitButton(
     look: DSButtonLook? = null,
     size: DSSplitButtonSize = DSSplitButtonSize.regular,
     longPress: Boolean = false,
+    maxLines: Int? = null,
 ) {
     val style = DSTheme.component("splitButton", look)
     val held = longPressOf(onMenuClick.takeIf { longPress }, menuLabel)
     if (style.option("halves") == "apart") {
         CompositionLocalProvider(LocalJoinedHalf provides true) {
-            HalvesApart(style, label, onClick, held, menuLabel, onMenuClick, modifier, emphasis, menuGlyph, menuOpen, enabled, look, size)
+            HalvesApart(
+                style = style,
+                label = label,
+                onClick = onClick,
+                held = held,
+                menuLabel = menuLabel,
+                onMenuClick = onMenuClick,
+                modifier = modifier,
+                emphasis = emphasis,
+                menuGlyph = menuGlyph,
+                menuOpen = menuOpen,
+                enabled = enabled,
+                look = look,
+                size = size,
+                maxLines = maxLines ?: 1,
+            )
         }
         return
     }
@@ -107,7 +126,7 @@ fun DSSplitButton(
     val isSecondary = emphasis == DSSplitButtonEmphasis.secondary
     val inSurface = isSecondary && style.option("secondaryFill") == "surface"
     val kind = style.kindOf(emphasis)
-    val face = rememberButtonFace(style.splitButtonFill(emphasis), kind, style.stroke("stroke"), whole, inSurface, isSecondary)
+    val face = style.rememberButtonFace(style.splitButtonFill(emphasis), kind, style.stroke("stroke"), whole, inSurface, isSecondary)
     val fill = face.fill
     val over = OverHalf(LocalDSContentColor.current, shows = face.tints && fill.pressOnGlass() == null)
     val turn = animateFloatAsState(if (menuOpen) 180f else 0f, DSTheme.motion.quickSpec(), label = "menu")
@@ -140,6 +159,8 @@ fun DSSplitButton(
                     type = type,
                     modifier = Modifier.padding(horizontal = button.sizeBetween("padX") ?: style.space("padX"), vertical = above),
                     align = TextAlign.Center,
+                    maxLines = maxLines ?: Int.MAX_VALUE,
+                    direction = if (maxLines == null) TextDirection.Unspecified else directionOfLayout(),
                 )
             }
             // On a borderless fill the border colour is the fill itself, which would not show.
@@ -176,6 +197,7 @@ private fun HalvesApart(
     enabled: Boolean,
     look: DSButtonLook?,
     size: DSSplitButtonSize,
+    maxLines: Int,
 ) {
     val inner = CornerSize(style.sizeBetween("innerRadius") ?: DSTheme.space.xs)
     val outer = style.shape("radius")
@@ -203,7 +225,7 @@ private fun HalvesApart(
             enabled = enabled,
             loading = false,
             look = look,
-            maxLines = 1,
+            maxLines = maxLines,
             longPress = held,
         )
         MenuHalf(
@@ -242,7 +264,7 @@ private fun MenuHalf(
     val isSecondary = emphasis == DSIconButtonEmphasis.secondary
     val inSurface = isSecondary && style.option("secondaryFill") == "surface"
     val stroke = style.stroke("stroke")
-    val face = rememberButtonFace(style.iconButtonFill(emphasis), style.kindOf(emphasis), stroke, press, inSurface, isSecondary)
+    val face = style.rememberButtonFace(style.iconButtonFill(emphasis), style.kindOf(emphasis), stroke, press, inSurface, isSecondary)
     DSPressable(
         onClick = onClick,
         fill = face.fill,

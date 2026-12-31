@@ -24,6 +24,7 @@ import dev.opencode.designsystem.draw.LocalDSPressHook
 import dev.opencode.designsystem.draw.OnFill
 import dev.opencode.designsystem.draw.around
 import dev.opencode.designsystem.draw.dsFocusRing
+import dev.opencode.designsystem.draw.dsPointer
 import dev.opencode.designsystem.draw.dsPressTint
 import dev.opencode.designsystem.draw.hoverOpacity
 import dev.opencode.designsystem.draw.indication
@@ -44,6 +45,8 @@ internal data class CardSizes(
     val gap: Dp,
     val inset: Dp,
     val radius: Dp,
+    /** `labelFit: shrink`: a card keeps its [width] whatever its label is. */
+    val shrinksLabel: Boolean = false,
 )
 
 /** The actions of one side and how wide each is at rest. */
@@ -63,7 +66,7 @@ internal fun Density.cardWidths(
     // A width with the room beside it is one length, so that it is as wide as the two together at every density.
     val least = (sizes.width + sizes.gap * 2).roundToPx() - gap * 2
     return cardWidths(
-        wanted = actions.map { maxOf(least, it.maxIntrinsicWidth(Constraints.Infinity)) },
+        wanted = actions.map { if (sizes.shrinksLabel) least else maxOf(least, it.maxIntrinsicWidth(Constraints.Infinity)) },
         room = row - gap * (actions.size + 1),
         most = (row * MOST_OF_ROW).toInt(),
         least = least,
@@ -167,6 +170,7 @@ internal fun ActionCard(
     Box(
         modifier =
             modifier
+                .dsPointer(enabled)
                 .then(hook.around(shape, enabled))
                 .dsFocusRing(press.focused, shape)
                 .clip(shape)

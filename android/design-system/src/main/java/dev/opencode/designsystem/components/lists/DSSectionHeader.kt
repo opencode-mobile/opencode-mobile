@@ -43,6 +43,7 @@ import dev.opencode.designsystem.draw.inkOnGlass
 import dev.opencode.designsystem.draw.outset
 import dev.opencode.designsystem.draw.overflow
 import dev.opencode.designsystem.draw.readable
+import dev.opencode.designsystem.draw.rememberDSPress
 import dev.opencode.designsystem.draw.tightLines
 import dev.opencode.designsystem.spec.DSCut
 import dev.opencode.designsystem.spec.DSTypeRole
@@ -184,7 +185,9 @@ private fun Title(
     } else {
         // The press covers the words and not the row.
         val place = Modifier.wrapContentWidth(Alignment.Start).then(asHeading)
-        DSPressable(onPress, DSFill(Color.Transparent, color), dsShape(DSTheme.shape.xs), place) { words(Modifier) }
+        val shape = dsShape(style.sizeBetween("ringRadius") ?: DSTheme.shape.sm)
+        val press = rememberDSPress(move = style.move("press", DSTheme.motion.quickSpec()))
+        DSPressable(onPress, DSFill(Color.Transparent, color), shape, place, press = press) { words(Modifier) }
     }
 }
 

@@ -22,6 +22,7 @@ iconButton.tertiaryColor: text textMuted accent textFaint link
 iconButton.secondaryStrength: full half
 iconButton.outlineColor: strong faint control label
 buttonGroup.join: separate attached one
+buttonGroup.pressPlace: auto under
 fab.color: accent primary surface
 fab.shadowForm: auto system
 fab.surfaceFill: raised floating
@@ -336,12 +337,16 @@ button.disabledLine: fill over
 button.lineColor: auto borderSoft
 button.labelCut: ellipsis clip
 button.labelAlign: center start
+button.disabledMix: srgb oklab
 iconButton.dangerFill: ghost solid
 splitButton.halves: joined apart
+splitButton.corners: auto round
 link.weight: auto semibold
 link.disabledLook: fade plain
 chips.weight: auto semibold
 chips.labelColor: auto textMuted
+chips.letterWeight: auto bold
+chips.letterFace: text rounded
 sectionHeader.detailColor: textMuted textSubtle
 sectionHeader.actionText: auto quiet
 swipeActions.weight: auto semibold
@@ -369,3 +374,11 @@ topBar.titlePress: auto system
 topBar.subtitleKeeps: trailing words
 topBar.rowHeight: grows fixed
 topBar.overflow: wrap cut
+listItem.disabledPart: words leading row
+listItem.pressPlace: auto under
+listItem.strokePlace: over edge
+listItem.measures: fixed text
+sectionHeader.trackingGrows: true false
+swipeActions.letGo: speed projected
+swipeActions.labelFit: widen shrink
+swipeActions.press: auto system

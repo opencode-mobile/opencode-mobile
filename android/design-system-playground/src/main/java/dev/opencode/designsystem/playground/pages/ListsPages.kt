@@ -393,6 +393,9 @@ private fun SaidSettings() {
     }
     SettingSection("listItem", "press", hint = "Pressed.") { DSForcedState(DSInteractionState.pressed) { SaidRow() } }
     SettingSection("listItem", "disabledLook") { SaidRow(enabled = false) }
+    SettingSection("listItem", "disabledPart", hint = "Where the style makes a disabled row weaker.") { SaidRow(enabled = false) }
+    SettingSection("listItem", "pressPlace", hint = "Press it.", with = mapOf("press" to "ground")) { SaidRow() }
+    SettingSection("listItem", "strokePlace", with = mapOf("container" to "card")) { SaidRow() }
 }
 
 @Composable

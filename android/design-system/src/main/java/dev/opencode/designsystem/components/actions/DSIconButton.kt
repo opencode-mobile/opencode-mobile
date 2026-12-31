@@ -199,7 +199,7 @@ internal fun SizedIconButton(
     val press = style.rememberButtonPress(enabled, loading)
     val isSecondary = emphasis == DSIconButtonEmphasis.secondary
     val inSurface = isSecondary && style.option("secondaryFill") == "surface"
-    val face = rememberButtonFace(resting, style.kindOf(emphasis), style.stroke("stroke"), press, inSurface, isSecondary)
+    val face = style.rememberButtonFace(resting, style.kindOf(emphasis), style.stroke("stroke"), press, inSurface, isSecondary)
     val fill = face.fill
     val corner = style.corner(shape)
     val hangs = LocalDSRowEnd.current && style.kindOf(emphasis) == ButtonKind.bare

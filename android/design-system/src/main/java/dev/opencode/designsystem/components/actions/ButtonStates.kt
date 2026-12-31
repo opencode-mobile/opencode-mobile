@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.Dp
@@ -53,9 +54,12 @@ internal class ButtonFace(
     val modifier: Modifier,
 )
 
-/** The face of a button that is [resting] when nothing happens. One [inSurface] is a `secondary` one filled with `surface`. */
+/**
+ * The face of a button that is [resting] when nothing happens. One [inSurface] is a `secondary` one filled with `surface`. The settings
+ * are Button's, and only what `moves` says of the way to and from disabled can be the component's own.
+ */
 @Composable
-internal fun rememberButtonFace(
+internal fun DSComponentStyle.rememberButtonFace(
     resting: DSFill,
     kind: ButtonKind,
     stroke: Dp,
@@ -70,14 +74,14 @@ internal fun rememberButtonFace(
     val faint = fades && !isSecondary && kind != ButtonKind.bare && asked.background.alpha > 0f
     val fill =
         when {
-            shrinks -> asked.enabling()
+            shrinks -> asked.enabling(enableMove())
             fades && inSurface -> asked.groundPressed(press.pressed)
             else -> asked
         }
     val states =
         when {
-            shrinks && faint -> Modifier.shrinksDisabled(press.enabled).faintPressed(press)
-            shrinks -> Modifier.shrinksDisabled(press.enabled)
+            shrinks && faint -> Modifier.shrinksDisabled(press.enabled, enableMove()).faintPressed(press)
+            shrinks -> Modifier.shrinksDisabled(press.enabled, enableMove())
             faint -> Modifier.faintPressed(press)
             else -> Modifier
         }
@@ -96,20 +100,35 @@ internal fun DSComponentStyle.rememberButtonPress(
 internal fun DSFill.disabledPlainly(
     kind: ButtonKind,
     stroke: Dp,
-): DSFill = disabledPlainly(kind, stroke, DSTheme.colors, lineOver = DSTheme.component("button").option("disabledLine") == "over")
+): DSFill {
+    val button = DSTheme.component("button")
+    return disabledPlainly(
+        kind,
+        stroke,
+        DSTheme.colors,
+        lineOver = button.option("disabledLine") == "over",
+        inOklab = button.option("disabledMix") == "oklab",
+    )
+}
 
 internal fun DSFill.disabledPlainly(
     kind: ButtonKind,
     stroke: Dp,
     colors: DSColors,
     lineOver: Boolean,
+    inOklab: Boolean,
 ): DSFill =
     when (kind) {
         ButtonKind.filled ->
             DSFill(background = colors.surface, content = colors.textMuted, border = colors.borderSoft, borderWidth = stroke)
         ButtonKind.accent -> {
-            // Mixed as Compose mixes, which is not how the web and iOS do.
-            val ground = lerp(colors.surface, colors.accent, ACCENT_LEFT)
+            // Compose itself mixes in Oklab. Laying a colour over another mixes them as the web and iOS do.
+            val ground =
+                if (inOklab) {
+                    lerp(colors.surface, colors.accent, ACCENT_LEFT)
+                } else {
+                    colors.accent.copy(alpha = ACCENT_LEFT).compositeOver(colors.surface)
+                }
             val line = if (lineOver) colors.accent.copy(alpha = ACCENT_LEFT) else ground
             DSFill(background = ground, content = colors.textSubtle, border = line, borderWidth = stroke)
         }
@@ -117,10 +136,13 @@ internal fun DSFill.disabledPlainly(
         ButtonKind.bare -> copy(content = colors.textSubtle)
     }
 
-/** This fill on its way from and to the disabled one: `button.enable` of a style's `moves`, and at once without it. */
+/** How a button goes to and from its disabled look: by the component's own `moves`, else as Button does, and at once without either. */
 @Composable
-internal fun DSFill.enabling(): DSFill {
-    val spec: FiniteAnimationSpec<Color> = DSTheme.component("button").move("enable", snap())
+internal fun <T> DSComponentStyle.enableMove(): FiniteAnimationSpec<T> = move("enable", DSTheme.component("button").move("enable", snap()))
+
+/** This fill on its way from and to the disabled one, which moves by [spec]. */
+@Composable
+private fun DSFill.enabling(spec: FiniteAnimationSpec<Color>): DSFill {
     val ground by animateColorAsState(background, spec, label = "enable ground")
     val line by animateColorAsState(border, spec, label = "enable line")
     val ink by animateColorAsState(content, spec, label = "enable content")
@@ -132,10 +154,12 @@ internal val LocalJoinedHalf = staticCompositionLocalOf { false }
 
 /** An `accent` button shrinks a little while it is disabled, with the same movement. */
 @Composable
-internal fun Modifier.shrinksDisabled(enabled: Boolean): Modifier {
-    val button = DSTheme.component("button")
-    val smallest = button.sizeBetween("accentOff")?.value ?: return this
-    val scale by animateFloatAsState(if (enabled) 1f else smallest, button.move("enable", snap()), label = "enable size")
+private fun Modifier.shrinksDisabled(
+    enabled: Boolean,
+    spec: FiniteAnimationSpec<Float>,
+): Modifier {
+    val smallest = DSTheme.component("button").sizeBetween("accentOff")?.value ?: return this
+    val scale by animateFloatAsState(if (enabled) 1f else smallest, spec, label = "enable size")
     return graphicsLayer {
         scaleX = scale
         scaleY = scale

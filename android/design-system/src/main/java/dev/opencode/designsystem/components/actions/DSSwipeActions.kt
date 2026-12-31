@@ -3,6 +3,8 @@ package dev.opencode.designsystem.components.actions
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.calculateTargetValue
+import androidx.compose.animation.core.exponentialDecay
 import androidx.compose.animation.core.snap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
@@ -18,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
@@ -61,6 +64,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.Measurable
@@ -197,9 +201,9 @@ class DSSwipeActionsState internal constructor(
     /** One step [by] a finger along the reading direction, see [stepped]. */
     internal fun drag(
         by: Float,
-        gives: Float,
+        follows: Float,
     ) {
-        dragged = stepped(shiftNow(), by, leadingWidth, trailingWidth, gives)
+        dragged = stepped(shiftNow(), by, leadingWidth, trailingWidth, follows)
     }
 
     /** How much of its way to [edge] the row has gone, from 0 to 1. */
@@ -253,6 +257,7 @@ fun rememberDSSwipeActionsState(
  * A [row], usually a `DSListItem`, that shows actions when it is swiped sideways: the [leading] ones at its start and the
  * [trailing] ones at its end, both in reading order. The outermost is the first of the leading and the last of the trailing ones;
  * with [fullSwipe] a long swipe does it. A keyboard reaches the actions after the row, and a screen reader finds them on the row.
+ * An action closes the row, unless it [staysOpen] for a caller that closes it.
  * An action that destroys something offers Undo or asks first.
  */
 @Composable
@@ -263,8 +268,9 @@ fun DSSwipeActions(
     fullSwipe: Boolean = false,
     state: DSSwipeActionsState = rememberDSSwipeActionsState(),
     look: DSSwipeActionsLook? = null,
+    staysOpen: Boolean = false,
     row: @Composable () -> Unit,
-) = SwipedRow(modifier, leading, trailing, fullSwipe, state, look, hosted = null, row)
+) = SwipedRow(modifier, leading, trailing, fullSwipe, state, look, staysOpen, hosted = null, row)
 
 /**
  * The same with an [open] side that is the caller's: the row opens and closes as it changes, and [onOpenChange] hears when a person
@@ -279,6 +285,7 @@ fun DSSwipeActions(
     trailing: List<DSSwipeAction> = emptyList(),
     fullSwipe: Boolean = false,
     look: DSSwipeActionsLook? = null,
+    staysOpen: Boolean = false,
     row: @Composable () -> Unit,
 ) {
     // Not kept by itself: the caller knows whether the row is open.
@@ -297,7 +304,7 @@ fun DSSwipeActions(
     if (hook == null) {
         LaunchedEffect(state) { snapshotFlow { state.open }.drop(1).collect { if (it != asked) tell(it) } }
     }
-    SwipedRow(modifier, leading, trailing, fullSwipe, state, look, hook?.let { HostedSwipe(it, open, onOpenChange) }, row)
+    SwipedRow(modifier, leading, trailing, fullSwipe, state, look, staysOpen, hook?.let { HostedSwipe(it, open, onOpenChange) }, row)
 }
 
 /** The swipe of an app, and what its caller says of the row. */
@@ -316,7 +323,19 @@ internal fun DSComponentStyle.cardSizes(): CardSizes =
         gap = sizeBetween("actionGap") ?: DSTheme.space.sm,
         inset = sizeBetween("actionInset") ?: DSTheme.space.xs,
         radius = sizeBetween("actionRadius") ?: DSTheme.shape.sm,
+        shrinksLabel = shrinksLabel,
     )
+
+/** Whether a label that is too wide gets smaller, and its card keeps its width. */
+internal val DSComponentStyle.shrinksLabel: Boolean get() = option("shape") == "card" && option("labelFit") == "shrink"
+
+/** How a drag past the actions and the end of a swipe feel, as the style says. */
+private fun DSComponentStyle.swipeFeel(): SwipeFeel = SwipeFeel(follows(), flingAt())
+
+internal fun DSComponentStyle.follows(): Float = sizeBetween("resist")?.value ?: FOLLOWS
+
+internal fun DSComponentStyle.flingAt(): Float? =
+    if (option("letGo") == "projected") sizeBetween("flingAt")?.value ?: FLING_AT else null
 
 /** How a row goes to where it stays. */
 @Composable
@@ -331,6 +350,7 @@ private fun SwipedRow(
     fullSwipe: Boolean,
     state: DSSwipeActionsState,
     look: DSSwipeActionsLook?,
+    staysOpen: Boolean,
     hosted: HostedSwipe?,
     row: @Composable () -> Unit,
 ) {
@@ -345,6 +365,9 @@ private fun SwipedRow(
     val hasActions = leading.isNotEmpty() || trailing.isNotEmpty()
     val focus = LocalFocusManager.current
     val full by rememberUpdatedState(fullSwipe)
+    val feel = remember(style) { style.swipeFeel() }
+    val felt by rememberUpdatedState(feel)
+    val stays by rememberUpdatedState(staysOpen)
     val sides by rememberUpdatedState(mapOf(DSSwipeActionsEdge.leading to leading, DSSwipeActionsEdge.trailing to trailing))
     OneOpenRow(state) { scope.launch { state.settle(null, speed) } }
     if (hosted == null) {
@@ -359,7 +382,11 @@ private fun SwipedRow(
         if (hosted != null) {
             action.onClick()
             // It moves when the caller says so.
-            hosted.tell(null)
+            if (!staysOpen) hosted.tell(null)
+            return
+        }
+        if (staysOpen) {
+            action.onClick()
             return
         }
         if (keyboard && state.focused != null) rowFocus.requestFocus()
@@ -372,13 +399,14 @@ private fun SwipedRow(
                 state = state,
                 has = { !sides[it].isNullOrEmpty() },
                 full = { full },
+                feel = { felt },
                 move = { scope.launch { state.follow(it) } },
                 armed = { haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate) },
                 settle = { scope.launch { state.settle(it, speed) } },
                 commit = { edge ->
                     val list = sides[edge].orEmpty()
                     val action = if (edge == DSSwipeActionsEdge.leading) list.first() else list.last()
-                    scope.launch { state.settle(null, speed) }
+                    scope.launch { state.settle(edge.takeIf { stays }, speed) }
                     action.onClick()
                 },
             )
@@ -463,7 +491,7 @@ private fun SwipedRow(
                     if (hosted == null) {
                         Modifier.pointerInput(swipes, rtl) { awaitSwipe(swipes, if (rtl) -1 else 1) }
                     } else {
-                        Modifier.hookedSwipe(hosted.hook, state, hosted.open, rtl, speed, own, hosted.tell)
+                        Modifier.hookedSwipe(feel, state, hosted.open, rtl, speed, own, hosted.tell)
                     },
                 ),
     ) { (rows, leads, trails), constraints ->
@@ -687,6 +715,8 @@ private fun ActionLabel(
     modifier = Modifier.clearAndSetSemantics {},
     color = color,
     maxLines = 1,
+    minScale = if (style.shrinksLabel) LEAST_LABEL else 1f,
+    wraps = !style.shrinksLabel,
     clips = LocalDSSwipeHook.current?.clipsLabel == true,
 )
 
@@ -724,7 +754,8 @@ private data class TuckedShape(
 }
 
 /**
- * Draws the [action] in the middle, or its glyph alone where the words are too wide or too high; without a glyph the words are cut. The
+ * Draws the [action] in the middle, or its glyph alone where the words are too wide or too high; without a glyph the words are cut. With
+ * `labelFit: shrink` words that are too wide get smaller, and only those that are too high leave the glyph alone. The
  * parts at the [start] and the [end] that lie under the row do not count. Asked how wide it wants to be, it says all of it with [pad]
  * at both sides.
  */
@@ -743,16 +774,20 @@ internal fun FittingAction(
     }
     Layout(listOf(whole, bare), Modifier.fillMaxSize()) { (wholes, bares), constraints ->
         val large = wholes.first()
-        val wanted = large.maxIntrinsicWidth(Constraints.Infinity)
+        // Words that shrink have no width that they want.
+        val wanted = if (style.shrinksLabel) 0 else large.maxIntrinsicWidth(Constraints.Infinity)
         if (!constraints.hasBoundedWidth) return@Layout layout(wanted + (pad * 2).roundToPx(), constraints.minHeight) {}
         // Asked how high it wants to be. The row decides that.
         if (!constraints.hasBoundedHeight) return@Layout layout(constraints.maxWidth, constraints.minHeight) {}
         val height = constraints.maxHeight
         val from = start.roundToPx()
         val width = (constraints.maxWidth - from - end.roundToPx()).coerceAtLeast(0)
-        val fits = wanted <= width && large.maxIntrinsicHeight(Constraints.Infinity) <= height
+        val shrunk =
+            if (style.shrinksLabel) large.measure(Constraints(maxWidth = (width - (pad * 2).roundToPx()).coerceAtLeast(0))) else null
+        val fits = shrunk == null && wanted <= width && large.maxIntrinsicHeight(Constraints.Infinity) <= height
         val part =
             when {
+                shrunk != null && shrunk.height <= height -> shrunk
                 fits -> large.measure(Constraints())
                 action.glyph == null -> bares.first().measure(Constraints(maxWidth = width))
                 else -> bares.first().measure(Constraints())
@@ -858,10 +893,20 @@ private fun OneOpenRow(
 
 // ---------- The swipe ----------
 
+/** What a style says of a swipe itself. */
+@Immutable
+internal class SwipeFeel(
+    /** How much of a drag past the last action the row follows. */
+    val follows: Float,
+    /** `letGo: projected`: the part of the actions' room that the row would have to come to rest past. Null is `speed`. */
+    val flingAt: Float?,
+)
+
 private class SwipeCalls(
     val state: DSSwipeActionsState,
     val has: (DSSwipeActionsEdge) -> Boolean,
     val full: () -> Boolean,
+    val feel: () -> SwipeFeel,
     val move: (Float) -> Unit,
     val armed: () -> Unit,
     val settle: (DSSwipeActionsEdge?) -> Unit,
@@ -888,10 +933,14 @@ private suspend fun PointerInputScope.awaitSwipe(
     val near = viewConfiguration.touchSlop
     var swipes = false
     var now = start
+    val flingAt = calls.feel().flingAt
+    val tracker = if (flingAt == null) null else VelocityTracker()
+    tracker?.addPosition(down.uptimeMillis, down.position)
     while (true) {
         val event = awaitPointerEvent()
         val change = event.changes.firstOrNull { it.id == down.id }
         val by = if (change == null) Offset.Zero else change.position - down.position
+        if (change != null) tracker?.addPosition(change.uptimeMillis, change.position)
         if (change == null || !change.pressed) {
             if (swipes) {
                 val time = if (change == null) 0 else change.uptimeMillis - down.uptimeMillis
@@ -902,6 +951,10 @@ private suspend fun PointerInputScope.awaitSwipe(
                     // Dragged past closed, where there is nothing to open.
                     now == 0f || !calls.has(edge) -> calls.settle(null)
                     state.committed -> calls.commit(edge)
+                    flingAt != null && tracker != null -> {
+                        val velocity = tracker.calculateVelocity().x * reading * edge.sign
+                        calls.settle(edge.takeIf { restsOpen(abs(now), velocity, state.widthOf(edge).toFloat(), flingAt) })
+                    }
                     else -> calls.settle(edge.takeIf { staysOpen(now, start, state.widthOf(edge), isFast(by.x, time)) })
                 }
             } else if (was != null && onRow) {
@@ -931,7 +984,7 @@ private suspend fun PointerInputScope.awaitSwipe(
                 // Nothing to show there, so the row stays where it is.
                 !calls.has(edge) -> 0f
                 calls.full() -> asked.coerceIn(-state.width.toFloat(), state.width.toFloat())
-                else -> resisted(asked, state.widthOf(edge))
+                else -> resisted(asked, state.widthOf(edge), calls.feel().follows)
             }
         val commits = calls.has(edge) && calls.full() && abs(now) > state.width * FULL_PART
         if (commits && !state.committed) calls.armed()
@@ -940,13 +993,30 @@ private suspend fun PointerInputScope.awaitSwipe(
     }
 }
 
-/** As far as asked up to the [width] of the actions, and then less and less. */
+/** As far as asked up to the [width] of the actions, and then the part of it that the row still [follows]. */
 internal fun resisted(
     asked: Float,
     width: Int,
+    follows: Float = FOLLOWS,
 ): Float {
     val past = abs(asked) - width
-    return if (past <= 0) asked else sign(asked) * (width + past / RESISTS)
+    return if (past <= 0) asked else sign(asked) * (width + past * follows)
+}
+
+/**
+ * `letGo: projected`: whether a row let go [travel] pixels open, at a [velocity] in pixels a second that is over 0 where it opens further,
+ * stays open. It does past half of the [width] of its actions, or where it would come to rest past [flingAt] of it. One on its way back
+ * has to come to rest past the half.
+ */
+internal fun restsOpen(
+    travel: Float,
+    velocity: Float,
+    width: Float,
+    flingAt: Float,
+): Boolean {
+    if (width <= 0f) return false
+    val rest = exponentialDecay<Float>().calculateTargetValue(travel, velocity)
+    return if (velocity < 0f) rest >= width / 2f else travel >= width / 2f || rest >= width * flingAt
 }
 
 private fun Density.isFast(
@@ -973,8 +1043,14 @@ private const val FAST = 500f
 /** Past this part of the row, letting go does the outermost action. */
 private const val FULL_PART = 0.6f
 
-/** How much the row holds back where there is nothing more to show. */
-private const val RESISTS = 8f
+/** How much of a drag the row follows where there is nothing more to show. */
+private const val FOLLOWS = 0.125f
+
+/** The part of the actions' room that a swipe has to come to rest past. */
+internal const val FLING_AT = 0.5f
+
+/** How small a label gets, as a share of its size, before it is cut. */
+private const val LEAST_LABEL = 0.75f
 
 /** The actions of one side take this part of the row at most. */
 internal const val MOST_OF_ROW = 0.7f

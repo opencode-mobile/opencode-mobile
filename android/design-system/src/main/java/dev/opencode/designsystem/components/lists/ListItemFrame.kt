@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
@@ -60,10 +59,12 @@ import dev.opencode.designsystem.draw.OnFill
 import dev.opencode.designsystem.draw.around
 import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.draw.dsFocusRing
+import dev.opencode.designsystem.draw.dsPointer
 import dev.opencode.designsystem.draw.dsRingOverTouch
 import dev.opencode.designsystem.draw.opensToo
 import dev.opencode.designsystem.draw.ringLiesInside
 import dev.opencode.designsystem.spec.DSListItemLook
+import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.LocalDSStrongTitles
 import dev.opencode.designsystem.theme.dsShape
@@ -137,7 +138,7 @@ internal fun RowFrame(
         if (isCard) {
             val shape = style.shape("containerRadius")
             val ground = if (selected) colors.surface else colors.surfaceQuiet
-            Modifier.clip(shape).background(ground, shape).border(DSTheme.stroke.thin, colors.borderSoft, shape)
+            cardLine(style, shape).clip(shape).background(ground, shape).then(cardLine(style, shape, inside = true))
         } else {
             Modifier
         }
@@ -159,9 +160,25 @@ internal fun RowFrame(
     }
 }
 
+/** The line of a card, which `strokePlace` puts over its edge, [inside] of it, or half on each side, where the card would cut it. */
+@Composable
+private fun cardLine(
+    style: DSComponentStyle,
+    shape: Shape,
+    inside: Boolean = false,
+): Modifier {
+    val color = DSTheme.colors.borderSoft
+    val width = DSTheme.stroke.thin
+    return when {
+        inside == (style.option("strokePlace") == "edge") -> Modifier
+        inside -> Modifier.border(width, color, shape)
+        else -> Modifier.lineOnEdge(DSFill(Color.Transparent, color, border = color, borderWidth = width), shape)
+    }
+}
+
 /**
  * A row with `press: ground`: pressed it is filled as a selected one, a little weaker, and shrinks, with the system's ripple on the
- * [ground]. It has one layer, which is there for the size, and reads that while drawing.
+ * [ground] or, by `pressPlace`, over the words. It has one layer, which is there for the size, and reads that while drawing.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -200,6 +217,13 @@ internal fun GroundRow(
             pressed -> surface.copy(alpha = surface.alpha * (style.sizeBetween("pressStrength")?.value ?: 1f))
             else -> Color.Transparent
         }
+    val under = style.pressLiesUnder(fill)
+    val ripple =
+        if (touch.any) {
+            hook?.indication ?: rowRipple(hook?.ink ?: fill.content, cut = if (under || isCard) null else ground.shape)
+        } else {
+            null
+        }
     val ringInside = ringLiesInside()
     val ring = if (ringInside) Modifier else Modifier.dsFocusRing(focused, ground.shape)
     RowFrame(
@@ -231,7 +255,7 @@ internal fun GroundRow(
                     .then(if (isCard) Modifier else ring)
                     // One that lies inside goes round what takes the press, and not round the footer.
                     .then(if (ringInside && live) Modifier.dsRingOverTouch(focused, ground.shape) else Modifier)
-                    .then(if (touch.any) hook.around(ground.shape, touch.enabled) else Modifier)
+                    .then(if (touch.any) Modifier.dsPointer(touch.enabled).then(hook.around(ground.shape, touch.enabled)) else Modifier)
                     .then(if (live && touch.longPress != null) Modifier.opensToo(open) else Modifier)
                     .then(
                         when {
@@ -239,8 +263,8 @@ internal fun GroundRow(
                             touch.longPress == null ->
                                 Modifier.clickable(
                                     interactionSource = interactions,
-                                    // On the ground, which is smaller than what takes the press.
-                                    indication = null,
+                                    // Under the words it lies on the ground, which is smaller than what takes the press.
+                                    indication = if (under) null else ripple,
                                     enabled = touch.enabled,
                                     role = touch.role,
                                     onClick = touch.onClick ?: {},
@@ -249,7 +273,7 @@ internal fun GroundRow(
                                 // It gives the haptic of a long press by itself.
                                 Modifier.combinedClickable(
                                     interactionSource = interactions,
-                                    indication = null,
+                                    indication = if (under) null else ripple,
                                     enabled = touch.enabled,
                                     role = touch.role,
                                     onLongClickLabel = touch.longPress.label,
@@ -263,7 +287,7 @@ internal fun GroundRow(
             GroundUnder(
                 ground = if (isCard) ground.copy(corners = RectangleShape) else ground,
                 color = color,
-                modifier = Modifier.indication(interactions, hook?.indication ?: ripple()),
+                modifier = if (under && ripple != null) Modifier.indication(interactions, ripple) else Modifier,
             )
             OnFill(fill) {
                 CompositionLocalProvider(

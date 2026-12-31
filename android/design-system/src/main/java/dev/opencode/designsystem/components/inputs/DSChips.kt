@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.state.ToggleableState
@@ -95,8 +96,11 @@ enum class DSChipsSize { regular, mini }
 /** `menu` has a chevron after the label: the chip opens a menu of other values for what it shows. It belongs to [DSChipsSelection.none]. */
 enum class DSChipTrailing { none, menu }
 
-/** `switch` is for a chip of [DSChipsSelection.multiple] that turns one thing on or off by itself. A screen reader hears it as a switch. */
-enum class DSChipRole { auto, switch }
+/**
+ * `switch` is for a chip of [DSChipsSelection.multiple] that turns one thing on or off by itself. A screen reader hears it as a switch.
+ * `menu` is for one with [DSChipTrailing.menu]: its [DSChip.accessibilityLabel] is heard as its name and its label as its value.
+ */
+enum class DSChipRole { auto, switch, menu }
 
 /** One letter or an emoji on a round ground. Both colours come from what it stands for. */
 @Immutable
@@ -323,11 +327,18 @@ private fun Chip(
             DSChipsSelection.multiple -> Modifier.semantics { toggleableState = ToggleableState(isSelected) }
             DSChipsSelection.none -> if (opensMenu) Modifier.opensMenu(chip.menuOpen, enabled, onClick) else Modifier
         }
-    val named = chip.accessibilityLabel?.let { label -> Modifier.semantics { contentDescription = label } } ?: Modifier
+    val valued = opensMenu && chip.role == DSChipRole.menu
+    val named =
+        chip.accessibilityLabel?.let { name ->
+            Modifier.semantics {
+                contentDescription = name
+                if (valued) stateDescription = chip.label
+            }
+        } ?: Modifier
     ChipFrame(
         onClick = onClick,
         filled = isSelected && (selection != DSChipsSelection.none || opensMenu),
-        press = rememberInputPress(enabled),
+        press = rememberInputPress(enabled, style.move("press", DSTheme.motion.quickSpec())),
         role =
             when (selection) {
                 DSChipsSelection.single -> Role.RadioButton
@@ -381,16 +392,16 @@ private fun ChipLetter(
     style: DSComponentStyle,
     letter: DSChipLetter,
 ) {
-    val size = (style.sizeBetween("letterText") ?: LETTER).value
+    val size = style.letterSize(letter.text).value
     val words =
         if (letter.text.isPicture()) {
-            // It has colours of its own, and at the size of a letter it is hard to make out.
-            TextStyle(fontSize = (size * PICTURE).sp, lineHeight = (size * PICTURE).sp, textAlign = TextAlign.Center)
+            // It has colours of its own, and neither weight nor face.
+            TextStyle(fontSize = size.sp, lineHeight = size.sp, textAlign = TextAlign.Center)
         } else {
             TextStyle(
                 color = letter.color,
                 fontSize = size.sp,
-                fontWeight = FontWeight.Bold,
+                fontWeight = style.letterWeight(),
                 textAlign = TextAlign.Center,
                 lineHeight = size.sp,
                 platformStyle = PlatformTextStyle(includeFontPadding = false),
@@ -408,6 +419,16 @@ private fun ChipLetter(
     ) { BasicText(letter.text, style = words, maxLines = 1) }
 }
 
+/** How large [text] is on its ground. An emoji is hard to make out at the size of a letter, so a style may have it larger. */
+internal fun DSComponentStyle.letterSize(text: String): Dp {
+    val letter = sizeBetween("letterText") ?: LETTER
+    return if (text.isPicture()) sizeBetween("emojiText") ?: letter else letter
+}
+
+/** Android has no round face for `letterFace: rounded`, which is iOS's. */
+internal fun DSComponentStyle.letterWeight(): FontWeight =
+    if (option("letterWeight") == "bold") FontWeight.Bold else FontWeight.SemiBold
+
 /** Whether this is an emoji and no letter, digit or question mark. A keycap begins with a digit. */
 internal fun String.isPicture(): Boolean {
     if (isEmpty() || this == "?") return false
@@ -416,9 +437,6 @@ internal fun String.isPicture(): Boolean {
 
 /** The last part of a keycap emoji. */
 private const val KEYCAP = '\u20e3'
-
-/** How much larger than a letter an emoji is. */
-private const val PICTURE = 1.25f
 
 /** The letter where the style does not say. */
 private val LETTER = 10.dp

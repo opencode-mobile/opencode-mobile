@@ -78,12 +78,12 @@ fun DSFloatingActionButton(
     // A disabled one that keeps its strength.
     val plain = !enabled && style.option("disabledLook") == "plain"
     val shape = style.shape("radius").attached(LocalDSAttachedAtEnd.current)
-    val fill = style.fabFill()
+    val fill = style.fabFill(enabled)
     val elevation = if (plain) DSTheme.elevation.none else style.fabElevation()
     val raised = style.option("shadowForm") == "system"
     DSPressable(
         onClick = onClick,
-        fill = if (plain) fill.disabledPlainly(DSTheme.colors.textMuted) else fill,
+        fill = if (plain) fill.disabledPlainly(DSTheme.colors.textMuted, keepsGround = style.hasOwnDisabledGround(fill)) else fill,
         shape = shape,
         modifier =
             modifier
@@ -160,8 +160,19 @@ private fun Modifier.systemShadow(
 ): Modifier = if (elevation.isNone) this else shadow(elevation.blur / 2, shape, clip = false)
 
 /** This fill of a disabled button with `disabledLook: plain`: its content in [ink] on a weaker ground, and its line as it is. */
-internal fun DSFill.disabledPlainly(ink: Color): DSFill =
-    copy(background = background.copy(alpha = background.alpha * DISABLED_GROUND), content = ink)
+internal fun DSFill.disabledPlainly(
+    ink: Color,
+    /** For a ground that is a disabled button's own already. */
+    keepsGround: Boolean = false,
+): DSFill = copy(background = if (keepsGround) background else background.copy(alpha = background.alpha * DISABLED_GROUND), content = ink)
+
+/** Whether the style says how strong the ground of a disabled button is on glass, which [fill] then has. */
+internal fun DSComponentStyle.hasOwnDisabledGround(fill: DSFill): Boolean =
+    fill.material == DSFillMaterial.glass && sizeBetween("glassGroundDisabled") != null
+
+/** How strong the colour of the button is on glass, or null for the material's own. */
+internal fun DSComponentStyle.glassGround(enabled: Boolean): Float? =
+    ((if (enabled) null else sizeBetween("glassGroundDisabled")) ?: sizeBetween("glassGround"))?.value
 
 /** Square corners at the side of the screen that it touches. */
 private fun RoundedCornerShape.attached(atEnd: Boolean?): RoundedCornerShape =
@@ -176,15 +187,15 @@ private fun RoundedCornerShape.attached(atEnd: Boolean?): RoundedCornerShape =
 internal fun DSComponentStyle.fabSide(): Dp = sizeBetween("size") ?: (DSTheme.size.controlLg + DSTheme.space.sm)
 
 @Composable
-internal fun DSComponentStyle.fabFill(): DSFill =
+internal fun DSComponentStyle.fabFill(enabled: Boolean = true): DSFill =
     when (val color = option("color")) {
         // Nearly the colour of the page, so it has an edge of its own, whatever `stroke` says.
-        "surface" -> surfaceFabFill()
+        "surface" -> surfaceFabFill(enabled)
         else -> dsFill("solid", DSTone.of(color), stroke("stroke"))
     }
 
 @Composable
-private fun DSComponentStyle.surfaceFabFill(): DSFill {
+private fun DSComponentStyle.surfaceFabFill(enabled: Boolean): DSFill {
     val colors = DSTheme.colors
     val raised = dsFill("raised", stroke = stroke("surfaceStroke"))
     // On glass it is a wash, whatever its colour would be.
@@ -201,8 +212,8 @@ private fun DSComponentStyle.surfaceFabFill(): DSFill {
                 },
         )
     val fill = materialFill("material", own)
-    val ground = sizeBetween("glassGround").takeIf { fill.material == DSFillMaterial.glass } ?: return fill
-    return fill.copy(background = fill.background.copy(alpha = ground.value))
+    val ground = glassGround(enabled).takeIf { fill.material == DSFillMaterial.glass } ?: return fill
+    return fill.copy(background = fill.background.copy(alpha = ground))
 }
 
 /** How strong `surfaceLine: text` is, and the ground of a disabled button with `disabledLook: plain`. */

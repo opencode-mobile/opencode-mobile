@@ -214,7 +214,7 @@ internal fun ButtonBody(
     val press = style.rememberButtonPress(enabled, loading)
     val isSecondary = emphasis == DSButtonEmphasis.secondary
     val inSurface = isSecondary && style.option("secondaryFill") == "surface"
-    val now = rememberButtonFace(resting, style.kindOf(emphasis), style.stroke("stroke"), press, inSurface, isSecondary)
+    val now = style.rememberButtonFace(resting, style.kindOf(emphasis), style.stroke("stroke"), press, inSurface, isSecondary)
     val fill = now.fill
     // A bar has no room for a target under a target.
     val shown = if (size == DSButtonSize.mini && (spot?.isField == false || LocalDSOnBar.current)) DSButtonSize.compact else size

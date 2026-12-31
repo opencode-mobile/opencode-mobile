@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 
 /**
@@ -24,6 +25,12 @@ class DSPressHook(
     val before: (@Composable (shape: Shape, enabled: Boolean) -> Modifier)? = null,
     /** The control's line lies over what the press shows, and not under it. */
     val lineOver: Boolean = false,
+    /**
+     * With `pressPlace: over` and no [indication]: the library's own ripple is in this colour, not in that of the words around the control.
+     * It then lies as the app's does: over all of the control, on glass too, cut only by what [ring] or [before] cut, with the line
+     * where [lineOver] says.
+     */
+    val ink: Color? = null,
 )
 
 /** What a host puts right before that which takes the press. */

@@ -58,6 +58,7 @@ import dev.opencode.designsystem.draw.dsContainer
 import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsInsetFocusRing
+import dev.opencode.designsystem.draw.dsPointer
 import dev.opencode.designsystem.draw.dsPressMotion
 import dev.opencode.designsystem.draw.focusShape
 import dev.opencode.designsystem.draw.forDanger
@@ -577,6 +578,7 @@ internal fun EdgePressable(
             modifier =
                 modifier
                     .focusShape(isControl = enabled)
+                    .dsPointer(enabled)
                     .clickable(press.interactions, press.indication(over), enabled = enabled, role = role, onClick = onClick)
                     .dsPressMotion(press, none)
                     .dsDisabled(!enabled)

@@ -1,5 +1,6 @@
 package dev.opencode.designsystem.components.inputs
 
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -23,6 +24,7 @@ import dev.opencode.designsystem.draw.LocalDSPressHook
 import dev.opencode.designsystem.draw.around
 import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.draw.dsInsetFocusRing
+import dev.opencode.designsystem.draw.dsPointer
 import dev.opencode.designsystem.draw.dsPressMotion
 import dev.opencode.designsystem.draw.dsRingOverTouch
 import dev.opencode.designsystem.draw.focusShape
@@ -48,9 +50,12 @@ internal val LocalChoiceInRow = staticCompositionLocalOf { false }
 
 /** The press state of an input. A disabled Form Field stops its input too, but has already dimmed it. */
 @Composable
-internal fun rememberInputPress(enabled: Boolean): DSPress {
+internal fun rememberInputPress(
+    enabled: Boolean,
+    move: FiniteAnimationSpec<Float>? = null,
+): DSPress {
     val formOff = LocalFormField.current?.enabled == false
-    return rememberDSPress(enabled = enabled || formOff, busy = formOff)
+    return rememberDSPress(enabled = enabled || formOff, busy = formOff, move = move)
 }
 
 internal val DSPress.takesInput: Boolean get() = enabled && !busy
@@ -78,6 +83,7 @@ internal fun Modifier.innerPressable(
     val hook = LocalDSPressHook.current
     val ringOver = ringLiesOverTouch()
     return focusShape(isControl = press.takesInput)
+        .dsPointer(press.takesInput)
         .then(hook.around(shape, press.takesInput))
         .then(if (ringOver) Modifier.dsRingOverTouch(press.focused, shape) else Modifier)
         .clickable(

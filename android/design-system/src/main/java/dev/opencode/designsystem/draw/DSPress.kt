@@ -44,6 +44,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.ui.node.requireLayoutCoordinates
@@ -56,6 +58,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import dev.opencode.designsystem.spec.DSElevation
+import dev.opencode.designsystem.spec.DSPointer
 import dev.opencode.designsystem.spec.DSPressStyle
 import dev.opencode.designsystem.spec.DSStateStyle
 import dev.opencode.designsystem.theme.DSTheme
@@ -264,7 +267,8 @@ internal fun Modifier.dsTouch(
     val held by rememberUpdatedState(longPress)
     val hold = remember { { held?.run?.invoke() ?: Unit } }
     val ringed =
-        then(if (longPress != null && takes && !press.loading) Modifier.opensToo(hold) else Modifier)
+        dsPointer(takes)
+            .then(if (longPress != null && takes && !press.loading) Modifier.opensToo(hold) else Modifier)
             .then(hook.around(shape, takes))
             .then(line)
             .then(if (ring == null) Modifier else Modifier.dsRingOverTouch(press.focused, ring))
@@ -288,6 +292,11 @@ internal fun Modifier.dsTouch(
         onClick = { if (!press.loading) onClick() },
     )
 }
+
+/** `state.pointer`: a mouse over a control that [takes] input is a hand, and over one that does not an arrow, whatever is around it. */
+@Composable
+internal fun Modifier.dsPointer(takes: Boolean): Modifier =
+    if (DSTheme.state.pointer == DSPointer.hand) pointerHoverIcon(if (takes) PointerIcon.Hand else PointerIcon.Default) else this
 
 /** A screen reader hears of a control that is loading that it cannot be pressed now; its spinner says that it is busy. */
 internal fun Modifier.loads(press: DSPress): Modifier = if (press.loading) semantics { disabled() } else this

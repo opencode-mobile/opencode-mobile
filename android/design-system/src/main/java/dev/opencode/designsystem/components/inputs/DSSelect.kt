@@ -40,6 +40,7 @@ import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.DSOverTint
 import dev.opencode.designsystem.draw.InField
 import dev.opencode.designsystem.draw.dsDisabled
+import dev.opencode.designsystem.draw.dsPointer
 import dev.opencode.designsystem.draw.focusShape
 import dev.opencode.designsystem.draw.indication
 import dev.opencode.designsystem.spec.DSGlyph
@@ -132,6 +133,7 @@ private fun SelectTrigger(
                 .then(named)
                 .fillMaxWidth()
                 .focusShape()
+                .dsPointer(press.takesInput)
                 .clickable(
                     interactionSource = press.interactions,
                     indication = press.indication(DSOverTint(row?.place?.shape(look.radius) ?: look.shape)),

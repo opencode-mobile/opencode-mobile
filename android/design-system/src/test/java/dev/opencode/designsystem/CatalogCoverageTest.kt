@@ -54,7 +54,7 @@ class CatalogCoverageTest {
                 component.style.keys
                     .filter { "\"$it\"" !in code }
                     .map { "${component.id}.$it" }
-                    .filter { it !in drawnBySystem }
+                    .filter { it !in drawnBySystem && it !in onlyOnIos }
             }
         assertOwed("no code reads it", missing, CatalogPending.settings)
     }
@@ -115,7 +115,7 @@ class CatalogCoverageTest {
                 component.between.keys
                     .filter { "Between(\"$it\")" !in code }
                     .map { "${component.id}.$it" }
-                    .filter { it !in timedBySystem }
+                    .filter { it !in timedBySystem && it !in onlyOnIos }
             }
         assertOwed("no code asks for it", missing, CatalogPending.between)
     }
@@ -212,6 +212,16 @@ class CatalogCoverageTest {
         /** A long press takes as long as the person has set for all of Android. */
         val timedBySystem = setOf("button.hold", "listItem.hold")
 
+        /** Settings and sizes that the README of the spec has "on iOS" alone. */
+        val onlyOnIos =
+            setOf(
+                "listItem.measures",
+                "listItem.popStrength",
+                "sectionHeader.trackingGrows",
+                "swipeActions.dragStart",
+                "swipeActions.dragSlope",
+            )
+
         /** What the README of the spec says that Android's own controls do not let a style choose. */
         val drawnBySystem =
             setOf(
@@ -221,8 +231,12 @@ class CatalogCoverageTest {
                 // `auto` and `system` are the same here: "On Android the ripple is the system's already, so nothing changes."
                 "segmentedControl.press",
                 "chips.press",
+                // Android has no round face, and every corner of its is an arc of a circle.
+                "chips.letterFace",
+                "splitButton.corners",
                 "link.press",
                 "sectionHeader.actionPress",
+                "swipeActions.press",
                 "treeRow.press",
                 "selectableCard.press",
                 "topBar.actionPress",

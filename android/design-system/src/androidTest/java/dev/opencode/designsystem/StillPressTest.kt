@@ -25,7 +25,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 
-/** With the system's animations off. */
+/** With the system's animations off, and the press under the content. One that lies over it is the system's ripple also then. */
 class StillPressTest {
     @get:Rule
     val rule =
@@ -37,7 +37,13 @@ class StillPressTest {
 
     @Test
     fun aPressIsFlatAndThereAtOnce() {
-        val style = DSLibrary.load(InstrumentationRegistry.getInstrumentation().targetContext).style("opencode")
+        val assets = InstrumentationRegistry.getInstrumentation().targetContext.assets
+        val library =
+            DSLibrary.parse { path ->
+                val text = assets.open("design-system/$path").bufferedReader().use { it.readText() }
+                text.replace("\"pressPlace\": \"over\"", "\"pressPlace\": \"under\"")
+            }
+        val style = library.style("opencode")
         rule.setContent {
             DSTheme(style, dark = false) {
                 Box(Modifier.testTag("page").background(DSTheme.colors.bg).padding(16.dp)) {

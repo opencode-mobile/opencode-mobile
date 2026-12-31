@@ -1,18 +1,29 @@
 package dev.opencode.designsystem
 
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.opencode.designsystem.components.actions.cardWidths
+import dev.opencode.designsystem.components.actions.flingAt
+import dev.opencode.designsystem.components.actions.follows
+import dev.opencode.designsystem.components.actions.resisted
+import dev.opencode.designsystem.components.actions.restsOpen
 import dev.opencode.designsystem.components.actions.shownCards
+import dev.opencode.designsystem.components.actions.shrinksLabel
 import dev.opencode.designsystem.components.actions.stepped
 import dev.opencode.designsystem.components.lists.RowLines
 import dev.opencode.designsystem.components.lists.foundIn
+import dev.opencode.designsystem.components.lists.foundStrength
 import dev.opencode.designsystem.components.lists.rowLines
+import dev.opencode.designsystem.components.lists.strengthOf
 import dev.opencode.designsystem.components.lists.subtitleWords
 import dev.opencode.designsystem.spec.DSListItemLook
 import dev.opencode.designsystem.spec.DSStyle
+import dev.opencode.designsystem.spec.DSSwipeActionsLook
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ListItemAndSwipeTest {
@@ -76,6 +87,41 @@ class ListItemAndSwipeTest {
     }
 
     @Test
+    fun `only the part that the style names is weaker in a disabled row`() {
+        fun strengths(
+            name: String?,
+            faint: Boolean = true,
+            style: DSStyle = library.style("opencode"),
+        ) = row(name, style) { row -> listOf("words", "leading", "row").map { row.strengthOf(it, faint) } }
+        listOf("opencode.row", "opencode.card", "opencode.compact").forEach { look ->
+            assertEquals(look, listOf(1f, 0.7f, 1f), strengths(look))
+            assertEquals(look, listOf(1f, 1f, 1f), strengths(look, faint = false))
+        }
+        library.styles.forEach { assertEquals(it.id, listOf(1f, 1f, 1f), strengths(null, style = it)) }
+    }
+
+    @Test
+    fun `the ripple lies under the words of the app's plain rows and over those of its cards`() {
+        fun under(look: String) = row(look) { it.option("pressPlace") }
+        assertEquals("under", under("opencode.row"))
+        assertEquals("under", under("opencode.compact"))
+        assertEquals("the platform's own", "auto", under("opencode.card"))
+    }
+
+    @Test
+    fun `the app's rows are less than a target, and their line lies over the edge`() {
+        listOf("opencode.row", "opencode.card").forEach { look -> assertEquals(look, 43.dp, row(look) { it.sizeBetween("minHeight") }) }
+        assertEquals("over", row("opencode.card") { it.option("strokePlace") })
+    }
+
+    @Test
+    fun `what a search found is as strong in a disabled row unless the style says otherwise`() {
+        assertEquals(listOf(0.24f, 0.24f), row("opencode.row") { listOf(it.foundStrength(true), it.foundStrength(false)) })
+        val own = libraryWith(CATALOG, """{}, "between": { "listItem": { "highlight": 0.3, "highlightDisabled": 0.1 } }""").defaultStyle
+        assertEquals(listOf(0.3f, 0.1f), row(style = own) { listOf(it.foundStrength(true), it.foundStrength(false)) })
+    }
+
+    @Test
     fun `a part of the title is marked only when all of it is there`() {
         assertEquals(0..2, foundIn("walk", 0..2))
         assertEquals("the last letter", 3..3, foundIn("walk", 3..3))
@@ -111,11 +157,59 @@ class ListItemAndSwipeTest {
         fun step(
             shift: Float,
             by: Float,
-        ) = stepped(shift, by, leading = 0, trailing = 100, gives = 0.25f)
+        ) = stepped(shift, by, leading = 0, trailing = 100, follows = 0.25f)
         assertEquals(-40f, step(-30f, -10f), 0f)
         assertEquals("only the part past the end", -105f, step(-90f, -30f), 0f)
         assertEquals("nothing on the other side", 0f, step(-10f, 30f), 0f)
         assertEquals(0f, step(0f, 30f), 0f)
-        assertEquals("with both sides it stops on its way through", 0f, stepped(-10f, 30f, leading = 80, trailing = 100, gives = 0.25f), 0f)
+        val through = stepped(-10f, 30f, leading = 80, trailing = 100, follows = 0.25f)
+        assertEquals("with both sides it stops on its way through", 0f, through, 0f)
+    }
+
+    @Test
+    fun `a slow swipe opens past half of the room, and a fast one by where it would come to rest`() {
+        fun rests(
+            travel: Float,
+            velocity: Float = 0f,
+            flingAt: Float = 0.5f,
+        ) = restsOpen(travel, velocity, width = 200f, flingAt = flingAt)
+        assertFalse(rests(90f))
+        assertTrue(rests(110f))
+        assertTrue("flung", rests(20f, velocity = 2_000f))
+        assertFalse("not as far as the style asks for", rests(20f, velocity = 1_000f, flingAt = 1.5f))
+        assertFalse("flung back from open", rests(200f, velocity = -3_000f))
+        assertFalse("not measured yet", restsOpen(500f, 0f, width = 0f, flingAt = 0.5f))
+    }
+
+    @Test
+    fun `the row follows as much of a drag past its actions as the style says`() {
+        assertEquals("an eighth", -160f, resisted(-230f, 150), 0f)
+        assertEquals(-170f, resisted(-230f, 150, follows = 0.25f), 0f)
+    }
+
+    @Test
+    fun `the app's swipe lets go by where it comes to rest, and other styles by its speed`() {
+        fun <T> swipe(
+            style: DSStyle,
+            look: DSSwipeActionsLook? = null,
+            read: (DSComponentStyle) -> T,
+        ): T {
+            val results = mutableListOf<T>()
+            compose { DSTheme(style, dark = false) { results += read(DSTheme.component("swipeActions", look)) } }
+            return results.single()
+        }
+        val own = DSSwipeActionsLook.own("opencode.reveal")
+        assertEquals("projected", swipe(library.style("opencode"), own) { it.option("letGo") })
+        assertEquals(listOf(0.25f, 0.5f), swipe(library.style("opencode"), own) { listOf(it.follows(), it.flingAt()) })
+        library.styles.forEach { style ->
+            assertEquals(style.id, listOf(0.125f, null), swipe(style) { listOf(it.follows(), it.flingAt()) })
+            assertFalse(style.id, swipe(style) { it.shrinksLabel })
+        }
+    }
+
+    private companion object {
+        const val CATALOG =
+            """{ "groups": [], "components": [ { "id": "listItem", "title": "List Item", "group": "g", "wave": 1, "summary": "",
+            "between": { "highlight": [0, 0.5], "highlightDisabled": [0, 0.5] } } ] }"""
     }
 }

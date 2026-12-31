@@ -58,10 +58,12 @@ internal class DSStyleFile(
         val press: String? = null,
         val pressedOverlay: Float? = null,
         val pressScale: Float? = null,
-        /** `over` or `under`. This and the two below are said only for a platform. */
+        /** `over` or `under`. This and those below are said only for a platform. */
         val pressPlace: String? = null,
         val hoverOverlay: Float? = null,
         val focusOverlay: Float? = null,
+        /** `arrow` or `hand`, for Android only. */
+        val pointer: String? = null,
     )
 
     @Serializable
@@ -164,6 +166,7 @@ internal class DSStyleFile(
                     pressPlace = DSPressPlace.entries.firstOrNull { it.name == here?.state?.pressPlace } ?: DSPressPlace.under,
                     hoverOverlay = here?.state?.hoverOverlay,
                     focusOverlay = here?.state?.focusOverlay,
+                    pointer = DSPointer.entries.firstOrNull { it.name == here?.state?.pointer } ?: DSPointer.arrow,
                 ),
             catalog = catalog,
             icons = icons,

@@ -79,8 +79,10 @@ internal fun Modifier.dsPressTint(
     pressed: Float,
     hovered: Float,
     onGlass: Boolean = false,
+    /** For a control that keeps it here where the platform has it over the content. */
+    staysUnder: Boolean = false,
 ): Modifier =
-    if (LocalDSPressHook.current?.indication != null || pressLiesOver(onGlass)) {
+    if (LocalDSPressHook.current?.indication != null || !staysUnder && pressLiesOver(onGlass)) {
         this
     } else {
         then(

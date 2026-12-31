@@ -125,6 +125,11 @@ private fun SwipeSettings() {
     SettingSection("swipeActions", "labelColor") { HeldSwipe(tone = DSSwipeActionsTone.warning) }
     SettingSection("swipeActions", "shape") { HeldSwipe(tone = DSSwipeActionsTone.danger) }
     SettingSection("swipeActions", "reveal", hint = "Swipe it.", with = mapOf("shape" to "card")) { HeardSwipe() }
+    SettingSection("swipeActions", "letGo", hint = "Swipe it a little and fast.") { HeardSwipe() }
+    SettingSection("swipeActions", "labelFit", with = mapOf("shape" to "card")) {
+        val action = listOf(DSSwipeAction(null, "Take it off the list") {})
+        HeldRow(emptyList(), action, rememberDSSwipeActionsState(DSSwipeActionsEdge.trailing))
+    }
     SettingSection("swipeActions", "radius", values = listOf("none", "md", "xl")) {
         HeldSwipe(DSSwipeActionsEdge.leading, DSSwipeActionsTone.accent)
     }
