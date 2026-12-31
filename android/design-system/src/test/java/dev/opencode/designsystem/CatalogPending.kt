@@ -140,6 +140,9 @@ internal object CatalogPending {
 
     val settings =
         setOf(
+            "featureItem.titleWeight",
+            "charts.labelRoom",
+            "selectableCard.titleWeight",
             "focusRing.place",
             "slider.thumbShadow",
             "slider.defaultMarkColor",
@@ -440,6 +443,7 @@ internal object CatalogPending {
             "card.padY",
             "card.slotGap",
             "selectableCard.radius",
+            "selectableCard.pressScale",
             "selectableCard.minHeight",
             "selectableCard.previewGap",
             "selectableCard.check",

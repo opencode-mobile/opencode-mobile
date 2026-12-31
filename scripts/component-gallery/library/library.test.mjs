@@ -681,9 +681,10 @@ test("what is below a Top Bar's row comes after it, and there is nothing without
   assert.doesNotMatch(ctx().render("topBar"), /ds-topBar-below/);
 });
 
-/** What the web calls something else than the catalogue, and why. An exception that is no longer needed fails too. */
+/** What the web calls something else than the catalogue, or has no need to read, and why. An exception that is no longer needed fails too. */
 const NAMED_DIFFERENTLY = {
   "emptyState.action": "The web takes the words alone, as `actionLabel`, and picks the Button's emphasis from the kind.",
+  "charts.labelRoom": "For Android. The web never keeps room for labels that no point has, so both values are the same here.",
 };
 
 test("the web reads every variant option, content field and setting of the catalogue, and no option beyond it", () => {
@@ -710,7 +711,7 @@ test("the coverage check names what is missing on either side", () => {
   }));
   assert.deepEqual(missing.options.filter((name) => !PENDING.options.includes(name)).sort(), ["card.mood: calm, loud", "divider.axis: diagonal, curved"]);
   assert.deepEqual(missing.content.filter((name) => !NAMED_DIFFERENTLY[name] && !PENDING.content.includes(name)).sort(), ["dialog.picture", "listItem.ribbon"]);
-  assert.deepEqual(missing.settings.filter((name) => !PENDING.settings.includes(name)).sort(), ["table.shine", "treeRow.shadow"]);
+  assert.deepEqual(missing.settings.filter((name) => !PENDING.settings.includes(name) && !NAMED_DIFFERENTLY[name]).sort(), ["table.shine", "treeRow.shadow"]);
   assert.ok(unknown.includes("surface.level: inverse") && unknown.includes("dialog.kind: destructive"), unknown.join());
 });
 

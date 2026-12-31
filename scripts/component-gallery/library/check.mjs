@@ -68,14 +68,16 @@ export function checkLibrary() {
         const attribute = `data-set-${key.replace(/[A-Z]/g, (x) => "-" + x.toLowerCase())}`;
         // Left out of the comparison: the attribute that only names the setting, and ids counted up per render.
         // A setting that only works with another one is drawn with it, as on its specimens.
-        const others = (def.settings ?? []).find((s) => s.key === key)?.with;
+        const shown = (def.settings ?? []).find((s) => s.key === key), others = shown?.with;
         const draw = (value) => { const ctx = createContext({ overrides: { [id]: { ...others, [key]: value } } }); return looks.map((p) => ctx.render(id, p)).join("").replace(new RegExp(` ${attribute}="\\w+"`, "g"), "").replace(/ds-\w+-\d+/g, ""); };
         const usual = draw(spec.default), classes = new Set(usual.match(/\bds-[\w-]+/g)), byVariable = (sheets + usual).includes(`var(--ds-${id}-${key})`);
         const ruled = (value) => selectors.some((s) => s.includes(`${attribute}="${value}"`) && s.match(/(?<=\.)ds-[\w-]+/g)?.some((name) => classes.has(name)));
         // One value may be the plain look that needs no rule. A second one without a rule cannot differ from it.
         const plain = (spec.options ?? catalog.settingTypes[spec.type]).filter((value) => !byVariable && !ruled(value) && draw(value) === usual);
         if (plain.length > 1) alike.add(`${id}.${key}`);
-        if (plain.length > 1 && !PENDING.settings.includes(`${id}.${key}`)) found.push(`${id}: setting ${key} draws the same for ${plain.join(", ")}`);
+        // `alike` says why a setting that a native platform needs has nothing to change on the web.
+        if (shown?.alike && plain.length < 2) found.push(`${id}: setting ${key} is drawn now: take off its alike`);
+        if (plain.length > 1 && !shown?.alike && !PENDING.settings.includes(`${id}.${key}`)) found.push(`${id}: setting ${key} draws the same for ${plain.join(", ")}`);
       }
     }
     for (const name of PENDING.settings) if (!alike.has(name)) found.push(`${name} is drawn now: take it off library/pending.mjs`);

@@ -62,6 +62,9 @@
 .ds-selectableCard:is([data-up], [data-down]) { flex-wrap: wrap; }
 .ds-selectableCard[data-up] > .ds-glyph { margin-inline-end: calc(100% - var(--ds-size-iconMd)); }
 .ds-selectableCard[data-down] > .ds-selectableCard-text { flex-basis: 100%; }
+.ds-selectableCard[data-set-title-weight="medium"] .ds-selectableCard-title { font-weight: 500; }
+.ds-selectableCard[data-set-title-weight="semibold"] .ds-selectableCard-title { font-weight: 600; }
+.ds-root :is([style*="--ds-selectableCard-pressScale:"] .ds-selectableCard, .ds-selectableCard[style*="--ds-selectableCard-pressScale:"]):not([data-set-press="system"], [data-state="disabled"]):is(:active, [data-touched], [data-state="pressed"]) { scale: var(--ds-selectableCard-pressScale); }
 .ds-selectableCard-body { color: var(--ds-ink-textMuted); }
 .ds-selectableCard[data-set-body-color="textSubtle"] .ds-selectableCard-body { color: var(--ds-ink-textSubtle); }
 .ds-selectableCard-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-selectableCard-tagGap) var(--ds-units-6); }

@@ -691,6 +691,7 @@
         "radius": { "type": "radius", "default": "sm" },
         "outlineColor": { "options": ["strong", "faint"], "default": "strong", "note": "The line of an outline: `borderStrong` or `border`" },
         "titleText": { "type": "text", "default": "heading" },
+        "titleWeight": { "options": ["auto", "medium", "semibold"], "default": "auto", "note": "`auto` is the weight of the role" },
         "bodyText": { "type": "text", "default": "body" },
         "bodyColor": { "options": ["textMuted", "textSubtle"], "default": "textMuted", "note": "`textSubtle` only where it is accepted" },
         "lone": { "options": ["top", "center"], "default": "top", "note": "Where a title without a body stands beside the icon" }
@@ -730,12 +731,13 @@
       "states": ["enabled", "selected", "pressed", "disabled"],
       "content": ["title", "body", "glyph", "preview", "tag", "tagTone", "tagContent", "titleMaxLines", "bodyMaxLines", "accessibilityLabel"],
       "moves": ["press"],
-      "between": { "radius": ["md", "lg"], "minHeight": [44, 96], "previewGap": [8, 16], "check": [16, 20], "disabled": [0.3, 0.7] },
+      "between": { "radius": ["md", "lg"], "minHeight": [44, 96], "previewGap": [8, 16], "check": [16, 20], "disabled": [0.3, 0.7], "pressScale": [0.9, 1] },
       "style": {
         "selected": { "options": ["outline", "fill", "check", "wash"], "default": "outline" },
         "mark": { "options": ["auto", "check", "radio"], "default": "auto", "note": "`auto` is what `selected` draws, `check` a check mark after the words of the chosen card, `radio` a ring before the words of each" },
         "ringColor": { "options": ["borderControl", "glyphFaint"], "default": "borderControl", "note": "`mark: radio`, not chosen. `glyphFaint` only where it is accepted: README, Accepted exceptions" },
         "titleText": { "type": "text", "default": "heading" },
+        "titleWeight": { "options": ["auto", "medium", "semibold"], "default": "auto", "note": "`auto` is the weight of the role" },
         "bodyText": { "type": "text", "default": "body" },
         "bodyColor": { "options": ["textMuted", "textSubtle"], "default": "textMuted", "note": "`textSubtle` only where it is accepted" },
         "gap": { "type": "space", "default": "md", "note": "Between the words and what stands beside them" },
@@ -795,6 +797,7 @@
       "content": ["points", "chosen", "height", "gaps", "highText", "accessibilityLabel", "summary", "emptyText"],
       "between": { "stroke": [1, 2], "dot": [4, 8], "inset": [2, 4], "fade": [0.1, 0.4], "barCorner": [0, 4], "stripCorner": [0, 4], "highSize": [9, 14] },
       "style": {
+        "labelRoom": { "options": ["auto", "needed"], "default": "auto", "note": "The line of labels under a `bar` or a `band` when no point has one. `needed` keeps no room for it, `auto` is as the platform has it: README, Open differences" },
         "color": { "options": ["accent", "primary", "text"], "default": "accent", "note": "The line, the chosen bar, the middle of a band" },
         "restColor": { "options": ["soft", "primary", "border"], "default": "soft", "note": "The bars that are not chosen: `color` at 27% on `surface`, `primary` or `borderStrong`" },
         "radius": { "type": "radius", "default": "xs", "note": "The corners of a bar, a band and a part" },

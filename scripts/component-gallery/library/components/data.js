@@ -67,7 +67,7 @@
     sample: { glyph: "home", title: "Cabin", body: "Quiet, by the water" },
     wide: true,
     compare: [{ name: "compare", state: "selected" }, { name: "compare", glyph: "moon", title: "Tent", body: "Under the pines" }],
-    settings: [{ key: "mark", props: { state: "selected" } }, { key: "press", props: { state: "pressed" } }, { key: "bodyColor", values: ["textMuted"] }, { key: "ringColor", values: ["borderControl"], with: { mark: "radio" } }, { key: "previewPlace", props: { preview: PREVIEW } }, { key: "tagGap", props: { tag: "Free this weekend", title: "Cabin beside the northern lake" } }],
+    settings: [{ key: "mark", props: { state: "selected" } }, { key: "titleWeight", with: { titleText: "body" } }, { key: "press", props: { state: "pressed" } }, { key: "bodyColor", values: ["textMuted"] }, { key: "ringColor", values: ["borderControl"], with: { mark: "radio" } }, { key: "previewPlace", props: { preview: PREVIEW } }, { key: "tagGap", props: { tag: "Free this weekend", title: "Cabin beside the northern lake" } }],
     extra: [{ title: "pick one", items: [
       { label: "", props: { name: "stay", state: "selected" } },
       { label: "", props: { name: "stay", glyph: "globe", title: "Hostel", body: "In the middle of town" } },
@@ -300,7 +300,7 @@
       ...["sparkline", "bar", "band"].map((kind) => ({ key: "color", note: kind, props: { kind } })), { key: "restColor", props: { kind: "bar" } },
       { key: "radius", props: { kind: "bar" }, values: ["none", "xs", "full"] }, { key: "barEnds", props: { kind: "bar" }, with: { radius: "sm" } }, { key: "gap", props: { kind: "bar" }, values: ["xxs", "sm", "lg"] },
       { key: "stroke", props: { kind: "sparkline" }, values: ["thin", "thick"] }, { key: "line", props: { kind: "sparkline" } }, { key: "area", props: { kind: "sparkline" } }, { key: "range", props: { kind: "sparkline" } }, { key: "gapWidth", props: { kind: "sparkline", gaps: "mark", points: [24, 22, null, 31, 28].map((value, i) => ({ label: `${i}`, value, text: `${value}` })) } },
-      { key: "barWidth", props: { kind: "bar" } }, { key: "baseline", props: { kind: "bar" } }, { key: "zero", props: { kind: "bar" } }, { key: "highColor", values: ["textMuted"], props: { kind: "bar", highText: "5.1" } },
+      { key: "barWidth", props: { kind: "bar" } }, { key: "labelRoom", alike: "the web never keeps room for labels no point has", props: { kind: "bar", points: [2, 5, 3].map((value) => ({ value })) } }, { key: "baseline", props: { kind: "bar" } }, { key: "zero", props: { kind: "bar" } }, { key: "highColor", values: ["textMuted"], props: { kind: "bar", highText: "5.1" } },
       { key: "track", props: { kind: "proportion" } }, { key: "parts", props: { kind: "proportion" } },
     ],
     // `points` are { label, value, text }, with { low, high } in place of a value for a band; one without a value is a gap. `text` is the value in
