@@ -157,6 +157,7 @@
 .ds-fab[style*="--ds-fab-padX:"][data-label="extended"] { padding-block: calc(var(--ds-space-sm) - var(--ds-box-stroke, 0px)); padding-inline: var(--ds-fab-padX, var(--ds-space-lg)); }
 .ds-fab[style*="--ds-fab-glyph:"] > .ds-glyph { width: var(--ds-fab-glyph, var(--ds-size-iconMd)); height: var(--ds-fab-glyph, var(--ds-size-iconMd)); }
 .ds-root .ds-fab[style*="--ds-fab-shadow:"]:not(.ds-glass) { box-shadow: 0 var(--ds-fab-shadowY, var(--ds-box-y)) var(--ds-fab-shadow, 0) color-mix(in srgb, var(--ds-color-shadow) calc(var(--ds-fab-shadowStrength, 0) * 100%), transparent); }
+.ds-root .ds-fab.ds-glass[style*="--ds-fab-glassGround:"] { background-color: color-mix(in srgb, var(--ds-opaque-surfaceRaised) calc(var(--ds-fab-glassGround) * 100%), transparent); }
 .ds-root .ds-fab[data-set-surface-line="text"][data-set-color="surface"]:not(.ds-glass) { border-color: color-mix(in srgb, var(--ds-color-text) 10%, transparent); }
 .ds-root .ds-fab[data-set-press="fade"] > * { transition: opacity var(--ds-move-fab-press, var(--ds-motion-quick) var(--ds-motion-easing)), scale var(--ds-move-fab-press, var(--ds-motion-quick) var(--ds-motion-easing)); }
 .ds-root .ds-fab[data-set-press="fade"]:not([data-state="disabled"]):is(:active, [data-state="pressed"]) > * { opacity: var(--ds-button-pressFade, 0.92); scale: var(--ds-button-pressScale, 0.98); }

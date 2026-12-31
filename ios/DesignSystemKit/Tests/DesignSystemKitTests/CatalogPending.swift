@@ -33,6 +33,7 @@ enum CatalogPending {
         "treeRow.dimmed", "treeRow.leading", "treeRow.loadingLabel", "treeRow.subtitle", "treeRow.subtitleCut", "treeRow.subtitleMaxLines", "treeRow.tag", "treeRow.tagContent", "treeRow.titleCut", "treeRow.titleMaxLines",
     ]
     static let settings: Set<String> = [
+        "surface.strokePlace",
         "listItem.captionColor", "listItem.captionDigits", "listItem.captionMarkColor", "listItem.captionPlace", "listItem.captionText", "listItem.container", "listItem.containerRadius", "listItem.disabledLook", "listItem.press", "listItem.staleColor", "listItem.status", "listItem.statusText", "listItem.subtitleWeight", "listItem.titleWeight",
         "swipeActions.labelColor", "swipeActions.reveal", "swipeActions.shape", "swipeActions.weight",
         "chips.labelColor", "chips.weight", "fab.disabledLook", "fab.press", "fab.surfaceFill", "fab.surfaceLine", "splitButton.halves",
@@ -58,6 +59,8 @@ enum CatalogPending {
     static let looks: Set<String> = ["fab", "link"]
     /// Owed too, but no test can see it. Whoever draws it takes it off by hand.
     static let byHand: Set<String> = [
+        "platforms.glass: system", "surface.material: glass", "between: fab.glassGround",
+        "between: surface.radius", "between: surface.edge", "between: surface.ground", "between: surface.shadow", "between: surface.shadowY", "between: surface.shadowStrength", "between: surface.glassGround",
         "moves: button.press", "moves: button.enable", "moves: iconButton.press", "moves: buttonGroup.press",
         "moves: buttonGroup.state", "moves: fab.press", "moves: actionTile.press", "moves: swipeActions.open",
         "moves: segmentedControl.thumb", "moves: slider.thumb", "moves: listItem.press", "moves: listItem.pop",

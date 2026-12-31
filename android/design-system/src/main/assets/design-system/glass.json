@@ -8,6 +8,11 @@
             "web",
             "android"
           ],
+          "surface": [
+            "ios",
+            "web",
+            "android"
+          ],
           "fab": [
             "ios",
             "web",

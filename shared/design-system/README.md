@@ -86,7 +86,7 @@ never by the person's setting on its own.
 ### Where an app differs between its platforms
 
 A style looks the same on every platform. `platforms.<android|ios|web>` in a style is the exception, for a style that follows a shipped app which differs between its own
-platforms, and what it says holds on that platform only. OpenCode is the one style with it, and it can say nine things:
+platforms, and what it says holds on that platform only. OpenCode is the one style with it, and it can say ten things:
 
 - `lines`, how tall the lines of all text are. Left out, every line is the role's `lineHeight` tall, the first and the last too, with the role's `tracking`.
   - `font`: the lines keep the height and the tracking the font has by itself there, and a role gives only its family, size, weight and case.
@@ -104,8 +104,10 @@ platforms, and what it says holds on that platform only. OpenCode is the one sty
   corner at every radius, as SwiftUI draws a `Capsule`, and what is round and square stays a circle. Android and the web have arcs in any case.
 - `pixels`, on iOS only. It is about an edge or a line of text that lies between two pixels. Left out it is `auto`: the library rounds it as it draws. `system` rounds it as the platform's own views do: the library
   adds no clip, scale or layer that changes nothing, and a fill ends exactly where its content does. It is for an app whose own views stood there before, and moves an edge by a pixel at most.
-- `looks`, a few settings of a few looks the style defines, in the place of what the look itself says: `titleText`, `tagGap` and `press` of Selectable Card; `text`, `weight` and `press` of Link; `fill` and `text` of Chips; `subtitleText`, `subtitleWeight`, `captionText`, `statusText` and `staleColor` and `captionDigits` of List Item; `text`, `weight` and `reveal` of Swipe Actions; `surfaceFill`, `surfaceLine`, `material` and `press` of Floating Action Button.
-- `between`, sizes between two steps, of List Item, Swipe Actions, Chips, Button, Icon Button, Split Button, Floating Action Button, Section Header, Charts, Card, Stat Tile, Segmented Control, Tree Row, Slider and Meter only. Each one takes the place of the same size in the style's own `between`.
+- `glass`, on iOS only. Left out it is `auto`: "Glass" below, with the see-through fill and `text` for every word. `system` leaves what stands on glass in the colours it has on the solid surface.
+  It is for an app that shipped so. "What is guaranteed" does not hold there, so no other style may have it, and a neutral surface inside is still a wash. The fallback is the same as ever.
+- `looks`, a few settings of a few looks the style defines, in the place of what the look itself says: `strokePlace` and `material` of Surface; `titleText`, `tagGap` and `press` of Selectable Card; `text`, `weight` and `press` of Link; `fill` and `text` of Chips; `subtitleText`, `subtitleWeight`, `captionText`, `statusText` and `staleColor` and `captionDigits` of List Item; `text`, `weight` and `reveal` of Swipe Actions; `surfaceFill`, `surfaceLine`, `material` and `press` of Floating Action Button.
+- `between`, sizes between two steps, of Surface, List Item, Swipe Actions, Chips, Button, Icon Button, Split Button, Floating Action Button, Section Header, Charts, Card, Stat Tile, Segmented Control, Tree Row, Slider and Meter only. Each one takes the place of the same size in the style's own `between`.
 
 - `moves`, how something moves there: "How something moves" below. Each one takes the place of the same one in the style's own `moves`.
 
@@ -262,6 +264,11 @@ set one.
 
 | Name | What it is | Without it |
 |---|---|---|
+| `surface.radius` | The corners of a Surface with a look, unless `corner` names a step | the setting of that name |
+| `surface.edge` | How much `text` is mixed into `surfaceRaised` for its line, from 0 to 1, on glass too, where it takes the place of the rim | the line is `border`, and on glass the rim |
+| `surface.ground` | How strong the fill of a Surface with a look is, from 0 to 1. What is behind it shows a little, so it floats over the page and never stands in it | 1 |
+| `surface.shadow`, `surface.shadowY`, `surface.shadowStrength` | The blur, the offset and the strength of the shadow of a `raised` Surface with a look | those of its `elevation` |
+| `surface.glassGround`, `fab.glassGround` | On glass, how strong the see-through fill of one with a look is, from 0 to 1. Under the strength "Glass" gives, what is guaranteed there does not hold | that strength |
 | `button.heightCompact` | The least height of `size: compact` | the setting of that name |
 | `button.padX`, `button.padY` | The padding at the sides, and above and below, of every size but `mini` | the setting of that name, and `xs` |
 | `button.pillPadX`, `button.pillWidth` | The padding at the sides of a `pill`, and the least it is wide | the setting `padX`, and nothing |
@@ -650,6 +657,8 @@ first and is the reference for anything not listed here.
 | Card | `line: dashed` dashes the card's own line. It says that the card offers something, so it belongs in a look, and it is never what tells a chosen card from another |
 | Surface, Card | `outset` widens it by that much at both sides, past the text edge of the page. Use it in a look that also has a small `pad`, and never more than the page's own `padX` |
 | Surface | `fill` is the ground of the `base` level. The other levels keep theirs |
+| Surface | `strokePlace` is that of List Group: `beside`, the line lies round the content and its padding, `over`, on the outer edge on top of them, or `edge`, half of it outside. With the last two the padding counts from the outer edge |
+| Surface | A `raised` one with a look can be a dock: a ground at the foot of the page on which the caller puts what it likes. How far it stands from the screen's edges is the caller's |
 | Stat Tile | `detail` is a line under the value, in `textMuted`, for what a trend cannot say. The value has digits of one width. A screen reader hears label, value and detail as one element, whole, however they are cut. `labelMaxLines`, `valueMaxLines` and `detailMaxLines` cut them, and `minScale` lets the value shrink first |
 | Selectable Card | `preview` is a slot for a picture of what the choice looks like. `below` stands under the words over the whole width, `end` after them in the middle of the height, as wide as it is. A picture says nothing to a screen reader unless the caller gives it a label |
 | Selectable Card | `mark: check` draws a check mark in `accentText` after the words, on the chosen card only. `mark: radio` draws a ring before the words, `iconMd` wide with a line of `thick`, on every card; the chosen one is `accentText` with a dot half as wide. With either, words and marks stand in the middle of the height. `selected: check` then draws no mark of its own |
@@ -1108,7 +1117,7 @@ an optional line and shadow. `glass` lets what is under the surface show through
 Only the drawing of that one surface changes: sizes, corners, content, behaviour
 and what a screen reader hears stay the same.
 
-**Where.** Only things that float over the page have the setting: Tab Bar,
+**Where.** Only things that float over the page have the setting: Tab Bar, a `raised` Surface with a look for that,
 Floating Dock, Toolbar, Mini Player, Floating Action Button, Snackbar, Menu,
 Context Menu (from Menu), Popover and Bottom Sheet as `material`, and Top Bar as
 `actionMaterial`. That one is for the shapes round its icon buttons. The bar itself is always
@@ -1166,7 +1175,7 @@ strength, not which component it is:
 | --- | --- | --- | --- | --- |
 | Glyphs only | Tab Bar with labels `none`, Floating Dock, Toolbar with only Icon Buttons without a label, the shapes round a Top Bar's icon buttons | 65% | 84% | 92% |
 | Glyphs only, on `surfaceRaised` | Floating Action Button with label `icon` | 70% | 84% | 92% |
-| Words | Tab Bar with labels `always` or `selected`, Floating Action Button with label `extended`, Toolbar with any word in it, Mini Player, Snackbar, Menu, Context Menu, Popover, Bottom Sheet | 84% | 84% | 92% |
+| Words | Tab Bar with labels `always` or `selected`, Floating Action Button with label `extended`, a `raised` Surface, Toolbar with any word in it, Mini Player, Snackbar, Menu, Context Menu, Popover, Bottom Sheet | 84% | 84% | 92% |
 
 A number, a time and a count beside a glyph are words. A Badge is not: it stands on its own
 fill. Changing between the two, as when an action with a label joins a Toolbar, changes the

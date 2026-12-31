@@ -142,6 +142,7 @@ internal object CatalogPending {
 
     val settings =
         setOf(
+            "surface.strokePlace",
             "swipeActions.weight",
             "swipeActions.shape",
             "swipeActions.reveal",
@@ -290,6 +291,7 @@ internal object CatalogPending {
             "featureItem.iconContainer: surface, tinted in the tone success",
             "treeRow.states: loading",
             "listGroup: a row's id",
+            "surface.material: glass",
             "charts: a point's tone, and one that was not measured",
             "charts: bars that are all zero are a line at the foot",
             "moves: button.press",
@@ -315,6 +317,14 @@ internal object CatalogPending {
     /** Sizes between two steps that no component asks for yet. */
     val between =
         setOf(
+            "surface.radius",
+            "surface.edge",
+            "surface.ground",
+            "surface.shadow",
+            "surface.shadowY",
+            "surface.shadowStrength",
+            "surface.glassGround",
+            "fab.glassGround",
             "listItem.footerInset",
             "listItem.footerPadX",
             "listItem.footerPadY",

@@ -1086,7 +1086,7 @@ test("the blur under the thumb of a Segmented Control may differ from the step's
   assert.deepEqual(read("catalog.json").components.find((c) => c.id === "segmentedControl").between.shadow, [2, 8]);
   const style = read("styles/opencode.json");
   assert.equal(style.platforms.ios.between.segmentedControl.shadow, 4);
-  assert.deepEqual([style.platforms.ios.corners, style.platforms.ios.pixels, style.platforms.android.pixels], ["system", "system", undefined]);
+  assert.deepEqual([style.platforms.ios.corners, style.platforms.ios.pixels, style.platforms.ios.glass, style.platforms.android.pixels, style.platforms.android.glass], ["system", "system", "system", undefined, undefined]);
   assert.equal(style.between.segmentedControl.shadow, undefined);
 });
 
@@ -1238,4 +1238,20 @@ test("the web moves as a style says, and leaves out only what the README names",
   assert.ok(+spring[1] > 260 && +spring[1] < 800 && way[0] === 0 && way.at(-1) === 1, spring[1]);
   assert.ok(Math.max(...way) > 1.05 && Math.max(...way) < 1.12, "it swings past its end once, by about 8%");
   assert.ok(!Object.keys(hex).some((x) => x.startsWith("--ds-move-")));
+});
+
+test("a size between two steps that is a strength has no unit, and a floating Surface takes its look's", () => {
+  const catalog = JSON.parse(readFileSync(join(here, "../../../shared/design-system/catalog.json"), "utf8")), { style, render, vars } = ctx("opencode");
+  const flat = (sizes) => Object.entries(sizes).flatMap(([key, x]) => (typeof x === "object" ? flat(x) : [[key, x]]));
+  for (const [id, sizes] of Object.entries(plain(style.between))) for (const [key, value] of flat(sizes)) {
+    const range = catalog.components.find((c) => c.id === id).between[key];
+    if (value > 0 && value < 1) assert.ok(typeof range[1] === "number", `${id}.${key}`);
+    const drawn = [vars[`--ds-${id}-${key}`], ...lib.looksOf(style, id).map(([look]) => render(id, { ...lib.components.get(id).compare?.[0], look }).match(new RegExp(`--ds-${id}-${key}:([^;"]*)`))?.[1])].filter(Boolean);
+    if (range[1] <= 1 && key !== "tracking") for (const x of drawn) assert.doesNotMatch(String(x), /px$/, `${id}.${key} is ${x}`);
+  }
+  const dock = render("surface", { level: "raised", look: "opencode.dock", content: "x" });
+  for (const x of ["--ds-surface-radius:26px", "--ds-surface-edge:0.12;", "--ds-surface-ground:0.95;", 'data-set-stroke-place="over"', 'data-set-material="solid"']) assert.ok(dock.includes(x), x);
+  const glass = (props) => ctx("opencode").withSettings("surface", { material: "glass" }).render("surface", { content: "x", ...props });
+  assert.match(glass({ level: "raised" }), /ds-glass/);
+  assert.doesNotMatch(glass({ level: "base" }), /ds-glass/, "only the raised level floats");
 });

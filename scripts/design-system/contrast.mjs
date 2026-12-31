@@ -22,6 +22,7 @@ const FILL_ROLE = { bg: "bg", surface: "surface", raised: "surfaceRaised", sunke
 /** What a component that may be glass is filled with, and whether it holds words, glyphs, or now one and now the other: a key of STRENGTH. `fill` is a role, or the name of the setting that picks one. */
 export const GLASS = {
   tabBar: { fill: { setting: "fill" }, holds: ["glyphs", "words"] },
+  surface: { fill: "surfaceRaised", holds: ["words"] },
   fab: { fill: "surfaceRaised", holds: ["raisedGlyphs", "words"] },
   topBar: { fill: "surfaceSunken", holds: ["glyphs"] },
   miniPlayer: { fill: { setting: "fill" }, holds: ["words"] },
