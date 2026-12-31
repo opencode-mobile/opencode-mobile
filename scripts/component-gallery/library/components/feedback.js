@@ -195,6 +195,8 @@
   });
 
   const READING_TIME = 5000;
+  /** The messages that wait for the one that is up to go. */
+  const waiting = [];
   define({
     id: "snackbar",
     // Shown is what a screen draws; entering and leaving are the two ends of its movement.
@@ -203,13 +205,17 @@
       { title: "over a screen", items: [{ label: "shown", props: { framed: true, action: "button" } }] },
       { title: "open it", items: [{ label: "neutral", props: { trigger: true, action: "button" } }, { label: "success", props: { trigger: true, tone: "success", message: "Link copied" } }, { label: "danger", props: { trigger: true, tone: "danger", message: "Could not save", actionLabel: "Retry", action: "button" } }] },
     ],
-    settings: [{ key: "material", with: { fill: "surface" }, props: { action: "button" } }],
-    compare: [{ action: "button" }, { tone: "success", message: "Link copied" }, { tone: "danger", message: "Could not save", action: "button", actionLabel: "Retry" }],
+    settings: [{ key: "material", with: { fill: "surface" }, props: { action: "button" } }, { key: "fill", props: { action: "button" } }, { key: "toneShows", props: { tone: "danger", message: "Could not save", action: "button", actionLabel: "Retry" } }, { key: "width" },
+      { key: "actionOverflow", props: { framed: true, action: "button", message: "The route was saved without its pictures", actionLabel: "Send the pictures again" } }, { key: "detailText", values: ["caption", "bodyTight"], props: { detail: "Harbour to the lighthouse" } },
+      { key: "shadowForm", with: { elevation: "mid" } }, ...["queue", "hold", "tap", "travel"].map((key) => ({ key, props: { trigger: true } }))],
+    compare: [{ action: "button" }, { detail: "Harbour to the lighthouse" }, { tone: "success", message: "Link copied" }, { tone: "danger", message: "Could not save", action: "button", actionLabel: "Retry" }],
     render(p, ctx) {
-      const s = ctx.settings("snackbar");
-      const chip = p.tone === "neutral" ? "" : `<span ${ctx.look({ class: "ds-snackbar-chip", fill: "solid", tone: p.tone, radius: "full" })}>${ctx.icon(p.tone === "success" ? "check" : "close", "small")}</span>`;
-      const action = p.action === "button" ? `<span class="ds-snackbar-action">${ctx.render("button", { emphasis: "tertiary", size: "compact", label: p.actionLabel })}</span>` : "";
-      const bar = `<div ${ctx.attrs("snackbar", p, { fill: s.fill, stroke: s.stroke, radius: s.radius, elevation: s.elevation, glass: ctx.glass("snackbar") })} ${urgency(p.tone)}>${chip}<span class="ds-snackbar-words"><span ${ctx.look({ class: "ds-snackbar-message", text: "body" })}>${esc(p.message)}</span>${action}</span></div>`;
+      // `detail` is a second line. `actionContent` is HTML in place of the Button. The element sends `ds-height`: how far it reaches above the foot of its place, 0 when it is gone.
+      const s = ctx.settings("snackbar"), whole = s.toneShows === "bar" && p.tone !== "neutral";
+      const chip = p.tone === "neutral" || whole ? "" : `<span ${ctx.look({ class: "ds-snackbar-chip", fill: "solid", tone: p.tone, radius: "full" })}>${ctx.icon(p.tone === "success" ? "check" : "close", "small")}</span>`;
+      const action = p.actionContent || p.action === "button" ? `<span class="ds-snackbar-action">${p.actionContent ?? ctx.render("button", { emphasis: "tertiary", size: "compact", label: p.actionLabel })}</span>` : "";
+      const message = `<span ${ctx.look({ class: p.detail ? "" : "ds-snackbar-message", text: s.text })}>${esc(p.message)}</span>`;
+      const bar = `<div ${ctx.attrs("snackbar", p, { ...(whole ? { fill: "solid", tone: p.tone } : { fill: s.fill }), stroke: s.stroke, radius: s.radius, elevation: s.elevation, glass: !whole && ctx.glass("snackbar") })}${whole ? " data-whole" : ""}${action ? " data-acts" : ""} data-does="${s.queue} ${s.hold === "none" ? "leaves" : "stays"} ${s.tap === "dismiss" ? "taps" : ""}"${s.announce === "none" ? "" : ` ${urgency(s.announce === "polite" ? "neutral" : p.tone)}`}>${chip}<span class="ds-snackbar-words">${p.detail ? `<span class="ds-snackbar-message">${message}<span ${ctx.look({ class: "ds-snackbar-detail", text: s.detailText })}>${esc(p.detail)}</span></span>` : message}${action}</span></div>`;
       if (p.trigger) return `<div class="ds-snackbar-live">${ctx.render("button", { emphasis: "secondary", label: "Show message" })}<div class="ds-snackbar-float" popover="manual">${bar}</div></div>`;
       return p.framed || p.state !== "shown" ? frame(ctx, `<div class="ds-snackbar-dock">${bar}</div>`, { crop: "bottom" }) : bar;
     },
@@ -218,17 +224,34 @@
       const live = el.closest(".ds-snackbar-live");
       if (!live) return;
       const float = live.querySelector(".ds-snackbar-float");
+      const does = el.dataset.does.split(" "), time = parseFloat(getComputedStyle(el).getPropertyValue("--ds-snackbar-time")) || READING_TIME;
       let timer;
       let before;
+      const tell = (height) => el.dispatchEvent(new CustomEvent("ds-height", { bubbles: true, detail: height }));
       const hide = () => {
         clearTimeout(timer);
+        const at = waiting.indexOf(show);
+        if (at >= 0) waiting.splice(at, 1);
         if (!float.isConnected || !float.matches(":popover-open")) return;
         if (float.contains(document.activeElement)) before?.focus({ preventScroll: true }); // Back to where it was.
         float.hidePopover();
+        tell(0);
+        waiting.shift()?.();
       };
-      const wait = () => { clearTimeout(timer); timer = setTimeout(hide, READING_TIME); };
-      live.querySelector("button").addEventListener("click", (e) => { before = e.currentTarget; document.querySelectorAll(".ds-snackbar-float:popover-open").forEach((x) => x.hidePopover()); float.showPopover(); wait(); });
+      const wait = () => { clearTimeout(timer); timer = setTimeout(hide, time); };
+      const show = () => { if (!float.isConnected) return waiting.shift()?.(); float.showPopover(); tell(float.offsetHeight); wait(); };
+      float.hide = hide;
+      live.querySelector("button").addEventListener("click", (e) => { before = e.currentTarget; 
+        const up = [...document.querySelectorAll(".ds-snackbar-float:popover-open")];
+        if (up.includes(float)) return wait(); // The same one again has its whole time again.
+        if (up.length && does.includes("wait")) { if (!waiting.includes(show)) waiting.push(show); return; }
+        waiting.length = 0;
+        up.forEach((x) => x.hide());
+        show();
+      });
+      if (does.includes("taps")) el.addEventListener("click", (e) => { if (!e.target.closest("button, a")) hide(); });
       el.querySelector(".ds-snackbar-action button")?.addEventListener("click", hide);
+      if (does.includes("leaves")) return;
       for (const type of ["pointerenter", "focusin"]) el.addEventListener(type, () => clearTimeout(timer));
       for (const type of ["pointerleave", "focusout"]) el.addEventListener(type, wait);
     },

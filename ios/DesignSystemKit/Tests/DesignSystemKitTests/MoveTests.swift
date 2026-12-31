@@ -26,6 +26,7 @@ struct MoveTests {
         func move(_ json: String) throws -> DSMove { try JSONDecoder().decode(DSMove.self, from: Data(json.utf8)) }
         #expect(try move(#"{ "ms": 200, "curve": "inOut" }"#).animation == .easeInOut(duration: 0.2))
         #expect(try move(#"{ "ms": 200, "curve": "standard" }"#).animation == .timingCurve(0.4, 0, 0.2, 1, duration: 0.2))
+        #expect(try move(#"{ "ms": 200, "curve": "accelerate" }"#).animation == .timingCurve(0.4, 0, 1, 1, duration: 0.2))
         #expect(try move(#"{ "ms": 0 }"#).animation == nil)
         let spring = try move(#"{ "spring": 340, "damping": 0.72, "after": 90 }"#)
         #expect(spring.animation == .spring(response: 0.34, dampingFraction: 0.72) && spring.after == 0.09)

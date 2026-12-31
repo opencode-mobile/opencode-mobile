@@ -27,9 +27,12 @@
     secure: { value: "paper-lantern", placeholder: "Password", icon: "lock", type: "password" },
     number: { value: "24", placeholder: "Amount", icon: "card", type: "text", mode: "decimal" },
     email: { value: "hello@example.com", placeholder: "Email address", icon: "mail", type: "email" },
+    url: { value: "example.com/trips", placeholder: "Web address", icon: "globe", type: "url", plain: true },
+    username: { value: "harbour.walker", placeholder: "User name", icon: "user", type: "text", plain: true, fills: "username" },
+    filter: { value: "tent", placeholder: "Filter", icon: "filter", type: "text", plain: true },
   };
   const fieldVars = (id, extra = "") => ["radius", "stroke", "height"].map((k) => `--ds-field-${k}:var(--ds-${id}-${k})`).join(";") + extra;
-  const inputVars = (id) => fieldVars(id, `;--ds-field-focus:var(--ds-${id}-focusStroke);--ds-field-pad:var(--ds-${id}-padX)`);
+  const inputVars = (id) => fieldVars(id, `;--ds-field-focus:var(--ds-${id}-focusStroke);--ds-field-error:var(--ds-${id}-errorStroke);--ds-field-pad:var(--ds-${id}-padX)`);
   /** A disc with the cross cut out of it, so whatever the field is filled with shows through. */
   const clearDisc = () => { const id = uid("cut"); return `<svg class="ds-field-disc" viewBox="0 0 ${icons.viewBox} ${icons.viewBox}" aria-hidden="true"><mask id="${id}"><rect width="100%" height="100%" fill="#fff"/><g class="ds-field-cross" stroke="#000">${icons.glyphs.find((g) => g.id === "close").paths.map((d) => `<path d="${d}"/>`).join("")}</g></mask><circle cx="50%" cy="50%" r="50%" fill="currentColor" mask="url(#${id})"/></svg>`; };
   const clearButton = (ctx, filled = false) => `<button type="button" ${ctx.look({ class: "ds-field-clear", press: true })} aria-label="Clear">${filled ? clearDisc() : ctx.icon("close", "small")}</button>`;
@@ -74,7 +77,7 @@
     const input = el.querySelector(".ds-field-control");
     fitPlaceholder(input);
     el.addEventListener("pointerdown", (e) => { if (!e.isSpent && e.target !== input && !e.target.closest("button")) { e.preventDefault(); input.focus(); } });
-    el.querySelector(".ds-field-clear")?.addEventListener("click", () => { input.value = ""; input.dispatchEvent(new Event("input", { bubbles: true })); input.focus(); });
+    el.querySelector(".ds-field-clear")?.addEventListener("click", () => { input.value = ""; input.dispatchEvent(new Event("input", { bubbles: true })); if (el.dataset.setClearFocus !== "keep") input.focus(); });
   }
 
   /** Specimens of `trailing`: an Icon Button bare and with a shape, a Button and an Icon, empty and filled, and one in 200 units, where the label goes. */
@@ -95,14 +98,14 @@
     sample: { accessibilityLabel: "Text" },
     compare: [{ state: "empty", adornment: "leadingIcon", kind: "email" }, { state: "filled", adornment: "clear" }, { state: "focused" }, { state: "error", kind: "email", value: "hello@example" }],
     extra: trailingRows("Name this list", { glyph: "camera", accessibilityLabel: "Read it from a photo" }, { label: "Suggest", leadingIcon: "bolt" }),
-    settings: [{ key: "focusColor", props: { state: "focused" } }, { key: "fieldFill" }, { key: "lineColor", with: { field: "filled" } }, { key: "placeholderColor", props: { state: "empty", value: "" } }, { key: "trailingRule", make: (ctx) => ({ state: "empty", trailing: ctx.render("button", { size: "compact", emphasis: "tertiary", label: "Suggest" }) }) }],
+    settings: [{ key: "focusColor", props: { state: "focused" } }, { key: "fieldFill" }, { key: "lineColor", with: { field: "filled" } }, { key: "strokePlace", props: { state: "focused" } }, { key: "errorStroke", props: { state: "error" } }, { key: "placeholderColor", props: { state: "empty", value: "" } }, { key: "trailingRule", make: (ctx) => ({ state: "empty", trailing: ctx.render("button", { size: "compact", emphasis: "tertiary", label: "Suggest" }) }) }, { key: "caretColor", props: { state: "focused" }, values: ["auto"] }],
     render(p, ctx) {
       const s = ctx.settings("textInput"), kind = SAMPLES[p.kind];
       const value = p.state === "empty" && p.adornment !== "clear" ? "" : p.value ?? kind.value;
       const lead = p.adornment === "leadingIcon" ? ctx.icon(p.leadingIcon ?? kind.icon) : "";
       const trail = p.adornment === "trailingIcon" ? ctx.icon(p.trailingIcon ?? kind.icon) : p.adornment === "clear" ? clearButton(ctx) : "";
       const off = flags({ disabled: p.state === "disabled", readonly: p.state === "readOnly" });
-      return `<div ${withVars(ownState(ctx.attrs("textInput", p, { class: "ds-field" }), p), `${inputVars("textInput")};--ds-field-rule:var(--ds-textInput-trailingRule)`)}>${lead}<input class="ds-field-control" data-ds-text="${s.text}" type="${kind.type}"${kind.mode ? ` inputmode="${kind.mode}"` : ""} value="${esc(value)}" placeholder="${esc(p.placeholder ?? kind.placeholder)}" aria-label="${esc(p.accessibilityLabel)}" autocomplete="off"${p.state === "error" ? ' aria-invalid="true"' : ""}${off}>${trail}${trailingPart(p.trailing)}</div>`;
+      return `<div ${withVars(ownState(ctx.attrs("textInput", p, { class: "ds-field" }), p), `${inputVars("textInput")};--ds-field-rule:var(--ds-textInput-trailingRule)`)}>${lead}<input class="ds-field-control" data-ds-text="${s.text}" type="${kind.type}"${kind.mode ? ` inputmode="${kind.mode}"` : ""} value="${esc(value)}" placeholder="${esc(p.placeholder ?? kind.placeholder)}" aria-label="${esc(p.accessibilityLabel)}" autocomplete="${kind.fills ?? "off"}"${kind.plain ? ' autocapitalize="none" autocorrect="off" spellcheck="false"' : ""}${p.submit && p.submit !== "auto" ? ` enterkeyhint="${p.submit}"` : ""}${p.maxLength ? ` maxlength="${Number(p.maxLength)}"` : ""}${p.state === "error" ? ' aria-invalid="true"' : ""}${off}>${trail}${trailingPart(p.trailing)}</div>`;
     },
     attach: attachField,
   });
@@ -112,12 +115,13 @@
     wide: true,
     sample: { value: "Pack the small tent, two lamps and the blue rope.", placeholder: "Add a note", limit: 120, accessibilityLabel: "Note" },
     extra: [{ title: "growth: auto, long text", items: [{ label: "grows with the content", props: { growth: "auto", state: "filled", limit: 200, value: "Pack the small tent, two lamps and the blue rope.\nCheck the weather the night before.\nLeave by eight and stop for bread on the way." } }] }],
-    compare: [{ state: "empty" }, { state: "filled", growth: "auto" }],
+    compare: [{ state: "empty" }, { state: "filled", growth: "auto" }, { state: "filled", growth: "auto", limit: 0, minLines: 1, maxLines: 2, value: "One\nTwo\nThree" }],
     // `limit` draws a live counter. `counter` is fixed text in its place.
     render(p, ctx) {
-      const s = ctx.settings("textArea"), value = p.state === "empty" ? "" : p.value;
+      const s = ctx.settings("textArea"), value = p.state === "empty" ? "" : p.value, most = p.maxLength ?? p.limit;
+      const lines = p.minLines || p.maxLines ? `;--lines:${Number(p.minLines ?? 1)};--most-lines:${Number(p.maxLines ?? 1000)}` : "";
       const counter = p.counter ?? (p.limit ? `${value.length} / ${p.limit}` : "");
-      return `<div ${withVars(ctx.attrs("textArea", p, { class: "ds-field" }), inputVars("textArea"))}><textarea class="ds-field-control" data-ds-text="${s.text}" rows="3" placeholder="${esc(p.placeholder)}" aria-label="${esc(p.accessibilityLabel)}"${p.limit ? ` maxlength="${p.limit}"` : ""}${p.state === "error" ? ' aria-invalid="true"' : ""}${flags({ disabled: p.state === "disabled" })}>${esc(value)}</textarea>${counter ? `<span class="ds-textArea-counter" data-ds-text="caption"${p.counter ? "" : " data-live"}>${esc(counter)}</span>` : ""}</div>`;
+      return `<div ${withVars(ctx.attrs("textArea", p, { class: "ds-field" }), inputVars("textArea") + lines)}${lines ? " data-lines" : ""}><textarea class="ds-field-control" data-ds-text="${s.text}" rows="3" placeholder="${esc(p.placeholder)}" aria-label="${esc(p.accessibilityLabel)}"${most ? ` maxlength="${most}"` : ""}${p.state === "error" ? ' aria-invalid="true"' : ""}${flags({ disabled: p.state === "disabled" })}>${esc(value)}</textarea>${counter ? `<span class="ds-textArea-counter" data-ds-text="caption"${p.counter ? "" : " data-live"}>${esc(counter)}</span>` : ""}</div>`;
     },
     attach(el) {
       attachField(el);
@@ -137,10 +141,10 @@
     wide: (p) => !p.narrow,
     sample: { value: "harbour", placeholder: "Search places", accessibilityLabel: "Search" },
     compare: [{ state: "empty" }, { state: "filled" }],
-    settings: [{ key: "align", props: { state: "empty" } }, { key: "fieldFill", with: { field: "filled" } }, { key: "lineColor", with: { field: "filled" } }, { key: "placeholderColor", props: { state: "empty", value: "" }, with: { field: "filled" } }, { key: "field", props: { state: "empty" } }, { key: "field", note: "filled", props: { state: "filled" }, values: ["inverse"] }, { key: "field", note: "focused", props: { state: "focused" }, values: ["inverse"] }, { key: "clear", props: { state: "filled" } }, { key: "clear", note: "quiet", props: { state: "filled", tone: "quiet" }, values: ["filled"] }, { key: "quietHeight", props: { state: "filled", tone: "quiet" }, values: ["controlSm", "controlMd", "controlLg"] }, { key: "trailingRule", make: (ctx) => ({ state: "empty", trailing: ctx.render("button", { size: "compact", emphasis: "tertiary", label: "Near me" }) }) }],
-    extra: [...trailingRows("Search places", { glyph: "camera", accessibilityLabel: "Search with a photo" }, { label: "Near me", leadingIcon: "pin" }), { title: "icon: none", items: [{ label: "empty", props: { icon: "none", state: "empty" } }, { label: "quiet, with a value", props: { icon: "none", tone: "quiet", state: "filled" } }] }],
+    settings: [{ key: "clearRoom", props: { state: "empty" }, values: ["keep"] }, { key: "clearFocus", alike: "shows only once the button was used" }, { key: "align", props: { state: "empty" } }, { key: "fieldFill", with: { field: "filled" } }, { key: "lineColor", with: { field: "filled" } }, { key: "placeholderColor", props: { state: "empty", value: "" }, with: { field: "filled" } }, { key: "field", props: { state: "empty" } }, { key: "field", note: "filled", props: { state: "filled" }, values: ["inverse"] }, { key: "field", note: "focused", props: { state: "focused" }, values: ["inverse"] }, { key: "clear", props: { state: "filled" } }, { key: "strokePlace", props: { state: "focused" } }, { key: "markColor", props: { state: "filled" } }, { key: "clearColor", props: { state: "filled" } }, { key: "clearCross", props: { state: "filled" }, with: { clear: "filled" } }, { key: "clear", note: "quiet", props: { state: "filled", tone: "quiet" }, values: ["filled"] }, { key: "quietHeight", props: { state: "filled", tone: "quiet" }, values: ["controlSm", "controlMd", "controlLg"] }, { key: "trailingRule", make: (ctx) => ({ state: "empty", trailing: ctx.render("button", { size: "compact", emphasis: "tertiary", label: "Near me" }) }) }],
+    extra: [...trailingRows("Search places", { glyph: "camera", accessibilityLabel: "Search with a photo" }, { label: "Near me", leadingIcon: "pin" }), { title: "busy", items: [{ label: "", props: { state: "filled", busy: true, busyLabel: "Searching" } }] }, { title: "icon: none", items: [{ label: "empty", props: { icon: "none", state: "empty" } }, { label: "quiet, with a value", props: { icon: "none", tone: "quiet", state: "filled" } }] }],
     // The quiet tone is the filled field, whatever the style draws otherwise.
-    render: (p, ctx) => `<div ${withVars(ownState((p.tone === "quiet" ? ctx.withSettings("searchField", { field: "filled" }) : ctx).attrs("searchField", p, { class: "ds-field" }), p), `${fieldVars("searchField")};--ds-field-rule:var(--ds-searchField-trailingRule)` + (p.tone === "quiet" ? ";--ds-field-radius:var(--ds-searchField-quietRadius);--ds-field-height:var(--ds-searchField-quietHeight)" : ""))} role="search">${p.icon === "none" ? "" : ctx.icon("search")}<input class="ds-field-control" data-ds-text="body" type="search" enterkeyhint="search" value="${p.state === "empty" ? "" : esc(p.value)}" placeholder="${esc(p.placeholder)}" aria-label="${esc(p.accessibilityLabel)}" autocomplete="off"${flags({ disabled: p.state === "disabled" })}>${clearButton(ctx, ctx.settings("searchField").clear === "filled")}${trailingPart(p.trailing)}</div>`,
+    render: (p, ctx) => `<div ${withVars(ownState((p.tone === "quiet" ? ctx.withSettings("searchField", { field: "filled" }) : ctx).attrs("searchField", p, { class: "ds-field" }), p), `${fieldVars("searchField")};--ds-field-rule:var(--ds-searchField-trailingRule)` + (p.tone === "quiet" ? ";--ds-field-radius:var(--ds-searchField-quietRadius);--ds-field-height:var(--ds-searchField-quietHeight)" : ""))} data-set-caret-color="${ctx.settings("textInput").caretColor}" role="search">${p.icon === "none" ? "" : ctx.icon("search")}<input class="ds-field-control" data-ds-text="body" type="search" enterkeyhint="${p.submit && p.submit !== "auto" ? p.submit : "search"}" value="${p.state === "empty" ? "" : esc(p.value)}" placeholder="${esc(p.placeholder)}" aria-label="${esc(p.accessibilityLabel)}" autocomplete="off"${flags({ disabled: p.state === "disabled" })}>${p.busy ? `<span class="ds-field-busy"${p.busyLabel ? "" : ' aria-hidden="true"'}>${ctx.render("spinner", { size: "small", tone: "muted", accessibilityLabel: p.busyLabel ?? "" })}</span>` : clearButton(ctx, ctx.settings("searchField").clear === "filled")}${trailingPart(p.trailing)}</div>`,
     attach: attachField,
   });
 
@@ -252,24 +256,27 @@
       { label: "select", props: { label: "Room", helper: "You can change it later.", control: "select" } },
       { label: "fieldGroup, an error of both fields", make: (ctx) => ({ label: "Dates", state: "error", error: "The last day is before the first.", input: ctx.render("fieldGroup", { accessibilityLabel: "Dates", fields: [["First day", "Friday 3 May"], ["Last day", "Monday 29 April"]].map(([accessibilityLabel, value]) => ({ state: "filled", accessibilityLabel, value })) }) }) },
     ] }],
-    compare: [{ requirement: "required" }, { state: "error" }, { label: "Note", requirement: "optional", helper: "Shown to everyone.", control: "textArea" }],
+    settings: [{ key: "errorMark", props: { state: "error" } }, { key: "countColor", props: { count: "58/60" } }, { key: "countDigits", props: { count: "11/60" } }],
+    compare: [{ requirement: "required" }, { state: "error" }, { label: "", helper: "", count: "58/60" }, { label: "Note", requirement: "optional", helper: "Shown to everyone.", control: "textArea" }],
     // `input` is HTML. Without it the field draws the library component named by `control`.
     render(p, ctx) {
       const s = ctx.settings("formField"), id = uid("form"), bad = p.state === "error";
       const inputState = { error: "error", disabled: "disabled", enabled: "filled" }[p.state], control = p.control ?? "textInput";
       const input = p.input ?? ctx.render(control, { state: inputState, ...(control === "textInput" ? { kind: "email", ...(bad ? { value: "hello@example" } : {}) } : {}) });
       const mark = p.requirement === "required" ? `<span class="ds-formField-required" aria-hidden="true" data-ds-text="${s.labelText}">*</span>` : p.requirement === "optional" ? `<span class="ds-formField-optional" data-ds-text="${s.helperText}">Optional</span>` : "";
-      const note = bad ? `${ctx.icon("error", "small")}<span>${esc(p.error)}</span>` : p.helper ? `<span>${esc(p.helper)}</span>` : "";
-      return `<div ${ctx.attrs("formField", p)} data-id="${id}"><div class="ds-formField-head"><label data-ds-text="${s.labelText}">${esc(p.label)}</label>${mark}</div><div class="ds-formField-input">${input}</div>${note ? `<div class="ds-formField-note" id="${id}-note" data-ds-text="${s.helperText}">${note}</div>` : ""}</div>`;
+      const note = bad ? `${s.errorMark === "none" ? "" : ctx.icon("error", "small")}<span>${esc(p.error)}</span>` : p.helper ? `<span>${esc(p.helper)}</span>` : "";
+      return `<div ${ctx.attrs("formField", p)} data-id="${id}">${p.label || mark ? `<div class="ds-formField-head"><label data-ds-text="${s.labelText}">${esc(p.label)}</label>${mark}</div>` : ""}<div class="ds-formField-input">${input}</div>${note ? `<div class="ds-formField-note" id="${id}-note" data-ds-text="${s.helperText}">${note}</div>` : ""}${p.count ? `<div class="ds-formField-count" data-ds-text="${s.helperText}">${esc(p.count)}</div>` : ""}</div>`;
     },
     // Ties the label and the note to whichever control is in the slot.
     attach(el) {
       // Joined fields have labels of their own. This one is the group's.
-      const joined = el.querySelector(".ds-formField-input > .ds-fieldGroup"), about = el.querySelector(".ds-formField-note");
+      const joined = el.querySelector(".ds-formField-input > .ds-fieldGroup"), about = el.querySelector(".ds-formField-note"), label = el.querySelector(".ds-formField-head label");
       if (joined) {
-        el.querySelector("label").id = `${el.dataset.id}-label`;
-        joined.removeAttribute("aria-label");
-        joined.setAttribute("aria-labelledby", `${el.dataset.id}-label`);
+        if (label) {
+          label.id = `${el.dataset.id}-label`;
+          joined.removeAttribute("aria-label");
+          joined.setAttribute("aria-labelledby", label.id);
+        }
         // An error is read with each field that has none of its own, a helper once with the group.
         if (about && el.dataset.state !== "error") joined.setAttribute("aria-describedby", about.id);
         else if (about) for (const field of joined.querySelectorAll(".ds-fieldGroup-row:not([data-wrong]) :is(.ds-field-control, [role=combobox])")) {
@@ -281,8 +288,7 @@
       const control = el.querySelector(".ds-formField-input .ds-field-control") ?? el.querySelector(".ds-formField-input :is(input, textarea, select, button)"), note = el.querySelector(".ds-formField-note");
       if (!control) return;
       control.id ||= `${el.dataset.id}-input`;
-      control.removeAttribute("aria-label");
-      el.querySelector("label").htmlFor = control.id;
+      if (label) { control.removeAttribute("aria-label"); label.htmlFor = control.id; }
       if (note) control.setAttribute("aria-describedby", note.id);
       if (el.dataset.requirement === "required") control.setAttribute("aria-required", "true");
       if (el.dataset.state === "error") control.setAttribute("aria-invalid", "true");
@@ -356,7 +362,7 @@
   define({
     id: "segmentedControl",
     wide: (p) => p.width === "fill",
-    settings: [{ key: "thumbFill", with: { indicator: "raised" } }, { key: "overflow", props: { width: "fill", segments: ["Everything", "Needs an answer", "Finished yesterday"].map((label) => ({ label })) } }, { key: "countColor", values: ["textMuted"], props: { segments: [{ label: "All", count: 12 }, { label: "Mine", count: 3 }] } }],
+    settings: [{ key: "thumbFill", with: { indicator: "raised" } }, { key: "overflow", props: { width: "fill", segments: ["Everything", "Needs an answer", "Finished yesterday"].map((label) => ({ label })) } }, { key: "countColor", props: { segments: [{ label: "All", count: 12 }, { label: "Mine", count: 3 }] } }],
     extra: [{ title: "count and unseen", items: [{ label: "", props: { width: "fill", segments: [{ label: "All", count: 12 }, { label: "Saved", count: 3, unseen: true }, { label: "Shared", unseen: true }], unseenLabel: "new" } }] }],
     sample: { segments: [{ label: "Day", glyph: "sun" }, { label: "Week", glyph: "list" }, { label: "Month", glyph: "calendar" }], accessibilityLabel: "Range" },
     compare: [{ width: "fill" }, { content: "icon", state: "selected" }],
