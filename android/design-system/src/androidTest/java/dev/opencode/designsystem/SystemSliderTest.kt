@@ -94,7 +94,7 @@ class SystemSliderTest {
         taps = 0
         told.clear()
         rule.waitForIdle()
-        val slider = rule.onNodeWithTag("slider")
+        val slider = rule.onNodeWithTag("slider", useUnmergedTree = true)
         slider.performTouchInput(gesture.does)
         rule.waitForIdle()
         val result = "values $told, taps $taps, scrolls ${scroll.value > 0}"

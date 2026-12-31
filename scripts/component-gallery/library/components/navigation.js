@@ -391,7 +391,8 @@
       el.addEventListener("ds-gone", (e) => { if (e.target.closest(".ds-splitPane") !== el) return; e.preventDefault(); goOn(); });
       const draw = () => {
         if (!el.clientWidth) return;
-        const stacked = el.dataset.stack ? el.dataset.stack === "on" : most() < LEAST, was = el.hasAttribute("data-stacked"), at = held(), had = el.contains(document.activeElement) && document.activeElement;
+        const stacked = el.dataset.stack ? el.dataset.stack === "on" : el.clientWidth - Math.max(SECOND, PANE.secondary) < LEAST, // `leastSecond` under 320 is for the drag alone.
+           was = el.hasAttribute("data-stacked"), at = held(), had = el.contains(document.activeElement) && document.activeElement;
         el.toggleAttribute("data-stacked", stacked);
         el.toggleAttribute("data-closed", pane.closed && !stacked);
         el.style.setProperty("--at", `${at}px`);

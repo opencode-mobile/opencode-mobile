@@ -130,6 +130,22 @@ const drawn = (page, style, id, props, settings, measure) => page.evaluate(async
   try { return new Function("el", "words", "look", `return ${measure}`)(holder.querySelector(`[data-ds="${id}"]`), words, getComputedStyle); } finally { holder.remove(); }
 }, style, id, props, settings, measure);
 
+test("a Split Pane is stacked on a phone in every style, also where a drag may make the second pane narrower", { skip }, async () => {
+  await inPage(async (page) => {
+    const seen = await page.evaluate(() => window.DSLibrary.styles.map(({ id }) => [402, 599, 601].map((width) => {
+      const ctx = window.DSLibrary.createContext({ style: id }), box = document.createElement("div");
+      box.style.cssText = `width:${width}px;height:300px`;
+      box.innerHTML = ctx.scope(ctx.render("splitPane", { primary: "<p>list</p>", secondary: "<p>page</p>" }));
+      document.body.append(box);
+      const el = box.querySelector('[data-ds="splitPane"]');
+      el.style.width = `${width}px`;
+      window.DSLibrary.components.get("splitPane").attach(el);
+      return new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => { const stacked = el.hasAttribute("data-stacked"); box.remove(); done(stacked); })));
+    })).reduce(async (all, some) => [...(await all), await Promise.all(some)], []));
+    for (const one of seen) assert.deepEqual(one, [true, true, false]);
+  });
+});
+
 test("what a drawing has to keep to in every style, once its script has run", { skip }, async () => {
   await inPage(async (page) => {
     const styles = await page.evaluate(() => window.DSLibrary.styles.map((s) => s.id)), cancel = { component: "button", props: { size: "compact", emphasis: "tertiary", label: "Cancel" } };

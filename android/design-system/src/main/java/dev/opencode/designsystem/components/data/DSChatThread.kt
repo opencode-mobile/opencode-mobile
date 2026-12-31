@@ -63,7 +63,6 @@ import dev.opencode.designsystem.components.primitives.DSDivider
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.dsFill
-import dev.opencode.designsystem.draw.focusRingRoom
 import dev.opencode.designsystem.draw.leastForAnything
 import dev.opencode.designsystem.draw.missing
 import dev.opencode.designsystem.draw.outset
@@ -193,7 +192,8 @@ fun DSChatThread(
     val covered = LocalDSCovered.current
     val room = DSTheme.space
     // The list cuts what is past its ends, so it reaches further by a focus ring, which shows there only with a keyboard.
-    val ring = focusRingRoom()
+    // Kept where the ring lies inside too: without room there, a list does not count the empty item at its end as in view.
+    val ring = DSTheme.state.focusOffset + DSTheme.state.focusWidth
     val keyboard = LocalInputModeManager.current.inputMode == InputMode.Keyboard
     Box(modifier.fillMaxSize().saysItsWidth(leastForAnything()).semantics { isTraversalGroup = true }) {
         LazyColumn(

@@ -635,6 +635,7 @@ Where a host draws the ring (`dsFocusHook`), the host decides.
   that scrolls or turns pages claims its drag no later than what is round it. The
   web has none and keeps 10. How far a finger may slip before a long press is
   cancelled is not such a distance and stays as the readings give it.
+  It says nothing of the divider of a Split Pane, which follows after 3 units on every platform; a handle with a drag of its own may differ.
 - A window is `compact` under 600 units wide, `medium` from 600 and `expanded` from 840. The width is that of the Screen Scaffold itself, not of the device, so a split screen or a resized window counts as what it is.
 - The library holds no translated text. A component takes any text it speaks or shows (a copy button's label, a badge's meaning) from the caller.
 - **A pill round several lines.** A shape with the `full` radius is a pill round one line. When its words take more, no corner is rounder than
@@ -664,6 +665,19 @@ Where a host draws the ring (`dsFocusHook`), the host decides.
 Where the catalogue has no setting, every renderer uses the same reading. The
 web renderer in `scripts/component-gallery/library/components/` was built
 first and is the reference for anything not listed here.
+
+**The web gallery is a tool for checking the other styles, not a preview of the OpenCode app.** It does not read `platforms`, so it shows
+OpenCode without what the style says for Android or iOS alone. Some settings have one drawing on the web whatever their value is, each with its reason
+beside it in the web renderer (`alike`). Most are about something the web does not have. Five it could draw and does one way:
+
+| Setting | On the web |
+| --- | --- |
+| `buttonGroup.pressPlace`, `listItem.pressPlace` | The tint of a press lies under the words |
+| `splitButton.corners` | Round corners only |
+| `charts.labelRoom` | No room is kept for labels that no point has |
+| `swipeActions.labelFit` | The action grows with its label |
+
+For these too the web gallery does not preview the OpenCode style. How OpenCode looks is judged on iOS and Android.
 
 | Component | Reading |
 | --- | --- |
@@ -1048,7 +1062,7 @@ first and is the reference for anything not listed here.
 | Menu, Context Menu | `separatorStroke: system` is that of List Group, for the line between two sections |
 | Menu, Context Menu | `strokePlace: over` draws the line over the edge of the items, so it takes no room of the width. `itemRadius` rounds what a pointer and the keyboard draw on an item. With `press: none` an item has no tint for focus either: the focus ring says it |
 | Menu, Context Menu | `labelCut: end` keeps a label on one line and a subtitle on two, within `menu.labelWidth` where the style has one. `width: content` never narrows the menu, so a long label can leave the window: it follows an app that shipped so, and a new style does not have it |
-| Menu, Context Menu | `runs: afterClose` closes the menu and then does what the item says, so that a page or a sheet it opens is not under the menu. `beforeClose` does it first |
+| Menu, Context Menu | `runs` says when an item does its work. `auto` is as each platform has it: iOS and Android do the work and then close the menu, the web closes it first. `afterClose` closes the menu first on every platform, so that a page or a sheet the item opens is not under it. `beforeClose` does the work first on every platform. OpenCode follows its app: `afterClose` on Android, `beforeClose` on iOS |
 | Menu, Context Menu | `dangerColor: danger` draws a destructive item in the colour of a red fill. "Contrast" holds it as words. On glass it is `text` like every other word there |
 | Menu | `placement` is where it opens, from what opened it. `below`, the default, and `above` line up at the start, `belowEnd` at the end. `barEnd` is for a menu of a whole Top Bar: under it, `menu.barInset` in from its end. `beside` stands before it, the tops in one line, for a column of buttons at the end of the window. Without room it takes the other side |
 | Context Menu | A press of 500 ms opens it, with the platform's own long-press feedback. Moving more than 10 units before that cancels it, so a scroll or a swipe never opens it, and letting go afterwards is not a tap. A secondary click opens it at once. The menu fades over `quick`, at once with reduced motion. Focus goes to the first action and returns to the thing. A tap outside, Escape and the system's back close it |
@@ -1103,7 +1117,7 @@ first and is the reference for anything not listed here.
 | Split Pane | A drag on the divider starts up to `md` to either side of the line, or on the `handle`, a bar `xs` wide and `controlSm` tall with a target of `touch`. The panes follow the finger without animation. While it is dragged or has keyboard focus the line is `thick` in `activeColor`, drawn over the panes so nothing moves. Let the first pane under half of its least width and it closes (`collapsed`) over `standard`; its handle, drawn also when `handle` is `none`, stays `xs` in from the edge, and a tap on it or a drag brings the pane back at its last width |
 | Split Pane | **Without the gesture:** the divider is a stop between the two panes. The left and right arrows move it 24 units the way they point, in either reading direction; Page Up and Page Down make the first pane 96 wider or narrower; Home and End go to its least and most; Return or Space closes and opens it. A screen reader hears an adjustable divider with its label ("Width of the list") and the first pane's share of the width ("36 percent", or "Closed"); adjusting moves it 96 units (`accessibilityAdjustableAction`, `setProgress`), and activating it closes or opens the pane. A closed pane is out of the focus order, and focus that was in it goes to the divider. When the divider itself goes, because the window got too narrow for two panes, focus goes to the chosen row, or to the first control of the pane that shows when that is not the list |
 | Split Pane | When there is no room for 280 and 320 side by side it is `stacked`: one pane at a time over the whole width, without a divider, starting with the first. Choosing something in the list shows the second pane, which slides in from the end edge over `standard`; the `back` button of its Top Bar and the system's back show the list again, which comes from the other side. With reduced motion they change at once. Focus goes to `back`, and returns to the row that was chosen. The second pane's `back` button is there only while stacked, and the list shows its choice as selected only while its page is beside it. A window that gets narrower or wider keeps the choice, what was typed, and the pane last shown |
-| Split Pane | `width` and `collapsed` are how it starts, and the caller hears both when the person changes them, so it can keep them. `stacked` is the caller's own word on whether two panes fit, in the place of the measure above |
+| Split Pane | `width` and `collapsed` are how it starts, and the caller hears both when the person changes them, so it can keep them. `stacked` is the caller's own word on whether two panes fit, in the place of the measure above. A `splitPane.leastSecond` under 320 only lets a drag make the second pane that narrow: without `stacked` from the caller, two panes still need `least` and 320 |
 | Split Pane | `handlePress: touch` colours the handle from the touch on. `overflow: shown`, per call, does not cut the panes at their outer sides, for a bar that stands beside a pane in the room of the notch. A `collapsed` or `width` that the caller changes moves as the caller animates it |
 | Split Pane | `closes: release` lets the pane follow the finger down to nothing, with its content cut at the least width and not squeezed, and closes it when the finger lifts under `splitPane.closeAt`; over it the pane goes to its least width. A drag that is taken away changes nothing. `closing: cover` keeps the first pane where it is while the second covers it; `slide` moves it out |
 | Split Pane | `closedHandle: none` leaves neither line nor handle by a closed pane, so the caller must have a button that opens it, usually in the second pane's Top Bar. Focus that was in the pane or on the divider goes to the first control of the second pane |
