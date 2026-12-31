@@ -9,7 +9,7 @@ struct MoveTests {
     /// What the app's own code says for each part that has moved into the library.
     @Test(arguments: [
         ("segmentedControl", "thumb", Animation.easeOut(duration: 0.18)), ("pageIndicator", "mark", .easeInOut(duration: 0.2)),
-        ("progressBar", "fill", .easeOut(duration: 0.25)), ("slider", "thumb", .easeOut(duration: 0.12)),
+        ("progressBar", "fill", .easeOut(duration: 0.25)), ("slider", "thumb", .easeOut(duration: 0.12)), ("treeRow", "chevron", .easeOut(duration: 0.15)),
     ])
     func openCodeMovesAsTheAppDoes(id: String, part: String, own: Animation) throws {
         #expect(try DSTheme(style: #require(DSLibrary.shared.style("opencode"))).component(id).animation(part, or: nil) == own)

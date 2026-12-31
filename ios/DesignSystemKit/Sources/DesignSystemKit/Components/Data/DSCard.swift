@@ -89,12 +89,14 @@ public struct DSCard<Media: View, Content: View, Actions: View>: View {
         case .raised: .raised
         case .tonal: .tonal
         }
+        let isOnEdge = style.option("strokePlace") == "edge" && media == .none
         var box = DSBox(
             theme.grounds.fill(fill, stroke: style.stroke("stroke")),
             radius: style.radius("radius"),
             elevation: emphasis == .raised ? style.elevation("elevation") : .none,
-            clipsContent: true
+            clipsContent: !isOnEdge
         )
+        box.hasLineOnEdge = isOnEdge
         box.isDashed = style.option("line", as: DSCardLine.self) == .dashed
         return box
     }

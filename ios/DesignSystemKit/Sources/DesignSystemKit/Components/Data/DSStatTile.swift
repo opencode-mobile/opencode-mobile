@@ -26,11 +26,12 @@ public struct DSStatTile: View {
 
     public var body: some View {
         let style = theme.component("statTile")
-        let box = DSBox(
+        var box = DSBox(
             theme.grounds.fill(.surface, stroke: style.stroke("stroke")),
             radius: style.radius("radius"),
             elevation: style.elevation("elevation")
         )
+        let _ = box.hasLineOnEdge = theme.component("card").option("strokePlace") == "edge"
         VStack(alignment: .leading, spacing: theme.space.xs) {
             Text(label)
                 .dsTextStyle(style.text("labelText"))
