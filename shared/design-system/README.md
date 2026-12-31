@@ -622,8 +622,9 @@ Where a host draws the ring (`dsFocusHook`), the host decides.
   The web and Android have none: there the platform's own focus is the one the app uses.
 - **A host may wrap what a person types in, on Android.** An app that guards what reaches the clipboard, or holds back a key, has to stand between the field and the system. It gives a function that takes the bare input of a Text Input, Text Area or Search Field and returns it wrapped, as `LocalDSInputWrap`.
   It changes nothing that is drawn: the frame, the placeholder and what stands beside the input are the library's, and so are its keyboard, its focus and what a screen reader hears. iOS and the web have none, since there the system's own field has this.
-- **Two things a caller may say for everything inside a view, on iOS.** `dsKeepsIconSize()` holds icons, and the boxes made for one, at their usual size while the text beside them grows; without it they grow with the text.
-  `dsFillsHeight()` makes tiles as tall as the place they are given, as they are in a Grid, for a row of tiles the app lays out itself. Neither is a setting, and no style depends on them.
+- **Three things a caller may say for everything inside a view, on iOS.** `dsKeepsIconSize()` holds icons, and the boxes made for one, at their usual size while the text beside them grows; without it they grow with the text.
+  `dsFillsHeight()` makes tiles as tall as the place they are given, as they are in a Grid, for a row of tiles the app lays out itself.
+  `dsTouchLimit(_:)` says how far a control inside may take touches outside what it draws, for a host whose own content lies close to it. `.zero` is exactly what is drawn, which may be smaller than `size.touch`, so it is the host that answers for a target large enough. None of them is a setting, and no style depends on them.
 - **These are the only things a host may take over inside a component.** iOS names them `dsGlyphHook` and `dsFocusHook`, Android `LocalDSGlyphHook` and `LocalDSInputWrap`, and another is a decision like a new setting.
 - **Words are read as text.** What is neither a control nor a heading is plain text for a screen reader, also where a part reads several words as one
   element: Tag, Badge, Key Value Row, Stat Tile and each step of a Step List. On iOS that is the static text trait. One that can be pressed is a button instead.
@@ -1598,6 +1599,17 @@ moves no page: the finger is already on the thing.
    away: a Banner, an Inline Notice, the last notice of a Status Stack, a row or
    a card that is removed. It holds for a change of size too. Where a component
    has a better place, its own reading says which.
+
+## What a host app can ask of a screen reader
+
+What a component is to a screen reader is the library's: its role, whether a title is a heading, whether rows are counted, and which actions it offers. That is the same in every style, and a new screen leaves it as it is.
+An app that moves finished screens onto the library may have been heard otherwise before. It can keep that reading through the parameters below. They are the caller's: no style sets them, they change nothing that is drawn, and left out, the library's own reading holds.
+
+| Component | Parameter | What it asks for | Platform |
+|---|---|---|---|
+| Empty State | `titleIsHeading: false` | The title is plain text and no heading | iOS |
+| Tag | `isReadAsText: true` | A screen reader frames the words, and not the whole tag. What it says is the same | iOS |
+| Selectable Card | `checkAccessibilityLabel` | Words for the check mark, besides the card being selected | iOS |
 
 ## Sample pictures
 
