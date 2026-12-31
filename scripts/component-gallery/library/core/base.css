@@ -107,6 +107,9 @@
 /* Focus and disabled */
 .ds-root :focus { outline: none; }
 .ds-root :is(:focus-visible, [data-state="focused"]) { outline: var(--ds-focus-width) solid var(--ds-focusRing-color); outline-offset: var(--ds-focus-offset); }
+/* README, "Focus Ring": on its own edge a ring can be as dark as the control, so a line in the ground's colour lies inside it. What draws its ring in another way has none of its own here. */
+.ds-focusRing[data-set-place="inside"] { --ds-focus-offset: calc(var(--ds-focus-width) * -1); }
+:is([style*="--ds-focus-inside:"], .ds-focusRing[data-set-place="inside"]) :is(:focus-visible, [data-state="focused"], .ds-segment:has(:focus-visible), .ds-chip:has(:focus-visible), .ds-selectableCard:has(input:focus-visible), .ds-slider:has(:focus-visible) .ds-slider-ring):not(.ds-field, .ds-field-control, .ds-slider, .ds-switch, .ds-checkbox, .ds-choice, .ds-radioGroup, .ds-picker-wheel, .ds-date-day, .ds-iconButton[data-label="below"]) { box-shadow: inset 0 0 0 calc(var(--ds-focus-width) + var(--ds-stroke-thin)) var(--ds-ground-surfaceQuiet); }
 .ds-root [aria-disabled="true"] { opacity: var(--ds-disabled-opacity); pointer-events: none; }
 .ds-root [aria-disabled="true"] [aria-disabled="true"], .ds-root [aria-disabled="true"][aria-busy="true"] { opacity: 1; }
 /* Disabled glass: the surface keeps its strength, so that what is behind it does not show through, and only what stands on it fades. */

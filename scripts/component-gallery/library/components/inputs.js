@@ -413,7 +413,7 @@
     wide: true,
     sample: { value: 60, range: [0, 100], steps: 5, accessibilityLabel: "Volume" },
     compare: [{}, { kind: "stepped" }],
-    settings: [{ key: "thumbSize" }, { key: "trackColor" }, { key: "trackEnds", props: { value: 0 } }, { key: "thumbFill" }, { key: "tick", props: { kind: "stepped" } }, ...["tickPassed", "defaultMark"].map((key) => ({ key, props: { kind: "stepped", defaultStep: 1 }, with: { tick: "dot" } }))],
+    settings: [{ key: "thumbSize" }, { key: "trackColor" }, { key: "trackEnds", props: { value: 0 } }, { key: "thumbFill" }, { key: "tick", props: { kind: "stepped" } }, ...["tickPassed", "defaultMark"].map((key) => ({ key, props: { kind: "stepped", defaultStep: 1 }, with: { tick: "dot" } })), { key: "defaultMarkColor", props: { kind: "stepped", defaultStep: 3 }, with: { tick: "dot", defaultMark: "faint" } }, { key: "thumbShadow", with: { thumbFill: "bg" } }, { key: "disabledLook", props: { state: "disabled" } }],
     extra: [{ title: "thumbSize: small, every thumb", items: ["round", "square", "bar"].map((thumb) => ({ label: thumb, props: { kind: "stepped" }, settings: { thumbSize: "small", thumb } })) }],
     // `steps` counts the positions of the stepped kind, both ends included. `stepLabels` has a name for each, for a screen reader, and `defaultStep` counts from 0.
     render(p, ctx) {

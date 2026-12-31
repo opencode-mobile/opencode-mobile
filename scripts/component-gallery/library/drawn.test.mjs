@@ -1043,3 +1043,38 @@ test("a Snackbar takes no focus, stays at Escape and lies under a sheet that ope
     assert.deepEqual(await read(), { open: true, top: false, focus: false });
   });
 });
+
+test("a style's focus ring lies inside the control with a line of the ground, and fields keep their own mark", { skip }, async () => {
+  await inPage(async (page) => {
+    const seen = await page.evaluate(() => {
+      const l = window.DSLibrary, out = [];
+      for (const place of ["outside", "inside"]) {
+        const ctx = l.createContext({ style: "linear" }).withSettings("focusRing", { place });
+        document.body.innerHTML = ctx.scope(ctx.render("button", { label: "Go" }) + ctx.render("actionTile", { label: "Go", glyph: "map" }) + ctx.render("textInput", { state: "empty" }));
+        for (const el of document.querySelectorAll("button, input")) { el.focus(); const css = getComputedStyle(el); out.push([place, el.tagName, css.outlineStyle === "none" ? "none" : parseFloat(css.outlineOffset), css.boxShadow.includes("inset")]); }
+      }
+      return out;
+    });
+    const buttons = seen.filter(([, tag]) => tag === "BUTTON"), fields = seen.filter(([, tag]) => tag === "INPUT");
+    for (const [place, , offset, line] of buttons) assert.deepEqual([offset < 0, line], [place === "inside", place === "inside"]);
+    assert.ok(buttons.length >= 4 && fields.length === 2 && fields.every(([, , ring, line]) => ring === "none" && !line));
+  });
+});
+
+test("unitOrder: reading puts a unit left of its number in right-to-left, and nowhere else", { skip }, async () => {
+  await inPage(async (page) => {
+    const sides = await page.evaluate(() => {
+      const l = window.DSLibrary, out = [];
+      for (const dir of ["ltr", "rtl"]) for (const unitOrder of ["written", "reading"]) {
+        const ctx = l.createContext({ style: "linear" }).withSettings("statTile", { unitOrder });
+        document.body.innerHTML = ctx.scope(`<div dir="${dir}">${ctx.render("statTile", { value: "12 m", label: "Up" })}</div>`);
+        const value = document.querySelector(".ds-statTile-value");
+        l.keepNumbers(document.body);
+        const at = (letter) => { const walk = document.createTreeWalker(value, 4); for (let n; (n = walk.nextNode());) { const i = n.data.indexOf(letter); if (i >= 0) { const r = document.createRange(); r.setStart(n, i); r.setEnd(n, i + 1); return r.getBoundingClientRect().left; } } };
+        out.push([dir, unitOrder, at("1") < at("m")]);
+      }
+      return out;
+    });
+    assert.deepEqual(sides, [["ltr", "written", true], ["ltr", "reading", true], ["rtl", "written", true], ["rtl", "reading", false]]);
+  });
+});

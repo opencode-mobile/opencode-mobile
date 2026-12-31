@@ -140,6 +140,12 @@ internal object CatalogPending {
 
     val settings =
         setOf(
+            "focusRing.place",
+            "slider.thumbShadow",
+            "slider.defaultMarkColor",
+            "slider.disabledLook",
+            "statTile.unitOrder",
+            "meter.unitOrder",
             "segmentedControl.trackCut",
             "splitPane.activeOn",
             "splitPane.handleColor",
@@ -302,6 +308,7 @@ internal object CatalogPending {
             "moves: treeRow.chevron",
             "moves: selectableCard.press",
             "moves: progressRing.fill",
+            "moves: meter.fill",
         )
 
     /** Sizes between two steps that no component asks for yet. */

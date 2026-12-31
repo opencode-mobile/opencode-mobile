@@ -117,7 +117,8 @@
       "states": ["focused"],
       "content": [],
       "style": {
-        "color": { "type": "color", "default": "focus" }
+        "color": { "type": "color", "default": "focus" },
+        "place": { "options": ["outside", "inside"], "default": "outside", "note": "`inside` lies on the control's own edge, with a line in `surfaceQuiet` along its inner side. It holds for every ring of the style" }
       } },
 
     { "id": "button", "title": "Button", "group": "actions", "wave": 1,
@@ -416,7 +417,10 @@
         "thumbFill": { "options": ["color", "bg", "surface"], "default": "color", "note": "`bg` and `surface` are that ground in light and `text` in dark, with a hairline in `border` and a shadow, and no halo" },
         "tick": { "options": ["line", "dot"], "default": "line", "note": "The mark of a step" },
         "tickPassed": { "options": ["plain", "color"], "default": "plain", "note": "`tick: dot`. `color` draws the steps up to the thumb in the slider's colour" },
-        "defaultMark": { "options": ["large", "faint"], "default": "large", "note": "`tick: dot`. How the step of `defaultStep` is told: larger, or in `glyphFaint`" }
+        "defaultMark": { "options": ["large", "faint"], "default": "large", "note": "`tick: dot`. How the step of `defaultStep` is told: larger, or in `defaultMarkColor`" },
+        "defaultMarkColor": { "options": ["glyphFaint", "textFaint"], "default": "glyphFaint", "note": "The dot of `defaultMark: faint`" },
+        "thumbShadow": { "options": ["auto", "system"], "default": "auto", "note": "Under a thumb with a `thumbFill` of its own. `system` is the platform's own shadow of something raised, as high as half of `slider.shadow`" },
+        "disabledLook": { "options": ["fade", "plain"], "default": "fade", "note": "`plain` keeps a disabled slider at full strength" }
       } },
     { "id": "stepper", "title": "Stepper", "group": "inputs", "wave": 2,
       "summary": "A number with minus and plus buttons.",
@@ -781,14 +785,15 @@
         "labelColor": { "options": ["textMuted", "textSubtle"], "default": "textMuted", "note": "`textSubtle` only where it is accepted: README, Accepted exceptions" },
         "detailText": { "type": "text", "default": "caption" },
         "valueText": { "type": "text", "default": "title" },
-        "labelText": { "type": "text", "default": "caption" }
+        "labelText": { "type": "text", "default": "caption" },
+        "unitOrder": { "options": ["written", "reading"], "default": "written", "note": "The value and the detail in right-to-left. `reading` lays it out in the direction of the interface, so that a unit in Latin letters stands left of its number" }
       } },
     { "id": "charts", "title": "Charts", "group": "data", "wave": 2,
       "summary": "Five small charts: a line, bars, a band, a strip and the parts of a whole.",
       "variants": { "kind": ["sparkline", "bar", "band", "proportion", "strip"], "tone": ["auto", "accent", "success", "warning", "danger"] },
       "states": ["enabled", "empty"],
       "content": ["points", "chosen", "height", "gaps", "highText", "accessibilityLabel", "summary", "emptyText"],
-      "between": { "stroke": [1, 2], "dot": [4, 8], "inset": [2, 4], "fade": [0.1, 0.4], "barCorner": [0, 4], "stripCorner": [0, 4], "highSize": [9, 12] },
+      "between": { "stroke": [1, 2], "dot": [4, 8], "inset": [2, 4], "fade": [0.1, 0.4], "barCorner": [0, 4], "stripCorner": [0, 4], "highSize": [9, 14] },
       "style": {
         "color": { "options": ["accent", "primary", "text"], "default": "accent", "note": "The line, the chosen bar, the middle of a band" },
         "restColor": { "options": ["soft", "primary", "border"], "default": "soft", "note": "The bars that are not chosen: `color` at 27% on `surface`, `primary` or `borderStrong`" },
@@ -813,6 +818,7 @@
       "variants": { "kind": ["bar", "segments"], "layout": ["stacked", "row"], "tone": ["accent", "success", "warning", "danger", "info"] },
       "states": ["enabled"],
       "content": ["value", "label", "segments", "valueText"],
+      "moves": ["fill"],
       "between": { "track": [4, 8], "gap": ["sm", "md"], "labelWidth": [80, 160], "least": [0, 8] },
       "style": {
         "radius": { "type": "radius", "default": "full" },
@@ -821,7 +827,8 @@
         "color": { "options": ["accent", "primary"], "default": "accent", "note": "What the accent tone draws with" },
         "trackColor": { "options": ["border", "sunken", "borderSoft", "surface"], "default": "border", "note": "What the unfilled track draws in. `sunken` is `surfaceSunken`" },
         "rowText": { "type": "text", "default": "label", "note": "The label of `layout: row`" },
-        "rowSplit": { "options": ["label", "shares"], "default": "label", "note": "`layout: row`. `label` gives the label a width of its own and the bar the rest, `shares` gives label, bar and value 42, 46 and 12 parts" }
+        "rowSplit": { "options": ["label", "shares"], "default": "label", "note": "`layout: row`. `label` gives the label a width of its own and the bar the rest, `shares` gives label, bar and value 42, 46 and 12 parts" },
+        "unitOrder": { "options": ["written", "reading"], "default": "written", "note": "`layout: row`. The label and the value in right-to-left. `reading` lays it out in the direction of the interface, so that a unit in Latin letters stands left of its number" }
       } },
     { "id": "mediaTile", "title": "Media Tile", "group": "data", "wave": 2,
       "summary": "A picture over its title, pressed as one.",

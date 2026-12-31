@@ -146,6 +146,7 @@
     id: "focusRing",
     sample: { on: "button" },
     compare: [{ on: "button" }, { on: "iconButton" }, { on: "surface" }],
+    settings: [{ key: "place" }],
     extra: [
       { title: "follows the shape of", items: [{ on: "button" }, { on: "iconButton" }, { on: "link" }, { on: "surface" }].map((props) => ({ label: props.on, props })) },
       { title: "live: press Tab", items: [{ on: "button", with: { label: "First" } }, { on: "button", with: { label: "Second", emphasis: "secondary" } }, { on: "iconButton" }].map((props) => ({ label: "", props: { ...props, live: true } })) },

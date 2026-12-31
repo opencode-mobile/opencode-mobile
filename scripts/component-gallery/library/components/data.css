@@ -113,8 +113,10 @@
 .ds-meter[data-layout="row"] .ds-meter-value { text-align: end; }
 .ds-meter-fill:not([data-none]) { min-inline-size: var(--ds-meter-least, 0px); }
 .ds-meter-segments { display: flex; gap: var(--ds-space-xs); }
-.ds-meter-fill { display: block; width: var(--value); height: 100%; background: var(--fill); border-inline-end: var(--ds-meter-stroke) solid var(--ds-color-border); border-radius: var(--ds-meter-radius); transition: width var(--ds-motion-standard) var(--ds-motion-easing); }
+.ds-meter-fill { display: block; width: var(--value); height: 100%; background: var(--fill); border-inline-end: var(--ds-meter-stroke) solid var(--ds-color-border); border-radius: var(--ds-meter-radius); transition: width var(--ds-move-meter-fill, var(--ds-motion-standard) var(--ds-motion-easing)); }
 .ds-meter-segments .ds-meter-fill { border: 0; }
+/* README, `unitOrder`: core/numbers.js sets a number and its unit apart, and here they follow the line. */
+:is(.ds-statTile[data-set-unit-order="reading"] :is(.ds-statTile-value, .ds-statTile-detail), .ds-meter[data-layout="row"][data-set-unit-order="reading"]) ds-order { unicode-bidi: normal; }
 .ds-meter-fill[data-fill="accent"] { --fill: var(--ds-color-accent); }
 .ds-meter-fill[data-fill="primary"] { --fill: var(--ds-color-primary); }
 .ds-meter-fill[data-fill="success"] { --fill: var(--ds-color-success); }

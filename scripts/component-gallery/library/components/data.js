@@ -91,7 +91,7 @@
     id: "statTile",
     sample: { label: "Distance", value: "42 km", delta: "12%" },
     compare: [{ trend: "up" }, { label: "Stops", value: "7", trend: "down", delta: "2" }, { detail: "Two more than last week" }],
-    settings: [{ key: "labelColor", values: ["textMuted"] }, { key: "detailText", props: { detail: "Two more than last week" } }],
+    settings: [{ key: "labelColor", values: ["textMuted"] }, { key: "detailText", props: { detail: "Two more than last week" } }, { key: "unitOrder" }],
     extra: [{ title: "detail", items: [{ label: "", props: { detail: "Two more than last week" } }] }],
     render(p, ctx) {
       const s = ctx.settings("statTile"), up = p.trend === "up";
@@ -107,7 +107,7 @@
     sample: { value: 0.62, label: "Storage" },
     wide: true,
     extra: [{ title: "segment tones", items: ["success", "warning", "danger"].map((tone, i) => ({ label: tone, props: { kind: "segments", tone, value: [0.25, 0.75, 1][i] } })) }, { title: "segments: 4", items: [{ label: "valueText", props: { kind: "segments", segments: 4, value: 0.75, label: "Checklist", valueText: "3 of 4" } }, { label: "no value", props: { kind: "segments", segments: 4, value: 0.5, label: "2 of 4 · Pack the tent", valueText: "" } }] }],
-    settings: ["rowText", "rowSplit"].map((key) => ({ key, props: { layout: "row", valueText: "12" } })),
+    settings: ["rowText", "rowSplit", "unitOrder"].map((key) => ({ key, props: { layout: "row", valueText: key === "unitOrder" ? "12 m" : "12" } })),
     compare: [{}, { kind: "segments", value: 0.38, label: "Battery" }, { tone: "danger", value: 0.92, label: "Data" }],
     // `value` is a fraction from 0 to 1, as in Progress Bar. `segments` is how many dashes; `valueText` stands in for the percentage, "" for none.
     render(p, ctx) {

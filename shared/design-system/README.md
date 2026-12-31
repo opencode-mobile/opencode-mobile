@@ -100,7 +100,7 @@ platforms, and what it says holds on that platform only. OpenCode is the one sty
   wash of 14% under which a control shrinks to 0.97.
 - `components`, a few settings of a few components. They are read before the style's own `components`, and after a named look.
   - Switch, `onColor` and `thumbColor`. The app's switch that is on is its ink on Android and its accent with a white thumb on iOS.
-  - Segmented Control, `thumbShadow` and `trackCut`; Inline Notice, `ground` and `actionOverflow`; Split Pane, `activeColor`, `handleColor`, `handleHover` and `closing`; Card, `strokePlace`; Menu, `headingText`, `headingWeight`, `width`, `press` and `runs`; Top Bar, `fill`, `actionMaterial`, `actionPress`, `titleTarget`, `titlePress`, `subtitleKeeps` and `rowHeight`; Tag, `text`, `textSmall`, `neutralColor` and `labelCut`; Key Value Row, `stackedText`, `gap` and `inlineOverflow`; List Group, `strokePlace` and `separatorStroke`; Empty State, `titleText`; Charts, `range`, `gapWidth`, `baseline` and `highColor`; Segmented Control, Chips, Tree Row and Selectable Card, `press`; Section Header, `actionPress`; Stat Tile, `gap`, `labelText` and `detailText`; Button, `press`, `disabledLine` and `labelCut`; Tree Row, `subtitleColor` and `chevronColor`; Feature Item, `bodyColor`; Action Tile, `disabledColor`; Slider, `trackColor`, `thumbFill`, `tickPassed` and `defaultMark`; Meter, `trackColor` and `rowSplit`. The app's two sides differ there in the size and the colour of a few words, and in where a hairline lies and how thick it is. Their charts were drawn apart from each other.
+  - Focus Ring, `place`; Stat Tile and Meter, `unitOrder`; Slider, `thumbShadow` and `defaultMarkColor`; Segmented Control, `thumbShadow` and `trackCut`; Inline Notice, `ground` and `actionOverflow`; Split Pane, `activeColor`, `handleColor`, `handleHover` and `closing`; Card, `strokePlace`; Menu, `headingText`, `headingWeight`, `width`, `press` and `runs`; Top Bar, `fill`, `actionMaterial`, `actionPress`, `titleTarget`, `titlePress`, `subtitleKeeps` and `rowHeight`; Tag, `text`, `textSmall`, `neutralColor` and `labelCut`; Key Value Row, `stackedText`, `gap` and `inlineOverflow`; List Group, `strokePlace` and `separatorStroke`; Empty State, `titleText`; Charts, `range`, `gapWidth`, `baseline` and `highColor`; Segmented Control, Chips, Tree Row and Selectable Card, `press`; Section Header, `actionPress`; Stat Tile, `gap`, `labelText` and `detailText`; Button, `press`, `disabledLine` and `labelCut`; Tree Row, `subtitleColor` and `chevronColor`; Feature Item, `bodyColor`; Action Tile, `disabledColor`; Slider, `trackColor`, `thumbFill`, `tickPassed` and `defaultMark`; Meter, `trackColor` and `rowSplit`. The app's two sides differ there in the size and the colour of a few words, and in where a hairline lies and how thick it is. Their charts were drawn apart from each other.
 - `corners`, on iOS only. Left out it is `arcs`: where a corner takes up most of a side, as at the ends of a pill, it is an arc of a circle. `system` is the platform's own continuous
   corner at every radius, as SwiftUI draws a `Capsule`, and what is round and square stays a circle. Android and the web have arcs in any case.
 - `pixels`, on iOS only. It is about an edge or a line of text that lies between two pixels. Left out it is `auto`: the library rounds it as it draws. `system` rounds it as the platform's own views do: the library
@@ -376,7 +376,7 @@ The catalogue names what moves, under `moves` of the component, and `check` refu
 |---|---|---|
 | `segmentedControl.thumb` | The thumb with `thumbMotion: slide`, and the colour of the labels with it | `standard`, or `between` |
 | `pageIndicator.mark` | The two dots that change their width | `standard` |
-| `progressBar.fill`, `progressRing.fill` | The way to a new value | `standard`, or `between` |
+| `progressBar.fill`, `progressRing.fill`, `meter.fill` | The way to a new value | `standard`, or `between` |
 | `splitPane.pane` | The first pane as it closes and opens | `standard` |
 | `treeRow.chevron` | The chevron of a branch, not what opens under it | `standard` |
 | `slider.thumb` | The thumb on its way to a step | the platform's |
@@ -503,6 +503,12 @@ Disabled components draw at `disabledOpacity` and take no input. The focus
 ring is `focusWidth` thick in the `focus` colour, `focusOffset` outside the
 component's own shape, and shows for keyboard focus only.
 
+Focus Ring's `place: inside` is one word for every ring of a style: it lies inside the control's own edge and follows its
+shape, `focusOffset` counts for nothing, and a line of `thin` in `surfaceQuiet` runs along its inner side, so that the ring
+can be told from a control as dark as it is. A ring that lies inside in every style, such as that of a row, gets that line
+too. What has a mark of its own for focus, such as a field, keeps it. Nothing keeps room round a control for the ring then.
+Where a host draws the ring (`dsFocusHook`), the host decides.
+
 ## Decisions that apply to every renderer
 
 - The label of a Button, Split Button or Floating Action Button breaks between words only, wherever it stands. What is beside it gives way instead, as the readings below say. Only a single word wider than the whole line it could have breaks inside, since that is better than cutting it.
@@ -582,6 +588,10 @@ component's own shape, and shows for keyboard focus only.
   of its first letter. Where it stands follows the layout. A unit belongs to its
   number: `2.8 km` reads number, then unit, and a unit in Arabic or Hebrew
   letters stands at the left of its number. The first letter of the two decides.
+  `unitOrder: reading`, of Stat Tile for its value and detail and of Meter for the label and value of `layout: row`,
+  lays the text out as a line of the interface instead: from right to left `12 m` stands with the `m` at the left.
+  In left-to-right the two are the same, a `delta` never changes, and a screen reader hears the text as written.
+  It follows an app that shipped so; a new style keeps `written`.
 - A shadow's `x` offset does not flip in right-to-left layouts. The light stays where it is.
 - Spinner sizes are `iconSm`, `iconMd` and `iconLg`, and `xl` is 32 units in every style. One turn takes three times `motion.slow`.
 - A Spinner's `kind: system` is the platform's own indicator with the size and the colour of the Spinner: the spokes on iOS, Material's `CircularProgressIndicator` on
@@ -650,6 +660,7 @@ first and is the reference for anything not listed here.
 | Button Group | `layout: scroll` keeps the Buttons on one line, each as wide as its content with its label on one line, and scrolls sideways. As with scrolling Chips, the row runs to both edges of the screen while the first Button starts on the page's text edge, there is no scroll bar, and nothing snaps. Every Button is drawn as a `compact` one, whatever its own `size`, and is `scrollHeight` tall, or taller when large text needs it. A Button that gets keyboard focus scrolls into view, clear of the edges. It is for `axis: row`: a `stack` ignores `layout`, and `scroll` ignores `distribution`. `join: attached` works in both |
 | Action Tile | `badge` is a slot in the top corner at the end of a `stacked` tile, `md` in from both edges, for a Badge. It says nothing by itself: the caller puts it into `accessibilityLabel`, which takes the place of label and caption. A selected tile shows its check mark there instead |
 | Action Tile | `press: ground` draws the tile in `surfacePressed` while pressed and shrinks it, with no tint of `state.press`. Where the platform has a sign of its own for a touch, as Android's ripple, that runs over it. |
+| Action Tile | A `stacked` tile that is taller than its content has the room between the glyph and the words. In a style that sets `actionTile.minHeight` the words follow the glyph, `md` under it, and the room is below them |
 | Action Tile | `disabledLook: quiet` keeps the ground of a disabled tile as it is and draws only what stands on it weaker, in `disabledColor` |
 | Action Tile | Selected is an `accentSoft` fill, an `accentText` border and a check mark |
 | Action Tile | `source` is a picture, for the `inline` layout only (`stacked` keeps its glyph). It takes the glyph's place: `touch` wide and as tall as the tile, so a square until large text makes the tile taller, when it is cropped as `cover` does. It is flush with the tile's start, top and bottom and clipped by the tile's radius, with the words `sm` after it. The tile is then `touch` tall at least, and the label takes up to two lines. `glyphFill` works as on Icon Button |
@@ -743,6 +754,7 @@ first and is the reference for anything not listed here.
 | Slider | `stepLabels` has a name for each position of a `stepped` slider. A screen reader hears that name for the value, and nothing shows it: the caller writes it beside the slider where it is wanted. `defaultStep` marks one position, counted from 0, with `tick: dot` only |
 | Slider | A `thumbFill` of `bg` or `surface` would be lost on a dark ground, so in dark the thumb is `text`. It has a line and a shadow and no halo, and stands on the track without a gap |
 | Slider | `steps` counts positions, both ends included. A `square` thumb uses the `xs` radius. While dragging, a halo in the slider's colour at 0.16 opacity reaches 8 units past the thumb on every side, in the thumb's shape: a circle for `round`, otherwise a rectangle whose radius is the thumb's plus 8. It lies over the track and under the thumb. The thumb itself keeps its size |
+| Slider | `thumbShadow: system`, with a `thumbFill` of its own, is the platform's own shadow at its own strength, as high as half of `slider.shadow`; `slider.shadowStrength` counts for nothing. `defaultMarkColor` is the dot of `defaultMark: faint`. `disabledLook: plain` leaves a disabled slider as it is: it takes no input, and a screen reader hears that it is off. It follows an app that shipped so; a new style keeps `fade` |
 | Surface | `corner` replaces the style's radius for one Surface; `style` (the default) keeps it. A Surface without content has no padding, and the caller sets its size |
 | Surface | `pad` is the padding at all four sides. The Surface adds it itself on every platform, so what stands in one adds none of its own |
 | Section Header | `band: sunken` draws the heading on `surfaceSunken`, a ground, from edge to edge of what it stands in: `sm` above and below the words, no corners. On the page it takes back `padX` as Edge to Edge does, and the words stay where they are without a band, the header's own `padX` included. `rule` still counts |

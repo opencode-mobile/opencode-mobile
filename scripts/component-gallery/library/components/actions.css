@@ -179,6 +179,7 @@
 /* Action Tile. It fills its grid cell. */
 .ds-actionTile { display: flex; gap: var(--ds-space-md); inline-size: 100%; min-block-size: var(--ds-size-touch); padding: var(--ds-actionTile-padTop, var(--ds-space-md)) var(--ds-actionTile-padX, var(--ds-space-md)) var(--ds-actionTile-padBottom, var(--ds-space-md)); text-align: start; }
 .ds-actionTile[data-layout="stacked"] { flex-direction: column; justify-content: space-between; min-block-size: var(--ds-actionTile-minHeight, calc(var(--ds-size-row) * 2)); }
+[style*="--ds-actionTile-minHeight:"] .ds-actionTile[data-layout="stacked"] { justify-content: flex-start; }
 .ds-actionTile[data-layout="inline"] { align-items: center; padding-block: var(--ds-space-md); }
 .ds-actionTile-badge { position: absolute; inset-block-start: var(--ds-space-md); inset-inline-end: var(--ds-space-md); display: grid; }
 .ds-actionTile[data-set-press="ground"] { transition: scale var(--ds-press-move, var(--ds-motion-standard) var(--ds-motion-easing)); }

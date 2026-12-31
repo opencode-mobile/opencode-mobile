@@ -36,6 +36,7 @@ enum CatalogPending {
         "statTile.detail", "statTile.detailMaxLines", "statTile.labelMaxLines", "statTile.minScale", "statTile.valueMaxLines",
     ]
     static let settings: Set<String> = [
+        "focusRing.place", "slider.defaultMarkColor", "slider.disabledLook", "slider.thumbShadow", "statTile.unitOrder", "meter.unitOrder",
         "inlineNotice.ground",
         "segmentedControl.thumbShadow", "segmentedControl.trackCut",
         "tag.labelCut",
@@ -79,7 +80,7 @@ enum CatalogPending {
         "moves: button.press", "moves: button.enable", "moves: iconButton.press", "moves: buttonGroup.press",
         "moves: buttonGroup.state", "moves: fab.press", "moves: actionTile.press", "moves: swipeActions.open",
         "moves: listItem.press", "moves: listItem.pop",
-        "moves: listItem.settle", "moves: selectableCard.press", "moves: progressRing.fill",
+        "moves: listItem.settle", "moves: selectableCard.press", "moves: progressRing.fill", "moves: meter.fill",
     ]
 
     /// The options of a variant, or the words of a setting, that are drawn: `drawn(values, of: "badge.kind")`.
