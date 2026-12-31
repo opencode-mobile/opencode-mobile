@@ -130,6 +130,8 @@ fun DSSegmentedControl(
     content: DSSegmentedControlContent = DSSegmentedControlContent.label,
     enabled: Boolean = true,
     accessibilityLabel: String? = null,
+    /** What a screen reader calls each segment, or null for nothing. */
+    segmentRole: Role? = Role.RadioButton,
 ) {
     val style = DSTheme.component("segmentedControl")
     val colors = DSTheme.colors
@@ -236,6 +238,7 @@ fun DSSegmentedControl(
                         first = index == 0,
                         last = index == segments.lastIndex,
                         icon = content == DSSegmentedControlContent.icon,
+                        role = segmentRole,
                     ) {
                         if (index != selected) haptics.ticked()
                         onSelect(index)
@@ -645,6 +648,7 @@ private fun Segment(
     first: Boolean,
     last: Boolean,
     icon: Boolean,
+    role: Role?,
     onSelect: () -> Unit,
 ) {
     val colors = DSTheme.colors
@@ -683,7 +687,7 @@ private fun Segment(
                 .semantics { selected = chosen }
                 .then(name)
                 .then(tag)
-                .innerPressable(press, onSelect, shape, elevation, Role.RadioButton)
+                .innerPressable(press, onSelect, shape, elevation, role)
                 .drawWithContent {
                     drawContent()
                     val start = divider.toPx()

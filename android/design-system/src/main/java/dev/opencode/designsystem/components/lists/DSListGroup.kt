@@ -68,6 +68,8 @@ fun DSListGroup(
     header: String? = null,
     footer: String? = null,
     look: DSListGroupLook? = null,
+    /** Whether a screen reader hears how many rows there are, and which one it is on. */
+    countsRows: Boolean = true,
     rows: DSListGroupScope.() -> Unit,
 ) {
     val style = DSTheme.component("listGroup", look)
@@ -91,7 +93,8 @@ fun DSListGroup(
 
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(DSTheme.space.sm)) {
         header?.let { DSSectionHeader(it) }
-        val listed = Modifier.semantics { collectionInfo = CollectionInfo(rowCount = list.size, columnCount = 1) }
+        val counted = Modifier.semantics { collectionInfo = CollectionInfo(rowCount = list.size, columnCount = 1) }
+        val listed = if (countsRows) counted else Modifier
         if (separator == "gap") {
             Column(listed, verticalArrangement = Arrangement.spacedBy(DSTheme.space.xs)) {
                 list.forEachIndexed { index, row ->
@@ -101,6 +104,7 @@ fun DSListGroup(
                             block.corners(first = true, last = true),
                             row,
                             block != null,
+                            countsRows,
                         ) { content -> BlockBox(block, content = content) }
                     }
                 }
@@ -113,7 +117,7 @@ fun DSListGroup(
                             if (separator == "divider" && index > 0) {
                                 DividerLine(color = style.separatorColor(), system = style.option("separatorStroke") == "system")
                             }
-                            GroupRow(index, block.corners(index == 0, index == list.lastIndex), row, block != null) { content -> content() }
+                            GroupRow(index, block.corners(index == 0, index == list.lastIndex), row, block != null, countsRows) { content -> content() }
                         }
                     }
                 }
@@ -201,16 +205,18 @@ private fun GroupRow(
     shape: RoundedCornerShape,
     row: DSListGroupScope.Row,
     inBlock: Boolean,
+    counted: Boolean,
     box: @Composable (content: @Composable () -> Unit) -> Unit,
 ) {
     // A focused row goes on top, or the next row would cover its focus ring.
     var focused by remember { mutableStateOf(false) }
+    val place = CollectionItemInfo(rowIndex = index, rowSpan = 1, columnIndex = 0, columnSpan = 1)
     Box(
         Modifier
             .fillMaxWidth()
             .zIndex(if (focused) 1f else 0f)
             .onFocusChanged { focused = it.hasFocus }
-            .semantics { collectionItemInfo = CollectionItemInfo(rowIndex = index, rowSpan = 1, columnIndex = 0, columnSpan = 1) },
+            .then(if (counted) Modifier.semantics { collectionItemInfo = place } else Modifier),
     ) {
         CompositionLocalProvider(LocalDSRowShape provides shape, LocalDSInListGroup provides true, LocalDSInBlock provides inBlock) {
             box(row.content)
