@@ -311,7 +311,8 @@ private fun MeasureScope.actionAtEnd(
     between: Int,
     gap: Int,
 ): MeasureResult {
-    val button = action.measure(Constraints(maxWidth = constraints.maxWidth))
+    // A layout that only asks how tall this gets is told the width it offers, so the button is offered no more than its own.
+    val button = action.measure(Constraints(maxWidth = action.maxIntrinsicWidth(Constraints.Infinity).coerceAtMost(constraints.maxWidth)))
     val aside = start + between + button.width
     val room = if (constraints.hasBoundedWidth) (constraints.maxWidth - aside).coerceAtLeast(0) else Constraints.Infinity
     val text = lines.map { it.measure(Constraints(maxWidth = room)) }
