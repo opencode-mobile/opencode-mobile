@@ -117,6 +117,9 @@ fun DSActionTile(
     val picture = source.takeIf { layout == DSActionTileLayout.inline }
     val quiet = style.option("disabledLook") == "quiet"
     val weak = quiet && !enabled
+    // What stands on the tile gets weaker by itself, so that the ground does not: all of it as one, or, without a ground, part by part.
+    val strength = if (weak) style.sizeBetween("disabled")?.value ?: 1f else 1f
+    val onGround = style.option("press") == "ground"
     val named = if (accessibilityLabel == null) Modifier else Modifier.semantics { contentDescription = accessibilityLabel }
     val atTop = layout == DSActionTileLayout.stacked && style.sizeBetween("minHeight") != null
     TileBox(
@@ -134,11 +137,10 @@ fun DSActionTile(
         contentAlignment = if (atTop) Alignment.TopStart else Alignment.CenterStart,
         clipContent = picture != null,
         fades = !quiet,
+        contentStrength = if (onGround) strength else 1f,
     ) {
         val look = style.tileLook(selected, weak, labelMaxLines ?: if (picture != null) PICTURE_LINES else Int.MAX_VALUE)
-        // What stands on the tile gets weaker by itself, so that the ground does not.
-        val strength = if (weak) style.sizeBetween("disabled")?.value ?: 1f else 1f
-        val weakened = if (strength < 1f) Modifier.alpha(strength) else Modifier
+        val weakened = if (strength < 1f && !onGround) Modifier.alpha(strength) else Modifier
         if (picture != null) {
             PictureTile(picture, label, caption, look, selected, trailing, weakened)
             return@TileBox
@@ -208,10 +210,11 @@ private fun TileBox(
     contentAlignment: Alignment,
     clipContent: Boolean,
     fades: Boolean,
+    contentStrength: Float,
     content: @Composable BoxScope.() -> Unit,
 ) {
     if (DSTheme.component("actionTile").option("press") == "ground") {
-        GroundBox(onClick, fill, shape, modifier, elevation, press, contentAlignment, fades, content)
+        GroundBox(onClick, fill, shape, modifier, elevation, press, contentAlignment, fades, contentStrength, content)
     } else {
         DSPressable(
             onClick = onClick,
@@ -242,6 +245,7 @@ private fun GroundBox(
     press: DSPress,
     contentAlignment: Alignment,
     fades: Boolean,
+    contentStrength: Float,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val style = DSTheme.component("actionTile")
@@ -274,7 +278,7 @@ private fun GroundBox(
                     enabled = press.enabled,
                     role = Role.Button,
                     onClick = onClick,
-                ),
+                ).then(if (contentStrength < 1f) Modifier.alpha(contentStrength) else Modifier),
         contentAlignment = contentAlignment,
     ) {
         OnFill(fill) {
