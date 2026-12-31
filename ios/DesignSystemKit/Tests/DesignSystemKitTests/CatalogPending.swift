@@ -39,7 +39,7 @@ enum CatalogPending {
         "snackbar.toneShows", "snackbar.width", "snackbar.text", "snackbar.detailText", "snackbar.actionOverflow", "snackbar.queue", "snackbar.hold", "snackbar.tap", "snackbar.announce", "snackbar.travel",
         "bottomSheet.fill", "bottomSheet.footRadius", "bottomSheet.headGroup", "bottomSheet.letGo", "bottomSheet.wide", "bottomSheet.travel",
         "dialog.bodyText", "dialog.actionsWidth", "dialog.firstFocus", "dialog.tooTall", "dialog.travel",
-        "featureItem.titleWeight", "charts.labelRoom", "selectableCard.titleWeight", "focusRing.place", "slider.defaultMarkColor", "slider.disabledLook", "slider.thumbShadow", "statTile.unitOrder", "meter.unitOrder",
+        "featureItem.titleWeight", "charts.labelRoom", "selectableCard.titleWeight", "focusRing.place", "slider.thumbShadow", "statTile.unitOrder", "meter.unitOrder",
         "segmentedControl.thumbShadow", "segmentedControl.trackCut",
         "tag.labelCut",
         "splitPane.activeOn", "splitPane.closedHandle", "splitPane.closes", "splitPane.closing", "splitPane.grab", "splitPane.handleColor", "splitPane.handleHover", "splitPane.handleKeys", "splitPane.heardAs", "splitPane.tap",
