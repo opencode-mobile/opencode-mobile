@@ -246,7 +246,7 @@ fun SessionChatScreen(
     onNavigateBack: () -> Unit = {},
     /** Ctrl+N: open the New session draft (its checkout is [worktree]) the way Home's New session does; null turns Ctrl+N off. */
     onNewSessionRequested: ((worktree: String) -> Unit)? = null,
-    onSessionContextClick: () -> Unit = {},
+    onSessionContextClick: (sessionId: String, worktree: String) -> Unit = { _, _ -> },
     onReviewChangesClick: (ChangesNavigationTarget) -> Unit = {},
     onChildSessionClick: (ChildSessionNavigationTarget) -> Unit = {},
     onToolGroupClick: (SessionToolGroup) -> Unit = {},
@@ -276,11 +276,6 @@ fun SessionChatScreen(
             loader
         }
     val toolDetails = remember(viewModel) { SessionChatToolDetailResolver(viewModel::toolDetail) }
-    // A push about this session isn't shown while it is on screen (#1171).
-    LifecycleResumeEffect(sessionId) {
-        VisibleSessionTracker.show(sessionId)
-        onPauseOrDispose { VisibleSessionTracker.hide(sessionId) }
-    }
     CompositionLocalProvider(
         LocalOpenCodeAttachmentImageLoader provides attachmentImageLoader,
         LocalSessionChatFullImageLoader provides fullImageLoader,
@@ -322,7 +317,7 @@ private fun SessionChatScreenBody(
     parentId: String?,
     onNavigateBack: () -> Unit,
     onNewSessionRequested: ((worktree: String) -> Unit)?,
-    onSessionContextClick: () -> Unit,
+    onSessionContextClick: (sessionId: String, worktree: String) -> Unit,
     onReviewChangesClick: (ChangesNavigationTarget) -> Unit,
     onChildSessionClick: (ChildSessionNavigationTarget) -> Unit,
     onToolGroupClick: (SessionToolGroup) -> Unit,
@@ -357,6 +352,13 @@ private fun SessionChatScreenBody(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     // After `session.moved` the route still names the old directory; actions follow the session.
     val currentWorktree = uiState.worktree.ifEmpty { worktree }
+    // After a New session's first send the route still holds the placeholder (#1427).
+    val currentSessionId = OptimisticSessionCreate.currentSessionId(routeId = sessionId, currentId = uiState.sessionId)
+    // A push about this session isn't shown while it is on screen (#1171).
+    LifecycleResumeEffect(currentSessionId) {
+        VisibleSessionTracker.show(currentSessionId)
+        onPauseOrDispose { VisibleSessionTracker.hide(currentSessionId) }
+    }
     val attachmentSources = uiState.composer.attachmentSources
     var menuExpanded by rememberSaveable { mutableStateOf(false) }
     var showDeleteConfirmation by remember { mutableStateOf(false) }
@@ -930,7 +932,7 @@ private fun SessionChatScreenBody(
                                         }
                                         SessionOverflowItem.SessionContext -> {
                                             logOverflowAction(ProductAnalytics.Action.CHAT_OVERFLOW_SESSION_CONTEXT)
-                                            onSessionContextClick()
+                                            onSessionContextClick(currentSessionId, currentWorktree)
                                         }
                                         SessionOverflowItem.CopySessionId -> {
                                             logOverflowAction(ProductAnalytics.Action.CHAT_OVERFLOW_COPY_SESSION_ID)
@@ -1002,7 +1004,7 @@ private fun SessionChatScreenBody(
                     contextUsageFraction = uiState.contextUsageFraction,
                     onContextClick = {
                         logChatAction(ProductAnalytics.Action.CHAT_OPEN_SESSION_CONTEXT)
-                        onSessionContextClick()
+                        onSessionContextClick(currentSessionId, currentWorktree)
                     },
                 )
             }
@@ -1198,7 +1200,7 @@ private fun SessionChatScreenBody(
                                     logChatAction(ProductAnalytics.Action.CHAT_OPEN_TOOL_GROUP)
                                     onToolGroupClick(
                                         target.toRoute(
-                                            sessionId = sessionId,
+                                            sessionId = currentSessionId,
                                             worktree = currentWorktree,
                                             transcriptWorktree = viewModel.transcriptDirectory() ?: currentWorktree,
                                             parentId = parentId ?: uiState.sessionParentId,
@@ -1218,6 +1220,7 @@ private fun SessionChatScreenBody(
                                             sessionId = childSessionId,
                                             sessionTitle = childTitle,
                                             worktree = currentWorktree,
+                                            parentId = currentSessionId,
                                         ),
                                     )
                                 },
@@ -1732,6 +1735,7 @@ private fun SessionChatScreenBody(
                                                     sessionId = attribution.sessionId,
                                                     sessionTitle = attribution.sessionTitle,
                                                     worktree = currentWorktree,
+                                                    parentId = currentSessionId,
                                                 ),
                                             )
                                         }
@@ -1921,6 +1925,7 @@ private fun SessionChatScreenBody(
                         sessionId = childId,
                         sessionTitle = subagent.title ?: subagent.agentName,
                         worktree = currentWorktree,
+                        parentId = currentSessionId,
                     ),
                 )
             },

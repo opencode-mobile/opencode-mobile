@@ -4060,6 +4060,8 @@ struct SessionChatViewModelTests {
 
         #expect(await waitUntil { viewModel.uiState.composer.isModelSelectionReady })
         #expect(sessionRepository.createSessionCallCount == 0)
+        // The server has no session to read yet (#1427).
+        #expect(sessionRepository.getSessionRequest == nil)
         #expect(viewModel.uiState.sessionID == OptimisticSessionCreate.placeholderSessionID)
         #expect(viewModel.uiState.draft != nil)
         #expect(viewModel.uiState.timeline == .empty)
