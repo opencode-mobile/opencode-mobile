@@ -1224,3 +1224,32 @@ test("with reduced motion a Bottom Sheet fades where it stands, both ways", { sk
   });
 });
 
+test("a field says what it takes, and a Text Area keeps to its lines", { skip }, async () => {
+  await inPage(async (page) => {
+    const got = await page.evaluate(() => {
+      const l = window.DSLibrary, ctx = l.createContext({ style: "linear" }), draw = (html) => { document.body.innerHTML = ctx.scope(html); return document.querySelector("input, textarea"); };
+      const field = (props) => { const x = draw(ctx.render("textInput", props)); return ["type", "autocapitalize", "autocomplete", "enterkeyhint", "maxlength"].map((k) => x.getAttribute(k)); };
+      const lines = (value) => { const x = draw(ctx.render("textArea", { state: "filled", limit: 0, minLines: 2, maxLines: 4, value })); return Math.round(x.offsetHeight / parseFloat(getComputedStyle(x).lineHeight)); };
+      return { plain: field({}), url: field({ kind: "url", submit: "go" }), username: field({ kind: "username", submit: "next", maxLength: 20 }), lines: ["a", "a\nb\nc", "a\nb\nc\nd\ne\nf"].map(lines) };
+    });
+    assert.deepEqual(got, { plain: ["text", null, "off", null, null], url: ["url", "none", "off", "go", null], username: ["text", "none", "username", "next", "20"], lines: [2, 3, 4] });
+  });
+});
+
+test("a busy Search Field has a named Spinner in the clear button's place, and a line on the edge does not move the field", { skip }, async () => {
+  await inPage(async (page) => {
+    const got = await page.evaluate(() => {
+      const l = window.DSLibrary, base = l.createContext({ style: "opencode" }), out = {};
+      const draw = (ctx, props) => { document.body.innerHTML = ctx.scope(ctx.render("searchField", { state: "filled", ...props })); return document.querySelector(".ds-searchField"); };
+      let el = draw(base, {}); const clear = el.querySelector(".ds-field-clear").getBoundingClientRect(), input = el.querySelector("input").offsetWidth;
+      el = draw(base, { busy: true, busyLabel: "Searching" }); const busy = el.querySelector(".ds-field-busy").getBoundingClientRect();
+      out.same = [Math.round(busy.left - clear.left), Math.round(busy.right - clear.right), el.querySelector("input").offsetWidth - input];
+      out.named = el.querySelector("[role=progressbar]").getAttribute("aria-label");
+      out.silent = !!draw(base, { busy: true }).querySelector(".ds-field-busy[aria-hidden]");
+      const size = (strokePlace) => { const x = draw(base.withSettings("searchField", { strokePlace }), {}); return [x.offsetWidth, x.offsetHeight, parseFloat(getComputedStyle(x, "::after").insetBlockStart)]; };
+      const [over, edge] = [size("over"), size("edge")]; out.edge = [edge[0] - over[0], edge[1] - over[1], over[2], edge[2] < 0];
+      return out;
+    });
+    assert.deepEqual(got, { same: [0, 0, 0], named: "Searching", silent: true, edge: [0, 0, 0, true] });
+  });
+});

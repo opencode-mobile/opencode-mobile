@@ -50,7 +50,7 @@ const ON_CONTROL = ["text", "textMuted", "accentText"];
 /** Words in one of these are drawn wherever a component stands: a caption, a link, a destructive label. */
 const ANYWHERE = ["text", "textSoft", "textStrong", "textMuted", "accentText", "link", "dangerText"];
 /** The settings that may ask for `textFaint`: glyphs, and nothing a person has to read. README, "The faintest words". */
-export const FAINTEST = ["listItem.leadingColor", "listItem.chevronColor", "iconButton.tertiaryColor", "splitPane.handleColor", "slider.defaultMarkColor"];
+export const FAINTEST = ["listItem.leadingColor", "listItem.chevronColor", "iconButton.tertiaryColor", "splitPane.handleColor", "slider.defaultMarkColor", "searchField.clearColor"];
 /** And the two that put it on a placeholder, which passes only where it is accepted: `faintPlaceholders` measures it. */
 export const FAINT_PLACEHOLDER = ["textInput.placeholderColor", "searchField.placeholderColor"];
 /** Words that are held at 4.5, as others are, and can be this faint only where that is accepted. */

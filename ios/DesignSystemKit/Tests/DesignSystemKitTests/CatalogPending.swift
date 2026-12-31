@@ -4,6 +4,9 @@
 enum CatalogPending {
     static let components: Set<String> = []
     static let options: Set<String> = [
+        "textInput.kind: url", "textInput.kind: username", "textInput.kind: filter", "textInput.submit: auto", "textInput.submit: next", "textInput.submit: done", "textInput.submit: go",
+        "bottomSheet.detent: compact", "bottomSheet.grows: none", "bottomSheet.grows: full", "bottomSheet.keyboard: auto", "bottomSheet.keyboard: dismiss", "bottomSheet.keyboard: keep", "bottomSheet.keyboard: expand",
+        "modal.kind: page", "modal.kind: centered",
         "splitButton.emphasis: accent", "splitButton.size: medium", "splitButton.size: regular",
         "button.emphasis: accent", "button.shape: auto", "button.shape: pill",
         "iconButton.emphasis: accent", "iconButton.shape: auto", "iconButton.shape: circle", "iconButton.shape: square",
@@ -18,6 +21,14 @@ enum CatalogPending {
         "contextMenu.opens", "splitPane.overflow",
         "listItem.role", "splitButton.maxLines", "swipeActions.staysOpen",
         "listItem.titleMaxLines", "listItem.subtitleMaxLines",
+        "textInput.maxLength", "textInput.onSubmit", "textInput.onFocusChange", "textInput.onEscape",
+        "textArea.minLines", "textArea.maxLines", "textArea.maxLength", "textArea.onFocusChange", "textArea.onReturn", "textArea.onEscape",
+        "searchField.busy", "searchField.busyLabel", "searchField.onFocusChange", "searchField.onEscape",
+        "formField.count",
+        "snackbar.detail", "snackbar.actionContent", "snackbar.onHeightChange",
+        "bottomSheet.top", "bottomSheet.titleContent", "bottomSheet.titleMaxLines", "bottomSheet.growLabel", "bottomSheet.shrinkLabel", "bottomSheet.onStopChange",
+        "dialog.content", "dialog.dismissOutside",
+        "modal.accessibilityLabel", "modal.dismissOutside",
         "splitPane.collapsed", "splitPane.dividerRoom", "splitPane.hint", "splitPane.locked", "splitPane.stacked", "splitPane.width",
         "contextMenu.at",
         "menu.placement",
@@ -44,6 +55,12 @@ enum CatalogPending {
         "listItem.disabledPart", "listItem.pressPlace", "listItem.strokePlace", "listItem.measures", "button.disabledMix", "buttonGroup.pressPlace", "splitButton.corners", "chips.letterWeight", "chips.letterFace", "sectionHeader.trackingGrows", "swipeActions.letGo", "swipeActions.labelFit", "swipeActions.press",
         "button.labelAlign", "fab.shadowForm",
         "listItem.footerStroke",
+        "textInput.errorStroke", "textInput.strokePlace",
+        "searchField.strokePlace", "searchField.markColor", "searchField.clearColor", "searchField.clearCross",
+        "formField.errorMark",
+        "snackbar.toneShows", "snackbar.width", "snackbar.text", "snackbar.detailText", "snackbar.actionOverflow", "snackbar.queue", "snackbar.hold", "snackbar.tap", "snackbar.announce", "snackbar.travel",
+        "bottomSheet.fill", "bottomSheet.footRadius", "bottomSheet.headGroup", "bottomSheet.letGo", "bottomSheet.wide", "bottomSheet.travel",
+        "dialog.bodyText", "dialog.actionsWidth", "dialog.firstFocus", "dialog.tooTall", "dialog.travel",
         "featureItem.titleWeight", "charts.labelRoom", "selectableCard.titleWeight", "focusRing.place", "slider.defaultMarkColor", "slider.disabledLook", "slider.thumbShadow", "statTile.unitOrder", "meter.unitOrder",
         "inlineNotice.ground",
         "segmentedControl.thumbShadow", "segmentedControl.trackCut",
@@ -68,6 +85,8 @@ enum CatalogPending {
     /// New words of a setting that is read already.
     static let settingValues: Set<String> = [
         "iconButton.secondaryFill: wash",
+        "snackbar.fill: raised",
+        "bottomSheet.foot: window",
         "topBar.actionFill: own",
         "listItem.selected: inset",
         "chips.fill: wash", "chips.selectedFill: wash",
@@ -79,10 +98,13 @@ enum CatalogPending {
     /// Owed too, but no test can see it. Whoever draws it takes it off by hand.
     static let byHand: Set<String> = [
         "platforms.glassRefused: system", "between: menu.endInset", "between: menu.trailingGap", "between: menu.itemInset", "between: topBar.leastBare", "moves: menu.enter", "moves: menu.leave",
+        "between: textInput.disabled",
         "between: sectionHeader.ringRadius",
         "platforms.state: pressLeast", "platforms.state: holdHaptic", "between: listItem.highlightDisabled", "between: listItem.popStrength", "between: buttonGroup.glyph", "between: fab.glassGroundDisabled", "between: chips.emojiText", "between: sectionHeader.padTop", "between: swipeActions.resist", "between: swipeActions.flingAt", "between: swipeActions.dragStart", "between: swipeActions.dragSlope", "moves: iconButton.enable", "moves: chips.press", "moves: sectionHeader.press",
+        "between: searchField.mark", "between: searchField.clearGlyph", "between: searchField.clearDisc", "between: searchField.clearPlace", "between: searchField.disabled",
+        "between: formField.gap",
         "platforms.state: pressPlace", "between: listItem.wordsEnd",
-        "platforms.glass: system", "surface.material: glass", "between: fab.glassGround",
+        "platforms.glass: system", "platforms.state: focusOffset", "surface.material: glass", "between: fab.glassGround",
         "between: menu.padX", "between: menu.padY", "between: menu.subtitlePadY",
         "between: splitPane.least", "between: splitPane.most", "between: splitPane.leastSecond", "between: splitPane.closeAt",
         "between: splitPane.grip", "between: splitPane.gripHeight", "between: splitPane.targetWidth", "between: splitPane.targetHeight",
