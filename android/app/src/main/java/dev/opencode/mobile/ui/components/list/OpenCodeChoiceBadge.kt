@@ -19,6 +19,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.inputs.DSChip
+import dev.opencode.designsystem.components.inputs.DSChipRole
 import dev.opencode.designsystem.components.inputs.DSChips
 import dev.opencode.designsystem.components.inputs.DSChipsLayout
 import dev.opencode.designsystem.spec.DSChipsLook
@@ -77,7 +78,7 @@ private fun StandardChoiceBadge(
     modifier: Modifier = Modifier,
 ) = OpenCodeLibraryPress(ink = openCodeColor(if (enabled) "text-strong" else "text-base")) {
     DSChips(
-        items = listOf(DSChip(label)),
+        items = listOf(DSChip(label, role = DSChipRole.none)),
         // The app cuts the badge out as well, which its round corners show.
         modifier = modifier.clip(BadgeShape).openCodeControl(enabled),
         selected = if (selected) setOf(0) else emptySet(),

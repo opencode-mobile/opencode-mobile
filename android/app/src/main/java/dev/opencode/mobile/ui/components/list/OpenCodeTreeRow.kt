@@ -141,6 +141,7 @@ fun OpenCodeTreeRow(
             subtitle = resolvedSubtitle,
             titleMaxLines = 1,
             subtitleMaxLines = 1,
+            offersExpand = false,
             tagContent = tag?.let { { OpenCodeTag(title = it) } },
             dimmed = state == OpenCodeTreeRowState.Dimmed,
             accessibilityLabel = listOfNotNull(title, if (isBranch) "folder" else null, resolvedSubtitle, tag).joinToString(", "),
