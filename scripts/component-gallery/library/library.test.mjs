@@ -1086,6 +1086,7 @@ test("the blur under the thumb of a Segmented Control may differ from the step's
   assert.deepEqual(read("catalog.json").components.find((c) => c.id === "segmentedControl").between.shadow, [2, 8]);
   const style = read("styles/opencode.json");
   assert.equal(style.platforms.ios.between.segmentedControl.shadow, 4);
+  assert.deepEqual([style.platforms.ios.corners, style.platforms.ios.pixels, style.platforms.android.pixels], ["system", "system", undefined]);
   assert.equal(style.between.segmentedControl.shadow, undefined);
 });
 

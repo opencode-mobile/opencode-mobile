@@ -179,7 +179,7 @@ function check() {
     }
     for (const [platform, own] of Object.entries(style.platforms ?? {})) {
       if (!["android", "ios", "web"].includes(platform)) at(`platforms has unknown ${platform}`);
-      for (const [key, value] of Object.entries(own)) if (!(key === "components" || (key === "lines" && LINES_OF.includes(value)) || key === "haptics" || key === "state" || key === "between" || key === "looks" || (key === "corners" && platform === "ios" && ["arcs", "system"].includes(value)))) at(`platforms.${platform}.${key} cannot be ${value}`);
+      for (const [key, value] of Object.entries(own)) if (!(key === "components" || (key === "lines" && LINES_OF.includes(value)) || key === "haptics" || key === "state" || key === "between" || key === "looks" || (key === "corners" && platform === "ios" && ["arcs", "system"].includes(value)) || (key === "pixels" && platform === "ios" && ["auto", "system"].includes(value)))) at(`platforms.${platform}.${key} cannot be ${value}`);
       for (const [key, value] of Object.entries(own.state ?? {})) {
         const fits = { press: () => PRESS.includes(value), pressedOverlay: () => value > 0 && value < 1, pressScale: () => value > 0 && value <= 1 }[key];
         if (!fits) at(`platforms.${platform}.state: ${key} cannot differ between platforms`);
