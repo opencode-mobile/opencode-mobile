@@ -98,8 +98,14 @@ private struct OpenCodeHookedControl: View {
     let ring: OpenCodeFocusRingShape
     let activate: () -> Void
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.dsSplitHalf) private var half
 
-    var body: some View { control.openCodeKeyboardFocusable(ring, enabled: isEnabled, activate: activate) }
+    var body: some View {
+        control
+            .openCodeKeyboardFocusable(ring, enabled: isEnabled, activate: activate)
+            // A key set on a split button names its label half.
+            .transformEnvironment(\.openCodeFocusKey) { if half == .menu { $0 = nil } }
+    }
 }
 
 /// Reports which control inside it has keyboard focus. (iPadOS SwiftUI cannot
