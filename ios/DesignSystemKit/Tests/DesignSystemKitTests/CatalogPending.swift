@@ -58,7 +58,6 @@ enum CatalogPending {
     ]
     /// New words of a setting that is read already.
     static let settingValues: Set<String> = [
-        "keyValueRow.inlineOverflow: squeeze", "keyValueRow.inlineOverflow: halves",
         "topBar.actionFill: own",
         "listItem.selected: inset",
         "chips.fill: wash", "chips.selectedFill: wash",

@@ -201,6 +201,7 @@ struct ListsTests {
                 DSKeyValueRow("Departure", value: "Friday 9:40", layout: .stacked)
                 DSKeyValueRow("The harbour by the old lighthouse", value: "Friday morning at nine")
                 DSKeyValueRow("Harbourmasterslodge", value: "Lighthousekeepers")
+                DSKeyValueRow("The harbour by the old lighthouse and the garden", value: "Lighthousekeepersassociationhouse")
             }
         case "accordion":
             DSAccordion([DSAccordionItem("What should I pack?", content: "A warm layer.")], expandedLabel: "Open", collapsedLabel: "Closed", initiallyExpanded: ["What should I pack?"])

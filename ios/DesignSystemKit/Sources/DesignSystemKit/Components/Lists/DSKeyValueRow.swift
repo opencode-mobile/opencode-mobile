@@ -48,8 +48,10 @@ public struct DSKeyValueRow: View {
             .accessibilityValue(value)
     }
 
+    private enum Overflow: String, CaseIterable { case stack, wrap, squeeze, halves }
+
     @ViewBuilder private func content(_ style: DSComponentStyle) -> some View {
-        let isStacked = layout == .stacked, wraps = style.option("inlineOverflow") == "wrap", gap = style.space("gap")
+        let isStacked = layout == .stacked, overflow = style.option("inlineOverflow", as: Overflow.self), wraps = overflow != .stack, gap = style.space("gap")
         let valueText = style.text(isStacked && style.option("stackedText") != "auto" ? "stackedText" : "valueText")
         let keyLabel = DSWords(key, style.text("keyText")).lineLimit(keyMaxLines).minimumScaleFactor(keyMaxLines == nil ? 1 : minScale)
             .foregroundStyle(style.color("keyColor"))
@@ -65,6 +67,19 @@ public struct DSKeyValueRow: View {
             stacked
         } else if isStacked || !wraps && dynamicTypeSize.isAccessibilitySize {
             stacked.frame(maxWidth: .infinity, alignment: .leading)
+        } else if overflow == .halves {
+            // The system's own sharing: the one that asks for less goes first and gets up to half of the room, the other what is left.
+            HStack(alignment: .firstTextBaseline, spacing: 0) {
+                keyLabel.multilineTextAlignment(.leading)
+                Spacer(minLength: gap)
+                valueLabel.multilineTextAlignment(.trailing)
+            }
+        } else if overflow == .squeeze {
+            HStack(alignment: .firstTextBaseline, spacing: 0) {
+                keyLabel.multilineTextAlignment(.leading).layoutPriority(1)
+                Spacer(minLength: gap)
+                valueLabel.multilineTextAlignment(.trailing)
+            }
         } else {
             let words = Group {
                 DSLongestWord(key, style.text("keyText"))
