@@ -107,6 +107,14 @@ struct LeafControlTests {
         }
     }
 
+    @Test func cornersAndPixelsAreAskedForApart() throws {
+        func style(_ ios: [String: String]) throws -> DSStyle { try testStyle(["platforms": ["ios": ios]]) }
+        let corners = try style(["corners": "system"]), pixels = try style(["pixels": "system"])
+        #expect(corners.hasSystemCorners && !DSTheme(style: corners).drawsAsSystem)
+        #expect(!pixels.hasSystemCorners && DSTheme(style: pixels).drawsAsSystem)
+        #expect(DSLibrary.shared.styles.filter(\.hasSystemPixels).map(\.id) == ["opencode"])
+    }
+
     @Test func aStyleMayGiveTheExactShareOfARole() throws {
         let style = try #require(DSLibrary.shared.style("opencode"))
         for colors in style.themes.flatMap({ [$0.light, $0.dark] }) {

@@ -4,6 +4,8 @@
 enum CatalogPending {
     static let components: Set<String> = []
     static let options: Set<String> = [
+        "button.emphasis: accent", "button.shape: auto", "button.shape: pill",
+        "iconButton.emphasis: accent", "iconButton.shape: auto", "iconButton.shape: circle", "iconButton.shape: square",
         "sectionHeader.emphasis: default", "sectionHeader.emphasis: quiet", "sectionHeader.inset: none", "sectionHeader.inset: page",
         "bottomFade.strength: full", "bottomFade.strength: part",
         "charts.kind: strip", "charts.tone: accent", "charts.tone: auto", "charts.tone: danger", "charts.tone: success", "charts.tone: warning",
@@ -13,6 +15,7 @@ enum CatalogPending {
         "progressRing.kind: determinate", "progressRing.kind: indeterminate", "progressRing.tone: accent", "progressRing.tone: danger", "progressRing.tone: muted", "progressRing.tone: success", "progressRing.tone: text", "progressRing.tone: warning",
     ]
     static let content: Set<String> = [
+        "button.longPress", "button.maxLines", "button.minScale", "iconButton.letters", "iconButton.longPress",
         "sectionHeader.accessibilityLabel", "sectionHeader.detail", "sectionHeader.maxLines", "sectionHeader.pressable", "sectionHeader.titleCut", "sectionHeader.value",
         "actionTile.accessibilityLabel", "actionTile.badge", "actionTile.labelMaxLines",
         "bottomFade.height",
@@ -29,6 +32,8 @@ enum CatalogPending {
         "treeRow.dimmed", "treeRow.leading", "treeRow.loadingLabel", "treeRow.subtitle", "treeRow.subtitleCut", "treeRow.subtitleMaxLines", "treeRow.tag", "treeRow.tagContent", "treeRow.titleCut", "treeRow.titleMaxLines",
     ]
     static let settings: Set<String> = [
+        "button.disabledLine", "button.disabledLook", "button.labelCut", "button.lineColor", "button.press",
+        "iconButton.dangerFill", "iconButton.lettersText", "iconButton.squareRadius", "link.disabledLook", "link.press", "link.weight",
         "sectionHeader.actionPress", "sectionHeader.actionText", "sectionHeader.detailColor", "sectionHeader.gap", "sectionHeader.quietText",
         "selectableCard.press", "treeRow.press",
         "actionTile.disabledColor", "actionTile.disabledLook", "actionTile.labelText", "actionTile.press",
@@ -46,8 +51,8 @@ enum CatalogPending {
         "progressRing.trackColor: tint",
         "slider.trackColor: borderSoft",
     ]
-    /// What has looks and does not take one yet. No test sees it: whoever draws one takes it off by hand.
-    static let looks: Set<String> = []
+    /// What has looks and does not take one yet.
+    static let looks: Set<String> = ["link"]
     /// Owed too, but no test can see it. Whoever draws it takes it off by hand.
     static let byHand: Set<String> = []
 

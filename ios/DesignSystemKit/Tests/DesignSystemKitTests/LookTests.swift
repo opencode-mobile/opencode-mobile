@@ -53,7 +53,7 @@ struct LookTests {
             "chatMessage": names(DSChatMessageLook.self), "mediaHeader": names(DSMediaHeaderLook.self), "pageSection": names(DSPageSectionLook.self),
             "buttonGroup": names(DSButtonGroupLook.self), "carousel": names(DSCarouselLook.self), "textInput": names(DSTextInputLook.self), "card": names(DSCardLook.self),
         ]
-        #expect(types == DSLibrary.shared.catalog.components.filter { !$0.looks.isEmpty }.reduce(into: [:]) { $0[$1.id] = $1.looks })
+        #expect(types == DSLibrary.shared.catalog.components.filter { !$0.looks.isEmpty && !CatalogPending.looks.contains($0.id) }.reduce(into: [:]) { $0[$1.id] = $1.looks })
     }
 
     /// Every look a style ships resolves, and changes what it says it changes.

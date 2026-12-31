@@ -229,9 +229,9 @@ extension DSTheme {
 }
 
 extension DSTheme {
-    /// The style follows an app drawn with the platform's own views, down to where an edge or a text between two pixels ends. For the others
-    /// what is there stays: a clip or a scale that changes nothing still moves some of theirs by a pixel.
-    var drawsAsSystem: Bool { style.hasSystemCorners }
+    /// `pixels: system`: an edge or a text between two pixels ends where the platform's own views end it, so nothing that changes nothing goes
+    /// round a component. For the others what is there stays: a clip or a scale of that kind still moves some of theirs by a pixel.
+    var drawsAsSystem: Bool { style.hasSystemPixels }
 }
 
 /// Where a style draws as the system and does not shrink what is pressed, there is no scale at all: one of 1 still changes how a text between
