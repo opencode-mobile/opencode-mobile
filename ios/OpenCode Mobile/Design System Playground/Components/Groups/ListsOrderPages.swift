@@ -32,12 +32,16 @@ extension ListsPages {
                 DSBadge(kind: .count, tone: .neutral, count: 3)
             })
         }),
+        ExtraBlock("two lines, a tag, dimmed, on its way", ExtraItem(isWide: true) { parts }),
     ], settings: [
         ExtraBlock("treeRow", setting: "indicator", ["start", "end", "none"], isWide: true) { shelf },
         ExtraBlock("treeRow", setting: "indent", ["glyph", "tight"], isWide: true) { shelf },
         ExtraBlock("treeRow", setting: "guide", ["none", "line"], isWide: true) { shelf },
-        ExtraBlock("treeRow", setting: "selected", ["tonal", "text"], isWide: true) { selected },
+        ExtraBlock("treeRow", setting: "selected", ["tonal", "text", "surface"], isWide: true) { selected },
         ExtraBlock("treeRow", setting: "radius", ["none", "md", "full"], isWide: true) { selected },
+        ExtraBlock("treeRow", setting: "subtitleColor", ["textMuted", "textSubtle", "textFaint"], isWide: true) { parts },
+        ExtraBlock("treeRow", setting: "chevronColor", ["textMuted", "glyphMuted", "glyphFaint"], isWide: true) { shelf },
+        ExtraBlock("treeRow", setting: "glyphColor", ["textMuted", "glyphMuted"], isWide: true) { shelf },
     ]) { props in
         DSTreeRow(
             "Weekend walks", kind: props.variant("kind"), glyph: .folder, isExpanded: props.state == "expanded", isSelected: props.state == "selected",
@@ -46,6 +50,14 @@ extension ListsPages {
     }
 
     private static var selected: some View { DSTreeRow("Weekend walks", kind: .leaf, glyph: .folder, isSelected: true, words: .sample) }
+
+    private static var parts: some View {
+        DSTreeRow(items: [
+            DSTreeItem(glyph: .folder, title: "Weekend walks", subtitle: "Four of them by the water", items: []),
+            DSTreeItem(glyph: .folder, title: "Winter", tag: "Closed", isDimmed: true, items: []),
+            DSTreeItem(glyph: .folder, title: "Shared with you", isLoading: true, loadingLabel: "Loading", items: []),
+        ], accessibilityLabel: "Collections", words: .sample) { _ in }
+    }
 
     private static func leaf(_ depth: Int) -> ExtraItem {
         ExtraItem(depth.formatted(), isWide: true) { DSTreeRow("Harbour and back", kind: .leaf, glyph: .pin, depth: depth, words: .sample) }

@@ -145,7 +145,7 @@ struct CatalogCoverageTests {
         "navigationRail.badge": "items", "navigationDrawer.badge": "sections",
         // An option brings its label, its icon and its dot.
         "chips.leadingIcon": "items", "chips.leadingDot": "items",
-        "carousel.pages": "page", "inlineNotice.dismissible": "isDismissible", "dialog.body": "message", "menu.items": "sections",
+        "carousel.pages": "page", "treeRow.dimmed": "isDimmed", "inlineNotice.dismissible": "isDismissible", "dialog.body": "message", "menu.items": "sections",
         "contextMenu.items": "sections",
     ]
 

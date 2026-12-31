@@ -101,6 +101,7 @@
 
 /* The icon or picture and the text share a line until the action's longest word needs all of it. The close button stands in the corner. */
 .ds-inlineNotice { position: relative; display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--ds-space-sm) var(--ds-space-md); padding: var(--ds-space-md) var(--ds-inlineNotice-padX); }
+.ds-root .ds-inlineNotice[data-set-fill="tint"][data-set-ground="opaque"][data-emphasis="soft"]:not([data-tone="neutral"]) { background: linear-gradient(var(--ds-box-bg), var(--ds-box-bg)) var(--ds-color-bg); }
 .ds-inlineNotice[data-set-accent="bar"] { overflow: hidden; padding-inline-start: calc(var(--ds-space-lg) + var(--ds-stroke-thick) * 2); }
 .ds-inlineNotice[data-set-accent="bar"]::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: 0; inline-size: calc(var(--ds-stroke-thick) * 2); background: var(--mark); }
 /* The icon sits on the first line of the title. */

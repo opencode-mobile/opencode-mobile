@@ -802,3 +802,96 @@ test("a Card's line takes no room over or on its edge, and a deep Tree Row moves
     assert.ok(rows[1] - rows[0] > 90, `${rows}`);
   });
 });
+
+test("a Split Pane follows the finger and closes when it lifts, at a tap and by key, and leaves no handle where the style says so", { skip }, async () => {
+  await inPage(async (page) => {
+    await page.setViewport({ width: 1000, height: 500 });
+    const put = (style, settings, props) => page.evaluate((id, s, p) => {
+      const ctx = window.DSLibrary.createContext({ style: id }).withSettings("splitPane", s);
+      document.body.innerHTML = `<div style="position:fixed;inset:0">${ctx.scope(`<div style="height:400px">${ctx.render("splitPane", { primary: "<div>list</div>", secondary: "<button>open</button>", hint: "Drag", ...p })}</div>`)}</div>`;
+      const el = document.querySelector(".ds-splitPane");
+      window.told = [];
+      el.addEventListener("ds-pane", (e) => window.told.push([e.detail.width, e.detail.collapsed]));
+      window.DSLibrary.components.get("splitPane").attach(el);
+    }, style, settings, props);
+    const read = () => page.evaluate(() => {
+      const el = document.querySelector(".ds-splitPane"), [first, divider, second] = [...el.children].map((x) => x.getBoundingClientRect());
+      const grip = el.querySelector(".ds-splitPane-divider > i").getBoundingClientRect();
+      return { left: Math.round(el.getBoundingClientRect().left), width: Math.round(first.width), first: Math.round(first.right - el.getBoundingClientRect().left), line: Math.round(divider.width), second: Math.round(second.left - el.getBoundingClientRect().left), closed: el.hasAttribute("data-closed"), x: grip.left + grip.width / 2, y: grip.top + grip.height / 2, told: window.told, focus: document.activeElement.textContent, inner: Math.round(el.children[0].firstElementChild.getBoundingClientRect().width) };
+    });
+    const rest = () => new Promise((r) => setTimeout(r, 450));
+    for (const closing of ["slide", "cover"]) {
+      const drag = async (by, up = true) => { const { x, y } = await read(); await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + by, y, { steps: 4 }); if (up) { await page.mouse.up(); await rest(); } };
+      await put("opencode", { closing }, {});
+      assert.equal((await read()).first, 360, closing);
+      await drag(60);
+      assert.deepEqual((await read()).told, [[420, false]], closing);
+      await drag(400);
+      assert.equal((await read()).first, 480, `${closing}: no wider than its most`);
+      await drag(-240, false);
+      const held = await read();
+      assert.deepEqual([held.first, held.closed, held.inner], [240, false, 280], `${closing}: cut and not squeezed`);
+      await page.mouse.up();
+      await rest();
+      assert.equal((await read()).first, 280, `${closing}: over closeAt it goes to its least`);
+      await drag(-100);
+      const shut = await read();
+      assert.deepEqual([shut.closed, shut.line, shut.second], [true, 0, 0], closing);
+    }
+    await put("opencode", {}, { width: 300 });
+    const { x, y } = await read();
+    await page.mouse.click(x, y);
+    await rest();
+    assert.deepEqual([(await read()).closed, (await read()).told], [true, [[300, true]]], "a tap closes it");
+    await put("opencode", {}, {});
+    await page.focus(".ds-splitPane-divider");
+    await page.keyboard.press("ArrowRight");
+    assert.deepEqual((await read()).told, [[384, false]]);
+    await page.keyboard.press("Enter");
+    await rest();
+    assert.equal((await read()).focus, "open", "focus does not stay on a divider that is gone");
+    await put("linear", {}, {});
+    const other = await read();
+    await page.mouse.click(other.x, 200);
+    assert.equal((await read()).closed, false, "elsewhere a tap closes nothing");
+    await put("opencode", {}, { collapsed: true });
+    assert.deepEqual([(await read()).closed, (await read()).focus.length > 0], [true, true], "it may start closed, with the focus elsewhere");
+    await put("opencode", {}, { dividerRoom: 32, locked: true });
+    assert.equal((await read()).line, 32);
+  });
+});
+
+test("a clipped label ends with a whole word, and a Key Value Row shares its room as the style says", { skip }, async () => {
+  await inPage(async (page) => {
+    const read = (inlineOverflow) => page.evaluate((said) => {
+      const ctx = window.DSLibrary.createContext({ style: "opencode" }).withSettings("keyValueRow", { inlineOverflow: said });
+      document.body.innerHTML = `<div style="width:320px">${ctx.scope(ctx.render("keyValueRow", { key: "Address of the harbour", value: "https://harbour.example.com/walks/along/the/shore/in/spring" }))}</div>`;
+      const row = document.querySelector(".ds-keyValueRow");
+      window.DSLibrary.components.get("keyValueRow").attach(row);
+      const [r, k, v] = [row, ...row.children].map((x) => x.getBoundingClientRect()), css = getComputedStyle(row);
+      return { key: Math.round(k.width), oneLine: k.height < 30, half: (row.clientWidth - parseFloat(css.columnGap)) / 2, inside: v.right <= r.right + 1 && v.left >= k.right, beside: Math.abs(v.top - k.top) < 4 };
+    }, inlineOverflow);
+    const squeeze = await read("squeeze"), halves = await read("halves");
+    for (const x of [squeeze, halves]) assert.ok(x.inside && x.beside, JSON.stringify(x));
+    assert.ok(squeeze.oneLine && halves.key <= halves.half + 1, JSON.stringify([squeeze, halves]));
+    const tags = await page.evaluate(() => ["ellipsis", "clip"].map((labelCut) => {
+      const ctx = window.DSLibrary.createContext({ style: "opencode" }).withSettings("tag", { labelCut });
+      document.body.innerHTML = `<div style="width:90px">${ctx.scope(ctx.render("tag", { size: "small", label: "Waiting for everybody", maxLines: 1 }))}</div>`;
+      const words = document.querySelector(".ds-tag > span"), css = getComputedStyle(words);
+      return [words.clientHeight <= parseFloat(css.lineHeight) + 1, css.whiteSpace, css.textOverflow];
+    }));
+    assert.deepEqual(tags, [[true, "nowrap", "ellipsis"], [true, "normal", "clip"]]);
+  });
+});
+
+test("the tint of an Inline Notice is laid over the page, or lets its place through", { skip }, async () => {
+  await inPage(async (page) => {
+    const [opaque, open] = await page.evaluate(() => ["opaque", "seeThrough"].map((ground) => {
+      const ctx = window.DSLibrary.createContext({ style: "opencode" }).withSettings("inlineNotice", { fill: "tint", ground });
+      document.body.innerHTML = ctx.scope(ctx.render("inlineNotice", { tone: "danger", title: "Late" }));
+      const css = getComputedStyle(document.querySelector(".ds-inlineNotice"));
+      return { alpha: /\/ 0?\.\d+\)|rgba\(.*0?\.\d+\)/.test(css.backgroundColor), layer: css.backgroundImage !== "none" };
+    }));
+    assert.deepEqual([opaque, open], [{ alpha: false, layer: true }, { alpha: true, layer: false }]);
+  });
+});

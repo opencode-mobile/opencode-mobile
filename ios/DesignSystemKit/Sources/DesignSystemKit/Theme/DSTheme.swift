@@ -129,7 +129,7 @@ public struct DSTheme: Equatable, Sendable {
         lhs.style.id == rhs.style.id && lhs.colorTheme.id == rhs.colorTheme.id && lhs.isDark == rhs.isDark && lhs.wash == rhs.wash && lhs.ink == rhs.ink
             && lhs.pressIsOnlyTint == rhs.pressIsOnlyTint && lhs.textSize == rhs.textSize
             && lhs.style.components == rhs.style.components && lhs.style.looks == rhs.style.looks
-            && lhs.style.between == rhs.style.between && lhs.style.tint == rhs.style.tint
+            && lhs.style.between == rhs.style.between && lhs.style.tint == rhs.style.tint && lhs.style.moves == rhs.style.moves
     }
 }
 

@@ -230,14 +230,14 @@ extension DSTheme {
         } else {
             style.option("fill") == "ghost" ? .plain(colors.textMuted) : fill(style.fill("fill"), stroke: stroke)
         }
-        return DSBox(isSelected ? look : softened(look, style), radius: style.radius("radius"))
+        return DSBox(isSelected ? look : softened(look, style), radius: style.radius("radius")).filledExactly
     }
 
     /// `disabledLook: plain`, chosen or not.
     func plainChipBox(_ style: DSComponentStyle) -> DSBox {
         var look = fill(.surface, stroke: style.stroke("stroke"))
         (look.border, look.content) = (look.border.map { _ in colors[.borderSoft] }, colors.textMuted)
-        return DSBox(look, radius: style.radius("radius"))
+        return DSBox(look, radius: style.radius("radius")).filledExactly
     }
 
     private func softened(_ look: DSFillStyle, _ style: DSComponentStyle) -> DSFillStyle {

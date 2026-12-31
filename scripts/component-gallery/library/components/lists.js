@@ -254,17 +254,28 @@
   /* ---------- Key Value Row ---------- */
   /** README, "Key Value Row": the most the key gets in a row of `room`, where the longest words of the two are `key` and `value` wide. Undefined where the value goes under it. */
   const shareOfKey = (room, gap, key, value) => (key + gap + value > room ? undefined : Math.min(Math.max(room / 2, key), room - gap - value));
+  /** The same for `inlineOverflow: halves`, where both are asked for their whole line: the shorter one has it, up to half, and the other the rest. */
+  const keyOfHalves = (room, key, value) => (key <= value ? Math.min(key, Math.max(room / 2, room - value)) : room - Math.min(value, Math.max(room / 2, room - key)));
   function fitKey(row) {
     const [key, value] = row.children, css = getComputedStyle(row), scale = row.getBoundingClientRect().width / row.offsetWidth;
     if (row.dataset.layout === "stacked" || !scale) return;
     const room = row.clientWidth - parseFloat(css.paddingInlineStart) - parseFloat(css.paddingInlineEnd), gap = parseFloat(css.columnGap);
+    const says = row.dataset.setInlineOverflow;
+    if (says === "squeeze") return;
+    if (says === "halves") {
+      row.dataset.measure = "whole";
+      const [k, v] = [key, value].map((part) => Math.ceil(part.getBoundingClientRect().width / scale));
+      row.removeAttribute("data-measure");
+      row.style.setProperty("--key", `${keyOfHalves(room - gap, k, v)}px`);
+      return;
+    }
     row.dataset.measure = "words";
     const words = [key, value].map((part) => part.getBoundingClientRect().width);
     row.dataset.measure = "numbers";
     const [k, v] = [key, value].map((part, i) => Math.ceil(Math.max(words[i], ...widthsOfNumbers(part)) / scale));
     row.removeAttribute("data-measure");
     const share = shareOfKey(room, gap, k, v);
-    row.toggleAttribute("data-under", share === undefined && row.dataset.setInlineOverflow !== "wrap");
+    row.toggleAttribute("data-under", share === undefined && says !== "wrap");
     if (share === undefined || share === room / 2) row.style.removeProperty("--key"); else row.style.setProperty("--key", `${share}px`);
   }
   /** A number counts with its unit, also where a space stands between them. */
@@ -274,7 +285,7 @@
     const at = (i) => { let n = 0; while (n < nodes.length - 1 && i > nodes[n].length) i -= nodes[n++].length; return [nodes[n], i]; };
     return window.DSLibrary.numbersIn(text).map(({ from, to }) => { range.setStart(...at(from)); range.setEnd(...at(to)); return range.getBoundingClientRect().width; });
   }
-  Object.assign(window.DSLibrary, { fitKey, shareOfKey });
+  Object.assign(window.DSLibrary, { fitKey, shareOfKey, keyOfHalves });
 
   define({
     id: "keyValueRow",

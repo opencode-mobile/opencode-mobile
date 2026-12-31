@@ -25,6 +25,18 @@ struct LeafAdditionTests {
         #expect(edge.line.insetBy(dx: 1, dy: 1) == over.line, "\(edge)")
     }
 
+    /// A Stat Tile has the line of a Card.
+    @Test func theLineOfACardLiesHalfOutside() throws {
+        func line(_ place: String, _ view: some View) throws -> CGRect {
+            let one: [String: Any] = ["stroke": "thick", "elevation": "none", "strokePlace": place]
+            let theme = try theme(["components": ["card": one, "statTile": ["stroke": "thick"]], "stroke": ["thick": 2]], .border)
+            return try red(picture(view.padding(10).background(.white), width: 120, theme: theme))
+        }
+        let card = DSCard(content: { Color.clear.frame(height: 40) }), tile = DSStatTile(value: "", label: "")
+        #expect(try line("over", card).width == 100 && line("edge", card).insetBy(dx: 1, dy: 1) == line("over", card))
+        #expect(try line("over", tile).width == 100 && line("edge", tile).insetBy(dx: 1, dy: 1) == line("over", tile))
+    }
+
     @Test func aRowIsCutToTheBlockItBeginsAtTheEdgeOf() throws {
         func isCut(_ place: String) throws -> Bool {
             let theme = try theme(["components": ["listGroup": ["container": "card", "radius": "lg", "stroke": "none", "strokePlace": place]]])

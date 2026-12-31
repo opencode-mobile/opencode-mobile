@@ -406,6 +406,10 @@
 /* `wrap`: the key has what its words ask for and the value the rest, and each gives way only as far as the other's longest word. */
 .ds-keyValueRow[data-layout="inline"][data-set-inline-overflow="wrap"] > dt { flex: 0 1 auto; max-width: none; min-width: min-content; }
 .ds-keyValueRow[data-layout="inline"][data-set-inline-overflow="wrap"] > dd { flex: 1 1 0; min-width: min-content; }
+.ds-keyValueRow[data-layout="inline"][data-set-inline-overflow="squeeze"] > dt { flex: none; max-width: calc(100% - var(--ds-keyValueRow-gap)); }
+.ds-keyValueRow[data-layout="inline"][data-set-inline-overflow="halves"] > dt { flex: none; max-width: var(--key, 100%); }
+.ds-keyValueRow[data-layout="inline"]:is([data-set-inline-overflow="squeeze"], [data-set-inline-overflow="halves"]) > dd { flex: 1 1 0; }
+.ds-keyValueRow[data-measure="whole"] > :is(dt, dd) { inline-size: max-content; }
 /* The line of a card over the rows or on the block's edge takes no room from them. */
 .ds-root .ds-listGroup:is([data-set-stroke-place="over"], [data-set-stroke-place="edge"])[data-set-container="card"]:not([data-set-separator="gap"]) > .ds-listGroup-rows { position: relative; border-width: 0; }
 .ds-listGroup:is([data-set-stroke-place="over"], [data-set-stroke-place="edge"])[data-set-container="card"]:not([data-set-separator="gap"]) > .ds-listGroup-rows::after { content: ""; position: absolute; inset: 0; border: var(--ds-listGroup-stroke) solid var(--ds-color-border); border-radius: inherit; pointer-events: none; }

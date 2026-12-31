@@ -361,11 +361,15 @@
   define({
     id: "splitPane",
     wide: true,
-    settings: [{ key: "handle" }, { key: "activeColor", props: { state: "dragging" } }],
-    // `primary` and `secondary` are HTML. `label` names the divider and `showing` is the pane a narrow window shows.
+    extra: [{ title: "a divider in a fold", items: [{ label: "dividerRoom, locked", props: { dividerRoom: 32, locked: true } }] }],
+    settings: [{ key: "handle" }, { key: "activeColor", props: { state: "dragging" } }, { key: "activeOn", props: { state: "dragging" } }, { key: "handleColor" }, { key: "closedHandle", props: { state: "collapsed" } }],
+    // `primary` and `secondary` are HTML. `label` names the divider, `hint` says more, and `showing` is the pane a narrow window shows.
+    // `width` and `collapsed` are how it starts; `ds-pane` says both when the person changes them. `stacked` true or false is the caller's own word on whether both fit.
     render(p, ctx) {
       const own = p.primary !== undefined, { primary, secondary } = own ? p : paneSample(ctx, p.state), id = uid();
-      const html = `<div ${ctx.attrs("splitPane", p)} data-showing="${p.showing ?? "primary"}" style="--at:${PANE.start}px"><div class="ds-splitPane-primary" id="${id}">${primary}</div><div class="ds-splitPane-divider" role="separator" tabindex="0" aria-orientation="vertical" aria-label="${esc(p.label ?? "Width of the list")}" aria-controls="${id}"><i></i></div><div class="ds-splitPane-secondary">${secondary}</div></div>`;
+      const s = ctx.settings("splitPane");
+      const heard = s.heardAs === "button" ? 'role="button"' : 'role="separator"';
+      const html = `<div ${ctx.attrs("splitPane", p)} data-showing="${p.showing ?? "primary"}"${p.collapsed ? " data-shut" : ""}${p.stacked === undefined ? "" : ` data-stack="${p.stacked ? "on" : "off"}"`}${s.tap === "toggles" ? " data-toggles" : ""}${p.locked ? " data-locked" : ""}${p.dividerRoom ? " data-room" : ""} style="--at:${p.width ?? PANE.start}px${p.dividerRoom ? `;--room:${p.dividerRoom}px` : ""}"><div class="ds-splitPane-primary" id="${id}">${primary}</div><div class="ds-splitPane-divider" ${heard} tabindex="${s.handleKeys === "off" || p.locked ? -1 : 0}" ${s.heardAs === "button" ? "" : 'aria-orientation="vertical" '}aria-label="${esc(p.label ?? "Width of the list")}"${p.hint ? ` aria-description="${esc(p.hint)}"` : ""} aria-controls="${id}"><i></i></div><div class="ds-splitPane-secondary">${secondary}</div></div>`;
       return own ? html : `<div class="ds-splitPane-sample" data-of="${p.state}"><div inert>${html}</div></div>`;
     },
     attach(el) {
@@ -376,26 +380,31 @@
         shrink();
       }
       const [primary, divider, secondary] = el.children, rtl = () => (getComputedStyle(el).direction === "rtl" ? -1 : 1);
-      const pane = { width: PANE.start, closed: el.dataset.state === "collapsed", opener: undefined };
-      const most = () => el.clientWidth - PANE.secondary, held = () => Math.max(PANE.primary, Math.min(pane.width, most()));
+      const pane = { width: parseFloat(el.style.getPropertyValue("--at")), closed: el.dataset.state === "collapsed" || el.hasAttribute("data-shut"), opener: undefined };
+      const size = (key, usual) => { const v = parseFloat(getComputedStyle(el).getPropertyValue(`--ds-splitPane-${key}`)); return Number.isNaN(v) ? usual : v; };
+      const LEAST = size("least", PANE.primary), MOST = size("most", Infinity), SECOND = size("leastSecond", PANE.secondary), CLOSE = size("closeAt", LEAST / 2);
+      const set = (key) => el.getAttribute(`data-set-${key}`), late = set("closes") === "release", gone = set("closed-handle") === "none";
+      const most = () => Math.min(MOST, el.clientWidth - SECOND), held = () => Math.max(LEAST, Math.min(pane.width, most()));
+      const tell = () => el.dispatchEvent(new CustomEvent("ds-pane", { bubbles: true, detail: { width: pane.width, collapsed: pane.closed } }));
       /** Focus for when its pane or the divider went: the chosen row, or the first control of the pane that shows. */
       const goOn = () => { const shown = primary.checkVisibility() && !primary.inert ? primary : secondary; (shown.querySelector("[data-chosen]") ?? shown.querySelector("[aria-current], [aria-selected=true]") ?? controls(shown).find((x) => !x.matches('[role="region"]')) ?? controls(shown)[0])?.focus({ preventScroll: true }); };
       el.addEventListener("ds-gone", (e) => { if (e.target.closest(".ds-splitPane") !== el) return; e.preventDefault(); goOn(); });
       const draw = () => {
         if (!el.clientWidth) return;
-        const stacked = most() < PANE.primary, was = el.hasAttribute("data-stacked"), at = held(), had = el.contains(document.activeElement) && document.activeElement;
+        const stacked = el.dataset.stack ? el.dataset.stack === "on" : most() < LEAST, was = el.hasAttribute("data-stacked"), at = held(), had = el.contains(document.activeElement) && document.activeElement;
         el.toggleAttribute("data-stacked", stacked);
         el.toggleAttribute("data-closed", pane.closed && !stacked);
         el.style.setProperty("--at", `${at}px`);
-        if (pane.closed && !stacked && had && primary.contains(had)) divider.focus(); // Its handle is what brings the pane back.
+        if (pane.closed && !stacked && had && primary.contains(had) && !gone) divider.focus(); // Its handle is what brings the pane back.
         primary.inert = pane.closed && !stacked;
+        if (pane.closed && !stacked && gone && had && (primary.contains(had) || had === divider)) goOn();
         if (had && stacked !== was && !had.checkVisibility()) goOn();
         const share = (x) => Math.round((x / el.clientWidth) * 100);
-        for (const [key, value] of Object.entries({ valuemin: 0, valuemax: share(most()), valuenow: pane.closed ? 0 : share(at), valuetext: pane.closed ? "Closed" : `${share(at)} percent` })) divider.setAttribute(`aria-${key}`, value);
+        if (divider.getAttribute("role") === "separator") for (const [key, value] of Object.entries({ valuemin: 0, valuemax: share(most()), valuenow: pane.closed ? 0 : share(at), valuetext: pane.closed ? "Closed" : `${share(at)} percent` })) divider.setAttribute(`aria-${key}`, value);
         if (stacked !== was) el.dispatchEvent(new CustomEvent("ds-stacked", { bubbles: true }));
       };
-      const move = (width) => { pane.closed = false; pane.width = Math.max(PANE.primary, Math.min(width, most())); draw(); };
-      const toggle = () => { pane.closed = !pane.closed; draw(); };
+      const move = (width) => { pane.closed = false; pane.width = Math.max(LEAST, Math.min(width, most())); draw(); };
+      const toggle = () => { el.setAttribute("data-moving", ""); pane.closed = !pane.closed; draw(); tell(); };
       el.pane = {
         pane, draw,
         /** Which pane a narrow window shows. Focus goes to the way back, and later returns to what opened it. */
@@ -409,7 +418,7 @@
           (which === "secondary" ? shown.querySelector(".ds-topBar button") : pane.opener?.isConnected && pane.opener)?.focus?.({ preventScroll: true });
         },
       };
-      new ResizeObserver(draw).observe(el);
+      new ResizeObserver(() => { el.removeAttribute("data-moving"); draw(); }).observe(el);
       draw();
       el.addEventListener("click", (e) => {
         const back = e.target.closest('.ds-splitPane-secondary .ds-topBar[data-leading="back"] .ds-topBar-side:not([data-end]) button');
@@ -419,15 +428,17 @@
       });
       divider.addEventListener("keydown", (e) => {
         const on = rtl(), step = { ArrowRight: PANE.step * on, ArrowLeft: -PANE.step * on, PageUp: PANE.page, PageDown: -PANE.page }[e.key];
-        if (step) move(pane.closed ? PANE.primary : held() + step);
-        else if (e.key === "Home") move(PANE.primary);
+        if (set("handle-keys") === "off" || el.hasAttribute("data-locked")) return;
+        if (step) move(pane.closed ? LEAST : held() + step);
+        else if (e.key === "Home") move(LEAST);
         else if (e.key === "End") move(most());
-        else if (e.key === "Enter" || e.key === " ") toggle();
+        else if (e.key === "Enter" || e.key === " ") { toggle(); e.preventDefault(); return; }
         else return;
+        tell();
         e.preventDefault();
       });
       let from;
-      divider.addEventListener("pointerdown", (e) => { if (e.button !== 0) return; from = { x: e.clientX, width: pane.closed ? 0 : held(), moved: false }; divider.setPointerCapture(e.pointerId); });
+      divider.addEventListener("pointerdown", (e) => { if (e.button !== 0 || el.hasAttribute("data-locked")) return; el.removeAttribute("data-moving"); from = { x: e.clientX, width: pane.closed ? 0 : held(), moved: false }; divider.setPointerCapture(e.pointerId); });
       divider.addEventListener("pointermove", (e) => {
         if (!from) return;
         const by = ((e.clientX - from.x) * rtl()) / (el.getBoundingClientRect().width / el.offsetWidth || 1);
@@ -435,9 +446,20 @@
         from.moved = true;
         el.dataset.state = "dragging";
         const to = from.width + by;
-        if (to < PANE.primary / 2) { pane.closed = true; draw(); } else move(to);
+        if (late) { // The pane follows the finger past its least width, where its content is cut and not squeezed.
+          from.to = Math.max(0, Math.min(to, most()));
+          el.style.setProperty("--at", `${Math.max(LEAST, from.to)}px`);
+          el.style.setProperty("--cut", `${Math.max(0, LEAST - from.to)}px`);
+        } else if (to < CLOSE) { pane.closed = true; draw(); } else move(to);
       });
-      const end = (tap) => { if (!from) return; const { moved } = from; from = undefined; el.dataset.state = "resting"; if (tap && !moved && pane.closed) toggle(); };
+      const end = (tap) => { if (!from) return; const { moved, to } = from; from = undefined; el.dataset.state = "resting";
+        if (moved && late) { // A drag that was taken away changes nothing.
+          el.setAttribute("data-moving", "");
+          el.style.removeProperty("--cut");
+          if (tap && to < CLOSE) pane.closed = true; else if (tap) pane.width = Math.max(LEAST, to);
+          draw();
+        }
+        if (moved) tell(); else if (tap && (pane.closed || el.hasAttribute("data-toggles"))) toggle(); };
       divider.addEventListener("pointerup", () => end(true));
       divider.addEventListener("pointercancel", () => end(false));
     },

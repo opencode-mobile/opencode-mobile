@@ -152,8 +152,8 @@ struct LeafControlTests {
     @Test func theLabelChangesWithTheThumb() throws {
         for style in DSLibrary.shared.styles {
             let theme = DSTheme(style: style), look = DSSegmentLook(theme, line: 20)
-            #expect(look.slide == (style.id == "opencode" ? 0.18 : nil), "\(style.id)")
-            #expect(look.labelSeconds(theme.motion) == look.slide ?? theme.motion.seconds(.quick), "\(style.id)")
+            #expect(look.slides == (style.id == "opencode"), "\(style.id)")
+            #expect(look.labelMove == (look.slides ? look.thumbMove : theme.motion.animation(.quick)), "\(style.id)")
         }
     }
 

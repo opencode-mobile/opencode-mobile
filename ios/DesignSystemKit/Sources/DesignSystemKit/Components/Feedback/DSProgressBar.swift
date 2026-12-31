@@ -52,7 +52,7 @@ public struct DSProgressBar: View {
                 )
             } else if fraction > 0 {
                 bar.frame(width: area.size.width * fraction)
-                    .animation(reducesMotion ? nil : theme.motion.animation(seconds: style.between("fill").map { $0 / 1000 } ?? theme.motion.seconds(.standard)), value: fraction)
+                    .animation(reducesMotion ? nil : style.animation("fill", or: theme.motion.animation(seconds: style.between("fill").map { $0 / 1000 } ?? theme.motion.seconds(.standard))), value: fraction)
             }
         }
         .frame(height: max(0, (own.thickness ?? style.track("track")) - stroke * 2))

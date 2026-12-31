@@ -393,7 +393,8 @@
         "overflow": { "options": ["stack", "shrink"], "default": "stack", "note": "What happens when the labels do not fit" },
         "thumbMotion": { "options": ["none", "slide"], "default": "none", "note": "`indicator: raised` only" },
         "countColor": { "options": ["textMuted", "textSubtle"], "default": "textMuted", "note": "`textSubtle` only where it is accepted: README, Accepted exceptions" },
-        "thumbFill": { "options": ["raised", "bg"], "default": "raised", "note": "`indicator: raised` only" }
+        "thumbFill": { "options": ["raised", "bg"], "default": "raised", "note": "`indicator: raised` only" },
+        "thumbShadow": { "options": ["auto", "system"], "default": "auto", "note": "`indicator: raised` only. `auto` is the shadow `low`, `system` the platform's own shadow of something raised, as high as `low` is offset and as strong" }
       } },
     { "id": "slider", "title": "Slider", "group": "inputs", "wave": 1,
       "summary": "Picks a value from a range by dragging.",
@@ -608,7 +609,7 @@
         "keyText": { "type": "text", "default": "body" },
         "valueText": { "type": "text", "default": "body" },
         "stackedText": { "options": ["auto", "body", "bodyTight", "bodyStrong"], "default": "auto", "note": "The value of `layout: stacked`. `auto` is `valueText`" },
-        "inlineOverflow": { "options": ["stack", "wrap"], "default": "stack", "note": "What `inline` does when the two do not fit beside each other" },
+        "inlineOverflow": { "options": ["stack", "wrap", "squeeze", "halves"], "default": "stack", "note": "What `inline` does when the two do not fit beside each other: README, Key Value Row. `squeeze` and `halves` can break a value inside a word, and follow apps that shipped so" },
         "gap": { "type": "space", "default": "lg", "note": "The least between the two, of `inline`" },
         "keyColor": { "options": ["textMuted", "text"], "default": "textMuted" }
       } },
@@ -754,7 +755,8 @@
         "weightSmall": { "options": ["auto", "medium", "semibold", "bold"], "default": "auto", "note": "`size: small`" },
         "neutralColor": { "options": ["text", "textMuted"], "default": "text", "note": "The word in the tone `neutral`, on every fill but `solid`" },
         "neutralColorSmall": { "options": ["text", "textMuted", "textSubtle"], "default": "text", "note": "`size: small`. `textSubtle` only where it is accepted: README, Accepted exceptions" },
-        "text": { "type": "text", "default": "labelSmall" }
+        "text": { "type": "text", "default": "labelSmall" },
+        "labelCut": { "options": ["ellipsis", "clip"], "default": "ellipsis", "note": "How a label with `maxLines` ends" }
       } },
     { "id": "badge", "title": "Badge", "group": "data", "wave": 1,
       "summary": "A count or a dot that marks something new.",
@@ -984,6 +986,7 @@
       "style": {
         "radius": { "type": "radius", "default": "sm" },
         "fill": { "options": ["tonal", "outline", "surface", "tint"], "default": "tonal" },
+        "ground": { "options": ["opaque", "seeThrough"], "default": "opaque", "note": "`fill: tint` only: whether the tint is laid over `bg` first, or lets through what the notice stands on" },
         "stroke": { "type": "stroke", "default": "none" },
         "padX": { "type": "space", "default": "lg", "note": "At the two sides" },
         "actionPlace": { "options": ["below", "end"], "default": "below", "note": "Under the words, or beside them" },
@@ -1259,11 +1262,23 @@
       "summary": "A list and what is chosen in it side by side, with a divider that moves.",
       "variants": {},
       "states": ["resting", "dragging", "collapsed", "stacked"],
-      "content": ["primary", "secondary", "label"],
+      "content": ["primary", "secondary", "label", "hint", "width", "collapsed", "stacked", "dividerRoom", "locked"],
+      "moves": ["pane"],
+      "between": { "least": [200, 360], "most": [360, 640], "leastSecond": [0, 480], "closeAt": [80, 280], "grip": [2, 12], "gripHeight": [24, 64], "targetWidth": [20, "touch"], "targetHeight": ["touch", 96] },
       "style": {
         "stroke": { "type": "stroke", "default": "hairline", "note": "The line between the panes" },
-        "handle": { "options": ["bar", "none"], "default": "bar", "note": "A closed pane always shows its handle" },
-        "activeColor": { "options": ["accent", "text"], "default": "accent", "note": "The divider while it is dragged or focused" }
+        "handle": { "options": ["bar", "none"], "default": "bar", "note": "A closed pane shows its handle either way, unless `closedHandle` is `none`" },
+        "activeColor": { "options": ["accent", "text", "accentFill", "onAccentSoft"], "default": "accent", "note": "The divider while it is dragged or focused. `accentFill` is the role `accent` itself, not the one for words" },
+        "activeOn": { "options": ["divider", "handle"], "default": "divider", "note": "What takes `activeColor`: the line with its handle, or the handle alone" },
+        "handleColor": { "options": ["borderStrong", "textSubtle", "textFaint"], "default": "borderStrong" },
+        "handleHover": { "options": ["none", "active"], "default": "none", "note": "`active` draws the handle in `activeColor` under a pointer" },
+        "closedHandle": { "options": ["shown", "none"], "default": "shown", "note": "`none` leaves neither line nor handle by a closed pane: the caller has a button that opens it" },
+        "grab": { "options": ["divider", "handle"], "default": "divider", "note": "Where a drag starts: along the whole line, or on the handle" },
+        "tap": { "options": ["opens", "toggles"], "default": "opens", "note": "A tap on the handle opens a closed pane, or closes an open one as well" },
+        "closes": { "options": ["during", "release"], "default": "during", "note": "Dragged under `splitPane.closeAt` the first pane closes at once, or follows the finger and closes when it lifts" },
+        "closing": { "options": ["slide", "cover"], "default": "slide", "note": "A closing pane leaves the window, or stands still while the second one covers it" },
+        "heardAs": { "options": ["adjustable", "button"], "default": "adjustable", "note": "What a screen reader hears the divider as" },
+        "handleKeys": { "options": ["on", "off"], "default": "on", "note": "`off` takes the divider out of the keyboard's stops" }
       } },
 
     { "id": "mediaHeader", "title": "Media Header", "group": "navigation", "wave": 2,

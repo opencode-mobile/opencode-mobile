@@ -50,7 +50,7 @@ const ON_CONTROL = ["text", "textMuted", "accentText"];
 /** Words in one of these are drawn wherever a component stands: a caption, a link, a destructive label. */
 const ANYWHERE = ["text", "textSoft", "textStrong", "textMuted", "accentText", "link", "dangerText"];
 /** The settings that may ask for `textFaint`: glyphs, and nothing a person has to read. README, "The faintest words". */
-export const FAINTEST = ["listItem.leadingColor", "listItem.chevronColor", "iconButton.tertiaryColor"];
+export const FAINTEST = ["listItem.leadingColor", "listItem.chevronColor", "iconButton.tertiaryColor", "splitPane.handleColor"];
 /** And the two that put it on a placeholder, which passes only where it is accepted: `faintPlaceholders` measures it. */
 export const FAINT_PLACEHOLDER = ["textInput.placeholderColor", "searchField.placeholderColor"];
 /** Words that are held at 4.5, as others are, and can be this faint only where that is accepted. */
@@ -165,8 +165,13 @@ export function faintWords(style, styled) {
     }
     for (const component of TINTED) if (styled(component, "fill") === "tint") for (const [tone, role] of Object.entries(TINT_WORDS)) {
       if ((component === "inlineNotice" && tone === "accent") || !known(colors, role, tone, "bg")) continue;
-      const strength = style.tint?.[component]?.[tone] ?? TINT, page = stackOf(colors, []), under = composite(faded(parseColor(colors[tone]), strength), page), ratio = ratioOf(composite(parseColor(colors[role]), under), under);
-      if (ratio < WORDS) found.push(`${where} ${component}, ${role} on a tint of ${Math.round(strength * 100)}% is ${shown(ratio)}:1, under ${WORDS}:1`);
+      const strength = style.tint?.[component]?.[tone] ?? TINT;
+      // One that is see-through has the colour of its place in it: README, "A tint of the tone".
+      for (const place of component === "inlineNotice" && [styled(component, "ground"), ...Object.values(style.platforms ?? {}).map((own) => own.components?.inlineNotice?.ground)].includes("seeThrough") ? ["bg", "surface", "surfaceQuiet", "surfaceRaised"] : ["bg"]) {
+        if (!known(colors, place, "bg")) continue;
+        const page = composite(parseColor(colors[place]), stackOf(colors, [])), under = composite(faded(parseColor(colors[tone]), strength), page), ratio = ratioOf(composite(parseColor(colors[role]), under), under);
+        if (ratio < WORDS) found.push(`${where} ${component}, ${role} on a tint of ${Math.round(strength * 100)}%${place === "bg" ? "" : ` over ${place}`} is ${shown(ratio)}:1, under ${WORDS}:1`);
+      }
     }
     for (const role of new Set([styled("charts", "highColor"), ...Object.values(style.platforms ?? {}).map((own) => own.components?.charts?.highColor)])) if (role && role !== "textMuted") for (const ground of ["bg", "surfaceQuiet"]) hold("charts.highColor ", role, ground);
     if (["textSubtle", "textFaint"].includes(styled("treeRow", "subtitleColor"))) for (const ground of ["bg", "surface"]) hold("treeRow.subtitleColor ", styled("treeRow", "subtitleColor"), ground);
