@@ -155,6 +155,7 @@ internal object CatalogPending {
 
     val settings =
         setOf(
+            "tag.labelCut",
             "splitPane.activeOn",
             "splitPane.handleColor",
             "splitPane.handleHover",

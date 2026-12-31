@@ -860,3 +860,26 @@ test("a Split Pane follows the finger and closes when it lifts, at a tap and by 
     assert.equal((await read()).line, 32);
   });
 });
+
+test("a clipped label ends with a whole word, and a Key Value Row shares its room as the style says", { skip }, async () => {
+  await inPage(async (page) => {
+    const read = (inlineOverflow) => page.evaluate((said) => {
+      const ctx = window.DSLibrary.createContext({ style: "opencode" }).withSettings("keyValueRow", { inlineOverflow: said });
+      document.body.innerHTML = `<div style="width:320px">${ctx.scope(ctx.render("keyValueRow", { key: "Address of the harbour", value: "https://harbour.example.com/walks/along/the/shore/in/spring" }))}</div>`;
+      const row = document.querySelector(".ds-keyValueRow");
+      window.DSLibrary.components.get("keyValueRow").attach(row);
+      const [r, k, v] = [row, ...row.children].map((x) => x.getBoundingClientRect()), css = getComputedStyle(row);
+      return { key: Math.round(k.width), oneLine: k.height < 30, half: (row.clientWidth - parseFloat(css.columnGap)) / 2, inside: v.right <= r.right + 1 && v.left >= k.right, beside: Math.abs(v.top - k.top) < 4 };
+    }, inlineOverflow);
+    const squeeze = await read("squeeze"), halves = await read("halves");
+    for (const x of [squeeze, halves]) assert.ok(x.inside && x.beside, JSON.stringify(x));
+    assert.ok(squeeze.oneLine && halves.key <= halves.half + 1, JSON.stringify([squeeze, halves]));
+    const tags = await page.evaluate(() => ["ellipsis", "clip"].map((labelCut) => {
+      const ctx = window.DSLibrary.createContext({ style: "opencode" }).withSettings("tag", { labelCut });
+      document.body.innerHTML = `<div style="width:90px">${ctx.scope(ctx.render("tag", { size: "small", label: "Waiting for everybody", maxLines: 1 }))}</div>`;
+      const words = document.querySelector(".ds-tag > span"), css = getComputedStyle(words);
+      return [words.clientHeight <= parseFloat(css.lineHeight) + 1, css.whiteSpace, css.textOverflow];
+    }));
+    assert.deepEqual(tags, [[true, "nowrap", "ellipsis"], [true, "normal", "clip"]]);
+  });
+});

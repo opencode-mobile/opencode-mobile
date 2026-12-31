@@ -22,7 +22,7 @@
 .ds-button:not([data-size="mini"]) { padding-block: var(--ds-button-padY, var(--ds-space-xs)); }
 .ds-button[data-shape="pill"] { min-inline-size: var(--ds-button-pillWidth, 0px); padding-inline: var(--ds-button-pillPadX, var(--ds-button-padX)); }
 .ds-button-content > [data-max-lines] { min-inline-size: 0; }
-.ds-root .ds-button[data-set-label-cut="clip"]:not([data-shape="pill"]) [data-max-lines="1"] { text-overflow: clip; }
+.ds-root .ds-button[data-set-label-cut="clip"]:not([data-shape="pill"]) [data-max-lines="1"] { max-block-size: 1lh; white-space: normal; text-overflow: clip; }
 /* Press by fading. A quiet one keeps the tint, and one with a ground of its own changes that as well. */
 .ds-root [data-press="fade"]:is([data-emphasis="primary"], [data-emphasis="danger"], [data-emphasis="accent"]).ds-filled { --ds-tint-image: none; transition: opacity var(--ds-press-move, var(--ds-motion-quick) var(--ds-motion-easing)), scale var(--ds-press-move, var(--ds-motion-quick) var(--ds-motion-easing)); }
 .ds-button { --ds-press-move: var(--ds-move-button-press); }

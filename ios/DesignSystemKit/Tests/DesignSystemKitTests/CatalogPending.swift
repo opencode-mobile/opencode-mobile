@@ -36,6 +36,7 @@ enum CatalogPending {
         "statTile.detail", "statTile.detailMaxLines", "statTile.labelMaxLines", "statTile.minScale", "statTile.valueMaxLines",
     ]
     static let settings: Set<String> = [
+        "tag.labelCut",
         "splitPane.activeOn", "splitPane.closedHandle", "splitPane.closes", "splitPane.closing", "splitPane.grab", "splitPane.handleColor", "splitPane.handleHover", "splitPane.handleKeys", "splitPane.heardAs", "splitPane.tap",
         "menu.dangerColor", "menu.disabledLook", "menu.glyphColumn", "menu.headingCase", "menu.headingText", "menu.headingWeight", "menu.labelCut", "menu.press", "menu.runs", "menu.subtitleColor", "menu.subtitleText", "menu.width",
         "topBar.actionPress", "topBar.overflow", "topBar.rowHeight", "topBar.subtitleKeeps", "topBar.titlePress", "topBar.titleTarget",
@@ -55,6 +56,7 @@ enum CatalogPending {
     ]
     /// New words of a setting that is read already.
     static let settingValues: Set<String> = [
+        "keyValueRow.inlineOverflow: squeeze", "keyValueRow.inlineOverflow: halves",
         "topBar.actionFill: own",
         "listItem.selected: inset",
         "chips.fill: wash", "chips.selectedFill: wash",

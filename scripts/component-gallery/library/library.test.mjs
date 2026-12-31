@@ -339,6 +339,14 @@ test("the divider of a Split Pane is heard as a button with a hint where the sty
   assert.match(draw({}, { locked: true }), /data-locked[\s\S]*tabindex="-1"/);
 });
 
+test("with `halves` the shorter of key and value has its line up to half of the room, and the other the rest", () => {
+  const at = (room, key, value) => lib.keyOfHalves(room, key, value);
+  assert.deepEqual([at(288, 45, 388), at(288, 91, 388), at(288, 267, 388), at(148, 91, 388)], [45, 91, 144, 74]);
+  assert.deepEqual([at(288, 388, 45), at(288, 388, 267)], [243, 144]);
+  assert.equal(at(288, 100, 120), 100, "both fit");
+  assert.equal(at(288, 150, 120), 168, "both fit, and the key has what it asks for");
+});
+
 test("Rendered Markdown draws every block, drops nothing it does not know, and never names a picture's address", () => {
   const { samples } = sandbox.DS_SPEC, draw = (name) => ctx().render("renderedMarkdown", { document: samples[name].document, imageLabel: "Image" }), guide = draw("guide");
   assert.deepEqual([...guide.matchAll(/aria-level="(\d)"/g)].map((m) => m[1]).join(""), "12324");

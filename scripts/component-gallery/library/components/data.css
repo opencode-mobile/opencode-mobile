@@ -42,6 +42,7 @@
 /* The icon is one line high, so a tag is the same height with and without it. */
 .ds-tag > .ds-glyph { width: 1lh; height: 1lh; }
 .ds-tag > span { min-width: 0; overflow-wrap: anywhere; }
+.ds-root .ds-tag[data-set-label-cut="clip"] > [data-max-lines] { display: block; max-block-size: calc(var(--ds-max-lines) * 1lh); white-space: normal; text-overflow: clip; }
 
 /* Badge. A dot's border goes around it, so the dot keeps its size. */
 .ds-badge { display: inline-flex; vertical-align: middle; align-items: center; justify-content: center; flex: none; }

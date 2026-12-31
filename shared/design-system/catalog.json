@@ -608,7 +608,7 @@
         "keyText": { "type": "text", "default": "body" },
         "valueText": { "type": "text", "default": "body" },
         "stackedText": { "options": ["auto", "body", "bodyTight", "bodyStrong"], "default": "auto", "note": "The value of `layout: stacked`. `auto` is `valueText`" },
-        "inlineOverflow": { "options": ["stack", "wrap"], "default": "stack", "note": "What `inline` does when the two do not fit beside each other" },
+        "inlineOverflow": { "options": ["stack", "wrap", "squeeze", "halves"], "default": "stack", "note": "What `inline` does when the two do not fit beside each other: README, Key Value Row. `squeeze` and `halves` can break a value inside a word, and follow apps that shipped so" },
         "gap": { "type": "space", "default": "lg", "note": "The least between the two, of `inline`" },
         "keyColor": { "options": ["textMuted", "text"], "default": "textMuted" }
       } },
@@ -754,7 +754,8 @@
         "weightSmall": { "options": ["auto", "medium", "semibold", "bold"], "default": "auto", "note": "`size: small`" },
         "neutralColor": { "options": ["text", "textMuted"], "default": "text", "note": "The word in the tone `neutral`, on every fill but `solid`" },
         "neutralColorSmall": { "options": ["text", "textMuted", "textSubtle"], "default": "text", "note": "`size: small`. `textSubtle` only where it is accepted: README, Accepted exceptions" },
-        "text": { "type": "text", "default": "labelSmall" }
+        "text": { "type": "text", "default": "labelSmall" },
+        "labelCut": { "options": ["ellipsis", "clip"], "default": "ellipsis", "note": "How a label with `maxLines` ends" }
       } },
     { "id": "badge", "title": "Badge", "group": "data", "wave": 1,
       "summary": "A count or a dot that marks something new.",
