@@ -40,6 +40,9 @@ class DSComponentStyle internal constructor(
 
     fun radius(key: String): Dp = token(key, "radius", style.shape) ?: style.shape.none
 
+    /** How strong `fill: tint` is in [tone], from 0 to 1. */
+    internal fun tint(tone: String): Float = style.tint(id, tone)
+
     /** [radius] as a Shape. */
     fun shape(key: String): RoundedCornerShape = dsShape(radius(key))
 

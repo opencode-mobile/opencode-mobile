@@ -12,6 +12,7 @@ import dev.opencode.designsystem.components.overlays.ground
 import dev.opencode.designsystem.draw.DSTone
 import dev.opencode.designsystem.draw.fill
 import dev.opencode.designsystem.draw.isTrimmed
+import dev.opencode.designsystem.draw.tint
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.spec.DSSolidBorder
 import dev.opencode.designsystem.spec.DSStyle
@@ -173,5 +174,18 @@ class PlatformTest {
             ),
         )
         assertNull(library.style("linear").component("dialog").sizeBetween("radius"))
+    }
+
+    @Test
+    fun `a tint is the tone's colour as strong as the style says, or 12 percent`() {
+        val colors = openCode.themes.first().light
+        val tag = openCode.component("tag")
+        assertEquals(listOf(0.14f, 0.12f), listOf("success", "danger").map(tag::tint))
+        assertEquals(0.1f, openCode.component("inlineNotice").tint("danger"))
+
+        val danger = colors.tint(DSTone.danger, tag.tint("danger"), 0.dp)
+        assertEquals(colors.danger.copy(alpha = 0.12f), danger.background)
+        assertEquals(colors.dangerText, danger.content)
+        assertEquals(colors.onAccentSoft, colors.tint(DSTone.accent, 0.12f, 0.dp).content)
     }
 }

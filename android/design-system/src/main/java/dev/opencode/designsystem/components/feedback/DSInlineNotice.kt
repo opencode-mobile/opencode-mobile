@@ -37,6 +37,7 @@ import dev.opencode.designsystem.draw.asGround
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.lineHeight
 import dev.opencode.designsystem.draw.tone
+import dev.opencode.designsystem.draw.toneFill
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
@@ -180,7 +181,7 @@ internal fun DSComponentStyle.noticeFill(
 ): DSFill {
     if (solid) return if (tone == DSTone.neutral) dsFill("inverse") else dsFill("solid", tone)
     val word = option("fill")
-    return dsFill(word, if (word == "surface") DSTone.neutral else tone, stroke("stroke")).asGround()
+    return toneFill(word, if (word == "surface") DSTone.neutral else tone, stroke("stroke")).asGround()
 }
 
 /** The close button's fill: a circle in a style whose secondary icon buttons are, and see-through in the others. */

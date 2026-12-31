@@ -31,6 +31,8 @@ internal class DSStyleFile(
     val looks: Map<String, Map<String, Map<String, String>>> = emptyMap(),
     /** By component: a size, or under the name of a look the sizes that count with it. */
     val between: Map<String, Map<String, JsonElement>> = emptyMap(),
+    /** How strong `fill: tint` is, by component and tone. */
+    val tint: Map<String, Map<String, Float>> = emptyMap(),
     /** What the style says for one platform alone, by `android`, `ios` or `web`. */
     val platforms: Map<String, Platform> = emptyMap(),
 ) {
@@ -132,6 +134,7 @@ internal class DSStyleFile(
             components = components + here?.components.orEmpty().mapValues { (id, own) -> components[id].orEmpty() + own },
             looks = looks,
             between = between,
+            tint = tint,
             glass = glass,
         )
     }

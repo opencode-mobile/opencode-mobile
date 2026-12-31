@@ -17,10 +17,10 @@ import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.DSTone
-import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsNaturalWidth
 import dev.opencode.designsystem.draw.lineHeight
 import dev.opencode.designsystem.draw.overPicture
+import dev.opencode.designsystem.draw.toneFill
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.spec.DSTagLook
 import dev.opencode.designsystem.theme.DSComponentStyle
@@ -95,4 +95,4 @@ private fun DSComponentStyle.isBare(): Boolean = option("fill") == "ghost"
 
 @Composable
 internal fun DSComponentStyle.tagFill(tone: DSTagTone): DSFill =
-    dsFill(option("fill"), DSTone.of(tone.name), stroke("stroke")).overPicture()
+    toneFill(option("fill"), DSTone.of(tone.name), stroke("stroke")).overPicture()

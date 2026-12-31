@@ -27,8 +27,15 @@ class DSStyle internal constructor(
     private val components: Map<String, Map<String, String>>,
     private val looks: Map<String, Map<String, Map<String, String>>>,
     private val between: Map<String, Map<String, JsonElement>>,
+    private val tint: Map<String, Map<String, Float>>,
     private val glass: DSGlassFile,
 ) {
+    /** How strong the colour of [tone] is in a `fill: tint` of [componentId], from 0 to 1. */
+    internal fun tint(
+        componentId: String,
+        tone: String,
+    ): Float = tint[componentId]?.get(tone) ?: USUAL_TINT
+
     /** The theme with this id, or the style's first one. */
     fun theme(id: String?): DSColorTheme = themes.firstOrNull { it.id == id } ?: themes.first()
 
@@ -113,6 +120,7 @@ class DSStyle internal constructor(
             components = components + changes.mapValues { (component, settings) -> components[component].orEmpty() + settings },
             looks = looks,
             between = between,
+            tint = tint,
             glass = glass,
         )
 
@@ -153,3 +161,6 @@ class DSSetting internal constructor(
     val value: String,
     val source: DSSettingSource,
 )
+
+/** A `fill: tint` where the style names no strength. */
+private const val USUAL_TINT = 0.12f

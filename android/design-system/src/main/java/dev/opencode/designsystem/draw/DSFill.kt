@@ -13,6 +13,7 @@ import dev.opencode.designsystem.spec.DSColors
 import dev.opencode.designsystem.spec.DSElevation
 import dev.opencode.designsystem.spec.DSSolidBorder
 import dev.opencode.designsystem.spec.DSStrokes
+import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
 
 /** What a filled part is about; picks the colour family a fill word uses. */
@@ -99,6 +100,25 @@ internal fun dsFill(
     val fill = colors.fill(word, tone, stroke, DSTheme.stroke, DSTheme.state.solidBorder)
     return if (LocalDSGlassPlace.current == DSGlassPlace.onGlass && isSurface(word, tone)) fill.wash(colors, washHere()) else fill
 }
+
+/** The fill [word] of a component that takes `tint`: the tone's own colour, see-through, or a raised ground in the neutral tone. */
+@Composable
+internal fun DSComponentStyle.toneFill(
+    word: String,
+    tone: DSTone,
+    stroke: Dp,
+): DSFill =
+    when {
+        word != "tint" -> dsFill(word, tone, stroke)
+        tone == DSTone.neutral -> dsFill("raised", tone, stroke)
+        else -> DSTheme.colors.tint(tone, tint(tone.name), stroke)
+    }
+
+internal fun DSColors.tint(
+    tone: DSTone,
+    strength: Float,
+    stroke: Dp,
+): DSFill = tone(tone).let { DSFill(it.solid.copy(alpha = strength), it.onSoft, border, stroke) }
 
 /** This fill for a danger glyph that stands alone. It is not [DSFill.destructive]: no word beside it says the same, so on glass it is `text`. */
 @Composable

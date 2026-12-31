@@ -1,0 +1,237 @@
+# The words of each setting that Android draws, as `component.setting: words`. CatalogCoverageTest holds the catalogue against this and
+# against CatalogPending.settingValues: a word is in one of them. Whoever draws a new one moves it here.
+surface.fill: surface bg subtle
+divider.line: solid dashed dotted
+divider.thickness: line band
+avatar.fill: tonal solid outline muted link
+avatar.outlineColor: strong faint
+skeleton.animation: shimmer pulse none
+button.primaryFill: solid outline
+button.primaryColor: primary accent selection
+button.secondaryFill: outline tonal surface soft
+button.tertiaryFill: ghost underline
+button.dangerFill: solid tonal outline
+button.secondaryColor: text textMuted accent
+button.tertiaryColor: text textMuted accent
+button.outlineColor: strong faint control label
+iconButton.labelTone: default muted accent
+iconButton.primaryColor: primary accent
+iconButton.secondaryFill: outline tonal surface subtle soft inverse
+iconButton.secondaryColor: text accent
+iconButton.tertiaryColor: text textMuted accent textFaint link
+iconButton.secondaryStrength: full half
+iconButton.outlineColor: strong faint control label
+buttonGroup.join: separate attached
+fab.color: accent primary surface
+link.underline: none always pressed
+link.color: accent text
+actionTile.fill: surface tonal outline
+swipeActions.fill: solid tonal
+swipeActions.label: below beside hidden
+textInput.field: outlined filled underlined
+textInput.focusColor: focus accent
+textInput.fieldFill: auto surface bg deep
+textInput.lineColor: border borderSoft
+textInput.placeholderColor: textMuted textFaint
+searchField.field: filled outlined underlined inverse
+searchField.clear: plain filled
+searchField.align: start center
+searchField.placeholderColor: textMuted textFaint
+searchField.fieldFill: auto surface bg deep
+searchField.lineColor: border borderSoft
+fieldGroup.divider: inset full none
+fieldGroup.startMark: text accent
+switch.onColor: accent primary success
+switch.thumb: inset flush
+switch.thumbColor: content inverse light
+checkbox.onColor: accent primary
+checkbox.mark: check fill cross
+radioGroup.onColor: accent primary
+radioGroup.mark: dot fill
+segmentedControl.indicator: raised solid outline underline
+segmentedControl.track: sunken outline none
+segmentedControl.thumbFill: raised bg
+slider.track: slim regular chunky
+slider.thumb: round square bar
+slider.color: accent primary
+slider.thumbSize: regular small
+slider.trackColor: strong border sunken
+stepper.fill: outline tonal surface
+select.indicator: chevron caret arrows
+select.indicatorColor: muted accent
+picker.selection: check fill outline
+picker.container: plain card
+picker.separator: none divider
+picker.fill: surface quiet
+picker.separatorColor: auto borderSoft
+dateTimePicker.selection: fill outline
+dateTimePicker.color: accent primary
+dateTimePicker.today: text outline dot
+dateTimePicker.rangeFill: accentSoft sunken
+chips.fill: outline tonal surface ghost soft
+chips.selectedFill: solid tonal outline neutral
+chips.glyphSize: iconSm between iconMd
+inputChips.fill: tonal outline surface soft
+inputChips.fieldFill: auto surface bg deep
+codeInput.field: outlined filled underlined dots
+codeInput.split: none middle
+codeInput.dotColor: text success
+listItem.valueColor: textMuted textSubtle
+listItem.selected: tonal bar outline text
+listItem.iconContainer: none tonal outline solid
+listItem.leadingColumn: auto controlSm controlMd controlLg
+listItem.leadingGlyph: iconSm iconMd iconLg
+listItem.leadingColor: text textMuted accent textFaint
+listItem.trailingAlign: auto title center
+listItem.trailingPicture: auto controlSm controlMd controlLg
+listItem.chevronSize: iconSm iconMd iconLg iconXl
+listItem.chevronColor: text textMuted accent textFaint
+listItem.leadingGap: auto sm lg
+listGroup.container: card plain inset
+listGroup.separator: divider none gap
+listGroup.fill: surface quiet
+listGroup.separatorColor: auto borderSoft
+sectionHeader.color: textMuted text accent textSubtle
+sectionHeader.rule: none below above
+sectionHeader.band: none sunken
+keyValueRow.keyColor: textMuted text
+treeRow.indicator: start end none
+treeRow.indent: glyph tight
+treeRow.guide: none line
+treeRow.selected: tonal text
+reorderableList.handle: grip bars
+reorderableList.separator: none divider
+reorderableList.liftFill: raised tonal
+reorderableList.place: empty sunken line
+accordion.container: plain card
+accordion.indicator: chevron plus
+table.container: plain card
+table.stripes: none rows
+table.headerFill: none sunken
+featureItem.iconContainer: tonal outline none
+featureItem.outlineColor: strong faint
+featureItem.lone: top center
+stepList.marker: dot number icon
+stepList.connector: line dashed none
+card.fill: surface bg subtle quiet
+card.line: solid dashed
+selectableCard.selected: outline fill check
+tag.fill: tonal outline solid neutral ghost tint
+charts.color: accent primary text
+charts.restColor: soft primary border
+charts.barEnds: top both
+charts.line: straight smooth
+charts.area: none fill
+charts.track: slim regular chunky
+charts.parts: mixed tints
+meter.track: slim regular chunky
+meter.color: accent primary
+meter.trackColor: border sunken
+mediaTile.titleLines: one two
+mediaTile.pictureHeight: auto controlMd controlLg
+pageIndicator.shape: dot bar number
+pageIndicator.color: text accent
+codeSnippet.fill: sunken surface inverse
+renderedMarkdown.marker: dot dash
+renderedMarkdown.markerColor: textMuted text accent
+renderedMarkdown.quote: bar block
+renderedMarkdown.quoteColor: textMuted text
+renderedMarkdown.inlineCode: tonal outline plain
+chatMessage.sentFill: sunken surface soft accent primary
+chatMessage.receivedFill: surface sunken raised
+chatMessage.tail: none corner
+chatThread.dateLine: none rule pill
+clampedContent.cut: fade plain
+clampedContent.align: start center
+pictureOverlay.shade: fade block
+spinner.kind: ring dots bars
+progressBar.track: slim regular chunky
+progressBar.color: accent primary
+progressBar.trackColor: border sunken
+progressRing.cap: round butt
+progressRing.trackColor: border sunken
+inlineNotice.fill: tonal outline surface tint
+inlineNotice.accent: icon bar none
+banner.fill: tonal solid surface
+snackbar.fill: inverse surface
+emptyState.align: center start
+emptyState.iconContainer: none tonal outline
+statusStack.collapsed: list pile
+statusLabel.marker: dot pill none
+pullToRefresh.placement: push over
+pullToRefresh.indicator: spinner arrow
+pullToRefresh.color: text accent
+topBar.titleAlign: start center
+topBar.fill: bg surface transparent
+topBar.searchFill: fill raised
+topBar.ruleColor: border borderSoft
+topBar.ruleAlways: false true
+topBar.actionFill: ghost tonal
+topBar.actionGlyph: auto iconMd iconLg iconXl
+topBar.actionGroup: separate joined
+topBar.backGlyph: arrow chevron
+topBar.subtitlePlace: below above
+topBar.ruleAbove: false true
+topBar.subtitleColor: textMuted text
+topBar.actionGap: auto sm md lg xl
+topBar.leadingGap: auto md lg
+pageHeader.eyebrowColor: textSubtle textMuted accent
+pageHeader.iconSize: iconMd iconLg
+tabBar.indicator: none pill bar block
+tabBar.container: docked floating
+tabBar.behind: page fade
+tabBar.selectedColor: accent text primary
+tabBar.selectedGlyph: outline solid
+tabBar.fill: surface bg fade
+tabBar.glyphSize: iconMd iconLg
+tabBar.restColor: textMuted text textSubtle
+tabBar.restWeight: same regular
+tabBar.badgeTone: danger accent info neutral
+tabBar.restText: same labelSmall caption micro
+tabBar.selectedGlyphColor: same accent primary
+tabBar.itemPlace: center low
+tabs.indicator: underline pill block none
+tabs.selectedColor: text accent primary
+tabs.indicatorWidth: item label
+tabs.edge: item label
+tabs.itemHeight: auto controlSm controlMd
+tabs.pillFill: auto subtle
+navigationRail.indicator: pill bar block
+navigationRail.barColor: selected accent
+navigationRail.restColor: textMuted text
+navigationRail.selectedColor: accent text primary
+navigationRail.selectedGlyph: outline solid
+navigationRail.fill: bg bgSubtle surface
+navigationRail.badgeTone: danger accent neutral
+breadcrumbs.separator: chevron slash dot
+breadcrumbs.color: textMuted accent
+miniPlayer.fill: raised surface sunken inverse
+miniPlayer.progress: inset bottom top
+miniPlayer.progressTrack: bar line
+miniPlayer.progressColor: accent primary
+toolbar.fill: bg surface
+floatingDock.fill: surface inverse primary
+floatingDock.labels: none below
+floatingDock.width: hug fill
+splitPane.handle: bar none
+splitPane.activeColor: accent text
+mediaHeader.titleAlign: start center
+mediaHeader.subtitlePlace: below above
+mediaHeader.foot: edge page
+mediaHeader.actionGlyph: auto iconMd iconLg
+bottomSheet.grabber: bar none
+bottomSheet.foot: edge clear
+dialog.align: start center
+dialog.actions: row stack
+dialog.fill: raised quiet
+modal.cover: full card
+modal.fill: bg surface quiet
+modal.titleAlign: start center
+modal.titleText: auto heading bodyStrong label
+contextMenu.lift: raised none
+popover.arrow: false true
+tooltip.fill: inverse surface
+imageViewer.mode: dark theme
+imageViewer.position: count indicator
+screenScaffold.fill: bg bgSubtle
+screenScaffold.statusFill: page subtle
