@@ -51,7 +51,8 @@ internal fun Modifier.dsContainer(
     // A border in the fill's own colour shows only as a ring around the pressed tint. Borders take no space, so skip it. An app that
     // draws its own press over all of the control has none of that ring, and its line makes the edge as firm as in the app.
     val shows = fill.border != fill.background || LocalDSPressHook.current?.indication != null
-    val bordered = fill.borderWidth > 0.dp && shows
+    val lineOver = press != null && LocalDSPressHook.current?.lineOver == true
+    val bordered = fill.borderWidth > 0.dp && shows && !lineOver
     return dsShadow(
         elevation = elevation,
         shape = shape,
@@ -64,14 +65,11 @@ internal fun Modifier.dsContainer(
                 val hovered = fill.hoverOnGlass() ?: DSTheme.state.hoverOpacity()
                 Modifier.dsPressTint(press, shape, tint, overlayOpacity, hovered, onGlass != null)
             },
-        ).then(
-            when {
-                !bordered -> Modifier
-                fill.dashed -> Modifier.dashedBorder(fill.borderWidth, fill.border, shape)
-                else -> Modifier.border(fill.borderWidth, fill.border, shape)
-            },
-        )
+        ).then(if (bordered) fill.line(shape) else Modifier)
 }
+
+private fun DSFill.line(shape: Shape): Modifier =
+    if (dashed) Modifier.dashedBorder(borderWidth, border, shape) else Modifier.border(borderWidth, border, shape)
 
 /** A dashed line just inside the edge of [shape]. */
 private fun Modifier.dashedBorder(
@@ -174,7 +172,8 @@ internal fun DSPressable(
         fill = fill,
         shape = shape,
         modifier =
-            modifier.dsPressable(
+            // Before the press, so that it is drawn after what the press shows.
+            modifier.then(if (LocalDSPressHook.current?.lineOver == true && fill.borderWidth > 0.dp) fill.line(shape) else Modifier).dsPressable(
                 press,
                 onClick,
                 shape,
