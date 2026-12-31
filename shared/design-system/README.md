@@ -101,7 +101,7 @@ platforms, and what it says holds on that platform only. OpenCode is the one sty
 - `corners`, on iOS only. Left out it is `arcs`: where a corner takes up most of a side, as at the ends of a pill, it is an arc of a circle. `system` is the platform's own continuous
   corner at every radius, as SwiftUI draws a `Capsule`, and what is round and square stays a circle. Android and the web have arcs in any case.
 - `looks`, a few settings of a few looks the style defines, in the place of what the look itself says: `titleText` and `tagGap` of Selectable Card.
-- `between`, sizes between two steps, of Charts, Card and Stat Tile only. Each one takes the place of the same size in the style's own `between`.
+- `between`, sizes between two steps, of Charts, Card, Stat Tile and Segmented Control only. Each one takes the place of the same size in the style's own `between`.
 
 `check` refuses any other component or setting there. A second use is a decision of its own, and not a way round a rule of this file.
 
@@ -258,6 +258,7 @@ set one.
 | `keyValueRow.stackedGap` | The room between the key and the value of `stacked` | `xxs` |
 | `segmentedControl.inset` | Between the track and its thumb. The thumb's corner stays concentric | `xxs` |
 | `segmentedControl.slide` | How long the thumb moves, in milliseconds | `standard` |
+| `segmentedControl.shadow` | The blur of the shadow under a `raised` thumb. Its offset and strength stay those of `low` | the blur of `low` |
 | `segmentedControl.disabled` | How strong the control is when disabled, from 0 to 1 | `disabledOpacity` |
 | `chips.radius` | The corner of a chip | the setting of that name |
 | `statusLabel.dot` | The dot of `marker: dot` | `sm` |

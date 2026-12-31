@@ -1080,3 +1080,11 @@ test("a Selectable Card draws its mark, its preview and its tag", () => {
   assert.match(plain, /ds-selectableCard-chosen/);
   assert.doesNotMatch(plain, /ds-selectableCard-(ring|preview|line|check")/);
 });
+
+test("the blur under the thumb of a Segmented Control may differ from the step's, on one platform", () => {
+  const read = (file) => JSON.parse(readFileSync(new URL(`../../../shared/design-system/${file}`, import.meta.url)));
+  assert.deepEqual(read("catalog.json").components.find((c) => c.id === "segmentedControl").between.shadow, [2, 8]);
+  const style = read("styles/opencode.json");
+  assert.equal(style.platforms.ios.between.segmentedControl.shadow, 4);
+  assert.equal(style.between.segmentedControl.shadow, undefined);
+});

@@ -178,6 +178,8 @@
     v["--ds-halo"] = `${HALO}px`;
     for (const [level, e] of Object.entries(style.elevation)) {
       v[`--ds-elevation-${level}`] = e.opacity ? `${e.x}px ${e.y}px ${e.blur}px ${fade(colors.shadow, e.opacity)}` : "none";
+      v[`--ds-elevation-${level}-blur`] = `${e.blur}px`;
+      v[`--ds-elevation-${level}-color`] = fade(colors.shadow, e.opacity);
       v[`--ds-elevation-${level}-x`] = `${e.x}px`;
       v[`--ds-elevation-${level}-y`] = `${e.y}px`;
     }

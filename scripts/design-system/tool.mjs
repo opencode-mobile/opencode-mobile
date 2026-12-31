@@ -75,7 +75,7 @@ const PER_PLATFORM = ["switch.onColor", "switch.thumbColor", "tag.text", "tag.te
 /** The settings of a look a style may set for one platform. */
 const LOOK_PER_PLATFORM = ["selectableCard.titleText", "selectableCard.tagGap"];
 /** The sizes between two steps a style may set for one platform. */
-const BETWEEN_PER_PLATFORM = ["charts", "card", "statTile"];
+const BETWEEN_PER_PLATFORM = ["charts", "card", "statTile", "segmentedControl"];
 /** The controls whose change of value may tick: README, "Haptics". */
 const TICKS = ["switch", "checkbox", "chips", "selectableCard", "radioGroup", "segmentedControl", "dateTimePicker", "stepper", "slider", "picker"];
 /** The name of a look, without the style's id in front of one of its own. */

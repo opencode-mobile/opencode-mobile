@@ -256,7 +256,7 @@
 .ds-segmentedControl[data-stacked] { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr); border-radius: min(var(--ds-segmentedControl-radius), calc(var(--ds-segmentedControl-height) / 2)); }
 .ds-segmentedControl[data-stacked] > .ds-segment { min-height: var(--ds-size-touch); border-radius: max(0px, calc(min(var(--ds-segmentedControl-radius), var(--ds-segmentedControl-height) / 2) - var(--line-width) - var(--pad))); }
 .ds-root .ds-segment:has(:checked) { background-color: var(--ds-on-bg); color: var(--ds-on-fg); }
-.ds-segmentedControl[data-set-indicator="raised"] .ds-segment:has(:checked) { box-shadow: var(--ds-elevation-low); }
+.ds-segmentedControl[data-set-indicator="raised"] .ds-segment:has(:checked) { box-shadow: var(--ds-elevation-low-x) var(--ds-elevation-low-y) var(--ds-segmentedControl-shadow, var(--ds-elevation-low-blur)) var(--ds-elevation-low-color); }
 .ds-segmentedControl:is([data-set-indicator="raised"], [data-set-indicator="outline"]) .ds-segment:has(:checked)::after { content: ""; position: absolute; inset: 0; border: var(--ds-on-stroke) solid var(--ds-on-line); border-radius: inherit; pointer-events: none; }
 .ds-segmentedControl[data-set-indicator="underline"] .ds-segment { border-radius: 0; }
 .ds-segmentedControl[data-set-indicator="underline"] .ds-segment:has(:checked)::after { content: ""; position: absolute; inset-inline: 0; inset-block-end: 0; height: var(--ds-stroke-thick); background: var(--ds-color-primary); }

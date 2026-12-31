@@ -340,7 +340,7 @@
       "variants": { "width": ["hug", "fill"], "content": ["label", "icon"] },
       "states": ["enabled", "selected", "pressed", "disabled"],
       "content": ["segments"],
-      "between": { "radius": ["sm", "md"], "height": ["controlSm", "controlMd"], "inset": [2, 4], "slide": [120, 200], "disabled": [0.3, 0.7] },
+      "between": { "radius": ["sm", "md"], "height": ["controlSm", "controlMd"], "inset": [2, 4], "slide": [120, 200], "disabled": [0.3, 0.7], "shadow": [2, 8] },
       "style": {
         "radius": { "type": "radius", "default": "sm" },
         "indicator": { "options": ["raised", "solid", "outline", "underline"], "default": "raised" },
