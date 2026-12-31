@@ -32,6 +32,8 @@ internal class DSStyleFile(
     val looks: Map<String, Map<String, Map<String, String>>> = emptyMap(),
     /** By component: a size, or under the name of a look the sizes that count with it. */
     val between: Map<String, Map<String, JsonElement>> = emptyMap(),
+    /** How something moves, by component and what moves. */
+    val moves: Map<String, Map<String, DSMove>> = emptyMap(),
     /** How strong `fill: tint` is, by component and tone. */
     val tint: Map<String, Map<String, Float>> = emptyMap(),
     /** What the style says for one platform alone, by `android`, `ios` or `web`. */
@@ -44,6 +46,7 @@ internal class DSStyleFile(
         val components: Map<String, Map<String, String>> = emptyMap(),
         val looks: Map<String, Map<String, Map<String, String>>> = emptyMap(),
         val between: Map<String, Map<String, JsonElement>> = emptyMap(),
+        val moves: Map<String, Map<String, DSMove>> = emptyMap(),
         val state: Press? = null,
         val haptics: List<String>? = null,
     )
@@ -157,6 +160,7 @@ internal class DSStyleFile(
             components = components.under(here?.components) { usual, own -> usual + own },
             looks = looks.under(here?.looks) { usual, own -> usual.under(own) { look, changed -> look + changed } },
             between = between.under(here?.between) { usual, own -> usual.under(own, ::sizes) },
+            moves = moves.under(here?.moves) { usual, own -> usual + own },
             tint = tint,
             glass = glass,
         )

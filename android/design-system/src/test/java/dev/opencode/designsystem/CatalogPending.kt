@@ -257,7 +257,7 @@ internal object CatalogPending {
     val colorRoles = setOf("glyphMuted", "glyphFaint", "surfacePressed", "surfaceFloating")
 
     /** Fields of a style file that are not read. The platform's are those under `android`. */
-    val styleFields = setOf("moves", "platforms.moves")
+    val styleFields = emptySet<String>()
 
     /** Owed too, but no test can see it. Whoever draws it takes it off by hand. */
     val byHand =
@@ -275,15 +275,12 @@ internal object CatalogPending {
             "moves: fab.press",
             "moves: actionTile.press",
             "moves: swipeActions.open",
-            "moves: segmentedControl.thumb",
             "moves: slider.thumb",
             "moves: listItem.press",
             "moves: listItem.pop",
             "moves: listItem.settle",
             "moves: treeRow.chevron",
             "moves: selectableCard.press",
-            "moves: pageIndicator.mark",
-            "moves: progressBar.fill",
             "moves: progressRing.fill",
         )
 

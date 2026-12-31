@@ -121,7 +121,8 @@ internal fun ProgressTrack(
             )
         } else {
             val filling = style.sizeBetween("fill")?.value?.roundToInt() ?: DSTheme.motion.standard
-            val drawn: State<Float> = animateFloatAsState(fraction, tween(filling, easing = DSTheme.motion.easing), label = "progress")
+            val moving = style.move("fill", tween<Float>(filling, easing = DSTheme.motion.easing))
+            val drawn: State<Float> = animateFloatAsState(fraction, moving, label = "progress")
             Spacer(inside.drawBehind { bar(0f, drawn.value, barColor, shape, edge, stroke.toPx()) })
         }
     }

@@ -1,5 +1,6 @@
 package dev.opencode.designsystem.components.inputs
 
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -186,7 +187,8 @@ fun DSSegmentedControl(
             shrinks = shrinks,
             countInk = style.color("countColor"),
         )
-    val slide = style.sizeBetween("slide")?.value?.roundToInt() ?: DSTheme.motion.standard
+    val millis = style.sizeBetween("slide")?.value?.roundToInt() ?: DSTheme.motion.standard
+    val slide = style.move("thumb", tween<Float>(millis, easing = DSTheme.motion.easing))
     val strength = style.sizeBetween("disabled")?.value ?: DSTheme.state.disabledOpacity
     val fill = width == DSSegmentedControlWidth.fill
     SegmentRow(
@@ -325,8 +327,8 @@ private data class SegmentRoom(
 @Composable
 private fun rememberThumbPlace(
     selected: Int,
-    millis: Int,
-): State<Float> = animateFloatAsState(selected.toFloat(), tween(millis, easing = DSTheme.motion.easing), label = "thumb")
+    moving: FiniteAnimationSpec<Float>,
+): State<Float> = animateFloatAsState(selected.toFloat(), moving, label = "thumb")
 
 @Composable
 private fun SegmentRow(

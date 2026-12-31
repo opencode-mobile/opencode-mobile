@@ -1,5 +1,6 @@
 package dev.opencode.designsystem.components.data
 
+import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -13,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.theme.DSTheme
@@ -58,7 +60,8 @@ fun DSPageIndicator(
             val wide = style.sizeBetween("wide") ?: space.xl
             repeat(count) { index ->
                 val isCurrent = index + 1 == current
-                val width by animateDpAsState(if (isCurrent) wide else dot, DSTheme.motion.standardSpec(), label = "page")
+                val moving = style.move("mark", DSTheme.motion.standardSpec<Dp>(), Dp.VisibilityThreshold)
+                val width by animateDpAsState(if (isCurrent) wide else dot, moving, label = "page")
                 // Cut out and not filled as a shape, which smooths the edge of so small a mark another way.
                 Spacer(Modifier.size(width, dot).clip(style.shape("radius")).background(if (isCurrent) on else colors.textDisabled))
             }

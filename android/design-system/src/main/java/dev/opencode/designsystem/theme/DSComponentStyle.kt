@@ -1,6 +1,7 @@
 package dev.opencode.designsystem.theme
 
 import android.util.Log
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
@@ -58,6 +59,13 @@ class DSComponentStyle internal constructor(
 
     /** The size between two steps that the style gives the control [key], or null when it leaves it to its usual one. */
     fun sizeBetween(key: String): Dp? = between(key)?.dp
+
+    /** How [what] of the component moves: as the style says in `moves`, or [usually]. [visible] is the step a spring may leave out at its end. */
+    internal fun <T> move(
+        what: String,
+        usually: FiniteAnimationSpec<T>,
+        visible: T? = null,
+    ): FiniteAnimationSpec<T> = style.move(id, what)?.spec(visible) ?: usually
 
     /**
      * Words of a size between two roles, or null when the style leaves them to their usual one. Line height and tracking lie as far between
