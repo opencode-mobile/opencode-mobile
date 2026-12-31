@@ -23,7 +23,12 @@ public struct DSComponentStyle: Sendable {
 
     var refusesGlass: Bool { theme.refusesGlass(id) }
 
-    public func radius(_ key: String) -> CGFloat { step(key, DSRadiusStep.self).map { theme.shape[$0] } ?? 0 }
+    /// The style's own size between two steps goes before the step.
+    public func radius(_ key: String) -> CGFloat {
+        if lineage.contains(where: { $0.between[key] != nil }), let units = between(key) { return units }
+        return step(key, DSRadiusStep.self).map { theme.shape[$0] } ?? 0
+    }
+
     public func stroke(_ key: String) -> CGFloat { step(key, DSStrokeStep.self).map { theme.stroke[$0] } ?? 0 }
     public func elevation(_ key: String) -> DSElevation { step(key, DSElevationLevel.self).map { theme.elevation[$0] } ?? .none }
     public func space(_ key: String) -> CGFloat { step(key, DSSpaceStep.self).map { theme.space[$0] } ?? 0 }
@@ -92,6 +97,9 @@ public struct DSComponentStyle: Sendable {
         fill.background = trackColor
         return fill
     }
+
+    /// The line between two rows. Nil is the Divider's own colour.
+    var separatorColor: DSColorRole? { DSColorRole(rawValue: option("separatorColor")) }
 
     var trackColor: Color { option("trackColor") == "sunken" ? theme.colors.surfaceSunken : theme.colors.border }
 

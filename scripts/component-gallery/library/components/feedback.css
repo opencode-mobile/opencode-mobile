@@ -4,14 +4,19 @@
 .ds-spinner { display: inline-block; flex: none; width: var(--ds-size-iconMd); height: var(--ds-size-iconMd); --turn: calc(var(--ds-motion-slow) * 3); }
 .ds-spinner[data-size="small"] { width: var(--ds-size-iconSm); height: var(--ds-size-iconSm); }
 .ds-spinner[data-size="large"] { width: var(--ds-size-iconLg); height: var(--ds-size-iconLg); }
+.ds-spinner[data-size="xl"] { width: var(--ds-units-32); height: var(--ds-units-32); }
 .ds-spinner[data-tone="default"] { color: var(--ds-color-text); }
 .ds-spinner[data-tone="accent"] { color: var(--ds-ink-accentText); }
 .ds-spinner[data-tone="inverse"] { color: var(--ds-color-textInverse); }
+.ds-spinner[data-tone="muted"] { color: var(--ds-ink-textMuted); }
 .ds-spinner-default { display: flex; align-items: center; justify-content: space-between; width: 100%; height: 100%; }
 .ds-spinner i { display: block; animation: var(--turn) infinite; }
 .ds-spinner i:nth-child(2) { animation-delay: calc(var(--turn) / 6); }
 .ds-spinner i:nth-child(3) { animation-delay: calc(var(--turn) / 3); }
-[data-set-kind="ring"] > .ds-spinner-default i { width: 100%; height: 100%; border: var(--ds-spinner-stroke) solid currentColor; border-block-start-color: transparent; border-radius: 50%; animation-name: ds-spin; animation-timing-function: linear; }
+.ds-spinner:is([data-set-kind="ring"], [data-set-kind="system"])[data-set-track="borderSoft"] > .ds-spinner-default { border-radius: 50%; box-shadow: inset 0 0 0 var(--ring) var(--ds-color-borderSoft); }
+.ds-spinner { --ring: var(--ds-spinner-stroke); }
+.ds-spinner[data-size="xl"] { --ring: var(--ds-spinner-strokeXl, var(--ds-spinner-stroke)); }
+:is([data-set-kind="ring"], [data-set-kind="system"]) > .ds-spinner-default i { width: 100%; height: 100%; border: var(--ring) solid currentColor; border-block-start-color: transparent; border-radius: 50%; animation-name: ds-spin; animation-timing-function: linear; }
 [data-set-kind="dots"] > .ds-spinner-default i { width: 26%; height: 26%; border-radius: 50%; background: currentColor; animation-name: ds-fade; }
 [data-set-kind="bars"] > .ds-spinner-default i { width: 22%; height: 100%; background: currentColor; animation-name: ds-stretch; }
 @keyframes ds-spin { to { rotate: 360deg; } }
@@ -31,17 +36,21 @@
 /* Progress Bar */
 .ds-progressBar { position: relative; overflow: hidden; inline-size: 100%; block-size: var(--ds-progressBar-track); }
 .ds-root .ds-progressBar[data-set-track-color="border"] { background-color: var(--ds-color-border); }
-.ds-progressBar > i { display: block; block-size: 100%; background: var(--ds-color-accent); border-inline-end: var(--ds-progressBar-stroke) solid var(--ds-color-border); border-radius: var(--ds-progressBar-radius); transition: inline-size var(--ds-motion-standard) var(--ds-motion-easing); }
+.ds-progressBar > i { display: block; block-size: 100%; background: var(--ds-color-accent); border-inline-end: var(--ds-progressBar-stroke) solid var(--ds-color-border); border-radius: var(--ds-progressBar-radius); transition: inline-size var(--ds-progressBar-fill, var(--ds-motion-standard)) var(--ds-motion-easing); }
 .ds-progressBar > i[data-end] { border-inline-end: 0; }
+.ds-progressBar { --segment: 40%; }
+.ds-progressBar[data-set-segment="narrow"] { --segment: max(var(--ds-units-24), 30%); }
 .ds-progressBar[data-tone="accent"][data-set-color="primary"] > i { background: var(--ds-color-primary); }
+.ds-progressBar[data-tone="accent"][data-set-color="text"] > i { background: var(--ds-color-text); }
 .ds-progressBar[data-tone="success"] > i { background: var(--ds-color-success); }
 .ds-progressBar[data-tone="warning"] > i { background: var(--ds-color-warning); }
 .ds-progressBar[data-tone="danger"] > i { background: var(--ds-color-danger); }
-.ds-progressBar[data-kind="indeterminate"]:not([data-state="complete"]) > i { position: absolute; inset-block: 0; inline-size: 40%; border-inline-start: var(--ds-progressBar-stroke) solid var(--ds-color-border); animation: ds-travel calc(var(--ds-motion-slow) * 5) var(--ds-motion-easing) infinite; animation-delay: calc(var(--ds-motion-slow) * -1); }
-@keyframes ds-travel { 0% { inset-inline-start: -40%; } 100% { inset-inline-start: 100%; } }
+.ds-progressBar[data-kind="indeterminate"]:not([data-state="complete"]) > i { position: absolute; inset-block: 0; inline-size: var(--segment); border-inline-start: var(--ds-progressBar-stroke) solid var(--ds-color-border); animation: ds-travel calc(var(--ds-motion-slow) * 5) var(--ds-motion-easing) infinite; animation-delay: calc(var(--ds-motion-slow) * -1); }
+.ds-progressBar[data-kind="indeterminate"][data-set-travel="even"]:not([data-state="complete"]) > i { animation-duration: var(--ds-even-round); animation-timing-function: linear; }
+@keyframes ds-travel { 0% { inset-inline-start: calc(-1 * var(--segment)); } 100% { inset-inline-start: 100%; } }
 
 /* Progress Ring. Its line is drawn in accentText, which stays readable on a background. */
-.ds-progressRing { --dial: var(--ds-size-controlLg); display: inline-grid; justify-items: center; gap: var(--ds-space-sm); color: var(--ds-color-text); }
+.ds-progressRing { --ring: var(--ds-color-accentText); --dial: var(--ds-size-controlLg); display: inline-grid; justify-items: center; gap: var(--ds-space-sm); color: var(--ds-color-text); }
 .ds-progressRing[data-size="small"] { --dial: var(--ds-size-iconLg); }
 .ds-progressRing[data-size="large"] { --dial: calc(var(--ds-size-controlLg) * 2); }
 /* The dial grows when large text needs more room inside it. */
@@ -49,11 +58,20 @@
 .ds-progressRing-value { padding-inline: calc(var(--ds-progressRing-stroke) + var(--ds-space-xs)); white-space: nowrap; }
 .ds-progressRing-dial > * { grid-area: 1 / 1; }
 .ds-progressRing-dial > svg:first-child { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; rotate: -90deg; }
-.ds-progressRing circle { cx: 50%; cy: 50%; r: calc(50% - var(--ds-progressRing-stroke) / 2); fill: none; stroke: var(--ds-color-border); stroke-width: var(--ds-progressRing-stroke); }
+.ds-progressRing circle { cx: 50%; cy: 50%; r: calc(50% - var(--ds-progressRing-stroke) / 2 - var(--ds-progressRing-inset, 0px)); fill: none; stroke: var(--ds-color-border); stroke-width: var(--ds-progressRing-stroke); }
 .ds-progressRing[data-set-track-color="sunken"] circle { stroke: var(--ds-color-surfaceSunken); }
-.ds-progressRing[data-set-track-color] circle + circle { stroke: var(--ds-color-accentText); transition: stroke-dasharray var(--ds-motion-standard) var(--ds-motion-easing); }
+.ds-progressRing[data-set-track-color] circle + circle { stroke: var(--ring); transition: stroke-dasharray var(--ds-progressRing-fill, var(--ds-motion-standard)) var(--ds-motion-easing); }
 .ds-progressRing[data-set-cap="round"] circle + circle { stroke-linecap: round; }
 .ds-progressRing-dial > .ds-glyph { color: var(--ds-ink-accentText); }
+.ds-progressRing[data-tone="text"] { --ring: var(--ds-color-text); }
+.ds-progressRing[data-tone="muted"] { --ring: var(--ds-color-textMuted); }
+.ds-progressRing[data-tone="success"] { --ring: var(--ds-color-success); }
+.ds-progressRing[data-tone="warning"] { --ring: var(--ds-color-warning); }
+.ds-progressRing[data-tone="danger"] { --ring: var(--ds-color-dangerText); }
+.ds-progressRing:not([data-tone="accent"]) > .ds-progressRing-dial > .ds-glyph { color: var(--ring); }
+.ds-progressRing[data-set-track-color="tint"] circle:first-child { stroke: color-mix(in srgb, var(--ring) 25%, transparent); }
+.ds-progressRing[data-kind="indeterminate"]:not([data-state="complete"]) circle + circle { transform-origin: center; animation: ds-ringTurn var(--ds-ring-turn) linear infinite; }
+@keyframes ds-ringTurn { to { rotate: 360deg; } }
 .ds-progressRing[data-size="small"] .ds-glyph { scale: 0.75; }
 .ds-progressRing-label { color: var(--ds-ink-textMuted); }
 
@@ -82,7 +100,7 @@
 .ds-root .ds-inlineNotice[data-emphasis="solid"] .ds-dismiss > .ds-iconButton[data-emphasis="secondary"] { background-color: color-mix(in srgb, var(--on) 12%, transparent); border-color: transparent; }
 
 /* The icon or picture and the text share a line until the action's longest word needs all of it. The close button stands in the corner. */
-.ds-inlineNotice { position: relative; display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--ds-space-sm) var(--ds-space-md); padding: var(--ds-space-md) var(--ds-space-lg); }
+.ds-inlineNotice { position: relative; display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--ds-space-sm) var(--ds-space-md); padding: var(--ds-space-md) var(--ds-inlineNotice-padX); }
 .ds-inlineNotice[data-set-accent="bar"] { overflow: hidden; padding-inline-start: calc(var(--ds-space-lg) + var(--ds-stroke-thick) * 2); }
 .ds-inlineNotice[data-set-accent="bar"]::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: 0; inline-size: calc(var(--ds-stroke-thick) * 2); background: var(--mark); }
 /* The icon sits on the first line of the title. */
@@ -93,6 +111,13 @@
 .ds-inlineNotice .ds-dismiss:has(> [data-emphasis="secondary"]) { --in: var(--ds-space-sm); inset-block-start: var(--ds-space-sm); }
 .ds-inlineNotice:has(> .ds-dismiss) { padding-inline-end: calc(var(--ds-space-lg) + var(--ds-iconButton-sizeCompact) - var(--ds-space-sm) + var(--ds-space-md)); min-block-size: calc(var(--ds-iconButton-sizeCompact) + var(--ds-space-sm) * 2); }
 .ds-inlineNotice-body { color: var(--ds-color-text); }
+.ds-inlineNotice[data-set-body-color="tone"] .ds-inlineNotice-body { color: var(--tone); }
+.ds-inlineNotice[data-set-body-color="tone"][data-tone="neutral"]:not([data-emphasis="solid"]) .ds-inlineNotice-body { color: var(--ds-ink-textMuted); }
+/* Beside the words: the action stands in the middle of them, and goes under them only where a word would break. */
+.ds-inlineNotice[data-set-action-place="end"] > :is(.ds-inlineNotice-link, .ds-inlineNotice-button) { flex: none; align-self: center; margin: 0; max-inline-size: 100%; }
+.ds-inlineNotice[data-set-action-place="end"] > .ds-inlineNotice-text { align-self: center; }
+.ds-inlineNotice[data-emphasis="plain"] { padding: 0; }
+.ds-inlineNotice[data-emphasis="plain"]::before { display: none; }
 .ds-inlineNotice-link { margin-block-start: var(--ds-space-xs); align-self: start; }
 .ds-inlineNotice-button { margin-block-start: var(--ds-space-sm); align-self: start; }
 .ds-inlineNotice-media { flex: none; inline-size: calc(var(--ds-size-controlLg) + var(--ds-space-sm)); }
@@ -129,7 +154,7 @@
 @starting-style { .ds-snackbar-float:popover-open > .ds-snackbar { translate: 0 60%; opacity: 0; } }
 
 /* Empty State */
-.ds-emptyState { display: grid; gap: var(--ds-space-sm); padding: var(--ds-space-xl) var(--ds-space-screen); overflow-wrap: anywhere; }
+.ds-emptyState { display: grid; gap: var(--ds-space-sm); padding: var(--ds-emptyState-padY) var(--ds-emptyState-padX); overflow-wrap: anywhere; }
 .ds-emptyState[data-set-align="center"] { justify-items: center; text-align: center; }
 .ds-emptyState[data-set-align="start"] { justify-items: start; text-align: start; }
 .ds-emptyState-glyph { margin-block-end: var(--ds-space-xs); color: var(--ds-ink-textMuted); }
@@ -137,6 +162,17 @@
 .ds-emptyState-box { display: grid; place-items: center; inline-size: calc(var(--ds-size-iconLg) * 2.5); block-size: calc(var(--ds-size-iconLg) * 2.5); }
 .ds-emptyState-body { max-inline-size: 36ch; color: var(--ds-ink-textMuted); }
 .ds-emptyState-action { margin-block-start: var(--ds-space-md); }
+.ds-emptyState-action + .ds-emptyState-action { margin-block-start: 0; }
+.ds-emptyState[data-set-body-width="fill"] > .ds-emptyState-body { max-inline-size: none; }
+.ds-emptyState[data-set-action-width="fill"] > .ds-emptyState-action { inline-size: 100%; }
+.ds-emptyState-glyph > .ds-glyph { width: var(--ds-emptyState-iconSize); height: var(--ds-emptyState-iconSize); }
+/* The rows stand `sm` apart, so a wider gap is that and the rest. */
+.ds-emptyState[data-set-icon-gap="md"] > .ds-emptyState-glyph { margin-block-end: calc(var(--ds-space-md) - var(--ds-space-sm)); }
+.ds-emptyState[data-set-icon-gap="lg"] > .ds-emptyState-glyph { margin-block-end: calc(var(--ds-space-lg) - var(--ds-space-sm)); }
+.ds-emptyState[data-set-body-gap="md"] > .ds-emptyState-body { margin-block-start: calc(var(--ds-space-md) - var(--ds-space-sm)); }
+.ds-emptyState[data-set-body-gap="lg"] > .ds-emptyState-body { margin-block-start: calc(var(--ds-space-lg) - var(--ds-space-sm)); }
+.ds-emptyState[data-set-action-gap="md"] > .ds-emptyState-body + .ds-emptyState-action { margin-block-start: calc(var(--ds-space-md) - var(--ds-space-sm)); }
+.ds-emptyState[data-set-action-gap="lg"] > .ds-emptyState-body + .ds-emptyState-action { margin-block-start: calc(var(--ds-space-lg) - var(--ds-space-sm)); }
 
 /* A see-through button lines its label up with the text above it. */
 .ds-emptyState[data-set-align="start"] > .ds-emptyState-action:has(> .ds-button[data-emphasis="tertiary"]) { margin-inline-start: calc(var(--ds-button-padX) * -1); }
@@ -148,7 +184,10 @@
 .ds-statusLabel[data-tone="warning"] { --tone: var(--ds-ink-warning); --mark: var(--ds-color-warning); }
 .ds-statusLabel[data-tone="danger"] { --tone: var(--ds-ink-dangerText); --mark: var(--ds-color-danger); }
 .ds-statusLabel[data-tone="working"] { --tone: var(--ds-ink-accentText); --mark: var(--ds-color-accentText); }
-.ds-statusLabel > i { flex: none; inline-size: var(--ds-space-sm); block-size: var(--ds-space-sm); border-radius: var(--ds-radius-full); background: var(--mark); }
+.ds-statusLabel[data-set-marker="dot"] { gap: var(--ds-statusLabel-gap); }
+.ds-statusLabel[data-set-marker="dot"][data-set-color="textMuted"] { color: var(--ds-ink-textMuted); }
+.ds-statusLabel > span { min-width: 0; }
+.ds-statusLabel > i { flex: none; inline-size: var(--ds-statusLabel-dot, var(--ds-space-sm)); block-size: var(--ds-statusLabel-dot, var(--ds-space-sm)); border-radius: var(--ds-radius-full); background: var(--mark); }
 .ds-statusLabel[data-set-marker="pill"] { gap: var(--ds-space-xs); padding: var(--ds-space-xs) var(--ds-space-sm); }
 .ds-statusLabel[data-set-marker="pill"] > i { background: currentColor; }
 .ds-statusLabel[data-set-marker="none"] { color: var(--tone); }
@@ -157,7 +196,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .ds-progressBar > i, .ds-progressRing circle + circle, .ds-snackbar, .ds-snackbar-float { transition: none; }
-  .ds-progressBar[data-kind="indeterminate"]:not([data-state="complete"]) > i { inset-inline-start: 30%; animation: none; }
+  .ds-progressBar[data-kind="indeterminate"]:not([data-state="complete"]) > i { inset-inline-start: calc((100% - var(--segment)) / 2); animation: none; }
+  .ds-progressRing[data-kind="indeterminate"]:not([data-state="complete"]) circle + circle { animation: none; }
   .ds-statusLabel > :first-child { animation: none !important; }
 }
 

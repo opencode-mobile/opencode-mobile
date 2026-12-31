@@ -971,3 +971,183 @@ test("Input Chips takes the line and the placeholder of the style's Text Input",
     assert.match(html, new RegExp(`data-set-placeholder-color="${placeholder}"`), style);
   }
 });
+
+test("a tint is the tone at the strength the style names, 12% without one, and the raised ground in neutral", () => {
+  const tag = (props) => ctx("opencode").render("tag", props), notice = (props) => ctx("opencode").render("inlineNotice", props);
+  assert.match(tag({ tone: "success" }), /--ds-color-success\) 14%/);
+  assert.match(tag({ tone: "accent" }), /--ds-color-accent\) 12%/);
+  assert.match(tag({ tone: "neutral" }), /surfaceRaised/);
+  assert.match(notice({ tone: "danger" }), /--ds-color-danger\) 10%/);
+  assert.doesNotMatch(notice({ tone: "danger", emphasis: "plain" }), /ds-box-bg/);
+});
+
+test("a caller's own action takes the place of the library's, beside the words where the style says so", () => {
+  const html = ctx("opencode").render("inlineNotice", { action: "button", actionLabel: "Retry", actionContent: "<b>own</b>" });
+  assert.match(html, /<b>own<\/b>/);
+  assert.doesNotMatch(html, /Retry/);
+  const end = (style) => { const x = ctx(style).render("inlineNotice", { action: "button", actionContent: "<b>own</b>" }); return x.indexOf("</div>") < x.indexOf("<b>own"); };
+  assert.equal(end("opencode"), true);
+  assert.equal(end("hex"), false);
+});
+
+test("rows of a List Group carry their identity, and two cannot share one", () => {
+  const group = (...ids) => ctx("hex").render("listGroup", { rows: ids.map((id) => ({ title: "Row", id })) });
+  assert.match(group("a", "b"), /data-key="a".*data-key="b"/s);
+  assert.throws(() => group("a", "a"), /same id/);
+});
+
+test("a segment says its count and what is new, and shrinks only where the style asks for it", () => {
+  const props = { segments: [{ label: "All", count: 12, unseen: true }, { label: "Mine" }], unseenLabel: "new" };
+  const html = ctx("opencode").render("segmentedControl", props);
+  assert.match(html, /aria-label="All, 12, new"/);
+  assert.match(html, /data-max-lines="1" data-min-scale="0.8"/);
+  assert.doesNotMatch(ctx("hex").render("segmentedControl", props), /data-max-lines/);
+  assert.doesNotMatch(ctx("hex").render("segmentedControl", { segments: [{ label: "Mine" }] }), /aria-label="Mine"/);
+});
+
+test("an Empty State takes the caller's own actions, two of them, and no glyph", () => {
+  const html = ctx("opencode").render("emptyState", { glyph: "none", actionContent: "<b>one</b>", secondaryActionContent: "<b>two</b>" });
+  assert.match(html, /<b>one<\/b>.*<b>two<\/b>/s);
+  assert.doesNotMatch(html, /ds-button|ds-emptyState-glyph/);
+});
+
+test("the badge look of OpenCode's Chips has its corner between two steps", () => {
+  const chips = (look) => ctx("opencode").render("chips", { look, items: [{ label: "One" }], selected: [0] });
+  assert.match(chips("opencode.badge"), /--ds-chips-radius:16px/);
+  assert.match(chips("opencode.badge"), /--ds-box-radius:var\(--ds-chips-radius\)/);
+  assert.doesNotMatch(chips(), /--ds-chips-radius:16px/);
+});
+
+test("OpenCode's Spinner is the platform's own, with a track where an instance asks for one, and its Progress Bar fills in 250 ms", () => {
+  const spinner = (props) => ctx("opencode").render("spinner", { accessibilityLabel: "Loading", ...props });
+  assert.match(spinner({ size: "xl", tone: "muted", look: "opencode.track" }), /data-set-kind="system"[^>]*data-set-track="borderSoft"|data-set-track="borderSoft"[^>]*data-set-kind="system"/);
+  assert.match(spinner({}), /data-set-track="none"/);
+  const vars = ctx("opencode").vars;
+  assert.equal(vars["--ds-spinner-strokeXl"], "2.5px");
+  assert.equal(vars["--ds-progressBar-fill"], "250ms");
+});
+
+test("a line breaks at a gap or marks it, and keeps every point in its place", () => {
+  const points = [1, 2, null, 3, null, 4, 5].map((value, i) => ({ label: `${i}`, value })), draw = (gaps, more) => ctx("hex").render("charts", { accessibilityLabel: "Climb", points, gaps, ...more });
+  const starts = (html) => html.match(/<path d="([^"]*)"\/>/)[1].split("M").length - 1;
+  assert.equal(starts(draw("skip")), 1);
+  assert.equal(starts(draw("break")), 2);
+  assert.equal(draw("break").split("<b style").length - 1, 1, "a point alone is a dot");
+  assert.equal(draw("mark").split("ds-charts-gap").length - 1, 2);
+  assert.doesNotMatch(draw("break", { points: [...points, { label: "7", value: null }] }), /<i style/, "no dot at the end when the last one is a gap");
+});
+
+test("a strip draws every point, says what was not measured, and hides when its place says it", () => {
+  const points = [{ label: "8", value: 1, tone: "success", text: "calm" }, { label: "9", unknown: true, text: "not measured" }, { label: "10", unknown: true }];
+  const html = ctx("opencode").render("charts", { kind: "strip", points, accessibilityLabel: "Wind" });
+  assert.equal(html.split("<i data-unknown>").length - 1, 2);
+  assert.match(html, /<li>8, calm<\/li><li>9, not measured<\/li><\/ul>/);
+  const quiet = ctx("opencode").render("charts", { kind: "strip", points, accessibilityLabel: "" });
+  assert.match(quiet, /aria-hidden="true"/);
+  assert.doesNotMatch(quiet, /<ul|role="group"/);
+});
+
+test("bars that are all zero stay on the ground", () => {
+  const html = ctx("hex").render("charts", { kind: "bar", accessibilityLabel: "Rain", points: [{ label: "a", value: 0 }, { label: "b", value: 0 }] });
+  assert.equal(html.split("data-zero style=\"block-size:0%\"").length - 1, 2);
+});
+
+test("a notice in OpenCode is not announced, and in the other styles it is", () => {
+  const draw = (style) => ctx(style).render("inlineNotice", { tone: "danger", title: "", body: "Not on this phone" });
+  assert.doesNotMatch(draw("opencode"), /role="(alert|status)"/);
+  assert.match(draw("hex"), /role="alert"/);
+});
+
+test("a share in percent takes the place of the last two digits", () => {
+  assert.equal(ctx("opencode").vars["--ds-color-surfaceSunken"], "rgb(23 23 23 / 0.08)");
+});
+
+test("code in pieces keeps the caller's colours, wraps and has no copy button when it is told so", () => {
+  const html = ctx("opencode").render("codeSnippet", { kind: "block", copy: "none", lines: "wrap", runs: [{ text: "a < b", color: "#112233" }, { text: " c" }], codeColors: { ground: "#445566" } });
+  assert.match(html, /<span style="color:#112233">a &lt; b<\/span> c/);
+  assert.match(html, /background-color:#445566/);
+  assert.doesNotMatch(html, /<button|tabindex/);
+  assert.match(ctx("hex").render("codeSnippet", { kind: "block", code: "x" }), /<button/);
+});
+
+test("a Selectable Card draws its mark, its preview and its tag", () => {
+  const option = ctx("opencode").render("selectableCard", { look: "opencode.option", title: "Quiet", body: "One line", tag: "New", preview: "<b>picture</b>", accessibilityLabel: "Quiet, One line, New" });
+  assert.match(option, /ds-selectableCard-ring/);
+  assert.match(option, /data-set-selected="wash"/);
+  assert.match(option, /ds-selectableCard-line.*data-ds="tag"/s);
+  assert.match(option, /aria-label="Quiet, One line, New"/);
+  const plain = ctx("opencode").render("selectableCard", { title: "Quiet" });
+  assert.match(plain, /ds-selectableCard-chosen/);
+  assert.doesNotMatch(plain, /ds-selectableCard-(ring|preview|line|check")/);
+});
+
+test("the blur under the thumb of a Segmented Control may differ from the step's, on one platform", () => {
+  const read = (file) => JSON.parse(readFileSync(new URL(`../../../shared/design-system/${file}`, import.meta.url)));
+  assert.deepEqual(read("catalog.json").components.find((c) => c.id === "segmentedControl").between.shadow, [2, 8]);
+  const style = read("styles/opencode.json");
+  assert.equal(style.platforms.ios.between.segmentedControl.shadow, 4);
+  assert.equal(style.between.segmentedControl.shadow, undefined);
+});
+
+test("a Tree Row has a second line, a slot for its picture, a tag, and a state while it loads", () => {
+  const row = ctx("opencode").render("treeRow", { kind: "branch", state: "loading", title: "Walks", subtitle: "a / b", subtitleMaxLines: 1, subtitleCut: "start", leading: "<b>pic</b>", tag: "closed", dimmed: true, accessibilityLabel: "Walks, closed", loadingLabel: "Loading" });
+  assert.match(row, /ds-tree-leading"><b>pic<\/b>/);
+  assert.match(row, /data-dimmed data-two aria-label="Walks, closed" aria-description="Loading"/);
+  assert.match(row, /data-cut="start"><bdi>a \/ b<\/bdi>/);
+  assert.match(row, /data-ds="tag".*data-ds="spinner"/s);
+  assert.doesNotMatch(ctx("opencode").render("treeRow", { title: "Walks", state: "loading" }), /aria-description/);
+  assert.match(ctx("hex").render("treeRow", { title: "abcdefghijklmnopqrstuvwxyz", titleMaxLines: 1, titleCut: "middle" }), /<span>abcdefghijklmnop<\/span><span>qrstuvwxyz<\/span>/);
+});
+
+test("the box of a Feature Item takes the tint of its tone", () => {
+  assert.match(ctx("opencode").render("featureItem", { title: "Done", body: "", tone: "success" }), /14%, transparent/);
+  assert.doesNotMatch(ctx("opencode").render("featureItem", { title: "Done", body: "" }), /14%/);
+});
+
+test("an Action Tile has a badge, a label of its own for a screen reader, and changes its ground where the style says so", () => {
+  const tile = ctx("opencode").render("actionTile", { label: "Bell", caption: "", labelMaxLines: 1, badge: "<b>3</b>", accessibilityLabel: "Bell, 3 new" });
+  assert.match(tile, /aria-label="Bell, 3 new"/);
+  assert.match(tile, /ds-actionTile-badge"><b>3<\/b>/);
+  assert.doesNotMatch(tile, /ds-press/);
+  assert.match(ctx("hex").render("actionTile", { label: "Bell" }), /ds-press/);
+});
+
+test("Grid, Flow Layout, Readable Column and Bottom Fade take a size for one call", () => {
+  const draw = (id, props) => ctx("hex").render(id, props);
+  assert.match(draw("grid", { columns: "adaptive", minItemWidth: 160, minColumns: 2, maxColumns: 4 }), /--item:160px;--fewest:2;--most:4/);
+  assert.doesNotMatch(draw("grid", { columns: "adaptive" }), /--item|--most/);
+  assert.match(draw("flowLayout", { gap: "md", lineGap: 6 }), /gap:6px var\(--ds-space-md\)/);
+  assert.match(draw("readableColumn", { maxWidth: 720 }), /max-inline-size:720px/);
+  assert.match(draw("bottomFade", { height: 96, strength: "part" }), /data-strength="part"[^>]*|block-size:96px/);
+});
+
+test("a Progress Ring turns without a value, and a decorative one is silent", () => {
+  const ring = ctx("opencode").render("progressRing", { kind: "indeterminate", decorative: true, diameter: 20, label: "Loading" });
+  assert.match(ring, /--dial:20px/);
+  assert.match(ring, /stroke-dasharray="28 100"/);
+  assert.match(ring, /aria-hidden="true"/);
+  assert.doesNotMatch(ring, /role="progressbar"|aria-valuenow|Loading/);
+  assert.doesNotMatch(ctx("hex").render("progressRing", { kind: "indeterminate" }), /aria-valuenow|%/);
+});
+
+test("a stepped Slider names its steps and marks the default one, and a Meter fits on one line", () => {
+  const slider = ctx("opencode").render("slider", { kind: "stepped", steps: 3, value: 50, stepLabels: ["Small", "Middle", "Large"], defaultStep: 1, accessibilityLabel: "Size" });
+  assert.match(slider, /aria-valuetext="Middle"/);
+  assert.equal(slider.match(/data-passed/g).length, 2);
+  assert.equal(slider.match(/data-default/g).length, 1);
+  assert.doesNotMatch(ctx("opencode").render("meter", { value: 0.004 }), /data-none/, "a little is still something");
+  assert.match(ctx("opencode").render("meter", { value: 0 }), /data-none/);
+  assert.match(ctx("opencode").render("meter", { layout: "row", label: "Rain", valueText: "4", tone: "info" }), /ds-meter-label.*ds-meter-track.*ds-meter-value/s);
+});
+
+test("a Section Header has a detail, a value and a title that can be pressed, and stays a heading", () => {
+  const draw = (props) => ctx("opencode").render("sectionHeader", { title: "Fruit", action: "none", ...props });
+  const count = draw({ detail: "3", accessibilityLabel: "Fruit, 3 items" });
+  assert.match(count, /role="heading" aria-level="3" aria-label="Fruit, 3 items"/);
+  assert.match(count, /ds-sectionHeader-detail"[^>]* aria-hidden="true">3</);
+  const press = draw({ value: "Newest", pressable: true, accessibilityLabel: "Fruit, newest first" });
+  assert.match(press, /role="heading"[^>]*><button type="button"[^>]*aria-label="Fruit, newest first"><span>Fruit \u00b7 <span class="ds-sectionHeader-value">Newest/);
+  assert.doesNotMatch(press, /aria-level="3" aria-label/);
+  assert.doesNotMatch(draw({}), /<button|ds-sectionHeader-detail/);
+  assert.match(draw({ emphasis: "quiet", maxLines: 1, titleCut: "middle" }), /data-cut="middle"/);
+});

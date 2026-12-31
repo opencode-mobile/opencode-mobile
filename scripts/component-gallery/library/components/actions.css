@@ -134,9 +134,17 @@
 .ds-link[data-placement="inline"] > .ds-glyph { display: inline-block; margin-inline-start: var(--ds-space-xs); vertical-align: middle; }
 
 /* Action Tile. It fills its grid cell. */
-.ds-actionTile { display: flex; gap: var(--ds-space-md); inline-size: 100%; min-block-size: var(--ds-size-touch); padding: var(--ds-space-md); text-align: start; }
-.ds-actionTile[data-layout="stacked"] { flex-direction: column; justify-content: space-between; min-block-size: calc(var(--ds-size-row) * 2); }
-.ds-actionTile[data-layout="inline"] { align-items: center; }
+.ds-actionTile { display: flex; gap: var(--ds-space-md); inline-size: 100%; min-block-size: var(--ds-size-touch); padding: var(--ds-actionTile-padTop, var(--ds-space-md)) var(--ds-actionTile-padX, var(--ds-space-md)) var(--ds-actionTile-padBottom, var(--ds-space-md)); text-align: start; }
+.ds-actionTile[data-layout="stacked"] { flex-direction: column; justify-content: space-between; min-block-size: var(--ds-actionTile-minHeight, calc(var(--ds-size-row) * 2)); }
+.ds-actionTile[data-layout="inline"] { align-items: center; padding-block: var(--ds-space-md); }
+.ds-actionTile-badge { position: absolute; inset-block-start: var(--ds-space-md); inset-inline-end: var(--ds-space-md); display: grid; }
+.ds-actionTile[data-set-press="ground"] { transition: scale var(--ds-motion-standard) var(--ds-motion-easing); }
+.ds-root .ds-actionTile[data-set-press="ground"]:not([data-state="disabled"]):is([data-state="pressed"], [data-touched], :active:not(:has(.ds-press:active))) { background-color: var(--ds-color-surfacePressed); scale: var(--ds-actionTile-pressScale, var(--ds-press-scale)); }
+.ds-root .ds-actionTile[data-set-disabled-look="quiet"][data-state="disabled"] { opacity: 1; }
+.ds-actionTile[data-set-disabled-look="quiet"][data-state="disabled"] > * { opacity: var(--ds-actionTile-disabled, 1); }
+.ds-actionTile[data-set-disabled-look="quiet"][data-set-disabled-color="faint"][data-state="disabled"] > .ds-glyph { color: var(--ds-ink-glyphMuted); }
+.ds-actionTile[data-set-disabled-look="quiet"][data-set-disabled-color="faint"][data-state="disabled"] :is(.ds-actionTile-label, .ds-actionTile-caption) { color: var(--ds-color-textDisabled); }
+.ds-actionTile[data-set-disabled-look="quiet"][data-set-disabled-color="muted"][data-state="disabled"] :is(.ds-glyph, .ds-actionTile-label, .ds-actionTile-caption) { color: var(--ds-ink-textMuted); }
 .ds-actionTile-words { display: grid; gap: var(--ds-space-xxs); min-inline-size: 0; overflow-wrap: anywhere; }
 .ds-actionTile[data-layout="inline"] > .ds-actionTile-words { flex: 1; }
 /* A picture stands flush with the tile's edge, as tall as the tile. The words set the height, so the picture lies beside them. */

@@ -7,7 +7,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 import { screenErrors } from "./screens.mjs";
-import { FAINTEST, FAINT_PLACEHOLDER, FALLBACK, GLASS, TEXT_FALLBACK, accept, contrast, edgelessButton, faintLines, faintPlaceholders, faintWords, refusedGlass, shown, unreadableGlass } from "./contrast.mjs";
+import { FAINTEST, FAINT_PLACEHOLDER, FAINT_WORDS, FALLBACK, GLASS, TEXT_FALLBACK, accept, contrast, edgelessButton, faintLines, faintPlaceholders, faintWords, refusedGlass, shown, unreadableGlass } from "./contrast.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const source = join(root, "shared", "design-system");
@@ -71,7 +71,13 @@ const PRESS_FORM = ["platform", "flat"];
 /** How a platform may draw lines of text other than by the role: README, the same place. */
 const LINES_OF = ["font", "trimmed"];
 /** The settings a style may set for one platform: README, "Where an app differs between its platforms". */
-const PER_PLATFORM = ["switch.onColor", "switch.thumbColor"];
+const PER_PLATFORM = ["switch.onColor", "switch.thumbColor", "tag.text", "tag.textSmall", "tag.neutralColor", "keyValueRow.stackedText", "keyValueRow.gap", "listGroup.strokePlace", "listGroup.separatorStroke", "emptyState.titleText", "treeRow.press", "selectableCard.press", "sectionHeader.actionPress", "charts.range", "charts.gapWidth", "charts.baseline", "charts.highColor", "segmentedControl.press", "chips.press", "statTile.gap", "statTile.labelText", "statTile.detailText", "treeRow.subtitleColor", "treeRow.chevronColor", "featureItem.bodyColor", "actionTile.disabledColor", "slider.trackColor", "slider.thumbFill", "slider.tickPassed", "slider.defaultMark", "meter.trackColor", "meter.rowSplit"];
+/** The settings of a look a style may set for one platform. */
+const LOOK_PER_PLATFORM = ["selectableCard.titleText", "selectableCard.tagGap", "selectableCard.press"];
+/** The sizes between two steps a style may set for one platform. */
+const BETWEEN_PER_PLATFORM = ["sectionHeader", "charts", "card", "statTile", "segmentedControl", "treeRow", "slider", "meter"];
+/** The controls whose change of value may tick: README, "Haptics". */
+const TICKS = ["switch", "checkbox", "chips", "selectableCard", "radioGroup", "segmentedControl", "dateTimePicker", "stepper", "slider", "picker"];
 /** The name of a look, without the style's id in front of one of its own. */
 const LOOK = /^[a-z][a-zA-Z]*$/;
 const COLOR = /^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
@@ -85,7 +91,7 @@ function check() {
   const types = catalog.settingTypes;
   const groups = new Set(catalog.groups.map((g) => g.id));
   if (JSON.stringify(catalog.colorFallback) !== JSON.stringify(FALLBACK)) errors.push("catalog: colorFallback is not FALLBACK in contrast.mjs");
-  for (const c of catalog.components) for (const [key, spec] of Object.entries(c.style)) if (spec.options?.includes("textFaint") && ![...FAINTEST, ...FAINT_PLACEHOLDER].includes(`${c.id}.${key}`)) errors.push(`catalog: ${c.id}.${key} cannot offer textFaint, which is not for words: README, "The faintest words"`);
+  for (const c of catalog.components) for (const [key, spec] of Object.entries(c.style)) if (spec.options?.includes("textFaint") && ![...FAINTEST, ...FAINT_PLACEHOLDER, ...FAINT_WORDS].includes(`${c.id}.${key}`)) errors.push(`catalog: ${c.id}.${key} cannot offer textFaint, which is not for words: README, "The faintest words"`);
   if (JSON.stringify(catalog.textFallback) !== JSON.stringify(TEXT_FALLBACK)) errors.push("catalog: textFallback is not TEXT_FALLBACK in contrast.mjs");
   const byId = new Map();
   for (const c of catalog.components) {
@@ -167,12 +173,21 @@ function check() {
     for (const key of STATE) if (style.state?.[key] === undefined) at(`state lacks ${key}`);
     if (!PRESS.includes(style.state?.press)) at(`state.press ${style.state?.press}`);
     if (!PRESS_FORM.includes(style.state?.pressForm ?? "platform")) at(`state.pressForm ${style.state.pressForm}`);
+    for (const [where, list] of [["state", style.state], ...Object.entries(style.platforms ?? {})].map(([where, own]) => [where, own?.haptics])) if (list !== undefined) {
+      if (!Array.isArray(list)) at(`${where}.haptics is not a list`);
+      else for (const name of list) if (!TICKS.includes(name)) at(`${where}.haptics has ${name}, whose value does not tick`);
+    }
     for (const [platform, own] of Object.entries(style.platforms ?? {})) {
       if (!["android", "ios", "web"].includes(platform)) at(`platforms has unknown ${platform}`);
-      for (const [key, value] of Object.entries(own)) if (!(key === "components" || (key === "lines" && LINES_OF.includes(value)))) at(`platforms.${platform}.${key} cannot be ${value}`);
+      for (const [key, value] of Object.entries(own)) if (!(key === "components" || (key === "lines" && LINES_OF.includes(value)) || key === "haptics" || key === "state" || key === "between" || key === "looks" || (key === "corners" && platform === "ios" && ["arcs", "system"].includes(value)))) at(`platforms.${platform}.${key} cannot be ${value}`);
+      for (const [key, value] of Object.entries(own.state ?? {})) {
+        const fits = { press: () => PRESS.includes(value), pressedOverlay: () => value > 0 && value < 1, pressScale: () => value > 0 && value <= 1 }[key];
+        if (!fits) at(`platforms.${platform}.state: ${key} cannot differ between platforms`);
+        else if (!fits()) at(`platforms.${platform}.state.${key} cannot be ${value}`);
+      }
       for (const [component, values] of Object.entries(own.components ?? {})) for (const [key, value] of Object.entries(values)) {
         if (!PER_PLATFORM.includes(`${component}.${key}`)) at(`platforms.${platform}: ${component}.${key} cannot differ between platforms`);
-        else if (!byId.get(component).style[key].options.includes(value)) at(`platforms.${platform}: ${component}.${key} cannot be ${value}`);
+        else if (!(byId.get(component).style[key].options ?? types[byId.get(component).style[key].type]).includes(value)) at(`platforms.${platform}: ${component}.${key} cannot be ${value}`);
       }
     }
     if (typeof style.icon?.strokeWidth !== "number") at("icon.strokeWidth is missing");
@@ -191,14 +206,33 @@ function check() {
         else if (!(setting.type ? types[setting.type] : setting.options).includes(value)) at(`${component}.${key} cannot be ${value}`);
       }
     }
+    // README, "A share in percent": the two digits of the palette are what a renderer without it draws, so they have to be the nearest to it.
+    for (const [role, share] of Object.entries(style.alpha ?? {})) {
+      if (!(typeof share === "number" && share > 0 && share < 1)) at(`alpha ${role} is ${share}, and has to lie between 0 and 1`);
+      else for (const theme of style.themes ?? []) for (const mode of ["light", "dark"]) if (parseInt((theme[mode]?.[role] ?? "").slice(7) || "0", 16) !== Math.round(share * 255)) at(`alpha ${role} is ${share}, and theme ${theme.id} ${mode} has ${theme[mode]?.[role]}`);
+    }
+    // README, "A tint of the tone": how strong, for a component whose `fill` may be one.
+    for (const [component, tones] of Object.entries(style.tint ?? {})) for (const [tone, strength] of Object.entries(tones)) {
+      const c = byId.get(component);
+      if (!(c?.style.fill?.options?.includes("tint") || c?.style.iconContainer?.options.includes("surface"))) at(`tint has ${component}, which takes no fill tint`);
+      else if (tone === "neutral" || !c.variants.tone.includes(tone)) at(`tint ${component} has the tone ${tone}, which has no tint`);
+      else if (!(typeof strength === "number" && strength > 0 && strength < 1)) at(`tint ${component}.${tone} is ${strength}, and has to lie between 0 and 1`);
+    }
     // Sizes between two steps: README, "Sizes between two steps".
-    for (const [component, sizes] of Object.entries(style.between ?? {})) {
+    for (const [platform, own] of Object.entries(style.platforms ?? {})) for (const [component, looks] of Object.entries(own.looks ?? {})) for (const [name, values] of Object.entries(looks)) for (const [key, value] of Object.entries(values)) {
+      const here = `platforms.${platform}.looks: ${component} ${name}`, spec = LOOK_PER_PLATFORM.includes(`${component}.${key}`) && byId.get(component)?.style[key];
+      if (!style.looks?.[component]?.[name]) at(`${here} is not a look of the style`);
+      else if (!spec) at(`${here}: ${key} cannot differ between platforms`);
+      else if (!(spec.options ?? types[spec.type]).includes(value)) at(`${here}: ${key} cannot be ${value}`);
+    }
+    for (const [platform, own] of Object.entries(style.platforms ?? {})) for (const component of Object.keys(own.between ?? {})) if (!BETWEEN_PER_PLATFORM.includes(component)) at(`platforms.${platform}.between has ${component}, whose sizes cannot differ between platforms`);
+    for (const [component, sizes] of [style, ...Object.values(style.platforms ?? {})].flatMap((from) => Object.entries(from.between ?? {}))) {
       for (const [key, units, name] of Object.entries(sizes).flatMap(([key, value]) => (typeof value === "object" ? Object.entries(value).map((size) => [...size, key]) : [[key, value]]))) {
         if (name && !style.looks?.[component]?.[name]) at(`between has ${component} look ${name}, which the style does not define`);
         const ends = byId.get(component)?.between?.[key];
         if (!ends) { at(`between has ${component}.${key}, which the catalogue does not name`); continue; }
         const [from, to] = ends.map((end) => (typeof end === "number" ? end : style.size?.[end] ?? style.shape?.[end] ?? style.typography?.[end]?.size));
-        if (typeof units !== "number" || !(units > from && units < to)) at(`between ${component}.${key} is ${units}, and has to lie between ${from} and ${to} (${ends.join(", ")})`);
+        if (typeof units !== "number" || !((units > from || (units === 0 && from === 0)) && units < to)) at(`between ${component}.${key} is ${units}, and has to lie between ${from} and ${to} (${ends.join(", ")})`);
       }
     }
     // Named looks: README, "Named looks". Each sets only what the component's settings allow.

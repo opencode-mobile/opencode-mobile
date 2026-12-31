@@ -10,12 +10,19 @@ public struct DSDivider: View {
     private let axis: Axis
     private let inset: Inset
     private let look: DSDividerLook?
+    /// In place of the style's colour, for a component that has a setting for its lines.
+    private var color: DSColorRole?
     @Environment(\.dsTheme) private var theme
 
     public init(axis: Axis = .horizontal, inset: Inset = .none, look: DSDividerLook? = nil) {
         self.axis = axis
         self.inset = inset
         self.look = look
+    }
+
+    init(color: DSColorRole?) {
+        self.init()
+        self.color = color
     }
 
     public var body: some View {
@@ -25,7 +32,7 @@ public struct DSDivider: View {
         let distance = style.space("inset")
         let isHorizontal = axis == .horizontal
         DSLine(isHorizontal: isHorizontal)
-            .stroke(style.color("color"), style: stroke(isBand ? .solid : style.option("line", as: Line.self), width: width))
+            .stroke(color.map { theme.colors[$0] } ?? style.color("color"), style: stroke(isBand ? .solid : style.option("line", as: Line.self), width: width))
             .frame(width: isHorizontal ? nil : width, height: isHorizontal ? width : nil)
             .padding(isHorizontal ? .leading : .top, inset == .none ? 0 : distance)
             .padding(isHorizontal ? .trailing : .bottom, inset == .both ? distance : 0)

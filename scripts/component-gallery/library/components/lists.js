@@ -1,6 +1,6 @@
 // Lists and rows. Recipe: ../README.md
 (() => {
-  const { define, esc } = window.DSLibrary;
+  const { define, esc, cutTo, keepLines } = window.DSLibrary;
 
   let serial = 0;
   /** A page-unique name, for native radio-like groups. */
@@ -173,14 +173,15 @@
     extra: [{ title: "rows of values", items: [{ label: "Key Value Row", props: { header: "Booking", footer: "", rows: [{ key: "Leaves", value: "Friday 9:40" }, { key: "Seats", value: "21 and 22" }, { key: "Price", value: "48.00" }] } }] }],
     compare: [{}],
     settings: [{ key: "container", props: { footer: "" } }, { key: "fill", props: { footer: "" }, with: { container: "card" } }, { key: "separatorColor", props: { footer: "" }, with: { separator: "divider" } }],
-    // `rows` holds List Item props, Key Value Row props (they have a `key`) or HTML.
+    // `rows` holds List Item props, Key Value Row props (they have a `key`) or HTML. `id` is the identity of a row.
     render(p, ctx) {
-      const s = ctx.settings("listGroup"), apart = s.separator === "gap";
+      const s = ctx.settings("listGroup"), apart = s.separator === "gap", ids = p.rows.map((r) => r.id).filter((id) => id !== undefined);
+      if (new Set(ids).size < ids.length) throw new Error("listGroup: two rows have the same id");
       const box = { card: { fill: s.fill, stroke: s.stroke, radius: s.radius, elevation: s.elevation }, inset: { fill: "sunken", stroke: s.stroke, radius: s.radius }, plain: {} }[s.container];
       const row = (r) => (typeof r === "string" ? r : ctx.render("key" in r ? "keyValueRow" : "listItem", r));
       // With a gap, every row is a shape of its own; otherwise the rows share one.
       const line = s.separator === "divider" ? `<div class="ds-listGroup-line" aria-hidden="true">${ctx.render("divider")}</div>` : "";
-      const rows = p.rows.map((r) => `<div role="listitem" ${ctx.look({ class: "ds-listGroup-row", ...(apart ? box : {}), ground: true })}>${row(r)}</div>`).join(line);
+      const rows = p.rows.map((r) => `<div role="listitem"${r.id === undefined ? "" : ` data-key="${esc(r.id)}"`} ${ctx.look({ class: "ds-listGroup-row", ...(apart ? box : {}), ground: true })}>${row(r)}</div>`).join(line);
       return `<div ${ctx.attrs("listGroup", p)} role="group"${p.header ? ` aria-label="${esc(p.header)}"` : ""}>${p.header ? ctx.render("sectionHeader", { title: p.header }) : ""}`
         + `<div role="list" ${ctx.look({ class: "ds-listGroup-rows", ...(apart ? {} : box), ground: true })}>${rows}</div>`
         + `${p.footer ? `<span ${ctx.look({ class: "ds-listGroup-footer", text: "caption" })}>${esc(p.footer)}</span>` : ""}</div>`;
@@ -193,11 +194,20 @@
     sample: { title: "This week", actionContent: "See all" },
     wide: true,
     compare: [{ action: "link" }],
-    settings: [{ key: "band", props: { action: "link" } }],
+    extra: [
+      { title: "detail, value, pressable", items: [{ label: "detail", props: { detail: "12", accessibilityLabel: "This week, 12 walks" } }, { label: "detail, link", props: { detail: "12", action: "link" } }, { label: "value", props: { title: "Sorted by", value: "Distance", pressable: true, accessibilityLabel: "Sorted by distance" } }, { label: "pressable", props: { pressable: true } }] },
+      { title: "one line, a long title", items: ["end", "middle", "start"].map((titleCut) => ({ label: titleCut, props: { emphasis: "quiet", title: "Everything the harbour choir sang between spring and autumn, in order of the evening", maxLines: 1, titleCut } })) },
+    ],
+    settings: [{ key: "band", props: { action: "link" } }, { key: "quietText", props: { emphasis: "quiet" } }, { key: "detailColor", props: { detail: "12" } }, { key: "actionText", props: { action: "link" } }, { key: "actionPress", props: { action: "link", actionState: "pressed" } }, { key: "gap", props: { title: "Everything the harbour choir sang between spring and autumn", action: "link" }, values: ["none", "md", "xxl"] }],
+    // `actionState` is the state of the link, for specimens.
     render(p, ctx) {
       const s = ctx.settings("sectionHeader");
-      const action = p.action === "link" ? ctx.render("link", { label: p.actionContent, placement: "standalone" }) : "";
-      return `<div ${ctx.attrs("sectionHeader", p, s.band === "sunken" ? { fill: "sunken", ground: true } : {})}><span role="heading" aria-level="3" ${ctx.look({ class: "ds-sectionHeader-title", text: s.text })}>${esc(p.title)}</span>${action}</div>`;
+      const action = p.action === "link" ? ctx.render("link", { label: p.actionContent, placement: "standalone", ...(p.actionState ? { state: p.actionState } : {}) }) : "";
+      const quiet = p.emphasis === "quiet", role = quiet ? s.quietText : s.text, name = cutLine(p.title, p.maxLines, p.titleCut), heard = p.accessibilityLabel ? ` aria-label="${esc(p.accessibilityLabel)}"` : "";
+      const words = p.value ? `<span${cutTo(p.maxLines)}>${esc(p.title)} \u00b7 <span class="ds-sectionHeader-value">${esc(p.value)}</span></span>` : p.maxLines ? `<span${name.attributes}>${name.inside}</span>` : esc(p.title);
+      const look = { class: "ds-sectionHeader-title", text: role, vars: quiet ? {} : { "--usual": `var(--ds-text-${role}-font)`, "--track": `var(--ds-text-${role}-tracking)` } };
+      const detail = p.detail ? `<span ${ctx.look({ class: "ds-sectionHeader-detail", text: s.quietText })}${heard ? ' aria-hidden="true"' : ""}>${esc(p.detail)}</span>` : "";
+      return `<div ${ctx.attrs("sectionHeader", p, { ...(s.band === "sunken" ? { fill: "sunken", ground: true } : {}), vars: { "--quiet": `var(--ds-text-${s.quietText}-font)` } })}><span role="heading" aria-level="3"${p.maxLines ? " data-lines" : ""}${p.pressable ? "" : heard} ${ctx.look(look)}>${p.pressable ? `<button type="button" ${ctx.look({ class: "ds-sectionHeader-press", press: true })}${heard}>${words}</button>` : words}</span>${detail}${action}</div>`;
     },
   });
 
@@ -214,7 +224,7 @@
     const [k, v] = [key, value].map((part, i) => Math.ceil(Math.max(words[i], ...widthsOfNumbers(part)) / scale));
     row.removeAttribute("data-measure");
     const share = shareOfKey(room, gap, k, v);
-    row.toggleAttribute("data-under", share === undefined);
+    row.toggleAttribute("data-under", share === undefined && row.dataset.setInlineOverflow !== "wrap");
     if (share === undefined || share === room / 2) row.style.removeProperty("--key"); else row.style.setProperty("--key", `${share}px`);
   }
   /** A number counts with its unit, also where a space stands between them. */
@@ -230,15 +240,17 @@
     id: "keyValueRow",
     sample: { key: "Departure", value: "Friday 9:40" },
     wide: true,
-    extra: [{ title: "long value", items: ["inline", "stacked"].map((layout) => ({ label: layout, props: { layout, key: "Notes", value: "Bring the small tent, two mugs and the map with the pencil marks" } })) }],
+    extra: [{ title: "long value", items: ["inline", "stacked"].map((layout) => ({ label: layout, props: { layout, key: "Notes", value: "Bring the small tent, two mugs and the map with the pencil marks" } })) }, { title: "at most two lines, down to 85% first", items: [{ label: "", props: { layout: "stacked", key: "Notes", value: "Bring the small tent, two mugs, the map with the pencil marks and the blue rope from the shed behind the house", keyMaxLines: 1, valueMaxLines: 2, minScale: 0.85 } }] }],
+    settings: [{ key: "stackedText", props: { layout: "stacked" } }, { key: "inlineOverflow", props: { key: "Accommodation", value: "Lighthouse-keepers' accommodation" } }],
     compare: [{}, { layout: "stacked", key: "Platform", value: "Four, by the clock" }],
     render(p, ctx) {
       const s = ctx.settings("keyValueRow");
-      return `<dl ${ctx.attrs("keyValueRow", p)}><dt ${ctx.look({ text: s.keyText })}>${esc(p.key)}</dt><dd ${ctx.look({ text: s.valueText })}>${esc(p.value)}</dd></dl>`;
+      return `<dl ${ctx.attrs("keyValueRow", p)}${p.ownPadding ? " data-own-padding" : ""}><dt ${ctx.look({ text: s.keyText })}${cutTo(p.keyMaxLines)}>${esc(p.key)}</dt><dd ${ctx.look({ text: p.layout === "stacked" && s.stackedText !== "auto" ? s.stackedText : s.valueText })}${cutTo(p.valueMaxLines, p.minScale)}>${esc(p.value)}</dd></dl>`;
     },
     attach(el) {
       fitKey(el);
       new ResizeObserver(() => fitKey(el)).observe(el);
+      keepLines(el);
     },
   });
 
@@ -273,15 +285,15 @@
   /* ---------- Feature Item ---------- */
   define({
     id: "featureItem",
-    settings: [{ key: "outlineColor", with: { iconContainer: "outline" } }, { key: "lone", props: { body: "" } }],
+    settings: [{ key: "bodyColor", values: ["textMuted"] }, { key: "outlineColor", with: { iconContainer: "outline" } }, { key: "lone", props: { body: "" } }],
     sample: { glyph: "bell", title: "Gentle reminders", body: "A nudge the evening before, and nothing after that." },
     wide: true,
     compare: [{}, { layout: "stacked", glyph: "globe", title: "Works offline", body: "Maps and tickets stay on your phone." }],
     render(p, ctx) {
       const s = ctx.settings("featureItem"), bare = s.iconContainer === "none";
-      const box = bare ? {} : { fill: s.iconContainer, radius: s.radius, ...(s.iconContainer === "outline" && s.outlineColor === "faint" ? { line: "border" } : {}) };
+      const box = bare ? {} : { fill: s.iconContainer === "surface" && p.tone === "success" ? "tint" : s.iconContainer, tone: p.tone, tinted: "featureItem", radius: s.radius, ...(s.iconContainer === "outline" && s.outlineColor === "faint" ? { line: "border" } : {}) };
       return `<div ${ctx.attrs("featureItem", p)}><span ${ctx.look({ class: "ds-featureItem-icon", ...box })}>${ctx.icon(p.glyph, bare ? "large" : "medium")}</span>`
-        + `<span class="ds-featureItem-text"><span ${ctx.look({ text: s.titleText })}>${esc(p.title)}</span><span ${ctx.look({ class: "ds-featureItem-body", text: s.bodyText })}>${esc(p.body)}</span></span></div>`;
+        + `<span class="ds-featureItem-text"${p.textDirection === "content" ? ' dir="auto"' : ""}><span ${ctx.look({ text: s.titleText })}>${esc(p.title)}</span><span ${ctx.look({ class: "ds-featureItem-body", text: s.bodyText })}>${esc(p.body)}</span></span></div>`;
     },
   });
 
@@ -376,17 +388,26 @@
   });
 
   /* ---------- Tree Row ---------- */
+  /** One line cut in its middle keeps the end of the name, and one cut at its start the end of the path. README, Tree Row. */
+  const cutLine = (words, lines, cut) => {
+    if (lines !== 1 || !["middle", "start"].includes(cut)) return { attributes: cutTo(lines), inside: esc(words) };
+    if (cut === "start") return { attributes: ' data-cut="start"', inside: `<bdi>${esc(words)}</bdi>` };
+    const letters = [...words], tail = Math.min(10, Math.floor(letters.length / 2));
+    return { attributes: ' data-cut="middle"', inside: `<span>${esc(letters.slice(0, -tail || undefined).join(""))}</span><span>${esc(tail ? letters.slice(-tail).join("") : "")}</span>` };
+  };
   const shelf = [{ glyph: "folder", title: "Weekend walks", open: true, items: [{ glyph: "pin", title: "Harbour and back" }, { glyph: "folder", title: "With the dog", open: true, items: [{ glyph: "pin", title: "Canal at dusk" }, { glyph: "pin", title: "Lake shore" }] }] }, { glyph: "folder", title: "Rainy days", items: [{ glyph: "pin", title: "Old town loop" }] }];
   define({
     id: "treeRow",
     wide: true,
     sample: { glyph: "folder", title: "Weekend walks", depth: 0 },
+    compare: [{}, { kind: "leaf", glyph: "pin", title: "Harbour and back", subtitle: "Three of them near the water" }],
     extra: [
       { title: "a tree", items: [{ label: "try it", props: { rows: shelf, accessibilityLabel: "Collections" } }] },
       { title: "depth", items: [0, 1, 2, 6].map((depth) => ({ label: String(depth), props: { kind: "leaf", glyph: "pin", title: "Harbour and back", depth } })) },
+      { title: "subtitle, tag, dimmed", items: [{ label: "subtitle", props: { kind: "leaf", glyph: "pin", title: "Harbour and back", subtitle: "Weekend walks / With the dog / Before the rain", subtitleMaxLines: 1, subtitleCut: "start" } }, { label: "dimmed, tag", props: { title: "Closed for winter", dimmed: true, tag: "closed" } }, { label: "titleCut: middle", props: { kind: "leaf", glyph: "pin", title: "Everything we want to walk before the autumn storms, part two", titleMaxLines: 1, titleCut: "middle" } }] },
       { title: "trailing, long title", items: [{ label: "", make: (ctx) => ({ title: "Everything we want to walk before the autumn storms", trailing: ctx.render("badge", { kind: "count", count: 3, tone: "neutral" }) }) }] },
     ],
-    settings: ["indicator", "indent", "guide"].map((key) => ({ key, props: { rows: shelf } })).concat([{ key: "selected", props: { kind: "leaf", state: "selected" } }, { key: "radius", props: { kind: "leaf", state: "selected" }, values: ["none", "md", "full"] }]),
+    settings: ["subtitleText", "subtitleColor"].map((key) => ({ key, props: { subtitle: "Three of them near the water" }, ...(key === "subtitleColor" ? { values: ["textMuted"] } : {}) })).concat([{ key: "chevronColor", values: ["textMuted"] }, { key: "glyphColor", values: ["textMuted"] }], ["indicator", "indent", "guide"].map((key) => ({ key, props: { rows: shelf } })), [{ key: "selected", props: { kind: "leaf", state: "selected" } }, { key: "radius", props: { kind: "leaf", state: "selected" }, values: ["none", "md", "full"] }, { key: "press", props: { kind: "leaf", state: "pressed" } }]),
     // One row, or with `rows` a whole tree of { glyph, tone, title, trailing, items, open, selected }. `trailing` is HTML that only shows something.
     // A tap on a branch opens or closes it; a tap on a leaf is the caller's.
     render(p, ctx) {
@@ -394,13 +415,15 @@
       const node = (n, depth, at, of) => {
         const branch = n.branch ?? !!n.items, state = n.pressed ? "pressed" : n.selected ? "selected" : "";
         const open = branch && !!n.open;
-        return `<button type="button" role="treeitem" tabindex="-1" ${ctx.look({ class: "ds-tree-row", text: s.text, press: true })} style="--depth:${depth}" aria-level="${depth + 1}" aria-posinset="${at}" aria-setsize="${of}"${branch ? ` aria-expanded="${open}"` : ""}${state ? ` data-state="${state}"` : ""}${n.selected ? ' aria-selected="true"' : ""}>`
-          + (s.indicator === "start" ? (branch ? chevron : '<span class="ds-tree-chevron"></span>') : "") + (n.glyph ? `<span class="ds-tree-glyph"${n.tone ? ` data-tone="${n.tone}"` : ""}>${ctx.icon(n.glyph, "medium", n.tone ? "solid" : "onGlass")}</span>` : "")
-          + `<span class="ds-tree-title">${esc(n.title)}</span>${n.trailing ? `<span class="ds-tree-trailing">${n.trailing}</span>` : ""}${s.indicator === "end" && branch ? chevron : ""}</button>`
+        const name = cutLine(n.title, n.titleMaxLines, n.titleCut), under = cutLine(n.subtitle ?? "", n.subtitleMaxLines, n.subtitleCut), title = `<span class="ds-tree-title"${name.attributes}>${name.inside}</span>`;
+        const busy = n.loading ? `<span class="ds-tree-busy" aria-hidden="true">${ctx.render("spinner", { size: "small", tone: "muted" })}</span>` : "";
+        return `<button type="button" role="treeitem" tabindex="-1" ${ctx.look({ class: "ds-tree-row", text: s.text, press: true })} style="--depth:${depth}" aria-level="${depth + 1}" aria-posinset="${at}" aria-setsize="${of}"${branch ? ` aria-expanded="${open}"` : ""}${state ? ` data-state="${state}"` : ""}${n.selected ? ' aria-selected="true"' : ""}${n.dimmed ? " data-dimmed" : ""}${n.subtitle ? " data-two" : ""}${n.accessibilityLabel ? ` aria-label="${esc(n.accessibilityLabel)}"` : ""}${n.loadingLabel && n.loading ? ` aria-description="${esc(n.loadingLabel)}"` : ""}>`
+          + (s.indicator === "start" ? (branch ? chevron : '<span class="ds-tree-chevron"></span>') : "") + (n.leading ? `<span class="ds-tree-leading">${n.leading}</span>` : n.glyph ? `<span class="ds-tree-glyph"${n.tone ? ` data-tone="${n.tone}"` : ""}>${ctx.icon(n.glyph, "medium", n.tone ? "solid" : "onGlass")}</span>` : "")
+          + `${n.subtitle ? `<span class="ds-tree-words">${title}<span ${ctx.look({ class: "ds-tree-subtitle", text: s.subtitleText })}${under.attributes}>${under.inside}</span></span>` : title}${n.tagContent ?? (n.tag ? ctx.render("tag", { label: n.tag, size: "small" }) : "")}${n.trailing ? `<span class="ds-tree-trailing">${n.trailing}</span>` : ""}${busy}${s.indicator === "end" && branch ? chevron : ""}</button>`
           + (n.items ? `<div class="ds-tree-under" role="none" style="--depth:${depth}"><div role="none">${n.items.map((x, i) => node(x, depth + 1, i + 1, n.items.length)).join("")}</div></div>` : "");
       };
-      const rows = p.rows ?? [{ ...p, branch: p.kind === "branch", open: p.state === "expanded", selected: p.state === "selected", pressed: p.state === "pressed" }];
-      return `<div ${ctx.attrs("treeRow", { ...p, state: undefined })} role="tree"${p.accessibilityLabel ? ` aria-label="${esc(p.accessibilityLabel)}"` : ""}>${rows.map((n, i) => node(n, p.rows ? 0 : p.depth, i + 1, rows.length)).join("")}</div>`;
+      const rows = p.rows ?? [{ ...p, branch: p.kind === "branch", open: p.state === "expanded", selected: p.state === "selected", pressed: p.state === "pressed", loading: p.state === "loading" }];
+      return `<div ${ctx.attrs("treeRow", { ...p, state: undefined })} role="tree"${p.rows && p.accessibilityLabel ? ` aria-label="${esc(p.accessibilityLabel)}"` : ""}>${rows.map((n, i) => node(n, p.rows ? 0 : p.depth, i + 1, rows.length)).join("")}</div>`;
     },
     attach(tree) {
       const all = [...tree.querySelectorAll(".ds-tree-row")], seen = () => all.filter((x) => !x.closest(".ds-tree-row[aria-expanded=false] + .ds-tree-under"));

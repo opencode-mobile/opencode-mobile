@@ -9,6 +9,8 @@ public enum DSFill: String, Sendable, CaseIterable {
     case subtle
     /// The page's own colour.
     case bg
+    /// `surfaceQuiet`, a block that lies as flat as its page and is known by its line.
+    case quiet
     /// For an Avatar: one that stands back, and one that offers something.
     case muted, link
 }
@@ -64,6 +66,7 @@ public extension DSTheme {
         case .bg: return bordered(isOnGlass ? colors.surfaceSunken : colors.bg, colors.text)
         case .muted: return bordered(colors.borderStrong, colors.text)
         case .link: return bordered(marks.link, marks.bg)
+        case .quiet: return bordered(colors[.surfaceQuiet], colors.text)
         case .surface: return bordered(colors.surface, colors.text)
         case .raised: return bordered(colors.surfaceRaised, colors.text)
         case .sunken: return bordered(colors.surfaceSunken, colors.text)

@@ -149,7 +149,7 @@ public struct DSTopBar: View {
     }
 
     private func line(_ rule: CGFloat, isShown: Bool) -> some View {
-        Rectangle().fill(theme.colors.border).frame(height: rule).opacity(isShown ? 1 : 0)
+        Rectangle().fill(style.color("ruleColor")).frame(height: rule).opacity(isShown ? 1 : 0)
             .ignoresSafeArea(edges: .horizontal).accessibilityHidden(true)
     }
 

@@ -75,6 +75,10 @@ struct OpenCodeLibraryThemeTests {
         #expect(theme.isDark)
     }
 
+    @Test func fixedTextKeepsItsSizeInARegion() throws {
+        #expect(try theme { $0.openCodeLibraryFixedText().openCodeTextScale(.large).openCodeTheme() }.textSize == .given(1))
+    }
+
     /// The same line as on Android, so one search works on either exported log.
     @Test func aMissingThemeIsReportedOnce() {
         let lines = OSAllocatedUnfairLock(initialState: [String]())

@@ -92,6 +92,7 @@ function unseen(styleId, themeId, mode, least) {
     for (const { title, items } of def.extra ?? []) for (const { label, make, props = make?.(ctx), settings } of items) draw(`${title}, ${label}`, props, settings);
     for (const [name] of looksOf(ctx.style, c.id)) for (const props of [{}, ...Object.entries(c.variants).flatMap(([axis, values]) => values.map((value) => ({ ...def.axes?.[axis], [axis]: value })))]) draw(`look ${name} ${JSON.stringify(props)}`, { ...props, look: name });
     for (const row of def.settings ?? []) {
+      if (row.props?.state === "disabled") continue; // As above: what is disabled is held to nothing.
       const { spec } = resolveSettings(ctx.style, c.id)[row.key] ?? {};
       if (spec?.options) for (const value of row.values ?? spec.options) draw(`${row.key} ${value}`, row.make?.(ctx) ?? row.props ?? {}, { ...row.with, [row.key]: value });
     }

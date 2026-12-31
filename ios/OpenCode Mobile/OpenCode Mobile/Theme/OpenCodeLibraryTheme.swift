@@ -75,4 +75,9 @@ extension View {
     func openCodeLibraryTheme() -> some View {
         modifier(OpenCodeLibraryThemeModifier())
     }
+
+    /// The library's text inside at its base size, whatever the region's text size: for a component whose text has never followed it.
+    func openCodeLibraryFixedText() -> some View {
+        transformEnvironment(\.dsHostTheme) { $0 = $0?.drawing(textSize: .given(1)) }
+    }
 }

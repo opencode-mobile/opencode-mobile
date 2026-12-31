@@ -147,7 +147,9 @@
 .ds-grid[data-fit="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .ds-grid[data-measure] :is(ds-number, ds-digits) { white-space: inherit !important; }
 .ds-grid[data-fit="1"] { grid-template-columns: minmax(0, 1fr); }
-.ds-grid[data-columns="adaptive"] { grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--ds-size-row) * 2.5)), 1fr)); }
+.ds-grid[data-columns="adaptive"] { --share: calc((100% + var(--ds-grid-gap)) / var(--fewest, 1) - var(--ds-grid-gap) - var(--ds-units-6) / 64); grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--item, calc(var(--ds-size-row) * 2.5))), 1fr)); }
+.ds-grid[data-columns="adaptive"][style*="--fewest"] { grid-template-columns: repeat(auto-fill, minmax(min(var(--share), var(--item, calc(var(--ds-size-row) * 2.5))), 1fr)); }
+.ds-grid[data-columns="adaptive"][style*="--most"] { grid-template-columns: repeat(auto-fill, minmax(min(var(--share), max(var(--item, calc(var(--ds-size-row) * 2.5)), (100% + var(--ds-grid-gap)) / var(--most) - var(--ds-grid-gap) - var(--ds-units-6) / 64)), 1fr)); }
 
 /* Split Row. The groups count at their full width, so the end one goes below as soon as the two do not fit. */
 .ds-splitRow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ds-splitRow-lineGap) var(--ds-splitRow-between); min-inline-size: 0; }
@@ -172,6 +174,7 @@
 
 /* Bottom Fade */
 .ds-bottomFade { position: absolute; inset-inline: 0; inset-block-end: 0; block-size: var(--ds-bottomFade-height); background: linear-gradient(to top, var(--ds-fade-color, var(--ds-color-bg)), transparent); pointer-events: none; }
+.ds-bottomFade[data-strength="part"] { --part: color-mix(in srgb, var(--ds-fade-color, var(--ds-color-bg)) 70%, transparent); background: linear-gradient(to top, var(--part) 50%, transparent); }
 .ds-bottomFade-sample { position: relative; }
 .ds-bottomFade-sample > [role="region"] { block-size: calc(var(--ds-size-row) * 4); overflow-y: auto; }
 /* On its own there is nothing to fade, so the specimen puts a plain block behind it. */

@@ -1,7 +1,7 @@
 // Inputs and selection. Recipe: ../README.md
 // Every control wraps a native input where HTML has one, so typing, arrow keys and checked state need no script.
 (() => {
-  const { define, resolveFill, esc, icons } = window.DSLibrary;
+  const { define, resolveFill, esc, icons, cutTo, keepLines } = window.DSLibrary;
 
   /* ---------- Private helpers ---------- */
   let serial = 0;
@@ -17,7 +17,7 @@
   }
 
   /** Chips' settings as a look and as --ds-on-*. Select's chip shape uses them too. `ghost` and `neutral` have no edge, but keep its room, so choosing a chip moves nothing. */
-  const chipLook = (ctx, options) => { const s = ctx.settings("chips"); return ctx.look({ class: `ds-chip ${s.fill === "ghost" ? "ds-chip-ghost" : ""} ${options.class ?? ""}`.trim(), fill: s.fill, stroke: s.stroke, radius: s.radius, press: true, text: options.text }); };
+  const chipLook = (ctx, options) => { const s = ctx.settings("chips"); return ctx.look({ class: `ds-chip ${s.fill === "ghost" ? "ds-chip-ghost" : ""} ${options.class ?? ""}`.trim(), fill: s.fill, stroke: s.stroke, radius: ctx.corner("chips"), press: true, text: options.text, ...(s.lineColor === "auto" ? {} : { line: s.lineColor }) }); };
   const chipOnVars = (ctx) => { const s = ctx.settings("chips"); return s.selectedFill === "neutral" ? `${onVars(ctx, "neutral", "sunken", s.stroke)};--ds-on-line:transparent` : onVars(ctx, s.selectedFill === "solid" ? "selection" : "accent", s.selectedFill, s.stroke); };
 
   /* ---------- Fields: Text Input, Text Area, Search Field, Select ---------- */
@@ -331,20 +331,47 @@
   });
 
   /* ---------- Segmented Control, Chips ---------- */
+  /** README, "`maxLines` cuts words": how small a label gets before it is cut. */
+  const SHRINK = 0.8;
+  /** The thumb goes from the segment that was chosen to the one that is. It is there only while it moves; at rest the segment draws it. */
+  function slide(el) {
+    const chosen = () => el.querySelector(".ds-segment:has(:checked)");
+    let was = chosen();
+    el.addEventListener("change", () => {
+      const from = was, to = was = chosen();
+      if (!from || !to || from === to || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      const css = getComputedStyle(to), thumb = document.createElement("i");
+      thumb.className = "ds-segment-thumb";
+      thumb.style.cssText = `background:${css.backgroundColor};box-shadow:${css.boxShadow};border-radius:${css.borderRadius}`;
+      el.querySelector(".ds-segment-thumb")?.remove();
+      el.prepend(thumb);
+      el.setAttribute("data-sliding", "");
+      const at = (x) => ({ left: `${x.offsetLeft}px`, top: `${x.offsetTop}px`, width: `${x.offsetWidth}px`, height: `${x.offsetHeight}px` });
+      const { transitionDuration: duration, transitionTimingFunction: easing } = getComputedStyle(thumb);
+      thumb.animate([at(from), at(to)], { duration: parseFloat(duration) * 1000, easing, fill: "forwards" }).finished.then(() => { if (thumb.isConnected) { thumb.remove(); el.removeAttribute("data-sliding"); } }, () => {});
+    });
+  }
+
   define({
     id: "segmentedControl",
     wide: (p) => p.width === "fill",
-    settings: [{ key: "thumbFill", with: { indicator: "raised" } }],
+    settings: [{ key: "thumbFill", with: { indicator: "raised" } }, { key: "overflow", props: { width: "fill", segments: ["Everything", "Needs an answer", "Finished yesterday"].map((label) => ({ label })) } }, { key: "countColor", values: ["textMuted"], props: { segments: [{ label: "All", count: 12 }, { label: "Mine", count: 3 }] } }],
+    extra: [{ title: "count and unseen", items: [{ label: "", props: { width: "fill", segments: [{ label: "All", count: 12 }, { label: "Saved", count: 3, unseen: true }, { label: "Shared", unseen: true }], unseenLabel: "new" } }] }],
     sample: { segments: [{ label: "Day", glyph: "sun" }, { label: "Week", glyph: "list" }, { label: "Month", glyph: "calendar" }], accessibilityLabel: "Range" },
     compare: [{ width: "fill" }, { content: "icon", state: "selected" }],
+    // A segment is { label, glyph, count, unseen, accessibilityLabel }; `unseenLabel` is the word a screen reader hears for the dot.
     // `selected` is an index. The pressed state holds the second segment, which is not selected.
     render(p, ctx) {
       const s = ctx.settings("segmentedControl"), name = uid("segment"), selected = p.selected ?? (p.state === "selected" ? 1 : 0);
       const fill = { raised: s.thumbFill, solid: "solid", outline: "outline", underline: "ghost" }[s.indicator];
-      const segment = (g, i) => `<label ${ctx.look({ class: "ds-segment", press: true, text: s.text })}${p.state === "pressed" && i === 1 ? ' data-state="pressed"' : ""}><input class="ds-native" type="radio" name="${name}"${p.content === "icon" ? ` aria-label="${esc(g.label)}"` : ""}${flags({ checked: i === selected, disabled: p.state === "disabled" })}>${p.content === "icon" ? ctx.icon(g.glyph) : `<span>${esc(g.label)}</span>`}</label>`;
+      const label = (g) => `<span class="ds-segment-label"${s.overflow === "shrink" ? cutTo(1, SHRINK) : ""}>${esc(g.label)}</span>`;
+      const spoken = (g) => g.accessibilityLabel ?? (p.content === "icon" ? g.label : g.count !== undefined || g.unseen ? [g.label, g.count, g.unseen ? p.unseenLabel : undefined].filter((x) => x !== undefined).join(", ") : "");
+      const segment = (g, i) => `<label ${ctx.look({ class: "ds-segment", press: true, text: s.text })}${p.state === "pressed" && i === 1 ? ' data-state="pressed"' : ""}><input class="ds-native" type="radio" name="${name}"${spoken(g) ? ` aria-label="${esc(spoken(g))}"` : ""}${flags({ checked: i === selected, disabled: p.state === "disabled" })}>${p.content === "icon" ? ctx.icon(g.glyph) : g.count === undefined && !g.unseen ? label(g) : `<span class="ds-segment-parts">${label(g)}${g.count === undefined ? "" : `<span class="ds-segment-count">${esc(g.count)}</span>`}${g.unseen ? '<i class="ds-segment-unseen"></i>' : ""}</span>`}</label>`;
       return `<div ${withVars(ctx.attrs("segmentedControl", p), `${onVars(ctx, "primary", fill, s.stroke)};--one:var(--ds-text-${s.text}-line)`)} role="radiogroup" aria-label="${esc(p.accessibilityLabel)}">${p.segments.map(segment).join("")}</div>`;
     },
     attach(el) {
+      if (el.dataset.setThumbMotion === "slide" && el.dataset.setIndicator === "raised") slide(el);
+      if (el.dataset.setOverflow === "shrink") return keepLines(el);
       const fit = () => { el.removeAttribute("data-stacked"); el.toggleAttribute("data-stacked", el.scrollWidth > el.clientWidth + 1); };
       new ResizeObserver(fit).observe(el);
       fit();
@@ -356,7 +383,7 @@
     wide: true,
     sample: { items: [{ label: "Quiet", leadingIcon: "moon" }, { label: "Near water" }, { label: "Garden", leadingIcon: "sun" }, { label: "Workshop" }, { label: "Late" }], accessibilityLabel: "Filters" },
     compare: [{ selection: "multiple", layout: "wrap" }],
-    settings: [{ key: "fill" }, { key: "selectedFill" }, { key: "selectedStroke", with: { selectedFill: "outline" } }, { key: "heightMini", props: { size: "mini" } }, { key: "leadingGap", values: ["xs", "md", "xl"], props: { leading: true } }, { key: "glyphSize" }, { key: "glyphGap", values: ["xs", "sm", "md"] }],
+    settings: [{ key: "fill" }, { key: "selectedFill" }, { key: "lineColor", with: { fill: "surface" } }, { key: "disabledLook", props: { state: "disabled" } }, { key: "selectedStroke", with: { selectedFill: "outline" } }, { key: "heightMini", props: { size: "mini" } }, { key: "leadingGap", values: ["xs", "md", "xl"], props: { leading: true } }, { key: "glyphSize" }, { key: "glyphGap", values: ["xs", "sm", "md"] }],
     extra: [{ title: "mini, two lines", items: [{ label: "", props: { size: "mini", layout: "wrap", selection: "multiple", items: ["Quiet", "Near water", "Garden", "Workshop", "Late", "With a boat", "Under trees", "For four", "By the station", "Old stones"].map((label, i) => ({ label, ...(i % 3 ? {} : { leadingIcon: "check" }) })) } }] }, { title: "leading", items: [{ label: "scroll", props: { leading: true } }, { label: "wrap", props: { layout: "wrap", leading: true } }] }],
     // `items` are { label, leadingIcon }, `selected` their indexes. `leading` is HTML that stands before the first chip; `true` draws a sample. The state belongs to the first chip.
     render(p, ctx) {
@@ -385,20 +412,26 @@
     wide: true,
     sample: { value: 60, range: [0, 100], steps: 5, accessibilityLabel: "Volume" },
     compare: [{}, { kind: "stepped" }],
-    settings: [{ key: "thumbSize" }, { key: "trackColor" }],
+    settings: [{ key: "thumbSize" }, { key: "trackColor" }, { key: "trackEnds", props: { value: 0 } }, { key: "thumbFill" }, { key: "tick", props: { kind: "stepped" } }, ...["tickPassed", "defaultMark"].map((key) => ({ key, props: { kind: "stepped", defaultStep: 1 }, with: { tick: "dot" } }))],
     extra: [{ title: "thumbSize: small, every thumb", items: ["round", "square", "bar"].map((thumb) => ({ label: thumb, props: { kind: "stepped" }, settings: { thumbSize: "small", thumb } })) }],
-    // `steps` counts the positions of the stepped kind, both ends included.
+    // `steps` counts the positions of the stepped kind, both ends included. `stepLabels` has a name for each, for a screen reader, and `defaultStep` counts from 0.
     render(p, ctx) {
       const s = ctx.settings("slider"), [min, max] = p.range, stepped = p.kind === "stepped";
       const step = stepped ? (max - min) / (p.steps - 1) : (max - min) / 100;
       const value = min + Math.round((p.value - min) / step) * step, at = (value - min) / (max - min);
-      const ticks = (n) => Array.from({ length: n }, (_, i) => `<i class="ds-slider-tick" style="--ds-at:${+(i / (n - 1)).toFixed(4)}"></i>`).join("");
+      const ticks = (n) => Array.from({ length: n }, (_, i) => `<i class="ds-slider-tick"${i / (n - 1) <= at + 0.001 ? " data-passed" : ""}${i === p.defaultStep ? " data-default" : ""} style="--ds-at:${+(i / (n - 1)).toFixed(4)}"></i>`).join("");
       const drawing = ctx.draw("slider", p, () => `<span class="ds-slider-default"${s.stroke === "none" ? "" : " data-lined"}><span class="ds-slider-track"><span class="ds-slider-fill"></span></span>${stepped ? ticks(p.steps) : ""}<span class="ds-slider-halo"></span><span class="ds-slider-thumb ds-slider-ring"></span></span>`);
-      return `<div ${withVars(ctx.attrs("slider", p), `${onVars(ctx, s.color)};--ds-at:${+at.toFixed(4)}`)}><input class="ds-slider-native" type="range" min="${min}" max="${max}" step="${step}" value="${value}" aria-label="${esc(p.accessibilityLabel)}"${flags({ disabled: p.state === "disabled" })}>${drawing}</div>`;
+      return `<div ${withVars(ctx.attrs("slider", p), `${onVars(ctx, s.color === "text" ? "neutral" : s.color)}${s.color === "text" ? ";--ds-on-bg:var(--ds-color-text)" : ""}${s.thumbFill === "color" ? "" : `;--face:var(--ds-color-${ctx.mode === "dark" ? "text" : s.thumbFill})`};--ds-at:${+at.toFixed(4)}`)}><input class="ds-slider-native" type="range" min="${min}" max="${max}" step="${step}" value="${value}" aria-label="${esc(p.accessibilityLabel)}"${stepped && p.stepLabels ? ` aria-valuetext="${esc(p.stepLabels[Math.round(at * (p.steps - 1))])}" data-labels="${esc(JSON.stringify(p.stepLabels))}"` : ""}${flags({ disabled: p.state === "disabled" })}>${drawing}</div>`;
     },
     attach(el) {
       const input = el.querySelector("input");
-      input.addEventListener("input", () => el.style.setProperty("--ds-at", (input.value - input.min) / (input.max - input.min)));
+      const names = input.dataset.labels && JSON.parse(input.dataset.labels), ticks = el.querySelectorAll(".ds-slider-default > .ds-slider-tick");
+      input.addEventListener("input", () => {
+        const at = (input.value - input.min) / (input.max - input.min);
+        el.style.setProperty("--ds-at", at);
+        ticks.forEach((tick, i) => tick.toggleAttribute("data-passed", i / (ticks.length - 1) <= at + 0.001));
+        if (names) input.ariaValueText = names[Math.round(at * (names.length - 1))];
+      });
     },
   });
 
