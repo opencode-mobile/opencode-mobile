@@ -635,6 +635,7 @@ Where a host draws the ring (`dsFocusHook`), the host decides.
   that scrolls or turns pages claims its drag no later than what is round it. The
   web has none and keeps 10. How far a finger may slip before a long press is
   cancelled is not such a distance and stays as the readings give it.
+  It says nothing of the divider of a Split Pane, which follows after 3 units on every platform; a handle with a drag of its own may differ.
 - A window is `compact` under 600 units wide, `medium` from 600 and `expanded` from 840. The width is that of the Screen Scaffold itself, not of the device, so a split screen or a resized window counts as what it is.
 - The library holds no translated text. A component takes any text it speaks or shows (a copy button's label, a badge's meaning) from the caller.
 - **A pill round several lines.** A shape with the `full` radius is a pill round one line. When its words take more, no corner is rounder than
