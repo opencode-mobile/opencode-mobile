@@ -1098,3 +1098,129 @@ test("a List Item with a number of lines keeps its shape at large text, and one 
     assert.deepEqual(got, { one: [1, 1, true], two: [2, 1, true], wrap: [2, 1, true], all: true, usual: [1, 1, true], large: true });
   });
 });
+
+test("what a caller and a style say of closing: dismissOutside, firstFocus, and a centered Modal", { skip }, async () => {
+  await inPage(async (page) => {
+    const { put, click, tap, now } = overlays(page);
+    for (const [html, id, closes] of [['ctx.render("dialog", { kind: "destructive", dismissOutside: true })', "dialog", true], ['ctx.render("dialog", { kind: "confirm", dismissOutside: false })', "dialog", false], ['ctx.render("modal", { kind: "centered" })', "modal", true], ['ctx.render("modal", { kind: "centered", dismissOutside: false })', "modal", false]]) {
+      await put("linear", html);
+      await click(opens(id));
+      assert.equal(await now(), `${id} in ${id}`, html);
+      await tap(395, 5);
+      assert.equal(await now(), closes ? `at ${id}` : `${id} in ${id}`, html);
+    }
+    for (const [how, at] of [["auto", "Cancel"], ["none", "panel"]]) {
+      await put("linear", `ctx.withSettings("dialog", { firstFocus: "${how}" }).render("dialog", { kind: "destructive" })`);
+      await click(opens("dialog"));
+      assert.equal(await page.evaluate(() => (document.activeElement.matches(".ds-dialog-panel") ? "panel" : document.activeElement.textContent.trim())), at);
+    }
+  });
+});
+
+test("a Dialog too tall for the screen keeps its buttons in view, or is cut", { skip }, async () => {
+  await inPage(async (page) => {
+    const { put, rest } = overlays(page);
+    const read = async (tooTall, height, title) => {
+      await page.setViewport({ width: 402, height });
+      await put("linear", `ctx.withSettings("dialog", { tooTall: "${tooTall}" }).render("dialog", { kind: "confirm", title: "${title}", body: "${"The trip is not saved yet. ".repeat(40)}" })`);
+      await page.evaluate(() => document.querySelector(".ds-dialog > .ds-button").click()); // It may be under the fold.
+      await rest();
+      return page.evaluate(() => { const p = document.querySelector(".ds-dialog-panel"), a = p.querySelector(".ds-dialog-actions").getBoundingClientRect(), r = p.getBoundingClientRect(); return { rolls: p.getAttribute("data-rolls"), seen: a.top >= r.top && a.bottom <= r.bottom + 1 }; });
+    };
+    assert.deepEqual(await read("scroll", 600, "Leave?"), { rolls: null, seen: true });
+    assert.deepEqual(await read("scroll", 260, "Leave this trip and all of its places without saving any of them now?"), { rolls: "over", seen: true });
+    assert.equal((await read("scroll", 110, "Leave this trip without saving?")).rolls, "");
+    assert.deepEqual(await read("cut", 330, "Leave?"), { rolls: null, seen: false });
+  });
+});
+
+test("Snackbars wait or replace each other, go after their time, and a tap closes one that says so", { skip }, async () => {
+  await inPage(async (page) => {
+    const run = (settings, time) => page.evaluate((s, ms) => {
+      const l = window.DSLibrary, ctx = l.createContext({ style: "linear" }).withSettings("snackbar", s);
+      document.querySelectorAll(".ds-snackbar-float:popover-open").forEach((x) => x.hide());
+      document.body.innerHTML = ctx.scope(`<div style="--ds-snackbar-time:${ms}ms">${ctx.render("snackbar", { trigger: true, message: "One" })}${ctx.render("snackbar", { trigger: true, message: "Two" })}</div>`);
+      document.querySelectorAll('[data-ds="snackbar"]').forEach((el) => l.components.get("snackbar").attach(el));
+      const up = () => [...document.querySelectorAll(".ds-snackbar-float:popover-open .ds-snackbar-message")].map((x) => x.textContent).join(), said = [], heights = [];
+      document.body.addEventListener("ds-height", (e) => heights.push(e.detail > 0));
+      const [one, two] = document.querySelectorAll(".ds-snackbar-live > button"), bars = document.querySelectorAll(".ds-snackbar");
+      one.click(); said.push(up()); two.click(); said.push(up()); bars[0].click(); said.push(up());
+      return new Promise((done) => setTimeout(() => { said.push(up()); done([said, heights]); }, ms * 3 + 200));
+    }, settings, time);
+    assert.deepEqual(await run({}, 150), [["One", "One", "One", ""], [true, false, true, false]]);
+    assert.deepEqual(await run({ queue: "replace" }, 150), [["One", "Two", "Two", ""], [true, false, true, false]]);
+    assert.deepEqual((await run({ tap: "dismiss" }, 150))[0], ["One", "One", "Two", ""]);
+    const held = (hold) => page.evaluate((h) => {
+      const l = window.DSLibrary, ctx = l.createContext({ style: "linear" }).withSettings("snackbar", { hold: h });
+      document.body.innerHTML = ctx.scope(`<div style="--ds-snackbar-time:100ms">${ctx.render("snackbar", { trigger: true, action: "button" })}</div>`);
+      const el = document.querySelector('[data-ds="snackbar"]'), float = document.querySelector(".ds-snackbar-float");
+      l.components.get("snackbar").attach(el);
+      document.querySelector(".ds-snackbar-live > button").click();
+      el.querySelector("button").focus();
+      return new Promise((done) => setTimeout(() => { const still = float.matches(":popover-open"); float.hide(); done(still); }, 300));
+    }, hold);
+    assert.deepEqual([await held("auto"), await held("none")], [true, false]);
+  });
+});
+
+test("a Bottom Sheet grows, shrinks and closes by where and how fast it is let go", { skip }, async () => {
+  await inPage(async (page) => {
+    const { put, click, press, rest } = overlays(page), stops = () => page.evaluate(() => { const p = document.querySelector(".ds-bottomSheet-panel"); return p.closest("dialog").open ? p.dataset.stop ?? "low" : "closed"; });
+    const open = async (extra = "") => {
+      await put("opencode", `ctx.render("bottomSheet", { edge: "floating", detent: "half", grows: "full", growLabel: "Expand", shrinkLabel: "Collapse"${extra} })`);
+      await click(opens("bottomSheet"));
+      await rest();
+    };
+    /** Drags the head by `by`, waits `still` before letting go. */
+    const drag = async (by, still) => {
+      const [x, y] = await page.evaluate(() => { const r = document.querySelector(".ds-bottomSheet-head").getBoundingClientRect(); return [r.left + 30, r.top + 20]; });
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      for (let i = 1; i <= 4; i++) await page.mouse.move(x, y + (by * i) / 4);
+      if (still) await new Promise((done) => setTimeout(done, still));
+      await page.mouse.up();
+      await rest();
+      return stops();
+    };
+    await open();
+    assert.equal(await drag(-60, 200), "low", "a little up, slowly");
+    assert.equal(await drag(-300, 200), "full", "most of the way up");
+    assert.equal(await drag(60, 200), "full");
+    assert.equal(await drag(300, 200), "low");
+    assert.equal(await drag(60, 200), "low", "over six tenths of the lowest stop");
+    assert.equal(await drag(300, 200), "closed");
+    await open();
+    assert.equal(await drag(-80), "full", "a flick up");
+    assert.equal(await drag(80), "low", "a flick down goes to the next stop");
+    assert.equal(await drag(80), "closed", "and closes from the lowest");
+    await open();
+    await page.evaluate(() => document.querySelector(".ds-bottomSheet-grow button").focus());
+    await press("Enter");
+    assert.deepEqual([await stops(), await page.evaluate(() => document.activeElement.textContent.trim())], ["full", "Collapse"], "a keyboard does it too");
+    // `compact` rests at half once its content is taller than its most.
+    for (const [lines, half] of [[2, false], [60, true]]) {
+      await put("opencode", `ctx.render("bottomSheet", { edge: "floating", detent: "compact", actions: [], content: "<p>Line</p>".repeat(${lines}) })`);
+      await click(opens("bottomSheet"));
+      await rest();
+      assert.equal(await page.evaluate(() => document.querySelector(".ds-bottomSheet").hasAttribute("data-half")), half);
+    }
+  });
+});
+
+test("with reduced motion a Bottom Sheet fades where it stands, both ways", { skip }, async () => {
+  await inPage(async (page) => {
+    const { put } = overlays(page);
+    await put("linear", 'ctx.render("bottomSheet", {})');
+    const seen = await page.evaluate(async () => {
+      const dialog = document.querySelector("dialog"), panel = dialog.querySelector(".ds-bottomSheet-panel"), after = (ms) => new Promise((done) => setTimeout(done, ms));
+      const middle = () => { const { opacity, translate } = getComputedStyle(panel); return [opacity > 0 && opacity < 1, translate, getComputedStyle(dialog).display !== "none"]; };
+      const jump = () => { for (const a of panel.getAnimations()) { a.pause(); a.currentTime = 100; } };
+      document.querySelector(".ds-bottomSheet > .ds-button").click(); await after(20); jump();
+      const come = middle(); for (const a of panel.getAnimations()) a.finish();
+      await after(20); dialog.close(); await after(20); jump();
+      return [come, middle()];
+    });
+    assert.deepEqual(seen, [[true, "none", true], [true, "none", true]]);
+  });
+});
+

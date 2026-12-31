@@ -357,6 +357,15 @@ internal object CatalogPending {
             "moves: selectableCard.press",
             "moves: progressRing.fill",
             "moves: meter.fill",
+            "moves: snackbar.enter",
+            "moves: snackbar.leave",
+            "moves: bottomSheet.enter",
+            "moves: bottomSheet.leave",
+            "moves: bottomSheet.settle",
+            "moves: dialog.enter",
+            "moves: dialog.leave",
+            "moves: modal.enter",
+            "moves: modal.leave",
         )
 
     /** Sizes between two steps that no component asks for yet. */

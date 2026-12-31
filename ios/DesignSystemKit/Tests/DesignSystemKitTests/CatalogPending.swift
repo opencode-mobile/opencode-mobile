@@ -94,6 +94,15 @@ enum CatalogPending {
         "moves: buttonGroup.state", "moves: fab.press", "moves: actionTile.press", "moves: swipeActions.open",
         "moves: listItem.press", "moves: listItem.pop",
         "moves: listItem.settle", "moves: selectableCard.press", "moves: progressRing.fill", "between: selectableCard.pressScale", "moves: meter.fill",
+        "between: listItem.leadingPlace",
+        "between: snackbar.time", "between: snackbar.padX", "between: snackbar.padY", "between: snackbar.padEnd", "between: snackbar.gap", "between: snackbar.height", "between: snackbar.shadow", "between: snackbar.shadowY", "between: snackbar.shadowStrength",
+        "between: bottomSheet.cardWidth", "between: bottomSheet.compactMost", "between: bottomSheet.halfPlus", "between: bottomSheet.headTop", "between: bottomSheet.headBottom", "between: bottomSheet.headGap", "between: bottomSheet.bodyTop", "between: bottomSheet.bodyBottom", "between: bottomSheet.footTop", "between: bottomSheet.under", "between: bottomSheet.wideInset",
+        "between: dialog.width", "between: dialog.inset", "between: dialog.pad", "between: dialog.partGap", "between: dialog.buttonGap", "between: dialog.shadow", "between: dialog.shadowY", "between: dialog.shadowStrength",
+        "between: modal.width", "between: modal.cardRadius", "between: modal.pad", "between: modal.padTop", "between: modal.corner",
+        "moves: snackbar.enter", "moves: snackbar.leave",
+        "moves: bottomSheet.enter", "moves: bottomSheet.leave", "moves: bottomSheet.settle",
+        "moves: dialog.enter", "moves: dialog.leave",
+        "moves: modal.enter", "moves: modal.leave",
     ]
 
     /// The options of a variant, or the words of a setting, that are drawn: `drawn(values, of: "badge.kind")`.
