@@ -71,11 +71,11 @@ const PRESS_FORM = ["platform", "flat"];
 /** How a platform may draw lines of text other than by the role: README, the same place. */
 const LINES_OF = ["font", "trimmed"];
 /** The settings a style may set for one platform: README, "Where an app differs between its platforms". */
-const PER_PLATFORM = ["switch.onColor", "switch.thumbColor", "tag.text", "tag.textSmall", "tag.neutralColor", "keyValueRow.stackedText", "keyValueRow.gap", "listGroup.strokePlace", "listGroup.separatorStroke", "emptyState.titleText", "treeRow.press", "selectableCard.press", "sectionHeader.actionPress", "charts.range", "charts.gapWidth", "charts.baseline", "charts.highColor", "segmentedControl.press", "chips.press", "statTile.gap", "statTile.labelText", "statTile.detailText", "treeRow.subtitleColor", "treeRow.chevronColor", "featureItem.bodyColor", "actionTile.disabledColor", "slider.trackColor", "slider.thumbFill", "slider.tickPassed", "slider.defaultMark", "meter.trackColor", "meter.rowSplit"];
+const PER_PLATFORM = ["switch.onColor", "switch.thumbColor", "tag.text", "tag.textSmall", "tag.neutralColor", "keyValueRow.stackedText", "keyValueRow.gap", "listGroup.strokePlace", "listGroup.separatorStroke", "emptyState.titleText", "treeRow.press", "button.press", "button.disabledLine", "button.labelCut", "selectableCard.press", "sectionHeader.actionPress", "charts.range", "charts.gapWidth", "charts.baseline", "charts.highColor", "segmentedControl.press", "chips.press", "statTile.gap", "statTile.labelText", "statTile.detailText", "treeRow.subtitleColor", "treeRow.chevronColor", "featureItem.bodyColor", "actionTile.disabledColor", "slider.trackColor", "slider.thumbFill", "slider.tickPassed", "slider.defaultMark", "meter.trackColor", "meter.rowSplit"];
 /** The settings of a look a style may set for one platform. */
-const LOOK_PER_PLATFORM = ["selectableCard.titleText", "selectableCard.tagGap", "selectableCard.press"];
+const LOOK_PER_PLATFORM = ["selectableCard.titleText", "selectableCard.tagGap", "selectableCard.press", "link.text", "link.weight", "link.press"];
 /** The sizes between two steps a style may set for one platform. */
-const BETWEEN_PER_PLATFORM = ["sectionHeader", "charts", "card", "statTile", "segmentedControl", "treeRow", "slider", "meter"];
+const BETWEEN_PER_PLATFORM = ["button", "iconButton", "sectionHeader", "charts", "card", "statTile", "segmentedControl", "treeRow", "slider", "meter"];
 /** The controls whose change of value may tick: README, "Haptics". */
 const TICKS = ["switch", "checkbox", "chips", "selectableCard", "radioGroup", "segmentedControl", "dateTimePicker", "stepper", "slider", "picker"];
 /** The name of a look, without the style's id in front of one of its own. */
@@ -179,7 +179,7 @@ function check() {
     }
     for (const [platform, own] of Object.entries(style.platforms ?? {})) {
       if (!["android", "ios", "web"].includes(platform)) at(`platforms has unknown ${platform}`);
-      for (const [key, value] of Object.entries(own)) if (!(key === "components" || (key === "lines" && LINES_OF.includes(value)) || key === "haptics" || key === "state" || key === "between" || key === "looks" || (key === "corners" && platform === "ios" && ["arcs", "system"].includes(value)))) at(`platforms.${platform}.${key} cannot be ${value}`);
+      for (const [key, value] of Object.entries(own)) if (!(key === "components" || (key === "lines" && LINES_OF.includes(value)) || key === "haptics" || key === "state" || key === "between" || key === "looks" || (key === "corners" && platform === "ios" && ["arcs", "system"].includes(value)) || (key === "pixels" && platform === "ios" && ["auto", "system"].includes(value)))) at(`platforms.${platform}.${key} cannot be ${value}`);
       for (const [key, value] of Object.entries(own.state ?? {})) {
         const fits = { press: () => PRESS.includes(value), pressedOverlay: () => value > 0 && value < 1, pressScale: () => value > 0 && value <= 1 }[key];
         if (!fits) at(`platforms.${platform}.state: ${key} cannot differ between platforms`);

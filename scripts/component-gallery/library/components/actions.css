@@ -19,6 +19,20 @@
 .ds-root :is(.ds-button, .ds-splitButton):where([data-emphasis="secondary"][data-set-secondary-color="textMuted"]:not([data-set-secondary-fill="soft"])), .ds-root .ds-button:where([data-emphasis="tertiary"][data-set-tertiary-color="textMuted"]) { color: var(--ds-ink-textMuted); }
 .ds-root :is(.ds-button, .ds-splitButton):where([data-emphasis="secondary"][data-set-secondary-color="accent"]:not([data-set-secondary-fill="soft"])), .ds-root .ds-button:where([data-emphasis="tertiary"][data-set-tertiary-color="accent"]) { color: var(--ds-ink-accentText); }
 .ds-button[data-width="fill"] { display: grid; width: 100%; }
+.ds-button:not([data-size="mini"]) { padding-block: var(--ds-button-padY, var(--ds-space-xs)); }
+.ds-button[data-shape="pill"] { min-inline-size: var(--ds-button-pillWidth, 0px); padding-inline: var(--ds-button-pillPadX, var(--ds-button-padX)); }
+.ds-button-content > [data-max-lines] { min-inline-size: 0; }
+.ds-root .ds-button[data-set-label-cut="clip"]:not([data-shape="pill"]) [data-max-lines="1"] { text-overflow: clip; }
+/* Press by fading. A quiet one keeps the tint, and one with a ground of its own changes that as well. */
+.ds-root [data-press="fade"]:is([data-emphasis="primary"], [data-emphasis="danger"], [data-emphasis="accent"]).ds-filled { --ds-tint-image: none; transition: opacity var(--ds-motion-quick) var(--ds-motion-easing), scale var(--ds-motion-quick) var(--ds-motion-easing); }
+.ds-root [data-press="fade"]:is([data-emphasis="primary"], [data-emphasis="danger"], [data-emphasis="accent"]).ds-filled:not([data-state="disabled"]):is([data-state="pressed"], [data-touched], :active) { opacity: var(--ds-button-pressFade, 0.92); scale: var(--ds-button-pressScale, 0.98); }
+.ds-root [data-press="fade"][data-emphasis="secondary"].ds-ground:not([data-state="disabled"]):is([data-state="pressed"], [data-touched], :active) { background-color: var(--ds-color-surfacePressed); border-color: var(--ds-color-border); }
+/* Disabled at full strength. */
+.ds-root [data-off="plain"] { opacity: 1; background-color: var(--ds-color-surface); border-color: var(--ds-color-borderSoft); color: var(--ds-ink-textMuted); }
+.ds-root [data-off="plain"][data-emphasis="tertiary"] { background-color: transparent; border-color: transparent; color: var(--ds-ink-textSubtle); }
+.ds-root [data-off="plain"][data-emphasis="accent"] { --off: color-mix(in srgb, var(--ds-color-accent) 10%, var(--ds-color-surface)); background-color: var(--off); border-color: var(--off); color: var(--ds-ink-textSubtle); scale: var(--ds-button-accentOff, 1); }
+.ds-root [data-off="plain"][data-off-line="over"][data-emphasis="accent"] { border-color: color-mix(in srgb, var(--ds-color-accent) 10%, var(--off)); }
+.ds-root .ds-button[data-off="plain"][data-set-secondary-fill="wash"][data-emphasis="secondary"] { background-color: color-mix(in srgb, var(--ds-color-text) calc(var(--ds-button-wash, 0.08) * 50%), transparent); }
 .ds-button > * { grid-area: 1 / 1; }
 .ds-button-content { display: inline-flex; align-items: center; justify-content: center; gap: var(--ds-space-sm); min-width: 0; }
 .ds-button[data-state="loading"] .ds-button-content { visibility: hidden; }
@@ -35,6 +49,7 @@
 .ds-root .ds-iconButton[data-set-tertiary-color="textFaint"][data-emphasis="tertiary"], .ds-root .ds-iconButton[data-set-tertiary-color="textFaint"][data-emphasis="tertiary"] > .ds-iconButton-shape { color: var(--ds-ink-textFaint); }
 .ds-root .ds-iconButton[data-set-tertiary-color="link"][data-emphasis="tertiary"], .ds-root .ds-iconButton[data-set-tertiary-color="link"][data-emphasis="tertiary"] > .ds-iconButton-shape { color: var(--ds-ink-link); }
 .ds-root .ds-iconButton[data-set-tertiary-color="accent"][data-emphasis="tertiary"], .ds-root .ds-iconButton[data-set-tertiary-color="accent"][data-emphasis="tertiary"] > .ds-iconButton-shape { color: var(--ds-ink-accentText); }
+.ds-root .ds-iconButton[data-set-danger-fill="solid"][data-emphasis="danger"], .ds-root .ds-iconButton[data-set-danger-fill="solid"][data-emphasis="danger"] > .ds-iconButton-shape { color: var(--ds-color-onDanger); }
 .ds-root .ds-iconButton[data-set-secondary-fill="inverse"][data-emphasis="secondary"][data-emphasis], .ds-root .ds-iconButton[data-set-secondary-fill="inverse"][data-emphasis="secondary"][data-emphasis] > .ds-iconButton-shape { color: var(--ds-color-textInverse); }
 /* On a bar, and on a notice, a plain glyph has the content colour of what it stands on. */
 .ds-root :is(.ds-topBar, .ds-toolbar, .ds-floatingDock, .ds-miniPlayer, .ds-dismiss) .ds-iconButton[data-emphasis="tertiary"][data-set-tertiary-color] { color: inherit; }
@@ -215,3 +230,10 @@
 .ds-root .ds-swipeActions[data-moving] > * { transition: none; }
 
 @media (prefers-reduced-motion: reduce) { .ds-root .ds-swipeActions > * { transition: none; } }
+
+.ds-iconButton:not([data-size="mini"], [data-size="large"], [data-size="compact"]) > .ds-glyph, .ds-iconButton:not([data-size="mini"], [data-size="large"], [data-size="compact"]) > .ds-iconButton-shape > .ds-glyph { width: var(--ds-iconButton-glyph, var(--ds-size-iconMd)); height: var(--ds-iconButton-glyph, var(--ds-size-iconMd)); }
+.ds-iconButton-letters { font: var(--ds-iconButton-letters, var(--usual)); }
+.ds-root .ds-link[data-set-weight="semibold"] { font-weight: 600; }
+.ds-root .ds-link[data-set-disabled-look="plain"][data-state="disabled"] { opacity: 1; color: var(--ds-ink-textMuted); }
+.ds-root .ds-link[data-set-press="system"] { --ds-tint-image: none; }
+.ds-root .ds-link[data-set-press="system"]:is(:active, [data-state="pressed"]) > * { opacity: 0.5; }
