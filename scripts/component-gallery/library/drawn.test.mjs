@@ -895,3 +895,17 @@ test("the tint of an Inline Notice is laid over the page, or lets its place thro
     assert.deepEqual([opaque, open], [{ alpha: false, layer: true }, { alpha: true, layer: false }]);
   });
 });
+
+test("the action of an Inline Notice stays beside the words where the style says so", { skip }, async () => {
+  await inPage(async (page) => {
+    const read = (actionOverflow) => page.evaluate((said) => {
+      const ctx = window.DSLibrary.createContext({ style: "opencode" }).withSettings("inlineNotice", { actionPlace: "end", actionOverflow: said });
+      document.body.innerHTML = `<div style="width:260px">${ctx.scope(ctx.render("inlineNotice", { emphasis: "plain", title: "", body: "Thunderstorms-are-likely today", action: "button", actionLabel: "Weather and tide tables" }))}</div>`;
+      const [notice, words, action] = [".ds-inlineNotice", ".ds-inlineNotice-text", ".ds-inlineNotice-button"].map((x) => document.querySelector(x).getBoundingClientRect());
+      return { beside: action.left >= words.right && action.top < words.bottom, inside: action.right <= notice.right + 1, action: Math.round(action.width), row: Math.round(notice.width) };
+    }, actionOverflow);
+    const under = await read("under"), squeeze = await read("squeeze"), halves = await read("halves");
+    assert.deepEqual([under.beside, squeeze.beside, halves.beside], [false, true, true], JSON.stringify([under, squeeze, halves]));
+    assert.ok(squeeze.inside && halves.inside && squeeze.action > halves.action && halves.action <= (halves.row - 12) / 2 + 1, JSON.stringify([squeeze, halves]));
+  });
+});

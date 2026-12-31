@@ -24,8 +24,11 @@ enum ListsPages {
         "keyValueRow": .wide(extra: [ExtraBlock("long value", longValue(.inline), longValue(.stacked)), ExtraBlock("valueMaxLines", ExtraItem("one line", isWide: true) {
             DSKeyValueRow("Notes", value: "Bring the small tent, two mugs and the map with the pencil marks", layout: .stacked, valueMaxLines: 1, minScale: 0.85)
         })], settings: [
-            ExtraBlock("keyValueRow", setting: "inlineOverflow", ["stack", "wrap"], isWide: true) {
-                DSKeyValueRow("Meeting point", value: "The old lighthouse behind the harbour garden")
+            ExtraBlock("keyValueRow", setting: "inlineOverflow", ["stack", "wrap", "squeeze", "halves"], isWide: true) {
+                VStack(spacing: 8) {
+                    DSKeyValueRow("Meeting point", value: "The old lighthouse behind the harbour garden")
+                    DSKeyValueRow("Where the early boat leaves", value: "https://harbour.example.com/boats/early")
+                }
             },
         ]) {
             DSKeyValueRow("Departure", value: "Friday 9:40", layout: $0.variant("layout"))

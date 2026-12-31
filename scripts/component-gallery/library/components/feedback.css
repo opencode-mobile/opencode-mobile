@@ -117,6 +117,10 @@
 /* Beside the words: the action stands in the middle of them, and goes under them only where a word would break. */
 .ds-inlineNotice[data-set-action-place="end"] > :is(.ds-inlineNotice-link, .ds-inlineNotice-button) { flex: none; align-self: center; margin: 0; max-inline-size: 100%; }
 .ds-inlineNotice[data-set-action-place="end"] > .ds-inlineNotice-text { align-self: center; }
+/* The action stays beside the words: README, `actionOverflow`. */
+.ds-inlineNotice[data-set-action-place="end"]:is([data-set-action-overflow="squeeze"], [data-set-action-overflow="halves"]) { flex-wrap: nowrap; }
+.ds-inlineNotice[data-set-action-place="end"]:is([data-set-action-overflow="squeeze"], [data-set-action-overflow="halves"]) > .ds-inlineNotice-text { min-inline-size: 0; overflow-wrap: anywhere; }
+.ds-inlineNotice[data-set-action-place="end"][data-set-action-overflow="halves"] > :is(.ds-inlineNotice-link, .ds-inlineNotice-button) { max-inline-size: calc((100% - var(--ds-space-md)) / 2); }
 .ds-inlineNotice[data-emphasis="plain"] { padding: 0; }
 .ds-inlineNotice[data-emphasis="plain"]::before { display: none; }
 .ds-inlineNotice-link { margin-block-start: var(--ds-space-xs); align-self: start; }

@@ -140,6 +140,7 @@ internal object CatalogPending {
 
     val settings =
         setOf(
+            "inlineNotice.actionOverflow",
             "splitPane.activeOn",
             "splitPane.handleColor",
             "splitPane.handleHover",

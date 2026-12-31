@@ -90,6 +90,29 @@ struct LeafAdditionTests {
         #expect(key(290, 200, 250) == 150, "neither fits, so each has half")
     }
 
+    /// Neither ever puts the value under the key; the value has the red ink, in blocks since thin letters are not all red.
+    @Test func aRowIsSharedByHalvesOrTheKeyGoesFirst() throws {
+        let address = String(repeating: "█", count: 60), words = "Meeting point of the early boat"
+        func value(_ word: String, _ key: String, _ value: String, large: Bool = false) throws -> (ink: CGRect, height: Int) {
+            let theme = try theme(["components": ["keyValueRow": ["inlineOverflow": word, "keyColor": "textMuted", "gap": "lg"]]])
+            let image = try picture(DSKeyValueRow(key, value: value).foregroundStyle(.red).environment(\.dynamicTypeSize, large ? .accessibility3 : .large), width: 240, theme: theme)
+            let ink = try red(image)
+            try #require(!ink.isNull, "nothing to measure")
+            return (ink, image.height)
+        }
+        let gap = try theme().space.lg, half = (240 - gap) / 2
+        for word in ["halves", "squeeze"] {
+            let short = try value(word, "Day", "████")
+            #expect(try short.height < 30 && short.height == value("wrap", "Day", "████").height, "\(word): with room for both nothing gives way")
+            #expect(try value(word, "Day", address).ink.minX < half, "\(word): a short key leaves its room to the value")
+            #expect(try value(word, "Day", "████", large: true).ink.minX > 60, "\(word): beside it at the largest text too")
+        }
+        #expect(try value("halves", words, address).ink.minX >= half + gap - 1, "each has half")
+        #expect(try value("halves", words, "████").ink.minX > half + gap, "the value has what it asks for, the key the rest")
+        let first = try value("squeeze", "Meeting point early", address), halved = try value("halves", "Meeting point early", address)
+        #expect(first.ink.minX > halved.ink.minX && first.height > halved.height, "the key keeps its line, the value breaks more often: \(first) \(halved)")
+    }
+
     @Test func cutWordsStayOnTheirLines() throws {
         let long = "Harbour Garden Lighthouse Station Meadow", theme = try theme()
         func height(_ lines: Int?) throws -> Int { try picture(DSKeyValueRow("Stop", value: long, layout: .stacked, valueMaxLines: lines), width: 90, theme: theme).height }

@@ -36,6 +36,7 @@ enum CatalogPending {
         "statTile.detail", "statTile.detailMaxLines", "statTile.labelMaxLines", "statTile.minScale", "statTile.valueMaxLines",
     ]
     static let settings: Set<String> = [
+        "inlineNotice.actionOverflow",
         "inlineNotice.ground",
         "segmentedControl.thumbShadow",
         "tag.labelCut",
@@ -58,7 +59,6 @@ enum CatalogPending {
     ]
     /// New words of a setting that is read already.
     static let settingValues: Set<String> = [
-        "keyValueRow.inlineOverflow: squeeze", "keyValueRow.inlineOverflow: halves",
         "topBar.actionFill: own",
         "listItem.selected: inset",
         "chips.fill: wash", "chips.selectedFill: wash",
