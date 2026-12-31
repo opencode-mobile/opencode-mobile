@@ -308,7 +308,8 @@ private fun Modifier.sidePadding(
 @Composable
 internal fun DSComponentStyle.buttonWash(): DSFill {
     val text = DSTheme.colors.text
-    val strength = sizeBetween("wash") ?: DSTheme.component("button").sizeBetween("wash")
+    // The size is Button's alone, and sizes are not inherited.
+    val strength = (if (id == "button") this else DSTheme.component("button")).sizeBetween("wash")
     return DSFill(text.copy(alpha = strength?.value ?: USUAL_WASH), text)
 }
 

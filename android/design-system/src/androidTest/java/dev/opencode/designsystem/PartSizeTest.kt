@@ -19,8 +19,11 @@ import dev.opencode.designsystem.components.actions.DSButtonSize
 import dev.opencode.designsystem.components.actions.DSIconButton
 import dev.opencode.designsystem.components.actions.DSIconButtonEmphasis
 import dev.opencode.designsystem.components.actions.DSIconButtonSize
+import dev.opencode.designsystem.components.actions.DSSplitButton
+import dev.opencode.designsystem.components.actions.DSSplitButtonEmphasis
 import dev.opencode.designsystem.components.data.DSCharts
 import dev.opencode.designsystem.components.data.DSChartsKind
+import dev.opencode.designsystem.spec.DSButtonLook
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.spec.DSLibrary
 import dev.opencode.designsystem.theme.DSTheme
@@ -53,6 +56,25 @@ class PartSizeTest {
         }
         assertEquals(120f, height("bar").value, 1f)
         assertTrue("${height("proportion")}", height("proportion") < 60.dp)
+    }
+
+    /** The strength of the wash is a size of Button alone, and asking another component for it is an error in a debug build. */
+    @Test
+    fun aQuietSplitButtonIsDrawnWithTheWashOfButton() {
+        rule.setContent {
+            DSTheme(style) {
+                DSSplitButton(
+                    label = "Send",
+                    onClick = {},
+                    menuLabel = "More",
+                    onMenuClick = {},
+                    modifier = Modifier.testTag("split"),
+                    emphasis = DSSplitButtonEmphasis.secondary,
+                    look = DSButtonLook.own("quiet"),
+                )
+            }
+        }
+        assertTrue(height("split") > 0.dp)
     }
 
     @Test
