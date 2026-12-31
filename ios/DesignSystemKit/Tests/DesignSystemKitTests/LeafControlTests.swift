@@ -149,6 +149,28 @@ struct LeafControlTests {
         #expect(chosen == "Week", "a key does what a tap does")
     }
 
+    /// A ring is left out where the control was handed over, and nowhere else: a hook set round a whole screen takes no ring from the rest.
+    @Test func onlyAControlThatWasHandedOverLosesItsRing() throws {
+        let hook = DSFocusHook(id: "test") { control, _, _ in control }
+        func hasRing(_ view: some View, hook: DSFocusHook?) throws -> Bool {
+            func drawn(_ state: DSPreviewState?) throws -> Data {
+                let page = view.padding(12).environment(\.dsPreviewState, state).environment(\.dsFocusHook, hook)
+                return try #require(picture(page, width: 200, theme: theme(shrinking)).dataProvider?.data) as Data
+            }
+            return try picturesDiffer(drawn(.focused), drawn(nil))
+        }
+        let button = DSButton("Go") {}, box = DSCheckbox("Wind", isChecked: .constant(true))
+        let segments = DSSegmentedControl([DSInputOption("Day"), DSInputOption("Week")], selection: .constant("Day"), accessibilityLabel: "")
+        let chips = DSChips([DSInputOption("Day")], selection: .constant(String?.none), layout: .wrap, accessibilityLabel: "")
+        for (name, view) in [("button", AnyView(button)), ("checkbox", AnyView(box))] {
+            #expect(try hasRing(view, hook: nil) && hasRing(view, hook: hook), "\(name) does not read the hook")
+        }
+        for (name, view) in [("segments", AnyView(segments)), ("chips", AnyView(chips))] {
+            #expect(try hasRing(view, hook: nil), "\(name)")
+            #expect(try !hasRing(view, hook: hook), "the host draws the ring of \(name)")
+        }
+    }
+
     // MARK: Empty State, Status Label, Page Indicator
 
     private let empty: [String: Any] = ["components": ["emptyState": [

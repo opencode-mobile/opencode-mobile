@@ -135,11 +135,11 @@ private struct DSFocusRingModifier: ViewModifier {
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsPreviewState) private var previewState
     @Environment(\.dsRingIsInside) private var isInside
-    @Environment(\.dsFocusHook) private var hook
+    @Environment(\.dsRingIsTheHosts) private var isTheHosts
 
     func body(content: Content) -> some View {
         content.overlay {
-            if isFocused && hook == nil || previewState == .focused {
+            if isFocused || previewState == .focused, !isTheHosts {
                 let outset = isInside ? 0 : theme.state.focusOffset + theme.state.focusWidth
                 DSBoxShape(radius: radius == 0 ? 0 : radius + outset, squareEdges: squareEdges).like(theme)
                     .strokeBorder(theme.component("focusRing").color("color"), lineWidth: theme.state.focusWidth)
