@@ -138,6 +138,7 @@ internal fun DSComponentStyle.splitButtonFill(emphasis: DSSplitButtonEmphasis): 
         DSSplitButtonEmphasis.primary -> dsFill(option("primaryFill"), DSTone.of(option("primaryColor")), stroke)
         DSSplitButtonEmphasis.secondary -> {
             val word = option("secondaryFill")
+            if (word == "wash") return buttonWash()
             dsFill(word, DSTone.neutral, stroke).let { if (word == "outline") it.outlinedIn(option("outlineColor")) else it }
         }
     }

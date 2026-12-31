@@ -44,6 +44,7 @@ import dev.opencode.designsystem.components.inputs.DSSegmentedControlWidth
 import dev.opencode.designsystem.components.lists.DSKeyValueRow
 import dev.opencode.designsystem.components.lists.DSListGroup
 import dev.opencode.designsystem.spec.DSLibrary
+import dev.opencode.designsystem.spec.DSStyle
 import dev.opencode.designsystem.theme.DSTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -59,10 +60,10 @@ class LeafPartsTest {
     private var text by mutableStateOf(1f)
 
     private fun show(
-        style: String = "opencode",
+        style: DSStyle = library.style("opencode"),
         content: @Composable () -> Unit,
     ) = rule.setContent {
-        DSTheme(library.style(style)) {
+        DSTheme(style) {
             CompositionLocalProvider(LocalDensity provides Density(1f, text)) { Box(Modifier.width(320.dp)) { content() } }
         }
     }
@@ -126,12 +127,9 @@ class LeafPartsTest {
 
     @Test
     fun aLineBesideTheRowsTakesRoom() {
-        val style =
-            library.styles.first {
-                it.id != "opencode" &&
-                    it.settings("listGroup").any { s -> s.key == "stroke" && s.value != "none" }
-            }
-        show(style.id) { DSListGroup(Modifier.testTag("beside")) { row { Spacer(Modifier.fillMaxWidth().height(40.dp).testTag("row")) } } }
+        show(library.style("opencode").withSettings(mapOf("listGroup" to mapOf("strokePlace" to "beside")))) {
+            DSListGroup(Modifier.testTag("beside")) { row { Spacer(Modifier.fillMaxWidth().height(40.dp).testTag("row")) } }
+        }
         assertTrue(bounds("beside").width > bounds("row").width)
     }
 
@@ -199,7 +197,7 @@ class LeafPartsTest {
 
     @Test
     fun aNoticeThatReportsIsHeardInAnotherStyle() {
-        show("linear") { DSInlineNotice("Saved", Modifier.testTag("notice")) }
+        show(library.style("linear")) { DSInlineNotice("Saved", Modifier.testTag("notice")) }
         assertTrue(SemanticsProperties.LiveRegion in rule.onNodeWithTag("notice").fetchSemanticsNode().config)
     }
 

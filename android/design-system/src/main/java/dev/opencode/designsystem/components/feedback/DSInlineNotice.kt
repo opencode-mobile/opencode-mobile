@@ -273,7 +273,11 @@ private fun NoticeLayout(
             val start = if (pic == null) 0 else pic.width + space.md.roundToPx()
             val rest = constraints.maxWidth - start - space.md.roundToPx() - last.maxIntrinsicWidth(Constraints.Infinity)
             val word = lines.maxOfOrNull { it.minIntrinsicWidth(Constraints.Infinity) } ?: 0
-            if (rest >= word) return@Layout actionAtEnd(pic, start, lines, last, constraints, space.md.roundToPx(), space.xxs.roundToPx())
+            if (!constraints.hasBoundedWidth ||
+                rest >= word
+            ) {
+                return@Layout actionAtEnd(pic, start, lines, last, constraints, space.md.roundToPx(), space.xxs.roundToPx())
+            }
         }
         val least = (lines + actions).maxOfOrNull { it.minIntrinsicWidth(Constraints.Infinity) } ?: 0
         val aside = if (pic == null) 0 else pic.width + space.md.roundToPx()
@@ -297,7 +301,7 @@ private fun NoticeLayout(
     }
 }
 
-/** The [pic] and the [lines] with [action] beside them, `between` away, all in the middle of the height. */
+/** The [pic] and the [lines] with [action] beside them, `between` away, all in the middle of the height. Without an end to the width it is as wide as they are. */
 private fun MeasureScope.actionAtEnd(
     pic: Placeable?,
     start: Int,
@@ -307,9 +311,11 @@ private fun MeasureScope.actionAtEnd(
     between: Int,
     gap: Int,
 ): MeasureResult {
-    val wide = constraints.maxWidth
-    val button = action.measure(Constraints(maxWidth = wide))
-    val text = lines.map { it.measure(Constraints(maxWidth = (wide - start - between - button.width).coerceAtLeast(0))) }
+    val button = action.measure(Constraints(maxWidth = constraints.maxWidth))
+    val aside = start + between + button.width
+    val room = if (constraints.hasBoundedWidth) (constraints.maxWidth - aside).coerceAtLeast(0) else Constraints.Infinity
+    val text = lines.map { it.measure(Constraints(maxWidth = room)) }
+    val wide = if (constraints.hasBoundedWidth) constraints.maxWidth else aside + (text.maxOfOrNull { it.width } ?: 0)
     val textHeight = text.sumOf { it.height } + gap * (text.size - 1).coerceAtLeast(0)
     val own = maxOf(textHeight, pic?.height ?: 0)
     val height = constraints.constrainHeight(maxOf(own, button.height))

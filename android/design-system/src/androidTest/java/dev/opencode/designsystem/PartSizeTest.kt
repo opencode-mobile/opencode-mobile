@@ -36,6 +36,9 @@ class PartSizeTest {
 
     private val style = DSLibrary.load(InstrumentationRegistry.getInstrumentation().targetContext).style("opencode")
 
+    /** The library's own ring, whose turn is as long as the style says. The platform's has a cycle of its own. */
+    private val ringed = style.withSettings(mapOf("spinner" to mapOf("kind" to "ring")))
+
     private fun height(tag: String) = rule.onNodeWithTag(tag).getUnclippedBoundsInRoot().height
 
     @Test
@@ -70,7 +73,7 @@ class PartSizeTest {
     /** The widest that the spinner of a [button] without a fill gets, over a whole turn. */
     private fun spinnerWidth(button: @Composable (Modifier) -> Unit): Float {
         rule.mainClock.autoAdvance = false
-        rule.setContent { DSTheme(style) { button(Modifier.testTag("button")) } }
+        rule.setContent { DSTheme(ringed) { button(Modifier.testTag("button")) } }
         val widest =
             (0 until 12).maxOf {
                 rule.mainClock.advanceTimeBy(80)

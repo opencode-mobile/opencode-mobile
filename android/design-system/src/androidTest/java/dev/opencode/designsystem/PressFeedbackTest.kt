@@ -65,6 +65,9 @@ class PressFeedbackTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val platform = DSLibrary.load(context)
 
+    /** What a press adds in the OpenCode style on Android. */
+    private val overlay = platform.style("opencode").state.pressedOverlay
+
     /** The same styles, each asking for the flat tint. */
     private val flat =
         DSLibrary.parse { path ->
@@ -195,7 +198,7 @@ class PressFeedbackTest {
             }
         assertTrue("strongest at the touch", grows)
         // It fills the shape in the tint's colour, no stronger than it is asked for.
-        val whole = tinted(rest.at(near, middle), OVERLAY)
+        val whole = tinted(rest.at(near, middle), overlay)
         var last: Bitmap? = null
         val fills =
             watch {
@@ -326,7 +329,7 @@ class PressFeedbackTest {
             onGlass = glass
             rule.waitForIdle()
             val rest = shot()
-            val whole = tinted(rest[rest.width / 2, rest.height / 2], if (glass) GLASS_WASH else OVERLAY).toFloat()
+            val whole = tinted(rest[rest.width / 2, rest.height / 2], if (glass) GLASS_WASH else overlay).toFloat()
             rule.mainClock.autoAdvance = false
             rule.onNodeWithTag("shape").performTouchInput { down(Offset(20f, 20f)) }
             repeat(2) { rule.mainClock.advanceTimeByFrame() }
@@ -372,9 +375,9 @@ class PressFeedbackTest {
             rule.waitForIdle()
             assertTrue("$name goes", shot().most(rest) <= 1)
         }
-        rests("ripple", OVERLAY / 2)
+        rests("ripple", overlay / 2)
         form = "flat"
-        rests("flat", OVERLAY / 2)
+        rests("flat", overlay / 2)
         form = "platform"
         onGlass = true
         rests("glass", GLASS_WASH / 2)
@@ -421,7 +424,6 @@ class PressFeedbackTest {
 
     private companion object {
         /** OpenCode's `pressedOverlay`. */
-        const val OVERLAY = .16f
         const val GLASS_WASH = .12f
         const val SPOT = 3
         const val FRAMES = 24
