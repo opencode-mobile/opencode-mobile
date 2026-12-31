@@ -25,6 +25,7 @@ import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsNaturalWidth
 import dev.opencode.designsystem.draw.materialFill
 import dev.opencode.designsystem.draw.rememberDSPress
+import dev.opencode.designsystem.spec.DSFloatingActionButtonLook
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
@@ -50,8 +51,9 @@ fun DSFloatingActionButton(
     label: DSFloatingActionButtonLabel = DSFloatingActionButtonLabel.icon,
     width: DSFloatingActionButtonWidth = DSFloatingActionButtonWidth.hug,
     enabled: Boolean = true,
+    look: DSFloatingActionButtonLook? = null,
 ) {
-    val style = DSTheme.component("fab")
+    val style = DSTheme.component("fab", look)
     val space = DSTheme.space
     val small = size == DSFloatingActionButtonSize.small
     val extended = label == DSFloatingActionButtonLabel.extended

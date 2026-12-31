@@ -319,3 +319,15 @@ value class DSLinkLook private constructor(
         fun own(name: String) = DSLinkLook(name)
     }
 }
+
+/** A look of `DSFloatingActionButton`. */
+@JvmInline
+value class DSFloatingActionButtonLook private constructor(
+    override val name: String,
+) : DSLook {
+    companion object {
+        val quiet = DSFloatingActionButtonLook("quiet")
+
+        fun own(name: String) = DSFloatingActionButtonLook(name)
+    }
+}
