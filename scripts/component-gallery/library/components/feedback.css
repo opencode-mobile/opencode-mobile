@@ -145,6 +145,7 @@
 .ds-snackbar[data-set-width="fill"] { inline-size: 100%; }
 .ds-root .ds-snackbar[data-whole][data-tone="danger"] { color: var(--ds-color-textInverse); }
 [style*="--ds-snackbar-shadow:"] .ds-snackbar:not(.ds-glass) { box-shadow: 0 var(--ds-snackbar-shadowY, var(--ds-box-y)) var(--ds-snackbar-shadow) color-mix(in srgb, var(--ds-color-shadow) calc(var(--ds-snackbar-shadowStrength, 0) * 100%), transparent); }
+.ds-root .ds-snackbar[data-set-shadow-form="system"]:not(.ds-glass) { --high: calc(var(--ds-snackbar-shadow, var(--ds-elevation-mid-blur)) / 2); box-shadow: 0 var(--high) var(--high) var(--ds-elevation-low-color); }
 .ds-snackbar[data-state="entering"] { translate: 0 60%; opacity: 0.6; }
 .ds-snackbar[data-state="leaving"] { translate: 0 30%; opacity: 0.3; }
 .ds-snackbar[data-set-travel="slide"][data-state="entering"] { translate: 0 100%; }
@@ -156,17 +157,17 @@
 /* The action goes under a message that would get narrower than its longest word, or than two touch targets when it is that long. */
 .ds-snackbar-words { flex: 1 1 auto; display: flex; flex-wrap: wrap; align-items: center; column-gap: calc(var(--ds-snackbar-gap, var(--ds-space-md)) + var(--ds-space-sm)); min-width: 0; }
 .ds-snackbar-message { flex: 1 1 min-content; min-inline-size: 0; min-inline-size: calc-size(max-content, min(size, var(--ds-size-touch) * 2)); max-inline-size: 100%; overflow-wrap: break-word; }
-.ds-snackbar-detail { display: block; opacity: 0.7; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ds-snackbar-detail { display: block; margin-block-start: var(--ds-snackbar-textGap, 0px); opacity: 0.7; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ds-snackbar:is([data-set-action-overflow="squeeze"], [data-set-action-overflow="halves"]) > .ds-snackbar-words { flex-wrap: nowrap; }
 .ds-snackbar:is([data-set-action-overflow="squeeze"], [data-set-action-overflow="halves"]) .ds-snackbar-message { flex: 1 1 0; min-inline-size: 0; overflow-wrap: anywhere; }
 .ds-snackbar[data-set-width="fit"]:is([data-set-action-overflow="squeeze"], [data-set-action-overflow="halves"]) .ds-snackbar-message { flex-basis: auto; }
-.ds-snackbar-action { flex: none; margin-inline: calc(var(--ds-space-sm) * -1); }
+.ds-snackbar-action { --pad: var(--ds-snackbar-actionPadX, var(--ds-space-sm)); flex: none; margin-inline: calc(var(--pad) * -1); }
 .ds-snackbar[data-set-action-overflow="squeeze"] .ds-snackbar-action { max-inline-size: 100%; }
 .ds-snackbar[data-set-action-overflow="halves"] .ds-snackbar-action { max-inline-size: 50%; }
-.ds-root .ds-snackbar-action > .ds-button { color: inherit; padding-inline: var(--ds-space-sm); }
-.ds-snackbar[data-set-fill="surface"] .ds-snackbar-action > .ds-button { color: var(--ds-ink-accentText); }
-.ds-snackbar-dock { position: absolute; inset-block-end: var(--ds-space-lg); inset-inline: var(--ds-space-screen); display: grid; justify-items: center; }
-.ds-snackbar-float { position: fixed; inset: auto 0 0; justify-items: center; inline-size: 100%; margin: 0; padding: var(--ds-space-xl) var(--ds-space-screen); border: 0; overflow: visible; background: none; color: inherit; pointer-events: none; transition: display var(--ds-move-snackbar-leave, var(--ds-motion-standard)) allow-discrete, overlay var(--ds-move-snackbar-leave, var(--ds-motion-standard)) allow-discrete; }
+.ds-root .ds-snackbar-action > .ds-button { color: inherit; padding-inline: var(--pad); }
+.ds-snackbar[data-set-fill="surface"]:not([data-whole]) .ds-snackbar-action > .ds-button { color: var(--ds-ink-accentText); }
+.ds-snackbar-dock { position: absolute; inset-block-end: var(--ds-space-lg); inset-inline: var(--ds-snackbar-inset, var(--ds-space-screen)); display: grid; justify-items: center; }
+.ds-snackbar-float { position: fixed; inset: auto 0 0; justify-items: center; inline-size: 100%; margin: 0; padding: var(--ds-space-xl) var(--ds-snackbar-inset, var(--ds-space-screen)); border: 0; overflow: visible; background: none; color: inherit; pointer-events: none; transition: display var(--ds-move-snackbar-leave, var(--ds-motion-standard)) allow-discrete, overlay var(--ds-move-snackbar-leave, var(--ds-motion-standard)) allow-discrete; }
 .ds-snackbar-float:popover-open { display: grid; }
 .ds-snackbar-float > .ds-snackbar { pointer-events: auto; }
 .ds-snackbar-float { --gone: 0 60%; --small: none; }

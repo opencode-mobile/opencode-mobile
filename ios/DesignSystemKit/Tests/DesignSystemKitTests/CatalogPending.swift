@@ -18,6 +18,7 @@ enum CatalogPending {
         "progressRing.kind: determinate", "progressRing.kind: indeterminate", "progressRing.tone: accent", "progressRing.tone: danger", "progressRing.tone: muted", "progressRing.tone: success", "progressRing.tone: text", "progressRing.tone: warning",
     ]
     static let content: Set<String> = [
+        "searchField.submit",
         "contextMenu.opens", "splitPane.overflow",
         "listItem.role", "splitButton.maxLines", "swipeActions.staysOpen",
         "listItem.titleMaxLines", "listItem.subtitleMaxLines",
@@ -50,6 +51,7 @@ enum CatalogPending {
         "statTile.detail", "statTile.detailMaxLines", "statTile.labelMaxLines", "statTile.minScale", "statTile.valueMaxLines",
     ]
     static let settings: Set<String> = [
+        "snackbar.shadowForm", "dialog.shadowForm", "dialog.actionSize", "bottomSheet.compactOf", "bottomSheet.footRoom", "listItem.selectedFill", "listItem.subtitleColor", "listItem.disabledSubtitle", "textInput.caretColor", "textInput.areaPlaceholder", "searchField.clearRoom", "searchField.clearFocus", "formField.countColor", "formField.countDigits",
         "menu.separatorStroke",
         "menu.tallest", "menu.noRoom", "menu.strokePlace", "menu.countDigits", "menu.trackingGrows", "menu.itemRadius", "contextMenu.held", "surface.shadowForm", "topBar.ruleReach", "topBar.windowControls", "splitPane.handlePress",
         "listItem.disabledPart", "listItem.pressPlace", "listItem.strokePlace", "listItem.measures", "button.disabledMix", "buttonGroup.pressPlace", "splitButton.corners", "chips.letterWeight", "chips.letterFace", "sectionHeader.trackingGrows", "swipeActions.letGo", "swipeActions.labelFit", "swipeActions.press",
@@ -84,6 +86,7 @@ enum CatalogPending {
     ]
     /// New words of a setting that is read already.
     static let settingValues: Set<String> = [
+        "listItem.selected: none",
         "iconButton.secondaryFill: wash",
         "snackbar.fill: raised",
         "bottomSheet.foot: window",
@@ -97,6 +100,7 @@ enum CatalogPending {
     static let looks: Set<String> = ["fab", "link"]
     /// Owed too, but no test can see it. Whoever draws it takes it off by hand.
     static let byHand: Set<String> = [
+        "between: snackbar.inset", "between: snackbar.textGap", "between: snackbar.actionPadX", "between: dialog.scrim", "between: dialog.rise", "between: dialog.riseOut", "between: bottomSheet.topGap", "between: bottomSheet.bodyFoot", "between: bottomSheet.footLeast", "between: bottomSheet.headHeight", "between: listItem.selectedCorner", "between: listItem.pressSpring", "between: listItem.pressDamping", "between: textInput.areaPadY", "between: searchField.clearGap", "between: searchField.spinner", "between: formField.disabled", "moves: bottomSheet.resize", "moves: textInput.focus",
         "platforms.glassRefused: system", "between: menu.endInset", "between: menu.trailingGap", "between: menu.itemInset", "between: topBar.leastBare", "moves: menu.enter", "moves: menu.leave",
         "between: textInput.disabled",
         "between: sectionHeader.ringRadius",

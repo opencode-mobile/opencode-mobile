@@ -290,7 +290,8 @@
       "variants": { "kind": ["plain", "secure", "number", "email", "url", "username", "filter"], "adornment": ["none", "leadingIcon", "trailingIcon", "clear"], "submit": ["auto", "next", "done", "go"] },
       "states": ["empty", "filled", "focused", "disabled", "error", "readOnly"],
       "content": ["value", "placeholder", "leadingIcon", "trailingIcon", "trailing", "maxLength", "onSubmit", "onFocusChange", "onEscape"],
-      "between": { "disabled": [0.3, 1] },
+      "moves": ["focus"],
+      "between": { "disabled": [0.3, 1], "areaPadY": [4, 24] },
       "looks": ["quiet"],
       "style": {
         "field": { "options": ["outlined", "filled", "underlined"], "default": "outlined" },
@@ -306,7 +307,9 @@
         "fieldFill": { "options": ["auto", "surface", "bg", "deep"], "default": "auto", "note": "`auto` is `surfaceSunken` for a `filled` field and `surface` for an `outlined` one. `deep` is `bgDeep`" },
         "lineColor": { "options": ["border", "borderSoft"], "default": "border", "note": "The line of a `filled` field at rest. An `outlined` one has `borderControl`" },
         "placeholderColor": { "options": ["textMuted", "textFaint"], "default": "textMuted", "note": "`textFaint` only where it is accepted: README, Accepted exceptions" },
-        "strokePlace": { "options": ["over", "edge"], "default": "over", "note": "The line of the field: inside its edge, or half of it outside" }
+        "strokePlace": { "options": ["over", "edge"], "default": "over", "note": "The line of the field: inside its edge, or half of it outside" },
+        "caretColor": { "options": ["auto", "onAccentSoft"], "default": "auto", "note": "The cursor, of a Text Area and a Search Field too. `auto` is what the platform draws" },
+        "areaPlaceholder": { "options": ["all", "one"], "default": "all", "note": "Of a Text Area: a long placeholder wraps, or keeps one line and is cut" }
       } },
     { "id": "textArea", "title": "Text Area", "group": "inputs", "wave": 2,
       "summary": "Several lines of text that grow with the content.",
@@ -319,8 +322,8 @@
       "summary": "A text input for searching, with a search icon and a clear button.",
       "variants": { "tone": ["default", "quiet"], "icon": ["search", "none"] },
       "states": ["empty", "filled", "focused", "disabled"],
-      "content": ["value", "placeholder", "trailing", "busy", "busyLabel", "onSubmit", "onFocusChange", "onEscape"],
-      "between": { "mark": [14, 24], "clearGlyph": [8, 24], "clearDisc": [14, 24], "clearPlace": [18, 48], "disabled": [0.3, 1] },
+      "content": ["value", "placeholder", "trailing", "busy", "busyLabel", "onSubmit", "onFocusChange", "onEscape", "submit"],
+      "between": { "mark": [14, 24], "clearGlyph": [8, 24], "clearDisc": [14, 24], "clearPlace": [18, 48], "disabled": [0.3, 1], "clearGap": [0, 16], "spinner": [12, 24] },
       "style": {
         "field": { "options": ["filled", "outlined", "underlined", "inverse"], "default": "filled", "note": "`inverse` fills `surfaceInverse` with text and glyphs in `textInverse`" },
         "radius": { "type": "radius", "default": "full" },
@@ -335,21 +338,25 @@
         "fieldFill": { "options": ["auto", "surface", "bg", "deep"], "default": "auto", "note": "As for Text Input, of a `filled` or `outlined` field and of `tone: quiet`" },
         "lineColor": { "options": ["border", "borderSoft"], "default": "border", "note": "As for Text Input" },
         "strokePlace": { "options": ["over", "edge"], "default": "over", "note": "As for Text Input" },
-        "markColor": { "options": ["textMuted", "glyphMuted"], "default": "textMuted", "note": "The search icon at the start" },
-        "clearColor": { "options": ["textMuted", "textFaint"], "default": "textMuted", "note": "The clear button, its disc or its cross" },
-        "clearCross": { "options": ["cut", "bg"], "default": "cut", "note": "With `clear: filled`: the cross lets the field show through, or is drawn in `bg`" }
+        "markColor": { "options": ["textMuted", "glyphMuted", "textSubtle"], "default": "textMuted", "note": "The search icon at the start" },
+        "clearColor": { "options": ["textMuted", "textFaint", "textSubtle"], "default": "textMuted", "note": "The clear button, its disc or its cross" },
+        "clearCross": { "options": ["cut", "bg"], "default": "cut", "note": "With `clear: filled`: the cross lets the field show through, or is drawn in `bg`" },
+        "clearRoom": { "options": ["keep", "give"], "default": "keep", "note": "Whether an empty field keeps the place of the clear button free" },
+        "clearFocus": { "options": ["take", "keep"], "default": "take", "note": "Whether the clear button puts the focus in the field, or leaves it where it is" }
       } },
     { "id": "formField", "title": "Form Field", "group": "inputs", "wave": 1,
       "summary": "A label, helper text and error message around any input.",
       "variants": { "requirement": ["none", "required", "optional"] },
       "states": ["enabled", "error", "disabled"],
       "content": ["label", "input", "helper", "error", "count"],
-      "between": { "gap": [2, 16] },
+      "between": { "gap": [2, 16], "disabled": [0.3, 1] },
       "style": {
         "labelText": { "type": "text", "default": "label" },
         "helperText": { "type": "text", "default": "caption" },
         "gap": { "type": "space", "default": "xs" },
-        "errorMark": { "options": ["icon", "none"], "default": "icon", "note": "Whether an icon stands before the error" }
+        "errorMark": { "options": ["icon", "none"], "default": "icon", "note": "Whether an icon stands before the error" },
+        "countColor": { "options": ["textMuted", "textSubtle"], "default": "textMuted", "note": "`textSubtle` only where it is accepted: README, Accepted exceptions" },
+        "countDigits": { "options": ["tabular", "auto"], "default": "tabular", "note": "Of `count`. `tabular` makes all digits equally wide" }
       } },
     { "id": "fieldGroup", "title": "Field Group", "group": "inputs", "wave": 2,
       "summary": "Two or more fields that belong together, joined in one box.",
@@ -554,7 +561,7 @@
       "states": ["enabled", "pressed", "selected", "disabled"],
       "content": ["title", "titleIcon", "subtitle", "leading", "trailing", "meta", "emphasized", "wrap", "highlight", "titleContent", "subtitleRuns", "subtitleContent", "detailRuns", "caption", "captionMark", "status", "longPress", "footer", "titleMaxLines", "subtitleMaxLines", "role"],
       "moves": ["press", "pop", "settle"],
-      "between": { "minHeight": [40, 80], "wordsEnd": [0, 32], "textGap": [2, 8], "subtitleWords": ["labelSmall", "bodyTight"], "leadingGlyph": [16, 32], "leadingPlace": [16, 40], "chevron": [16, 24], "selectedX": [0, 16], "selectedY": [0, 8], "captionMark": [12, 20], "captionEnd": [0, 4], "statusX": [4, 12], "statusY": [1, 8], "quietWash": [0, 0.2], "staleWash": [0, 0.2], "highlight": [0, 0.5], "pressStrength": [0, 1], "pressScale": [0.9, 1], "pop": [1, 1.1], "hold": [300, 800], "disabled": [0.3, 1], "footerInset": [0, 24], "footerPadX": [0, 24], "footerPadY": [0, 24], "highlightDisabled": [0, 0.5], "popStrength": [0, 1] },
+      "between": { "minHeight": [40, 80], "wordsEnd": [0, 32], "textGap": [2, 8], "subtitleWords": ["labelSmall", "bodyTight"], "leadingGlyph": [16, 32], "leadingPlace": [16, 40], "chevron": [16, 24], "selectedX": [0, 16], "selectedY": [0, 8], "captionMark": [12, 20], "captionEnd": [0, 4], "statusX": [4, 12], "statusY": [1, 8], "quietWash": [0, 0.2], "staleWash": [0, 0.2], "highlight": [0, 0.5], "pressStrength": [0, 1], "pressScale": [0.9, 1], "pop": [1, 1.1], "hold": [300, 800], "disabled": [0.3, 1], "footerInset": [0, 24], "footerPadX": [0, 24], "footerPadY": [0, 24], "highlightDisabled": [0, 0.5], "popStrength": [0, 1], "selectedCorner": [0, 24], "pressSpring": [50, 1000], "pressDamping": [0.3, 1] },
       "looks": ["plain", "disc", "tight", "roomy", "strong"],
       "style": {
         "minHeight": { "type": "size", "default": "row" },
@@ -578,7 +585,7 @@
         "footerStroke": { "options": ["auto", "system"], "default": "auto", "note": "How thick the line over `footer` is. `auto` is `thin`, `system` that of the platform's own divider, as `separatorStroke` of List Group" },
         "disabledLook": { "options": ["fade", "faint"], "default": "fade", "note": "`faint` draws the words in `textFaint`" },
         "valueColor": { "options": ["textMuted", "textSubtle"], "default": "textMuted", "note": "Of a trailing `value`" },
-        "selected": { "options": ["tonal", "bar", "outline", "text", "inset"], "default": "tonal", "note": "`text` draws no fill and turns the title `accentText`. `inset` is `surface`, a little inside the row" },
+        "selected": { "options": ["tonal", "bar", "outline", "text", "inset", "none"], "default": "tonal", "note": "`text` draws no fill and turns the title `accentText`. `inset` is `surface`, a little inside the row" },
         "selectedRadius": { "type": "radius", "default": "none", "note": "Corners of the selected and pressed fill of a row on the page or in a plain List Group; rows in a card or inset group keep the group's corners" },
         "iconContainer": { "options": ["none", "tonal", "outline", "solid"], "default": "none", "note": "A `controlMd` circle behind the leading icon: filled `surfaceSunken`, or a `hairline` ring in `border`" },
         "iconRadius": { "type": "radius", "default": "full", "note": "The corners of `iconContainer`" },
@@ -594,7 +601,10 @@
         "disabledPart": { "options": ["words", "leading", "row"], "default": "words", "needs": { "disabledLook": ["faint"] }, "note": "What `listItem.disabled` weakens: everything in the row, only what leads it, or the whole row with its card" },
         "pressPlace": { "options": ["auto", "under"], "default": "auto", "note": "The tint of a pressed row. `auto` is the platform's `state.pressPlace`, `under` keeps it under the words" },
         "strokePlace": { "options": ["over", "edge"], "default": "over", "needs": { "container": ["card"] }, "note": "Where the line of a card lies: over its edge, or half on each side of the edge" },
-        "measures": { "options": ["fixed", "text"], "default": "fixed", "note": "On iOS: whether the room inside a row grows with the text as well" }
+        "measures": { "options": ["fixed", "text"], "default": "fixed", "note": "On iOS: whether the room inside a row grows with the text as well" },
+        "selectedFill": { "options": ["surface", "accentSoft"], "default": "surface", "needs": { "selected": ["inset"] }, "note": "The fill of a selected row" },
+        "subtitleColor": { "options": ["textMuted", "textSubtle"], "default": "textMuted", "note": "`textSubtle` only where it is accepted: README, Accepted exceptions" },
+        "disabledSubtitle": { "options": ["faint", "keep"], "default": "faint", "needs": { "disabledLook": ["faint"] }, "note": "Whether the subtitle of a disabled row turns `textFaint` too" }
       } },
     { "id": "listGroup", "title": "List Group", "group": "lists", "wave": 1,
       "summary": "A set of rows shown as one block, with an optional header and footer.",
@@ -1050,7 +1060,7 @@
       "states": ["entering", "shown", "leaving"],
       "content": ["message", "action", "detail", "actionContent", "onHeightChange"],
       "moves": ["enter", "leave"],
-      "between": { "time": [3000, 10000], "padX": ["sm", "xl"], "padY": ["xs", "xl"], "padEnd": [0, "xl"], "gap": ["xs", "xl"], "height": [0, 64], "shadow": [1, 32], "shadowY": [0, 12], "shadowStrength": [0, 0.4] },
+      "between": { "time": [3000, 10000], "padX": ["sm", "xl"], "padY": ["xs", "xl"], "padEnd": [0, "xl"], "gap": ["xs", "xl"], "height": [0, 64], "shadow": [1, 32], "shadowY": [0, 12], "shadowStrength": [0, 0.4], "inset": [0, 32], "textGap": [0, 8], "actionPadX": [0, 20] },
       "style": {
         "radius": { "type": "radius", "default": "md" },
         "fill": { "options": ["inverse", "surface", "raised"], "default": "inverse" },
@@ -1062,11 +1072,12 @@
         "queue": { "options": ["wait", "replace"], "default": "wait", "note": "A new message waits for its turn, or takes the place of the one that is up" },
         "hold": { "options": ["auto", "none"], "default": "auto", "note": "`auto` keeps it up while it is touched, focused or read" },
         "tap": { "options": ["none", "dismiss"], "default": "none", "note": "What a tap on the bar beside its action does" },
-        "announce": { "options": ["auto", "none"], "default": "auto", "note": "Whether a screen reader says it by itself when it appears" },
+        "announce": { "options": ["auto", "none", "polite"], "default": "auto", "note": "Whether a screen reader says it by itself when it appears" },
         "travel": { "options": ["rise", "slide", "scale"], "default": "rise", "note": "How it comes and goes while it fades" },
         "stroke": { "type": "stroke", "default": "none" },
         "elevation": { "type": "elevation", "default": "mid" },
-        "material": { "type": "material", "default": "solid", "needs": {"fill": ["surface"]}, "note": "`glass` works with `fill: surface` only" }
+        "material": { "type": "material", "default": "solid", "needs": {"fill": ["surface"]}, "note": "`glass` works with `fill: surface` only" },
+        "shadowForm": { "options": ["auto", "system"], "default": "auto", "note": "`auto` is the shadow of `elevation`, or of `snackbar.shadow`. `system` is the platform's own shadow of something raised, as high as half of `snackbar.shadow`" }
       } },
     { "id": "emptyState", "title": "Empty State", "group": "feedback", "wave": 1,
       "summary": "What a screen shows when there is nothing to list, or loading failed.",
@@ -1358,8 +1369,8 @@
       "variants": { "detent": ["content", "half", "full", "compact"], "edge": ["attached", "floating", "aboveBar"], "grows": ["none", "full"], "keyboard": ["auto", "dismiss", "keep", "expand"] },
       "states": ["closed", "open", "dragging"],
       "content": ["title", "content", "actions", "leadingAction", "headStart", "headEnd", "foot", "accessibilityLabel", "top", "titleContent", "titleMaxLines", "growLabel", "shrinkLabel", "onStopChange"],
-      "moves": ["enter", "leave", "settle"],
-      "between": { "cardWidth": [320, 720], "compactMost": [240, 640], "halfPlus": [0, 32], "headTop": [2, 32], "headBottom": [2, 24], "headGap": [2, "xl"], "bodyTop": [0, "xl"], "bodyBottom": [0, 64], "footTop": [0, "xl"], "under": [0, 64], "wideInset": [0, 48] },
+      "moves": ["enter", "leave", "settle", "resize"],
+      "between": { "cardWidth": [320, 720], "compactMost": [240, 640], "halfPlus": [0, 32], "headTop": [2, 32], "headBottom": [2, 24], "headGap": [2, "xl"], "bodyTop": [0, "xl"], "bodyBottom": [0, 64], "footTop": [0, "xl"], "under": [0, 64], "wideInset": [0, 48], "topGap": [0, 48], "bodyFoot": [0, 64], "footLeast": [8, 24], "headHeight": [32, 56] },
       "looks": ["tight", "roomy"],
       "style": {
         "radius": { "type": "radius", "default": "xl", "note": "Top corners" },
@@ -1376,7 +1387,9 @@
         "travel": { "options": ["slide", "slideFade"], "default": "slide", "note": "Whether it fades while it slides" },
         "padX": { "type": "space", "default": "screen", "note": "At the sides of head, content, foot and actions" },
         "inset": { "type": "space", "default": "sm", "note": "With `edge` `floating` or `aboveBar`: how far the panel stays from every edge and from the bar" },
-        "foot": { "options": ["edge", "clear", "window"], "default": "edge", "note": "With `edge: floating`: `edge` is `inset` over the room of the home indicator, `window` is `inset` over the edge of the window with that room inside the panel, `clear` is `controlLg` and `inset` higher, as over a bar that floats there" }
+        "foot": { "options": ["edge", "clear", "window"], "default": "edge", "note": "With `edge: floating`: `edge` is `inset` over the room of the home indicator, `window` is `inset` over the edge of the window with that room inside the panel, `clear` is `controlLg` and `inset` higher, as over a bar that floats there" },
+        "compactOf": { "options": ["content", "card"], "default": "content", "note": "What `bottomSheet.compactMost` counts: the content, or the whole card with its head and foot" },
+        "footRoom": { "options": ["safe", "under"], "default": "safe", "needs": { "foot": ["window"] }, "note": "Under what stands last: at least the room of the home indicator, or only `bottomSheet.under`" }
       } },
     { "id": "dialog", "title": "Dialog", "group": "overlays", "wave": 1,
       "summary": "A question or message the user has to answer before going on.",
@@ -1384,7 +1397,7 @@
       "states": ["closed", "open"],
       "content": ["title", "body", "actions", "leadingAction", "content", "dismissOutside"],
       "moves": ["enter", "leave"],
-      "between": { "radius": ["md", "lg"], "width": [240, 480], "inset": [4, 48], "pad": ["sm", 40], "partGap": ["xs", 40], "buttonGap": [2, "xl"], "shadow": [1, 64], "shadowY": [0, 24], "shadowStrength": [0, 0.4] },
+      "between": { "radius": ["md", "lg"], "width": [240, 480], "inset": [4, 48], "pad": ["sm", 40], "partGap": ["xs", 40], "buttonGap": [2, "xl"], "shadow": [1, 64], "shadowY": [0, 24], "shadowStrength": [0, 0.4], "scrim": [0, 0.8], "rise": [-32, 32], "riseOut": [-32, 32] },
       "style": {
         "radius": { "type": "radius", "default": "lg" },
         "stroke": { "type": "stroke", "default": "none" },
@@ -1397,7 +1410,9 @@
         "firstFocus": { "options": ["auto", "none"], "default": "auto", "note": "`none` puts focus on the dialog and on none of its controls" },
         "tooTall": { "options": ["scroll", "cut"], "default": "scroll", "note": "What happens when it is taller than the screen. `cut` is for an app that shipped so" },
         "travel": { "options": ["rise", "fade"], "default": "rise", "note": "Whether it moves while it fades" },
-        "fill": { "options": ["raised", "quiet"], "default": "raised", "note": "`quiet` is `surfaceQuiet`" }
+        "fill": { "options": ["raised", "quiet"], "default": "raised", "note": "`quiet` is `surfaceQuiet`" },
+        "shadowForm": { "options": ["auto", "system"], "default": "auto", "note": "`auto` is the shadow of `elevation`, or of `dialog.shadow`. `system` is the platform's own shadow of something raised, as high as half of `dialog.shadow`" },
+        "actionSize": { "options": ["compact", "regular"], "default": "compact", "note": "The Buttons of a row" }
       } },
     { "id": "modal", "title": "Modal", "group": "overlays", "wave": 2,
       "summary": "A page over the app for one task, closed when it is done.",

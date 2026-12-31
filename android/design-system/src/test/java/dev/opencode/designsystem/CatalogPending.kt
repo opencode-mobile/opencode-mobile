@@ -69,6 +69,7 @@ internal object CatalogPending {
 
     val content =
         setOf(
+            "searchField.submit",
             "contextMenu.opens",
             "splitPane.overflow",
             "listItem.role",
@@ -192,6 +193,20 @@ internal object CatalogPending {
 
     val settings =
         setOf(
+            "snackbar.shadowForm",
+            "dialog.shadowForm",
+            "dialog.actionSize",
+            "bottomSheet.compactOf",
+            "bottomSheet.footRoom",
+            "listItem.selectedFill",
+            "listItem.subtitleColor",
+            "listItem.disabledSubtitle",
+            "textInput.caretColor",
+            "textInput.areaPlaceholder",
+            "searchField.clearRoom",
+            "searchField.clearFocus",
+            "formField.countColor",
+            "formField.countDigits",
             "menu.separatorStroke",
             "menu.tallest",
             "menu.noRoom",
@@ -369,6 +384,7 @@ internal object CatalogPending {
     /** New words of a setting that is read already. Whoever draws one moves it to `drawn-words.txt`. */
     val settingValues =
         setOf(
+            "listItem.selected: none",
             "iconButton.secondaryFill: wash",
             "snackbar.fill: raised",
             "bottomSheet.foot: window",
@@ -401,6 +417,8 @@ internal object CatalogPending {
     /** Owed too, but no test can see it. Whoever draws it takes it off by hand. */
     val byHand =
         setOf(
+            "moves: bottomSheet.resize",
+            "moves: textInput.focus",
             "moves: menu.enter",
             "moves: menu.leave",
             "platforms.state: pointer",
@@ -446,6 +464,23 @@ internal object CatalogPending {
     /** Sizes between two steps that no component asks for yet. */
     val between =
         setOf(
+            "snackbar.inset",
+            "snackbar.textGap",
+            "snackbar.actionPadX",
+            "dialog.scrim",
+            "dialog.rise",
+            "dialog.riseOut",
+            "bottomSheet.topGap",
+            "bottomSheet.bodyFoot",
+            "bottomSheet.footLeast",
+            "bottomSheet.headHeight",
+            "listItem.selectedCorner",
+            "listItem.pressSpring",
+            "listItem.pressDamping",
+            "textInput.areaPadY",
+            "searchField.clearGap",
+            "searchField.spinner",
+            "formField.disabled",
             "menu.endInset",
             "menu.trailingGap",
             "menu.itemInset",

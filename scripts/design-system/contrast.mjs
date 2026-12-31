@@ -69,6 +69,20 @@ const TINTED = ["tag", "inlineNotice"], TINT_WORDS = { accent: "onAccentSoft", s
 /** The settings that may put a fainter role on words, the setting that says how large those are, and the grounds they can stand on where that is not every one. */
 const FAINT = [["sectionHeader", "color", "text"], ["sectionHeader", "detailColor", "quietText"], ["listItem", "valueColor", null], ["pageHeader", "eyebrowColor", "eyebrowText"], ["menu", "subtitleColor", "subtitleText", ["surfaceRaised"]]];
 
+/** Settings that may ask for a colour fainter than `textMuted`, with the grounds the part stands on and what it has to reach. Held for every value a style gives them: for itself, for a platform and in a look. */
+const FAINT_BY_SETTING = [
+  ["formField", "countColor", ["bg", "surface", "surfaceQuiet"], WORDS], ["featureItem", "bodyColor", ["bg", "surface"], WORDS],
+  ...["captionColor", "staleColor"].map((key) => ["listItem", key, ["bg", "surface"], WORDS]), ["listItem", "subtitleColor", ["bg", "surface", "accentSoft"], WORDS],
+  ["treeRow", "subtitleColor", ["bg", "surface"], WORDS], ["statTile", "labelColor", ["bg", "surface", "surfaceQuiet"], WORDS], ["selectableCard", "bodyColor", ["surface", "accentSoft"], WORDS],
+  ["listItem", "captionMarkColor", ["bg", "surface"], GLYPHS], ["splitPane", "handleColor", ["bg"], GLYPHS],
+  ...["markColor", "clearColor"].map((key) => ["searchField", key, "field", GLYPHS]),
+  ["treeRow", "chevronColor", ["bg", "surface"], GLYPHS], ["selectableCard", "ringColor", ["bg", "surface"], LINES],
+];
+/** All values a style gives a setting. */
+const valuesOf = (style, styled, component, key) => new Set([styled(component, key), ...[style, ...Object.values(style.platforms ?? {})].flatMap((own) => [own.components?.[component]?.[key], ...Object.values(own.looks?.[component] ?? {}).map((look) => look[key])])]);
+/** Every setting `faintWords` holds wherever a style sets it. A drawing of one of their faint values in a style that does not set it says nothing about that style. */
+export const HELD_WHERE_SET = [...FAINT_BY_SETTING.map(([component, key]) => `${component}.${key}`), "segmentedControl.countColor", "tag.neutralColorSmall", "charts.highColor"];
+
 /** `#RRGGBB` or `#RRGGBBAA` as red, green, blue (0 to 255) and alpha (0 to 1). */
 export function parseColor(hex) {
   const at = (i) => parseInt(hex.slice(i, i + 2), 16);
@@ -174,12 +188,16 @@ export function faintWords(style, styled) {
       }
     }
     for (const role of new Set([styled("charts", "highColor"), ...Object.values(style.platforms ?? {}).map((own) => own.components?.charts?.highColor)])) if (role && role !== "textMuted") for (const ground of ["bg", "surfaceQuiet"]) hold("charts.highColor ", role, ground);
-    if (["textSubtle", "textFaint"].includes(styled("treeRow", "subtitleColor"))) for (const ground of ["bg", "surface"]) hold("treeRow.subtitleColor ", styled("treeRow", "subtitleColor"), ground);
+    for (const [component, key, grounds, least] of FAINT_BY_SETTING) for (const role of valuesOf(style, styled, component, key)) {
+      // `textFaint` is held as a glyph on every ground above.
+      const stands = role === "glyphFaint" && !colors.glyphFaint ? FALLBACK.glyphFaint : role; // One a theme names itself is held on every ground too.
+      if (role !== "textSubtle" && stands === role && !(role === "textFaint" && least === WORDS)) continue;
+      const field = styled("searchField", "field"), fill = { surface: "surface", bg: "bg", deep: "bgDeep" }[styled("searchField", "fieldFill")] ?? { outlined: "surface", filled: "surfaceSunken", underlined: "bg" }[field];
+      for (const ground of grounds !== "field" ? grounds : fill ? [fill] : []) hold(`${component}.${key} `, stands, ground, least);
+    }
     if (colors.surfacePressed) hold("", "text", "surfacePressed", ": a pressed tile");
-    if (styled("statTile", "labelColor") === "textSubtle") for (const ground of ["bg", "surface", "surfaceQuiet"]) hold("statTile.labelColor ", "textSubtle", ground);
-    if (styled("selectableCard", "bodyColor") === "textSubtle" || Object.values(style.looks?.selectableCard ?? {}).some((look) => look.bodyColor === "textSubtle")) for (const ground of ["surface", "accentSoft"]) hold("selectableCard.bodyColor ", "textSubtle", ground);
-    if (styled("segmentedControl", "countColor") === "textSubtle") for (const ground of ["surfaceSunken", styled("segmentedControl", "thumbFill") === "bg" ? "bg" : "surfaceRaised"]) hold("segmentedControl.countColor ", "textSubtle", ground);
-    if (styled("tag", "neutralColorSmall") === "textSubtle") hold("tag.neutralColorSmall ", "textSubtle", styled("tag", "fill") === "tint" ? "surfaceRaised" : "surfaceSunken");
+    if (valuesOf(style, styled, "segmentedControl", "countColor").has("textSubtle")) for (const ground of ["surfaceSunken", styled("segmentedControl", "thumbFill") === "bg" ? "bg" : "surfaceRaised"]) hold("segmentedControl.countColor ", "textSubtle", ground);
+    if (valuesOf(style, styled, "tag", "neutralColorSmall").has("textSubtle")) hold("tag.neutralColorSmall ", "textSubtle", styled("tag", "fill") === "tint" ? "surfaceRaised" : "surfaceSunken");
     // The initials of an Avatar with a fill that is made for another role.
     { const pair = { muted: ["text", "borderStrong"], link: ["bg", "link"] }[styled("avatar", "fill")]; if (pair) hold("avatar.fill ", ...pair); }
     // Words on a picture stand on a shade, whatever the picture is.

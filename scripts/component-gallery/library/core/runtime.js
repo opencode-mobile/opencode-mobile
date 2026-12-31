@@ -142,11 +142,11 @@
   /* ---------- CSS variables ---------- */
   /** README, "Sizes between two steps": the variables of one component's sizes. Words take their line and tracking from between the same two roles. A look's sizes stand under its name and are skipped here. */
   function betweenVars(style, id, sizes = {}) {
-    const v = {}, at = (n) => `calc(${n / 16}rem * var(--ds-text-scale, 1))`;
+    const v = sizes.pressSpring ? { [`--ds-move-${id}-press`]: moveCSS({ spring: sizes.pressSpring, damping: sizes.pressDamping }) } : {}, at = (n) => `calc(${n / 16}rem * var(--ds-text-scale, 1))`;
     for (const [key, units] of Object.entries(sizes)) {
       if (typeof units === "object") continue;
       const [from, to] = byId.get(id).between[key].map((end) => style.typography[end]);
-      if (!from) { v[`--ds-${id}-${key}`] = ["slide", "fill", "hold", "time"].includes(key) ? `${units}ms` : ["wash", "accentOff", "pressFade", "disabled", "fade", "dimmed", "pressScale", "shadowStrength", "selectedWash", "selectedLine", "quietWash", "staleWash", "highlight", "pressStrength", "pop", "edge", "ground", "glassGround", "actionGlassGround", "actionDisabled"].includes(key) ? units : `${units}px`; if (id === "slider" && key === "thumb" && units < SMALL_THUMB) v["--ds-slider-gap"] = "0px"; continue; }
+      if (!from) { v[`--ds-${id}-${key}`] = ["slide", "fill", "hold", "time"].includes(key) ? `${units}ms` : ["wash", "accentOff", "pressFade", "disabled", "fade", "dimmed", "pressScale", "shadowStrength", "selectedWash", "selectedLine", "quietWash", "staleWash", "highlight", "highlightDisabled", "popStrength", "resist", "flingAt", "dragSlope", "glassGroundDisabled", "scrim", "pressSpring", "pressDamping", "pressStrength", "pop", "edge", "ground", "glassGround", "actionGlassGround", "actionDisabled"].includes(key) ? units : `${units}px`; if (id === "slider" && key === "thumb" && units < SMALL_THUMB) v["--ds-slider-gap"] = "0px"; continue; }
       const part = (units - from.size) / (to.size - from.size), mix = (name) => +(from[name] + (to[name] - from[name]) * part).toFixed(4);
       Object.assign(v, { [`--ds-${id}-${key}`]: `${from.weight} ${at(units)}/${at(mix("lineHeight"))} ${FAMILIES[from.family]}`, [`--ds-${id}-${key}-tracking`]: `${mix("tracking")}em`, [`--ds-${id}-${key}-glyph`]: `${Math.round(12 * units / from.size)}px` });
     }

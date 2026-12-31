@@ -51,7 +51,7 @@
     el.querySelector(":scope > .ds-button").addEventListener("click", () => { openDialog(dialog); measureBody(dialog); if (focus) enter(dialog.querySelector(focus)); else if (dialog.querySelector(".ds-topBar-loose")) enter(parts.firstPastHead(dialog)); });
     // One that lies on top of this one is inside it in the page, and what happens there is not for this one.
     const mine = (e) => e.target.closest("dialog") === dialog;
-    dialog.addEventListener("click", (e) => { if (mine(e) && (e.target.closest(".ds-overlay-actions button") || (light && e.target.matches(".ds-scrim")))) dialog.close(); });
+    dialog.addEventListener("click", (e) => { if (mine(e) && (e.target.closest(".ds-overlay-actions button:not([data-stays])") || (light && e.target.matches(".ds-scrim")))) dialog.close(); });
     dialog.addEventListener("ds-close", (e) => { if (mine(e)) dialog.close(); });
     dialog.addEventListener("keydown", (e) => { if (!e.defaultPrevented) trap(dialog, e); });
     return dialog;
@@ -172,7 +172,7 @@
       if (!layer.offsetWidth) return;
       el.toggleAttribute("data-wide", layer.offsetWidth >= WIDE);
       if (el.dataset.detent !== "compact") return;
-      const most = parseFloat(getComputedStyle(panel).getPropertyValue("--most")), whole = panel.offsetHeight - body.offsetHeight + body.scrollHeight;
+      const most = parseFloat(getComputedStyle(panel).getPropertyValue("--most")), whole = el.dataset.setCompactOf === "card" ? panel.offsetHeight - body.offsetHeight + body.scrollHeight : body.scrollHeight;
       el.toggleAttribute("data-half", whole > most + 1);
     };
     const to = (name) => {
@@ -191,7 +191,7 @@
     id: "bottomSheet",
     sample: { title: "Sort places", actions: [{ label: "Done" }] },
     compare: [{ state: "open" }, { state: "open", actions: [], headEnd: [{ glyph: "search", label: "Search" }, CLOSE] }],
-    settings: [{ key: "material", props: { state: "open" } }, { key: "fill", props: { state: "open" } }, { key: "foot", props: { state: "open", edge: "floating" } }, { key: "footRadius", props: { state: "open", edge: "floating" }, with: { foot: "window" } }, { key: "headGroup", props: { state: "open", headEnd: [{ glyph: "search", label: "Search" }, CLOSE], actions: [] } }, { key: "travel" }, { key: "letGo", props: { grows: "full", detent: "half" } }, { key: "wide", props: { edge: "floating" } }],
+    settings: [{ key: "material", props: { state: "open" } }, { key: "fill", props: { state: "open" } }, { key: "foot", props: { state: "open", edge: "floating" } }, { key: "footRadius", props: { state: "open", edge: "floating" }, with: { foot: "window" } }, { key: "headGroup", props: { state: "open", headEnd: [{ glyph: "search", label: "Search" }, CLOSE], actions: [] } }, { key: "footRoom", props: { state: "open", edge: "floating" }, with: { foot: "window" } }, { key: "compactOf", props: { state: "open", detent: "compact" } }, { key: "travel" }, { key: "letGo", props: { grows: "full", detent: "half" } }, { key: "wide", props: { edge: "floating" } }],
     extra: [
       { title: "leadingAction", items: [{ label: "", props: { state: "open", ...RESET } }] },
       { title: "grows and top", items: [
@@ -278,14 +278,14 @@
   define({
     id: "dialog",
     compare: [{ kind: "destructive", state: "open" }],
-    settings: [{ key: "actions", props: { state: "open", ...DISCARD } }, { key: "fill", props: { state: "open" } }, { key: "bodyText", values: ["body", "bodyTight", "caption"], props: { state: "open" } }, { key: "actionsWidth", props: { state: "open", kind: "confirm" } }, { key: "tooTall", props: { state: "open", kind: "confirm", body: Array(12).fill("The changes to this trip are not saved yet.").join(" ") } }, { key: "travel" }, { key: "firstFocus" }],
+    settings: [{ key: "actions", props: { state: "open", ...DISCARD } }, { key: "fill", props: { state: "open" } }, { key: "bodyText", values: ["body", "bodyTight", "caption"], props: { state: "open" } }, { key: "actionsWidth", props: { state: "open", kind: "confirm" } }, { key: "tooTall", props: { state: "open", kind: "confirm", body: Array(12).fill("The changes to this trip are not saved yet.").join(" ") } }, { key: "travel" }, { key: "firstFocus" }, { key: "shadowForm", props: { state: "open" }, with: { elevation: "mid" } }, { key: "actionSize", props: { state: "open", kind: "confirm" } }],
     extra: [{ title: "content", items: [{ label: "a field, and an action that waits for it", make: (ctx) => ({ state: "open", kind: "confirm", title: "Rename trip", body: "", content: ctx.render("textInput", { state: "empty", placeholder: "Name", accessibilityLabel: "Name" }), actions: [{ label: "Cancel", emphasis: "secondary", cancels: true }, { label: "Rename", enabled: false }] }) }] },
       { title: "leadingAction", items: [{ label: "", props: { state: "open", ...DISCARD } }, { label: "too long for one line", props: { state: "open", ...DISCARD, leadingAction: { label: "Throw the changes away", emphasis: "danger" } } }] }],
     // `content` is HTML under the text. `dismissOutside` says whether a tap outside closes it, whatever its kind.
-    // actions: [{ label, emphasis, enabled, cancels }], the main one last. A stack shows it first, and `leadingAction` after all of them.
+    // actions: [{ label, emphasis, enabled, cancels, closes }], the main one last. A stack shows it first, and `leadingAction` after all of them.
     render(p, ctx) {
       const s = ctx.settings("dialog"), c = { ...DIALOG[p.kind], ...p }, stacked = s.actions === "stack", leading = c.leadingAction, title = uid(), body = uid();
-      const actions = leading && !stacked ? split(ctx, leading, c.actions) : (stacked ? [...c.actions].reverse().concat(leading ? { emphasis: "secondary", ...leading } : []) : c.actions).map((a) => ctx.render("button", { label: a.label, emphasis: a.emphasis ?? "primary", size: stacked ? "regular" : "compact", width: stacked || s.align === "center" || s.actionsWidth === "equal" ? "fill" : "hug", ...(a.enabled === false ? { state: "disabled" } : {}) })).join("");
+      const actions = leading && !stacked ? split(ctx, leading, c.actions) : (stacked ? [...c.actions].reverse().concat(leading ? { emphasis: "secondary", ...leading } : []) : c.actions).map((a) => ctx.render("button", { label: a.label, emphasis: a.emphasis ?? "primary", size: stacked ? "regular" : s.actionSize, width: stacked || s.align === "center" || s.actionsWidth === "equal" ? "fill" : "hug", ...(a.enabled === false ? { state: "disabled" } : {}) }).replace("<button", a.closes === false ? "<button data-stays" : "<button")).join("");
       const panel = `<div ${ctx.look({ class: "ds-dialog-panel", ground: true, fill: s.fill, stroke: s.stroke, radius: ctx.corner("dialog"), elevation: s.elevation })}${s.firstFocus === "none" ? ' tabindex="-1"' : ""} role="${p.kind === "confirm" ? "group" : "alert"}" aria-labelledby="${title}" aria-describedby="${body}"><span ${ctx.look({ text: s.titleText })} id="${title}" role="heading" aria-level="2">${esc(c.title)}</span><div ${ctx.look({ class: "ds-dialog-body", text: s.bodyText })} id="${body}">${esc(c.body)}${c.content ? `<div class="ds-dialog-content">${c.content}</div>` : ""}</div><div class="ds-overlay-actions ds-dialog-actions">${actions}</div></div>`;
       return outside(modal("dialog", { ...p, title: c.title }, ctx, c.open, panel), p);
     },
@@ -425,7 +425,7 @@
     // `kind: centered` is a card in the middle with nothing but its close button and `content`; the title names it and is not drawn.
     render(p, ctx) {
       if (p.kind === "centered") {
-        const card = `<div class="ds-modal-panel ds-modal-centered" data-ground><div class="ds-modal-corner">${headed(ctx, [CLOSE], "end")}</div><div class="ds-modal-body">${p.content ?? welcome(ctx).content}</div></div>`;
+        const d = ctx.settings("dialog"), card = `<div ${ctx.look({ class: "ds-modal-panel ds-modal-centered", ground: true, fill: ctx.settings("modal").fill, elevation: d.elevation })} data-travel="${d.travel}"${d.shadowForm === "system" ? ' data-shadow="system"' : ""}><div class="ds-modal-corner">${headed(ctx, [CLOSE], "end")}</div><div class="ds-modal-body">${p.content ?? welcome(ctx).content}</div></div>`;
         return outside(modal("modal", { ...p, title: p.accessibilityLabel ?? p.title }, ctx, "Show welcome", card), p);
       }
       const s = ctx.settings("modal"), many = p.headEnd?.length, bar = ctx.withSettings("topBar", { titleAlign: s.titleAlign, fill: "transparent", ...(s.titleText === "auto" ? {} : { titleText: s.titleText }), ...(many ? { actionMaterial: "solid" } : {}) }), a = p.action;

@@ -2,6 +2,7 @@ package dev.opencode.designsystem.spec
 
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Easing
+import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.snap
@@ -41,6 +42,7 @@ internal data class DSMove(
                 "out" to CubicBezierEasing(0f, 0f, 0.58f, 1f),
                 "inOut" to CubicBezierEasing(0.42f, 0f, 0.58f, 1f),
                 "standard" to FastOutSlowInEasing,
+                "accelerate" to FastOutLinearInEasing,
             )
 
         fun stiffness(millis: Int): Float = (2 * PI / (millis / 1000.0)).let { it * it }.toFloat()

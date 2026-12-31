@@ -2,7 +2,7 @@ import SwiftUI
 
 /// How one part of a component moves: "How something moves" in the spec.
 struct DSMove: Decodable, Sendable, Equatable {
-    enum Curve: String, Decodable { case out, inOut, standard }
+    enum Curve: String, Decodable { case out, inOut, standard, accelerate }
 
     enum Kind: Equatable {
         case time(seconds: Double, Curve)
@@ -33,6 +33,7 @@ struct DSMove: Decodable, Sendable, Equatable {
         case let .time(seconds, .out): .easeOut(duration: seconds)
         case let .time(seconds, .inOut): .easeInOut(duration: seconds)
         case let .time(seconds, .standard): .timingCurve(0.4, 0, 0.2, 1, duration: seconds)
+        case let .time(seconds, .accelerate): .timingCurve(0.4, 0, 1, 1, duration: seconds)
         case let .spring(swing, damping): .spring(response: swing, dampingFraction: damping)
         }
     }

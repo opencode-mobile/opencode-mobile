@@ -24,26 +24,27 @@
 .ds-root [data-rolls]:focus-visible { outline-offset: calc(var(--ds-focus-width) * -1); }
 
 /* Bottom Sheet */
-.ds-bottomSheet-panel { --ds-screenScaffold-padX: var(--ds-bottomSheet-padX); position: absolute; inset-block-end: 0; inset-inline: 0; display: flex; flex-direction: column; --most: var(--ds-bottomSheet-compactMost, calc(var(--ds-size-touch) * 9)); --under-all: var(--ds-bottomSheet-under, var(--ds-space-xl)); --stop: var(--ds-move-bottomSheet-settle, var(--ds-motion-standard) var(--ds-motion-easing)); max-inline-size: var(--ds-bottomSheet-cardWidth, calc(var(--ds-size-touch) * 12)); max-block-size: calc(100% - var(--ds-space-xl)); margin-inline: auto; transition: translate var(--come, var(--ds-motion-slow) var(--ds-motion-easing)), opacity var(--come), block-size var(--stop); }
+.ds-bottomSheet-panel { --ds-screenScaffold-padX: var(--ds-bottomSheet-padX); position: absolute; inset-block-end: 0; inset-inline: 0; display: flex; flex-direction: column; --most: var(--ds-bottomSheet-compactMost, calc(var(--ds-size-touch) * 9)); --under-all: var(--ds-bottomSheet-under, var(--ds-space-xl)); --stop: var(--ds-move-bottomSheet-settle, var(--ds-motion-standard) var(--ds-motion-easing)); max-inline-size: var(--ds-bottomSheet-cardWidth, calc(var(--ds-size-touch) * 12)); max-block-size: calc(100% - var(--ds-bottomSheet-topGap, var(--ds-space-xl))); margin-inline: auto; transition: translate var(--come, var(--ds-motion-slow) var(--ds-motion-easing)), opacity var(--come), block-size var(--stop); }
 /* The rim is open at the edges that touch the screen's: the bottom, and the sides of a sheet that is as wide as the screen. */
 .ds-bottomSheet.ds-overlay-still, .ds-bottomSheet > .ds-overlay { container-type: inline-size; }
 .ds-bottomSheet-panel.ds-glass::after { --side: clamp(0px, (100cqi - var(--ds-size-touch) * 12) * 99, var(--ds-stroke-hairline)); inset-inline: calc(var(--ds-box-stroke) * -1); inset-block-end: 0; border-inline-width: var(--side); border-block-end-width: 0; }
 .ds-root .ds-bottomSheet-panel { border-block-end-width: 0; border-end-start-radius: 0; border-end-end-radius: 0; }
 .ds-bottomSheet:is([data-detent="half"], [data-detent="compact"][data-half]) .ds-bottomSheet-panel { block-size: calc(50% + var(--ds-bottomSheet-halfPlus, 0px)); }
 .ds-bottomSheet[data-edge="floating"][data-set-foot="window"]:is([data-detent="half"], [data-detent="compact"][data-half]) .ds-bottomSheet-panel { block-size: calc((100% - var(--ds-bottomSheet-inset)) / 2 + var(--ds-bottomSheet-halfPlus, 0px)); }
-.ds-bottomSheet[data-detent="compact"]:not([data-half]) .ds-bottomSheet-panel:not([data-stop="full"]) { max-block-size: var(--most); }
-.ds-bottomSheet[data-grows="full"] .ds-bottomSheet-panel.ds-bottomSheet-panel.ds-bottomSheet-panel[data-stop="full"] { block-size: calc(100% - var(--ds-space-xl)); }
-.ds-bottomSheet[data-detent="full"] .ds-bottomSheet-panel { block-size: calc(100% - var(--ds-space-xl)); }
+.ds-bottomSheet[data-set-compact-of="card"][data-detent="compact"]:not([data-half]) .ds-bottomSheet-panel:not([data-stop="full"]) { max-block-size: var(--most); }
+.ds-bottomSheet[data-grows="full"] .ds-bottomSheet-panel.ds-bottomSheet-panel.ds-bottomSheet-panel[data-stop="full"] { block-size: calc(100% - var(--ds-bottomSheet-topGap, var(--ds-space-xl))); }
+.ds-bottomSheet[data-detent="full"] .ds-bottomSheet-panel { block-size: calc(100% - var(--ds-bottomSheet-topGap, var(--ds-space-xl))); }
 .ds-bottomSheet-head { flex: none; display: grid; gap: var(--ds-space-md); padding: var(--ds-bottomSheet-headTop, var(--ds-space-lg)) var(--ds-bottomSheet-padX) var(--ds-bottomSheet-headBottom, var(--ds-space-md)); cursor: grab; touch-action: none; user-select: none; }
 .ds-bottomSheet[data-set-grabber="bar"] .ds-bottomSheet-head { padding-block-start: var(--ds-space-sm); }
 .ds-bottomSheet-grabber { justify-self: center; inline-size: var(--ds-size-controlSm); block-size: var(--ds-space-xs); border-radius: var(--ds-radius-full); background: var(--ds-color-borderStrong); }
 .ds-bottomSheet-body { flex: 1 1 auto; min-block-size: 0; overflow-y: auto; padding: var(--ds-bottomSheet-bodyTop, var(--ds-space-xs)) var(--ds-bottomSheet-padX) var(--ds-bottomSheet-bodyBottom, var(--ds-space-lg)); }
+.ds-bottomSheet-body:has(+ :is(.ds-bottomSheet-foot, .ds-bottomSheet-actions)) { padding-block-end: var(--ds-bottomSheet-bodyFoot, var(--ds-bottomSheet-bodyBottom, var(--ds-space-lg))); }
 .ds-bottomSheet-top { flex: none; padding: 0 var(--ds-bottomSheet-padX) var(--ds-space-sm); }
 /* Rows bring their own padding, so their text lines up with the title. */
 .ds-bottomSheet-body:has(> .ds-listItem) { padding-inline: max(0px, calc(var(--ds-bottomSheet-padX) - var(--ds-listItem-padX))); }
 .ds-bottomSheet-actions { flex: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ds-space-sm); padding: var(--ds-bottomSheet-footTop, var(--ds-space-sm)) var(--ds-bottomSheet-padX) var(--under-all); }
 /* Buttons beside the title. It is read before them. */
-.ds-bottomSheet-titleRow { display: grid; grid-template: "start title end" minmax(var(--ds-size-touch), auto) / auto minmax(0, 1fr) auto; align-items: center; }
+.ds-bottomSheet-titleRow { display: grid; grid-template: "start title end" minmax(var(--ds-bottomSheet-headHeight, var(--ds-size-touch)), auto) / auto minmax(0, 1fr) auto; align-items: center; }
 .ds-bottomSheet-titleRow > [role="heading"] { grid-area: title; overflow-wrap: anywhere; }
 .ds-bottomSheet-head [data-lines] { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--lines); overflow: hidden; }
 /* For a keyboard and a screen reader, what a drag does. It shows while it has focus. */
@@ -52,7 +53,7 @@
 .ds-root .ds-bottomSheet-grow:not(:focus-within), .ds-root .ds-bottomSheet-grow:not(:focus-within) * { pointer-events: none; }
 .ds-bottomSheet-titleRow > [data-place="start"] { grid-area: start; margin-inline-end: var(--ds-bottomSheet-headGap, var(--ds-space-xs)); }
 .ds-bottomSheet-titleRow > [data-place="end"] { grid-area: end; margin-inline-start: var(--ds-bottomSheet-headGap, var(--ds-space-xs)); }
-.ds-bottomSheet-titleRow[data-under] { grid-template: "start . end" minmax(var(--ds-size-touch), auto) "title title title" auto / auto minmax(0, 1fr) auto; }
+.ds-bottomSheet-titleRow[data-under] { grid-template: "start . end" minmax(var(--ds-bottomSheet-headHeight, var(--ds-size-touch)), auto) "title title title" auto / auto minmax(0, 1fr) auto; }
 /* What stays in view under the content. */
 /* No title, grabber or button above it: the content starts the panel. */
 .ds-root .ds-bottomSheet-body[data-first] { padding-block-start: var(--ds-space-sm); }
@@ -69,13 +70,14 @@
 .ds-bottomSheet[data-set-travel="slideFade"] > .ds-overlay:not([open]) > .ds-bottomSheet-panel { opacity: 0; }
 @starting-style { .ds-bottomSheet[data-set-travel="slideFade"] > .ds-overlay[open] > .ds-bottomSheet-panel { opacity: 0; } }
 /* Clear of the edges, or over a bar that stays in use. */
-.ds-bottomSheet:is([data-edge="floating"], [data-edge="aboveBar"]) { --under: calc(var(--ds-bottomSheet-inset) + var(--ds-safe-bottom, env(safe-area-inset-bottom, 0px))); --room: calc(100% - var(--under) - var(--ds-space-xl) - var(--ds-safe-top, env(safe-area-inset-top, 0px))); }
+.ds-bottomSheet:is([data-edge="floating"], [data-edge="aboveBar"]) { --under: calc(var(--ds-bottomSheet-inset) + var(--ds-safe-bottom, env(safe-area-inset-bottom, 0px))); --room: calc(100% - var(--under) - var(--ds-bottomSheet-topGap, var(--ds-space-xl)) - var(--ds-safe-top, env(safe-area-inset-top, 0px))); }
 .ds-bottomSheet[data-edge="floating"][data-set-foot="clear"] { --under: calc(var(--ds-size-controlLg) + 2 * var(--ds-bottomSheet-inset) + var(--ds-safe-bottom, env(safe-area-inset-bottom, 0px))); }
 /* The room of the home indicator is inside the panel, under what stands last. */
 .ds-bottomSheet[data-edge="floating"][data-set-foot="window"] { --under: var(--ds-bottomSheet-inset); }
 .ds-bottomSheet[data-edge="floating"][data-set-foot="window"] .ds-bottomSheet-panel { padding-block-end: max(0px, calc(var(--ds-safe-bottom, env(safe-area-inset-bottom, 0px)) - var(--ds-bottomSheet-inset) - var(--under-all))); }
+.ds-bottomSheet[data-edge="floating"][data-set-foot="window"][data-set-foot-room="under"] .ds-bottomSheet-panel { padding-block-end: 0; }
 .ds-bottomSheet[data-edge="floating"][data-set-wide="card"][data-wide] { --under: var(--ds-bottomSheet-wideInset, var(--ds-space-xl)); --ds-bottomSheet-inset: var(--ds-bottomSheet-wideInset, var(--ds-space-xl)); }
-.ds-root .ds-bottomSheet[data-edge="floating"][data-set-foot-radius="display"]:not([data-wide]) .ds-bottomSheet-panel.ds-bottomSheet-panel { border-end-start-radius: max(var(--ds-space-lg), calc(var(--ds-display-corner) - var(--ds-bottomSheet-inset))); border-end-end-radius: max(var(--ds-space-lg), calc(var(--ds-display-corner) - var(--ds-bottomSheet-inset))); }
+.ds-root .ds-bottomSheet[data-edge="floating"][data-set-foot-radius="display"]:not([data-wide]) .ds-bottomSheet-panel.ds-bottomSheet-panel { border-end-start-radius: max(var(--ds-bottomSheet-footLeast, var(--ds-space-lg)), calc(var(--ds-display-corner) - var(--ds-bottomSheet-inset))); border-end-end-radius: max(var(--ds-bottomSheet-footLeast, var(--ds-space-lg)), calc(var(--ds-display-corner) - var(--ds-bottomSheet-inset))); }
 .ds-root .ds-bottomSheet:is([data-edge="floating"], [data-edge="aboveBar"]) .ds-bottomSheet-panel { inset-block-end: var(--under); inline-size: calc(100% - 2 * var(--ds-bottomSheet-inset)); max-block-size: var(--room); border-width: var(--ds-box-stroke); border-radius: var(--ds-box-radius); }
 .ds-bottomSheet:is([data-edge="floating"], [data-edge="aboveBar"])[data-detent="full"] .ds-bottomSheet-panel, .ds-bottomSheet:is([data-edge="floating"], [data-edge="aboveBar"])[data-grows="full"] .ds-bottomSheet-panel.ds-bottomSheet-panel.ds-bottomSheet-panel[data-stop="full"] { block-size: var(--room); }
 .ds-bottomSheet:is([data-edge="floating"], [data-edge="aboveBar"]) .ds-bottomSheet-panel.ds-glass::after { inset: calc(var(--ds-box-stroke) * -1); border-width: var(--ds-stroke-hairline); }
@@ -93,10 +95,12 @@
 
 /* Dialog */
 .ds-dialog-panel { position: absolute; inset: 0; display: flex; flex-direction: column; gap: var(--ds-space-sm); --away: var(--ds-dialog-inset, var(--ds-space-screen)); --in: var(--ds-dialog-pad, var(--ds-space-xl)); inline-size: calc(100% - var(--away) * 2); max-inline-size: var(--ds-dialog-width, calc(var(--ds-size-touch) * 8)); block-size: fit-content; max-block-size: calc(100% - var(--away) * 2); margin: auto; padding: var(--in); overflow-wrap: anywhere; transition: opacity var(--come), translate var(--come); }
-[style*="--ds-dialog-shadow:"] .ds-dialog-panel { box-shadow: 0 var(--ds-dialog-shadowY, var(--ds-box-y)) var(--ds-dialog-shadow) color-mix(in srgb, var(--ds-color-shadow) calc(var(--ds-dialog-shadowStrength, 0) * 100%), transparent); }
+[style*="--ds-dialog-shadow:"] :is(.ds-dialog-panel, .ds-modal-centered) { box-shadow: 0 var(--ds-dialog-shadowY, var(--ds-box-y)) var(--ds-dialog-shadow) color-mix(in srgb, var(--ds-color-shadow) calc(var(--ds-dialog-shadowStrength, 0) * 100%), transparent); }
+.ds-root .ds-dialog[data-set-shadow-form="system"] .ds-dialog-panel, .ds-root .ds-modal-centered[data-shadow="system"] { --high: calc(var(--ds-dialog-shadow, var(--ds-elevation-mid-blur)) / 2); box-shadow: 0 var(--high) var(--high) var(--ds-elevation-low-color); }
+[style*="--ds-dialog-scrim:"] :is(.ds-dialog, .ds-modal[data-kind="centered"]) > .ds-overlay > .ds-scrim, [style*="--ds-dialog-scrim:"] :is(.ds-dialog, .ds-modal[data-kind="centered"]).ds-overlay-still > .ds-scrim { background: color(from var(--ds-color-scrim) srgb r g b / var(--ds-dialog-scrim)); }
 .ds-root .ds-dialog-panel[tabindex="-1"]:focus { outline: none; }
 .ds-dialog-body { min-block-size: 0; overflow-y: auto; color: var(--ds-ink-textMuted); }
-.ds-dialog-content:not(:first-child) { margin-block-start: var(--ds-space-md); }
+.ds-dialog-content:not(:first-child) { margin-block-start: var(--ds-dialog-partGap, var(--ds-space-md)); }
 /* The buttons stay, and what is above them scrolls with the title. */
 .ds-root .ds-dialog-panel[data-rolls="over"] { padding-block-end: 0; }
 .ds-dialog-panel[data-rolls="over"] > .ds-dialog-actions { position: sticky; z-index: 1; inset-block-end: 0; margin-block-start: 0; padding-block: var(--ds-space-md) var(--in); background: inherit; }
@@ -109,9 +113,9 @@
 .ds-dialog-actions > .ds-splitRow { flex: 1; }
 .ds-dialog[data-set-align="center"] .ds-dialog-actions > .ds-button { flex: 1 1 0; }
 .ds-root .ds-dialog[data-set-actions="stack"] .ds-dialog-actions { display: grid; justify-content: stretch; }
-.ds-dialog { --rise: var(--ds-space-md); }
-.ds-dialog[data-set-travel="fade"] { --rise: 0px; }
-.ds-overlay:not([open]) > .ds-dialog-panel { opacity: 0; translate: 0 var(--rise); }
+.ds-dialog, .ds-modal[data-kind="centered"] { --rise: var(--ds-dialog-rise, var(--ds-space-md)); --fall: var(--ds-dialog-riseOut, var(--rise)); }
+.ds-dialog[data-set-travel="fade"], .ds-modal[data-kind="centered"]:has(> .ds-overlay > [data-travel="fade"]) { --rise: 0px; --fall: 0px; }
+.ds-overlay:not([open]) > .ds-dialog-panel { opacity: 0; translate: 0 var(--fall); }
 @starting-style { .ds-overlay[open] > .ds-dialog-panel { opacity: 0; translate: 0 var(--rise); } }
 
 /* Menu. The panel keeps its shadow and corners; the items scroll inside it. */
@@ -195,8 +199,8 @@
 .ds-root .ds-modal .ds-modal-centered { inset: 0; inline-size: calc(100% - var(--ds-dialog-inset, var(--ds-space-screen)) * 2); max-inline-size: var(--ds-modal-width, calc(var(--ds-size-touch) * 8)); block-size: fit-content; max-block-size: calc(100% - var(--ds-dialog-inset, var(--ds-space-screen)) * 2); margin: auto; overflow: hidden; border-radius: var(--ds-modal-cardRadius, var(--ds-modal-radius)); }
 .ds-modal-centered > .ds-modal-body { padding: var(--ds-modal-padTop, calc(var(--ds-size-touch) + var(--ds-space-sm))) var(--ds-modal-pad, var(--ds-space-xl)) var(--ds-modal-pad, var(--ds-space-xl)); }
 .ds-modal-corner { position: absolute; z-index: 1; inset-block-start: var(--ds-modal-corner, var(--ds-space-sm)); inset-inline-end: var(--ds-modal-corner, var(--ds-space-sm)); }
-.ds-overlay:not([open]) > .ds-modal-centered.ds-modal-centered { translate: none; opacity: 0; }
-@starting-style { .ds-overlay[open] > .ds-modal-centered.ds-modal-centered { translate: none; opacity: 0; } }
+.ds-overlay:not([open]) > .ds-modal-centered.ds-modal-centered { translate: 0 var(--fall); opacity: 0; }
+@starting-style { .ds-overlay[open] > .ds-modal-centered.ds-modal-centered { translate: 0 var(--rise); opacity: 0; } }
 
 /* What stands next to the thing that opened it, over a whole screen. */
 .ds-anchored { position: absolute; inset: 0; overflow: hidden; }
