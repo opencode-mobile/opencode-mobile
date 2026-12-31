@@ -5,6 +5,7 @@ import android.content.res.Configuration
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import dev.opencode.designsystem.draw.LocalDSGlyphHook
 import dev.opencode.designsystem.spec.DSLibrary
@@ -29,6 +30,9 @@ private fun libraryStyle(context: Context): DSStyle = DSLibrary.loadStyle(contex
 /** The library's colour theme for the app's theme [id]: they go by the same names, and Porcelain from code is Porcelain. */
 internal fun libraryThemeId(id: String): String = if (id == ThemeManager.FALLBACK_THEME_ID) ThemeManager.DEFAULT_PRESET_ID else id
 
+/** The one role whose mix this app rounds down and the style file rounds up. */
+private fun libraryColors(faintIcon: Color): Map<String, Color> = mapOf("glyphFaint" to faintIcon)
+
 /**
  * The library's theme for what the app shows. Only [OpenCodeTheme] calls it. Text is as large as the density here says, which carries
  * the phone's setting and the app's own size of an [OpenCodeTextRegion].
@@ -40,7 +44,9 @@ internal fun OpenCodeLibraryTheme(
 ) {
     val context = LocalContext.current
     val style = remember(context) { libraryStyle(context) }
-    DSTheme(style, libraryThemeId(ThemeManager.currentTheme.id), darkTheme, DSTextSize.System) {
+    val faint = openCodeColor("icon-weak-base", darkTheme)
+    val colors = remember(faint) { libraryColors(faint) }
+    DSTheme(style, libraryThemeId(ThemeManager.currentTheme.id), darkTheme, DSTextSize.System, colors) {
         CompositionLocalProvider(LocalDSGlyphHook provides OpenCodeGlyphHook, content = content)
     }
 }
@@ -66,10 +72,12 @@ internal object OpenCodeLibrary {
             DiagnosticLog.error(DiagnosticLogArea.Ui, "library theme missing reason=no-host")
         }
         val systemDark = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+        val dark = AppearancePreferences.mode.isDark(systemDark)
         return DSThemeChoice(
             style = libraryStyle(context),
             themeId = libraryThemeId(ThemeManager.currentTheme.id),
-            dark = AppearancePreferences.mode.isDark(systemDark),
+            dark = dark,
+            colors = libraryColors(openCodeColor("icon-weak-base", dark)),
         )
     }
 }

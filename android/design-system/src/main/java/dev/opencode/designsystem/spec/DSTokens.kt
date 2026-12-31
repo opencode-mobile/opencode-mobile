@@ -25,8 +25,11 @@ abstract class DSScale<T : Any> internal constructor(
 
 @Immutable
 class DSColors internal constructor(
-    roles: Map<String, Color>,
+    private val roles: Map<String, Color>,
 ) : DSScale<Color>("colour", roles) {
+    /** These colours with [own] in place of the roles it names. */
+    internal fun with(own: Map<String, Color>): DSColors = if (own.isEmpty()) this else DSColors(roles + own)
+
     val bg = step("bg")
     val bgSubtle = step("bgSubtle")
 
