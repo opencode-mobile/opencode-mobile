@@ -254,6 +254,8 @@
 .ds-featureItem-icon { display: grid; place-items: center; flex: none; }
 .ds-featureItem-icon.ds-box { width: var(--ds-featureItem-box, var(--ds-size-controlLg)); height: var(--ds-featureItem-box, var(--ds-size-controlLg)); }
 .ds-featureItem-text { display: grid; gap: var(--ds-space-xxs); min-width: 0; }
+.ds-featureItem[data-set-title-weight="medium"] .ds-featureItem-title { font-weight: 500; }
+.ds-featureItem[data-set-title-weight="semibold"] .ds-featureItem-title { font-weight: 600; }
 .ds-featureItem-body { color: var(--ds-ink-textMuted); }
 .ds-featureItem[data-set-body-color="textSubtle"] .ds-featureItem-body { color: var(--ds-ink-textSubtle); }
 .ds-featureItem[data-tone="success"] > .ds-featureItem-icon { color: var(--ds-ink-success); }

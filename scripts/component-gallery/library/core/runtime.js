@@ -221,6 +221,7 @@
     v["--ds-disabled-opacity"] = style.state.disabledOpacity;
     v["--ds-focus-width"] = `${style.state.focusWidth}px`;
     v["--ds-focus-offset"] = `${style.state.focusOffset}px`;
+    if (resolveSettings(style, "focusRing").place.value === "inside") { v["--ds-focus-offset"] = `${-style.state.focusWidth}px`; v["--ds-focus-inside"] = 1; }
     v["--ds-icon-stroke"] = style.icon.strokeWidth;
     // Settings that name a token step. Word settings become data-set-* attributes instead; typography uses `text` in look().
     for (const { id } of catalog.components) for (const [key, { value, spec }] of Object.entries(resolveSettings(style, id))) {

@@ -62,6 +62,9 @@
 .ds-selectableCard:is([data-up], [data-down]) { flex-wrap: wrap; }
 .ds-selectableCard[data-up] > .ds-glyph { margin-inline-end: calc(100% - var(--ds-size-iconMd)); }
 .ds-selectableCard[data-down] > .ds-selectableCard-text { flex-basis: 100%; }
+.ds-selectableCard[data-set-title-weight="medium"] .ds-selectableCard-title { font-weight: 500; }
+.ds-selectableCard[data-set-title-weight="semibold"] .ds-selectableCard-title { font-weight: 600; }
+.ds-root :is([style*="--ds-selectableCard-pressScale:"] .ds-selectableCard, .ds-selectableCard[style*="--ds-selectableCard-pressScale:"]):not([data-set-press="system"], [data-state="disabled"]):is(:active, [data-touched], [data-state="pressed"]) { scale: var(--ds-selectableCard-pressScale); }
 .ds-selectableCard-body { color: var(--ds-ink-textMuted); }
 .ds-selectableCard[data-set-body-color="textSubtle"] .ds-selectableCard-body { color: var(--ds-ink-textSubtle); }
 .ds-selectableCard-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-selectableCard-tagGap) var(--ds-units-6); }
@@ -113,8 +116,10 @@
 .ds-meter[data-layout="row"] .ds-meter-value { text-align: end; }
 .ds-meter-fill:not([data-none]) { min-inline-size: var(--ds-meter-least, 0px); }
 .ds-meter-segments { display: flex; gap: var(--ds-space-xs); }
-.ds-meter-fill { display: block; width: var(--value); height: 100%; background: var(--fill); border-inline-end: var(--ds-meter-stroke) solid var(--ds-color-border); border-radius: var(--ds-meter-radius); transition: width var(--ds-motion-standard) var(--ds-motion-easing); }
+.ds-meter-fill { display: block; width: var(--value); height: 100%; background: var(--fill); border-inline-end: var(--ds-meter-stroke) solid var(--ds-color-border); border-radius: var(--ds-meter-radius); transition: width var(--ds-move-meter-fill, var(--ds-motion-standard) var(--ds-motion-easing)); }
 .ds-meter-segments .ds-meter-fill { border: 0; }
+/* README, `unitOrder`: core/numbers.js sets a number and its unit apart, and here they follow the line. */
+:is(.ds-statTile[data-set-unit-order="reading"] :is(.ds-statTile-value, .ds-statTile-detail), .ds-meter[data-layout="row"][data-set-unit-order="reading"]) ds-order { unicode-bidi: normal; }
 .ds-meter-fill[data-fill="accent"] { --fill: var(--ds-color-accent); }
 .ds-meter-fill[data-fill="primary"] { --fill: var(--ds-color-primary); }
 .ds-meter-fill[data-fill="success"] { --fill: var(--ds-color-success); }

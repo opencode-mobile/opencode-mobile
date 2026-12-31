@@ -75,7 +75,7 @@ private fun StandardChoiceBadge(
     enabled: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-) = OpenCodeLibraryPress {
+) = OpenCodeLibraryPress(ink = openCodeColor(if (enabled) "text-strong" else "text-base")) {
     DSChips(
         items = listOf(DSChip(label)),
         // The app cuts the badge out as well, which its round corners show. That cuts the library's focus ring, so the app draws its own.
