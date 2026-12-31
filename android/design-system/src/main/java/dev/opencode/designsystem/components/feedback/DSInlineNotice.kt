@@ -36,6 +36,7 @@ import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.DSTone
+import dev.opencode.designsystem.draw.LocalDSCutsAtHeight
 import dev.opencode.designsystem.draw.LocalDSOnSolid
 import dev.opencode.designsystem.draw.asGround
 import dev.opencode.designsystem.draw.dsFill
@@ -269,7 +270,10 @@ private fun NoticeLayout(
     action: @Composable () -> Unit,
 ) {
     val space = DSTheme.space
+    val cuts = LocalDSCutsAtHeight.current
     Layout(contents = listOf(mark, words, action), modifier = modifier) { (marks, lines, actions), constraints ->
+        // How tall the words and the button may be: an app that cuts them has them end where the notice does.
+        val most = if (cuts) constraints.maxHeight else Constraints.Infinity
         val pic = marks.firstOrNull()?.measure(Constraints())
         val last = actions.singleOrNull()
         if (beside && last != null) {
@@ -277,7 +281,7 @@ private fun NoticeLayout(
             val rest = constraints.maxWidth - start - space.md.roundToPx() - last.maxIntrinsicWidth(Constraints.Infinity)
             val word = lines.maxOfOrNull { it.minIntrinsicWidth(Constraints.Infinity) } ?: 0
             if (keepsBeside || !constraints.hasBoundedWidth || rest >= word) {
-                return@Layout actionAtEnd(pic, start, lines, last, constraints, space.md.roundToPx(), space.xxs.roundToPx())
+                return@Layout actionAtEnd(pic, start, lines, last, constraints, most, space.md.roundToPx(), space.xxs.roundToPx())
             }
         }
         val least = (lines + actions).maxOfOrNull { it.minIntrinsicWidth(Constraints.Infinity) } ?: 0
@@ -285,7 +289,7 @@ private fun NoticeLayout(
         val above = pic != null && aside + least > constraints.maxWidth
         val startX = if (above) 0 else aside
         val startY = if (above) pic.height + space.sm.roundToPx() else 0
-        val room = Constraints(maxWidth = (constraints.maxWidth - startX).coerceAtLeast(0))
+        val room = Constraints(maxWidth = (constraints.maxWidth - startX).coerceAtLeast(0), maxHeight = most)
         val text = (lines + actions).map { it.measure(room) }
         val gap = space.xxs.roundToPx()
         val textHeight = text.sumOf { it.height } + gap * (text.size - 1).coerceAtLeast(0)
@@ -309,20 +313,22 @@ private fun MeasureScope.actionAtEnd(
     lines: List<Measurable>,
     action: Measurable,
     constraints: Constraints,
+    most: Int,
     between: Int,
     gap: Int,
 ): MeasureResult {
     // A layout that only asks how tall this gets is told the width it offers, so the button is offered no more than its own.
-    val button = action.measure(Constraints(maxWidth = action.maxIntrinsicWidth(Constraints.Infinity).coerceAtMost(constraints.maxWidth)))
+    val own = action.maxIntrinsicWidth(Constraints.Infinity).coerceAtMost(constraints.maxWidth)
+    val button = action.measure(Constraints(maxWidth = own, maxHeight = most))
     val aside = start + between + button.width
     val room = if (constraints.hasBoundedWidth) (constraints.maxWidth - aside).coerceAtLeast(0) else Constraints.Infinity
-    val text = lines.map { it.measure(Constraints(maxWidth = room)) }
+    val text = lines.map { it.measure(Constraints(maxWidth = room, maxHeight = most)) }
     val wide = if (constraints.hasBoundedWidth) constraints.maxWidth else aside + (text.maxOfOrNull { it.width } ?: 0)
     val textHeight = text.sumOf { it.height } + gap * (text.size - 1).coerceAtLeast(0)
-    val own = maxOf(textHeight, pic?.height ?: 0)
-    val height = constraints.constrainHeight(maxOf(own, button.height))
+    val tall = maxOf(textHeight, pic?.height ?: 0)
+    val height = constraints.constrainHeight(maxOf(tall, button.height))
     return layout(wide, height) {
-        val top = Alignment.CenterVertically.align(own, height)
+        val top = Alignment.CenterVertically.align(tall, height)
         pic?.placeRelative(0, top)
         var y = top
         text.forEach {
