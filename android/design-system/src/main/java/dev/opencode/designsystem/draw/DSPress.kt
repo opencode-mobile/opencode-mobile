@@ -28,8 +28,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -339,7 +341,12 @@ internal fun ringLiesOverTouch(moves: Boolean = true): Boolean =
 internal fun Modifier.dsRingOverTouch(
     focused: Boolean,
     shape: Shape,
-): Modifier = if (LocalDSPressHook.current?.ring != null) this else ringInside(focused, shape)
+): Modifier {
+    if (LocalDSPressHook.current?.ring != null) return this
+    // Asked for here too: the interactions of a control that gets the focus in the moment it appears can come before anyone listens.
+    var hasFocus by remember { mutableStateOf(false) }
+    return onFocusChanged { hasFocus = it.isFocused }.ringInside(focused || hasFocus, shape)
+}
 
 /** The ring at the edge of [shape], and a thin line along its inner side, which tells it from a control as dark as it is. */
 @Composable
