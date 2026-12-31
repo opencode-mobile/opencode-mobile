@@ -140,11 +140,13 @@
     id: "progressRing",
     sample: { value: 0.64, label: "Synced" },
     compare: [{ size: "small" }, { size: "medium" }, { size: "large" }, { size: "large", state: "complete" }],
+    extra: [{ title: "diameter: 20, decorative", items: [{ label: "", props: { diameter: 20, decorative: true, tone: "text", value: 0.3 } }, { label: "indeterminate", props: { diameter: 20, decorative: true, tone: "text", kind: "indeterminate" } }] }],
+    // `diameter`, in units, takes the place of `size`, and has no room for text either. `decorative` is a ring beside words that say the same.
     // The small ring has no room for text, so its label is for assistive technology only. A label that only repeats the value is not drawn twice.
     render(p, ctx) {
-      const n = percent(p), done = p.state === "complete", small = p.size === "small";
-      const inside = done ? ctx.icon("check", small ? "small" : p.size) : small ? "" : `<span ${ctx.look({ class: "ds-progressRing-value", text: p.size === "large" ? "heading" : "labelSmall" })}>${n}%</span>`;
-      return `<span ${ctx.attrs("progressRing", p)} role="progressbar" aria-label="${esc(p.label)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${n}"><span class="ds-progressRing-dial"><svg aria-hidden="true"><circle/>${n ? `<circle pathLength="100" stroke-dasharray="${n} 100"/>` : ""}</svg>${inside}</span>${small || p.label === `${n}%` ? "" : `<span ${ctx.look({ class: "ds-progressRing-label", text: "caption" })}>${esc(p.label)}</span>`}</span>`;
+      const done = p.state === "complete", moving = p.kind === "indeterminate" && !done, n = moving ? 28 : percent(p), small = p.size === "small" || !!p.diameter || !!p.decorative;
+      const inside = done ? ctx.icon("check", small ? "small" : p.size) : small || moving ? "" : `<span ${ctx.look({ class: "ds-progressRing-value", text: p.size === "large" ? "heading" : "labelSmall" })}>${n}%</span>`;
+      return `<span ${ctx.attrs("progressRing", p, p.diameter ? { vars: { "--dial": `${+p.diameter}px` } } : {})} ${p.decorative ? 'aria-hidden="true"' : `role="progressbar" aria-label="${esc(p.label)}"${moving ? "" : ` aria-valuemin="0" aria-valuemax="100" aria-valuenow="${n}"`}`}><span class="ds-progressRing-dial"><svg aria-hidden="true"><circle/>${n ? `<circle pathLength="100" stroke-dasharray="${n} 100"/>` : ""}</svg>${inside}</span>${small || p.label === `${n}%` ? "" : `<span ${ctx.look({ class: "ds-progressRing-label", text: "caption" })}>${esc(p.label)}</span>`}</span>`;
     },
   });
 

@@ -311,6 +311,15 @@
 /* Without a border, a gap in the page colour separates the thumb from its track. */
 .ds-slider-default:not([data-lined]) > .ds-slider-thumb { box-shadow: 0 0 0 var(--ds-slider-gap, var(--ds-space-xxs)) var(--ds-color-bg); }
 /* While dragging, a halo in the thumb's shape lies over the track and under the thumb. */
+.ds-slider[data-set-track-color="borderSoft"] { --rest: var(--ds-color-borderSoft); }
+.ds-slider[data-set-track-ends="thumb"] .ds-slider-track { inset-inline: calc(var(--thumb) / 2); }
+.ds-slider[data-set-track-ends="thumb"] .ds-slider-fill { width: calc(var(--ds-at) * 100%); }
+.ds-slider[data-set-tick="dot"] .ds-slider-default > .ds-slider-tick { --dot: var(--ds-slider-tick, var(--ds-space-sm)); inset-block-start: calc(50% - var(--dot) / 2); width: var(--dot); height: var(--dot); margin-inline-start: calc(var(--dot) / -2); border-radius: 50%; background: var(--ds-color-border); }
+.ds-slider[data-set-tick="dot"][data-set-tick-passed="color"] .ds-slider-default > .ds-slider-tick[data-passed] { background: var(--ds-on-bg); }
+.ds-slider[data-set-tick="dot"][data-set-default-mark="large"] .ds-slider-default > .ds-slider-tick[data-default] { --dot: var(--ds-slider-tickDefault, var(--ds-space-md)); }
+.ds-slider[data-set-tick="dot"][data-set-default-mark="faint"] .ds-slider-default > .ds-slider-tick[data-default] { background: var(--ds-color-glyphFaint); }
+.ds-root .ds-slider:is([data-set-thumb-fill="bg"], [data-set-thumb-fill="surface"]) .ds-slider-thumb { border: var(--ds-stroke-hairline) solid var(--ds-color-border); background: var(--face); box-shadow: 0 var(--ds-stroke-hairline) var(--ds-slider-shadow, var(--ds-elevation-low-blur)) color-mix(in srgb, var(--ds-color-shadow) calc(var(--ds-slider-shadowStrength, 0.12) * 100%), transparent); }
+.ds-root .ds-slider:is([data-set-thumb-fill="bg"], [data-set-thumb-fill="surface"]) .ds-slider-halo { display: none; }
 .ds-slider-halo { --out: var(--ds-halo); display: none; position: absolute; inset-block-start: calc((100% - var(--size)) / 2 - var(--out)); inset-inline-start: calc(var(--center) - var(--thumb) / 2 - var(--out)); width: calc(var(--thumb) + 2 * var(--out)); height: calc(var(--size) + 2 * var(--out)); background: var(--ds-on-bg); opacity: 0.16; pointer-events: none; }
 .ds-slider[data-set-thumb="round"] .ds-slider-halo { border-radius: 50%; }
 .ds-slider[data-set-thumb="square"] .ds-slider-halo { border-radius: calc(var(--ds-radius-xs) + var(--out)); }

@@ -95,12 +95,21 @@
 .ds-meter-value { color: var(--ds-ink-textMuted); font-variant-numeric: tabular-nums; }
 .ds-meter-track { display: block; flex: 1; height: var(--ds-meter-track); overflow: hidden; }
 .ds-root .ds-meter[data-set-track-color="border"] .ds-meter-track { background-color: var(--ds-color-border); }
+.ds-root .ds-meter[data-set-track-color="borderSoft"] .ds-meter-track { background-color: var(--ds-color-borderSoft); }
+.ds-root .ds-meter[data-set-track-color="surface"] .ds-meter-track { background-color: var(--ds-color-surface); }
+.ds-meter[data-layout="row"] { grid-template-columns: var(--ds-meter-labelWidth, calc(var(--ds-size-row) * 2)) minmax(0, 1fr) minmax(var(--ds-size-iconLg), auto); align-items: center; gap: var(--ds-meter-gap, var(--ds-space-md)); }
+.ds-meter[data-layout="row"][data-set-row-split="shares"] { grid-template-columns: minmax(0, 42fr) minmax(0, 46fr) minmax(0, 12fr); }
+.ds-meter[data-layout="row"] :is(.ds-meter-label, .ds-meter-value) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ds-meter[data-layout="row"] .ds-meter-head { display: grid; }
+.ds-meter[data-layout="row"] .ds-meter-value { text-align: end; }
+.ds-meter-fill:not([data-none]) { min-inline-size: var(--ds-meter-least, 0px); }
 .ds-meter-segments { display: flex; gap: var(--ds-space-xs); }
 .ds-meter-fill { display: block; width: var(--value); height: 100%; background: var(--fill); border-inline-end: var(--ds-meter-stroke) solid var(--ds-color-border); border-radius: var(--ds-meter-radius); transition: width var(--ds-motion-standard) var(--ds-motion-easing); }
 .ds-meter-segments .ds-meter-fill { border: 0; }
 .ds-meter-fill[data-fill="accent"] { --fill: var(--ds-color-accent); }
 .ds-meter-fill[data-fill="primary"] { --fill: var(--ds-color-primary); }
 .ds-meter-fill[data-fill="success"] { --fill: var(--ds-color-success); }
+.ds-meter-fill[data-fill="info"] { --fill: var(--ds-color-info); }
 .ds-meter-fill[data-fill="warning"] { --fill: var(--ds-color-warning); }
 .ds-meter-fill[data-fill="danger"] { --fill: var(--ds-color-danger); }
 

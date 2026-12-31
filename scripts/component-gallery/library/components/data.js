@@ -107,15 +107,17 @@
     sample: { value: 0.62, label: "Storage" },
     wide: true,
     extra: [{ title: "segment tones", items: ["success", "warning", "danger"].map((tone, i) => ({ label: tone, props: { kind: "segments", tone, value: [0.25, 0.75, 1][i] } })) }, { title: "segments: 4", items: [{ label: "valueText", props: { kind: "segments", segments: 4, value: 0.75, label: "Checklist", valueText: "3 of 4" } }, { label: "no value", props: { kind: "segments", segments: 4, value: 0.5, label: "2 of 4 · Pack the tent", valueText: "" } }] }],
+    settings: ["rowText", "rowSplit"].map((key) => ({ key, props: { layout: "row", valueText: "12" } })),
     compare: [{}, { kind: "segments", value: 0.38, label: "Battery" }, { tone: "danger", value: 0.92, label: "Data" }],
     // `value` is a fraction from 0 to 1, as in Progress Bar. `segments` is how many dashes; `valueText` stands in for the percentage, "" for none.
     render(p, ctx) {
       const count = Math.max(1, Math.round(p.segments ?? 8)), s = ctx.settings("meter"), tone = p.tone === "accent" ? s.color : p.tone, value = Math.round(Math.min(1, Math.max(0, p.value)) * 100);
       const track = { fill: "sunken", stroke: s.stroke, radius: s.radius }, lit = Math.round(Math.min(1, Math.max(0, p.value)) * count);
       const bar = p.kind === "bar"
-        ? `<span ${ctx.look({ class: "ds-meter-track", ...track })}><span class="ds-meter-fill" data-fill="${tone}" style="--value:${value}%"></span></span>`
+        ? `<span ${ctx.look({ class: "ds-meter-track", ...track })}><span class="ds-meter-fill" data-fill="${tone}"${p.value > 0 ? "" : " data-none"} style="--value:${value}%"></span></span>`
         : `<span class="ds-meter-segments">${Array.from({ length: count }, (_, i) => `<span ${ctx.look({ class: "ds-meter-track", ...track })}>${i < lit ? `<span class="ds-meter-fill" data-fill="${tone}" style="--value:100%"></span>` : ""}</span>`).join("")}</span>`;
-      return `<div ${ctx.attrs("meter", p)} role="meter" aria-label="${esc(p.label)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${value}"${p.valueText ? ` aria-valuetext="${esc(p.valueText)}"` : ""}><span class="ds-meter-head" aria-hidden="true"><span ${ctx.look({ text: "label" })}>${esc(p.label)}</span><span ${ctx.look({ class: "ds-meter-value", text: "caption" })}>${esc(p.valueText ?? `${value}%`)}</span></span>${bar}</div>`;
+      const amount = `<span ${ctx.look({ class: "ds-meter-value", text: "caption" })}${p.layout === "row" ? ' aria-hidden="true"' : ""}>${esc(p.valueText ?? `${value}%`)}</span>`;
+      return `<div ${ctx.attrs("meter", p)} role="meter" aria-label="${esc(p.label)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${value}"${p.valueText ? ` aria-valuetext="${esc(p.valueText)}"` : ""}><span class="ds-meter-head" aria-hidden="true"><span ${ctx.look({ class: "ds-meter-label", text: p.layout === "row" ? s.rowText : "label" })}>${esc(p.label)}</span>${p.layout === "row" ? "" : amount}</span>${bar}${p.layout === "row" ? amount : ""}</div>`;
     },
   });
 

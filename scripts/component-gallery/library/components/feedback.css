@@ -50,7 +50,7 @@
 @keyframes ds-travel { 0% { inset-inline-start: calc(-1 * var(--segment)); } 100% { inset-inline-start: 100%; } }
 
 /* Progress Ring. Its line is drawn in accentText, which stays readable on a background. */
-.ds-progressRing { --dial: var(--ds-size-controlLg); display: inline-grid; justify-items: center; gap: var(--ds-space-sm); color: var(--ds-color-text); }
+.ds-progressRing { --ring: var(--ds-color-accentText); --dial: var(--ds-size-controlLg); display: inline-grid; justify-items: center; gap: var(--ds-space-sm); color: var(--ds-color-text); }
 .ds-progressRing[data-size="small"] { --dial: var(--ds-size-iconLg); }
 .ds-progressRing[data-size="large"] { --dial: calc(var(--ds-size-controlLg) * 2); }
 /* The dial grows when large text needs more room inside it. */
@@ -58,11 +58,20 @@
 .ds-progressRing-value { padding-inline: calc(var(--ds-progressRing-stroke) + var(--ds-space-xs)); white-space: nowrap; }
 .ds-progressRing-dial > * { grid-area: 1 / 1; }
 .ds-progressRing-dial > svg:first-child { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; rotate: -90deg; }
-.ds-progressRing circle { cx: 50%; cy: 50%; r: calc(50% - var(--ds-progressRing-stroke) / 2); fill: none; stroke: var(--ds-color-border); stroke-width: var(--ds-progressRing-stroke); }
+.ds-progressRing circle { cx: 50%; cy: 50%; r: calc(50% - var(--ds-progressRing-stroke) / 2 - var(--ds-progressRing-inset, 0px)); fill: none; stroke: var(--ds-color-border); stroke-width: var(--ds-progressRing-stroke); }
 .ds-progressRing[data-set-track-color="sunken"] circle { stroke: var(--ds-color-surfaceSunken); }
-.ds-progressRing[data-set-track-color] circle + circle { stroke: var(--ds-color-accentText); transition: stroke-dasharray var(--ds-motion-standard) var(--ds-motion-easing); }
+.ds-progressRing[data-set-track-color] circle + circle { stroke: var(--ring); transition: stroke-dasharray var(--ds-progressRing-fill, var(--ds-motion-standard)) var(--ds-motion-easing); }
 .ds-progressRing[data-set-cap="round"] circle + circle { stroke-linecap: round; }
 .ds-progressRing-dial > .ds-glyph { color: var(--ds-ink-accentText); }
+.ds-progressRing[data-tone="text"] { --ring: var(--ds-color-text); }
+.ds-progressRing[data-tone="muted"] { --ring: var(--ds-color-textMuted); }
+.ds-progressRing[data-tone="success"] { --ring: var(--ds-color-success); }
+.ds-progressRing[data-tone="warning"] { --ring: var(--ds-color-warning); }
+.ds-progressRing[data-tone="danger"] { --ring: var(--ds-color-dangerText); }
+.ds-progressRing:not([data-tone="accent"]) > .ds-progressRing-dial > .ds-glyph { color: var(--ring); }
+.ds-progressRing[data-set-track-color="tint"] circle:first-child { stroke: color-mix(in srgb, var(--ring) 25%, transparent); }
+.ds-progressRing[data-kind="indeterminate"]:not([data-state="complete"]) circle + circle { transform-origin: center; animation: ds-ringTurn var(--ds-ring-turn) linear infinite; }
+@keyframes ds-ringTurn { to { rotate: 360deg; } }
 .ds-progressRing[data-size="small"] .ds-glyph { scale: 0.75; }
 .ds-progressRing-label { color: var(--ds-ink-textMuted); }
 
@@ -188,6 +197,7 @@
 @media (prefers-reduced-motion: reduce) {
   .ds-progressBar > i, .ds-progressRing circle + circle, .ds-snackbar, .ds-snackbar-float { transition: none; }
   .ds-progressBar[data-kind="indeterminate"]:not([data-state="complete"]) > i { inset-inline-start: calc((100% - var(--segment)) / 2); animation: none; }
+  .ds-progressRing[data-kind="indeterminate"]:not([data-state="complete"]) circle + circle { animation: none; }
   .ds-statusLabel > :first-child { animation: none !important; }
 }
 

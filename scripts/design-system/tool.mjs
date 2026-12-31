@@ -71,11 +71,11 @@ const PRESS_FORM = ["platform", "flat"];
 /** How a platform may draw lines of text other than by the role: README, the same place. */
 const LINES_OF = ["font", "trimmed"];
 /** The settings a style may set for one platform: README, "Where an app differs between its platforms". */
-const PER_PLATFORM = ["switch.onColor", "switch.thumbColor", "tag.text", "tag.textSmall", "tag.neutralColor", "keyValueRow.stackedText", "keyValueRow.gap", "listGroup.strokePlace", "listGroup.separatorStroke", "emptyState.titleText", "charts.range", "charts.gapWidth", "charts.baseline", "charts.highColor", "segmentedControl.press", "chips.press", "statTile.gap", "statTile.labelText", "statTile.detailText", "treeRow.subtitleColor", "treeRow.chevronColor", "featureItem.bodyColor", "actionTile.disabledColor"];
+const PER_PLATFORM = ["switch.onColor", "switch.thumbColor", "tag.text", "tag.textSmall", "tag.neutralColor", "keyValueRow.stackedText", "keyValueRow.gap", "listGroup.strokePlace", "listGroup.separatorStroke", "emptyState.titleText", "charts.range", "charts.gapWidth", "charts.baseline", "charts.highColor", "segmentedControl.press", "chips.press", "statTile.gap", "statTile.labelText", "statTile.detailText", "treeRow.subtitleColor", "treeRow.chevronColor", "featureItem.bodyColor", "actionTile.disabledColor", "slider.trackColor", "slider.thumbFill", "slider.tickPassed", "slider.defaultMark", "meter.trackColor", "meter.rowSplit"];
 /** The settings of a look a style may set for one platform. */
 const LOOK_PER_PLATFORM = ["selectableCard.titleText", "selectableCard.tagGap"];
 /** The sizes between two steps a style may set for one platform. */
-const BETWEEN_PER_PLATFORM = ["charts", "card", "statTile", "segmentedControl", "treeRow"];
+const BETWEEN_PER_PLATFORM = ["charts", "card", "statTile", "segmentedControl", "treeRow", "slider", "meter"];
 /** The controls whose change of value may tick: README, "Haptics". */
 const TICKS = ["switch", "checkbox", "chips", "selectableCard", "radioGroup", "segmentedControl", "dateTimePicker", "stepper", "slider", "picker"];
 /** The name of a look, without the style's id in front of one of its own. */

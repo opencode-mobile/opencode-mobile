@@ -1120,3 +1120,22 @@ test("Grid, Flow Layout, Readable Column and Bottom Fade take a size for one cal
   assert.match(draw("readableColumn", { maxWidth: 720 }), /max-inline-size:720px/);
   assert.match(draw("bottomFade", { height: 96, strength: "part" }), /data-strength="part"[^>]*|block-size:96px/);
 });
+
+test("a Progress Ring turns without a value, and a decorative one is silent", () => {
+  const ring = ctx("opencode").render("progressRing", { kind: "indeterminate", decorative: true, diameter: 20, label: "Loading" });
+  assert.match(ring, /--dial:20px/);
+  assert.match(ring, /stroke-dasharray="28 100"/);
+  assert.match(ring, /aria-hidden="true"/);
+  assert.doesNotMatch(ring, /role="progressbar"|aria-valuenow|Loading/);
+  assert.doesNotMatch(ctx("hex").render("progressRing", { kind: "indeterminate" }), /aria-valuenow|%/);
+});
+
+test("a stepped Slider names its steps and marks the default one, and a Meter fits on one line", () => {
+  const slider = ctx("opencode").render("slider", { kind: "stepped", steps: 3, value: 50, stepLabels: ["Small", "Middle", "Large"], defaultStep: 1, accessibilityLabel: "Size" });
+  assert.match(slider, /aria-valuetext="Middle"/);
+  assert.equal(slider.match(/data-passed/g).length, 2);
+  assert.equal(slider.match(/data-default/g).length, 1);
+  assert.doesNotMatch(ctx("opencode").render("meter", { value: 0.004 }), /data-none/, "a little is still something");
+  assert.match(ctx("opencode").render("meter", { value: 0 }), /data-none/);
+  assert.match(ctx("opencode").render("meter", { layout: "row", label: "Rain", valueText: "4", tone: "info" }), /ds-meter-label.*ds-meter-track.*ds-meter-value/s);
+});

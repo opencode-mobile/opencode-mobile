@@ -412,20 +412,26 @@
     wide: true,
     sample: { value: 60, range: [0, 100], steps: 5, accessibilityLabel: "Volume" },
     compare: [{}, { kind: "stepped" }],
-    settings: [{ key: "thumbSize" }, { key: "trackColor" }],
+    settings: [{ key: "thumbSize" }, { key: "trackColor" }, { key: "trackEnds", props: { value: 0 } }, { key: "thumbFill" }, { key: "tick", props: { kind: "stepped" } }, ...["tickPassed", "defaultMark"].map((key) => ({ key, props: { kind: "stepped", defaultStep: 1 }, with: { tick: "dot" } }))],
     extra: [{ title: "thumbSize: small, every thumb", items: ["round", "square", "bar"].map((thumb) => ({ label: thumb, props: { kind: "stepped" }, settings: { thumbSize: "small", thumb } })) }],
-    // `steps` counts the positions of the stepped kind, both ends included.
+    // `steps` counts the positions of the stepped kind, both ends included. `stepLabels` has a name for each, for a screen reader, and `defaultStep` counts from 0.
     render(p, ctx) {
       const s = ctx.settings("slider"), [min, max] = p.range, stepped = p.kind === "stepped";
       const step = stepped ? (max - min) / (p.steps - 1) : (max - min) / 100;
       const value = min + Math.round((p.value - min) / step) * step, at = (value - min) / (max - min);
-      const ticks = (n) => Array.from({ length: n }, (_, i) => `<i class="ds-slider-tick" style="--ds-at:${+(i / (n - 1)).toFixed(4)}"></i>`).join("");
+      const ticks = (n) => Array.from({ length: n }, (_, i) => `<i class="ds-slider-tick"${i / (n - 1) <= at + 0.001 ? " data-passed" : ""}${i === p.defaultStep ? " data-default" : ""} style="--ds-at:${+(i / (n - 1)).toFixed(4)}"></i>`).join("");
       const drawing = ctx.draw("slider", p, () => `<span class="ds-slider-default"${s.stroke === "none" ? "" : " data-lined"}><span class="ds-slider-track"><span class="ds-slider-fill"></span></span>${stepped ? ticks(p.steps) : ""}<span class="ds-slider-halo"></span><span class="ds-slider-thumb ds-slider-ring"></span></span>`);
-      return `<div ${withVars(ctx.attrs("slider", p), `${onVars(ctx, s.color)};--ds-at:${+at.toFixed(4)}`)}><input class="ds-slider-native" type="range" min="${min}" max="${max}" step="${step}" value="${value}" aria-label="${esc(p.accessibilityLabel)}"${flags({ disabled: p.state === "disabled" })}>${drawing}</div>`;
+      return `<div ${withVars(ctx.attrs("slider", p), `${onVars(ctx, s.color === "text" ? "neutral" : s.color)}${s.color === "text" ? ";--ds-on-bg:var(--ds-color-text)" : ""}${s.thumbFill === "color" ? "" : `;--face:var(--ds-color-${ctx.mode === "dark" ? "text" : s.thumbFill})`};--ds-at:${+at.toFixed(4)}`)}><input class="ds-slider-native" type="range" min="${min}" max="${max}" step="${step}" value="${value}" aria-label="${esc(p.accessibilityLabel)}"${stepped && p.stepLabels ? ` aria-valuetext="${esc(p.stepLabels[Math.round(at * (p.steps - 1))])}" data-labels="${esc(JSON.stringify(p.stepLabels))}"` : ""}${flags({ disabled: p.state === "disabled" })}>${drawing}</div>`;
     },
     attach(el) {
       const input = el.querySelector("input");
-      input.addEventListener("input", () => el.style.setProperty("--ds-at", (input.value - input.min) / (input.max - input.min)));
+      const names = input.dataset.labels && JSON.parse(input.dataset.labels), ticks = el.querySelectorAll(".ds-slider-default > .ds-slider-tick");
+      input.addEventListener("input", () => {
+        const at = (input.value - input.min) / (input.max - input.min);
+        el.style.setProperty("--ds-at", at);
+        ticks.forEach((tick, i) => tick.toggleAttribute("data-passed", i / (ticks.length - 1) <= at + 0.001));
+        if (names) input.ariaValueText = names[Math.round(at * (names.length - 1))];
+      });
     },
   });
 
