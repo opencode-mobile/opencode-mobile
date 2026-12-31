@@ -45,32 +45,16 @@ internal object CatalogPending {
     /** Owed too, but no test can see it. Whoever draws it takes it off by hand. */
     val byHand =
         setOf(
-        setOf(
-            "listItem.titleMaxLines",
-            "listItem.subtitleMaxLines",
-        )
-
-    val settings =
-        setOf(
-            "button.labelAlign",
-            "fab.shadowForm",
-            "listItem.footerStroke",
+            "platforms.state: pressPlace",
+            "platforms.state: hoverOverlay",
+            "platforms.state: focusOverlay",
             "moves: fab.press",
         )
 
     /** Sizes between two steps that no component asks for yet. */
     val between =
         setOf(
-        setOf(
-            "listItem.titleMaxLines",
-            "listItem.subtitleMaxLines",
-        )
-
-    val settings =
-        setOf(
-            "button.labelAlign",
-            "fab.shadowForm",
-            "listItem.footerStroke",
+            "listItem.wordsEnd",
             "fab.glassGround",
             "fab.sizeSmall",
             "fab.padX",
