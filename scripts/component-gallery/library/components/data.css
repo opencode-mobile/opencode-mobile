@@ -4,6 +4,12 @@
 .ds-card { --corner: max(0px, calc(var(--ds-card-radius) - var(--ds-card-stroke))); display: flex; flex-direction: column; min-width: 0; }
 .ds-card { margin-inline: calc(var(--ds-card-outset) * -1); }
 .ds-root .ds-card[data-set-line="dashed"] { border-style: dashed; }
+/* The line of a Card or a Stat Tile that takes no room of its own: README, `strokePlace`. */
+.ds-card:is([data-set-stroke-place="over"], [data-set-stroke-place="edge"]) { --corner: var(--ds-card-radius); }
+.ds-root :is(.ds-card, .ds-statTile):is([data-set-stroke-place="over"], [data-set-stroke-place="edge"]) { position: relative; border-width: 0; }
+:is(.ds-card, .ds-statTile):is([data-set-stroke-place="over"], [data-set-stroke-place="edge"])::after { content: ""; position: absolute; inset: 0; border: var(--ds-box-stroke) solid var(--ds-box-line); border-radius: inherit; pointer-events: none; }
+:is(.ds-card, .ds-statTile)[data-set-stroke-place="edge"]::after { inset: calc(var(--ds-box-stroke) / -2); border-radius: calc(var(--ds-box-radius) + var(--ds-box-stroke) / 2); }
+.ds-card[data-set-line="dashed"]::after { border-style: dashed; }
 .ds-card-media { overflow: hidden; border-block-end: var(--ds-card-stroke) solid var(--ds-color-border); border-start-start-radius: var(--corner); border-start-end-radius: var(--corner); }
 .ds-card-media > * { display: block; width: 100%; }
 .ds-card-placeholder { display: grid; place-items: center; aspect-ratio: 5 / 2; background: var(--ds-color-accentSoft); color: var(--ds-color-onAccentSoft); }

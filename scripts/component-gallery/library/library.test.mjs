@@ -321,6 +321,16 @@ test("the divider of a Split Pane is a named separator between the panes", () =>
   assert.match(html, /<i>a<\/i>[\s\S]*role="separator" tabindex="0"[^>]*aria-label="Width of the &lt;list&gt;"[\s\S]*<i>b<\/i>/);
 });
 
+test("marked gaps without one value are drawn and not empty, and an unknown bar keeps its value", () => {
+  const draw = (more) => ctx("opencode").render("charts", { accessibilityLabel: "Climb", emptyText: "Nothing yet", summary: "Down", ...more });
+  const gaps = [null, null, null].map((value, i) => ({ label: `${i}`, value })), down = draw({ kind: "sparkline", gaps: "mark", points: gaps });
+  assert.equal(down.match(/ds-charts-gap/g).length, 3);
+  assert.match(down, /aria-label="Climb, Down"/);
+  assert.doesNotMatch(down, /NaN|Infinity|ds-charts-none/);
+  for (const more of [{ gaps: "break", points: gaps }, { gaps: "mark", points: [] }]) assert.match(draw({ kind: "sparkline", ...more }), /ds-charts-none/);
+  assert.match(draw({ kind: "bar", points: [{ label: "a", value: 3, unknown: true }, { label: "b", value: 6 }] }), /ds-charts-unknown"><\/i><i class="ds-charts-bar"/);
+});
+
 test("Rendered Markdown draws every block, drops nothing it does not know, and never names a picture's address", () => {
   const { samples } = sandbox.DS_SPEC, draw = (name) => ctx().render("renderedMarkdown", { document: samples[name].document, imageLabel: "Image" }), guide = draw("guide");
   assert.deepEqual([...guide.matchAll(/aria-level="(\d)"/g)].map((m) => m[1]).join(""), "12324");

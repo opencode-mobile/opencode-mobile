@@ -149,6 +149,8 @@ internal object CatalogPending {
 
     val settings =
         setOf(
+            "treeRow.indentLimit",
+            "card.strokePlace",
             "menu.subtitleText",
             "menu.subtitleColor",
             "menu.headingText",
@@ -343,6 +345,7 @@ internal object CatalogPending {
     /** Sizes between two steps that no component asks for yet. */
     val between =
         setOf(
+            "treeRow.wordsGap",
             "menu.padX",
             "menu.padY",
             "menu.subtitlePadY",

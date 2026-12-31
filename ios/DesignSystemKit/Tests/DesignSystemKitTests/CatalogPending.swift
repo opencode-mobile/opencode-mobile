@@ -36,6 +36,8 @@ enum CatalogPending {
         "treeRow.dimmed", "treeRow.leading", "treeRow.loadingLabel", "treeRow.subtitle", "treeRow.subtitleCut", "treeRow.subtitleMaxLines", "treeRow.tag", "treeRow.tagContent", "treeRow.titleCut", "treeRow.titleMaxLines",
     ]
     static let settings: Set<String> = [
+        "card.strokePlace",
+        "treeRow.indentLimit",
         "menu.dangerColor", "menu.disabledLook", "menu.glyphColumn", "menu.headingCase", "menu.headingText", "menu.headingWeight", "menu.labelCut", "menu.press", "menu.runs", "menu.subtitleColor", "menu.subtitleText", "menu.width",
         "topBar.actionPress", "topBar.overflow", "topBar.rowHeight", "topBar.subtitleKeeps", "topBar.titlePress", "topBar.titleTarget",
         "surface.strokePlace",
@@ -66,6 +68,9 @@ enum CatalogPending {
     /// Owed too, but no test can see it. Whoever draws it takes it off by hand.
     static let byHand: Set<String> = [
         "platforms.glass: system", "surface.material: glass", "between: fab.glassGround",
+        "between: treeRow.wordsGap", "between: menu.padX", "between: menu.padY", "between: menu.subtitlePadY",
+        "between: menu.textGap", "between: menu.leastWidth", "between: menu.labelWidth", "between: menu.offset",
+        "between: menu.barInset", "between: menu.windowInset", "between: menu.disabled", "between: menu.headingTracking",
         "between: surface.radius", "between: surface.edge", "between: surface.ground", "between: surface.shadow", "between: surface.shadowY", "between: surface.shadowStrength", "between: surface.glassGround",
         "moves: button.press", "moves: button.enable", "moves: iconButton.press", "moves: buttonGroup.press",
         "moves: buttonGroup.state", "moves: fab.press", "moves: actionTile.press", "moves: swipeActions.open",

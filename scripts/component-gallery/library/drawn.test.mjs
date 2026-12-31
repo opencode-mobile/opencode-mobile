@@ -780,3 +780,25 @@ test("a menu runs its item before or after it closes, stands where it is told, a
     assert.deepEqual(corner, at);
   });
 });
+
+test("a Card's line takes no room over or on its edge, and a deep Tree Row moves in as far as the style lets it", { skip }, async () => {
+  await inPage(async (page) => {
+    const [cards, rows] = await page.evaluate(() => {
+      const draw = (id, settings, props, part) => {
+        const ctx = window.DSLibrary.createContext({ style: "opencode" }).withSettings(id === "statTile" ? "card" : id, settings);
+        document.body.innerHTML = `<div style="width:320px">${ctx.scope(ctx.render(id, props))}</div>`;
+        const el = document.querySelector(`[data-ds="${id}"]`), box = el.getBoundingClientRect(), at = el.querySelector(part).getBoundingClientRect(), line = getComputedStyle(el, "::after");
+        return [at.left - box.left, box.height, line.content === "none" ? null : parseFloat(line.left)];
+      };
+      const places = ["beside", "over", "edge"];
+      return [["card", "statTile"].map((id) => places.map((strokePlace) => draw(id, { strokePlace, stroke: "thick" }, {}, id === "card" ? ".ds-card-body" : ".ds-statTile-label"))),
+        ["share", "none"].map((indentLimit) => draw("treeRow", { indentLimit }, { title: "Mill", depth: 14 }, ".ds-tree-title")[0])];
+    });
+    for (const [beside, over, edge] of cards) {
+      assert.deepEqual([beside[0] - over[0], beside[1] - over[1]], [2, 4]);
+      assert.deepEqual([over[0], over[1]], [edge[0], edge[1]]);
+      assert.deepEqual([beside[2], over[2], edge[2]], [null, 0, -1]);
+    }
+    assert.ok(rows[1] - rows[0] > 90, `${rows}`);
+  });
+});

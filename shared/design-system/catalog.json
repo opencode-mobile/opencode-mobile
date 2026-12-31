@@ -618,10 +618,11 @@
       "states": ["collapsed", "expanded", "selected", "pressed", "loading"],
       "content": ["glyph", "tone", "leading", "title", "subtitle", "titleMaxLines", "titleCut", "subtitleMaxLines", "subtitleCut", "depth", "dimmed", "tag", "tagContent", "trailing", "items", "accessibilityLabel", "loadingLabel"],
       "moves": ["chevron"],
-      "between": { "radius": ["xs", "md"], "gap": ["xs", "sm"], "chevronGap": [4, 10], "height": [32, "touch"], "heightTwo": [32, 52], "padStart": [0, 16], "padEnd": [4, 16], "padY": [0, 12], "icon": ["iconSm", "iconMd"], "spinner": [12, 16], "dimmed": [0.3, 0.8] },
+      "between": { "radius": ["xs", "md"], "gap": ["xs", "sm"], "chevronGap": [4, 10], "height": [32, "touch"], "heightTwo": [32, 52], "padStart": [0, 16], "padEnd": [4, 16], "padY": [0, 12], "icon": ["iconSm", "iconMd"], "spinner": [12, 16], "wordsGap": [0, 4], "dimmed": [0.3, 0.8] },
       "style": {
         "indicator": { "options": ["start", "end", "none"], "default": "start", "note": "Where a branch has its chevron" },
         "indent": { "options": ["glyph", "tight"], "default": "glyph", "note": "How far each level moves in: `glyph` puts a child's glyph under its parent's title, `tight` moves it by `lg`" },
+        "indentLimit": { "options": ["share", "none"], "default": "share", "note": "How far the levels move in at most: 40% of the row, or without an end" },
         "guide": { "options": ["none", "line"], "default": "none", "note": "A line down from the middle of a branch's glyph beside what is under it" },
         "minHeight": { "type": "size", "default": "touch" },
         "gap": { "type": "space", "default": "sm", "note": "Between the glyph and the title" },
@@ -713,7 +714,8 @@
         "pad": { "type": "space", "default": "lg" },
         "fill": { "options": ["surface", "bg", "subtle", "quiet"], "default": "surface", "note": "Of the `plain` emphasis. `subtle` is `bgSubtle`, `quiet` is `surfaceQuiet`" },
         "outset": { "type": "space", "default": "none", "note": "For a look: how far it reaches out over the text edge at both sides" },
-        "line": { "options": ["solid", "dashed"], "default": "solid" }
+        "line": { "options": ["solid", "dashed"], "default": "solid" },
+        "strokePlace": { "options": ["beside", "over", "edge"], "default": "beside", "note": "Where the line lies: round the padding, on the outer edge on top of it, or half on each side of that edge. A Stat Tile reads it too, a Selectable Card does not" }
       } },
     { "id": "selectableCard", "title": "Selectable Card", "group": "data", "wave": 2,
       "summary": "A card that is one of several choices.",
