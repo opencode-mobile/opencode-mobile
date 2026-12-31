@@ -376,8 +376,17 @@ struct OpenCodeFloatingPill: View {
                 .frame(width: Self.dotSize, height: Self.dotSize)
                 .frame(width: Self.iconSize, height: Self.iconSize)
         case let .ring(fraction):
-            OpenCodeProgressRing(fraction: fraction, color: contentColor)
+            OpenCodeProgressRing(fraction: fraction, tone: ringTone)
                 .frame(width: Self.iconSize, height: Self.iconSize)
+        }
+    }
+
+    private var ringTone: OpenCodeProgressRingTone {
+        switch OpenCodeFloatingPillStyle.tone(state) {
+        case .base: .base
+        case .strong: .strong
+        case .warning: .warning
+        case .error: .error
         }
     }
 

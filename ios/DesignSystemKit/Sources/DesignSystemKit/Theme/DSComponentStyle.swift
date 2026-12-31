@@ -127,7 +127,14 @@ public struct DSComponentStyle: Sendable {
     /// The line between two rows. Nil is the Divider's own colour.
     var separatorColor: DSColorRole? { DSColorRole(rawValue: option("separatorColor")) }
 
-    var trackColor: Color { option("trackColor") == "sunken" ? theme.colors.surfaceSunken : theme.colors.border }
+    var trackColor: Color {
+        switch option("trackColor") {
+        case "sunken": theme.colors.surfaceSunken
+        case "borderSoft": theme.colors[.borderSoft]
+        case "surface": theme.colors.surface
+        default: theme.colors.border
+        }
+    }
 
     /// The word itself.
     public func option(_ key: String) -> String { resolve(key)?.value ?? "" }

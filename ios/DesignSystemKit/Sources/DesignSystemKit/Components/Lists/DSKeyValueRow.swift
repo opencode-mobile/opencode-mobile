@@ -42,6 +42,8 @@ public struct DSKeyValueRow: View {
             .padding(.vertical, isGroupRow ? item.space("padY") : 0)
             // Two texts beside each other: nothing shows through, and a layer would move them by a part of a pixel.
             .dsDimsWhenDisabled(isOneDrawing: true)
+            // Or VoiceOver frames the lines of a text as they are before they wrap, which can be thousands of units wide.
+            .contentShape(.accessibility, Rectangle())
             .accessibilityElement(children: .ignore)
             .accessibilityAddTraits(.isStaticText)
             .accessibilityLabel(key)

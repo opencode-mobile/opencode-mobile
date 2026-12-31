@@ -28,8 +28,10 @@ enum LayoutPages {
                 }
             }
         },
-        "grid": .wide { props in DSGrid(columns: props.variant("columns")) { ForEach(1 ... 6, id: \.self) { SampleCell(text: "\($0)") } } },
-        "bottomFade": .wide(extra: [ExtraBlock("over scrolling content", ExtraItem(isWide: true) { FadedNotes() })]) { _ in
+        "grid": .wide(extra: [ExtraBlock("adaptive, 2 to 4 columns", ExtraItem(isWide: true) {
+            DSGrid(columns: .adaptive, minItemWidth: 110, minColumns: 2, maxColumns: 4) { ForEach(1 ... 6, id: \.self) { SampleCell(text: "\($0)") } }
+        })]) { props in DSGrid(columns: props.variant("columns")) { ForEach(1 ... 6, id: \.self) { SampleCell(text: "\($0)") } } },
+        "bottomFade": .wide(extra: [ExtraBlock("over scrolling content", ExtraItem(isWide: true) { FadedNotes() }), ExtraBlock("strength: part", ExtraItem(isWide: true) { DSBottomFade(height: 72, strength: .part) })]) { _ in
             DSBottomFade()
         },
         "splitRow": .wide(extra: [

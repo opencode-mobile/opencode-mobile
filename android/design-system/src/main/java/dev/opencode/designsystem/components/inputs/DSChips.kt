@@ -100,7 +100,7 @@ enum class DSChipTrailing { none, menu }
  * `switch` is for a chip of [DSChipsSelection.multiple] that turns one thing on or off by itself. A screen reader hears it as a switch.
  * `menu` is for one with [DSChipTrailing.menu]: its [DSChip.accessibilityLabel] is heard as its name and its label as its value.
  */
-enum class DSChipRole { auto, switch, menu }
+enum class DSChipRole { auto, switch, menu, none }
 
 /** One letter or an emoji on a round ground. Both colours come from what it stands for. */
 @Immutable
@@ -340,10 +340,11 @@ private fun Chip(
         filled = isSelected && (selection != DSChipsSelection.none || opensMenu),
         press = rememberInputPress(enabled, style.move("press", DSTheme.motion.quickSpec())),
         role =
-            when (selection) {
-                DSChipsSelection.single -> Role.RadioButton
-                DSChipsSelection.multiple -> if (chip.role == DSChipRole.switch) Role.Switch else Role.Checkbox
-                DSChipsSelection.none -> if (opensMenu) Role.DropdownList else Role.Button
+            when {
+                chip.role == DSChipRole.none -> null
+                selection == DSChipsSelection.single -> Role.RadioButton
+                selection == DSChipsSelection.multiple -> if (chip.role == DSChipRole.switch) Role.Switch else Role.Checkbox
+                else -> if (opensMenu) Role.DropdownList else Role.Button
             },
         modifier = modifier.then(named).then(state),
         style = style,
@@ -507,7 +508,7 @@ internal fun ChipFrame(
     onClick: () -> Unit,
     filled: Boolean,
     press: DSPress,
-    role: Role,
+    role: Role?,
     modifier: Modifier = Modifier,
     isError: Boolean = false,
     style: DSComponentStyle = DSTheme.component("chips"),

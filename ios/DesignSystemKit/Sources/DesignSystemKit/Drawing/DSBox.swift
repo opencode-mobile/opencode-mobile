@@ -123,6 +123,7 @@ private struct DSShadow<S: Shape>: View {
 struct DSBoxModifier: ViewModifier {
     let box: DSBox
     let isPressed: Bool
+    var look = DSPressLook()
     /// False for a part of a control that shrinks as a whole.
     var scales = true
     /// It lies over the box's own line, and is part of its glass, which would cover it.
@@ -138,11 +139,14 @@ struct DSBoxModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         let shape = DSBoxShape(radius: box.radius, squareEdges: box.squareEdges, corners: box.corners).like(theme)
-        let box = theme.settled(over.map { box.over($0, in: theme) } ?? box), rest = theme.inside(box)
+        let own = isPressed ? look.ground.map(box.filled) ?? box : box
+        let box = theme.settled(over.map { own.over($0, in: theme) } ?? own), rest = theme.inside(box)
         let elevation = theme.isWash(box.fill.background) ? .none : box.elevation
         let isHovered = isUnderPointer && hovers && pointer.canRest && rest.isOnGlass && !isPressed
         let isExact = theme.drawsAsSystem && box.fillsExactly && box.ground == nil && box.fillInset == 0 && box.takesTaps && box.fill.background != nil
         let sinks = isPressed && theme.state.press == .sink && !theme.pressIsOnlyTint && !elevation.isNone
+        // Over what it holds a tint is a wash of the text's colour. On glass it stays under it.
+        let isOver = theme.state.pressPlace == .over && !rest.isOnGlass, hasTint = isPressed && !sinks && look.ground == nil
         content
             .underline(box.fill.isUnderlined)
             .foregroundStyle(box.fill.content)
@@ -157,7 +161,7 @@ struct DSBoxModifier: ViewModifier {
                     if !isExact, let background = box.fill.background { shape.fill(background) }
                     // On glass a press is a wash.
                     shape.fill(rest.isOnGlass ? theme.colors.text : box.fill.content)
-                        .modifier(DSTintStrength(strength: isPressed && !sinks ? rest.pressStrength : isHovered ? rest.hoverStrength : 0, limit: rest.pressStrength))
+                        .modifier(DSTintStrength(strength: hasTint && !isOver ? rest.pressStrength : isHovered ? rest.hoverStrength : 0, limit: rest.pressStrength))
                 }
                 .padding(box.fillInset)
                 .allowsHitTesting(box.takesTaps)
@@ -173,15 +177,16 @@ struct DSBoxModifier: ViewModifier {
                         .accessibilityHidden(true)
                 }
             }
+            .modifier(DSPressOver(isOn: isOver && hovers && look.ground == nil, strength: hasTint ? rest.pressStrength : 0, shape: shape))
             .dsBadge(mark)
             // Outside the clip, which would cut off its rim.
             .dsGlass(box.glass, fill: box.glassFill, in: shape)
             .animation(DSPressMotion.move(theme.motion, reducesMotion: reducesMotion), value: isHovered)
-            .dsAnimatesTint(isPressed)
+            .modifier(DSPressTint(isPressed: isPressed, isOn: look.move == nil))
             .dsShadow(sinks ? .none : elevation, shape)
             .offset(x: sinks ? layoutDirection == .rightToLeft ? -elevation.x : elevation.x : 0, y: sinks ? elevation.y : 0)
-            .modifier(DSPressScale(isPressed: isPressed && scales))
-            .dsAnimates(.quick, value: isPressed)
+            .modifier(DSPressScale(isPressed: isPressed && scales, canPress: hovers, own: look.scale))
+            .modifier(DSPressMove(isPressed: isPressed, move: look.move))
             .dsAnswersPointer(hovers, in: shape, highlights: !rest.isOnGlass, isUnder: $isUnderPointer)
     }
 }
@@ -238,10 +243,50 @@ extension DSTheme {
 /// two pixels is rounded.
 struct DSPressScale: ViewModifier {
     let isPressed: Bool
+    var canPress = true
+    var own: CGFloat?
     @Environment(\.dsTheme) private var theme
 
     func body(content: Content) -> some View {
-        if theme.state.press == .scale || !theme.drawsAsSystem { content.scaleEffect(isPressed ? theme.pressScale : 1) } else { content }
+        if canPress && theme.state.press == .scale || own != nil || !theme.drawsAsSystem {
+            content.scaleEffect(isPressed ? own ?? theme.pressScale : 1)
+        } else {
+            content
+        }
+    }
+}
+
+/// The tint comes at once and leaves over `quick`, unless the component moves its whole press in a way of its own.
+private struct DSPressTint: ViewModifier {
+    let isPressed: Bool
+    let isOn: Bool
+
+    func body(content: Content) -> some View { if isOn { content.dsAnimatesTint(isPressed) } else { content } }
+}
+
+private struct DSPressMove: ViewModifier {
+    let isPressed: Bool
+    let move: Animation?
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
+
+    func body(content: Content) -> some View {
+        if let move { content.animation(reducesMotion ? nil : move, value: isPressed) } else { content.dsAnimates(.quick, value: isPressed) }
+    }
+}
+
+/// `pressPlace: over`: the tint lies over the content and the line.
+private struct DSPressOver: ViewModifier {
+    let isOn: Bool
+    let strength: Double
+    let shape: DSBoxShape
+    @Environment(\.dsTheme) private var theme
+
+    func body(content: Content) -> some View {
+        if isOn {
+            content.overlay { shape.fill(theme.colors.text.opacity(strength)).allowsHitTesting(false).accessibilityHidden(true) }
+        } else {
+            content
+        }
     }
 }
 

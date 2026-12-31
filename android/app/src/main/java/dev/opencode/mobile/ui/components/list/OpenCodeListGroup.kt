@@ -21,7 +21,7 @@ fun OpenCodeListGroup(
     if (itemCount <= 0) return
     val textColor = openCodeColor("text-strong")
     // A screen reader goes through one group before the next.
-    DSListGroup(modifier.semantics { isTraversalGroup = true }) {
+    DSListGroup(modifier.semantics { isTraversalGroup = true }, countsRows = false) {
         repeat(itemCount) { index ->
             row { CompositionLocalProvider(LocalContentColor provides textColor) { rowContent(index) } }
         }

@@ -94,16 +94,16 @@ struct LeafControlTests {
         #expect(try height("wrap") > height("cut") + 10)
     }
 
-    /// A scale of 1 is no change, and still moves a text that lies between two pixels.
-    @Test func aStyleWithoutPressScaleGetsNoScaleAtAll() throws {
+    /// A scale of 1 is no change, and still moves a text that lies between two pixels. Only what can be pressed has one.
+    @Test func whatCannotBePressedGetsNoScaleAtAll() throws {
         let theme = try DSTheme(style: #require(DSLibrary.shared.style("opencode")))
-        #expect(theme.state.press != .scale)
+        #expect(theme.state.press == .scale)
         for step in 0 ..< 6 {
             func drawn(_ view: some View) throws -> Data {
                 let page = view.padding(.top, 8 + CGFloat(step) / 6).frame(width: 90, height: 40, alignment: .top).environment(\.dsTheme, theme)
                 return try #require(ImageRenderer(content: page).cgImage?.dataProvider?.data) as Data
             }
-            #expect(try !picturesDiffer(drawn(Text("Harbour")), drawn(Text("Harbour").modifier(DSPressScale(isPressed: true)))), "\(step)")
+            #expect(try !picturesDiffer(drawn(Text("Harbour")), drawn(Text("Harbour").modifier(DSPressScale(isPressed: true, canPress: false)))), "\(step)")
         }
     }
 

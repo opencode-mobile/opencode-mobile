@@ -17,6 +17,15 @@ enum OpenCodeTagTone {
     case warning
     /// Done, such as a met goal.
     case success
+
+    var library: DSTag.Tone {
+        switch self {
+        case .neutral: .neutral
+        case .accent: .accent
+        case .warning: .warning
+        case .success: .success
+        }
+    }
 }
 
 /// Static capsule label.
@@ -34,18 +43,9 @@ struct OpenCodeTag: View {
 
     var body: some View {
         switch size {
-        case .regular: DSTag(title.resolved, tone: libraryTone)
+        case .regular: DSTag(title.resolved, tone: tone.library)
         // Never cut: the title beside it gives way.
-        case .small: DSTag(title.resolved, tone: libraryTone, size: .small, maxLines: 1).fixedSize()
-        }
-    }
-
-    private var libraryTone: DSTag.Tone {
-        switch tone {
-        case .neutral: .neutral
-        case .accent: .accent
-        case .warning: .warning
-        case .success: .success
+        case .small: DSTag(title.resolved, tone: tone.library, size: .small, maxLines: 1).fixedSize()
         }
     }
 }

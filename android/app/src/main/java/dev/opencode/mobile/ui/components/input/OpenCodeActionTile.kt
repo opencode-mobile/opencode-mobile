@@ -66,6 +66,7 @@ fun OpenCodeActionTile(
     labelMaxLines = 1,
     badge = badge?.let { shown -> @Composable { ActionTileBadge(shown) } },
     accessibilityLabel = accessibilityLabel,
+    role = null,
 )
 
 @Composable

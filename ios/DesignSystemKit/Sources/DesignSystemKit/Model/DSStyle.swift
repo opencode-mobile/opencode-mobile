@@ -43,6 +43,16 @@ public struct DSStyle: Decodable, Sendable, Identifiable {
         let between: [String: DSBetweenSizes]?
         let components: [String: DSOverrides]?
         let moves: [String: [String: DSMove]]?
+        let looks: [String: [String: DSOverrides]]?
+        let state: State?
+    }
+
+    /// What a press does here.
+    private struct State: Decodable {
+        let press: DSStateStyle.Press?
+        let pressedOverlay: Double?
+        let pressScale: CGFloat?
+        let pressPlace: DSStateStyle.PressPlace?
     }
 
     public init(from decoder: any Decoder) throws {
@@ -70,13 +80,19 @@ public struct DSStyle: Decodable, Sendable, Identifiable {
         stroke = try container.decode(DSScale<DSStrokeStep, CGFloat>.self, forKey: .stroke)
         icon = try container.decode(DSIconMetrics.self, forKey: .icon)
         elevation = try container.decode(DSScale<DSElevationLevel, DSElevation>.self, forKey: .elevation)
-        motion = try container.decode(DSMotion.self, forKey: .motion)
+        var motion = try container.decode(DSMotion.self, forKey: .motion)
+        if let scale = platform?.state?.pressScale { motion.pressScale = scale }
+        self.motion = motion
         var state = try container.decode(DSStateStyle.self, forKey: .state)
+        if let press = platform?.state?.press { state.press = press }
+        if let overlay = platform?.state?.pressedOverlay { state.pressedOverlay = overlay }
+        if let place = platform?.state?.pressPlace { state.pressPlace = place }
         if let haptics = platform?.haptics { state.haptics = haptics }
         self.state = state
         components = try (container.decodeIfPresent([String: DSOverrides].self, forKey: .components)?.mapValues(\.values) ?? [:])
             .merging(platform?.components?.mapValues(\.values) ?? [:]) { $0.merging($1) { $1 } }
-        looks = try container.decodeIfPresent([String: [String: DSOverrides]].self, forKey: .looks)?.mapValues { $0.mapValues(\.values) } ?? [:]
+        looks = try (container.decodeIfPresent([String: [String: DSOverrides]].self, forKey: .looks)?.mapValues { $0.mapValues(\.values) } ?? [:])
+            .merging(platform?.looks?.mapValues { $0.mapValues(\.values) } ?? [:]) { $0.merging($1) { $0.merging($1) { $1 } } }
         between = try (container.decodeIfPresent([String: DSBetweenSizes].self, forKey: .between) ?? [:])
             .merging(platform?.between ?? [:]) { $0.merging($1) }
         tint = try container.decodeIfPresent([String: [String: Double]].self, forKey: .tint) ?? [:]
@@ -289,7 +305,7 @@ public struct DSMotion: Decodable, Sendable {
     private let standard: Double
     private let slow: Double
     private let easing: [Double]
-    public let pressScale: CGFloat
+    public fileprivate(set) var pressScale: CGFloat
 
     public func seconds(_ speed: Speed) -> Double {
         switch speed {
@@ -312,13 +328,17 @@ public struct DSStateStyle: Decodable, Sendable {
     public enum Press: String, Decodable, Sendable { case overlay, scale, sink }
     /// The colour of a solid fill's border: the fill itself, or `borderStrong`.
     public enum SolidBorder: String, Decodable, Sendable { case fill, border }
+    /// Whether the tint of a press lies under what a control holds, or over it.
+    enum PressPlace: String, Decodable, Sendable { case under, over }
 
-    public let press: Press
-    public let pressedOverlay: Double
+    public fileprivate(set) var press: Press
+    public fileprivate(set) var pressedOverlay: Double
     public let disabledOpacity: Double
     public let focusWidth: CGFloat
     public let focusOffset: CGFloat
     public let solidBorder: SolidBorder
     /// The components that tick when a person changes their value. Nil is all of them.
     var haptics: [String]?
+    /// Nil is `under`.
+    var pressPlace: PressPlace?
 }

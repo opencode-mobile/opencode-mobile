@@ -107,6 +107,8 @@ fun DSActionTile(
     labelMaxLines: Int? = null,
     badge: (@Composable () -> Unit)? = null,
     accessibilityLabel: String? = null,
+    /** What a screen reader calls it, or null for nothing. */
+    role: Role? = Role.Button,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val style = DSTheme.component("actionTile")
@@ -141,6 +143,7 @@ fun DSActionTile(
         clipContent = picture != null,
         fades = !quiet,
         contentStrength = if (onGround) strength else 1f,
+        role = role,
     ) {
         val look = style.tileLook(selected, weak, labelMaxLines ?: if (picture != null) PICTURE_LINES else Int.MAX_VALUE)
         val weakened = if (strength < 1f && !onGround) Modifier.alpha(strength) else Modifier
@@ -214,10 +217,11 @@ private fun TileBox(
     clipContent: Boolean,
     fades: Boolean,
     contentStrength: Float,
+    role: Role?,
     content: @Composable BoxScope.() -> Unit,
 ) {
     if (DSTheme.component("actionTile").option("press") == "ground") {
-        GroundBox(onClick, fill, shape, modifier, elevation, press, contentAlignment, fades, contentStrength, content)
+        GroundBox(onClick, fill, shape, modifier, elevation, press, contentAlignment, fades, contentStrength, role, content)
     } else {
         DSPressable(
             onClick = onClick,
@@ -228,6 +232,7 @@ private fun TileBox(
             press = press,
             contentAlignment = contentAlignment,
             clipContent = clipContent,
+            role = role,
             fades = fades,
             content = content,
         )
@@ -249,6 +254,7 @@ private fun GroundBox(
     contentAlignment: Alignment,
     fades: Boolean,
     contentStrength: Float,
+    role: Role?,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val style = DSTheme.component("actionTile")
@@ -283,7 +289,7 @@ private fun GroundBox(
                     interactionSource = press.interactions,
                     indication = ripple(),
                     enabled = press.enabled,
-                    role = Role.Button,
+                    role = role,
                     onClick = onClick,
                 ).then(if (contentStrength < 1f) Modifier.alpha(contentStrength) else Modifier),
         contentAlignment = contentAlignment,

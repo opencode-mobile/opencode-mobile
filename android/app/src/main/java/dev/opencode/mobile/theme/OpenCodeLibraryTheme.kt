@@ -2,6 +2,7 @@ package dev.opencode.mobile.theme
 
 import android.content.Context
 import android.content.res.Configuration
+import androidx.compose.material3.LocalAbsoluteTonalElevation
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
@@ -10,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import dev.opencode.designsystem.draw.LocalDSCutsAtHeight
 import dev.opencode.designsystem.draw.LocalDSGlyphHook
 import dev.opencode.designsystem.spec.DSLibrary
 import dev.opencode.designsystem.spec.DSStyle
@@ -54,21 +56,41 @@ private fun floatingSurface(): Color {
 private val FloatingTone = 2.dp
 
 /**
- * The library's theme for what the app shows. Only [OpenCodeTheme] calls it. Text is as large as the density here says, which carries
- * the phone's setting and the app's own size of an [OpenCodeTextRegion].
+ * The library's theme for what the app shows. Only [OpenCodeTheme] calls it, and [OpenCodeRaisedSurface] inside it. Text is as large as the density here says, which carries
+ * the phone's setting and the app's own size of an [OpenCodeTextRegion]. [quietSurface] stands in for the theme's own.
  */
 @Composable
 internal fun OpenCodeLibraryTheme(
     darkTheme: Boolean,
+    quietSurface: Color? = null,
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
     val style = remember(context) { libraryStyle(context) }
     val mixed = libraryColors(darkTheme)
     val floating = floatingSurface()
-    val colors = remember(mixed, floating) { mixed + ("surfaceFloating" to floating) }
+    val colors =
+        remember(mixed, floating, quietSurface) {
+            mixed + ("surfaceFloating" to floating) + listOfNotNull(quietSurface?.let { "surfaceQuiet" to it })
+        }
     DSTheme(style, libraryThemeId(ThemeManager.currentTheme.id), darkTheme, DSTextSize.System, colors) {
-        CompositionLocalProvider(LocalDSGlyphHook provides OpenCodeGlyphHook, content = content)
+        CompositionLocalProvider(
+            LocalDSGlyphHook provides OpenCodeGlyphHook,
+            LocalDSCutsAtHeight provides true,
+            content = content,
+        )
+    }
+}
+
+/** On a raised surface Material tints what has the page's own colour, and the library has to be told so. */
+@Composable
+internal fun OpenCodeRaisedSurface(content: @Composable () -> Unit) {
+    val raised = LocalAbsoluteTonalElevation.current
+    if (raised == 0.dp) {
+        content()
+    } else {
+        val tinted = MaterialTheme.colorScheme.surfaceColorAtElevation(raised)
+        OpenCodeLibraryTheme(LocalOpenCodeDarkTheme.current, tinted, content)
     }
 }
 

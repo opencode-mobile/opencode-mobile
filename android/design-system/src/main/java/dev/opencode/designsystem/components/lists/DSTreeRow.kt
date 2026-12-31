@@ -196,6 +196,8 @@ fun DSTreeRow(
     loading: Boolean = false,
     loadingLabel: String? = null,
     accessibilityLabel: String? = null,
+    /** Whether a screen reader offers to expand and to collapse a branch, besides the tap that does it. */
+    offersExpand: Boolean = true,
 ) = TreeRow(
     item =
         DSTreeRowItem(
@@ -221,6 +223,7 @@ fun DSTreeRow(
     depth = depth,
     onClick = onClick,
     modifier = modifier,
+    offersExpand = offersExpand,
 )
 
 /** A row of the tree as it stands now, with the path of ids that leads to it. */
@@ -413,6 +416,7 @@ private fun TreeRow(
     modifier: Modifier = Modifier,
     /** Where the row is in its tree, for a screen reader. */
     place: String = "",
+    offersExpand: Boolean = true,
 ) {
     val style = DSTheme.component("treeRow")
     val look = style.option("selected")
@@ -428,7 +432,7 @@ private fun TreeRow(
                 if (item.selected) selected = true
                 item.accessibilityLabel?.let { contentDescription = it }
                 if (state.isNotEmpty()) stateDescription = state
-                if (onClick != null && !item.loading) opensAndCloses(open, onClick)
+                if (onClick != null && !item.loading && offersExpand) opensAndCloses(open, onClick)
             }
     if (onClick == null) {
         DSContainer(fill, shape, row) { TreeRowContent(style, item, open, depth, fill) }

@@ -71,7 +71,7 @@ struct CatalogCoverageTests {
         "sectionHeader.action": values(DSSectionHeader.Action.self),
         "keyValueRow.layout": values(DSKeyValueRow.Layout.self),
         "accordion.group": values(DSAccordion.Group.self),
-        "featureItem.layout": values(DSFeatureItem.Layout.self),
+        "featureItem.layout": values(DSFeatureItem.Layout.self), "featureItem.tone": values(DSFeatureItem.Tone.self),
         "stepList.axis": values(DSStepList.Axis.self),
         "table.density": values(DSTableDensity.self), "treeRow.kind": values(DSTreeRow.Kind.self),
         "reorderableList.handleSide": values(DSReorderableListHandleSide.self), "charts.kind": values(DSCharts.Kind.self), "charts.tone": values(DSCharts.Tone.self),
@@ -79,11 +79,11 @@ struct CatalogCoverageTests {
         "tag.tone": values(DSTag.Tone.self),
         "badge.kind": values(DSBadge.Kind.self), "badge.tone": values(DSBadge.Tone.self),
         "statTile.trend": values(DSStatTile.Trend.self),
-        "meter.kind": values(DSMeter.Kind.self), "meter.tone": values(DSMeter.Tone.self),
+        "meter.kind": values(DSMeter.Kind.self), "meter.tone": values(DSMeter.Tone.self), "meter.layout": values(DSMeter.Layout.self),
         "mediaTile.shape": values(DSMediaTile.Shape.self), "mediaTile.align": values(DSMediaTile.Align.self),
         "mediaTile.badgePlace": values(DSMediaTile.BadgePlace.self),
         "carousel.kind": values(DSCarouselKind.self), "carousel.heights": values(DSCarouselHeights.self),
-        "codeSnippet.kind": values(DSCodeSnippet.Kind.self),
+        "codeSnippet.kind": values(DSCodeSnippet.Kind.self), "codeSnippet.copy": values(DSCodeSnippet.Copy.self), "codeSnippet.lines": values(DSCodeSnippet.Lines.self),
         "chatMessage.kind": values(DSChatMessageKind.self), "chatMessage.group": values(DSChatMessageGroup.self),
         "chatThread.start": values(DSChatThreadStart.self), "clampedContent.height": values(DSClampedContentHeight.self),
         "screenScaffold.washReach": values(DSScreenScaffoldWashReach.self), "screenScaffold.startPlace": values(DSScreenScaffoldStartPlace.self),
@@ -93,7 +93,7 @@ struct CatalogCoverageTests {
         "pictureOverlay.mode": values(DSPictureOverlayMode.self), "pictureOverlay.wordsPlace": values(DSPictureOverlayWordsPlace.self),
         "spinner.size": values(DSSpinner.Size.self), "spinner.tone": values(DSSpinner.Tone.self),
         "progressBar.kind": values(DSProgressBar.Kind.self), "progressBar.tone": values(DSProgressBar.Tone.self),
-        "progressRing.size": values(DSProgressRing.Size.self),
+        "progressRing.size": values(DSProgressRing.Size.self), "progressRing.kind": values(DSProgressRing.Kind.self), "progressRing.tone": values(DSProgressRing.Tone.self),
         "tag.size": values(DSTag.Size.self),
         "inlineNotice.tone": values(DSMessageTone.self), "inlineNotice.action": values(DSInlineNotice.Action.self),
         "inlineNotice.emphasis": values(DSInlineNotice.Emphasis.self),
@@ -113,6 +113,7 @@ struct CatalogCoverageTests {
         "screenScaffold.placement": values(DSScreenScaffoldPlacement.self),
         "edgeToEdge.kind": values(DSEdgeToEdgeKind.self), "edgeToEdge.flush": values(DSEdgeToEdgeFlush.self),
         "readableColumn.width": values(DSReadableColumnWidth.self), "grid.columns": values(DSGridColumns.self),
+        "bottomFade.strength": values(DSBottomFade.Strength.self),
         "splitRow.align": values(DSSplitRowAlign.self), "splitRow.glyphEdge": values(DSSplitRowGlyphEdge.self),
         "splitRow.startGap": values(DSSplitRowGap.self), "splitRow.endGap": values(DSSplitRowGap.self),
     ]
@@ -145,7 +146,7 @@ struct CatalogCoverageTests {
         "navigationRail.badge": "items", "navigationDrawer.badge": "sections",
         // An option brings its label, its icon and its dot.
         "chips.leadingIcon": "items", "chips.leadingDot": "items",
-        "carousel.pages": "page", "treeRow.dimmed": "isDimmed", "inlineNotice.dismissible": "isDismissible", "dialog.body": "message", "menu.items": "sections",
+        "carousel.pages": "page", "treeRow.dimmed": "isDimmed", "inlineNotice.dismissible": "isDismissible", "dialog.body": "message", "progressRing.decorative": "isDecorative", "menu.items": "sections",
         "contextMenu.items": "sections",
     ]
 

@@ -85,7 +85,7 @@ class OpenCodeLibraryThemeTest {
 
     /** Whatever draws in a window of its own begins with the theme or takes the one of the page. */
     @Test
-    fun onlyTheAppThemeSetsTheLibrarysTheme() {
+    fun onlyTheAppThemeAndARaisedSurfaceSetTheLibrarysTheme() {
         val callers =
             File("src/main/java")
                 .walk()
@@ -93,6 +93,7 @@ class OpenCodeLibraryThemeTest {
                 .filter { file -> file.readLines().any { "OpenCodeLibraryTheme(" in it && "fun OpenCodeLibraryTheme(" !in it } }
                 .map { it.name }
                 .toList()
-        assertEquals(listOf("Theme.kt"), callers)
+        // The second is the raised surface, which sets it again with Material's tint.
+        assertEquals(setOf("Theme.kt", "OpenCodeLibraryTheme.kt"), callers.toSet())
     }
 }

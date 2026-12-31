@@ -39,6 +39,7 @@ fun OpenCodeEmptyState(
             body = message,
             glyph = glyph,
             showsGlyph = glyph != null,
+            titleIsHeading = false,
             actionContent = primaryAction?.let { { EmptyStateButton(it) } },
             secondaryActionContent =
                 secondaryAction?.let {

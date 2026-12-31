@@ -48,6 +48,8 @@ fun DSEmptyState(
     onSecondaryAction: () -> Unit = {},
     actionContent: (@Composable () -> Unit)? = null,
     secondaryActionContent: (@Composable () -> Unit)? = null,
+    /** Whether a screen reader hears the title as a heading. */
+    titleIsHeading: Boolean = true,
 ) {
     val style = DSTheme.component("emptyState")
     val space = DSTheme.space
@@ -72,7 +74,7 @@ fun DSEmptyState(
             val under = style.gapAbove("iconGap", space.xs)
             EmptyStateGlyph(glyph ?: kind.glyph(), kind, style.option("iconContainer"), style.size("iconSize"), under)
         }
-        DSLabel(title, style.text("titleText"), Modifier.semantics { heading() }, align = align)
+        DSLabel(title, style.text("titleText"), if (titleIsHeading) Modifier.semantics { heading() } else Modifier, align = align)
         body?.let {
             val above = style.gapAbove("bodyGap", space.none)
             DSLabel(it, bodyType, above.then(measured), color = DSTheme.colors.textMuted, align = align)
