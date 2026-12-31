@@ -33,12 +33,22 @@ struct FeedbackTests {
         #expect(state.queue.isEmpty)
     }
 
+    /// `ground`: a tint lies over the page's colour, whatever the notice stands on, or lets that through.
+    @Test func aTintedNoticeHidesItsPlaceOrShowsIt() throws {
+        func notice(_ ground: String, on place: Color) throws -> Data {
+            let theme = try DSTheme(style: testStyle([:])).overriding("inlineNotice", ["fill": "tint", "ground": ground])
+            return try picture(DSInlineNotice(body: "Try again.", tone: .danger).padding(-2).background(place).padding(2).clipped(), theme)
+        }
+        #expect(try picturesDiffer(notice("seeThrough", on: .blue), notice("seeThrough", on: .green)))
+        #expect(try picturesDiffer(notice("opaque", on: .blue), notice("seeThrough", on: .blue)))
+    }
+
     /// Every word a style can pick changes the picture.
     @Test(arguments: ["progressBar", "progressRing", "inlineNotice", "banner", "snackbar", "emptyState", "statusLabel"])
     func everySettingChangesTheDrawing(id: String) throws {
         let component = try #require(DSLibrary.shared.catalog.component(id))
         // Glass is the system's, and these tests run without it.
-        for (key, setting) in component.settings where setting.type != "material" && "\(id).\(key)" != "inlineNotice.announce" && !CatalogPending.settings.contains("\(id).\(key)") {
+        for (key, setting) in component.settings where setting.type != "material" && !["inlineNotice.announce", "inlineNotice.ground"].contains("\(id).\(key)") && !CatalogPending.settings.contains("\(id).\(key)") {
             let words: [String]
             switch setting.type {
             case "stroke": words = ["none", "thick"]

@@ -36,7 +36,9 @@ enum ListsPages {
         "accordion": .wide(ownStates: ["disabled"], extra: [
             ExtraBlock("several open", ExtraItem("multiple", isWide: true) { AccordionSample(group: .multiple, open: 2) }),
         ]) { AccordionSample(group: $0.variant("group"), open: $0.state == "expanded" ? 1 : 0, isFirstDisabled: $0.state == "disabled") },
-        "featureItem": .wide(settings: [
+        "featureItem": .wide(extra: [
+            ExtraBlock("tone: success", ExtraItem(isWide: true) { DSFeatureItem(.check, title: "Steadier in the hills", body: "It finds its way back by itself.", tone: .success) }),
+        ], settings: [
             ExtraBlock("featureItem", setting: "outlineColor", ["strong", "faint"], isWide: true) {
                 DSFeatureItem(.bell, title: "Gentle reminders", body: "A nudge the evening before.").specimenSettings("featureItem", ["iconContainer": "outline"])
             },

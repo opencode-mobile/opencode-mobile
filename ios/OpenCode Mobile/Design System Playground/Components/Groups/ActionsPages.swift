@@ -67,6 +67,12 @@ enum ActionsPages {
             ExtraBlock("glyphFill: solid", ExtraItem {
                 DSActionTile(.heart, glyphFill: .solid, label: "Favourites", layout: .inline) {}.specimenWidth(rows: 4)
             }),
+            ExtraBlock("badge", ExtraItem {
+                DSActionTile(.bell, label: "Notices", accessibilityLabel: "Notices, 3 new") {} badge: { DSBadge(kind: .count, count: 3) }.specimenWidth(rows: 2.6)
+            }),
+        ], settings: [
+            ExtraBlock("actionTile", setting: "press", ["auto", "ground"]) { DSActionTile(.camera, label: "Scan a page") {}.dsPreviewState(.pressed).specimenWidth(rows: 2.6) },
+            ExtraBlock("actionTile", setting: "disabledLook", ["fade", "quiet"]) { DSActionTile(.camera, label: "Scan a page") {}.disabled(true).specimenWidth(rows: 2.6) },
         ]) { props in
             DSActionTile(
                 .camera, label: "Scan a page", caption: "Uses the camera", layout: props.variant("layout"), isSelected: props.state == "selected"

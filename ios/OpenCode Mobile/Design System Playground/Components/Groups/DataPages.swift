@@ -25,7 +25,13 @@ enum DataPages {
                 action: props.state == "pressed" ? {} : nil
             )
         },
-        "selectableCard": .wide(extra: [ExtraBlock("pick one", ExtraItem(isWide: true) { StayPicker() })]) { props in
+        "selectableCard": .wide(extra: [
+            ExtraBlock("pick one", ExtraItem(isWide: true) { StayPicker() }),
+            ExtraBlock("tag and preview", ExtraItem(isWide: true) { stay(isSelected: true) }),
+        ], settings: [
+            ExtraBlock("selectableCard", setting: "mark", ["auto", "check", "radio"], isWide: true) { stay(isSelected: true) },
+            ExtraBlock("selectableCard", setting: "previewPlace", ["below", "end"], isWide: true) { stay(isSelected: false) },
+        ]) { props in
             InputDemo(props.state == "selected") { isSelected in
                 DSSelectableCard("Cabin", body: "Quiet, by the water", glyph: .home, isSelected: isSelected.wrappedValue) { isSelected.wrappedValue = true }
             }
@@ -38,7 +44,9 @@ enum DataPages {
             let kind: DSBadge.Kind = props.variant("kind")
             DSBadge(kind: kind, tone: props.variant("tone"), count: 3, glyph: .plus, accessibilityLabel: kind == .count ? nil : "New")
         },
-        "statTile": SpecimenPage { props in
+        "statTile": SpecimenPage(extra: [
+            ExtraBlock("detail", ExtraItem { DSStatTile(value: "42 km", label: "Distance", detail: "of 60 planned").fixedSize() }),
+        ]) { props in
             let trend: DSStatTile.Trend = props.variant("trend")
             DSStatTile(
                 value: "42 km", label: "Distance", trend: trend, delta: trend == .none ? nil : "12%",
@@ -53,6 +61,12 @@ enum DataPages {
                 ExtraItem("valueText", isWide: true) { DSMeter("Checklist", value: 0.75, kind: .segments, segments: 4, valueText: "3 of 4") },
                 ExtraItem("no value", isWide: true) { DSMeter("2 of 4 · Pack the tent", value: 0.5, kind: .segments, segments: 4, valueText: "") }
             ),
+            ExtraBlock("layout: row", ExtraItem(isWide: true) {
+                VStack(spacing: 8) {
+                    DSMeter("Ferry", value: 0.7, layout: .row, tone: .warning, valueText: "14")
+                    DSMeter("Night train", value: 0.2, layout: .row, tone: .info, valueText: "4")
+                }
+            }),
         ]) { DSMeter("Storage", value: 0.62, kind: $0.variant("kind"), tone: $0.variant("tone")) },
         "mediaTile": mediaTile,
         "carousel": .wide(extra: [
@@ -120,6 +134,12 @@ enum DataPages {
                 ForEach(SampleBadges.all.indices, id: \.self) { DSMediaTile(.sample(.one), title: "Hill walks", shape: shape, badge: SampleBadges.all[$0], badgePlace: place) {}.frame(width: 110) }
                 if shape != .circle { DSMediaTile(.sample(.one), title: "Hill walks", shape: shape, badge: DSTag("New", tone: .accent), badgePlace: place) {}.frame(width: 110) }
             }
+        }
+    }
+
+    private static func stay(isSelected: Bool) -> some View {
+        DSSelectableCard("Cabin", body: "Quiet, by the water", tag: "New", tagTone: .accent, isSelected: isSelected) {} preview: {
+            DSSamplePicture.two.image.resizable().scaledToFill().frame(width: 72, height: 44).clipShape(dsShape(8))
         }
     }
 

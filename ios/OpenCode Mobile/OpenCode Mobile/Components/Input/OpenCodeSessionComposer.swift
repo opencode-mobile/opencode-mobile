@@ -829,7 +829,7 @@ struct OpenCodeSessionComposer: View {
                         )
                         .overlay {
                             if let progress = prompt.dictationProgress {
-                                OpenCodeProgressRing(fraction: progress, color: OpenCodeColors.textStrong)
+                                OpenCodeProgressRing(fraction: progress)
                                     .allowsHitTesting(false)
                             }
                         }

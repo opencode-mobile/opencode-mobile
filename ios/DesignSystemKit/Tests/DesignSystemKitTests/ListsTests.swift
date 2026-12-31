@@ -20,7 +20,7 @@ struct ListsTests {
             "sectionHeader": ["action": DSSectionHeader.Action.allCases.map(\.rawValue)],
             "keyValueRow": ["layout": DSKeyValueRow.Layout.allCases.map(\.rawValue)],
             "accordion": ["group": DSAccordion.Group.allCases.map(\.rawValue)],
-            "featureItem": ["layout": DSFeatureItem.Layout.allCases.map(\.rawValue)],
+            "featureItem": ["layout": DSFeatureItem.Layout.allCases.map(\.rawValue), "tone": DSFeatureItem.Tone.allCases.map(\.rawValue)],
             "stepList": ["axis": DSStepList.Axis.allCases.map(\.rawValue)],
         ]
         for (id, variants) in built {

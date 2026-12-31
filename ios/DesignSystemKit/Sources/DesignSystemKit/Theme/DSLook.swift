@@ -225,3 +225,17 @@ public struct DSCardLook: DSLook {
     public static let quiet = Self(name: "quiet")
     public static let tight = Self(name: "tight")
 }
+
+public struct DSCodeSnippetLook: DSLook {
+    public let name: String
+    public init(name: String) { self.name = name }
+
+    public static let common: [Self] = []
+}
+
+public struct DSSelectableCardLook: DSLook {
+    public let name: String
+    public init(name: String) { self.name = name }
+
+    public static let common: [Self] = []
+}

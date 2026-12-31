@@ -14,25 +14,36 @@ public struct DSActionTile: View {
     private let isSelected: Bool
     private let action: () -> Void
     private let trailing: DSEndPart?
+    private let labelMaxLines: Int?
+    private let spoken: String?
+    private let badge: AnyView?
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsFillsCell) private var fillsCell
+    @Environment(\.isEnabled) private var isEnabled
     @DSDrawnTextSize private var dynamicTypeSize
     @DSIconScale private var iconScale
     @DSTextScale private var lineHeight
 
     /// `source` is a picture in place of the glyph, in the `inline` layout. `trailing` is one part at the end of that layout: a button that does
-    /// something else than the tile, or an Icon, which is small and only shows something.
-    public init<Trailing: View>(
+    /// something else than the tile, or an Icon, which is small and only shows something. `badge` stands in the top corner of the `stacked`
+    /// layout and says nothing by itself: put it into `accessibilityLabel`, which takes the place of label and caption for VoiceOver.
+    public init<Trailing: View, Badge: View>(
         _ glyph: DSGlyph = .image,
         glyphFill: DSIcon.Fill = .outline,
         source: DSImageSource? = nil,
         label: String,
+        labelMaxLines: Int? = nil,
         caption: String? = nil,
         layout: Layout = .stacked,
         isSelected: Bool = false,
+        accessibilityLabel: String? = nil,
         action: @escaping () -> Void,
-        @ViewBuilder trailing: () -> Trailing = { EmptyView() }
+        @ViewBuilder trailing: () -> Trailing = { EmptyView() },
+        @ViewBuilder badge: () -> Badge = { EmptyView() }
     ) {
+        self.labelMaxLines = labelMaxLines
+        spoken = accessibilityLabel
+        self.badge = dsSlot(badge())
         self.glyph = glyph
         self.glyphFill = glyphFill
         self.source = source
@@ -51,7 +62,10 @@ public struct DSActionTile: View {
             case .inline: if trailing != nil { ended(isFront: false) } else if let source { pictured(source) } else { inline }
             }
         }
-        .buttonStyle(.dsPressable(box))
+        .buttonStyle(DSPressableStyle(box: box, look: press))
+        .transformEnvironment(\.dsSkipsDimming) { if isQuiet { $0 = true } }
+        .modifier(DSOwnLabel(label: spoken))
+        .dsHooksFocus(radius: box.radius, activate: action)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         // Over the tile and not in it, so each is a button of its own, and VoiceOver comes to the tile first.
         .modifier(DSUnderPart(isOn: layout == .inline && trailing != nil, part: ended(isFront: true)))
@@ -91,18 +105,35 @@ public struct DSActionTile: View {
         }
     }
 
+    private var style: DSComponentStyle { theme.component("actionTile") }
+
+    /// `disabledLook: quiet`: the ground stays, and what is on it is weaker.
+    private var isQuiet: Bool { !isEnabled && style.option("disabledLook") == "quiet" }
+
+    private var press: DSPressLook {
+        guard style.option("press") == "ground" else { return DSPressLook(scale: style.between("pressScale")) }
+        return DSPressLook(move: style.animation("press", or: theme.motion.animation(.standard)), ground: theme.colors[.surfacePressed], scale: style.between("pressScale"))
+    }
+
     private var stacked: some View {
-        words
+        let top = style.between("padTop") ?? theme.space.md, bottom = style.between("padBottom") ?? theme.space.md, side = style.between("padX") ?? theme.space.md
+        return words
             .padding(.top, theme.size.iconLg * iconScale + theme.space.md)
             .frame(
                 maxWidth: .infinity,
-                minHeight: theme.size.row * 2 - theme.space.md * 2,
+                minHeight: (style.between("minHeight") ?? theme.size.row * 2) - top - bottom,
                 maxHeight: fillsCell ? .infinity : nil,
                 alignment: .bottomLeading
             )
-            .overlay(alignment: .topLeading) { DSIcon(glyph, size: .large, fill: glyphFill) }
+            .overlay(alignment: .topLeading) { DSIcon(glyph, size: .large, fill: glyphFill).environment(\.dsGlyphInk, isQuiet ? quietColors.glyph : nil) }
             .overlay(alignment: .topTrailing) { if isSelected { DSIcon(.check, size: .small) } }
-            .padding(theme.space.md)
+            .padding(.top, top).padding(.bottom, bottom).padding(.horizontal, side)
+            .overlay(alignment: .topTrailing) { if let badge, !isSelected { badge.padding(theme.space.md).accessibilityHidden(true) } }
+            .opacity(isQuiet ? style.between("disabled") ?? theme.state.disabledOpacity : 1)
+    }
+
+    private var quietColors: (words: Color, glyph: Color) {
+        style.option("disabledColor") == "muted" ? (theme.colors.textMuted, theme.colors.textMuted) : (theme.colors[.textDisabled], theme.colors[.glyphMuted])
     }
 
     private var inline: some View {
@@ -133,22 +164,30 @@ public struct DSActionTile: View {
 
     private var words: some View {
         VStack(alignment: .leading, spacing: theme.space.xxs) {
-            DSText(label, role: .label).lineLimit(source == nil || layout == .stacked || dynamicTypeSize.isAccessibilitySize ? nil : 2)
+            DSText(label, role: DSTextRole(rawValue: style.option("labelText")) ?? .label)
+                .lineLimit(labelMaxLines ?? (source == nil || layout == .stacked || dynamicTypeSize.isAccessibilitySize ? nil : 2))
             if let caption { DSText(caption, role: .caption, tone: isSelected ? .default : .muted) }
         }
         .multilineTextAlignment(.leading)
         // Never cut short by a rounded height at large text sizes.
         .fixedSize(horizontal: false, vertical: true)
-        .dsAsksForWords([(label, theme.type.label)] + (caption.map { [($0, theme.type.caption)] } ?? []))
+        .dsAsksForWords((labelMaxLines == nil ? [(label, style.text("labelText"))] : []) + (caption.map { [($0, theme.type.caption)] } ?? []))
     }
 
     private var box: DSBox {
-        let style = theme.component("actionTile")
         let stroke = style.stroke("stroke")
         var fill = theme.fill(isSelected ? .tonal : style.fill("fill"), tone: isSelected ? .accent : .neutral, stroke: stroke)
         if isSelected, stroke > 0 { fill.border = theme.marks.accentText }
-        return DSBox(fill, radius: style.radius("radius"), elevation: style.elevation("elevation"))
+        if isQuiet { fill.content = quietColors.words }
+        return DSBox(fill, radius: style.radius("radius"), elevation: style.elevation("elevation")).filledExactly
     }
+}
+
+/// The caller's words in place of what a control says by itself.
+struct DSOwnLabel: ViewModifier {
+    let label: String?
+
+    func body(content: Content) -> some View { if let label { content.accessibilityLabel(label) } else { content } }
 }
 
 private struct DSUnderPart<Part: View>: ViewModifier {

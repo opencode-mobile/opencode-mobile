@@ -1,3 +1,4 @@
+import DesignSystemKit
 import SwiftUI
 
 enum OpenCodeProportionTone: Equatable, Sendable {
@@ -5,11 +6,11 @@ enum OpenCodeProportionTone: Equatable, Sendable {
     case error
     case info
 
-    var color: Color {
+    fileprivate var library: DSMeter.Tone {
         switch self {
-        case .warning: OpenCodeColors.warning
-        case .error: OpenCodeColors.error
-        case .info: OpenCodeColors.info
+        case .warning: .warning
+        case .error: .danger
+        case .info: .info
         }
     }
 }
@@ -31,30 +32,8 @@ struct OpenCodeProportionRow: View {
     }
 
     var body: some View {
-        HStack(spacing: 10) {
-            Text(openCode: label)
-                .font(OpenCodeTypography.caption)
-                .foregroundStyle(OpenCodeColors.textStrong)
-                .lineLimit(1)
-                .frame(width: 112, alignment: .leading)
-            GeometryReader { proxy in
-                let clamped = min(max(fraction.isFinite ? fraction : 0, 0), 1)
-                ZStack(alignment: .leading) {
-                    Capsule().fill(OpenCodeColors.surfaceRaisedBase)
-                    Capsule()
-                        .fill(tone.color)
-                        .frame(width: clamped > 0 ? max(4, proxy.size.width * clamped) : 0)
-                }
-            }
-            .frame(height: 6)
-            Text(verbatim: count)
-                .font(OpenCodeTypography.caption.monospacedDigit())
-                .foregroundStyle(OpenCodeColors.textBase)
-                .lineLimit(1)
-                .frame(minWidth: 24, alignment: .trailing)
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: "\(label.resolved), \(count)"))
+        DSMeter(label.resolved, value: fraction, layout: .row, tone: tone.library, valueText: count)
+            .openCodeLibraryFixedText()
     }
 }
 

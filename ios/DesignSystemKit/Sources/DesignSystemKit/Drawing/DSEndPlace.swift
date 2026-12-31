@@ -102,6 +102,14 @@ struct DSEndPart {
     }
 }
 
+/// A slot of a component as one view, or nil where nothing was put into it, an `if` without its case included.
+@MainActor func dsSlot<Slot: View>(_ slot: Slot) -> AnyView? {
+    Slot.self == EmptyView.self || (slot as? any DSMaybeEmpty)?.isEmpty == true ? nil : AnyView(slot)
+}
+
+private protocol DSMaybeEmpty { var isEmpty: Bool { get } }
+extension Optional: DSMaybeEmpty where Wrapped: View { fileprivate var isEmpty: Bool { self == nil } }
+
 struct DSFieldPart: LayoutValueKey {
     enum Part { case lead, words, after, rule, trailing }
     static let defaultValue = Part.words
