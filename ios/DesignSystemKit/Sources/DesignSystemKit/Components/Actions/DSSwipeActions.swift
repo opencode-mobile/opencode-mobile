@@ -363,16 +363,32 @@ public struct DSSwipeActionButton: View {
     }
 
     public var body: some View {
-        let style = theme.component("swipeActions", look: look), card = DSSwipeCard(style, theme)
+        let style = theme.component("swipeActions", look: look), card = DSSwipeCard(style, theme), isSystem = style.optionIfNamed("press") == "system"
+        let box = DSBox(theme.swipeFill(item.tone, style), radius: card?.radius ?? 0, clipsContent: !isSystem)
         Button(action: item.action) {
             DSSwipeActionFace(action: item, isBare: false, style: style, card: card, minScale: minScale)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .modifier(DSSwipeSystemFace(box: isSystem ? box : nil))
         }
-        .buttonStyle(DSInsetPressableStyle(box: DSBox(theme.swipeFill(item.tone, style), radius: card?.radius ?? 0, clipsContent: true)))
+        .modifier(DSSwipePress(box: isSystem ? nil : box))
         .padding(.horizontal, card?.gap ?? 0)
         .padding(.vertical, card?.inset ?? 0)
         .accessibilityLabel(item.spoken)
     }
+}
+
+/// The box of an action in the platform's own button, which has to hold it to fade it.
+private struct DSSwipeSystemFace: ViewModifier {
+    let box: DSBox?
+
+    func body(content: Content) -> some View { if let box { content.dsBox(box).dsInSystemButton(radius: box.radius) } else { content } }
+}
+
+private struct DSSwipePress: ViewModifier {
+    /// Nil for the platform's own button.
+    let box: DSBox?
+
+    func body(content: Content) -> some View { if let box { content.buttonStyle(DSInsetPressableStyle(box: box)) } else { content.buttonStyle(.plain) } }
 }
 
 /// The glyph and the label of an action with the room round them.
