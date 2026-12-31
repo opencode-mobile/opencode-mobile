@@ -83,7 +83,7 @@ fun OpenCodeSectionHeader(
         when {
             count != null && onClick == null ->
                 "$title, ${pluralStringResource(R.plurals.component_section_header_item_count, count.value, count.value)}"
-            value != null -> listOfNotNull(title, valueDescription ?: value, detail).joinToString(", ")
+            value != null -> "$title, ${valueDescription ?: value}"
             // A clickable title keeps its own button semantics; the count reads on its own.
             else -> null
         }
@@ -104,6 +104,8 @@ fun OpenCodeSectionHeader(
                 detail = detail,
                 maxLines = 1,
                 accessibilityLabel = description,
+                titleIsHeading = false,
+                detailIsHeard = count == null || onClick != null,
             )
         }
     }

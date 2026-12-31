@@ -60,7 +60,7 @@ fun OpenCodeSwipeToReveal(
             OpenCodeSwipeToRevealContainer.Screen -> openCodeColor("background-base")
             OpenCodeSwipeToRevealContainer.Sheet -> openCodeColor("surface-base")
         }
-    val swipe = remember(ground) { DSSwipeHook(ground = ground, clipsLabel = true) }
+    val swipe = remember(ground) { DSSwipeHook(ground = ground, clipsLabel = true, leavesButtons = true) }
     val around = LocalDSPressHook.current
     val ink = LocalContentColor.current
     // The action shows the keyboard's focus with the ripple alone, which is in the colour of what is around the row.
