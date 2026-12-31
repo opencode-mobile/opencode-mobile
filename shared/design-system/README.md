@@ -364,7 +364,7 @@ Everything that moves takes one of the three times in `motion` and its one `easi
 
 The catalogue names what moves, under `moves` of the component, and `check` refuses any other name. A movement is one of three:
 
-- **A time and a curve.** `ms` is from 1 to 1000. `curve` is `out`, (0, 0, 0.58, 1), `inOut`, (0.42, 0, 0.58, 1), or `standard`, (0.4, 0, 0.2, 1). They are SwiftUI's `easeOut` and `easeInOut` and Compose's `FastOutSlowInEasing`.
+- **A time and a curve.** `ms` is from 1 to 1000. `curve` is `out`, (0, 0, 0.58, 1), `inOut`, (0.42, 0, 0.58, 1), `standard`, (0.4, 0, 0.2, 1), or `accelerate`, (0.4, 0, 1, 1), for what leaves the screen. The first two are SwiftUI's `easeOut` and `easeInOut`, the last two Compose's `FastOutSlowInEasing` and `FastOutLinearInEasing`.
 - **A spring.** `spring` is how long one swing takes without damping, in milliseconds, and `damping` from 0.3 to 1, where 1 does not swing past the end. SwiftUI takes the two as `response`, in seconds, and `dampingFraction`. Compose
   takes the `damping` and, as stiffness, the square of 2π divided by the seconds of `spring`: 162 is its `StiffnessMedium` and 314 its `StiffnessMediumLow`, and `spring()` with nothing said is 162 with 1.
 - **At once:** `{ "ms": 0 }`.

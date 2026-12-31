@@ -75,7 +75,7 @@ const PER_PLATFORM = ["inlineNotice.actionOverflow", "inlineNotice.ground", "seg
 /** The settings of a look a style may set for one platform. */
 const LOOK_PER_PLATFORM = ["surface.strokePlace", "surface.material", "selectableCard.titleText", "selectableCard.tagGap", "selectableCard.press", "link.text", "link.weight", "link.press", "fab.surfaceFill", "fab.surfaceLine", "fab.material", "fab.press", "chips.fill", "chips.text", "listItem.subtitleText", "listItem.subtitleWeight", "listItem.captionText", "listItem.statusText", "listItem.staleColor", "listItem.captionDigits", "swipeActions.text", "swipeActions.weight", "swipeActions.reveal"];
 /** The curves a `moves` of a style may name. README, "How something moves". */
-const CURVES = ["out", "inOut", "standard"];
+const CURVES = ["out", "inOut", "standard", "accelerate"];
 /** The sizes between two steps a style may set for one platform. */
 const BETWEEN_PER_PLATFORM = ["menu", "topBar", "surface", "swipeActions", "listItem", "chips", "splitButton", "fab", "button", "iconButton", "sectionHeader", "charts", "card", "statTile", "segmentedControl", "treeRow", "slider", "meter"];
 /** The controls whose change of value may tick: README, "Haptics". */
