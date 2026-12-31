@@ -72,9 +72,22 @@ public struct DSBox: Sendable {
         return box
     }
 
+    func withContent(_ content: Color) -> DSBox {
+        var box = self
+        box.fill.content = content
+        return box
+    }
+
     func filled(_ background: Color) -> DSBox {
         var box = self
         box.fill.background = background
+        return box
+    }
+
+    /// The words in `ink`, and then the words, the ground and the line each at this strength.
+    func faint(_ ink: Color, _ strength: CGFloat) -> DSBox {
+        var box = self
+        (box.fill.content, box.fill.background, box.fill.border) = (ink.opacity(strength), fill.background?.opacity(strength), fill.border?.opacity(strength))
         return box
     }
 

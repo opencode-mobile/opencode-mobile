@@ -141,6 +141,7 @@ struct CatalogCoverageTests {
 
     /// Content with another name in Swift.
     private static let contentNames = [
+        "chips.leadingLetter": "items", "chips.menuOpen": "items", "chips.role": "items", "chips.trailing": "items",
         "buttonGroup.active": "isActive", "splitButton.longPress": "opensWhenHeld", "splitButton.menuLabel": "menuAccessibilityLabel", "splitButton.menuOpen": "isMenuOpen",
         "textInput.value": "text", "textArea.value": "text", "searchField.value": "text", "select.value": "selection",
         // An item brings its badge.

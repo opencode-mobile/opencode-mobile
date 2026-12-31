@@ -27,7 +27,6 @@ enum CatalogPending {
         "topBar.accessibilityLabel", "topBar.divider", "topBar.subtitleLeading", "topBar.subtitleTrailing", "topBar.titleAction",
         "listItem.caption", "listItem.captionMark", "listItem.detailRuns", "listItem.emphasized", "listItem.footer", "listItem.highlight", "listItem.longPress", "listItem.status", "listItem.subtitleContent", "listItem.subtitleRuns", "listItem.titleContent", "listItem.wrap",
         "swipeActions.open",
-        "chips.leadingLetter", "chips.menuOpen", "chips.role", "chips.trailing",
     ]
     static let settings: Set<String> = [
         "snackbar.shadowForm", "dialog.shadowForm", "dialog.actionSize", "bottomSheet.compactOf", "bottomSheet.footRoom", "listItem.selectedFill", "listItem.subtitleColor", "listItem.disabledSubtitle", "textInput.caretColor", "textInput.areaPlaceholder", "searchField.clearRoom", "searchField.clearFocus", "formField.countColor", "formField.countDigits",
@@ -51,7 +50,7 @@ enum CatalogPending {
         "surface.strokePlace",
         "listItem.captionColor", "listItem.captionDigits", "listItem.captionMarkColor", "listItem.captionPlace", "listItem.captionText", "listItem.container", "listItem.containerRadius", "listItem.disabledLook", "listItem.press", "listItem.staleColor", "listItem.status", "listItem.statusText", "listItem.subtitleWeight", "listItem.titleWeight",
         "swipeActions.labelColor", "swipeActions.reveal", "swipeActions.shape", "swipeActions.weight",
-        "chips.labelColor", "chips.weight", "fab.disabledLook", "fab.press", "fab.surfaceFill", "fab.surfaceLine",
+        "fab.disabledLook", "fab.press", "fab.surfaceFill", "fab.surfaceLine",
         "button.labelCut",
     ]
     /// New words of a setting that is read already.
@@ -62,7 +61,6 @@ enum CatalogPending {
         "bottomSheet.foot: window",
         "topBar.actionFill: own",
         "listItem.selected: inset",
-        "chips.fill: wash", "chips.selectedFill: wash",
     ]
     /// What has looks and does not take one yet.
     static let looks: Set<String> = ["fab", "link"]

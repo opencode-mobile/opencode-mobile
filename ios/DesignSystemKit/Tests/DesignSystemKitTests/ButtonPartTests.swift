@@ -132,3 +132,31 @@ struct ButtonPartTests {
         #expect(state.pressPlace == .over)
     }
 }
+
+/// What Chips took on for a chip that opens a menu.
+@MainActor
+struct MenuChipTests {
+    private func chip(_ option: DSInputOption<Bool>, selected: Bool = false, on: Bool = true) throws -> CGImage {
+        let theme = try DSTheme(style: #require(DSLibrary.shared.style("opencode")))
+        return try picture(
+            DSChips([option], layout: .wrap, look: .own("opencode.menu"), accessibilityLabel: "", selected: selected ? [true] : [], action: { _ in }).disabled(!on), theme: theme
+        )
+    }
+
+    @Test func aMenuHasAChevronAfterItsLabel() throws {
+        let plain = try chip(DSInputOption(true, label: "Harbour")), menu = try chip(DSInputOption(true, label: "Harbour", opensMenu: true))
+        #expect(plain.height == 32)
+        #expect(menu.width == plain.width + 6 + 14)
+    }
+
+    @Test func aLetterStandsOnItsGround() throws {
+        let letter = try chip(DSInputOption(true, label: "Harbour", letter: DSLeadingLetter("H", color: .red, ground: .red)))
+        #expect(try red(letter) == CGRect(x: 12, y: 7, width: 18, height: 18))
+    }
+
+    @Test func aChosenOneAndADisabledOneDiffer() throws {
+        let option = DSInputOption(true, label: "Harbour")
+        #expect(try differ(chip(option), chip(option, selected: true)))
+        #expect(try differ(chip(option), chip(option, on: false)))
+    }
+}
