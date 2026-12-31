@@ -75,6 +75,31 @@ struct LeafControlTests {
         #expect(try isRed(.own("hex.badge")) && !isRed(nil))
     }
 
+    /// Half of the control's own strength, and the system's fading of a disabled button on top.
+    @Test func thePlatformsButtonFadesWhatItHoldsOnceMore() throws {
+        func word(_ press: String) throws -> Int {
+            let theme = try DSTheme(style: testStyle(shrinking, colors: ["text": "#000000", "textMuted": "#000000"])).overriding("segmentedControl", ["press": press])
+            let image = try picture(segments([DSInputOption("███"), DSInputOption("███")]).disabled(true), width: 200, theme: theme)
+            return try darkest(image)
+        }
+        let system = try word("system"), own = try word("auto")
+        #expect(system > own + 30, "\(system) \(own)")
+    }
+
+    @Test func aBadgeWrapsWhereItsPlaceIsTooNarrow() throws {
+        func height(_ overflow: String) throws -> Int {
+            let chips = DSChips([DSInputOption("Harbour by the lighthouse")], selection: .constant(String?.none), layout: .wrap, accessibilityLabel: "")
+            return try picture(chips, width: 110, theme: theme().overriding("chips", ["overflow": overflow])).height
+        }
+        #expect(try height("wrap") > height("cut") + 10)
+    }
+
+    @Test func aColourMayHaveAShareInPercent() throws {
+        let color = try #require(DSColorValue(hex: "#171717 8%"))
+        #expect(color.alpha == 0.08 && color.red == DSColorValue(hex: "#171717")?.red)
+        #expect(DSColorValue(hex: "#171717 108%") == nil && DSColorValue(hex: "#17171714 8%") == nil && DSColorValue(hex: "#171717 8") == nil)
+    }
+
     // MARK: A focus system of the app's own
 
     @Test func theAppWrapsEveryControlInside() throws {
@@ -165,5 +190,17 @@ struct LeafControlTests {
         let image = try picture(DSPageIndicator(count: 3, current: 2, accessibilityLabel: ""), theme: theme(changes, .text))
         #expect(image.width == 7 + 6 + 18 + 6 + 7 && image.height == 7)
         #expect(try red(image) == CGRect(x: 13, y: 0, width: 18, height: 7))
+    }
+
+    /// The darkest pixel on white, from 0 to 255.
+    private func darkest(_ image: CGImage) throws -> Int {
+        let context = try #require(CGContext(
+            data: nil, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: image.width, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: 0
+        ))
+        context.setFillColor(gray: 1, alpha: 1)
+        context.fill(CGRect(x: 0, y: 0, width: image.width, height: image.height))
+        context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+        let data = try #require(context.data).assumingMemoryBound(to: UInt8.self)
+        return Int((0 ..< image.width * image.height).map { data[$0] }.min() ?? 0)
     }
 }

@@ -121,7 +121,13 @@ public struct DSColorValue: Decodable, Sendable, Equatable {
     public let hex: String
     public let red, green, blue, alpha: Double
 
+    /// `#RRGGBB`, `#RRGGBBAA`, or `#RRGGBB 8%` for a share that two digits do not hold exactly.
     public init?(hex: String) {
+        let parts = hex.split(separator: " ")
+        if parts.count == 2, parts[1].hasSuffix("%"), let percent = Double(parts[1].dropLast()), (0 ... 100).contains(percent), let solid = Self(hex: String(parts[0])), solid.alpha == 1 {
+            (self.hex, red, green, blue, alpha) = (hex, solid.red, solid.green, solid.blue, percent / 100)
+            return
+        }
         let digits = hex.dropFirst()
         guard hex.hasPrefix("#"), digits.count == 6 || digits.count == 8, let value = UInt32(digits, radix: 16) else { return nil }
         let rgba = digits.count == 6 ? value << 8 | 0xFF : value

@@ -157,16 +157,18 @@ public struct DSChips<Value: Hashable>: View {
         ForEach(items) { item in
             let isSelected = selected.contains(item.value), isPlain = !isEnabled && style.option("disabledLook") == "plain"
             let box = isPlain ? theme.plainChipBox(style) : theme.chipBox(style, isSelected: isSelected)
+            let isSystem = style.option("press") == "system", wraps = style.option("overflow") == "wrap"
             Button { tap(item, isSelected: isSelected) } label: {
                 HStack(spacing: size == .mini ? theme.space.xs : style.space("glyphGap")) {
                     if let dot = item.dot { DSDot(color: dot) } else if let icon = item.icon { DSIcon(icon, size: .small).sized(glyphSide(style)) }
                     // A row that scrolls has room for all of the words. Beside an icon a rounded width would cut them.
-                    Text(item.label).dsTextStyle(size == .mini ? theme.type.labelSmall : style.text("text")).lineLimit(1).fixedSize(horizontal: layout == .scroll, vertical: false)
+                    Text(item.label).dsTextStyle(size == .mini ? theme.type.labelSmall : style.text("text")).lineLimit(wraps ? nil : 1).fixedSize(horizontal: layout == .scroll, vertical: false)
                 }
                 .dsChipPadding(style, size)
+                .modifier(DSChipFrame(box: isSystem ? box : nil))
             }
-            .buttonStyle(.dsPressable(box))
-            .modifier(DSKeepsStrength(isOn: isPlain))
+            .modifier(DSChipButton(box: isSystem ? nil : box))
+            .modifier(DSKeepsStrength(isOn: isPlain || isSystem))
             .environment(\.dsIsChosenOnGlass, isSelected && theme.isOnGlass && style.option("selectedFill") == "outline")
             // A state shown in the playground belongs to the first chip.
             .environment(\.dsPreviewState, item.value == items.first?.value ? previewState : nil)
@@ -178,6 +180,20 @@ public struct DSChips<Value: Hashable>: View {
             .modifier(DSStaysInView(id: item.id, isChosen: isSelected && layout == .scroll, away: away, mayStartAway: selection == .multiple, show: show))
         }
     }
+}
+
+/// The box of a chip in the platform's own button, which has to hold it to fade it.
+private struct DSChipFrame: ViewModifier {
+    let box: DSBox?
+
+    func body(content: Content) -> some View { if let box { content.dsBox(box).dsInSystemButton(radius: box.radius) } else { content } }
+}
+
+private struct DSChipButton: ViewModifier {
+    /// Nil for the platform's own button.
+    let box: DSBox?
+
+    func body(content: Content) -> some View { if let box { content.buttonStyle(.dsPressable(box)) } else { content.buttonStyle(.plain) } }
 }
 
 /// For what is disabled and says so with its colours.

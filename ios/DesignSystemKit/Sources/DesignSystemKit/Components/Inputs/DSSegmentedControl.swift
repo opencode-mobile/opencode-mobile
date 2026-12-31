@@ -67,7 +67,7 @@ public struct DSSegmentedControl<Value: Hashable>: View {
             .padding(look.pad + look.line)
             .dsBox(DSBox(look.track, radius: look.radius))
             .animation(look.slide.flatMap { reducesMotion ? nil : theme.motion.animation(seconds: $0) }, value: selection)
-            .dsDimsWhenDisabled(true, to: theme.component("segmentedControl").between("disabled"))
+            .dsDimsWhenDisabled(to: theme.component("segmentedControl").between("disabled"), isOneDrawing: look.isSystem)
     }
 
     private func buttons(_ look: DSSegmentLook) -> some View {
@@ -77,10 +77,16 @@ public struct DSSegmentedControl<Value: Hashable>: View {
     private func button(_ segment: DSInputOption<Value>, at index: Int, _ look: DSSegmentLook) -> some View {
         let isSelected = segment.value == selection
         let position = DSSegmentPosition(isFirst: index == 0, isLast: index == segments.count - 1)
-        return Button { change(to: segment.value) } label: { EmptyView() }
-            .buttonStyle(DSControlStyle { phase in
-                DSSegment(option: segment, content: content, isSelected: isSelected, position: position, look: look, phase: phase, thumb: thumb)
-            })
+        func drawn(_ phase: DSControlPhase) -> some View {
+            DSSegment(option: segment, content: content, isSelected: isSelected, position: position, look: look, phase: phase, thumb: thumb)
+        }
+        return Group {
+            if look.isSystem {
+                Button { change(to: segment.value) } label: { drawn(DSControlPhase(isPressed: false, isFocused: false)).dsInSystemButton(radius: look.selected.radius) }.buttonStyle(.plain)
+            } else {
+                Button { change(to: segment.value) } label: { EmptyView() }.buttonStyle(DSControlStyle { drawn($0) })
+            }
+        }
             // A state shown in the playground belongs to the first segment that is not selected.
             .environment(\.dsPreviewState, segment.value == segments.first { $0.value != selection }?.value ? previewState : nil)
             .accessibilityLabel(segment.spoken)
@@ -120,6 +126,8 @@ private struct DSSegmentLook {
     let isStacked: Bool
     /// One height, and labels that get smaller where they do not fit.
     let shrinks: Bool
+    /// The platform's own plain button round each segment.
+    let isSystem: Bool
     /// How long the thumb moves to a new choice, in seconds. Nil where it does not.
     let slide: Double?
     let countColor: Color
@@ -132,6 +140,7 @@ private struct DSSegmentLook {
         indicator = style.option("indicator", as: Indicator.self)
         self.isStacked = isStacked
         shrinks = style.option("overflow") == "shrink"
+        isSystem = style.option("press") == "system"
         slide = indicator == .raised && style.option("thumbMotion") == "slide" ? style.between("slide").map { $0 / 1000 } ?? theme.motion.seconds(.standard) : nil
         countColor = style.color("countColor")
         text = style.text("text")
