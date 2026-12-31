@@ -86,7 +86,7 @@ never by the person's setting on its own.
 ### Where an app differs between its platforms
 
 A style looks the same on every platform. `platforms.<android|ios|web>` in a style is the exception, for a style that follows a shipped app which differs between its own
-platforms, and what it says holds on that platform only. OpenCode is the one style with it, and it can say eight things:
+platforms, and what it says holds on that platform only. OpenCode is the one style with it, and it can say ten things:
 
 - `lines`, how tall the lines of all text are. Left out, every line is the role's `lineHeight` tall, the first and the last too, with the role's `tracking`.
   - `font`: the lines keep the height and the tracking the font has by itself there, and a role gives only its family, size, weight and case.
@@ -99,13 +99,17 @@ platforms, and what it says holds on that platform only. OpenCode is the one sty
   wash of 14% under which a control shrinks to 0.97.
 - `components`, a few settings of a few components. They are read before the style's own `components`, and after a named look.
   - Switch, `onColor` and `thumbColor`. The app's switch that is on is its ink on Android and its accent with a white thumb on iOS.
-  - Tag, `text`, `textSmall` and `neutralColor`; Key Value Row, `stackedText` and `gap`; List Group, `strokePlace` and `separatorStroke`; Empty State, `titleText`; Charts, `range`, `gapWidth`, `baseline` and `highColor`; Segmented Control, Chips, Tree Row and Selectable Card, `press`; Section Header, `actionPress`; Stat Tile, `gap`, `labelText` and `detailText`; Button, `press`, `disabledLine` and `labelCut`; Tree Row, `subtitleColor` and `chevronColor`; Feature Item, `bodyColor`; Action Tile, `disabledColor`; Slider, `trackColor`, `thumbFill`, `tickPassed` and `defaultMark`; Meter, `trackColor` and `rowSplit`. The app's two sides differ there in the size and the colour of a few words, and in where a hairline lies and how thick it is. Their charts were drawn apart from each other.
+  - Card, `strokePlace`; Menu, `headingText`, `headingWeight`, `width`, `press` and `runs`; Top Bar, `fill`, `actionMaterial`, `actionPress`, `titleTarget`, `titlePress`, `subtitleKeeps` and `rowHeight`; Tag, `text`, `textSmall` and `neutralColor`; Key Value Row, `stackedText` and `gap`; List Group, `strokePlace` and `separatorStroke`; Empty State, `titleText`; Charts, `range`, `gapWidth`, `baseline` and `highColor`; Segmented Control, Chips, Tree Row and Selectable Card, `press`; Section Header, `actionPress`; Stat Tile, `gap`, `labelText` and `detailText`; Button, `press`, `disabledLine` and `labelCut`; Tree Row, `subtitleColor` and `chevronColor`; Feature Item, `bodyColor`; Action Tile, `disabledColor`; Slider, `trackColor`, `thumbFill`, `tickPassed` and `defaultMark`; Meter, `trackColor` and `rowSplit`. The app's two sides differ there in the size and the colour of a few words, and in where a hairline lies and how thick it is. Their charts were drawn apart from each other.
 - `corners`, on iOS only. Left out it is `arcs`: where a corner takes up most of a side, as at the ends of a pill, it is an arc of a circle. `system` is the platform's own continuous
   corner at every radius, as SwiftUI draws a `Capsule`, and what is round and square stays a circle. Android and the web have arcs in any case.
 - `pixels`, on iOS only. It is about an edge or a line of text that lies between two pixels. Left out it is `auto`: the library rounds it as it draws. `system` rounds it as the platform's own views do: the library
   adds no clip, scale or layer that changes nothing, and a fill ends exactly where its content does. It is for an app whose own views stood there before, and moves an edge by a pixel at most.
-- `looks`, a few settings of a few looks the style defines, in the place of what the look itself says: `titleText`, `tagGap` and `press` of Selectable Card; `text`, `weight` and `press` of Link; `fill` and `text` of Chips; `subtitleText`, `subtitleWeight`, `captionText`, `statusText` and `staleColor` and `captionDigits` of List Item; `text`, `weight` and `reveal` of Swipe Actions; `surfaceFill`, `surfaceLine`, `material` and `press` of Floating Action Button.
-- `between`, sizes between two steps, of List Item, Swipe Actions, Chips, Button, Icon Button, Split Button, Floating Action Button, Section Header, Charts, Card, Stat Tile, Segmented Control, Tree Row, Slider and Meter only. Each one takes the place of the same size in the style's own `between`.
+- `glass`, on iOS only. Left out it is `auto`: "Glass" below, with the see-through fill and `text` for every word. `system` leaves what stands on glass in the colours it has on the solid surface.
+  It is for an app that shipped so. "What is guaranteed" does not hold there, so no other style may have it, and a neutral surface inside is still a wash. The fallback is the same as ever.
+- `looks`, a few settings of a few looks the style defines, in the place of what the look itself says: `strokePlace` and `material` of Surface; `titleText`, `tagGap` and `press` of Selectable Card; `text`, `weight` and `press` of Link; `fill` and `text` of Chips; `subtitleText`, `subtitleWeight`, `captionText`, `statusText` and `staleColor` and `captionDigits` of List Item; `text`, `weight` and `reveal` of Swipe Actions; `surfaceFill`, `surfaceLine`, `material` and `press` of Floating Action Button.
+- `between`, sizes between two steps, of Surface, Top Bar, Menu, List Item, Swipe Actions, Chips, Button, Icon Button, Split Button, Floating Action Button, Section Header, Charts, Card, Stat Tile, Segmented Control, Tree Row, Slider and Meter only. Each one takes the place of the same size in the style's own `between`.
+
+- `moves`, how something moves there: "How something moves" below. Each one takes the place of the same one in the style's own `moves`.
 
 `check` refuses any other component or setting there. A second use is a decision of its own, and not a way round a rule of this file.
 
@@ -260,6 +264,19 @@ set one.
 
 | Name | What it is | Without it |
 |---|---|---|
+| `surface.radius` | The corners of a Surface with a look, unless `corner` names a step | the setting of that name |
+| `surface.edge` | How much `text` is mixed into `surfaceRaised` for its line, from 0 to 1, on glass too, where it takes the place of the rim | the line is `border`, and on glass the rim |
+| `surface.ground` | How strong the fill of a Surface with a look is, from 0 to 1. What is behind it shows a little, so it floats over the page and never stands in it | 1 |
+| `surface.shadow`, `surface.shadowY`, `surface.shadowStrength` | The blur, the offset and the strength of the shadow of a `raised` Surface with a look | those of its `elevation` |
+| `surface.glassGround`, `fab.glassGround` | On glass, how strong the see-through fill of one with a look is, from 0 to 1. Under the strength "Glass" gives, what is guaranteed there does not hold | that strength |
+| `topBar.padX`, `topBar.padY`, `topBar.least` | The padding at the sides, that above and below the row, and the least height of the row between them | the page's `padX`, `xs` and `controlLg` |
+| `topBar.titleInset`, `topBar.leading` | Where the title starts, from the bar's edge with nothing before it, and from the button before it | `padX`, and as "Component readings" say |
+| `topBar.titleMark`, `topBar.subtitleGap`, `topBar.subtitleWidth` | The mark of `titleAction`, the room between the subtitle and its slots, and the most a subtitle takes beside `subtitleTrailing` | `iconSm`, `xs` and no limit |
+| `topBar.actionGlassGround`, `topBar.actionDisabled` | On glass, how strong the see-through fill of the round buttons is, and how strong a disabled one is, each from 0 to 1 | those of "Glass" |
+| `menu.padX`, `menu.padY`, `menu.subtitlePadY`, `menu.textGap` | The padding of an item at the sides, above and below, what one with a subtitle has there besides, and the room between label and subtitle | `lg`, `xs`, 0 and 0 |
+| `menu.leastWidth`, `menu.labelWidth` | The least width of the menu, and the most the words of an item take with `labelCut: end` | 198 and no limit |
+| `menu.offset`, `menu.barInset`, `menu.windowInset` | How far the menu stands from what opened it, from the end of a bar with `placement: barEnd`, and from the sides of the window at least | `xs`, 0 and `xs` |
+| `menu.disabled`, `menu.headingTracking` | How strong a disabled item with `disabledLook: faint` is, from 0 to 1, and the tracking of a heading with `headingWeight: semibold`, in units | that of the style, and that of the role |
 | `button.heightCompact` | The least height of `size: compact` | the setting of that name |
 | `button.padX`, `button.padY` | The padding at the sides, and above and below, of every size but `mini` | the setting of that name, and `xs` |
 | `button.pillPadX`, `button.pillWidth` | The padding at the sides of a `pill`, and the least it is wide | the setting `padX`, and nothing |
@@ -311,6 +328,7 @@ set one.
 | `treeRow.height`, `treeRow.heightTwo` | The least height of a row, and of one with a subtitle | the setting `minHeight` and no less than `touch`; `treeRow.height` |
 | `treeRow.radius`, `treeRow.gap`, `treeRow.chevronGap`, `treeRow.icon` | The corner, the room between glyph and title, the room after a chevron at the start, and the glyph | the settings `radius` and `gap`, `xs` and `iconMd` |
 | `treeRow.padStart`, `treeRow.padEnd`, `treeRow.padY` | The padding of a row, which is also how far its selected shape reaches past the content on that side | `sm` |
+| `treeRow.wordsGap` | The room between title and subtitle | 0 |
 | `treeRow.spinner`, `treeRow.dimmed` | The spinner of a row that is loading, where it is not the platform's own, and how strong a dimmed row is, from 0 to 1 | `iconSm` and `disabledOpacity` |
 | `featureItem.box`, `featureItem.gap` | The box round the icon, and the room between it and the words | `controlLg` and `lg` |
 | `actionTile.padX`, `actionTile.padTop`, `actionTile.padBottom`, `actionTile.minHeight` | The padding of a `stacked` tile and its least height | `md`, and twice `row` |
@@ -331,6 +349,39 @@ set one.
 The size is only what is drawn. What can be touched is still at least `touch`,
 and words still grow with the person's text size. A renderer that does not know `between`
 draws the last column.
+
+### How something moves
+
+Everything that moves takes one of the three times in `motion` and its one `easing`. A style that follows a shipped app may have movements of its own. It says so in `moves`, next to `between`:
+
+```json
+"moves": { "segmentedControl": { "thumb": { "ms": 180, "curve": "out" } }, "actionTile": { "press": { "spring": 260, "damping": 0.62 } } }
+```
+
+The catalogue names what moves, under `moves` of the component, and `check` refuses any other name. A movement is one of three:
+
+- **A time and a curve.** `ms` is from 1 to 1000. `curve` is `out`, (0, 0, 0.58, 1), `inOut`, (0.42, 0, 0.58, 1), or `standard`, (0.4, 0, 0.2, 1). They are SwiftUI's `easeOut` and `easeInOut` and Compose's `FastOutSlowInEasing`.
+- **A spring.** `spring` is how long one swing takes without damping, in milliseconds, and `damping` from 0.3 to 1, where 1 does not swing past the end. SwiftUI takes the two as `response`, in seconds, and `dampingFraction`. Compose
+  takes the `damping` and, as stiffness, the square of 2π divided by the seconds of `spring`: 162 is its `StiffnessMedium` and 314 its `StiffnessMediumLow`, and `spring()` with nothing said is 162 with 1.
+- **At once:** `{ "ms": 0 }`.
+
+`after` is how many milliseconds a movement waits, counted from the start of the one before it. Without it, it starts when that one has ended.
+
+| What | It is | Without `moves` |
+|---|---|---|
+| `segmentedControl.thumb` | The thumb with `thumbMotion: slide`, and the colour of the labels with it | `standard`, or `between` |
+| `pageIndicator.mark` | The two dots that change their width | `standard` |
+| `progressBar.fill`, `progressRing.fill` | The way to a new value | `standard`, or `between` |
+| `treeRow.chevron` | The chevron of a branch, not what opens under it | `standard` |
+| `slider.thumb` | The thumb on its way to a step | the platform's |
+| `swipeActions.open` | The row when it is let go, or opened and closed by the caller | `standard` |
+| `press` of Button, Icon Button, Button Group, Floating Action Button, Action Tile, Selectable Card and List Item | What a press does to a control, on the way in as well as on the way back. Not a ripple, which is the platform's | in at once, back over `quick` |
+| `button.enable` | An `accent` button that begins or ceases to be disabled: its colours, and its size from and to `button.accentOff` | at once |
+| `buttonGroup.state` | A part that becomes the active one, or ceases to be | at once |
+| `listItem.pop`, `listItem.settle` | A row that was held: up to `listItem.pop` in size, and back | as the renderer does it |
+
+With reduced motion each of them is at once, whatever the style says. The web draws a control anew when its state changes and has the platform's own slider, so it leaves out `button.enable`, `buttonGroup.state`, `slider.thumb`, `listItem.pop` and `listItem.settle`. The parts of its Button Group are buttons and take `button.press`, not `buttonGroup.press`.
+The times `slide` and `fill` in `between` are older; `check` holds them equal to `ms`, and they go once every renderer reads `moves`.
 
 ### Words that mean the same everywhere
 
@@ -490,7 +541,7 @@ component's own shape, and shows for keyboard focus only.
 - **A host may take over keyboard focus inside a component.** An app with a focus system of its own gives a function that takes one control, its corner radius and what a tap on it does, and returns the control wrapped.
   The host then takes the keyboard and draws the ring, and the library draws none on that control. The host keeps what the library promises: a ring that can be seen on every control, the order in which the controls stand, Return and Space doing what a tap does, and no stop on a disabled control.
   It is for an app that moves its finished screens onto the library. The look of a style must not depend on it: the gallery and the playground draw without it.
-  iOS has it, as the environment value `dsFocusHook`, and two components hand their controls to it: Segmented Control and Chips. Set any higher it changes nothing for the others, which keep the library's ring.
+  iOS has it, as the environment value `dsFocusHook`, and four components hand their controls to it: Segmented Control, Chips, Slider, and a Tree Row by itself. A whole tree is one stop and does not. Set any higher it changes nothing for the others, which keep the library's ring.
   The web and Android have none: there the platform's own focus is the one the app uses.
 - **These two are the only things a host may take over inside a component.** iOS names them `dsGlyphHook` and `dsFocusHook`, and a third is a decision like a new setting.
 - **Words are read as text.** What is neither a control nor a heading is plain text for a screen reader, also where a part reads several words as one
@@ -611,10 +662,13 @@ first and is the reference for anything not listed here.
 | Divider | `thickness: band` is a strip `sm` tall filled with `color`, for a break between two parts of a page. `stroke` and `line` do not count then, and a `vertical` Divider is always a line |
 | Card | `content` is a free slot between the body and the actions; the title is optional. Card, Selectable Card, Stat Tile, Meter and a block Code Snippet fill the width they are given; Tag, Badge and Page Indicator fit their content. A Code Snippet's copied state lasts six times `motion.slow`. A Badge count above 99 shows "99+" |
 | Card, Dialog, Modal | `fill: quiet` is `surfaceQuiet`. Everything on it draws as on the page |
+| Card, Stat Tile | `strokePlace` is that of Surface: `beside`, the line lies round the padding, `over`, on the outer edge on top of it, or `edge`, half of it outside. A style sets it for `card` and a Stat Tile has the same. A Selectable Card does not read it, since its line says what is chosen |
 | Card | `fill` is the ground of a `plain` Card. `raised` and `tonal` keep theirs |
 | Card | `line: dashed` dashes the card's own line. It says that the card offers something, so it belongs in a look, and it is never what tells a chosen card from another |
 | Surface, Card | `outset` widens it by that much at both sides, past the text edge of the page. Use it in a look that also has a small `pad`, and never more than the page's own `padX` |
 | Surface | `fill` is the ground of the `base` level. The other levels keep theirs |
+| Surface | `strokePlace` is that of List Group: `beside`, the line lies round the content and its padding, `over`, on the outer edge on top of them, or `edge`, half of it outside. With the last two the padding counts from the outer edge |
+| Surface | A `raised` one with a look can be a dock: a ground at the foot of the page on which the caller puts what it likes. How far it stands from the screen's edges is the caller's |
 | Stat Tile | `detail` is a line under the value, in `textMuted`, for what a trend cannot say. The value has digits of one width. A screen reader hears label, value and detail as one element, whole, however they are cut. `labelMaxLines`, `valueMaxLines` and `detailMaxLines` cut them, and `minScale` lets the value shrink first |
 | Selectable Card | `preview` is a slot for a picture of what the choice looks like. `below` stands under the words over the whole width, `end` after them in the middle of the height, as wide as it is. A picture says nothing to a screen reader unless the caller gives it a label |
 | Selectable Card | `mark: check` draws a check mark in `accentText` after the words, on the chosen card only. `mark: radio` draws a ring before the words, `iconMd` wide with a line of `thick`, on every card; the chosen one is `accentText` with a dot half as wide. With either, words and marks stand in the middle of the height. `selected: check` then draws no mark of its own |
@@ -759,6 +813,13 @@ first and is the reference for anything not listed here.
 | Top Bar | `searchFill: raised` fills the bar, `below` and the status bar's area with `surfaceRaised` while it has a `search` |
 | Top Bar | `actionStroke` lies inside the shape, so sizes stay the same, and only with `actionFill: tonal`: a `ghost` action has no shape to line. It goes round the leading button too, and not round a `primary` action |
 | Top Bar | **The look of one action.** An Icon Button in the leading place or among the actions that names a `look` its style defines is drawn as its own `emphasis` and that look say, and not as `actionFill`, `actionStroke`, `actionMaterial` and `actionGroup` do: `tertiary` is bare, `secondary` has its disc, in the colour of its glyph. It keeps `actionSize`, `actionGlyph` and its place on the text edge, and stands outside a joined capsule as a `primary` one does. A look the style does not define changes nothing |
+| Top Bar | `actionFill: own` draws each action, and the button before the title, as the Icon Button it is, at its regular size and with its own glyph size: `secondary` unless it says otherwise. `actionSize`, `actionStroke`, `actionGlyph` and `actionGroup` do not count then. With `actionMaterial: glass` they are circles of glass, and that Icon Button is the fallback |
+| Top Bar | An action may be a view of the caller's, such as the platform's own paste control. It stands among the others and keeps its look |
+| Top Bar | `titleAction` makes the title a button, with a `chevronDown` in `textMuted` after it, `xs` away. The title is still the heading. `titleTarget: words` lets a press reach the words, the mark and `xs` after it; `row` all the room between the buttons. Nothing says that it is open: the caller's `accessibilityLabel` may |
+| Top Bar | `subtitleLeading` and `subtitleTrailing` are slots before and after the subtitle, in the middle of its line, for a letter, a glyph or a Status Label. What stands between the words and the last one, such as a dot, is part of that slot. Without a `subtitle` the first is not drawn and the second stands alone. `subtitleKeeps` says which is cut last. They take the place of `status` where the state belongs to the subtitle |
+| Top Bar | `accessibilityLabel` is one sentence of the caller's, heard in the place of the title, the subtitle and both slots |
+| Top Bar | `divider` is for a page that knows better than the scroll position: `shown` draws the `rule`, `hidden` leaves it out and takes no room for it, `style`, the default, is as `rule` and `ruleAlways` say |
+| Top Bar | `rowHeight: fixed` and `overflow: cut` follow an app that shipped so. With large text or long words the first cuts into the title's line and the second leaves less of the title, so a new style has neither |
 | Top Bar | `subtitlePlace: above` puts the subtitle over the regular title. The title is still read first and is still the heading. `subtitleText` is its role at both sizes; the large title keeps it below. `ruleAbove` draws `rule` on the top edge of the row too, under the status bar, whenever the lower one shows |
 | Top Bar | `textGap` stands between the title and the subtitle, at both sizes. `actionGap` is the room between the shapes of two actions that share no capsule, and `leadingGap` the room between what leads and the title; `auto` leaves both as the other readings say. The targets of two actions still meet halfway |
 | Top Bar | An action or the leading button may have a `badge`, as Icon Button says. In a joined capsule it stays inside its own cell |
@@ -838,7 +899,13 @@ first and is the reference for anything not listed here.
 | Modal | It slides up from the bottom edge over `slow` and down again when it closes; the scrim fades over `standard`. With reduced motion both are there at once. Focus goes to the first field of the content, or to the leading button when there is none, and returns to what opened it. Escape, the system's back and the leading button close it. A tap on the page above a `card` does not, since a form could be lost. A screen reader hears a dialog named by the title, and nothing under it. The keyboard on screen shortens the content and lifts the foot |
 | Popover | It is `raised`, as wide as its content up to 7 times `touch`, and never nearer to the side of the screen than `screen`. It stands `xs` from the element that opened it, or `md` with an `arrow`. `align` lines up its start, middle or end with the same part of that element, in the reading direction. When it does not fit on its `edge` it goes to the other one; when it fits on neither it takes the side with more room and its content scrolls. The arrow is a square of `md` turned by 45 degrees, its middle on the panel's edge nearest the element, so half of it shows. It points at the middle of the element, or as near to it as the panel's rounded corners allow, carries the panel's fill and, on its two outer sides, the panel's line. It shows in every style that sets `arrow: true`, on both edges |
 | Popover | There is no scrim. It fades over `quick`, or appears at once with reduced motion. Focus goes to the first control in it, or to the panel when it has none, stays inside, and returns to the opener. When that control is out of sight until the content is scrolled, focus goes to the content first, at its top. Escape, a tap outside, a scroll of the page and the system's back close it; that tap does nothing else. A screen reader hears a dialog named by its label. It is for something short to read or change: a hint of a few words is a Tooltip, a list of actions is a Menu |
-| Context Menu | It is a Menu, drawn with Menu's settings unless the style gives it its own, that belongs to one thing on the page, `target`, such as a List Item, a Card or a Media Tile. It stands `xs` under the thing, lined up with its start edge, or over it when there is no room below; when neither has room it takes the larger side and scrolls. It never opens at the finger. With `lift: raised` the scrim dims the page and the thing is drawn over it where it stands, on a `raised` fill with the menu's radius and elevation. With `lift: none` there is no scrim and the thing keeps its pressed tint while the menu is open, and nothing else of the press: it stands in its own size and place |
+| Context Menu | It is a Menu, drawn with Menu's settings unless the style gives it its own, that belongs to one thing on the page, `target`, such as a List Item, a Card or a Media Tile. It stands `xs` under the thing, lined up with its start edge, or over it when there is no room below; when neither has room it takes the larger side and scrolls. It never opens at the finger, since a finger covers what it points at. With `at: pointer` a secondary click opens it with its start corner at the pointer, wholly in the window; a long press and a key open it under the thing all the same. With `lift: raised` the scrim dims the page and the thing is drawn over it where it stands, on a `raised` fill with the menu's radius and elevation. With `lift: none` there is no scrim and the thing keeps its pressed tint while the menu is open, and nothing else of the press: it stands in its own size and place |
+| Menu, Context Menu | An item may have a `subtitle` under its label, a `shortcut`, which is the typed way to the same and is drawn in the mono family and not heard, or a `count` with words for it, and an `id`. Heard are the label, the count and the subtitle, or `accessibilityLabel` in the place of all three |
+| Menu, Context Menu | A section may have a `heading`, in `headingText` and `textMuted`, and it is heard as one, in the case the caller wrote. `divider: false` leaves out the line before the section |
+| Menu, Context Menu | `labelCut: end` keeps a label on one line and a subtitle on two, within `menu.labelWidth` where the style has one. `width: content` never narrows the menu, so a long label can leave the window: it follows an app that shipped so, and a new style does not have it |
+| Menu, Context Menu | `runs: afterClose` closes the menu and then does what the item says, so that a page or a sheet it opens is not under the menu. `beforeClose` does it first |
+| Menu, Context Menu | `dangerColor: danger` draws a destructive item in the colour of a red fill. "Contrast" holds it as words. On glass it is `text` like every other word there |
+| Menu | `placement` is where it opens, from what opened it. `below`, the default, and `above` line up at the start, `belowEnd` at the end. `barEnd` is for a menu of a whole Top Bar: under it, `menu.barInset` in from its end. `beside` stands before it, the tops in one line, for a column of buttons at the end of the window. Without room it takes the other side |
 | Context Menu | A press of 500 ms opens it, with the platform's own long-press feedback. Moving more than 10 units before that cancels it, so a scroll or a swipe never opens it, and letting go afterwards is not a tap. A secondary click opens it at once. The menu fades over `quick`, at once with reduced motion. Focus goes to the first action and returns to the thing. A tap outside, Escape and the system's back close it |
 | Context Menu | **Without the gesture:** on a keyboard, Shift+F10 or the menu key on the focused thing opens it. For a screen reader every action of the menu is a custom action of the thing itself (`accessibilityActions`, `customActions`), so none of them needs the menu; the thing also says that it has one. The menu must not be the only way to an action: a page behind the thing, or a visible button, offers the same ones |
 | Breadcrumbs | One line, at least `controlSm` tall. `gap` stands on both sides of each separator, which draws in `textSubtle`; a `chevron` turns round in right-to-left. Every place but the last is a button in `color`, with a target of `touch`; the last is where the person is, in `text`, and is not tappable |
@@ -908,7 +975,7 @@ first and is the reference for anything not listed here.
 | Table | **No value is read alone.** In a screen reader's normal reading path, not only in a table mode of its own, every value is heard with its row and its column: "Hill path, Distance, 5.1 km". The row is named by its first cell. A cell of the first column is heard with its column: "Walk, Hill path". A link in a cell stays a stop of its own. The header of a `sortable` column says how it is sorted: ascending, descending or not sorted. The table has its label. A platform with real table semantics uses them, and the reader's own settings then decide how headers are spoken; on any other the label of each cell carries the words. The web draws a real table: `th` with `scope="col"` and `scope="row"`, and `aria-sort` on every sortable header |
 | Table | `density` changes the padding above and below a cell, `md` or `xs`. A table that scrolls is a stop on a keyboard, and the arrows scroll it. In right-to-left the first column stands at the right |
 | Tree Row | A `branch` opens and closes; a `leaf` is the caller's. A tap anywhere on a branch, its title too, does only that, so a branch that is also a place has a leaf of its own for it. The caller gives the tree (`items` in `items`) and which branches start open |
-| Tree Row | `glyph` moves each level in by a medium icon and `gap`, `tight` by `lg`. The indentation stops at 40% of the row, so a deep row keeps room for its title, which wraps. `indicator` `start` keeps its room on a leaf too. The chevron points to the end and turns down when open. `guide` runs down from the middle of the chevron, or of the glyph when no chevron is before it |
+| Tree Row | `glyph` moves each level in by a medium icon and `gap`, `tight` by `lg`. The indentation stops at 40% of the row, so a deep row keeps room for its title, which wraps. `indentLimit: none` lets it go on, for an app that shipped so: there a very deep title has no room left, so a new style leaves it out. `indicator` `start` keeps its room on a leaf too. The chevron points to the end and turns down when open. `guide` runs down from the middle of the chevron, or of the glyph when no chevron is before it |
 | Tree Row | A glyph with a `tone` is solid where it can be, and keeps its colour. `trailing` only shows something, such as a Badge. The selected and the pressed shape reach `sm` past the row's content on both sides |
 | Tree Row | What is under a branch opens and closes over `standard`, at once with reduced motion. Focus inside a branch that closes moves to the branch |
 | Tree Row | `leading` is a slot for a picture of the caller's, such as one for each kind of file, in place of `glyph`. `subtitle` is a second line in `textMuted` |
@@ -925,9 +992,9 @@ first and is the reference for anything not listed here.
 | Reorderable List | A screen reader is told "Boathouse picked up, 2 of 4", then "3 of 4" for every place it passes, and "Boathouse is now 3 of 4", or "Boathouse is back at 2 of 4". The words are the caller's to translate. The caller hears of a new order once, when the row is put down |
 | Charts | Five kinds and no more: no axis, grid, second series or zoom. A page that needs those needs a charting library. All five are drawn from shapes, without one. They take the width they are given; `height` is that of the drawing alone, 40 for a `sparkline`, 120 for `bar` and `band` and 14 for a `strip` when left out, and does not grow with the text. `fill` takes the height of the place it stands in |
 | Charts | `tone` gives a chart a status colour in place of `color`. A point of a `bar` or a `strip` can have a `tone` of its own. Words have to say the same, in the chart's `summary`, its values or beside it: colour is never the only thing that does |
-| Charts | `unknown` is a point that was not measured, which is not a gap and not a zero. A `bar` fills its whole share of the width with stripes, a `strip` its part: `text` at 5% with lines of 1 unit at 10% over it, 5 units apart along the foot, rising to the right. In right-to-left the picture is mirrored, stripes and all. Its `text` is read when it has one |
+| Charts | `unknown` is a point that was not measured, which is not a gap and not a zero. A `bar` fills its whole share of the width with stripes, a `strip` its part: `text` at 5% with lines of 1 unit at 10% over it, 5 units apart along the foot, rising to the right. In right-to-left the picture is mirrored, stripes and all. Its `text` is read when it has one. A point of a `bar` may be `unknown` and have a value: its bar stands in front of the stripes |
 | Charts | `strip`: one part for each point, in time order and all as wide and as tall as the others, so it shows how each went and no amounts. They stand 1 unit apart, or half of one when there are more than 70. The corner is `xxs`, or `stripCorner`, and never more than half of a part's width. It draws no labels |
-| Charts | `gaps` is what a `sparkline` does at a point without a value. `skip` leaves it out and the others share the width. With `break` every point keeps its place and the line ends before the gap and begins again after it; a point alone between two gaps is a dot of twice the line. `mark` also fills the place of the gap with `danger` at 14%, over the whole height, no further than the chart's edge. When the last point is a gap there is no dot at the end |
+| Charts | `gaps` is what a `sparkline` does at a point without a value. `skip` leaves it out and the others share the width. With `break` every point keeps its place and the line ends before the gap and begins again after it; a point alone between two gaps is a dot of twice the line. `mark` also fills the place of the gap with `danger` at 14%, over the whole height, no further than the chart's edge. When the last point is a gap there is no dot at the end. With `mark` and no value at all the marks are drawn over the whole width, since they say something: that chart is not `empty` |
 | Charts | `range` is what the height of a `sparkline` stands for, from foot to top. `full`: the lowest value to the highest. `padded`: 15% of the spread more at both ends, and at least 1. `lifted`: 25% more below and 15% above, and with one value only from zero to a quarter above it, at least to 1. Neither goes below zero. With these two the line runs from edge to edge, `inset` from the top and the foot, so the dot at the end may reach past the edge. `full` keeps `xs` on all four sides |
 | Charts | `area: fade` washes from the chart's top to nothing at its foot, down to the edge and not only to the lowest value. How strong it is at the top is `between`'s `fade`, or 0.14 |
 | Charts | `highText` is the caller's words for the highest value: at the top end of a `band`, and of a `bar` over the drawing, `xxs` from the edge, where the bars leave 14 units free. `highColor` is its colour in a `bar` |
@@ -1073,7 +1140,7 @@ an optional line and shadow. `glass` lets what is under the surface show through
 Only the drawing of that one surface changes: sizes, corners, content, behaviour
 and what a screen reader hears stay the same.
 
-**Where.** Only things that float over the page have the setting: Tab Bar,
+**Where.** Only things that float over the page have the setting: Tab Bar, a `raised` Surface with a look for that,
 Floating Dock, Toolbar, Mini Player, Floating Action Button, Snackbar, Menu,
 Context Menu (from Menu), Popover and Bottom Sheet as `material`, and Top Bar as
 `actionMaterial`. That one is for the shapes round its icon buttons. The bar itself is always
@@ -1131,7 +1198,7 @@ strength, not which component it is:
 | --- | --- | --- | --- | --- |
 | Glyphs only | Tab Bar with labels `none`, Floating Dock, Toolbar with only Icon Buttons without a label, the shapes round a Top Bar's icon buttons | 65% | 84% | 92% |
 | Glyphs only, on `surfaceRaised` | Floating Action Button with label `icon` | 70% | 84% | 92% |
-| Words | Tab Bar with labels `always` or `selected`, Floating Action Button with label `extended`, Toolbar with any word in it, Mini Player, Snackbar, Menu, Context Menu, Popover, Bottom Sheet | 84% | 84% | 92% |
+| Words | Tab Bar with labels `always` or `selected`, Floating Action Button with label `extended`, a `raised` Surface, Toolbar with any word in it, Mini Player, Snackbar, Menu, Context Menu, Popover, Bottom Sheet | 84% | 84% | 92% |
 
 A number, a time and a count beside a glyph are words. A Badge is not: it stands on its own
 fill. Changing between the two, as when an action with a label joins a Toolbar, changes the

@@ -8,7 +8,7 @@
   /* ---------- Card ---------- */
   define({
     id: "card",
-    settings: [{ key: "fill" }, { key: "line" }, { key: "outset", values: ["none", "sm", "lg"] }],
+    settings: [{ key: "fill" }, { key: "line" }, { key: "outset", values: ["none", "sm", "lg"] }, { key: "strokePlace", with: { stroke: "thick" } }],
     sample: { title: "Cabin by the lake", body: "Sleeps four, with a stove and a small boat." },
     wide: true,
     extra: [
@@ -309,7 +309,7 @@
     // `chosen` is an index, -1 for none, and the last point of a sparkline when left out. `height` is that of the drawing, in units.
     render(p, ctx) {
       const s = ctx.settings("charts"), own = CHART_SAMPLES[p.kind], points = p.state === "empty" ? [] : p.points ?? own.points, chosen = p.chosen ?? (p.points ? -1 : own.chosen ?? -1);
-      const known = points.filter((x) => (x.value ?? x.low) !== undefined && (x.value ?? x.low) !== null), drawn = p.kind === "bar" || p.kind === "strip" ? points.filter((x) => x.unknown || known.includes(x)) : known, name = p.accessibilityLabel ?? own.accessibilityLabel, high = p.highText ?? (p.points ? "" : own.highText), low = p.lowText ?? (p.points ? "" : own.lowText);
+      const known = points.filter((x) => (x.value ?? x.low) !== undefined && (x.value ?? x.low) !== null), drawn = p.kind === "bar" || p.kind === "strip" ? points.filter((x) => x.unknown || known.includes(x)) : p.kind === "sparkline" && p.gaps === "mark" ? points : known, name = p.accessibilityLabel ?? own.accessibilityLabel, high = p.highText ?? (p.points ? "" : own.highText), low = p.lowText ?? (p.points ? "" : own.lowText);
       const outer = `${ctx.attrs("charts", { ...p, state: drawn.length ? p.state : "empty" })}${name ? ` role="group" aria-label="${esc([name, drawn.length ? p.summary : p.emptyText].filter(Boolean).join(", "))}"` : ' aria-hidden="true"'}${p.height === "fill" ? " data-fill-height" : ""}`, tall = `--tall:${p.height === "fill" ? "100%" : `${p.height ?? TALL[p.kind] ?? 0}px`}`;
       if (!drawn.length) return `<div ${outer}><div class="ds-charts-none" style="${tall}" aria-hidden="true"><span ${ctx.look({ text: s.labelText })}>${esc(p.emptyText)}</span></div></div>`;
       const spoken = !name ? "" : `<ul class="ds-charts-values">${drawn.filter((x) => known.includes(x) || x.text).map((x) => `<li>${esc([x.label, x.text || (x.value ?? `${x.low} – ${x.high}`)].filter((y) => y !== "").join(", "))}</li>`).join("")}</ul>`;
@@ -332,7 +332,7 @@
       const band = p.kind === "band", most = Math.max(...known.map((x) => x.high ?? x.value), ...(known.length ? [] : [0])), least = band ? Math.min(...known.map((x) => x.low)) : 0, part = (v) => (most > least ? (v - least) / (most - least) : band ? 1 : 0);
       const columns = points.map((x, i) => {
         const on = i === chosen, none = !known.includes(x);
-        const bar = x.unknown ? '<i class="ds-charts-unknown"></i>' : none ? "" : band ? `<i class="ds-charts-band" style="inset-block:${share(1 - part(x.high))} ${share(part(x.low))}"></i>` : `<i class="ds-charts-bar"${x.value > 0 ? "" : " data-zero"}${x.tone ? ` data-tone="${x.tone}"` : ""} style="block-size:${share(part(x.value))}"></i>`;
+        const bar = (x.unknown ? '<i class="ds-charts-unknown"></i>' : "") + (none ? "" : band ? `<i class="ds-charts-band" style="inset-block:${share(1 - part(x.high))} ${share(part(x.low))}"></i>` : `<i class="ds-charts-bar"${x.value > 0 ? "" : " data-zero"}${x.tone ? ` data-tone="${x.tone}"` : ""} style="block-size:${share(part(x.value))}"></i>`);
         return `<div class="ds-charts-column"${on ? " data-chosen" : ""}><div class="ds-charts-slot">${on && p.showValue && !band && x.text ? `<span class="ds-charts-value" style="inset-block-end:${share(part(x.value))}">${esc(x.text)}</span>` : ""}${bar}</div><span class="ds-charts-label">${esc(x.label)}</span></div>`;
       }).join("");
       return `<div ${outer}${chosen < 0 ? " data-all" : ""}${p.showValue ? " data-values" : ""}${high && !band ? " data-high" : ""}${points.some((x) => x.label) ? "" : " data-unlabelled"}><div class="ds-charts-plot" style="${tall}" data-ds-text="${s.labelText}" aria-hidden="true"><div class="ds-charts-columns" style="--count:${points.length}">${columns}</div>${high && !band ? `<span class="ds-charts-high">${esc(high)}</span>` : ""}${band && (high || low) ? `<div class="ds-charts-ends"><span>${esc(high)}</span><span>${esc(low)}</span></div>` : ""}</div>${spoken}</div>`;

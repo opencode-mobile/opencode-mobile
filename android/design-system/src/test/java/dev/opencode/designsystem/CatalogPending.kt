@@ -53,6 +53,13 @@ internal object CatalogPending {
 
     val content =
         setOf(
+            "menu.placement",
+            "contextMenu.at",
+            "topBar.titleAction",
+            "topBar.subtitleLeading",
+            "topBar.subtitleTrailing",
+            "topBar.divider",
+            "topBar.accessibilityLabel",
             "swipeActions.open",
             "listItem.emphasized",
             "listItem.wrap",
@@ -127,6 +134,27 @@ internal object CatalogPending {
 
     val settings =
         setOf(
+            "treeRow.indentLimit",
+            "card.strokePlace",
+            "menu.subtitleText",
+            "menu.subtitleColor",
+            "menu.headingText",
+            "menu.headingWeight",
+            "menu.headingCase",
+            "menu.labelCut",
+            "menu.width",
+            "menu.glyphColumn",
+            "menu.dangerColor",
+            "menu.disabledLook",
+            "menu.press",
+            "menu.runs",
+            "topBar.actionPress",
+            "topBar.titleTarget",
+            "topBar.titlePress",
+            "topBar.subtitleKeeps",
+            "topBar.rowHeight",
+            "topBar.overflow",
+            "surface.strokePlace",
             "swipeActions.weight",
             "swipeActions.shape",
             "swipeActions.reveal",
@@ -208,6 +236,7 @@ internal object CatalogPending {
     val settingValues =
         setOf(
             "chips.disabledLook: faint",
+            "topBar.actionFill: own",
             "listItem.selected: inset",
             "chips.fill: wash",
             "chips.selectedFill: wash",
@@ -228,20 +257,69 @@ internal object CatalogPending {
     val colorRoles = setOf("glyphMuted", "glyphFaint", "surfacePressed", "surfaceFloating")
 
     /** Fields of a style file that are not read. The platform's are those under `android`. */
-    val styleFields = emptySet<String>()
+    val styleFields = setOf("moves", "platforms.moves")
 
     /** Owed too, but no test can see it. Whoever draws it takes it off by hand. */
     val byHand =
         setOf(
             "featureItem.iconContainer: surface, tinted in the tone success",
             "treeRow.states: loading",
+            "surface.material: glass",
             "charts: a point's tone, and one that was not measured",
             "charts: bars that are all zero are a line at the foot",
+            "moves: button.press",
+            "moves: button.enable",
+            "moves: iconButton.press",
+            "moves: buttonGroup.press",
+            "moves: buttonGroup.state",
+            "moves: fab.press",
+            "moves: actionTile.press",
+            "moves: swipeActions.open",
+            "moves: segmentedControl.thumb",
+            "moves: slider.thumb",
+            "moves: listItem.press",
+            "moves: listItem.pop",
+            "moves: listItem.settle",
+            "moves: treeRow.chevron",
+            "moves: selectableCard.press",
+            "moves: pageIndicator.mark",
+            "moves: progressBar.fill",
+            "moves: progressRing.fill",
         )
 
     /** Sizes between two steps that no component asks for yet. */
     val between =
         setOf(
+            "treeRow.wordsGap",
+            "menu.padX",
+            "menu.padY",
+            "menu.subtitlePadY",
+            "menu.textGap",
+            "menu.leastWidth",
+            "menu.labelWidth",
+            "menu.offset",
+            "menu.barInset",
+            "menu.windowInset",
+            "menu.disabled",
+            "menu.headingTracking",
+            "topBar.padX",
+            "topBar.padY",
+            "topBar.least",
+            "topBar.titleInset",
+            "topBar.leading",
+            "topBar.titleMark",
+            "topBar.subtitleGap",
+            "topBar.subtitleWidth",
+            "topBar.actionGlassGround",
+            "topBar.actionDisabled",
+            "surface.radius",
+            "surface.edge",
+            "surface.ground",
+            "surface.shadow",
+            "surface.shadowY",
+            "surface.shadowStrength",
+            "surface.glassGround",
+            "fab.glassGround",
             "listItem.footerInset",
             "listItem.footerPadX",
             "listItem.footerPadY",

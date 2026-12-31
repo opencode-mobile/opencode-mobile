@@ -9,13 +9,15 @@ enum CatalogPending {
         "iconButton.emphasis: accent", "iconButton.shape: auto", "iconButton.shape: circle", "iconButton.shape: square",
         "sectionHeader.emphasis: default", "sectionHeader.emphasis: quiet", "sectionHeader.inset: none", "sectionHeader.inset: page",
         "bottomFade.strength: full", "bottomFade.strength: part",
-        "charts.kind: strip", "charts.tone: accent", "charts.tone: auto", "charts.tone: danger", "charts.tone: success", "charts.tone: warning",
         "codeSnippet.copy: button", "codeSnippet.copy: none", "codeSnippet.lines: scroll", "codeSnippet.lines: wrap",
         "featureItem.tone: neutral", "featureItem.tone: success",
         "meter.layout: row", "meter.layout: stacked", "meter.tone: info",
         "progressRing.kind: determinate", "progressRing.kind: indeterminate", "progressRing.tone: accent", "progressRing.tone: danger", "progressRing.tone: muted", "progressRing.tone: success", "progressRing.tone: text", "progressRing.tone: warning",
     ]
     static let content: Set<String> = [
+        "contextMenu.at",
+        "menu.placement",
+        "topBar.accessibilityLabel", "topBar.divider", "topBar.subtitleLeading", "topBar.subtitleTrailing", "topBar.titleAction",
         "listItem.caption", "listItem.captionMark", "listItem.detailRuns", "listItem.emphasized", "listItem.footer", "listItem.highlight", "listItem.longPress", "listItem.status", "listItem.subtitleContent", "listItem.subtitleRuns", "listItem.titleContent", "listItem.wrap",
         "swipeActions.open",
         "buttonGroup.active", "chips.leadingLetter", "chips.menuOpen", "chips.role", "chips.trailing", "splitButton.longPress", "splitButton.menuLabel", "splitButton.menuOpen",
@@ -23,7 +25,6 @@ enum CatalogPending {
         "sectionHeader.accessibilityLabel", "sectionHeader.detail", "sectionHeader.maxLines", "sectionHeader.pressable", "sectionHeader.titleCut", "sectionHeader.value",
         "actionTile.accessibilityLabel", "actionTile.badge", "actionTile.labelMaxLines",
         "bottomFade.height",
-        "charts.gaps",
         "codeSnippet.codeColors", "codeSnippet.runs",
         "featureItem.textDirection",
         "flowLayout.gap", "flowLayout.lineGap",
@@ -31,11 +32,15 @@ enum CatalogPending {
         "progressRing.decorative", "progressRing.diameter",
         "readableColumn.maxWidth",
         "selectableCard.accessibilityLabel", "selectableCard.bodyMaxLines", "selectableCard.preview", "selectableCard.tag", "selectableCard.tagContent", "selectableCard.tagTone", "selectableCard.titleMaxLines",
-        "slider.defaultStep", "slider.stepLabels",
         "statTile.detail", "statTile.detailMaxLines", "statTile.labelMaxLines", "statTile.minScale", "statTile.valueMaxLines",
         "treeRow.dimmed", "treeRow.leading", "treeRow.loadingLabel", "treeRow.subtitle", "treeRow.subtitleCut", "treeRow.subtitleMaxLines", "treeRow.tag", "treeRow.tagContent", "treeRow.titleCut", "treeRow.titleMaxLines",
     ]
     static let settings: Set<String> = [
+        "card.strokePlace",
+        "treeRow.indentLimit",
+        "menu.dangerColor", "menu.disabledLook", "menu.glyphColumn", "menu.headingCase", "menu.headingText", "menu.headingWeight", "menu.labelCut", "menu.press", "menu.runs", "menu.subtitleColor", "menu.subtitleText", "menu.width",
+        "topBar.actionPress", "topBar.overflow", "topBar.rowHeight", "topBar.subtitleKeeps", "topBar.titlePress", "topBar.titleTarget",
+        "surface.strokePlace",
         "listItem.captionColor", "listItem.captionDigits", "listItem.captionMarkColor", "listItem.captionPlace", "listItem.captionText", "listItem.container", "listItem.containerRadius", "listItem.disabledLook", "listItem.press", "listItem.staleColor", "listItem.status", "listItem.statusText", "listItem.subtitleWeight", "listItem.titleWeight",
         "swipeActions.labelColor", "swipeActions.reveal", "swipeActions.shape", "swipeActions.weight",
         "chips.labelColor", "chips.weight", "fab.disabledLook", "fab.press", "fab.surfaceFill", "fab.surfaceLine", "splitButton.halves",
@@ -44,26 +49,35 @@ enum CatalogPending {
         "sectionHeader.actionPress", "sectionHeader.actionText", "sectionHeader.detailColor", "sectionHeader.gap", "sectionHeader.quietText",
         "selectableCard.press", "treeRow.press",
         "actionTile.disabledColor", "actionTile.disabledLook", "actionTile.labelText", "actionTile.press",
-        "charts.barWidth", "charts.baseline", "charts.gapWidth", "charts.highColor", "charts.range", "charts.zero",
         "featureItem.bodyColor",
         "meter.rowSplit", "meter.rowText",
         "selectableCard.bodyColor", "selectableCard.bodyText", "selectableCard.gap", "selectableCard.mark", "selectableCard.previewPlace", "selectableCard.ringColor", "selectableCard.tagGap", "selectableCard.titleText",
-        "slider.defaultMark", "slider.thumbFill", "slider.tick", "slider.tickPassed", "slider.trackEnds",
         "statTile.detailText", "statTile.gap", "statTile.labelColor",
         "treeRow.chevronColor", "treeRow.glyphColor", "treeRow.subtitleColor", "treeRow.subtitleText",
     ]
     /// New words of a setting that is read already.
     static let settingValues: Set<String> = [
+        "topBar.actionFill: own",
         "listItem.selected: inset",
         "chips.fill: wash", "chips.selectedFill: wash",
         "featureItem.iconContainer: surface",
         "progressRing.trackColor: tint",
-        "slider.trackColor: borderSoft",
     ]
     /// What has looks and does not take one yet.
     static let looks: Set<String> = ["fab", "link"]
     /// Owed too, but no test can see it. Whoever draws it takes it off by hand.
-    static let byHand: Set<String> = []
+    static let byHand: Set<String> = [
+        "platforms.glass: system", "surface.material: glass", "between: fab.glassGround",
+        "between: treeRow.wordsGap", "between: menu.padX", "between: menu.padY", "between: menu.subtitlePadY",
+        "between: menu.textGap", "between: menu.leastWidth", "between: menu.labelWidth", "between: menu.offset",
+        "between: menu.barInset", "between: menu.windowInset", "between: menu.disabled", "between: menu.headingTracking",
+        "between: surface.radius", "between: surface.edge", "between: surface.ground", "between: surface.shadow", "between: surface.shadowY", "between: surface.shadowStrength", "between: surface.glassGround",
+        "moves: button.press", "moves: button.enable", "moves: iconButton.press", "moves: buttonGroup.press",
+        "moves: buttonGroup.state", "moves: fab.press", "moves: actionTile.press", "moves: swipeActions.open",
+        "moves: segmentedControl.thumb", "moves: slider.thumb", "moves: listItem.press", "moves: listItem.pop",
+        "moves: listItem.settle", "moves: treeRow.chevron", "moves: selectableCard.press", "moves: pageIndicator.mark",
+        "moves: progressBar.fill", "moves: progressRing.fill",
+    ]
 
     /// The options of a variant, or the words of a setting, that are drawn: `drawn(values, of: "badge.kind")`.
     static func drawn(_ values: [String], of name: String) -> [String] {

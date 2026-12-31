@@ -321,6 +321,16 @@ test("the divider of a Split Pane is a named separator between the panes", () =>
   assert.match(html, /<i>a<\/i>[\s\S]*role="separator" tabindex="0"[^>]*aria-label="Width of the &lt;list&gt;"[\s\S]*<i>b<\/i>/);
 });
 
+test("marked gaps without one value are drawn and not empty, and an unknown bar keeps its value", () => {
+  const draw = (more) => ctx("opencode").render("charts", { accessibilityLabel: "Climb", emptyText: "Nothing yet", summary: "Down", ...more });
+  const gaps = [null, null, null].map((value, i) => ({ label: `${i}`, value })), down = draw({ kind: "sparkline", gaps: "mark", points: gaps });
+  assert.equal(down.match(/ds-charts-gap/g).length, 3);
+  assert.match(down, /aria-label="Climb, Down"/);
+  assert.doesNotMatch(down, /NaN|Infinity|ds-charts-none/);
+  for (const more of [{ gaps: "break", points: gaps }, { gaps: "mark", points: [] }]) assert.match(draw({ kind: "sparkline", ...more }), /ds-charts-none/);
+  assert.match(draw({ kind: "bar", points: [{ label: "a", value: 3, unknown: true }, { label: "b", value: 6 }] }), /ds-charts-unknown"><\/i><i class="ds-charts-bar"/);
+});
+
 test("Rendered Markdown draws every block, drops nothing it does not know, and never names a picture's address", () => {
   const { samples } = sandbox.DS_SPEC, draw = (name) => ctx().render("renderedMarkdown", { document: samples[name].document, imageLabel: "Image" }), guide = draw("guide");
   assert.deepEqual([...guide.matchAll(/aria-level="(\d)"/g)].map((m) => m[1]).join(""), "12324");
@@ -486,7 +496,9 @@ test("a component colours its words and glyphs with an ink, which glass can chan
   // These stand on a fill of their own.
   const OWN = /-soft\)|successSoft|dangerSoft/i;
   // The glyph of a destructive action, with its word beside it.
-  const WITH_WORD = ['.ds-menu-item[data-danger] > .ds-glyph', '.ds-root .ds-iconButton[data-emphasis="danger"] > .ds-iconButton-shape'];
+  // And the word itself where a style asks for it, not on glass: `check` holds it on a menu's own ground.
+  const PLAIN = '.ds-root .ds-menu-panel[data-set-danger-color="danger"]:not(.ds-glass) .ds-menu-item[data-danger]:not([aria-disabled="true"])';
+  const WITH_WORD = [PLAIN, `${PLAIN} > .ds-glyph`, '.ds-menu-item[data-danger] > .ds-glyph', '.ds-root .ds-iconButton[data-emphasis="danger"] > .ds-iconButton-shape'];
   for (const file of readdirSync(join(here, "components")).filter((x) => x.endsWith(".css"))) for (const [, selector, body] of sheet(`components/${file}`).matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
     const found = body.match(new RegExp(`(?<![\\w-])color: var\\(--ds-color-(${[...lib.INKS, "danger"].join("|")})\\)`));
     if (found && !WITH_WORD.includes(selector.trim())) assert.match(body, OWN, `${file}: ${selector.trim()}`);
@@ -1086,7 +1098,7 @@ test("the blur under the thumb of a Segmented Control may differ from the step's
   assert.deepEqual(read("catalog.json").components.find((c) => c.id === "segmentedControl").between.shadow, [2, 8]);
   const style = read("styles/opencode.json");
   assert.equal(style.platforms.ios.between.segmentedControl.shadow, 4);
-  assert.deepEqual([style.platforms.ios.corners, style.platforms.ios.pixels, style.platforms.android.pixels], ["system", "system", undefined]);
+  assert.deepEqual([style.platforms.ios.corners, style.platforms.ios.pixels, style.platforms.ios.glass, style.platforms.android.pixels, style.platforms.android.glass], ["system", "system", "system", undefined, undefined]);
   assert.equal(style.between.segmentedControl.shadow, undefined);
 });
 
@@ -1224,4 +1236,51 @@ test("a size between two steps counts only where a style gives it, and not for e
       for (const [, id] of selector.matchAll(/\.ds-(\w+)\[data-look\]/g)) assert.ok(!body.includes(`var(--ds-${id}-`), `${file}: ${selector.trim()} reaches the looks of every style`);
     }
   }
+});
+
+test("the web moves as a style says, and leaves out only what the README names", () => {
+  const css = ["core/base.css", ...readdirSync(join(here, "components")).filter((x) => x.endsWith(".css")).map((x) => join("components", x))].map(sheet).join("\n");
+  const readme = readFileSync(join(here, "../../../shared/design-system/README.md"), "utf8"), without = new Set(["button.enable", "buttonGroup.press", "buttonGroup.state", "slider.thumb", "listItem.pop", "listItem.settle"]);
+  const catalog = JSON.parse(readFileSync(join(here, "../../../shared/design-system/catalog.json"), "utf8"));
+  for (const { id, moves = [] } of catalog.components) for (const move of moves) assert.equal(css.includes(`var(--ds-move-${id}-${move}`), !without.has(`${id}.${move}`), `${id}.${move}`);
+  for (const name of without) assert.ok(readme.includes(`\`${name}\``), name);
+  const { vars } = ctx("opencode"), hex = ctx("hex").vars;
+  assert.equal(vars["--ds-move-segmentedControl-thumb"], "180ms cubic-bezier(0, 0, 0.58, 1)");
+  const spring = vars["--ds-move-actionTile-press"].match(/^(\d+)ms linear\((.*)\)$/), way = spring[2].split(", ").map(Number);
+  assert.ok(+spring[1] > 260 && +spring[1] < 800 && way[0] === 0 && way.at(-1) === 1, spring[1]);
+  assert.ok(Math.max(...way) > 1.05 && Math.max(...way) < 1.12, "it swings past its end once, by about 8%");
+  assert.ok(!Object.keys(hex).some((x) => x.startsWith("--ds-move-")));
+});
+
+test("a size between two steps that is a strength has no unit, and a floating Surface takes its look's", () => {
+  const catalog = JSON.parse(readFileSync(join(here, "../../../shared/design-system/catalog.json"), "utf8")), { style, render, vars } = ctx("opencode");
+  const flat = (sizes) => Object.entries(sizes).flatMap(([key, x]) => (typeof x === "object" ? flat(x) : [[key, x]]));
+  for (const [id, sizes] of Object.entries(plain(style.between))) for (const [key, value] of flat(sizes)) {
+    const range = catalog.components.find((c) => c.id === id).between[key];
+    if (value > 0 && value < 1) assert.ok(typeof range[1] === "number", `${id}.${key}`);
+    const drawn = [vars[`--ds-${id}-${key}`], ...lib.looksOf(style, id).map(([look]) => render(id, { ...lib.components.get(id).compare?.[0], look }).match(new RegExp(`--ds-${id}-${key}:([^;"]*)`))?.[1])].filter(Boolean);
+    if (range[1] <= 1 && key !== "tracking") for (const x of drawn) assert.doesNotMatch(String(x), /px$/, `${id}.${key} is ${x}`);
+  }
+  const dock = render("surface", { level: "raised", look: "opencode.dock", content: "x" });
+  for (const x of ["--ds-surface-radius:26px", "--ds-surface-edge:0.12;", "--ds-surface-ground:0.95;", 'data-set-stroke-place="over"', 'data-set-material="solid"']) assert.ok(dock.includes(x), x);
+  const glass = (props) => ctx("opencode").withSettings("surface", { material: "glass" }).render("surface", { content: "x", ...props });
+  assert.match(glass({ level: "raised" }), /ds-glass/);
+  assert.doesNotMatch(glass({ level: "base" }), /ds-glass/, "only the raised level floats");
+});
+
+test("a Top Bar's title may open something, its subtitle has two slots, and the caller may say the whole", () => {
+  const bar = (p, style = "linear", settings = {}) => ctx(style).withSettings("topBar", settings).render("topBar", { title: "Trip", ...p });
+  assert.match(bar({ titleAction: true }), /role="heading"[^>]*><button type="button"[^>]*><span>Trip<\/span><svg/);
+  const both = bar({ subtitle: "Three", subtitleLeading: "<b>A</b>", subtitleTrailing: "<b>Z</b>", accessibilityLabel: "Trip, three, ready" });
+  assert.match(both, /<b>A<\/b>.*Three.*<b>Z<\/b>/s);
+  assert.match(both, /role="heading" aria-level="1" aria-label="Trip, three, ready"/);
+  assert.match(both, /class="ds-topBar-line" aria-hidden="true"/);
+  const alone = bar({ subtitleLeading: "<b>A</b>", subtitleTrailing: "<b>Z</b>" });
+  assert.ok(!alone.includes("<b>A</b>") && alone.includes("<b>Z</b>"), "a state may stand alone, a mark before nothing may not");
+  assert.match(bar({ divider: "hidden" }), /data-divider="hidden"/);
+  assert.doesNotMatch(bar({ divider: "style" }), /data-divider/);
+  const own = bar({ actions: [{ glyph: "more", label: "More" }] }, "opencode", { actionFill: "own", actionMaterial: "solid" });
+  assert.match(own, /ds-iconButton[^>]*data-emphasis="secondary" data-size="regular"/, "an action is drawn as it is");
+  assert.doesNotMatch(own, /ds-topBar-glass/);
+  assert.match(bar({ actions: [{ glyph: "more", label: "More" }] }, "opencode", { actionFill: "own", actionMaterial: "glass" }), /ds-topBar-glass/);
 });

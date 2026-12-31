@@ -82,7 +82,9 @@
 @property --ds-tint-on { syntax: "<number>"; inherits: false; initial-value: 0; }
 .ds-press { position: relative; cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; }
 .ds-press, .ds-iconButton-shape, .ds-splitButton > button, .ds-date-day > span, .ds-picker-band { --ds-tint: var(--ds-press-overlay); --ds-tint-image: linear-gradient(color-mix(in srgb, var(--ds-tint) calc(var(--ds-tint-on) * 100%), transparent), color-mix(in srgb, var(--ds-tint) calc(var(--ds-tint-on) * 100%), transparent)); }
-.ds-press, .ds-iconButton-shape, .ds-splitButton > button, .ds-date-day > span, .ds-picker-band, .ds-mediaTile-picture::after { transition: translate var(--ds-motion-quick) var(--ds-motion-easing), scale var(--ds-motion-quick) var(--ds-motion-easing), box-shadow var(--ds-motion-quick) var(--ds-motion-easing), --ds-tint-on var(--ds-motion-quick) var(--ds-motion-easing); }
+/* What a style says about the movement of a press, on the pressed element alone and not in what lies in it. */
+@property --ds-press-move { syntax: "*"; inherits: false; }
+.ds-press, .ds-iconButton-shape, .ds-splitButton > button, .ds-date-day > span, .ds-picker-band, .ds-mediaTile-picture::after { transition: translate var(--ds-motion-quick) var(--ds-motion-easing), scale var(--ds-press-move, var(--ds-motion-quick) var(--ds-motion-easing)), box-shadow var(--ds-motion-quick) var(--ds-motion-easing), --ds-tint-on var(--ds-motion-quick) var(--ds-motion-easing); }
 .ds-press:is([data-ds-press="flat"], [data-ds-press="sink"]), :is([data-ds-press="flat"], [data-ds-press="sink"]) > .ds-iconButton-shape, :is([data-ds-press="flat"], [data-ds-press="sink"]) > .ds-mediaTile-picture::after, .ds-date-day[data-ds-press="flat"] > span { --ds-tint: var(--ds-press-overlay-flat); }
 /* The touch target, centred on the shape. --reach-* stops it half way to a neighbour whose own target would overlap it. */
 .ds-press::before { --out: min(0px, calc((100% - var(--ds-size-touch)) / 2)); content: ""; position: absolute; inset-block: max(var(--out), calc(var(--reach-top, 100vmax) * -1)) max(var(--out), calc(var(--reach-bottom, 100vmax) * -1)); inset-inline: max(var(--out), calc(var(--reach-start, 100vmax) * -1)) max(var(--out), calc(var(--reach-end, 100vmax) * -1)); }
@@ -99,7 +101,7 @@
 .ds-press[data-ds-press="scale"]:is([data-state="pressed"], [data-touched], :active:not(:has(.ds-press:active, [data-touched]))) { scale: var(--ds-press-scale); }
 .ds-root .ds-press[data-ds-press="sink"]:is([data-state="pressed"], [data-touched], :active:not(:has(.ds-press:active, [data-touched]))) { --ds-tint-on: 0; background-image: none; translate: var(--ds-box-x) var(--ds-box-y); box-shadow: none; }
 /* Full strength from the first frame: only the way back is animated. A part inside a control keeps its other movements. What a pressed part lies in loses its own tint at once too, so that the two never add up. */
-.ds-press:is([data-state="pressed"], [data-touched], :active:not(:has(.ds-press:active, [data-touched])), :has([data-touched])), .ds-root .ds-accordion-item:has(> [data-touched]) { transition: none; }
+.ds-press:is([data-state="pressed"], [data-touched], :active:not(:has(.ds-press:active, [data-touched])), :has([data-touched])), .ds-root .ds-accordion-item:has(> [data-touched]) { transition: scale var(--ds-press-move, calc(0 * var(--ds-motion-quick))); }
 .ds-root .ds-hold:is([data-touched], :active) > .ds-hold-part { transition-property: inset-inline-start, background-color, border-color; }
 
 /* Focus and disabled */
@@ -136,7 +138,7 @@ ds-number[data-keep="whole"], ds-number[data-keep="digits"] > ds-digits { white-
 .ds-stack { display: flex; flex-direction: column; gap: var(--ds-stack-gap); min-width: 0; }
 .ds-stack[data-axis="row"] { flex-flow: row wrap; align-items: center; }
 
-@media (prefers-reduced-motion: reduce) { .ds-root :is(.ds-press, .ds-iconButton-shape, .ds-splitButton > button, .ds-date-day > span, .ds-picker-band), .ds-root .ds-mediaTile-picture::after { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .ds-root :is(.ds-press, .ds-actionTile, .ds-iconButton-shape, .ds-splitButton > button, .ds-date-day > span, .ds-picker-band, .ds-fab > *, .ds-segment-thumb, .ds-pageIndicator > i, .ds-progressBar > i, .ds-progressRing circle), .ds-root .ds-mediaTile-picture::after { transition: none !important; } }
 /* The mark of a label, in the label's own colour. */
 .ds-dot { flex: none; inline-size: var(--ds-units-10); block-size: var(--ds-units-10); border-radius: var(--ds-radius-full); }
 

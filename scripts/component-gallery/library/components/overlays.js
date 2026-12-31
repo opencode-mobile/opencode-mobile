@@ -54,7 +54,7 @@
    * Put a popover next to its anchor, on the other side when there is no room, inside the window or inside `within`, a positioned
    * element that may be drawn smaller than it is. When it fits on neither side it takes the larger one and scrolls. Returns its side.
    */
-  function place(anchor, pop, { edge, align, within, margin }) {
+  function place(anchor, pop, { edge, align, within, margin, inset = 0, beside = false, at }) {
     const box = within?.getBoundingClientRect() ?? { left: 0, top: 0 }, k = within ? box.height / within.offsetHeight || 1 : 1, rect = anchor.getBoundingClientRect(), css = getComputedStyle(within ?? pop);
     const a = { left: (rect.left - box.left) / k, right: (rect.right - box.left) / k, top: (rect.top - box.top) / k, bottom: (rect.bottom - box.top) / k, width: rect.width / k };
     const safe = (side) => (within ? parseFloat(css.getPropertyValue(`--ds-safe-${side}`)) || 0 : 0), lane = within ? undefined : anchor.closest(".lib-half")?.getBoundingClientRect(), from = lane?.left ?? 0, W = within?.offsetWidth ?? lane?.right ?? innerWidth, H = (within?.offsetHeight ?? innerHeight) - safe("bottom");
@@ -64,7 +64,13 @@
     let h = pop.offsetHeight;
     const on = h <= room[edge] ? edge : h <= room[other] ? other : room[edge] >= room[other] ? edge : other;
     if (h > room[on]) { h = Math.max(0, room[on]); pop.style.maxBlockSize = `${h}px`; }
-    const start = rtl ? a.right - w : a.left, end = rtl ? a.left : a.right - w, x = Math.max(from + side, Math.min({ center: a.left + (a.width - w) / 2, start, end }[align], W - w - side));
+    if (at) { // A corner at a pointer, and wholly in the window.
+      const [px, py] = [(at.x - box.left) / k, (at.y - box.top) / k];
+      Object.assign(pop.style, { left: `${Math.max(from, Math.min(rtl ? px - w : px, W - w))}px`, top: `${Math.max(safe("top"), Math.min(py, H - pop.offsetHeight)) - gap}px` });
+      return "below";
+    }
+    if (beside) { Object.assign(pop.style, { left: `${rtl ? a.right + gap : a.left - gap - w}px`, top: `${Math.min(a.top, H - pop.offsetHeight) - gap}px` }); return "below"; }
+    const start = rtl ? a.right - w : a.left, end = rtl ? a.left + inset : a.right - w - inset, x = Math.max(from + side, Math.min({ center: a.left + (a.width - w) / 2, start, end }[align], W - w - side));
     pop.style.top = `${on === "above" ? a.top - h - gap * 2 : a.bottom}px`;
     pop.style.left = `${x}px`;
     pop.style.setProperty("--at", `${a.left + a.width / 2 - x}px`); // Where an arrow points at the middle of the anchor.
@@ -214,23 +220,51 @@
   /** The panel of a Menu or a Context Menu, with the settings of `id`. */
   function menuPanel(ctx, id, p, extra = "") {
     const s = ctx.settings(id), sections = p.sections ?? (p.items ? [p.items] : SECTIONS[p.item]);
+    const all = sections.flatMap((x) => x.items ?? x), column = s.glyphColumn === "menu" && all.some((x) => x.glyph);
     let n = -1;
     const row = (item) => {
       const state = ++n === 1 && ["pressed", "disabled"].includes(p.state) ? p.state : item.disabled ? "disabled" : "enabled", radio = item.checked !== undefined;
-      return `<button type="button" role="${radio ? "menuitemradio" : "menuitem"}"${radio ? ` aria-checked="${item.checked}"` : ""} ${ctx.look({ class: "ds-menu-item", text: s.text, press: true })} data-state="${state}"${state === "disabled" ? ' aria-disabled="true"' : ""}${item.danger ? " data-danger" : ""}>${item.glyph ? ctx.icon(item.glyph) : ""}<span>${esc(item.label)}</span>${radio ? `<span class="ds-menu-check">${ctx.icon("check")}</span>` : ""}</button>`;
+      return `<button type="button" role="${radio ? "menuitemradio" : "menuitem"}"${radio ? ` aria-checked="${item.checked}"` : ""} ${ctx.look({ class: "ds-menu-item", text: s.text, press: true })} data-state="${state}"${state === "disabled" ? ' aria-disabled="true"' : ""}${item.danger ? " data-danger" : ""}${item.subtitle ? " data-two" : ""}${item.id ? ` id="${esc(item.id)}"` : ""}${item.accessibilityLabel ? ` aria-label="${esc(item.accessibilityLabel)}"` : ""}>${item.glyph ? ctx.icon(item.glyph) : column ? '<i class="ds-menu-space"></i>' : ""}<span>${item.subtitle ? `<span>${esc(item.label)}</span><span ${ctx.look({ class: "ds-menu-subtitle", text: s.subtitleText })}>${esc(item.subtitle)}</span>` : esc(item.label)}</span>${item.shortcut ? `<span ${ctx.look({ class: "ds-menu-end ds-menu-shortcut", text: "caption" })} aria-hidden="true">${esc(item.shortcut)}</span>` : item.count !== undefined ? `<span ${ctx.look({ class: "ds-menu-end", text: "caption" })}${item.countLabel ? ` aria-label="${esc(item.countLabel)}" role="img"` : ""}>${esc(item.count)}</span>` : ""}${radio ? `<span class="ds-menu-check">${ctx.icon("check")}</span>` : ""}</button>`;
     };
-    const body = sections.map((items) => `<div role="group">${items.map(row).join("")}</div>`).join(`<div class="ds-menu-divider">${ctx.render("divider")}</div>`);
-    return `<div ${ctx.look({ class: `ds-menu-panel${id === "menu" ? "" : ` ds-${id}-panel`}`, fill: "raised", stroke: s.stroke, radius: s.radius, elevation: s.elevation, glass: ctx.glass(id) })} role="menu" aria-label="${esc(p.accessibilityLabel ?? "Actions")}"${extra}><div class="ds-menu-items">${body}</div></div>`;
+    // A section is a list of items, or { heading, items, divider }. `divider: false` leaves out the line before it.
+    const divider = `<div class="ds-menu-divider">${ctx.render("divider")}</div>`, set = ["headingWeight", "headingCase", "labelCut", "width", "glyphColumn", "dangerColor", "disabledLook", "press", "subtitleColor"].map((key) => ` data-set-${key.replace(/[A-Z]/g, (x) => `-${x.toLowerCase()}`)}="${s[key]}"`).join("") + (s.runs === "beforeClose" ? " data-runs-first" : "");
+    const body = sections.map((x, i) => {
+      const items = x.items ?? x, name = x.heading ? uid() : "", line = i > 0 && x.divider !== false;
+      return `${line ? divider : ""}<div role="group"${name ? ` aria-labelledby="${name}"` : ""}>${name ? `<div ${ctx.look({ class: "ds-menu-heading", text: s.headingText })} id="${name}"${i === 0 || line ? " data-first" : ""}>${esc(x.heading)}</div>` : ""}${items.map(row).join("")}</div>`;
+    }).join("");
+    return `<div ${ctx.look({ class: `ds-menu-panel${id === "menu" ? "" : ` ds-${id}-panel`}`, fill: "raised", stroke: s.stroke, radius: s.radius, elevation: s.elevation, glass: ctx.glass(id) })} role="menu" aria-label="${esc(p.accessibilityLabel ?? "Actions")}"${set}${extra}><div class="ds-menu-items">${body}</div></div>`;
   }
+  /** What an item does, `ds-run` on it, before the menu closes or after: README, "Component readings". */
+  const onPick = (menu, close) => menu.addEventListener("click", (e) => {
+    const item = e.target.closest(".ds-menu-item"), run = () => item.dispatchEvent(new CustomEvent("ds-run", { bubbles: true }));
+    if (!item) return;
+    if (menu.hasAttribute("data-runs-first")) { run(); close(item); } else { close(item); run(); }
+  });
+  /** Where a menu stands to what opened it, from its `placement`. */
+  const PLACED = { below: { edge: "below", align: "start" }, belowEnd: { edge: "below", align: "end" }, above: { edge: "above", align: "start" }, barEnd: { edge: "below", align: "end" }, beside: { edge: "below", align: "start", beside: true } };
+  const spot = (el, menu) => {
+    const px = (name) => { const v = getComputedStyle(menu).getPropertyValue(name); return v ? parseFloat(v) : undefined; };
+    return { ...PLACED[el.dataset.placement ?? "below"], margin: px("--ds-menu-windowInset"), inset: el.dataset.placement === "barEnd" ? px("--ds-menu-barInset") ?? 0 : 0 };
+  };
+  const FULL = [
+    { heading: "This walk", items: [{ label: "Rename", glyph: "edit", shortcut: "R" }, { label: "Photos", glyph: "share", count: 12, countLabel: "12 photos" }] },
+    { heading: "With others", divider: false, items: [{ label: "Share", subtitle: "Anyone with the link can see it" }] },
+    { heading: "Away with it", items: [{ label: "Move", glyph: "folder", subtitle: "Offline just now", disabled: true }, { label: "Delete", glyph: "trash", danger: true }] },
+  ];
   define({
     id: "menu",
-    extra: [{ title: "open, by item", items: ["plain", "icon", "checked", "danger"].map((item) => ({ label: item, props: { item, state: "open" } })) }],
-    compare: [{ item: "danger", state: "open" }, { item: "checked", state: "open" }],
-    settings: [{ key: "material", props: { state: "open", item: "danger" } }],
-    // sections: [[{ label, glyph, checked, danger, disabled }]], or `items` for one section without dividers.
+    extra: [
+      { title: "open, by item", items: ["plain", "icon", "checked", "danger"].map((item) => ({ label: item, props: { item, state: "open" } })) },
+      { title: "more on an item", items: [{ label: "headings, subtitles, a shortcut and a count", props: { state: "open", sections: FULL } }] },
+      { title: "placement", items: ["below", "belowEnd", "above", "barEnd", "beside"].map((placement) => ({ label: placement, props: { placement } })) },
+    ],
+    compare: [{ item: "danger", state: "open" }, { item: "checked", state: "open" }, { state: "open", sections: FULL }],
+    settings: [{ key: "material", props: { state: "open", item: "danger" } }, ...["subtitleText", "subtitleColor", "headingText", "headingWeight", "headingCase", "labelCut", "width", "glyphColumn", "dangerColor", "disabledLook"].map((key) => ({ key, ...(key.endsWith("Text") ? { values: ["caption", "overline", "labelSmall"] } : key === "subtitleColor" ? { values: ["textMuted"] } : {}), props: { state: "open", sections: FULL } })), { key: "press", props: { state: "pressed" } }, { key: "runs" }],
+    // sections: [[{ label, glyph, checked, danger, disabled, subtitle, shortcut, count, countLabel, accessibilityLabel, id }]], or `items` for one section without dividers.
+    // `placement`: below, belowEnd, above, barEnd (what opened it is a bar) or beside.
     render(p, ctx) {
       const shown = p.state === "closed" ? "closed" : "open", panel = (extra) => menuPanel(ctx, "menu", p, extra);
-      const outer = ctx.attrs("menu", { ...p, state: shown }, shown === "open" ? { class: "ds-menu-still" } : {});
+      const outer = `${ctx.attrs("menu", { ...p, state: shown }, shown === "open" ? { class: "ds-menu-still" } : {})}${p.placement ? ` data-placement="${esc(p.placement)}"` : ""}`;
       if (shown === "closed") return `<div ${outer}>${trigger(ctx, p.item === "checked" ? "Sort" : "Actions")}${panel(` popover="auto"`)}</div>`;
       const open = `<div ${outer}>${panel("")}</div>`;
       return p.framed === false ? open : frame(ctx, open, { crop: "top" });
@@ -248,11 +282,11 @@
       menu.addEventListener("toggle", (e) => {
         const open = e.newState === "open";
         button.setAttribute("aria-expanded", open);
-        if (open) { place(button, menu, { edge: "below", align: "start" }); enter(menu.querySelector('[aria-checked="true"]') ?? menu.querySelector('.ds-menu-item:not([aria-disabled="true"])')); addEventListener("scroll", close, { once: true }); } else removeEventListener("scroll", close);
+        if (open) { place(button, menu, spot(el, menu)); enter(menu.querySelector('[aria-checked="true"]') ?? menu.querySelector('.ds-menu-item:not([aria-disabled="true"])')); addEventListener("scroll", close, { once: true }); } else removeEventListener("scroll", close);
       });
       button.addEventListener("keydown", (e) => { if (e.key === "ArrowDown") { e.preventDefault(); menu.showPopover(); } });
       menu.addEventListener("keydown", (e) => trap(menu, e));
-      menu.addEventListener("click", (e) => { const item = e.target.closest(".ds-menu-item"); if (item) { pick(item); close(); button.focus(); } });
+      onPick(menu, (item) => { pick(item); close(); button.focus(); });
     },
     keep: {
       read: (el) => [...el.querySelectorAll("[aria-checked]")].findIndex((x) => x.getAttribute("aria-checked") === "true"),
@@ -356,14 +390,14 @@
     wide: (p) => p.state === "closed",
     compare: [{ state: "open" }],
     settings: [{ key: "lift", props: { state: "open" } }],
-    extra: [{ title: "setting: material", items: ["solid", "glass"].map((material) => ({ label: material, props: { state: "open" }, settings: { material } })) }],
+    extra: [{ title: "at", items: [{ label: "pointer, with a secondary click", props: { at: "pointer" } }] }, { title: "setting: material", items: ["solid", "glass"].map((material) => ({ label: material, props: { state: "open" }, settings: { material } })) }],
     // `target` is the HTML of the thing it belongs to. sections and items: as Menu's.
     render(p, ctx) {
       const s = ctx.settings("contextMenu"), props = { ...p, item: "danger", sections: p.sections ?? (p.items ? undefined : WALK) }, lifted = s.lift === "raised";
       const over = (target) => `${lifted ? '<div class="ds-scrim"></div>' : ""}<div ${ctx.look({ class: "ds-contextMenu-lift", ...(lifted ? { fill: "raised", radius: s.radius, elevation: s.elevation } : {}) })} inert aria-hidden="true">${target}</div>${menuPanel(ctx, "contextMenu", props)}`;
       if (p.framed === false) return `<div ${ctx.attrs("contextMenu", p, { class: "ds-anchored" })}>${over("")}</div>`;
       const target = p.target ?? held(ctx);
-      if (p.state === "closed") return `<div ${ctx.attrs("contextMenu", p)}><div class="ds-contextMenu-target" aria-keyshortcuts="Shift+F10">${target}</div>${menuPanel(ctx, "contextMenu", props, ' popover="auto"')}</div>`;
+      if (p.state === "closed") return `<div ${ctx.attrs("contextMenu", p)}${p.at ? ` data-at="${esc(p.at)}"` : ""}><div class="ds-contextMenu-target" aria-keyshortcuts="Shift+F10">${target}</div>${menuPanel(ctx, "contextMenu", props, ' popover="auto"')}</div>`;
       return frame(ctx, `<div ${ctx.attrs("contextMenu", p, { class: "ds-anchored ds-contextMenu-sample" })}>${over(target)}</div>`, { crop: "top" });
     },
     attach(el) {
@@ -371,10 +405,14 @@
       rove(menu, ".ds-menu-item", { vertical: true });
       meet(menu);
       if (!target) return;
-      const button = target.querySelector("button"), close = attachPopover(button, menu, { menu: true, how: { edge: "below", align: "start" }, open: () => enter(menu.querySelector(".ds-menu-item")) });
+      const button = target.querySelector("button"), close = attachPopover(button, menu, { menu: true, how: { edge: "below", align: "start", get at() { return at; } }, open: () => enter(menu.querySelector(".ds-menu-item")) });
+      // With `at: pointer` a secondary click opens it where the pointer is. A long press and a key open it under the thing in any case.
+      let at;
+      if (el.dataset.at === "pointer") target.addEventListener("contextmenu", (e) => { at = e.pointerType === "mouse" || (e.button === 2 && !e.pointerType) ? { x: e.clientX, y: e.clientY } : undefined; }, { capture: true });
       hold(target, (x) => x.closest("button"), () => menu.showPopover());
       menu.addEventListener("toggle", (e) => { if (!button.toggleAttribute("data-held", e.newState === "open")) fadeOut(button); });
-      menu.addEventListener("click", (e) => { if (e.target.closest(".ds-menu-item")) { close(); button.focus(); } });
+      menu.addEventListener("toggle", (e) => { if (e.newState === "closed") at = undefined; });
+      onPick(menu, () => { close(); button.focus(); });
     },
     /** Lays the pressed thing above the scrim, where it is on the page, and the menu next to it. */
     settle(el, anchor, within) {

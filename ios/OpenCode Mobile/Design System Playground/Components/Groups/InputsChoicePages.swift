@@ -43,6 +43,8 @@ extension InputsPages {
         },
         "slider": .wide(settings: [
             ExtraBlock("thumbSize: small, every thumb", smallThumb("round"), smallThumb("square"), smallThumb("bar")),
+            slider("trackEnds", ["edge", "thumb"]), slider("thumbFill", ["color", "bg", "surface"]), slider("tick", ["line", "dot"]),
+            slider("tickPassed", ["plain", "color"], ["tick": "dot"]), slider("defaultMark", ["large", "faint"], ["tick": "dot"]),
         ]) { slider($0.variant("kind")) },
         "stepper": SpecimenPage { props in
             InputDemo(["atMinimum": 1, "atMaximum": 9][props.state] ?? 2) { DSStepper(value: $0, in: 1 ... 9, accessibilityLabel: "Guests") }
@@ -91,6 +93,14 @@ extension InputsPages {
     private static func slider(_ kind: DSSlider.Kind) -> some View {
         // The nearest of five steps.
         InputDemo(kind == .stepped ? 50.0 : 60.0) { DSSlider(value: $0, in: 0 ... 100, kind: kind, steps: 5, accessibilityLabel: "Volume") }
+    }
+
+    /// A small step of its own is the usual one.
+    private static func slider(_ setting: String, _ values: [String], _ others: [String: String] = [:]) -> ExtraBlock {
+        ExtraBlock("slider", setting: setting, values, isWide: true) {
+            InputDemo(75.0) { DSSlider(value: $0, in: 0 ... 100, kind: .stepped, steps: 5, defaultStep: 1, accessibilityLabel: "Volume") }
+                .specimenSettings("slider", others)
+        }
     }
 
     private static func smallThumb(_ thumb: String) -> ExtraItem {
