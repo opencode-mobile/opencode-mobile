@@ -193,7 +193,9 @@ internal class DSStyleFile(
                 fontSize = size.sp,
                 fontWeight = FontWeight(weight),
                 lineHeight = lineHeight.sp,
-                letterSpacing = tracking.em,
+                // Text that is Compose's own keeps the room between its letters in `sp`. Large text grows less than small text, and a room in
+                // `em` would grow as the letters do.
+                letterSpacing = if (lines == TRIMMED) (tracking * size).sp else tracking.em,
                 lineHeightStyle = if (lines == TRIMMED) LineHeightStyle.Default else EVEN_LINES,
             ),
         family = family,

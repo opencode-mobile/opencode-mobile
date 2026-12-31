@@ -5,7 +5,6 @@ import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import dev.opencode.designsystem.components.actions.DSButtonEmphasis
 import dev.opencode.designsystem.components.actions.DSButtonSize
@@ -63,7 +62,9 @@ class DSLibraryTest {
         assertEquals(FontFamily.Monospace, label.text.fontFamily)
         assertEquals(FontWeight(700), label.text.fontWeight)
         assertEquals(13.sp, label.text.fontSize)
-        assertEquals(0.06f.em, label.text.letterSpacing)
+        // `lines: trimmed` is Compose's own text, which has it in `sp`. The others have it in `em`, as the file does.
+        assertEquals((0.06f * 13f).sp, label.text.letterSpacing)
+        assertTrue(library.style("linear").type.title.text.letterSpacing.isEm)
         assertTrue(label.uppercase)
         assertEquals(Color(0xFFFFE600), style.theme("second").light.accent)
     }
