@@ -487,6 +487,12 @@ component's own shape, and shows for keyboard focus only.
   The library still says where the glyph stands, how large it is, its colour, and that a screen reader does not hear it. The picture takes that colour and turns round by itself from right to left. A solid glyph stays the library's.
   It is not for another set of icons, and the look of a style must not depend on it: a style is judged, and the gallery and the playground draw, without it. iOS has it, as the environment value `dsGlyphHook`. Another renderer
   offers the same only where its own comparison shows that it needs it; the web has none, since no app draws its glyphs there.
+- **A host may take over keyboard focus inside a component.** An app with a focus system of its own gives a function that takes one control, its corner radius and what a tap on it does, and returns the control wrapped.
+  The host then takes the keyboard and draws the ring, and the library draws none on that control. The host keeps what the library promises: a ring that can be seen on every control, the order in which the controls stand, Return and Space doing what a tap does, and no stop on a disabled control.
+  It is for an app that moves its finished screens onto the library. The look of a style must not depend on it: the gallery and the playground draw without it.
+  iOS has it, as the environment value `dsFocusHook`, and two components hand their controls to it: Segmented Control and Chips. Set any higher it changes nothing for the others, which keep the library's ring.
+  The web and Android have none: there the platform's own focus is the one the app uses.
+- **These two are the only things a host may take over inside a component.** iOS names them `dsGlyphHook` and `dsFocusHook`, and a third is a decision like a new setting.
 - **Words are read as text.** What is neither a control nor a heading is plain text for a screen reader, also where a part reads several words as one
   element: Tag, Badge, Key Value Row, Stat Tile and each step of a Step List. On iOS that is the static text trait. One that can be pressed is a button instead.
 - Icon Button takes `glyphFill` (`outline`, the default, or `solid`) as content and hands it to its glyph.
