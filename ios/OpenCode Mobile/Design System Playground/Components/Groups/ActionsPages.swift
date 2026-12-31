@@ -35,6 +35,11 @@ enum ActionsPages {
                 ExtraItem("small", isWide: true) { fab(size: .small, label: .extended, width: .fill) }
             ),
         ], settings: [
+            ExtraBlock("look: quiet, for something offered for a moment", ExtraItem {
+                DSFloatingActionButton(.arrowDown, labelContent: "Scroll to end", size: .small, label: .extended, look: .quiet) {}
+            }, ExtraItem("disabled") {
+                DSFloatingActionButton(.arrowDown, labelContent: "Scroll to end", size: .small, label: .extended, look: .quiet) {}.disabled(true)
+            }),
             ExtraBlock(glass: "fab", needs: ["color": "surface"]) { fab() },
         ]) { fab(size: $0.variant("size"), label: $0.variant("label"), width: $0.variant("width")) },
         "link": link,
