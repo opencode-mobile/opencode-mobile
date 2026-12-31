@@ -27,7 +27,6 @@ import dev.opencode.mobile.theme.openCodeColor
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
 import dev.opencode.mobile.ui.icons.requiredGlyph
 
-private val ActionTileShape = RoundedCornerShape(14.dp)
 private val ActionTileBadgeDotSize = 10.dp
 private val ActionTileBadgeCountHeight = 18.dp
 
@@ -62,8 +61,7 @@ fun OpenCodeActionTile(
     glyph = icon.requiredGlyph,
     label = label,
     onClick = onClick,
-    // Cut out as well as filled.
-    modifier = modifier.clip(ActionTileShape).openCodeControl(enabled),
+    modifier = modifier.openCodeControl(enabled),
     enabled = enabled,
     labelMaxLines = 1,
     badge = badge?.let { shown -> @Composable { ActionTileBadge(shown) } },
