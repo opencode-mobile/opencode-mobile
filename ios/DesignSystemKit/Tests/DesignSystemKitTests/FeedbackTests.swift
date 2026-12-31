@@ -38,7 +38,7 @@ struct FeedbackTests {
     func everySettingChangesTheDrawing(id: String) throws {
         let component = try #require(DSLibrary.shared.catalog.component(id))
         // Glass is the system's, and these tests run without it.
-        for (key, setting) in component.settings where setting.type != "material" && !CatalogPending.settings.contains("\(id).\(key)") {
+        for (key, setting) in component.settings where setting.type != "material" && "\(id).\(key)" != "inlineNotice.announce" && !CatalogPending.settings.contains("\(id).\(key)") {
             let words: [String]
             switch setting.type {
             case "stroke": words = ["none", "thick"]
@@ -48,7 +48,7 @@ struct FeedbackTests {
             case "space": words = ["none", "xxl"]
             case "size": words = ["iconSm", "touch"]
             // `md` is as much as `auto` under a glyph.
-            default: words = (setting.options ?? []).filter { "\(id).\(key).\($0)" != "emptyState.iconGap.md" }
+            default: words = CatalogPending.drawn(setting.options ?? [], of: "\(id).\(key)").filter { "\(id).\(key).\($0)" != "emptyState.iconGap.md" }
             }
             var pictures: [Data] = []
             for word in words {

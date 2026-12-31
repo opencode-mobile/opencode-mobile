@@ -54,8 +54,6 @@ struct OpenCodeInlineNotice: View {
                 )
             }
         })
-        // Standing content of a screen, not an event: read when a person comes to it, never by itself.
-        .environment(\.dsAnnouncesMessages, false)
         .openCodeLibraryFixedText()
     }
 }

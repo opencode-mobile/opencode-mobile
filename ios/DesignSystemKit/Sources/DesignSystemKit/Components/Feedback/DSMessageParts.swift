@@ -92,12 +92,6 @@ extension View {
     func dsAnnounces(_ message: String, when isUrgent: Bool) -> some View { modifier(DSAnnounces(message: message, isUrgent: isUrgent)) }
 }
 
-public extension EnvironmentValues {
-    /// False where a danger Inline Notice or Banner is standing content of a screen and no event, so nothing is read out when it appears.
-    /// It is still read when a person comes to it.
-    @Entry var dsAnnouncesMessages = true
-}
-
 extension EnvironmentValues {
     /// For tests: hears what is announced.
     @Entry var dsAnnouncementHeard: (@MainActor (String) -> Void)?
@@ -106,12 +100,11 @@ extension EnvironmentValues {
 private struct DSAnnounces: ViewModifier {
     let message: String
     let isUrgent: Bool
-    @Environment(\.dsAnnouncesMessages) private var announces
     @Environment(\.dsAnnouncementHeard) private var heard
 
     func body(content: Content) -> some View {
         content.onAppear {
-            guard isUrgent, announces else { return }
+            guard isUrgent else { return }
             var text = AttributedString(message)
             text.accessibilitySpeechAnnouncementPriority = .high
             AccessibilityNotification.Announcement(text).post()

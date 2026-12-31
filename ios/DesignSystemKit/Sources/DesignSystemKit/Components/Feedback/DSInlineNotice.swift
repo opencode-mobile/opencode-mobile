@@ -121,7 +121,7 @@ public struct DSInlineNotice: View {
         // The usual ring can match a solid fill.
         .environment(\.dsTheme, isSolid ? theme.overriding("focusRing", ["color": contentRole.rawValue]) : theme)
         .accessibilityElement(children: .contain)
-        .dsAnnounces(spokenText, when: tone == .danger && stackFocus == nil)
+        .dsAnnounces(spokenText, when: tone == .danger && stackFocus == nil && style.option("announce") == "auto")
     }
 
     var spokenText: String { [title, message].compactMap(\.self).joined(separator: ". ") }

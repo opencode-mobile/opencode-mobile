@@ -27,7 +27,7 @@ public struct DSStyle: Decodable, Sendable, Identifiable {
     var tint: [String: [String: Double]]
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, blurb, themes, typography, shape, spacing, size, stroke, icon, elevation, motion, state, components, looks, between, tint, platforms
+        case id, name, blurb, themes, typography, shape, spacing, size, stroke, icon, elevation, motion, state, components, looks, between, tint, alpha, platforms
     }
 
     /// What the style says for this platform alone: "Where an app differs between its platforms" in the spec.
@@ -35,6 +35,7 @@ public struct DSStyle: Decodable, Sendable, Identifiable {
         let lines: String?
         let haptics: [String]?
         let corners: String?
+        let between: [String: DSBetweenSizes]?
         let components: [String: DSOverrides]?
     }
 
@@ -43,7 +44,9 @@ public struct DSStyle: Decodable, Sendable, Identifiable {
         id = try container.decode(String.self, forKey: .id)
         name = try container.decode(String.self, forKey: .name)
         blurb = try container.decode(String.self, forKey: .blurb)
-        themes = try container.decode([DSColorTheme].self, forKey: .themes)
+        // The exact share of a role, where the two digits of its colour only come near it.
+        let alpha = try container.decodeIfPresent([String: Double].self, forKey: .alpha) ?? [:]
+        themes = try container.decode([DSColorTheme].self, forKey: .themes).map { alpha.isEmpty ? $0 : $0.withAlpha(alpha) }
         guard !themes.isEmpty else {
             throw DecodingError.dataCorruptedError(forKey: .themes, in: container, debugDescription: "a style needs a theme")
         }
@@ -67,7 +70,8 @@ public struct DSStyle: Decodable, Sendable, Identifiable {
         components = try (container.decodeIfPresent([String: DSOverrides].self, forKey: .components)?.mapValues(\.values) ?? [:])
             .merging(platform?.components?.mapValues(\.values) ?? [:]) { $0.merging($1) { $1 } }
         looks = try container.decodeIfPresent([String: [String: DSOverrides]].self, forKey: .looks)?.mapValues { $0.mapValues(\.values) } ?? [:]
-        between = try container.decodeIfPresent([String: DSBetweenSizes].self, forKey: .between) ?? [:]
+        between = try (container.decodeIfPresent([String: DSBetweenSizes].self, forKey: .between) ?? [:])
+            .merging(platform?.between ?? [:]) { $0.merging($1) }
         tint = try container.decodeIfPresent([String: [String: Double]].self, forKey: .tint) ?? [:]
     }
 }
@@ -96,6 +100,11 @@ struct DSBetweenSizes: Decodable, Sendable, Equatable {
         self.looks = looks
     }
 
+    /// These sizes, and those of `other` in their place where it has them.
+    func merging(_ other: DSBetweenSizes) -> DSBetweenSizes {
+        DSBetweenSizes(sizes.merging(other.sizes) { $1 }, looks: looks.merging(other.looks) { $0.merging($1) { $1 } })
+    }
+
     init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: DSCodingKey.self)
         for key in container.allKeys {
@@ -114,20 +123,22 @@ public struct DSColorTheme: Decodable, Sendable, Identifiable {
     public let name: String
     public let light: DSScale<DSColorRole, DSColorValue>
     public let dark: DSScale<DSColorRole, DSColorValue>
+
+    fileprivate func withAlpha(_ alpha: [String: Double]) -> DSColorTheme {
+        func exact(_ colors: DSScale<DSColorRole, DSColorValue>) -> DSScale<DSColorRole, DSColorValue> {
+            colors.mapSteps { role, color in alpha[role.rawValue].map(color.withAlpha) ?? color }
+        }
+        return DSColorTheme(id: id, name: name, light: exact(light), dark: exact(dark))
+    }
 }
 
 /// A colour written as `#RRGGBB` or `#RRGGBBAA`.
 public struct DSColorValue: Decodable, Sendable, Equatable {
     public let hex: String
-    public let red, green, blue, alpha: Double
+    public let red, green, blue: Double
+    public private(set) var alpha: Double
 
-    /// `#RRGGBB`, `#RRGGBBAA`, or `#RRGGBB 8%` for a share that two digits do not hold exactly.
     public init?(hex: String) {
-        let parts = hex.split(separator: " ")
-        if parts.count == 2, parts[1].hasSuffix("%"), let percent = Double(parts[1].dropLast()), (0 ... 100).contains(percent), let solid = Self(hex: String(parts[0])), solid.alpha == 1 {
-            (self.hex, red, green, blue, alpha) = (hex, solid.red, solid.green, solid.blue, percent / 100)
-            return
-        }
         let digits = hex.dropFirst()
         guard hex.hasPrefix("#"), digits.count == 6 || digits.count == 8, let value = UInt32(digits, radix: 16) else { return nil }
         let rgba = digits.count == 6 ? value << 8 | 0xFF : value
@@ -136,6 +147,12 @@ public struct DSColorValue: Decodable, Sendable, Equatable {
         green = Double(rgba >> 16 & 0xFF) / 255
         blue = Double(rgba >> 8 & 0xFF) / 255
         alpha = Double(rgba & 0xFF) / 255
+    }
+
+    func withAlpha(_ alpha: Double) -> DSColorValue {
+        var copy = self
+        copy.alpha = alpha
+        return copy
     }
 
     public init(from decoder: any Decoder) throws {

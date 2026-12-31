@@ -5,7 +5,8 @@ import Testing
 
 /// What an Inline Notice says by itself when it appears.
 @MainActor struct AnnouncementTests {
-    private func heard(_ tone: DSMessageTone, announces: Bool? = nil) async -> [String] {
+    private func heard(_ tone: DSMessageTone, style: String = "hex") async throws -> [String] {
+        let theme = try DSTheme(style: #require(DSLibrary.shared.style(style)))
         var heard: [String] = []
         let window = NSWindow(contentRect: CGRect(x: -4000, y: -4000, width: 320, height: 200), styleMask: .borderless, backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
@@ -14,10 +15,7 @@ import Testing
         await withCheckedContinuation { appeared in
             var isWaiting = true
             let notice = DSInlineNotice(body: "Refresh failed", tone: tone)
-            let page = VStack {
-                if let announces { notice.environment(\.dsAnnouncesMessages, announces) } else { notice }
-            }
-            .environment(\.dsAnnouncementHeard) { heard.append($0) }
+            let page = notice.environment(\.dsTheme, theme).environment(\.dsAnnouncementHeard) { heard.append($0) }
             .onAppear {
                 Task { @MainActor in
                     if isWaiting { appeared.resume() }
@@ -31,7 +29,7 @@ import Testing
         return heard
     }
 
-    @Test func aDangerNoticeIsReadOutWhenItAppears() async { #expect(await heard(.danger) == ["Refresh failed"]) }
-    @Test func anAppCanKeepItSilent() async { #expect(await heard(.danger, announces: false).isEmpty) }
-    @Test func anyOtherNoticeIsSilent() async { #expect(await heard(.neutral).isEmpty) }
+    @Test func aDangerNoticeIsReadOutWhenItAppears() async throws { #expect(try await heard(.danger) == ["Refresh failed"]) }
+    @Test func aStyleCanKeepItSilent() async throws { #expect(try await heard(.danger, style: "opencode").isEmpty) }
+    @Test func anyOtherNoticeIsSilent() async throws { #expect(try await heard(.neutral).isEmpty) }
 }

@@ -94,10 +94,32 @@ struct LeafControlTests {
         #expect(try height("wrap") > height("cut") + 10)
     }
 
-    @Test func aColourMayHaveAShareInPercent() throws {
-        let color = try #require(DSColorValue(hex: "#171717 8%"))
-        #expect(color.alpha == 0.08 && color.red == DSColorValue(hex: "#171717")?.red)
-        #expect(DSColorValue(hex: "#171717 108%") == nil && DSColorValue(hex: "#17171714 8%") == nil && DSColorValue(hex: "#171717 8") == nil)
+    /// A scale of 1 is no change, and still moves a text that lies between two pixels.
+    @Test func aStyleWithoutPressScaleGetsNoScaleAtAll() throws {
+        let theme = try DSTheme(style: #require(DSLibrary.shared.style("opencode")))
+        #expect(theme.state.press != .scale)
+        for step in 0 ..< 6 {
+            func drawn(_ view: some View) throws -> Data {
+                let page = view.padding(.top, 8 + CGFloat(step) / 6).frame(width: 90, height: 40, alignment: .top).environment(\.dsTheme, theme)
+                return try #require(ImageRenderer(content: page).cgImage?.dataProvider?.data) as Data
+            }
+            #expect(try !picturesDiffer(drawn(Text("Harbour")), drawn(Text("Harbour").modifier(DSPressScale(isPressed: true)))), "\(step)")
+        }
+    }
+
+    @Test func aStyleMayGiveTheExactShareOfARole() throws {
+        let style = try #require(DSLibrary.shared.style("opencode"))
+        for colors in style.themes.flatMap({ [$0.light, $0.dark] }) {
+            #expect(colors.surfaceSunken.alpha == 0.08 && colors.surfaceSunken.hex.hasSuffix("14"))
+        }
+    }
+
+    @Test func aSizeOfThePlatformIsAddedToTheStylesOwn() throws {
+        let style = try #require(DSLibrary.shared.style("opencode"))
+        #expect(style.between["segmentedControl"]?.sizes["shadow"] == 4 && style.between["segmentedControl"]?.sizes["height"] == 36)
+        #expect(style.between["charts"]?.sizes["highSize"] == 10 && style.between["charts"]?.sizes["dot"] == 6)
+        let sizes = DSBetweenSizes(["a": 1, "b": 2], looks: ["x": ["a": 3, "b": 4]]).merging(DSBetweenSizes(["b": 5], looks: ["x": ["b": 6], "y": ["a": 7]]))
+        #expect(sizes == DSBetweenSizes(["a": 1, "b": 5], looks: ["x": ["a": 3, "b": 6], "y": ["a": 7]]))
     }
 
     // MARK: A focus system of the app's own

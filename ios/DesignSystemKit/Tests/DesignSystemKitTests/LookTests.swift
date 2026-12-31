@@ -61,7 +61,8 @@ struct LookTests {
         for style in DSLibrary.shared.styles {
             let theme = DSTheme(style: style)
             for (id, looks) in style.looks {
-                #expect(Set(theme.looks(of: id)) == Set(looks.keys))
+                // One built on another component has that one's looks too.
+                #expect(Set(theme.looks(of: id)).isSuperset(of: looks.keys))
                 for (name, values) in looks {
                     let settings = theme.component(id, look: DSButtonLook.own(name)).settings
                     for (key, value) in values { #expect(settings.first { $0.key == key }?.value == value, "\(style.id) \(id).\(name).\(key)") }

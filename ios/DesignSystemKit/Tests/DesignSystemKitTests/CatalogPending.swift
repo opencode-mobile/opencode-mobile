@@ -3,11 +3,45 @@
 /// still owes. The web and Android have lists of their own.
 enum CatalogPending {
     static let components: Set<String> = []
-    static let options: Set<String> = []
-    static let content: Set<String> = []
-    static let settings: Set<String> = []
+    static let options: Set<String> = [
+        "bottomFade.strength: full", "bottomFade.strength: part",
+        "charts.kind: strip", "charts.tone: accent", "charts.tone: auto", "charts.tone: danger", "charts.tone: success", "charts.tone: warning",
+        "codeSnippet.copy: button", "codeSnippet.copy: none", "codeSnippet.lines: scroll", "codeSnippet.lines: wrap",
+        "featureItem.tone: neutral", "featureItem.tone: success",
+        "meter.layout: row", "meter.layout: stacked", "meter.tone: info",
+        "progressRing.kind: determinate", "progressRing.kind: indeterminate", "progressRing.tone: accent", "progressRing.tone: danger", "progressRing.tone: muted", "progressRing.tone: success", "progressRing.tone: text", "progressRing.tone: warning",
+    ]
+    static let content: Set<String> = [
+        "actionTile.accessibilityLabel", "actionTile.badge", "actionTile.labelMaxLines",
+        "bottomFade.height",
+        "charts.gaps",
+        "codeSnippet.codeColors", "codeSnippet.runs",
+        "featureItem.textDirection",
+        "flowLayout.gap", "flowLayout.lineGap",
+        "grid.maxColumns", "grid.minColumns", "grid.minItemWidth",
+        "progressRing.decorative", "progressRing.diameter",
+        "readableColumn.maxWidth",
+        "selectableCard.accessibilityLabel", "selectableCard.bodyMaxLines", "selectableCard.preview", "selectableCard.tag", "selectableCard.tagContent", "selectableCard.tagTone", "selectableCard.titleMaxLines",
+        "slider.defaultStep", "slider.stepLabels",
+        "statTile.detail", "statTile.detailMaxLines", "statTile.labelMaxLines", "statTile.minScale", "statTile.valueMaxLines",
+        "treeRow.dimmed", "treeRow.leading", "treeRow.loadingLabel", "treeRow.subtitle", "treeRow.subtitleCut", "treeRow.subtitleMaxLines", "treeRow.tag", "treeRow.tagContent", "treeRow.titleCut", "treeRow.titleMaxLines",
+    ]
+    static let settings: Set<String> = [
+        "actionTile.disabledColor", "actionTile.disabledLook", "actionTile.labelText", "actionTile.press",
+        "charts.barWidth", "charts.baseline", "charts.gapWidth", "charts.highColor", "charts.range", "charts.zero",
+        "featureItem.bodyColor",
+        "meter.rowSplit", "meter.rowText",
+        "selectableCard.bodyColor", "selectableCard.bodyText", "selectableCard.gap", "selectableCard.mark", "selectableCard.previewPlace", "selectableCard.ringColor", "selectableCard.tagGap", "selectableCard.titleText",
+        "slider.defaultMark", "slider.thumbFill", "slider.tick", "slider.tickPassed", "slider.trackEnds",
+        "statTile.detailText", "statTile.gap", "statTile.labelColor",
+        "treeRow.chevronColor", "treeRow.glyphColor", "treeRow.subtitleColor", "treeRow.subtitleText",
+    ]
     /// New words of a setting that is read already.
-    static let settingValues: Set<String> = []
+    static let settingValues: Set<String> = [
+        "featureItem.iconContainer: surface",
+        "progressRing.trackColor: tint",
+        "slider.trackColor: borderSoft",
+    ]
     /// What has looks and does not take one yet. No test sees it: whoever draws one takes it off by hand.
     static let looks: Set<String> = []
     /// Owed too, but no test can see it. Whoever draws it takes it off by hand.
