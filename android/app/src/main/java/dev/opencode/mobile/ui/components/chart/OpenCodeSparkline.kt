@@ -3,7 +3,6 @@ package dev.opencode.mobile.ui.components
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import dev.opencode.designsystem.components.data.DSCharts
@@ -11,7 +10,6 @@ import dev.opencode.designsystem.components.data.DSChartsGaps
 import dev.opencode.designsystem.components.data.DSChartsKind
 import dev.opencode.designsystem.components.data.DSChartsPoint
 import dev.opencode.designsystem.components.data.DSChartsTone
-import dev.opencode.mobile.theme.openCodeColor
 
 /** Semantic color of a chart's marks. */
 enum class OpenCodeChartTone {
@@ -21,16 +19,7 @@ enum class OpenCodeChartTone {
     Interactive,
 }
 
-@Composable
-internal fun OpenCodeChartTone.color(): Color =
-    when (this) {
-        OpenCodeChartTone.Success -> openCodeColor("success")
-        OpenCodeChartTone.Warning -> openCodeColor("warning")
-        OpenCodeChartTone.Error -> openCodeColor("error")
-        OpenCodeChartTone.Interactive -> openCodeColor("interactive")
-    }
-
-private fun OpenCodeChartTone.libraryTone(): DSChartsTone =
+internal fun OpenCodeChartTone.libraryTone(): DSChartsTone =
     when (this) {
         OpenCodeChartTone.Success -> DSChartsTone.success
         OpenCodeChartTone.Warning -> DSChartsTone.warning
@@ -70,5 +59,6 @@ fun OpenCodeSparkline(
         tone = tone.libraryTone(),
         gaps = if (showsGaps) DSChartsGaps.mark else DSChartsGaps.`break`,
         fillHeight = true,
+        describes = false,
     )
 }
