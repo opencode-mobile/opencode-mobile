@@ -45,9 +45,11 @@
     const dialog = el.querySelector(":scope > dialog");
     if (!dialog) return;
     el.querySelector(":scope > .ds-button").addEventListener("click", () => { openDialog(dialog); measureBody(dialog); if (focus) enter(dialog.querySelector(focus)); else if (dialog.querySelector(".ds-topBar-loose")) enter(parts.firstPastHead(dialog)); });
-    dialog.addEventListener("click", (e) => { if (e.target.closest(".ds-overlay-actions button") || (light && e.target.matches(".ds-scrim"))) dialog.close(); });
-    dialog.addEventListener("ds-close", () => dialog.close());
-    dialog.addEventListener("keydown", (e) => trap(dialog, e));
+    // One that lies on top of this one is inside it in the page, and what happens there is not for this one.
+    const mine = (e) => e.target.closest("dialog") === dialog;
+    dialog.addEventListener("click", (e) => { if (mine(e) && (e.target.closest(".ds-overlay-actions button") || (light && e.target.matches(".ds-scrim")))) dialog.close(); });
+    dialog.addEventListener("ds-close", (e) => { if (mine(e)) dialog.close(); });
+    dialog.addEventListener("keydown", (e) => { if (!e.defaultPrevented) trap(dialog, e); });
     return dialog;
   }
   /**
@@ -77,6 +79,27 @@
     pop.dataset.side = on;
     return on;
   }
+  /**
+   * The tap outside that closes `pop` does nothing else, and focus goes back to `button`. The browser closes it, and would hand the tap on to
+   * what it hits, such as the scrim of a sheet under it. A tap on `button` is as it was, and so
+   * is one on something that is not the library's, but for focus that would be on nothing.
+   */
+  function closesOnly(button, pop) {
+    const down = (e) => {
+      if (pop.contains(e.target) || button.contains(e.target)) return;
+      if (!e.target.closest(".ds-root")) {
+        if (pop.contains(document.activeElement)) pop.addEventListener("toggle", () => { if (document.activeElement === document.body) button.focus({ preventScroll: true }); }, { once: true });
+        return;
+      }
+      const over = new AbortController(), how = { capture: true, signal: over.signal };
+      const stop = (x) => { x.preventDefault(); x.stopImmediatePropagation(); };
+      addEventListener("mousedown", stop, how);
+      addEventListener("click", (x) => { stop(x); over.abort(); button.focus({ preventScroll: true }); }, how);
+      // A press that became a scroll or a drag has no click.
+      for (const type of ["pointerdown", "keydown"]) addEventListener(type, () => over.abort(), how);
+    };
+    pop.addEventListener("toggle", (e) => { if (e.newState === "open") addEventListener("pointerdown", down, true); else removeEventListener("pointerdown", down, true); });
+  }
   /** A native popover that opens from `button`. `open` runs once it is placed. The page scrolling away closes it. */
   function attachPopover(button, pop, { how, open: opened, menu }) {
     const close = () => pop.hidePopover();
@@ -88,6 +111,7 @@
       if (open) { place(button, pop, how); opened(); addEventListener("scroll", close, { once: true }); } else removeEventListener("scroll", close);
     });
     pop.addEventListener("keydown", (e) => trap(pop, e));
+    closesOnly(button, pop);
     return close;
   }
 
@@ -286,6 +310,7 @@
       });
       button.addEventListener("keydown", (e) => { if (e.key === "ArrowDown") { e.preventDefault(); menu.showPopover(); } });
       menu.addEventListener("keydown", (e) => trap(menu, e));
+      closesOnly(button, menu);
       onPick(menu, (item) => { pick(item); close(); button.focus(); });
     },
     keep: {

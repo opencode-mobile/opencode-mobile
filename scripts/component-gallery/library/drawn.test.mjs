@@ -909,3 +909,137 @@ test("the action of an Inline Notice stays beside the words where the style says
     assert.ok(squeeze.inside && halves.inside && squeeze.action > halves.action && halves.action <= (halves.row - 12) / 2 + 1, JSON.stringify([squeeze, halves]));
   });
 });
+
+test("`trackCut: all` cuts the shadow of a segment at the track, not its focus ring, and the segments still stack", { skip }, async () => {
+  await inPage(async (page) => {
+    const draw = (settings, props = {}) => page.evaluate((s, p) => {
+      const ctx = window.DSLibrary.createContext({ style: "linear" }).withSettings("segmentedControl", { track: "sunken", indicator: "raised", ...s });
+      document.body.innerHTML = ctx.scope(`<div style="width:240px">${ctx.render("segmentedControl", { width: "fill", ...p })}</div>`);
+      const el = document.querySelector('[data-ds="segmentedControl"]');
+      window.DSLibrary.components.get("segmentedControl").attach(el);
+      return new Promise((done) => setTimeout(() => done([getComputedStyle(el).overflowX, el.hasAttribute("data-stacked")]), 60));
+    }, settings, props);
+    const long = { segments: ["Everything", "Unanswered", "Finished"].map((label) => ({ label: label.repeat(2) })) };
+    assert.deepEqual(await draw({}), ["visible", false]);
+    assert.deepEqual(await draw({ trackCut: "all", track: "none" }), ["visible", false]);
+    assert.deepEqual(await draw({ trackCut: "all" }, long), ["clip", true]);
+    assert.deepEqual(await draw({ trackCut: "all" }), ["clip", false]);
+    await page.keyboard.press("Tab");
+    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('[data-ds="segmentedControl"]')).overflowX), "visible");
+  });
+});
+
+/** Overlays that work, for the tests on what closes them. `html` is source that makes HTML from `ctx`; every component in it is attached, inside out. */
+const overlays = (page) => {
+  const rest = () => new Promise((done) => setTimeout(done, 80)); // Long enough with reduced motion, which the tests ask for.
+  const middle = (selector) => page.evaluate((q) => { const r = document.querySelector(q).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, selector);
+  return {
+    put: async (style, html) => {
+      await page.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: "reduce" }]);
+      await page.evaluate((id, make) => {
+      const l = window.DSLibrary, ctx = l.createContext({ style: id });
+      document.querySelectorAll("dialog[open]").forEach((x) => x.close());
+      document.body.innerHTML = ctx.scope(`<div style="padding:260px 60px 0"><button id="before">Before</button>${new Function("ctx", `return ${make}`)(ctx)}<button id="after">After</button></div>`);
+      window.taps = 0;
+      document.querySelector("#before").addEventListener("click", () => { window.taps += 1; });
+      document.querySelectorAll("[data-ds]").forEach((el) => l.components.get(el.dataset.ds)?.attach?.(el));
+      }, style, html);
+    },
+    click: async (selector, button = "left") => { await page.mouse.click(...await middle(selector), { button }); await rest(); },
+    tap: async (x, y) => { await page.mouse.click(x, y); await rest(); },
+    press: async (key, shift) => { if (shift) await page.keyboard.down("Shift"); await page.keyboard.press(key); if (shift) await page.keyboard.up("Shift"); },
+    rest,
+    /** What is open, the lowest first, then what has focus: `in` the overlay it is in, or `at` the component whose opener it is. */
+    now: () => page.evaluate(() => {
+      const id = (x) => x.closest("[data-ds]:not(.ds-button, .ds-iconButton, .ds-listItem)")?.dataset.ds, at = document.activeElement, on = at.closest("dialog[open], [popover]:popover-open");
+      return [...[...document.querySelectorAll("dialog[open], [popover]:popover-open")].map(id), at === document.body ? "nothing" : on ? `in ${id(on)}` : `at ${id(at) ?? at.id}`].join(" ");
+    }),
+  };
+};
+const OPENS = { contextMenu: ".ds-contextMenu-target button", popover: '[data-ds="popover"] > button' }, opens = (id) => OPENS[id] ?? `[data-ds="${id}"] > .ds-button`;
+
+test("an overlay takes focus, keeps Tab, and gives focus back however it closes", { skip }, async () => {
+  // Whether a tap outside closes it.
+  const ALL = [["bottomSheet", {}, true], ["dialog", { kind: "alert" }, false], ["dialog", { kind: "confirm" }, true], ["dialog", { kind: "destructive" }, false], ["modal", {}, false], ["navigationDrawer", {}, true], ["imageViewer", {}, false], ["menu", {}, true], ["popover", {}, true], ["contextMenu", {}, true]];
+  await inPage(async (page) => {
+    const { put, click, tap, press, rest, now } = overlays(page), found = [];
+    for (const [id, props, closes] of ALL) {
+      const open = async () => { await put("opencode", `ctx.render(${JSON.stringify(id)}, ${JSON.stringify(props)})`); await click(opens(id), id === "contextMenu" ? "right" : "left"); };
+      const is = async (want, when) => { const got = await now(); if (got !== want) found.push(`${id} ${props.kind ?? ""} ${when}: ${got}, not ${want}`); };
+      const inside = `${id} in ${id}`, gone = `at ${id}`;
+      await open();
+      await is(inside, "open");
+      for (const back of [false, true]) for (let i = 0; i < 12; i++) { await press("Tab", back); await is(inside, `${back ? "Shift+" : ""}Tab ${i + 1}`); }
+      await press("Escape");
+      await rest();
+      await is(gone, "Escape");
+      await open();
+      await tap(395, 5);
+      await is(closes ? gone : inside, "a tap outside");
+    }
+    assert.deepEqual(found, []);
+  });
+});
+
+test("Escape and a tap outside close the overlay on top and nothing under it", { skip }, async () => {
+  await inPage(async (page) => {
+    const { put, click, tap, press, rest, now } = overlays(page), found = [];
+    for (const under of ["bottomSheet", "modal"]) for (const [over, props] of [["dialog", { kind: "confirm" }], ["menu", {}], ["popover", {}], ["bottomSheet", { title: "On top" }], ["modal", { title: "On top" }]]) {
+      const both = async () => {
+        await put("opencode", `ctx.render("${under}", { content: '<div class="nest">' + ctx.render("${over}", ${JSON.stringify(props)}) + "</div>", actions: [] })`);
+        await click(opens(under));
+        await click(`.nest ${opens(over)}`);
+      };
+      const is = async (want, when) => { const got = await now(); if (got !== want) found.push(`${over} on ${under}, ${when}: ${got}, not ${want}`); };
+      const two = `${under} ${over} in ${over}`, one = `${under} in ${under}`, back = () => page.evaluate((q) => document.activeElement === document.querySelector(q), `.nest ${opens(over)}`);
+      await both();
+      await is(two, "open");
+      for (let i = 0; i < 6; i++) { await press("Tab"); await is(two, `Tab ${i + 1}`); }
+      await press("Escape");
+      await rest();
+      await is(one, "Escape");
+      if (!await back()) found.push(`${over} on ${under}, Escape: focus is not at its opener`);
+      await press("Escape");
+      await rest();
+      await is(`at ${under}`, "Escape twice");
+      await both();
+      await tap(395, 5);
+      await is(over === "modal" ? two : one, "a tap outside");
+      if (over !== "modal" && !await back()) found.push(`${over} on ${under}, a tap outside: focus is not at its opener`);
+      // Its own button closes it alone as well.
+      if (over !== "dialog" && over !== "modal") continue;
+      await both();
+      await click(`.nest .ds-${over}-panel ${over === "dialog" ? ".ds-overlay-actions button" : ".ds-modal-bar button"}`);
+      await is(one, "its own button");
+    }
+    assert.deepEqual(found, []);
+  });
+});
+
+test("the tap that closes a menu or a popover does nothing else", { skip }, async () => {
+  await inPage(async (page) => {
+    const { put, click, now } = overlays(page);
+    for (const id of ["menu", "popover", "contextMenu"]) {
+      await put("opencode", `ctx.render("${id}", {})`);
+      await click(opens(id), id === "contextMenu" ? "right" : "left");
+      await click("#before");
+      assert.deepEqual([id, await now(), await page.evaluate(() => window.taps)], [id, `at ${id}`, 0]);
+      await click("#before");
+      assert.equal(await page.evaluate(() => window.taps), 1, `${id}: the next tap works`);
+    }
+  });
+});
+
+test("a Snackbar takes no focus, stays at Escape and lies under a sheet that opens later", { skip }, async () => {
+  await inPage(async (page) => {
+    const { put, click, press, rest } = overlays(page);
+    await put("opencode", 'ctx.render("snackbar", { trigger: true, action: "button" }) + ctx.render("bottomSheet", {})');
+    const read = () => page.evaluate(() => { const bar = document.querySelector(".ds-snackbar-float"), r = bar.querySelector(".ds-snackbar").getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { open: bar.matches(":popover-open"), top: !!hit?.closest(".ds-snackbar"), focus: !!document.activeElement.closest(".ds-snackbar") }; });
+    await click(".ds-snackbar-live > button");
+    await press("Escape");
+    await rest();
+    assert.deepEqual(await read(), { open: true, top: true, focus: false });
+    await click(opens("bottomSheet"));
+    assert.deepEqual(await read(), { open: true, top: false, focus: false });
+  });
+});

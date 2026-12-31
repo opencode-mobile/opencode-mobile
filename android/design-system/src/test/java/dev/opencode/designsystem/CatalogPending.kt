@@ -140,6 +140,7 @@ internal object CatalogPending {
 
     val settings =
         setOf(
+            "segmentedControl.trackCut",
             "splitPane.activeOn",
             "splitPane.handleColor",
             "splitPane.handleHover",

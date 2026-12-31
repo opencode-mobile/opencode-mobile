@@ -394,7 +394,8 @@
         "thumbMotion": { "options": ["none", "slide"], "default": "none", "note": "`indicator: raised` only" },
         "countColor": { "options": ["textMuted", "textSubtle"], "default": "textMuted", "note": "`textSubtle` only where it is accepted: README, Accepted exceptions" },
         "thumbFill": { "options": ["raised", "bg"], "default": "raised", "note": "`indicator: raised` only" },
-        "thumbShadow": { "options": ["auto", "system"], "default": "auto", "note": "`indicator: raised` only. `auto` is the shadow `low`, `system` the platform's own shadow of something raised, as high as `low` is offset and as strong" }
+        "thumbShadow": { "options": ["auto", "system"], "default": "auto", "note": "`indicator: raised` only. `auto` is the shadow `low`, `system` the platform's own shadow of something raised, as high as `low` is offset and as strong" },
+        "trackCut": { "options": ["none", "all"], "default": "none", "note": "Whether what lies in the track is cut to its shape. `track: none` has nothing to cut to" }
       } },
     { "id": "slider", "title": "Slider", "group": "inputs", "wave": 1,
       "summary": "Picks a value from a range by dragging.",

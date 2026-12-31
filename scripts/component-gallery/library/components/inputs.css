@@ -477,6 +477,8 @@
 .ds-segmentedControl[data-set-overflow="shrink"] .ds-segment-label { min-width: 0; max-width: 100%; }
 /* `system`: a stand-in for a platform's own shadow, which is closer than `low`. */
 .ds-segmentedControl[data-set-indicator="raised"][data-set-thumb-shadow="system"] .ds-segment:has(:checked) { box-shadow: 0 var(--ds-elevation-low-y) var(--ds-elevation-low-y) var(--ds-elevation-low-color); }
+/* What lies in the track is cut to its shape, but never a focus ring. */
+.ds-segmentedControl[data-set-track-cut="all"]:not([data-set-track="none"], :has(:focus-visible)) { overflow: clip; overflow-clip-margin: border-box; }
 /* The thumb on its way. Its time and curve are read from here. */
 .ds-segmentedControl[data-set-thumb-motion="slide"] { position: relative; }
 .ds-segmentedControl[data-set-thumb-motion="slide"] > .ds-segment-thumb { position: absolute; pointer-events: none; transition: left var(--ds-move-segmentedControl-thumb, var(--ds-segmentedControl-slide, var(--ds-motion-standard)) var(--ds-motion-easing)); }
