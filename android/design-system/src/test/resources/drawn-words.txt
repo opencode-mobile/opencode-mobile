@@ -39,12 +39,23 @@ textInput.focusColor: focus accent
 textInput.fieldFill: auto surface bg deep
 textInput.lineColor: border borderSoft
 textInput.placeholderColor: textMuted textFaint
+textInput.strokePlace: over edge
+textInput.caretColor: auto onAccentSoft
+textInput.areaPlaceholder: all one
 searchField.field: filled outlined underlined inverse
 searchField.clear: plain filled
 searchField.align: start center
 searchField.placeholderColor: textMuted textFaint
 searchField.fieldFill: auto surface bg deep
 searchField.lineColor: border borderSoft
+searchField.strokePlace: over edge
+searchField.markColor: textMuted glyphMuted textSubtle
+searchField.clearColor: textMuted textFaint textSubtle
+searchField.clearCross: cut bg
+searchField.clearRoom: keep give
+formField.errorMark: icon none
+formField.countColor: textMuted textSubtle
+formField.countDigits: tabular auto
 fieldGroup.divider: inset full none
 fieldGroup.startMark: text accent
 switch.onColor: accent primary success
@@ -93,7 +104,7 @@ codeInput.field: outlined filled underlined dots
 codeInput.split: none middle
 codeInput.dotColor: text success
 listItem.valueColor: textMuted textSubtle
-listItem.selected: tonal bar outline text inset
+listItem.selected: tonal bar outline text inset none
 listItem.iconContainer: none tonal outline solid
 listItem.leadingColumn: auto controlSm controlMd controlLg
 listItem.leadingGlyph: iconSm iconMd iconLg
@@ -416,3 +427,6 @@ surface.shadowForm: auto system
 topBar.ruleReach: screen safeArea
 topBar.windowControls: clear ignore
 splitPane.handlePress: drag touch
+listItem.selectedFill: surface accentSoft
+listItem.subtitleColor: textMuted textSubtle
+listItem.disabledSubtitle: faint keep

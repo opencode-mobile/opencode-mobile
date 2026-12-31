@@ -1,5 +1,6 @@
 package dev.opencode.designsystem
 
+import androidx.compose.animation.core.snap
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.opencode.designsystem.components.actions.cardWidths
@@ -13,14 +14,18 @@ import dev.opencode.designsystem.components.actions.stepped
 import dev.opencode.designsystem.components.lists.RowLines
 import dev.opencode.designsystem.components.lists.foundIn
 import dev.opencode.designsystem.components.lists.foundStrength
+import dev.opencode.designsystem.components.lists.groundCorners
+import dev.opencode.designsystem.components.lists.pressMove
 import dev.opencode.designsystem.components.lists.rowLines
 import dev.opencode.designsystem.components.lists.strengthOf
 import dev.opencode.designsystem.components.lists.subtitleWords
 import dev.opencode.designsystem.spec.DSListItemLook
+import dev.opencode.designsystem.spec.DSMove
 import dev.opencode.designsystem.spec.DSStyle
 import dev.opencode.designsystem.spec.DSSwipeActionsLook
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
+import dev.opencode.designsystem.theme.dsShape
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -112,6 +117,36 @@ class ListItemAndSwipeTest {
     fun `the app's rows are less than a target, and their line lies over the edge`() {
         listOf("opencode.row", "opencode.card").forEach { look -> assertEquals(look, 43.dp, row(look) { it.sizeBetween("minHeight") }) }
         assertEquals("over", row("opencode.card") { it.option("strokePlace") })
+    }
+
+    @Test
+    fun `a row of a sheet has its own corner, its own place for the icon and its own spring`() {
+        val looks = listOf("opencode.entry", "opencode.entryTint")
+
+        fun <T> entries(read: (DSComponentStyle) -> T) = looks.map { row(it, read = read) }.distinct()
+        assertEquals(listOf(dsShape(10.dp)), entries { it.groundCorners(null) })
+        assertEquals(listOf(listOf(48.dp, 20.dp, 24.dp)), entries { row -> ENTRY_SIZES.map { row.sizeBetween(it) } })
+        assertEquals(listOf(DSMove(spring = 162, damping = 0.62f).spec<Float>()), entries { it.pressMove(snap()) })
+        assertEquals("all rows", DSMove(spring = 162, damping = 0.78f).spec<Float>(), row("opencode.row") { it.pressMove(snap()) })
+    }
+
+    @Test
+    fun `a chosen row of a sheet has a check, or a tint 8 inside of it`() {
+        fun chosen(look: String) = row(look) { listOf(it.option("selected"), it.option("selectedFill"), it.sizeBetween("selectedX")) }
+        assertEquals(listOf("none", "surface", null), chosen("opencode.entry"))
+        assertEquals(listOf("inset", "accentSoft", 8.dp), chosen("opencode.entryTint"))
+    }
+
+    @Test
+    fun `other styles keep the corner, the fill and the subtitle that a row had`() {
+        library.styles.forEach { style ->
+            assertTrue(style.id, row(style = style) { it.groundCorners("inset") == it.shape("selectedRadius") })
+            assertEquals(
+                style.id,
+                listOf("surface", "textMuted", "faint"),
+                row(style = style) { row -> listOf("selectedFill", "subtitleColor", "disabledSubtitle").map { row.option(it) } },
+            )
+        }
     }
 
     @Test
@@ -208,6 +243,8 @@ class ListItemAndSwipeTest {
     }
 
     private companion object {
+        val ENTRY_SIZES = listOf("minHeight", "leadingGlyph", "leadingPlace")
+
         const val CATALOG =
             """{ "groups": [], "components": [ { "id": "listItem", "title": "List Item", "group": "g", "wave": 1, "summary": "",
             "between": { "highlight": [0, 0.5], "highlightDisabled": [0, 0.5] } } ] }"""

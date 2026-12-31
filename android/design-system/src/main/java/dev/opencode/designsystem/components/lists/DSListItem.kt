@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ProvidedValue
@@ -80,6 +82,7 @@ import dev.opencode.designsystem.spec.DSTypeRole
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.LocalDSContentColor
+import dev.opencode.designsystem.theme.dsShape
 
 enum class DSListItemLines { one, two, three }
 
@@ -181,7 +184,7 @@ fun DSListItem(
     val mark = style.option("selected").takeIf { selected }
     val fill = style.rowFill(mark)
     val washed = fill.material == DSFillMaterial.wash
-    val shape = if (LocalDSInBlock.current) LocalDSRowShape.current else style.shape("selectedRadius")
+    val shape = if (LocalDSInBlock.current) LocalDSRowShape.current else style.groundCorners(mark)
     val inset = rowInset(style)
     // Most rows reach over nothing, and a long list is spared the layout.
     val reach = if (inset.outset == 0.dp) Modifier else Modifier.outset(start = inset.outset, end = inset.outset)
@@ -196,11 +199,16 @@ fun DSListItem(
     val quiet = onTonal ?: DSTheme.colors.textMuted
     val ink = tone.ink()
     val rowInk = ink.takeIf { toneOf != DSListItemToneOf.title }
-    val under = onTonal ?: ink?.takeIf { toneOf == DSListItemToneOf.whole } ?: quiet
+    val under = onTonal ?: ink?.takeIf { toneOf == DSListItemToneOf.whole } ?: style.color("subtitleColor")
+    // The one ink of all the subtitle's words, which a disabled row can leave out.
+    val subtitleTonal = onTonal.takeUnless { faint && style.option("disabledSubtitle") == "keep" }
+    val subtitleInk = subtitleTonal ?: ink?.takeIf { toneOf == DSListItemToneOf.whole } ?: style.color("subtitleColor")
     val value = onTonal ?: rowInk ?: style.color("valueColor")
     val glyphInk = if (tone == DSListItemTone.faint && rowInk != null) DSTheme.colors.textFaint else rowInk
     val chevron = onTonal ?: glyphInk ?: style.glyphColor("chevronColor")
-    val glyph = onTonal ?: glyphInk ?: style.glyphColor("leadingColor")
+    // Where only what leads the row is weaker, its glyph keeps its colour.
+    val glyphTonal = onTonal.takeUnless { faint && style.option("disabledPart") == "leading" }
+    val glyph = glyphTonal ?: glyphInk ?: style.glyphColor("leadingColor")
     // On glass the glyph of a row that takes something away stays red beside its words.
     val redGlyph = tone == DSListItemTone.danger && rowInk != null
     // Content of the row's own, such as an Icon, is not quiet unless its tone says so.
@@ -279,8 +287,9 @@ fun DSListItem(
             when (leading) {
                 DSListItemLeading.none -> null
                 DSListItemLeading.icon ->
-                    leadingIcon?.let { { LeadingIcon(it, style, style.iconFill(onTonal, glyphInk, redGlyph), washed, hook?.leadingLabel) } }
-                        ?: leadingContent
+                    leadingIcon?.let {
+                        { LeadingIcon(it, style, style.iconFill(glyphTonal, glyphInk, redGlyph), washed, hook?.leadingLabel) }
+                    } ?: leadingContent
                 DSListItemLeading.avatar, DSListItemLeading.control -> leadingContent
             }
         }
@@ -314,11 +323,13 @@ fun DSListItem(
                 when {
                     !more -> null
                     subtitleContent != null -> ({ line -> Box(line, propagateMinConstraints = true) { subtitleContent() } })
-                    subtitleRuns != null -> ({ line -> RunsLine(subtitleRuns, type, under, onTonal, line) })
+                    subtitleRuns != null -> ({ line -> RunsLine(subtitleRuns, type, subtitleInk, subtitleTonal, line) })
                     subtitle == null -> null
-                    most.kept -> ({ KeptLabel(subtitle, type, under, most.subtitle, it, leftToRight = hook?.subtitleLeftToRight == true) })
-                    whole -> ({ line -> AddressLabel(subtitle, type, under, line) })
-                    else -> ({ line -> DSLabel(subtitle, type, line, under, maxLines = most.subtitle) })
+                    most.kept -> {
+                        { KeptLabel(subtitle, type, subtitleInk, most.subtitle, it, leftToRight = hook?.subtitleLeftToRight == true) }
+                    }
+                    whole -> ({ line -> AddressLabel(subtitle, type, subtitleInk, line) })
+                    else -> ({ line -> DSLabel(subtitle, type, line, subtitleInk, maxLines = most.subtitle) })
                 }
             if (second != null || stands != null) {
                 LineWithEnd(whole, stands?.let { { StatusWord(side, it) } }) { line ->
@@ -465,7 +476,7 @@ fun DSListItem(
             modifier = place,
             state = state,
         ) {
-            if (mark == "inset") GroundUnder(rowGround(look, shape), DSTheme.colors.surface)
+            if (mark == "inset") GroundUnder(rowGround(look, shape), style.selectedGround())
             content()
         }
     }
@@ -573,6 +584,12 @@ private fun TitleLine(
         }
         tags?.invoke()
     }
+}
+
+/** The corners of the fill of a row with this selected [mark]. Only a ground that lies under the words has some between two steps. */
+internal fun DSComponentStyle.groundCorners(mark: String?): RoundedCornerShape {
+    val own = if (mark == "inset" || option("press") == "ground") sizeBetween("selectedCorner") else null
+    return dsShape(own ?: radius("selectedRadius"))
 }
 
 /** What a row with this selected [mark] (null when it is not selected) is filled with. On glass one that only changes the title's ink gets a wash. */
@@ -690,7 +707,14 @@ private fun LeadingIcon(
 ) {
     val size = style.glyphSize("leadingGlyph")
     if (fill == null) {
-        DSGlyphMark(glyph, style.sizeBetween("leadingGlyph") ?: size, accessibilityLabel = label, solid = solid)
+        val place = style.sizeBetween("leadingPlace")
+        DSGlyphMark(
+            glyph = glyph,
+            size = style.sizeBetween("leadingGlyph") ?: size,
+            modifier = if (place == null) Modifier else Modifier.widthIn(min = place).wrapContentWidth(),
+            accessibilityLabel = label,
+            solid = solid,
+        )
     } else {
         val side = DSTheme.size.controlMd
         DSContainer(fill, style.shape("iconRadius"), Modifier.size(side), contentAlignment = Alignment.Center) {

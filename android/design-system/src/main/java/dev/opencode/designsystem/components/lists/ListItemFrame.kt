@@ -1,6 +1,7 @@
 package dev.opencode.designsystem.components.lists
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -64,10 +65,12 @@ import dev.opencode.designsystem.draw.dsRingOverTouch
 import dev.opencode.designsystem.draw.opensToo
 import dev.opencode.designsystem.draw.ringLiesInside
 import dev.opencode.designsystem.spec.DSListItemLook
+import dev.opencode.designsystem.spec.DSMove
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.LocalDSStrongTitles
 import dev.opencode.designsystem.theme.dsShape
+import kotlin.math.roundToInt
 
 /** What a row does when it is touched. */
 @Immutable
@@ -105,6 +108,20 @@ internal fun rowGround(
     )
 }
 
+/** Whether `selected: inset` is in a colour that a press does not have. */
+private val DSComponentStyle.isTinted: Boolean get() = option("selectedFill") == "accentSoft"
+
+/** What `selected: inset` is filled with. */
+@Composable
+internal fun DSComponentStyle.selectedGround(): Color = if (isTinted) DSTheme.colors.accentSoft else DSTheme.colors.surface
+
+/** How a row gets smaller under a finger: by the spring of its look, which gives both numbers, or as all rows of the style. */
+internal fun DSComponentStyle.pressMove(usually: FiniteAnimationSpec<Float>): FiniteAnimationSpec<Float> {
+    val swing = sizeBetween("pressSpring") ?: return move("press", usually)
+    val damping = sizeBetween("pressDamping") ?: return move("press", usually)
+    return DSMove(spring = swing.value.roundToInt(), damping = damping.value).spec()
+}
+
 /** Draws the [ground] in [color] under what the row holds. */
 @Composable
 internal fun BoxScope.GroundUnder(
@@ -137,7 +154,7 @@ internal fun RowFrame(
     val card =
         if (isCard) {
             val shape = style.shape("containerRadius")
-            val ground = if (selected) colors.surface else colors.surfaceQuiet
+            val ground = if (selected) style.selectedGround() else colors.surfaceQuiet
             cardLine(style, shape).clip(shape).background(ground, shape).then(cardLine(style, shape, inside = true))
         } else {
             Modifier
@@ -213,7 +230,8 @@ internal fun GroundRow(
         when {
             // The card has it already.
             selected && isCard -> Color.Transparent
-            selected -> surface
+            // A tint gives way to the ground of a press, which is not the same colour.
+            selected && !(pressed && style.isTinted) -> style.selectedGround()
             pressed -> surface.copy(alpha = surface.alpha * (style.sizeBetween("pressStrength")?.value ?: 1f))
             else -> Color.Transparent
         }
@@ -322,7 +340,7 @@ private fun rowSize(
     val motion = DSTheme.motion
     val smallest = style.sizeBetween("pressScale")?.value ?: motion.pressScale
     var popping by remember { mutableStateOf(false) }
-    val press = animateFloatAsState(if (small && !popping) smallest else 1f, style.move("press", motion.quickSpec()), label = "row press")
+    val press = animateFloatAsState(if (small && !popping) smallest else 1f, style.pressMove(motion.quickSpec()), label = "row press")
     val largest = style.sizeBetween("pop")?.value
     if (!pops || largest == null || animationsAreOff()) return remember(press) { RowSize({ press.value }, { null }, {}) }
 

@@ -234,12 +234,13 @@ internal fun MenuPanel(
         Column(Modifier.padding(edge).clip(shape).menuScroll(style).padding(vertical = inset)) {
             WithPress(hook) {
                 MenuSections(style, sections, inset, start, focus) { item ->
-                    if (style.option("runs") == "beforeClose") {
-                        item.onClick()
+                    // `auto` is what Android does without a word for it: the item runs, then the menu closes.
+                    if (style.option("runs") == "afterClose") {
                         onDismiss()
+                        item.onClick()
                     } else {
-                        onDismiss()
                         item.onClick()
+                        onDismiss()
                     }
                 }
             }

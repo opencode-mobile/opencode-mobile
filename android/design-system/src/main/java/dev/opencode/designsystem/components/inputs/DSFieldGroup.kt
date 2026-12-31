@@ -81,7 +81,7 @@ fun DSFieldGroup(
                 .inputLabel(accessibilityLabel)
                 .semantics { isTraversalGroup = true }
                 .dsDisabled(!enabled),
-        verticalArrangement = Arrangement.spacedBy(DSTheme.component("formField").space("gap")),
+        verticalArrangement = Arrangement.spacedBy(DSTheme.component("formField").formGap()),
     ) {
         Column(Modifier.fillMaxWidth().fieldFrame(look, focused = shown.any { it.isInUse }, isError = wrong)) {
             fields.forEachIndexed { index, field ->

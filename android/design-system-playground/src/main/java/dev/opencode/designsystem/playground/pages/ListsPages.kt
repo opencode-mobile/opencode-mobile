@@ -396,6 +396,9 @@ private fun SaidSettings() {
     SettingSection("listItem", "disabledPart", hint = "Where the style makes a disabled row weaker.") { SaidRow(enabled = false) }
     SettingSection("listItem", "pressPlace", hint = "Press it.", with = mapOf("press" to "ground")) { SaidRow() }
     SettingSection("listItem", "strokePlace", with = mapOf("container" to "card")) { SaidRow() }
+    SettingSection("listItem", "selectedFill", with = mapOf("selected" to "inset")) { SaidRow(selected = true) }
+    SettingSection("listItem", "subtitleColor") { SaidRow() }
+    SettingSection("listItem", "disabledSubtitle", with = mapOf("disabledLook" to "faint")) { SaidRow(enabled = false) }
 }
 
 @Composable

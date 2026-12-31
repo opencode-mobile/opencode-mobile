@@ -5,12 +5,15 @@ package dev.opencode.designsystem.components.inputs
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.autofill.ContentType
+import androidx.compose.ui.semantics.contentType
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -20,9 +23,13 @@ import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.spec.DSTextInputLook
 import dev.opencode.designsystem.theme.DSTheme
 
-enum class DSTextInputKind { plain, secure, number, email }
+/** `url`, `username` and `filter` are taken as they are typed, without correction. `username` offers what the system has saved. */
+enum class DSTextInputKind { plain, secure, number, email, url, username, filter }
 
 enum class DSTextInputAdornment { none, leadingIcon, trailingIcon, clear }
+
+/** The keyboard's Return key: on to the next field, out of the field, or neither, as to open what is typed. `auto` is the platform's. */
+enum class DSTextInputSubmit { auto, next, done, go }
 
 /**
  * One line of text the user types. [adornment] says what sits next to the text; without a [leadingIcon] or
@@ -31,6 +38,13 @@ enum class DSTextInputAdornment { none, leadingIcon, trailingIcon, clear }
  *
  * [trailing] is one part at the end inside the field: a `DSIconButton`, a compact or `mini` `DSButton`, or a `DSIcon`. It is pressed by
  * itself, and is not disabled with the field. A Button shows its glyph alone when the text would get too narrow.
+ *
+ * [onSubmit] runs after what [submit] does. [imeAction] and [onImeAction] are for a key that [submit] has no word for, and count
+ * with `auto`.
+ * [maxLength] cuts what is typed or pasted, but no word that is still being composed; nothing says that there is a limit, so the caller
+ * writes it. [onEscape] takes the key of a keyboard of its own.
+ *
+ * [capitalization] is what the keyboard begins with a capital by itself, and nothing when it is left out.
  *
  * [look] is for a field that differs from the others, such as a `quiet` one in a panel.
  */
@@ -53,6 +67,12 @@ fun DSTextInput(
     onImeAction: (() -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
     look: DSTextInputLook? = null,
+    submit: DSTextInputSubmit = DSTextInputSubmit.auto,
+    onSubmit: (() -> Unit)? = null,
+    maxLength: Int? = null,
+    onFocusChange: ((Boolean) -> Unit)? = null,
+    onEscape: (() -> Unit)? = null,
+    capitalization: KeyboardCapitalization = KeyboardCapitalization.Unspecified,
 ) {
     val row = LocalFieldRow.current
     val style = row?.style ?: DSTheme.component("textInput", look)
@@ -67,6 +87,7 @@ fun DSTextInput(
             DSTextInputAdornment.clear -> size.iconLg + space.sm
         }
     val secure = kind == DSTextInputKind.secure
+    val key = fieldSubmit(submit, onSubmit, usual = imeAction, onUsual = onImeAction)
     FieldText(
         value = value,
         onValueChange = onValueChange,
@@ -75,18 +96,21 @@ fun DSTextInput(
         look = look,
         press = press,
         accessibilityLabel = accessibilityLabel,
-        modifier = modifier,
+        modifier = if (kind == DSTextInputKind.username) modifier.semantics { contentType = ContentType.Username } else modifier,
         isError = error,
         readOnly = readOnly,
         keyboardOptions =
             KeyboardOptions(
+                capitalization = capitalization,
                 keyboardType = kind.keyboard,
                 autoCorrectEnabled = kind == DSTextInputKind.plain,
-                imeAction = imeAction,
+                imeAction = key.key,
             ),
-        keyboardActions = if (onImeAction == null) KeyboardActions.Default else KeyboardActions { onImeAction() },
+        keyboardActions = key.actions,
         transformation = if (secure) PasswordVisualTransformation() else VisualTransformation.None,
         trailing = trailing?.let { FieldTrailing(style.stroke("trailingRule"), look.padX + beside, it) },
+        maxLength = maxLength,
+        events = FieldEvents(onFocusChange, onEscape),
     ) { text ->
         Row(
             modifier = Modifier.fieldPadding(look.padX),
@@ -115,6 +139,9 @@ private val DSTextInputKind.keyboard: KeyboardType
             DSTextInputKind.secure -> KeyboardType.Password
             DSTextInputKind.number -> KeyboardType.Decimal
             DSTextInputKind.email -> KeyboardType.Email
+            // With the keyboard for addresses an empty field no longer offers to paste.
+            DSTextInputKind.url -> KeyboardType.Ascii
+            DSTextInputKind.username, DSTextInputKind.filter -> KeyboardType.Text
         }
 
 private val DSTextInputKind.glyph: DSGlyph
@@ -124,4 +151,7 @@ private val DSTextInputKind.glyph: DSGlyph
             DSTextInputKind.secure -> DSGlyph.lock
             DSTextInputKind.number -> DSGlyph.card
             DSTextInputKind.email -> DSGlyph.mail
+            DSTextInputKind.url -> DSGlyph.link
+            DSTextInputKind.username -> DSGlyph.user
+            DSTextInputKind.filter -> DSGlyph.filter
         }

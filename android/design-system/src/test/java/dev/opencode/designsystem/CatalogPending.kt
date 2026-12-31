@@ -10,55 +10,16 @@ internal object CatalogPending {
         emptySet<String>()
 
     val options =
-        setOf(
-            "textInput.kind: url",
-            "textInput.kind: username",
-            "textInput.kind: filter",
-            "textInput.submit: auto",
-            "textInput.submit: next",
-            "textInput.submit: done",
-            "textInput.submit: go",
-        )
+        emptySet<String>()
 
     val content =
-        setOf(
-            "searchField.submit",
-            "textInput.maxLength",
-            "textInput.onSubmit",
-            "textInput.onFocusChange",
-            "textInput.onEscape",
-            "textArea.minLines",
-            "textArea.maxLines",
-            "textArea.maxLength",
-            "textArea.onFocusChange",
-            "textArea.onReturn",
-            "textArea.onEscape",
-            "searchField.busy",
-            "searchField.busyLabel",
-            "searchField.onSubmit",
-            "searchField.onFocusChange",
-            "searchField.onEscape",
-            "formField.count",
-        )
+        emptySet<String>()
 
     val settings =
         setOf(
-            "listItem.selectedFill",
-            "listItem.subtitleColor",
-            "listItem.disabledSubtitle",
-            "textInput.caretColor",
-            "textInput.areaPlaceholder",
-            "searchField.clearRoom",
+            // The clear button of Android leaves the focus where it is, as `keep` says, in every style. `take` is the default, and would
+            // move the styles that say nothing.
             "searchField.clearFocus",
-            "formField.countColor",
-            "formField.countDigits",
-            "textInput.errorStroke",
-            "textInput.strokePlace",
-            "searchField.strokePlace",
-            "searchField.markColor",
-            "searchField.clearColor",
-            "searchField.clearCross",
-            "formField.errorMark",
         )
 
     /** New words of a setting that is read already. Whoever draws one moves it to `drawn-words.txt`. */
@@ -67,7 +28,6 @@ internal object CatalogPending {
             "iconButton.secondaryFill: wash",
             "inlineNotice.actionOverflow: halves",
             "keyValueRow.inlineOverflow: halves",
-            "listItem.selected: none",
         )
 
     /** Colour roles a theme may have that [dev.opencode.designsystem.spec.DSColors] does not name. */
@@ -85,29 +45,11 @@ internal object CatalogPending {
 
     /** Owed too, but no test can see it. Whoever draws it takes it off by hand. */
     val byHand =
-        setOf(
-            "moves: textInput.focus",
-        )
+        emptySet<String>()
 
     /** Sizes between two steps that no component asks for yet. */
     val between =
-        setOf(
-            "listItem.selectedCorner",
-            "listItem.pressSpring",
-            "listItem.pressDamping",
-            "textInput.areaPadY",
-            "searchField.clearGap",
-            "searchField.spinner",
-            "formField.disabled",
-            "textInput.disabled",
-            "searchField.mark",
-            "searchField.clearGlyph",
-            "searchField.clearDisc",
-            "searchField.clearPlace",
-            "searchField.disabled",
-            "formField.gap",
-            "listItem.leadingPlace",
-        )
+        emptySet<String>()
 
     /** What has looks and does not take one yet. */
     val looks =
