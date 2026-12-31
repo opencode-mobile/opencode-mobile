@@ -66,6 +66,8 @@ private struct OpenCodeLibraryThemeModifier: ViewModifier {
             \.dsHostTheme,
             OpenCodeLibraryTheme.theme(presetID: themes.currentTheme.id, isDark: colorScheme == .dark, textScale: textScale)
         )
+        // For the move to the library only (#1426), so that every picture with an icon can be compared strictly. Whether the library's
+        // own paths draw the icons is the last step of the move; after it this line and the app's icon assets go.
         .environment(\.dsGlyphHook, .openCode)
     }
 }
