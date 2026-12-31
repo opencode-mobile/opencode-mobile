@@ -129,11 +129,12 @@
     settings: [
       { key: "titleWeight" }, { key: "subtitleWeight", props: { lines: "two", title: "Harbour walk", subtitle: "Along the water" } }, { key: "container" }, { key: "containerRadius", with: { container: "card" }, values: ["none", "sm", "lg"] },
       ...["captionPlace", "captionText", "captionColor", "status", "statusText", "captionMarkColor", "captionDigits"].map((key) => ({ key, props: { lines: "two", title: "Harbour walk", subtitle: "Along the water", caption: "9:41", status: { label: "Under way", tone: "accent" } }, ...({ captionText: { values: ["caption", "labelSmall"] }, statusText: { values: ["caption", "labelSmall"] }, captionColor: { values: ["textMuted"] }, captionMarkColor: { props: { title: "Harbour walk", caption: "9:41", captionMark: { glyph: "pin", accessibilityLabel: "Kept" } }, values: ["auto"] }, captionDigits: { props: { title: "Harbour walk", caption: "11:11" } } })[key] })),
-      { key: "staleColor", values: ["textMuted"], props: { status: { label: "Two left", tone: "stale" } } },
+      { key: "staleColor", props: { status: { label: "Two left", tone: "stale" } } },
       { key: "press", props: { state: "pressed" } }, { key: "footerStroke", make: (ctx) => ({ lines: "two", title: "Harbour walk", subtitle: "Along the water", footer: ctx.render("text", { role: "caption", text: "Bring a coat" }) }) }, { key: "disabledLook", props: { state: "disabled" } },
       { key: "disabledPart", with: { disabledLook: "faint", container: "card" }, vars: { "--ds-listItem-disabled": 0.7 }, props: { state: "disabled", leading: "icon" } }, { key: "strokePlace", with: { container: "card" } }, { key: "pressPlace", alike: "the web has the tint under the words" }, { key: "measures", alike: "iOS only" },
       { key: "valueColor", props: { trailing: "value" } },
       { key: "selected", props: { state: "selected", leading: "icon", trailing: "value", lines: "two", subtitle: "Along the river" } },
+      { key: "selectedFill", props: { state: "selected", leading: "icon" }, with: { selected: "inset" } }, { key: "subtitleColor", props: { lines: "two", subtitle: "Along the river" } }, { key: "disabledSubtitle", props: { state: "disabled", lines: "two", subtitle: "Along the river" }, with: { disabledLook: "faint" } },
       { key: "selectedRadius", props: { state: "selected", leading: "icon" }, values: ["none", "sm", "lg", "full"] },
       { key: "selectedRadius", note: "pressed", props: { state: "pressed", leading: "icon" }, values: ["lg"] },
       { key: "iconContainer", props: { leading: "icon", trailing: "chevron", lines: "two", subtitle: "Along the river" } },
@@ -338,7 +339,7 @@
   /* ---------- Feature Item ---------- */
   define({
     id: "featureItem",
-    settings: [{ key: "titleWeight", with: { titleText: "body" } }, { key: "bodyColor", values: ["textMuted"] }, { key: "outlineColor", with: { iconContainer: "outline" } }, { key: "lone", props: { body: "" } }],
+    settings: [{ key: "titleWeight", with: { titleText: "body" } }, { key: "bodyColor" }, { key: "outlineColor", with: { iconContainer: "outline" } }, { key: "lone", props: { body: "" } }],
     sample: { glyph: "bell", title: "Gentle reminders", body: "A nudge the evening before, and nothing after that." },
     wide: true,
     compare: [{}, { layout: "stacked", glyph: "globe", title: "Works offline", body: "Maps and tickets stay on your phone." }],
@@ -460,7 +461,7 @@
       { title: "subtitle, tag, dimmed", items: [{ label: "subtitle", props: { kind: "leaf", glyph: "pin", title: "Harbour and back", subtitle: "Weekend walks / With the dog / Before the rain", subtitleMaxLines: 1, subtitleCut: "start" } }, { label: "dimmed, tag", props: { title: "Closed for winter", dimmed: true, tag: "closed" } }, { label: "titleCut: middle", props: { kind: "leaf", glyph: "pin", title: "Everything we want to walk before the autumn storms, part two", titleMaxLines: 1, titleCut: "middle" } }] },
       { title: "trailing, long title", items: [{ label: "", make: (ctx) => ({ title: "Everything we want to walk before the autumn storms", trailing: ctx.render("badge", { kind: "count", count: 3, tone: "neutral" }) }) }] },
     ],
-    settings: ["subtitleText", "subtitleColor"].map((key) => ({ key, props: { subtitle: "Three of them near the water" }, ...(key === "subtitleColor" ? { values: ["textMuted"] } : {}) })).concat([{ key: "chevronColor", values: ["textMuted"] }, { key: "glyphColor", values: ["textMuted"] }, { key: "indentLimit", props: { title: "Harbour", depth: 14 } }], ["indicator", "indent", "guide"].map((key) => ({ key, props: { rows: shelf } })), [{ key: "selected", props: { kind: "leaf", state: "selected" } }, { key: "radius", props: { kind: "leaf", state: "selected" }, values: ["none", "md", "full"] }, { key: "press", props: { kind: "leaf", state: "pressed" } }]),
+    settings: ["subtitleText", "subtitleColor"].map((key) => ({ key, props: { subtitle: "Three of them near the water" }, ...(key === "subtitleColor" ? { values: ["textMuted"] } : {}) })).concat([{ key: "chevronColor" }, { key: "glyphColor" }, { key: "indentLimit", props: { title: "Harbour", depth: 14 } }], ["indicator", "indent", "guide"].map((key) => ({ key, props: { rows: shelf } })), [{ key: "selected", props: { kind: "leaf", state: "selected" } }, { key: "radius", props: { kind: "leaf", state: "selected" }, values: ["none", "md", "full"] }, { key: "press", props: { kind: "leaf", state: "pressed" } }]),
     // One row, or with `rows` a whole tree of { glyph, tone, title, trailing, items, open, selected }. `trailing` is HTML that only shows something.
     // A tap on a branch opens or closes it; a tap on a leaf is the caller's.
     render(p, ctx) {

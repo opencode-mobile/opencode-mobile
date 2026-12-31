@@ -684,6 +684,19 @@ test("what is below a Top Bar's row comes after it, and there is nothing without
 /** What the web calls something else than the catalogue, or has no need to read, and why. An exception that is no longer needed fails too. */
 const NAMED_DIFFERENTLY = {
   "emptyState.action": "The web takes the words alone, as `actionLabel`, and picks the Button's emphasis from the kind.",
+  "textInput.submit: next, done, go": "Drawn as `enterkeyhint`, which only repeats the name of the option, so the check cannot see it.",
+  "bottomSheet.keyboard: dismiss, expand": "The browser decides about the on-screen keyboard.",
+  "textInput.onSubmit": "A page hears it from the field itself, with the browser's own event.",
+  "textInput.onFocusChange": "A page hears it from the field itself, with the browser's own event.",
+  "textInput.onEscape": "A page hears it from the field itself, with the browser's own event.",
+  "textArea.onFocusChange": "A page hears it from the field itself, with the browser's own event.",
+  "textArea.onReturn": "A page hears it from the field itself, with the browser's own event.",
+  "textArea.onEscape": "A page hears it from the field itself, with the browser's own event.",
+  "searchField.onSubmit": "A page hears it from the field itself, with the browser's own event.",
+  "searchField.onFocusChange": "A page hears it from the field itself, with the browser's own event.",
+  "searchField.onEscape": "A page hears it from the field itself, with the browser's own event.",
+  "snackbar.onHeightChange": "A page measures the element.",
+  "bottomSheet.onStopChange": "The element sends `ds-stop` with the same two words.",
 };
 
 test("the web reads every variant option, content field and setting of the catalogue, and no option beyond it", () => {
@@ -708,7 +721,7 @@ test("the coverage check names what is missing on either side", () => {
     entry("surface").variants.level = ["base", "raised", "sunken"];
     entry("dialog").variants.kind = entry("dialog").variants.kind.filter((kind) => kind !== "destructive");
   }));
-  assert.deepEqual(missing.options.filter((name) => !PENDING.options.includes(name)).sort(), ["card.mood: calm, loud", "divider.axis: diagonal, curved"]);
+  assert.deepEqual(missing.options.filter((name) => !NAMED_DIFFERENTLY[name] && !PENDING.options.includes(name)).sort(), ["card.mood: calm, loud", "divider.axis: diagonal, curved"]);
   assert.deepEqual(missing.content.filter((name) => !NAMED_DIFFERENTLY[name] && !PENDING.content.includes(name)).sort(), ["dialog.picture", "listItem.ribbon"]);
   assert.deepEqual(missing.settings.filter((name) => !PENDING.settings.includes(name) && !NAMED_DIFFERENTLY[name]).sort(), ["table.shine", "treeRow.shadow"]);
   assert.ok(unknown.includes("surface.level: inverse") && unknown.includes("dialog.kind: destructive"), unknown.join());
@@ -1256,7 +1269,7 @@ test("a size between two steps counts only where a style gives it, and not for e
 
 test("the web moves as a style says, and leaves out only what the README names", () => {
   const css = ["core/base.css", ...readdirSync(join(here, "components")).filter((x) => x.endsWith(".css")).map((x) => join("components", x))].map(sheet).join("\n");
-  const readme = readFileSync(join(here, "../../../shared/design-system/README.md"), "utf8"), without = new Set(["button.enable", "iconButton.enable", "buttonGroup.press", "buttonGroup.state", "slider.thumb", "listItem.pop", "listItem.settle"]);
+  const readme = readFileSync(join(here, "../../../shared/design-system/README.md"), "utf8"), without = new Set(["button.enable", "iconButton.enable", "buttonGroup.press", "buttonGroup.state", "slider.thumb", "listItem.pop", "listItem.settle", "bottomSheet.resize", "textInput.focus"]);
   const catalog = JSON.parse(readFileSync(join(here, "../../../shared/design-system/catalog.json"), "utf8"));
   for (const { id, moves = [] } of catalog.components) for (const move of moves) assert.equal(css.includes(`var(--ds-move-${id}-${move}`), !without.has(`${id}.${move}`), `${id}.${move}`);
   for (const name of without) assert.ok(readme.includes(`\`${name}\``), name);

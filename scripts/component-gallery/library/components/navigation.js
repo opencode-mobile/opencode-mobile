@@ -105,7 +105,7 @@
       { title: "scroll it", items: [{ label: "regular", props: { live: true, leading: "back" } }, { label: "large", props: { live: true, size: "large", subtitle: "Three stops" } }] },
     ],
     compare: [{ leading: "back", state: "scrolled" }, { size: "large", leading: "menu", subtitle: "Three stops" }],
-    settings: [{ key: "ruleColor", props: { state: "scrolled" }, with: { rule: "hairline" } }, 
+    settings: [{ key: "ruleReach", alike: "iOS only" }, { key: "windowControls", alike: "iPadOS only" }, { key: "ruleColor", props: { state: "scrolled" }, with: { rule: "hairline" } }, 
       { key: "actionFill", props: { leading: "back", actions: [{ glyph: "bell", label: "Alerts", badge: true }, { glyph: "plus", label: "Add", emphasis: "primary" }] } },
       ...["separate", "joined"].map((actionGroup) => ({ key: "actionStroke", note: actionGroup === "joined" ? "joined" : "", values: ["none", "hairline", "thick"], props: { leading: "back" }, with: { actionFill: "tonal", actionGroup } })),
       { key: "actionSize", values: ["controlSm", "controlMd", "touch"], props: { leading: "back" }, with: { actionFill: "tonal", actionGroup: "separate" } },
@@ -362,14 +362,14 @@
     id: "splitPane",
     wide: true,
     extra: [{ title: "a divider in a fold", items: [{ label: "dividerRoom, locked", props: { dividerRoom: 32, locked: true } }] }],
-    settings: [{ key: "handle" }, { key: "activeColor", props: { state: "dragging" } }, { key: "activeOn", props: { state: "dragging" } }, { key: "handleColor" }, { key: "closedHandle", props: { state: "collapsed" } }],
+    settings: [{ key: "handle" }, { key: "handlePress", alike: "shows only while a finger rests on the handle" }, { key: "activeColor", props: { state: "dragging" } }, { key: "activeOn", props: { state: "dragging" } }, { key: "handleColor" }, { key: "closedHandle", props: { state: "collapsed" } }],
     // `primary` and `secondary` are HTML. `label` names the divider, `hint` says more, and `showing` is the pane a narrow window shows.
     // `width` and `collapsed` are how it starts; `ds-pane` says both when the person changes them. `stacked` true or false is the caller's own word on whether both fit.
     render(p, ctx) {
       const own = p.primary !== undefined, { primary, secondary } = own ? p : paneSample(ctx, p.state), id = uid();
       const s = ctx.settings("splitPane");
       const heard = s.heardAs === "button" ? 'role="button"' : 'role="separator"';
-      const html = `<div ${ctx.attrs("splitPane", p)} data-showing="${p.showing ?? "primary"}"${p.collapsed ? " data-shut" : ""}${p.stacked === undefined ? "" : ` data-stack="${p.stacked ? "on" : "off"}"`}${s.tap === "toggles" ? " data-toggles" : ""}${p.locked ? " data-locked" : ""}${p.dividerRoom ? " data-room" : ""} style="--at:${p.width ?? PANE.start}px${p.dividerRoom ? `;--room:${p.dividerRoom}px` : ""}"><div class="ds-splitPane-primary" id="${id}">${primary}</div><div class="ds-splitPane-divider" ${heard} tabindex="${s.handleKeys === "off" || p.locked ? -1 : 0}" ${s.heardAs === "button" ? "" : 'aria-orientation="vertical" '}aria-label="${esc(p.label ?? "Width of the list")}"${p.hint ? ` aria-description="${esc(p.hint)}"` : ""} aria-controls="${id}"><i></i></div><div class="ds-splitPane-secondary">${secondary}</div></div>`;
+      const html = `<div ${ctx.attrs("splitPane", p)}${p.overflow === "shown" ? " data-spills" : ""} data-showing="${p.showing ?? "primary"}"${p.collapsed ? " data-shut" : ""}${p.stacked === undefined ? "" : ` data-stack="${p.stacked ? "on" : "off"}"`}${s.tap === "toggles" ? " data-toggles" : ""}${p.locked ? " data-locked" : ""}${p.dividerRoom ? " data-room" : ""} style="--at:${p.width ?? PANE.start}px${p.dividerRoom ? `;--room:${p.dividerRoom}px` : ""}"><div class="ds-splitPane-primary" id="${id}">${primary}</div><div class="ds-splitPane-divider" ${heard} tabindex="${s.handleKeys === "off" || p.locked ? -1 : 0}" ${s.heardAs === "button" ? "" : 'aria-orientation="vertical" '}aria-label="${esc(p.label ?? "Width of the list")}"${p.hint ? ` aria-description="${esc(p.hint)}"` : ""} aria-controls="${id}"><i></i></div><div class="ds-splitPane-secondary">${secondary}</div></div>`;
       return own ? html : `<div class="ds-splitPane-sample" data-of="${p.state}"><div inert>${html}</div></div>`;
     },
     attach(el) {

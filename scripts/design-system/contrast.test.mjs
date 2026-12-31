@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { accept, GLASS, STRENGTH, WASH, contrast, contrastOnGlass, edgelessButton, faintLines, faintPlaceholders, faintWords, refusedGlass, stackOf, unreadableGlass, washOver, wordOnStack, recordsOf } from "./contrast.mjs";
+import { HELD_WHERE_SET, accept, GLASS, STRENGTH, WASH, contrast, contrastOnGlass, edgelessButton, faintLines, faintPlaceholders, faintWords, refusedGlass, stackOf, unreadableGlass, washOver, wordOnStack, recordsOf } from "./contrast.mjs";
 
 const read = (path) => JSON.parse(readFileSync(new URL(`../../shared/design-system/${path}`, import.meta.url), "utf8"));
 const catalog = read("catalog.json"), byId = new Map(catalog.components.map((c) => [c.id, c]));
@@ -76,6 +76,23 @@ test("the strengths are the lowest that pass", () => {
 test("glass that cannot be read is named: component, role, state, mode and platform", () => {
   const messages = unreadableGlass(styleOf("wise"), "menu", settingsOf("menu")).map((f) => f.message);
   assert.ok(messages.includes("theme green dark menu cannot be glass on android: words in text on what is selected, or pressed (surfaceRaised at 92%) can be 3.82:1, under 4.5:1"), messages.join("\n"));
+});
+
+const GLYPH_SETTINGS = ["splitPane.handleColor", "searchField.clearColor", "treeRow.chevronColor", "selectableCard.ringColor"];
+test("a faint colour that the gallery only shows as an example is refused as soon as a style sets it: for itself, for a platform or in a look", () => {
+  for (const name of HELD_WHERE_SET) {
+    const [component, key] = name.split("."), options = settingsOf(component)[key].options, faint = ["glyphFaint", "textFaint", "textSubtle"].find((role) => options.includes(role));
+    const own = { [component]: { [key]: faint } }, ways = [{ components: own }, { platforms: { android: { components: own } } }, ...(name === "charts.highColor" ? [] : [{ looks: { [component]: { one: { [key]: faint } } } }])];
+    for (const way of ways) {
+      // Far too faint, so that only what is held is found.
+      const style = { ...styleOf("bolt"), ...way };
+      style.themes = style.themes.map((t) => ({ ...t, light: { ...t.light, textSubtle: "#EEEEEE", textFaint: "#EEEEEE", glyphFaint: "#EEEEEE" } }));
+      const plainly = lookup(style), found = faintWords(style, (c, k) => (way.components?.[c]?.[k] ?? plainly(c, k)));
+      // A glyph in a role the theme names itself is held for the role, on every ground.
+      const glyphs = { textFaint: found, glyphFaint: faintLines(style, plainly) }[faint];
+      assert.ok(found.some((m) => m.includes(`${name} ${faint} on `)) || (GLYPH_SETTINGS.includes(name) && glyphs?.some((m) => m.includes(` ${faint} on `))), `${name} ${Object.keys(way)}`);
+    }
+  }
 });
 
 test("faint words are found on every ground, and a role nothing puts on words is left alone", () => {

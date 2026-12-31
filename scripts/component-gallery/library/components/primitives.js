@@ -25,7 +25,7 @@
 
   define({
     id: "surface",
-    settings: [{ key: "fill" }, { key: "outset", values: ["none", "sm", "lg"] }, { key: "strokePlace", with: { stroke: "thick" } }, { key: "material", props: { level: "raised" } }],
+    settings: [{ key: "fill" }, { key: "outset", values: ["none", "sm", "lg"] }, { key: "strokePlace", with: { stroke: "thick" } }, { key: "shadowForm", props: { level: "raised" }, with: { elevation: "mid" } }, { key: "material", props: { level: "raised" } }],
     sample: { content: "Content" },
     compare: [{ level: "base" }, { level: "raised" }, { level: "sunken" }, { level: "inverse" }],
     // `content` is HTML. `pressable` makes the whole surface a button.

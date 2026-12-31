@@ -33,7 +33,7 @@
   define({
     id: "tag",
     sample: { label: "Draft" },
-    settings: [{ key: "fill", props: { tone: "success" } }, { key: "weight" }, { key: "weightSmall", props: { size: "small" } }, { key: "neutralColor" }, { key: "neutralColorSmall", values: ["text", "textMuted"], props: { size: "small" } }, { key: "labelCut", props: { label: "Everything the harbour choir sang between spring and autumn", maxLines: 1 } }],
+    settings: [{ key: "fill", props: { tone: "success" } }, { key: "weight" }, { key: "weightSmall", props: { size: "small" } }, { key: "neutralColor" }, { key: "neutralColorSmall", props: { size: "small" } }, { key: "labelCut", props: { label: "Everything the harbour choir sang between spring and autumn", maxLines: 1 } }],
     extra: [{ title: "size: small", items: ["neutral", "accent", "success", "warning", "danger", "info"].map((tone) => ({ label: tone, props: { tone, size: "small" } })) }, { title: "maxLines: 1", items: [{ label: "", props: { label: "Everything the harbour choir sang between spring and autumn", maxLines: 1 } }] }, { title: "leading icon", items: [{ label: "success", props: { tone: "success", label: "Paid", leadingIcon: "check" } }, { label: "danger", props: { tone: "danger", label: "Late", leadingIcon: "clock" } }] }, { title: "icon only", items: ["success", "warning", "danger"].map((tone, i) => ({ label: tone, props: { tone, label: "", leadingIcon: ["check", "clock", "close"][i], accessibilityLabel: ["On time", "Running late", "Cancelled"][i] } })) }],
     compare: [{}, { tone: "accent", label: "New" }, { tone: "success", label: "Paid", leadingIcon: "check" }, { tone: "danger", label: "Late" }],
     // With an empty `label` the tag is a round or square mark, named by `accessibilityLabel`.
@@ -67,7 +67,7 @@
     sample: { glyph: "home", title: "Cabin", body: "Quiet, by the water" },
     wide: true,
     compare: [{ name: "compare", state: "selected" }, { name: "compare", glyph: "moon", title: "Tent", body: "Under the pines" }],
-    settings: [{ key: "mark", props: { state: "selected" } }, { key: "titleWeight", with: { titleText: "body" } }, { key: "press", props: { state: "pressed" } }, { key: "bodyColor", values: ["textMuted"] }, { key: "ringColor", values: ["borderControl"], with: { mark: "radio" } }, { key: "previewPlace", props: { preview: PREVIEW } }, { key: "tagGap", props: { tag: "Free this weekend", title: "Cabin beside the northern lake" } }],
+    settings: [{ key: "mark", props: { state: "selected" } }, { key: "titleWeight", with: { titleText: "body" } }, { key: "press", props: { state: "pressed" } }, { key: "bodyColor" }, { key: "ringColor", with: { mark: "radio" } }, { key: "previewPlace", props: { preview: PREVIEW } }, { key: "tagGap", props: { tag: "Free this weekend", title: "Cabin beside the northern lake" } }],
     extra: [{ title: "pick one", items: [
       { label: "", props: { name: "stay", state: "selected" } },
       { label: "", props: { name: "stay", glyph: "globe", title: "Hostel", body: "In the middle of town" } },
@@ -91,7 +91,7 @@
     id: "statTile",
     sample: { label: "Distance", value: "42 km", delta: "12%" },
     compare: [{ trend: "up" }, { label: "Stops", value: "7", trend: "down", delta: "2" }, { detail: "Two more than last week" }],
-    settings: [{ key: "labelColor", values: ["textMuted"] }, { key: "detailText", props: { detail: "Two more than last week" } }, { key: "unitOrder" }],
+    settings: [{ key: "labelColor" }, { key: "detailText", props: { detail: "Two more than last week" } }, { key: "unitOrder" }],
     extra: [{ title: "detail", items: [{ label: "", props: { detail: "Two more than last week" } }] }],
     render(p, ctx) {
       const s = ctx.settings("statTile"), up = p.trend === "up";
@@ -300,7 +300,7 @@
       ...["sparkline", "bar", "band"].map((kind) => ({ key: "color", note: kind, props: { kind } })), { key: "restColor", props: { kind: "bar" } },
       { key: "radius", props: { kind: "bar" }, values: ["none", "xs", "full"] }, { key: "barEnds", props: { kind: "bar" }, with: { radius: "sm" } }, { key: "gap", props: { kind: "bar" }, values: ["xxs", "sm", "lg"] },
       { key: "stroke", props: { kind: "sparkline" }, values: ["thin", "thick"] }, { key: "line", props: { kind: "sparkline" } }, { key: "area", props: { kind: "sparkline" } }, { key: "range", props: { kind: "sparkline" } }, { key: "gapWidth", props: { kind: "sparkline", gaps: "mark", points: [24, 22, null, 31, 28].map((value, i) => ({ label: `${i}`, value, text: `${value}` })) } },
-      { key: "barWidth", props: { kind: "bar" } }, { key: "labelRoom", alike: "the web never keeps room for labels no point has", props: { kind: "bar", points: [2, 5, 3].map((value) => ({ value })) } }, { key: "baseline", props: { kind: "bar" } }, { key: "zero", props: { kind: "bar" } }, { key: "highColor", values: ["textMuted"], props: { kind: "bar", highText: "5.1" } },
+      { key: "barWidth", props: { kind: "bar" } }, { key: "labelRoom", alike: "the web never keeps room for labels no point has", props: { kind: "bar", points: [2, 5, 3].map((value) => ({ value })) } }, { key: "baseline", props: { kind: "bar" } }, { key: "zero", props: { kind: "bar" } }, { key: "highColor", props: { kind: "bar", highText: "5.1" } },
       { key: "track", props: { kind: "proportion" } }, { key: "parts", props: { kind: "proportion" } },
     ],
     // `points` are { label, value, text }, with { low, high } in place of a value for a band; one without a value is a gap. `text` is the value in

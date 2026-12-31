@@ -396,6 +396,7 @@
 .ds-splitPane { --pane-move: var(--ds-move-splitPane-pane, var(--ds-motion-standard) var(--ds-motion-easing)); --line: var(--ds-color-border); display: flex; position: relative; inline-size: 100%; min-inline-size: 0; block-size: 100%; overflow: hidden; }
 .ds-splitPane-primary { flex: none; inline-size: var(--at); min-inline-size: 0; overflow: hidden; margin-inline-start: calc(var(--cut, 0px) * -1); transition: margin var(--pane-move); }
 .ds-splitPane-secondary { flex: 1; min-inline-size: 0; overflow: hidden; }
+.ds-splitPane[data-spills]:not([data-shut]) > :is(.ds-splitPane-primary, .ds-splitPane-secondary) { overflow: visible; }
 .ds-splitPane-divider { flex: none; position: relative; z-index: 2; inline-size: var(--ds-splitPane-stroke); background: var(--line); cursor: col-resize; touch-action: none; outline: none; }
 .ds-splitPane-divider::before { content: ""; position: absolute; inset-block: 0; inset-inline: calc(var(--ds-space-md) * -1); }
 .ds-splitPane[data-set-grab="handle"] > .ds-splitPane-divider { pointer-events: none; }
