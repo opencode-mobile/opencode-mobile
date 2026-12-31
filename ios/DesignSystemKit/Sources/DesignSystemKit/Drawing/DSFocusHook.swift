@@ -17,7 +17,7 @@ public struct DSFocusHook: Equatable, Sendable {
 }
 
 public extension EnvironmentValues {
-    /// Read by Segmented Control and Chips.
+    /// Read by Segmented Control, Chips and Slider, whose `activate` does nothing.
     @Entry var dsFocusHook: DSFocusHook?
 }
 

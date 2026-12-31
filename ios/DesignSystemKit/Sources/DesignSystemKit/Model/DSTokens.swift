@@ -5,8 +5,9 @@ public protocol DSToken: RawRepresentable, CaseIterable, Hashable, Sendable wher
 
 public enum DSColorRole: String, DSToken {
     case bg, bgSubtle, bgDeep
-    case surface, surfaceQuiet, surfaceRaised, surfaceSunken, surfaceInverse
+    case surface, surfaceQuiet, surfaceRaised, surfaceSunken, surfaceInverse, surfacePressed, surfaceFloating
     case text, textStrong, textSoft, textMuted, textSubtle, textFaint, textDisabled, textInverse
+    case glyphMuted, glyphFaint
     case border, borderSoft, borderStrong, borderControl
     case primary, onPrimary
     case accent, onAccent, accentSoft, onAccentSoft, accentText

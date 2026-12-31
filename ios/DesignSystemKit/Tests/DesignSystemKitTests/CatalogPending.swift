@@ -31,7 +31,6 @@ enum CatalogPending {
         "progressRing.decorative", "progressRing.diameter",
         "readableColumn.maxWidth",
         "selectableCard.accessibilityLabel", "selectableCard.bodyMaxLines", "selectableCard.preview", "selectableCard.tag", "selectableCard.tagContent", "selectableCard.tagTone", "selectableCard.titleMaxLines",
-        "slider.defaultStep", "slider.stepLabels",
         "statTile.detail", "statTile.detailMaxLines", "statTile.labelMaxLines", "statTile.minScale", "statTile.valueMaxLines",
         "treeRow.dimmed", "treeRow.leading", "treeRow.loadingLabel", "treeRow.subtitle", "treeRow.subtitleCut", "treeRow.subtitleMaxLines", "treeRow.tag", "treeRow.tagContent", "treeRow.titleCut", "treeRow.titleMaxLines",
     ]
@@ -48,7 +47,6 @@ enum CatalogPending {
         "featureItem.bodyColor",
         "meter.rowSplit", "meter.rowText",
         "selectableCard.bodyColor", "selectableCard.bodyText", "selectableCard.gap", "selectableCard.mark", "selectableCard.previewPlace", "selectableCard.ringColor", "selectableCard.tagGap", "selectableCard.titleText",
-        "slider.defaultMark", "slider.thumbFill", "slider.tick", "slider.tickPassed", "slider.trackEnds",
         "statTile.detailText", "statTile.gap", "statTile.labelColor",
         "treeRow.chevronColor", "treeRow.glyphColor", "treeRow.subtitleColor", "treeRow.subtitleText",
     ]
@@ -58,7 +56,6 @@ enum CatalogPending {
         "chips.fill: wash", "chips.selectedFill: wash",
         "featureItem.iconContainer: surface",
         "progressRing.trackColor: tint",
-        "slider.trackColor: borderSoft",
     ]
     /// What has looks and does not take one yet.
     static let looks: Set<String> = ["fab", "link"]
