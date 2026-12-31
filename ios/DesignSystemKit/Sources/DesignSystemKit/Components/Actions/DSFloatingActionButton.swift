@@ -104,7 +104,7 @@ public struct DSFloatingActionButton: View {
         let weak = isPlain && !isGlass ? fill.background.map { DSBox(fill, radius: 0).filled($0.opacity(Self.plainFill)).fill } ?? fill : fill
         var box = DSBox(weak, radius: style.radius("radius"), elevation: isPlain ? .none : elevation(style))
         if let attached { box.squareEdges = attached.edge == .leading ? .leading : .trailing }
-        return box.glass(isGlass, holds: label == .extended ? .words : .glyphsOnRaised, strength: isPlain ? Self.plainFill : style.between("glassGround"))
+        return box.glass(isGlass, holds: label == .extended ? .words : .glyphsOnRaised, strength: (isEnabled ? nil : style.between("glassGroundDisabled")) ?? style.between("glassGround"))
     }
 
     /// "seven tenths of the fill" in the spec.
@@ -112,6 +112,8 @@ public struct DSFloatingActionButton: View {
 
     private func elevation(_ style: DSComponentStyle) -> DSElevation {
         let step = style.elevation("elevation")
+        // SwiftUI's own shadow, of a radius of half this blur: black at a third, right behind the button.
+        if style.option("shadowForm") == "system" { return DSElevation(x: 0, y: 0, blur: style.between("shadow") ?? step.blur, opacity: 0.33) }
         guard let blur = style.between("shadow") else { return step }
         return DSElevation(x: step.x, y: style.between("shadowY") ?? step.y, blur: blur, opacity: style.between("shadowStrength").map(Double.init) ?? step.opacity)
     }

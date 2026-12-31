@@ -143,10 +143,12 @@ struct ListsTests {
                 .filter { "\(id).\(resolved.key).\($0)" != "listGroup.separatorStroke.system" }
                 // Only while it is pressed.
                 .filter { !["sectionHeader.actionPress.system", "listItem.press.ground"].contains("\(id).\(resolved.key).\($0)") }
+            if Self.shownElsewhere.contains("\(id).\(resolved.key)") { continue }
             var pictures: [Data] = []
             // The corners and the line of something that is there only with another setting.
             let container = ["iconRadius": "tonal", "outlineColor": "outline"][resolved.key]
-            let base = resolved.key == "containerRadius" ? base.overriding(id, ["container": "card"]) : "\(id).\(resolved.key)" == "listItem.titleWeight" ? base.overriding(id, ["titleText": "body"]) : container.map { base.overriding(id, ["iconContainer": $0]) } ?? base
+            let isOfCard = id == "listItem" && ["containerRadius", "strokePlace"].contains(resolved.key)
+            let base = isOfCard ? base.overriding(id, ["container": "card"]) : "\(id).\(resolved.key)" == "listItem.titleWeight" ? base.overriding(id, ["titleText": "body"]) : container.map { base.overriding(id, ["iconContainer": $0]) } ?? base
             for word in words {
                 pictures.append(try picture(id, base.overriding(id, [resolved.key: word])))
             }
@@ -155,6 +157,9 @@ struct ListsTests {
             }
         }
     }
+
+    /// Only in a pressed or a disabled row, over a footer, or with text of another size. `ListItemPartTests` and `ButtonPartTests` have most of them.
+    private static let shownElsewhere = ["listItem.pressPlace", "listItem.disabledPart", "listItem.footerStroke", "listItem.measures", "sectionHeader.trackingGrows"]
 
     private static let steps = [
         "radius": ["none", "lg"], "stroke": ["none", "thick"], "space": ["none", "xxl"], "size": ["touch", "row"],

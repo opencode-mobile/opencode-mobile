@@ -1,9 +1,6 @@
 import DesignSystemKit
 import SwiftUI
 
-/// The room above a header, beside that of the library.
-private let sectionHeaderTopRoom: CGFloat = 12
-
 /// How the title text is treated.
 enum OpenCodeSectionHeaderVariant {
     /// Short group label rendered uppercase with semibold caption weight (`SERVER`, `RECENT`).
@@ -78,7 +75,6 @@ struct OpenCodeSectionHeader: View {
             pressable: value?.action,
             onAction: { if case let .action(_, action) = trailing { action() } }
         )
-        .padding(.top, sectionHeaderTopRoom)
         .environment(\.dsFocusHook, .openCode)
         .accessibilityElement(children: accessibilityChildren)
         .accessibilityLabel(accessibilityLabel)

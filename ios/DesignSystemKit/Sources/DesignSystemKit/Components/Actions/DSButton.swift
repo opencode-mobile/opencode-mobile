@@ -27,6 +27,7 @@ public struct DSButton: View {
     private let action: () -> Void
     /// Set by a Split Button: the corners where its halves meet.
     var corners: RectangleCornerRadii?
+    var hasArcs = false
     var previewPart: DSSplitButtonHalf?
     @State private var held = DSHeld()
     @Environment(\.isEnabled) private var isEnabled
@@ -115,7 +116,7 @@ public struct DSButton: View {
                 if let leadingDot { DSDot(color: leadingDot) } else if let leadingIcon { icon(leadingIcon, iconSize, glyphSide) }
                 if !hidesWords {
                     DSWholeWords {
-                        DSWords(label, text).multilineTextAlignment(style.optionIfNamed("labelAlign") == "start" ? .leading : .center).lineLimit(maxLines).minimumScaleFactor(minScale)
+                        DSWords(label, text).multilineTextAlignment(style.labelAlignment).lineLimit(maxLines).minimumScaleFactor(minScale)
                         ForEach(Array(label.dsWholeParts.enumerated()), id: \.offset) {
                             Text($1).dsTextStyle(text).hidden().accessibilityHidden(true)
                         }
@@ -223,7 +224,7 @@ public struct DSButton: View {
         var box = DSBox(endPlace?.worn(fill, isPrimary: isPrimary, in: theme) ?? fill, radius: shape == .pill ? theme.shape.full : style.radius("radius"), elevation: plain == nil ? style.elevation("elevation") : .none)
         box.ground = plain?.ground
         box.corners = corners
-        box.hasArcs = corners != nil
+        box.hasArcs = hasArcs
         box.squareEdges = squareEdges
         box.isBare = emphasis == .tertiary
         return endPlace?.laid(box, in: theme) ?? box
@@ -234,8 +235,11 @@ public struct DSButton: View {
 @MainActor struct DSButtonPress {
     private let theme: DSTheme
     private let isAccent, isFilled, changesGround: Bool
+    /// A component that follows Button and may move in a way of its own.
+    private let follower: DSComponentStyle?
 
-    init(_ theme: DSTheme, isAccent: Bool, isFilled: Bool, changesGround: Bool) {
+    init(_ theme: DSTheme, isAccent: Bool, isFilled: Bool, changesGround: Bool, follower: DSComponentStyle? = nil) {
+        self.follower = follower
         self.theme = theme
         self.isAccent = isAccent
         self.isFilled = isFilled
@@ -244,7 +248,7 @@ public struct DSButton: View {
 
     func look(isEnabled: Bool, isPlain: Bool) -> DSPressLook {
         let style = theme.component("button")
-        var look = DSPressLook(move: style.animation("press", or: nil))
+        var look = DSPressLook(move: move("press", style))
         if style.option("press") == "fade", !theme.isOnGlass, !theme.pressIsOnlyTint {
             if isFilled {
                 (look.hasTint, look.strength, look.scale) = (false, style.between("pressFade") ?? 0.92, style.between("pressScale") ?? 0.98)
@@ -254,9 +258,14 @@ public struct DSButton: View {
         }
         if isAccent, let off = style.between("accentOff"), style.option("disabledLook") == "plain" {
             look.rest = isPlain ? off : 1
-            look.settle = style.animation("enable", or: nil)
+            look.settle = move("enable", style)
         }
         return look
+    }
+
+    private func move(_ part: String, _ button: DSComponentStyle) -> Animation? {
+        let usual = button.animation(part, or: nil)
+        return follower?.animation(part, or: usual) ?? usual
     }
 }
 
@@ -272,8 +281,13 @@ public struct DSButton: View {
             fill = theme.fill(.ghost).withContent(colors[.textSubtle])
             ground = nil
         } else if isAccent {
-            let tint = colors.accent.opacity(0.1), isOver = theme.component("button").option("disabledLine") == "over"
-            fill = DSFillStyle(background: tint, content: colors[.textSubtle], border: isOver ? tint : nil, borderWidth: isOver ? stroke : 0)
+            let button = theme.component("button"), isOver = button.option("disabledLine") == "over", tint = colors.accent.opacity(0.1)
+            if button.option("disabledMix") == "oklab" {
+                let mixed = colors.surface.dsMixed(with: colors.accent, by: 0.1)
+                fill = DSFillStyle(background: mixed, content: colors[.textSubtle], border: isOver ? mixed.dsMixed(with: colors.accent, by: 0.1) : nil, borderWidth: isOver ? stroke : 0)
+            } else {
+                fill = DSFillStyle(background: tint, content: colors[.textSubtle], border: isOver ? tint : nil, borderWidth: isOver ? stroke : 0)
+            }
             ground = colors.surface
         } else if wash {
             let whole = theme.buttonWash
@@ -292,6 +306,9 @@ extension DSTheme {
 }
 
 extension DSComponentStyle {
+    /// Of the lines of a label that takes more than one.
+    var labelAlignment: TextAlignment { option("labelAlign") == "start" ? .leading : .center }
+
     /// `lineColor: borderSoft`, the line of a `surface`.
     func softened(_ fill: DSFillStyle, as word: DSFill, _ key: String) -> DSFillStyle {
         guard word == .surface, fill.border != nil, option(key) == "borderSoft" else { return fill }

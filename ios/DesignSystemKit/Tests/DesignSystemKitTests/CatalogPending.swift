@@ -11,8 +11,6 @@ enum CatalogPending {
     static let content: Set<String> = [
         "searchField.submit",
         "contextMenu.opens", "splitPane.overflow",
-        "listItem.role", "splitButton.maxLines", "swipeActions.staysOpen",
-        "listItem.titleMaxLines", "listItem.subtitleMaxLines",
         "textInput.maxLength", "textInput.onSubmit", "textInput.onFocusChange", "textInput.onEscape",
         "textArea.minLines", "textArea.maxLines", "textArea.maxLength", "textArea.onFocusChange", "textArea.onReturn", "textArea.onEscape",
         "searchField.busy", "searchField.busyLabel", "searchField.onFocusChange", "searchField.onEscape",
@@ -30,9 +28,6 @@ enum CatalogPending {
         "snackbar.shadowForm", "dialog.shadowForm", "dialog.actionSize", "bottomSheet.compactOf", "bottomSheet.footRoom", "listItem.selectedFill", "listItem.subtitleColor", "listItem.disabledSubtitle", "textInput.caretColor", "textInput.areaPlaceholder", "searchField.clearRoom", "searchField.clearFocus", "formField.countColor", "formField.countDigits",
         "menu.separatorStroke",
         "menu.tallest", "menu.noRoom", "menu.strokePlace", "menu.countDigits", "menu.trackingGrows", "menu.itemRadius", "contextMenu.held", "surface.shadowForm", "topBar.ruleReach", "topBar.windowControls", "splitPane.handlePress",
-        "listItem.disabledPart", "listItem.pressPlace", "listItem.strokePlace", "listItem.measures", "button.disabledMix", "buttonGroup.pressPlace", "splitButton.corners", "chips.letterWeight", "chips.letterFace", "sectionHeader.trackingGrows", "swipeActions.letGo", "swipeActions.labelFit", "swipeActions.press",
-        "button.labelAlign", "fab.shadowForm",
-        "listItem.footerStroke",
         "textInput.errorStroke", "textInput.strokePlace",
         "searchField.strokePlace", "searchField.markColor", "searchField.clearColor", "searchField.clearCross",
         "formField.errorMark",
@@ -51,7 +46,6 @@ enum CatalogPending {
     /// New words of a setting that is read already.
     static let settingValues: Set<String> = [
         "listItem.selected: none",
-        "iconButton.secondaryFill: wash",
         "snackbar.fill: raised",
         "bottomSheet.foot: window",
         "topBar.actionFill: own",
@@ -63,11 +57,8 @@ enum CatalogPending {
         "between: snackbar.inset", "between: snackbar.textGap", "between: snackbar.actionPadX", "between: dialog.scrim", "between: dialog.rise", "between: dialog.riseOut", "between: bottomSheet.topGap", "between: bottomSheet.bodyFoot", "between: bottomSheet.footLeast", "between: bottomSheet.headHeight", "between: listItem.selectedCorner", "between: listItem.pressSpring", "between: listItem.pressDamping", "between: textInput.areaPadY", "between: searchField.clearGap", "between: searchField.spinner", "between: formField.disabled", "moves: bottomSheet.resize", "moves: textInput.focus",
         "platforms.glassRefused: system", "between: menu.endInset", "between: menu.trailingGap", "between: menu.itemInset", "between: topBar.leastBare", "moves: menu.enter", "moves: menu.leave",
         "between: textInput.disabled",
-        "between: sectionHeader.ringRadius",
-        "platforms.state: pressLeast", "platforms.state: holdHaptic", "between: listItem.highlightDisabled", "between: listItem.popStrength", "between: buttonGroup.glyph", "between: fab.glassGroundDisabled", "between: chips.emojiText", "between: sectionHeader.padTop", "between: swipeActions.resist", "between: swipeActions.flingAt", "between: swipeActions.dragStart", "between: swipeActions.dragSlope", "moves: iconButton.enable", "moves: chips.press", "moves: sectionHeader.press",
         "between: searchField.mark", "between: searchField.clearGlyph", "between: searchField.clearDisc", "between: searchField.clearPlace", "between: searchField.disabled",
         "between: formField.gap",
-        "between: listItem.wordsEnd",
         "platforms.state: focusOffset", "surface.material: glass",
         "between: menu.padX", "between: menu.padY", "between: menu.subtitlePadY",
         "between: splitPane.least", "between: splitPane.most", "between: splitPane.leastSecond", "between: splitPane.closeAt",

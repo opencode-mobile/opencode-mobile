@@ -63,7 +63,6 @@ struct OpenCodeButton: View {
             .dsKeepsIconSize()
             .dsPreviewState(enabled && pressedPreview.matches("whole") ? .pressed : nil)
             .environment(\.dsFocusHook, .openCode)
-            .environment(\.dsHeldHaptic, OpenCodeHaptics.contextAction)
             .disabled(!enabled)
             // Right-click opens what a long-press opens.
             .openCodeSecondaryClick(enabled ? longPress : nil)

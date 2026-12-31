@@ -49,6 +49,37 @@ struct ListItemPartTests {
         #expect(whole.height == bare.height + 1 + 12 + 20 + 12)
     }
 
+    /// Everything in the row, only what leads it, or the card as well.
+    @Test func aDisabledRowIsWeakWhereTheStyleSaysSo() throws {
+        func card(_ part: String) throws -> CGImage {
+            let theme = try theme().overriding("listItem", ["press": "ground", "container": "card", "disabledLook": "faint", "disabledPart": part]).sizing("listItem", ["disabled": 0.3])
+            return try picture(
+                DSListItem("Harbour", subtitle: "Two hours", lines: .two, leading: .avatar, action: {}, leadingContent: { Color.red.frame(width: 24, height: 24) }).disabled(true), width: 320, theme: theme
+            )
+        }
+        let words = try card("words"), leading = try card("leading"), row = try card("row")
+        #expect(try differ(words, leading) && differ(leading, row) && differ(words, row))
+        #expect(try red(words).isNull && red(leading).isNull)
+    }
+
+    @Test func theRoomInARowGrowsWhereTheStyleSaysSo() throws {
+        func height(_ measures: String) throws -> Int {
+            let theme = try theme().overriding("listItem", ["press": "ground", "measures": measures]).sizing("listItem", ["minHeight": 80]).drawing(textSize: .given(1.5))
+            return try picture(DSListItem("Harbour", action: {}), width: 320, theme: theme).height
+        }
+        #expect(try height("fixed") == 80)
+        #expect(try height("text") == 120)
+    }
+
+    /// With one limit the other words have one line, and `wrap` changes nothing.
+    @Test func aLimitGoesBeforeWrap() throws {
+        let long = "Along the river and back over the old bridge, before the shops open"
+        func height(_ words: String) throws -> Int {
+            try picture(DSListItem(words, subtitle: words, lines: .two, wrap: true, titleMaxLines: 1, action: {}), width: 320, theme: theme()).height
+        }
+        #expect(try height(long) == height("Along"))
+    }
+
     /// The finger that held a row gives no tap when it goes up, and the next one does.
     @Test func aHeldRowIsNotPressed() {
         let held = DSHeld()

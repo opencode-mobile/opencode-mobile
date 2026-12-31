@@ -9,12 +9,19 @@ struct DSRowGround {
     /// Of a card, and of a selected row.
     let fill: Color?
     let line: Color?
+    /// How far the line lies outside the edge.
+    let lineOutset: CGFloat
     let pressed: Color
+    /// The same ground while a row that was held grows and goes back.
+    let popped: Color
     let pressScale: CGFloat
     /// The size a row that was held grows to for a moment.
     let pop: CGFloat?
-    /// How strong all of it is while disabled. Nil is as the style dims.
+    /// How strong `disabledPart` is while disabled. Nil is as the style dims, which is all of it.
     let disabled: CGFloat?
+    let disabledPart: DisabledPart
+
+    enum DisabledPart: String, CaseIterable { case words, leading, row }
 
     init(_ style: DSComponentStyle, _ theme: DSTheme, isSelected: Bool, hasFooter: Bool) {
         let isCard = style.option("container") == "card"
@@ -23,11 +30,20 @@ struct DSRowGround {
         fill = isSelected ? theme.colors.surface : isCard ? theme.colors[.surfaceQuiet] : nil
         // With a footer the card is round both.
         line = isCard && !hasFooter ? theme.colors[.borderSoft] : nil
+        lineOutset = style.rowLineOutset(theme.stroke.thin)
         pressed = theme.colors.surface.opacity(style.between("pressStrength") ?? 1)
+        popped = theme.colors.surface.opacity(style.between("popStrength") ?? 0)
         pressScale = style.between("pressScale") ?? theme.motion.pressScale
         pop = style.between("pop")
-        disabled = style.option("disabledLook") == "faint" ? style.between("disabled") ?? 1 : nil
+        let isFaint = style.option("disabledLook") == "faint"
+        disabled = isFaint ? style.between("disabled") ?? 1 : nil
+        disabledPart = isFaint ? style.option("disabledPart", as: DisabledPart.self) : .row
     }
+}
+
+private extension DSComponentStyle {
+    /// `strokePlace: edge`: half of a card's line lies outside.
+    func rowLineOutset(_ line: CGFloat) -> CGFloat { option("strokePlace") == "edge" ? line / 2 : 0 }
 }
 
 private struct DSRowGroundModifier: ViewModifier {
@@ -38,14 +54,17 @@ private struct DSRowGroundModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         let shape = DSBoxShape(radius: ground.radius).like(theme)
+        let strength: Double = isEnabled || skips ? 1 : ground.disabled.map(Double.init) ?? theme.state.disabledOpacity
         content
+            // Without the card. What leads the row is the row's own to weaken.
+            .opacity(ground.disabledPart == .words ? strength : 1)
             .background { if let fill = ground.fill { shape.fill(fill).modifier(DSGroundInset(inset: ground.inset)) } }
             .overlay {
                 if let line = ground.line {
-                    shape.inset(by: -theme.stroke.thin / 2).strokeBorder(line, lineWidth: theme.stroke.thin).allowsHitTesting(false).accessibilityHidden(true)
+                    shape.inset(by: -ground.lineOutset).strokeBorder(line, lineWidth: theme.stroke.thin).allowsHitTesting(false).accessibilityHidden(true)
                 }
             }
-            .opacity(isEnabled || skips ? 1 : ground.disabled ?? theme.state.disabledOpacity)
+            .opacity(ground.disabledPart == .row ? strength : 1)
             .environment(\.dsSkipsDimming, skips || !isEnabled)
     }
 }
@@ -90,7 +109,7 @@ private struct DSRowGroundBody<Label: View>: View {
             .dsRowGround(ground)
             .background {
                 if isPressed || size != 1 {
-                    DSBoxShape(radius: ground.radius).like(theme).fill(ground.pressed.opacity(isPressed ? 1 : 0.6)).modifier(DSGroundInset(inset: ground.inset))
+                    DSBoxShape(radius: ground.radius).like(theme).fill(isPressed ? ground.pressed : ground.popped).modifier(DSGroundInset(inset: ground.inset))
                 }
             }
             .scaleEffect(isPressed ? ground.pressScale : size)
@@ -128,7 +147,7 @@ struct DSRowFrame<Row: View>: View {
         let isCard = style.option("container") == "card", shape = DSBoxShape(radius: style.radius("containerRadius")).like(theme), line = theme.stroke.thin
         VStack(spacing: 0) {
             row
-            Rectangle().fill(theme.colors[.borderSoft]).frame(height: line)
+            divider(line)
                 .padding(.horizontal, style.between("footerInset") ?? (isCard ? 0 : theme.space.lg))
                 .accessibilityHidden(true)
             footer
@@ -139,7 +158,16 @@ struct DSRowFrame<Row: View>: View {
         .background { if isCard { shape.fill(theme.colors[.surfaceQuiet]).accessibilityHidden(true) } }
         .clipShape(shape)
         .overlay {
-            if isCard { shape.inset(by: -line / 2).strokeBorder(theme.colors[.borderSoft], lineWidth: line).allowsHitTesting(false).accessibilityHidden(true) }
+            if isCard { shape.inset(by: -style.rowLineOutset(line)).strokeBorder(theme.colors[.borderSoft], lineWidth: line).allowsHitTesting(false).accessibilityHidden(true) }
+        }
+    }
+
+    /// The system's own divider is a pixel thick, and thicker at the large text sizes.
+    @ViewBuilder private func divider(_ line: CGFloat) -> some View {
+        if style.option("footerStroke") == "system" {
+            Divider().overlay(theme.colors[.borderSoft])
+        } else {
+            Rectangle().fill(theme.colors[.borderSoft]).frame(height: line)
         }
     }
 }

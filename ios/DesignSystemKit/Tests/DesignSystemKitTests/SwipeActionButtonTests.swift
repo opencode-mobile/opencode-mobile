@@ -9,7 +9,7 @@ struct SwipeActionButtonTests {
 
     private func button(_ label: String = "Remove", _ settings: [String: String] = [:], look: DSSwipeActionsLook? = nil, width: CGFloat = 104) throws -> CGImage {
         let theme = try DSTheme(style: #require(DSLibrary.shared.style("opencode"))).overriding("swipeActions", settings)
-        return try picture(DSSwipeActionButton(DSSwipeAction(label: label, tone: .danger) {}, minScale: 0.75, look: look).frame(width: width, height: 60), theme: theme)
+        return try picture(DSSwipeActionButton(DSSwipeAction(label: label, tone: .danger) {}, look: look).frame(width: width, height: 60), theme: theme)
     }
 
     @Test(arguments: [("shape", "card"), ("weight", "semibold"), ("text", "title"), ("fill", "tonal")])
@@ -28,6 +28,11 @@ struct SwipeActionButtonTests {
     @Test func longWordsStayInTheirPlace() throws {
         #expect(try button("Aus den Favoriten entfernen", look: Self.look).width == 104)
         #expect(try button("Aus den Favoriten entfernen", look: Self.look, width: 40).width == 40)
+    }
+
+    @Test func aLongLabelShrinksBeforeItIsCut() throws {
+        func remove(_ fit: String) throws -> CGImage { try button("Remove from here", ["shape": "card", "labelFit": fit]) }
+        #expect(try differ(remove("widen"), remove("shrink")))
     }
 
     @Test func assistiveTechnologyHearsTheLongerWords() {

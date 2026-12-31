@@ -87,7 +87,7 @@ struct OpenCodeSwipeRevealAction: ViewModifier {
     private var revealButton: some View {
         DSSwipeActionButton(
             DSSwipeAction(label: title.resolved, accessibilityLabel: accessibilityLabel.resolved, tone: .danger, action: action),
-            minScale: 0.75, look: .own("opencode.reveal")
+            look: .own("opencode.reveal")
         )
         .modifier(SwipeRevealIdentifier(identifier: accessibilityIdentifier))
     }

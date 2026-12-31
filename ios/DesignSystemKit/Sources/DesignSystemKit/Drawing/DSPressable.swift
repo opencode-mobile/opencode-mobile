@@ -29,6 +29,8 @@ struct DSPressLook {
     var line: Color?
     /// Whether it has the style's tint.
     var hasTint = true
+    /// The tint stays under what the control holds, whatever `state.pressPlace` says.
+    var isUnder = false
     /// How strong all of it is.
     var strength: CGFloat?
     /// The size it goes to.
@@ -55,7 +57,7 @@ struct DSPressableBody<Label: View>: View {
         label
             .modifier(DSPressContent(look: look.isOnContent ? look : nil, isPressed: isPressed))
             .dsDimsWhenDisabled(box.isGlass, to: disabledOpacity)
-            .modifier(DSBoxModifier(box: box, isPressed: isPressed, look: look.isOnContent ? DSPressLook(move: look.move, hasTint: look.hasTint) : look, scales: !look.isOnContent, mark: mark))
+            .modifier(DSBoxModifier(box: box, isPressed: isPressed, look: look.isOnContent ? DSPressLook(move: look.move, hasTint: look.hasTint, isUnder: look.isUnder) : look, scales: !look.isOnContent, mark: mark))
             .dsFocusRing(radius: box.radius, squareEdges: box.squareEdges, isFocused: isFocused)
             .dsDimsWhenDisabled(!box.isGlass, to: disabledOpacity, isOneDrawing: fadesInParts)
             .dsTouchTarget()

@@ -4,9 +4,13 @@ import SwiftUI
 struct DSSwipeGesture: ViewModifier {
     /// Only for a finger that comes down this close to the leading edge. Nil for all of the view.
     var edge: CGFloat?
+    /// How far the finger goes sideways before anything follows it, and then from there. Nil is the platform's own way, which counts.
+    var start: CGFloat?
+    /// How many times further sideways than up or down it has to go.
+    var slope: CGFloat = 1
     let onMove: (_ distance: CGFloat) -> Void
-    /// Gets the distance and the average speed in units a second.
-    let onEnd: (_ distance: CGFloat, _ speed: CGFloat) -> Void
+    /// Gets the distance, the average speed in units a second, and how much further a scroll view would go by itself.
+    let onEnd: (_ distance: CGFloat, _ speed: CGFloat, _ further: CGFloat) -> Void
     let onCancel: () -> Void
     @Environment(\.layoutDirection) private var layoutDirection
     @Environment(\.isEnabled) private var isEnabled
@@ -14,7 +18,7 @@ struct DSSwipeGesture: ViewModifier {
     func body(content: Content) -> some View {
         #if os(iOS)
             content.background {
-                DSSwipeProbe(edge: edge, sign: layoutDirection == .rightToLeft ? -1 : 1, isOn: isEnabled, onMove: onMove, onEnd: onEnd, onCancel: onCancel)
+                DSSwipeProbe(edge: edge, start: start, slope: slope, sign: layoutDirection == .rightToLeft ? -1 : 1, isOn: isEnabled, onMove: onMove, onEnd: onEnd, onCancel: onCancel)
                     .accessibilityHidden(true)
             }
         #else
@@ -28,10 +32,12 @@ struct DSSwipeGesture: ViewModifier {
     /// the finger as often as not; one on the view around takes it from the button.
     private struct DSSwipeProbe: UIViewRepresentable {
         let edge: CGFloat?
+        let start: CGFloat?
+        let slope: CGFloat
         let sign: CGFloat
         let isOn: Bool
         let onMove: (CGFloat) -> Void
-        let onEnd: (CGFloat, CGFloat) -> Void
+        let onEnd: (CGFloat, CGFloat, CGFloat) -> Void
         let onCancel: () -> Void
 
         func makeUIView(context _: Context) -> Probe { Probe() }
@@ -39,6 +45,7 @@ struct DSSwipeGesture: ViewModifier {
         func updateUIView(_ probe: Probe, context _: Context) {
             probe.parent = self
             probe.pan.isEnabled = isOn
+            (probe.pan.least, probe.pan.slope) = (start, slope)
         }
 
         final class Probe: UIView, UIGestureRecognizerDelegate, DSSideDrags.Taker {
@@ -70,7 +77,7 @@ struct DSSwipeGesture: ViewModifier {
                 let distance = pan.distance * parent.sign
                 switch pan.state {
                 case .began, .changed: parent.onMove(distance)
-                case .ended: parent.onEnd(distance, pan.averageSpeed)
+                case .ended: parent.onEnd(distance, pan.averageSpeed, pan.further * parent.sign)
                 default: parent.onCancel()
                 }
             }
@@ -87,7 +94,7 @@ struct DSSwipeGesture: ViewModifier {
             override func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
                 guard recognizer === pan else { return super.gestureRecognizerShouldBegin(recognizer) }
                 // Its own translation leaves out what the finger did before, and may still be nothing.
-                return abs(pan.moved.width) > abs(pan.moved.height)
+                return abs(pan.moved.width) > abs(pan.moved.height) * pan.slope
             }
 
             // The page scrolls as soon as the finger has gone up or down.
@@ -102,6 +109,11 @@ struct DSSwipeGesture: ViewModifier {
         final class Pan: UIPanGestureRecognizer {
             private var start: (place: CGPoint, time: TimeInterval)?
             private var last: TimeInterval = 0
+            /// How far it goes sideways before it may begin.
+            var least: CGFloat?
+            var slope: CGFloat = 1
+            /// Where it was when `least` let it through.
+            private var passed: CGFloat = 0
 
             var moved: CGSize {
                 guard let start else { return .zero }
@@ -109,7 +121,13 @@ struct DSSwipeGesture: ViewModifier {
                 return CGSize(width: place.x - start.place.x, height: place.y - start.place.y)
             }
 
-            var distance: CGFloat { moved.width }
+            var distance: CGFloat { moved.width - passed }
+
+            var further: CGFloat {
+                let rate = UIScrollView.DecelerationRate.normal.rawValue
+                return velocity(in: view?.window).x / 1000 * rate / (1 - rate)
+            }
+
             var averageSpeed: CGFloat { start.map { abs(distance) / max(0.001, last - $0.time) } ?? 0 }
 
             override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
@@ -119,6 +137,12 @@ struct DSSwipeGesture: ViewModifier {
 
             override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
                 last = event.timestamp
+                if state == .possible, let least, let start, let place = touches.first?.location(in: view?.window) {
+                    let across = place.x - start.place.x
+                    // One that goes up or down is let through at once, so that the page need not wait.
+                    if abs(across) < least, abs(across) > abs(place.y - start.place.y) * slope { return }
+                    passed = across
+                }
                 super.touchesMoved(touches, with: event)
             }
 
@@ -130,6 +154,7 @@ struct DSSwipeGesture: ViewModifier {
             override func reset() {
                 super.reset()
                 start = nil
+                passed = 0
             }
         }
     }

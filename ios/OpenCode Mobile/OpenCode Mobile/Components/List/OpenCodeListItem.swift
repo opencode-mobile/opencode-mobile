@@ -237,7 +237,6 @@ struct OpenCodeListItem<Trailing: View>: View {
             .dsKeepsIconSize()
             .dsPreviewState(pressedPreview.matches() ? .pressed : nil)
             .environment(\.dsFocusHook, .openCode)
-            .environment(\.dsHeldHaptic, OpenCodeHaptics.contextAction)
             .disabled(!enabled)
             // The app has never said that a row is the selected one.
             .accessibilityRemoveTraits(selected ? .isSelected : [])
@@ -263,7 +262,7 @@ struct OpenCodeListItem<Trailing: View>: View {
 
     /// Every word shows. A card names a setting or a destination, so longer translations stay whole there.
     private var isWrapped: Bool { variant == .standard && textFlow == .wrapped }
-    private var maxLines: Int { variant == .standard && style == .card ? .max : 1 }
+    private var maxLines: Int { isWrapped || variant == .standard && style == .card ? .max : 1 }
 
     private var item: some View {
         let isStandard = variant == .standard

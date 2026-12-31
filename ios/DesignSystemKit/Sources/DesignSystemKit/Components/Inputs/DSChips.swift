@@ -156,7 +156,10 @@ public struct DSChips<Value: Hashable>: View {
 
     private func lettering(_ letter: DSLeadingLetter, _ style: DSComponentStyle, _ strength: CGFloat) -> some View {
         let side = style.between("letter") ?? theme.size.iconMd, size = style.between("letterText") ?? 10
-        return Text(verbatim: letter.letter).font(letter.emojiSize.map { .system(size: $0) } ?? .system(size: size, weight: .bold, design: .rounded)).foregroundStyle(letter.color)
+        let face: Font = letter.isEmoji ? .system(size: style.between("emojiText") ?? size) : .system(
+            size: size, weight: style.option("letterWeight") == "bold" ? .bold : .semibold, design: style.option("letterFace") == "rounded" ? .rounded : style.text("text").design
+        )
+        return Text(verbatim: letter.letter).font(face).foregroundStyle(letter.color)
             .lineLimit(1).fixedSize().opacity(strength)
             .frame(width: side, height: side).background(letter.ground.opacity(strength), in: Circle()).accessibilityHidden(true)
     }
@@ -180,7 +183,7 @@ public struct DSChips<Value: Hashable>: View {
                 .dsChipPadding(style, size, opensMenu: item.opensMenu)
                 .modifier(DSChipFrame(box: isSystem ? box : nil))
             }
-            .modifier(DSChipButton(box: isSystem ? nil : box))
+            .modifier(DSChipButton(box: isSystem ? nil : box, move: style.animation("press", or: nil)))
             .modifier(DSKeepsStrength(isOn: isPlain || isSystem || isFaint))
             .environment(\.dsIsChosenOnGlass, isSelected && theme.isOnGlass && style.option("selectedFill") == "outline")
             // A state shown in the playground belongs to the first chip.
@@ -216,8 +219,9 @@ private struct DSChipFrame: ViewModifier {
 private struct DSChipButton: ViewModifier {
     /// Nil for the platform's own button.
     let box: DSBox?
+    let move: Animation?
 
-    func body(content: Content) -> some View { if let box { content.buttonStyle(.dsPressable(box)) } else { content.buttonStyle(.plain) } }
+    func body(content: Content) -> some View { if let box { content.buttonStyle(DSPressableStyle(box: box, look: DSPressLook(move: move))) } else { content.buttonStyle(.plain) } }
 }
 
 /// For what is disabled and says so with its colours.

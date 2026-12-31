@@ -12,11 +12,6 @@ public struct DSLongPress {
     }
 }
 
-public extension EnvironmentValues {
-    /// For an app with haptics of its own: it gives the one of a long press in place of the library.
-    @Entry var dsHeldHaptic: (@MainActor @Sendable () -> Void)?
-}
-
 /// Whether the finger that is down has been held. The button asks when the finger goes up.
 @MainActor final class DSHeld {
     var isHeld = false
@@ -42,7 +37,6 @@ struct DSHolds: ViewModifier {
     @State private var count = 0
     @State private var hasFocus = false
     @Environment(\.isEnabled) private var isEnabled
-    @Environment(\.dsHeldHaptic) private var ownHaptic
 
     func body(content: Content) -> some View {
         if let longPress {
@@ -51,7 +45,7 @@ struct DSHolds: ViewModifier {
                 .simultaneousGesture(LongPressGesture(minimumDuration: (time ?? 500) / 1000, maximumDistance: slip).onEnded { _ in
                     guard isEnabled else { return }
                     held.isHeld = true
-                    if let ownHaptic { ownHaptic() } else { count += 1 }
+                    count += 1
                     onHeld()
                     longPress.action()
                 })

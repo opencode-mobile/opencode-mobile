@@ -167,7 +167,7 @@ struct DSBoxModifier: ViewModifier {
         let isExact = theme.drawsAsSystem && box.fillsExactly && box.ground == nil && box.fillInset == 0 && box.takesTaps && box.fill.background != nil
         let sinks = isPressed && theme.state.press == .sink && !theme.pressIsOnlyTint && !elevation.isNone
         // Over what it holds a tint is a wash of the text's colour. On glass it stays under it.
-        let isOver = theme.state.pressPlace == .over && !rest.isOnGlass, hasTint = isPressed && !sinks && look.hasTint
+        let isOver = theme.state.pressPlace == .over && !look.isUnder && !rest.isOnGlass, hasTint = isPressed && !sinks && look.hasTint
         content
             .underline(box.fill.isUnderlined)
             .foregroundStyle(box.fill.content)

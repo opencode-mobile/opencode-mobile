@@ -61,11 +61,11 @@ public extension DSInputOption where Value == String {
 public struct DSLeadingLetter {
     let letter: String
     let color, ground: Color
-    let emojiSize: CGFloat?
+    let isEmoji: Bool
 
-    /// `emojiSize` is for an emoji, which is drawn as it is.
-    public init(_ letter: String, color: Color, ground: Color, emojiSize: CGFloat? = nil) {
-        self.emojiSize = emojiSize
+    /// An emoji is drawn as it is, in a size of its own and without `color`.
+    public init(_ letter: String, color: Color, ground: Color, isEmoji: Bool = false) {
+        self.isEmoji = isEmoji
         self.letter = letter
         self.color = color
         self.ground = ground

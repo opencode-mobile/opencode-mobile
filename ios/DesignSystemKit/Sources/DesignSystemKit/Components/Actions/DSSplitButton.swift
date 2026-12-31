@@ -63,12 +63,14 @@ public struct DSSplitButton: View {
 
     /// `halves: apart`: two buttons, each pressed by itself, whose corners are small where they meet.
     private func apart(_ style: DSComponentStyle) -> some View {
-        let outer = style.radius("radius"), inner = style.between("innerRadius") ?? theme.shape.xs
+        let outer = style.radius("radius"), inner = style.between("innerRadius") ?? theme.shape.xs, hasArcs = hasArcs(style, outer: outer)
         var main = DSButton(label, emphasis: DSButton.Emphasis(rawValue: emphasis.rawValue) ?? .primary, size: size == .medium ? .medium : .regular, maxLines: maxLines, look: look, longPress: longPress, action: action)
         main.corners = RectangleCornerRadii(topLeading: outer, bottomLeading: outer, bottomTrailing: inner, topTrailing: inner)
+        main.hasArcs = hasArcs
         main.previewPart = .main
         var menu = DSIconButton(menuGlyph, accessibilityLabel: menuLabel, emphasis: DSIconButton.Emphasis(rawValue: emphasis.rawValue) ?? .primary, size: size == .medium ? .regular : .match) { isMenuOpen.toggle() }
         menu.corners = RectangleCornerRadii(topLeading: inner, bottomLeading: inner, bottomTrailing: outer, topTrailing: outer)
+        menu.hasArcs = hasArcs
         menu.halfWidth = style.between("menuWidth")
         menu.glyphSide = theme.size.iconSm
         menu.previewPart = .menu
@@ -80,6 +82,13 @@ public struct DSSplitButton: View {
         .accessibilityElement(children: .contain)
     }
 
+    /// Both halves have one kind of corner: arcs where the style asks for them, or where the outer ones take up most of a side.
+    private func hasArcs(_ style: DSComponentStyle, outer: CGFloat) -> Bool {
+        if style.option("corners") == "round" { return true }
+        let half = CGSize(width: style.between("menuWidth") ?? theme.size.controlSm, height: style.size(size == .medium ? "heightMedium" : "height"))
+        return !theme.style.hasSystemCorners && dsCornerStyle(outer, in: half) == .circular
+    }
+
     private func joined(_ style: DSComponentStyle) -> some View {
         let height = style.size(size == .medium ? "heightMedium" : "height")
         let box = box(style).round(oneLine: max(height, theme.size.iconMd * iconScale, lineHeight(style.text("text")) + 2 * theme.space.xs))
@@ -88,7 +97,7 @@ public struct DSSplitButton: View {
             Button { held.tap(action) } label: {
                 DSWords(label, style.text("text"))
                     .lineLimit(maxLines)
-                    .multilineTextAlignment(.center)
+                    .multilineTextAlignment(style.labelAlignment)
                     .padding(.horizontal, style.space("padX"))
                     .padding(.vertical, theme.space.xs)
                     .dsLeastFrame(width: theme.size.touch)

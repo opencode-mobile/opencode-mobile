@@ -56,6 +56,8 @@ public struct DSStyle: Decodable, Sendable, Identifiable {
         let pressedOverlay: Double?
         let pressScale: CGFloat?
         let pressPlace: DSStateStyle.PressPlace?
+        let pressLeast: Double?
+        let holdHaptic: DSStateStyle.HoldHaptic?
     }
 
     public init(from decoder: any Decoder) throws {
@@ -91,6 +93,8 @@ public struct DSStyle: Decodable, Sendable, Identifiable {
         if let press = platform?.state?.press { state.press = press }
         if let overlay = platform?.state?.pressedOverlay { state.pressedOverlay = overlay }
         if let place = platform?.state?.pressPlace { state.pressPlace = place }
+        if let least = platform?.state?.pressLeast { state.pressLeast = least }
+        if let haptic = platform?.state?.holdHaptic { state.holdHaptic = haptic }
         if let haptics = platform?.haptics { state.haptics = haptics }
         self.state = state
         components = try (container.decodeIfPresent([String: DSOverrides].self, forKey: .components)?.mapValues(\.values) ?? [:])
@@ -339,6 +343,8 @@ public struct DSStateStyle: Decodable, Sendable {
     public enum SolidBorder: String, Decodable, Sendable { case fill, border }
     /// Whether the tint of a press lies under what a control holds, or over it.
     enum PressPlace: String, Decodable, Sendable { case under, over }
+    /// What a long press feels like.
+    enum HoldHaptic: String, Decodable, Sendable { case medium, soft }
 
     public fileprivate(set) var press: Press
     public fileprivate(set) var pressedOverlay: Double
@@ -350,4 +356,8 @@ public struct DSStateStyle: Decodable, Sendable {
     var haptics: [String]?
     /// Nil is `under`.
     var pressPlace: PressPlace?
+    /// How many milliseconds a press shows at least. Nil is `DSPressMotion.shortest`.
+    var pressLeast: Double?
+    /// Nil is `medium`.
+    var holdHaptic: HoldHaptic?
 }

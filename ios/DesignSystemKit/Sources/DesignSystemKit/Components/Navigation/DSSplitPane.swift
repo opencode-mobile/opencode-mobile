@@ -306,7 +306,7 @@ private struct DSPaneSwipe: ViewModifier {
     func body(content: Content) -> some View {
         content.background {
             if isOn {
-                Color.clear.modifier(DSSwipeGesture(edge: Self.edge, onMove: { pull = min(1, max(0, $0 / width)) }, onEnd: { distance, speed in
+                Color.clear.modifier(DSSwipeGesture(edge: Self.edge, onMove: { pull = min(1, max(0, $0 / width)) }, onEnd: { distance, speed, _ in
                     if distance > width / 2 || distance > 0 && speed > 500 { back() }
                     settle()
                 }, onCancel: settle))

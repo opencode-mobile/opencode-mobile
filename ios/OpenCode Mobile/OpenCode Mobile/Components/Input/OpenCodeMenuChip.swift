@@ -77,7 +77,7 @@ struct OpenCodeMenuChip: View {
         let (icon, letter): (DSGlyph?, DSLeadingLetter?) = switch leading {
         case .none: (nil, nil)
         case let .icon(icon): (icon.libraryGlyph, nil)
-        case let .letter(glyph, accent): (nil, DSLeadingLetter(glyph.text, color: accent.badgeTint, ground: accent.badgeFill, emojiSize: glyph.emojiSize))
+        case let .letter(glyph, accent): (nil, DSLeadingLetter(glyph.text, color: accent.badgeTint, ground: accent.badgeFill, isEmoji: glyph.isEmoji))
         }
         return DSInputOption(
             true, label: title.resolved, icon: icon, accessibilityLabel: (accessibilityLabel ?? title).resolved, letter: letter, opensMenu: variant == .menu,
@@ -85,13 +85,6 @@ struct OpenCodeMenuChip: View {
         )
     }
 }
-
-private extension BadgeGlyph {
-    /// Nil for a letter. The library's letters have the size of the style.
-    var emojiSize: CGFloat? { if case .emoji = self { pointSize(letterSize: menuChipLetterGlyphSize) } else { nil } }
-}
-
-private let menuChipLetterGlyphSize: CGFloat = 10
 
 #Preview("Menu Chip") {
     VStack(alignment: .leading, spacing: 12) {

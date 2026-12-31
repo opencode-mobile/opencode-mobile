@@ -81,6 +81,23 @@ struct ButtonPartTests {
         #expect(try differ(pill, picture(DSButtonGroup([DSButtonGroupItem("Edit") {}, items[1]], look: .joined), theme: theme)))
     }
 
+    @Test func theTintOfAJoinedButtonLiesWhereTheStyleSaysSo() throws {
+        let style = try DSTheme(style: testStyle(["state": ["pressPlace": "over"]]))
+        // A tint of the text's colour does not show on words of that colour.
+        let theme = style.with(colors: style.colors.replacing([.onAccentSoft: .red]), wash: nil)
+        func group(_ place: String) throws -> CGImage {
+            try picture(DSButtonGroup([DSButtonGroupItem("Edit", isActive: true) {}]).dsPreviewState(.pressed), theme: theme.overriding("buttonGroup", ["join": "one", "pressPlace": place]))
+        }
+        #expect(try differ(group("auto"), group("under")))
+    }
+
+    @Test func aMixOfTwoColoursStartsAndEndsWithThem() throws {
+        let colors = try openCode.colors
+        func drawn(_ share: Double) throws -> DSColorValue { try sRGB(picture(colors.surface.dsMixed(with: colors.accent, by: share).frame(width: 4, height: 4)))(2, 2) }
+        func plain(_ color: Color) throws -> DSColorValue { try sRGB(picture(color.frame(width: 4, height: 4)))(2, 2) }
+        #expect(try near(drawn(0), plain(colors.surface)) && near(drawn(1), plain(colors.accent)))
+    }
+
     @Test func theHalvesOfASplitButtonStandApart() throws {
         let theme = try openCode
         func button(_ half: DSSplitButtonHalf?) throws -> CGImage {
@@ -111,6 +128,13 @@ struct ButtonPartTests {
         #expect(try picture(DSSectionHeader(title, detail: "24"), width: 160).height > one)
     }
 
+    @Test func theRoomBetweenLettersGrowsWhereTheStyleSaysSo() throws {
+        func header(_ grows: String) throws -> CGImage {
+            try picture(DSSectionHeader("Harbour"), width: 300, theme: openCode.overriding("sectionHeader", ["trackingGrows": grows]).drawing(textSize: .given(2)))
+        }
+        #expect(try differ(header("true"), header("false")))
+    }
+
     @Test func aValueStandsAfterTheTitle() throws {
         let theme = try openCode
         #expect(try differ(picture(DSSectionHeader("Recent", pressable: {}), width: 200, theme: theme), picture(DSSectionHeader("Recent", value: "24h", pressable: {}), width: 200, theme: theme)))
@@ -125,11 +149,10 @@ struct ButtonPartTests {
 
     // MARK: Press
 
-    @Test func aPressCanLieOverWhatItPresses() throws {
-        var state = try openCode.style.state
-        #expect(state.pressPlace == nil)
-        state.pressPlace = .over
-        #expect(state.pressPlace == .over)
+    @Test func aStyleSaysHowAPressIsHere() throws {
+        let state = try openCode.style.state, usual = base.style.state
+        #expect(state.pressPlace == .over && state.pressLeast == 0 && state.holdHaptic == .soft)
+        #expect(usual.pressPlace == nil && usual.pressLeast == nil && usual.holdHaptic == nil)
     }
 }
 

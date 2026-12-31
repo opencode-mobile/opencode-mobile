@@ -30,6 +30,7 @@ public struct DSIconButton: View {
     private let action: () -> Void
     /// Set by a Split Button: the corners where its halves meet, and how wide it is.
     var corners: RectangleCornerRadii?
+    var hasArcs = false
     var halfWidth: CGFloat?
     var previewPart: DSSplitButtonHalf?
     var glyphSide: CGFloat?
@@ -194,7 +195,7 @@ public struct DSIconButton: View {
     private func pressLook(_ style: DSComponentStyle) -> DSPressLook {
         guard bar == nil, cell == nil else { return DSPressLook() }
         let isFilled = emphasis == .primary || emphasis == .accent || emphasis == .danger && style.option("dangerFill") == "solid"
-        return DSButtonPress(theme, isAccent: emphasis == .accent, isFilled: isFilled, changesGround: emphasis == .secondary && style.option("secondaryFill") == "surface")
+        return DSButtonPress(theme, isAccent: emphasis == .accent, isFilled: isFilled, changesGround: emphasis == .secondary && style.option("secondaryFill") == "surface", follower: style)
             .look(isEnabled: isEnabled, isPlain: isPlainOff)
     }
 
@@ -248,7 +249,7 @@ public struct DSIconButton: View {
         var box = box(style)
         box.isBare = emphasis == .tertiary || emphasis == .danger && box.fill.background == nil
         box.corners = corners
-        box.hasArcs = corners != nil
+        box.hasArcs = hasArcs
         // A badge goes by what is drawn.
         return over == .picture ? box.over(.picture, in: theme) : box
     }

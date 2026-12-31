@@ -190,7 +190,7 @@ private struct DSJoinedButton: View {
         let button = theme.component("button"), text = button.text("text"), glyph = item.leadingIcon ?? item.trailingIcon
         Button(action: tap) {
             HStack(spacing: theme.space.sm) {
-                if let glyph { DSIcon(glyph).sized(theme.component("iconButton").between("glyph")) }
+                if let glyph { DSIcon(glyph).sized(style.between("glyph")) }
                 if item.words == .shown || glyph == nil { DSWords(item.label, item.isActive ? text.weighing(600) : text).lineLimit(1) }
             }
             .opacity(item.isLoading ? 0 : 1)
@@ -201,7 +201,8 @@ private struct DSJoinedButton: View {
         }
         .buttonStyle(DSJoinedStyle(
             color: !item.isEnabled ? theme.colors[.textSubtle] : item.isActive ? theme.colors.onAccentSoft : theme.colors.text, isActive: item.isActive,
-            press: style.animation("press", or: theme.motion.animation(.quick)), change: style.animation("state", or: theme.motion.animation(.standard)), radius: height / 2
+            press: style.animation("press", or: theme.motion.animation(.quick)), change: style.animation("state", or: theme.motion.animation(.standard)), radius: height / 2,
+            isUnder: style.option("pressPlace") == "under"
         ))
         .dsLoading(item.isLoading)
         .disabled(!item.isEnabled)
@@ -225,6 +226,8 @@ private struct DSJoinedStyle: ButtonStyle {
     let isActive: Bool
     let press, change: Animation?
     let radius: CGFloat
+    /// The tint stays under the words, whatever `state.pressPlace` says.
+    let isUnder: Bool
 
     func makeBody(configuration: Configuration) -> some View {
         DSPressPhase(isPressed: configuration.isPressed) { DSJoinedBody(style: self, label: configuration.label, isPressed: $0) }
@@ -240,10 +243,12 @@ private struct DSJoinedBody<Label: View>: View {
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
 
     var body: some View {
+        let isOver = theme.state.pressPlace == .over && !style.isUnder && !theme.isOnGlass, tint = theme.colors.text.opacity(isPressed ? theme.pressStrength : 0)
         label
             .foregroundStyle(style.color)
             .environment(\.dsContentColor, style.color)
-            .background(theme.colors.text.opacity(isPressed ? theme.pressStrength : 0))
+            .background(isOver ? .clear : tint)
+            .overlay { if isOver { tint.allowsHitTesting(false).accessibilityHidden(true) } }
             // Inside, since the pill cuts what stands out.
             .environment(\.dsRingIsInside, true)
             .dsFocusRing(radius: style.radius, isFocused: isFocused)

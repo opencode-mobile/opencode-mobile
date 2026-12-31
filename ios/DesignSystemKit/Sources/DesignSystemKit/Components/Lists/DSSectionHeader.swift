@@ -24,6 +24,7 @@ public struct DSSectionHeader: View {
     private let onAction: () -> Void
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsScreenMargin) private var margin
+    @DSTextScale private var lineHeight
 
     public init(_ title: String) {
         self.init(title, action: .none, actionContent: "") {}
@@ -63,7 +64,7 @@ public struct DSSectionHeader: View {
         VStack(spacing: 0) {
             if rule == .above { DSDivider() }
             row(style)
-                .padding(.top, isBand || rule == .above ? theme.space.sm : theme.space.xs)
+                .padding(.top, style.between("padTop") ?? (isBand || rule == .above ? theme.space.sm : theme.space.xs))
                 .padding(.bottom, isBand || rule == .below ? theme.space.sm : theme.space.xs)
                 .padding(.horizontal, (inset == .page ? style.space("padX") : 0) + reach)
             if rule == .below { DSDivider() }
@@ -105,9 +106,10 @@ public struct DSSectionHeader: View {
 
     @ViewBuilder private func heading(_ style: DSComponentStyle) -> some View {
         if let onPress {
+            let radius = style.between("ringRadius") ?? theme.shape.sm
             Button(action: onPress) { words(style) }
-                .buttonStyle(.dsPressable(DSBox(.plain(style.color("color")), radius: theme.shape.sm)))
-                .dsHooksFocus(radius: theme.shape.sm, activate: onPress)
+                .buttonStyle(DSPressableStyle(box: DSBox(.plain(style.color("color")), radius: radius), look: DSPressLook(move: style.animation("press", or: nil))))
+                .dsHooksFocus(radius: radius, activate: onPress)
                 .modifier(DSOwnLabel(label: spoken))
                 .accessibilityAddTraits(.isHeader)
         } else {
@@ -116,7 +118,8 @@ public struct DSSectionHeader: View {
     }
 
     private func words(_ style: DSComponentStyle) -> some View {
-        let text = text(style), tracking = emphasis == .quiet ? nil : style.between("tracking")
+        let text = text(style), growth = style.option("trackingGrows") == "true" ? lineHeight(text) / text.lineHeight : 1
+        let tracking = emphasis == .quiet ? nil : style.between("tracking").map { $0 * growth }
         return Group {
             if let value {
                 Text("\(run(text.case == .upper ? title.uppercased() : title, tracking))\(run(" · ", tracking))\(run(value, tracking).foregroundStyle(theme.colors.accentText))")
@@ -134,7 +137,7 @@ public struct DSSectionHeader: View {
         .foregroundStyle(style.color("color"))
     }
 
-    /// `tracking` is in units, whatever the size of the words.
+    /// `tracking` is in units.
     private func run(_ words: String, _ tracking: CGFloat?) -> Text {
         let text = Text(verbatim: words)
         return if let tracking { text.tracking(tracking) } else { text }

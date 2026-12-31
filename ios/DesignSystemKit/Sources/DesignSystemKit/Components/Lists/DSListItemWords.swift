@@ -59,11 +59,14 @@ struct DSRowSide {
 }
 
 extension EnvironmentValues {
-    /// How much the small measures beside text grow with it: with the scale a host gives, and not with the system's.
+    /// How much larger text is with the scale a host gives. That of the system does not count here.
     var dsGivenGrowth: CGFloat { dsGivenTextScale ?? 1 }
 }
 
 extension DSComponentStyle {
+    /// `measures: text`: the least height of a row, the room in it and its small glyphs grow with text of the size a host gives.
+    func measureGrowth(_ given: CGFloat) -> CGFloat { option("measures") == "text" ? given : 1 }
+
     func rowTitle(isEmphasized: Bool) -> DSTextStyle { isEmphasized ? text("titleText").weighing(600) : text("titleText", weight: "titleWeight") }
 
     /// The words of the subtitle and the detail.
@@ -83,7 +86,7 @@ struct DSRowCaption: View {
     var body: some View {
         if let mark = side.mark {
             HStack(spacing: theme.space.xs) {
-                DSGlyphView(glyph: mark.glyph, size: (style.between("captionMark") ?? theme.size.iconSm) * growth)
+                DSGlyphView(glyph: mark.glyph, size: (style.between("captionMark") ?? theme.size.iconSm) * style.measureGrowth(growth))
                     .foregroundStyle(side.ink ?? (style.option("captionMarkColor") == "auto" ? color : style.color("captionMarkColor")))
                 words
             }
@@ -113,6 +116,7 @@ struct DSRowStatus: View {
     @Environment(\.dsGivenGrowth) private var growth
 
     var body: some View {
+        let growth = style.measureGrowth(growth)
         if style.option("status") == "text" {
             DSWords(status.label, (style.betweenText("subtitleWords")?.style ?? style.text("statusText")).weighing(600)).foregroundStyle(ink).lineLimit(1)
         } else {
