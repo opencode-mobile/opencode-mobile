@@ -121,6 +121,10 @@ internal fun DSLabel(
 internal fun directionOfLayout(): TextDirection =
     if (LocalLayoutDirection.current == LayoutDirection.Rtl) TextDirection.Rtl else TextDirection.Ltr
 
+/** The direction of words whose setting `unitOrder` is [order]: a line of the interface, or with each number before its unit. */
+@Composable
+internal fun directionOfUnits(order: String): TextDirection = if (order == "reading") directionOfLayout() else TextDirection.Unspecified
+
 internal fun DSCut.overflow(lines: Int): TextOverflow =
     when (if (lines == 1) this else DSCut.end) {
         DSCut.end -> TextOverflow.Ellipsis

@@ -498,9 +498,9 @@ internal fun Modifier.focusShape(
     isWhole: Boolean = true,
 ): Modifier = this then FocusShapeElement(ring, core, isControl, isChosen, isWhole)
 
-/** The ring of [dsFocusRing] and the room between it and the shape. */
+/** The ring of [dsFocusRing] and the room between it and the shape: none where it lies inside. */
 @Composable
-internal fun focusRingRoom(): Dp = DSTheme.state.focusWidth + DSTheme.state.focusOffset
+internal fun focusRingRoom(): Dp = if (ringLiesInside()) 0.dp else DSTheme.state.focusWidth + DSTheme.state.focusOffset
 
 private data class FocusShapeElement(
     val ring: Dp,

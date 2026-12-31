@@ -45,7 +45,12 @@ class ThreadRingTest {
 
     @Test
     fun theRingAtTheEdgeOfTheListIsWhole() {
-        val style = DSLibrary.load(InstrumentationRegistry.getInstrumentation().targetContext).style("opencode")
+        val style =
+            DSLibrary
+                .load(InstrumentationRegistry.getInstrumentation().targetContext)
+                .style("opencode")
+                // OpenCode's own ring lies inside, where no list can cut it.
+                .withSettings(mapOf("focusRing" to mapOf("place" to "outside")))
         var direction by mutableStateOf(LayoutDirection.Ltr)
         var kind by mutableStateOf(DSChatMessageKind.reply)
         rule.setContent {

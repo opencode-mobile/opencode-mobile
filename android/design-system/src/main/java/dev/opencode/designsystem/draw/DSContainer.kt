@@ -185,6 +185,7 @@ internal fun DSPressable(
                     fades && !fill.staysWhenDisabled,
                 moves = tints,
                 longPress = longPress,
+                ringShape = ringShape,
             ),
         elevation = elevation,
         press = press,
@@ -196,7 +197,7 @@ internal fun DSPressable(
         // "In a button a title keeps the colour of what it stands on."
         val strong = LocalDSStrongTitles.current && role != Role.Button
         CompositionLocalProvider(LocalDSThing provides null, LocalDSStrongTitles provides strong) { content() }
-        if (joined) Spacer(Modifier.matchParentSize().dsInsetFocusRing(press.focused, ringShape))
+        if (joined && !ringLiesOverTouch(tints)) Spacer(Modifier.matchParentSize().dsInsetFocusRing(press.focused, ringShape))
     }
 }
 

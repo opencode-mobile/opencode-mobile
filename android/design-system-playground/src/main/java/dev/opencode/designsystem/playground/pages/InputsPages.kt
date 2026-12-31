@@ -303,6 +303,10 @@ private fun SliderSettings() {
     SettingSection("slider", "tick", values = listOf("line", "dot")) { SizeSlider() }
     SettingSection("slider", "tickPassed", values = listOf("plain", "color"), with = mapOf("tick" to "dot")) { SizeSlider() }
     SettingSection("slider", "defaultMark", values = listOf("large", "faint"), with = mapOf("tick" to "dot")) { SizeSlider() }
+    val faint = mapOf("tick" to "dot", "defaultMark" to "faint")
+    SettingSection("slider", "defaultMarkColor", values = listOf("glyphFaint", "textFaint"), with = faint) { SizeSlider() }
+    SettingSection("slider", "thumbShadow", values = listOf("auto", "system"), with = mapOf("thumbFill" to "surface")) { SizeSlider() }
+    SettingSection("slider", "disabledLook", values = listOf("fade", "plain")) { SampleSlider(DSSliderKind.continuous, enabled = false) }
 }
 
 @Composable

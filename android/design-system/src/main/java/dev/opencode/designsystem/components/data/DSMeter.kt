@@ -1,5 +1,6 @@
 package dev.opencode.designsystem.components.data
 
+import androidx.compose.animation.core.SnapSpec
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -16,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.DSTone
+import dev.opencode.designsystem.draw.directionOfUnits
 import dev.opencode.designsystem.draw.overPage
 import dev.opencode.designsystem.draw.tone
 import dev.opencode.designsystem.draw.trackFill
@@ -52,6 +53,9 @@ enum class DSMeterTone { accent, success, warning, danger, info }
  * the [segments] dashes. [valueText] stands in for the percentage, and an empty one shows nothing there.
  *
  * As a `row` the label, the bar and the value stand on one line, and the words are cut to it. A screen reader hears them whole.
+ *
+ * Without [describes] it is no progress bar for a screen reader, which finds its words where they are drawn. The caller then says on
+ * [modifier] how they belong together.
  */
 @Composable
 fun DSMeter(
@@ -63,6 +67,7 @@ fun DSMeter(
     tone: DSMeterTone = DSMeterTone.accent,
     segments: Int = 8,
     valueText: String? = null,
+    describes: Boolean = true,
 ) {
     val style = DSTheme.component("meter")
     val part = value.coerceIn(0f, 1f)
@@ -72,10 +77,14 @@ fun DSMeter(
             else -> DSTheme.colors.tone(DSTone.of(tone.name)).solid
         }
     val words =
-        Modifier.clearAndSetSemantics {
-            contentDescription = label
-            progressBarRangeInfo = ProgressBarRangeInfo(part, 0f..1f)
-            if (!valueText.isNullOrEmpty()) stateDescription = valueText
+        if (describes) {
+            Modifier.clearAndSetSemantics {
+                contentDescription = label
+                progressBarRangeInfo = ProgressBarRangeInfo(part, 0f..1f)
+                if (!valueText.isNullOrEmpty()) stateDescription = valueText
+            }
+        } else {
+            Modifier
         }
     if (layout == DSMeterLayout.row) {
         MeterRow(style, label, valueText ?: localPercent(part), modifier.fillMaxWidth().then(words)) {
@@ -109,13 +118,20 @@ private fun MeterRow(
     bar: @Composable (Modifier) -> Unit,
 ) {
     val shares = style.option("rowSplit") == "shares"
+    val direction = directionOfUnits(style.option("unitOrder"))
     Row(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(style.sizeBetween("gap") ?: DSTheme.space.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val labelWidth = style.sizeBetween("labelWidth") ?: (DSTheme.size.row * 2)
-        DSLabel(label, style.text("rowText"), if (shares) Modifier.weight(LABEL_SHARE) else Modifier.width(labelWidth), maxLines = 1)
+        DSLabel(
+            text = label,
+            type = style.text("rowText"),
+            modifier = if (shares) Modifier.weight(LABEL_SHARE) else Modifier.width(labelWidth),
+            maxLines = 1,
+            direction = direction,
+        )
         bar(Modifier.weight(if (shares) BAR_SHARE else 1f))
         // An empty value keeps its share, so that the bars of rows under each other are as long.
         if (shares || value.isNotEmpty()) {
@@ -126,6 +142,7 @@ private fun MeterRow(
                 color = DSTheme.colors.textMuted,
                 maxLines = 1,
                 align = TextAlign.End,
+                direction = direction,
                 clips = true,
             )
         }
@@ -145,7 +162,10 @@ private fun MeterBar(
 ) {
     when (kind) {
         DSMeterKind.bar -> {
-            val filled by animateFloatAsState(part, DSTheme.motion.standardSpec(), label = "meter")
+            val moving = style.move("fill", DSTheme.motion.standardSpec<Float>())
+            // At once is with the words beside it. An animation that jumps would come a frame after them.
+            val atOnce = moving is SnapSpec && moving.delay == 0
+            val filled = if (atOnce) part else animateFloatAsState(part, moving, label = "meter").value
             // An easing may overshoot.
             Track(style, color, filled.coerceIn(0f, 1f), modifier, edge = style.stroke("stroke"), inRow = inRow)
         }

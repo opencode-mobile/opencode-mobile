@@ -33,6 +33,7 @@ import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.LocalDSKeepsNumbers
 import dev.opencode.designsystem.draw.asGround
+import dev.opencode.designsystem.draw.directionOfUnits
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.theme.DSTheme
@@ -66,6 +67,7 @@ fun DSStatTile(
     val shape = style.shape("radius")
     val strokePlace = style.option("strokePlace")
     val onEdge = strokePlace == "edge"
+    val direction = directionOfUnits(style.option("unitOrder"))
     // Its value breaks between words only.
     CompositionLocalProvider(LocalDSKeepsNumbers provides false) {
         DSContainer(
@@ -84,7 +86,15 @@ fun DSStatTile(
             ) {
                 DSLabel(label, style.text("labelText"), color = style.color("labelColor"), maxLines = labelMaxLines)
                 ValueAndChange(
-                    value = { DSLabel(value, style.text("valueText").tabular(), maxLines = valueMaxLines, minScale = minScale) },
+                    value = {
+                        DSLabel(
+                            text = value,
+                            type = style.text("valueText").tabular(),
+                            maxLines = valueMaxLines,
+                            direction = direction,
+                            minScale = minScale,
+                        )
+                    },
                     change = {
                         if (trend != DSStatTileTrend.none &&
                             delta != null
@@ -94,7 +104,13 @@ fun DSStatTile(
                     },
                 )
                 if (!detail.isNullOrEmpty()) {
-                    DSLabel(detail, style.text("detailText"), color = DSTheme.colors.textMuted, maxLines = detailMaxLines)
+                    DSLabel(
+                        text = detail,
+                        type = style.text("detailText"),
+                        color = DSTheme.colors.textMuted,
+                        maxLines = detailMaxLines,
+                        direction = direction,
+                    )
                 }
             }
             if (onEdge) Spacer(Modifier.matchParentSize().lineOnEdge(fill, shape))

@@ -116,7 +116,7 @@ val ListsPages: PageMap =
             },
         "featureItem" to
             ComponentSample(wide, extra = { OtherDirection() }, settings = {
-                listOf("iconContainer", "bodyColor").forEach { key ->
+                listOf("iconContainer", "bodyColor", "titleWeight").forEach { key ->
                     SettingSection("featureItem", key) {
                         DSFeatureItem(DSGlyph.check, "Fewer wrong turns", "The way back is right now.", tone = DSFeatureItemTone.success)
                     }

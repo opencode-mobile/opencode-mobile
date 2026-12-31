@@ -44,6 +44,7 @@ import dev.opencode.designsystem.draw.filledOverPage
 import dev.opencode.designsystem.draw.hoverOpacity
 import dev.opencode.designsystem.draw.overlayOpacity
 import dev.opencode.designsystem.draw.rememberDSPress
+import dev.opencode.designsystem.draw.ringLiesOverTouch
 import dev.opencode.designsystem.spec.DSColors
 import dev.opencode.designsystem.spec.weighted
 import dev.opencode.designsystem.theme.DSComponentStyle
@@ -151,7 +152,7 @@ private fun PillButton(
                 }
             }
         }
-        Spacer(Modifier.matchParentSize().dsInsetFocusRing(press.focused, ring))
+        if (!ringLiesOverTouch(moves = false)) Spacer(Modifier.matchParentSize().dsInsetFocusRing(press.focused, ring))
     }
 }
 

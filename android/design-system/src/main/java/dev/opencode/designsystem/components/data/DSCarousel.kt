@@ -46,6 +46,7 @@ import dev.opencode.designsystem.draw.LocalDSCarouselItem
 import dev.opencode.designsystem.draw.OnPicture
 import dev.opencode.designsystem.draw.PicturePill
 import dev.opencode.designsystem.draw.RoomForScroll
+import dev.opencode.designsystem.draw.focusRingRoom
 import dev.opencode.designsystem.draw.scrollsAcross
 import dev.opencode.designsystem.draw.settle
 import dev.opencode.designsystem.spec.DSCarouselLook
@@ -164,7 +165,7 @@ private fun CarouselRow(
 ) {
     val item = if (leastHeight == null) DSCarouselItem.own else DSCarouselItem.equal
     // The row is clipped this far outside its own edges, so the focus ring of what is in it stays whole.
-    val room = DSTheme.state.focusWidth + DSTheme.state.focusOffset
+    val room = focusRingRoom()
     // Written while measuring the row, before the items that read it are measured.
     val view = remember { mutableIntStateOf(0) }
     val snap =

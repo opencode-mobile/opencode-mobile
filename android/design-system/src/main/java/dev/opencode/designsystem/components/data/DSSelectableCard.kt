@@ -1,7 +1,9 @@
 package dev.opencode.designsystem.components.data
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,14 +17,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.lists.AddressLabel
@@ -30,10 +35,15 @@ import dev.opencode.designsystem.components.lists.TitleRow
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSGlyphMark
+import dev.opencode.designsystem.draw.DSInteractionState
 import dev.opencode.designsystem.draw.DSLabel
+import dev.opencode.designsystem.draw.DSPress
 import dev.opencode.designsystem.draw.DSPressable
 import dev.opencode.designsystem.draw.DSTone
+import dev.opencode.designsystem.draw.LocalDSThing
+import dev.opencode.designsystem.draw.LocalForcedState
 import dev.opencode.designsystem.draw.asGround
+import dev.opencode.designsystem.draw.directionOfLayout
 import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsNaturalWidth
@@ -42,6 +52,8 @@ import dev.opencode.designsystem.draw.rememberDSHaptics
 import dev.opencode.designsystem.draw.rememberDSPress
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.spec.DSSelectableCardLook
+import dev.opencode.designsystem.spec.DSTypeRole
+import dev.opencode.designsystem.spec.weighted
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.LocalDSContentColor
@@ -86,6 +98,7 @@ fun DSSelectableCard(
             silent = accessibilityLabel != null,
         )
     val ownStrength = style.sizeBetween("disabled")?.value
+    val press = rememberDSPress(enabled, move = style.move("press", DSTheme.motion.quickSpec()))
 
     DSPressable(
         onClick = {
@@ -97,12 +110,13 @@ fun DSSelectableCard(
         modifier =
             modifier
                 .fillMaxWidth()
+                .then(style.shrinks(press))
                 .semantics {
                     this.selected = selected
                     accessibilityLabel?.let { contentDescription = it }
                 }.then(if (ownStrength == null) Modifier else Modifier.dsDisabled(!enabled, ownStrength)),
         elevation = style.elevation("elevation"),
-        press = rememberDSPress(enabled, move = style.move("press", DSTheme.motion.quickSpec())),
+        press = press,
         role = Role.RadioButton,
         contentAlignment = Alignment.TopStart,
         fades = ownStrength == null,
@@ -119,6 +133,32 @@ fun DSSelectableCard(
         }
     }
 }
+
+/**
+ * `pressScale`: all of a pressed card gets that small, its line, its focus ring and what `press` draws included. It follows the finger
+ * itself, as a row of List Item does, and not the longer time for which a tint is shown. One that is only held while its menu is open
+ * keeps its size. Without the size, or with `press: system`, nothing is added.
+ */
+@Composable
+private fun DSComponentStyle.shrinks(press: DSPress): Modifier {
+    val smallest = pressedSize() ?: return Modifier
+    val touched by press.interactions.collectIsPressedAsState()
+    val held = LocalDSThing.current?.held == true
+    val forced = LocalForcedState.current == DSInteractionState.pressed
+    val size by animateFloatAsState(
+        targetValue = if (press.enabled && !held && (touched || forced)) smallest else 1f,
+        animationSpec = move("press", DSTheme.motion.quickSpec()),
+        label = "card press",
+    )
+    return Modifier.scale(size)
+}
+
+/** The size a card shrinks to by a setting of its own, or null when only `press` counts. */
+@Composable
+internal fun DSComponentStyle.pressedSize(): Float? = if (option("press") == "system") null else sizeBetween("pressScale")?.value
+
+@Composable
+internal fun DSComponentStyle.cardTitle(): DSTypeRole = text("titleText").weighted(option("titleWeight"))
 
 /** What a card says, and in how many lines. */
 private class CardWords(
@@ -217,7 +257,7 @@ private fun PicturedCard(
 private fun TitleGlyph(
     style: DSComponentStyle,
     glyph: DSGlyph,
-) = Box(Modifier.height(style.text("titleText").lineHeight()), contentAlignment = Alignment.Center) {
+) = Box(Modifier.height(style.cardTitle().lineHeight()), contentAlignment = Alignment.Center) {
     DSGlyphMark(glyph, DSTheme.size.iconMd)
 }
 
@@ -234,7 +274,7 @@ private fun Words(
         verticalArrangement = Arrangement.spacedBy(DSTheme.space.xxs),
     ) {
         if (words.tag == null) {
-            DSLabel(words.title, style.text("titleText"), maxLines = words.titleMaxLines)
+            DSLabel(words.title, style.cardTitle(), maxLines = words.titleMaxLines, direction = cutDirection(words.titleMaxLines))
         } else {
             TaggedTitle(style, words, words.tag)
         }
@@ -242,11 +282,21 @@ private fun Words(
             if (breaksAddresses && words.bodyMaxLines == Int.MAX_VALUE) {
                 AddressLabel(it, style.text("bodyText"), color)
             } else {
-                DSLabel(it, style.text("bodyText"), color = color, maxLines = words.bodyMaxLines)
+                DSLabel(
+                    text = it,
+                    type = style.text("bodyText"),
+                    color = color,
+                    maxLines = words.bodyMaxLines,
+                    direction = cutDirection(words.bodyMaxLines),
+                )
             }
         }
     }
 }
+
+/** Words that are cut after so many [lines] are drawn as they are given, with no number moved to its unit. */
+@Composable
+private fun cutDirection(lines: Int): TextDirection = if (lines == Int.MAX_VALUE) TextDirection.Unspecified else directionOfLayout()
 
 /** The title does not break to make room for the tag, which goes under it when both do not fit. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -259,7 +309,13 @@ private fun TaggedTitle(
     horizontalArrangement = Arrangement.spacedBy(TAG_GAP),
     verticalArrangement = Arrangement.spacedBy(style.space("tagGap")),
 ) {
-    DSLabel(words.title, style.text("titleText"), Modifier.align(Alignment.CenterVertically), maxLines = words.titleMaxLines)
+    DSLabel(
+        text = words.title,
+        type = style.cardTitle(),
+        modifier = Modifier.align(Alignment.CenterVertically),
+        maxLines = words.titleMaxLines,
+        direction = cutDirection(words.titleMaxLines),
+    )
     Box(Modifier.align(Alignment.CenterVertically)) { tag() }
 }
 

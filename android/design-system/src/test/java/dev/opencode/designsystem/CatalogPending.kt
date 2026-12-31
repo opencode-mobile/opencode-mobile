@@ -30,15 +30,6 @@ internal object CatalogPending {
 
     val settings =
         setOf(
-            "meter.unitOrder",
-            "statTile.unitOrder",
-            "slider.disabledLook",
-            "slider.defaultMarkColor",
-            "slider.thumbShadow",
-            "focusRing.place",
-            "selectableCard.titleWeight",
-            "charts.labelRoom",
-            "featureItem.titleWeight",
             "splitPane.activeOn",
             "splitPane.handleColor",
             "splitPane.handleHover",
@@ -93,7 +84,6 @@ internal object CatalogPending {
     /** Owed too, but no test can see it. Whoever draws it takes it off by hand. */
     val byHand =
         setOf(
-            "moves: meter.fill",
             "surface.material: glass",
             "moves: splitPane.pane",
             "moves: fab.press",
@@ -102,7 +92,6 @@ internal object CatalogPending {
     /** Sizes between two steps that no component asks for yet. */
     val between =
         setOf(
-            "selectableCard.pressScale",
             "splitPane.least",
             "splitPane.most",
             "splitPane.leastSecond",

@@ -3,15 +3,19 @@ package dev.opencode.designsystem
 import androidx.compose.animation.core.SpringSpec
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.data.DSCodeRun
 import dev.opencode.designsystem.components.data.cardFill
+import dev.opencode.designsystem.components.data.cardTitle
 import dev.opencode.designsystem.components.data.inColours
 import dev.opencode.designsystem.components.data.linesTaken
+import dev.opencode.designsystem.components.data.pressedSize
 import dev.opencode.designsystem.components.lists.ChevronPlace
 import dev.opencode.designsystem.components.lists.DSFeatureItemTone
 import dev.opencode.designsystem.components.lists.featureFill
+import dev.opencode.designsystem.components.lists.featureTitle
 import dev.opencode.designsystem.components.lists.firstStrongDirection
 import dev.opencode.designsystem.components.lists.leastHeight
 import dev.opencode.designsystem.components.lists.treeRowFill
@@ -66,6 +70,19 @@ class ChoicesAndRowsTest {
         assertEquals(TextDirection.Content, firstStrongDirection("12 %", ""))
     }
 
+    @Test
+    fun `a title has the size of its role and the weight that the style asks for`() {
+        val body = openCode.type.body.text
+        val feature = look("featureItem") { it.featureTitle() }.text
+        val card = look("selectableCard", look = option) { it.cardTitle() }.text
+        val strong = body.copy(fontWeight = FontWeight.SemiBold)
+        assertEquals(strong to strong, feature to card)
+        val usual = look("featureItem", linear) { it.featureTitle().text to it.text("titleText").text }
+        assertEquals(usual.second, usual.first)
+        val plain = look("selectableCard") { it.cardTitle().text to it.text("titleText").text }
+        assertEquals(plain.second, plain.first)
+    }
+
     // Selectable Card
 
     private val option = DSSelectableCardLook.own("opencode.option")
@@ -97,6 +114,15 @@ class ChoicesAndRowsTest {
         assertEquals(0.62f, own.dampingRatio)
         val usual = linear.motion.quickSpec<Float>()
         assertEquals(usual, look("selectableCard", linear) { it.move("press", usual) })
+    }
+
+    @Test
+    fun `only an option shrinks by a size of its own, and not with the press of the system`() {
+        assertEquals(0.98f, look("selectableCard", look = option) { it.pressedSize() })
+        assertNull(look("selectableCard") { it.pressedSize() })
+        assertNull(look("selectableCard", linear) { it.pressedSize() })
+        val system = openCode.withSettings(mapOf("selectableCard" to mapOf("press" to "system")))
+        assertNull(look("selectableCard", system, option) { it.pressedSize() })
     }
 
     // Code Snippet

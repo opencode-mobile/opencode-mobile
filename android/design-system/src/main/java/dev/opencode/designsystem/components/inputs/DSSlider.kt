@@ -6,24 +6,35 @@ import androidx.compose.animation.core.snap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.horizontalDrag
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.RoundRect
@@ -43,6 +54,8 @@ import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.disabled
@@ -135,11 +148,15 @@ internal data class SliderFace(
     val line: Color,
     val lineWidth: Dp,
     val shadow: DSElevation,
+    /** How high the thumb is raised where the shadow is the platform's own, which takes the place of [shadow]. */
+    val raised: Dp? = null,
 )
 
 /**
  * Picks a value from a [range] by dragging. The `stepped` kind has [steps] positions, both ends included. [stepLabels] names each of
  * them for a screen reader and is not shown. [defaultStep] is the one to mark, counted from 0, where the style draws steps as dots.
+ * [systemTouch] is for an app that comes from Material's slider: a finger then does what it does there, and a screen reader is told when
+ * nothing changed.
  */
 @Composable
 fun DSSlider(
@@ -154,6 +171,7 @@ fun DSSlider(
     onValueChangeFinished: () -> Unit = {},
     stepLabels: List<String> = emptyList(),
     defaultStep: Int? = null,
+    systemTouch: Boolean = false,
 ) {
     val style = DSTheme.component("slider")
     val press = rememberInputPress(enabled)
@@ -193,6 +211,7 @@ fun DSSlider(
         felt.value = null
         onValueChangeFinished()
     }
+    val begin = { felt.value = null }
     val input =
         if (press.takesInput) {
             Modifier
@@ -201,7 +220,13 @@ fun DSSlider(
                     finished()
                 }.focusShape(focusRingRoom())
                 .focusable(interactionSource = press.interactions)
-                .sliderDrag(config.thumbWidth, press, { felt.value = null }, { change(it) }, { finished() })
+                .then(
+                    if (systemTouch) {
+                        Modifier.systemSliderDrag(config.thumbWidth, press.interactions, begin, { change(it) }, { finished() })
+                    } else {
+                        Modifier.sliderDrag(config.thumbWidth, press, begin, { change(it) }, { finished() })
+                    },
+                )
         } else {
             Modifier
         }
@@ -214,9 +239,13 @@ fun DSSlider(
                     if (name != null) stateDescription = name
                     if (press.takesInput) {
                         setProgress { target ->
-                            change(scale.fraction(target))
-                            finished()
-                            true
+                            val to = scale.fraction(target)
+                            val changes = !systemTouch || to != scale.fraction(value)
+                            if (changes) {
+                                change(to)
+                                finished()
+                            }
+                            changes
                         }
                     } else {
                         disabled()
@@ -226,7 +255,7 @@ fun DSSlider(
                 .fillMaxWidth()
                 .height(touch)
                 .then(input)
-                .dsDisabled(!press.enabled),
+                .dsDisabled(!press.enabled && style.option("disabledLook") != "plain"),
         propagateMinConstraints = true,
     ) {
         DSRendered(style, config) { slider, drawn -> DefaultSlider(slider, drawn) }
@@ -267,7 +296,12 @@ private fun DSComponentStyle.sliderDots(defaultStep: Int?): SliderDots {
         passed = if (option("tickPassed") == "color") sliderColor() else colors.border,
         marked = defaultStep,
         markedSize = if (isLarge) sizeBetween("tickDefault") ?: DSTheme.space.md else size,
-        markedColor = if (isLarge) null else colors["glyphFaint"] ?: colors.borderStrong,
+        markedColor =
+            when {
+                isLarge -> null
+                option("defaultMarkColor") == "textFaint" -> colors.textFaint
+                else -> colors["glyphFaint"] ?: colors.borderStrong
+            },
     )
 }
 
@@ -282,6 +316,7 @@ private fun DSComponentStyle.sliderFace(): SliderFace? {
             else -> return null
         }
     val line = DSTheme.stroke.hairline
+    val blur = sizeBetween("shadow") ?: DSTheme.elevation.low.blur
     return SliderFace(
         color = if (DSTheme.isDark) colors.text else ground,
         line = colors.border,
@@ -290,9 +325,10 @@ private fun DSComponentStyle.sliderFace(): SliderFace? {
             DSElevation(
                 x = 0.dp,
                 y = line,
-                blur = sizeBetween("shadow") ?: DSTheme.elevation.low.blur,
+                blur = blur,
                 opacity = sizeBetween("shadowStrength")?.value ?: FACE_SHADOW,
             ),
+        raised = if (option("thumbShadow") == "system") blur / 2 else null,
     )
 }
 
@@ -410,6 +446,76 @@ private fun Modifier.sliderDrag(
     }
 }
 
+/** Where a finger has put the thumb of a slider with [systemSliderDrag], in pixels from the start. */
+@Stable
+private class SystemTouch {
+    var width = 0
+    var place = 0f
+
+    /** From [place] to the finger that came down, until something moves. */
+    var jump = 0f
+    var dragging by mutableStateOf(false)
+    var held: PressInteraction.Press? = null
+}
+
+/**
+ * The touch of Material's slider, from the same two parts in the same order. The finger's coming down is used up at once, so nothing
+ * around the slider takes it for a tap of its own. A tap moves the thumb when the finger goes up. A drag begins past the system's
+ * distance where that is more sideways than what is around it scrolls, and the thumb then goes on from where the finger came down.
+ */
+@Composable
+private fun Modifier.systemSliderDrag(
+    thumbWidth: Dp,
+    interactions: MutableInteractionSource,
+    begin: () -> Unit,
+    move: (Float) -> Unit,
+    finish: () -> Unit,
+): Modifier {
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val thumb = with(LocalDensity.current) { thumbWidth.roundToPx() }
+    val touch = remember { SystemTouch() }
+    val moveBy by rememberUpdatedState { delta: Float ->
+        val last = (touch.width - thumb / 2f).coerceAtLeast(0f)
+        val first = minOf(thumb / 2f, last)
+        touch.place += delta + touch.jump
+        touch.jump = 0f
+        move(if (last > first) (touch.place.coerceIn(first, last) - first) / (last - first) else 0f)
+    }
+
+    fun letGo() {
+        touch.held?.let { interactions.tryEmit(PressInteraction.Release(it)) }
+        touch.held = null
+        touch.dragging = false
+    }
+    DisposableEffect(interactions) { onDispose { letGo() } }
+    return onSizeChanged { touch.width = it.width }
+        .pointerInput(touch, rtl) {
+            detectTapGestures(
+                onPress = { at ->
+                    begin()
+                    touch.jump = (if (rtl) touch.width - at.x else at.x) - touch.place
+                },
+                onTap = {
+                    moveBy(0f)
+                    if (!touch.dragging) finish()
+                },
+            )
+        }.draggable(
+            state = rememberDraggableState { moveBy(it) },
+            orientation = Orientation.Horizontal,
+            startDragImmediately = touch.dragging,
+            onDragStarted = { at ->
+                touch.dragging = true
+                touch.held = PressInteraction.Press(at).also { interactions.tryEmit(it) }
+            },
+            onDragStopped = {
+                letGo()
+                finish()
+            },
+            reverseDirection = rtl,
+        )
+}
+
 @Composable
 private fun DefaultSlider(
     config: DSSliderConfig,
@@ -490,9 +596,10 @@ private fun Modifier.facedThumb(
     config: DSSliderConfig,
     face: SliderFace,
 ): Modifier {
-    val shape = dsShape(config.thumbCorner())
+    // Under the platform's shadow a circle at any size in pixels, which half the height in units is not once it is rounded.
+    val shape = if (face.raised != null && config.thumb == "round") CircleShape else dsShape(config.thumbCorner())
     return dsFocusRing(config.press.focused, shape)
-        .dsShadow(face.shadow, shape)
+        .then(if (face.raised == null) Modifier.dsShadow(face.shadow, shape) else Modifier.shadow(face.raised, shape))
         .background(face.color, shape)
         .border(face.lineWidth, face.line, shape)
 }

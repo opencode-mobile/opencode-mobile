@@ -51,6 +51,7 @@ import dev.opencode.designsystem.draw.focusRingRoom
 import dev.opencode.designsystem.draw.focusShape
 import dev.opencode.designsystem.draw.hoverOpacity
 import dev.opencode.designsystem.draw.longPressOf
+import dev.opencode.designsystem.draw.ringLiesOverTouch
 import dev.opencode.designsystem.draw.roundOneLine
 import dev.opencode.designsystem.spec.DSButtonLook
 import dev.opencode.designsystem.spec.DSGlyph
@@ -299,6 +300,7 @@ private fun Half(
     // On glass the whole shape has all the wash there may be.
     val onGlass = LocalDSGlassPlace.current == DSGlassPlace.onGlass
     val state = DSTheme.state
+    val ringOver = ringLiesOverTouch()
     Box(
         modifier =
             modifier
@@ -306,8 +308,8 @@ private fun Half(
                 .fillMaxHeight()
                 .defaultMinSize(minWidth = DSTheme.size.touch)
                 .focusShape(focusRingRoom())
-                .dsTouch(press, onClick, shape, longPress = longPress)
-                .dsFocusRing(press.focused, shape)
+                .dsTouch(press, onClick, shape, longPress = longPress, ring = shape.takeIf { ringOver })
+                .then(if (ringOver) Modifier else Modifier.dsFocusRing(press.focused, shape))
                 .dsPressTint(
                     press = rememberAlone(press, other),
                     shape = shape,

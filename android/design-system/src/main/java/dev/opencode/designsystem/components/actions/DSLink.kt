@@ -17,11 +17,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInputModeManager
@@ -49,7 +47,6 @@ import dev.opencode.designsystem.draw.DSPressable
 import dev.opencode.designsystem.draw.LocalDSOnSolid
 import dev.opencode.designsystem.draw.cased
 import dev.opencode.designsystem.draw.dsNaturalWidth
-import dev.opencode.designsystem.draw.focusRingColor
 import dev.opencode.designsystem.draw.focusRingRoom
 import dev.opencode.designsystem.draw.focusShape
 import dev.opencode.designsystem.draw.hoverOnWords
@@ -63,6 +60,7 @@ import dev.opencode.designsystem.draw.rememberDSPress
 import dev.opencode.designsystem.draw.rememberNumbers
 import dev.opencode.designsystem.draw.rememberNumbersKept
 import dev.opencode.designsystem.draw.spoken
+import dev.opencode.designsystem.draw.wordsRing
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.spec.DSLinkLook
 import dev.opencode.designsystem.spec.DSTypeRole
@@ -271,8 +269,7 @@ private fun InlineLink(
     var hasFocus by remember { mutableStateOf(false) }
     val keyboard = LocalInputModeManager.current.inputMode == InputMode.Keyboard
     val focused = press.focused || enabled && hasFocus && keyboard
-    val ring = focusRingColor()
-    val corner = DSTheme.shape.xs
+    val ring = wordsRing()
     val icons = trailingIcon?.let { glyph -> mapOf(ICON to linkIcon(glyph, shown.color)) }.orEmpty()
     val sentence = type.text.merge(TextStyle(color = inkOnGlass(sentenceTone.ink(), DSMark.word)))
     val numbers = rememberNumbers(text, sentence, kept, text.placesOf(icons))
@@ -285,13 +282,7 @@ private fun InlineLink(
                 .drawWithContent {
                     drawContent()
                     if (!focused) return@drawWithContent
-                    val width = state.focusWidth.toPx()
-                    val grow = state.focusOffset.toPx() + width / 2
-                    val radius = if (corner.value > 0f) corner.toPx() + grow else 0f
-                    layout?.lineBoxes(range)?.forEach { line ->
-                        val box = line.inflate(grow)
-                        drawRoundRect(ring, box.topLeft, box.size, CornerRadius(radius), Stroke(width))
-                    }
+                    layout?.lineBoxes(range)?.forEach { line -> with(ring) { drawRound(line) } }
                 }.then(numbers?.modifier ?: Modifier.spoken(text.text)),
         style = numbers?.style ?: sentence,
         onTextLayout = { layout = it },

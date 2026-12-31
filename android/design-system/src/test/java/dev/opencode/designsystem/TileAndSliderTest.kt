@@ -7,6 +7,9 @@ import dev.opencode.designsystem.components.actions.tileLook
 import dev.opencode.designsystem.components.inputs.SliderDots
 import dev.opencode.designsystem.components.inputs.sliderColor
 import dev.opencode.designsystem.components.inputs.sliderMarks
+import dev.opencode.designsystem.draw.focusRingRoom
+import dev.opencode.designsystem.draw.ringLiesInside
+import dev.opencode.designsystem.draw.ringLiesOverTouch
 import dev.opencode.designsystem.spec.DSStyle
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
@@ -75,10 +78,39 @@ class TileAndSliderTest {
         assertEquals(colors.surface to colors.border, marks.face?.let { it.color to it.line })
         val dots = checkNotNull(marks.dots)
         assertEquals(List(5) { 8.dp }, List(5, dots::sizeOf))
-        assertEquals(listOf(colors.border, colors["glyphFaint"]), listOf(dots.colorOf(1, isPassed = true), dots.colorOf(2, isPassed = true)))
+        assertEquals(listOf(colors.border, colors.textFaint), listOf(dots.colorOf(1, isPassed = true), dots.colorOf(2, isPassed = true)))
         assertEquals(colors.text, look("slider") { it.sliderColor() })
         val dark = look("slider", dark = true) { it.sliderMarks(defaultStep = null) }
         assertEquals(openCode.themes.first().dark.text, dark?.face?.color)
+    }
+
+    @Test
+    fun `the app's thumb is raised by the platform, half as high as its shadow is soft`() {
+        assertEquals(2.dp, look("slider") { it.sliderMarks(defaultStep = null) }?.face?.raised)
+        assertNull(look("slider", "thumbShadow" to "auto") { it.sliderMarks(defaultStep = null) }?.face?.raised)
+    }
+
+    @Test
+    fun `a faint mark is one of two colours`() {
+        val colors = openCode.themes.first().light
+        val marks = look("slider", "defaultMarkColor" to "glyphFaint") { it.sliderMarks(defaultStep = 1) }
+        assertEquals(colors["glyphFaint"], marks?.dots?.markedColor)
+    }
+
+    @Test
+    fun `only OpenCode's focus ring lies inside, and nothing keeps room for it`() {
+        assertEquals(true to 0.dp, look("focusRing") { ringLiesInside() to focusRingRoom() })
+        others.forEach { style ->
+            val room = style.state.focusWidth + style.state.focusOffset
+            assertEquals(style.id, false to room, look("focusRing", style = style) { ringLiesInside() to focusRingRoom() })
+            assertEquals(style.id, "fade", look("slider", style = style) { it.option("disabledLook") })
+        }
+    }
+
+    @Test
+    fun `a ring lies over the touch where a press does not move the control`() {
+        assertEquals(true, look("focusRing") { ringLiesOverTouch() })
+        others.forEach { style -> assertEquals(style.id, false, look("focusRing", style = style) { ringLiesOverTouch() }) }
     }
 
     @Test

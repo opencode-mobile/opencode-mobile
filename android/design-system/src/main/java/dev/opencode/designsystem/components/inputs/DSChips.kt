@@ -72,6 +72,7 @@ import dev.opencode.designsystem.draw.directionOfLayout
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsNaturalWidth
 import dev.opencode.designsystem.draw.filledOverPage
+import dev.opencode.designsystem.draw.focusRingRoom
 import dev.opencode.designsystem.draw.losesItsInk
 import dev.opencode.designsystem.draw.rememberDSHaptics
 import dev.opencode.designsystem.draw.rememberRowPlaces
@@ -175,7 +176,7 @@ fun DSChips(
     val first = leading?.let { @Composable { CompositionLocalProvider(LocalDSEdgeInset provides 0.dp, content = it) } }
     val reach = rememberRowReach()
     val place = if (reach == null) FillsRow else ScrollsRow(reach)
-    val room = DSTheme.state.focusWidth + DSTheme.state.focusOffset
+    val room = focusRingRoom()
     val scroll = rememberScrollState()
     val scrolling = Modifier.scrollWithRoom(room, scrollInset, reach = reach, scroll = scroll).then(places.ofRow)
     if (layout == DSChipsLayout.scroll && selection != DSChipsSelection.none) {

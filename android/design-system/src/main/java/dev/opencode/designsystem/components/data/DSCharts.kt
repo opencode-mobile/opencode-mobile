@@ -105,6 +105,9 @@ class DSChartsPoint(
  * A screen reader hears [accessibilityLabel], then [summary], such as "18.4 km in five walks", then each value in words. A
  * `proportion` has five colours and then begins again, so join the smallest parts. Without a value it shows [emptyText]. With an empty
  * label a screen reader skips the chart, for a place whose own words say what it shows.
+ *
+ * Without [describes] the chart says nothing of its own, and the caller describes it on [modifier]. The [highText] over the `bar`s is then
+ * a text like any other, read where it is drawn.
  */
 @Composable
 fun DSCharts(
@@ -122,6 +125,7 @@ fun DSCharts(
     tone: DSChartsTone = DSChartsTone.auto,
     gaps: DSChartsGaps = DSChartsGaps.skip,
     fillHeight: Boolean = false,
+    describes: Boolean = true,
 ) {
     val known = points.filter { it.known }
     val takesUnknown = kind == DSChartsKind.bar || kind == DSChartsKind.strip
@@ -129,15 +133,16 @@ fun DSCharts(
     val marksGaps = kind == DSChartsKind.sparkline && gaps == DSChartsGaps.mark
     val empty = known.isEmpty() && !(takesUnknown && points.any { it.unknown }) && !(marksGaps && points.isNotEmpty())
     val said = listOf(accessibilityLabel, if (empty) emptyText else summary).filter { it.isNotEmpty() }.joinToString(", ")
-    val hidden = accessibilityLabel.isEmpty()
+    val hidden = !describes || accessibilityLabel.isEmpty()
     val spoken =
-        if (hidden) {
-            Modifier.clearAndSetSemantics {}
-        } else {
-            Modifier.semantics {
-                contentDescription = said
-                isTraversalGroup = true
-            }
+        when {
+            !describes -> Modifier
+            hidden -> Modifier.clearAndSetSemantics {}
+            else ->
+                Modifier.semantics {
+                    contentDescription = said
+                    isTraversalGroup = true
+                }
         }
     val group = modifier.fillMaxWidth().then(spoken)
     val style = DSTheme.component("charts")
@@ -175,7 +180,8 @@ fun DSCharts(
                 Box(Modifier.weight(1f)) {
                     Columns(points, band, chosen, room, showValue, highText.isNotEmpty() && !band, tone, style)
                     if (highText.isNotEmpty() && !band) {
-                        HighText(highText, style, Modifier.align(Alignment.TopEnd).padding(end = DSTheme.space.xxs))
+                        val place = Modifier.align(Alignment.TopEnd).padding(end = DSTheme.space.xxs)
+                        HighText(highText, style, if (describes) place.clearAndSetSemantics {} else place)
                     }
                     if (!hidden) Spoken(points, Modifier.matchParentSize())
                 }
@@ -214,7 +220,7 @@ private fun HighText(
     DSLabel(
         text = text,
         type = own,
-        modifier = modifier.clearAndSetSemantics {},
+        modifier = modifier,
         color = style.color("highColor"),
         maxLines = 1,
         direction = TextDirection.Content,
@@ -421,7 +427,9 @@ private fun Columns(
             corner = style.sizeBetween("barCorner") ?: style.radius("radius"),
             top = top,
         ).takeIf { !band && style.option("barWidth") == "share" }
-    if (shareBars != null && !points.hasLabels && !showValue) {
+    // What is as tall as its place has no line to add for labels that are not there.
+    val hasLine = points.hasLabels || height != null && style.option("labelRoom") != "needed"
+    if (shareBars != null && !hasLine && !showValue) {
         val room = if (height == null) Modifier.fillMaxHeight() else Modifier.height(height)
         Spacer(Modifier.fillMaxWidth().then(room).drawBehind { mirroredInRtl { drawShares(shareBars) } })
         return
@@ -438,8 +446,6 @@ private fun Columns(
             ?.let { kept.joined(type.cased(it)) }
     val above = if (showValue) type.lineHeight() + DSTheme.space.xs else 0.dp
     val near = DSTheme.space.xs
-    // Without any label the line for them stays free, except in what is as tall as its place and with `barWidth: share`.
-    val hasLine = points.hasLabels || height != null && shareBars == null
     val below = if (hasLine) near + type.lineHeight() else 0.dp
     val gap = if (shareBars == null) style.space("gap") else 0.dp
     val radius = style.radius("radius")

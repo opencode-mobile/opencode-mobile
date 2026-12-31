@@ -5,13 +5,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.actions.DSButton
 import dev.opencode.designsystem.components.actions.DSButtonEmphasis
@@ -351,7 +354,7 @@ private fun Pictured(selected: Boolean = true) =
 
 @Composable
 private fun ChoiceSettings() {
-    listOf("selected", "mark", "bodyColor", "previewPlace").forEach { key -> SettingSection("selectableCard", key) { Pictured() } }
+    listOf("selected", "mark", "bodyColor", "previewPlace", "titleWeight").forEach { key -> SettingSection("selectableCard", key) { Pictured() } }
     SettingSection("selectableCard", "ringColor", with = mapOf("mark" to "radio")) { Pictured(selected = false) }
     val gaps = listOf("xxs", "sm", "lg")
     SettingSection("selectableCard", "gap", values = gaps, with = mapOf("mark" to "check")) { Pictured() }
@@ -429,7 +432,14 @@ private fun MeterSettings() {
         DSMeter(0.62f, "Storage", layout = DSMeterLayout.row)
     }
     SettingSection("meter", "rowSplit") { DSMeter(0.62f, "Storage", layout = DSMeterLayout.row) }
+    SettingSection("meter", "unitOrder", hint = "right-to-left") {
+        FromTheRight { DSMeter(0.62f, "First 12 km", layout = DSMeterLayout.row, valueText = "8 km") }
+    }
 }
+
+@Composable
+private fun FromTheRight(content: @Composable () -> Unit) =
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl, content = content)
 
 @Composable
 private fun StatDetails() =
@@ -453,6 +463,9 @@ private fun StatDetails() =
 @Composable
 private fun StatSettings() {
     SettingSection("statTile", "gap", values = listOf("xxs", "xs", "sm")) { DSStatTile("42 km", "Distance", detail = "in June") }
+    SettingSection("statTile", "unitOrder", hint = "right-to-left") {
+        FromTheRight { DSStatTile("42 km", "Distance", detail = "12 km in June") }
+    }
     SettingSection("statTile", "labelColor") { DSStatTile("42 km", "Distance") }
     SettingSection("statTile", "detailText", values = listOf("labelSmall", "caption")) {
         DSStatTile("42 km", "Distance", detail = "in June")

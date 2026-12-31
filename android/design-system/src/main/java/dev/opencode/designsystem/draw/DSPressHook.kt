@@ -20,7 +20,16 @@ class DSPressHook(
      * so this has to draw one.
      */
     val ring: (@Composable (shape: Shape, enabled: Boolean) -> Modifier)? = null,
+    /** The same place, for what is no ring, such as a cut or a pointer. The library's own ring stays, inside of it. [ring] goes first. */
+    val before: (@Composable (shape: Shape, enabled: Boolean) -> Modifier)? = null,
 )
+
+/** What a host puts right before that which takes the press. */
+@Composable
+internal fun DSPressHook?.around(
+    shape: Shape,
+    enabled: Boolean,
+): Modifier = this?.ring?.invoke(shape, enabled) ?: this?.before?.invoke(shape, enabled) ?: Modifier
 
 /** Read by every control that can be pressed. */
 val LocalDSPressHook = staticCompositionLocalOf<DSPressHook?> { null }

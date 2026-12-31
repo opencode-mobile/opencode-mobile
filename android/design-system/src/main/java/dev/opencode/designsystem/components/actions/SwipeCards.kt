@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.Dp
 import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.LocalDSPressHook
 import dev.opencode.designsystem.draw.OnFill
+import dev.opencode.designsystem.draw.around
 import dev.opencode.designsystem.draw.dsFocusRing
 import dev.opencode.designsystem.draw.dsPressTint
 import dev.opencode.designsystem.draw.hoverOpacity
@@ -164,7 +165,7 @@ internal fun ActionCard(
     Box(
         modifier =
             modifier
-                .then(hook?.ring?.invoke(shape, enabled) ?: Modifier)
+                .then(hook.around(shape, enabled))
                 .dsFocusRing(press.focused, shape)
                 .clip(shape)
                 .background(fill.background)

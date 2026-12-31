@@ -300,6 +300,7 @@ private fun ChartSettings() {
         SampleChart(DSChartsKind.sparkline, points = depths.map { DSChartsPoint("", it) }, gaps = DSChartsGaps.mark)
     }
     listOf("barWidth", "baseline", "zero").forEach { key -> SettingSection("charts", key, content = bar) }
+    SettingSection("charts", "labelRoom") { SampleChart(DSChartsKind.bar, chosen = null, points = visits) }
     SettingSection("charts", "highColor") { SampleChart(DSChartsKind.bar, highText = "5.1") }
     listOf("track", "parts").forEach { key -> SettingSection("charts", key) { SampleChart(DSChartsKind.proportion) } }
 }

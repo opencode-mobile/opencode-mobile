@@ -56,6 +56,7 @@ import dev.opencode.designsystem.draw.LocalDSPressHook
 import dev.opencode.designsystem.draw.LocalDSThing
 import dev.opencode.designsystem.draw.LocalForcedState
 import dev.opencode.designsystem.draw.OnFill
+import dev.opencode.designsystem.draw.around
 import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.draw.dsFocusRing
 import dev.opencode.designsystem.draw.opensToo
@@ -216,7 +217,7 @@ internal fun GroundRow(
                     .then(state)
                     .dsDisabled(fades && !touch.enabled)
                     .then(if (isCard) Modifier else ring)
-                    .then(if (touch.any) hook?.ring?.invoke(ground.shape, touch.enabled) ?: Modifier else Modifier)
+                    .then(if (touch.any) hook.around(ground.shape, touch.enabled) else Modifier)
                     .then(if (live && touch.longPress != null) Modifier.opensToo(open) else Modifier)
                     .then(
                         when {

@@ -62,11 +62,13 @@ import dev.opencode.designsystem.draw.OnFill
 import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsFocusRing
+import dev.opencode.designsystem.draw.dsRingOverTouch
 import dev.opencode.designsystem.draw.dsShadow
 import dev.opencode.designsystem.draw.focusRingRoom
 import dev.opencode.designsystem.draw.focusShape
 import dev.opencode.designsystem.draw.overPage
 import dev.opencode.designsystem.draw.rememberDSPress
+import dev.opencode.designsystem.draw.ringLiesInside
 import dev.opencode.designsystem.spec.DSElevation
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.spec.DSTypeRole
@@ -260,6 +262,7 @@ private fun GroundBox(
     )
     val ground = if (press.pressed) colors["surfacePressed"] ?: colors.surfaceSunken else fill.overPage().background
     val bordered = fill.borderWidth > 0.dp && fill.border != fill.background
+    val ringInside = ringLiesInside()
     Box(
         modifier =
             modifier
@@ -267,11 +270,13 @@ private fun GroundBox(
                 .focusShape(focusRingRoom(), isControl = press.enabled)
                 .scale(scale)
                 .dsDisabled(fades && !press.enabled)
-                .dsFocusRing(press.focused, shape)
+                .then(if (ringInside) Modifier else Modifier.dsFocusRing(press.focused, shape))
                 .dsShadow(fill.shadow(elevation), shape)
                 .clip(shape)
                 .background(ground)
                 .then(if (bordered) Modifier.border(fill.borderWidth, fill.border, shape) else Modifier)
+                // Cut with the ground, and over the ripple.
+                .then(if (ringInside) Modifier.dsRingOverTouch(press.focused, shape) else Modifier)
                 .clickable(
                     interactionSource = press.interactions,
                     indication = ripple(),

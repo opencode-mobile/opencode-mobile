@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
@@ -18,9 +19,12 @@ import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.DSTone
+import dev.opencode.designsystem.draw.LocalDSKeepsNumbers
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.toneFill
 import dev.opencode.designsystem.spec.DSGlyph
+import dev.opencode.designsystem.spec.DSTypeRole
+import dev.opencode.designsystem.spec.weighted
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
 
@@ -36,6 +40,7 @@ enum class DSFeatureItemTextDirection { layout, content }
  * Explains one feature. The icon is decoration; the title and the sentence are read as one. The [body] may be empty.
  *
  * With [textDirection] `content` the title and the body are set from the same side, for a text that is not in the language of the app.
+ * Its lines break as in any text, also between a number and its unit.
  */
 @Composable
 fun DSFeatureItem(
@@ -118,12 +123,17 @@ private fun FeatureText(
         val wide = if (direction == null) Modifier else Modifier.fillMaxWidth()
         val align = if (direction == null) TextAlign.Unspecified else TextAlign.Start
         val way = direction ?: TextDirection.Unspecified
-        DSLabel(title, style.text("titleText"), wide, align = align, direction = way)
-        if (body.isNotEmpty()) {
-            DSLabel(body, style.text("bodyText"), wide, color = style.color("bodyColor"), align = align, direction = way)
+        CompositionLocalProvider(LocalDSKeepsNumbers provides (direction == null && LocalDSKeepsNumbers.current)) {
+            DSLabel(title, style.featureTitle(), wide, align = align, direction = way)
+            if (body.isNotEmpty()) {
+                DSLabel(body, style.text("bodyText"), wide, color = style.color("bodyColor"), align = align, direction = way)
+            }
         }
     }
 }
+
+@Composable
+internal fun DSComponentStyle.featureTitle(): DSTypeRole = text("titleText").weighted(option("titleWeight"))
 
 /** The way the first letter of [texts] reads, for all of them, or `Content` when none has a letter. */
 internal fun firstStrongDirection(vararg texts: String): TextDirection {

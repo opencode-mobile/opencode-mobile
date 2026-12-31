@@ -270,10 +270,12 @@ screenScaffold.fill: bg bgSubtle
 screenScaffold.statusFill: page subtle
 treeRow.indentLimit: share none
 featureItem.bodyColor: textMuted textSubtle
+featureItem.titleWeight: auto medium semibold
 selectableCard.mark: auto check radio
 selectableCard.ringColor: borderControl glyphFaint
 selectableCard.bodyColor: textMuted textSubtle
 selectableCard.previewPlace: below end
+selectableCard.titleWeight: auto medium semibold
 actionTile.press: auto ground
 actionTile.disabledLook: fade quiet
 actionTile.disabledColor: faint muted
@@ -282,6 +284,10 @@ slider.thumbFill: color bg surface
 slider.tick: line dot
 slider.tickPassed: plain color
 slider.defaultMark: large faint
+slider.defaultMarkColor: glyphFaint textFaint
+slider.thumbShadow: auto system
+slider.disabledLook: fade plain
+focusRing.place: outside inside
 card.strokePlace: beside over edge
 statTile.labelColor: textMuted textSubtle
 charts.range: full padded lifted
@@ -291,6 +297,9 @@ charts.baseline: none on under
 charts.zero: line none
 charts.highColor: textMuted textSubtle textFaint
 meter.rowSplit: label shares
+meter.unitOrder: written reading
+statTile.unitOrder: written reading
+charts.labelRoom: auto needed
 treeRow.subtitleColor: textMuted textSubtle textFaint
 treeRow.chevronColor: textMuted glyphMuted glyphFaint
 treeRow.glyphColor: textMuted glyphMuted
