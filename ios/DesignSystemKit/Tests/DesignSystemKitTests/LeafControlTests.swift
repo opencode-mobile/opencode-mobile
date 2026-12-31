@@ -149,6 +149,14 @@ struct LeafControlTests {
         #expect(chosen == "Week", "a key does what a tap does")
     }
 
+    @Test func theLabelChangesWithTheThumb() throws {
+        for style in DSLibrary.shared.styles {
+            let theme = DSTheme(style: style), look = DSSegmentLook(theme, line: 20)
+            #expect(look.slide == (style.id == "opencode" ? 0.18 : nil), "\(style.id)")
+            #expect(look.labelSeconds(theme.motion) == look.slide ?? theme.motion.seconds(.quick), "\(style.id)")
+        }
+    }
+
     /// A ring is left out where the control was handed over, and nowhere else: a hook set round a whole screen takes no ring from the rest.
     @Test func onlyAControlThatWasHandedOverLosesItsRing() throws {
         let hook = DSFocusHook(id: "test") { control, _, _ in control }

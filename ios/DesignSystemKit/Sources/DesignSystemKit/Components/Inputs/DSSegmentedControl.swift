@@ -99,13 +99,13 @@ public struct DSSegmentedControl<Value: Hashable>: View {
 public enum DSSegmentedControlWidth: String, CaseIterable, Sendable { case hug, fill }
 public enum DSSegmentedControlContent: String, CaseIterable, Sendable { case label, icon }
 
-private struct DSSegmentPosition {
+struct DSSegmentPosition {
     let isFirst: Bool
     let isLast: Bool
 }
 
 @MainActor
-private struct DSSegmentLook {
+struct DSSegmentLook {
     enum Indicator: String, CaseIterable { case raised, solid, outline, underline }
     enum Track: String, CaseIterable { case sunken, outline, none }
 
@@ -178,6 +178,9 @@ private struct DSSegmentLook {
         unselected = DSBox(quiet, radius: inner)
     }
 
+    /// How long a label takes to change its colour.
+    func labelSeconds(_ motion: DSMotion) -> Double { slide ?? motion.seconds(.quick) }
+
     var spacing: CGFloat { isAttached ? line : 0 }
 
     /// The corners of an attached cell that touch the track's corners.
@@ -202,6 +205,7 @@ private struct DSSegment<Value: Hashable>: View {
     let phase: DSControlPhase
     let thumb: Namespace.ID
     @Environment(\.dsTheme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
 
     var body: some View {
         let isApart = look.slide != nil, box = isSelected ? look.selected : look.unselected
@@ -224,7 +228,8 @@ private struct DSSegment<Value: Hashable>: View {
                 }
             }
             .dsFocusRing(radius: box.radius, isFocused: phase.isFocused)
-            .dsAnimates(.quick, value: isSelected)
+            // A label changes with the thumb that comes to it.
+            .animation(reducesMotion ? nil : theme.motion.animation(seconds: look.labelSeconds(theme.motion)), value: isSelected)
     }
 
     @ViewBuilder private var cell: some View {
