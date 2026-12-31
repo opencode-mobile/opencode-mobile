@@ -15,6 +15,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Test
 import java.io.File
 
@@ -87,6 +88,21 @@ class OpenCodeGlyphsTest {
     @Test
     fun anotherPictureHasNone() {
         assertNull(ImageVector.Builder("kotlin", 24.dp, 24.dp, 24f, 24f).build().libraryGlyph)
+    }
+
+    @Test
+    fun aComponentThatNeedsAGlyphStopsADebugBuildAtAnotherPicture() {
+        val other = ImageVector.Builder("later", 24.dp, 24.dp, 24f, 24f).build()
+        assertThrows(IllegalStateException::class.java) { other.requiredGlyph }
+    }
+
+    /** What a release does in its place. */
+    @Test
+    fun anotherPictureKeepsAGlyphOfItsOwn() {
+        val other = ImageVector.Builder("later", 24.dp, 24.dp, 24f, 24f).build()
+        val glyph = other.strangeGlyph()
+        assertEquals("app.other.later", glyph.name)
+        assertEquals(glyph, other.strangeGlyph())
     }
 
     private fun JsonObject.nodes(): List<PathNode> =
