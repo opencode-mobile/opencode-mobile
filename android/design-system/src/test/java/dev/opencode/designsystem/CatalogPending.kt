@@ -155,6 +155,8 @@ internal object CatalogPending {
 
     val settings =
         setOf(
+            "segmentedControl.thumbShadow",
+            "inlineNotice.ground",
             "tag.labelCut",
             "splitPane.activeOn",
             "splitPane.handleColor",

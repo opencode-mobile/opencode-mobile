@@ -883,3 +883,15 @@ test("a clipped label ends with a whole word, and a Key Value Row shares its roo
     assert.deepEqual(tags, [[true, "nowrap", "ellipsis"], [true, "normal", "clip"]]);
   });
 });
+
+test("the tint of an Inline Notice is laid over the page, or lets its place through", { skip }, async () => {
+  await inPage(async (page) => {
+    const [opaque, open] = await page.evaluate(() => ["opaque", "seeThrough"].map((ground) => {
+      const ctx = window.DSLibrary.createContext({ style: "opencode" }).withSettings("inlineNotice", { fill: "tint", ground });
+      document.body.innerHTML = ctx.scope(ctx.render("inlineNotice", { tone: "danger", title: "Late" }));
+      const css = getComputedStyle(document.querySelector(".ds-inlineNotice"));
+      return { alpha: /\/ 0?\.\d+\)|rgba\(.*0?\.\d+\)/.test(css.backgroundColor), layer: css.backgroundImage !== "none" };
+    }));
+    assert.deepEqual([opaque, open], [{ alpha: false, layer: true }, { alpha: true, layer: false }]);
+  });
+});

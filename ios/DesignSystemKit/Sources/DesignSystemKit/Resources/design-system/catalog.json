@@ -393,7 +393,8 @@
         "overflow": { "options": ["stack", "shrink"], "default": "stack", "note": "What happens when the labels do not fit" },
         "thumbMotion": { "options": ["none", "slide"], "default": "none", "note": "`indicator: raised` only" },
         "countColor": { "options": ["textMuted", "textSubtle"], "default": "textMuted", "note": "`textSubtle` only where it is accepted: README, Accepted exceptions" },
-        "thumbFill": { "options": ["raised", "bg"], "default": "raised", "note": "`indicator: raised` only" }
+        "thumbFill": { "options": ["raised", "bg"], "default": "raised", "note": "`indicator: raised` only" },
+        "thumbShadow": { "options": ["auto", "system"], "default": "auto", "note": "`indicator: raised` only. `auto` is the shadow `low`, `system` the platform's own shadow of something raised, as high as `low` is offset and as strong" }
       } },
     { "id": "slider", "title": "Slider", "group": "inputs", "wave": 1,
       "summary": "Picks a value from a range by dragging.",
@@ -985,6 +986,7 @@
       "style": {
         "radius": { "type": "radius", "default": "sm" },
         "fill": { "options": ["tonal", "outline", "surface", "tint"], "default": "tonal" },
+        "ground": { "options": ["opaque", "seeThrough"], "default": "opaque", "note": "`fill: tint` only: whether the tint is laid over `bg` first, or lets through what the notice stands on" },
         "stroke": { "type": "stroke", "default": "none" },
         "padX": { "type": "space", "default": "lg", "note": "At the two sides" },
         "actionPlace": { "options": ["below", "end"], "default": "below", "note": "Under the words, or beside them" },

@@ -99,7 +99,7 @@ platforms, and what it says holds on that platform only. OpenCode is the one sty
   wash of 14% under which a control shrinks to 0.97.
 - `components`, a few settings of a few components. They are read before the style's own `components`, and after a named look.
   - Switch, `onColor` and `thumbColor`. The app's switch that is on is its ink on Android and its accent with a white thumb on iOS.
-  - Split Pane, `activeColor`, `handleColor`, `handleHover` and `closing`; Card, `strokePlace`; Menu, `headingText`, `headingWeight`, `width`, `press` and `runs`; Top Bar, `fill`, `actionMaterial`, `actionPress`, `titleTarget`, `titlePress`, `subtitleKeeps` and `rowHeight`; Tag, `text`, `textSmall`, `neutralColor` and `labelCut`; Key Value Row, `stackedText`, `gap` and `inlineOverflow`; List Group, `strokePlace` and `separatorStroke`; Empty State, `titleText`; Charts, `range`, `gapWidth`, `baseline` and `highColor`; Segmented Control, Chips, Tree Row and Selectable Card, `press`; Section Header, `actionPress`; Stat Tile, `gap`, `labelText` and `detailText`; Button, `press`, `disabledLine` and `labelCut`; Tree Row, `subtitleColor` and `chevronColor`; Feature Item, `bodyColor`; Action Tile, `disabledColor`; Slider, `trackColor`, `thumbFill`, `tickPassed` and `defaultMark`; Meter, `trackColor` and `rowSplit`. The app's two sides differ there in the size and the colour of a few words, and in where a hairline lies and how thick it is. Their charts were drawn apart from each other.
+  - Segmented Control, `thumbShadow`; Inline Notice, `ground`; Split Pane, `activeColor`, `handleColor`, `handleHover` and `closing`; Card, `strokePlace`; Menu, `headingText`, `headingWeight`, `width`, `press` and `runs`; Top Bar, `fill`, `actionMaterial`, `actionPress`, `titleTarget`, `titlePress`, `subtitleKeeps` and `rowHeight`; Tag, `text`, `textSmall`, `neutralColor` and `labelCut`; Key Value Row, `stackedText`, `gap` and `inlineOverflow`; List Group, `strokePlace` and `separatorStroke`; Empty State, `titleText`; Charts, `range`, `gapWidth`, `baseline` and `highColor`; Segmented Control, Chips, Tree Row and Selectable Card, `press`; Section Header, `actionPress`; Stat Tile, `gap`, `labelText` and `detailText`; Button, `press`, `disabledLine` and `labelCut`; Tree Row, `subtitleColor` and `chevronColor`; Feature Item, `bodyColor`; Action Tile, `disabledColor`; Slider, `trackColor`, `thumbFill`, `tickPassed` and `defaultMark`; Meter, `trackColor` and `rowSplit`. The app's two sides differ there in the size and the colour of a few words, and in where a hairline lies and how thick it is. Their charts were drawn apart from each other.
 - `corners`, on iOS only. Left out it is `arcs`: where a corner takes up most of a side, as at the ends of a pill, it is an arc of a circle. `system` is the platform's own continuous
   corner at every radius, as SwiftUI draws a `Capsule`, and what is round and square stays a circle. Android and the web have arcs in any case.
 - `pixels`, on iOS only. It is about an edge or a line of text that lies between two pixels. Left out it is `auto`: the library rounds it as it draws. `system` rounds it as the platform's own views do: the library
@@ -311,7 +311,7 @@ set one.
 | `keyValueRow.stackedGap` | The room between the key and the value of `stacked` | `xxs` |
 | `segmentedControl.inset` | Between the track and its thumb. The thumb's corner stays concentric | `xxs` |
 | `segmentedControl.slide` | How long the thumb moves, in milliseconds | `standard` |
-| `segmentedControl.shadow` | The blur of the shadow under a `raised` thumb. Its offset and strength stay those of `low` | the blur of `low` |
+| `segmentedControl.shadow` | The blur of the shadow under a `raised` thumb. Its offset and strength stay those of `low`. With `thumbShadow: system` it counts for nothing: a platform's own shadow has the blur of its height | the blur of `low` |
 | `segmentedControl.disabled` | How strong the control is when disabled, from 0 to 1 | `disabledOpacity` |
 | `sectionHeader.words` | The title. Line height and tracking lie as far between the two roles, weight, family and case are those of `overline` | the setting `text` |
 | `sectionHeader.tracking` | The room added between the letters of that title, in units, also where the lines are the font's own | the tracking of the role |
@@ -409,11 +409,12 @@ Fills:
 **A tint of the tone.** `fill: tint` is for a style that follows an app which mixes the colour of a state with what is under it. In the tone `neutral` it is `surfaceRaised` with `text`; in another it is the
 tone's own colour, see-through, with the words `tonal` has there: `onAccentSoft` for accent, the status colour for a status. It is 12% strong, or as strong as the style says for that component and tone in `tint`, next to `components`:
 `"tint": { "tag": { "success": 0.14 } }`. Tag and Inline Notice take it, and the box of a Feature Item with `iconContainer: surface` in the tone `success`, where it holds a glyph and no words. `check` holds the words on it over `bg`, as it holds those on a soft colour.
+A notice is a ground, so its tint is laid over `bg` first. With `ground: seeThrough` it lets through the sheet or the card it stands on, and `check` holds its words over `surface`, `surfaceQuiet` and `surfaceRaised` as well.
 
 **A see-through ground.** A style may give `surfaceSunken`, or another surface role, some
 transparency. What it comes to then depends on what draws it:
 
-- **A ground**, which other components or words of any role stand on, is opaque: the role laid over `bg`,
+- **A ground**, which other components or words of any role stand on, is opaque, but for an Inline Notice with `ground: seeThrough`: the role laid over `bg`,
   wherever the ground stands and however deep. A sunken Surface in a raised one has the colour it has on the
   page. Grounds are Surface, Card, Selectable Card, Stat Tile, Page Section, a `band` of a Section Header, the bubble of a Chat Message, List Group, Accordion, Table with its header and stripes, Inline
   Notice, Banner, Snackbar, Code Snippet, a block quote, Mini Player, Input Chips as a field, and every bar, sheet and panel.
@@ -541,14 +542,14 @@ component's own shape, and shows for keyboard focus only.
 - **A host may supply the drawing of a glyph.** It gives a function that takes a glyph and a size and returns a view, or nothing, and then the library draws the glyph as always. It is for an app
   that moves its finished screens onto the library and has pictures of the same glyphs: a picture and a path soften their edges differently, and this way a comparison of before and after shows only what the move changed.
   The library still says where the glyph stands, how large it is, its colour, and that a screen reader does not hear it. The picture takes that colour and turns round by itself from right to left. A solid glyph stays the library's.
-  It is not for another set of icons, and the look of a style must not depend on it: a style is judged, and the gallery and the playground draw, without it. iOS has it, as the environment value `dsGlyphHook`. Another renderer
-  offers the same only where its own comparison shows that it needs it; the web has none, since no app draws its glyphs there.
+  It is not for another set of icons, and the look of a style must not depend on it: a style is judged, and the gallery and the playground draw, without it. iOS has it as the environment value `dsGlyphHook`,
+  and Android as `LocalDSGlyphHook`, whose `DSGlyphHook` returns a `Painter`. A glyph with a line width of its own stays the library's too. The web has none, since no app draws its glyphs there.
 - **A host may take over keyboard focus inside a component.** An app with a focus system of its own gives a function that takes one control, its corner radius and what a tap on it does, and returns the control wrapped.
   The host then takes the keyboard and draws the ring, and the library draws none on that control. The host keeps what the library promises: a ring that can be seen on every control, the order in which the controls stand, Return and Space doing what a tap does, and no stop on a disabled control.
   It is for an app that moves its finished screens onto the library. The look of a style must not depend on it: the gallery and the playground draw without it.
   iOS has it, as the environment value `dsFocusHook`, and four components hand their controls to it: Segmented Control, Chips, Slider, and a Tree Row by itself. A whole tree is one stop and does not. Set any higher it changes nothing for the others, which keep the library's ring.
   The web and Android have none: there the platform's own focus is the one the app uses.
-- **These two are the only things a host may take over inside a component.** iOS names them `dsGlyphHook` and `dsFocusHook`, and a third is a decision like a new setting.
+- **These two are the only things a host may take over inside a component.** iOS names them `dsGlyphHook` and `dsFocusHook`, Android has the first, `LocalDSGlyphHook`, and a third is a decision like a new setting.
 - **Words are read as text.** What is neither a control nor a heading is plain text for a screen reader, also where a part reads several words as one
   element: Tag, Badge, Key Value Row, Stat Tile and each step of a Step List. On iOS that is the static text trait. One that can be pressed is a button instead.
 - Icon Button takes `glyphFill` (`outline`, the default, or `solid`) as content and hands it to its glyph.
