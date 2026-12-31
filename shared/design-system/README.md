@@ -86,7 +86,7 @@ never by the person's setting on its own.
 ### Where an app differs between its platforms
 
 A style looks the same on every platform. `platforms.<android|ios|web>` in a style is the exception, for a style that follows a shipped app which differs between its own
-platforms, and what it says holds on that platform only. OpenCode is the one style with it, and it can say six things:
+platforms, and what it says holds on that platform only. OpenCode is the one style with it, and it can say seven things:
 
 - `lines`, how tall the lines of all text are. Left out, every line is the role's `lineHeight` tall, the first and the last too, with the role's `tracking`.
   - `font`: the lines keep the height and the tracking the font has by itself there, and a role gives only its family, size, weight and case.
@@ -95,13 +95,15 @@ platforms, and what it says holds on that platform only. OpenCode is the one sty
 
   Neither changes a padding, a least height or a target. What stands level with a line, such as a glyph beside the first one, goes by the line as it is drawn. OpenCode has `font` on iOS and `trimmed` on Android.
 - `haptics`, which controls tick there: "Haptics" below.
+- `state`, how a press looks there: `press` and `pressedOverlay` in the place of the style's own `state`, and `pressScale` in that of `motion`. The app on Android has Material's own ripple, which is 10% strong, and on iOS a
+  wash of 14% under which a control shrinks to 0.97.
 - `components`, a few settings of a few components. They are read before the style's own `components`, and after a named look.
   - Switch, `onColor` and `thumbColor`. The app's switch that is on is its ink on Android and its accent with a white thumb on iOS.
-  - Tag, `text`, `textSmall` and `neutralColor`; Key Value Row, `stackedText` and `gap`; List Group, `strokePlace` and `separatorStroke`; Empty State, `titleText`; Charts, `range`, `gapWidth`, `baseline` and `highColor`; Segmented Control and Chips, `press`; Stat Tile, `gap`, `labelText` and `detailText`; Tree Row, `subtitleColor` and `chevronColor`; Feature Item, `bodyColor`; Action Tile, `disabledColor`; Slider, `trackColor`, `thumbFill`, `tickPassed` and `defaultMark`; Meter, `trackColor` and `rowSplit`. The app's two sides differ there in the size and the colour of a few words, and in where a hairline lies and how thick it is. Their charts were drawn apart from each other.
+  - Tag, `text`, `textSmall` and `neutralColor`; Key Value Row, `stackedText` and `gap`; List Group, `strokePlace` and `separatorStroke`; Empty State, `titleText`; Charts, `range`, `gapWidth`, `baseline` and `highColor`; Segmented Control, Chips, Tree Row and Selectable Card, `press`; Section Header, `actionPress`; Stat Tile, `gap`, `labelText` and `detailText`; Tree Row, `subtitleColor` and `chevronColor`; Feature Item, `bodyColor`; Action Tile, `disabledColor`; Slider, `trackColor`, `thumbFill`, `tickPassed` and `defaultMark`; Meter, `trackColor` and `rowSplit`. The app's two sides differ there in the size and the colour of a few words, and in where a hairline lies and how thick it is. Their charts were drawn apart from each other.
 - `corners`, on iOS only. Left out it is `arcs`: where a corner takes up most of a side, as at the ends of a pill, it is an arc of a circle. `system` is the platform's own continuous
   corner at every radius, as SwiftUI draws a `Capsule`, and what is round and square stays a circle. Android and the web have arcs in any case.
-- `looks`, a few settings of a few looks the style defines, in the place of what the look itself says: `titleText` and `tagGap` of Selectable Card.
-- `between`, sizes between two steps, of Charts, Card, Stat Tile, Segmented Control, Tree Row, Slider and Meter only. Each one takes the place of the same size in the style's own `between`.
+- `looks`, a few settings of a few looks the style defines, in the place of what the look itself says: `titleText`, `tagGap` and `press` of Selectable Card.
+- `between`, sizes between two steps, of Section Header, Charts, Card, Stat Tile, Segmented Control, Tree Row, Slider and Meter only. Each one takes the place of the same size in the style's own `between`.
 
 `check` refuses any other component or setting there. A second use is a decision of its own, and not a way round a rule of this file.
 
@@ -248,7 +250,7 @@ between two of them. A style says so in `between`, next to `components`:
 A size under the name of a look counts only where an instance names that look,
 and the style has to define it. The catalogue names the controls that take such a size, under `between` of the
 component, each with the two ends it has to lie between. An end is a step or a
-number of units. `check` refuses a size at or past an end, and any name that is
+number of units. `check` refuses a size at or past an end, except a 0 where the lower end is 0, and any name that is
 not in the catalogue. No other size can be set this way, and a screen cannot
 set one.
 
@@ -263,6 +265,8 @@ set one.
 | `segmentedControl.slide` | How long the thumb moves, in milliseconds | `standard` |
 | `segmentedControl.shadow` | The blur of the shadow under a `raised` thumb. Its offset and strength stay those of `low` | the blur of `low` |
 | `segmentedControl.disabled` | How strong the control is when disabled, from 0 to 1 | `disabledOpacity` |
+| `sectionHeader.words` | The title. Line height and tracking lie as far between the two roles, weight, family and case are those of `overline` | the setting `text` |
+| `sectionHeader.tracking` | The room added between the letters of that title, in units, also where the lines are the font's own | the tracking of the role |
 | `chips.radius` | The corner of a chip | the setting of that name |
 | `statusLabel.dot` | The dot of `marker: dot` | `sm` |
 | `spinner.strokeXl` | The line of a Spinner of `size: xl` | the setting `stroke` |
@@ -372,7 +376,7 @@ the platform's:
 - **It is seen.** The flat tint shows at full strength for at least 200 ms, so that a quick tap is seen even inside a scrolling page, where a platform may hold the touch back to tell a tap
   from a scroll. The system's ripple runs to its end after a quick tap by itself; `scale` and `sink` beside it keep the 200 ms. A press that turns into a scroll goes at once. The action itself is never delayed.
 - **Letting go** is the same on every platform: the tint, `scale` and `sink` leave together over `quick` with the style's `easing`. The system's ripple goes as the system lets it go.
-- **`press: system`** of Segmented Control and Chips is the platform's own plain button in place of `state.press`. On iOS that is SwiftUI's `.plain`, which fades what it holds while it is pressed, and fades it
+- **`press: system`** of Segmented Control, Chips, Tree Row and Selectable Card, and `actionPress: system` of Section Header, is the platform's own plain button in place of `state.press`. On iOS that is SwiftUI's `.plain`, which fades what it holds while it is pressed, and fades it
   when it is disabled on top of what the component does there; how much is the system's. On Android the ripple is the system's already, so nothing changes. The web has none and fades to half while pressed.
 - **Hover** is the same tint at half its strength, half of `pressedOverlay`, or 6% with `sink`; nothing shrinks or moves. It comes and goes over `quick`. It is only for a pointer that can rest over a thing, never after a
   touch. A press takes its place and is not added to it, except that Material keeps its hover layer under a ripple. A Link with `underline: pressed` has its line then too. A field for text has no hover. On the web what can be pressed has the hand as its cursor, and what is disabled or loading the usual arrow.
@@ -552,6 +556,8 @@ first and is the reference for anything not listed here.
 | Key Value Row | `inline` draws the key and the value on one line, at least `lg` apart. The key has up to half of the row and wraps between words there. That half is a share, not a limit: the longest word of the key and the longest word or number of the value each get the room they need first, so the key may take more than half, or less. A number counts with its unit, "4 km" as one word. Only where the two do not fit beside each other does the value go under the key, as `stacked` draws it, before a word breaks or a number gets smaller. This is measured again when the width, the text size or the words change. iOS also draws it so at every accessibility text size, whatever the words |
 | Section Header, List Item, Page Header, Tab Bar | `textSubtle` is a style's faintest readable text. Where `color`, `valueColor`, `eyebrowColor` or `restColor` asks for it, "Contrast" holds it to 4.5 : 1 |
 | Section Header | Its rule uses Divider's stroke and colour |
+| Section Header | `emphasis: quiet` draws the title in `quietText`, in its own case, for a name such as that of a folder. `inset: none` leaves `padX` out, for a header whose place has the margin already. `detail` is a short text at the end, such as a count, in `quietText` and `detailColor` with digits of one width; a link stands after it. `titleCut` cuts a title of one line as on a Tree Row |
+| Section Header | `pressable` makes the title a button of its own, and `value` stands after it behind a middle dot in `accentText` and in its own case: what the section shows now, which the press changes. The press covers the title and the value and not the row. `accessibilityLabel` is what is heard in the place of the title, the `value` and the `detail`, which are then not heard one by one: "Fruit, 3 items". The title stays a heading in each case |
 | Divider | `thickness: band` is a strip `sm` tall filled with `color`, for a break between two parts of a page. `stroke` and `line` do not count then, and a `vertical` Divider is always a line |
 | Card | `content` is a free slot between the body and the actions; the title is optional. Card, Selectable Card, Stat Tile, Meter and a block Code Snippet fill the width they are given; Tag, Badge and Page Indicator fit their content. A Code Snippet's copied state lasts six times `motion.slow`. A Badge count above 99 shows "99+" |
 | Card, Dialog, Modal | `fill: quiet` is `surfaceQuiet`. Everything on it draws as on the page |

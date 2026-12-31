@@ -66,7 +66,7 @@ export const TINT = 0.12;
 /** A Feature Item has a glyph on its tint and no words, and is held as a glyph. */
 const TINTED = ["tag", "inlineNotice"], TINT_WORDS = { accent: "onAccentSoft", success: "success", warning: "warning", danger: "dangerText", info: "info" };
 /** The settings that may put a fainter role on words, and the setting that says how large those are. */
-const FAINT = [["sectionHeader", "color", "text"], ["listItem", "valueColor", null], ["pageHeader", "eyebrowColor", "eyebrowText"]];
+const FAINT = [["sectionHeader", "color", "text"], ["sectionHeader", "detailColor", "quietText"], ["listItem", "valueColor", null], ["pageHeader", "eyebrowColor", "eyebrowText"]];
 
 /** `#RRGGBB` or `#RRGGBBAA` as red, green, blue (0 to 255) and alpha (0 to 1). */
 export function parseColor(hex) {

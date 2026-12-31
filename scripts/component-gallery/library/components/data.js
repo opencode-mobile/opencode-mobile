@@ -67,7 +67,7 @@
     sample: { glyph: "home", title: "Cabin", body: "Quiet, by the water" },
     wide: true,
     compare: [{ name: "compare", state: "selected" }, { name: "compare", glyph: "moon", title: "Tent", body: "Under the pines" }],
-    settings: [{ key: "mark", props: { state: "selected" } }, { key: "bodyColor", values: ["textMuted"] }, { key: "ringColor", values: ["borderControl"], with: { mark: "radio" } }, { key: "previewPlace", props: { preview: PREVIEW } }, { key: "tagGap", props: { tag: "Free this weekend", title: "Cabin beside the northern lake" } }],
+    settings: [{ key: "mark", props: { state: "selected" } }, { key: "press", props: { state: "pressed" } }, { key: "bodyColor", values: ["textMuted"] }, { key: "ringColor", values: ["borderControl"], with: { mark: "radio" } }, { key: "previewPlace", props: { preview: PREVIEW } }, { key: "tagGap", props: { tag: "Free this weekend", title: "Cabin beside the northern lake" } }],
     extra: [{ title: "pick one", items: [
       { label: "", props: { name: "stay", state: "selected" } },
       { label: "", props: { name: "stay", glyph: "globe", title: "Hostel", body: "In the middle of town" } },
@@ -77,7 +77,7 @@
     // A native radio button inside a label. Cards with the same `name` are one set of choices.
     render(p, ctx) {
       const s = ctx.settings("selectableCard"), name = p.name ? `ds-${p.name}-${ctx.style.id}` : `ds-choice-${++serial}`;
-      const look = { fill: s.fill, stroke: s.stroke, radius: ctx.corner("selectableCard"), elevation: s.elevation, press: true };
+      const look = { fill: s.fill, stroke: s.stroke, radius: ctx.corner("selectableCard"), elevation: s.elevation, press: s.press === "auto" };
       const tag = p.tagContent ?? (p.tag ? ctx.render("tag", { label: p.tag, tone: p.tagTone ?? "neutral", size: "small" }) : ""), title = `<span ${ctx.look({ class: "ds-selectableCard-title", text: s.titleText })}${cutTo(p.titleMaxLines)}>${esc(p.title)}</span>`;
       return `<label ${ctx.attrs("selectableCard", p, look)}><input type="radio" name="${esc(name)}"${p.accessibilityLabel ? ` aria-label="${esc(p.accessibilityLabel)}"` : ""}${p.state === "selected" ? " checked" : ""}${p.state === "disabled" ? " disabled" : ""}>`
         + `${s.mark === "radio" ? '<span class="ds-selectableCard-ring"></span>' : ""}${p.glyph ? ctx.icon(p.glyph) : ""}<span class="ds-selectableCard-text">${tag ? `<span class="ds-selectableCard-line">${title}${tag}</span>` : title}${p.body ? `<span ${ctx.look({ class: "ds-selectableCard-body", text: s.bodyText })}${cutTo(p.bodyMaxLines)}>${esc(p.body)}</span>` : ""}</span>`

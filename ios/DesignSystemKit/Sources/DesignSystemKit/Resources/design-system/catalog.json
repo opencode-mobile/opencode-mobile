@@ -526,12 +526,18 @@
       } },
     { "id": "sectionHeader", "title": "Section Header", "group": "lists", "wave": 1,
       "summary": "The title above a section, with an optional action.",
-      "variants": { "action": ["none", "link"] },
+      "variants": { "action": ["none", "link"], "emphasis": ["default", "quiet"], "inset": ["page", "none"] },
       "states": ["enabled"],
-      "content": ["title", "action"],
+      "content": ["title", "action", "value", "pressable", "detail", "maxLines", "titleCut", "accessibilityLabel"],
+      "between": { "words": ["overline", "body"], "tracking": [0, 1] },
       "style": {
         "text": { "type": "text", "default": "overline" },
         "color": { "options": ["textMuted", "text", "accent", "textSubtle"], "default": "textMuted" },
+        "quietText": { "type": "text", "default": "caption", "note": "The title with `emphasis: quiet`, and the `detail`" },
+        "detailColor": { "options": ["textMuted", "textSubtle"], "default": "textMuted", "note": "`textSubtle` is held to the 4.5 : 1 of words, or accepted: README, Accepted exceptions" },
+        "actionText": { "options": ["auto", "quiet"], "default": "auto", "note": "`auto` is the Link's own, `quiet` is `quietText` in medium weight" },
+        "actionPress": { "options": ["auto", "system"], "default": "auto", "note": "`system` is the platform's own plain button: README, Press" },
+        "gap": { "type": "space", "default": "md", "note": "Between the title and what stands at the end" },
         "rule": { "options": ["none", "below", "above"], "default": "none" },
         "padX": { "type": "space", "default": "lg" },
         "band": { "options": ["none", "sunken"], "default": "none", "note": "`sunken` draws the heading as a band from edge to edge" }
@@ -568,7 +574,8 @@
         "subtitleColor": { "options": ["textMuted", "textSubtle", "textFaint"], "default": "textMuted", "note": "The two fainter ones only where they are accepted: README, Accepted exceptions" },
         "chevronColor": { "options": ["textMuted", "glyphMuted", "glyphFaint"], "default": "textMuted" },
         "glyphColor": { "options": ["textMuted", "glyphMuted"], "default": "textMuted", "note": "A glyph without a `tone`" },
-        "radius": { "type": "radius", "default": "sm", "note": "The selected and the pressed row" }
+        "radius": { "type": "radius", "default": "sm", "note": "The selected and the pressed row" },
+        "press": { "options": ["auto", "system"], "default": "auto", "note": "`auto` is the style's own `state.press`, `system` the platform's own plain button: README, Press" }
       } },
     { "id": "reorderableList", "title": "Reorderable List", "group": "lists", "wave": 2,
       "summary": "Rows the user drags into a new order.",
@@ -668,7 +675,8 @@
         "gap": { "type": "space", "default": "md", "note": "Between the words and what stands beside them" },
         "previewPlace": { "options": ["below", "end"], "default": "below" },
         "tagGap": { "type": "space", "default": "xs", "note": "Between the title and a tag that stands under it" },
-        "selectedStroke": { "type": "stroke", "default": "thick" }
+        "selectedStroke": { "type": "stroke", "default": "thick" },
+        "press": { "options": ["auto", "system"], "default": "auto", "note": "`auto` is the style's own `state.press`, `system` the platform's own plain button: README, Press" }
       } },
     { "id": "tag", "title": "Tag", "group": "data", "wave": 1,
       "summary": "A short label that names a category or state.",

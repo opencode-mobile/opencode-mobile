@@ -1139,3 +1139,15 @@ test("a stepped Slider names its steps and marks the default one, and a Meter fi
   assert.match(ctx("opencode").render("meter", { value: 0 }), /data-none/);
   assert.match(ctx("opencode").render("meter", { layout: "row", label: "Rain", valueText: "4", tone: "info" }), /ds-meter-label.*ds-meter-track.*ds-meter-value/s);
 });
+
+test("a Section Header has a detail, a value and a title that can be pressed, and stays a heading", () => {
+  const draw = (props) => ctx("opencode").render("sectionHeader", { title: "Fruit", action: "none", ...props });
+  const count = draw({ detail: "3", accessibilityLabel: "Fruit, 3 items" });
+  assert.match(count, /role="heading" aria-level="3" aria-label="Fruit, 3 items"/);
+  assert.match(count, /ds-sectionHeader-detail"[^>]* aria-hidden="true">3</);
+  const press = draw({ value: "Newest", pressable: true, accessibilityLabel: "Fruit, newest first" });
+  assert.match(press, /role="heading"[^>]*><button type="button"[^>]*aria-label="Fruit, newest first"><span>Fruit \u00b7 <span class="ds-sectionHeader-value">Newest/);
+  assert.doesNotMatch(press, /aria-level="3" aria-label/);
+  assert.doesNotMatch(draw({}), /<button|ds-sectionHeader-detail/);
+  assert.match(draw({ emphasis: "quiet", maxLines: 1, titleCut: "middle" }), /data-cut="middle"/);
+});

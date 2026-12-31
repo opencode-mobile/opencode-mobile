@@ -46,6 +46,8 @@
 
 /* Selectable Card. The radio button drives the look, so a choice shows without a repaint. */
 .ds-selectableCard { display: flex; align-items: flex-start; gap: var(--ds-space-sm) var(--ds-selectableCard-gap); min-height: var(--ds-selectableCard-minHeight, var(--ds-size-touch)); padding: var(--ds-selectableCard-pad); }
+.ds-selectableCard[data-set-press="system"] { position: relative; cursor: pointer; }
+.ds-selectableCard[data-set-press="system"]:not([data-state="disabled"]):is(:active, [data-state="pressed"]) > * { opacity: 0.5; }
 .ds-selectableCard > input { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
 .ds-selectableCard > .ds-glyph { height: 1lh; }
 .ds-selectableCard-text { display: flex; flex-direction: column; flex: 1 1 0; gap: var(--ds-space-xxs); max-inline-size: 100%; overflow-wrap: break-word; }

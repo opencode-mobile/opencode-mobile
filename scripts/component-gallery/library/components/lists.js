@@ -194,11 +194,20 @@
     sample: { title: "This week", actionContent: "See all" },
     wide: true,
     compare: [{ action: "link" }],
-    settings: [{ key: "band", props: { action: "link" } }],
+    extra: [
+      { title: "detail, value, pressable", items: [{ label: "detail", props: { detail: "12", accessibilityLabel: "This week, 12 walks" } }, { label: "detail, link", props: { detail: "12", action: "link" } }, { label: "value", props: { title: "Sorted by", value: "Distance", pressable: true, accessibilityLabel: "Sorted by distance" } }, { label: "pressable", props: { pressable: true } }] },
+      { title: "one line, a long title", items: ["end", "middle", "start"].map((titleCut) => ({ label: titleCut, props: { emphasis: "quiet", title: "Everything the harbour choir sang between spring and autumn, in order of the evening", maxLines: 1, titleCut } })) },
+    ],
+    settings: [{ key: "band", props: { action: "link" } }, { key: "quietText", props: { emphasis: "quiet" } }, { key: "detailColor", props: { detail: "12" } }, { key: "actionText", props: { action: "link" } }, { key: "actionPress", props: { action: "link", actionState: "pressed" } }, { key: "gap", props: { title: "Everything the harbour choir sang between spring and autumn", action: "link" }, values: ["none", "md", "xxl"] }],
+    // `actionState` is the state of the link, for specimens.
     render(p, ctx) {
       const s = ctx.settings("sectionHeader");
-      const action = p.action === "link" ? ctx.render("link", { label: p.actionContent, placement: "standalone" }) : "";
-      return `<div ${ctx.attrs("sectionHeader", p, s.band === "sunken" ? { fill: "sunken", ground: true } : {})}><span role="heading" aria-level="3" ${ctx.look({ class: "ds-sectionHeader-title", text: s.text })}>${esc(p.title)}</span>${action}</div>`;
+      const action = p.action === "link" ? ctx.render("link", { label: p.actionContent, placement: "standalone", ...(p.actionState ? { state: p.actionState } : {}) }) : "";
+      const quiet = p.emphasis === "quiet", role = quiet ? s.quietText : s.text, name = cutLine(p.title, p.maxLines, p.titleCut), heard = p.accessibilityLabel ? ` aria-label="${esc(p.accessibilityLabel)}"` : "";
+      const words = p.value ? `<span${cutTo(p.maxLines)}>${esc(p.title)} \u00b7 <span class="ds-sectionHeader-value">${esc(p.value)}</span></span>` : p.maxLines ? `<span${name.attributes}>${name.inside}</span>` : esc(p.title);
+      const look = { class: "ds-sectionHeader-title", text: role, vars: quiet ? {} : { "--usual": `var(--ds-text-${role}-font)`, "--track": `var(--ds-text-${role}-tracking)` } };
+      const detail = p.detail ? `<span ${ctx.look({ class: "ds-sectionHeader-detail", text: s.quietText })}${heard ? ' aria-hidden="true"' : ""}>${esc(p.detail)}</span>` : "";
+      return `<div ${ctx.attrs("sectionHeader", p, { ...(s.band === "sunken" ? { fill: "sunken", ground: true } : {}), vars: { "--quiet": `var(--ds-text-${s.quietText}-font)` } })}><span role="heading" aria-level="3"${p.maxLines ? " data-lines" : ""}${p.pressable ? "" : heard} ${ctx.look(look)}>${p.pressable ? `<button type="button" ${ctx.look({ class: "ds-sectionHeader-press", press: true })}${heard}>${words}</button>` : words}</span>${detail}${action}</div>`;
     },
   });
 
@@ -398,7 +407,7 @@
       { title: "subtitle, tag, dimmed", items: [{ label: "subtitle", props: { kind: "leaf", glyph: "pin", title: "Harbour and back", subtitle: "Weekend walks / With the dog / Before the rain", subtitleMaxLines: 1, subtitleCut: "start" } }, { label: "dimmed, tag", props: { title: "Closed for winter", dimmed: true, tag: "closed" } }, { label: "titleCut: middle", props: { kind: "leaf", glyph: "pin", title: "Everything we want to walk before the autumn storms, part two", titleMaxLines: 1, titleCut: "middle" } }] },
       { title: "trailing, long title", items: [{ label: "", make: (ctx) => ({ title: "Everything we want to walk before the autumn storms", trailing: ctx.render("badge", { kind: "count", count: 3, tone: "neutral" }) }) }] },
     ],
-    settings: ["subtitleText", "subtitleColor"].map((key) => ({ key, props: { subtitle: "Three of them near the water" }, ...(key === "subtitleColor" ? { values: ["textMuted"] } : {}) })).concat([{ key: "chevronColor", values: ["textMuted"] }, { key: "glyphColor", values: ["textMuted"] }], ["indicator", "indent", "guide"].map((key) => ({ key, props: { rows: shelf } })), [{ key: "selected", props: { kind: "leaf", state: "selected" } }, { key: "radius", props: { kind: "leaf", state: "selected" }, values: ["none", "md", "full"] }]),
+    settings: ["subtitleText", "subtitleColor"].map((key) => ({ key, props: { subtitle: "Three of them near the water" }, ...(key === "subtitleColor" ? { values: ["textMuted"] } : {}) })).concat([{ key: "chevronColor", values: ["textMuted"] }, { key: "glyphColor", values: ["textMuted"] }], ["indicator", "indent", "guide"].map((key) => ({ key, props: { rows: shelf } })), [{ key: "selected", props: { kind: "leaf", state: "selected" } }, { key: "radius", props: { kind: "leaf", state: "selected" }, values: ["none", "md", "full"] }, { key: "press", props: { kind: "leaf", state: "pressed" } }]),
     // One row, or with `rows` a whole tree of { glyph, tone, title, trailing, items, open, selected }. `trailing` is HTML that only shows something.
     // A tap on a branch opens or closes it; a tap on a leaf is the caller's.
     render(p, ctx) {
