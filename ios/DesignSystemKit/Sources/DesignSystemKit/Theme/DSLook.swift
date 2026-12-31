@@ -89,6 +89,13 @@ public struct DSChipsLook: DSLook {
     public static let onPicture = Self(name: "onPicture")
 }
 
+public struct DSSwipeActionsLook: DSLook {
+    public let name: String
+    public init(name: String) { self.name = name }
+
+    public static let common: [Self] = []
+}
+
 public struct DSListItemLook: DSLook {
     public let name: String
     public init(name: String) { self.name = name }

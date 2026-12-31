@@ -25,7 +25,6 @@ enum CatalogPending {
         "contextMenu.at",
         "menu.placement",
         "topBar.accessibilityLabel", "topBar.divider", "topBar.subtitleLeading", "topBar.subtitleTrailing", "topBar.titleAction",
-        "swipeActions.open",
     ]
     static let settings: Set<String> = [
         "snackbar.shadowForm", "dialog.shadowForm", "dialog.actionSize", "bottomSheet.compactOf", "bottomSheet.footRoom", "listItem.selectedFill", "listItem.subtitleColor", "listItem.disabledSubtitle", "textInput.caretColor", "textInput.areaPlaceholder", "searchField.clearRoom", "searchField.clearFocus", "formField.countColor", "formField.countDigits",
@@ -47,7 +46,6 @@ enum CatalogPending {
         "menu.dangerColor", "menu.disabledLook", "menu.glyphColumn", "menu.headingCase", "menu.headingText", "menu.headingWeight", "menu.labelCut", "menu.press", "menu.runs", "menu.subtitleColor", "menu.subtitleText", "menu.width",
         "topBar.actionPress", "topBar.overflow", "topBar.rowHeight", "topBar.subtitleKeeps", "topBar.titlePress", "topBar.titleTarget",
         "surface.strokePlace",
-        "swipeActions.labelColor", "swipeActions.reveal", "swipeActions.shape", "swipeActions.weight",
         "button.labelCut",
     ]
     /// New words of a setting that is read already.
@@ -78,7 +76,6 @@ enum CatalogPending {
         "between: menu.textGap", "between: menu.leastWidth", "between: menu.labelWidth", "between: menu.offset",
         "between: menu.barInset", "between: menu.windowInset", "between: menu.disabled", "between: menu.headingTracking",
         "between: surface.radius", "between: surface.edge", "between: surface.ground", "between: surface.shadow", "between: surface.shadowY", "between: surface.shadowStrength", "between: surface.glassGround",
-        "moves: swipeActions.open",
         "between: selectableCard.pressScale", "moves: meter.fill",
         "between: listItem.leadingPlace",
         "between: snackbar.time", "between: snackbar.padX", "between: snackbar.padY", "between: snackbar.padEnd", "between: snackbar.gap", "between: snackbar.height", "between: snackbar.shadow", "between: snackbar.shadowY", "between: snackbar.shadowStrength",

@@ -8,14 +8,17 @@ public enum DSSwipeActionsTone: String, CaseIterable, Sendable { case neutral, a
 
 /// One action under a row. One that destroys something offers Undo or asks first: a long swipe is easy to do by mistake.
 public struct DSSwipeAction {
-    let glyph: DSGlyph
+    let glyph: DSGlyph?
     let label: String
+    let spoken: String
     let tone: DSSwipeActionsTone
     let action: () -> Void
 
-    public init(_ glyph: DSGlyph, label: String, tone: DSSwipeActionsTone = .neutral, action: @escaping () -> Void) {
+    /// `accessibilityLabel` says more than there is room for: which row the action is about.
+    public init(_ glyph: DSGlyph? = nil, label: String, accessibilityLabel: String? = nil, tone: DSSwipeActionsTone = .neutral, action: @escaping () -> Void) {
         self.glyph = glyph
         self.label = label
+        spoken = accessibilityLabel ?? label
         self.tone = tone
         self.action = action
     }
@@ -33,6 +36,7 @@ public struct DSSwipeActions<Row: View>: View {
     private let leading: [DSSwipeAction]
     private let trailing: [DSSwipeAction]
     private let fullSwipe: Bool
+    private let look: DSSwipeActionsLook?
     private let external: Binding<Edge?>?
     private let row: Row
     @State private var ownRevealed: Edge?
@@ -60,6 +64,11 @@ public struct DSSwipeActions<Row: View>: View {
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
     @Environment(\.dsSwipeStaysOpen) private var staysOpen
 
+    /// Set for a key: the row is there at once.
+    @State private var isAtOnce = false
+
+    private var style: DSComponentStyle { theme.component("swipeActions", look: look) }
+
     private struct FocusedAction: Equatable {
         let edge: Edge
         let index: Int
@@ -69,27 +78,29 @@ public struct DSSwipeActions<Row: View>: View {
     ///   - leading: From the row's outer edge inwards.
     ///   - trailing: From the row outwards, so the last one is at its edge.
     ///   - fullSwipe: Whether a long swipe does the outermost action.
-    ///   - revealed: Which side is open, for a screen that opens one itself.
+    ///   - open: Which side is open, for a screen that opens and closes the row itself.
+    ///   - look: A look of the style's own.
     public init(
-        leading: [DSSwipeAction] = [], trailing: [DSSwipeAction] = [], fullSwipe: Bool = false, revealed: Binding<Edge?>? = nil,
-        @ViewBuilder row: () -> Row
+        leading: [DSSwipeAction] = [], trailing: [DSSwipeAction] = [], fullSwipe: Bool = false, open: Binding<Edge?>? = nil,
+        look: DSSwipeActionsLook? = nil, @ViewBuilder row: () -> Row
     ) {
         self.leading = leading
         self.trailing = trailing
         self.fullSwipe = fullSwipe
-        external = revealed
+        self.look = look
+        external = open
         self.row = row()
     }
 
     public var body: some View {
-        let style = theme.component("swipeActions")
+        let style = style
         let x = position, shown: Edge? = x == 0 ? nil : x > 0 ? .leading : .trailing
         let radius = style.radius("radius")
         // The keyboard and VoiceOver go through them in this order.
         DSSwipeStack(shift: x) {
             row
-                .environment(\.dsSpokenActions, Set((leading + trailing).map(\.label)))
-                .accessibilityActions { ForEach(Array((leading + trailing).enumerated()), id: \.offset) { Button($1.label, action: $1.action) } }
+                .environment(\.dsSpokenActions, Set((leading + trailing).map(\.spoken)))
+                .accessibilityActions { ForEach(Array((leading + trailing).enumerated()), id: \.offset) { Button($1.spoken, action: $1.action) } }
                 .onPreferenceChange(DSRowReach.self) { reach in Task { @MainActor in self.reach = reach } }
                 .overlay {
                     // A tap on an open row only closes it.
@@ -105,6 +116,8 @@ public struct DSSwipeActions<Row: View>: View {
             side(.leading, style, x: x, isShown: shown == .leading)
             side(.trailing, style, x: x, isShown: shown == .trailing)
         }
+        // For a caller that opens or closes the row.
+        .animation(reducesMotion || isAtOnce ? nil : opening, value: external?.wrappedValue)
         .mask { DSSwipeClip(isOn: shown != nil) }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         #if os(iOS)
@@ -126,26 +139,31 @@ public struct DSSwipeActions<Row: View>: View {
     @ViewBuilder private func side(_ edge: Edge, _ style: DSComponentStyle, x: CGFloat, isShown: Bool) -> some View {
         let list = actions(edge)
         if !list.isEmpty {
-            let radius = style.radius("radius"), isCommitted = committed == edge || isPastFull(x) && isShown
+            let card = DSSwipeCard(style, theme), reveal = reveal(style)
+            let radius = card == nil ? style.radius("radius") : 0, isCommitted = committed == edge || isPastFull(x) && isShown
             DSSwipeSide(
-                edge: edge, out: isShown ? abs(x) : 0, tuck: radius, outermost: isCommitted ? edge == .leading ? 0 : list.count - 1 : nil
+                edge: edge, out: isShown ? abs(x) : 0, tuck: radius, outermost: isCommitted ? edge == .leading ? 0 : list.count - 1 : nil,
+                gap: card?.gap ?? 0, inset: card?.inset ?? 0, grows: reveal == .grow
             ) {
                 ForEach(list.indices, id: \.self) { index in
                     let isInner = isCommitted || index == (edge == .leading ? list.count - 1 : 0)
-                    action(list[index], isBare: isBare(edge), tuck: isInner ? radius : 0, edge: edge, style)
+                    action(list[index], isBare: isBare(edge), tuck: isInner ? radius : 0, edge: edge, style, card)
                         .dsKeyboardFocus { focusChanged(to: $0, at: FocusedAction(edge: edge, index: index)) }
                 }
             }
             .clipShape(DSBoxShape(radius: radius, squareEdges: edge == .leading ? .trailing : .leading))
             // Not drawn under a closed row, but there for Full Keyboard Access: it passes no key on that could open the row, so
             // the row opens for the focus itself. VoiceOver and Switch Control have the row's own actions instead.
-            .opacity(isShown ? 1 : 0.001)
+            .opacity(!isShown ? 0.001 : reveal == .fade ? max(0.001, min(1, abs(x) / max(room(edge), 1))) : 1)
             .allowsHitTesting(isShown)
             .dsHidesContent(!isShown && (hasVoiceOver || hasSwitchControl))
             .dsFocusMark(.actions(isClosed: !isShown))
             .background { measures(edge, list, style) }
         }
     }
+
+    /// With reduced motion an action is there at once.
+    private func reveal(_ style: DSComponentStyle) -> DSSwipeReveal { reducesMotion ? .under : style.option("reveal", as: DSSwipeReveal.self) }
 
     /// Focus on an action opens its side, and moving on closes it. Of two actions either can hear of a move first.
     private func focusChanged(to hasFocus: Bool, at place: FocusedAction) {
@@ -158,7 +176,7 @@ public struct DSSwipeActions<Row: View>: View {
         }
     }
 
-    private func action(_ item: DSSwipeAction, isBare: Bool, tuck: CGFloat, edge: Edge, _ style: DSComponentStyle) -> some View {
+    private func action(_ item: DSSwipeAction, isBare: Bool, tuck: CGFloat, edge: Edge, _ style: DSComponentStyle, _ card: DSSwipeCard?) -> some View {
         Button {
             // Focus can still be on an action of a closed row, which then only opens.
             guard revealed == edge else { return settle(at: edge, isAtOnce: focused != nil) }
@@ -166,33 +184,25 @@ public struct DSSwipeActions<Row: View>: View {
             item.action()
             close(returnsFocus: hadFocus)
         } label: {
-            DSSwipeActionFace(action: item, isBare: isBare)
+            DSSwipeActionFace(action: item, isBare: isBare, style: style, card: card)
                 .padding(edge == .leading ? .trailing : .leading, tuck)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .buttonStyle(DSInsetPressableStyle(box: DSBox(fill(item.tone, style), radius: 0, clipsContent: true)))
+        .buttonStyle(DSInsetPressableStyle(box: DSBox(theme.swipeFill(item.tone, style), radius: card?.radius ?? 0, clipsContent: true)))
         .dsPreviewState(nil)
         // The ring goes round the part that shows.
         .contentShape(.accessibility, DSUntucked(tuck: tuck, isAtStart: edge == .trailing))
-        .accessibilityLabel(item.label)
-    }
-
-    private func fill(_ tone: Tone, _ style: DSComponentStyle) -> DSFillStyle {
-        switch tone {
-        case .neutral: theme.fill(.sunken)
-        case .accent: theme.fill(style.fill("fill"), tone: .accent)
-        case .success: theme.fill(style.fill("fill"), tone: .success)
-        case .warning: theme.fill(style.fill("fill"), tone: .warning)
-        case .danger: theme.fill(style.fill("fill"), tone: .danger)
-        }
+        .accessibilityLabel(item.spoken)
     }
 
     /// How wide the actions are at their own size. Nothing of this shows.
     private func measures(_ edge: Edge, _ list: [DSSwipeAction], _ style: DSComponentStyle) -> some View {
-        ZStack {
+        let card = DSSwipeCard(style, theme)
+        return ZStack {
             ForEach([false, true], id: \.self) { isBare in
-                HStack(spacing: 0) { ForEach(list.indices, id: \.self) { DSSwipeActionFace(action: list[$0], isBare: isBare) } }
+                HStack(spacing: card?.gap ?? 0) { ForEach(list.indices, id: \.self) { DSSwipeActionFace(action: list[$0], isBare: isBare, style: style, card: card) } }
                     .fixedSize()
+                    .padding(.horizontal, card?.gap ?? 0)
                     .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { if isBare { bare[edge] = $0 } else { natural[edge] = $0 } }
             }
         }
@@ -236,9 +246,13 @@ public struct DSSwipeActions<Row: View>: View {
         #endif
     }
 
+    /// The row when it is let go, or opened and closed by the caller.
+    private var opening: Animation? { style.animation("open", or: theme.motion.animation(.standard)) }
+
     /// `isAtOnce` is for a key.
     private func settle(at edge: Edge?, isAtOnce: Bool = false) {
-        withAnimation(reducesMotion || isAtOnce ? nil : theme.motion.animation(.standard)) {
+        self.isAtOnce = isAtOnce
+        withAnimation(reducesMotion || isAtOnce ? nil : opening) {
             drag = nil
             committed = nil
             if let external { external.wrappedValue = edge } else { ownRevealed = edge }
@@ -298,36 +312,107 @@ enum DSSwipe {
     }
 }
 
+enum DSSwipeReveal: String, CaseIterable { case under, fade, grow }
+
+/// The sizes of an action that is a button of its own, with room round it.
+private struct DSSwipeCard {
+    let width: CGFloat
+    let pad: CGFloat
+    let gap: CGFloat
+    let inset: CGFloat
+    let radius: CGFloat
+
+    /// Nil for an action that touches the row.
+    @MainActor init?(_ style: DSComponentStyle, _ theme: DSTheme) {
+        guard style.option("shape") == "card" else { return nil }
+        width = style.between("actionWidth") ?? theme.size.touch * 1.5
+        pad = style.between("actionPad") ?? theme.space.md
+        gap = style.between("actionGap") ?? theme.space.sm
+        inset = style.between("actionInset") ?? theme.space.xs
+        radius = style.between("actionRadius") ?? theme.shape.sm
+    }
+}
+
+private extension DSTheme {
+    func swipeFill(_ tone: DSSwipeActionsTone, _ style: DSComponentStyle) -> DSFillStyle {
+        let kind = style.fill("fill")
+        var fill = switch tone {
+        case .neutral: fill(.sunken)
+        case .accent: fill(kind, tone: .accent)
+        case .success: fill(kind, tone: .success)
+        case .warning: fill(kind, tone: .warning)
+        case .danger: fill(kind, tone: .danger)
+        }
+        if tone != .neutral, style.option("fill") == "solid", style.option("labelColor") == "onAccent" { fill.content = colors.onAccent }
+        return fill
+    }
+}
+
+/// One revealed action by itself, as wide and as tall as its place, for a caller that moves the row itself. `minScale` is how
+/// far its words may shrink before they are cut.
+public struct DSSwipeActionButton: View {
+    private let item: DSSwipeAction
+    private let look: DSSwipeActionsLook?
+    private let minScale: CGFloat
+    @Environment(\.dsTheme) private var theme
+
+    public init(_ item: DSSwipeAction, minScale: CGFloat = 1, look: DSSwipeActionsLook? = nil) {
+        self.item = item
+        self.minScale = minScale
+        self.look = look
+    }
+
+    public var body: some View {
+        let style = theme.component("swipeActions", look: look), card = DSSwipeCard(style, theme)
+        Button(action: item.action) {
+            DSSwipeActionFace(action: item, isBare: false, style: style, card: card, minScale: minScale)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .buttonStyle(DSInsetPressableStyle(box: DSBox(theme.swipeFill(item.tone, style), radius: card?.radius ?? 0, clipsContent: true)))
+        .padding(.horizontal, card?.gap ?? 0)
+        .padding(.vertical, card?.inset ?? 0)
+        .accessibilityLabel(item.spoken)
+    }
+}
+
 /// The glyph and the label of an action with the room round them.
 private struct DSSwipeActionFace: View {
     private enum Label: String, CaseIterable { case below, beside, hidden }
 
     let action: DSSwipeAction
     let isBare: Bool
+    let style: DSComponentStyle
+    let card: DSSwipeCard?
+    /// Under 1 where the action may be narrower than its words: they shrink so far first, and are cut then.
+    var minScale: CGFloat?
     @Environment(\.dsTheme) private var theme
 
     var body: some View {
-        let style = theme.component("swipeActions")
-        let label = style.option("label", as: Label.self), text = style.text("text")
-        let words = Text(action.label).dsTextStyle(text).lineLimit(1).fixedSize()
+        let label = style.option("label", as: Label.self), text = style.text("text", weight: "weight")
+        let words = Text(action.label).dsTextStyle(text).lineLimit(1).minimumScaleFactor(minScale ?? 1).fixedSize(horizontal: minScale == nil, vertical: minScale == nil)
         Group {
-            if isBare || label == .hidden {
-                DSIcon(action.glyph)
-            } else if label == .below {
-                VStack(spacing: theme.space.xxs) {
-                    DSIcon(action.glyph)
-                    words
+            if let glyph = action.glyph {
+                if isBare || label == .hidden {
+                    DSIcon(glyph)
+                } else if label == .below {
+                    VStack(spacing: theme.space.xxs) {
+                        DSIcon(glyph)
+                        words
+                    }
+                } else {
+                    HStack(spacing: theme.space.sm) {
+                        DSIcon(glyph)
+                        words
+                    }
                 }
             } else {
-                HStack(spacing: theme.space.sm) {
-                    DSIcon(action.glyph)
-                    words
-                }
+                // Without a glyph the words are all there is.
+                words
             }
         }
-        .padding(.horizontal, label == .beside ? theme.space.xl : theme.space.md)
-        .padding(.vertical, theme.space.xs)
-        .frame(minWidth: theme.size.touch * 1.5)
+        .padding(.horizontal, card?.pad ?? (label == .beside ? theme.space.xl : theme.space.md))
+        .padding(.vertical, card == nil ? theme.space.xs : 0)
+        .frame(minWidth: minScale == nil ? card?.width ?? theme.size.touch * 1.5 : nil)
     }
 }
 
@@ -350,6 +435,11 @@ private struct DSSwipeSide: Layout {
     /// How far the action next to the row reaches under its rounded corners.
     let tuck: CGFloat
     let outermost: Int?
+    /// Round and between the actions, and above and below them.
+    let gap: CGFloat
+    let inset: CGFloat
+    /// The actions are as wide as the room there is.
+    let grows: Bool
 
     var animatableData: CGFloat {
         get { out }
@@ -360,16 +450,20 @@ private struct DSSwipeSide: Layout {
 
     func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
         var widths = subviews.map { $0.sizeThatFits(.unspecified).width }
-        let more = out + tuck - widths.reduce(0, +)
+        let gaps = gap * CGFloat(widths.count + 1), inner = max(0, out - gaps), natural = widths.reduce(0, +)
+        let more = out + tuck - gaps - natural
         if let outermost {
-            for index in widths.indices { widths[index] = index == outermost ? out + tuck : 0 }
+            for index in widths.indices { widths[index] = index == outermost ? max(0, out + tuck - 2 * gap) : 0 }
         } else if more > 0 {
             for index in widths.indices { widths[index] += more / CGFloat(widths.count) }
+        } else if grows, natural > 0 {
+            for index in widths.indices { widths[index] *= (inner + tuck) / natural }
         }
-        var x = edge == .leading ? bounds.minX : bounds.maxX - widths.reduce(0, +)
+        let used = widths.reduce(0, +) + (outermost == nil ? gaps : 2 * gap)
+        var x = (edge == .leading ? bounds.minX : bounds.maxX - used) + gap
         for (view, width) in zip(subviews, widths) {
-            view.place(at: CGPoint(x: x, y: bounds.minY), proposal: ProposedViewSize(width: width, height: bounds.height))
-            x += width
+            view.place(at: CGPoint(x: x, y: bounds.minY + inset), proposal: ProposedViewSize(width: width, height: max(0, bounds.height - 2 * inset)))
+            x += width + (outermost == nil ? gap : 0)
         }
     }
 }

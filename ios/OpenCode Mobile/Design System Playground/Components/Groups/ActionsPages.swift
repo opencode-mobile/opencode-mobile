@@ -15,6 +15,8 @@ enum ActionsPages {
     ], settings: [
         ExtraBlock("swipeActions", setting: "fill", ["solid", "tonal"], isWide: true) { SwipeSample(tone: .accent) },
         ExtraBlock("swipeActions", setting: "label", ["below", "beside", "hidden"], isWide: true) { SwipeSample() },
+        ExtraBlock("swipeActions", setting: "shape", ["band", "card"], isWide: true) { SwipeSample(tone: .danger) },
+        ExtraBlock("no glyph", ExtraItem(isWide: true) { SwipeSample(trailing: [DSSwipeAction(label: "Remove", tone: .danger) {}], start: .trailing) }),
         ExtraBlock("swipeActions", setting: "radius", ["none", "md", "xl"], isWide: true) { SwipeSample(edge: .leading, tone: .accent) },
     ]) { SwipeSample(edge: $0.variant("edge"), tone: $0.variant("tone"), isOpen: $0.state == "revealed") }
 
@@ -277,7 +279,7 @@ private struct SwipeSample: View {
     }
 
     var body: some View {
-        DSSwipeActions(leading: leading, trailing: trailing, fullSwipe: true, revealed: $revealed) {
+        DSSwipeActions(leading: leading, trailing: trailing, fullSwipe: true, open: $revealed) {
             DSListItem("Harbour walk", subtitle: "Two hours, mostly flat", lines: .two, leading: .icon, leadingContent: { DSIcon(.pin) })
         }
         .dsSwipeStaysOpen()
