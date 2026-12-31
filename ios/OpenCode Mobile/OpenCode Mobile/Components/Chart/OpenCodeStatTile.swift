@@ -1,3 +1,4 @@
+import DesignSystemKit
 import SwiftUI
 
 /// One headline number on a card: label, value, and an optional detail line.
@@ -14,28 +15,12 @@ struct OpenCodeStatTile: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(openCode: label)
-                .font(OpenCodeTypography.caption)
-                .foregroundStyle(OpenCodeColors.textWeak)
-                .lineLimit(1)
-            Text(verbatim: value)
-                .font(OpenCodeTypography.title.monospacedDigit())
-                .foregroundStyle(OpenCodeColors.textStrong)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-            if let detail {
-                Text(openCode: detail)
-                    .font(OpenCodeTypography.caption)
-                    .foregroundStyle(OpenCodeColors.textBase)
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .padding(14)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .openCodeChartCardSurface()
-        .accessibilityElement(children: .combine)
+        DSStatTile(
+            value: value, label: label.resolved, detail: detail?.resolved, labelMaxLines: 1, valueMaxLines: 1, detailMaxLines: 2, minScale: 0.7,
+            valueDigits: .tabular
+        )
+        .dsFillsHeight()
+        .openCodeLibraryFixedText()
     }
 }
 

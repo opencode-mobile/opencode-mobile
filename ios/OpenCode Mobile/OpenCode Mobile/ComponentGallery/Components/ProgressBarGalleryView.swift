@@ -24,11 +24,11 @@ struct ProgressBarGalleryView: View {
                 .font(OpenCodeTypography.heading)
                 .foregroundStyle(OpenCodeColors.textStrong)
             HStack(spacing: 24) {
-                OpenCodeProgressRing(fraction: percent / 100, color: OpenCodeColors.textStrong)
+                OpenCodeProgressRing(fraction: percent / 100)
                     .frame(width: 20, height: 20)
-                OpenCodeProgressRing(fraction: nil, color: OpenCodeColors.textStrong)
+                OpenCodeProgressRing(fraction: nil)
                     .frame(width: 20, height: 20)
-                OpenCodeProgressRing(fraction: percent / 100, color: OpenCodeColors.textStrong)
+                OpenCodeProgressRing(fraction: percent / 100)
                     .frame(width: 40, height: 40)
             }
         }

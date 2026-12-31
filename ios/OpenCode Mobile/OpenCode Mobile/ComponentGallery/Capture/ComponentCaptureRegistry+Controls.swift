@@ -553,7 +553,7 @@ private extension ComponentCaptureRegistry {
     }
 
     static func progressRing(_ fraction: Double?, size: CGFloat = 20) -> some View {
-        OpenCodeProgressRing(fraction: fraction, color: OpenCodeColors.textStrong)
+        OpenCodeProgressRing(fraction: fraction)
             .frame(width: size, height: size)
             .frame(maxWidth: .infinity, alignment: .leading)
     }

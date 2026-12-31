@@ -1,3 +1,4 @@
+import DesignSystemKit
 import SwiftUI
 
 /// Raised card with a title, blurb, selected check, and a preview slot.
@@ -24,42 +25,15 @@ struct OpenCodeSelectableCard<Preview: View>: View {
     }
 
     var body: some View {
-        Button(action: action) {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(alignment: .center, spacing: 8) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(openCode: title)
-                            .font(OpenCodeTypography.heading)
-                            .foregroundStyle(OpenCodeColors.textStrong)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        Text(openCode: blurb)
-                            .font(OpenCodeTypography.caption)
-                            .foregroundStyle(OpenCodeColors.textBase)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    if selected {
-                        OpenCodeIconImage(icon: .check, size: 18)
-                            .foregroundStyle(OpenCodeColors.interactive)
-                            .accessibilityLabel(Text("common.selected"))
-                    }
-                }
-                preview
-            }
-            .padding(12)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(OpenCodeColors.surfaceRaisedBase, in: RoundedRectangle(cornerRadius: selectableCardCornerRadius, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: selectableCardCornerRadius, style: .continuous)
-                    .strokeBorder(selected ? OpenCodeColors.interactive : .clear, lineWidth: 2)
-            }
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(selected ? .isSelected : [])
-        .openCodeKeyboardFocusable(.roundedRectangle(cornerRadius: selectableCardCornerRadius), activate: action)
+        DSSelectableCard(
+            title.resolved, body: blurb.resolved, isSelected: selected, checkAccessibilityLabel: String(localized: "common.selected"), action: action,
+            preview: { preview }
+        )
+        .dsKeepsIconSize()
+        .openCodeLibraryFixedText()
+        .environment(\.dsFocusHook, .openCode)
     }
 }
-
-private let selectableCardCornerRadius: CGFloat = 12
 
 #Preview("Selectable Card") {
     VStack(spacing: 12) {

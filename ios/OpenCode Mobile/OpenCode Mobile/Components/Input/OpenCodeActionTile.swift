@@ -1,3 +1,4 @@
+import DesignSystemKit
 import SwiftUI
 
 /// Semantic tone for the corner badge on an action tile.
@@ -27,6 +28,7 @@ struct OpenCodeActionTile: View {
     let enabled: Bool
     let badge: OpenCodeActionTileBadge?
     let action: () -> Void
+    @Environment(\.openCodePressedPreview) private var pressedPreview
 
     init(
         icon: OpenCodeIcon,
@@ -45,50 +47,20 @@ struct OpenCodeActionTile: View {
     }
 
     var body: some View {
-        Button(action: action) {
-            VStack(alignment: .leading, spacing: Self.contentGap) {
-                OpenCodeIconImage(icon: icon, size: Self.iconSize)
-                    .foregroundStyle(iconColor)
-                Text(openCode: label)
-                    .font(OpenCodeTypography.body)
-                    .foregroundStyle(labelColor)
-                    .lineLimit(1)
-            }
-            .padding(.top, Self.paddingTop)
-            .padding(.horizontal, Self.paddingHorizontal)
-            .padding(.bottom, Self.paddingBottom)
-            .frame(maxWidth: .infinity, minHeight: Self.minHeight, alignment: .topLeading)
-            .overlay(alignment: .topTrailing) {
-                if let badge {
-                    OpenCodeActionTileBadgeView(badge: badge)
-                        .padding(Self.badgeInset)
-                }
-            }
-            .contentShape(RoundedRectangle(cornerRadius: Self.cornerRadius))
-            .opacity(enabled ? 1 : 0.7)
-        }
-        .buttonStyle(OpenCodeActionTilePressStyle(enabled: enabled))
+        DSActionTile(
+            icon.libraryGlyph,
+            label: label.resolved,
+            labelMaxLines: 1,
+            accessibilityLabel: accessibilityLabel.resolved,
+            action: action,
+            badge: { if let badge { OpenCodeActionTileBadgeView(badge: badge) } }
+        )
+        .dsKeepsIconSize()
+        .openCodeLibraryFixedText()
+        .environment(\.dsFocusHook, .openCode)
+        .dsPreviewState(enabled && pressedPreview.matches() ? .pressed : nil)
         .disabled(!enabled)
-        .accessibilityLabel(openCode: accessibilityLabel)
-        .openCodeKeyboardFocusable(.roundedRectangle(cornerRadius: Self.cornerRadius), enabled: enabled, activate: action)
     }
-
-    private var iconColor: Color {
-        enabled ? OpenCodeColors.iconStrongBase : OpenCodeColors.iconBase
-    }
-
-    private var labelColor: Color {
-        enabled ? OpenCodeColors.textStrong : OpenCodeColors.textWeaker
-    }
-
-    private static let cornerRadius: CGFloat = 14
-    private static let minHeight: CGFloat = 88
-    private static let paddingTop: CGFloat = 18
-    private static let paddingHorizontal: CGFloat = 14
-    private static let paddingBottom: CGFloat = 16
-    private static let iconSize: CGFloat = 24
-    private static let contentGap: CGFloat = 12
-    private static let badgeInset: CGFloat = 12
 }
 
 private struct OpenCodeActionTileBadgeView: View {
@@ -120,26 +92,6 @@ private struct OpenCodeActionTileBadgeView: View {
 
     private static let dotSize: CGFloat = 10
     private static let countHeight: CGFloat = 18
-}
-
-private struct OpenCodeActionTilePressStyle: ButtonStyle {
-    let enabled: Bool
-    @Environment(\.openCodePressedPreview) private var pressedPreview
-
-    func makeBody(configuration: Configuration) -> some View {
-        let isPressed = configuration.isPressed || pressedPreview.matches()
-        return configuration.label
-            .background {
-                RoundedRectangle(cornerRadius: 14)
-                    .fill(
-                        enabled && isPressed
-                            ? OpenCodeColors.surfaceRaisedBaseHover
-                            : OpenCodeColors.surfaceRaisedBase
-                    )
-            }
-            .scaleEffect(isPressed && enabled ? 0.97 : 1)
-            .animation(.spring(response: 0.26, dampingFraction: 0.62), value: configuration.isPressed)
-    }
 }
 
 #Preview("Enabled") {

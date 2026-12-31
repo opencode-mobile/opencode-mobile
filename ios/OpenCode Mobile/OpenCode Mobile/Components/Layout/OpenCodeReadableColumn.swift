@@ -1,3 +1,4 @@
+import DesignSystemKit
 import SwiftUI
 
 extension OpenCodeLayoutWidth {
@@ -8,7 +9,6 @@ extension OpenCodeLayoutWidth {
 
 extension View {
     func openCodeReadableColumn() -> some View {
-        frame(maxWidth: OpenCodeLayout.contentMaxWidth)
-            .frame(maxWidth: .infinity)
+        DSReadableColumn(maxWidth: OpenCodeLayout.contentMaxWidth) { self }
     }
 }

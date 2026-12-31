@@ -1,10 +1,5 @@
+import DesignSystemKit
 import SwiftUI
-
-private let featureItemTileSize: CGFloat = 40
-private let featureItemIconSize: CGFloat = 20
-private let featureItemSpacing: CGFloat = 14
-private let featureItemVerticalPadding: CGFloat = 12
-private let featureItemTitleBodySpacing: CGFloat = 2
 
 /// Treatment of a Feature Item's icon tile.
 enum OpenCodeFeatureItemTone: Equatable {
@@ -36,32 +31,10 @@ struct OpenCodeFeatureItem: View {
     }
 
     var body: some View {
-        HStack(alignment: .top, spacing: featureItemSpacing) {
-            OpenCodeIconImage(icon: icon, size: featureItemIconSize)
-                .foregroundStyle(tone == .success ? OpenCodeColors.success : OpenCodeColors.iconStrongBase)
-                .frame(width: featureItemTileSize, height: featureItemTileSize)
-                .background(
-                    tone == .success ? OpenCodeColors.success.opacity(0.14) : OpenCodeColors.surfaceRaisedBase,
-                    in: RoundedRectangle(cornerRadius: OpenCodeRadius.medium, style: .continuous)
-                )
-                .accessibilityHidden(true)
-
-            VStack(alignment: .leading, spacing: featureItemTitleBodySpacing) {
-                Text(openCode: title)
-                    .font(OpenCodeTypography.body.weight(.semibold))
-                    .foregroundStyle(OpenCodeColors.textStrong)
-                    .fixedSize(horizontal: false, vertical: true)
-                if !bodyText.isEmpty {
-                    Text(openCode: bodyText)
-                        .font(OpenCodeTypography.bodySecondary)
-                        .foregroundStyle(OpenCodeColors.textBase)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .padding(.vertical, featureItemVerticalPadding)
-        .accessibilityElement(children: .combine)
+        DSFeatureItem(icon.libraryGlyph, title: title.resolved, body: bodyText.resolved, tone: tone == .success ? .success : .neutral)
+            .dsKeepsIconSize()
+            .openCodeLibraryFixedText()
+            .padding(.vertical, 12)
     }
 }
 
