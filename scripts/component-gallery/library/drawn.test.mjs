@@ -910,6 +910,25 @@ test("the action of an Inline Notice stays beside the words where the style says
   });
 });
 
+test("`trackCut: all` cuts the shadow of a segment at the track, not its focus ring, and the segments still stack", { skip }, async () => {
+  await inPage(async (page) => {
+    const draw = (settings, props = {}) => page.evaluate((s, p) => {
+      const ctx = window.DSLibrary.createContext({ style: "linear" }).withSettings("segmentedControl", { track: "sunken", indicator: "raised", ...s });
+      document.body.innerHTML = ctx.scope(`<div style="width:240px">${ctx.render("segmentedControl", { width: "fill", ...p })}</div>`);
+      const el = document.querySelector('[data-ds="segmentedControl"]');
+      window.DSLibrary.components.get("segmentedControl").attach(el);
+      return new Promise((done) => setTimeout(() => done([getComputedStyle(el).overflowX, el.hasAttribute("data-stacked")]), 60));
+    }, settings, props);
+    const long = { segments: ["Everything", "Unanswered", "Finished"].map((label) => ({ label: label.repeat(2) })) };
+    assert.deepEqual(await draw({}), ["visible", false]);
+    assert.deepEqual(await draw({ trackCut: "all", track: "none" }), ["visible", false]);
+    assert.deepEqual(await draw({ trackCut: "all" }, long), ["clip", true]);
+    assert.deepEqual(await draw({ trackCut: "all" }), ["clip", false]);
+    await page.keyboard.press("Tab");
+    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('[data-ds="segmentedControl"]')).overflowX), "visible");
+  });
+});
+
 /** Overlays that work, for the tests on what closes them. `html` is source that makes HTML from `ctx`; every component in it is attached, inside out. */
 const overlays = (page) => {
   const rest = () => new Promise((done) => setTimeout(done, 80)); // Long enough with reduced motion, which the tests ask for.
