@@ -43,7 +43,7 @@ data class OpenCodeSplitPaneBounds(
     val reopenThreshold: Dp,
 )
 
-/** Pure sizing and gesture rules for [OpenCodeSplitPane]. */
+/** Pure sizing rules for [OpenCodeSplitPane]. The library draws the divider and follows the finger, to the same numbers. */
 object OpenCodeSplitPaneLayout {
     val MinLeadingWidth = 280.dp
     val MaxLeadingWidth = 480.dp
@@ -63,17 +63,6 @@ object OpenCodeSplitPaneLayout {
      * landscape window is wider than [SplitMinWindowWidth]; unfolded foldables qualify.
      */
     val SplitMinSmallestScreenWidth = 600.dp
-
-    val DividerWidth = 1.dp
-    val HandleGripWidth = 6.dp
-    val HandleGripHeight = 40.dp
-    val HandleTouchWidth = 28.dp
-    val HandleTouchHeight = 72.dp
-
-    /** Drags shorter than this count as a tap on the handle. */
-    val HandleTapSlop = 4.dp
-
-    const val ANIMATION_DURATION_MILLIS = 300
 
     val sidebarBounds =
         OpenCodeSplitPaneBounds(
