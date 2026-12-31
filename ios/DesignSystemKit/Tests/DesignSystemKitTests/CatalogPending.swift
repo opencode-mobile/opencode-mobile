@@ -36,7 +36,6 @@ enum CatalogPending {
         "statTile.detail", "statTile.detailMaxLines", "statTile.labelMaxLines", "statTile.minScale", "statTile.valueMaxLines",
     ]
     static let settings: Set<String> = [
-        "inlineNotice.actionOverflow",
         "inlineNotice.ground",
         "segmentedControl.thumbShadow",
         "tag.labelCut",

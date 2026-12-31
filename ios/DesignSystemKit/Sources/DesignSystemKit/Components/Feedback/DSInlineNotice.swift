@@ -10,6 +10,8 @@ public struct DSInlineNotice: View {
 
     private enum Accent: String, CaseIterable { case icon, bar, none }
 
+    fileprivate enum ActionOverflow: String, CaseIterable { case under, squeeze, halves }
+
     private let title: String?
     private let message: String?
     let tone: Tone
@@ -81,8 +83,9 @@ public struct DSInlineNotice: View {
         let isPlain = emphasis == .plain, actionIsBeside = style.option("actionPlace") == "end" && hasAction
         let barWidth = accent == .bar && !isPlain ? theme.stroke.thick * 2 + border : 0
         let hasCircle = theme.component("iconButton").fill("secondaryFill") == .tonal
+        let overflow = style.option("actionOverflow", as: ActionOverflow.self)
         DSNoticeLayout(
-            space: theme.space, bar: barWidth, padX: isPlain ? 0 : style.space("padX"), padY: isPlain ? 0 : theme.space.md,
+            overflow: overflow, space: theme.space, bar: barWidth, padX: isPlain ? 0 : style.space("padX"), padY: isPlain ? 0 : theme.space.md,
             closeInset: isPlain ? .zero : hasCircle ? CGSize(width: theme.space.sm, height: theme.space.sm)
                 : CGSize(width: theme.space.lg - theme.space.sm, height: theme.space.md - theme.space.sm)
         ) {
@@ -96,7 +99,9 @@ public struct DSInlineNotice: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .layoutValue(key: DSNoticePart.self, value: .text)
-            if actionIsBeside { control(fill, isBeside: true).layoutValue(key: DSNoticePart.self, value: .action) }
+            if actionIsBeside {
+                control(fill, isBeside: true).layoutPriority(overflow == .squeeze ? 1 : 0).layoutValue(key: DSNoticePart.self, value: .action)
+            }
             longestWord(hasAction: !actionIsBeside).layoutValue(key: DSNoticePart.self, value: .word)
             if isDismissible {
                 DSMessageDismiss(
@@ -244,6 +249,7 @@ private struct DSNoticePart: LayoutValueKey {
 /// The icon or picture beside the text, and the close button in the corner. The icon goes above the text when
 /// the longest word would not fit beside it.
 private struct DSNoticeLayout: Layout {
+    let overflow: DSInlineNotice.ActionOverflow
     let space: DSScale<DSSpaceStep, CGFloat>
     let bar: CGFloat
     /// At the two sides, and above and below.
@@ -253,6 +259,10 @@ private struct DSNoticeLayout: Layout {
 
     private struct Plan {
         var mark, text, action, close: CGRect?
+        /// The words and the action in one row, where the action never goes under them.
+        var row: CGRect?
+        /// Where the row came out wider than its room. Nil is the width that was asked for.
+        var width: CGFloat?
         var height: CGFloat
     }
 
@@ -263,14 +273,33 @@ private struct DSNoticeLayout: Layout {
         let edge = close.map { $0.width + closeInset.width + space.md } ?? padX
         let word = part(.word)?.sizeThatFits(.unspecified).width ?? 0
         let beside = mark.map { $0.width + space.md } ?? 0
-        // The action goes under the words where the longest one would not fit beside it.
-        let action = part(.action)?.sizeThatFits(.unspecified), isUnder = action.map { word > width - start - edge - beside - $0.width - space.md + 0.5 } ?? false
+        // `squeeze` offers the action the whole line and `halves` half of it, as the system's row does. Else it goes under the words where
+        // the longest one would not fit beside it.
+        let line = max(0, width - start - edge - beside - space.md)
+        let offered: CGFloat? = switch overflow {
+        case .under: nil
+        case .squeeze: line
+        case .halves: line / 2
+        }
+        let action = part(.action)?.sizeThatFits(ProposedViewSize(width: offered, height: nil))
+        let isUnder = overflow == .under && action.map { word > width - start - edge - beside - $0.width - space.md + 0.5 } ?? false
         let end = edge + (isUnder ? 0 : action.map { $0.width + space.md } ?? 0)
         let isAbove = mark != nil && word > width - start - end - beside + 0.5
         let x = start + (isAbove ? 0 : beside)
         let y = padY + (isAbove ? (mark?.height ?? 0) + space.sm : 0)
         let room = max(0, width - x - end)
         let text = part(.text)?.sizeThatFits(ProposedViewSize(width: room, height: nil)).height ?? 0
+        if overflow != .under, action != nil, let pair = pair(subviews) {
+            let size = pair.size(width - x - edge)
+            let inner = max(y - padY + size.height, mark?.height ?? 0)
+            let own = max(text, mark?.height ?? 0)
+            return Plan(
+                mark: mark.map { CGRect(origin: CGPoint(x: start, y: padY + (isAbove ? 0 : max(0, inner - own) / 2)), size: $0) },
+                close: close.map { CGRect(origin: CGPoint(x: width - closeInset.width - $0.width, y: closeInset.height), size: $0) },
+                row: CGRect(origin: CGPoint(x: x, y: isAbove ? y : padY + (inner - size.height) / 2), size: size), width: x + size.width + edge,
+                height: max(inner + padY * 2, close.map { $0.height + space.sm * 2 } ?? 0)
+            )
+        }
         let under = isUnder ? action.map { $0.height + space.sm } ?? 0 : 0
         // Beside a taller action the mark and the words stand in the middle too.
         let own = max(y + text + under, padY + (mark?.height ?? 0)) - padY, inner = max(own, isUnder ? 0 : action?.height ?? 0), down = (inner - own) / 2
@@ -286,6 +315,29 @@ private struct DSNoticeLayout: Layout {
             close: close.map { CGRect(origin: CGPoint(x: width - closeInset.width - $0.width, y: closeInset.height), size: $0) },
             height: height
         )
+    }
+
+    /// The system's own row shares the room and rounds to pixels, so a notice stands where an app's own row would.
+    private struct Pair {
+        let layout: AnyLayout
+        let views: Subviews
+
+        /// It rounds its parts to pixels, so it can be a part of a point wider than its room.
+        func size(_ width: CGFloat) -> CGSize {
+            var cache = layout.makeCache(subviews: views)
+            return layout.sizeThatFits(proposal: ProposedViewSize(width: max(0, width), height: nil), subviews: views, cache: &cache)
+        }
+
+        func place(in frame: CGRect, room: CGFloat) {
+            var cache = layout.makeCache(subviews: views)
+            layout.placeSubviews(in: frame, proposal: ProposedViewSize(width: max(0, room), height: nil), subviews: views, cache: &cache)
+        }
+    }
+
+    /// The words and the action, which follow each other.
+    private func pair(_ subviews: Subviews) -> Pair? {
+        guard let words = subviews.firstIndex(where: { $0[DSNoticePart.self] == .text }), let action = subviews.firstIndex(where: { $0[DSNoticePart.self] == .action }) else { return nil }
+        return Pair(layout: AnyLayout(HStackLayout(alignment: .center, spacing: space.md)), views: subviews[words ... action])
     }
 
     /// The icon above the text.
@@ -308,15 +360,20 @@ private struct DSNoticeLayout: Layout {
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
         let width = proposal.asksForLeast ? least(subviews) : proposal.room ?? ideal(subviews)
-        return CGSize(width: width, height: plan(subviews, width: width).height)
+        let plan = plan(subviews, width: width)
+        return CGSize(width: plan.width ?? width, height: plan.height)
     }
 
-    func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
-        let plan = plan(subviews, width: bounds.width)
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
+        // The room it was measured with, which `bounds` can be a part of a point wider than.
+        let width = overflow == .under || proposal.asksForLeast ? bounds.width : proposal.room ?? bounds.width
+        let plan = plan(subviews, width: width)
+        if let row = plan.row { pair(subviews)?.place(in: row.offsetBy(dx: bounds.minX, dy: bounds.minY), room: width - (plan.width ?? width) + row.width) }
         for view in subviews {
             let frame: CGRect? = switch view[DSNoticePart.self] {
             case .mark: plan.mark
-            case .text, .word: plan.text
+            case .text: plan.text
+            case .word: plan.text ?? plan.row
             case .action: plan.action
             case .close: plan.close
             }
