@@ -27,6 +27,7 @@ enum class DSTextRole {
     figure,
     bodyTight,
     micro,
+    supporting,
 }
 
 enum class DSTextTone { default, muted, subtle, accent, danger, inverse, soft, faint, strong, link }
@@ -64,6 +65,7 @@ fun DSText(
                 DSTextRole.figure -> type.figure
                 DSTextRole.bodyTight -> type.bodyTight
                 DSTextRole.micro -> type.micro
+                DSTextRole.supporting -> type.supporting
                 DSTextRole.caption -> type.caption
                 DSTextRole.overline -> type.overline
                 DSTextRole.code -> type.code

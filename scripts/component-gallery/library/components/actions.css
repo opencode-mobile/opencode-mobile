@@ -8,6 +8,7 @@
 .ds-root .ds-button.ds-box { border-radius: min(var(--ds-box-radius), max(var(--tall), 1lh + 2 * (var(--ds-space-xs) + var(--ds-box-stroke))) / 2); }
 /* For a line of small text. A bar and the actions of a panel have no such line, and draw it as a compact one. */
 .ds-button[data-size="mini"] { --tall: var(--ds-button-heightMini); padding: var(--ds-space-xxs) var(--ds-space-sm); }
+.ds-button[data-set-label-align="start"] > .ds-button-content { text-align: start; }
 .ds-button[data-size="mini"] > .ds-button-content { gap: var(--ds-space-xs); }
 /* A style may set these words between two roles. The glyph keeps its size to them. */
 .ds-button[data-size="mini"] { font: var(--ds-button-textMini, var(--ds-text-labelSmall-font)); letter-spacing: var(--ds-button-textMini-tracking, var(--ds-text-labelSmall-tracking)); }
@@ -157,6 +158,7 @@
 .ds-fab[style*="--ds-fab-padX:"][data-label="extended"] { padding-block: calc(var(--ds-space-sm) - var(--ds-box-stroke, 0px)); padding-inline: var(--ds-fab-padX, var(--ds-space-lg)); }
 .ds-fab[style*="--ds-fab-glyph:"] > .ds-glyph { width: var(--ds-fab-glyph, var(--ds-size-iconMd)); height: var(--ds-fab-glyph, var(--ds-size-iconMd)); }
 .ds-root .ds-fab[style*="--ds-fab-shadow:"]:not(.ds-glass) { box-shadow: 0 var(--ds-fab-shadowY, var(--ds-box-y)) var(--ds-fab-shadow, 0) color-mix(in srgb, var(--ds-color-shadow) calc(var(--ds-fab-shadowStrength, 0) * 100%), transparent); }
+.ds-root .ds-fab[data-set-shadow-form="system"]:not(.ds-glass) { --high: calc(var(--ds-fab-shadow, var(--ds-elevation-mid-blur)) / 2); box-shadow: 0 var(--high) var(--high) var(--ds-elevation-low-color); }
 .ds-root .ds-fab.ds-glass[style*="--ds-fab-glassGround:"] { background-color: color-mix(in srgb, var(--ds-opaque-surfaceRaised) calc(var(--ds-fab-glassGround) * 100%), transparent); }
 .ds-root .ds-fab[data-set-surface-line="text"][data-set-color="surface"]:not(.ds-glass) { border-color: color-mix(in srgb, var(--ds-color-text) 10%, transparent); }
 .ds-root .ds-fab[data-set-press="fade"] > * { transition: opacity var(--ds-move-fab-press, var(--ds-motion-quick) var(--ds-motion-easing)), scale var(--ds-move-fab-press, var(--ds-motion-quick) var(--ds-motion-easing)); }

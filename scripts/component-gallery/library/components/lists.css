@@ -5,7 +5,7 @@
 .ds-listItem, .ds-accordion, .ds-listGroup { --bleed: max(0px, calc(var(--ds-space-sm) - var(--ds-listItem-padX))); }
 .ds-listItem { display: flex; align-items: center; gap: var(--ds-space-md); width: calc(100% + 2 * var(--bleed)); min-height: max(var(--ds-listItem-minHeight), var(--ds-size-touch)); margin-inline: calc(var(--bleed) * -1); padding: var(--ds-listItem-padY) calc(var(--ds-listItem-padX) + var(--bleed)); border-radius: var(--ds-listItem-selectedRadius); text-align: start; }
 .ds-listItem:focus-visible { z-index: 1; }
-.ds-listItem-text { row-gap: var(--ds-listItem-textGap); display: grid; grid-template-columns: minmax(0, 1fr); flex: 1; min-width: 0; }
+.ds-listItem-text { padding-inline-end: var(--ds-listItem-wordsEnd, 0px); row-gap: var(--ds-listItem-textGap); display: grid; grid-template-columns: minmax(0, 1fr); flex: 1; min-width: 0; }
 /* The text beside a labelled Button. Under its least width the Button goes on a line of its own below the text. */
 .ds-listItem-beside { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: var(--ds-space-sm) var(--ds-space-md); min-width: 0; }
 .ds-listItem-beside > .ds-listItem-text { flex: 1 0 var(--words); max-inline-size: 100%; }
@@ -147,13 +147,19 @@
 .ds-listItem[data-set-stale-color="textSubtle"] .ds-listItem-status[data-tone="stale"] { --status: var(--ds-ink-textSubtle); }
 .ds-listItem[data-set-stale-color="textFaint"] .ds-listItem-status[data-tone="stale"] { --status: var(--ds-ink-textFaint); }
 .ds-listItem[data-set-status="pill"] .ds-listItem-status { padding: var(--ds-listItem-statusY, var(--ds-space-xxs)) var(--ds-listItem-statusX, var(--ds-space-sm)); border-radius: var(--ds-radius-full); background: var(--ground); }
-.ds-root .ds-listItem[data-wrap] .ds-listItem-title { overflow: visible; white-space: normal; overflow-wrap: break-word; }
-.ds-root .ds-listItem[data-wrap] .ds-listItem-clamp { display: block; overflow: visible; }
+.ds-root .ds-listItem[data-wrap]:not([data-cut]) .ds-listItem-title { overflow: visible; white-space: normal; overflow-wrap: break-word; }
+.ds-root .ds-listItem[data-wrap]:not([data-cut]) .ds-listItem-clamp { display: block; overflow: visible; }
 .ds-listItem[data-wrap]:not([data-trailing="control"]) { align-items: flex-start; }
 .ds-listItem-whole { overflow: clip; }
 .ds-listItem-whole > .ds-listItem { width: 100%; margin-inline: 0; }
+/* `titleMaxLines` and `subtitleMaxLines`: the same lines at every text size, and what stands beside the words stays there. */
+.ds-root .ds-listItem-title[data-max-lines]:not([data-max-lines="1"]) { white-space: normal; }
+.ds-listItem[data-cut] .ds-listItem-subtitle:not(.ds-listItem-runs) > .ds-listItem-clamp { -webkit-line-clamp: var(--lines); line-clamp: var(--lines); }
+.ds-listItem[data-cut] > .ds-listItem-beside { flex-wrap: nowrap; }
+.ds-listItem[data-cut] > .ds-listItem-beside > .ds-listItem-text { flex: 1 1 0; }
 .ds-listItem-footer { position: relative; padding: var(--ds-listItem-footerPadY, var(--ds-space-md)) var(--ds-listItem-footerPadX, var(--ds-space-lg)); }
 .ds-listItem-footer::before { content: ""; position: absolute; inset: 0 var(--ds-listItem-footerInset, var(--ds-space-lg)) auto; block-size: var(--ds-stroke-thin); background: var(--ds-color-borderSoft); }
+.ds-listItem[data-set-footer-stroke="system"] + .ds-listItem-footer::before { block-size: var(--ds-stroke-hairline); }
 .ds-listItem-whole[data-card] > .ds-listItem-footer::before { inset-inline: var(--ds-listItem-footerInset, 0px); }
 .ds-root .ds-listItem[style*="--ds-listItem-chevron:"][data-trailing="chevron"] > .ds-listItem-trailing > .ds-glyph { inline-size: var(--ds-listItem-chevron, var(--ds-size-iconSm)); block-size: var(--ds-listItem-chevron, var(--ds-size-iconSm)); }
 .ds-root .ds-listItem[style*="--ds-listItem-leadingGlyph:"][data-leading="icon"][data-set-icon-container="none"] > .ds-listItem-leading > .ds-glyph { inline-size: var(--ds-listItem-leadingGlyph, var(--ds-size-iconMd)); block-size: var(--ds-listItem-leadingGlyph, var(--ds-size-iconMd)); }

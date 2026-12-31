@@ -102,6 +102,7 @@
       ...["success", "warning", "danger", "neutral", "stale"].map((tone) => ({ label: tone, props: { title: "Harbour walk", status: { label: "Two left", tone } } })),
       { label: "runs, a part found, a tag", make: (ctx) => ({ title: "Harbour walk", highlight: [0, 7], titleContent: ctx.render("tag", { label: "New", size: "small", tone: "accent" }), subtitleRuns: [{ text: "3 stops", glyph: "pin" }, { text: " · " }, { text: "one gone", tone: "faint", struck: true }], detailRuns: [{ text: "+12 min", tone: "success" }, { text: " −4 min", tone: "danger" }] }) },
       { label: "wrap", props: { wrap: true, lines: "two", title: "Everything the harbour choir sang between spring and autumn", subtitle: "Along the river and back over the old bridge, before the shops open" } },
+      { label: "titleMaxLines, subtitleMaxLines", props: { titleMaxLines: 2, subtitleMaxLines: 1, trailing: "chevron", lines: "two", title: "Everything the harbour choir sang between spring and autumn", subtitle: "Along the river and back over the old bridge, before the shops open" } },
       { label: "a long press, and a footer", make: (ctx) => ({ longPress: true, lines: "two", title: "Harbour walk", subtitle: "Along the water", footer: ctx.render("text", { role: "caption", text: "Bring a coat" }) }) },
     ] }, { title: "own leading and trailing content", items: [
       { label: "leadingSlot: Image, trailing icon button", make: (ctx) => ({ lines: "two", title: "Harbour at dawn", subtitle: "Twelve photos", leadingSlot: ctx.render("image", { ratio: "square" }), trailing: "control", trailingContent: ctx.render("iconButton", { emphasis: "tertiary", size: "compact", glyph: "more", accessibilityLabel: "More" }) }) },
@@ -129,7 +130,7 @@
       { key: "titleWeight" }, { key: "subtitleWeight", props: { lines: "two", title: "Harbour walk", subtitle: "Along the water" } }, { key: "container" }, { key: "containerRadius", with: { container: "card" }, values: ["none", "sm", "lg"] },
       ...["captionPlace", "captionText", "captionColor", "status", "statusText", "captionMarkColor", "captionDigits"].map((key) => ({ key, props: { lines: "two", title: "Harbour walk", subtitle: "Along the water", caption: "9:41", status: { label: "Under way", tone: "accent" } }, ...({ captionText: { values: ["caption", "labelSmall"] }, statusText: { values: ["caption", "labelSmall"] }, captionColor: { values: ["textMuted"] }, captionMarkColor: { props: { title: "Harbour walk", caption: "9:41", captionMark: { glyph: "pin", accessibilityLabel: "Kept" } }, values: ["auto"] }, captionDigits: { props: { title: "Harbour walk", caption: "11:11" } } })[key] })),
       { key: "staleColor", values: ["textMuted"], props: { status: { label: "Two left", tone: "stale" } } },
-      { key: "press", props: { state: "pressed" } }, { key: "disabledLook", props: { state: "disabled" } },
+      { key: "press", props: { state: "pressed" } }, { key: "footerStroke", make: (ctx) => ({ lines: "two", title: "Harbour walk", subtitle: "Along the water", footer: ctx.render("text", { role: "caption", text: "Bring a coat" }) }) }, { key: "disabledLook", props: { state: "disabled" } },
       { key: "valueColor", props: { trailing: "value" } },
       { key: "selected", props: { state: "selected", leading: "icon", trailing: "value", lines: "two", subtitle: "Along the river" } },
       { key: "selectedRadius", props: { state: "selected", leading: "icon" }, values: ["none", "sm", "lg", "full"] },
@@ -157,14 +158,14 @@
       const s = ctx.settings("listItem"), holdsControl = p.leading === "control" || p.trailing === "control";
       const tag = holdsControl ? "div" : "button", off = p.state === "disabled" && !holdsControl;
       const slot = (side, html) => (html ? `<span class="ds-listItem-${side}">${html}</span>` : "");
-      const line = (html, own = "") => `<span class="ds-listItem-subtitle${own}"><span ${ctx.look({ class: "ds-listItem-clamp", text: s.subtitleText, vars: { "--usual": `var(--ds-text-${s.subtitleText}-font)` } })}>${html}</span></span>`;
+      const cut = p.titleMaxLines || p.subtitleMaxLines, line = (html, own = "") => `<span class="ds-listItem-subtitle${own}"><span ${ctx.look({ class: "ds-listItem-clamp", text: s.subtitleText, vars: { "--usual": `var(--ds-text-${s.subtitleText}-font)`, ...(cut ? { "--lines": p.subtitleMaxLines || 1 } : {}) } })}>${html}</span></span>`;
       const second = p.subtitleContent ? `<span class="ds-listItem-subtitle">${p.subtitleContent}</span>` : p.subtitleRuns ? line(runs(ctx, p.subtitleRuns), " ds-listItem-runs") : p.lines !== "one" && p.subtitle ? line(soft(p.subtitle)) : "";
       const inLine = s.captionPlace === "title", caption = captionOf(p, ctx, s), status = statusOf(p, ctx, s), row = (html, end) => (inLine && end ? `<span class="ds-listItem-row">${html || "<span></span>"}${end}</span>` : html);
       const subtitle = row(second, status) + (p.detailRuns ? line(runs(ctx, p.detailRuns), " ds-listItem-runs") : "");
       const side = !inLine && (caption || status) ? `<span class="ds-listItem-side">${caption}${status}</span>` : "", words = found(p.title, p.highlight);
       const meta = p.meta ? `<span ${ctx.look({ class: "ds-listItem-meta", text: s.subtitleText })}>${esc(p.meta)}</span>` : "";
-      const hit = p.pressable && holdsControl, title = ctx.look({ class: `ds-listItem-title${hit ? " ds-listItem-hit" : ""}`, text: s.titleText }), current = p.state === "selected" ? ' aria-current="true"' : "";
-      const own = `${p.longPress ? " data-long-press" : ""}${p.emphasized ? " data-emphasized" : ""}${p.wrap ? " data-wrap" : ""}${p.footer ? " data-bare" : ""}`;
+      const hit = p.pressable && holdsControl, title = ctx.look({ class: `ds-listItem-title${hit ? " ds-listItem-hit" : ""}`, text: s.titleText }) + (cut ? cutTo(p.titleMaxLines || 1) : ""), current = p.state === "selected" ? ' aria-current="true"' : "";
+      const own = `${p.longPress ? " data-long-press" : ""}${p.emphasized ? " data-emphasized" : ""}${p.wrap ? " data-wrap" : ""}${p.footer ? " data-bare" : ""}${cut ? " data-cut" : ""}`;
       const named = (html) => (p.titleContent ? `<span class="ds-listItem-named ds-listItem-tagged">${html}${p.titleContent}</span>` : p.titleIcon ? `<span class="ds-listItem-named">${html}<span class="ds-listItem-mark"${p.titleIconLabel ? ` role="img" aria-label="${esc(p.titleIconLabel)}"` : ""}>${ctx.icon(p.titleIcon, "small", "solid")}</span></span>` : html);
       const last = p.trailingSlot ?? trailingSlot[p.trailing](p, ctx), level = s.trailingAlign === "title", beside = /class="ds-button /.test(last);
       const trailing = last ? `<span ${ctx.look({ class: "ds-listItem-trailing", text: level ? s.titleText : undefined })}>${last}</span>` : "", wrapped = beside || (level && last);
@@ -184,7 +185,7 @@
         row.dispatchEvent(new CustomEvent("ds-long-press", { bubbles: true }));
       }, parseFloat(getComputedStyle(row).getPropertyValue("--ds-listItem-hold")) || undefined);
       if (row !== element) return;
-      const whole = window.DSLibrary.textScale(element) > window.DSLibrary.CUT_UP_TO;
+      const whole = !element.matches("[data-cut]") && window.DSLibrary.textScale(element) > window.DSLibrary.CUT_UP_TO;
       element.toggleAttribute("data-whole", whole);
       if (whole) giveWay(element, { before: ":scope > .ds-listItem-leading", words: ".ds-listItem-text", after: ".ds-listItem-trailing", least: WORDS });
       if (element.dataset.setTrailingAlign === "title") onTitle(element);

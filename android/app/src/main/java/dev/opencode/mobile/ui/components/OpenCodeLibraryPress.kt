@@ -27,7 +27,9 @@ internal fun OpenCodeLibraryPress(
     content: @Composable () -> Unit,
 ) {
     val indication = LocalIndication.current
-    val hook = 
-        remember(indication, ring, before, lineOver) { DSPressHook(indication = indication, ring = ring, before = before, lineOver = lineOver) }
+    val hook =
+        remember(indication, ring, before, lineOver) {
+            DSPressHook(indication = indication, ring = ring, before = before, lineOver = lineOver)
+        }
     CompositionLocalProvider(LocalDSPressHook provides hook, LocalContentColor provides ink, content = content)
 }

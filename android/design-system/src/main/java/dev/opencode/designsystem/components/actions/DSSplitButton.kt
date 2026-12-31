@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.ZeroCornerSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -86,7 +87,9 @@ fun DSSplitButton(
     val style = DSTheme.component("splitButton", look)
     val held = longPressOf(onMenuClick.takeIf { longPress }, menuLabel)
     if (style.option("halves") == "apart") {
-        HalvesApart(style, label, onClick, held, menuLabel, onMenuClick, modifier, emphasis, menuGlyph, menuOpen, enabled, look, size)
+        CompositionLocalProvider(LocalJoinedHalf provides true) {
+            HalvesApart(style, label, onClick, held, menuLabel, onMenuClick, modifier, emphasis, menuGlyph, menuOpen, enabled, look, size)
+        }
         return
     }
     val type = style.text("text")

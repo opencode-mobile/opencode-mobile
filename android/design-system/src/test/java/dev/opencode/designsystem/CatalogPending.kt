@@ -12,10 +12,16 @@ internal object CatalogPending {
         emptySet<String>()
 
     val content =
-        emptySet<String>()
+        setOf(
+            "listItem.titleMaxLines",
+            "listItem.subtitleMaxLines",
+        )
 
     val settings =
         setOf(
+            "button.labelAlign",
+            "fab.shadowForm",
+            "listItem.footerStroke",
             "fab.surfaceFill",
             "fab.surfaceLine",
             "fab.press",
@@ -25,6 +31,7 @@ internal object CatalogPending {
     /** New words of a setting that is read already. Whoever draws one moves it to `drawn-words.txt`. */
     val settingValues =
         setOf(
+            "iconButton.secondaryFill: wash",
             "inlineNotice.actionOverflow: halves",
             "keyValueRow.inlineOverflow: halves",
         )
@@ -33,17 +40,37 @@ internal object CatalogPending {
     val colorRoles = setOf("glyphMuted", "glyphFaint", "surfacePressed", "surfaceFloating")
 
     /** Fields of a style file that are not read. The platform's are those under `android`. */
-    val styleFields = emptySet<String>()
+    val styleFields = setOf("platforms.typography")
 
     /** Owed too, but no test can see it. Whoever draws it takes it off by hand. */
     val byHand =
         setOf(
+        setOf(
+            "listItem.titleMaxLines",
+            "listItem.subtitleMaxLines",
+        )
+
+    val settings =
+        setOf(
+            "button.labelAlign",
+            "fab.shadowForm",
+            "listItem.footerStroke",
             "moves: fab.press",
         )
 
     /** Sizes between two steps that no component asks for yet. */
     val between =
         setOf(
+        setOf(
+            "listItem.titleMaxLines",
+            "listItem.subtitleMaxLines",
+        )
+
+    val settings =
+        setOf(
+            "button.labelAlign",
+            "fab.shadowForm",
+            "listItem.footerStroke",
             "fab.glassGround",
             "fab.sizeSmall",
             "fab.padX",
