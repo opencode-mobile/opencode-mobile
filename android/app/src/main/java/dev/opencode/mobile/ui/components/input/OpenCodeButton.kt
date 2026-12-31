@@ -1,65 +1,30 @@
 package dev.opencode.mobile.ui.components
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import dev.opencode.mobile.theme.OpenCodePillShape
-import dev.opencode.mobile.theme.OpenCodeSmallShape
+import dev.opencode.designsystem.components.actions.DSButton
+import dev.opencode.designsystem.components.actions.DSButtonEmphasis
+import dev.opencode.designsystem.components.actions.DSButtonShape
+import dev.opencode.designsystem.components.actions.DSButtonSize
+import dev.opencode.designsystem.components.actions.DSButtonWidth
+import dev.opencode.designsystem.components.actions.DSIconButton
+import dev.opencode.designsystem.components.actions.DSIconButtonEmphasis
+import dev.opencode.designsystem.components.actions.DSIconButtonShape
+import dev.opencode.designsystem.components.actions.DSIconButtonSize
+import dev.opencode.designsystem.components.actions.DSLink
+import dev.opencode.designsystem.spec.DSGlyph
+import dev.opencode.designsystem.spec.DSLinkLook
 import dev.opencode.mobile.theme.OpenCodeTheme
-import dev.opencode.mobile.theme.openCodeColor
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
+import dev.opencode.mobile.ui.icons.requiredGlyph
 
-private val OpenCodeButtonCornerRadius = OpenCodeSmallShape
-internal val OpenCodeButtonBorderWidth = 1.dp
-internal val OpenCodeButtonTextHorizontalPadding = 14.dp
-internal val OpenCodeButtonTextVerticalPadding = 10.dp
-private val OpenCodeButtonFullMinHeight = 48.dp
-internal val OpenCodeButtonCompactMinHeight = 40.dp
-private val OpenCodeButtonIconSquareSize = 40.dp
-private val OpenCodeButtonIconCircleSize = 40.dp
-private val OpenCodeButtonIconSize = 18.dp
-private val OpenCodeButtonPillMinWidth = 96.dp
-private val OpenCodeButtonPillHorizontalPadding = 18.dp
 private const val OPEN_CODE_BUTTON_PILL_MIN_LABEL_SCALE = 0.7f
 
 sealed interface OpenCodeButtonVariant {
@@ -117,7 +82,10 @@ enum class OpenCodeButtonSize {
     Medium,
 }
 
-@OptIn(ExperimentalFoundationApi::class)
+/**
+ * A button drawn by the Design System library. A press shows Material's ripple in the colour of what is around the button. A disabled
+ * Accent button shrinks a little and springs back when it is enabled again.
+ */
 @Composable
 fun OpenCodeButton(
     variant: OpenCodeButtonVariant,
@@ -128,271 +96,90 @@ fun OpenCodeButton(
     size: OpenCodeButtonSize = OpenCodeButtonSize.Medium,
     onLongClick: (() -> Unit)? = null,
 ) {
-    if (variant is OpenCodeButtonVariant.Link) {
-        Text(
-            text = variant.title,
-            modifier =
-                modifier
-                    .openCodeFocusRing(OpenCodeButtonCornerRadius, enabled)
-                    .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
-            style =
-                MaterialTheme.typography.bodyMedium.copy(
-                    fontWeight = FontWeight.SemiBold,
-                    textDecoration = TextDecoration.Underline,
-                ),
-            color = if (enabled) openCodeColor("text-strong") else MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        return
-    }
-    val targetColors = openCodeButtonColors(contrast, enabled)
-    val targetContainer = targetColors.container
-    val targetBorder = targetColors.border
-    val targetContent = targetColors.content
-    val isAccent = contrast == OpenCodeButtonContrast.Accent
-    val accentColorSpring =
-        spring<Color>(
-            dampingRatio = 0.68f,
-            stiffness = Spring.StiffnessMediumLow,
-        )
-    val animatedContainer by animateColorAsState(
-        targetValue = targetContainer,
-        animationSpec = accentColorSpring,
-        label = "OpenCodeButton container",
-    )
-    val animatedBorder by animateColorAsState(
-        targetValue = targetBorder,
-        animationSpec = accentColorSpring,
-        label = "OpenCodeButton border",
-    )
-    val animatedContent by animateColorAsState(
-        targetValue = targetContent,
-        animationSpec = accentColorSpring,
-        label = "OpenCodeButton content",
-    )
-    val containerColor = if (isAccent) animatedContainer else targetContainer
-    val borderColor = if (isAccent) animatedBorder else targetBorder
-    val contentColor = if (isAccent) animatedContent else targetContent
-    val accentScale by animateFloatAsState(
-        targetValue = if (isAccent && !enabled) 0.96f else 1f,
-        animationSpec =
-            spring(
-                dampingRatio = 0.68f,
-                stiffness = Spring.StiffnessMediumLow,
-            ),
-        label = "OpenCodeButton accent scale",
-    )
-
-    val variantMinHeight =
-        when (size) {
-            OpenCodeButtonSize.Large -> OpenCodeButtonFullMinHeight
-            OpenCodeButtonSize.Medium -> OpenCodeButtonCompactMinHeight
-        }
-    val iconSize =
-        when (size) {
-            OpenCodeButtonSize.Large -> 48.dp
-            OpenCodeButtonSize.Medium -> 40.dp
-        }
-    val variantModifier =
+    val look = ButtonLook(modifier, enabled, contrast, size, onLongClick)
+    // The words of a link are not cut to a shape.
+    val isLink = variant is OpenCodeButtonVariant.Link
+    OpenCodeLibraryPress(before = { shape, takes -> (if (isLink) Modifier else Modifier.clip(shape)).openCodeControl(takes) }) {
         when (variant) {
-            is OpenCodeButtonVariant.FullWidthText -> Modifier.fillMaxWidth().defaultMinSize(minHeight = variantMinHeight)
-            is OpenCodeButtonVariant.CompactText -> Modifier.defaultMinSize(minHeight = variantMinHeight)
-            is OpenCodeButtonVariant.PillText ->
-                Modifier.defaultMinSize(minWidth = OpenCodeButtonPillMinWidth, minHeight = variantMinHeight)
-            is OpenCodeButtonVariant.IconSquare -> Modifier.size(iconSize)
-            is OpenCodeButtonVariant.IconCircle -> Modifier.size(iconSize)
-            is OpenCodeButtonVariant.IconCircleText -> Modifier.size(iconSize)
-            is OpenCodeButtonVariant.Link -> Modifier
-        }
-    val shape =
-        when (variant) {
-            is OpenCodeButtonVariant.IconCircle -> CircleShape
-            is OpenCodeButtonVariant.IconCircleText -> CircleShape
-            is OpenCodeButtonVariant.PillText -> OpenCodePillShape
-            else -> OpenCodeButtonCornerRadius
-        }
-
-    val haptic = LocalHapticFeedback.current
-    // Icon-only buttons carry their label on the clickable node itself, so it is
-    // announced (and listed by accessibility tooling) whether or not it is enabled.
-    val iconLabel =
-        when (variant) {
-            is OpenCodeButtonVariant.IconSquare -> variant.contentDescription
-            is OpenCodeButtonVariant.IconCircle -> variant.contentDescription
-            is OpenCodeButtonVariant.IconCircleText -> variant.contentDescription
-            else -> null
-        }
-    val clickable =
-        if (onLongClick != null) {
-            Modifier.combinedClickable(
-                enabled = enabled,
-                role = Role.Button,
-                onClick = onClick,
-                onLongClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    onLongClick()
-                },
-            )
-        } else {
-            Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-        }
-    val interaction =
-        iconLabel?.let { label -> clickable.semantics { contentDescription = label } } ?: clickable
-    Surface(
-        modifier =
-            modifier
-                .then(variantModifier)
-                .graphicsLayer {
-                    scaleX = accentScale
-                    scaleY = accentScale
-                }.clip(shape)
-                .openCodeFocusRing(shape, enabled)
-                .openCodeSecondaryClick(enabled = enabled && onLongClick != null) { onLongClick?.invoke() }
-                .then(interaction),
-        shape = shape,
-        color = containerColor,
-        contentColor = contentColor,
-        border = BorderStroke(OpenCodeButtonBorderWidth, borderColor),
-    ) {
-        when (variant) {
-            is OpenCodeButtonVariant.FullWidthText ->
-                Box(
-                    modifier =
-                        Modifier.padding(
-                            horizontal = OpenCodeButtonTextHorizontalPadding,
-                            vertical = OpenCodeButtonTextVerticalPadding,
-                        ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(text = variant.title, style = MaterialTheme.typography.labelLarge)
-                }
-            is OpenCodeButtonVariant.CompactText ->
-                Box(
-                    modifier =
-                        Modifier.padding(
-                            horizontal = OpenCodeButtonTextHorizontalPadding,
-                            vertical = OpenCodeButtonTextVerticalPadding,
-                        ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = variant.title,
-                        style = MaterialTheme.typography.labelLarge,
-                        maxLines = 1,
-                        overflow = TextOverflow.Clip,
-                    )
-                }
-            is OpenCodeButtonVariant.PillText -> PillLabel(title = variant.title, color = contentColor)
+            is OpenCodeButtonVariant.FullWidthText -> TextButton(variant.title, onClick, look, width = DSButtonWidth.fill)
+            is OpenCodeButtonVariant.CompactText -> TextButton(variant.title, onClick, look, maxLines = 1)
+            is OpenCodeButtonVariant.PillText -> TextButton(variant.title, onClick, look, maxLines = 1, shape = DSButtonShape.pill)
+            is OpenCodeButtonVariant.Link -> DSLink(variant.title, onClick, modifier, enabled = enabled, look = DSLinkLook.strong)
             is OpenCodeButtonVariant.IconSquare ->
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = variant.imageVector,
-                        contentDescription = null,
-                        modifier = Modifier.size(OpenCodeButtonIconSize),
-                        tint = contentColor,
-                    )
-                }
+                IconButton(variant.imageVector.requiredGlyph, null, variant.contentDescription, onClick, look, DSIconButtonShape.square)
             is OpenCodeButtonVariant.IconCircle ->
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = variant.imageVector,
-                        contentDescription = null,
-                        modifier = Modifier.size(OpenCodeButtonIconSize),
-                        tint = contentColor,
-                    )
-                }
+                IconButton(variant.imageVector.requiredGlyph, null, variant.contentDescription, onClick, look, DSIconButtonShape.circle)
             is OpenCodeButtonVariant.IconCircleText ->
-                Box(contentAlignment = Alignment.Center) {
-                    Text(
-                        text = variant.text,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = contentColor,
-                    )
-                }
-            is OpenCodeButtonVariant.Link -> Unit
+                IconButton(null, variant.text, variant.contentDescription, onClick, look, DSIconButtonShape.circle)
         }
     }
 }
 
-@Composable
-private fun PillLabel(
-    title: String,
-    color: Color,
-) {
-    val style = MaterialTheme.typography.labelLarge
-    Box(
-        modifier =
-            Modifier.padding(
-                horizontal = OpenCodeButtonPillHorizontalPadding,
-                vertical = OpenCodeButtonTextVerticalPadding,
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
-        BasicText(
-            text = title,
-            style = style.copy(color = color, textAlign = TextAlign.Center),
-            maxLines = 1,
-            softWrap = false,
-            overflow = TextOverflow.Ellipsis,
-            autoSize =
-                TextAutoSize.StepBased(
-                    minFontSize = style.fontSize * OPEN_CODE_BUTTON_PILL_MIN_LABEL_SCALE,
-                    maxFontSize = style.fontSize,
-                ),
-        )
-    }
-}
-
-/** Fill, border and content colors of a filled [OpenCodeButton]; [OpenCodeSplitButton] shares them. */
-internal data class OpenCodeButtonColors(
-    val container: Color,
-    val border: Color,
-    val content: Color,
+/** What all variants but the link have in common. */
+private class ButtonLook(
+    val modifier: Modifier,
+    val enabled: Boolean,
+    val contrast: OpenCodeButtonContrast,
+    val size: OpenCodeButtonSize,
+    val onLongClick: (() -> Unit)?,
 )
 
 @Composable
-internal fun openCodeButtonColors(
-    contrast: OpenCodeButtonContrast,
-    enabled: Boolean,
-): OpenCodeButtonColors {
-    if (contrast == OpenCodeButtonContrast.Text) {
-        // No fill or hairline in any state; press feedback is the clickable's ripple, as for Low.
-        return OpenCodeButtonColors(
-            container = Color.Transparent,
-            border = Color.Transparent,
-            content = openCodeColor(if (enabled) "text-base" else "text-weak"),
-        )
-    }
-    val disabledAccent = lerp(openCodeColor("surface-raised-base"), openCodeColor("interactive"), 0.10f)
-    return OpenCodeButtonColors(
-        container =
-            when {
-                !enabled && contrast == OpenCodeButtonContrast.Accent -> disabledAccent
-                !enabled -> MaterialTheme.colorScheme.surfaceVariant
-                contrast == OpenCodeButtonContrast.Low -> MaterialTheme.colorScheme.surfaceVariant
-                contrast == OpenCodeButtonContrast.Accent -> openCodeColor("interactive")
-                contrast == OpenCodeButtonContrast.Destructive -> MaterialTheme.colorScheme.error
-                else -> MaterialTheme.colorScheme.onSurface
-            },
-        border =
-            when {
-                !enabled && contrast == OpenCodeButtonContrast.Accent -> disabledAccent
-                !enabled -> MaterialTheme.colorScheme.outlineVariant
-                contrast == OpenCodeButtonContrast.Low -> MaterialTheme.colorScheme.outlineVariant
-                contrast == OpenCodeButtonContrast.Accent -> openCodeColor("interactive")
-                contrast == OpenCodeButtonContrast.Destructive -> MaterialTheme.colorScheme.error
-                else -> MaterialTheme.colorScheme.onSurface
-            },
-        content =
-            when {
-                !enabled && contrast == OpenCodeButtonContrast.Accent -> openCodeColor("text-weak")
-                !enabled -> MaterialTheme.colorScheme.onSurfaceVariant
-                contrast == OpenCodeButtonContrast.Low -> MaterialTheme.colorScheme.onSurface
-                contrast == OpenCodeButtonContrast.Accent -> openCodeColor("text-on-brand-base")
-                contrast == OpenCodeButtonContrast.Destructive -> MaterialTheme.colorScheme.onError
-                else -> MaterialTheme.colorScheme.surface
-            },
-    )
-}
+private fun TextButton(
+    title: String,
+    onClick: () -> Unit,
+    look: ButtonLook,
+    width: DSButtonWidth = DSButtonWidth.hug,
+    maxLines: Int = Int.MAX_VALUE,
+    shape: DSButtonShape = DSButtonShape.auto,
+) = DSButton(
+    label = title,
+    onClick = onClick,
+    modifier = look.modifier,
+    emphasis =
+        when (look.contrast) {
+            OpenCodeButtonContrast.High -> DSButtonEmphasis.primary
+            OpenCodeButtonContrast.Low -> DSButtonEmphasis.secondary
+            OpenCodeButtonContrast.Accent -> DSButtonEmphasis.accent
+            OpenCodeButtonContrast.Destructive -> DSButtonEmphasis.danger
+            OpenCodeButtonContrast.Text -> DSButtonEmphasis.tertiary
+        },
+    size = if (look.size == OpenCodeButtonSize.Large) DSButtonSize.regular else DSButtonSize.medium,
+    width = width,
+    enabled = look.enabled,
+    shape = shape,
+    maxLines = maxLines,
+    minScale = if (shape == DSButtonShape.pill) OPEN_CODE_BUTTON_PILL_MIN_LABEL_SCALE else 1f,
+    longPress = look.onLongClick,
+)
+
+@Composable
+private fun IconButton(
+    glyph: DSGlyph?,
+    letters: String?,
+    contentDescription: String?,
+    onClick: () -> Unit,
+    look: ButtonLook,
+    shape: DSIconButtonShape,
+) = DSIconButton(
+    glyph = glyph,
+    accessibilityLabel = contentDescription.orEmpty(),
+    onClick = onClick,
+    modifier = look.modifier,
+    emphasis =
+        when (look.contrast) {
+            OpenCodeButtonContrast.High -> DSIconButtonEmphasis.primary
+            OpenCodeButtonContrast.Low -> DSIconButtonEmphasis.secondary
+            OpenCodeButtonContrast.Accent -> DSIconButtonEmphasis.accent
+            OpenCodeButtonContrast.Destructive -> DSIconButtonEmphasis.danger
+            OpenCodeButtonContrast.Text -> DSIconButtonEmphasis.tertiary
+        },
+    size = if (look.size == OpenCodeButtonSize.Large) DSIconButtonSize.match else DSIconButtonSize.regular,
+    enabled = look.enabled,
+    shape = shape,
+    letters = letters,
+    longPress = look.onLongClick,
+)
 
 @Preview(showBackground = true)
 @Composable
