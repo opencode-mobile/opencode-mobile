@@ -1,3 +1,4 @@
+import DesignSystemKit
 import SwiftUI
 
 /// Line and bar colour of a chart.
@@ -13,6 +14,15 @@ enum OpenCodeChartTone: Equatable, Sendable {
         case .warning: OpenCodeColors.warning
         case .error: OpenCodeColors.error
         case .interactive: OpenCodeColors.interactive
+        }
+    }
+
+    var libraryTone: DSCharts.Tone {
+        switch self {
+        case .success: .success
+        case .warning: .warning
+        case .error: .danger
+        case .interactive: .accent
         }
     }
 }

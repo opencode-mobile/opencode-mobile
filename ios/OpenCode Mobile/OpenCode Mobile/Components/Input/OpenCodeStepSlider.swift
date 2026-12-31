@@ -1,8 +1,7 @@
+import DesignSystemKit
 import SwiftUI
 
-private let stepSliderTrackHeight: CGFloat = 4
-private let stepSliderTickSize: CGFloat = 6
-private let stepSliderDefaultTickSize: CGFloat = 10
+/// The library's thumb, for the step under a finger.
 private let stepSliderKnobSize: CGFloat = 24
 private let stepSliderSmallGlyphSize: CGFloat = 12
 private let stepSliderLargeGlyphSize: CGFloat = 19
@@ -27,7 +26,6 @@ struct OpenCodeStepSlider: View {
     let onSelect: (Int) -> Void
 
     @State private var dragIndex: Int?
-    @Environment(\.colorScheme) private var colorScheme
 
     private var shownIndex: Int { dragIndex ?? selectedIndex }
 
@@ -61,35 +59,13 @@ struct OpenCodeStepSlider: View {
     private var track: some View {
         GeometryReader { geometry in
             let width = geometry.size.width
-            let usable = max(1, width - stepSliderKnobSize)
-            let x = { (index: Int) -> CGFloat in
-                stepSliderKnobSize / 2 + usable * CGFloat(index) / CGFloat(max(1, stepCount - 1))
-            }
-            ZStack(alignment: .leading) {
-                Capsule()
-                    .fill(OpenCodeColors.borderWeakerBase)
-                    .frame(height: stepSliderTrackHeight)
-                    .padding(.horizontal, stepSliderKnobSize / 2)
-                Capsule()
-                    .fill(OpenCodeColors.textStrong)
-                    .frame(width: max(0, x(shownIndex) - stepSliderKnobSize / 2), height: stepSliderTrackHeight)
-                    .offset(x: stepSliderKnobSize / 2)
-                ForEach(0 ..< stepCount, id: \.self) { index in
-                    let size = index == defaultIndex ? stepSliderDefaultTickSize : stepSliderTickSize
-                    Circle()
-                        .fill(index <= shownIndex ? OpenCodeColors.textStrong : OpenCodeColors.borderWeakBase)
-                        .frame(width: size, height: size)
-                        .position(x: x(index), y: geometry.size.height / 2)
-                }
-                // A surface-coloured knob disappears on a dark card, so dark mode uses the strong ink.
-                Circle()
-                    .fill(colorScheme == .dark ? OpenCodeColors.textStrong : OpenCodeColors.backgroundBase)
-                    .overlay(Circle().stroke(OpenCodeColors.borderWeakBase, lineWidth: 1))
-                    .shadow(color: .black.opacity(0.15), radius: 2, y: 1)
-                    .frame(width: stepSliderKnobSize, height: stepSliderKnobSize)
-                    .position(x: x(shownIndex), y: geometry.size.height / 2)
-            }
-            .frame(maxHeight: .infinity)
+            DSSlider(
+                value: .constant(Double(shownIndex)), in: 0 ... Double(max(1, stepCount - 1)), kind: .stepped, steps: stepCount,
+                stepLabels: (0 ..< stepCount).map { accessibilityValue($0).resolved }, defaultStep: defaultIndex, accessibilityLabel: accessibilityLabel.resolved
+            )
+            // A touch picks its step at once, wherever it then goes, and the slider has never been a stop of the keyboard.
+            .allowsHitTesting(false)
+            .environment(\.dsFocusHook, .noKeyboard)
             .contentShape(Rectangle())
             .gesture(
                 DragGesture(minimumDistance: 0)
@@ -102,7 +78,6 @@ struct OpenCodeStepSlider: View {
                     }
                     .onEnded { _ in dragIndex = nil }
             )
-            .animation(.easeOut(duration: 0.12), value: shownIndex)
         }
         .frame(height: 44)
     }
@@ -121,6 +96,10 @@ struct OpenCodeStepSlider: View {
         let index = Int((fraction * CGFloat(stepCount - 1)).rounded())
         return min(max(index, 0), stepCount - 1)
     }
+}
+
+private extension DSFocusHook {
+    static let noKeyboard = DSFocusHook(id: "opencode.none") { control, _, _ in control }
 }
 
 #Preview {
