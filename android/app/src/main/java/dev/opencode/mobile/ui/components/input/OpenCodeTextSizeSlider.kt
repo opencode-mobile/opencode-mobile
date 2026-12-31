@@ -1,22 +1,15 @@
 package dev.opencode.mobile.ui.components
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -25,23 +18,26 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
+import dev.opencode.designsystem.components.inputs.DSSlider
+import dev.opencode.designsystem.components.inputs.DSSliderKind
 import dev.opencode.mobile.R
-import dev.opencode.mobile.theme.LocalOpenCodeDarkTheme
 import dev.opencode.mobile.theme.OpenCodeRadius
 import dev.opencode.mobile.theme.OpenCodeTheme
 import dev.opencode.mobile.theme.openCodeColor
-import dev.opencode.mobile.ui.components.layout.mirroredInRightToLeft
 import kotlin.math.roundToInt
 
 private val TextSizeCardShape = RoundedCornerShape(OpenCodeRadius.medium)
@@ -49,9 +45,13 @@ private val TextSizeCardPaddingHorizontal = 16.dp
 private val TextSizeCardPaddingTop = 12.dp
 private val TextSizeCardPaddingBottom = 4.dp
 private val TextSizeSliderSpacing = 12.dp
-private val TextSizeTrackHeight = 2.dp
-private val TextSizeTickSize = 8.dp
-private val TextSizeThumbSize = 22.dp
+
+/** As high as a finger needs on Android; the library's own is 44. */
+private val StepSliderHeight = 48.dp
+
+/** What a screen reader frames, as with Material's slider: as high as the thumb, and wider than the slider at each side. */
+private val SpokenHeight = 22.dp
+private val SpokenPastEdge = 10.dp
 
 /**
  * A card that picks one of [stepNames] as a text size (#1044): a title, the current step's
@@ -119,9 +119,8 @@ fun OpenCodeTextSizeSlider(
  * The stepped slider of a text size (#1044): a small and a large "A" around a track with a tick
  * at each of [stepNames] and [defaultIndex] marked. [OpenCodeTextSizeSlider] puts it in a card
  * under its title; a feature can lay it out its own way, as the View options sheets do (#1250).
- * Screen readers hear [accessibilityLabel] and the selected step's name.
+ * Screen readers hear [accessibilityLabel] and the selected step's name. The Design System library draws the slider.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun OpenCodeStepSlider(
     stepNames: List<String>,
@@ -135,13 +134,7 @@ fun OpenCodeStepSlider(
     require(stepNames.size >= 2) { "Step Slider needs at least two steps" }
     val lastIndex = stepNames.lastIndex
     val index = selectedIndex.coerceIn(0, lastIndex)
-    val textStrong = openCodeColor("text-strong")
     val textBase = openCodeColor("text-base")
-    val track = openCodeColor("border-weak-base")
-    val defaultTick = openCodeColor("text-weaker")
-    // A raised-surface thumb disappears on a dark card, so dark mode uses the strong ink instead.
-    val thumbColor = if (LocalOpenCodeDarkTheme.current) textStrong else openCodeColor("surface-raised-base")
-    val thumbBorder = openCodeColor("border-weak-base")
     // Keyed so a translation can use a letter of its own script.
     val sampleLetter = stringResource(R.string.component_text_size_slider_sample_letter)
 
@@ -156,81 +149,88 @@ fun OpenCodeStepSlider(
             color = textBase,
             modifier = Modifier.clearAndSetSemantics {},
         )
-        // Material3 1.5 keeps custom thumb and track only on the SliderState overload.
-        // The caller owns the selected index, so the state mirrors it each composition.
-        val sliderState =
-            remember(lastIndex) {
-                SliderState(
-                    value = index.toFloat(),
-                    steps = lastIndex - 1,
-                    trackRange = 0f..lastIndex.toFloat(),
-                )
-            }
-        sliderState.value = index.toFloat()
-        Slider(
-            state = sliderState,
-            onValueChange = { value ->
-                val next = value.roundToInt().coerceIn(0, lastIndex)
-                if (next != index) onSelectedIndexChange(next)
-            },
-            enabled = enabled,
-            modifier =
-                Modifier
-                    .weight(1f)
-                    .semantics {
-                        contentDescription = accessibilityLabel
-                        stateDescription = stepNames[index]
-                    },
-            thumb = {
-                Box(
-                    modifier =
-                        Modifier
-                            .size(TextSizeThumbSize)
-                            .shadow(2.dp, CircleShape)
-                            .background(thumbColor, CircleShape)
-                            .border(1.dp, thumbBorder, CircleShape),
-                )
-            },
-            track = { state ->
-                val range = state.trackRange.endInclusive - state.trackRange.start
-                val fraction = if (range > 0f) (state.value - state.trackRange.start) / range else 0f
-                Canvas(modifier = Modifier.fillMaxWidth().height(TextSizeTickSize)) {
-                    // The thumb mirrors with the layout, so the fill and ticks run from the
-                    // start edge with it.
-                    mirroredInRightToLeft {
-                        val lineHeight = TextSizeTrackHeight.toPx()
-                        val centerY = size.height / 2f
-                        val corner = CornerRadius(lineHeight / 2f)
-                        drawRoundRect(
-                            color = track,
-                            topLeft = Offset(0f, centerY - lineHeight / 2f),
-                            size = Size(size.width, lineHeight),
-                            cornerRadius = corner,
-                        )
-                        drawRoundRect(
-                            color = textStrong,
-                            topLeft = Offset(0f, centerY - lineHeight / 2f),
-                            size = Size(size.width * fraction, lineHeight),
-                            cornerRadius = corner,
-                        )
-                        val tickRadius = TextSizeTickSize.toPx() / 2f
-                        for (step in 0..lastIndex) {
-                            drawCircle(
-                                color = if (step == defaultIndex) defaultTick else track,
-                                radius = tickRadius,
-                                center = Offset(size.width * step / lastIndex, centerY),
-                            )
-                        }
-                    }
-                }
-            },
-        )
+        // The app's slider shows no focus ring.
+        OpenCodeLibraryPress(ring = { _, _ -> Modifier }) {
+            DSSlider(
+                value = index.toFloat(),
+                onValueChange = { value ->
+                    val next = value.roundToInt().coerceIn(0, lastIndex)
+                    if (next != index) onSelectedIndexChange(next)
+                },
+                accessibilityLabel = accessibilityLabel,
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .height(StepSliderHeight)
+                        .spokenAsMaterials()
+                        .moreSliderKeys(enabled, index, lastIndex, onSelectedIndexChange),
+                range = 0f..lastIndex.toFloat(),
+                kind = DSSliderKind.stepped,
+                steps = stepNames.size,
+                enabled = enabled,
+                stepLabels = stepNames,
+                defaultStep = defaultIndex,
+                systemTouch = true,
+            )
+        }
         Text(
             text = sampleLetter,
             style = MaterialTheme.typography.titleLarge,
             color = textBase,
             modifier = Modifier.clearAndSetSemantics {},
         )
+    }
+}
+
+/**
+ * Gives a screen reader the frame of Material's slider and changes nothing else: the slider is measured, drawn and touched as without
+ * it. The outermost modifier that merges semantics is the one whose bounds are spoken.
+ */
+private fun Modifier.spokenAsMaterials(): Modifier =
+    layout { measurable, constraints ->
+        val past = SpokenPastEdge.roundToPx()
+        val spoken = SpokenHeight.roundToPx()
+        val whole = StepSliderHeight.roundToPx()
+        val frame = measurable.measure(constraints.offset(horizontal = past * 2).copy(minHeight = spoken, maxHeight = spoken))
+        layout(frame.width - past * 2, whole) { frame.place(-past, spokenTop(whole, spoken)) }
+    }.semantics(mergeDescendants = true) {}
+        .layout { measurable, constraints ->
+            val past = SpokenPastEdge.roundToPx()
+            val spoken = SpokenHeight.roundToPx()
+            val whole = StepSliderHeight.roundToPx()
+            val slider = measurable.measure(constraints.offset(horizontal = -past * 2).copy(minHeight = whole, maxHeight = whole))
+            layout(slider.width + past * 2, spoken) { slider.place(past, -spokenTop(whole, spoken)) }
+        }
+
+private fun spokenTop(
+    whole: Int,
+    spoken: Int,
+): Int = ((whole - spoken) / 2f).roundToInt()
+
+/** The page keys and those of the number pad, which the library's slider leaves out: it has the arrows, Home and End. */
+@Composable
+private fun Modifier.moreSliderKeys(
+    enabled: Boolean,
+    index: Int,
+    lastIndex: Int,
+    onSelect: (Int) -> Unit,
+): Modifier {
+    val toTheRight = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
+    val page = (lastIndex / 10).coerceIn(1, 10)
+    return onKeyEvent { event ->
+        if (!enabled) return@onKeyEvent false
+        val target =
+            when (event.key) {
+                Key.NumPadDirectionRight -> index + toTheRight
+                Key.NumPadDirectionLeft -> index - toTheRight
+                Key.PageUp, Key.NumPadPageUp -> index + page
+                Key.PageDown, Key.NumPadPageDown -> index - page
+                Key.NumPadMoveHome -> 0
+                Key.NumPadMoveEnd -> lastIndex
+                else -> return@onKeyEvent false
+            }.coerceIn(0, lastIndex)
+        if (event.type == KeyEventType.KeyDown && target != index) onSelect(target)
+        true
     }
 }
 
