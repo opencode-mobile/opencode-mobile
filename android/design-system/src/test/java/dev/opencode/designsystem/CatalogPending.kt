@@ -58,6 +58,8 @@ internal object CatalogPending {
 
     val content =
         setOf(
+            "menu.placement",
+            "contextMenu.at",
             "topBar.titleAction",
             "topBar.subtitleLeading",
             "topBar.subtitleTrailing",
@@ -147,6 +149,18 @@ internal object CatalogPending {
 
     val settings =
         setOf(
+            "menu.subtitleText",
+            "menu.subtitleColor",
+            "menu.headingText",
+            "menu.headingWeight",
+            "menu.headingCase",
+            "menu.labelCut",
+            "menu.width",
+            "menu.glyphColumn",
+            "menu.dangerColor",
+            "menu.disabledLook",
+            "menu.press",
+            "menu.runs",
             "topBar.actionPress",
             "topBar.titleTarget",
             "topBar.titlePress",
@@ -329,6 +343,17 @@ internal object CatalogPending {
     /** Sizes between two steps that no component asks for yet. */
     val between =
         setOf(
+            "menu.padX",
+            "menu.padY",
+            "menu.subtitlePadY",
+            "menu.textGap",
+            "menu.leastWidth",
+            "menu.labelWidth",
+            "menu.offset",
+            "menu.barInset",
+            "menu.windowInset",
+            "menu.disabled",
+            "menu.headingTracking",
             "topBar.padX",
             "topBar.padY",
             "topBar.least",

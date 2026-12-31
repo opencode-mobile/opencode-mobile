@@ -171,7 +171,7 @@
     return `${round(end)}ms linear(${Array.from({ length: 33 }, (_, i) => (i === 32 ? 1 : +at((end * i) / 32).toFixed(4))).join(", ")})`;
   }
   function styleVars(style, colors) {
-    const v = {};
+    const v = { "--ds-font-mono": FAMILIES.mono };
     for (const [role, value] of Object.entries(colors)) v[`--ds-color-${role}`] = style.alpha?.[role] ? `rgb(${[1, 3, 5].map((at) => parseInt(value.slice(at, at + 2), 16)).join(" ")} / ${style.alpha[role]})` : value;
     // What a glass surface with this fill is filled with. A fill that is see-through itself is laid over the page first.
     for (const role of ["bg", "bgSubtle", "surface", "surfaceQuiet", "surfaceRaised", "surfaceSunken"]) {

@@ -746,3 +746,37 @@ test("what moves takes the style's own time, and with reduced motion nothing doe
     for (const style of await page.evaluate(() => window.DSLibrary.styles.map((x) => x.id))) assert.deepEqual(await times(style), {}, style);
   });
 });
+
+test("a menu runs its item before or after it closes, stands where it is told, and a context menu opens at the pointer", { skip }, async () => {
+  await inPage(async (page) => {
+    const open = (settings, props) => page.evaluate((s, p) => {
+      const ctx = window.DSLibrary.createContext({ style: "linear" }).withSettings("menu", s);
+      document.body.innerHTML = `<div style="padding:200px 90px">${ctx.scope(ctx.render("menu", p))}</div>`;
+      const el = document.querySelector('[data-ds="menu"]'), menu = el.querySelector(".ds-menu-panel"), said = [];
+      window.DSLibrary.components.get("menu").attach(el);
+      menu.showPopover();
+      return new Promise((done) => setTimeout(() => {
+        const [a, m] = [el.querySelector(":scope > .ds-button"), menu].map((x) => x.getBoundingClientRect());
+        menu.addEventListener("ds-run", () => said.push(menu.matches(":popover-open") ? "open" : "closed"));
+        menu.querySelector(".ds-menu-item").click();
+        done({ said, start: Math.round(m.left - a.left), end: Math.round(m.right - a.right), under: Math.round(m.top - a.bottom), over: Math.round(a.top - m.bottom), before: Math.round(a.left - m.right), tops: Math.round(m.top - a.top) });
+      }, 60));
+    }, settings, props);
+    const below = await open({}, {}), first = await open({ runs: "beforeClose" }, { placement: "belowEnd" }), above = await open({}, { placement: "above" });
+    assert.deepEqual([below.said, first.said], [["closed"], ["open"]]);
+    assert.deepEqual([below.start, below.under], [0, 4]);
+    assert.ok(first.under === 4 && above.over === 4 && above.start === 0, JSON.stringify([first, above]));
+    const at = await page.evaluate(() => {
+      const ctx = window.DSLibrary.createContext({ style: "linear" });
+      document.body.innerHTML = `<div style="padding:200px 20px">${ctx.scope(ctx.render("contextMenu", { at: "pointer" }))}</div>`;
+      const el = document.querySelector('[data-ds="contextMenu"]');
+      window.DSLibrary.components.get("contextMenu").attach(el);
+      const r = el.querySelector("button").getBoundingClientRect();
+      return { x: Math.round(r.left + 40), y: Math.round(r.top + 10) };
+    });
+    await page.mouse.click(at.x, at.y, { button: "right" });
+    await new Promise((r) => setTimeout(r, 80));
+    const corner = await page.evaluate(() => { const r = document.querySelector(".ds-menu-panel:popover-open").getBoundingClientRect(); return { x: Math.round(r.left), y: Math.round(r.top) }; });
+    assert.deepEqual(corner, at);
+  });
+});

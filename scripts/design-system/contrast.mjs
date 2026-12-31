@@ -66,8 +66,8 @@ export const TINT = 0.12;
 /** The components whose `fill` may be `tint`, and the word each tone draws on it. */
 /** A Feature Item has a glyph on its tint and no words, and is held as a glyph. */
 const TINTED = ["tag", "inlineNotice"], TINT_WORDS = { accent: "onAccentSoft", success: "success", warning: "warning", danger: "dangerText", info: "info" };
-/** The settings that may put a fainter role on words, and the setting that says how large those are. */
-const FAINT = [["sectionHeader", "color", "text"], ["sectionHeader", "detailColor", "quietText"], ["listItem", "valueColor", null], ["pageHeader", "eyebrowColor", "eyebrowText"]];
+/** The settings that may put a fainter role on words, the setting that says how large those are, and the grounds they can stand on where that is not every one. */
+const FAINT = [["sectionHeader", "color", "text"], ["sectionHeader", "detailColor", "quietText"], ["listItem", "valueColor", null], ["pageHeader", "eyebrowColor", "eyebrowText"], ["menu", "subtitleColor", "subtitleText", ["surfaceRaised"]]];
 
 /** `#RRGGBB` or `#RRGGBBAA` as red, green, blue (0 to 255) and alpha (0 to 1). */
 export function parseColor(hex) {
@@ -143,6 +143,7 @@ export function faintWords(style, styled) {
       if (ratio < least) found.push(`${where} ${what}${role} on ${ground} is ${shown(ratio)}:1, under ${least}:1`);
     };
     for (const [role, ground] of PAIRS) hold("", role, ground);
+    if (styled("menu", "dangerColor") === "danger") hold("menu.dangerColor ", "danger", "surfaceRaised");
     for (const role of ANYWHERE) for (const ground of GROUNDS) hold("", role, ground);
     for (const ground of GROUNDS) hold("", "textFaint", ground, GLYPHS);
     for (const ground of [...GROUNDS, ...SOFT]) for (const role of SOFT.includes(ground) ? ["text"] : ON_CONTROL) {
@@ -150,10 +151,10 @@ export function faintWords(style, styled) {
       const ratio = wordOnStack(colors, role, [ground], "surfaceSunken");
       if (ratio < WORDS) found.push(`${where} ${role} on a control's surfaceSunken on ${ground} is ${shown(ratio)}:1, under ${WORDS}:1`);
     }
-    for (const [component, key, text] of FAINT) {
+    for (const [component, key, text, grounds = GROUNDS] of FAINT) {
       const role = { accent: "accentText" }[styled(component, key)] ?? styled(component, key);
       if (ANYWHERE.includes(role)) continue;
-      for (const ground of GROUNDS) hold(`${component}.${key} `, role, ground, text && large(styled(component, text)) ? GLYPHS : WORDS);
+      for (const ground of grounds) hold(`${component}.${key} `, role, ground, text && large(styled(component, text)) ? GLYPHS : WORDS);
     }
     // A Tag without a soft fill of its tone: its word stands on the neutral fill, or on what the Tag stands on.
     const tag = styled("tag", "fill");
