@@ -147,6 +147,7 @@ fun DSInlineNotice(
                             end = if (closes) padX + closeSide - space.sm + space.md else padX,
                         ).padding(vertical = padY),
                 beside = beside,
+                keepsBeside = beside && style.option("actionOverflow") == "squeeze",
                 mark = { NoticeMark(media, (glyph ?: messageTone.messageGlyph()).takeIf { accent == "icon" }, ink) },
                 words = {
                     title?.let { DSLabel(it, type.bodyStrong) }
@@ -256,12 +257,13 @@ private fun NoticeMark(
  * parent's end padding already leaves the close button's room.
  *
  * With [beside] the action stands at the end, in the middle of the height, and the words have the rest. It goes under them only where
- * their longest word would not fit then.
+ * their longest word would not fit then, and with [keepsBeside] not even there.
  */
 @Composable
 private fun NoticeLayout(
     modifier: Modifier,
     beside: Boolean,
+    keepsBeside: Boolean,
     mark: @Composable () -> Unit,
     words: @Composable () -> Unit,
     action: @Composable () -> Unit,
@@ -274,7 +276,7 @@ private fun NoticeLayout(
             val start = if (pic == null) 0 else pic.width + space.md.roundToPx()
             val rest = constraints.maxWidth - start - space.md.roundToPx() - last.maxIntrinsicWidth(Constraints.Infinity)
             val word = lines.maxOfOrNull { it.minIntrinsicWidth(Constraints.Infinity) } ?: 0
-            if (!constraints.hasBoundedWidth || rest >= word) {
+            if (keepsBeside || !constraints.hasBoundedWidth || rest >= word) {
                 return@Layout actionAtEnd(pic, start, lines, last, constraints, space.md.roundToPx(), space.xxs.roundToPx())
             }
         }
