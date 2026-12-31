@@ -1,3 +1,4 @@
+import DesignSystemKit
 import SwiftUI
 
 enum OpenCodeActionPillVariant: CaseIterable {
@@ -8,6 +9,7 @@ struct OpenCodeActionPill: View {
     let variant: OpenCodeActionPillVariant
     let enabled: Bool
     let action: () -> Void
+    @Environment(\.openCodePressedPreview) private var pressedPreview
 
     init(
         variant: OpenCodeActionPillVariant,
@@ -20,29 +22,12 @@ struct OpenCodeActionPill: View {
     }
 
     var body: some View {
-        Button(action: action) {
-            labelContent
-        }
-        .buttonStyle(OpenCodeFloatingPillPressStyle())
-        .openCodeFloatingPillChrome(enabled: enabled)
-        .disabled(!enabled)
-        .accessibilityLabel(accessibilityLabel)
-        .openCodeKeyboardFocusable(.capsule, enabled: enabled, activate: action)
-    }
-
-    private var labelContent: some View {
-        HStack(spacing: Self.iconSpacing) {
-            if let icon {
-                OpenCodeIconImage(icon: icon, size: Self.iconSize)
-            }
-            Text(label)
-                .font(OpenCodeTypography.button)
-        }
-        .foregroundStyle(labelColor)
-        .padding(.horizontal, Self.paddingHorizontal)
-        .padding(.vertical, Self.paddingVertical)
-        .frame(minHeight: Self.minHeight)
-        .contentShape(Capsule())
+        DSFloatingActionButton(icon.libraryGlyph, labelContent: label, size: .small, label: .extended, look: .quiet, action: action)
+            .dsKeepsIconSize()
+            .openCodeLibraryFixedText()
+            .dsPreviewState(pressedPreview.matches() ? .pressed : nil)
+            .environment(\.dsFocusHook, .openCode)
+            .disabled(!enabled)
     }
 
     private var label: String {
@@ -52,26 +37,12 @@ struct OpenCodeActionPill: View {
         }
     }
 
-    private var icon: OpenCodeIcon? {
+    private var icon: OpenCodeIcon {
         switch variant {
         case .scrollToEnd:
             .arrowDownward
         }
     }
-
-    private var accessibilityLabel: String {
-        label
-    }
-
-    private var labelColor: Color {
-        enabled ? OpenCodeColors.textStrong : OpenCodeColors.textBase
-    }
-
-    private static let minHeight: CGFloat = 36
-    private static let paddingHorizontal: CGFloat = 14
-    private static let paddingVertical: CGFloat = 8
-    private static let iconSize: CGFloat = 16
-    private static let iconSpacing: CGFloat = 6
 }
 
 #Preview("Scroll to end") {
