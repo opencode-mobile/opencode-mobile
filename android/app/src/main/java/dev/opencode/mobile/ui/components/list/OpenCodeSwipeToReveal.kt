@@ -1,9 +1,7 @@
 package dev.opencode.mobile.ui.components
 
-import androidx.compose.animation.core.calculateTargetValue
-import androidx.compose.animation.core.exponentialDecay
-import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
@@ -29,9 +27,6 @@ enum class OpenCodeSwipeToRevealContainer {
 }
 
 private val RevealLook = DSSwipeActionsLook.own("opencode.reveal")
-
-/** The part of each step that the row still takes when it is dragged past its action. */
-private const val RESISTANCE = 0.25f
 
 /**
  * A row whose swipe toward the start reveals one action at its end, such as Remove from
@@ -65,14 +60,11 @@ fun OpenCodeSwipeToReveal(
             OpenCodeSwipeToRevealContainer.Screen -> openCodeColor("background-base")
             OpenCodeSwipeToRevealContainer.Sheet -> openCodeColor("surface-base")
         }
-    val swipe =
-        remember(ground) {
-            DSSwipeHook(ground = ground, gives = RESISTANCE, staysOpen = ::swipeRevealSettlesOpen, clipsLabel = true)
-        }
+    val swipe = remember(ground) { DSSwipeHook(ground = ground, clipsLabel = true) }
     val around = LocalDSPressHook.current
-    val indication = LocalIndication.current
-    // The action shows a press and the keyboard's focus with the ripple alone.
-    val press = remember(indication) { DSPressHook(indication = indication, ring = { _, _ -> Modifier }) }
+    val ink = LocalContentColor.current
+    // The action shows the keyboard's focus with the ripple alone, which is in the colour of what is around the row.
+    val press = remember(ink) { DSPressHook(ring = { _, _ -> Modifier }, ink = ink) }
     CompositionLocalProvider(LocalDSSwipeHook provides swipe, LocalDSPressHook provides press) {
         DSSwipeActions(
             open = if (revealed) DSSwipeActionsEdge.trailing else null,
@@ -94,18 +86,4 @@ fun OpenCodeSwipeToReveal(
             CompositionLocalProvider(LocalDSPressHook provides around, content = content)
         }
     }
-}
-
-/**
- * Whether a reveal swipe released at [travel] (pixels toward the start) with [velocityTowardStart]
- * (px/s, positive toward the start) settles open: past half the action, or flung far enough.
- */
-internal fun swipeRevealSettlesOpen(
-    travel: Float,
-    velocityTowardStart: Float,
-    actionWidth: Float,
-): Boolean {
-    if (actionWidth <= 0f) return false
-    val projected = exponentialDecay<Float>().calculateTargetValue(travel, velocityTowardStart)
-    return projected >= actionWidth / 2f
 }

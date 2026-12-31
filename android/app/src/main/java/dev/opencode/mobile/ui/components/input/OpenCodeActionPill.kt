@@ -1,6 +1,7 @@
 package dev.opencode.mobile.ui.components
 
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -44,8 +45,9 @@ fun OpenCodeActionPill(
         when (variant) {
             OpenCodeActionPillVariant.ScrollToEnd -> OpenCodeIcons.ArrowDownward
         }
-    // It has no focus ring, only the layer of the ripple.
-    OpenCodeLibraryPress(ring = { shape, _ -> Modifier.clip(shape) }, lineOver = true) {
+    // It has no focus ring, only the layer of the ripple, which is in the colour of its own words.
+    val ink = MaterialTheme.colorScheme.onSurface
+    OpenCodeLibraryPress(ring = { shape, _ -> Modifier.clip(shape) }, ink = ink, lineOver = true) {
         CompositionLocalProvider(LocalDSFloatingActionButtonPadY provides ActionPillPaddingVertical) {
             DSFloatingActionButton(
                 glyph = icon.requiredGlyph,

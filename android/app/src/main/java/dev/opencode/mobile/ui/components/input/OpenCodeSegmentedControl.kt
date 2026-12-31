@@ -44,7 +44,7 @@ fun <ID> OpenCodeSegmentedControl(
     val unseen = stringResource(R.string.component_filter_tabs_unseen)
     val selected = options.indexOfFirst { it.id == selection }
     // The app's segments show no focus ring, only the ripple's own look of a focus.
-    OpenCodeLibraryPress(ring = { shape, takes -> Modifier.clip(shape).openCodeControl(takes) }) {
+    OpenCodeLibraryPress(ring = { shape, _ -> Modifier.clip(shape).openCodeLibraryControl() }) {
         DSSegmentedControl(
             segments =
                 options.map {

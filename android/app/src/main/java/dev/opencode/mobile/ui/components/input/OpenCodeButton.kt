@@ -99,7 +99,7 @@ fun OpenCodeButton(
     val look = ButtonLook(modifier, enabled, contrast, size, onLongClick)
     // The words of a link are not cut to a shape.
     val isLink = variant is OpenCodeButtonVariant.Link
-    OpenCodeLibraryPress(before = { shape, takes -> (if (isLink) Modifier else Modifier.clip(shape)).openCodeControl(takes) }) {
+    OpenCodeLibraryPress(before = { shape, _ -> (if (isLink) Modifier else Modifier.clip(shape)).openCodeLibraryControl() }) {
         when (variant) {
             is OpenCodeButtonVariant.FullWidthText -> TextButton(variant.title, onClick, look, width = DSButtonWidth.fill)
             is OpenCodeButtonVariant.CompactText -> TextButton(variant.title, onClick, look, maxLines = 1)

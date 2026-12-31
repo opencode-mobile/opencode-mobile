@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -87,7 +88,7 @@ fun OpenCodeSectionHeader(
             else -> null
         }
     val plain = variant == OpenCodeSectionHeaderVariant.Plain
-    OpenCodeLibraryPress(ring = { _, enabled -> Modifier.openCodeFocusRing(OpenCodeSmallShape, enabled) }) {
+    OpenCodeLibraryPress(ring = LinkRing.takeIf { action != null }, before = HeaderControl) {
         SameCapitalsEverywhere(applies = !plain) {
             DSSectionHeader(
                 title = title,
@@ -107,6 +108,13 @@ fun OpenCodeSectionHeader(
         }
     }
 }
+
+/** What every control of the app has beside its press. */
+private val HeaderControl: @Composable (Shape, Boolean) -> Modifier = { _, _ -> Modifier.openCodeLibraryControl() }
+
+/** The library's ring round a link has smaller corners than the app's. That of the title is the same. */
+private val LinkRing: @Composable (Shape, Boolean) -> Modifier =
+    { _, enabled -> Modifier.openCodeFocusRing(OpenCodeSmallShape, enabled) }
 
 /**
  * The library writes capitals by the rules of the phone's language, which takes the accents off Greek ones and puts a dot on a

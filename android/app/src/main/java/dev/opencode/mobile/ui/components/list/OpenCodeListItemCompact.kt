@@ -245,14 +245,11 @@ private data class FittedPath(
 
 /** Compact round letter badge with an optional status dot on its top-end edge. */
 @Composable
-internal fun ListItemTile(
-    decorator: StartDecorator.Tile,
-    modifier: Modifier = Modifier,
-) {
+internal fun ListItemTile(decorator: StartDecorator.Tile) {
     val backgroundBase = openCodeColor("background-base")
     // Grows with the row's text inside a text region (#1044).
     val tileSize = openCodeTextScaled(CompactTileSize)
-    Box(modifier = modifier.size(tileSize)) {
+    Box(modifier = Modifier.size(tileSize)) {
         BadgeCircle(
             glyph = decorator.glyph,
             accent = decorator.accent,

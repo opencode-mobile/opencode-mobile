@@ -10,8 +10,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.inputs.DSChip
@@ -25,6 +23,7 @@ import dev.opencode.mobile.theme.LetterAccent
 import dev.opencode.mobile.theme.LocalOpenCodeDarkTheme
 import dev.opencode.mobile.theme.OpenCodeTheme
 import dev.opencode.mobile.theme.badgeColors
+import dev.opencode.mobile.theme.openCodeColor
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
 import dev.opencode.mobile.ui.icons.requiredGlyph
 
@@ -85,9 +84,10 @@ fun OpenCodeMenuChip(
         modifier
             .defaultMinSize(minHeight = MenuChipMinHeight)
             .openCodeFocusRing(MenuChipShape, enabled)
-            .then(if (variant == OpenCodeMenuChipVariant.Menu) Modifier.semantics { stateDescription = title } else Modifier)
             .minimumInteractiveComponentSize()
-    OpenCodeLibraryPress(ring = { shape, _ -> Modifier.clip(shape) }, lineOver = true) {
+    // The ripple is in the colour of the chip's own words.
+    val ink = openCodeColor(if (selected) "interactive" else "text-base")
+    OpenCodeLibraryPress(ring = { shape, _ -> Modifier.clip(shape) }, ink = ink, lineOver = true) {
         DSSingleChip(
             item =
                 DSChip(
@@ -96,7 +96,12 @@ fun OpenCodeMenuChip(
                     leadingLetter = (leading as? OpenCodeMenuChipLeading.Letter)?.libraryLetter(),
                     trailing = if (variant == OpenCodeMenuChipVariant.Menu) DSChipTrailing.menu else DSChipTrailing.none,
                     accessibilityLabel = accessibilityLabel ?: title,
-                    role = if (variant == OpenCodeMenuChipVariant.Toggle) DSChipRole.switch else DSChipRole.auto,
+                    role =
+                        when (variant) {
+                            OpenCodeMenuChipVariant.Menu -> DSChipRole.menu
+                            OpenCodeMenuChipVariant.Toggle -> DSChipRole.switch
+                            OpenCodeMenuChipVariant.Choice -> DSChipRole.auto
+                        },
                 ),
             onPress = onClick,
             modifier = place,
