@@ -1183,3 +1183,12 @@ test("a quiet Floating Action Button is a low pill, on a fill of its own where t
   assert.match(draw(), /--ds-fab-sizeSmall:36px/);
   assert.match(ctx("opencode").withSettings("fab", { color: "surface", surfaceFill: "floating" }).render("fab"), /surfaceFloating/);
 });
+
+test("a chip may open a menu, begin with a letter, have a name of its own, and be on or off by itself", () => {
+  const draw = (style, props) => ctx(style).render("chips", { accessibilityLabel: "Show", ...props });
+  const menu = draw("opencode", { look: "opencode.menu", selection: "none", selected: [0], items: [{ label: "Harbour", leadingLetter: { text: "H", fill: "#D6F0F5", color: "#0B5566" }, trailing: "menu", menuOpen: true, accessibilityLabel: "Place, Harbour" }] });
+  assert.match(menu, /data-menu aria-haspopup="menu" aria-expanded="true" aria-label="Place, Harbour" data-chosen/);
+  assert.match(menu, /ds-chip-letter"[^>]*aria-hidden="true">H</);
+  assert.match(draw("hex", { selection: "multiple", items: [{ label: "Past ones", role: "switch" }] }), /type="checkbox"[^>]*role="switch"/);
+  assert.doesNotMatch(draw("hex", {}), /data-menu|data-chosen|role="switch"|ds-chip-letter/);
+});
