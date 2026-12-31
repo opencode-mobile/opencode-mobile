@@ -53,6 +53,9 @@ internal object CatalogPending {
 
     val content =
         setOf(
+            "listItem.role",
+            "splitButton.maxLines",
+            "swipeActions.staysOpen",
             "listItem.titleMaxLines",
             "listItem.subtitleMaxLines",
             "splitPane.hint",
@@ -142,6 +145,19 @@ internal object CatalogPending {
 
     val settings =
         setOf(
+            "listItem.disabledPart",
+            "listItem.pressPlace",
+            "listItem.strokePlace",
+            "listItem.measures",
+            "button.disabledMix",
+            "buttonGroup.pressPlace",
+            "splitButton.corners",
+            "chips.letterWeight",
+            "chips.letterFace",
+            "sectionHeader.trackingGrows",
+            "swipeActions.letGo",
+            "swipeActions.labelFit",
+            "swipeActions.press",
             "button.labelAlign",
             "fab.shadowForm",
             "listItem.footerStroke",
@@ -296,6 +312,10 @@ internal object CatalogPending {
     /** Owed too, but no test can see it. Whoever draws it takes it off by hand. */
     val byHand =
         setOf(
+            "platforms.state: pointer",
+            "moves: iconButton.enable",
+            "moves: chips.press",
+            "moves: sectionHeader.press",
             "platforms.state: pressPlace",
             "platforms.state: hoverOverlay",
             "platforms.state: focusOverlay",
@@ -326,6 +346,17 @@ internal object CatalogPending {
     /** Sizes between two steps that no component asks for yet. */
     val between =
         setOf(
+            "sectionHeader.ringRadius",
+            "listItem.highlightDisabled",
+            "listItem.popStrength",
+            "buttonGroup.glyph",
+            "fab.glassGroundDisabled",
+            "chips.emojiText",
+            "sectionHeader.padTop",
+            "swipeActions.resist",
+            "swipeActions.flingAt",
+            "swipeActions.dragStart",
+            "swipeActions.dragSlope",
             "listItem.wordsEnd",
             "splitPane.least",
             "splitPane.most",

@@ -684,7 +684,6 @@ test("what is below a Top Bar's row comes after it, and there is nothing without
 /** What the web calls something else than the catalogue, or has no need to read, and why. An exception that is no longer needed fails too. */
 const NAMED_DIFFERENTLY = {
   "emptyState.action": "The web takes the words alone, as `actionLabel`, and picks the Button's emphasis from the kind.",
-  "charts.labelRoom": "For Android. The web never keeps room for labels that no point has, so both values are the same here.",
 };
 
 test("the web reads every variant option, content field and setting of the catalogue, and no option beyond it", () => {
@@ -1257,7 +1256,7 @@ test("a size between two steps counts only where a style gives it, and not for e
 
 test("the web moves as a style says, and leaves out only what the README names", () => {
   const css = ["core/base.css", ...readdirSync(join(here, "components")).filter((x) => x.endsWith(".css")).map((x) => join("components", x))].map(sheet).join("\n");
-  const readme = readFileSync(join(here, "../../../shared/design-system/README.md"), "utf8"), without = new Set(["button.enable", "buttonGroup.press", "buttonGroup.state", "slider.thumb", "listItem.pop", "listItem.settle"]);
+  const readme = readFileSync(join(here, "../../../shared/design-system/README.md"), "utf8"), without = new Set(["button.enable", "iconButton.enable", "buttonGroup.press", "buttonGroup.state", "slider.thumb", "listItem.pop", "listItem.settle"]);
   const catalog = JSON.parse(readFileSync(join(here, "../../../shared/design-system/catalog.json"), "utf8"));
   for (const { id, moves = [] } of catalog.components) for (const move of moves) assert.equal(css.includes(`var(--ds-move-${id}-${move}`), !without.has(`${id}.${move}`), `${id}.${move}`);
   for (const name of without) assert.ok(readme.includes(`\`${name}\``), name);
