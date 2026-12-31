@@ -34,6 +34,8 @@ class DSSwipeHook(
     val ground: Color,
     /** Whether a label that is too wide is cut without an ellipsis. */
     val clipsLabel: Boolean = false,
+    /** Whether a screen reader finds each action under the row too, as a button with no name, besides the one the row offers. */
+    val leavesButtons: Boolean = false,
 )
 
 /** Read by the nearest [DSSwipeActions] inside, and by none in its row. */

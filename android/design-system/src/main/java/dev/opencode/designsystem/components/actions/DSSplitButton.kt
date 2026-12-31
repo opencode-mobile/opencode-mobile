@@ -90,6 +90,8 @@ fun DSSplitButton(
     size: DSSplitButtonSize = DSSplitButtonSize.regular,
     longPress: Boolean = false,
     maxLines: Int? = null,
+    /** Whether a screen reader offers to expand and to collapse the part that opens the menu, besides the tap that does it. */
+    offersExpand: Boolean = true,
 ) {
     val style = DSTheme.component("splitButton", look)
     val held = longPressOf(onMenuClick.takeIf { longPress }, menuLabel)
@@ -110,6 +112,7 @@ fun DSSplitButton(
                 look = look,
                 size = size,
                 maxLines = maxLines ?: 1,
+                offersExpand = offersExpand,
             )
         }
         return
@@ -171,7 +174,7 @@ fun DSSplitButton(
                 press = menu,
                 other = main,
                 shape = shape.copy(topStart = ZeroCornerSize, bottomStart = ZeroCornerSize),
-                modifier = Modifier.opensMenu(menuLabel, menuOpen, enabled, onMenuClick),
+                modifier = Modifier.opensMenu(menuLabel, menuOpen, enabled && offersExpand, onMenuClick),
                 tints = face.tints,
                 over = over,
             ) {
@@ -198,6 +201,7 @@ private fun HalvesApart(
     look: DSButtonLook?,
     size: DSSplitButtonSize,
     maxLines: Int,
+    offersExpand: Boolean,
 ) {
     val inner = CornerSize(style.sizeBetween("innerRadius") ?: DSTheme.space.xs)
     val outer = style.shape("radius")
@@ -236,7 +240,7 @@ private fun HalvesApart(
                     .width(style.sizeBetween("menuWidth") ?: DSTheme.size.controlSm)
                     .fillMaxHeight()
                     .defaultMinSize(minHeight = style.size(if (medium) "heightMedium" else "height"))
-                    .opensMenu(menuLabel, menuOpen, enabled, onMenuClick),
+                    .opensMenu(menuLabel, menuOpen, enabled && offersExpand, onMenuClick),
             emphasis =
                 when (emphasis) {
                     DSSplitButtonEmphasis.primary -> DSIconButtonEmphasis.primary
@@ -281,7 +285,7 @@ private fun MenuHalf(
 private fun Modifier.opensMenu(
     label: String,
     isOpen: Boolean,
-    enabled: Boolean,
+    toggles: Boolean,
     onClick: () -> Unit,
 ): Modifier =
     semantics {
@@ -290,8 +294,8 @@ private fun Modifier.opensMenu(
             onClick()
             true
         }
-        if (enabled && isOpen) collapse(action = toggle)
-        if (enabled && !isOpen) expand(action = toggle)
+        if (toggles && isOpen) collapse(action = toggle)
+        if (toggles && !isOpen) expand(action = toggle)
     }
 
 private fun DSComponentStyle.kindOf(emphasis: DSSplitButtonEmphasis): ButtonKind =

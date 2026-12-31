@@ -635,10 +635,10 @@ private fun Side(
                 // A closed row has no fill to cover them with, and offers them itself to a screen reader.
                 .drawWithContent { if (shows) drawContent() }
                 .then(
-                    if (shows && !hosted) {
-                        Modifier.semantics { contentDescription = action.spoken }
-                    } else {
-                        Modifier.clearAndSetSemantics {}
+                    when {
+                        LocalDSSwipeHook.current?.leavesButtons == true -> Modifier
+                        shows && !hosted -> Modifier.semantics { contentDescription = action.spoken }
+                        else -> Modifier.clearAndSetSemantics {}
                     },
                 )
         if (isCard) {
