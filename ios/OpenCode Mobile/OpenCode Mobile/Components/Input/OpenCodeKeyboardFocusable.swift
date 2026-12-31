@@ -84,17 +84,22 @@ extension View {
 extension DSFocusHook {
     /// Controls inside a library component take the keyboard as every control of the app does.
     static let openCode = DSFocusHook(id: "opencode") { control, radius, activate in
-        AnyView(OpenCodeHookedControl(control: control, radius: radius, activate: activate))
+        AnyView(OpenCodeHookedControl(control: control, ring: .roundedRectangle(cornerRadius: radius), activate: activate))
+    }
+
+    /// The same with the ring inside the control, for rows that touch each other or the edge.
+    static let openCodeInset = DSFocusHook(id: "opencode.inset") { control, radius, activate in
+        AnyView(OpenCodeHookedControl(control: control, ring: .insetRoundedRectangle(cornerRadius: radius), activate: activate))
     }
 }
 
 private struct OpenCodeHookedControl: View {
     let control: AnyView
-    let radius: CGFloat
+    let ring: OpenCodeFocusRingShape
     let activate: () -> Void
     @Environment(\.isEnabled) private var isEnabled
 
-    var body: some View { control.openCodeKeyboardFocusable(.roundedRectangle(cornerRadius: radius), enabled: isEnabled, activate: activate) }
+    var body: some View { control.openCodeKeyboardFocusable(ring, enabled: isEnabled, activate: activate) }
 }
 
 /// Reports which control inside it has keyboard focus. (iPadOS SwiftUI cannot
