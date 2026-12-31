@@ -25,7 +25,6 @@ enum CatalogPending {
         "contextMenu.at",
         "menu.placement",
         "topBar.accessibilityLabel", "topBar.divider", "topBar.subtitleLeading", "topBar.subtitleTrailing", "topBar.titleAction",
-        "listItem.caption", "listItem.captionMark", "listItem.detailRuns", "listItem.emphasized", "listItem.footer", "listItem.highlight", "listItem.longPress", "listItem.status", "listItem.subtitleContent", "listItem.subtitleRuns", "listItem.titleContent", "listItem.wrap",
         "swipeActions.open",
     ]
     static let settings: Set<String> = [
@@ -48,7 +47,6 @@ enum CatalogPending {
         "menu.dangerColor", "menu.disabledLook", "menu.glyphColumn", "menu.headingCase", "menu.headingText", "menu.headingWeight", "menu.labelCut", "menu.press", "menu.runs", "menu.subtitleColor", "menu.subtitleText", "menu.width",
         "topBar.actionPress", "topBar.overflow", "topBar.rowHeight", "topBar.subtitleKeeps", "topBar.titlePress", "topBar.titleTarget",
         "surface.strokePlace",
-        "listItem.captionColor", "listItem.captionDigits", "listItem.captionMarkColor", "listItem.captionPlace", "listItem.captionText", "listItem.container", "listItem.containerRadius", "listItem.disabledLook", "listItem.press", "listItem.staleColor", "listItem.status", "listItem.statusText", "listItem.subtitleWeight", "listItem.titleWeight",
         "swipeActions.labelColor", "swipeActions.reveal", "swipeActions.shape", "swipeActions.weight",
         "button.labelCut",
     ]
@@ -59,7 +57,6 @@ enum CatalogPending {
         "snackbar.fill: raised",
         "bottomSheet.foot: window",
         "topBar.actionFill: own",
-        "listItem.selected: inset",
     ]
     /// What has looks and does not take one yet.
     static let looks: Set<String> = ["fab", "link"]
@@ -82,8 +79,7 @@ enum CatalogPending {
         "between: menu.barInset", "between: menu.windowInset", "between: menu.disabled", "between: menu.headingTracking",
         "between: surface.radius", "between: surface.edge", "between: surface.ground", "between: surface.shadow", "between: surface.shadowY", "between: surface.shadowStrength", "between: surface.glassGround",
         "moves: swipeActions.open",
-        "moves: listItem.press", "moves: listItem.pop",
-        "moves: listItem.settle", "between: selectableCard.pressScale", "moves: meter.fill",
+        "between: selectableCard.pressScale", "moves: meter.fill",
         "between: listItem.leadingPlace",
         "between: snackbar.time", "between: snackbar.padX", "between: snackbar.padY", "between: snackbar.padEnd", "between: snackbar.gap", "between: snackbar.height", "between: snackbar.shadow", "between: snackbar.shadowY", "between: snackbar.shadowStrength",
         "between: bottomSheet.cardWidth", "between: bottomSheet.compactMost", "between: bottomSheet.halfPlus", "between: bottomSheet.headTop", "between: bottomSheet.headBottom", "between: bottomSheet.headGap", "between: bottomSheet.bodyTop", "between: bottomSheet.bodyBottom", "between: bottomSheet.footTop", "between: bottomSheet.under", "between: bottomSheet.wideInset",

@@ -142,11 +142,11 @@ struct ListsTests {
                 // On the Mac the system's own divider is as thick as `hairline`. The app's pictures show it on iOS.
                 .filter { "\(id).\(resolved.key).\($0)" != "listGroup.separatorStroke.system" }
                 // Only while it is pressed.
-                .filter { "\(id).\(resolved.key).\($0)" != "sectionHeader.actionPress.system" }
+                .filter { !["sectionHeader.actionPress.system", "listItem.press.ground"].contains("\(id).\(resolved.key).\($0)") }
             var pictures: [Data] = []
             // The corners and the line of something that is there only with another setting.
             let container = ["iconRadius": "tonal", "outlineColor": "outline"][resolved.key]
-            let base = container.map { base.overriding(id, ["iconContainer": $0]) } ?? base
+            let base = resolved.key == "containerRadius" ? base.overriding(id, ["container": "card"]) : "\(id).\(resolved.key)" == "listItem.titleWeight" ? base.overriding(id, ["titleText": "body"]) : container.map { base.overriding(id, ["iconContainer": $0]) } ?? base
             for word in words {
                 pictures.append(try picture(id, base.overriding(id, [resolved.key: word])))
             }
@@ -193,6 +193,11 @@ struct ListsTests {
                 DSListItem("Distance", trailing: .value, trailingContent: { Text("4 km") })
                 DSListItem("Distance", subtitle: "Along the river and back over the old bridge, before the shops open", lines: .three, trailing: .chevron)
                 DSListItem("Distance", trailing: .badge, trailingContent: { DSImage(.loading).frame(maxWidth: 60) })
+                DSListItem(
+                    "Harbour", subtitle: "Two hours", lines: .two, caption: "14:05", captionMark: DSListItemCaptionMark(.star, accessibilityLabel: "Kept"),
+                    status: DSListItemStatus("Waiting", tone: .stale), action: {}
+                )
+                DSListItem("Closed", subtitle: "Until May", lines: .two, action: {}).disabled(true)
             }
         case "listGroup":
             DSListGroup(header: "Weekend trip", footer: "Shared") {

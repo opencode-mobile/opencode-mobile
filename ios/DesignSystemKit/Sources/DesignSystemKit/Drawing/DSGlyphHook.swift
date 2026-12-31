@@ -5,11 +5,17 @@ import SwiftUI
 public struct DSGlyphHook: Equatable, Sendable {
     let id: String
     let picture: @MainActor @Sendable (_ glyph: DSGlyph, _ side: CGFloat) -> AnyView?
+    let inText: (@MainActor @Sendable (_ glyph: DSGlyph, _ side: CGFloat) -> Image?)?
 
     /// Two hooks with the same `id` are the same. Nil for a glyph the app has no picture of, which the library then draws.
-    public init(id: String, picture: @escaping @MainActor @Sendable (_ glyph: DSGlyph, _ side: CGFloat) -> AnyView?) {
+    /// `inText` is one to put between words, which takes their colour.
+    public init(
+        id: String, picture: @escaping @MainActor @Sendable (_ glyph: DSGlyph, _ side: CGFloat) -> AnyView?,
+        inText: (@MainActor @Sendable (_ glyph: DSGlyph, _ side: CGFloat) -> Image?)? = nil
+    ) {
         self.id = id
         self.picture = picture
+        self.inText = inText
     }
 
     public static func == (lhs: DSGlyphHook, rhs: DSGlyphHook) -> Bool { lhs.id == rhs.id }

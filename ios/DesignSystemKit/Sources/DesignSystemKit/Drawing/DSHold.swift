@@ -36,6 +36,9 @@ struct DSHolds: ViewModifier {
     /// In milliseconds.
     let time: CGFloat?
     let held: DSHeld
+    /// How far the finger may slip.
+    var slip: CGFloat = 10
+    var onHeld: () -> Void = {}
     @State private var count = 0
     @State private var hasFocus = false
     @Environment(\.isEnabled) private var isEnabled
@@ -45,10 +48,11 @@ struct DSHolds: ViewModifier {
         if let longPress {
             content
                 .environment(\.dsHeld, held)
-                .simultaneousGesture(LongPressGesture(minimumDuration: (time ?? 500) / 1000).onEnded { _ in
+                .simultaneousGesture(LongPressGesture(minimumDuration: (time ?? 500) / 1000, maximumDistance: slip).onEnded { _ in
                     guard isEnabled else { return }
                     held.isHeld = true
                     if let ownHaptic { ownHaptic() } else { count += 1 }
+                    onHeld()
                     longPress.action()
                 })
                 .modifier(DSSecondaryClicks(action: longPress.action))

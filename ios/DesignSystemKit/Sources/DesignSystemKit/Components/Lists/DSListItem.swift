@@ -21,6 +21,12 @@ public enum DSListItemTrailing: String, CaseIterable, Sendable { case none, chev
 /// runs for a press beside the control and should do what the control does, and VoiceOver reads the
 /// row's text as the control's label. With `controlIsSeparate` the row and the control do different
 /// things, such as a track and its More button: each is a button of its own, and the control keeps its label.
+/// `emphasized` makes the title stronger, and `wrap` shows all of the title and the subtitle at every text size. With `titleMaxLines` and
+/// `subtitleMaxLines` they have so many lines at every text size, and what stands beside them stays there. `highlight` is the part of the
+/// title that a search found, and `titleContent` takes Tags after it. `subtitleRuns` or a slot, `subtitleContent`, stand in the place of the
+/// subtitle, and `detailRuns` are one more line under it. `caption` says when or how much, and `status` how it stands; they are never cut.
+/// `longPress` asks for more about the row. `footer` stands under the row, in its card where it has one, and is not pressed with it.
+///
 /// Two Icons in the `avatar` place stand beside each other.
 public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
     public typealias Lines = DSListItemLines
@@ -45,6 +51,16 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
     private let controlIsSeparate: Bool
     private let isMarkedSelected: Bool
     private let action: (() -> Void)?
+    private let emphasized: Bool
+    private let wrap: Bool
+    private let titleMaxLines, subtitleMaxLines: Int?
+    private let highlight: Range<String.Index>?
+    private let titleContent, subtitleContent, footer: AnyView?
+    private let subtitleRuns, detailRuns: [DSListItemRun]?
+    private let caption: String?
+    private let captionMark: DSListItemCaptionMark?
+    private let status: DSListItemStatus?
+    private let longPress: DSLongPress?
     private let leadingContent: LeadingContent
     private let trailingContent: TrailingContent
     @Environment(\.dsTheme) private var theme
@@ -56,6 +72,10 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
     @Environment(\.dsRowIsFlush) private var isFlush
     @Environment(\.dsRowLiftInk) private var liftInk
     @DSTextScale private var lineHeight
+    @Environment(\.dsGivenGrowth) private var growth
+    @Environment(\.isEnabled) private var isEnabled
+    @State private var held = DSHeld()
+    @State private var holds = 0
 
     /// `isSelected` shows in the first pane of a Split Pane only while the second one is beside it.
     /// `titleIcon` marks the title, such as a checked account; its label is read after the title.
@@ -75,6 +95,20 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
         look: DSListItemLook? = nil,
         controlIsSeparate: Bool = false,
         isSelected: Bool = false,
+        emphasized: Bool = false,
+        wrap: Bool = false,
+        titleMaxLines: Int? = nil,
+        subtitleMaxLines: Int? = nil,
+        highlight: Range<String.Index>? = nil,
+        titleContent: AnyView? = nil,
+        subtitleRuns: [DSListItemRun]? = nil,
+        subtitleContent: AnyView? = nil,
+        detailRuns: [DSListItemRun]? = nil,
+        caption: String? = nil,
+        captionMark: DSListItemCaptionMark? = nil,
+        status: DSListItemStatus? = nil,
+        longPress: DSLongPress? = nil,
+        footer: AnyView? = nil,
         action: (() -> Void)? = nil,
         @ViewBuilder leadingContent: () -> LeadingContent = { EmptyView() },
         @ViewBuilder trailingContent: () -> TrailingContent = { EmptyView() }
@@ -93,6 +127,20 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
         self.look = look
         self.controlIsSeparate = controlIsSeparate
         isMarkedSelected = isSelected
+        self.emphasized = emphasized
+        self.wrap = wrap
+        self.titleMaxLines = titleMaxLines
+        self.subtitleMaxLines = subtitleMaxLines
+        self.highlight = highlight
+        self.titleContent = titleContent
+        self.subtitleRuns = subtitleRuns
+        self.subtitleContent = subtitleContent
+        self.detailRuns = detailRuns
+        self.caption = caption
+        self.captionMark = captionMark
+        self.status = status
+        self.longPress = longPress
+        self.footer = footer
         self.action = action
         self.leadingContent = leadingContent()
         self.trailingContent = trailingContent()
@@ -102,9 +150,37 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
         let style = theme.component("listItem", look: look)
         // Straight in a sheet, a row's text lines up with the sheet's title.
         let sheetOutset = groupCorner == nil && !isFlush ? min(sheetMargin, style.space("padX")) : 0
-        shaped(style)
-            .padding(.horizontal, -(sheetOutset + insets.outset))
-            .preference(key: DSRowReach.self, value: sheetOutset + insets.outset)
+        if style.option("press") == "ground" || style.option("container") == "card" {
+            framed(style, grounded(style))
+        } else {
+            framed(style, shaped(style))
+                .padding(.horizontal, -(sheetOutset + insets.outset))
+                .preference(key: DSRowReach.self, value: sheetOutset + insets.outset)
+        }
+    }
+
+    @ViewBuilder private func framed(_ style: DSComponentStyle, _ row: some View) -> some View {
+        if let footer { DSRowFrame(footer: footer, style: style, row: row) } else { row }
+    }
+
+    /// `press: ground`, and a row that is a card by itself.
+    @ViewBuilder private func grounded(_ style: DSComponentStyle) -> some View {
+        let ground = DSRowGround(style, theme, isSelected: isSelected, hasFooter: footer != nil), chrome = chrome(style)
+        if holdsControl {
+            row(style, chrome).foregroundStyle(chrome.fill.content).dsRowGround(ground)
+                .background { if let action { Button(action: action) { Color.clear.contentShape(Rectangle()) }.buttonStyle(.plain).accessibilityLabel(spokenText).accessibilityHidden(!controlIsSeparate) } }
+                .accessibilityElement(children: .contain)
+        } else if action != nil || longPress != nil {
+            Button { held.tap { action?() } } label: { row(style, chrome).foregroundStyle(chrome.fill.content) }
+                .buttonStyle(DSRowGroundStyle(ground: ground, holds: holds))
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
+                .modifier(DSHolds(longPress: longPress, time: style.between("hold"), held: held, slip: 18) { holds += 1 })
+                .dsHooksFocus(radius: ground.radius, inset: ground.inset == .zero ? nil : ground.inset) { if let action { action() } else { longPress?.action() } }
+        } else {
+            row(style, chrome).foregroundStyle(chrome.fill.content).dsRowGround(ground)
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
+        }
     }
 
     @ViewBuilder private func shaped(_ style: DSComponentStyle) -> some View {
@@ -116,9 +192,10 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
                 .dsDimsWhenDisabled()
                 .accessibilityElement(children: .contain)
         } else if let action {
-            Button(action: action) { row(style, chrome) }
+            Button { held.tap(action) } label: { row(style, chrome) }
                 .buttonStyle(DSRowButtonStyle(chrome: chrome))
                 .accessibilityAddTraits(isSelected ? .isSelected : [])
+                .modifier(DSHolds(longPress: longPress, time: style.between("hold"), held: held))
         } else {
             row(style, chrome)
                 .modifier(DSRowChromeModifier(chrome: chrome, isPressed: false, hovers: false))
@@ -138,16 +215,76 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
         let fill = switch selection {
         case .tonal: theme.fill(.tonal, tone: .accent)
         case .text: theme.selectedByInk(theme.fill(.ghost))
-        case .bar, .outline, nil: theme.fill(.ghost)
+        case .bar, .outline, .inset, nil: theme.fill(.ghost)
         }
         if let liftInk { return DSRowChrome(fill: .plain(liftInk), selection: selection == .tonal ? nil : selection, isTonal: true, radius: style.radius("selectedRadius")) }
         return DSRowChrome(fill: fill, selection: selection, isTonal: selection == .tonal, radius: style.radius("selectedRadius"))
     }
 
-    private func row(_ style: DSComponentStyle, _ chrome: DSRowChrome) -> some View {
+    /// `disabledLook: faint`.
+    private func isFaint(_ style: DSComponentStyle) -> Bool { !isEnabled && style.option("disabledLook") == "faint" }
+
+    /// The one colour of every word and glyph, where it has one.
+    private func ink(_ style: DSComponentStyle, _ chrome: DSRowChrome) -> Color? { isFaint(style) ? theme.colors[.textFaint] : chrome.isTonal ? chrome.fill.content : nil }
+
+    private func side(_ style: DSComponentStyle, _ chrome: DSRowChrome) -> DSRowSide {
+        DSRowSide(caption: caption, mark: captionMark, status: status, ink: ink(style, chrome), isFaint: isFaint(style))
+    }
+
+    @ViewBuilder private func row(_ style: DSComponentStyle, _ chrome: DSRowChrome) -> some View {
+        if style.option("press") == "ground" { stack(style, chrome) } else { parts(style, chrome) }
+    }
+
+    /// The parts beside each other in a stack of the system, which rounds their places as an app's own row does. Nothing goes under the words.
+    private func stack(_ style: DSComponentStyle, _ chrome: DSRowChrome) -> some View {
+        let side = side(style, chrome), ink = ink(style, chrome), quiet = ink ?? theme.colors.textMuted, room = style.betweenIfNamed("wordsEnd")
+        return HStack(alignment: lines == .three || wrap && trailing != .control ? .top : .center, spacing: theme.space.md) {
+            if leading == .icon {
+                DSGroundSlot(color: ink ?? style.color("leadingColor")) { leadingContent }
+                    .environment(\.dsGlyphSide, style.between("leadingGlyph"))
+            } else if leading != .none {
+                DSGroundSlot(color: chrome.fill.content) { leadingContent }.environment(\.dsLeadsRow, true)
+            }
+            if let room {
+                words(style, chrome, quiet)
+                Spacer(minLength: max(0, room - theme.space.md))
+            } else {
+                words(style, chrome, quiet).frame(maxWidth: .infinity, alignment: .leading)
+            }
+            if style.option("captionPlace") == "end", !side.isEmpty { sideColumn(style, side) }
+            switch trailing {
+            case .none: EmptyView()
+            case .chevron:
+                DSIcon(.chevronRight).sized(style.between("chevron") ?? style.glyphSize("chevronSize")).foregroundStyle(ink ?? style.color("chevronColor"))
+                    .environment(\.dsContentColor, ink ?? style.color("chevronColor"))
+            case .value: DSGroundSlot(color: ink ?? style.color("valueColor")) { trailingContent.dsTextStyle(style.text("subtitleText")).lineLimit(1) }
+            case .badge, .control: DSGroundSlot(color: quiet) { trailingContent }.environment(\.dsEndsRow, true)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, insets.content)
+        // Smaller text of the host's needs less room round it, and larger text no more.
+        .padding(.vertical, style.space("padY") * min(growth, 1))
+        .frame(maxWidth: .infinity, minHeight: style.between("minHeight").map { $0 * growth } ?? max(style.size("minHeight"), theme.size.touch), alignment: .leading)
+        .contentShape(Rectangle())
+    }
+
+    /// The caption over the status, after the words of the row.
+    private func sideColumn(_ style: DSComponentStyle, _ side: DSRowSide) -> some View {
+        VStack(alignment: .trailing, spacing: theme.space.xs) {
+            if side.hasCaption {
+                DSRowCaption(side: side, style: style).frame(maxWidth: .infinity, alignment: .trailing).padding(.trailing, style.between("captionEnd") ?? 0)
+            }
+            if let status { DSRowStatus(status: status, side: side, style: style).frame(maxWidth: .infinity, alignment: .trailing) }
+        }
+        .fixedSize(horizontal: true, vertical: false)
+    }
+
+    private func parts(_ style: DSComponentStyle, _ chrome: DSRowChrome) -> some View {
+        let side = side(style, chrome)
         let quiet = chrome.isTonal ? chrome.fill.content : theme.colors.textMuted
         let rowInk = rowTone(chrome, .word), column = style.size("leadingColumn", or: "auto")
-        return DSRowParts(space: theme.space, leadGap: style.space("leadingGap", or: "auto"), lead: lines == .three ? .top : .center, isTop: lines == .three, end: end(style)) {
+        return DSRowParts(space: theme.space, leadGap: style.space("leadingGap", or: "auto"), lead: lines == .three || wrap ? .top : .center, isTop: lines == .three || wrap, end: end(style)) {
             Group {
                 switch leading {
                 case .none: EmptyView()
@@ -165,7 +302,8 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
             .layoutValue(key: DSRowPart.self, value: .leading)
             text(style, chrome, quiet).layoutValue(key: DSRowPart.self, value: .text)
             // One line of a title is cut short and never breaks.
-            if showsAllWords { longestWord(style).layoutValue(key: DSRowPart.self, value: .word) }
+            if showsAllWords, titleMaxLines == nil { longestWord(style).layoutValue(key: DSRowPart.self, value: .word) }
+            if style.option("captionPlace") == "end", !side.isEmpty { sideColumn(style, side) }
             switch trailing {
             case .none: EmptyView()
             case .control: control(quiet).environment(\.dsRowPicture, trailingPicture(style)).environment(\.dsEndsRow, true).layoutValue(key: DSRowPart.self, value: .control)
@@ -249,27 +387,79 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
 
     private func text(_ style: DSComponentStyle, _ chrome: DSRowChrome, _ quiet: Color) -> some View {
         let quiet = toneOf == .whole ? rowTone(chrome, .word) ?? quiet : quiet
-        return VStack(alignment: .leading, spacing: style.space("textGap")) {
-            HStack(spacing: theme.space.xs) {
-                DSWords(title, style.text("titleText"))
-                    .lineLimit(titleLimit)
-                    .foregroundStyle(titleColor(chrome))
-                // The title is cut short before it.
-                if let titleIcon { DSIcon(titleIcon, size: .small, tone: .accent, fill: .solid, accessibilityLabel: titleIconLabel).fixedSize() }
-            }
-            if let shownSubtitle {
-                DSWords(showsAllWords ? shownSubtitle.dsBreakingAddresses : shownSubtitle, style.text("subtitleText"))
-                    .lineLimit(showsAllWords ? nil : lines == .three ? 2 : 1)
-                    .accessibilityLabel(shownSubtitle)
-                    .foregroundStyle(quiet)
-            }
-            if let meta { DSWords(meta, style.text("subtitleText")).lineLimit(titleLimit).foregroundStyle(quiet) }
-        }
-        .multilineTextAlignment(.leading)
+        return words(style, chrome, quiet)
         .frame(maxWidth: .infinity, alignment: .leading)
         // A press here belongs to the area behind the row, and the control or that area already says these words.
         .allowsHitTesting(!holdsControl)
         .accessibilityHidden(holdsControl && (!controlIsSeparate || action != nil))
+    }
+
+    /// The title, and the lines under it.
+    private func words(_ style: DSComponentStyle, _ chrome: DSRowChrome, _ quiet: Color) -> some View {
+        let side = side(style, chrome), byLine = style.option("captionPlace") == "title"
+        return VStack(alignment: .leading, spacing: (style.between("textGap") ?? style.space("textGap")) * growth) {
+            if byLine {
+                HStack(spacing: theme.space.sm) {
+                    titleLine(style, chrome).frame(maxWidth: .infinity, alignment: .leading)
+                    if side.hasCaption { DSRowCaption(side: side, style: style).fixedSize() }
+                }
+                HStack(spacing: theme.space.sm) {
+                    second(style, chrome, quiet).frame(maxWidth: .infinity, alignment: .leading)
+                    if let status { DSRowStatus(status: status, side: side, style: style).fixedSize() }
+                }
+            } else {
+                titleLine(style, chrome)
+                second(style, chrome, quiet)
+            }
+            if lines != .one, let detailRuns { DSRowRuns(runs: detailRuns, words: style.rowWords, color: quiet, ink: ink(style, chrome)) }
+            if let meta { DSWords(meta, style.rowWords).lineLimit(titleLimit).foregroundStyle(quiet) }
+        }
+        .multilineTextAlignment(.leading)
+    }
+
+    @ViewBuilder private func titleLine(_ style: DSComponentStyle, _ chrome: DSRowChrome) -> some View {
+        if titleIcon == nil, titleContent == nil, style.option("captionPlace") == "title" {
+            titleWords(style, chrome)
+        } else {
+            HStack(spacing: titleContent == nil ? theme.space.xs : theme.space.xs + theme.space.xxs) {
+                titleWords(style, chrome)
+                // The title is cut short before it.
+                if let titleIcon { DSIcon(titleIcon, size: .small, tone: .accent, fill: .solid, accessibilityLabel: titleIconLabel).fixedSize() }
+                if let titleContent { titleContent }
+            }
+        }
+    }
+
+    @ViewBuilder private func titleWords(_ style: DSComponentStyle, _ chrome: DSRowChrome) -> some View {
+        let text = style.rowTitle(isEmphasized: emphasized), color = isFaint(style) ? theme.colors[.textFaint] : titleColor(chrome)
+        let strength = isFaint(style) ? style.between("quietWash") ?? 0.1 : style.between("highlight") ?? 0.2
+        Group {
+            if let highlight, let found = DSFoundTitle.words(title, range: highlight, ground: theme.colors.accent.opacity(strength)) {
+                Text(found).dsTextStyle(text)
+            } else {
+                DSWords(title, text)
+            }
+        }
+        .lineLimit(titleLimit)
+        .fixedSize(horizontal: false, vertical: wrap || (titleMaxLines ?? 1) > 1)
+        .foregroundStyle(color)
+    }
+
+    @ViewBuilder private func second(_ style: DSComponentStyle, _ chrome: DSRowChrome, _ quiet: Color) -> some View {
+        if lines == .one {
+            EmptyView()
+        } else if let subtitleContent {
+            subtitleContent
+        } else if let subtitleRuns {
+            DSRowRuns(runs: subtitleRuns, words: style.rowWords, color: quiet, ink: ink(style, chrome))
+        } else if let shownSubtitle {
+            let isWhole = showsAllWords && subtitleMaxLines == nil
+            DSWords(isWhole ? shownSubtitle.dsBreakingAddresses : shownSubtitle, style.rowWords)
+                .lineLimit(wrap || isWhole ? nil : subtitleMaxLines ?? (lines == .three ? 2 : 1))
+                .fixedSize(horizontal: false, vertical: wrap || (subtitleMaxLines ?? 1) > 1)
+                .accessibilityLabel(shownSubtitle)
+                .foregroundStyle(quiet)
+        }
     }
 
     private func longestWord(_ style: DSComponentStyle) -> some View {
@@ -285,7 +475,7 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
     }
 
     private var showsAllWords: Bool { dynamicTypeSize.dsShowsAllWords }
-    private var titleLimit: Int? { showsAllWords ? nil : 1 }
+    private var titleLimit: Int? { wrap ? nil : titleMaxLines ?? (showsAllWords ? nil : 1) }
 
     @ViewBuilder private func slot(_ content: some View, _ color: Color, namesControl: Bool = false, gap: CGFloat? = nil) -> some View {
         let tinted = HStack(spacing: gap ?? theme.space.sm) { content }.foregroundStyle(color).environment(\.dsContentColor, color)
@@ -317,6 +507,14 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
     }
 }
 
+/// What stands before or after the words of a row. Where it draws nothing it takes no room.
+private struct DSGroundSlot<Content: View>: View {
+    let color: Color
+    @ViewBuilder let content: Content
+
+    var body: some View { Group { content }.foregroundStyle(color).environment(\.dsContentColor, color) }
+}
+
 /// Behind the icon of a row. It has the theme of the row's own fill.
 private struct DSIconShape<Outline: Shape>: View {
     let shape: Outline
@@ -332,7 +530,7 @@ struct DSRowReach: PreferenceKey {
 
 /// What a row draws around its content.
 struct DSRowChrome {
-    enum Selection: String, CaseIterable { case tonal, bar, outline, text }
+    enum Selection: String, CaseIterable { case tonal, bar, outline, text, inset }
 
     let fill: DSFillStyle
     let selection: Selection?
@@ -376,7 +574,7 @@ private struct DSRowChromeModifier: ViewModifier {
                 .frame(maxWidth: .infinity, alignment: .leading)
         case .outline:
             DSRowCornerReader(freeRadius: chrome.radius) { shape($0).strokeBorder(theme.marks.accentText, lineWidth: theme.stroke.thick) }
-        case .tonal, .text, nil: EmptyView()
+        case .tonal, .text, .inset, nil: EmptyView()
         }
     }
 

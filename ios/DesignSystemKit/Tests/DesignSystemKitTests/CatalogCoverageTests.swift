@@ -155,7 +155,7 @@ struct CatalogCoverageTests {
     /// Files that read the settings of a component handed to them.
     private static let sharedReaders = [
         "textInput": ["FieldFrame"], "fieldGroup": ["FieldFrame", "DSTextInput"], "codeInput": ["FieldFrame"], "meter": ["DSComponentStyle"], "progressBar": ["DSComponentStyle"], "progressRing": ["DSComponentStyle"],
-        "listGroup": ["DSComponentStyle"], "picker": ["DSComponentStyle"],
+        "listGroup": ["DSComponentStyle"], "listItem": ["DSListItemWords"], "picker": ["DSComponentStyle"],
     ]
 }
 
