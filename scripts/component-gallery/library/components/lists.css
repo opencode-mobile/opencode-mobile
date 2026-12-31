@@ -176,14 +176,16 @@
 .ds-accordion-item[open]::details-content { block-size: auto; }
 
 /* Feature Item */
-.ds-featureItem { display: flex; align-items: flex-start; gap: var(--ds-space-lg); }
+.ds-featureItem { display: flex; align-items: flex-start; gap: var(--ds-featureItem-gap, var(--ds-space-lg)); }
 .ds-featureItem[data-layout="stacked"] { flex-direction: column; gap: var(--ds-space-md); }
 .ds-featureItem[data-set-lone="center"][data-layout="row"]:has(> .ds-featureItem-text > .ds-featureItem-body:empty) { align-items: center; }
 .ds-featureItem[data-set-lone="center"] .ds-featureItem-body:empty { display: none; }
 .ds-featureItem-icon { display: grid; place-items: center; flex: none; }
-.ds-featureItem-icon.ds-box { width: var(--ds-size-controlLg); height: var(--ds-size-controlLg); }
+.ds-featureItem-icon.ds-box { width: var(--ds-featureItem-box, var(--ds-size-controlLg)); height: var(--ds-featureItem-box, var(--ds-size-controlLg)); }
 .ds-featureItem-text { display: grid; gap: var(--ds-space-xxs); min-width: 0; }
 .ds-featureItem-body { color: var(--ds-ink-textMuted); }
+.ds-featureItem[data-set-body-color="textSubtle"] .ds-featureItem-body { color: var(--ds-ink-textSubtle); }
+.ds-featureItem[data-tone="success"] > .ds-featureItem-icon { color: var(--ds-ink-success); }
 .ds-featureItem[data-set-icon-container="none"] > .ds-featureItem-icon { color: var(--ds-ink-accentText); }
 
 .ds-root .ds-listItem[data-set-chevron-size="iconXl"] > .ds-listItem-trailing > .ds-glyph { inline-size: calc(var(--ds-size-iconLg) * 4 / 3); block-size: calc(var(--ds-size-iconLg) * 4 / 3); }
@@ -252,14 +254,14 @@
 
 /* Tree Row. The fill, the press and the ring reach a small step past the text edge, as in a Picker. */
 .ds-treeRow { --chevron: 0px; --step: var(--ds-space-lg); min-inline-size: 0; }
-.ds-treeRow[data-set-indicator="start"] { --chevron: calc(var(--ds-size-iconSm) + var(--ds-space-xs)); }
+.ds-treeRow[data-set-indicator="start"] { --chevron: calc(var(--ds-size-iconSm) + var(--ds-treeRow-chevronGap, var(--ds-space-xs))); }
 .ds-treeRow[data-set-indent="glyph"] { --step: calc(var(--ds-size-iconMd) + var(--ds-treeRow-gap)); }
 .ds-treeRow[data-set-indent="tight"] { --step: var(--ds-space-lg); }
 .ds-tree-row, .ds-tree-under { --in: min(calc(var(--depth) * var(--step)), 40%); }
-.ds-tree-row { display: flex; align-items: center; gap: var(--ds-treeRow-gap); inline-size: calc(100% + 2 * var(--ds-space-sm)); min-block-size: max(var(--ds-treeRow-minHeight), var(--ds-size-touch)); margin-inline: calc(var(--ds-space-sm) * -1); padding: var(--ds-space-sm); padding-inline-start: calc(var(--ds-space-sm) + var(--in)); border-radius: var(--ds-treeRow-radius); text-align: start; }
+.ds-tree-row { display: flex; align-items: center; gap: var(--ds-treeRow-gap); --start: var(--ds-treeRow-padStart, var(--ds-space-sm)); --end: var(--ds-treeRow-padEnd, var(--ds-space-sm)); inline-size: calc(100% + var(--start) + var(--end)); min-block-size: var(--ds-treeRow-height, max(var(--ds-treeRow-minHeight), var(--ds-size-touch))); margin-inline: calc(var(--start) * -1) calc(var(--end) * -1); padding-block: var(--ds-treeRow-padY, var(--ds-space-sm)); padding-inline: calc(var(--start) + var(--in)) var(--end); border-radius: var(--ds-treeRow-radius); text-align: start; }
 .ds-root .ds-tree-row:focus-visible { outline-offset: calc(var(--ds-focus-width) * -1); }
 .ds-tree-chevron { display: grid; flex: none; inline-size: var(--ds-size-iconSm); color: var(--ds-ink-textMuted); }
-.ds-treeRow[data-set-indicator="start"] .ds-tree-chevron { margin-inline-end: calc(var(--ds-space-xs) - var(--ds-treeRow-gap)); }
+.ds-treeRow[data-set-indicator="start"] .ds-tree-chevron { margin-inline-end: calc(var(--ds-treeRow-chevronGap, var(--ds-space-xs)) - var(--ds-treeRow-gap)); }
 .ds-tree-chevron > .ds-glyph { transition: rotate var(--ds-motion-standard) var(--ds-motion-easing); }
 .ds-tree-row[aria-expanded="true"] > .ds-tree-chevron > .ds-glyph { rotate: 90deg; }
 [dir="rtl"] .ds-tree-row[aria-expanded="true"] > .ds-tree-chevron > .ds-glyph { rotate: -90deg; }
@@ -269,14 +271,32 @@
 .ds-tree-glyph[data-tone="success"] { color: var(--ds-ink-success); }
 .ds-tree-glyph[data-tone="warning"] { color: var(--ds-ink-warning); }
 .ds-tree-glyph[data-tone="danger"] { color: var(--ds-ink-dangerText); }
-.ds-tree-title { flex: 1; min-inline-size: 0; overflow-wrap: break-word; }
+.ds-tree-title, .ds-tree-words { flex: 1; min-inline-size: 0; overflow-wrap: break-word; }
+.ds-tree-words { display: grid; }
+.ds-tree-row[data-two] { min-block-size: var(--ds-treeRow-heightTwo, var(--ds-treeRow-height, max(var(--ds-treeRow-minHeight), var(--ds-size-touch)))); }
+.ds-tree-subtitle { color: var(--ds-ink-textMuted); }
+.ds-treeRow[data-set-subtitle-color="textSubtle"] .ds-tree-subtitle { color: var(--ds-ink-textSubtle); }
+.ds-treeRow[data-set-subtitle-color="textFaint"] .ds-tree-subtitle { color: var(--ds-ink-textFaint); }
+.ds-treeRow[data-set-chevron-color="glyphMuted"] .ds-tree-chevron, .ds-treeRow[data-set-glyph-color="glyphMuted"] .ds-tree-glyph:not([data-tone]) { color: var(--ds-ink-glyphMuted); }
+.ds-treeRow[data-set-chevron-color="glyphFaint"] .ds-tree-chevron { color: var(--ds-ink-glyphFaint); }
+.ds-tree-glyph > .ds-glyph { inline-size: var(--ds-treeRow-icon, var(--ds-size-iconMd)); block-size: var(--ds-treeRow-icon, var(--ds-size-iconMd)); }
+.ds-tree-leading { display: grid; flex: none; }
+.ds-tree-busy { display: grid; flex: none; }
+.ds-tree-busy > .ds-spinner { inline-size: var(--ds-treeRow-spinner, var(--ds-size-iconSm)); block-size: var(--ds-treeRow-spinner, var(--ds-size-iconSm)); }
+.ds-tree-row[data-dimmed] > :is(.ds-tree-glyph, .ds-tree-leading, .ds-tree-title, .ds-tree-words) { opacity: var(--ds-treeRow-dimmed, var(--ds-disabled-opacity)); }
+.ds-treeRow [data-cut] { display: flex; overflow: hidden; white-space: pre; }
+.ds-treeRow [data-cut] > span:first-child { flex: 0 1 auto; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; }
+.ds-treeRow [data-cut] > span + span { flex: none; }
+.ds-treeRow [data-cut="start"] { display: block; direction: rtl; text-align: end; text-overflow: ellipsis; }
+[dir="rtl"] .ds-treeRow [data-cut="start"] { text-align: start; }
+.ds-treeRow[data-set-selected="surface"] .ds-tree-row[data-state="selected"] { background-color: var(--ds-color-surface); }
 .ds-tree-trailing { flex: none; }
 .ds-treeRow[data-set-selected="tonal"] .ds-tree-row[data-state="selected"] { background-color: var(--ds-color-accentSoft); color: var(--ds-color-onAccentSoft); }
 .ds-treeRow[data-set-selected="tonal"] .ds-tree-row[data-state="selected"] > :is(.ds-tree-glyph, .ds-tree-chevron) { color: inherit; }
-.ds-treeRow[data-set-selected="text"] .ds-tree-row[data-state="selected"] > .ds-tree-title { color: var(--ds-ink-accentText); }
+.ds-treeRow[data-set-selected="text"] .ds-tree-row[data-state="selected"] .ds-tree-title { color: var(--ds-ink-accentText); }
 .ds-tree-under { display: grid; position: relative; grid-template-rows: 1fr; transition: grid-template-rows var(--ds-motion-standard) var(--ds-motion-easing); }
 /* The rows inside reach past the edge, so the box that cuts them off while they open does too. */
-.ds-tree-under > div { min-block-size: 0; overflow: hidden; margin-inline: calc(var(--ds-space-sm) * -1); padding-inline: var(--ds-space-sm); }
+.ds-tree-under > div { min-block-size: 0; overflow: hidden; margin-inline: calc(var(--ds-treeRow-padStart, var(--ds-space-sm)) * -1) calc(var(--ds-treeRow-padEnd, var(--ds-space-sm)) * -1); padding-inline: var(--ds-treeRow-padStart, var(--ds-space-sm)) var(--ds-treeRow-padEnd, var(--ds-space-sm)); }
 /* Only closing waits to hide them: a branch that opens takes focus at once. */
 .ds-tree-row[aria-expanded="false"] + .ds-tree-under { grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows var(--ds-motion-standard) var(--ds-motion-easing), visibility var(--ds-motion-standard); }
 .ds-treeRow[data-set-guide="line"] .ds-tree-under::before { --mark: var(--ds-size-iconMd); content: ""; position: absolute; z-index: 1; inset-block: 0; inset-inline-start: calc(var(--in) + var(--mark) / 2); border-inline-start: var(--ds-stroke-hairline) solid var(--ds-color-borderStrong); }

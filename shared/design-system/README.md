@@ -97,11 +97,11 @@ platforms, and what it says holds on that platform only. OpenCode is the one sty
 - `haptics`, which controls tick there: "Haptics" below.
 - `components`, a few settings of a few components. They are read before the style's own `components`, and after a named look.
   - Switch, `onColor` and `thumbColor`. The app's switch that is on is its ink on Android and its accent with a white thumb on iOS.
-  - Tag, `text`, `textSmall` and `neutralColor`; Key Value Row, `stackedText` and `gap`; List Group, `strokePlace` and `separatorStroke`; Empty State, `titleText`; Charts, `range`, `gapWidth`, `baseline` and `highColor`; Segmented Control and Chips, `press`; Stat Tile, `gap`, `labelText` and `detailText`. The app's two sides differ there in the size and the colour of a few words, and in where a hairline lies and how thick it is. Their charts were drawn apart from each other.
+  - Tag, `text`, `textSmall` and `neutralColor`; Key Value Row, `stackedText` and `gap`; List Group, `strokePlace` and `separatorStroke`; Empty State, `titleText`; Charts, `range`, `gapWidth`, `baseline` and `highColor`; Segmented Control and Chips, `press`; Stat Tile, `gap`, `labelText` and `detailText`; Tree Row, `subtitleColor` and `chevronColor`; Feature Item, `bodyColor`. The app's two sides differ there in the size and the colour of a few words, and in where a hairline lies and how thick it is. Their charts were drawn apart from each other.
 - `corners`, on iOS only. Left out it is `arcs`: where a corner takes up most of a side, as at the ends of a pill, it is an arc of a circle. `system` is the platform's own continuous
   corner at every radius, as SwiftUI draws a `Capsule`, and what is round and square stays a circle. Android and the web have arcs in any case.
 - `looks`, a few settings of a few looks the style defines, in the place of what the look itself says: `titleText` and `tagGap` of Selectable Card.
-- `between`, sizes between two steps, of Charts, Card, Stat Tile and Segmented Control only. Each one takes the place of the same size in the style's own `between`.
+- `between`, sizes between two steps, of Charts, Card, Stat Tile, Segmented Control and Tree Row only. Each one takes the place of the same size in the style's own `between`.
 
 `check` refuses any other component or setting there. A second use is a decision of its own, and not a way round a rule of this file.
 
@@ -120,7 +120,8 @@ so a screen may ask for any of them in every style. `check` holds each like the 
 | `textSoft` | `text` | Long reading text a little softer than a title. Text with `tone: soft`. It is read anywhere `text` is |
 | `textStrong` | `text` | Titles, in an app whose titles are stronger than its text. "Strong titles" below |
 | `textFaint` | `textMuted` | Marks beside something stronger. "The faintest words" below |
-| `glyphFaint` | `borderStrong` | The ring of a choice that is not chosen, in an app that draws it fainter than the line of a field: `ringColor` of Selectable Card. `check` holds it at 3 : 1 as it does `borderControl`, so it needs an accepted exception |
+| `glyphMuted` | `textMuted` | A glyph at rest, in an app that draws its glyphs in a colour no words have: `chevronColor` and `glyphColor` of Tree Row. `check` holds it at 3 : 1 |
+| `glyphFaint` | `borderStrong` | The ring of a choice that is not chosen, in an app that draws it fainter than the line of a field: `ringColor` of Selectable Card, and `chevronColor` of Tree Row. `check` holds it at 3 : 1 as it does `borderControl`, so it needs an accepted exception |
 | `surfaceQuiet` | `surface` | A block that lies as flat as its page and is known by its line: `fill: quiet` of List Group, Picker, Card, Dialog and Modal |
 | `borderSoft` | `border` | A second, quieter hairline inside a block or round a field: `separatorColor` of List Group and Picker, `ruleColor` of Top Bar, `lineColor` of Text Input and Search Field, `color` of Divider |
 | `link` | `accentText` | Words that lead somewhere, in an app whose accent is no colour. Text and List Item with `tone: link` |
@@ -134,6 +135,7 @@ nearest colour to its app's that reaches that. It may be used for:
 - the glyph of a row that has no value yet and invites one, such as "Add a date": List Item with `tone: faint`. Its words are `textMuted`;
 - a unit or a mark beside a value that is itself in `text`: Text and Icon with `tone: faint`;
 - `highText` of a `bar` in Charts, `highColor`, whose values a screen reader hears one by one. It is words, so it holds 4.5 : 1 and needs an accepted exception;
+- `subtitle` of a Tree Row, `subtitleColor`, under the same two conditions;
 - a glyph that repeats what words beside it say: `leadingColor` and `chevronColor` of List Item, `tertiaryColor` of Icon Button.
 
 It may not be used for a placeholder, a caption, a heading, the label of a tab, a subtitle, or any words that say something found nowhere else: those are
@@ -270,6 +272,11 @@ set one.
 | `statTile.padX`, `statTile.padY` | The padding at the sides, and above and below | `pad` |
 | `selectableCard.radius`, `selectableCard.minHeight`, `selectableCard.previewGap` | The corner, the least height, and the room above a preview that stands below | the setting `radius`, `touch` and `md` |
 | `selectableCard.check`, `selectableCard.disabled` | The check mark of `mark: check`, and how strong a disabled card is, from 0 to 1 | `iconMd` and `disabledOpacity` |
+| `treeRow.height`, `treeRow.heightTwo` | The least height of a row, and of one with a subtitle | the setting `minHeight` and no less than `touch`; `treeRow.height` |
+| `treeRow.radius`, `treeRow.gap`, `treeRow.chevronGap`, `treeRow.icon` | The corner, the room between glyph and title, the room after a chevron at the start, and the glyph | the settings `radius` and `gap`, `xs` and `iconMd` |
+| `treeRow.padStart`, `treeRow.padEnd`, `treeRow.padY` | The padding of a row, which is also how far its selected shape reaches past the content on that side | `sm` |
+| `treeRow.spinner`, `treeRow.dimmed` | The spinner of a row that is loading, where it is not the platform's own, and how strong a dimmed row is, from 0 to 1 | `iconSm` and `disabledOpacity` |
+| `featureItem.box`, `featureItem.gap` | The box round the icon, and the room between it and the words | `controlLg` and `lg` |
 | `charts.stroke`, `charts.dot`, `charts.inset`, `charts.fade` | A sparkline's line, its dot, the room above and below it, and how strong `area: fade` is at the top, from 0 to 1 | the setting `stroke`, `sm`, `xs` and 0.14 |
 | `charts.barCorner`, `charts.stripCorner` | The corner of a bar of `barWidth: share`, and of a part of a strip | the setting `radius`, and `xxs` |
 | `charts.highSize` | The size of the words of `highText` | that of `labelText` |
@@ -302,7 +309,7 @@ Fills:
 
 **A tint of the tone.** `fill: tint` is for a style that follows an app which mixes the colour of a state with what is under it. In the tone `neutral` it is `surfaceRaised` with `text`; in another it is the
 tone's own colour, see-through, with the words `tonal` has there: `onAccentSoft` for accent, the status colour for a status. It is 12% strong, or as strong as the style says for that component and tone in `tint`, next to `components`:
-`"tint": { "tag": { "success": 0.14 } }`. Tag and Inline Notice take it. `check` holds the words on it over `bg`, as it holds those on a soft colour.
+`"tint": { "tag": { "success": 0.14 } }`. Tag and Inline Notice take it, and the box of a Feature Item with `iconContainer: surface` in the tone `success`, where it holds a glyph and no words. `check` holds the words on it over `bg`, as it holds those on a soft colour.
 
 **A see-through ground.** A style may give `surfaceSunken`, or another surface role, some
 transparency. What it comes to then depends on what draws it:
@@ -549,7 +556,8 @@ first and is the reference for anything not listed here.
 | Step List | Done markers fill with `surfaceInverse`. Markers use the `full` radius |
 | Page Indicator | The pages that are not current draw in `textDisabled` |
 | Page Indicator | `shape: pill` draws dots, and the current one as wide as `xl`. When the page changes, the widths of the old and the new one move over `standard`, or at once for a person who asked for less motion. The style may set the dot, the gap and the wide one in `between` |
-| Feature Item | `tonal` is the neutral soft fill |
+| Feature Item | `tonal` is the neutral soft fill. `tone: success` colours the icon in `success`, and with `surface` its box too; the words stay as they are |
+| Feature Item | `textDirection: content` sets title and body from the side their own first letter asks for, both the same, for a text that is not in the language of the app |
 | Feature Item | `titleText` and `bodyText` are text roles. `lone: center` is for a title without a body: it stands level with the middle of the icon, and stays at the top beside a body |
 | Avatar, Feature Item | `outlineColor` is the line of an `outline`: `strong` is `borderStrong`, `faint` is `border`. The line is decoration and is held to nothing |
 | Text Input, Search Field | `outlined` is `surface` with a `borderControl` line of at least `thin`. `filled` is `surfaceSunken`, with its `stroke` in `border`. `underlined` is a bottom line in `borderControl` only and ignores `radius`. On focus the line becomes `focusStroke` in `focus`, in place of the outer ring. Read-only is a dashed line with no fill. Search Field uses `thick`, `md` and `body` for focus stroke, padding and text |
@@ -809,6 +817,11 @@ first and is the reference for anything not listed here.
 | Tree Row | `glyph` moves each level in by a medium icon and `gap`, `tight` by `lg`. The indentation stops at 40% of the row, so a deep row keeps room for its title, which wraps. `indicator` `start` keeps its room on a leaf too. The chevron points to the end and turns down when open. `guide` runs down from the middle of the chevron, or of the glyph when no chevron is before it |
 | Tree Row | A glyph with a `tone` is solid where it can be, and keeps its colour. `trailing` only shows something, such as a Badge. The selected and the pressed shape reach `sm` past the row's content on both sides |
 | Tree Row | What is under a branch opens and closes over `standard`, at once with reduced motion. Focus inside a branch that closes moves to the branch |
+| Tree Row | `leading` is a slot for a picture of the caller's, such as one for each kind of file, in place of `glyph`. `subtitle` is a second line in `textMuted` |
+| Tree Row | `titleMaxLines` and `subtitleMaxLines` cut the words. One line may be cut in its middle or at its start instead (`titleCut`, `subtitleCut`), so that the end of a name or of a path stays |
+| Tree Row | `tag` is a small neutral Tag after the words, and `tagContent` a slot in its place. `dimmed` draws the picture and the words weaker, not the chevron and the tag. It is no `disabled`: the row can be tapped. Say in the tag why a row is dimmed, since nobody hears that it is |
+| Tree Row | `loading` draws a small Spinner at the end while what is under a branch is on its way. A screen reader hears `loadingLabel`, in place of expanded or collapsed, and nothing more when the caller gives none. `accessibilityLabel` takes the place of title, subtitle and tag |
+| Tree Row | A style that draws rows lower than `touch` (`treeRow.height`) does so in a list where one row touches the next. A tap goes to the row it is on, and a row alone keeps an area of `touch` |
 | Tree Row | On a keyboard the whole tree is one stop. The up and down arrows move, the arrow towards the end opens a branch or goes to its first row, the one towards the start closes it or goes to the row it is in, Home and End go to the ends, Return and Space tap, and typing goes to the next title that starts so. In right-to-left the side arrows swap. A screen reader hears the title, the level, the place in its branch, and expanded or collapsed |
 | Reorderable List | A row is dragged at once by its handle, which is `touch` in both directions, and after a press of 500 ms anywhere else on it, with the platform's long-press feedback; moving more than 10 units before that cancels it, so the page scrolls. It moves only up and down, and not past the first or the last place |
 | Reorderable List | The lifted row takes `liftFill`, `liftElevation`, `liftStroke` and `liftRadius`, and reaches `sm` past the content on both sides. The others make way over `quick` once it covers half of one, and `place` marks where it will land. Let go, it settles over `standard`. With reduced motion nothing slides: the rows are at once where they belong. On a `tonal` lift the words and glyphs of the row and its handle take the colour that belongs to the fill, `onAccentSoft`, as in a List Item chosen with `tonal`; on `raised` they keep their own |

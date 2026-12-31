@@ -8,9 +8,9 @@
     "space": ["none", "xxs", "xs", "sm", "md", "lg", "xl", "xxl", "screen"],
     "size": ["controlSm", "controlMd", "controlLg", "touch", "row", "iconSm", "iconMd", "iconLg"],
     "text": ["displayLarge", "display", "figure", "title", "heading", "body", "bodyTight", "bodyStrong", "label", "labelSmall", "caption", "micro", "overline", "code"],
-    "color": ["bg", "bgSubtle", "bgDeep", "surface", "surfaceQuiet", "surfaceRaised", "surfaceSunken", "surfaceInverse", "text", "textStrong", "textSoft", "textMuted", "textSubtle", "textFaint", "glyphFaint", "textDisabled", "textInverse", "border", "borderSoft", "borderStrong", "borderControl", "primary", "onPrimary", "accent", "onAccent", "accentSoft", "onAccentSoft", "accentText", "link", "selection", "onSelection", "success", "onSuccess", "successSoft", "warning", "onWarning", "warningSoft", "danger", "dangerText", "onDanger", "dangerSoft", "info", "onInfo", "infoSoft", "focus", "scrim", "shadow", "overlay"]
+    "color": ["bg", "bgSubtle", "bgDeep", "surface", "surfaceQuiet", "surfaceRaised", "surfaceSunken", "surfaceInverse", "text", "textStrong", "textSoft", "textMuted", "textSubtle", "textFaint", "glyphMuted", "glyphFaint", "textDisabled", "textInverse", "border", "borderSoft", "borderStrong", "borderControl", "primary", "onPrimary", "accent", "onAccent", "accentSoft", "onAccentSoft", "accentText", "link", "selection", "onSelection", "success", "onSuccess", "successSoft", "warning", "onWarning", "warningSoft", "danger", "dangerText", "onDanger", "dangerSoft", "info", "onInfo", "infoSoft", "focus", "scrim", "shadow", "overlay"]
   },
-  "colorFallback": { "surfaceQuiet": "surface", "borderSoft": "border", "borderControl": "borderStrong", "dangerText": "danger", "bgDeep": "bgSubtle", "textSoft": "text", "textStrong": "text", "textFaint": "textMuted", "glyphFaint": "borderStrong", "link": "accentText", "selection": "accent", "onSelection": "onAccent" },
+  "colorFallback": { "surfaceQuiet": "surface", "borderSoft": "border", "borderControl": "borderStrong", "dangerText": "danger", "bgDeep": "bgSubtle", "textSoft": "text", "textStrong": "text", "textFaint": "textMuted", "glyphMuted": "textMuted", "glyphFaint": "borderStrong", "link": "accentText", "selection": "accent", "onSelection": "onAccent" },
   "textFallback": { "displayLarge": "display", "figure": "title", "bodyTight": "body", "micro": "labelSmall" },
   "groups": [
     { "id": "primitives", "title": "Primitives", "hint": "The parts every other component is made of" },
@@ -544,8 +544,9 @@
     { "id": "treeRow", "title": "Tree Row", "group": "lists", "wave": 2,
       "summary": "A row in a tree that opens to show the rows under it.",
       "variants": { "kind": ["branch", "leaf"] },
-      "states": ["collapsed", "expanded", "selected", "pressed"],
-      "content": ["glyph", "tone", "title", "depth", "trailing", "items"],
+      "states": ["collapsed", "expanded", "selected", "pressed", "loading"],
+      "content": ["glyph", "tone", "leading", "title", "subtitle", "titleMaxLines", "titleCut", "subtitleMaxLines", "subtitleCut", "depth", "dimmed", "tag", "tagContent", "trailing", "items", "accessibilityLabel", "loadingLabel"],
+      "between": { "radius": ["xs", "md"], "gap": ["xs", "sm"], "chevronGap": [4, 10], "height": [32, "touch"], "heightTwo": [32, 52], "padStart": [0, 16], "padEnd": [4, 16], "padY": [0, 12], "icon": ["iconSm", "iconMd"], "spinner": [12, 16], "dimmed": [0.3, 0.8] },
       "style": {
         "indicator": { "options": ["start", "end", "none"], "default": "start", "note": "Where a branch has its chevron" },
         "indent": { "options": ["glyph", "tight"], "default": "glyph", "note": "How far each level moves in: `glyph` puts a child's glyph under its parent's title, `tight` moves it by `lg`" },
@@ -553,7 +554,11 @@
         "minHeight": { "type": "size", "default": "touch" },
         "gap": { "type": "space", "default": "sm", "note": "Between the glyph and the title" },
         "text": { "type": "text", "default": "body" },
-        "selected": { "options": ["tonal", "text"], "default": "tonal" },
+        "selected": { "options": ["tonal", "text", "surface"], "default": "tonal", "note": "`surface` is a ground of `surface` on which the words keep their colours" },
+        "subtitleText": { "type": "text", "default": "caption" },
+        "subtitleColor": { "options": ["textMuted", "textSubtle", "textFaint"], "default": "textMuted", "note": "The two fainter ones only where they are accepted: README, Accepted exceptions" },
+        "chevronColor": { "options": ["textMuted", "glyphMuted", "glyphFaint"], "default": "textMuted" },
+        "glyphColor": { "options": ["textMuted", "glyphMuted"], "default": "textMuted", "note": "A glyph without a `tone`" },
         "radius": { "type": "radius", "default": "sm", "note": "The selected and the pressed row" }
       } },
     { "id": "reorderableList", "title": "Reorderable List", "group": "lists", "wave": 2,
@@ -597,15 +602,17 @@
       } },
     { "id": "featureItem", "title": "Feature Item", "group": "lists", "wave": 2,
       "summary": "An icon, a title and a sentence, used to explain a feature.",
-      "variants": { "layout": ["row", "stacked"] },
+      "variants": { "layout": ["row", "stacked"], "tone": ["neutral", "success"] },
       "states": ["enabled"],
-      "content": ["glyph", "title", "body"],
+      "content": ["glyph", "title", "body", "textDirection"],
+      "between": { "box": ["controlSm", "controlLg"], "gap": ["md", "lg"] },
       "style": {
-        "iconContainer": { "options": ["tonal", "outline", "none"], "default": "tonal" },
+        "iconContainer": { "options": ["tonal", "surface", "outline", "none"], "default": "tonal", "note": "`surface` is a ground of `surface`, and in the tone `success` a tint of it" },
         "radius": { "type": "radius", "default": "sm" },
         "outlineColor": { "options": ["strong", "faint"], "default": "strong", "note": "The line of an outline: `borderStrong` or `border`" },
         "titleText": { "type": "text", "default": "heading" },
         "bodyText": { "type": "text", "default": "body" },
+        "bodyColor": { "options": ["textMuted", "textSubtle"], "default": "textMuted", "note": "`textSubtle` only where it is accepted" },
         "lone": { "options": ["top", "center"], "default": "top", "note": "Where a title without a body stands beside the icon" }
       } },
     { "id": "stepList", "title": "Step List", "group": "lists", "wave": 2,

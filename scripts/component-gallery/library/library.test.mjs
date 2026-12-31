@@ -1088,3 +1088,18 @@ test("the blur under the thumb of a Segmented Control may differ from the step's
   assert.equal(style.platforms.ios.between.segmentedControl.shadow, 4);
   assert.equal(style.between.segmentedControl.shadow, undefined);
 });
+
+test("a Tree Row has a second line, a slot for its picture, a tag, and a state while it loads", () => {
+  const row = ctx("opencode").render("treeRow", { kind: "branch", state: "loading", title: "Walks", subtitle: "a / b", subtitleMaxLines: 1, subtitleCut: "start", leading: "<b>pic</b>", tag: "closed", dimmed: true, accessibilityLabel: "Walks, closed", loadingLabel: "Loading" });
+  assert.match(row, /ds-tree-leading"><b>pic<\/b>/);
+  assert.match(row, /data-dimmed data-two aria-label="Walks, closed" aria-description="Loading"/);
+  assert.match(row, /data-cut="start"><bdi>a \/ b<\/bdi>/);
+  assert.match(row, /data-ds="tag".*data-ds="spinner"/s);
+  assert.doesNotMatch(ctx("opencode").render("treeRow", { title: "Walks", state: "loading" }), /aria-description/);
+  assert.match(ctx("hex").render("treeRow", { title: "abcdefghijklmnopqrstuvwxyz", titleMaxLines: 1, titleCut: "middle" }), /<span>abcdefghijklmnop<\/span><span>qrstuvwxyz<\/span>/);
+});
+
+test("the box of a Feature Item takes the tint of its tone", () => {
+  assert.match(ctx("opencode").render("featureItem", { title: "Done", body: "", tone: "success" }), /14%, transparent/);
+  assert.doesNotMatch(ctx("opencode").render("featureItem", { title: "Done", body: "" }), /14%/);
+});

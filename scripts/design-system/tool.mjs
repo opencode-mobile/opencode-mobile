@@ -71,11 +71,11 @@ const PRESS_FORM = ["platform", "flat"];
 /** How a platform may draw lines of text other than by the role: README, the same place. */
 const LINES_OF = ["font", "trimmed"];
 /** The settings a style may set for one platform: README, "Where an app differs between its platforms". */
-const PER_PLATFORM = ["switch.onColor", "switch.thumbColor", "tag.text", "tag.textSmall", "tag.neutralColor", "keyValueRow.stackedText", "keyValueRow.gap", "listGroup.strokePlace", "listGroup.separatorStroke", "emptyState.titleText", "charts.range", "charts.gapWidth", "charts.baseline", "charts.highColor", "segmentedControl.press", "chips.press", "statTile.gap", "statTile.labelText", "statTile.detailText"];
+const PER_PLATFORM = ["switch.onColor", "switch.thumbColor", "tag.text", "tag.textSmall", "tag.neutralColor", "keyValueRow.stackedText", "keyValueRow.gap", "listGroup.strokePlace", "listGroup.separatorStroke", "emptyState.titleText", "charts.range", "charts.gapWidth", "charts.baseline", "charts.highColor", "segmentedControl.press", "chips.press", "statTile.gap", "statTile.labelText", "statTile.detailText", "treeRow.subtitleColor", "treeRow.chevronColor", "featureItem.bodyColor"];
 /** The settings of a look a style may set for one platform. */
 const LOOK_PER_PLATFORM = ["selectableCard.titleText", "selectableCard.tagGap"];
 /** The sizes between two steps a style may set for one platform. */
-const BETWEEN_PER_PLATFORM = ["charts", "card", "statTile", "segmentedControl"];
+const BETWEEN_PER_PLATFORM = ["charts", "card", "statTile", "segmentedControl", "treeRow"];
 /** The controls whose change of value may tick: README, "Haptics". */
 const TICKS = ["switch", "checkbox", "chips", "selectableCard", "radioGroup", "segmentedControl", "dateTimePicker", "stepper", "slider", "picker"];
 /** The name of a look, without the style's id in front of one of its own. */
@@ -209,7 +209,7 @@ function check() {
     // README, "A tint of the tone": how strong, for a component whose `fill` may be one.
     for (const [component, tones] of Object.entries(style.tint ?? {})) for (const [tone, strength] of Object.entries(tones)) {
       const c = byId.get(component);
-      if (!c?.style.fill?.options?.includes("tint")) at(`tint has ${component}, which takes no fill tint`);
+      if (!(c?.style.fill?.options?.includes("tint") || c?.style.iconContainer?.options.includes("surface"))) at(`tint has ${component}, which takes no fill tint`);
       else if (tone === "neutral" || !c.variants.tone.includes(tone)) at(`tint ${component} has the tone ${tone}, which has no tint`);
       else if (!(typeof strength === "number" && strength > 0 && strength < 1)) at(`tint ${component}.${tone} is ${strength}, and has to lie between 0 and 1`);
     }
@@ -227,7 +227,7 @@ function check() {
         const ends = byId.get(component)?.between?.[key];
         if (!ends) { at(`between has ${component}.${key}, which the catalogue does not name`); continue; }
         const [from, to] = ends.map((end) => (typeof end === "number" ? end : style.size?.[end] ?? style.shape?.[end] ?? style.typography?.[end]?.size));
-        if (typeof units !== "number" || !(units > from && units < to)) at(`between ${component}.${key} is ${units}, and has to lie between ${from} and ${to} (${ends.join(", ")})`);
+        if (typeof units !== "number" || !((units > from || (units === 0 && from === 0)) && units < to)) at(`between ${component}.${key} is ${units}, and has to lie between ${from} and ${to} (${ends.join(", ")})`);
       }
     }
     // Named looks: README, "Named looks". Each sets only what the component's settings allow.
