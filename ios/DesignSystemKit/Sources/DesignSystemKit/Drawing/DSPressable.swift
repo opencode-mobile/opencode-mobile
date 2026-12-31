@@ -56,7 +56,7 @@ struct DSPressableBody<Label: View>: View {
     var body: some View {
         label
             .modifier(DSPressContent(look: look.isOnContent ? look : nil, isPressed: isPressed))
-            .dsDimsWhenDisabled(box.isGlass, to: disabledOpacity)
+            .dsDimsWhenDisabled(box.isGlass, to: disabledOpacity, isOneDrawing: fadesInParts)
             .modifier(DSBoxModifier(box: box, isPressed: isPressed, look: look.isOnContent ? DSPressLook(move: look.move, hasTint: look.hasTint, isUnder: look.isUnder) : look, scales: !look.isOnContent, mark: mark))
             .dsFocusRing(radius: box.radius, squareEdges: box.squareEdges, isFocused: isFocused)
             .dsDimsWhenDisabled(!box.isGlass, to: disabledOpacity, isOneDrawing: fadesInParts)
@@ -103,14 +103,19 @@ public extension CGSize {
     static var dsUnlimited: CGSize { CGSize(width: CGFloat.infinity, height: CGFloat.infinity) }
 }
 
+extension CGSize {
+    func within(_ limit: CGSize) -> CGSize { CGSize(width: min(width, limit.width), height: min(height, limit.height)) }
+}
+
 private struct DSTouchTargetModifier: ViewModifier {
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsTouchReach) private var reach
     @Environment(\.dsTouchReachStart) private var startReach
+    @Environment(\.dsTouchLimit) private var limit
 
     func body(content: Content) -> some View {
-        var target = DSTouchTarget(minimum: theme.size.touch, reach: reach)
-        target.startReach = startReach
+        var target = DSTouchTarget(minimum: theme.size.touch, reach: reach.within(limit))
+        target.startReach = startReach.map { min($0, limit.width) }
         return content.contentShape(target)
     }
 }
@@ -132,6 +137,8 @@ public enum DSPreviewState: Sendable { case pressed, focused, committed, pulling
 extension EnvironmentValues {
     @Entry var dsPreviewState: DSPreviewState?
     @Entry var dsTouchReach = CGSize.dsUnlimited
+    /// Set by the host. A container's own `dsTouchGap` does not lift it.
+    @Entry var dsTouchLimit = CGSize.dsUnlimited
     /// Set once a container has dimmed its content, or when it must not be dimmed.
     @Entry var dsSkipsDimming = false
 }
@@ -139,6 +146,10 @@ extension EnvironmentValues {
 public extension View {
     /// Shows components inside in a state nobody put them in. For the playground and captures only.
     func dsPreviewState(_ state: DSPreviewState?) -> some View { environment(\.dsPreviewState, state) }
+
+    /// Controls inside take a touch no further than this outside what they draw. It is for a host whose own content lies close to them.
+    /// `.zero` is exactly what is drawn, which may be smaller than the style's `touch`.
+    func dsTouchLimit(_ limit: CGSize) -> some View { environment(\.dsTouchLimit, limit) }
 
     /// The keyboard focus ring around a shape of `radius`. Buttons get it from `dsPressable`; a text
     /// field passes its own `@FocusState`.

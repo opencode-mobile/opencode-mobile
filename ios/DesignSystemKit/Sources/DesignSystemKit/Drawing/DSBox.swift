@@ -19,6 +19,8 @@ public struct DSBox: Sendable {
     var hasArcs = false
     /// The fill ends exactly where the content does, between two pixels too. A view behind the content, as it is otherwise, ends on a whole one.
     var fillsExactly = false
+    /// See `DSBoxShape.isEllipse`.
+    var isEllipse = false
     /// Its line is dashed.
     var isDashed = false
     /// Its line lies half on each side of the edge, not inside it.
@@ -159,12 +161,14 @@ struct DSBoxModifier: ViewModifier {
     @Environment(\.dsOver) private var over
 
     func body(content: Content) -> some View {
-        let shape = DSBoxShape(radius: box.radius, squareEdges: box.squareEdges, corners: box.corners, hasArcs: box.hasArcs).like(theme)
+        var shape = DSBoxShape(radius: box.radius, squareEdges: box.squareEdges, corners: box.corners, hasArcs: box.hasArcs).like(theme)
+        shape.isEllipse = box.isEllipse
         let own = isPressed ? box.pressed(look) : box
         let box = theme.settled(over.map { own.over($0, in: theme) } ?? own), rest = theme.inside(box)
         let elevation = theme.isWash(box.fill.background) ? .none : box.elevation
         let isHovered = isUnderPointer && hovers && pointer.canRest && rest.isOnGlass && !isPressed
-        let isExact = theme.drawsAsSystem && box.fillsExactly && box.ground == nil && box.fillInset == 0 && box.takesTaps && box.fill.background != nil
+        let canBeExact = theme.drawsAsSystem && box.fillsExactly && box.takesTaps
+        let isExact = canBeExact && box.ground == nil && box.fillInset == 0 && box.fill.background != nil
         let sinks = isPressed && theme.state.press == .sink && !theme.pressIsOnlyTint && !elevation.isNone
         // Over what it holds a tint is a wash of the text's colour. On glass it stays under it.
         let isOver = theme.state.pressPlace == .over && !look.isUnder && !rest.isOnGlass, hasTint = isPressed && !sinks && look.hasTint
@@ -201,7 +205,7 @@ struct DSBoxModifier: ViewModifier {
             .modifier(DSPressOver(isOn: isOver && hovers && look.hasTint, strength: hasTint ? rest.pressStrength : 0, shape: shape))
             .dsBadge(mark)
             // Outside the clip, which would cut off its rim.
-            .dsGlass(box.glass, fill: box.glassFill, in: shape)
+            .dsGlass(box.glass, fill: box.glassFill, in: shape, isExact: canBeExact)
             .animation(DSPressMotion.move(theme.motion, reducesMotion: reducesMotion), value: isHovered)
             .modifier(DSPressTint(isPressed: isPressed, isOn: look.move == nil))
             .dsShadow(sinks ? .none : elevation, shape)

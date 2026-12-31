@@ -45,6 +45,7 @@ struct OpenCodeSectionHeader: View {
     var value: OpenCodeSectionHeaderValue? = nil
     var trailing: OpenCodeSectionHeaderTrailing? = nil
     var inset: OpenCodeSectionHeaderInset = .standard
+    @Environment(\.openCodePressedPreview) private var pressedPreview
 
     init(
         title: OpenCodeText,
@@ -72,9 +73,13 @@ struct OpenCodeSectionHeader: View {
             accessibilityLabel: value?.accessibilityLabel.resolved ?? title.resolved,
             action: linkLabel == nil ? .none : .link,
             actionContent: linkLabel ?? "",
+            actionIsButton: true,
             pressable: value?.action,
             onAction: { if case let .action(_, action) = trailing { action() } }
         )
+        .dsPreviewState(pressedPreview.matches() ? .pressed : nil)
+        // Rows and chips lie right under it.
+        .dsTouchLimit(.zero)
         .environment(\.dsFocusHook, .openCode)
         .accessibilityElement(children: accessibilityChildren)
         .accessibilityLabel(accessibilityLabel)

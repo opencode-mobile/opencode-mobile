@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 import Testing
 @testable import DesignSystemKit
@@ -114,7 +115,84 @@ struct ButtonPartTests {
         #expect(try differ(rest, button(.main)) && differ(button(.main), button(.menu)))
     }
 
+    /// The ring goes round the half's own corners, not round a circle.
+    @Test func bothHalvesOfASplitButtonHaveARingOfTheirOwnCorners() throws {
+        final class Heard { var radii: Set<CGFloat> = [] }
+        let theme = try openCode
+        nonisolated(unsafe) let heard = Heard()
+        let hook = DSFocusHook(id: "test") { control, radius, _ in
+            heard.radii.insert(radius)
+            return control
+        }
+        _ = try picture(DSSplitButton("Deny", size: .medium, menuAccessibilityLabel: "More", isMenuOpen: .constant(false)) {}.environment(\.dsFocusHook, hook), theme: theme)
+        #expect(heard.radii == [theme.component("splitButton").radius("radius")])
+    }
+
+    // MARK: Touch
+
+    /// Where each control in `view` takes a touch, from the start to the end.
+    private func touches(_ view: some View) throws -> [CGRect] {
+        nonisolated(unsafe) let heard = HeardTouches()
+        let hook = DSFocusHook(id: "test") { control, _, _ in AnyView(TouchProbe(control: control, heard: heard)) }
+        _ = try picture(view.environment(\.dsFocusHook, hook).padding(40).coordinateSpace(.named(TouchProbe.space)), theme: openCode)
+        return heard.areas.values.sorted { $0.minX < $1.minX }
+    }
+
+    @Test func theHalvesOfASplitButtonDoNotShareATouch() throws {
+        let areas = try touches(DSSplitButton("Deny", size: .medium, menuAccessibilityLabel: "More", isMenuOpen: .constant(false)) {})
+        try #require(areas.count == 2)
+        #expect(areas[0].maxX <= areas[1].minX + 0.01, "\(areas)")
+    }
+
+    @Test func theButtonsOfAJoinedGroupDoNotShareATouch() throws {
+        let items = [DSButtonGroupItem("Add", words: .hidden, leadingIcon: .plus) {}, DSButtonGroupItem("Edit") {}, DSButtonGroupItem("Close", words: .hidden, leadingIcon: .close) {}]
+        let areas = try touches(DSButtonGroup(items, size: .medium, look: .joined))
+        try #require(areas.count == 3)
+        #expect(zip(areas, areas.dropFirst()).allSatisfy { $0.maxX <= $1.minX + 0.01 }, "\(areas)")
+    }
+
+    @Test func aHostLimitsWhereATouchCounts() throws {
+        let pill = DSFloatingActionButton(.arrowDown, labelContent: "Harbour", size: .small, label: .extended, look: .quiet) {}
+        #expect(try touches(pill).map(\.height) == [44])
+        #expect(try touches(pill.dsTouchLimit(.zero)).map(\.height) == [36])
+        // Chips say themselves how far apart they are, and the host still has the last word.
+        let chip = DSChips([DSInputOption(true, label: "Harbour")], layout: .wrap, look: .own("opencode.menu"), accessibilityLabel: "", selected: [], action: { _ in })
+        #expect(try touches(chip).map(\.height) == [40])
+        #expect(try touches(chip.dsTouchLimit(.zero)).map(\.height) == [32])
+    }
+
+    @Test func aHeaderWithALimitTakesATouchOnItsWords() throws {
+        let header = DSSectionHeader("Recent", value: "24h", maxLines: 1, action: .link, actionContent: "See all", pressable: {})
+        #expect(try touches(header).map(\.height) == [44, 44])
+        #expect(try touches(header.dsTouchLimit(.zero)).allSatisfy { $0.height < 24 })
+    }
+
     // MARK: Section Header
+
+    @Test func aValueShowsThePressOfThePreview() throws {
+        let theme = try openCode, header = DSSectionHeader("Recent", value: "24h", maxLines: 1, pressable: {})
+        #expect(try differ(picture(header, width: 200, theme: theme), picture(header.dsPreviewState(.pressed), width: 200, theme: theme)))
+    }
+
+    @Test func anActionThatOpensNothingIsReadAsAButton() throws {
+        startsScreenReader()
+        func roles(_ isButton: Bool) throws -> [NSAccessibility.Role] {
+            let header = DSSectionHeader("Recent", action: .link, actionContent: "Clear", actionIsButton: isButton)
+            let host = NSHostingView(rootView: header.frame(width: 300).drawnStill(in: try openCode))
+            host.frame = CGRect(x: 0, y: 0, width: 300, height: 60)
+            let window = NSWindow(contentRect: host.frame, styleMask: .borderless, backing: .buffered, defer: false)
+            window.contentView = host
+            host.layoutSubtreeIfNeeded()
+            func walk(_ element: Any) -> [NSAccessibility.Role] {
+                guard let element = element as? NSObject else { return [] }
+                let role = element.value(forKey: "accessibilityLabel") as? String == "Clear" ? element.value(forKey: "accessibilityRole") as? NSAccessibility.Role : nil
+                return (role.map { [$0] } ?? []) + (element.value(forKey: "accessibilityChildren") as? [Any] ?? []).flatMap(walk)
+            }
+            return walk(host)
+        }
+        #expect(try roles(true) == [.button])
+        #expect(try roles(false) == [.link])
+    }
 
     @Test func aHeaderWithoutAnInsetStartsAtItsEdge() throws {
         let theme = base.overriding("sectionHeader", ["padX": "lg"])
@@ -153,6 +231,28 @@ struct ButtonPartTests {
         let state = try openCode.style.state, usual = try testStyle([:]).state
         #expect(state.pressPlace == .over && state.pressLeast == 0 && state.holdHaptic == .soft)
         #expect(usual.pressPlace == nil && usual.pressLeast == nil && usual.holdHaptic == nil)
+    }
+}
+
+private final class HeardTouches { var areas: [UUID: CGRect] = [:] }
+
+/// Stands where a host wraps a control, and tells where that takes a touch.
+private struct TouchProbe: View {
+    static let space = "touches"
+    let control: AnyView
+    let heard: HeardTouches
+    @State private var id = UUID()
+    @Environment(\.dsTheme) private var theme
+    @Environment(\.dsTouchReach) private var reach
+    @Environment(\.dsTouchLimit) private var limit
+
+    var body: some View {
+        control.background {
+            GeometryReader { place in
+                let _ = (heard.areas[id] = DSTouchTarget(minimum: theme.size.touch, reach: reach.within(limit)).path(in: place.frame(in: .named(Self.space))).boundingRect)
+                Color.clear
+            }
+        }
     }
 }
 

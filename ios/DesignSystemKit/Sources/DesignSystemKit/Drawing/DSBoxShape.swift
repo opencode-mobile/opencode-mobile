@@ -11,6 +11,8 @@ public struct DSBoxShape: InsettableShape {
     /// `corners` that are arcs, for two parts that meet.
     var hasArcs = false
     var isCapsule = false
+    /// With the system's corners a square one is its own circle. That keeps an edge between two pixels, where a rounded box goes to a whole one.
+    var isEllipse = false
     private var inset: CGFloat = 0
 
     init(radius: CGFloat, squareEdges: Edge.Set = [], corners: RectangleCornerRadii? = nil, hasArcs: Bool = false) {
@@ -43,6 +45,7 @@ public struct DSBoxShape: InsettableShape {
         }
         let round = max(0, min(radius, rect.width / 2, rect.height / 2))
         let isCircle = rect.width == rect.height && round >= rect.width / 2 && !isCapsule
+        if isSystem, isEllipse, isCircle, squareEdges.isEmpty { return Path(ellipseIn: rect.insetBy(dx: inset, dy: inset)) }
         let style = isSystem && !isCircle ? .continuous : dsCornerStyle(round, in: rect.size)
         guard !squareEdges.isEmpty else {
             return RoundedRectangle(cornerRadius: round, style: style).inset(by: inset).path(in: rect)

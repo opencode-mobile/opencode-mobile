@@ -81,7 +81,7 @@ struct OpenCodeButton: View {
         case let .compactText(title): button(title, maxLines: 1)
         case let .pillText(title, fillsWidth):
             button(title, width: fillsWidth ? .fill : .hug, shape: .pill, maxLines: 1, minScale: pillMinimumLabelScale)
-        case let .link(title): DSLink(title.resolved, look: .strong, action: action).accessibilityAddTraits(.isButton).accessibilityRemoveTraits(.isLink)
+        case let .link(title): DSLink(title.resolved, look: .strong, action: action).accessibilityAddTraits(.isButton).accessibilityRemoveTraits(.isLink).dsTouchLimit(.zero)
         case let .iconSquare(icon, label): iconButton(icon, label, shape: .square)
         case let .iconCircle(icon, label): iconButton(icon, label, shape: .circle)
         case let .iconCircleText(letters, label):

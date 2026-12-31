@@ -72,7 +72,7 @@ public struct DSFloatingActionButton: View {
             .dsLeastFrame(width: side)
             .frame(maxWidth: fills ? .infinity : nil, minHeight: side)
         }
-        .buttonStyle(DSPressableStyle(box: box, look: press(style), disabledOpacity: isPlain ? 1 : nil))
+        .buttonStyle(DSPressableStyle(box: box, look: press(style), disabledOpacity: isPlain ? 1 : nil, fadesInParts: theme.drawsAsSystem && style.option("disabledLook") == "plain"))
         .modifier(DSWeaker(strength: isPlain ? style.between("disabled") : nil, isOn: style.option("disabledLook") == "plain"))
         .dsHooksFocus(radius: box.radius, activate: action)
         .accessibilityLabel(labelContent)
@@ -102,7 +102,7 @@ public struct DSFloatingActionButton: View {
         let isPlain = isPlain(style), isGlass = style.isGlass("material", in: glassRoom)
         // On glass the fill is see-through already, and is made weaker there.
         let weak = isPlain && !isGlass ? fill.background.map { DSBox(fill, radius: 0).filled($0.opacity(Self.plainFill)).fill } ?? fill : fill
-        var box = DSBox(weak, radius: style.radius("radius"), elevation: isPlain ? .none : elevation(style))
+        var box = DSBox(weak, radius: style.radius("radius"), elevation: isPlain ? .none : elevation(style)).filledExactly
         if let attached { box.squareEdges = attached.edge == .leading ? .leading : .trailing }
         return box.glass(isGlass, holds: label == .extended ? .words : .glyphsOnRaised, strength: (isEnabled ? nil : style.between("glassGroundDisabled")) ?? style.between("glassGround"))
     }

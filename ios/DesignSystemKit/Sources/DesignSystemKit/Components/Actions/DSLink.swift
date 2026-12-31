@@ -22,6 +22,8 @@ public struct DSLink: View {
     /// Set by a Section Header, which has settings of its own for its link.
     var words: DSTextStyle?
     var isSystem = false
+    /// Read as a button, for one that does something in place.
+    var isButton = false
     /// Set by a message whose fill has a content colour of its own.
     var tint: Color?
     @Environment(\.dsTheme) private var theme
@@ -81,8 +83,8 @@ public struct DSLink: View {
         .transformEnvironment(\.dsSkipsDimming) { if isPlain { $0 = true } }
         .dsHooksFocus(radius: radius, activate: action)
         .accessibilityLabel(label)
-        .accessibilityRemoveTraits(.isButton)
-        .accessibilityAddTraits(.isLink)
+        .accessibilityRemoveTraits(isButton ? .isLink : .isButton)
+        .accessibilityAddTraits(isButton ? .isButton : .isLink)
     }
 
     /// One text, so the link wraps with its sentence. The system handles its input and VoiceOver.

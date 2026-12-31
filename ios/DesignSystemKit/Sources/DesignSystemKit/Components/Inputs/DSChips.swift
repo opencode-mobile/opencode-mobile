@@ -167,11 +167,11 @@ public struct DSChips<Value: Hashable>: View {
     private func chips(_ style: DSComponentStyle, show: @escaping () -> Void = {}) -> some View {
         ForEach(items) { item in
             let isSelected = selected.contains(item.value), isPlain = !isEnabled && style.option("disabledLook") == "plain"
-            let isFaint = !isEnabled && style.option("disabledLook") == "faint"
-            // Every part is weaker by itself, so that the words let the chip through.
-            let strength = isFaint ? style.between("disabled") ?? 1 : 1
+            let isFaint = !isEnabled && style.option("disabledLook") == "faint", isSystem = style.option("press") == "system"
+            // Every part is weaker by itself, so that the words let the chip through. The platform's button leaves that to the parts.
+            let faded = isFaint ? style.between("disabled") ?? 1 : nil, strength = isSystem ? faded ?? 1 : 1
             let box = isFaint ? theme.chipBox(style, isSelected: isSelected).faint(theme.colors.textFaint, strength) : isPlain ? theme.plainChipBox(style) : theme.chipBox(style, isSelected: isSelected)
-            let isSystem = style.option("press") == "system", wraps = style.option("overflow") == "wrap"
+            let wraps = style.option("overflow") == "wrap"
             Button { tap(item, isSelected: isSelected) } label: {
                 HStack(spacing: size == .mini ? theme.space.xs : style.between("glyphGap") ?? style.space("glyphGap")) {
                     if let letter = item.letter { lettering(letter, style, strength) } else if let dot = item.dot { DSDot(color: dot) } else if let icon = item.icon { DSIcon(icon, size: .small).sized(glyphSide(style)) }
@@ -183,8 +183,8 @@ public struct DSChips<Value: Hashable>: View {
                 .dsChipPadding(style, size, opensMenu: item.opensMenu)
                 .modifier(DSChipFrame(box: isSystem ? box : nil))
             }
-            .modifier(DSChipButton(box: isSystem ? nil : box, move: style.animation("press", or: nil)))
-            .modifier(DSKeepsStrength(isOn: isPlain || isSystem || isFaint))
+            .modifier(DSChipButton(box: isSystem ? nil : box, move: style.animation("press", or: nil), faded: faded))
+            .modifier(DSKeepsStrength(isOn: isPlain || isSystem))
             .environment(\.dsIsChosenOnGlass, isSelected && theme.isOnGlass && style.option("selectedFill") == "outline")
             // A state shown in the playground belongs to the first chip.
             .environment(\.dsPreviewState, item.isMenuOpen ? .pressed : item.value == items.first?.value ? previewState : nil)
@@ -220,8 +220,10 @@ private struct DSChipButton: ViewModifier {
     /// Nil for the platform's own button.
     let box: DSBox?
     let move: Animation?
+    /// How strong each part is while disabled, where the chip has a strength of its own.
+    let faded: CGFloat?
 
-    func body(content: Content) -> some View { if let box { content.buttonStyle(DSPressableStyle(box: box, look: DSPressLook(move: move))) } else { content.buttonStyle(.plain) } }
+    func body(content: Content) -> some View { if let box { content.buttonStyle(DSPressableStyle(box: box, look: DSPressLook(move: move), disabledOpacity: faded, fadesInParts: faded != nil)) } else { content.buttonStyle(.plain) } }
 }
 
 /// For what is disabled and says so with its colours.

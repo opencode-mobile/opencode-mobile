@@ -112,7 +112,8 @@ public struct DSButton: View {
         let press = DSButtonPress(theme, isAccent: emphasis == .accent, isFilled: isFilled(style), changesGround: emphasis == .secondary && style.option("secondaryFill") == "surface")
         DSButtonOrRoom { held.tap(tap) } label: {
             let height = tall
-            let words = HStack(spacing: isMini ? theme.space.xs : theme.space.sm) {
+            let isBare = theme.drawsAsSystem && width == .fill && maxLines == 1 && leadingDot == nil && leadingIcon == nil && trailingIcon == nil && !isLoading
+            let content = HStack(spacing: isMini ? theme.space.xs : theme.space.sm) {
                 if let leadingDot { DSDot(color: leadingDot) } else if let leadingIcon { icon(leadingIcon, iconSize, glyphSide) }
                 if !hidesWords {
                     DSWholeWords {
@@ -127,6 +128,10 @@ public struct DSButton: View {
             }
             .opacity(isLoading ? 0 : 1)
             .overlay { if isLoading { DSSpinner().sized(spinner) } }
+            // A stack and a layer round one line move it by a pixel where it is centred between two.
+            let words = Group {
+                if isBare { DSWords(label, text).multilineTextAlignment(style.labelAlignment).lineLimit(maxLines).minimumScaleFactor(minScale) } else { content }
+            }
             .padding(.horizontal, padX)
             .padding(.vertical, padY)
             .frame(minWidth: shape == .pill ? style.between("pillWidth") : nil, maxWidth: width == .fill ? .infinity : nil, minHeight: height, maxHeight: fillsHeight ? .infinity : nil)

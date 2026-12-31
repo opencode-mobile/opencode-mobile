@@ -72,12 +72,17 @@ public struct DSSplitButton: View {
         menu.corners = RectangleCornerRadii(topLeading: inner, bottomLeading: inner, bottomTrailing: outer, topTrailing: outer)
         menu.hasArcs = hasArcs
         menu.halfWidth = style.between("menuWidth")
+        menu.halfRadius = outer
         menu.glyphSide = theme.size.iconSm
         menu.previewPart = .menu
-        return HStack(spacing: style.between("halfGap") ?? theme.space.xxs) {
+        let gap = style.between("halfGap") ?? theme.space.xxs
+        return HStack(spacing: gap) {
             main
             menu
         }
+        // The halves meet in the middle of the gap.
+        .environment(\.dsTouchReachStart, nil)
+        .transformEnvironment(\.dsTouchReach) { $0.width = min($0.width, gap / 2) }
         .fixedSize()
         .accessibilityElement(children: .contain)
     }

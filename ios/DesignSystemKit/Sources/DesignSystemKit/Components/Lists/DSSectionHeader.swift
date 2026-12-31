@@ -21,6 +21,7 @@ public struct DSSectionHeader: View {
     private let onPress: (() -> Void)?
     private let action: Action
     private let actionContent: String
+    private let actionIsButton: Bool
     private let onAction: () -> Void
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsScreenMargin) private var margin
@@ -35,10 +36,11 @@ public struct DSSectionHeader: View {
     ///   - detail: A short text at the end, such as a count.
     ///   - accessibilityLabel: Read in place of the title, the value and the detail.
     ///   - actionContent: The link's label.
+    ///   - actionIsButton: Whether the link is read as a button, for one that does something here and opens nothing.
     ///   - pressable: What a press on the title does.
     public init(
         _ title: String, emphasis: Emphasis = .default, inset: Inset = .page, value: String? = nil, detail: String? = nil, maxLines: Int? = nil,
-        titleCut: DSCut = .end, accessibilityLabel: String? = nil, action: Action = .none, actionContent: String = "", pressable: (() -> Void)? = nil,
+        titleCut: DSCut = .end, accessibilityLabel: String? = nil, action: Action = .none, actionContent: String = "", actionIsButton: Bool = false, pressable: (() -> Void)? = nil,
         onAction: @escaping () -> Void = {}
     ) {
         self.title = title
@@ -52,6 +54,7 @@ public struct DSSectionHeader: View {
         onPress = pressable
         self.action = action
         self.actionContent = actionContent
+        self.actionIsButton = actionIsButton
         self.onAction = onAction
     }
 
@@ -150,6 +153,7 @@ public struct DSSectionHeader: View {
     private func link(_ style: DSComponentStyle) -> some View {
         var link = DSLink(actionContent, action: onAction)
         if style.option("actionText") == "quiet" { link.words = style.text("quietText").weighing(500) }
+        link.isButton = actionIsButton
         link.isSystem = style.option("actionPress") == "system"
         return link.layoutValue(key: DSHasLabel.self, value: true)
     }

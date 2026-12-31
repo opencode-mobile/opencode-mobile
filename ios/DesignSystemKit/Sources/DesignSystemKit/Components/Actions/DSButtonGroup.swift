@@ -122,6 +122,8 @@ public struct DSButtonGroup: View {
                 DSJoinedButton(item: buttons[index], height: height, style: style)
             }
         }
+        // Only the line is between them.
+        .dsTouchGap(horizontal: line, vertical: style.space("gap"))
         .frame(height: height)
         .background { shape.fill(theme.colors.surface) }
         .overlay { shape.strokeBorder(theme.colors[.borderSoft], lineWidth: line) }
@@ -204,6 +206,7 @@ private struct DSJoinedButton: View {
             press: style.animation("press", or: theme.motion.animation(.quick)), change: style.animation("state", or: theme.motion.animation(.standard)), radius: height / 2,
             isUnder: style.option("pressPlace") == "under"
         ))
+        .transformEnvironment(\.dsPreviewState) { if !item.isEnabled { $0 = nil } }
         .dsLoading(item.isLoading)
         .disabled(!item.isEnabled)
         .accessibilityLabel(item.spoken ?? item.label)

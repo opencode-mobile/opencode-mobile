@@ -55,9 +55,14 @@ private struct DSRowGroundModifier: ViewModifier {
     func body(content: Content) -> some View {
         let shape = DSBoxShape(radius: ground.radius).like(theme)
         let strength: Double = isEnabled || skips ? 1 : ground.disabled.map(Double.init) ?? theme.state.disabledOpacity
+        let wordStrength: CGFloat? = switch ground.disabledPart {
+        case .words: CGFloat(strength)
+        case .leading: 1
+        case .row: theme.drawsAsSystem ? nil : 1
+        }
         content
             // Without the card. What leads the row is the row's own to weaken.
-            .opacity(ground.disabledPart == .words ? strength : 1)
+            .modifier(DSPartStrength(strength: wordStrength))
             .background { if let fill = ground.fill { shape.fill(fill).modifier(DSGroundInset(inset: ground.inset)) } }
             .overlay {
                 if let line = ground.line {
@@ -67,6 +72,13 @@ private struct DSRowGroundModifier: ViewModifier {
             .opacity(ground.disabledPart == .row ? strength : 1)
             .environment(\.dsSkipsDimming, skips || !isEnabled)
     }
+}
+
+/// Nil for a part that is never weakened by itself: a strength of 1 still moves what is centred between two pixels in it.
+struct DSPartStrength: ViewModifier {
+    let strength: CGFloat?
+
+    func body(content: Content) -> some View { if let strength { content.opacity(strength) } else { content } }
 }
 
 private struct DSGroundInset: ViewModifier {

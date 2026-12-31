@@ -32,6 +32,8 @@ public struct DSIconButton: View {
     var corners: RectangleCornerRadii?
     var hasArcs = false
     var halfWidth: CGFloat?
+    /// The radius of its outer corners, which its focus ring goes round.
+    var halfRadius: CGFloat?
     var previewPart: DSSplitButtonHalf?
     var glyphSide: CGFloat?
     @State private var held = DSHeld()
@@ -250,6 +252,7 @@ public struct DSIconButton: View {
         box.isBare = emphasis == .tertiary || emphasis == .danger && box.fill.background == nil
         box.corners = corners
         box.hasArcs = hasArcs
+        box.isEllipse = bar == nil && cell == nil && endPlace == nil
         // A badge goes by what is drawn.
         return over == .picture ? box.over(.picture, in: theme) : box
     }
@@ -282,7 +285,7 @@ public struct DSIconButton: View {
         if let cell { return DSBox(.plain(cell.color), radius: style.radius("radius")) }
         let inked = endPlace?.worn(fill, isPrimary: emphasis == .primary && style.option("primaryColor") == "primary", in: theme) ?? fill
         let radius = switch shape {
-        case .auto: style.radius("radius")
+        case .auto: halfRadius ?? style.radius("radius")
         case .circle: theme.shape.full
         case .square: style.radius("squareRadius")
         }

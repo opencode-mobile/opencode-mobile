@@ -26,6 +26,8 @@ struct OpenCodeActionPill: View {
             .dsKeepsIconSize()
             .openCodeLibraryFixedText()
             .dsPreviewState(pressedPreview.matches() ? .pressed : nil)
+            // It floats over the chat, which takes the touches round it.
+            .dsTouchLimit(.zero)
             .environment(\.dsFocusHook, .openCode)
             .disabled(!enabled)
     }

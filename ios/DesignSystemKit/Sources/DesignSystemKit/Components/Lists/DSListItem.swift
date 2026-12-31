@@ -29,6 +29,7 @@ public enum DSListItemRole: String, CaseIterable, Sendable { case radio }
 /// title that a search found, and `titleContent` takes Tags after it. `subtitleRuns` or a slot, `subtitleContent`, stand in the place of the
 /// subtitle, and `detailRuns` are one more line under it. `caption` says when or how much, and `status` how it stands; they are never cut.
 /// `longPress` asks for more about the row. `footer` stands under the row, in its card where it has one, and is not pressed with it.
+/// `partsAreStops`: a screen reader stops at every part of a row with a ground, each read as a button, and not once at the row.
 ///
 /// Two Icons in the `avatar` place stand beside each other.
 public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
@@ -66,6 +67,7 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
     private let captionMark: DSListItemCaptionMark?
     private let status: DSListItemStatus?
     private let longPress: DSLongPress?
+    private let partsAreStops: Bool
     private let leadingContent: LeadingContent
     private let trailingContent: TrailingContent
     @Environment(\.dsTheme) private var theme
@@ -116,6 +118,7 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
         captionMark: DSListItemCaptionMark? = nil,
         status: DSListItemStatus? = nil,
         longPress: DSLongPress? = nil,
+        partsAreStops: Bool = false,
         footer: AnyView? = nil,
         action: (() -> Void)? = nil,
         @ViewBuilder leadingContent: () -> LeadingContent = { EmptyView() },
@@ -149,6 +152,7 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
         self.captionMark = captionMark
         self.status = status
         self.longPress = longPress
+        self.partsAreStops = partsAreStops
         self.footer = footer
         self.action = action
         self.leadingContent = leadingContent()
@@ -182,6 +186,7 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
         } else if action != nil || longPress != nil {
             Button { held.tap { action?() } } label: { row(style, chrome).foregroundStyle(chrome.fill.content) }
                 .buttonStyle(DSRowGroundStyle(ground: ground, holds: holds))
+                .modifier(DSRowStops(parts: partsAreStops ? row(style, chrome) : nil))
                 .accessibilityAddTraits(traits)
                 .modifier(DSHolds(longPress: longPress, time: style.between("hold"), held: held, slip: 18) { holds += 1 })
                 .dsHooksFocus(radius: ground.radius, inset: ground.inset == .zero ? nil : ground.inset) { if let action { action() } else { longPress?.action() } }
@@ -255,13 +260,14 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
     /// The parts beside each other in a stack of the system, which rounds their places as an app's own row does. Nothing goes under the words.
     private func stack(_ style: DSComponentStyle, _ chrome: DSRowChrome) -> some View {
         let side = side(style, chrome), ink = ink(style, chrome), quiet = ink ?? theme.colors.textMuted, room = style.between("wordsEnd")
-        let growth = style.measureGrowth(givenGrowth), leadStrength = leadStrength(style)
+        let growth = style.measureGrowth(givenGrowth)
+        let leadStrength = style.option("disabledPart") == "leading" || !theme.drawsAsSystem ? leadStrength(style) : nil
         return HStack(alignment: lines == .three || wrap && trailing != .control ? .top : .center, spacing: theme.space.md) {
             if leading == .icon {
                 DSGroundSlot(color: ink ?? style.color("leadingColor")) { leadingContent }
-                    .environment(\.dsGlyphSide, style.between("leadingGlyph")).opacity(leadStrength)
+                    .environment(\.dsGlyphSide, style.between("leadingGlyph")).modifier(DSPartStrength(strength: leadStrength))
             } else if leading != .none {
-                DSGroundSlot(color: chrome.fill.content) { leadingContent }.environment(\.dsLeadsRow, true).opacity(leadStrength)
+                DSGroundSlot(color: chrome.fill.content) { leadingContent }.environment(\.dsLeadsRow, true).modifier(DSPartStrength(strength: leadStrength))
             }
             if let room {
                 words(style, chrome, quiet)
@@ -904,5 +910,14 @@ struct DSRowTextAndControl: Layout {
         for (view, frame) in zip(subviews, [plan.text] + plan.controls) {
             view.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY), proposal: ProposedViewSize(frame.size))
         }
+    }
+}
+
+/// What a screen reader gets of a row that is one button to a finger: every part a stop of its own, read as a button. Activating one taps the row.
+private struct DSRowStops<Parts: View>: ViewModifier {
+    let parts: Parts?
+
+    func body(content: Content) -> some View {
+        if let parts { content.accessibilityRepresentation { parts.accessibilityAddTraits(.isButton) } } else { content }
     }
 }

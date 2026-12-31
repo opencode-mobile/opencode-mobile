@@ -288,10 +288,11 @@ struct OpenCodeListItem<Trailing: View>: View {
             captionMark: captionMark.map { DSListItemCaptionMark($0.icon.libraryGlyph, accessibilityLabel: $0.accessibilityLabel.resolved) },
             status: status.map { DSListItemStatus($0.text.resolved, tone: $0.tone.library) },
             longPress: onLongPress.map { DSLongPress(action: $0) },
+            partsAreStops: onLongPress != nil,
             footer: footer.map { AnyView($0.dsKeepsIconSize(false).environment(\.isEnabled, isPlaceEnabled)) },
             action: action,
             leadingContent: { startDecoratorSlot.dsKeepsIconSize(false) },
-            trailingContent: { trailingSlot.dsKeepsIconSize(false).environment(\.isEnabled, isPressable ? isPlaceEnabled && enabled : isPlaceEnabled) }
+            trailingContent: { trailingSlot.dsKeepsIconSize(false).dsTouchLimit(.zero).environment(\.isEnabled, isPressable ? isPlaceEnabled && enabled : isPlaceEnabled) }
         )
     }
 
