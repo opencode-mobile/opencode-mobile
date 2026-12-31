@@ -122,7 +122,7 @@ public struct DSInlineNotice: View {
                 .clipShape(dsShape(radius))
                 .accessibilityHidden(true)
         }
-        .dsBox(DSBox(fill, radius: radius))
+        .dsBox(box(style, fill, radius: radius))
         // The usual ring can match a solid fill.
         .environment(\.dsTheme, isSolid ? theme.overriding("focusRing", ["color": contentRole.rawValue]) : theme)
         .accessibilityElement(children: .contain)
@@ -185,6 +185,13 @@ public struct DSInlineNotice: View {
             .padding(.top, isBeside ? 0 : theme.space.sm - theme.space.xxs)
         case .none, .dismiss: EmptyView()
         }
+    }
+
+    /// A tint lies over `bg`, or lets through what the notice stands on.
+    private func box(_ style: DSComponentStyle, _ fill: DSFillStyle, radius: CGFloat) -> DSBox {
+        var box = DSBox(fill, radius: radius)
+        if style.option("fill") == "tint", style.option("ground") == "opaque" { box.ground = theme.offGlass.grounds.colors.bg }
+        return box
     }
 
     private func link(_ tint: Color?) -> DSLink {

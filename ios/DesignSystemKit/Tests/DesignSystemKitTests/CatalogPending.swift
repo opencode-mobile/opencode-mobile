@@ -49,7 +49,6 @@ enum CatalogPending {
         "bottomSheet.fill", "bottomSheet.footRadius", "bottomSheet.headGroup", "bottomSheet.letGo", "bottomSheet.wide", "bottomSheet.travel",
         "dialog.bodyText", "dialog.actionsWidth", "dialog.firstFocus", "dialog.tooTall", "dialog.travel",
         "featureItem.titleWeight", "charts.labelRoom", "selectableCard.titleWeight", "focusRing.place", "slider.defaultMarkColor", "slider.disabledLook", "slider.thumbShadow", "statTile.unitOrder", "meter.unitOrder",
-        "inlineNotice.ground",
         "segmentedControl.thumbShadow", "segmentedControl.trackCut",
         "tag.labelCut",
         "splitPane.activeOn", "splitPane.closedHandle", "splitPane.closes", "splitPane.closing", "splitPane.grab", "splitPane.handleColor", "splitPane.handleHover", "splitPane.handleKeys", "splitPane.heardAs", "splitPane.tap",
