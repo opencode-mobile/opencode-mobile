@@ -40,7 +40,8 @@ public struct DSKeyValueRow: View {
         content(style)
             .padding(.horizontal, isGroupRow ? insets.content - insets.outset : 0)
             .padding(.vertical, isGroupRow ? item.space("padY") : 0)
-            .dsDimsWhenDisabled()
+            // Two texts beside each other: nothing shows through, and a layer would move them by a part of a pixel.
+            .dsDimsWhenDisabled(isOneDrawing: true)
             .accessibilityElement(children: .ignore)
             .accessibilityAddTraits(.isStaticText)
             .accessibilityLabel(key)
@@ -143,8 +144,9 @@ private struct DSKeyBesideValue: Layout {
     func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
         let it = sizes(bounds.width, subviews), baseline = lines(bounds.width, subviews).baseline
         let key = it.key.dimensions(in: it.keyRoom), value = it.value.dimensions(in: it.valueRoom)
-        it.key.place(at: CGPoint(x: bounds.minX, y: bounds.minY + baseline - key[.firstTextBaseline]), proposal: it.keyRoom)
-        it.value.place(at: CGPoint(x: bounds.maxX - value.width, y: bounds.minY + baseline - value[.firstTextBaseline]), proposal: it.valueRoom)
+        // In brackets, so that equal baselines come to 0 and not to a rounding, which moves a text that lies between two pixels.
+        it.key.place(at: CGPoint(x: bounds.minX, y: bounds.minY + (baseline - key[.firstTextBaseline])), proposal: it.keyRoom)
+        it.value.place(at: CGPoint(x: bounds.maxX - value.width, y: bounds.minY + (baseline - value[.firstTextBaseline])), proposal: it.valueRoom)
         for word in subviews.suffix(2) { word.place(at: bounds.origin, proposal: .unspecified) }
     }
 

@@ -57,7 +57,7 @@ public struct DSProgressBar: View {
         }
         .frame(height: max(0, (own.thickness ?? style.track("track")) - stroke * 2))
         .padding(stroke)
-        .dsBox(DSBox(style.trackFill(stroke), radius: radius, clipsContent: true))
+        .dsBox(DSBox(style.trackFill(stroke), radius: radius, clipsContent: true).filledExactly)
         .accessibilityElement()
         .accessibilityLabel(label)
         .accessibilityValue(isMoving ? "" : dsProgressText(fraction))

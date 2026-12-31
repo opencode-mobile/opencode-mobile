@@ -44,15 +44,22 @@ public struct DSTag: View {
         let text = style.text(isSmall ? "textSmall" : "text", weight: isSmall ? "weightSmall" : "weight")
         let padX = isSmall ? style.between("padXSmall") ?? theme.space.xs : style.between("padX") ?? theme.space.sm
         let padY = isSmall ? style.between("padYSmall") ?? 0 : style.between("padY") ?? theme.space.xxs
-        TagFrame(isSquare: isIconOnly) {
-            HStack(spacing: theme.space.xs) {
-                if let leadingIcon { LineHighGlyph(glyph: leadingIcon, text: text) }
-                if !isIconOnly { DSWords(label, text).lineLimit(maxLines) }
+        Group {
+            if let leadingIcon {
+                TagFrame(isSquare: isIconOnly) {
+                    HStack(spacing: theme.space.xs) {
+                        LineHighGlyph(glyph: leadingIcon, text: text)
+                        if !isIconOnly { DSWords(label, text).lineLimit(maxLines) }
+                    }
+                    .padding(.horizontal, isIconOnly || isBare ? 0 : padX)
+                    .padding(.vertical, isBare ? 0 : padY)
+                }
+            } else {
+                // Alone the words keep their own place, which a stack rounds.
+                DSWords(label, text).lineLimit(maxLines).padding(.horizontal, isBare ? 0 : padX).padding(.vertical, isBare ? 0 : padY)
             }
-            .padding(.horizontal, isIconOnly || isBare ? 0 : padX)
-            .padding(.vertical, isBare ? 0 : padY)
         }
-        .dsBox(DSBox(fill(style), radius: style.radius("radius")))
+        .dsBox(DSBox(fill(style), radius: style.radius("radius")).filledExactly)
         .accessibilityElement(children: .ignore)
         .accessibilityAddTraits(.isStaticText)
         .accessibilityLabel(label)

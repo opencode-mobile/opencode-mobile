@@ -65,7 +65,7 @@ public struct DSSegmentedControl<Value: Hashable>: View {
         segments()
             .dsTouchGap(horizontal: look.isStacked ? .infinity : 0, vertical: look.isStacked ? 0 : .infinity)
             .padding(look.pad + look.line)
-            .dsBox(DSBox(look.track, radius: look.radius))
+            .dsBox(DSBox(look.track, radius: look.radius).filledExactly)
             .animation(look.slide.flatMap { reducesMotion ? nil : theme.motion.animation(seconds: $0) }, value: selection)
             .dsDimsWhenDisabled(to: theme.component("segmentedControl").between("disabled"), isOneDrawing: look.isSystem)
     }
@@ -253,18 +253,13 @@ private struct DSSegment<Value: Hashable>: View {
     }
 }
 
-/// One shape with the system's own shadow, which does not show through where the thumb is faded.
+/// One shape with the system's own shadow.
 private struct DSSegmentThumb: View {
     let box: DSBox
     let blur: CGFloat
     @Environment(\.dsTheme) private var theme
-    @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
-        bordered.dsLayer(isGlass: isEnabled)
-    }
-
-    @ViewBuilder private var bordered: some View {
         if let border = box.fill.border { thumb.overlay { shape.strokeBorder(border, lineWidth: box.fill.borderWidth) } } else { thumb }
     }
 

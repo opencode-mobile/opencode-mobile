@@ -15,6 +15,8 @@ public struct DSBox: Sendable {
     public var squareEdges: Edge.Set = []
     /// Corners that differ, such as those of a bubble in a group. They take the place of `radius`.
     var corners: RectangleCornerRadii?
+    /// The fill ends exactly where the content does, between two pixels too. A view behind the content, as it is otherwise, ends on a whole one.
+    var fillsExactly = false
     /// Its line is dashed.
     var isDashed = false
     /// Its line lies half on each side of the edge, not inside it.
@@ -139,6 +141,7 @@ struct DSBoxModifier: ViewModifier {
         let box = theme.settled(over.map { box.over($0, in: theme) } ?? box), rest = theme.inside(box)
         let elevation = theme.isWash(box.fill.background) ? .none : box.elevation
         let isHovered = isUnderPointer && hovers && pointer.canRest && rest.isOnGlass && !isPressed
+        let isExact = box.fillsExactly && box.ground == nil && box.fillInset == 0 && box.takesTaps && box.fill.background != nil
         let sinks = isPressed && theme.state.press == .sink && !theme.pressIsOnlyTint && !elevation.isNone
         content
             .underline(box.fill.isUnderlined)
@@ -151,7 +154,7 @@ struct DSBoxModifier: ViewModifier {
             .background {
                 ZStack {
                     if let ground = box.ground { shape.fill(ground) }
-                    if let background = box.fill.background { shape.fill(background) }
+                    if !isExact, let background = box.fill.background { shape.fill(background) }
                     // On glass a press is a wash.
                     shape.fill(rest.isOnGlass ? theme.colors.text : box.fill.content)
                         .modifier(DSTintStrength(strength: isPressed && !sinks ? rest.pressStrength : isHovered ? rest.hoverStrength : 0, limit: rest.pressStrength))
@@ -160,7 +163,8 @@ struct DSBoxModifier: ViewModifier {
                 .allowsHitTesting(box.takesTaps)
                 .accessibilityHidden(true)
             }
-            .clipShape(DSOptionalClip(shape: box.clipsContent ? shape : nil))
+            .modifier(DSExactFill(color: isExact ? box.fill.background : nil, shape: shape))
+            .modifier(DSBoxClip(shape: box.clipsContent ? shape : nil))
             .overlay {
                 if let border = box.fill.border {
                     shape.inset(by: box.hasLineOnEdge ? -box.fill.borderWidth / 2 : 0)
@@ -176,7 +180,7 @@ struct DSBoxModifier: ViewModifier {
             .dsAnimatesTint(isPressed)
             .dsShadow(sinks ? .none : elevation, shape)
             .offset(x: sinks ? layoutDirection == .rightToLeft ? -elevation.x : elevation.x : 0, y: sinks ? elevation.y : 0)
-            .scaleEffect(isPressed && scales ? theme.pressScale : 1)
+            .modifier(DSPressScale(isPressed: isPressed && scales))
             .dsAnimates(.quick, value: isPressed)
             .dsAnswersPointer(hovers, in: shape, highlights: !rest.isOnGlass, isUnder: $isUnderPointer)
     }
@@ -191,6 +195,13 @@ extension EnvironmentValues {
 }
 
 extension DSBox {
+    /// See `fillsExactly`.
+    var filledExactly: DSBox {
+        var box = self
+        box.fillsExactly = true
+        return box
+    }
+
     /// The same box with a fill that hides what it lies over. Glass stays glass. Over a page a quiet button stays bare; on a
     /// picture nothing does.
     func over(_ over: DSOver, in theme: DSTheme) -> DSBox {
@@ -215,6 +226,30 @@ extension DSTheme {
     var hoverStrength: Double { wash.map { $0.adding($0.hovered) } ?? 0 }
     /// The size of something pressed.
     var pressScale: CGFloat { state.press == .scale && !pressIsOnlyTint ? motion.pressScale : 1 }
+}
+
+/// Only in a style that shrinks what is pressed: a scale of 1 still changes how a text between two pixels is rounded.
+struct DSPressScale: ViewModifier {
+    let isPressed: Bool
+    @Environment(\.dsTheme) private var theme
+
+    func body(content: Content) -> some View {
+        if theme.state.press == .scale { content.scaleEffect(isPressed ? theme.pressScale : 1) } else { content }
+    }
+}
+
+private struct DSExactFill: ViewModifier {
+    let color: Color?
+    let shape: DSBoxShape
+
+    func body(content: Content) -> some View { if let color { content.background(color, in: shape) } else { content } }
+}
+
+/// A clip that cuts nothing still changes how the shadow of something faded inside is drawn. Whether a box clips is its component's, and stays.
+private struct DSBoxClip: ViewModifier {
+    let shape: DSBoxShape?
+
+    func body(content: Content) -> some View { if let shape { content.clipShape(shape) } else { content } }
 }
 
 /// Clips to a shape, or to nothing, without changing the view's identity.
