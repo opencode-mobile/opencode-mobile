@@ -14,11 +14,20 @@ enum ListsPages {
                     DSKeyValueRow("Price", value: "48.00")
                 }
             }),
+        ], settings: [
+            ExtraBlock("listGroup", setting: "strokePlace", ["beside", "over", "edge"], isWide: true) { TripGroup() },
+            ExtraBlock("listGroup", setting: "separatorStroke", ["auto", "system"], isWide: true) { TripGroup() },
         ]) { _ in TripGroup() },
         "sectionHeader": .wide(settings: [
             ExtraBlock("band: sunken", ExtraItem("over the page's edges", isWide: true) { SectionSample(hasBand: true) }),
         ]) { DSSectionHeader("This week", action: $0.variant("action"), actionContent: "See all") {} },
-        "keyValueRow": .wide(extra: [ExtraBlock("long value", longValue(.inline), longValue(.stacked))]) {
+        "keyValueRow": .wide(extra: [ExtraBlock("long value", longValue(.inline), longValue(.stacked)), ExtraBlock("valueMaxLines", ExtraItem("one line", isWide: true) {
+            DSKeyValueRow("Notes", value: "Bring the small tent, two mugs and the map with the pencil marks", layout: .stacked, valueMaxLines: 1, minScale: 0.85)
+        })], settings: [
+            ExtraBlock("keyValueRow", setting: "inlineOverflow", ["stack", "wrap"], isWide: true) {
+                DSKeyValueRow("Meeting point", value: "The old lighthouse behind the harbour garden")
+            },
+        ]) {
             DSKeyValueRow("Departure", value: "Friday 9:40", layout: $0.variant("layout"))
         },
         "accordion": .wide(ownStates: ["disabled"], extra: [

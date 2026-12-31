@@ -5,8 +5,8 @@ public struct DSInlineNotice: View {
     public typealias Tone = DSMessageTone
     public enum Action: String, CaseIterable, Sendable { case none, link, button, dismiss }
 
-    /// `solid` fills the notice with the tone's own colour, for the one message a page must not hide.
-    public enum Emphasis: String, CaseIterable, Sendable { case soft, solid }
+    /// `solid` fills the notice with the tone's own colour, for the one message a page must not hide. `plain` is the words alone.
+    public enum Emphasis: String, CaseIterable, Sendable { case soft, solid, plain }
 
     private enum Accent: String, CaseIterable { case icon, bar, none }
 
@@ -18,6 +18,7 @@ public struct DSInlineNotice: View {
     private let media: DSImageSource?
     private let action: Action
     private let actionLabel: String
+    private let actionContent: AnyView?
     private let isDismissible: Bool
     private let dismissLabel: String
     let onAction: () -> Void
@@ -37,8 +38,9 @@ public struct DSInlineNotice: View {
     ///   - glyph: Nil shows the tone's own.
     ///   - media: A picture in place of the icon. It is decoration, so VoiceOver skips it.
     ///   - actionLabel: The text of the link or button, or what VoiceOver says for the close button of `dismiss`.
+    ///   - actionContent: One control of the caller's own in place of the link or button.
     ///   - isDismissible: Adds a close button beside whatever `action` is, with `dismissLabel` and `onDismiss`.
-    public init(
+    public init<ActionContent: View>(
         title: String? = nil,
         body: String? = nil,
         tone: Tone = .info,
@@ -50,8 +52,10 @@ public struct DSInlineNotice: View {
         isDismissible: Bool = false,
         dismissLabel: String = "",
         onAction: @escaping () -> Void = {},
-        onDismiss: @escaping () -> Void = {}
+        onDismiss: @escaping () -> Void = {},
+        @ViewBuilder actionContent: () -> ActionContent = { EmptyView() }
     ) {
+        self.actionContent = ActionContent.self == EmptyView.self ? nil : AnyView(actionContent())
         self.title = title
         message = body
         self.tone = tone
@@ -74,11 +78,12 @@ public struct DSInlineNotice: View {
         let mark = isSolid ? fill.content : theme.glyph(tone.fillTone, on: fill)
         // The border covers the bar's outer edge, so the bar starts inside it.
         let border = fill.border == nil ? 0 : fill.borderWidth
-        let barWidth = accent == .bar ? theme.stroke.thick * 2 + border : 0
+        let isPlain = emphasis == .plain, actionIsBeside = style.option("actionPlace") == "end" && hasAction
+        let barWidth = accent == .bar && !isPlain ? theme.stroke.thick * 2 + border : 0
         let hasCircle = theme.component("iconButton").fill("secondaryFill") == .tonal
         DSNoticeLayout(
-            space: theme.space, bar: barWidth,
-            closeInset: hasCircle ? CGSize(width: theme.space.sm, height: theme.space.sm)
+            space: theme.space, bar: barWidth, padX: isPlain ? 0 : style.space("padX"), padY: isPlain ? 0 : theme.space.md,
+            closeInset: isPlain ? .zero : hasCircle ? CGSize(width: theme.space.sm, height: theme.space.sm)
                 : CGSize(width: theme.space.lg - theme.space.sm, height: theme.space.md - theme.space.sm)
         ) {
             Group {
@@ -86,12 +91,13 @@ public struct DSInlineNotice: View {
             }
             .layoutValue(key: DSNoticePart.self, value: .mark)
             VStack(alignment: .leading, spacing: theme.space.xxs) {
-                texts(on: isSolid ? fill.content : theme.colors.text)
-                control(fill)
+                texts(on: bodyColor(style, fill))
+                if !actionIsBeside { control(fill) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .layoutValue(key: DSNoticePart.self, value: .text)
-            longestWord.layoutValue(key: DSNoticePart.self, value: .word)
+            if actionIsBeside { control(fill, isBeside: true).layoutValue(key: DSNoticePart.self, value: .action) }
+            longestWord(hasAction: !actionIsBeside).layoutValue(key: DSNoticePart.self, value: .word)
             if isDismissible {
                 DSMessageDismiss(
                     label: dismissLabel, color: hasCircle && !isSolid ? theme.colors.text : fill.content,
@@ -115,7 +121,7 @@ public struct DSInlineNotice: View {
         // The usual ring can match a solid fill.
         .environment(\.dsTheme, isSolid ? theme.overriding("focusRing", ["color": contentRole.rawValue]) : theme)
         .accessibilityElement(children: .contain)
-        .dsAnnounces(spokenText, when: tone == .danger && stackFocus == nil)
+        .dsAnnounces(spokenText, when: tone == .danger && stackFocus == nil && style.option("announce") == "auto")
     }
 
     var spokenText: String { [title, message].compactMap(\.self).joined(separator: ". ") }
@@ -123,12 +129,21 @@ public struct DSInlineNotice: View {
     /// How strong the circle of the close button is on a solid notice.
     private static let circleOnSolid = 0.12
 
+    private var hasAction: Bool { actionContent != nil || action == .link || action == .button }
+
+    private func bodyColor(_ style: DSComponentStyle, _ fill: DSFillStyle) -> Color {
+        guard !isSolid, style.option("bodyColor") == "tone" else { return isSolid ? fill.content : theme.colors.text }
+        return tone == .neutral ? theme.content(.textMuted, .word) : fill.content
+    }
+
     private var isSolid: Bool { emphasis == .solid }
 
     private func fill(_ style: DSComponentStyle) -> DSFillStyle {
         if isSolid { return theme.fill(tone == .neutral ? .inverse : .solid, tone: tone.fillTone) }
-        let word = style.fill("fill")
-        return theme.grounds.fill(word, tone: word == .surface ? .neutral : tone.fillTone, stroke: style.stroke("stroke"))
+        let stroke = style.stroke("stroke"), word = style.fill("fill"), isTint = style.option("fill") == "tint"
+        let fill = isTint ? theme.grounds.component("inlineNotice").tinted(tone.fillTone, stroke: stroke)
+            : theme.grounds.fill(word, tone: word == .surface ? .neutral : tone.fillTone, stroke: stroke)
+        return emphasis == .plain ? .plain(fill.content) : fill
     }
 
     /// What a solid notice draws its content in.
@@ -142,9 +157,14 @@ public struct DSInlineNotice: View {
         }
     }
 
-    @ViewBuilder private func control(_ fill: DSFillStyle) -> some View {
+    /// Beside the words it has no room of its own above it.
+    @ViewBuilder private func control(_ fill: DSFillStyle, isBeside: Bool = false) -> some View {
+        if let actionContent { actionContent.padding(.top, isBeside ? 0 : theme.space.xs) } else { ownControl(fill, isBeside: isBeside) }
+    }
+
+    @ViewBuilder private func ownControl(_ fill: DSFillStyle, isBeside: Bool) -> some View {
         switch action {
-        case .link: link(isSolid ? fill.content : nil).padding(.top, theme.space.xs)
+        case .link: link(isSolid ? fill.content : nil).padding(.top, isBeside ? 0 : theme.space.xs)
         case .button:
             Group {
                 if isSolid {
@@ -157,7 +177,7 @@ public struct DSInlineNotice: View {
                     DSButton.onMessage(actionLabel, action: onAction)
                 }
             }
-            .padding(.top, theme.space.sm - theme.space.xxs)
+            .padding(.top, isBeside ? 0 : theme.space.sm - theme.space.xxs)
         case .none, .dismiss: EmptyView()
         }
     }
@@ -169,8 +189,8 @@ public struct DSInlineNotice: View {
     }
 
     /// The room the title, the body and the action need so that none of their words breaks. It only measures.
-    private var longestWord: some View {
-        let words = action == .link || action == .button ? actionLabel.dsWholeParts : []
+    private func longestWord(hasAction: Bool) -> some View {
+        let words = hasAction && actionContent == nil && (action == .link || action == .button) ? actionLabel.dsWholeParts : []
         let text = theme.component(action == .link ? "link" : "button").text("text")
         return ZStack {
             DSLongestWord([title.map { ($0, theme.type.bodyStrong) }, message.map { ($0, theme.type.caption) }].compactMap(\.self))
@@ -217,7 +237,7 @@ private struct DSStackFocus: ViewModifier {
 }
 
 private struct DSNoticePart: LayoutValueKey {
-    enum Part { case mark, text, word, close }
+    enum Part { case mark, text, action, word, close }
     static let defaultValue = Part.text
 }
 
@@ -226,31 +246,43 @@ private struct DSNoticePart: LayoutValueKey {
 private struct DSNoticeLayout: Layout {
     let space: DSScale<DSSpaceStep, CGFloat>
     let bar: CGFloat
+    /// At the two sides, and above and below.
+    let padX, padY: CGFloat
     /// From the top and end edges to the close button.
     let closeInset: CGSize
 
     private struct Plan {
-        var mark, text, close: CGRect?
+        var mark, text, action, close: CGRect?
         var height: CGFloat
     }
 
     private func plan(_ subviews: Subviews, width: CGFloat) -> Plan {
         func part(_ part: DSNoticePart.Part) -> LayoutSubview? { subviews.first { $0[DSNoticePart.self] == part } }
         let mark = part(.mark)?.sizeThatFits(.unspecified), close = part(.close)?.sizeThatFits(.unspecified)
-        let start = bar + space.lg
-        let end = close.map { $0.width + closeInset.width + space.md } ?? space.lg
+        let start = bar + padX
+        let edge = close.map { $0.width + closeInset.width + space.md } ?? padX
         let word = part(.word)?.sizeThatFits(.unspecified).width ?? 0
         let beside = mark.map { $0.width + space.md } ?? 0
+        // The action goes under the words where the longest one would not fit beside it.
+        let action = part(.action)?.sizeThatFits(.unspecified), isUnder = action.map { word > width - start - edge - beside - $0.width - space.md + 0.5 } ?? false
+        let end = edge + (isUnder ? 0 : action.map { $0.width + space.md } ?? 0)
         let isAbove = mark != nil && word > width - start - end - beside + 0.5
         let x = start + (isAbove ? 0 : beside)
-        let y = space.md + (isAbove ? (mark?.height ?? 0) + space.sm : 0)
+        let y = padY + (isAbove ? (mark?.height ?? 0) + space.sm : 0)
         let room = max(0, width - x - end)
         let text = part(.text)?.sizeThatFits(ProposedViewSize(width: room, height: nil)).height ?? 0
-        var height = max(y + text, space.md + (mark?.height ?? 0)) + space.md
+        let under = isUnder ? action.map { $0.height + space.sm } ?? 0 : 0
+        // Beside a taller action the mark and the words stand in the middle too.
+        let own = max(y + text + under, padY + (mark?.height ?? 0)) - padY, inner = max(own, isUnder ? 0 : action?.height ?? 0), down = (inner - own) / 2
+        var height = inner + padY * 2
         if let close { height = max(height, close.height + space.sm * 2) }
         return Plan(
-            mark: mark.map { CGRect(origin: CGPoint(x: start, y: space.md), size: $0) },
-            text: CGRect(x: x, y: y, width: room, height: text),
+            mark: mark.map { CGRect(origin: CGPoint(x: start, y: padY + down), size: $0) },
+            text: CGRect(x: x, y: y + down, width: room, height: text),
+            action: action.map { size in
+                isUnder ? CGRect(origin: CGPoint(x: x, y: y + text + space.sm), size: CGSize(width: min(size.width, room), height: size.height))
+                    : CGRect(origin: CGPoint(x: width - edge - size.width, y: padY + (inner - size.height) / 2), size: size)
+            },
             close: close.map { CGRect(origin: CGPoint(x: width - closeInset.width - $0.width, y: closeInset.height), size: $0) },
             height: height
         )
@@ -259,16 +291,16 @@ private struct DSNoticeLayout: Layout {
     /// The icon above the text.
     private func least(_ subviews: Subviews) -> CGFloat {
         let close = subviews.first { $0[DSNoticePart.self] == .close }?.sizeThatFits(.unspecified).width
-        return bar + space.lg + subviews.filter { $0[DSNoticePart.self] != .close }.leastWidth + (close.map { $0 + closeInset.width + space.md } ?? space.lg)
+        return bar + padX + subviews.filter { $0[DSNoticePart.self] != .close }.leastWidth + (close.map { $0 + closeInset.width + space.md } ?? padX)
     }
 
     /// Everything beside each other with the text on one line.
     private func ideal(_ subviews: Subviews) -> CGFloat {
-        subviews.reduce(bar + space.lg * 2) { width, view in
+        subviews.reduce(bar + padX * 2) { width, view in
             let own = view.sizeThatFits(.unspecified).width
             return switch view[DSNoticePart.self] {
             case .text: width + own
-            case .mark, .close: width + own + space.md
+            case .mark, .action, .close: width + own + space.md
             case .word: width
             }
         }
@@ -285,6 +317,7 @@ private struct DSNoticeLayout: Layout {
             let frame: CGRect? = switch view[DSNoticePart.self] {
             case .mark: plan.mark
             case .text, .word: plan.text
+            case .action: plan.action
             case .close: plan.close
             }
             guard let frame else { continue }

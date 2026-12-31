@@ -14,6 +14,8 @@ public struct DSSegmentedControl<Value: Hashable>: View {
     @State private var changes = 0
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsPreviewState) private var previewState
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
+    @Namespace private var thumb
     @DSTextScale private var lineHeight
     @DSIconScale private var iconScale
 
@@ -36,17 +38,21 @@ public struct DSSegmentedControl<Value: Hashable>: View {
         let line = max(lineHeight(theme.component("segmentedControl").text("text")), theme.size.iconMd * iconScale)
         let look = DSSegmentLook(theme, line: line), stacked = DSSegmentLook(theme, line: line, isStacked: true)
         DSSegmentsSize(spacing: look.spacing, padding: look.pad + look.line, least: theme.size.touch, fillsWidth: width == .fill) {
-            ViewThatFits(in: .horizontal) {
-                track(look) { DSSegmentColumns(spacing: look.spacing) { buttons(look) } }
-                // Labels that do not fit side by side with their words whole stand under each other.
-                track(stacked) { VStack(spacing: stacked.spacing) { buttons(stacked) } }
+            if look.shrinks {
+                track(look) { HStack(spacing: look.spacing) { buttons(look) }.frame(height: look.height) }
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    track(look) { DSSegmentColumns(spacing: look.spacing) { buttons(look) } }
+                    // Labels that do not fit side by side with their words whole stand under each other.
+                    track(stacked) { VStack(spacing: stacked.spacing) { buttons(stacked) } }
+                }
             }
             ForEach(segments) { DSSegmentFace(option: $0, content: content, look: look).padding(.horizontal, theme.space.md) }
                 .hidden().accessibilityHidden(true)
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(label)
-        .dsHaptic(.changed, changes)
+        .dsTicks("segmentedControl", changes)
     }
 
     private func change(to new: Value) {
@@ -59,8 +65,9 @@ public struct DSSegmentedControl<Value: Hashable>: View {
         segments()
             .dsTouchGap(horizontal: look.isStacked ? .infinity : 0, vertical: look.isStacked ? 0 : .infinity)
             .padding(look.pad + look.line)
-            .dsBox(DSBox(look.track, radius: look.radius))
-            .dsDimsWhenDisabled()
+            .dsBox(DSBox(look.track, radius: look.radius).filledExactly)
+            .animation(look.slide.flatMap { reducesMotion ? nil : theme.motion.animation(seconds: $0) }, value: selection)
+            .dsDimsWhenDisabled(to: theme.component("segmentedControl").between("disabled"), isOneDrawing: look.isSystem)
     }
 
     private func buttons(_ look: DSSegmentLook) -> some View {
@@ -70,27 +77,35 @@ public struct DSSegmentedControl<Value: Hashable>: View {
     private func button(_ segment: DSInputOption<Value>, at index: Int, _ look: DSSegmentLook) -> some View {
         let isSelected = segment.value == selection
         let position = DSSegmentPosition(isFirst: index == 0, isLast: index == segments.count - 1)
-        return Button { change(to: segment.value) } label: { EmptyView() }
-            .buttonStyle(DSControlStyle { phase in
-                DSSegment(option: segment, content: content, isSelected: isSelected, position: position, look: look, phase: phase)
-            })
+        func drawn(_ phase: DSControlPhase) -> some View {
+            DSSegment(option: segment, content: content, isSelected: isSelected, position: position, look: look, phase: phase, thumb: thumb)
+        }
+        return Group {
+            if look.isSystem {
+                Button { change(to: segment.value) } label: { drawn(DSControlPhase(isPressed: false, isFocused: false)).dsInSystemButton(radius: look.selected.radius) }.buttonStyle(.plain)
+            } else {
+                Button { change(to: segment.value) } label: { EmptyView() }.buttonStyle(DSControlStyle { drawn($0) })
+            }
+        }
             // A state shown in the playground belongs to the first segment that is not selected.
             .environment(\.dsPreviewState, segment.value == segments.first { $0.value != selection }?.value ? previewState : nil)
-            .accessibilityLabel(segment.label)
+            .accessibilityLabel(segment.spoken)
             .accessibilityAddTraits(isSelected ? .isSelected : [])
+            .accessibilityIdentifier(segment.identifier ?? "")
+            .dsHooksFocus(radius: look.selected.radius) { change(to: segment.value) }
     }
 }
 
 public enum DSSegmentedControlWidth: String, CaseIterable, Sendable { case hug, fill }
 public enum DSSegmentedControlContent: String, CaseIterable, Sendable { case label, icon }
 
-private struct DSSegmentPosition {
+struct DSSegmentPosition {
     let isFirst: Bool
     let isLast: Bool
 }
 
 @MainActor
-private struct DSSegmentLook {
+struct DSSegmentLook {
     enum Indicator: String, CaseIterable { case raised, solid, outline, underline }
     enum Track: String, CaseIterable { case sunken, outline, none }
 
@@ -109,6 +124,15 @@ private struct DSSegmentLook {
     let isAttached: Bool
     /// The segments stand under each other.
     let isStacked: Bool
+    /// One height, and labels that get smaller where they do not fit.
+    let shrinks: Bool
+    /// The platform's own plain button round each segment.
+    let isSystem: Bool
+    /// How long the thumb moves to a new choice, in seconds. Nil where it does not.
+    let slide: Double?
+    let countColor: Color
+    /// The blur under the thumb, for a style with one of its own.
+    let shadowBlur: CGFloat?
 
     /// `line` is the height of one line of a label, or of its icon.
     init(_ theme: DSTheme, line lineOfLabel: CGFloat, isStacked: Bool = false) {
@@ -117,6 +141,11 @@ private struct DSSegmentLook {
         let kind = style.option("track", as: Track.self)
         indicator = style.option("indicator", as: Indicator.self)
         self.isStacked = isStacked
+        shrinks = style.option("overflow") == "shrink"
+        isSystem = style.option("press") == "system"
+        slide = indicator == .raised && style.option("thumbMotion") == "slide" ? style.between("slide").map { $0 / 1000 } ?? theme.motion.seconds(.standard) : nil
+        countColor = style.color("countColor")
+        shadowBlur = style.between("shadow")
         text = style.text("text")
         isAttached = kind == .outline && indicator == .solid
         switch kind {
@@ -125,7 +154,7 @@ private struct DSSegmentLook {
         case .none: track = theme.fill(.ghost)
         }
         line = track.border == nil ? 0 : track.borderWidth
-        pad = kind == .none || isAttached || indicator == .underline ? 0 : theme.space.xxs
+        pad = kind == .none || isAttached || indicator == .underline ? 0 : style.between("inset") ?? theme.space.xxs
         height = isStacked ? theme.size.touch : usual - 2 * (pad + line)
         radius = isStacked
             ? min(style.radius("radius"), usual / 2)
@@ -149,6 +178,9 @@ private struct DSSegmentLook {
         unselected = DSBox(quiet, radius: inner)
     }
 
+    /// How long a label takes to change its colour.
+    func labelSeconds(_ motion: DSMotion) -> Double { slide ?? motion.seconds(.quick) }
+
     var spacing: CGFloat { isAttached ? line : 0 }
 
     /// The corners of an attached cell that touch the track's corners.
@@ -171,12 +203,21 @@ private struct DSSegment<Value: Hashable>: View {
     let position: DSSegmentPosition
     let look: DSSegmentLook
     let phase: DSControlPhase
+    let thumb: Namespace.ID
     @Environment(\.dsTheme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
 
     var body: some View {
-        let box = isSelected ? look.selected : look.unselected
+        let isApart = look.slide != nil, box = isSelected ? look.selected : look.unselected
         cell
-            .modifier(DSBoxModifier(box: box, isPressed: phase.isPressed))
+            .modifier(DSBoxModifier(box: isSelected && isApart ? DSBox(.plain(box.fill.content), radius: box.radius) : box, isPressed: phase.isPressed))
+            .background {
+                // One thumb for all segments, which goes from the last to the new one.
+                if isSelected, isApart {
+                    DSSegmentThumb(box: box, blur: look.shadowBlur ?? box.elevation.blur)
+                        .matchedGeometryEffect(id: "thumb", in: thumb)
+                }
+            }
             .modifier(DSSegmentClip(corners: look.isAttached ? look.corners(position) : nil))
             .overlay(alignment: look.isStacked ? .top : .leading) {
                 if look.isAttached, !position.isFirst {
@@ -187,19 +228,56 @@ private struct DSSegment<Value: Hashable>: View {
                 }
             }
             .dsFocusRing(radius: box.radius, isFocused: phase.isFocused)
-            .dsAnimates(.quick, value: isSelected)
+            // A label changes with the thumb that comes to it.
+            .animation(reducesMotion ? nil : theme.motion.animation(seconds: look.labelSeconds(theme.motion)), value: isSelected)
     }
 
-    private var cell: some View {
+    @ViewBuilder private var cell: some View {
+        if look.shrinks {
+            DSSegmentFace(option: option, content: content, look: look)
+                .padding(.horizontal, theme.space.sm)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .overlay(alignment: .bottom) { underline }
+        } else {
+            growing
+        }
+    }
+
+    @ViewBuilder private var underline: some View {
+        if isSelected, look.indicator == .underline {
+            Rectangle().fill(theme.colors.primary).frame(height: theme.stroke.thick)
+        }
+    }
+
+    private var growing: some View {
         DSSegmentCell(padding: theme.space.xs, padY: theme.space.xxs, least: CGSize(width: theme.size.touch, height: look.height)) {
             DSSegmentFace(option: option, content: content, look: look)
             if content == .label || option.icon == nil { DSLongestWord(option.label, look.text) }
         }
-        .overlay(alignment: .bottom) {
-            if isSelected, look.indicator == .underline {
-                Rectangle().fill(theme.colors.primary).frame(height: theme.stroke.thick)
-            }
-        }
+        .overlay(alignment: .bottom) { underline }
+    }
+}
+
+/// One shape with the system's own shadow. Where the style does not draw as the system, it does not show through a faded thumb.
+private struct DSSegmentThumb: View {
+    let box: DSBox
+    let blur: CGFloat
+    @Environment(\.dsTheme) private var theme
+    @Environment(\.isEnabled) private var isEnabled
+
+    var body: some View {
+        if theme.drawsAsSystem { bordered } else { bordered.dsLayer(isGlass: isEnabled) }
+    }
+
+    @ViewBuilder private var bordered: some View {
+        if let border = box.fill.border { thumb.overlay { shape.strokeBorder(border, lineWidth: box.fill.borderWidth) } } else { thumb }
+    }
+
+    private var shape: DSBoxShape { dsShape(box.radius).like(theme) }
+
+    private var thumb: some View {
+        shape.fill(box.fill.background ?? .clear)
+            .shadow(color: theme.colors.shadow.opacity(box.elevation.opacity), radius: blur / 2, x: box.elevation.x, y: box.elevation.y)
     }
 }
 
@@ -207,12 +285,30 @@ private struct DSSegmentFace<Value: Hashable>: View {
     let option: DSInputOption<Value>
     let content: DSSegmentedControlContent
     let look: DSSegmentLook
+    @Environment(\.dsTheme) private var theme
 
     var body: some View {
+        // Between the label, the count and the dot, and the dot itself.
+        let step: CGFloat = 6
+        if option.count == nil, !option.isUnseen {
+            label
+        } else {
+            HStack(spacing: step) {
+                label
+                if let count = option.count {
+                    DSWords(String(count), look.text).monospacedDigit().lineLimit(1).foregroundStyle(look.countColor).fixedSize()
+                }
+                if option.isUnseen { Circle().fill(theme.colors.accent).frame(width: step, height: step) }
+            }
+        }
+    }
+
+    @ViewBuilder private var label: some View {
         if content == .icon, let icon = option.icon {
             DSIcon(icon)
         } else {
-            DSWords(option.label, look.text).multilineTextAlignment(.center)
+            DSWords(option.label, look.text).multilineTextAlignment(look.shrinks ? .leading : .center)
+                .lineLimit(look.shrinks ? 1 : nil).minimumScaleFactor(look.shrinks ? 0.8 : 1)
         }
     }
 }

@@ -146,7 +146,7 @@
     for (const [key, units] of Object.entries(sizes)) {
       if (typeof units === "object") continue;
       const [from, to] = byId.get(id).between[key].map((end) => style.typography[end]);
-      if (!from) { v[`--ds-${id}-${key}`] = ["slide", "fill", "hold"].includes(key) ? `${units}ms` : ["wash", "accentOff", "pressFade", "disabled", "fade", "dimmed", "pressScale", "shadowStrength", "selectedWash", "selectedLine"].includes(key) ? units : `${units}px`; if (id === "slider" && key === "thumb" && units < SMALL_THUMB) v["--ds-slider-gap"] = "0px"; continue; }
+      if (!from) { v[`--ds-${id}-${key}`] = ["slide", "fill", "hold"].includes(key) ? `${units}ms` : ["wash", "accentOff", "pressFade", "disabled", "fade", "dimmed", "pressScale", "shadowStrength", "selectedWash", "selectedLine", "quietWash", "staleWash", "highlight", "pressStrength", "pop"].includes(key) ? units : `${units}px`; if (id === "slider" && key === "thumb" && units < SMALL_THUMB) v["--ds-slider-gap"] = "0px"; continue; }
       const part = (units - from.size) / (to.size - from.size), mix = (name) => +(from[name] + (to[name] - from[name]) * part).toFixed(4);
       Object.assign(v, { [`--ds-${id}-${key}`]: `${from.weight} ${at(units)}/${at(mix("lineHeight"))} ${FAMILIES[from.family]}`, [`--ds-${id}-${key}-tracking`]: `${mix("tracking")}em`, [`--ds-${id}-${key}-glyph`]: `${Math.round(12 * units / from.size)}px` });
     }
@@ -311,6 +311,9 @@
       return [`class="${classes.filter(Boolean).join(" ")}"`, ...Object.entries(data).map(([k, v]) => `${k}="${v}"`), Object.keys(vars).length ? `style="${css(vars)}"` : ""].filter(Boolean).join(" ");
     }
 
+    /** The sizes between two steps that the look worn gives `id`, for an element beside the component's own. attrs() has them already. */
+    const sizes = (id) => (worn?.id === id ? betweenVars(style, id, style.between?.[id]?.[worn.name]) : {});
+
     /** look() for a component's outer element, plus its id, variants, state and word settings as data attributes. */
     function attrs(id, props, options = {}) {
       const c = byId.get(id), data = { "data-ds": id };
@@ -394,7 +397,7 @@
     const plain = () => (worn ? (bare ??= createContext({ ...same, worn: undefined })) : ctx);
 
     let vars;
-    const ctx = { style, theme, mode, colors, get vars() { return (vars ??= styleVars(style, colors)); }, hasLook, drawSelf: (def, props) => def.render(props, ctx), settings, materialOf, refusesGlass, glass, on, corner, look, attrs, icon, draw, render, tinted, dot, stack, scope, withSettings, inMode, primaryInk };
+    const ctx = { style, theme, mode, colors, get vars() { return (vars ??= styleVars(style, colors)); }, hasLook, drawSelf: (def, props) => def.render(props, ctx), settings, materialOf, refusesGlass, glass, on, corner, look, attrs, sizes, icon, draw, render, tinted, dot, stack, scope, withSettings, inMode, primaryInk };
     return ctx;
   }
 

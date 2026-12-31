@@ -3,6 +3,8 @@ import SwiftUI
 /// One row of a List Group. `DSListRowBuilder` makes them; there is no need to name this type.
 public struct DSListRow {
     let content: AnyView
+    /// What tells it apart from the others when rows are put in, taken out or moved. Nil for a row known by its place.
+    var id: AnyHashable?
 }
 
 /// Turns every view, and every element of a `ForEach` or `for` loop, into one row.
@@ -14,6 +16,13 @@ public enum DSListRowBuilder {
         rows.data.map { DSListRow(content: AnyView(rows.content($0))) }
     }
 
+    /// These rows are known by the ids of their elements.
+    public static func buildExpression<Data: RandomAccessCollection>(_ rows: ForEach<Data, Data.Element.ID, some View>) -> [DSListRow]
+        where Data.Element: Identifiable
+    {
+        rows.data.map { DSListRow(content: AnyView(rows.content($0)), id: $0.id) }
+    }
+
     public static func buildBlock(_ rows: [DSListRow]...) -> [DSListRow] { rows.flatMap(\.self) }
     public static func buildArray(_ rows: [[DSListRow]]) -> [DSListRow] { rows.flatMap(\.self) }
     public static func buildOptional(_ rows: [DSListRow]?) -> [DSListRow] { rows ?? [] }
@@ -23,11 +32,12 @@ public enum DSListRowBuilder {
 }
 
 /// A set of rows shown as one block, with an optional header and footer. Every view in `rows` is one
-/// row: a List Item, a Key Value Row or a view of your own. Rows are told apart by their place, so it is
-/// for short, settled lists.
+/// row: a List Item, a Key Value Row or a view of your own. Rows from data with ids keep what they hold, such as focus,
+/// when others come and go. All others are told apart by their place.
 public struct DSListGroup: View {
     private enum Container: String, CaseIterable { case card, plain, inset }
     private enum Separator: String, CaseIterable { case divider, none, gap }
+    private enum StrokePlace: String, CaseIterable { case beside, over, edge }
 
     private let header: String?
     private let footer: String?
@@ -40,6 +50,17 @@ public struct DSListGroup: View {
         self.footer = footer
         self.look = look
         self.rows = rows()
+    }
+
+    /// One row for each element, known by its `id`. Two elements with the same one are an error.
+    public init<Data: RandomAccessCollection>(
+        _ data: Data, id: KeyPath<Data.Element, some Hashable>, header: String? = nil, footer: String? = nil, look: DSListGroupLook? = nil,
+        @ViewBuilder row: (Data.Element) -> some View
+    ) {
+        self.header = header
+        self.footer = footer
+        self.look = look
+        rows = data.map { DSListRow(content: AnyView(row($0)), id: $0[keyPath: id]) }
     }
 
     public var body: some View {
@@ -56,6 +77,9 @@ public struct DSListGroup: View {
         .accessibilityLabel(header ?? "")
     }
 
+    /// The rows with what each is known by: its own id, or its place.
+    private var placed: [(index: Int, id: AnyHashable)] { rows.indices.map { ($0, rows[$0].id ?? AnyHashable(DSRowPlace(index: $0))) } }
+
     /// Separators between the rows, and the container around them or around each one.
     /// The same views in every style, so a row keeps its state and the keyboard's focus when the style changes.
     private var block: some View {
@@ -63,13 +87,13 @@ public struct DSListGroup: View {
         let container = style.option("container", as: Container.self)
         let separator = style.option("separator", as: Separator.self)
         let box = box(container, style)
-        // The radius inside the border.
-        let corner = box.map { max(0, $0.radius - $0.fill.borderWidth) } ?? 0
+        // The radius inside the border, or of the block where the line lies on it.
+        let corner = box.map { $0.clipsContent ? $0.radius : max(0, $0.radius - $0.fill.borderWidth) } ?? 0
         // Each row is a block of its own.
         let isApart = separator == .gap
         return VStack(spacing: isApart ? theme.space.xs : 0) {
-            ForEach(rows.indices, id: \.self) { index in
-                if separator == .divider, index > 0 { DSDivider(color: style.separatorColor) }
+            ForEach(placed, id: \.id) { index, _ in
+                if separator == .divider, index > 0 { line(style) }
                 row(index, corner: corner, hasEdges: box != nil)
                     .coordinateSpace(isApart ? .dsRowBlock : .named("dsRowInBlock"))
                     .modifier(DSGroupBox(box: isApart ? box : nil))
@@ -85,10 +109,29 @@ public struct DSListGroup: View {
         let stroke = style.stroke("stroke")
         let radius = style.radius("radius")
         return switch container {
-        case .card: DSBox(theme.grounds.fill(style.fill("fill"), stroke: stroke), radius: radius, elevation: style.elevation("elevation"))
+        case .card: card(style, radius: radius, stroke: stroke)
         case .inset: DSBox(theme.grounds.fill(.sunken, stroke: stroke), radius: radius)
         case .plain: nil
         }
+    }
+
+    /// The system's own divider is a pixel thick, and thicker at the large text sizes.
+    @ViewBuilder private func line(_ style: DSComponentStyle) -> some View {
+        if style.option("separatorStroke") == "system" {
+            Divider().overlay(style.separatorColor.map { theme.colors[$0] } ?? theme.component("divider").color("color")).accessibilityHidden(true)
+        } else {
+            DSDivider(color: style.separatorColor)
+        }
+    }
+
+    /// With `separator: gap` the line is always beside its row.
+    private func card(_ style: DSComponentStyle, radius: CGFloat, stroke: CGFloat) -> DSBox {
+        let place = style.option("separator", as: Separator.self) == .gap ? .beside : style.option("strokePlace", as: StrokePlace.self)
+        var box = DSBox(
+            theme.grounds.fill(style.fill("fill"), stroke: stroke), radius: radius, elevation: style.elevation("elevation"), clipsContent: place != .beside
+        )
+        box.hasLineOnEdge = place == .edge
+        return box
     }
 
     private func row(_ index: Int, corner: CGFloat, hasEdges: Bool) -> some View {
@@ -108,6 +151,9 @@ public struct DSListGroup: View {
     }
 }
 
+/// Never equal to an id of the caller's, which may be a number too.
+private struct DSRowPlace: Hashable { let index: Int }
+
 /// The container with its content inside the border, or nothing. The content stays the same view with and without one, so
 /// a change of style does not take the keyboard's focus from it.
 struct DSGroupBox: ViewModifier {
@@ -116,7 +162,8 @@ struct DSGroupBox: ViewModifier {
     @Environment(\.dsContentColor) private var contentColor
 
     func body(content: Content) -> some View {
-        content.padding(box?.fill.borderWidth ?? 0).dsBox(box ?? DSBox(.plain(contentColor ?? theme.colors.text), radius: 0))
+        // Rows that are cut to the shape begin at its edge, under the line.
+        content.padding(box.map { $0.clipsContent ? 0 : $0.fill.borderWidth } ?? 0).dsBox(box ?? DSBox(.plain(contentColor ?? theme.colors.text), radius: 0))
     }
 }
 

@@ -1192,3 +1192,36 @@ test("a chip may open a menu, begin with a letter, have a name of its own, and b
   assert.match(draw("hex", { selection: "multiple", items: [{ label: "Past ones", role: "switch" }] }), /type="checkbox"[^>]*role="switch"/);
   assert.doesNotMatch(draw("hex", {}), /data-menu|data-chosen|role="switch"|ds-chip-letter/);
 });
+
+test("a List Item says a caption, a status and a detail, shows what was found, and asks for more when it is held", () => {
+  const draw = (style, props) => ctx(style).render("listItem", { title: "Harbour walk", ...props });
+  const row = draw("opencode", { look: "opencode.compact", lines: "two", subtitle: "Along the water", caption: "9:41", captionMark: { glyph: "pin", accessibilityLabel: "Kept" }, status: { label: "Under way", tone: "accent" }, highlight: [0, 7], longPress: true });
+  assert.match(row, /role="img" aria-label="Kept, 9:41"/);
+  assert.match(row, /<mark class="ds-listItem-found">Harbour<\/mark> walk/);
+  assert.match(row, /data-long-press/);
+  assert.equal(row.match(/ds-listItem-row/g).length, 2);
+  assert.match(draw("hex", { status: { label: "Two left" } }), /ds-listItem-side/);
+  assert.doesNotMatch(draw("hex", { highlight: [4, 90] }), /<mark/);
+  assert.doesNotMatch(draw("hex", { lines: "two", subtitle: "Along the water" }), /ds-listItem-(row|side|status|caption|run)|data-(long-press|wrap|emphasized)/);
+  assert.match(draw("opencode", { look: "opencode.card", footer: "<i>Bring a coat</i>" }), /ds-listItem-whole[^>]*data-card>.*ds-listItem-footer"><i>Bring a coat/s);
+  const { "opencode.card": card, "opencode.row": plain } = JSON.parse(readFileSync(join(here, "../../../shared/design-system/styles/opencode.json"), "utf8")).platforms.android.between.listItem;
+  assert.deepEqual([card.footerInset, card.footerPadX, card.footerPadY, plain.footerPadX], [16, 0, 0, 0]);
+});
+
+test("a swipe action may be words alone, on a card of its own, and the caller may say whether the row is open", () => {
+  const draw = (style, props) => ctx(style).render("swipeActions", props), one = { trailing: [{ label: "Remove", tone: "danger", accessibilityLabel: "Remove Harbour walk" }] };
+  const open = draw("opencode", { look: "opencode.reveal", open: "trailing", ...one });
+  assert.match(open, /data-state="revealed"/);
+  assert.match(open, /aria-label="Remove Harbour walk" data-plain><span class="ds-swipeActions-label">Remove</);
+  assert.match(open, /data-set-shape="card"/);
+  assert.match(draw("hex", { open: "", ...one }), /data-state="resting"/);
+  assert.doesNotMatch(draw("hex", {}), /data-plain|data-set-shape="card"/);
+});
+
+test("a size between two steps counts only where a style gives it, and not for every look", () => {
+  for (const file of readdirSync(join(here, "components")).filter((x) => x.endsWith(".css"))) {
+    for (const [, selector, body] of sheet(join("components", file)).matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      for (const [, id] of selector.matchAll(/\.ds-(\w+)\[data-look\]/g)) assert.ok(!body.includes(`var(--ds-${id}-`), `${file}: ${selector.trim()} reaches the looks of every style`);
+    }
+  }
+});

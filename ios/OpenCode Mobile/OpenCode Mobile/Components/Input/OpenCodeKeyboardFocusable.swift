@@ -1,3 +1,4 @@
+import DesignSystemKit
 import Observation
 import SwiftUI
 
@@ -78,6 +79,22 @@ extension View {
         environment(\.openCodeCaptureTakesFocus, true)
     }
     #endif
+}
+
+extension DSFocusHook {
+    /// Controls inside a library component take the keyboard as every control of the app does.
+    static let openCode = DSFocusHook(id: "opencode") { control, radius, activate in
+        AnyView(OpenCodeHookedControl(control: control, radius: radius, activate: activate))
+    }
+}
+
+private struct OpenCodeHookedControl: View {
+    let control: AnyView
+    let radius: CGFloat
+    let activate: () -> Void
+    @Environment(\.isEnabled) private var isEnabled
+
+    var body: some View { control.openCodeKeyboardFocusable(.roundedRectangle(cornerRadius: radius), enabled: isEnabled, activate: activate) }
 }
 
 /// Reports which control inside it has keyboard focus. (iPadOS SwiftUI cannot

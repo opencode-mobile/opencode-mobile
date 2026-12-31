@@ -493,7 +493,7 @@
 .ds-chips:not([data-size="mini"]) .ds-chip[data-menu] { padding-inline-end: calc(var(--ds-chips-padMenu, calc(var(--ds-space-md) + var(--ds-chips-stroke))) - var(--ds-chips-stroke)); }
 .ds-chips[data-set-glyph-size="iconSm"]:not([data-size="mini"]) .ds-chip > .ds-glyph { width: var(--ds-chips-glyph, var(--ds-size-iconSm)); height: var(--ds-chips-glyph, var(--ds-size-iconSm)); }
 .ds-chips[data-set-weight="semibold"] .ds-chip { font-weight: 600; }
-.ds-chips[data-look] .ds-chip-label { min-inline-size: 0; max-inline-size: var(--ds-chips-labelWidth, none); overflow: hidden; text-overflow: ellipsis; }
+.ds-chip[data-menu] > .ds-chip-label, .ds-chips[style*="--ds-chips-labelWidth:"] .ds-chip-label { min-inline-size: 0; max-inline-size: var(--ds-chips-labelWidth, none); overflow: hidden; text-overflow: ellipsis; }
 .ds-chips[data-set-overflow="wrap"][data-layout="wrap"] .ds-chip-label { max-inline-size: none; }
 .ds-chip-letter { display: inline-grid; place-items: center; flex: none; inline-size: var(--ds-chips-letter, var(--ds-size-iconMd)); block-size: var(--ds-chips-letter, var(--ds-size-iconMd)); border-radius: var(--ds-radius-full); font-size: var(--ds-chips-letterText, calc(var(--ds-size-iconMd) / 2)); font-weight: 600; line-height: 1; }
 .ds-root .ds-chips[data-set-disabled-look="faint"][aria-disabled="true"] { opacity: var(--ds-chips-disabled, 1); }

@@ -22,6 +22,13 @@ public struct DSSurfaceLook: DSLook {
     public static let roomy = Self(name: "roomy")
 }
 
+public struct DSSpinnerLook: DSLook {
+    public let name: String
+    public init(name: String) { self.name = name }
+
+    public static let common: [Self] = []
+}
+
 public struct DSDividerLook: DSLook {
     public let name: String
     public init(name: String) { self.name = name }

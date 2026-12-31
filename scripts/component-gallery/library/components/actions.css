@@ -151,9 +151,9 @@
 .ds-fab[data-label="extended"]:not(:has(> .ds-glyph)) { padding-inline: var(--ds-space-lg); }
 .ds-fab { gap: var(--ds-fab-gap, var(--ds-space-sm)); }
 .ds-root .ds-fab[data-size="small"] { min-block-size: var(--ds-fab-sizeSmall, var(--ds-size-controlMd)); min-inline-size: var(--ds-fab-sizeSmall, var(--ds-size-controlMd)); }
-.ds-fab[data-look][data-label="extended"] { padding-block: calc(var(--ds-space-sm) - var(--ds-box-stroke, 0px)); padding-inline: var(--ds-fab-padX, var(--ds-space-lg)); }
-.ds-fab[data-look] > .ds-glyph { width: var(--ds-fab-glyph, var(--ds-size-iconMd)); height: var(--ds-fab-glyph, var(--ds-size-iconMd)); }
-.ds-root .ds-fab[data-look]:not(.ds-glass) { box-shadow: 0 var(--ds-fab-shadowY, var(--ds-box-y)) var(--ds-fab-shadow, 0) color-mix(in srgb, var(--ds-color-shadow) calc(var(--ds-fab-shadowStrength, 0) * 100%), transparent); }
+.ds-fab[style*="--ds-fab-padX:"][data-label="extended"] { padding-block: calc(var(--ds-space-sm) - var(--ds-box-stroke, 0px)); padding-inline: var(--ds-fab-padX, var(--ds-space-lg)); }
+.ds-fab[style*="--ds-fab-glyph:"] > .ds-glyph { width: var(--ds-fab-glyph, var(--ds-size-iconMd)); height: var(--ds-fab-glyph, var(--ds-size-iconMd)); }
+.ds-root .ds-fab[style*="--ds-fab-shadow:"]:not(.ds-glass) { box-shadow: 0 var(--ds-fab-shadowY, var(--ds-box-y)) var(--ds-fab-shadow, 0) color-mix(in srgb, var(--ds-color-shadow) calc(var(--ds-fab-shadowStrength, 0) * 100%), transparent); }
 .ds-root .ds-fab[data-set-surface-line="text"][data-set-color="surface"]:not(.ds-glass) { border-color: color-mix(in srgb, var(--ds-color-text) 10%, transparent); }
 .ds-root .ds-fab[data-set-press="fade"] > * { transition: opacity var(--ds-motion-quick) var(--ds-motion-easing), scale var(--ds-motion-quick) var(--ds-motion-easing); }
 .ds-root .ds-fab[data-set-press="fade"]:not([data-state="disabled"]):is(:active, [data-state="pressed"]) > * { opacity: var(--ds-button-pressFade, 0.92); scale: var(--ds-button-pressScale, 0.98); }
@@ -242,6 +242,18 @@
 [data-edge="leading"] > .ds-swipeActions-action:last-child, .ds-swipeActions[data-state="committed"] [data-edge="leading"] > :first-child { min-inline-size: calc(var(--ds-size-touch) * 1.5 + var(--tuck)); padding-inline-end: calc(var(--pad) + var(--tuck)); }
 [data-edge="trailing"] > .ds-swipeActions-action:first-child, .ds-swipeActions[data-state="committed"] [data-edge="trailing"] > :last-child { min-inline-size: calc(var(--ds-size-touch) * 1.5 + var(--tuck)); padding-inline-start: calc(var(--pad) + var(--tuck)); }
 .ds-swipeActions[data-set-label="hidden"] .ds-swipeActions-label, .ds-swipeActions-side[data-bare] .ds-swipeActions-label { display: none; }
+/* `card`: a button of its own, with room round it. The room is part of what the row opens by. */
+.ds-swipeActions[data-set-weight="semibold"] .ds-swipeActions-label { font-weight: 600; }
+.ds-swipeActions-side[data-bare] > [data-plain] > .ds-swipeActions-label, .ds-swipeActions[data-set-label="hidden"] [data-plain] > .ds-swipeActions-label { display: inline; }
+.ds-swipeActions-action[data-plain] > .ds-swipeActions-label { max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; }
+.ds-swipeActions-side[data-measure] > [data-plain] > .ds-swipeActions-label { max-inline-size: none; overflow: visible; }
+.ds-swipeActions[data-set-shape="card"] > .ds-swipeActions-side { --tuck: 0px; --gap: var(--ds-swipeActions-actionGap, var(--ds-space-sm)); box-sizing: border-box; inline-size: var(--out, 0px); gap: var(--gap); padding: var(--ds-swipeActions-actionInset, var(--ds-space-xs)) var(--gap); border-radius: 0; }
+.ds-root .ds-swipeActions[data-set-shape="card"] .ds-swipeActions-action { --pad: var(--ds-swipeActions-actionPad, var(--ds-space-md)); min-inline-size: var(--ds-swipeActions-actionWidth, calc(var(--ds-size-touch) * 1.5)); padding-inline: var(--pad); border-radius: var(--ds-swipeActions-actionRadius, var(--ds-radius-sm)); }
+.ds-root .ds-swipeActions[data-set-shape="card"][data-set-reveal="grow"] > :not([data-measure]) > .ds-swipeActions-action { min-inline-size: 0; }
+.ds-swipeActions[data-set-shape="card"]:not([data-set-reveal="grow"]) > [data-edge="trailing"]:not([data-measure]) { justify-content: flex-end; }
+.ds-swipeActions[data-set-shape="card"]:not([data-set-reveal="grow"]) .ds-swipeActions-action { flex-shrink: 0; }
+.ds-swipeActions[data-set-reveal="fade"][data-open] > .ds-swipeActions-side { opacity: var(--shown, 1); }
+.ds-root .ds-swipeActions[data-set-label-color="onAccent"][data-set-fill="solid"] .ds-swipeActions-action.ds-filled { color: var(--ds-color-onAccent); }
 /* A swipe that will do the outermost action gives it all the room. */
 .ds-swipeActions[data-state="committed"] [data-edge="leading"] > :not(:first-child), .ds-swipeActions[data-state="committed"] [data-edge="trailing"] > :not(:last-child) { display: none; }
 .ds-root .ds-swipeActions-action:focus-visible { outline-offset: calc(var(--ds-focus-width) * -2); }

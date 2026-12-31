@@ -6,6 +6,9 @@ public struct DSBoxShape: InsettableShape {
     var squareEdges: Edge.Set = []
     /// Takes the place of `radius` where the corners differ.
     var corners: RectangleCornerRadii?
+    /// The system's own corners on a pill too, whose ends are no true arcs. A square one stays a circle, unless `isCapsule`.
+    var isSystem = false
+    var isCapsule = false
     private var inset: CGFloat = 0
 
     init(radius: CGFloat, squareEdges: Edge.Set = [], corners: RectangleCornerRadii? = nil) {
@@ -14,11 +17,21 @@ public struct DSBoxShape: InsettableShape {
         self.corners = corners
     }
 
+    /// As the style of `theme` draws its corners.
+    func like(_ theme: DSTheme, isCapsule: Bool = false) -> DSBoxShape {
+        var copy = self
+        (copy.isSystem, copy.isCapsule) = (theme.style.hasSystemCorners, isCapsule)
+        return copy
+    }
+
     public func inset(by amount: CGFloat) -> DSBoxShape {
         var copy = self
         copy.inset += amount
         return copy
     }
+
+    /// SwiftUI's own box is not mirrored, which would move the softened pixels of its edges, so one with the system's corners is not either.
+    public var layoutDirectionBehavior: LayoutDirectionBehavior { isSystem && corners == nil && squareEdges.isEmpty ? .fixed : .mirrors }
 
     /// Leading is the left side here; SwiftUI mirrors shapes in right-to-left layouts.
     public func path(in rect: CGRect) -> Path {
@@ -26,7 +39,8 @@ public struct DSBoxShape: InsettableShape {
             return UnevenRoundedRectangle(cornerRadii: corners, style: .continuous).inset(by: inset).path(in: rect)
         }
         let round = max(0, min(radius, rect.width / 2, rect.height / 2))
-        let style = dsCornerStyle(round, in: rect.size)
+        let isCircle = rect.width == rect.height && round >= rect.width / 2 && !isCapsule
+        let style = isSystem && !isCircle ? .continuous : dsCornerStyle(round, in: rect.size)
         guard !squareEdges.isEmpty else {
             return RoundedRectangle(cornerRadius: round, style: style).inset(by: inset).path(in: rect)
         }

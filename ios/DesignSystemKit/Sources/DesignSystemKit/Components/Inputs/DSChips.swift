@@ -19,6 +19,7 @@ public struct DSChips<Value: Hashable>: View {
     @State private var changes = 0
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsPreviewState) private var previewState
+    @Environment(\.isEnabled) private var isEnabled
     @State private var away = DSChosenAway()
 
     /// Exactly one chip selected, or none yet. `leading` is one component before the first chip, such as a small Avatar.
@@ -88,7 +89,7 @@ public struct DSChips<Value: Hashable>: View {
         }
         .dsTouchGap(horizontal: gap, vertical: layout == .wrap ? lineGap(gap) : .infinity)
         .accessibilityElement(children: .contain)
-        .dsHaptic(.changed, changes)
+        .dsTicks("chips", changes)
         .layoutValue(key: DSScrollsSideways.self, value: layout == .scroll)
     }
 
@@ -146,31 +147,61 @@ public struct DSChips<Value: Hashable>: View {
         return style.size("glyphSize", or: "between") ?? (theme.size.iconSm + theme.size.iconMd) / 2
     }
 
+    private func tap(_ item: DSInputOption<Value>, isSelected: Bool) {
+        // An action is a button, and a chosen one of a set stays chosen.
+        if selection == .multiple || selection == .single && !isSelected { changes += 1 }
+        onTap(item.value)
+    }
+
     private func chips(_ style: DSComponentStyle, show: @escaping () -> Void = {}) -> some View {
         ForEach(items) { item in
-            let isSelected = selected.contains(item.value)
-            Button {
-                // An action is a button, and a chosen one of a set stays chosen.
-                if selection == .multiple || selection == .single && !isSelected { changes += 1 }
-                onTap(item.value)
-            } label: {
+            let isSelected = selected.contains(item.value), isPlain = !isEnabled && style.option("disabledLook") == "plain"
+            let box = isPlain ? theme.plainChipBox(style) : theme.chipBox(style, isSelected: isSelected)
+            let isSystem = style.option("press") == "system", wraps = style.option("overflow") == "wrap"
+            Button { tap(item, isSelected: isSelected) } label: {
                 HStack(spacing: size == .mini ? theme.space.xs : style.space("glyphGap")) {
                     if let dot = item.dot { DSDot(color: dot) } else if let icon = item.icon { DSIcon(icon, size: .small).sized(glyphSide(style)) }
                     // A row that scrolls has room for all of the words. Beside an icon a rounded width would cut them.
-                    Text(item.label).dsTextStyle(size == .mini ? theme.type.labelSmall : style.text("text")).lineLimit(1).fixedSize(horizontal: layout == .scroll, vertical: false)
+                    Text(item.label).dsTextStyle(size == .mini ? theme.type.labelSmall : style.text("text")).lineLimit(wraps ? nil : 1).fixedSize(horizontal: layout == .scroll, vertical: false)
                 }
                 .dsChipPadding(style, size)
+                .modifier(DSChipFrame(box: isSystem ? box : nil))
             }
-            .buttonStyle(.dsPressable(theme.chipBox(style, isSelected: isSelected)))
+            .modifier(DSChipButton(box: isSystem ? nil : box))
+            .modifier(DSKeepsStrength(isOn: isPlain || isSystem))
             .environment(\.dsIsChosenOnGlass, isSelected && theme.isOnGlass && style.option("selectedFill") == "outline")
             // A state shown in the playground belongs to the first chip.
             .environment(\.dsPreviewState, item.value == items.first?.value ? previewState : nil)
-            .accessibilityLabel(item.label)
+            .accessibilityLabel(item.spoken)
+            .accessibilityIdentifier(item.identifier ?? "")
             .accessibilityAddTraits(isSelected ? .isSelected : [])
             .accessibilityAddTraits(selection == .multiple ? .isToggle : [])
+            .dsHooksFocus(radius: box.radius) { tap(item, isSelected: isSelected) }
             .modifier(DSStaysInView(id: item.id, isChosen: isSelected && layout == .scroll, away: away, mayStartAway: selection == .multiple, show: show))
         }
     }
+}
+
+/// The box of a chip in the platform's own button, which has to hold it to fade it.
+private struct DSChipFrame: ViewModifier {
+    let box: DSBox?
+
+    func body(content: Content) -> some View { if let box { content.dsBox(box).dsInSystemButton(radius: box.radius) } else { content } }
+}
+
+private struct DSChipButton: ViewModifier {
+    /// Nil for the platform's own button.
+    let box: DSBox?
+
+    func body(content: Content) -> some View { if let box { content.buttonStyle(.dsPressable(box)) } else { content.buttonStyle(.plain) } }
+}
+
+/// For what is disabled and says so with its colours.
+private struct DSKeepsStrength: ViewModifier {
+    let isOn: Bool
+    @Environment(\.dsSkipsDimming) private var skips
+
+    func body(content: Content) -> some View { content.environment(\.dsSkipsDimming, skips || isOn) }
 }
 
 private struct DSChipsLeadingPlace: PreferenceKey {
@@ -192,31 +223,47 @@ extension DSTheme {
             switch style.option("selectedFill") {
             case "neutral": selected(fill(.sunken))
             // The line may be round every chip.
+            case "surface": fill(.surface, stroke: stroke)
             case "outline": selectedByInk(fill(.outline, tone: .accent, stroke: stroke))
             default: fill(style.fill("selectedFill"), tone: .selection, stroke: stroke)
             }
         } else {
             style.option("fill") == "ghost" ? .plain(colors.textMuted) : fill(style.fill("fill"), stroke: stroke)
         }
+        return DSBox(isSelected ? look : softened(look, style), radius: style.radius("radius"))
+    }
+
+    /// `disabledLook: plain`, chosen or not.
+    func plainChipBox(_ style: DSComponentStyle) -> DSBox {
+        var look = fill(.surface, stroke: style.stroke("stroke"))
+        (look.border, look.content) = (look.border.map { _ in colors[.borderSoft] }, colors.textMuted)
         return DSBox(look, radius: style.radius("radius"))
+    }
+
+    private func softened(_ look: DSFillStyle, _ style: DSComponentStyle) -> DSFillStyle {
+        guard look.border != nil, style.option("lineColor") == "borderSoft" else { return look }
+        var look = look
+        look.border = colors[.borderSoft]
+        return look
     }
 }
 
 extension View {
     func dsChipPadding(_ style: DSComponentStyle, _ size: DSChipsSize = .regular) -> some View {
-        modifier(DSChipPadding(height: style.size(size == .mini ? "heightMini" : "height"), isMini: size == .mini))
+        modifier(DSChipPadding(height: style.size(size == .mini ? "heightMini" : "height"), padY: size == .mini ? nil : style.space("padY"), isMini: size == .mini))
     }
 }
 
 private struct DSChipPadding: ViewModifier {
     let height: CGFloat
+    let padY: CGFloat?
     let isMini: Bool
     @Environment(\.dsTheme) private var theme
 
     func body(content: Content) -> some View {
         content
             .padding(.horizontal, isMini ? theme.space.sm : theme.space.md)
-            .padding(.vertical, theme.space.xxs)
+            .padding(.vertical, padY ?? theme.space.xxs)
             .frame(minHeight: height)
     }
 }

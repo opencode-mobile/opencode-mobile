@@ -1,3 +1,4 @@
+import DesignSystemKit
 import SwiftUI
 
 enum OpenCodeTagSize {
@@ -31,44 +32,20 @@ struct OpenCodeTag: View {
         self.tone = tone
     }
 
-    private var fill: Color {
-        switch tone {
-        case .neutral: OpenCodeColors.surfaceRaisedBase
-        case .accent: OpenCodeColors.interactive.opacity(0.12)
-        case .warning: OpenCodeColors.warning.opacity(0.14)
-        case .success: OpenCodeColors.success.opacity(0.14)
-        }
-    }
-
-    private func textColor(neutral: Color) -> Color {
-        switch tone {
-        case .neutral: neutral
-        case .accent: OpenCodeColors.textInteractiveBase
-        case .warning: OpenCodeColors.warning
-        case .success: OpenCodeColors.success
-        }
-    }
-
     var body: some View {
         switch size {
-        case .regular:
-            Text(openCode: title)
-                .openCodeFont(.caption)
-                .fontWeight(.bold)
-                .foregroundStyle(textColor(neutral: OpenCodeColors.textStrong))
-                .padding(.horizontal, 10)
-                .padding(.vertical, 5)
-                .background(fill, in: Capsule())
-        case .small:
-            Text(openCode: title)
-                .openCodeFont(.caption)
-                .fontWeight(.semibold)
-                .foregroundStyle(textColor(neutral: OpenCodeColors.textWeak))
-                .lineLimit(1)
-                .fixedSize()
-                .padding(.horizontal, 6)
-                .padding(.vertical, 1)
-                .background(fill, in: Capsule())
+        case .regular: DSTag(title.resolved, tone: libraryTone)
+        // Never cut: the title beside it gives way.
+        case .small: DSTag(title.resolved, tone: libraryTone, size: .small, maxLines: 1).fixedSize()
+        }
+    }
+
+    private var libraryTone: DSTag.Tone {
+        switch tone {
+        case .neutral: .neutral
+        case .accent: .accent
+        case .warning: .warning
+        case .success: .success
         }
     }
 }

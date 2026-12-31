@@ -365,7 +365,7 @@ private struct DSMonth: View {
             style: theme.type.body, choose: choose
         )
         .dsKeyStop($hasFocus, action: press)
-        .dsHaptic(.changed, changes)
+        .dsTicks("dateTimePicker", changes)
     }
 
     /// Where the keyboard comes in: on the chosen day, today, or the first day of the month that can be chosen.

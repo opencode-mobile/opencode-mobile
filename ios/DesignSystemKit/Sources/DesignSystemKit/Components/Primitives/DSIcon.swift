@@ -34,7 +34,7 @@ public struct DSIcon: View {
     public var body: some View {
         DSGlyphView(glyph: glyph, size: (side ?? slotSide ?? size.length(theme)) * scale, isSolid: fill == .solid || isChosenOnGlass)
             .foregroundStyle(color)
-            .dsDimsWhenDisabled()
+            .dsDimsWhenDisabled(isOneDrawing: fill == .outline && !isChosenOnGlass)
             .accessibilityElement()
             .accessibilityLabel(label ?? "")
             .accessibilityAddTraits(.isImage)

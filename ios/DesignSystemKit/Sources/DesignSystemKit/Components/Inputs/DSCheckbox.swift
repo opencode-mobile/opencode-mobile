@@ -30,7 +30,7 @@ public struct DSCheckbox: View {
             })
             // The system says the state, "mixed" included, in the user's language.
             .accessibilityRepresentation { Toggle(sources: spokenParts, isOn: \.self) { Text(label) } }
-            .dsHaptic(.changed, changes)
+            .dsTicks("checkbox", changes)
     }
 
     private func change(to new: Value) {

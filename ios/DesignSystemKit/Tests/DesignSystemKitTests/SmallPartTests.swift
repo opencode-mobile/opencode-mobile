@@ -75,7 +75,7 @@ struct SmallPartTests {
     }
 
     @Test func aValueGoesUnderItsKeyBeforeAWordBreaks() throws {
-        let theme = DSTheme(style: DSLibrary.shared.defaultStyle).overriding("keyValueRow", ["keyColor": "textMuted"])
+        let theme = DSTheme(style: DSLibrary.shared.defaultStyle).overriding("keyValueRow", ["keyColor": "textMuted", "inlineOverflow": "stack", "gap": "lg"])
         func places(_ key: String, _ value: String, _ width: CGFloat) throws -> (key: CGRect, value: CGRect) {
             func draw(_ color: DSColorRole) throws -> CGRect {
                 let marked = theme.with(colors: theme.colors.replacing([color: .red]), wash: nil)
@@ -159,7 +159,7 @@ struct SmallPartTests {
     @Test func aPillRoundTwoLinesKeepsTheCornersOfOne() throws {
         let pill = ["radius": "full", "stroke": "none", "primaryFill": "solid", "primaryColor": "primary"]
         let theme = marked(.primary, .surfaceSunken, in: base.overriding("button", pill).overriding("splitButton", pill)
-            .overriding("segmentedControl", ["radius": "full", "track": "sunken", "stroke": "none"]))
+            .overriding("segmentedControl", ["radius": "full", "track": "sunken", "stroke": "none", "overflow": "stack"]))
         // The words are in the colour of the shape, so only the shape counts.
         let same = theme.with(colors: theme.colors.replacing([.onPrimary: .red, .text: .red, .textMuted: .red, .surfaceRaised: .red]), wash: nil)
         func check(_ name: String, _ one: some View, _ two: some View, width: CGFloat) throws {

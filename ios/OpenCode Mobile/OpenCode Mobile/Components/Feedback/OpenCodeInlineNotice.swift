@@ -1,3 +1,4 @@
+import DesignSystemKit
 import SwiftUI
 
 enum OpenCodeInlineNoticeTone {
@@ -44,11 +45,7 @@ struct OpenCodeInlineNotice: View {
     }
 
     var body: some View {
-        HStack(alignment: .center, spacing: 12) {
-            Text(openCode: message)
-                .font(OpenCodeTypography.caption)
-                .foregroundStyle(foreground)
-                .frame(maxWidth: .infinity, alignment: .leading)
+        DSInlineNotice(body: message.resolved, tone: tone == .error ? .danger : .neutral, emphasis: variant == .plain ? .plain : .soft, actionContent: {
             if let action {
                 OpenCodeButton(
                     variant: .compactText(title: action.title),
@@ -56,36 +53,9 @@ struct OpenCodeInlineNotice: View {
                     action: action.action
                 )
             }
-        }
-        .padding(variant == .banner ? 12 : 0)
-        .background {
-            if variant == .banner {
-                RoundedRectangle(cornerRadius: Self.bannerRadius, style: .continuous)
-                    .fill(bannerFill)
-            }
-        }
-        .accessibilityElement(children: .contain)
+        })
+        .openCodeLibraryFixedText()
     }
-
-    private var foreground: Color {
-        switch tone {
-        case .neutral:
-            OpenCodeColors.textBase
-        case .error:
-            OpenCodeColors.error
-        }
-    }
-
-    private var bannerFill: Color {
-        switch tone {
-        case .neutral:
-            OpenCodeColors.surfaceRaisedBase
-        case .error:
-            OpenCodeColors.error.opacity(0.1)
-        }
-    }
-
-    private static let bannerRadius: CGFloat = 8
 }
 
 #Preview("Inline Notice") {

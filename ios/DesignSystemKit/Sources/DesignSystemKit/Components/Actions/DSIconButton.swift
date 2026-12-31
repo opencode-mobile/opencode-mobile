@@ -282,7 +282,7 @@ private struct DSLabelledShape<Words: View, Shape: View>: View {
                 .dsFocusRing(radius: box.radius, isFocused: isFocused)
             words.multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
         }
-        .scaleEffect(isPressed ? theme.pressScale : 1)
+        .modifier(DSPressScale(isPressed: isPressed))
         .dsDimsWhenDisabled()
         .dsTouchTarget()
         .focusEffectDisabled()

@@ -82,11 +82,12 @@ private struct DSLineHeight: ViewModifier {
     @Environment(\.dsWordBox) private var wordBox
 
     func body(content: Content) -> some View {
-        let extra = height - fontSize * (metrics.ascent + metrics.descent)
-        // A role with the font's own height comes to 0, give or take a rounding.
-        if extra > -0.001 {
+        let rest = height - fontSize * (metrics.ascent + metrics.descent)
+        // A role with the font's own height comes to 0, give or take a rounding, which could still move a text that lies between two pixels.
+        let extra = abs(rest) < 0.001 ? 0 : rest
+        if extra >= 0 {
             // The system's exact line height puts all the extra room under the letters.
-            boxed(content).dsNaturalLines().lineSpacing(max(0, extra)).padding(.vertical, max(0, extra) / 2)
+            boxed(content).dsNaturalLines().lineSpacing(extra).padding(.vertical, extra / 2)
         } else if #available(iOS 26, macOS 26, *) {
             // The system puts the baseline one font size below the top of an exact line; in the middle it is higher.
             let baseline = height / 2 + fontSize * (metrics.ascent - metrics.descent) / 2

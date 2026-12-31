@@ -235,23 +235,25 @@
     wide: true,
     sample: { state: "revealed", label: "Keep", fullSwipe: true },
     compare: [{ edge: "trailing", tone: "danger", label: "Delete" }, { edge: "leading", tone: "accent" }],
-    settings: [{ key: "fill", props: { tone: "accent" } }, { key: "label" }, { key: "radius", values: ["none", "md", "xl"], props: { edge: "leading", tone: "accent" } }],
-    extra: [{ title: "two actions", items: [{ label: "", props: { trailing: [{ glyph: "share", label: "Share" }, REMOVE] } }] }, { title: "try it", items: [{ label: "both edges", props: { state: "resting", leading: [KEEP], trailing: [{ glyph: "share", label: "Share" }, REMOVE] } }] }],
-    // `row` is the HTML of a List Item. `leading` and `trailing` are { glyph, label, tone }, the outermost last at the trailing edge and first at the leading one. `fullSwipe` lets a long swipe do the outermost.
+    settings: [{ key: "fill", props: { tone: "accent" } }, { key: "label" }, { key: "weight" }, { key: "shape", props: { tone: "danger" } }, { key: "reveal", values: ["under"] }, { key: "labelColor", values: ["auto"], props: { tone: "danger" } }, { key: "radius", values: ["none", "md", "xl"], props: { edge: "leading", tone: "accent" } }],
+    extra: [{ title: "words alone, as a card", items: [{ label: "", settings: { shape: "card" }, props: { state: "revealed", trailing: [{ label: "Remove", tone: "danger", accessibilityLabel: "Remove Harbour walk" }] } }] }, { title: "two actions", items: [{ label: "", props: { trailing: [{ glyph: "share", label: "Share" }, REMOVE] } }] }, { title: "try it", items: [{ label: "both edges", props: { state: "resting", leading: [KEEP], trailing: [{ glyph: "share", label: "Share" }, REMOVE] } }] }],
+    // `row` is the HTML of a List Item. `leading` and `trailing` are { glyph, label, tone, accessibilityLabel }, without `glyph` words alone, the outermost last at the trailing edge and first at the leading one. `fullSwipe` lets a long swipe do the outermost.
+    // `open` is the edge that is open, "" for none; the page hears `ds-open-change` with the edge when the person opens or closes the row.
     // `edge`, `tone` and `label` make one action for a specimen that names none.
     render(p, ctx) {
       const s = ctx.settings("swipeActions"), one = !p.leading && !p.trailing, own = (edge) => p[edge] ?? (one && p.edge === edge ? [{ glyph: { danger: "trash", success: "check", warning: "clock", accent: "bookmark" }[p.tone] ?? "more", label: p.label, tone: p.tone }] : []);
       const look = (tone = "neutral") => (tone === "neutral" ? { fill: "sunken" } : { fill: s.fill, tone });
-      const button = (a) => `<button type="button" ${ctx.look({ class: "ds-swipeActions-action", text: s.text, press: true, ...look(a.tone) })} aria-label="${esc(a.label)}">${ctx.icon(a.glyph)}<span class="ds-swipeActions-label">${esc(a.label)}</span></button>`;
+      const button = (a) => `<button type="button" ${ctx.look({ class: "ds-swipeActions-action", text: s.text, press: true, ...look(a.tone) })} aria-label="${esc(a.accessibilityLabel ?? a.label)}"${a.glyph ? "" : " data-plain"}>${a.glyph ? ctx.icon(a.glyph) : ""}<span class="ds-swipeActions-label">${esc(a.label)}</span></button>`;
       const side = (edge, list) => (list.length ? `<div class="ds-swipeActions-side" data-edge="${edge}">${list.map(button).join("")}</div>` : "");
       const row = p.row ?? ctx.render("listItem", { title: "Harbour walk", subtitle: "Two hours, mostly flat", lines: "two", leading: "icon", leadingContent: "pin" });
+      if (p.open !== undefined) p = { ...p, state: p.open ? "revealed" : "resting", ...(p.open ? { edge: p.open } : {}) };
       return `<div ${ctx.attrs("swipeActions", p)}${p.fullSwipe ? " data-full" : ""}><div class="ds-swipeActions-row">${row}</div>${side("leading", own("leading"))}${side("trailing", own("trailing"))}</div>`;
     },
     attach(el) {
       const row = el.querySelector(".ds-swipeActions-row"), sides = Object.fromEntries([...el.querySelectorAll(":scope > .ds-swipeActions-side")].map((x) => [x.dataset.edge, x]));
       const rtl = () => getComputedStyle(el).direction === "rtl", scale = () => el.getBoundingClientRect().width / el.offsetWidth || 1;
       let open, from, x = 0, swallow = false;
-      const width = (edge) => { const list = [...sides[edge].children]; sides[edge].removeAttribute("data-bare"); const wide = () => list.reduce((sum, b) => sum + Math.max(b.scrollWidth, parseFloat(getComputedStyle(b).minInlineSize) || 0), 0); sides[edge].toggleAttribute("data-measure", true); let w = sides[edge].scrollWidth; if (w > el.offsetWidth * 0.7) { sides[edge].toggleAttribute("data-bare", true); w = Math.min(sides[edge].scrollWidth, el.offsetWidth * 0.7); } sides[edge].removeAttribute("data-measure"); return w; };
+      const width = (edge) => { const list = [...sides[edge].children]; sides[edge].removeAttribute("data-bare"); const wide = () => list.reduce((sum, b) => sum + Math.max(b.scrollWidth, parseFloat(getComputedStyle(b).minInlineSize) || 0), 0); sides[edge].toggleAttribute("data-measure", true); const words = [...sides[edge].querySelectorAll("[data-plain] > .ds-swipeActions-label")]; for (const x of words) x.style.minInlineSize = `${Math.ceil(x.getBoundingClientRect().width / scale())}px`; let w = sides[edge].scrollWidth; if (w > el.offsetWidth * 0.7) { sides[edge].toggleAttribute("data-bare", true); w = Math.min(sides[edge].scrollWidth, el.offsetWidth * 0.7); } sides[edge].removeAttribute("data-measure"); for (const x of words) x.style.minInlineSize = ""; return (sides[edge].wide = w); };
       /** Puts the row `to` units along the reading direction: over 0 shows the leading actions. */
       const put = (to) => {
         x = to;
@@ -259,11 +261,14 @@
         if (edge) el.dataset.open = edge; else delete el.dataset.open;
         for (const [name, side] of Object.entries(sides)) side.inert = name !== edge; // What is under the row takes no focus, no tap and no key.
         el.style.setProperty("--out", `${Math.abs(to)}px`);
+        if (el.dataset.setReveal === "fade") el.style.setProperty("--shown", edge && sides[edge] ? Math.min(1, Math.abs(to) / Math.max(1, sides[edge].wide ?? width(edge))) : 0);
         row.style.translate = to ? `${to * (rtl() ? -1 : 1)}px` : "";
       };
       const show = (edge) => {
         if (edge) document.querySelectorAll(".ds-swipeActions[data-open]").forEach((o) => { if (o !== el && o.parentElement?.closest(".ds-listGroup, .lib-specimen") === el.parentElement?.closest(".ds-listGroup, .lib-specimen")) o.swipe?.write(); });
+        const was = open;
         open = edge;
+        if (was !== edge && el.isConnected) el.dispatchEvent(new CustomEvent("ds-open-change", { bubbles: true, detail: edge ?? "" }));
         el.dataset.state = edge ? "revealed" : "resting";
         put(edge ? width(edge) * (edge === "leading" ? 1 : -1) : 0);
       };

@@ -28,7 +28,12 @@ extension InputsPages {
                 DSRadioGroup(options("Train", "Ferry", "Bicycle"), selection: $0, axis: props.variant("axis"), accessibilityLabel: "Travel by")
             }
         },
-        "segmentedControl": SpecimenPage(isWide: { $0["width"] == "fill" }) { props in
+        "segmentedControl": SpecimenPage(isWide: { $0["width"] == "fill" }, extra: [
+            ExtraBlock("count and unseen", ExtraItem(isWide: true) { counted }),
+        ], settings: [
+            ExtraBlock("segmentedControl", setting: "overflow", ["stack", "shrink"], isWide: true) { counted.frame(width: 200) },
+            ExtraBlock("segmentedControl", setting: "thumbMotion", ["none", "slide"], isWide: true) { counted },
+        ]) { props in
             InputDemo(props.state == "selected" ? "Week" : "Day") {
                 DSSegmentedControl(
                     [DSInputOption("Day", icon: .sun), DSInputOption("Week", icon: .list), DSInputOption("Month", icon: .calendar)],
@@ -57,16 +62,27 @@ extension InputsPages {
                 }
             }),
         ], settings: [
-            ExtraBlock("chips", setting: "fill", ["outline", "tonal", "surface", "ghost", "soft"], isWide: true) { LedChips(isLed: false) },
+            ExtraBlock("chips", setting: "fill", ["outline", "tonal", "surface", "quiet", "ghost", "soft"], isWide: true) { LedChips(isLed: false) },
             ExtraBlock("chips", setting: "selectedStroke", ["none", "thick"], isWide: true) { LedChips(isLed: false).specimenSettings("chips", ["selectedFill": "outline"]) },
             ExtraBlock("chips", setting: "glyphSize", ["iconSm", "between", "iconMd"], isWide: true) { LedChips() },
             ExtraBlock("chips", setting: "glyphGap", ["xs", "sm", "md"], isWide: true) { LedChips() },
-            ExtraBlock("chips", setting: "selectedFill", ["solid", "tonal", "outline", "neutral"], isWide: true) { LedChips(isLed: false) },
+            ExtraBlock("chips", setting: "selectedFill", ["solid", "tonal", "outline", "neutral", "surface"], isWide: true) { LedChips(isLed: false) },
+            ExtraBlock("chips", setting: "padY", ["xxs", "sm"], isWide: true) { LedChips(isLed: false) },
+            ExtraBlock("chips", setting: "lineColor", ["auto", "borderSoft"], isWide: true) { LedChips(isLed: false) },
+            ExtraBlock("chips", setting: "disabledLook", ["fade", "plain"], isWide: true) { LedChips(isLed: false).disabled(true) },
             ExtraBlock("chips", setting: "leadingGap", ["xs", "md", "xl"], isWide: true) { LedChips() },
         ]) { ChipsSample(props: $0) },
     ]
 
     private static func options(_ labels: String...) -> [DSInputOption<String>] { labels.map { DSInputOption($0, label: $0) } }
+
+    private static var counted: some View {
+        InputDemo("Open") {
+            DSSegmentedControl([
+                DSInputOption("Open", label: "Open", count: 2), DSInputOption("Closed", label: "Closed", count: 12, isUnseen: true, unseenLabel: "new"),
+            ], selection: $0, width: .fill, accessibilityLabel: "Trips")
+        }
+    }
 
     private static func toggle(_ isOn: Bool) -> some View { InputDemo(isOn) { DSSwitch(isOn: $0, accessibilityLabel: "Notifications") } }
 

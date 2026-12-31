@@ -30,10 +30,11 @@ struct BetweenSizeTests {
                         switch end {
                         case let .units(value): value
                         case let .step(name) where key == "radius": DSRadiusStep(rawValue: name).map { style.shape[$0] } ?? .nan
-                        case let .step(name): DSSizeStep(rawValue: name).map { style.size[$0] } ?? DSTextRole(rawValue: name).map { style.typography[$0].size } ?? .nan
+                        case let .step(name): DSSizeStep(rawValue: name).map { style.size[$0] } ?? DSSpaceStep(rawValue: name).map { style.spacing[$0] } ?? DSTextRole(rawValue: name).map { style.typography[$0].size } ?? .nan
                         }
                     }
-                    #expect(units > range[0] && units < range[1], "\(style.id) \(id).\(key)")
+                    // Nothing at all is a size of its own where the lower end is 0, as `check` has it.
+                    #expect((units > range[0] || (units == 0 && range[0] == 0)) && units < range[1], "\(style.id) \(id).\(key)")
                     count += 1
                 }
             }

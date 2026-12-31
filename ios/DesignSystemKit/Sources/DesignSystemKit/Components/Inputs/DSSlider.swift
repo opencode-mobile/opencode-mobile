@@ -56,7 +56,7 @@ public struct DSSlider: View {
                     Slider(value: Binding { value } set: { change(to: $0) }, in: range, step: (range.upperBound - range.lowerBound) / moves) { Text(label) }
                 }
             }
-            .dsHaptic(.changed, changes)
+            .dsTicks("slider", changes)
     }
 
     /// How many arrow key presses or VoiceOver swipes cross the range.

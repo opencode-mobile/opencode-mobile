@@ -136,6 +136,8 @@ struct ListsTests {
         #expect(try !picturesDiffer(picture(id, base), picture(id, base)))
         for resolved in base.component(id).settings where !CatalogPending.settings.contains("\(id).\(resolved.key)") {
             let words = try CatalogPending.drawn(#require(resolved.setting.options ?? Self.steps[resolved.setting.type ?? ""]), of: "\(id).\(resolved.key)")
+                // On the Mac the system's own divider is as thick as `hairline`. The app's pictures show it on iOS.
+                .filter { "\(id).\(resolved.key).\($0)" != "listGroup.separatorStroke.system" }
             var pictures: [Data] = []
             // The corners and the line of something that is there only with another setting.
             let container = ["iconRadius": "tonal", "outlineColor": "outline"][resolved.key]
@@ -193,7 +195,13 @@ struct ListsTests {
                 DSListItem("Alerts")
             }
         case "sectionHeader": DSSectionHeader("This week", action: .link, actionContent: "See all") {}
-        case "keyValueRow": DSKeyValueRow("Departure", value: "Friday 9:40")
+        case "keyValueRow":
+            VStack {
+                DSKeyValueRow("Departure", value: "Friday 9:40")
+                DSKeyValueRow("Departure", value: "Friday 9:40", layout: .stacked)
+                DSKeyValueRow("The harbour by the old lighthouse", value: "Friday morning at nine")
+                DSKeyValueRow("Harbourmasterslodge", value: "Lighthousekeepers")
+            }
         case "accordion":
             DSAccordion([DSAccordionItem("What should I pack?", content: "A warm layer.")], expandedLabel: "Open", collapsedLabel: "Closed", initiallyExpanded: ["What should I pack?"])
         case "featureItem":

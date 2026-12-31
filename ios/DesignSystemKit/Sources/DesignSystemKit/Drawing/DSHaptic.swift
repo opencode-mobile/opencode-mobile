@@ -32,19 +32,29 @@ extension EnvironmentValues {
 extension View {
     /// Asks the system for `haptic` when `trigger` changes. What the app changes gives none, so a control counts what its person did.
     func dsHaptic<Trigger: Equatable>(_ haptic: DSHaptic, _ trigger: Trigger, when: @escaping (Trigger, Trigger) -> Bool = { _, _ in true }) -> some View {
-        modifier(DSHapticGiver(haptic: haptic, trigger: trigger, when: when))
+        modifier(DSHapticGiver(haptic: haptic, trigger: trigger, component: nil, when: when))
+    }
+
+    /// The tick of a value that a person changed in `component`, where the style lets that one tick.
+    func dsTicks(_ component: String, _ changes: some Equatable) -> some View {
+        modifier(DSHapticGiver(haptic: .changed, trigger: changes, component: component) { _, _ in true })
     }
 }
 
 private struct DSHapticGiver<Trigger: Equatable>: ViewModifier {
     let haptic: DSHaptic
     let trigger: Trigger
+    /// Nil for a haptic that is no change of a value, which no style takes away.
+    let component: String?
     let when: (Trigger, Trigger) -> Bool
     @Environment(\.dsHapticHeard) private var heard
+    @Environment(\.dsTheme) private var theme
+
+    private var ticks: Bool { component.map { theme.state.haptics?.contains($0) ?? true } ?? true }
 
     func body(content: Content) -> some View {
         content
-            .sensoryFeedback(haptic.feedback, trigger: trigger, condition: when)
-            .onChange(of: trigger) { if when($0, $1) { heard?(haptic) } }
+            .sensoryFeedback(haptic.feedback, trigger: trigger) { ticks && when($0, $1) }
+            .onChange(of: trigger) { if ticks, when($0, $1) { heard?(haptic) } }
     }
 }

@@ -56,9 +56,12 @@ struct DSGlyphView: View {
     /// Only glyphs the spec marks as solid can be; the others stay an outline.
     var isSolid = false
     @Environment(\.dsTheme) private var theme
+    @Environment(\.dsGlyphHook) private var hook
 
     var body: some View {
-        if let drawing = theme.library.drawing(of: glyph) {
+        if !isSolid, let picture = hook?.picture(glyph, size) {
+            picture.accessibilityHidden(true)
+        } else if let drawing = theme.library.drawing(of: glyph) {
             drawing.view(side: size, line: theme.iconStrokeWidth, isSolid: isSolid)
         } else {
             Color.clear.frame(width: size, height: size).accessibilityHidden(true)

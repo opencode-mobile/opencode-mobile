@@ -103,7 +103,7 @@ public extension View {
     }
 
     /// The style's disabled opacity while `isEnabled` is false. Nested components dim only once.
-    func dsDimsWhenDisabled() -> some View { dsDimsWhenDisabled(true) }
+    func dsDimsWhenDisabled() -> some View { dsDimsWhenDisabled(true, to: nil) }
 
     /// Takes no input while `isBusy`, without looking disabled.
     func dsBusy(_ isBusy: Bool) -> some View { modifier(DSBusyModifier(isBusy: isBusy)) }
@@ -111,7 +111,14 @@ public extension View {
 
 extension View {
     /// Faint glass would show the page sharply, so a surface that is glass dims what stands on it and not itself.
-    func dsDimsWhenDisabled(_ isOn: Bool) -> some View { modifier(DSDisabledModifier(isOn: isOn)) }
+    /// `opacity` is for a component with a strength of its own, else it is the style's. `isOneDrawing` is for a part with nothing that shows
+    /// through itself, or that fades part by part: it needs no layer, which would move it by a part of a pixel.
+    func dsDimsWhenDisabled(_ isOn: Bool = true, to opacity: CGFloat? = nil, isOneDrawing: Bool = false) -> some View {
+        modifier(DSDisabledModifier(isOn: isOn, opacity: opacity, isOneDrawing: isOneDrawing))
+    }
+
+    /// `press: system`: the platform's own plain button, which fades what it holds while pressed and when disabled. This is what it holds.
+    func dsInSystemButton(radius: CGFloat) -> some View { modifier(DSInSystemButton(radius: radius)) }
 
     /// One layer, or the parts of a faint view show through each other. Glass in a layer has nothing behind it to show.
     @ViewBuilder func dsLayer(isGlass: Bool) -> some View { if isGlass { self } else { compositingGroup() } }
@@ -128,12 +135,13 @@ private struct DSFocusRingModifier: ViewModifier {
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsPreviewState) private var previewState
     @Environment(\.dsRingIsInside) private var isInside
+    @Environment(\.dsRingIsTheHosts) private var isTheHosts
 
     func body(content: Content) -> some View {
         content.overlay {
-            if isFocused || previewState == .focused {
+            if isFocused || previewState == .focused, !isTheHosts {
                 let outset = isInside ? 0 : theme.state.focusOffset + theme.state.focusWidth
-                DSBoxShape(radius: radius == 0 ? 0 : radius + outset, squareEdges: squareEdges)
+                DSBoxShape(radius: radius == 0 ? 0 : radius + outset, squareEdges: squareEdges).like(theme)
                     .strokeBorder(theme.component("focusRing").color("color"), lineWidth: theme.state.focusWidth)
                     .padding(-outset)
                     .allowsHitTesting(false)
@@ -143,8 +151,17 @@ private struct DSFocusRingModifier: ViewModifier {
     }
 }
 
+private struct DSInSystemButton: ViewModifier {
+    let radius: CGFloat
+    @Environment(\.isFocused) private var isFocused
+
+    func body(content: Content) -> some View { content.dsFocusRing(radius: radius, isFocused: isFocused).dsTouchTarget().focusEffectDisabled() }
+}
+
 private struct DSDisabledModifier: ViewModifier {
     let isOn: Bool
+    let opacity: CGFloat?
+    let isOneDrawing: Bool
     @Environment(\.dsTheme) private var theme
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.dsSkipsDimming) private var skips
@@ -152,8 +169,8 @@ private struct DSDisabledModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             .environment(\.dsSkipsDimming, skips || isOn && !isEnabled)
-            .dsLayer(isGlass: !isOn)
-            .opacity(!isOn || isEnabled || skips ? 1 : theme.state.disabledOpacity)
+            .dsLayer(isGlass: !isOn || isOneDrawing)
+            .opacity(!isOn || isEnabled || skips ? 1 : opacity.map(Double.init) ?? theme.state.disabledOpacity)
     }
 }
 

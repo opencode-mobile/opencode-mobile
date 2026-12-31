@@ -21,7 +21,7 @@ public struct DSSwitch: View {
                     .dsAnimates(.standard, value: isOn)
             })
             .accessibilityRepresentation { Toggle(isOn: Binding { isOn } set: { change(to: $0) }) { Text(label) } }
-            .dsHaptic(.changed, changes)
+            .dsTicks("switch", changes)
     }
 
     private func change(to new: Bool) {

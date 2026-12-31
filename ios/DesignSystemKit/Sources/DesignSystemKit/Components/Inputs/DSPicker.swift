@@ -316,7 +316,7 @@ private struct DSPickerWheelForm<Value: Hashable>: View {
         Group {
             if let rows { wheel(rows, mark, style) } else { standing(mark, style) }
         }
-        .dsHaptic(.changed, steps)
+        .dsTicks("picker", steps)
     }
 
     /// All options under each other, where there is no room to turn. The keys are those of the wheel.

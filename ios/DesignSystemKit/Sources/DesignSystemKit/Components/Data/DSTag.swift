@@ -3,15 +3,22 @@ import SwiftUI
 /// A short label that names a category or state.
 public struct DSTag: View {
     public enum Tone: String, CaseIterable, Sendable { case neutral, accent, success, warning, danger, info }
+    /// `small` is for a word beside a title.
+    public enum Size: String, CaseIterable, Sendable { case medium, small }
 
     let label: String
     private let tone: Tone
     private let leadingIcon: DSGlyph?
+    private let size: Size
+    private let maxLines: Int?
     private let isIconOnly: Bool
     private let look: DSTagLook?
     @Environment(\.dsTheme) private var theme
 
-    public init(_ label: String, tone: Tone = .neutral, leadingIcon: DSGlyph? = nil, look: DSTagLook? = nil) {
+    /// `maxLines` cuts a longer label with an ellipsis. Without it the label wraps.
+    public init(_ label: String, tone: Tone = .neutral, size: Size = .medium, leadingIcon: DSGlyph? = nil, maxLines: Int? = nil, look: DSTagLook? = nil) {
+        self.size = size
+        self.maxLines = maxLines
         self.label = label
         self.tone = tone
         self.leadingIcon = leadingIcon
@@ -20,7 +27,9 @@ public struct DSTag: View {
     }
 
     /// Only an icon, in a mark as high as a tag with text. VoiceOver reads the label.
-    public init(icon: DSGlyph, tone: Tone = .neutral, look: DSTagLook? = nil, accessibilityLabel: String) {
+    public init(icon: DSGlyph, tone: Tone = .neutral, size: Size = .medium, look: DSTagLook? = nil, accessibilityLabel: String) {
+        self.size = size
+        maxLines = nil
         label = accessibilityLabel
         self.tone = tone
         leadingIcon = icon
@@ -31,15 +40,26 @@ public struct DSTag: View {
     public var body: some View {
         let style = theme.component("tag", look: look)
         let isBare = style.option("fill") == "ghost"
-        TagFrame(isSquare: isIconOnly) {
-            HStack(spacing: theme.space.xs) {
-                if let leadingIcon { LineHighGlyph(glyph: leadingIcon, text: style.text("text")) }
-                if !isIconOnly { DSWords(label, style.text("text")) }
+        let isSmall = size == .small
+        let text = style.text(isSmall ? "textSmall" : "text", weight: isSmall ? "weightSmall" : "weight")
+        let padX = isSmall ? style.between("padXSmall") ?? theme.space.xs : style.between("padX") ?? theme.space.sm
+        let padY = isSmall ? style.between("padYSmall") ?? 0 : style.between("padY") ?? theme.space.xxs
+        Group {
+            if leadingIcon != nil || !theme.drawsAsSystem {
+                TagFrame(isSquare: isIconOnly) {
+                    HStack(spacing: theme.space.xs) {
+                        if let leadingIcon { LineHighGlyph(glyph: leadingIcon, text: text) }
+                        if !isIconOnly { DSWords(label, text).lineLimit(maxLines) }
+                    }
+                    .padding(.horizontal, isIconOnly || isBare ? 0 : padX)
+                    .padding(.vertical, isBare ? 0 : padY)
+                }
+            } else {
+                // Alone the words keep their own place between two pixels, which a stack rounds.
+                DSWords(label, text).lineLimit(maxLines).padding(.horizontal, isBare ? 0 : padX).padding(.vertical, isBare ? 0 : padY)
             }
-            .padding(.horizontal, isIconOnly || isBare ? 0 : theme.space.sm)
-            .padding(.vertical, isBare ? 0 : theme.space.xxs)
         }
-        .dsBox(DSBox(fill(style), radius: style.radius("radius")))
+        .dsBox(DSBox(fill(style), radius: style.radius("radius")).filledExactly)
         .accessibilityElement(children: .ignore)
         .accessibilityAddTraits(.isStaticText)
         .accessibilityLabel(label)
@@ -48,11 +68,17 @@ public struct DSTag: View {
     /// `neutral` and `ghost` leave the word in the colour of its tone.
     private func fill(_ style: DSComponentStyle) -> DSFillStyle {
         let tone = DSTone(rawValue: tone.rawValue) ?? .neutral, stroke = style.stroke("stroke")
-        return switch style.option("fill") {
+        var fill: DSFillStyle = switch style.option("fill") {
+        case "tint": style.tinted(tone, stroke: stroke)
         case "neutral": theme.fill(.sunken, stroke: stroke).withContent(theme.content(tone.textRole, .word))
         case "ghost": .plain(theme.content(tone.textRole, .word))
         default: theme.fill(style.fill("fill"), tone: tone, stroke: stroke)
         }
+        if tone == .neutral, style.option("fill") != "solid" {
+            let role = DSColorRole(rawValue: style.option(size == .small ? "neutralColorSmall" : "neutralColor")) ?? .text
+            if role != .text { fill.content = theme.content(role, .word) }
+        }
+        return fill
     }
 }
 

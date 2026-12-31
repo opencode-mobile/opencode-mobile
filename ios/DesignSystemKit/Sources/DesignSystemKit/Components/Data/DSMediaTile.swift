@@ -136,7 +136,7 @@ private struct DSMediaTileBody<Words: View>: View {
         .fixedSize(horizontal: false, vertical: true)
         // A rounder ring would cut through the words at the bottom.
         .dsFocusRing(radius: gap == nil ? corner : min(corner, theme.shape.sm), isFocused: isFocused)
-        .scaleEffect(isPressed ? theme.pressScale : 1)
+        .modifier(DSPressScale(isPressed: isPressed))
         .dsDimsWhenDisabled()
         .dsTouchTarget()
         .focusEffectDisabled()

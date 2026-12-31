@@ -10,7 +10,7 @@ struct RendererTests {
 
     @Test func findsARendererByKeyAndConfiguration() {
         DSRenderers.register("test.spinner", for: DSSpinnerConfiguration.self) { Circle().fill($0.color) }
-        let configuration = DSSpinnerConfiguration(kind: .ring, size: 20, color: .black, stroke: 2, period: 1)
+        let configuration = DSSpinnerConfiguration(kind: .ring, size: 20, color: .black, stroke: 2, track: nil, period: 1)
         #expect(DSRenderers.view("test.spinner", configuration) != nil)
         #expect(DSRenderers.view("test.spinner", "another component") == nil)
         #expect(DSRenderers.view("unknown", configuration) == nil)
