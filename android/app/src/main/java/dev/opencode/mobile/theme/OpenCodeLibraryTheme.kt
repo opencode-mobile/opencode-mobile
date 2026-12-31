@@ -3,8 +3,10 @@ package dev.opencode.mobile.theme
 import android.content.Context
 import android.content.res.Configuration
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import dev.opencode.designsystem.draw.LocalDSGlyphHook
 import dev.opencode.designsystem.spec.DSLibrary
 import dev.opencode.designsystem.spec.DSStyle
 import dev.opencode.designsystem.theme.DSTextSize
@@ -14,6 +16,7 @@ import dev.opencode.mobile.BuildConfig
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLog
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLogArea
 import dev.opencode.mobile.domain.preferences.AppearancePreferences
+import dev.opencode.mobile.ui.icons.OpenCodeGlyphHook
 import dev.opencode.mobile.ui.icons.registerOpenCodeGlyphs
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.concurrent.thread
@@ -37,7 +40,9 @@ internal fun OpenCodeLibraryTheme(
 ) {
     val context = LocalContext.current
     val style = remember(context) { libraryStyle(context) }
-    DSTheme(style, libraryThemeId(ThemeManager.currentTheme.id), darkTheme, DSTextSize.System, content)
+    DSTheme(style, libraryThemeId(ThemeManager.currentTheme.id), darkTheme, DSTextSize.System) {
+        CompositionLocalProvider(LocalDSGlyphHook provides OpenCodeGlyphHook, content = content)
+    }
 }
 
 /** What the app does once for the library, when it starts. */
