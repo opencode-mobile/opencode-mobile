@@ -146,7 +146,7 @@
     for (const [key, units] of Object.entries(sizes)) {
       if (typeof units === "object") continue;
       const [from, to] = byId.get(id).between[key].map((end) => style.typography[end]);
-      if (!from) { v[`--ds-${id}-${key}`] = ["slide", "fill", "hold"].includes(key) ? `${units}ms` : ["wash", "accentOff", "pressFade", "disabled", "fade", "dimmed", "pressScale", "shadowStrength"].includes(key) ? units : `${units}px`; if (id === "slider" && key === "thumb" && units < SMALL_THUMB) v["--ds-slider-gap"] = "0px"; continue; }
+      if (!from) { v[`--ds-${id}-${key}`] = ["slide", "fill", "hold"].includes(key) ? `${units}ms` : ["wash", "accentOff", "pressFade", "disabled", "fade", "dimmed", "pressScale", "shadowStrength", "selectedWash", "selectedLine"].includes(key) ? units : `${units}px`; if (id === "slider" && key === "thumb" && units < SMALL_THUMB) v["--ds-slider-gap"] = "0px"; continue; }
       const part = (units - from.size) / (to.size - from.size), mix = (name) => +(from[name] + (to[name] - from[name]) * part).toFixed(4);
       Object.assign(v, { [`--ds-${id}-${key}`]: `${from.weight} ${at(units)}/${at(mix("lineHeight"))} ${FAMILIES[from.family]}`, [`--ds-${id}-${key}-tracking`]: `${mix("tracking")}em`, [`--ds-${id}-${key}-glyph`]: `${Math.round(12 * units / from.size)}px` });
     }

@@ -86,7 +86,7 @@ never by the person's setting on its own.
 ### Where an app differs between its platforms
 
 A style looks the same on every platform. `platforms.<android|ios|web>` in a style is the exception, for a style that follows a shipped app which differs between its own
-platforms, and what it says holds on that platform only. OpenCode is the one style with it, and it can say seven things:
+platforms, and what it says holds on that platform only. OpenCode is the one style with it, and it can say eight things:
 
 - `lines`, how tall the lines of all text are. Left out, every line is the role's `lineHeight` tall, the first and the last too, with the role's `tracking`.
   - `font`: the lines keep the height and the tracking the font has by itself there, and a role gives only its family, size, weight and case.
@@ -104,8 +104,8 @@ platforms, and what it says holds on that platform only. OpenCode is the one sty
   corner at every radius, as SwiftUI draws a `Capsule`, and what is round and square stays a circle. Android and the web have arcs in any case.
 - `pixels`, on iOS only. It is about an edge or a line of text that lies between two pixels. Left out it is `auto`: the library rounds it as it draws. `system` rounds it as the platform's own views do: the library
   adds no clip, scale or layer that changes nothing, and a fill ends exactly where its content does. It is for an app whose own views stood there before, and moves an edge by a pixel at most.
-- `looks`, a few settings of a few looks the style defines, in the place of what the look itself says: `titleText`, `tagGap` and `press` of Selectable Card, and `text`, `weight` and `press` of Link, and `surfaceFill`, `surfaceLine`, `material` and `press` of Floating Action Button.
-- `between`, sizes between two steps, of Button, Icon Button, Split Button, Floating Action Button, Section Header, Charts, Card, Stat Tile, Segmented Control, Tree Row, Slider and Meter only. Each one takes the place of the same size in the style's own `between`.
+- `looks`, a few settings of a few looks the style defines, in the place of what the look itself says: `titleText`, `tagGap` and `press` of Selectable Card; `text`, `weight` and `press` of Link; `fill` and `text` of Chips; `surfaceFill`, `surfaceLine`, `material` and `press` of Floating Action Button.
+- `between`, sizes between two steps, of Chips, Button, Icon Button, Split Button, Floating Action Button, Section Header, Charts, Card, Stat Tile, Segmented Control, Tree Row, Slider and Meter only. Each one takes the place of the same size in the style's own `between`.
 
 `check` refuses any other component or setting there. A second use is a decision of its own, and not a way round a rule of this file.
 
@@ -282,6 +282,10 @@ set one.
 | `segmentedControl.disabled` | How strong the control is when disabled, from 0 to 1 | `disabledOpacity` |
 | `sectionHeader.words` | The title. Line height and tracking lie as far between the two roles, weight, family and case are those of `overline` | the setting `text` |
 | `sectionHeader.tracking` | The room added between the letters of that title, in units, also where the lines are the font's own | the tracking of the role |
+| `chips.padStart`, `chips.padEnd`, `chips.padMenu` | The padding before the content of a `regular` chip, after it, and after it with `trailing: menu`, the line included | `md` and the line |
+| `chips.glyph`, `chips.letter`, `chips.letterText` | The glyphs of a `regular` chip with `glyphSize: iconSm`, the ground of `leadingLetter`, and the letter on it | `iconSm`, `iconMd` and 10 |
+| `chips.labelWidth` | How wide the label of a chip with a look may be before it is cut with an ellipsis. It counts as well in a row that scrolls | no end |
+| `chips.wash`, `chips.selectedWash`, `chips.selectedLine`, `chips.disabled` | The strength of `fill: wash`, of `selectedFill: wash` and its line, and of `disabledLook: faint`, each from 0 to 1 | 0.08, 0.12, 0.3 and 1 |
 | `chips.radius` | The corner of a chip | the setting of that name |
 | `statusLabel.dot` | The dot of `marker: dot` | `sm` |
 | `spinner.strokeXl` | The line of a Spinner of `size: xl` | the setting `stroke` |
@@ -647,6 +651,10 @@ first and is the reference for anything not listed here.
 | Chips | `lineColor` is the line of a chip that is not chosen. `selectedFill: surface` is `surface` with the line in `border` and the label in `text`. `padY` counts for `size: regular`. `disabledLook: plain` does not fade the chips: each is `surface` with its line in `borderSoft` and its label in `textMuted` |
 | Chips | `overflow: wrap` lets a label that is wider than its place go on to a second line, from the start edge, and the chip grows. It counts with `layout: wrap`; a row that scrolls has room for every label |
 | Inline Notice | `announce: none` is for an app whose notices stand on a page as part of it, and do not report something that has just happened. The notice is read when a person comes to it, like any other text. `auto` says it when it appears: `danger` at once, the others politely where the platform has that. Banner, Snackbar and Status Stack report events and have no such setting |
+| Chips | An item with `trailing: menu` has a chevron after its label and opens a menu of other values for what it shows, with `menuOpen` while that is open. It belongs to `selection: none`: a tap runs the caller's action, and the menu is the caller's too. An index in `selected` draws such a chip as a chosen one, when what it shows is not the usual |
+| Chips | `leadingLetter` is one letter, or an emoji, on a round ground before the label. Both colours come from the caller, who has them from what the letter stands for, and who sees to it that they can be told apart. It is decoration, so a screen reader skips it |
+| Chips | An item's `accessibilityLabel` is read in the place of its label. `role: switch` is for a chip with `selection: multiple` that turns one thing on or off by itself, and is not one of a set: it is heard as a switch |
+| Chips | `fill: wash` is `text` at `chips.wash` of its strength, without a line but with the room for one. `selectedFill: wash` is `accent` at `chips.selectedWash` with a line of it at `chips.selectedLine` and the content in `accentText`. `disabledLook: faint` keeps the chip and draws its content in `textFaint`, at `chips.disabled` of its strength |
 | Chips | `glyphSize` and `glyphGap` are for `size: regular`; a `mini` chip keeps its own. A chosen chip with `selectedFill: solid` is `selection` with `onSelection` on it; the other fills stay in the accent |
 | Switch | Off is a `textSubtle` track with a `bg` thumb. With `thumbColor: light` the thumb is white on and off, in light and dark, as the switch of iOS is. With `thumbColor: inverse` the thumb is `surfaceInverse` on and off, so the style's on colour and `textSubtle` must both differ from `surfaceInverse`; the check fails a style where either is under 1.5:1. The `bg` thumb is held to 3:1 on the off track |
 | Slider | `stepLabels` has a name for each position of a `stepped` slider. A screen reader hears that name for the value, and nothing shows it: the caller writes it beside the slider where it is wanted. `defaultStep` marks one position, counted from 0, with `tick: dot` only |
