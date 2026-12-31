@@ -42,7 +42,8 @@ public struct DSProgressBar: View {
         let radius = own.radius ?? style.radius("radius")
         let fraction = dsProgressFraction(value, isComplete: isComplete)
         let isMoving = kind == .indeterminate && !isComplete
-        let color = theme.solid(fillTone(style))
+        let isInk = tone == .accent && own.tone == nil && style.option("color") == "text"
+        let color = isInk ? theme.colors.text : theme.solid(fillTone(style))
         GeometryReader { area in
             let bar = ProgressFill(color: color, radius: radius, line: stroke, hasStartLine: isMoving, hasEndLine: isMoving || fraction < 1)
             if isMoving {

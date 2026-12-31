@@ -52,8 +52,8 @@ struct FeedbackTests {
             }
             var pictures: [Data] = []
             for word in words {
-                // Round corners, soft shadows and an accent that differs from the primary colour.
-                let theme = try DSTheme(style: testStyle([:])).overriding(id, [key: word])
+                // Round corners, soft shadows, and an accent, a primary colour and a text colour that all differ.
+                let theme = try DSTheme(style: testStyle([:], colors: ["text": "#7A1F5C"])).overriding(id, [key: word])
                 let picture = try picture(specimen(id), theme)
                 #expect(!pictures.contains { !picturesDiffer($0, picture) }, "\(id).\(key): \(word)")
                 pictures.append(picture)
