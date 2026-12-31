@@ -131,6 +131,8 @@ private struct DSSegmentLook {
     /// How long the thumb moves to a new choice, in seconds. Nil where it does not.
     let slide: Double?
     let countColor: Color
+    /// The blur under the thumb, for a style with one of its own.
+    let shadowBlur: CGFloat?
 
     /// `line` is the height of one line of a label, or of its icon.
     init(_ theme: DSTheme, line lineOfLabel: CGFloat, isStacked: Bool = false) {
@@ -143,6 +145,7 @@ private struct DSSegmentLook {
         isSystem = style.option("press") == "system"
         slide = indicator == .raised && style.option("thumbMotion") == "slide" ? style.between("slide").map { $0 / 1000 } ?? theme.motion.seconds(.standard) : nil
         countColor = style.color("countColor")
+        shadowBlur = style.between("shadow")
         text = style.text("text")
         isAttached = kind == .outline && indicator == .solid
         switch kind {
@@ -206,7 +209,10 @@ private struct DSSegment<Value: Hashable>: View {
             .modifier(DSBoxModifier(box: isSelected && isApart ? DSBox(.plain(box.fill.content), radius: box.radius) : box, isPressed: phase.isPressed))
             .background {
                 // One thumb for all segments, which goes from the last to the new one.
-                if isSelected, isApart { Color.clear.dsBox(box).matchedGeometryEffect(id: "thumb", in: thumb) }
+                if isSelected, isApart {
+                    DSSegmentThumb(box: box, blur: look.shadowBlur ?? box.elevation.blur)
+                        .matchedGeometryEffect(id: "thumb", in: thumb)
+                }
             }
             .modifier(DSSegmentClip(corners: look.isAttached ? look.corners(position) : nil))
             .overlay(alignment: look.isStacked ? .top : .leading) {
@@ -247,6 +253,29 @@ private struct DSSegment<Value: Hashable>: View {
     }
 }
 
+/// One shape with the system's own shadow, which does not show through where the thumb is faded.
+private struct DSSegmentThumb: View {
+    let box: DSBox
+    let blur: CGFloat
+    @Environment(\.dsTheme) private var theme
+    @Environment(\.isEnabled) private var isEnabled
+
+    var body: some View {
+        bordered.dsLayer(isGlass: isEnabled)
+    }
+
+    @ViewBuilder private var bordered: some View {
+        if let border = box.fill.border { thumb.overlay { shape.strokeBorder(border, lineWidth: box.fill.borderWidth) } } else { thumb }
+    }
+
+    private var shape: DSBoxShape { dsShape(box.radius).like(theme) }
+
+    private var thumb: some View {
+        shape.fill(box.fill.background ?? .clear)
+            .shadow(color: theme.colors.shadow.opacity(box.elevation.opacity), radius: blur / 2, x: box.elevation.x, y: box.elevation.y)
+    }
+}
+
 private struct DSSegmentFace<Value: Hashable>: View {
     let option: DSInputOption<Value>
     let content: DSSegmentedControlContent
@@ -273,7 +302,7 @@ private struct DSSegmentFace<Value: Hashable>: View {
         if content == .icon, let icon = option.icon {
             DSIcon(icon)
         } else {
-            DSWords(option.label, look.text).multilineTextAlignment(.center)
+            DSWords(option.label, look.text).multilineTextAlignment(look.shrinks ? .leading : .center)
                 .lineLimit(look.shrinks ? 1 : nil).minimumScaleFactor(look.shrinks ? 0.8 : 1)
         }
     }

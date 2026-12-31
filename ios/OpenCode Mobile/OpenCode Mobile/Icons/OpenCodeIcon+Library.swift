@@ -1,4 +1,5 @@
 import DesignSystemKit
+import SwiftUI
 
 /// The library's glyph for each icon of the app. Both draw the same Lucide icon.
 extension OpenCodeIcon {
@@ -96,4 +97,11 @@ extension OpenCodeIcon {
             assertionFailure("Design system: \(error)")
         }
     }
+}
+
+extension DSGlyphHook {
+    /// The library's glyphs in the app's own pictures.
+    static let openCode = DSGlyphHook(id: "opencode") { glyph, side in icons[glyph].map { AnyView(OpenCodeIconImage(icon: $0, size: side)) } }
+
+    private static let icons = Dictionary(OpenCodeIcon.allCases.map { ($0.libraryGlyph, $0) }) { first, _ in first }
 }

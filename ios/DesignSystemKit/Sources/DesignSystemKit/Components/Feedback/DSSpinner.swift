@@ -24,7 +24,8 @@ public struct DSSpinner: View {
     public var body: some View {
         let style = theme.component("spinner", look: look)
         DSRendered(renderer: style.renderer, configuration: configuration(style)) { DefaultSpinner(configuration: $0) }
-            .accessibilityElement()
+            // The system's own says that it is in progress, which it would no longer do as another element.
+            .modifier(DSSpinnerElement(isOwn: style.option("kind") != "system"))
             .accessibilityLabel(label ?? "")
             .accessibilityAddTraits(.updatesFrequently)
             .accessibilityHidden(label == nil)
@@ -52,6 +53,12 @@ public struct DSSpinner: View {
             period: theme.motion.seconds(.slow) * 3
         )
     }
+}
+
+private struct DSSpinnerElement: ViewModifier {
+    let isOwn: Bool
+
+    func body(content: Content) -> some View { if isOwn { content.accessibilityElement() } else { content } }
 }
 
 extension DSSpinner {

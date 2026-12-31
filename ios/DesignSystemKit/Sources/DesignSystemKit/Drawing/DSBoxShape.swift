@@ -30,6 +30,9 @@ public struct DSBoxShape: InsettableShape {
         return copy
     }
 
+    /// The same on both sides, so there is nothing to mirror, which would move the softened pixels of its edges.
+    public var layoutDirectionBehavior: LayoutDirectionBehavior { corners == nil && squareEdges.isEmpty ? .fixed : .mirrors }
+
     /// Leading is the left side here; SwiftUI mirrors shapes in right-to-left layouts.
     public func path(in rect: CGRect) -> Path {
         if let corners {

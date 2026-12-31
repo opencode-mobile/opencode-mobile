@@ -59,17 +59,19 @@ public struct DSEmptyState: View {
                 .dsTitleInk(style.text("titleText"))
                 .foregroundStyle(theme.colors.text)
                 .accessibilityAddTraits(.isHeader)
+                // On the words alone: a caller's own action keeps its own.
+                .multilineTextAlignment(isCentered ? .center : .leading)
             if let message {
                 let text = style.text("bodyText"), fills = style.option("bodyWidth") == "fill"
                 DSWords(message, text)
                     .foregroundStyle(theme.colors.textMuted)
+                    .multilineTextAlignment(isCentered ? .center : .leading)
                     // About 36 characters a line.
                     .frame(maxWidth: fills || typeSize.isAccessibilitySize ? nil : text.size * 20, alignment: isCentered ? .center : .leading)
                     .padding(.top, style.space("bodyGap", or: "auto") ?? theme.space.sm)
             }
             actions(style, isCentered: isCentered)
         }
-        .multilineTextAlignment(isCentered ? .center : .leading)
         .padding(.vertical, style.space("padY"))
         // A screen brings the page margin itself.
         .padding(.horizontal, screenMargin == nil ? style.space("padX") : 0)

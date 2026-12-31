@@ -66,6 +66,7 @@ private struct OpenCodeLibraryThemeModifier: ViewModifier {
             \.dsHostTheme,
             OpenCodeLibraryTheme.theme(presetID: themes.currentTheme.id, isDark: colorScheme == .dark, textScale: textScale)
         )
+        .environment(\.dsGlyphHook, .openCode)
     }
 }
 
