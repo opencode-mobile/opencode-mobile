@@ -86,7 +86,7 @@ never by the person's setting on its own.
 ### Where an app differs between its platforms
 
 A style looks the same on every platform. `platforms.<android|ios|web>` in a style is the exception, for a style that follows a shipped app which differs between its own
-platforms, and what it says holds on that platform only. OpenCode is the one style with it, and it can say five things:
+platforms, and what it says holds on that platform only. OpenCode is the one style with it, and it can say six things:
 
 - `lines`, how tall the lines of all text are. Left out, every line is the role's `lineHeight` tall, the first and the last too, with the role's `tracking`.
   - `font`: the lines keep the height and the tracking the font has by itself there, and a role gives only its family, size, weight and case.
@@ -97,10 +97,11 @@ platforms, and what it says holds on that platform only. OpenCode is the one sty
 - `haptics`, which controls tick there: "Haptics" below.
 - `components`, a few settings of a few components. They are read before the style's own `components`, and after a named look.
   - Switch, `onColor` and `thumbColor`. The app's switch that is on is its ink on Android and its accent with a white thumb on iOS.
-  - Tag, `text`, `textSmall` and `neutralColor`; Key Value Row, `stackedText` and `gap`; List Group, `strokePlace` and `separatorStroke`; Empty State, `titleText`; Charts, `range`, `gapWidth`, `baseline` and `highColor`; Segmented Control and Chips, `press`. The app's two sides differ there in the size and the colour of a few words, and in where a hairline lies and how thick it is. Their charts were drawn apart from each other.
+  - Tag, `text`, `textSmall` and `neutralColor`; Key Value Row, `stackedText` and `gap`; List Group, `strokePlace` and `separatorStroke`; Empty State, `titleText`; Charts, `range`, `gapWidth`, `baseline` and `highColor`; Segmented Control and Chips, `press`; Stat Tile, `gap`, `labelText` and `detailText`. The app's two sides differ there in the size and the colour of a few words, and in where a hairline lies and how thick it is. Their charts were drawn apart from each other.
 - `corners`, on iOS only. Left out it is `arcs`: where a corner takes up most of a side, as at the ends of a pill, it is an arc of a circle. `system` is the platform's own continuous
   corner at every radius, as SwiftUI draws a `Capsule`, and what is round and square stays a circle. Android and the web have arcs in any case.
-- `between`, sizes between two steps, of Charts and Card only. Each one takes the place of the same size in the style's own `between`.
+- `looks`, a few settings of a few looks the style defines, in the place of what the look itself says: `titleText` and `tagGap` of Selectable Card.
+- `between`, sizes between two steps, of Charts, Card and Stat Tile only. Each one takes the place of the same size in the style's own `between`.
 
 `check` refuses any other component or setting there. A second use is a decision of its own, and not a way round a rule of this file.
 
@@ -119,6 +120,7 @@ so a screen may ask for any of them in every style. `check` holds each like the 
 | `textSoft` | `text` | Long reading text a little softer than a title. Text with `tone: soft`. It is read anywhere `text` is |
 | `textStrong` | `text` | Titles, in an app whose titles are stronger than its text. "Strong titles" below |
 | `textFaint` | `textMuted` | Marks beside something stronger. "The faintest words" below |
+| `glyphFaint` | `borderStrong` | The ring of a choice that is not chosen, in an app that draws it fainter than the line of a field: `ringColor` of Selectable Card. `check` holds it at 3 : 1 as it does `borderControl`, so it needs an accepted exception |
 | `surfaceQuiet` | `surface` | A block that lies as flat as its page and is known by its line: `fill: quiet` of List Group, Picker, Card, Dialog and Modal |
 | `borderSoft` | `border` | A second, quieter hairline inside a block or round a field: `separatorColor` of List Group and Picker, `ruleColor` of Top Bar, `lineColor` of Text Input and Search Field, `color` of Divider |
 | `link` | `accentText` | Words that lead somewhere, in an app whose accent is no colour. Text and List Item with `tone: link` |
@@ -263,6 +265,10 @@ set one.
 | `progressBar.fill` | How long the bar takes to a new value, in milliseconds | `standard` |
 | `pageIndicator.dot`, `pageIndicator.gap`, `pageIndicator.wide` | A dot, the room between two, and the width of the current one, with `shape: pill` | `sm`, `sm` and `xl` |
 | `card.padX`, `card.padY`, `card.slotGap` | The padding at the sides, and above and below, and the room between the words and `content` | `pad`, `pad` and twice `xs` |
+| `codeSnippet.padX`, `codeSnippet.padY` | The padding of a `block` | `lg` and `md` |
+| `statTile.padX`, `statTile.padY` | The padding at the sides, and above and below | `pad` |
+| `selectableCard.radius`, `selectableCard.minHeight`, `selectableCard.previewGap` | The corner, the least height, and the room above a preview that stands below | the setting `radius`, `touch` and `md` |
+| `selectableCard.check`, `selectableCard.disabled` | The check mark of `mark: check`, and how strong a disabled card is, from 0 to 1 | `iconMd` and `disabledOpacity` |
 | `charts.stroke`, `charts.dot`, `charts.inset`, `charts.fade` | A sparkline's line, its dot, the room above and below it, and how strong `area: fade` is at the top, from 0 to 1 | the setting `stroke`, `sm`, `xs` and 0.14 |
 | `charts.barCorner`, `charts.stripCorner` | The corner of a bar of `barWidth: share`, and of a part of a strip | the setting `radius`, and `xxs` |
 | `charts.highSize` | The size of the words of `highText` | that of `labelText` |
@@ -529,6 +535,11 @@ first and is the reference for anything not listed here.
 | Card | `line: dashed` dashes the card's own line. It says that the card offers something, so it belongs in a look, and it is never what tells a chosen card from another |
 | Surface, Card | `outset` widens it by that much at both sides, past the text edge of the page. Use it in a look that also has a small `pad`, and never more than the page's own `padX` |
 | Surface | `fill` is the ground of the `base` level. The other levels keep theirs |
+| Stat Tile | `detail` is a line under the value, in `textMuted`, for what a trend cannot say. The value has digits of one width. A screen reader hears label, value and detail as one element, whole, however they are cut. `labelMaxLines`, `valueMaxLines` and `detailMaxLines` cut them, and `minScale` lets the value shrink first |
+| Selectable Card | `preview` is a slot for a picture of what the choice looks like. `below` stands under the words over the whole width, `end` after them in the middle of the height, as wide as it is. A picture says nothing to a screen reader unless the caller gives it a label |
+| Selectable Card | `mark: check` draws a check mark in `accentText` after the words, on the chosen card only. `mark: radio` draws a ring before the words, `iconMd` wide with a line of `thick`, on every card; the chosen one is `accentText` with a dot half as wide. With either, words and marks stand in the middle of the height. `selected: check` then draws no mark of its own |
+| Selectable Card | `selected: wash` is `outline` on a ground of `accentSoft`, and the words keep their colours, where `fill` gives them `onAccentSoft` |
+| Selectable Card | `tag` is a small Tag 6 units after the title, or under it when both do not fit: the title does not break to make room for it. A screen reader hears title, body and tag, or `accessibilityLabel` |
 | Selectable Card, Stat Tile | The card's `elevation` always applies. With `selected: check`, `selectedStroke` is the ring around the check mark |
 | Stat Tile | Up draws in `success`, down in `dangerText`. The value breaks between its words and never inside a number |
 | Stat Tile | It is a ground like the Card it extends, since words in `textMuted`, `success` and `dangerText` stand on it |
@@ -783,6 +794,8 @@ first and is the reference for anything not listed here.
 | Rendered Markdown | Inline code has `xs` of room at both sides, inside its fill or its line, on every line it wraps to. With `inlineCode: tonal` it has `xxs` above and below as well. The box never leaves the column of the text: where code starts a line, the box starts on the text's edge and the letters stand `xs` in from it. On iOS it has no room where a line breaks inside the code, since the system breaks it as text: a noted exception |
 | Rendered Markdown | A tap on a link hands its address to the caller, who decides whether and how to open it; the library opens nothing. Nothing is ever fetched: a picture is an `image` glyph and its alternative text, muted, or `imageLabel` when it has none. Its address is not in the document |
 | Rendered Markdown | A screen reader hears headings with their level, lists with their length, a quote as a quote, and a picture as `imageLabel` and its text. Its tables are read as the Table's reading says, every value with its row and its column, and links in a cell stay stops of their own. On a keyboard the stops are the links, the copy buttons, and a code block or a Table that scrolls. The text can be selected. Nothing animates |
+| Code Snippet | A `block` with `lines: wrap` goes on to the next line where it is too long, inside a word when it has to, and does not scroll. `copy: none` has no copy button and no `copied` state, and is only text to a screen reader |
+| Code Snippet | `runs` is the code in pieces, each with a colour of its own or none, in place of `code`, and `codeColors` gives the ground and the colour of the rest. They are for a syntax theme a person has chosen, which is the caller's and no part of the style, so `check` does not see them. Nothing else in the library takes a colour. `tones` count for nothing with `runs` |
 | Code Snippet | `tones` gives lines of a block a tone by their place: `success` and `danger` draw the line in that colour (`dangerText` for `danger`) on its soft colour, across the whole block, and `muted` draws it at 0.7 opacity. The copy button copies the text alone |
 | Table | **When the columns do not fit** the words wrap first: a column of words narrows to 6 times the text size, or to its longest line when that is less, and never breaks inside a word. A column with `align: number` never wraps. When that is still too wide the table scrolls sideways on its own, the first column stays at the start edge, at most 45% of the width, and the other columns of words get 10 times the text size. A hairline shows at the edge of the first column once something is under it. **The first column stays only while it leaves at least 8 times the text size beside it.** With less, as at 320 units and 200% text, it is as wide as its words need, at most the table's own width, and scrolls away with the others |
 | Table | Nothing is hidden, folded into the row or made smaller to fit. At 320 units or 200% text it is the same table that scrolls further |

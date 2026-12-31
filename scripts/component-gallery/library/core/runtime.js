@@ -18,7 +18,7 @@
   };
   const TRACKS = { slim: 4, regular: 8, chunky: 14 };
   /** Sizes that are the library's own, the same in every style. README, "Words that mean the same everywhere". `--ds-units-<n>` in CSS. */
-  const UNITS = [6, 10, 12, 14, 16, 24, 32, 64, 80, 88];
+  const UNITS = [6, 10, 12, 14, 16, 20, 24, 32, 64, 80, 88];
   const SMALL_THUMB = 14, HALO = 8;
   /** README, "Words on a picture". */
   const SHADE = 0.8;

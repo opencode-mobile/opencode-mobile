@@ -1061,3 +1061,22 @@ test("a notice in OpenCode is not announced, and in the other styles it is", () 
 test("a share in percent takes the place of the last two digits", () => {
   assert.equal(ctx("opencode").vars["--ds-color-surfaceSunken"], "rgb(23 23 23 / 0.08)");
 });
+
+test("code in pieces keeps the caller's colours, wraps and has no copy button when it is told so", () => {
+  const html = ctx("opencode").render("codeSnippet", { kind: "block", copy: "none", lines: "wrap", runs: [{ text: "a < b", color: "#112233" }, { text: " c" }], codeColors: { ground: "#445566" } });
+  assert.match(html, /<span style="color:#112233">a &lt; b<\/span> c/);
+  assert.match(html, /background-color:#445566/);
+  assert.doesNotMatch(html, /<button|tabindex/);
+  assert.match(ctx("hex").render("codeSnippet", { kind: "block", code: "x" }), /<button/);
+});
+
+test("a Selectable Card draws its mark, its preview and its tag", () => {
+  const option = ctx("opencode").render("selectableCard", { look: "opencode.option", title: "Quiet", body: "One line", tag: "New", preview: "<b>picture</b>", accessibilityLabel: "Quiet, One line, New" });
+  assert.match(option, /ds-selectableCard-ring/);
+  assert.match(option, /data-set-selected="wash"/);
+  assert.match(option, /ds-selectableCard-line.*data-ds="tag"/s);
+  assert.match(option, /aria-label="Quiet, One line, New"/);
+  const plain = ctx("opencode").render("selectableCard", { title: "Quiet" });
+  assert.match(plain, /ds-selectableCard-chosen/);
+  assert.doesNotMatch(plain, /ds-selectableCard-(ring|preview|line|check")/);
+});

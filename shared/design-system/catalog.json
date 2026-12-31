@@ -8,9 +8,9 @@
     "space": ["none", "xxs", "xs", "sm", "md", "lg", "xl", "xxl", "screen"],
     "size": ["controlSm", "controlMd", "controlLg", "touch", "row", "iconSm", "iconMd", "iconLg"],
     "text": ["displayLarge", "display", "figure", "title", "heading", "body", "bodyTight", "bodyStrong", "label", "labelSmall", "caption", "micro", "overline", "code"],
-    "color": ["bg", "bgSubtle", "bgDeep", "surface", "surfaceQuiet", "surfaceRaised", "surfaceSunken", "surfaceInverse", "text", "textStrong", "textSoft", "textMuted", "textSubtle", "textFaint", "textDisabled", "textInverse", "border", "borderSoft", "borderStrong", "borderControl", "primary", "onPrimary", "accent", "onAccent", "accentSoft", "onAccentSoft", "accentText", "link", "selection", "onSelection", "success", "onSuccess", "successSoft", "warning", "onWarning", "warningSoft", "danger", "dangerText", "onDanger", "dangerSoft", "info", "onInfo", "infoSoft", "focus", "scrim", "shadow", "overlay"]
+    "color": ["bg", "bgSubtle", "bgDeep", "surface", "surfaceQuiet", "surfaceRaised", "surfaceSunken", "surfaceInverse", "text", "textStrong", "textSoft", "textMuted", "textSubtle", "textFaint", "glyphFaint", "textDisabled", "textInverse", "border", "borderSoft", "borderStrong", "borderControl", "primary", "onPrimary", "accent", "onAccent", "accentSoft", "onAccentSoft", "accentText", "link", "selection", "onSelection", "success", "onSuccess", "successSoft", "warning", "onWarning", "warningSoft", "danger", "dangerText", "onDanger", "dangerSoft", "info", "onInfo", "infoSoft", "focus", "scrim", "shadow", "overlay"]
   },
-  "colorFallback": { "surfaceQuiet": "surface", "borderSoft": "border", "borderControl": "borderStrong", "dangerText": "danger", "bgDeep": "bgSubtle", "textSoft": "text", "textStrong": "text", "textFaint": "textMuted", "link": "accentText", "selection": "accent", "onSelection": "onAccent" },
+  "colorFallback": { "surfaceQuiet": "surface", "borderSoft": "border", "borderControl": "borderStrong", "dangerText": "danger", "bgDeep": "bgSubtle", "textSoft": "text", "textStrong": "text", "textFaint": "textMuted", "glyphFaint": "borderStrong", "link": "accentText", "selection": "accent", "onSelection": "onAccent" },
   "textFallback": { "displayLarge": "display", "figure": "title", "bodyTight": "body", "micro": "labelSmall" },
   "groups": [
     { "id": "primitives", "title": "Primitives", "hint": "The parts every other component is made of" },
@@ -640,9 +640,18 @@
       "extends": "card",
       "variants": {},
       "states": ["enabled", "selected", "pressed", "disabled"],
-      "content": ["title", "body", "glyph"],
+      "content": ["title", "body", "glyph", "preview", "tag", "tagTone", "tagContent", "titleMaxLines", "bodyMaxLines", "accessibilityLabel"],
+      "between": { "radius": ["md", "lg"], "minHeight": [44, 96], "previewGap": [8, 16], "check": [16, 20], "disabled": [0.3, 0.7] },
       "style": {
-        "selected": { "options": ["outline", "fill", "check"], "default": "outline" },
+        "selected": { "options": ["outline", "fill", "check", "wash"], "default": "outline" },
+        "mark": { "options": ["auto", "check", "radio"], "default": "auto", "note": "`auto` is what `selected` draws, `check` a check mark after the words of the chosen card, `radio` a ring before the words of each" },
+        "ringColor": { "options": ["borderControl", "glyphFaint"], "default": "borderControl", "note": "`mark: radio`, not chosen. `glyphFaint` only where it is accepted: README, Accepted exceptions" },
+        "titleText": { "type": "text", "default": "heading" },
+        "bodyText": { "type": "text", "default": "body" },
+        "bodyColor": { "options": ["textMuted", "textSubtle"], "default": "textMuted", "note": "`textSubtle` only where it is accepted" },
+        "gap": { "type": "space", "default": "md", "note": "Between the words and what stands beside them" },
+        "previewPlace": { "options": ["below", "end"], "default": "below" },
+        "tagGap": { "type": "space", "default": "xs", "note": "Between the title and a tag that stands under it" },
         "selectedStroke": { "type": "stroke", "default": "thick" }
       } },
     { "id": "tag", "title": "Tag", "group": "data", "wave": 1,
@@ -678,8 +687,12 @@
       "extends": "card",
       "variants": { "trend": ["none", "up", "down"] },
       "states": ["enabled"],
-      "content": ["value", "label", "delta"],
+      "content": ["value", "label", "delta", "detail", "labelMaxLines", "valueMaxLines", "detailMaxLines", "minScale"],
+      "between": { "padX": [12, 16], "padY": [8, 16] },
       "style": {
+        "gap": { "type": "space", "default": "xs", "note": "Between the lines" },
+        "labelColor": { "options": ["textMuted", "textSubtle"], "default": "textMuted", "note": "`textSubtle` only where it is accepted: README, Accepted exceptions" },
+        "detailText": { "type": "text", "default": "caption" },
         "valueText": { "type": "text", "default": "title" },
         "labelText": { "type": "text", "default": "caption" }
       } },
@@ -755,14 +768,15 @@
       } },
     { "id": "codeSnippet", "title": "Code Snippet", "group": "data", "wave": 2,
       "summary": "A short piece of code or a command, with a copy action.",
-      "variants": { "kind": ["inline", "block"] },
+      "variants": { "kind": ["inline", "block"], "copy": ["button", "none"], "lines": ["scroll", "wrap"] },
       "states": ["enabled", "copied"],
-      "content": ["code", "tones"],
-      "between": { "radius": ["sm", "md"] },
+      "content": ["code", "tones", "runs", "codeColors"],
+      "between": { "radius": ["sm", "md"], "padX": [8, 16], "padY": [8, 12] },
+      "looks": [],
       "style": {
         "radius": { "type": "radius", "default": "sm" },
         "stroke": { "type": "stroke", "default": "hairline" },
-        "fill": { "options": ["sunken", "surface", "inverse"], "default": "sunken" }
+        "fill": { "options": ["sunken", "surface", "quiet", "inverse"], "default": "sunken" }
       } },
     { "id": "renderedMarkdown", "title": "Rendered Markdown", "group": "data", "wave": 2,
       "summary": "Markdown drawn with headings, lists, links, tables and code.",

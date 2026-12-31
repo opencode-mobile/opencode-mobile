@@ -71,9 +71,11 @@ const PRESS_FORM = ["platform", "flat"];
 /** How a platform may draw lines of text other than by the role: README, the same place. */
 const LINES_OF = ["font", "trimmed"];
 /** The settings a style may set for one platform: README, "Where an app differs between its platforms". */
-const PER_PLATFORM = ["switch.onColor", "switch.thumbColor", "tag.text", "tag.textSmall", "tag.neutralColor", "keyValueRow.stackedText", "keyValueRow.gap", "listGroup.strokePlace", "listGroup.separatorStroke", "emptyState.titleText", "charts.range", "charts.gapWidth", "charts.baseline", "charts.highColor", "segmentedControl.press", "chips.press"];
+const PER_PLATFORM = ["switch.onColor", "switch.thumbColor", "tag.text", "tag.textSmall", "tag.neutralColor", "keyValueRow.stackedText", "keyValueRow.gap", "listGroup.strokePlace", "listGroup.separatorStroke", "emptyState.titleText", "charts.range", "charts.gapWidth", "charts.baseline", "charts.highColor", "segmentedControl.press", "chips.press", "statTile.gap", "statTile.labelText", "statTile.detailText"];
+/** The settings of a look a style may set for one platform. */
+const LOOK_PER_PLATFORM = ["selectableCard.titleText", "selectableCard.tagGap"];
 /** The sizes between two steps a style may set for one platform. */
-const BETWEEN_PER_PLATFORM = ["charts", "card"];
+const BETWEEN_PER_PLATFORM = ["charts", "card", "statTile"];
 /** The controls whose change of value may tick: README, "Haptics". */
 const TICKS = ["switch", "checkbox", "chips", "selectableCard", "radioGroup", "segmentedControl", "dateTimePicker", "stepper", "slider", "picker"];
 /** The name of a look, without the style's id in front of one of its own. */
@@ -177,7 +179,7 @@ function check() {
     }
     for (const [platform, own] of Object.entries(style.platforms ?? {})) {
       if (!["android", "ios", "web"].includes(platform)) at(`platforms has unknown ${platform}`);
-      for (const [key, value] of Object.entries(own)) if (!(key === "components" || (key === "lines" && LINES_OF.includes(value)) || key === "haptics" || key === "between" || (key === "corners" && platform === "ios" && ["arcs", "system"].includes(value)))) at(`platforms.${platform}.${key} cannot be ${value}`);
+      for (const [key, value] of Object.entries(own)) if (!(key === "components" || (key === "lines" && LINES_OF.includes(value)) || key === "haptics" || key === "between" || key === "looks" || (key === "corners" && platform === "ios" && ["arcs", "system"].includes(value)))) at(`platforms.${platform}.${key} cannot be ${value}`);
       for (const [component, values] of Object.entries(own.components ?? {})) for (const [key, value] of Object.entries(values)) {
         if (!PER_PLATFORM.includes(`${component}.${key}`)) at(`platforms.${platform}: ${component}.${key} cannot differ between platforms`);
         else if (!(byId.get(component).style[key].options ?? types[byId.get(component).style[key].type]).includes(value)) at(`platforms.${platform}: ${component}.${key} cannot be ${value}`);
@@ -212,6 +214,12 @@ function check() {
       else if (!(typeof strength === "number" && strength > 0 && strength < 1)) at(`tint ${component}.${tone} is ${strength}, and has to lie between 0 and 1`);
     }
     // Sizes between two steps: README, "Sizes between two steps".
+    for (const [platform, own] of Object.entries(style.platforms ?? {})) for (const [component, looks] of Object.entries(own.looks ?? {})) for (const [name, values] of Object.entries(looks)) for (const [key, value] of Object.entries(values)) {
+      const here = `platforms.${platform}.looks: ${component} ${name}`, spec = LOOK_PER_PLATFORM.includes(`${component}.${key}`) && byId.get(component)?.style[key];
+      if (!style.looks?.[component]?.[name]) at(`${here} is not a look of the style`);
+      else if (!spec) at(`${here}: ${key} cannot differ between platforms`);
+      else if (!(spec.options ?? types[spec.type]).includes(value)) at(`${here}: ${key} cannot be ${value}`);
+    }
     for (const [platform, own] of Object.entries(style.platforms ?? {})) for (const component of Object.keys(own.between ?? {})) if (!BETWEEN_PER_PLATFORM.includes(component)) at(`platforms.${platform}.between has ${component}, whose sizes cannot differ between platforms`);
     for (const [component, sizes] of [style, ...Object.values(style.platforms ?? {})].flatMap((from) => Object.entries(from.between ?? {}))) {
       for (const [key, units, name] of Object.entries(sizes).flatMap(([key, value]) => (typeof value === "object" ? Object.entries(value).map((size) => [...size, key]) : [[key, value]]))) {

@@ -3,6 +3,7 @@
   const { define, esc, components, cutTo } = window.DSLibrary;
 
   let serial = 0;
+  const withStyle = (attributes, css) => (!css ? attributes : attributes.includes('style="') ? attributes.replace('style="', `style="${css};`) : `${attributes} style="${css}"`);
 
   /* ---------- Card ---------- */
   define({
@@ -59,38 +60,44 @@
     },
   });
 
+  const PREVIEW = '<span style="display:block;block-size:56px;inline-size:100%;border-radius:10px;background:var(--ds-color-surfaceSunken)"></span>';
   /* ---------- Selectable Card ---------- */
   define({
     id: "selectableCard",
     sample: { glyph: "home", title: "Cabin", body: "Quiet, by the water" },
     wide: true,
+    compare: [{ name: "compare", state: "selected" }, { name: "compare", glyph: "moon", title: "Tent", body: "Under the pines" }],
+    settings: [{ key: "mark", props: { state: "selected" } }, { key: "bodyColor", values: ["textMuted"] }, { key: "ringColor", values: ["borderControl"], with: { mark: "radio" } }, { key: "previewPlace", props: { preview: PREVIEW } }, { key: "tagGap", props: { tag: "Free this weekend", title: "Cabin beside the northern lake" } }],
     extra: [{ title: "pick one", items: [
       { label: "", props: { name: "stay", state: "selected" } },
       { label: "", props: { name: "stay", glyph: "globe", title: "Hostel", body: "In the middle of town" } },
       { label: "", props: { name: "stay", glyph: "moon", title: "Tent", body: "Under the pines" } },
-    ] }],
-    compare: [{ name: "compare", state: "selected" }, { name: "compare", glyph: "moon", title: "Tent", body: "Under the pines" }],
+    ] }, { title: "preview and tag", items: [{ label: "", props: { state: "selected", preview: PREVIEW, tag: "New" } }] }],
+    // `preview` is HTML of the caller's, and `tagContent` HTML in place of the small Tag that `tag` draws.
     // A native radio button inside a label. Cards with the same `name` are one set of choices.
     render(p, ctx) {
       const s = ctx.settings("selectableCard"), name = p.name ? `ds-${p.name}-${ctx.style.id}` : `ds-choice-${++serial}`;
-      const look = { fill: "surface", stroke: s.stroke, radius: s.radius, elevation: s.elevation, press: true };
-      return `<label ${ctx.attrs("selectableCard", p, look)}><input type="radio" name="${esc(name)}"${p.state === "selected" ? " checked" : ""}${p.state === "disabled" ? " disabled" : ""}>`
-        + `${p.glyph ? ctx.icon(p.glyph) : ""}<span class="ds-selectableCard-text"><span ${ctx.look({ text: "heading" })}>${esc(p.title)}</span>${p.body ? `<span ${ctx.look({ class: "ds-selectableCard-body", text: "body" })}>${esc(p.body)}</span>` : ""}</span>`
-        + `${s.selected === "check" ? `<span class="ds-selectableCard-check">${ctx.icon("check", "small")}</span>` : ""}</label>`;
+      const look = { fill: s.fill, stroke: s.stroke, radius: ctx.corner("selectableCard"), elevation: s.elevation, press: true };
+      const tag = p.tagContent ?? (p.tag ? ctx.render("tag", { label: p.tag, tone: p.tagTone ?? "neutral", size: "small" }) : ""), title = `<span ${ctx.look({ class: "ds-selectableCard-title", text: s.titleText })}${cutTo(p.titleMaxLines)}>${esc(p.title)}</span>`;
+      return `<label ${ctx.attrs("selectableCard", p, look)}><input type="radio" name="${esc(name)}"${p.accessibilityLabel ? ` aria-label="${esc(p.accessibilityLabel)}"` : ""}${p.state === "selected" ? " checked" : ""}${p.state === "disabled" ? " disabled" : ""}>`
+        + `${s.mark === "radio" ? '<span class="ds-selectableCard-ring"></span>' : ""}${p.glyph ? ctx.icon(p.glyph) : ""}<span class="ds-selectableCard-text">${tag ? `<span class="ds-selectableCard-line">${title}${tag}</span>` : title}${p.body ? `<span ${ctx.look({ class: "ds-selectableCard-body", text: s.bodyText })}${cutTo(p.bodyMaxLines)}>${esc(p.body)}</span>` : ""}</span>`
+        + `${s.mark === "check" ? `<span class="ds-selectableCard-chosen">${ctx.icon("check")}</span>` : s.mark === "auto" && s.selected === "check" ? `<span class="ds-selectableCard-check">${ctx.icon("check", "small")}</span>` : ""}${p.preview ? `<span class="ds-selectableCard-preview">${p.preview}</span>` : ""}</label>`;
     },
-    attach: (el) => window.DSLibrary.giveWay(el, { before: ":scope > .ds-glyph", words: ".ds-selectableCard-text", after: ".ds-selectableCard-check" }),
+    attach: (el) => !el.querySelector(".ds-selectableCard-preview") && window.DSLibrary.giveWay(el, { before: ":scope > .ds-glyph", words: ".ds-selectableCard-text", after: ".ds-selectableCard-check" }),
   });
 
   /* ---------- Stat Tile ---------- */
   define({
     id: "statTile",
     sample: { label: "Distance", value: "42 km", delta: "12%" },
-    compare: [{ trend: "up" }, { label: "Stops", value: "7", trend: "down", delta: "2" }],
+    compare: [{ trend: "up" }, { label: "Stops", value: "7", trend: "down", delta: "2" }, { detail: "Two more than last week" }],
+    settings: [{ key: "labelColor", values: ["textMuted"] }, { key: "detailText", props: { detail: "Two more than last week" } }],
+    extra: [{ title: "detail", items: [{ label: "", props: { detail: "Two more than last week" } }] }],
     render(p, ctx) {
       const s = ctx.settings("statTile"), up = p.trend === "up";
       const delta = p.trend === "none" || !p.delta ? "" : `<span role="img" aria-label="${up ? "Up" : "Down"} ${esc(p.delta)}" ${ctx.look({ class: "ds-statTile-delta", text: "labelSmall" })}>${ctx.icon(up ? "chevronUp" : "chevronDown", "small")}<span dir="auto">${esc(p.delta)}</span></span>`;
-      return `<div ${ctx.attrs("statTile", p, { fill: "surface", stroke: s.stroke, radius: s.radius, elevation: s.elevation })}><span ${ctx.look({ class: "ds-statTile-label", text: s.labelText })}>${esc(p.label)}</span>`
-        + `<span class="ds-statTile-line"><span ${ctx.look({ class: "ds-statTile-value", text: s.valueText })}>${esc(p.value)}</span>${delta}</span></div>`;
+      return `<div ${ctx.attrs("statTile", p, { fill: s.fill, stroke: s.stroke, radius: s.radius, elevation: s.elevation })}><span ${ctx.look({ class: "ds-statTile-label", text: s.labelText })}${cutTo(p.labelMaxLines)}>${esc(p.label)}</span>`
+        + `<span class="ds-statTile-line"><span ${ctx.look({ class: "ds-statTile-value", text: s.valueText })}${cutTo(p.valueMaxLines, p.minScale)}>${esc(p.value)}</span>${delta}</span>${p.detail ? `<span ${ctx.look({ class: "ds-statTile-detail", text: s.detailText })}${cutTo(p.detailMaxLines)}>${esc(p.detail)}</span>` : ""}</div>`;
     },
   });
 
@@ -217,19 +224,23 @@
     id: "codeSnippet",
     sample: { code: "npm run build" },
     wide: (p) => p.kind === "block",
-    extra: [{ title: "tones", items: [{ label: "", props: { kind: "block", code: "stops:\n-  Fish market\n+  Corner bakery\n   Harbour light", tones: ["muted", "danger", "success"] } }] }, { title: "several lines", items: [{ label: "block", props: { kind: "block", code: "git switch -c new-idea\ngit commit --message \"Try a different order for the opening chapter\"\ngit push" } }] }],
+    extra: [{ title: "tones", items: [{ label: "", props: { kind: "block", code: "stops:\n-  Fish market\n+  Corner bakery\n   Harbour light", tones: ["muted", "danger", "success"] } }] }, { title: "several lines", items: [{ label: "block", props: { kind: "block", code: "git switch -c new-idea\ngit commit --message \"Try a different order for the opening chapter\"\ngit push" } }] }, { title: "lines: wrap, copy: none", items: [{ label: "runs", props: { kind: "block", copy: "none", lines: "wrap", code: "", runs: [{ text: "plan", color: "#8250DF" }, { text: " --route harbour " }, { text: "\"with a long way round by the old mill\"", color: "#0A3069" }], codeColors: { ground: "#F6F8FA", text: "#1F2328" } } }] }],
+    // `runs` is code in pieces, { text, color }, in place of `code`, and `codeColors` is { ground, text }: the colours of a syntax theme, which are the caller's.
     compare: [{ kind: "inline" }, { kind: "block", code: "npm install\nnpm run build" }],
     // `tones` colours the lines of a block, by place: "success", "danger", "muted" or nothing.
     // Inline code copies when pressed; a block has a copy button. Both show the copied state for a moment.
     render(p, ctx) {
-      const s = ctx.settings("codeSnippet"), look = { fill: s.fill, stroke: s.stroke, radius: ctx.corner("codeSnippet") };
+      const s = ctx.settings("codeSnippet"), look = { fill: s.fill, stroke: s.stroke, radius: ctx.corner("codeSnippet") }, words = p.runs ? p.runs.map((r) => r.text).join("") : p.code, own = p.codeColors ?? {};
+      const inside = p.runs ? p.runs.map((r) => (r.color ? `<span style="color:${esc(r.color)}">${esc(r.text)}</span>` : esc(r.text))).join("") : null, dyed = [own.ground && `background-color:${esc(own.ground)}`, own.text && `color:${esc(own.text)}`].filter(Boolean).join(";");
       const status = `<span class="ds-codeSnippet-copied" data-ds-text="labelSmall">${ctx.icon("check", "small")}<span>Copied</span></span>`;
-      if (p.kind === "inline") return `<button type="button" ${ctx.attrs("codeSnippet", p, { ...look, text: "code", press: true })} aria-label="Copy ${esc(p.code)}"><code dir="ltr">${esc(p.code)}</code><span class="ds-codeSnippet-copied">${ctx.icon("check", "small")}</span></button>`;
-      return `<div ${ctx.attrs("codeSnippet", p, look)}><pre tabindex="0" dir="ltr" data-ds-text="code"><code>${p.tones ? p.code.split("\n").map((line, i) => `<span class="ds-codeSnippet-line"${p.tones[i] ? ` data-tone="${p.tones[i]}"` : ""}>${esc(line)}\n</span>`).join("") : esc(p.code)}</code></pre>`
-        + `<button type="button" ${ctx.look({ class: "ds-codeSnippet-copy", press: true })} aria-label="${p.state === "copied" ? "Copied" : "Copy"}"><span class="ds-codeSnippet-idle">${ctx.icon("copy", "small")}</span>${status}</button></div>`;
+      if (p.kind === "inline") return `<button type="button" ${ctx.attrs("codeSnippet", p, { ...look, text: "code", press: true })} aria-label="Copy ${esc(words)}"><code dir="ltr">${inside ?? esc(p.code)}</code><span class="ds-codeSnippet-copied">${ctx.icon("check", "small")}</span></button>`;
+      return `<div ${withStyle(ctx.attrs("codeSnippet", p, look), dyed)}><pre${p.lines === "wrap" ? "" : ' tabindex="0"'} dir="ltr" data-ds-text="code"><code>${inside ?? (p.tones ? p.code.split("\n").map((line, i) => `<span class="ds-codeSnippet-line"${p.tones[i] ? ` data-tone="${p.tones[i]}"` : ""}>${esc(line)}\n</span>`).join("") : esc(p.code))}</code></pre>`
+        + (p.copy === "none" ? "</div>" : `<button type="button" ${ctx.look({ class: "ds-codeSnippet-copy", press: true })} aria-label="${p.state === "copied" ? "Copied" : "Copy"}"><span class="ds-codeSnippet-idle">${ctx.icon("copy", "small")}</span>${status}</button></div>`);
     },
     attach(element) {
-      const button = element.matches("button") ? element : element.querySelector("button"), label = button.getAttribute("aria-label");
+      const button = element.matches("button") ? element : element.querySelector("button");
+      if (!button) return;
+      const label = button.getAttribute("aria-label");
       button.addEventListener("click", async () => {
         try { await navigator.clipboard.writeText(element.querySelector("code").textContent.replace(/\n$/, "")); } catch { return; } // Without clipboard access nothing was copied, so say nothing.
         element.dataset.state = "copied";

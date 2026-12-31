@@ -116,11 +116,11 @@ export function contrastOnGlass(colors, fill, strength, wash = 0, role = "text")
 }
 
 /** A role a theme may leave out, and the one it then is: `colorFallback` in the catalogue. */
-export const FALLBACK = { surfaceQuiet: "surface", borderSoft: "border", borderControl: "borderStrong", dangerText: "danger", bgDeep: "bgSubtle", textSoft: "text", textStrong: "text", textFaint: "textMuted", link: "accentText", selection: "accent", onSelection: "onAccent" };
+export const FALLBACK = { surfaceQuiet: "surface", borderSoft: "border", borderControl: "borderStrong", dangerText: "danger", bgDeep: "bgSubtle", textSoft: "text", textStrong: "text", textFaint: "textMuted", glyphFaint: "borderStrong", link: "accentText", selection: "accent", onSelection: "onAccent" };
 /** The same for a typography role: `textFallback` in the catalogue. */
 export const TEXT_FALLBACK = { displayLarge: "display", figure: "title", bodyTight: "body", micro: "labelSmall" };
 /** The roles that only a style with the need for one sets. Left out, one is held as the role it stands for, and not twice. */
-const OWN = ["surfaceQuiet", "borderSoft", "bgDeep", "textSoft", "textStrong", "textFaint", "link", "selection", "onSelection"];
+const OWN = ["surfaceQuiet", "borderSoft", "bgDeep", "textSoft", "textStrong", "textFaint", "glyphFaint", "link", "selection", "onSelection"];
 const eachMode = function* (style) {
   for (const theme of style.themes ?? []) for (const mode of ["light", "dark"]) {
     const own = theme[mode] ?? {}, colors = { ...Object.fromEntries(Object.entries(FALLBACK).filter(([role]) => !OWN.includes(role)).map(([role, other]) => [role, own[other]])), ...own };
@@ -166,6 +166,8 @@ export function faintWords(style, styled) {
       if (ratio < WORDS) found.push(`${where} ${component}, ${role} on a tint of ${Math.round(strength * 100)}% is ${shown(ratio)}:1, under ${WORDS}:1`);
     }
     for (const role of new Set([styled("charts", "highColor"), ...Object.values(style.platforms ?? {}).map((own) => own.components?.charts?.highColor)])) if (role && role !== "textMuted") for (const ground of ["bg", "surfaceQuiet"]) hold("charts.highColor ", role, ground);
+    if (styled("statTile", "labelColor") === "textSubtle") for (const ground of ["bg", "surface", "surfaceQuiet"]) hold("statTile.labelColor ", "textSubtle", ground);
+    if (styled("selectableCard", "bodyColor") === "textSubtle" || Object.values(style.looks?.selectableCard ?? {}).some((look) => look.bodyColor === "textSubtle")) for (const ground of ["surface", "accentSoft"]) hold("selectableCard.bodyColor ", "textSubtle", ground);
     if (styled("segmentedControl", "countColor") === "textSubtle") for (const ground of ["surfaceSunken", styled("segmentedControl", "thumbFill") === "bg" ? "bg" : "surfaceRaised"]) hold("segmentedControl.countColor ", "textSubtle", ground);
     if (styled("tag", "neutralColorSmall") === "textSubtle") hold("tag.neutralColorSmall ", "textSubtle", styled("tag", "fill") === "tint" ? "surfaceRaised" : "surfaceSunken");
     // The initials of an Avatar with a fill that is made for another role.
@@ -252,6 +254,7 @@ export function faintLines(style, styled) {
     };
     for (const ground of GROUNDS) {
       hold("", "borderControl", ground, ": the line of an empty control");
+      if (colors.glyphFaint) hold("", "glyphFaint", ground, ": the ring of a choice that is not chosen");
       // With a check mark in it a box says so by the mark, which is held on its fill.
       const ink = (id) => ({ accent: "accentText" }[styled(id, "onColor")] ?? styled(id, "onColor"));
       if (styled("checkbox", "mark") === "fill") hold("checkbox, checked, ", ink("checkbox"), ground);
