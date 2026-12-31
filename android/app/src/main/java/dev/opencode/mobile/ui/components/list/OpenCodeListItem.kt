@@ -221,8 +221,13 @@ fun OpenCodeListItem(
     // A disabled icon has a colour of its own, which the app draws.
     val icon = (startDecorator as? StartDecorator.Icon)?.takeIf { enabled }
     val hook =
-        remember(icon?.contentDescription, subtitleReadsLeftToRight) {
-            DSListItemHook(leadingLabel = icon?.contentDescription, subtitleLeftToRight = subtitleReadsLeftToRight)
+        remember(icon?.contentDescription, subtitleReadsLeftToRight, isCompact) {
+            DSListItemHook(
+                leadingLabel = icon?.contentDescription,
+                subtitleLeftToRight = subtitleReadsLeftToRight,
+                // The style's 43 is the height at 100% text. With smaller text the row is shorter; a compact one never is.
+                minHeight = if (isCompact) null else 0.dp,
+            )
         }
     val outside = LocalDSPressHook.current
     val end = listItemEnd(accessory, hasTrailing = trailing != null, isCompact = isCompact)

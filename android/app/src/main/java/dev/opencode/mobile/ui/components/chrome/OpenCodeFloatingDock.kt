@@ -21,12 +21,8 @@ val OpenCodeFloatingDockCornerRadius = OpenCodeFloatingChromeCornerRadius
 
 private val DockLook = DSSurfaceLook.own("opencode.dock")
 
-/** The system's shadow, and the dock takes the touches on it: none reaches the list under it. */
-private val DockGround =
-    DSSurfaceHook(
-        shadow = 4.dp,
-        inside = Modifier.semantics { isTraversalGroup = true }.pointerInput(Unit) {},
-    )
+/** The dock takes the touches on it: none reaches the list under it. */
+private val DockGround = DSSurfaceHook(inside = Modifier.semantics { isTraversalGroup = true }.pointerInput(Unit) {})
 
 /** A raised ground that floats at the foot of a list, for any content. The Design System library's Surface draws it. */
 @Composable

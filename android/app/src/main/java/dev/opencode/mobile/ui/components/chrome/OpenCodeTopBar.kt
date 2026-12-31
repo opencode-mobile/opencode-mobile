@@ -50,8 +50,6 @@ import dev.opencode.mobile.ui.icons.OpenCodeIcons
 /** A minimum: with a large system font the two lines need more, and the bar grows with them. */
 private val TopBarTitleBlockMinHeight = 48.dp
 
-/** The row between the paddings, in a bar that is 56 tall by itself. */
-private val TopBarLeastWithoutTitle = 32.dp
 private val NoInsets = WindowInsets(0, 0, 0, 0)
 private val TopBarLetterBadgeSize = 16.dp
 private val TopBarLetterBadgeRadius = 4.dp
@@ -173,8 +171,6 @@ fun OpenCodeTopBar(
                 },
             divider = if (showDivider) DSTopBarDivider.shown else DSTopBarDivider.hidden,
             titleModifier = block,
-            // Without a title the bar is only as tall as its buttons.
-            leastHeight = if (resolvedTitle == null) TopBarLeastWithoutTitle else null,
             // The screens keep clear of the status bar and the cutout, for the bar and what is under it at once.
             windowInsets = NoInsets,
         )

@@ -1,27 +1,13 @@
 package dev.opencode.mobile.ui.components
 
-import androidx.compose.foundation.IndicationNodeFactory
-import androidx.compose.foundation.interaction.HoverInteraction
-import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.LocalRippleConfiguration
-import androidx.compose.material3.RippleDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.drawOutline
-import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.node.DelegatableNode
-import androidx.compose.ui.node.DrawModifierNode
-import androidx.compose.ui.node.invalidateDraw
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.sp
 import dev.opencode.designsystem.components.overlays.DSContextMenu
 import dev.opencode.designsystem.components.overlays.DSMenu
 import dev.opencode.designsystem.components.overlays.DSMenuHook
@@ -31,16 +17,10 @@ import dev.opencode.designsystem.components.overlays.DSMenuPlacement
 import dev.opencode.designsystem.components.overlays.DSMenuSection
 import dev.opencode.designsystem.components.overlays.LocalDSMenuHook
 import dev.opencode.designsystem.draw.DSPressHook
-import dev.opencode.mobile.theme.OpenCodeRadius
-import dev.opencode.mobile.theme.OpenCodeSmallShape
 import dev.opencode.mobile.theme.OpenCodeTheme
-import dev.opencode.mobile.theme.openCodeColor
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
 import dev.opencode.mobile.ui.icons.requiredGlyph
-import kotlinx.coroutines.launch
 import java.util.Locale
-
-private val OverflowMenuHeadingTracking = 0.5.sp
 
 /** Quiet content on the trailing edge of an overflow menu entry. */
 sealed interface OpenCodeOverflowMenuEntryTrailing {
@@ -189,64 +169,16 @@ private fun OpenCodeOverflowMenuEntry.menuItem(): DSMenuItem {
     )
 }
 
-/** What the app's menus have and no style can say: their window, no ripple on an entry, and the same capitals in every language. */
+/** What the app's menus have and no style can say: their own window, what a control does with a right click, and capitals as in English. */
+private val OverflowMenuHook =
+    DSMenuHook(
+        press = DSPressHook(before = { _, _ -> Modifier.openCodeLibraryControl() }),
+        capitals = Locale.ROOT,
+    )
+
 @Composable
-private fun OverflowMenuLook(content: @Composable () -> Unit) {
-    // Material 3's hover state-layer opacity, as the ripple on other controls uses.
-    val hoverAlpha = (LocalRippleConfiguration.current?.rippleAlpha ?: RippleDefaults.RippleAlpha).hoveredAlpha
-    val hover = openCodeColor("text-strong").copy(alpha = hoverAlpha)
-    val hook =
-        remember(hover) {
-            DSMenuHook(
-                press =
-                    DSPressHook(
-                        indication = HoverIndication(hover, OpenCodeSmallShape),
-                        before = { _, enabled -> Modifier.openCodeControl(enabled) },
-                    ),
-                itemRadius = OpenCodeRadius.small,
-                capitals = Locale.ROOT,
-                headingTracking = OverflowMenuHeadingTracking,
-            )
-        }
-    CompositionLocalProvider(LocalDSMenuHook provides hook, content = content)
-}
-
-/** [openCodeHoverLayer] for a control of the library: it shows a mouse and draws no press. */
-private data class HoverIndication(
-    val color: Color,
-    val shape: Shape,
-) : IndicationNodeFactory {
-    override fun create(interactionSource: InteractionSource): DelegatableNode = HoverNode(interactionSource, color, shape)
-}
-
-private class HoverNode(
-    private val interactions: InteractionSource,
-    private val color: Color,
-    private val shape: Shape,
-) : Modifier.Node(),
-    DrawModifierNode {
-    private val mice = mutableSetOf<HoverInteraction.Enter>()
-
-    override fun onAttach() {
-        coroutineScope.launch {
-            interactions.interactions.collect { interaction ->
-                when (interaction) {
-                    is HoverInteraction.Enter -> mice += interaction
-                    is HoverInteraction.Exit -> mice -= interaction.enter
-                    else -> return@collect
-                }
-                invalidateDraw()
-            }
-        }
-    }
-
-    override fun onDetach() = mice.clear()
-
-    override fun ContentDrawScope.draw() {
-        drawContent()
-        if (mice.isNotEmpty()) drawOutline(shape.createOutline(size, layoutDirection, this), color)
-    }
-}
+private fun OverflowMenuLook(content: @Composable () -> Unit) =
+    CompositionLocalProvider(LocalDSMenuHook provides OverflowMenuHook, content = content)
 
 @Preview(showBackground = true)
 @Composable
