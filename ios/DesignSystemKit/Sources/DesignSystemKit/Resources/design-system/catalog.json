@@ -8,9 +8,9 @@
     "space": ["none", "xxs", "xs", "sm", "md", "lg", "xl", "xxl", "screen"],
     "size": ["controlSm", "controlMd", "controlLg", "touch", "row", "iconSm", "iconMd", "iconLg"],
     "text": ["displayLarge", "display", "figure", "title", "heading", "body", "bodyTight", "bodyStrong", "label", "labelSmall", "caption", "micro", "overline", "code"],
-    "color": ["bg", "bgSubtle", "bgDeep", "surface", "surfaceQuiet", "surfaceRaised", "surfaceSunken", "surfaceInverse", "text", "textStrong", "textSoft", "textMuted", "textSubtle", "textFaint", "glyphMuted", "glyphFaint", "textDisabled", "textInverse", "border", "borderSoft", "borderStrong", "borderControl", "primary", "onPrimary", "accent", "onAccent", "accentSoft", "onAccentSoft", "accentText", "link", "selection", "onSelection", "success", "onSuccess", "successSoft", "warning", "onWarning", "warningSoft", "danger", "dangerText", "onDanger", "dangerSoft", "info", "onInfo", "infoSoft", "focus", "scrim", "shadow", "overlay"]
+    "color": ["bg", "bgSubtle", "bgDeep", "surface", "surfaceQuiet", "surfaceRaised", "surfaceSunken", "surfacePressed", "surfaceInverse", "text", "textStrong", "textSoft", "textMuted", "textSubtle", "textFaint", "glyphMuted", "glyphFaint", "textDisabled", "textInverse", "border", "borderSoft", "borderStrong", "borderControl", "primary", "onPrimary", "accent", "onAccent", "accentSoft", "onAccentSoft", "accentText", "link", "selection", "onSelection", "success", "onSuccess", "successSoft", "warning", "onWarning", "warningSoft", "danger", "dangerText", "onDanger", "dangerSoft", "info", "onInfo", "infoSoft", "focus", "scrim", "shadow", "overlay"]
   },
-  "colorFallback": { "surfaceQuiet": "surface", "borderSoft": "border", "borderControl": "borderStrong", "dangerText": "danger", "bgDeep": "bgSubtle", "textSoft": "text", "textStrong": "text", "textFaint": "textMuted", "glyphMuted": "textMuted", "glyphFaint": "borderStrong", "link": "accentText", "selection": "accent", "onSelection": "onAccent" },
+  "colorFallback": { "surfaceQuiet": "surface", "borderSoft": "border", "borderControl": "borderStrong", "dangerText": "danger", "bgDeep": "bgSubtle", "textSoft": "text", "textStrong": "text", "textFaint": "textMuted", "glyphMuted": "textMuted", "surfacePressed": "surfaceSunken", "glyphFaint": "borderStrong", "link": "accentText", "selection": "accent", "onSelection": "onAccent" },
   "textFallback": { "displayLarge": "display", "figure": "title", "bodyTight": "body", "micro": "labelSmall" },
   "groups": [
     { "id": "primitives", "title": "Primitives", "hint": "The parts every other component is made of" },
@@ -215,13 +215,17 @@
       "summary": "A square or wide tile with an icon and a label, used in grids of actions.",
       "variants": { "layout": ["stacked", "inline"] },
       "states": ["enabled", "pressed", "disabled", "selected"],
-      "content": ["glyph", "glyphFill", "source", "label", "caption", "trailing"],
-      "between": { "radius": ["md", "lg"] },
+      "content": ["glyph", "glyphFill", "source", "label", "labelMaxLines", "caption", "trailing", "badge", "accessibilityLabel"],
+      "between": { "radius": ["md", "lg"], "padX": [12, 16], "padTop": [12, 24], "padBottom": [12, 24], "minHeight": ["touch", 104], "disabled": [0.3, 0.9], "pressScale": [0.9, 1] },
       "style": {
         "radius": { "type": "radius", "default": "md" },
         "stroke": { "type": "stroke", "default": "hairline" },
         "fill": { "options": ["surface", "tonal", "outline"], "default": "surface" },
-        "elevation": { "type": "elevation", "default": "none" }
+        "elevation": { "type": "elevation", "default": "none" },
+        "labelText": { "type": "text", "default": "label" },
+        "press": { "options": ["auto", "ground"], "default": "auto", "note": "`auto` is the style's own `state.press`, `ground` changes the fill to `surfacePressed`: README, Press" },
+        "disabledLook": { "options": ["fade", "quiet"], "default": "fade", "note": "`quiet` keeps the ground and draws what is on it weaker" },
+        "disabledColor": { "options": ["faint", "muted"], "default": "faint", "note": "`disabledLook: quiet`. `faint` is a label in `textDisabled` and a glyph in `glyphMuted`, `muted` both in `textMuted`" }
       } },
     { "id": "swipeActions", "title": "Swipe Actions", "group": "actions", "wave": 2,
       "summary": "Actions revealed by swiping a row sideways.",
@@ -1308,13 +1312,13 @@
       "summary": "Keeps content at a readable width on wide screens.",
       "variants": { "width": ["narrow", "regular", "wide"] },
       "states": ["enabled"],
-      "content": ["content"],
+      "content": ["content", "maxWidth"],
       "style": {} },
     { "id": "flowLayout", "title": "Flow Layout", "group": "layout", "wave": 1,
       "summary": "Lays items out in a row and wraps to the next line.",
       "variants": {},
       "states": ["enabled"],
-      "content": ["items"],
+      "content": ["items", "gap", "lineGap"],
       "style": {
         "gap": { "type": "space", "default": "sm" }
       } },
@@ -1322,15 +1326,16 @@
       "summary": "Equal columns that adapt to the width.",
       "variants": { "columns": ["two", "three", "adaptive"] },
       "states": ["enabled"],
-      "content": ["items"],
+      "content": ["items", "minItemWidth", "minColumns", "maxColumns"],
+      "between": { "gap": ["sm", "md"] },
       "style": {
         "gap": { "type": "space", "default": "md" }
       } },
     { "id": "bottomFade", "title": "Bottom Fade", "group": "layout", "wave": 2,
       "summary": "Fades scrolling content out under floating controls.",
-      "variants": {},
+      "variants": { "strength": ["full", "part"] },
       "states": ["enabled"],
-      "content": [],
+      "content": ["height"],
       "style": {
         "height": { "type": "space", "default": "xxl" }
       } },

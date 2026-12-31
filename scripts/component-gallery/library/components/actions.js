@@ -1,6 +1,6 @@
 // Actions. Recipe: ../README.md
 (() => {
-  const { define, esc, focus: { controls } } = window.DSLibrary;
+  const { define, esc, cutTo, focus: { controls } } = window.DSLibrary;
 
   const busy = (p) => (p.state === "loading" ? ' aria-busy="true"' : "");
   /** One that is loading keeps keyboard focus, so it only refuses presses. */
@@ -163,18 +163,21 @@
         { label: "a compact Button", make: (ctx) => ({ layout: "inline", glyph: "pin", label: "Pier", caption: "", trailing: ctx.render("button", { size: "compact", emphasis: "secondary", label: "Go" }) }) },
         { label: "no room beside the words", make: (ctx) => ({ layout: "inline", glyph: "pin", label: "Which pier do we leave from?", caption: "Any will do", trailing: ctx.render("button", { size: "compact", emphasis: "secondary", label: "Leave later" }) }) },
       ] },
+      { title: "badge", items: [{ label: "a count", make: (ctx) => ({ glyph: "bell", label: "Reminders", caption: "", badge: ctx.render("badge", { kind: "count", count: 3 }), accessibilityLabel: "Reminders, 3 new" }) }] },
       { title: "glyphFill: solid", items: [{ label: "", props: { layout: "inline", glyph: "heart", glyphFill: "solid", label: "Favourites", caption: "" } }] },
     ],
+    settings: [{ key: "press", props: { state: "pressed" } }, { key: "disabledLook", props: { state: "disabled" } }, { key: "disabledColor", props: { state: "disabled" }, with: { disabledLook: "quiet" } }],
+    // `badge` is HTML for the corner of a stacked tile, such as a Badge.
     // `source` is a picture that takes the glyph's place in the inline layout. `trailing` is HTML at its end: an Icon, or a button that does
     // something else. Then the tile is a box round two buttons, and its own covers it under the other one, as in a List Item.
     render(p, ctx) {
       const picture = p.source && p.layout === "inline" ? `<img class="ds-actionTile-picture" src="${esc(window.DSLibrary.pictureUrl(p.source))}" alt="" draggable="false">` : "";
       const s = ctx.settings("actionTile"), selected = p.state === "selected";
-      const look = { fill: selected ? "tonal" : s.fill, tone: selected ? "accent" : "neutral", stroke: s.stroke, radius: ctx.corner("actionTile"), elevation: s.elevation, press: true };
+      const look = { fill: selected ? "tonal" : s.fill, tone: selected ? "accent" : "neutral", stroke: s.stroke, radius: ctx.corner("actionTile"), elevation: s.elevation, press: s.press === "auto" };
       const trailing = p.layout === "inline" && p.trailing ? `<span class="ds-actionTile-trailing">${p.trailing}</span>` : "", two = /<(button|a) /.test(trailing);
-      const pressed = selected ? ' aria-pressed="true"' : "", hit = ` type="button" aria-label="${esc([p.label, p.caption].filter(Boolean).join(", "))}"${pressed}${off(p)}`;
-      const words = `<span class="ds-actionTile-words"><${two ? "button" : "span"} ${ctx.look({ class: `ds-actionTile-label${two ? " ds-actionTile-hit" : ""}`, text: "label" })}${two ? hit : ""}>${esc(p.label)}</${two ? "button" : "span"}>${p.caption ? `<span ${ctx.look({ class: "ds-actionTile-caption", text: "caption" })}>${esc(p.caption)}</span>` : ""}</span>`;
-      return `<${two ? "div" : 'button type="button"'} ${ctx.attrs("actionTile", p, look)}${two ? "" : pressed + off(p)}${picture ? " data-picture" : ""}>${picture || ctx.icon(p.glyph, "large", p.glyphFill)}${words}${selected ? `<span class="ds-actionTile-check">${ctx.icon("check", "small")}</span>` : ""}${trailing}</${two ? "div" : "button"}>`;
+      const pressed = selected ? ' aria-pressed="true"' : "", hit = ` type="button" aria-label="${esc(p.accessibilityLabel ?? [p.label, p.caption].filter(Boolean).join(", "))}"${pressed}${off(p)}`;
+      const words = `<span class="ds-actionTile-words"><${two ? "button" : "span"} ${ctx.look({ class: `ds-actionTile-label${two ? " ds-actionTile-hit" : ""}`, text: s.labelText })}${cutTo(p.labelMaxLines)}${two ? hit : ""}>${esc(p.label)}</${two ? "button" : "span"}>${p.caption ? `<span ${ctx.look({ class: "ds-actionTile-caption", text: "caption" })}>${esc(p.caption)}</span>` : ""}</span>`;
+      return `<${two ? "div" : 'button type="button"'} ${ctx.attrs("actionTile", p, look)}${two ? "" : `${p.accessibilityLabel ? ` aria-label="${esc(p.accessibilityLabel)}"` : ""}${pressed}${off(p)}`}${picture ? " data-picture" : ""}>${picture || ctx.icon(p.glyph, "large", p.glyphFill)}${words}${selected ? `<span class="ds-actionTile-check">${ctx.icon("check", "small")}</span>` : p.badge && p.layout !== "inline" ? `<span class="ds-actionTile-badge">${p.badge}</span>` : ""}${trailing}</${two ? "div" : "button"}>`;
     },
     /** What stands at the end goes below the words before they get less than LEAST, or a word of them breaks. */
     attach(el) {

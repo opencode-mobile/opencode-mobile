@@ -1103,3 +1103,20 @@ test("the box of a Feature Item takes the tint of its tone", () => {
   assert.match(ctx("opencode").render("featureItem", { title: "Done", body: "", tone: "success" }), /14%, transparent/);
   assert.doesNotMatch(ctx("opencode").render("featureItem", { title: "Done", body: "" }), /14%/);
 });
+
+test("an Action Tile has a badge, a label of its own for a screen reader, and changes its ground where the style says so", () => {
+  const tile = ctx("opencode").render("actionTile", { label: "Bell", caption: "", labelMaxLines: 1, badge: "<b>3</b>", accessibilityLabel: "Bell, 3 new" });
+  assert.match(tile, /aria-label="Bell, 3 new"/);
+  assert.match(tile, /ds-actionTile-badge"><b>3<\/b>/);
+  assert.doesNotMatch(tile, /ds-press/);
+  assert.match(ctx("hex").render("actionTile", { label: "Bell" }), /ds-press/);
+});
+
+test("Grid, Flow Layout, Readable Column and Bottom Fade take a size for one call", () => {
+  const draw = (id, props) => ctx("hex").render(id, props);
+  assert.match(draw("grid", { columns: "adaptive", minItemWidth: 160, minColumns: 2, maxColumns: 4 }), /--item:160px;--fewest:2;--most:4/);
+  assert.doesNotMatch(draw("grid", { columns: "adaptive" }), /--item|--most/);
+  assert.match(draw("flowLayout", { gap: "md", lineGap: 6 }), /gap:6px var\(--ds-space-md\)/);
+  assert.match(draw("readableColumn", { maxWidth: 720 }), /max-inline-size:720px/);
+  assert.match(draw("bottomFade", { height: 96, strength: "part" }), /data-strength="part"[^>]*|block-size:96px/);
+});
