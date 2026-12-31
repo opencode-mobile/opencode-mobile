@@ -58,6 +58,10 @@ internal object CatalogPending {
 
     val content =
         setOf(
+            "chips.leadingLetter",
+            "chips.trailing",
+            "chips.menuOpen",
+            "chips.role",
             "buttonGroup.active",
             "splitButton.longPress",
             "button.maxLines",
@@ -125,6 +129,8 @@ internal object CatalogPending {
 
     val settings =
         setOf(
+            "chips.weight",
+            "chips.labelColor",
             "splitButton.halves",
             "fab.surfaceFill",
             "fab.surfaceLine",
@@ -220,6 +226,8 @@ internal object CatalogPending {
     /** New words of a setting that is read already. Whoever draws one moves it to `drawn-words.txt`. */
     val settingValues =
         setOf(
+            "chips.fill: wash",
+            "chips.selectedFill: wash",
             "buttonGroup.join: one",
             "slider.color: text",
             "slider.trackColor: borderSoft",
@@ -257,6 +265,18 @@ internal object CatalogPending {
     /** Sizes between two steps that no component asks for yet. */
     val between =
         setOf(
+            "chips.padStart",
+            "chips.padEnd",
+            "chips.padMenu",
+            "chips.glyphGap",
+            "chips.glyph",
+            "chips.letter",
+            "chips.letterText",
+            "chips.labelWidth",
+            "chips.wash",
+            "chips.selectedWash",
+            "chips.selectedLine",
+            "chips.disabled",
             "buttonGroup.lineInset",
             "splitButton.halfGap",
             "splitButton.innerRadius",
