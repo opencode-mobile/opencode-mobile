@@ -1,58 +1,76 @@
 // Actions. Recipe: ../README.md
 (() => {
-  const { define, esc, cutTo, focus: { controls } } = window.DSLibrary;
+  const { define, esc, cutTo, keepLines, focus: { controls } } = window.DSLibrary;
 
   const busy = (p) => (p.state === "loading" ? ' aria-busy="true"' : "");
   /** One that is loading keeps keyboard focus, so it only refuses presses. */
   const off = (p) => (p.state === "disabled" ? " disabled" : p.state === "loading" ? ' aria-disabled="true"' : "");
   if (window.document) document.addEventListener("click", (e) => { if (e.target.closest?.(':is(.ds-button, .ds-iconButton)[aria-busy="true"]')) { e.preventDefault(); e.stopImmediatePropagation(); } }, { capture: true });
 
+  const LONG = "Everything the harbour choir sang between spring and autumn";
   /** README, "Decisions that apply to every renderer", `outlineColor`: the role of the line round an outlined button. */
   const outlineRole = (s) => ({ faint: "border", control: "borderControl", label: { accent: "accentText" }[s.secondaryColor] ?? s.secondaryColor })[s.outlineColor];
+  /** What a Button, an Icon Button and a Split Button have in common of Button's settings: README, "Press" and "Component settings". */
+  const manner = (p, s, ctx) => {
+    const own = [];
+    if (s.press === "fade") own.push('data-press="fade"');
+    if (p.state === "disabled" && s.disabledLook === "plain") own.push(`data-off="plain" data-off-line="${s.disabledLine}"`);
+    if (p.longPress) own.push("data-long-press");
+    return own.length ? ` ${own.join(" ")}` : "";
+  };
+  const surfaceLine = (s, fill) => (fill === "surface" && s.lineColor !== "auto" ? { line: s.lineColor } : {});
+  /** A long press, a secondary click and the menu key ask for the same: the page hears `ds-long-press`, and the button is not pressed. */
+  const settle = (el) => {
+    keepLines(el);
+    if (el.matches("[data-long-press]") && !el.disabled) window.DSLibrary.parts.hold(el, () => el, () => el.dispatchEvent(new CustomEvent("ds-long-press", { bubbles: true })), parseFloat(getComputedStyle(el).getPropertyValue("--ds-button-hold")) || undefined);
+  };
   define({
     id: "button",
     axes: { words: { leadingIcon: "send", emphasis: "secondary" } },
     sample: { label: "Continue" },
     wide: (p) => p.width === "fill",
-    settings: ["secondaryColor", "tertiaryColor"].map((key) => ({ key, props: { emphasis: key.replace("Color", ""), leadingIcon: "plus" } })).concat({ key: "outlineColor", props: { emphasis: "secondary" }, with: { secondaryFill: "outline" } }, ["heightMini", "heightMedium"].map((key) => ({ key, props: { size: key.slice(6).toLowerCase() } }))),
-    extra: [{ title: "size, with a glyph", items: ["regular", "medium", "compact", "mini"].map((size) => ({ label: size, props: { size, leadingIcon: "plus" } })).concat({ label: "mini, loading", props: { size: "mini", state: "loading" } }) }, { title: "leadingDot", items: ["#B588FF", "#71D98C", "#439CFF"].map((leadingDot, i) => ({ label: leadingDot, props: { leadingDot, emphasis: "secondary", size: "compact", label: ["Coast", "Harbour", "River"][i] } })) }, { title: "icons", items: [{ label: "leadingIcon", props: { leadingIcon: "plus" } }, { label: "trailingIcon", props: { trailingIcon: "arrowRight", emphasis: "secondary" } }] }],
+    settings: ["secondaryColor", "tertiaryColor"].map((key) => ({ key, props: { emphasis: key.replace("Color", ""), leadingIcon: "plus" } })).concat({ key: "outlineColor", props: { emphasis: "secondary" }, with: { secondaryFill: "outline" } }, ["heightMini", "heightMedium"].map((key) => ({ key, props: { size: key.slice(6).toLowerCase() } })), [{ key: "press", props: { state: "pressed" } }, { key: "disabledLook", props: { state: "disabled" } }, { key: "disabledLine", props: { state: "disabled", emphasis: "accent" }, with: { disabledLook: "plain" } }, { key: "lineColor", props: { emphasis: "secondary" }, with: { secondaryFill: "surface" } }, { key: "labelCut", props: { label: LONG, maxLines: 1 } }]),
+    extra: [{ title: "shape: pill", items: [{ label: "", props: { shape: "pill" } }, { label: "minScale, then cut", props: { shape: "pill", label: LONG, maxLines: 1, minScale: 0.7 } }] }, { title: "disabled", items: ["primary", "secondary", "tertiary", "danger", "accent"].map((emphasis) => ({ label: emphasis, props: { emphasis, state: "disabled" } })) }, { title: "size, with a glyph", items: ["regular", "medium", "compact", "mini"].map((size) => ({ label: size, props: { size, leadingIcon: "plus" } })).concat({ label: "mini, loading", props: { size: "mini", state: "loading" } }) }, { title: "leadingDot", items: ["#B588FF", "#71D98C", "#439CFF"].map((leadingDot, i) => ({ label: leadingDot, props: { leadingDot, emphasis: "secondary", size: "compact", label: ["Coast", "Harbour", "River"][i] } })) }, { title: "icons", items: [{ label: "leadingIcon", props: { leadingIcon: "plus" } }, { label: "trailingIcon", props: { trailingIcon: "arrowRight", emphasis: "secondary" } }] }],
     compare: [{ emphasis: "primary" }, { emphasis: "secondary" }, { emphasis: "tertiary" }, { emphasis: "danger", label: "Delete" }, { state: "disabled" }, { state: "loading" }],
+    // `longPress` is on or off: what it opens is the page's, which hears `ds-long-press`.
     render(p, ctx) {
       const s = ctx.settings("button"), mini = p.size === "mini", size = { compact: "small", mini: "mini" }[p.size] ?? "medium";
       const [fill, tone] = {
         primary: [s.primaryFill, s.primaryColor], secondary: [s.secondaryFill, "neutral"],
-        tertiary: [s.tertiaryFill, "neutral"], danger: [s.dangerFill, "danger"],
+        tertiary: [s.tertiaryFill, "neutral"], danger: [s.dangerFill, "danger"], accent: ["solid", "accent"],
       }[p.emphasis];
-      const look = { fill, tone, stroke: s.stroke, radius: s.radius, elevation: p.emphasis === "tertiary" ? "none" : s.elevation, text: mini ? "labelSmall" : s.text, press: true, ...(p.emphasis === "secondary" && s.secondaryFill === "outline" ? { line: outlineRole(s) } : {}), ...(mini ? { vars: { "--usual": `var(--ds-text-${s.text}-font)` } } : {}) };
+      const look = { fill, tone, stroke: s.stroke, radius: p.shape === "pill" ? "full" : s.radius, ...surfaceLine(s, fill), elevation: p.emphasis === "tertiary" ? "none" : s.elevation, text: mini ? "labelSmall" : s.text, press: true, ...(p.emphasis === "secondary" && s.secondaryFill === "outline" ? { line: outlineRole(s) } : {}), ...(mini ? { vars: { "--usual": `var(--ds-text-${s.text}-font)` } } : {}) };
       const glyph = (id) => (id ? ctx.icon(id, size) : ""), dot = p.leadingDot ? ctx.dot(p.leadingDot) : "";
       const spinner = p.state === "loading" ? ctx.render("spinner", { size: mini ? "small" : size }) : "";
-      return `<button type="button" ${ctx.attrs("button", p, look)}${off(p)}${busy(p)}><span class="ds-button-content">${dot || glyph(p.leadingIcon)}<span>${esc(p.label)}</span>${glyph(p.trailingIcon)}</span>${spinner}</button>`;
+      return `<button type="button" ${ctx.attrs("button", p, look)}${manner(p, s)}${off(p)}${busy(p)}><span class="ds-button-content">${dot || glyph(p.leadingIcon)}<span${cutTo(p.maxLines, p.minScale)}>${esc(p.label)}</span>${glyph(p.trailingIcon)}</span>${spinner}</button>`;
     },
+    attach: settle,
   });
 
   define({
     id: "iconButton",
     axes: { badgePlace: { badge: { kind: "count", count: 3 } } },
     sample: { glyph: "plus", accessibilityLabel: "Add" },
-    compare: [{ emphasis: "primary" }, { emphasis: "secondary" }, { emphasis: "tertiary" }, { state: "loading" }],
-    settings: [{ key: "labelTone", props: { label: "below", emphasis: "secondary" } }, { key: "secondaryColor", props: { emphasis: "secondary" } }, { key: "tertiaryColor", props: { emphasis: "tertiary" } }, { key: "sizeMini", props: { size: "mini" } }, { key: "secondaryStrength", props: { emphasis: "secondary" } }, { key: "outlineColor", props: { emphasis: "secondary" }, with: { secondaryFill: "outline" } }],
-    extra: [{ title: "size, beside a Button", items: [{ label: "", make: (ctx) => ({ row: ["large", "match", "regular", "compact", "mini"].map((size) => ({ size })) }) }] }, { title: "badge", items: ["top", "bottom"].flatMap((badgePlace) => ["secondary", "tertiary"].flatMap((emphasis) => [["dot", { kind: "dot" }], ["count", { kind: "count", count: 128 }], ["glyph", { kind: "glyph", glyph: "check", tone: "accent" }]].map(([label, badge]) => ({ label: `${label}, ${badgePlace}`, props: { emphasis, glyph: "bell", accessibilityLabel: "Alerts", badge: { ...badge, accessibilityLabel: "new" }, badgePlace } })))) }, { title: "label: below", items: ["primary", "secondary", "tertiary", "danger"].map((emphasis) => ({ label: emphasis, props: { label: "below", emphasis } })).concat({ label: "compact", props: { label: "below", size: "compact", emphasis: "secondary" } }, { label: "pressed", props: { label: "below", emphasis: "secondary", state: "pressed" } }, { label: "loading", props: { label: "below", state: "loading" } }, { label: "focused", props: { label: "below", emphasis: "secondary", state: "focused" } }) }, { title: "label: below, in a Grid", items: [{ label: "", props: { grid: ["Scan", "Send to a friend", "Notifications"] } }] }, { title: "glyphFill: solid", items: ["play", "bookmark"].map((glyph, i) => ({ label: glyph, props: { glyph, glyphFill: "solid", emphasis: i ? "tertiary" : "primary", accessibilityLabel: glyph } })) }],
+    compare: [{ emphasis: "primary" }, { emphasis: "secondary" }, { emphasis: "tertiary" }, { state: "loading" }, { letters: "ab", accessibilityLabel: "Two letters" }],
+    settings: [{ key: "labelTone", props: { label: "below", emphasis: "secondary" } }, { key: "secondaryColor", props: { emphasis: "secondary" } }, { key: "tertiaryColor", props: { emphasis: "tertiary" } }, { key: "sizeMini", props: { size: "mini" } }, { key: "squareRadius", props: { shape: "square" } }, { key: "lettersText", props: { letters: "ab" } }, { key: "dangerFill", props: { emphasis: "danger" } }, { key: "secondaryStrength", props: { emphasis: "secondary" } }, { key: "outlineColor", props: { emphasis: "secondary" }, with: { secondaryFill: "outline" } }],
+    extra: [{ title: "letters", items: ["circle", "square"].map((shape) => ({ label: shape, props: { shape, letters: "ab", accessibilityLabel: "Two letters" } })) }, { title: "size, beside a Button", items: [{ label: "", make: (ctx) => ({ row: ["large", "match", "regular", "compact", "mini"].map((size) => ({ size })) }) }] }, { title: "badge", items: ["top", "bottom"].flatMap((badgePlace) => ["secondary", "tertiary"].flatMap((emphasis) => [["dot", { kind: "dot" }], ["count", { kind: "count", count: 128 }], ["glyph", { kind: "glyph", glyph: "check", tone: "accent" }]].map(([label, badge]) => ({ label: `${label}, ${badgePlace}`, props: { emphasis, glyph: "bell", accessibilityLabel: "Alerts", badge: { ...badge, accessibilityLabel: "new" }, badgePlace } })))) }, { title: "label: below", items: ["primary", "secondary", "tertiary", "danger"].map((emphasis) => ({ label: emphasis, props: { label: "below", emphasis } })).concat({ label: "compact", props: { label: "below", size: "compact", emphasis: "secondary" } }, { label: "pressed", props: { label: "below", emphasis: "secondary", state: "pressed" } }, { label: "loading", props: { label: "below", state: "loading" } }, { label: "focused", props: { label: "below", emphasis: "secondary", state: "focused" } }) }, { title: "label: below, in a Grid", items: [{ label: "", props: { grid: ["Scan", "Send to a friend", "Notifications"] } }] }, { title: "glyphFill: solid", items: ["play", "bookmark"].map((glyph, i) => ({ label: glyph, props: { glyph, glyphFill: "solid", emphasis: i ? "tertiary" : "primary", accessibilityLabel: glyph } })) }],
     wide: (p) => Boolean(p.grid ?? p.row),
     // With `label: "below"` the accessibility label is drawn under the shape, and the button holds both. `grid` draws three of them in a Grid and `row` some beside a Button, for specimens.
     // `badge` is Badge props. It is part of the button's name when it has an `accessibilityLabel`, and not read otherwise.
     render(p, ctx) {
       if (p.grid) return ctx.render("grid", { columns: "three", items: p.grid.map((accessibilityLabel, i) => ctx.render("iconButton", { label: "below", emphasis: "secondary", glyph: ["camera", "send", "bell"][i], accessibilityLabel })) });
       if (p.row) return ctx.stack([ctx.render("button", { label: "Follow" }), ...p.row.map((x) => ctx.render("iconButton", { glyph: "heart", accessibilityLabel: x.size, ...x }))], { axis: "row" });
-      const s = ctx.settings("iconButton"), size = { compact: "small", mini: "mini", large: "large" }[p.size] ?? "medium";
-      const fill = { primary: "solid", secondary: s.secondaryFill, tertiary: "ghost", danger: "ghost" }[p.emphasis];
-      const tone = p.emphasis === "primary" ? s.primaryColor : "neutral";
-      const look = { fill, tone, stroke: s.stroke, radius: s.radius, elevation: fill === "ghost" ? "none" : s.elevation, press: true, ...(p.emphasis === "secondary" && s.secondaryFill === "outline" ? { line: outlineRole(s) } : {}) };
+      const s = ctx.settings("iconButton"), shared = ctx.settings("button"), size = { compact: "small", mini: "mini", large: "large" }[p.size] ?? "medium";
+      const fill = { primary: "solid", secondary: s.secondaryFill, tertiary: "ghost", danger: s.dangerFill, accent: "solid" }[p.emphasis];
+      const tone = p.emphasis === "primary" ? s.primaryColor : p.emphasis === "accent" ? "accent" : p.emphasis === "danger" && s.dangerFill === "solid" ? "danger" : "neutral", radius = { circle: "full", square: s.squareRadius }[p.shape] ?? s.radius;
+      const look = { fill, tone, stroke: s.stroke, radius, ...surfaceLine(shared, fill), elevation: fill === "ghost" ? "none" : s.elevation, press: true, ...(p.emphasis === "secondary" && s.secondaryFill === "outline" ? { line: outlineRole(s) } : {}) };
       const badge = p.badge ? `<span class="ds-corner ds-iconButton-badge" data-on="${fill === "ghost" ? "glyph" : "shape"}" data-place="${p.badgePlace}" aria-hidden="true">${ctx.render("badge", p.badge)}</span>` : "";
-      const inside = (p.state === "loading" ? ctx.render("spinner", { size: size === "mini" ? "small" : size }) : ctx.icon(p.glyph, size, p.glyphFill)) + badge;
-      const button = (attributes, html) => `<button type="button" ${attributes} aria-label="${esc([p.accessibilityLabel, p.badge?.accessibilityLabel].filter(Boolean).join(", "))}"${off(p)}${busy(p)}>${html}</button>`;
+      const inside = (p.state === "loading" ? ctx.render("spinner", { size: size === "mini" ? "small" : size }) : p.letters ? `<span ${ctx.look({ class: "ds-iconButton-letters", text: s.lettersText, vars: { "--usual": `var(--ds-text-${s.lettersText}-font)` } })}>${esc(p.letters)}</span>` : ctx.icon(p.glyph, size, p.glyphFill)) + badge;
+      const button = (attributes, html) => `<button type="button" ${attributes} aria-label="${esc([p.accessibilityLabel, p.badge?.accessibilityLabel].filter(Boolean).join(", "))}"${manner(p, shared)}${off(p)}${busy(p)}>${html}</button>`;
       if (p.label !== "below") return button(ctx.attrs("iconButton", p, look), inside);
       return button(ctx.attrs("iconButton", p, { press: true, elevation: look.elevation }), `<span ${ctx.look({ ...look, press: false, class: "ds-iconButton-shape" })}>${inside}</span><span ${ctx.look({ class: "ds-iconButton-label", text: s.labelText })}>${esc(p.accessibilityLabel)}</span>`);
     },
+    attach: settle,
   });
 
   define({
@@ -130,6 +148,7 @@
   define({
     id: "link",
     sample: { label: "Read the guide" },
+    settings: [{ key: "weight", with: { text: "body" }, props: { placement: "standalone" } }, { key: "press", props: { placement: "standalone", state: "pressed" } }, { key: "disabledLook", props: { state: "disabled" } }],
     compare: [{ placement: "standalone" }, { placement: "standalone", trailingIcon: "arrowRight" }, { before: "Packing light? ", label: "Read the guide", after: " before you leave." }],
     extra: [
       { title: "in a sentence", items: [{ label: "", props: { before: "Trains fill up early in summer. ", label: "Check the timetable", after: " a day ahead and keep a seat by the window." } }, { label: "sentenceRole: caption, sentenceTone: muted", props: { before: "Not your ticket? ", label: "Pick another", sentenceRole: "caption", sentenceTone: "muted" } }] },

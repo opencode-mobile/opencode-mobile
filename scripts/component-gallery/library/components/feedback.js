@@ -71,9 +71,9 @@
     const watch = new ResizeObserver(back);
     for (const x of [row, ...row.querySelectorAll(".ds-press")]) watch.observe(x);
   };
-  /** Calls `fire(target)` when something in `el` that `match(element)` accepts is held for HOLD ms, or gets a secondary click, the menu key or Shift+F10. */
+  /** Calls `fire(target)` when something in `el` that `match(element)` accepts is held for `wait` ms, or gets a secondary click, the menu key or Shift+F10. */
   const HOLD = 500, SLIP = 10;
-  const hold = (el, match, fire) => {
+  const hold = (el, match, fire, wait = HOLD) => {
     let timer, from, swallow = false;
     const stop = () => { clearTimeout(timer); from = undefined; };
     el.addEventListener("pointerdown", (e) => {
@@ -82,7 +82,7 @@
       const target = e.button === 0 && !e.isSpent && match(e.target);
       if (!target) return;
       from = [e.clientX, e.clientY];
-      timer = setTimeout(() => { stop(); swallow = true; fire(target); }, HOLD);
+      timer = setTimeout(() => { stop(); swallow = true; fire(target); }, wait);
     });
     el.addEventListener("pointermove", (e) => { if (from && Math.hypot(e.clientX - from[0], e.clientY - from[1]) > SLIP) stop(); });
     for (const type of ["pointerup", "pointercancel"]) el.addEventListener(type, stop);
