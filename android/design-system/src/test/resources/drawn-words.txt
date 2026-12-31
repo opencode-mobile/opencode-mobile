@@ -72,8 +72,8 @@ dateTimePicker.selection: fill outline
 dateTimePicker.color: accent primary
 dateTimePicker.today: text outline dot
 dateTimePicker.rangeFill: accentSoft sunken
-chips.fill: outline tonal surface quiet ghost soft
-chips.selectedFill: solid tonal outline neutral surface
+chips.fill: outline tonal surface quiet ghost soft wash
+chips.selectedFill: solid tonal outline neutral surface wash
 chips.glyphSize: iconSm between iconMd
 chips.press: auto system
 chips.overflow: cut wrap

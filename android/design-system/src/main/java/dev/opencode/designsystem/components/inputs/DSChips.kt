@@ -284,7 +284,7 @@ internal fun DSComponentStyle.chipGlyph(): Dp =
 @Composable
 internal fun DSComponentStyle.chipFill(selected: Boolean): DSFill {
     val fill = restingOrSelectedFill(selected)
-    val bare = option(if (selected) "selectedFill" else "fill") in setOf("neutral", "ghost")
+    val bare = option(if (selected) "selectedFill" else "fill") in setOf("neutral", "ghost", "wash")
     return when {
         bare -> fill
         selected -> fill.copy(borderWidth = maxOf(fill.borderWidth, stroke("selectedStroke")))
@@ -303,6 +303,17 @@ private fun DSComponentStyle.restingOrSelectedFill(selected: Boolean): DSFill {
     val stroke = stroke("stroke")
     val word = option(if (selected) "selectedFill" else "fill")
     return when {
+        // Weak colour of its own: `text` at rest without a line, where the line's room stays, and `accent` with a line when selected.
+        word == "wash" && !selected -> {
+            val text = DSTheme.colors.text
+            DSFill(text.copy(alpha = sizeBetween("wash")?.value ?: WASH), text, Color.Transparent, stroke)
+        }
+        word == "wash" -> {
+            val accent = DSTheme.colors.accent
+            val line = accent.copy(alpha = sizeBetween("selectedLine")?.value ?: WASH_LINE)
+            val ground = accent.copy(alpha = sizeBetween("selectedWash")?.value ?: WASH_SELECTED)
+            DSFill(ground, DSTheme.colors.accentText, line, maxOf(stroke, DSTheme.stroke.thin))
+        }
         // The spec's `sunken` without its border.
         selected && word == "neutral" -> dsFill("sunken").selected()
         // On glass the line alone may be round every chip.
@@ -313,6 +324,11 @@ private fun DSComponentStyle.restingOrSelectedFill(selected: Boolean): DSFill {
         else -> dsFill(word, stroke = stroke)
     }
 }
+
+/** How strong the washes are where the style does not say. */
+private const val WASH = 0.08f
+private const val WASH_SELECTED = 0.12f
+private const val WASH_LINE = 0.3f
 
 /** One chip's shape, from the settings of `chips`. Select's `chip` shape uses it too. */
 @Composable
