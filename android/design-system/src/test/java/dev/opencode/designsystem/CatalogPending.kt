@@ -53,6 +53,8 @@ internal object CatalogPending {
 
     val content =
         setOf(
+            "contextMenu.opens",
+            "splitPane.overflow",
             "listItem.role",
             "splitButton.maxLines",
             "swipeActions.staysOpen",
@@ -145,6 +147,18 @@ internal object CatalogPending {
 
     val settings =
         setOf(
+            "menu.separatorStroke",
+            "menu.tallest",
+            "menu.noRoom",
+            "menu.strokePlace",
+            "menu.countDigits",
+            "menu.trackingGrows",
+            "menu.itemRadius",
+            "contextMenu.held",
+            "surface.shadowForm",
+            "topBar.ruleReach",
+            "topBar.windowControls",
+            "splitPane.handlePress",
             "listItem.disabledPart",
             "listItem.pressPlace",
             "listItem.strokePlace",
@@ -312,6 +326,8 @@ internal object CatalogPending {
     /** Owed too, but no test can see it. Whoever draws it takes it off by hand. */
     val byHand =
         setOf(
+            "moves: menu.enter",
+            "moves: menu.leave",
             "platforms.state: pointer",
             "moves: iconButton.enable",
             "moves: chips.press",
@@ -346,6 +362,10 @@ internal object CatalogPending {
     /** Sizes between two steps that no component asks for yet. */
     val between =
         setOf(
+            "menu.endInset",
+            "menu.trailingGap",
+            "menu.itemInset",
+            "topBar.leastBare",
             "sectionHeader.ringRadius",
             "listItem.highlightDisabled",
             "listItem.popStrength",

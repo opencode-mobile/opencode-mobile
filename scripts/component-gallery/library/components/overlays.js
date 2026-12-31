@@ -283,7 +283,7 @@
       { title: "placement", items: ["below", "belowEnd", "above", "barEnd", "beside"].map((placement) => ({ label: placement, props: { placement } })) },
     ],
     compare: [{ item: "danger", state: "open" }, { item: "checked", state: "open" }, { state: "open", sections: FULL }],
-    settings: [{ key: "material", props: { state: "open", item: "danger" } }, ...["subtitleText", "subtitleColor", "headingText", "headingWeight", "headingCase", "labelCut", "width", "glyphColumn", "dangerColor", "disabledLook"].map((key) => ({ key, ...(key.endsWith("Text") ? { values: ["caption", "overline", "labelSmall"] } : key === "subtitleColor" ? { values: ["textMuted"] } : {}), props: { state: "open", sections: FULL } })), { key: "press", props: { state: "pressed" } }, { key: "runs" }],
+    settings: [{ key: "material", props: { state: "open", item: "danger" } }, ...["subtitleText", "subtitleColor", "headingText", "headingWeight", "headingCase", "labelCut", "width", "glyphColumn", "dangerColor", "disabledLook", "strokePlace", "countDigits", "separatorStroke"].map((key) => ({ key, ...(key.endsWith("Text") ? { values: ["caption", "overline", "labelSmall"] } : key === "subtitleColor" ? { values: ["textMuted"] } : {}), props: { state: "open", sections: FULL } })), { key: "press", props: { state: "pressed" } }, { key: "runs" }, { key: "tallest", values: ["share"] }, { key: "itemRadius", values: ["none"] }, { key: "noRoom", alike: "iOS only: the web changes sides" }, { key: "trackingGrows", alike: "iOS only" }, { key: "separatorStroke", alike: "the web has no divider of its own: README, List Group" }],
     // sections: [[{ label, glyph, checked, danger, disabled, subtitle, shortcut, count, countLabel, accessibilityLabel, id }]], or `items` for one section without dividers.
     // `placement`: below, belowEnd, above, barEnd (what opened it is a bar) or beside.
     render(p, ctx) {
@@ -414,7 +414,7 @@
     id: "contextMenu",
     wide: (p) => p.state === "closed",
     compare: [{ state: "open" }],
-    settings: [{ key: "lift", props: { state: "open" } }],
+    settings: [{ key: "lift", props: { state: "open" } }, { key: "held", alike: "the web draws the thing at rest while its menu is open" }],
     extra: [{ title: "at", items: [{ label: "pointer, with a secondary click", props: { at: "pointer" } }] }, { title: "setting: material", items: ["solid", "glass"].map((material) => ({ label: material, props: { state: "open" }, settings: { material } })) }],
     // `target` is the HTML of the thing it belongs to. sections and items: as Menu's.
     render(p, ctx) {
@@ -422,7 +422,7 @@
       const over = (target) => `${lifted ? '<div class="ds-scrim"></div>' : ""}<div ${ctx.look({ class: "ds-contextMenu-lift", ...(lifted ? { fill: "raised", radius: s.radius, elevation: s.elevation } : {}) })} inert aria-hidden="true">${target}</div>${menuPanel(ctx, "contextMenu", props)}`;
       if (p.framed === false) return `<div ${ctx.attrs("contextMenu", p, { class: "ds-anchored" })}>${over("")}</div>`;
       const target = p.target ?? held(ctx);
-      if (p.state === "closed") return `<div ${ctx.attrs("contextMenu", p)}${p.at ? ` data-at="${esc(p.at)}"` : ""}><div class="ds-contextMenu-target" aria-keyshortcuts="Shift+F10">${target}</div>${menuPanel(ctx, "contextMenu", props, ' popover="auto"')}</div>`;
+      if (p.state === "closed") return `<div ${ctx.attrs("contextMenu", p)}${p.at ? ` data-at="${esc(p.at)}"` : ""}><div class="ds-contextMenu-target"${p.opens === "secondary" ? " data-secondary" : ' aria-keyshortcuts="Shift+F10"'}>${target}</div>${menuPanel(ctx, "contextMenu", props, ' popover="auto"')}</div>`;
       return frame(ctx, `<div ${ctx.attrs("contextMenu", p, { class: "ds-anchored ds-contextMenu-sample" })}>${over(target)}</div>`, { crop: "top" });
     },
     attach(el) {
@@ -434,7 +434,9 @@
       // With `at: pointer` a secondary click opens it where the pointer is. A long press and a key open it under the thing in any case.
       let at;
       if (el.dataset.at === "pointer") target.addEventListener("contextmenu", (e) => { at = e.pointerType === "mouse" || (e.button === 2 && !e.pointerType) ? { x: e.clientX, y: e.clientY } : undefined; }, { capture: true });
-      hold(target, (x) => x.closest("button"), () => menu.showPopover());
+      // With `opens: secondary` only the pointer's other button does.
+      if (target.hasAttribute("data-secondary")) target.addEventListener("contextmenu", (e) => { if (e.button !== 2 || e.pointerType === "touch") return; e.preventDefault(); menu.showPopover(); });
+      else hold(target, (x) => x.closest("button"), () => menu.showPopover());
       menu.addEventListener("toggle", (e) => { if (!button.toggleAttribute("data-held", e.newState === "open")) fadeOut(button); });
       menu.addEventListener("toggle", (e) => { if (e.newState === "closed") at = undefined; });
       onPick(menu, () => { close(); button.focus(); });

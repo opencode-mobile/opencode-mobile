@@ -116,3 +116,4 @@
 
 /* Focus Ring. Room for the ring, so it never touches its neighbours. */
 .ds-focusRing { display: inline-block; padding: calc(var(--ds-focus-width) + var(--ds-focus-offset)); }
+.ds-root .ds-surface[data-set-shadow-form="system"][data-level="raised"]:not(.ds-glass) { --high: calc(var(--ds-surface-shadow, var(--ds-elevation-mid-blur)) / 2); box-shadow: 0 var(--high) var(--high) var(--ds-elevation-low-color); }
