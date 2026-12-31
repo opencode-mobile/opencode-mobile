@@ -4,6 +4,7 @@
 enum CatalogPending {
     static let components: Set<String> = []
     static let options: Set<String> = [
+        "splitButton.emphasis: accent", "splitButton.size: medium", "splitButton.size: regular",
         "button.emphasis: accent", "button.shape: auto", "button.shape: pill",
         "iconButton.emphasis: accent", "iconButton.shape: auto", "iconButton.shape: circle", "iconButton.shape: square",
         "sectionHeader.emphasis: default", "sectionHeader.emphasis: quiet", "sectionHeader.inset: none", "sectionHeader.inset: page",
@@ -15,6 +16,7 @@ enum CatalogPending {
         "progressRing.kind: determinate", "progressRing.kind: indeterminate", "progressRing.tone: accent", "progressRing.tone: danger", "progressRing.tone: muted", "progressRing.tone: success", "progressRing.tone: text", "progressRing.tone: warning",
     ]
     static let content: Set<String> = [
+        "buttonGroup.active", "chips.leadingLetter", "chips.menuOpen", "chips.role", "chips.trailing", "splitButton.longPress", "splitButton.menuLabel", "splitButton.menuOpen",
         "button.longPress", "button.maxLines", "button.minScale", "iconButton.letters", "iconButton.longPress",
         "sectionHeader.accessibilityLabel", "sectionHeader.detail", "sectionHeader.maxLines", "sectionHeader.pressable", "sectionHeader.titleCut", "sectionHeader.value",
         "actionTile.accessibilityLabel", "actionTile.badge", "actionTile.labelMaxLines",
@@ -32,6 +34,7 @@ enum CatalogPending {
         "treeRow.dimmed", "treeRow.leading", "treeRow.loadingLabel", "treeRow.subtitle", "treeRow.subtitleCut", "treeRow.subtitleMaxLines", "treeRow.tag", "treeRow.tagContent", "treeRow.titleCut", "treeRow.titleMaxLines",
     ]
     static let settings: Set<String> = [
+        "chips.labelColor", "chips.weight", "fab.disabledLook", "fab.press", "fab.surfaceFill", "fab.surfaceLine", "splitButton.halves",
         "button.disabledLine", "button.disabledLook", "button.labelCut", "button.lineColor", "button.press",
         "iconButton.dangerFill", "iconButton.lettersText", "iconButton.squareRadius", "link.disabledLook", "link.press", "link.weight",
         "sectionHeader.actionPress", "sectionHeader.actionText", "sectionHeader.detailColor", "sectionHeader.gap", "sectionHeader.quietText",
@@ -47,12 +50,13 @@ enum CatalogPending {
     ]
     /// New words of a setting that is read already.
     static let settingValues: Set<String> = [
+        "chips.fill: wash", "chips.selectedFill: wash",
         "featureItem.iconContainer: surface",
         "progressRing.trackColor: tint",
         "slider.trackColor: borderSoft",
     ]
     /// What has looks and does not take one yet.
-    static let looks: Set<String> = ["link"]
+    static let looks: Set<String> = ["fab", "link"]
     /// Owed too, but no test can see it. Whoever draws it takes it off by hand.
     static let byHand: Set<String> = []
 
