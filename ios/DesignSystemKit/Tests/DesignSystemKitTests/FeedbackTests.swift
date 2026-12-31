@@ -53,8 +53,8 @@ struct FeedbackTests {
             var pictures: [Data] = []
             for word in words {
                 // Round corners, soft shadows, and an accent, a primary colour and a text colour that all differ.
-                let theme = try DSTheme(style: testStyle([:], colors: ["text": "#7A1F5C"])).overriding(id, [key: word])
-                let picture = try picture(specimen(id), theme)
+                let theme = try DSTheme(style: testStyle([:], colors: ["text": "#7A1F5C"])).overriding(id, key == "actionOverflow" ? [key: word, "actionPlace": "end"] : [key: word])
+                let picture = try picture(specimen(key == "actionOverflow" ? key : id), theme)
                 #expect(!pictures.contains { !picturesDiffer($0, picture) }, "\(id).\(key): \(word)")
                 pictures.append(picture)
             }
@@ -71,6 +71,8 @@ struct FeedbackTests {
             }
         case "progressRing": DSProgressRing(value: 0.5, label: "Synced", size: .large)
         case "inlineNotice": DSInlineNotice(title: "Upload failed", body: "Try again.", tone: .danger, action: .link, actionLabel: "Retry")
+        // Too narrow for its longest word beside the action, which asks for more than half.
+        case "actionOverflow": DSInlineNotice(body: "Synchronisation", action: .button, actionLabel: "Send again").frame(width: 200)
         case "banner": DSBanner("Back online.", tone: .success)
         case "snackbar": DSSnackbar("Moved to the archive")
         case "emptyState": DSEmptyState(title: "Nothing here yet", body: "Trips you save show up here, with the harbour and the hour they leave.", actionLabel: "Plan a trip")

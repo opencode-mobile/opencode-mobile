@@ -59,6 +59,9 @@ enum FeedbackPages {
             ExtraBlock("actionContent", ExtraItem("under the words", isWide: true) { ownAction }, ExtraItem("actionPlace: end", isWide: true) {
                 ownAction.specimenSettings("inlineNotice", ["actionPlace": "end", "accent": "none"])
             }),
+            ExtraBlock(
+                "actionOverflow", overflowing("under"), overflowing("squeeze"), overflowing("halves")
+            ),
             ExtraBlock("media", ExtraItem(isWide: true) {
                 Dismissable { dismiss in
                     DSInlineNotice(
@@ -119,6 +122,15 @@ enum FeedbackPages {
 
     private static var ownAction: some View {
         DSInlineNotice(body: "Twelve photos wait for Wi-Fi.", tone: .neutral, actionContent: { DSButton("Send now", emphasis: .tertiary, size: .compact) {} })
+    }
+
+    /// Too narrow for the longest word beside the action.
+    private static func overflowing(_ word: String) -> ExtraItem {
+        ExtraItem(word, isWide: true) {
+            DSInlineNotice(body: "Waiting for harbourmaster.example.com", tone: .neutral, actionContent: { DSButton("Send reminder now", emphasis: .tertiary, size: .compact) {} })
+                .frame(width: 240)
+                .specimenSettings("inlineNotice", ["actionPlace": "end", "accent": "none", "actionOverflow": word])
+        }
     }
 
     private static var twoActions: some View {

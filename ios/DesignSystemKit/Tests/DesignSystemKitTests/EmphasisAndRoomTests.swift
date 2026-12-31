@@ -75,7 +75,8 @@ struct EmphasisAndRoomTests {
     }
 
     @Test func theIconMovesAboveTheTextBeforeAWordOfTheActionBreaks() throws {
-        let theme = theme.overriding("inlineNotice", ["accent": "icon"])
+        // The default style keeps the action beside the words and lets a word break.
+        let theme = theme.overriding("inlineNotice", ["accent": "icon", "actionOverflow": "under"])
         func height(_ label: String) throws -> Int {
             try image(DSInlineNotice(title: "Title", action: .button, actionLabel: label), width: 170, theme: theme).height
         }

@@ -140,6 +140,22 @@ struct LeafAdditionTests {
         #expect(under.minX == pad && under.minY > pad, "\(under)")
     }
 
+    /// Where the longest word does not fit beside the action. The action asks for 200 and takes less.
+    @Test func theActionStaysBesideTheWordsBySqueezeAndByHalves() throws {
+        func ink(_ word: String, asks: CGFloat, width: CGFloat) throws -> CGRect {
+            let theme = try theme(["components": ["inlineNotice": ["accent": "none", "actionPlace": "end", "actionOverflow": word, "padX": "md", "stroke": "none"]]])
+            let notice = DSInlineNotice(body: "Harbourmasterslodge", tone: .neutral, actionContent: { Color.red.frame(minWidth: 0, idealWidth: asks, maxWidth: asks).frame(height: 40) })
+            return try red(picture(notice, width: width, theme: theme))
+        }
+        let pad = try theme().space.md, line = 300 - pad * 3
+        #expect(try ink("under", asks: 200, width: 300).minX == pad)
+        let squeezed = try ink("squeeze", asks: 200, width: 300), halved = try ink("halves", asks: 200, width: 300)
+        #expect(squeezed.width == 200 && squeezed.maxX == 300 - pad, "its whole line: \(squeezed)")
+        #expect(abs(halved.width - line / 2) <= 1 && halved.maxX == 300 - pad, "half of the room: \(halved)")
+        #expect(try ink("halves", asks: 60, width: 170) == ink("squeeze", asks: 60, width: 170), "what asks for less than half has all of it")
+        #expect(try ink("halves", asks: 60, width: 170).width == 60)
+    }
+
     @Test func aPlainNoticeIsItsWordsAndItsAction() throws {
         let theme = try theme(["components": ["inlineNotice": ["accent": "none", "actionPlace": "end", "stroke": "thick", "fill": "outline"]]])
         let image = try picture(notice("The path is closed", .plain), width: 300, theme: theme)
