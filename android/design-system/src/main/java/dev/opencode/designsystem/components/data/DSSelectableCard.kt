@@ -64,7 +64,8 @@ import dev.opencode.designsystem.theme.dsShape
  * reader says how many there are.
  *
  * [tag] is a small Tag after the title, or under it when both do not fit, and [tagContent] a slot in its place. [preview] is a picture of
- * what the choice looks like. A screen reader hears title, body and tag, or [accessibilityLabel].
+ * what the choice looks like. A screen reader hears title, body and tag, or [accessibilityLabel], and that it is a radio button. An app
+ * whose cards are heard as something else gives a [role], and [markLabel] is what the mark of a chosen one says, where the words end.
  */
 @Composable
 fun DSSelectableCard(
@@ -81,6 +82,8 @@ fun DSSelectableCard(
     titleMaxLines: Int = Int.MAX_VALUE,
     bodyMaxLines: Int = Int.MAX_VALUE,
     accessibilityLabel: String? = null,
+    role: Role = Role.RadioButton,
+    markLabel: String? = null,
     look: DSSelectableCardLook? = null,
     preview: (@Composable () -> Unit)? = null,
 ) {
@@ -117,7 +120,7 @@ fun DSSelectableCard(
                 }.then(if (enabled || ownStrength == null) Modifier else Modifier.alpha(ownStrength)),
         elevation = style.elevation("elevation"),
         press = press,
-        role = Role.RadioButton,
+        role = role,
         contentAlignment = Alignment.TopStart,
         fades = ownStrength == null,
     ) {
@@ -129,7 +132,7 @@ fun DSSelectableCard(
         if (style.option("mark") == "auto" && preview == null) {
             CardLine(style, words, glyph, selected, room)
         } else {
-            PicturedCard(style, words, glyph, selected, preview, room)
+            PicturedCard(style, words, glyph, selected, markLabel, preview, room)
         }
     }
 }
@@ -217,6 +220,7 @@ private fun PicturedCard(
     words: CardWords,
     glyph: DSGlyph?,
     selected: Boolean,
+    markLabel: String?,
     preview: (@Composable () -> Unit)?,
     modifier: Modifier,
 ) {
@@ -235,7 +239,9 @@ private fun PicturedCard(
                 }
             }
             if (mark == "check" && selected) {
-                DSGlyphMark(DSGlyph.check, style.sizeBetween("check") ?: DSTheme.size.iconMd, color = DSTheme.colors.accentText)
+                Box(if (markLabel == null) Modifier else Modifier.semantics { contentDescription = markLabel }) {
+                    DSGlyphMark(DSGlyph.check, style.sizeBetween("check") ?: DSTheme.size.iconMd, color = DSTheme.colors.accentText)
+                }
             } else if (mark == "auto" && style.option("selected") == "check") {
                 CheckMark(selected, style.stroke("selectedStroke"))
             }
