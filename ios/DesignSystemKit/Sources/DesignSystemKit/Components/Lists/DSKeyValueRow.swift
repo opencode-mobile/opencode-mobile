@@ -43,7 +43,7 @@ public struct DSKeyValueRow: View {
             // Two texts beside each other: nothing shows through, and a layer would move them by a part of a pixel.
             .dsDimsWhenDisabled(isOneDrawing: true)
             // Or VoiceOver frames the lines of a text as they are before they wrap, which can be thousands of units wide.
-            .contentShape(.accessibility, Rectangle())
+            .modifier(RowFrame(isOn: !value.isEmpty))
             .accessibilityElement(children: .ignore)
             .accessibilityAddTraits(.isStaticText)
             .accessibilityLabel(key)
@@ -200,4 +200,11 @@ private struct DSKeyValueSize: Layout {
         guard guide == .firstTextBaseline else { return nil }
         return bounds.minY + subviews[0].dimensions(in: ProposedViewSize(width: bounds.width, height: nil))[guide]
     }
+}
+
+/// VoiceOver frames the whole row, or the key alone where there is no value.
+private struct RowFrame: ViewModifier {
+    let isOn: Bool
+
+    func body(content: Content) -> some View { if isOn { content.contentShape(.accessibility, Rectangle()) } else { content } }
 }

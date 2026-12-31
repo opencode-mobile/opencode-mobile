@@ -150,7 +150,7 @@ struct ButtonPartTests {
     // MARK: Press
 
     @Test func aStyleSaysHowAPressIsHere() throws {
-        let state = try openCode.style.state, usual = base.style.state
+        let state = try openCode.style.state, usual = try testStyle([:]).state
         #expect(state.pressPlace == .over && state.pressLeast == 0 && state.holdHaptic == .soft)
         #expect(usual.pressPlace == nil && usual.pressLeast == nil && usual.holdHaptic == nil)
     }

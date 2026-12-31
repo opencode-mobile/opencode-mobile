@@ -20,8 +20,8 @@ import Testing
     }
 
     /// A quick tap in a scroll view is over in a frame. The tint no longer needs time to fade in, so this holds for the slowest style too.
-    @Test func aPressShowsForAFifthOfASecond() {
-        var state = DSLibrary.shared.defaultStyle.state
+    @Test func aPressShowsForAFifthOfASecond() throws {
+        var state = try testStyle([:]).state
         #expect(DSPressMotion.least(state) == .milliseconds(200))
         state.pressLeast = 0
         #expect(DSPressMotion.least(state) == .zero)
