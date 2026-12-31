@@ -8,6 +8,7 @@ import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import dev.opencode.designsystem.components.lists.DSListGroup
+import dev.opencode.mobile.theme.OpenCodeRaisedSurface
 import dev.opencode.mobile.theme.OpenCodeTheme
 import dev.opencode.mobile.theme.openCodeColor
 
@@ -21,9 +22,11 @@ fun OpenCodeListGroup(
     if (itemCount <= 0) return
     val textColor = openCodeColor("text-strong")
     // A screen reader goes through one group before the next.
-    DSListGroup(modifier.semantics { isTraversalGroup = true }, countsRows = false) {
-        repeat(itemCount) { index ->
-            row { CompositionLocalProvider(LocalContentColor provides textColor) { rowContent(index) } }
+    OpenCodeRaisedSurface {
+        DSListGroup(modifier.semantics { isTraversalGroup = true }, countsRows = false) {
+            repeat(itemCount) { index ->
+                row { CompositionLocalProvider(LocalContentColor provides textColor) { rowContent(index) } }
+            }
         }
     }
 }

@@ -39,6 +39,7 @@ import dev.opencode.designsystem.components.data.DSMeterLayout
 import dev.opencode.designsystem.components.data.DSMeterTone
 import dev.opencode.designsystem.components.data.DSStatTile
 import dev.opencode.designsystem.spec.DSCardLook
+import dev.opencode.mobile.theme.OpenCodeRaisedSurface
 import dev.opencode.mobile.theme.openCodeColor
 import dev.opencode.mobile.ui.components.layout.endTextAlign
 import dev.opencode.mobile.ui.components.layout.startTextAlign
@@ -84,9 +85,11 @@ internal fun OpenCodeChartSurface(
 ) {
     val textColor = openCodeColor("text-strong")
     // A screen reader goes through one card before the next.
-    DSCard(modifier = modifier.semantics { isTraversalGroup = true }, look = ChartLook) {
-        CompositionLocalProvider(LocalContentColor provides textColor) {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
+    OpenCodeRaisedSurface {
+        DSCard(modifier = modifier.semantics { isTraversalGroup = true }, look = ChartLook) {
+            CompositionLocalProvider(LocalContentColor provides textColor) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
+            }
         }
     }
 }
@@ -205,15 +208,17 @@ fun OpenCodeStatTile(
     value: String,
     modifier: Modifier = Modifier,
     detail: String? = null,
-) = DSStatTile(
-    value = value,
-    label = label,
-    modifier = modifier.semantics { isTraversalGroup = true },
-    detail = detail,
-    labelMaxLines = 1,
-    valueMaxLines = 1,
-    detailMaxLines = 2,
-)
+) = OpenCodeRaisedSurface {
+    DSStatTile(
+        value = value,
+        label = label,
+        modifier = modifier.semantics { isTraversalGroup = true },
+        detail = detail,
+        labelMaxLines = 1,
+        valueMaxLines = 1,
+        detailMaxLines = 2,
+    )
+}
 
 enum class OpenCodeProportionTone {
     Warning,

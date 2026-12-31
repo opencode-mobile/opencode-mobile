@@ -43,12 +43,12 @@ private fun libraryColors(
 
 /**
  * The library's theme for what the app shows. Only [OpenCodeTheme] calls it, and [OpenCodeRaisedSurface] inside it. Text is as large as the density here says, which carries
- * the phone's setting and the app's own size of an [OpenCodeTextRegion]. [quietSurface] stands in for the theme's own.
+ * the phone's setting and the app's own size of an [OpenCodeTextRegion]. [raised] has what stands in for the theme's own.
  */
 @Composable
 internal fun OpenCodeLibraryTheme(
     darkTheme: Boolean,
-    quietSurface: Color? = null,
+    raised: Map<String, Color> = emptyMap(),
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
@@ -56,8 +56,8 @@ internal fun OpenCodeLibraryTheme(
     val faint = openCodeColor("icon-weak-base", darkTheme)
     val pressed = openCodeColor("surface-raised-base-hover", darkTheme)
     val colors =
-        remember(faint, pressed, quietSurface) {
-            libraryColors(faint, pressed) + listOfNotNull(quietSurface?.let { "surfaceQuiet" to it })
+        remember(faint, pressed, raised) {
+            libraryColors(faint, pressed) + raised
         }
     DSTheme(style, libraryThemeId(ThemeManager.currentTheme.id), darkTheme, DSTextSize.System, colors) {
         CompositionLocalProvider(
@@ -68,15 +68,24 @@ internal fun OpenCodeLibraryTheme(
     }
 }
 
-/** On a raised surface Material tints what has the page's own colour, and the library has to be told so. */
+/**
+ * On a raised surface Material tints what has the page's own colour, and the library has to be told so. In some themes a card has that
+ * colour as well.
+ */
 @Composable
 internal fun OpenCodeRaisedSurface(content: @Composable () -> Unit) {
     val raised = LocalAbsoluteTonalElevation.current
     if (raised == 0.dp) {
         content()
     } else {
+        val page = MaterialTheme.colorScheme.surface
         val tinted = MaterialTheme.colorScheme.surfaceColorAtElevation(raised)
-        OpenCodeLibraryTheme(LocalOpenCodeDarkTheme.current, tinted, content)
+        val card = openCodeColor("surface-raised-base")
+        val colors =
+            remember(page, tinted, card) {
+                (listOf("surfaceQuiet") + if (card == page) listOf("surface", "surfaceRaised") else emptyList()).associateWith { tinted }
+            }
+        OpenCodeLibraryTheme(LocalOpenCodeDarkTheme.current, colors, content)
     }
 }
 
