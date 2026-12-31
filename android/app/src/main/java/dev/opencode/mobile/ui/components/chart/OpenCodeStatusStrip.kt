@@ -2,6 +2,7 @@ package dev.opencode.mobile.ui.components
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -13,17 +14,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
+import dev.opencode.designsystem.components.data.DSCharts
+import dev.opencode.designsystem.components.data.DSChartsKind
+import dev.opencode.designsystem.components.data.DSChartsPoint
+import dev.opencode.designsystem.components.data.DSChartsTone
 import dev.opencode.mobile.theme.openCodeColor
 import dev.opencode.mobile.ui.components.layout.mirroredInRightToLeft
 
@@ -64,6 +66,7 @@ internal fun DrawScope.drawOpenCodeUnobserved(
 /**
  * A row of equal-width bars, one per period, colored by how that period went. Periods run from
  * the start edge to the end, so in a right-to-left layout the strip mirrors.
+ * The Design System library draws it.
  */
 @Composable
 fun OpenCodeStatusStrip(
@@ -71,37 +74,27 @@ fun OpenCodeStatusStrip(
     modifier: Modifier = Modifier,
     contentDescription: String? = null,
 ) {
-    val success = openCodeColor("success")
-    val warning = openCodeColor("warning")
-    val error = openCodeColor("error")
-    val unobserved = openCodeColor("text-strong")
-    val semanticsModifier =
-        if (contentDescription != null) Modifier.semantics { this.contentDescription = contentDescription } else Modifier
-    Canvas(modifier = modifier.fillMaxWidth().height(14.dp).then(semanticsModifier)) {
-        mirroredInRightToLeft {
-            if (segments.isEmpty()) return@mirroredInRightToLeft
-            val gap = (if (segments.size > 70) 0.5.dp else 1.dp).toPx()
-            val width = ((size.width - gap * (segments.size - 1)) / segments.size).coerceAtLeast(0.5f)
-            val radius = CornerRadius(minOf(1.5.dp.toPx(), width / 2f))
-            segments.forEachIndexed { index, segment ->
-                val topLeft = Offset(index * (width + gap), 0f)
-                val slotSize = Size(width, size.height)
-                val color =
-                    when (segment) {
-                        OpenCodeStatusStripSegment.Success -> success
-                        OpenCodeStatusStripSegment.Warning -> warning
-                        OpenCodeStatusStripSegment.Error -> error
-                        OpenCodeStatusStripSegment.Unobserved -> {
-                            val rounded = Path().apply { addRoundRect(RoundRect(topLeft.x, 0f, topLeft.x + width, size.height, radius)) }
-                            clipPath(rounded) { drawOpenCodeUnobserved(unobserved, topLeft, slotSize) }
-                            return@forEachIndexed
-                        }
-                    }
-                drawRoundRect(color = color, topLeft = topLeft, size = slotSize, cornerRadius = radius)
-            }
-        }
+    val described = modifier.chartSummary(contentDescription)
+    // Without anything to draw the place stays empty. The library would draw a line at its foot.
+    if (segments.isEmpty()) {
+        Spacer(described.fillMaxWidth().height(14.dp))
+        return
     }
+    DSCharts(
+        points = segments.map { it.point() },
+        accessibilityLabel = "",
+        modifier = described,
+        kind = DSChartsKind.strip,
+    )
 }
+
+private fun OpenCodeStatusStripSegment.point(): DSChartsPoint =
+    when (this) {
+        OpenCodeStatusStripSegment.Success -> DSChartsPoint(label = "", value = 1.0, tone = DSChartsTone.success)
+        OpenCodeStatusStripSegment.Warning -> DSChartsPoint(label = "", value = 1.0, tone = DSChartsTone.warning)
+        OpenCodeStatusStripSegment.Error -> DSChartsPoint(label = "", value = 1.0, tone = DSChartsTone.danger)
+        OpenCodeStatusStripSegment.Unobserved -> DSChartsPoint(label = "", unknown = true)
+    }
 
 /**
  * Bars of [values] on a baseline, 70% of each slot wide, with the largest value labeled.
