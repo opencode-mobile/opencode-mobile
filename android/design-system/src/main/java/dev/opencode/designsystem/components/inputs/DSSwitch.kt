@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.util.lerp
 import dev.opencode.designsystem.draw.DSFill
+import dev.opencode.designsystem.draw.DSOverTint
 import dev.opencode.designsystem.draw.DSPress
 import dev.opencode.designsystem.draw.DSRendered
 import dev.opencode.designsystem.draw.DSTone
@@ -29,8 +30,10 @@ import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsFocusRing
 import dev.opencode.designsystem.draw.dsPressMotion
+import dev.opencode.designsystem.draw.dsPressOver
 import dev.opencode.designsystem.draw.focusRingRoom
 import dev.opencode.designsystem.draw.focusShape
+import dev.opencode.designsystem.draw.offGlass
 import dev.opencode.designsystem.draw.rememberDSHaptics
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
@@ -138,6 +141,7 @@ private fun DefaultSwitch(
         modifier
             .dsPressMotion(config.press, DSTheme.elevation.none)
             .dsFocusRing(config.press.focused, shape)
+            .dsPressOver(config.press, DSOverTint(shape).offGlass(fill))
             .dsContainer(fill, shape, press = config.press)
             .size(height * TRACK_RATIO, height)
             .drawBehind {

@@ -68,6 +68,9 @@ class PressFeedbackTest {
     /** What a press adds in the OpenCode style on Android. */
     private val overlay = platform.style("opencode").state.pressedOverlay
 
+    /** What a resting mouse adds there: the style says it, and does not leave it at half of a press. */
+    private val mouse = requireNotNull(platform.style("opencode").state.hoverOverlay)
+
     /** The same styles, each asking for the flat tint. */
     private val flat =
         DSLibrary.parse { path ->
@@ -350,7 +353,7 @@ class PressFeedbackTest {
     }
 
     @Test
-    fun aRestingMouseShowsHalfAndATouchLeavesNothing() {
+    fun aRestingMouseShowsItsStrengthAndATouchLeavesNothing() {
         var form by mutableStateOf("platform")
         var onGlass by mutableStateOf(false)
         var word by mutableStateOf("ghost")
@@ -375,9 +378,9 @@ class PressFeedbackTest {
             rule.waitForIdle()
             assertTrue("$name goes", shot().most(rest) <= 1)
         }
-        rests("ripple", overlay / 2)
+        rests("ripple", mouse)
         form = "flat"
-        rests("flat", overlay / 2)
+        rests("flat", mouse)
         form = "platform"
         onGlass = true
         rests("glass", GLASS_WASH / 2)

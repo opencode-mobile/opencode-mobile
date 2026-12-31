@@ -36,6 +36,7 @@ import androidx.compose.ui.geometry.translate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.InputMode
@@ -59,7 +60,9 @@ import dev.opencode.designsystem.draw.OnFill
 import dev.opencode.designsystem.draw.around
 import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.draw.dsFocusRing
+import dev.opencode.designsystem.draw.dsRingOverTouch
 import dev.opencode.designsystem.draw.opensToo
+import dev.opencode.designsystem.draw.ringLiesInside
 import dev.opencode.designsystem.spec.DSListItemLook
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.LocalDSStrongTitles
@@ -123,6 +126,8 @@ internal fun RowFrame(
     look: DSListItemLook?,
     footer: (@Composable () -> Unit)?,
     modifier: Modifier = Modifier,
+    /** Fills all of the card, its footer too. A row that is no card fills its own ground. */
+    selected: Boolean = false,
     row: @Composable () -> Unit,
 ) {
     val style = DSTheme.component("listItem", look)
@@ -131,7 +136,8 @@ internal fun RowFrame(
     val card =
         if (isCard) {
             val shape = style.shape("containerRadius")
-            Modifier.clip(shape).background(colors.surfaceQuiet, shape).border(DSTheme.stroke.thin, colors.borderSoft, shape)
+            val ground = if (selected) colors.surface else colors.surfaceQuiet
+            Modifier.clip(shape).background(ground, shape).border(DSTheme.stroke.thin, colors.borderSoft, shape)
         } else {
             Modifier
         }
@@ -139,7 +145,8 @@ internal fun RowFrame(
         row()
         if (footer != null) {
             val inset = style.sizeBetween("footerInset") ?: if (isCard) 0.dp else DSTheme.space.lg
-            DividerLine(Modifier.padding(horizontal = inset), color = colors.borderSoft)
+            val system = style.option("footerStroke") == "system"
+            DividerLine(Modifier.padding(horizontal = inset), color = colors.borderSoft, system = system)
             Box(
                 modifier =
                     Modifier.fillMaxWidth().padding(
@@ -184,24 +191,29 @@ internal fun GroundRow(
     val focused = live && (hasFocus && keyboard || forced == DSInteractionState.focused)
     val size = rowSize(look, small = pressed && thing?.held != true, pops = touch.longPress != null)
     val surface = DSTheme.colors.surface
+    val isCard = style.option("container") == "card"
     val color =
         when {
+            // The card has it already.
+            selected && isCard -> Color.Transparent
             selected -> surface
             pressed -> surface.copy(alpha = surface.alpha * (style.sizeBetween("pressStrength")?.value ?: 1f))
             else -> Color.Transparent
         }
-    val isCard = style.option("container") == "card"
-    // Outside of the card, which would cut it off.
-    val ring = Modifier.dsFocusRing(focused, ground.shape)
+    val ringInside = ringLiesInside()
+    val ring = if (ringInside) Modifier else Modifier.dsFocusRing(focused, ground.shape)
     RowFrame(
         look = look,
         footer = footer,
+        selected = selected,
         modifier =
             modifier
                 .graphicsLayer {
                     scaleX = size.now
                     scaleY = scaleX
-                }.then(if (isCard) ring else Modifier),
+                }
+                // Outside of the card, which would cut it off.
+                .then(if (isCard) ring else Modifier),
     ) {
         val held by rememberUpdatedState(touch.longPress)
         val open = remember { { held?.run?.invoke() ?: Unit } }
@@ -217,6 +229,8 @@ internal fun GroundRow(
                     .then(state)
                     .dsDisabled(fades && !touch.enabled)
                     .then(if (isCard) Modifier else ring)
+                    // One that lies inside goes round what takes the press, and not round the footer.
+                    .then(if (ringInside && live) Modifier.dsRingOverTouch(focused, ground.shape) else Modifier)
                     .then(if (touch.any) hook.around(ground.shape, touch.enabled) else Modifier)
                     .then(if (live && touch.longPress != null) Modifier.opensToo(open) else Modifier)
                     .then(
@@ -245,7 +259,12 @@ internal fun GroundRow(
                         },
                     ),
         ) {
-            GroundUnder(ground, color, Modifier.indication(interactions, hook?.indication ?: ripple()))
+            // The card cuts it at its own corners, and only there.
+            GroundUnder(
+                ground = if (isCard) ground.copy(corners = RectangleShape) else ground,
+                color = color,
+                modifier = Modifier.indication(interactions, hook?.indication ?: ripple()),
+            )
             OnFill(fill) {
                 CompositionLocalProvider(
                     LocalDSToEdge provides 0.dp,

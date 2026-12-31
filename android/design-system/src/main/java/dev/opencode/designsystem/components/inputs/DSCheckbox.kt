@@ -21,6 +21,7 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.Dp
 import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSGlyphMark
+import dev.opencode.designsystem.draw.DSOverTint
 import dev.opencode.designsystem.draw.DSPress
 import dev.opencode.designsystem.draw.DSTone
 import dev.opencode.designsystem.draw.OnFill
@@ -28,6 +29,8 @@ import dev.opencode.designsystem.draw.dsContainer
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsFocusRing
 import dev.opencode.designsystem.draw.dsPressMotion
+import dev.opencode.designsystem.draw.dsPressOver
+import dev.opencode.designsystem.draw.offGlass
 import dev.opencode.designsystem.draw.onOwnGround
 import dev.opencode.designsystem.draw.rememberDSHaptics
 import dev.opencode.designsystem.draw.tone
@@ -135,6 +138,7 @@ internal fun ChoiceMark(
             Modifier
                 .dsPressMotion(press, DSTheme.elevation.none)
                 .dsFocusRing(press.focused, shape)
+                .dsPressOver(press, DSOverTint(shape).offGlass(fill))
                 .dsContainer(fill.copy(background = background, border = border), shape, press = press)
                 .size(outer)
                 .padding(line),

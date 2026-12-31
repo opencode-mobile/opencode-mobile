@@ -70,11 +70,13 @@ import dev.opencode.designsystem.components.data.tabular
 import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
+import dev.opencode.designsystem.draw.DSOverTint
 import dev.opencode.designsystem.draw.DSTone
 import dev.opencode.designsystem.draw.OnFill
 import dev.opencode.designsystem.draw.dsContainer
 import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.draw.dsFill
+import dev.opencode.designsystem.draw.offGlass
 import dev.opencode.designsystem.draw.onGlass
 import dev.opencode.designsystem.draw.oneLineRadius
 import dev.opencode.designsystem.draw.rememberDSHaptics
@@ -683,7 +685,7 @@ private fun Segment(
                 .semantics { selected = chosen }
                 .then(name)
                 .then(tag)
-                .innerPressable(press, onSelect, shape, elevation, Role.RadioButton)
+                .innerPressable(press, onSelect, shape, DSOverTint(shape).offGlass(fill), elevation, Role.RadioButton)
                 .drawWithContent {
                     drawContent()
                     val start = divider.toPx()

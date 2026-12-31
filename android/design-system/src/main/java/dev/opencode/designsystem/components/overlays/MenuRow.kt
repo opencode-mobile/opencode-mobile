@@ -36,6 +36,7 @@ import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSForcedState
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
+import dev.opencode.designsystem.draw.DSOverTint
 import dev.opencode.designsystem.draw.DSPress
 import dev.opencode.designsystem.draw.OnFill
 import dev.opencode.designsystem.draw.directionOfLayout
@@ -47,6 +48,7 @@ import dev.opencode.designsystem.draw.dsPressTint
 import dev.opencode.designsystem.draw.dsTouch
 import dev.opencode.designsystem.draw.focusShape
 import dev.opencode.designsystem.draw.hoverOpacity
+import dev.opencode.designsystem.draw.offGlass
 import dev.opencode.designsystem.draw.rememberDSPress
 import dev.opencode.designsystem.draw.ringLiesOverTouch
 import dev.opencode.designsystem.spec.DSColors
@@ -216,13 +218,14 @@ private fun MenuPressable(
     val row: @Composable () -> Unit = {
         val press = rememberDSPress(enabled = item.enabled)
         val ringOver = ringLiesOverTouch()
+        val over = DSOverTint(shape, shows = style.option("press") != "none").offGlass(fill)
         Box(
             modifier =
                 modifier
                     .fillMaxWidth()
                     .then(if (choice) Modifier.semantics { selected = item.checked } else Modifier)
                     .focusShape(isControl = item.enabled)
-                    .dsTouch(press, onClick, shape, role, ring = shape.takeIf { ringOver })
+                    .dsTouch(press, onClick, shape, role, ring = shape.takeIf { ringOver }, over = over)
                     .named(item)
                     .dsPressMotion(press, DSTheme.elevation.none)
                     .dsDisabled(fades && !item.enabled)

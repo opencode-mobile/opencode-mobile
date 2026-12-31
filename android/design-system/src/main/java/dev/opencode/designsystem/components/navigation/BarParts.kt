@@ -49,6 +49,7 @@ import dev.opencode.designsystem.draw.DSFillMaterial
 import dev.opencode.designsystem.draw.DSForcedState
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSInteractionState
+import dev.opencode.designsystem.draw.DSOverTint
 import dev.opencode.designsystem.draw.DSTone
 import dev.opencode.designsystem.draw.LocalDSOnPicture
 import dev.opencode.designsystem.draw.OnFill
@@ -61,8 +62,10 @@ import dev.opencode.designsystem.draw.dsPressMotion
 import dev.opencode.designsystem.draw.focusShape
 import dev.opencode.designsystem.draw.forDanger
 import dev.opencode.designsystem.draw.iconXl
+import dev.opencode.designsystem.draw.indication
 import dev.opencode.designsystem.draw.isGlassHere
 import dev.opencode.designsystem.draw.materialFill
+import dev.opencode.designsystem.draw.offGlass
 import dev.opencode.designsystem.draw.onGlass
 import dev.opencode.designsystem.draw.outset
 import dev.opencode.designsystem.draw.pageGrounds
@@ -569,11 +572,12 @@ internal fun EdgePressable(
         val press = rememberDSPress(enabled = enabled)
         val none = DSTheme.elevation.none
         val fill = DSFill(background, contentColor, destructive = destructive)
+        val over = DSOverTint(shape).offGlass(fill)
         Box(
             modifier =
                 modifier
                     .focusShape(isControl = enabled)
-                    .clickable(press.interactions, indication = press.touch, enabled = enabled, role = role, onClick = onClick)
+                    .clickable(press.interactions, press.indication(over), enabled = enabled, role = role, onClick = onClick)
                     .dsPressMotion(press, none)
                     .dsDisabled(!enabled)
                     .dsContainer(fill, shape, none, press)

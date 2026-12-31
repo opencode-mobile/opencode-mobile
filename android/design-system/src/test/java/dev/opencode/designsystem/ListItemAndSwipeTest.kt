@@ -1,13 +1,80 @@
 package dev.opencode.designsystem
 
+import androidx.compose.ui.unit.sp
 import dev.opencode.designsystem.components.actions.cardWidths
 import dev.opencode.designsystem.components.actions.shownCards
 import dev.opencode.designsystem.components.actions.stepped
+import dev.opencode.designsystem.components.lists.RowLines
 import dev.opencode.designsystem.components.lists.foundIn
+import dev.opencode.designsystem.components.lists.rowLines
+import dev.opencode.designsystem.components.lists.subtitleWords
+import dev.opencode.designsystem.spec.DSListItemLook
+import dev.opencode.designsystem.spec.DSStyle
+import dev.opencode.designsystem.theme.DSComponentStyle
+import dev.opencode.designsystem.theme.DSTheme
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class ListItemAndSwipeTest {
+    private val library = bundledLibrary()
+
+    /** What [style] says for a List Item in the look called [name]. */
+    private fun <T> row(
+        name: String? = null,
+        style: DSStyle = library.style("opencode"),
+        read: (DSComponentStyle) -> T,
+    ): T {
+        val results = mutableListOf<T>()
+        compose { DSTheme(style, dark = false) { results += read(DSTheme.component("listItem", name?.let { DSListItemLook.own(it) })) } }
+        return results.single()
+    }
+
+    @Test
+    fun `a row that is given its lines keeps them, and one where only the other has some`() {
+        fun lines(
+            title: Int?,
+            subtitle: Int?,
+            showsWhole: Boolean = false,
+            tall: Boolean = false,
+        ) = rowLines(title, subtitle, showsWhole, tall)
+        assertEquals(RowLines(1, 1), lines(null, null))
+        assertEquals("three lines", RowLines(1, 2), lines(null, null, tall = true))
+        assertEquals("large text", RowLines(Int.MAX_VALUE, Int.MAX_VALUE, whole = true), lines(null, null, showsWhole = true))
+        assertEquals(RowLines(2, 1, kept = true), lines(2, null))
+        assertEquals(RowLines(1, 3, kept = true), lines(null, 3, tall = true))
+        assertEquals("large text or wrap", RowLines(1, 1, kept = true), lines(1, 1, showsWhole = true, tall = true))
+    }
+
+    @Test
+    fun `a pressed card of the app has no wash, and its other rows have one`() {
+        assertEquals(0f, row("opencode.card") { it.sizeBetween("pressStrength")?.value })
+        listOf("opencode.row", "opencode.compact").forEach { look ->
+            assertEquals(look, 0.92f, row(look) { it.sizeBetween("pressStrength")?.value })
+        }
+    }
+
+    @Test
+    fun `the line over a footer is the system's in the app's rows, and no style but its own asks for it`() {
+        listOf("opencode.row", "opencode.card").forEach { look -> assertEquals(look, "system", row(look) { it.option("footerStroke") }) }
+        library.styles.forEach { style -> assertEquals(style.id, "auto", row(style = style) { it.option("footerStroke") }) }
+    }
+
+    @Test
+    fun `the small lines of the app's rows are in the system's small role`() {
+        val small = library.style("opencode").type.supporting.text
+        listOf("opencode.row", "opencode.card").forEach { look ->
+            assertEquals(look, small, row(look) { it.subtitleWords().text })
+            assertEquals(look, small, row(look) { it.text("captionText").text })
+        }
+        assertEquals("a compact row has its own size", 13.sp, row("opencode.compact") { it.subtitleWords().text.fontSize })
+    }
+
+    @Test
+    fun `no style keeps room after the words on Android`() {
+        library.styles.forEach { style -> assertEquals(style.id, null, row(style = style) { it.sizeBetween("wordsEnd") }) }
+        assertEquals(null, row("opencode.row") { it.sizeBetween("wordsEnd") })
+    }
+
     @Test
     fun `a part of the title is marked only when all of it is there`() {
         assertEquals(0..2, foundIn("walk", 0..2))

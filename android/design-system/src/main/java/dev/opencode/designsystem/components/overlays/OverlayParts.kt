@@ -218,7 +218,8 @@ internal fun OverlayWindow(
         val dim = transition.animateFloat({ scrim.spec(motion) }, label = "scrim") { if (it) 1f else 0f }
         Box(Modifier.passesFocusOn().within(LocalOverlayArea.current).fillMaxSize()) {
             KeepTextSize(density) {
-                CompositionLocalProvider(LocalSaveableStateRegistry provides registry) {
+                // What opens from here lies over this window, not under it in that of the page.
+                CompositionLocalProvider(LocalSaveableStateRegistry provides registry, LocalDSOverlayHost provides null) {
                     OutsideAnyPart { content(remember(progress, dim) { OverlayMotion(progress, dim) }) }
                 }
             }

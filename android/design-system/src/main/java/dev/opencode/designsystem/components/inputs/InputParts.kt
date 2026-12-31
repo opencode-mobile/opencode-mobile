@@ -17,6 +17,7 @@ import androidx.compose.ui.semantics.semantics
 import dev.opencode.designsystem.draw.DSForcedState
 import dev.opencode.designsystem.draw.DSInteractionState
 import dev.opencode.designsystem.draw.DSLabel
+import dev.opencode.designsystem.draw.DSOverTint
 import dev.opencode.designsystem.draw.DSPress
 import dev.opencode.designsystem.draw.LocalDSPressHook
 import dev.opencode.designsystem.draw.around
@@ -25,6 +26,7 @@ import dev.opencode.designsystem.draw.dsInsetFocusRing
 import dev.opencode.designsystem.draw.dsPressMotion
 import dev.opencode.designsystem.draw.dsRingOverTouch
 import dev.opencode.designsystem.draw.focusShape
+import dev.opencode.designsystem.draw.indication
 import dev.opencode.designsystem.draw.rememberDSPress
 import dev.opencode.designsystem.draw.ringLiesOverTouch
 import dev.opencode.designsystem.spec.DSElevation
@@ -68,6 +70,8 @@ internal fun Modifier.innerPressable(
     press: DSPress,
     onClick: () -> Unit,
     shape: Shape,
+    /** What a press draws over it where the style asks for that, null for nothing. */
+    over: DSOverTint?,
     elevation: DSElevation = DSTheme.elevation.none,
     role: Role? = Role.Button,
 ): Modifier {
@@ -78,7 +82,7 @@ internal fun Modifier.innerPressable(
         .then(if (ringOver) Modifier.dsRingOverTouch(press.focused, shape) else Modifier)
         .clickable(
             interactionSource = press.interactions,
-            indication = hook?.indication ?: press.touch,
+            indication = press.indication(over),
             enabled = press.takesInput,
             role = role,
             onClick = onClick,

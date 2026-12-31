@@ -50,7 +50,7 @@ import dev.opencode.designsystem.draw.dsNaturalWidth
 import dev.opencode.designsystem.draw.focusRingRoom
 import dev.opencode.designsystem.draw.focusShape
 import dev.opencode.designsystem.draw.hoverOnWords
-import dev.opencode.designsystem.draw.hoverOpacity
+import dev.opencode.designsystem.draw.hoverOpacityOfWords
 import dev.opencode.designsystem.draw.inkOnGlass
 import dev.opencode.designsystem.draw.losesItsInk
 import dev.opencode.designsystem.draw.overlayOpacity
@@ -241,7 +241,7 @@ private fun InlineLink(
             background = color.copy(alpha = pressOnWords(state.overlayOpacity(DSTheme.elevation.none))),
             textDecoration = if (underlined(underline, true)) TextDecoration.Underline else TextDecoration.None,
         )
-    val hovered = held.copy(background = color.copy(alpha = hoverOnWords(state.hoverOpacity())))
+    val hovered = held.copy(background = color.copy(alpha = hoverOnWords(state.hoverOpacityOfWords())))
     val shown = if (press.pressed) held else rest
     val kept = rememberNumbersKept()
     val words = kept.joined(type.cased(label))

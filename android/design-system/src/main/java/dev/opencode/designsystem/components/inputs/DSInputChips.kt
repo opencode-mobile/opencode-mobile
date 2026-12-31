@@ -71,12 +71,14 @@ import dev.opencode.designsystem.draw.DSAskedLayout
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
+import dev.opencode.designsystem.draw.DSOverTint
 import dev.opencode.designsystem.draw.DSPress
 import dev.opencode.designsystem.draw.InField
 import dev.opencode.designsystem.draw.dsContainer
 import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsFocusRing
+import dev.opencode.designsystem.draw.offGlass
 import dev.opencode.designsystem.draw.rememberDSPress
 import dev.opencode.designsystem.spec.DSChipsLook
 import dev.opencode.designsystem.spec.DSGlyph
@@ -360,7 +362,7 @@ private fun Token(
                     .semantics { contentDescription = removeLabel }
                     .focusRequester(focus)
                     .onPreviewKeyEvent { it.type == KeyEventType.KeyDown && onKey(it.key) }
-                    .innerPressable(press, onRemove, shape)
+                    .innerPressable(press, onRemove, shape, DSOverTint(shape).offGlass(dsFill("ghost")))
                     .dsContainer(dsFill("ghost"), shape, press = press)
                     .fillMaxHeight()
                     .width(DSTheme.size.iconSm + space.sm * 2),

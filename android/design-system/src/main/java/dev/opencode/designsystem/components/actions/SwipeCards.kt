@@ -19,12 +19,14 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import dev.opencode.designsystem.draw.DSFill
+import dev.opencode.designsystem.draw.DSOverTint
 import dev.opencode.designsystem.draw.LocalDSPressHook
 import dev.opencode.designsystem.draw.OnFill
 import dev.opencode.designsystem.draw.around
 import dev.opencode.designsystem.draw.dsFocusRing
 import dev.opencode.designsystem.draw.dsPressTint
 import dev.opencode.designsystem.draw.hoverOpacity
+import dev.opencode.designsystem.draw.indication
 import dev.opencode.designsystem.draw.overlayOpacity
 import dev.opencode.designsystem.draw.rememberDSPress
 import dev.opencode.designsystem.theme.DSComponentStyle
@@ -172,7 +174,7 @@ internal fun ActionCard(
                 .dsPressTint(press, shape, fill.content, state.overlayOpacity(DSTheme.elevation.none), state.hoverOpacity())
                 .clickable(
                     interactionSource = press.interactions,
-                    indication = hook?.indication ?: press.touch,
+                    indication = press.indication(DSOverTint(shape)),
                     enabled = enabled,
                     role = Role.Button,
                     onClick = onClick,

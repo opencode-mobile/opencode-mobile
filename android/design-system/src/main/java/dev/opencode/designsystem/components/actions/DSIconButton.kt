@@ -39,6 +39,7 @@ import dev.opencode.designsystem.draw.DSGlassPlace
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.DSLongPress
+import dev.opencode.designsystem.draw.DSOverTint
 import dev.opencode.designsystem.draw.DSPress
 import dev.opencode.designsystem.draw.DSPressable
 import dev.opencode.designsystem.draw.DSTone
@@ -48,6 +49,7 @@ import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsFocusRing
 import dev.opencode.designsystem.draw.dsPressMotion
+import dev.opencode.designsystem.draw.dsPressOver
 import dev.opencode.designsystem.draw.dsTouch
 import dev.opencode.designsystem.draw.filledOverPage
 import dev.opencode.designsystem.draw.focusRingRoom
@@ -56,6 +58,7 @@ import dev.opencode.designsystem.draw.forDanger
 import dev.opencode.designsystem.draw.here
 import dev.opencode.designsystem.draw.loads
 import dev.opencode.designsystem.draw.longPressOf
+import dev.opencode.designsystem.draw.offGlass
 import dev.opencode.designsystem.draw.onPicture
 import dev.opencode.designsystem.draw.outset
 import dev.opencode.designsystem.spec.DSElevation
@@ -427,7 +430,7 @@ private fun LabelledIconButton(
                 .focusShape(focusRingRoom())
                 .semantics { contentDescription = label }
                 .loads(press)
-                .dsTouch(press, onClick, shape, longPress = longPress)
+                .dsTouch(press, onClick, shape, longPress = longPress, over = null)
                 .then(if (together) motion else Modifier)
                 .dsDisabled(!plain && !press.enabled),
         verticalArrangement = Arrangement.spacedBy(style.space("labelGap")),
@@ -436,7 +439,10 @@ private fun LabelledIconButton(
         DSContainer(
             fill = if (borderInside) shown.copy(borderWidth = 0.dp) else shown,
             shape = shape,
-            modifier = (if (together) Modifier else motion).dsFocusRing(press.focused, shape),
+            modifier =
+                (if (together) Modifier else motion)
+                    .dsFocusRing(press.focused, shape)
+                    .dsPressOver(press, DSOverTint(shape).offGlass(shown)),
             elevation = elevation,
             press = press,
         ) { Box(Modifier.size(side), contentAlignment = Alignment.Center) { mark(shown, side) } }

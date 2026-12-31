@@ -352,6 +352,12 @@ private fun WhatARowSays() {
                 onClick = {},
             )
         }
+        WideSpecimen("the same number of lines at every text size: one and two, then all") {
+            Column {
+                KeptLinesRow(titleMaxLines = 1, subtitleMaxLines = 2)
+                KeptLinesRow(titleMaxLines = Int.MAX_VALUE, subtitleMaxLines = Int.MAX_VALUE)
+            }
+        }
         WideSpecimen("a slot in the place of the subtitle") {
             DSListItem("Harbour walk", lines = DSListItemLines.two, subtitleContent = { DSBadge(kind = DSBadgeKind.count, count = 3) })
         }
@@ -360,12 +366,29 @@ private fun WhatARowSays() {
 }
 
 @Composable
+private fun KeptLinesRow(
+    titleMaxLines: Int,
+    subtitleMaxLines: Int,
+) = DSListItem(
+    title = "Everything the harbour choir sang between spring and autumn",
+    subtitle = "With the names of all who sang, and where to hear it again, in the hall and on the water",
+    lines = DSListItemLines.two,
+    trailing = DSListItemTrailing.chevron,
+    titleMaxLines = titleMaxLines,
+    subtitleMaxLines = subtitleMaxLines,
+    onClick = {},
+)
+
+@Composable
 private fun SaidSettings() {
     listOf("titleWeight", "subtitleWeight", "captionPlace", "captionColor", "captionMarkColor", "captionDigits", "status").forEach {
         SettingSection("listItem", it) { SaidRow() }
     }
     SettingSection("listItem", "staleColor") { SaidRow(tone = DSListItemStatusTone.stale) }
     SettingSection("listItem", "container", hint = "With a footer.") {
+        SaidRow { DSButton("Start", {}, size = DSButtonSize.compact) }
+    }
+    SettingSection("listItem", "footerStroke", hint = "The line over a footer.") {
         SaidRow { DSButton("Start", {}, size = DSButtonSize.compact) }
     }
     SettingSection("listItem", "press", hint = "Pressed.") { DSForcedState(DSInteractionState.pressed) { SaidRow() } }

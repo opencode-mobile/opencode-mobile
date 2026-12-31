@@ -23,6 +23,11 @@ iconButton.secondaryStrength: full half
 iconButton.outlineColor: strong faint control label
 buttonGroup.join: separate attached one
 fab.color: accent primary surface
+fab.shadowForm: auto system
+fab.surfaceFill: raised floating
+fab.surfaceLine: border borderSoft text
+fab.press: auto fade
+fab.disabledLook: fade plain
 link.underline: none always pressed
 link.color: accent text
 actionTile.fill: surface tonal outline
@@ -330,6 +335,7 @@ button.disabledLook: fade plain
 button.disabledLine: fill over
 button.lineColor: auto borderSoft
 button.labelCut: ellipsis clip
+button.labelAlign: center start
 iconButton.dangerFill: ghost solid
 splitButton.halves: joined apart
 link.weight: auto semibold
@@ -352,6 +358,7 @@ listItem.captionDigits: auto tabular
 listItem.status: pill text
 listItem.staleColor: textMuted textSubtle textFaint
 listItem.press: auto ground
+listItem.footerStroke: auto system
 listItem.disabledLook: fade faint
 link.press: auto system
 sectionHeader.actionPress: auto system

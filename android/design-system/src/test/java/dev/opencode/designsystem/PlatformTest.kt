@@ -1,9 +1,11 @@
 package dev.opencode.designsystem
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.opencode.designsystem.components.inputs.FieldLook
 import dev.opencode.designsystem.components.inputs.background
 import dev.opencode.designsystem.components.inputs.ink
@@ -97,12 +99,38 @@ class PlatformTest {
     fun `only the OpenCode style trims its lines, and every style has a line height`() {
         library.styles.forEach { style ->
             style.roles().forEach { role ->
-                assertEquals(style.id, style.id == "opencode", role.text.isTrimmed)
+                // The one role that OpenCode asks to have whole.
+                assertEquals(style.id, style.id == "opencode" && role !== style.type.supporting, role.text.isTrimmed)
                 assertTrue(style.id, role.text.lineHeight.isSp)
             }
         }
         // What Compose does when it is told nothing, which is how the app's own text is drawn.
         assertEquals(LineHeightStyle.Default, openCode.type.body.text.lineHeightStyle)
+    }
+
+    @Test
+    fun `the small line of a row is the system's on OpenCode, and the caption in every other style`() {
+        val small = openCode.type.supporting.text
+        assertEquals(12.sp to 16.sp, small.fontSize to small.lineHeight)
+        assertEquals(0.5f, small.letterSpacing.value, 0.001f)
+        assertEquals(FontWeight.Medium, small.fontWeight)
+        assertTrue("in sp, as the system's own text", small.letterSpacing.isSp)
+        assertEquals("every line is whole", LineHeightStyle.Trim.None, small.lineHeightStyle?.trim)
+        assertEquals(LineHeightStyle.Alignment.Center, small.lineHeightStyle?.alignment)
+        library.styles.filter { it.id != "opencode" }.forEach { assertEquals(it.id, it.type.caption.text, it.type.supporting.text) }
+    }
+
+    @Test
+    fun `a role of the platform is trimmed as the others, unless it asks for whole lines`() {
+        fun small(own: String) =
+            libraryWith(
+                catalog,
+                """{}, "platforms": { "android": { "lines": "trimmed", "typography": { "supporting":
+                { "family": "sans", "size": 10, "weight": 500, "lineHeight": 14$own } } } }""",
+            ).defaultStyle.type.supporting.text
+        assertTrue(small("").isTrimmed)
+        assertFalse(small(""", "lines": "whole"""").isTrimmed)
+        assertThrows(IllegalArgumentException::class.java) { small(""", "lines": "font"""") }
     }
 
     @Test

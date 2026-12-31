@@ -85,7 +85,7 @@ import dev.opencode.designsystem.draw.cased
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.focusShape
 import dev.opencode.designsystem.draw.hoverOnWords
-import dev.opencode.designsystem.draw.hoverOpacity
+import dev.opencode.designsystem.draw.hoverOpacityOfWords
 import dev.opencode.designsystem.draw.inkOnGlass
 import dev.opencode.designsystem.draw.lineHeight
 import dev.opencode.designsystem.draw.onGlass
@@ -455,7 +455,7 @@ private fun inlineLooks(
             background = color.copy(alpha = pressOnWords(DSTheme.state.overlayOpacity(DSTheme.elevation.none))),
             textDecoration = if (underlined(underline, true)) TextDecoration.Underline else TextDecoration.None,
         )
-    val hovered = held.copy(background = color.copy(alpha = hoverOnWords(DSTheme.state.hoverOpacity())))
+    val hovered = held.copy(background = color.copy(alpha = hoverOnWords(DSTheme.state.hoverOpacityOfWords())))
     return InlineLooks(
         // A strong part of a heading keeps the heading's weight.
         strong = if (isHeading) null else maxOf(DSTheme.type.bodyStrong.text.fontWeight ?: FontWeight.Bold, weight),

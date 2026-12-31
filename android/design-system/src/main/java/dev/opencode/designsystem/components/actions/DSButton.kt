@@ -283,7 +283,7 @@ internal fun ButtonBody(
                         type = type,
                         modifier = Modifier.weight(1f, fill = false),
                         underline = fill.underline,
-                        align = TextAlign.Center,
+                        align = style.labelAlign(pill),
                         maxLines = maxLines,
                         direction = if (maxLines == Int.MAX_VALUE) TextDirection.Unspecified else directionOfLayout(),
                         minScale = minScale,
@@ -309,6 +309,10 @@ internal fun ButtonBody(
         if (loading) SizedSpinner(iconSize)
     }
 }
+
+/** Where the lines of a label start that takes more than one. That of a [pill] has one line, in the middle. */
+internal fun DSComponentStyle.labelAlign(pill: Boolean = false): TextAlign =
+    if (!pill && option("labelAlign") == "start") TextAlign.Start else TextAlign.Center
 
 /** The least height of a button of this [size]. */
 internal fun DSComponentStyle.height(size: DSButtonSize): Dp =

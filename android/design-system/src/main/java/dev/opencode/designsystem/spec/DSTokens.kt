@@ -246,6 +246,9 @@ enum class DSPressStyle { overlay, scale, sink }
 /** How the tint of a press comes: as the [platform] does it, here the system's ripple, or [flat], all of it at once. */
 enum class DSPressForm { platform, flat }
 
+/** Where the tint of a press lies: [under] what a control holds, or [over] all of it. */
+enum class DSPressPlace { under, over }
+
 /** The colour of a solid fill's border: the [fill] itself, or `borderStrong`. */
 enum class DSSolidBorder { fill, border }
 
@@ -261,4 +264,10 @@ class DSStateStyle internal constructor(
     val solidBorder: DSSolidBorder,
     /** The components that tick when a person changes their value, or null when all of them do. */
     val haptics: Set<String>? = null,
+    /** Whether the tint of a press lies under what a control holds, or over it in the colour of the words around the control. */
+    val pressPlace: DSPressPlace = DSPressPlace.under,
+    /** How strong the tint of a resting mouse is, or null for half of [pressedOverlay]. */
+    val hoverOverlay: Float? = null,
+    /** How strong the tint of the keyboard's focus is, beside its ring, or null for none. */
+    val focusOverlay: Float? = null,
 )

@@ -57,6 +57,7 @@ import dev.opencode.designsystem.components.overlays.entryField
 import dev.opencode.designsystem.draw.DSGlyphDisc
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
+import dev.opencode.designsystem.draw.DSOverTint
 import dev.opencode.designsystem.draw.DSPress
 import dev.opencode.designsystem.draw.InField
 import dev.opencode.designsystem.draw.dsContainer
@@ -68,6 +69,7 @@ import dev.opencode.designsystem.draw.focusRingRoom
 import dev.opencode.designsystem.draw.focusShape
 import dev.opencode.designsystem.draw.ground
 import dev.opencode.designsystem.draw.hoverOpacity
+import dev.opencode.designsystem.draw.offGlass
 import dev.opencode.designsystem.draw.onOwnGround
 import dev.opencode.designsystem.draw.overlayOpacity
 import dev.opencode.designsystem.draw.rememberDSPress
@@ -423,12 +425,13 @@ private fun ClearMark(
 ) {
     val press = rememberDSPress(busy = !enabled)
     val shape = dsShape(DSTheme.shape.full)
+    val fill = dsFill("ghost").copy(content = color)
     Box(
         modifier =
             modifier
                 .semantics { label?.let { contentDescription = it } }
-                .innerPressable(press, onClear, shape)
-                .dsContainer(dsFill("ghost").copy(content = color), shape, press = press)
+                .innerPressable(press, onClear, shape, DSOverTint(shape).offGlass(fill))
+                .dsContainer(fill, shape, press = press)
                 .size(DSTheme.size.iconLg),
         contentAlignment = Alignment.Center,
     ) {

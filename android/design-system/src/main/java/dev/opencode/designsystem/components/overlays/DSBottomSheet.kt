@@ -24,9 +24,11 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -85,6 +87,9 @@ enum class DSBottomSheetEdge { attached, floating, aboveBar }
  *
  * A sheet has a [title] or, with an empty one, an [accessibilityLabel] that names it for a screen reader. Without a title, a grabber and
  * buttons it has no head and is not pulled shut; the other ways out close it.
+ *
+ * Inside [DSOverlaysInWindow] it lies in the window of the page. Only there [keyboard] counts, and it shows on its way out what it had
+ * when it was open, but for what its [content] reads. Its [state] says how far it is scrolled. With a [hook] it has stops.
  */
 @Composable
 fun DSBottomSheet(
@@ -100,12 +105,13 @@ fun DSBottomSheet(
     foot: (@Composable ColumnScope.() -> Unit)? = null,
     look: DSBottomSheetLook? = null,
     accessibilityLabel: String? = null,
+    keyboard: DSSheetKeyboard = DSSheetKeyboard.dismiss,
+    state: DSSheetState? = null,
+    hook: DSSheetHook? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val sheet =
         Sheet(
-            open,
-            onDismiss,
             title,
             sheetName(title, accessibilityLabel),
             detent,
@@ -115,6 +121,9 @@ fun DSBottomSheet(
             headEnd,
             foot,
             look,
+            keyboard,
+            state,
+            hook,
             content,
         )
     val host = LocalDSSheetHost.current.takeIf { edge == DSBottomSheetEdge.aboveBar }
@@ -127,14 +136,49 @@ fun DSBottomSheet(
             HostedOverlay(host, open, onDismiss) { motion ->
                 val end = with(LocalDensity.current) { host.scrimEnd.toDp() }
                 Box(Modifier.matchParentSize().padding(bottom = if (host.isUnderKeyboard) 0.dp else end)) { Scrim(motion, onDismiss) }
-                SheetPanel(sheet, clear = true, above = { if (host.isUnderKeyboard) null else host.bar }, motion)
+                SheetPanel(sheet, open, onDismiss, clear = true, above = { if (host.isUnderKeyboard) null else host.bar }, motion)
             }
             return
         }
     }
+    val clear = edge != DSBottomSheetEdge.attached
+    if (LocalDSOverlayHost.current != null && LocalInlineOverlay.current == null) {
+        SheetInWindow(sheet, open, onDismiss, clear)
+        return
+    }
     OverlayWindow(open, onDismiss, OverlaySpeed.Slow) { motion ->
         Scrim(motion, onDismiss)
-        SheetPanel(sheet, clear = edge != DSBottomSheetEdge.attached, above = { null }, motion)
+        SheetPanel(sheet, open, onDismiss, clear, above = { null }, motion)
+    }
+}
+
+/** The [sheet] in the window of the page. On its way out it is what it was, and asks no more to be closed. */
+@Composable
+private fun SheetInWindow(
+    sheet: Sheet,
+    open: Boolean,
+    onDismiss: () -> Unit,
+    clear: Boolean,
+) {
+    val shown = whileOpen(open, sheet)
+    val isOpen by rememberUpdatedState(open)
+    val ask by rememberUpdatedState(onDismiss)
+    val close = remember { { if (isOpen) ask() } }
+    val traps = shown.keyboard == DSSheetKeyboard.dismiss
+    val slow = DSTheme.motion.slowSpec<Float>()
+    val hook = shown.hook
+    if (hook != null) {
+        val style = DSTheme.component("bottomSheet", shown.look)
+        val enter = hook.enter ?: style.move("enter", slow)
+        LayerInWindow(open, close, traps, enter, hook.leave ?: style.move("leave", slow), paneTitle = shown.name) { motion ->
+            Scrim(motion, close)
+            GrowingSheet(shown, hook, open, close, motion)
+        }
+        return
+    }
+    LayerInWindow(open, close, traps, slow) { motion ->
+        Scrim(motion, close)
+        SheetPanel(shown, open, close, clear, above = { null }, motion, inWindow = true)
     }
 }
 
@@ -146,9 +190,7 @@ internal fun sheetName(
 
 /** What a sheet shows. */
 @Immutable
-private class Sheet(
-    val open: Boolean,
-    val onDismiss: () -> Unit,
+internal class Sheet(
     val title: String,
     /** What a screen reader calls the panel. */
     val name: String,
@@ -159,21 +201,28 @@ private class Sheet(
     val headEnd: List<DSBarItem>,
     val foot: (@Composable ColumnScope.() -> Unit)?,
     val look: DSBottomSheetLook?,
+    val keyboard: DSSheetKeyboard,
+    val state: DSSheetState?,
+    val hook: DSSheetHook?,
     val content: @Composable ColumnScope.() -> Unit,
 ) {
     val hasFoot: Boolean get() = foot != null || leadingAction != null || actions.isNotEmpty()
 }
 
-/** The panel, [clear] of the edges of the screen or on them. A bar that it stands [above] is that many pixels high. */
+/**
+ * The panel, [clear] of the edges of the screen or on them. A bar that it stands [above] is that many pixels high. Only [inWindow], in
+ * that of the page, it follows its policy for the keyboard; elsewhere it makes room for one.
+ */
 @Composable
 private fun BoxScope.SheetPanel(
     sheet: Sheet,
+    open: Boolean,
+    onDismiss: () -> Unit,
     clear: Boolean,
     above: () -> Int?,
     motion: OverlayMotion,
+    inWindow: Boolean = false,
 ) {
-    val open = sheet.open
-    val onDismiss = sheet.onDismiss
     val title = sheet.title
     val detent = sheet.detent
     val style = DSTheme.component("bottomSheet", sheet.look)
@@ -193,11 +242,12 @@ private fun BoxScope.SheetPanel(
     }
     val held = dragging || inline?.dragging == true
     val rest = if (inline?.dragging == true) DSTheme.size.controlLg else 0.dp
-    val system = if (inline == null) WindowInsets.navigationBars.union(WindowInsets.ime) else WindowInsets(0)
+    val ime = if (inWindow && sheet.keyboard == DSSheetKeyboard.dismiss) WindowInsets(0) else WindowInsets.ime
+    val system = if (inline == null) WindowInsets.navigationBars.union(ime) else WindowInsets(0)
     // As high as a bar that floats at the foot of a page, which the keyboard covers.
     val lift = if (clear && above() == null) style.footLift() else 0.dp
     val lifted = WindowInsets(bottom = lift)
-    val raisedBy = if (inline == null) WindowInsets.navigationBars.add(lifted).union(WindowInsets.ime) else lifted
+    val raisedBy = if (inline == null) WindowInsets.navigationBars.add(lifted).union(ime) else lifted
     val hasHead = style.hasHead(title, hasButtons = sheet.headStart != null || sheet.headEnd.isNotEmpty())
     // A panel clear of the edges is above the system's bar and the keyboard as a whole.
     val insets = if (clear) WindowInsets(0) else system
@@ -212,6 +262,8 @@ private fun BoxScope.SheetPanel(
             bar != null -> Modifier.padding(bottom = with(density) { bar.toDp() })
             // As it is: in a frame on a page the insets are taken already, and this is none of them.
             inline != null -> Modifier.padding(bottom = lift)
+            // The panel itself goes over the keyboard, by its policy.
+            inWindow -> Modifier.windowInsetsPadding(WindowInsets.navigationBars.add(lifted))
             else -> Modifier.windowInsetsPadding(raisedBy)
         }
     val half = detent == DSBottomSheetDetent.half
@@ -219,9 +271,19 @@ private fun BoxScope.SheetPanel(
     val main = remember { FocusRequester() }
     val last = remember { FocusRequester() }
     // A button in the head is the first stop only of a sheet that has nothing else.
-    if (sheet.headStart != null || sheet.headEnd.isNotEmpty()) {
+    // In the window of the page the sheet as a whole has the focus, or a field below keeps it.
+    if (!inWindow && (sheet.headStart != null || sheet.headEnd.isNotEmpty())) {
         FocusOnOpen(main, onNone = { if (sheet.hasFoot) last.requestFocus() })
     }
+
+    val scroll = sheet.state?.scroll ?: rememberScrollState()
+    val view = sheet.state?.room ?: remember { mutableIntStateOf(0) }
+    sheet.state?.let { state -> DisposableEffect(state) { onDispose { state.startAfresh() } } }
+    val part = if (half) HALF else 1f.takeIf { detent == DSBottomSheetDetent.full }
+    val keys = keyboardInsets()
+    // What the system's bar and a bar of the page take at the foot, which the keyboard covers first.
+    val taken = WindowInsets.navigationBars.add(lifted).getBottom(density)
+    val grows = inWindow && sheet.keyboard == DSSheetKeyboard.expand && keys.reach(density, taken).over > 0
 
     BoxWithConstraints(
         modifier =
@@ -248,10 +310,13 @@ private fun BoxScope.SheetPanel(
                     .widthIn(max = widest)
                     .fillMaxWidth()
                     .then(
-                        when (detent) {
-                            DSBottomSheetDetent.content -> Modifier
-                            DSBottomSheetDetent.half -> Modifier.fillMaxHeight(HALF)
-                            DSBottomSheetDetent.full -> Modifier.fillMaxHeight()
+                        when {
+                            inWindow -> {
+                                val gap = if (half) with(density) { space.xl.roundToPx() } else 0
+                                Modifier.overKeyboard(sheet.keyboard, part, keys, taken, onEdge = !clear, gap)
+                            }
+                            part == null -> Modifier
+                            else -> Modifier.fillMaxHeight(part)
                         },
                     ).onSizeChanged { height = it.height }
                     .graphicsLayer {
@@ -272,7 +337,9 @@ private fun BoxScope.SheetPanel(
             val foot = Modifier.fillMaxWidth().padding(horizontal = padX).padding(top = space.sm, bottom = space.xl)
             OverlayColumn(
                 modifier = Modifier.windowInsetsPadding(insets).padding(bottom = line),
-                fills = detent != DSBottomSheetDetent.content,
+                fills = detent != DSBottomSheetDetent.content || grows,
+                scroll = scroll,
+                view = view,
                 head = {
                     if (hasHead) {
                         SheetHead(
@@ -298,12 +365,7 @@ private fun BoxScope.SheetPanel(
                 foot = {
                     if (sheet.hasFoot) {
                         Column(foot.focusRequester(last).focusGroup(), Arrangement.spacedBy(space.sm)) {
-                            sheet.foot?.let { Rows(padX) { it() } }
-                            if (sheet.leadingAction != null) {
-                                SplitActions(sheet.leadingAction, sheet.actions)
-                            } else {
-                                sheet.actions.forEach { OverlayActionButton(it) }
-                            }
+                            SheetFoot(sheet, padX)
                         }
                     }
                 },
@@ -321,6 +383,20 @@ private fun BoxScope.SheetPanel(
     }
 }
 
+/** What stays in view at the foot of a [sheet]: what the caller has there, over the actions. */
+@Composable
+internal fun ColumnScope.SheetFoot(
+    sheet: Sheet,
+    padX: Dp,
+) {
+    sheet.foot?.let { Rows(padX) { it() } }
+    if (sheet.leadingAction != null) {
+        SplitActions(sheet.leadingAction, sheet.actions)
+    } else {
+        sheet.actions.forEach { OverlayActionButton(it) }
+    }
+}
+
 /** How much higher than its `inset` a panel ends that keeps the place of a bar free which floats at the foot of a page. */
 @Composable
 internal fun DSComponentStyle.footLift(): Dp = if (option("foot") == "clear") DSTheme.size.controlLg + space("inset") else 0.dp
@@ -333,7 +409,7 @@ internal fun DSComponentStyle.hasHead(
 
 /** What stands in a sheet [padX] from its sides, and what reaches out to them goes that far. */
 @Composable
-private fun Rows(
+internal fun Rows(
     padX: Dp,
     content: @Composable () -> Unit,
 ) = CompositionLocalProvider(

@@ -11,22 +11,9 @@ internal object CatalogPending {
     val options =
         emptySet<String>()
 
-    val content =
-        setOf(
-            "listItem.titleMaxLines",
-            "listItem.subtitleMaxLines",
-        )
+    val content = emptySet<String>()
 
-    val settings =
-        setOf(
-            "button.labelAlign",
-            "fab.shadowForm",
-            "listItem.footerStroke",
-            "fab.surfaceFill",
-            "fab.surfaceLine",
-            "fab.press",
-            "fab.disabledLook",
-        )
+    val settings = emptySet<String>()
 
     /** New words of a setting that is read already. Whoever draws one moves it to `drawn-words.txt`. */
     val settingValues =
@@ -40,31 +27,13 @@ internal object CatalogPending {
     val colorRoles = setOf("glyphMuted", "glyphFaint", "surfacePressed", "surfaceFloating")
 
     /** Fields of a style file that are not read. The platform's are those under `android`. */
-    val styleFields = setOf("platforms.typography")
+    val styleFields = emptySet<String>()
 
     /** Owed too, but no test can see it. Whoever draws it takes it off by hand. */
-    val byHand =
-        setOf(
-            "platforms.state: pressPlace",
-            "platforms.state: hoverOverlay",
-            "platforms.state: focusOverlay",
-            "moves: fab.press",
-        )
+    val byHand = emptySet<String>()
 
     /** Sizes between two steps that no component asks for yet. */
-    val between =
-        setOf(
-            "listItem.wordsEnd",
-            "fab.glassGround",
-            "fab.sizeSmall",
-            "fab.padX",
-            "fab.gap",
-            "fab.glyph",
-            "fab.shadow",
-            "fab.shadowY",
-            "fab.shadowStrength",
-            "fab.disabled",
-        )
+    val between = emptySet<String>()
 
     /** What has looks and does not take one yet. */
     val looks = emptySet<String>()

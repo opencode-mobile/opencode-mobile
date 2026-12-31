@@ -69,7 +69,7 @@ internal fun tintForm(
 
 /**
  * The tint of a [press] and of a mouse that rests on the control: [color] at [pressed] and at [hovered], inside [shape]. It lies over
- * what is drawn before it and under what comes after.
+ * what is drawn before it and under what comes after. Where [pressLiesOver] it is not here, but on what takes the press.
  */
 @Composable
 internal fun Modifier.dsPressTint(
@@ -80,7 +80,7 @@ internal fun Modifier.dsPressTint(
     hovered: Float,
     onGlass: Boolean = false,
 ): Modifier =
-    if (LocalDSPressHook.current?.indication != null) {
+    if (LocalDSPressHook.current?.indication != null || pressLiesOver(onGlass)) {
         this
     } else {
         then(
@@ -90,6 +90,8 @@ internal fun Modifier.dsPressTint(
                 color,
                 pressed,
                 hovered,
+                // How strong a wash on glass may be is settled, and the ring says it there.
+                (if (onGlass) null else DSTheme.state.focusOverlay) ?: 0f,
                 tintForm(DSTheme.state.pressForm, onGlass, animationsAreOff()),
                 DSTheme.motion,
             ),
@@ -102,6 +104,7 @@ private data class PressTintElement(
     val color: Color,
     val pressed: Float,
     val hovered: Float,
+    val focused: Float,
     val form: TintForm,
     val motion: DSMotion,
 ) : ModifierNodeElement<PressTintNode>() {
@@ -243,6 +246,7 @@ private class PressTintNode(
 
     override fun ContentDrawScope.draw() {
         val press = look.press
+        if (press.focused) flat(look.focused)
         when (look.form) {
             TintForm.ripple -> {
                 flat(look.pressed * press.settled)
@@ -274,7 +278,7 @@ private class PressTintNode(
 }
 
 /** The shape at the size it is drawn at, made again only when that changes. */
-private class OutlineCache {
+internal class OutlineCache {
     private var key: List<Any>? = null
     private var outline: Outline? = null
     private var path: Path? = null
@@ -300,7 +304,7 @@ private class OutlineCache {
 }
 
 /** The ripple draws the content and then itself. Here it has to lie under the content, which is drawn after it. */
-private class WithoutContent(
+internal class WithoutContent(
     scope: ContentDrawScope,
 ) : ContentDrawScope,
     DrawScope by scope {

@@ -38,6 +38,8 @@ internal fun Modifier.dsContainer(
     shape: Shape,
     elevation: DSElevation = DSTheme.elevation.none,
     press: DSPress? = null,
+    /** False where the line is drawn by what takes the press. */
+    lined: Boolean = true,
 ): Modifier {
     val onGlass = fill.pressOnGlass()
     val tint =
@@ -50,7 +52,8 @@ internal fun Modifier.dsContainer(
     val sinks = DSTheme.state.press == DSPressStyle.sink
     // A border in the fill's own colour shows only as a ring around the pressed tint. Borders take no space, so skip it. An app that
     // draws its own press over all of the control has none of that ring, and its line makes the edge as firm as in the app.
-    val shows = fill.border != fill.background || LocalDSPressHook.current?.indication != null
+    val coversAll = LocalDSPressHook.current?.indication != null || press != null && pressLiesOver(onGlass != null)
+    val shows = lined && (fill.border != fill.background || coversAll)
     val lineOver = press != null && LocalDSPressHook.current?.lineOver == true
     val bordered = fill.borderWidth > 0.dp && shows && !lineOver
     return dsShadow(
@@ -126,6 +129,7 @@ internal fun DSContainer(
     clipContent: Boolean = false,
     fades: Boolean = true,
     tints: Boolean = true,
+    lined: Boolean = true,
     content: @Composable BoxScope.() -> Unit,
 ) {
     Box(
@@ -136,6 +140,7 @@ internal fun DSContainer(
                     shape,
                     fill.shadow(elevation),
                     press.takeIf { tints },
+                    lined,
                 ).then(if (clipContent) Modifier.clip(shape) else Modifier)
                 .dsDisabled(fades && fill.staysWhenDisabled && press?.enabled == false),
         contentAlignment = contentAlignment,
@@ -168,6 +173,9 @@ internal fun DSPressable(
     tints: Boolean = true,
     content: @Composable BoxScope.() -> Unit,
 ) {
+    val over = if (tints) DSOverTint(shape).offGlass(fill) else null
+    // The line lies over the tint. One in the fill's own colour stays under it, and so does that of a control that takes no press now.
+    val lineOver = over != null && press.enabled && fill.border != fill.background && pressLiesOver()
     DSContainer(
         fill = fill,
         shape = shape,
@@ -184,7 +192,9 @@ internal fun DSPressable(
                 moves = tints,
                 longPress = longPress,
                 ringShape = ringShape,
-                line = if (LocalDSPressHook.current?.lineOver == true && fill.borderWidth > 0.dp) fill.line(shape) else Modifier,
+                line =
+                    if ((lineOver || LocalDSPressHook.current?.lineOver == true) && fill.borderWidth > 0.dp) fill.line(shape) else Modifier,
+                over = over,
             ),
         elevation = elevation,
         press = press,
@@ -192,6 +202,7 @@ internal fun DSPressable(
         clipContent = clipContent,
         fades = fades,
         tints = tints,
+        lined = !lineOver,
     ) {
         // "In a button a title keeps the colour of what it stands on."
         val strong = LocalDSStrongTitles.current && role != Role.Button
