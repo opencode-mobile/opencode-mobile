@@ -1215,3 +1215,11 @@ test("a swipe action may be words alone, on a card of its own, and the caller ma
   assert.match(draw("hex", { open: "", ...one }), /data-state="resting"/);
   assert.doesNotMatch(draw("hex", {}), /data-plain|data-set-shape="card"/);
 });
+
+test("a size between two steps counts only where a style gives it, and not for every look", () => {
+  for (const file of readdirSync(join(here, "components")).filter((x) => x.endsWith(".css"))) {
+    for (const [, selector, body] of sheet(join("components", file)).matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      for (const [, id] of selector.matchAll(/\.ds-(\w+)\[data-look\]/g)) assert.ok(!body.includes(`var(--ds-${id}-`), `${file}: ${selector.trim()} reaches the looks of every style`);
+    }
+  }
+});
