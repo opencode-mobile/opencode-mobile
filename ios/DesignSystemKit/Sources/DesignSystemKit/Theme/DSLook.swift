@@ -59,6 +59,14 @@ public struct DSButtonLook: DSLook {
     public static let onPicture = Self(name: "onPicture")
 }
 
+public struct DSFloatingActionButtonLook: DSLook {
+    public let name: String
+    public init(name: String) { self.name = name }
+
+    public static let common: [Self] = [.quiet]
+    public static let quiet = Self(name: "quiet")
+}
+
 public struct DSIconButtonLook: DSLook {
     public let name: String
     public init(name: String) { self.name = name }

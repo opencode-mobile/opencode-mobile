@@ -50,7 +50,6 @@ enum CatalogPending {
         "surface.strokePlace",
         "listItem.captionColor", "listItem.captionDigits", "listItem.captionMarkColor", "listItem.captionPlace", "listItem.captionText", "listItem.container", "listItem.containerRadius", "listItem.disabledLook", "listItem.press", "listItem.staleColor", "listItem.status", "listItem.statusText", "listItem.subtitleWeight", "listItem.titleWeight",
         "swipeActions.labelColor", "swipeActions.reveal", "swipeActions.shape", "swipeActions.weight",
-        "fab.disabledLook", "fab.press", "fab.surfaceFill", "fab.surfaceLine",
         "button.labelCut",
     ]
     /// New words of a setting that is read already.
@@ -74,7 +73,7 @@ enum CatalogPending {
         "between: searchField.mark", "between: searchField.clearGlyph", "between: searchField.clearDisc", "between: searchField.clearPlace", "between: searchField.disabled",
         "between: formField.gap",
         "between: listItem.wordsEnd",
-        "platforms.glass: system", "platforms.state: focusOffset", "surface.material: glass", "between: fab.glassGround",
+        "platforms.state: focusOffset", "surface.material: glass",
         "between: menu.padX", "between: menu.padY", "between: menu.subtitlePadY",
         "between: splitPane.least", "between: splitPane.most", "between: splitPane.leastSecond", "between: splitPane.closeAt",
         "between: splitPane.grip", "between: splitPane.gripHeight", "between: splitPane.targetWidth", "between: splitPane.targetHeight",
@@ -82,7 +81,7 @@ enum CatalogPending {
         "between: menu.textGap", "between: menu.leastWidth", "between: menu.labelWidth", "between: menu.offset",
         "between: menu.barInset", "between: menu.windowInset", "between: menu.disabled", "between: menu.headingTracking",
         "between: surface.radius", "between: surface.edge", "between: surface.ground", "between: surface.shadow", "between: surface.shadowY", "between: surface.shadowStrength", "between: surface.glassGround",
-        "moves: fab.press", "moves: swipeActions.open",
+        "moves: swipeActions.open",
         "moves: listItem.press", "moves: listItem.pop",
         "moves: listItem.settle", "between: selectableCard.pressScale", "moves: meter.fill",
         "between: listItem.leadingPlace",

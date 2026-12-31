@@ -25,6 +25,8 @@ public struct DSStyle: Decodable, Sendable, Identifiable {
     let hasSystemCorners: Bool
     /// What lies between two pixels is rounded as the platform's own views round it.
     let hasSystemPixels: Bool
+    /// What stands on glass keeps the colours it has on a solid surface.
+    let keepsColorsOnGlass: Bool
     /// How strong `fill: tint` is, per component id and tone.
     var tint: [String: [String: Double]]
     /// How a part moves where it does not take one of the times of `motion`, per component id and part.
@@ -40,6 +42,7 @@ public struct DSStyle: Decodable, Sendable, Identifiable {
         let haptics: [String]?
         let corners: String?
         let pixels: String?
+        let glass: String?
         let between: [String: DSBetweenSizes]?
         let components: [String: DSOverrides]?
         let moves: [String: [String: DSMove]]?
@@ -69,6 +72,7 @@ public struct DSStyle: Decodable, Sendable, Identifiable {
         let platform = try container.decodeIfPresent([String: Platform].self, forKey: .platforms)?["ios"]
         hasSystemCorners = platform?.corners == "system"
         hasSystemPixels = platform?.pixels == "system"
+        keepsColorsOnGlass = platform?.glass == "system"
         let keepsLines = platform?.lines == "font"
         typography = try container.decode(DSScale<DSTextRole, DSTextStyle>.self, forKey: .typography).mapSteps { role, text in
             let own = keepsLines ? text.withFontLines : text

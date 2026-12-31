@@ -169,10 +169,10 @@ struct DSGlassFill: Equatable {
     let opacity: Double
 
     /// Nil for a surface without a fill.
-    init?(_ color: Color?, holds content: DSGlassContent) {
+    init?(_ color: Color?, holds content: DSGlassContent, strength: CGFloat? = nil) {
         guard let color else { return nil }
         self.color = color
-        opacity = content.fillOpacity
+        opacity = strength.map(Double.init) ?? content.fillOpacity
     }
 }
 
@@ -184,8 +184,10 @@ struct DSSeeThroughFill<S: Shape>: View {
 
     var body: some View {
         // A fill that is see-through itself lies over the page's colour first.
-        shape.fill(theme.colors.bg).overlay { shape.fill(fill.color) }
-            .compositingGroup()
+        Group {
+            // Two fills soften an edge twice.
+            if fill.color.resolve(in: EnvironmentValues()).opacity == 1 { shape.fill(fill.color) } else { shape.fill(theme.colors.bg).overlay { shape.fill(fill.color) }.compositingGroup() }
+        }
             .opacity(fill.opacity)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
@@ -208,7 +210,7 @@ extension DSTheme {
     /// no glass any more.
     func inside(_ box: DSBox, isPressed: Bool = false, isHovered: Bool = false) -> DSTheme {
         if ink != nil, let background = box.fill.background, background != .clear { return offInk }
-        guard box.isGlass || isOnGlass else { return self }
+        guard isOnGlass || box.isGlass && !style.keepsColorsOnGlass else { return self }
         let glass = onGlass, background = box.isGlass ? nil : box.fill.background, kind = glass.washKind(background)
         if !box.isGlass, box.ground != nil || background != nil && kind == nil { return offGlass }
         let still = max(glass.wash ?? .none, kind ?? .none), wash = isPressed ? .most : isHovered ? still.hovered : still

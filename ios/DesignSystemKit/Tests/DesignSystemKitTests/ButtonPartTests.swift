@@ -160,3 +160,35 @@ struct MenuChipTests {
         #expect(try differ(chip(option), chip(option, on: false)))
     }
 }
+
+/// The quiet look of the Floating Action Button.
+@MainActor
+struct QuietFloatingButtonTests {
+    private func pill(_ look: DSFloatingActionButtonLook?, on: Bool = true, state: DSPreviewState? = nil) throws -> CGImage {
+        let theme = try DSTheme(style: #require(DSLibrary.shared.style("opencode")))
+        return try picture(
+            DSFloatingActionButton(.arrowDown, labelContent: "Harbour", size: .small, label: .extended, look: look) {}.disabled(!on).dsPreviewState(state), theme: theme
+        )
+    }
+
+    @Test func itIsLowerAndCloser() throws {
+        let quiet = try pill(.quiet), usual = try pill(nil)
+        #expect(quiet.height == 36)
+        #expect(usual.height == 40)
+        #expect(quiet.width < usual.width)
+    }
+
+    @Test func aPressAndADisabledOneShow() throws {
+        #expect(try differ(pill(.quiet), pill(.quiet, state: .pressed)))
+        #expect(try differ(pill(.quiet), pill(.quiet, on: false)))
+    }
+
+    /// `glass: system`: a word on glass has the colour it has elsewhere.
+    @Test func glassKeepsTheColoursWhereTheStyleSaysSo() throws {
+        for (id, keeps) in [("opencode", true), ("linear", false)] {
+            let theme = try DSTheme(style: #require(DSLibrary.shared.style(id)))
+            let box = DSBox(theme.fill(.raised), radius: 8).glass(true, holds: .words)
+            #expect(theme.inside(box).isOnGlass != keeps)
+        }
+    }
+}

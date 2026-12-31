@@ -36,6 +36,8 @@ struct DSPressLook {
     /// Its size while nobody presses it, for one that is smaller while it is disabled, and how it goes from one to the other.
     var rest: CGFloat?
     var settle: Animation?
+    /// Its strength and its size are those of what stands on the box, which stays as it is.
+    var isOnContent = false
 }
 
 struct DSPressableBody<Label: View>: View {
@@ -51,12 +53,26 @@ struct DSPressableBody<Label: View>: View {
 
     var body: some View {
         label
+            .modifier(DSPressContent(look: look.isOnContent ? look : nil, isPressed: isPressed))
             .dsDimsWhenDisabled(box.isGlass, to: disabledOpacity)
-            .modifier(DSBoxModifier(box: box, isPressed: isPressed, look: look, mark: mark))
+            .modifier(DSBoxModifier(box: box, isPressed: isPressed, look: look.isOnContent ? DSPressLook(move: look.move, hasTint: look.hasTint) : look, scales: !look.isOnContent, mark: mark))
             .dsFocusRing(radius: box.radius, squareEdges: box.squareEdges, isFocused: isFocused)
             .dsDimsWhenDisabled(!box.isGlass, to: disabledOpacity, isOneDrawing: fadesInParts)
             .dsTouchTarget()
             .focusEffectDisabled()
+    }
+}
+
+private struct DSPressContent: ViewModifier {
+    let look: DSPressLook?
+    let isPressed: Bool
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
+
+    func body(content: Content) -> some View {
+        if let look {
+            content.scaleEffect(isPressed ? look.scale ?? 1 : 1).opacity(isPressed ? look.strength ?? 1 : 1)
+                .animation(reducesMotion ? nil : look.move, value: isPressed)
+        } else { content }
     }
 }
 
