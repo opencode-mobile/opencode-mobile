@@ -13,17 +13,19 @@ import dev.opencode.designsystem.draw.LocalDSPressHook
 
 /**
  * The library's controls in [content] show a press and a mouse as the app does: Material's ripple over the whole control, in the
- * colour of what is around it. [ring] goes right before what takes the press, with the control's shape and whether it is enabled, for
- * the app's own [OpenCodeFocusRing] on parts that no modifier from outside reaches; the library then draws no ring. Both go when the
- * library's style has words for them. [ink] is for a control whose own content colour the app's ripple has.
+ * colour of what is around it. [before] goes right before what takes the press, with the control's shape and whether it is enabled, for
+ * what no modifier from outside reaches. The library draws the focus ring as [OpenCodeFocusRing] does; [ring] is [before] for a part
+ * whose ring is another one or none, and the library then draws no ring. [ink] is for a control whose own content colour the app's
+ * ripple has.
  */
 @Composable
 internal fun OpenCodeLibraryPress(
     ring: (@Composable (shape: Shape, enabled: Boolean) -> Modifier)? = null,
+    before: (@Composable (shape: Shape, enabled: Boolean) -> Modifier)? = null,
     ink: Color = LocalContentColor.current,
     content: @Composable () -> Unit,
 ) {
     val indication = LocalIndication.current
-    val hook = remember(indication, ring) { DSPressHook(indication = indication, ring = ring) }
+    val hook = remember(indication, ring, before) { DSPressHook(indication = indication, ring = ring, before = before) }
     CompositionLocalProvider(LocalDSPressHook provides hook, LocalContentColor provides ink, content = content)
 }
