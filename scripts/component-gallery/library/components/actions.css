@@ -34,7 +34,9 @@
 /* Disabled at full strength. */
 .ds-root [data-off="plain"] { opacity: 1; background-color: var(--ds-color-surface); border-color: var(--ds-color-borderSoft); color: var(--ds-ink-textMuted); }
 .ds-root [data-off="plain"][data-emphasis="tertiary"] { background-color: transparent; border-color: transparent; color: var(--ds-ink-textSubtle); }
-.ds-root [data-off="plain"][data-emphasis="accent"] { --off: color-mix(in srgb, var(--ds-color-accent) 10%, var(--ds-color-surface)); background-color: var(--off); border-color: var(--off); color: var(--ds-ink-textSubtle); scale: var(--ds-button-accentOff, 1); }
+.ds-root [data-off="plain"][data-emphasis="accent"] { --off: color-mix(in srgb, var(--ds-color-accent) 10%, var(--ds-color-surface)); }
+.ds-root [data-off="plain"][data-off-mix="oklab"][data-emphasis="accent"] { --off: color-mix(in oklab, var(--ds-color-accent) 10%, var(--ds-color-surface)); }
+.ds-root [data-off="plain"][data-emphasis="accent"] { background-color: var(--off); border-color: var(--off); color: var(--ds-ink-textSubtle); scale: var(--ds-button-accentOff, 1); }
 .ds-root [data-off="plain"][data-off-line="over"][data-emphasis="accent"] { border-color: color-mix(in srgb, var(--ds-color-accent) 10%, var(--off)); }
 .ds-root .ds-button[data-off="plain"][data-set-secondary-fill="wash"][data-emphasis="secondary"] { background-color: color-mix(in srgb, var(--ds-color-text) calc(var(--ds-button-wash, 0.08) * 50%), transparent); }
 .ds-button > * { grid-area: 1 / 1; }
@@ -115,6 +117,7 @@
 /* One: a pill with a ground and a line of its own. Its Buttons have none, and thin lines stand between them. */
 .ds-root .ds-buttonGroup[data-one] { flex-wrap: nowrap; align-items: stretch; gap: 0; background-color: var(--ds-color-surface); border: var(--ds-stroke-thin) solid var(--ds-color-borderSoft); border-radius: var(--ds-radius-full); overflow: clip; }
 .ds-root .ds-buttonGroup[data-one] > .ds-button { --tall: calc(var(--ds-button-heightMedium) - 2 * var(--ds-stroke-thin)); color: var(--ds-color-text); scale: none; }
+.ds-root .ds-buttonGroup[data-one][style*="--ds-buttonGroup-glyph:"] .ds-glyph { inline-size: var(--ds-buttonGroup-glyph, var(--ds-size-iconMd)); block-size: var(--ds-buttonGroup-glyph, var(--ds-size-iconMd)); }
 .ds-root .ds-buttonGroup[data-one] > .ds-button[data-words="hidden"] { inline-size: var(--ds-button-heightMedium); padding-inline: 0; }
 .ds-root .ds-buttonGroup[data-one] > .ds-button[aria-pressed="true"] { color: var(--ds-color-onAccentSoft); font-weight: 600; }
 .ds-root .ds-buttonGroup[data-one] > .ds-button[data-state="disabled"] { color: var(--ds-ink-textSubtle); }
@@ -263,6 +266,8 @@
 .ds-root .ds-swipeActions[data-set-label-color="onAccent"][data-set-fill="solid"] .ds-swipeActions-action.ds-filled { color: var(--ds-color-onAccent); }
 /* A swipe that will do the outermost action gives it all the room. */
 .ds-swipeActions[data-state="committed"] [data-edge="leading"] > :not(:first-child), .ds-swipeActions[data-state="committed"] [data-edge="trailing"] > :not(:last-child) { display: none; }
+.ds-root .ds-swipeActions[data-set-press="system"] .ds-swipeActions-action { --ds-tint-image: none; }
+.ds-root .ds-swipeActions[data-set-press="system"] .ds-swipeActions-action:active > * { opacity: 0.5; }
 .ds-root .ds-swipeActions-action:focus-visible { outline-offset: calc(var(--ds-focus-width) * -2); }
 /* The action next to the row reaches under it, so its ring goes round the part that shows. */
 .ds-swipeActions-side > .ds-swipeActions-action { position: relative; }

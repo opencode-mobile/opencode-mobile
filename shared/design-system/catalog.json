@@ -152,14 +152,15 @@
         "heightMini": { "type": "size", "default": "iconLg", "note": "`size: mini`" },
         "heightMedium": { "type": "size", "default": "controlMd", "note": "`size: medium`" },
         "labelAlign": { "options": ["center", "start"], "default": "center", "note": "The lines of a label that takes more than one. The label as a whole stays in the middle" },
-        "outlineColor": { "options": ["strong", "faint", "control", "label"], "default": "strong", "note": "The line of `secondaryFill: outline`: `borderStrong`, `border`, `borderControl` or the colour that `secondaryColor` gives the label" }
+        "outlineColor": { "options": ["strong", "faint", "control", "label"], "default": "strong", "note": "The line of `secondaryFill: outline`: `borderStrong`, `border`, `borderControl` or the colour that `secondaryColor` gives the label" },
+        "disabledMix": { "options": ["srgb", "oklab"], "default": "srgb", "note": "How the 10% of `accent` are mixed into the fill of a disabled `accent` button with `disabledLook: plain`" }
       } },
     { "id": "iconButton", "title": "Icon Button", "group": "actions", "wave": 1,
       "summary": "A button that shows an icon, with its label below when asked.",
       "variants": { "emphasis": ["primary", "secondary", "tertiary", "danger", "accent"], "size": ["regular", "compact", "mini", "match", "large"], "label": ["hidden", "below"], "badgePlace": ["top", "bottom"], "shape": ["auto", "circle", "square"] },
       "states": ["enabled", "pressed", "focused", "disabled", "loading"],
       "content": ["glyph", "glyphFill", "accessibilityLabel", "badge", "letters", "longPress"],
-      "moves": ["press"],
+      "moves": ["press", "enable"],
       "between": { "glyph": ["iconSm", "iconMd"], "letters": ["bodyStrong", "title"] },
       "looks": ["quiet", "strong", "accent", "onPicture"],
       "style": {
@@ -189,23 +190,25 @@
       "states": ["enabled"],
       "content": ["buttons", "active"],
       "moves": ["press", "state"],
-      "between": { "lineInset": [0, 16] },
+      "between": { "lineInset": [0, 16], "glyph": [12, 24] },
       "looks": ["joined"],
       "style": {
         "gap": { "type": "space", "default": "sm" },
         "join": { "options": ["separate", "attached", "one"], "default": "separate", "note": "`one` is a single pill in `surface` with a line round it, that holds its Buttons without a shape of their own" },
-        "scrollHeight": { "type": "size", "default": "controlMd", "note": "The height of the Buttons in `layout: scroll`, which are all drawn as `compact` ones" }
+        "scrollHeight": { "type": "size", "default": "controlMd", "note": "The height of the Buttons in `layout: scroll`, which are all drawn as `compact` ones" },
+        "pressPlace": { "options": ["auto", "under"], "default": "auto", "note": "The tint of a Button with `join: one`. `auto` is the platform's `state.pressPlace`, `under` keeps it under the words" }
       } },
     { "id": "splitButton", "title": "Split Button", "group": "actions", "wave": 2,
       "summary": "A main action with a second part that opens more choices.",
       "extends": "button",
       "variants": { "emphasis": ["primary", "secondary", "accent"], "size": ["regular", "medium"] },
       "states": ["enabled", "pressed", "disabled"],
-      "content": ["label", "menuGlyph", "longPress", "menuOpen", "menuLabel"],
+      "content": ["label", "menuGlyph", "longPress", "menuOpen", "menuLabel", "maxLines"],
       "between": { "halfGap": [0, 8], "innerRadius": [0, 8], "menuWidth": [24, 48] },
       "style": {
         "separator": { "type": "stroke", "default": "thin" },
-        "halves": { "options": ["joined", "apart"], "default": "joined", "note": "`joined` is one shape with a line in it, `apart` two Buttons with small corners where they meet" }
+        "halves": { "options": ["joined", "apart"], "default": "joined", "note": "`joined` is one shape with a line in it, `apart` two Buttons with small corners where they meet" },
+        "corners": { "options": ["auto", "round"], "default": "auto", "note": "With `halves: apart` on iOS: `auto` is the style's `corners`, `round` an arc of a circle at each corner" }
       } },
     { "id": "fab", "title": "Floating Action Button", "group": "actions", "wave": 2,
       "summary": "The main action of a screen, floating above its content.",
@@ -214,7 +217,7 @@
       "content": ["glyph", "label"],
       "moves": ["press"],
       "looks": ["quiet"],
-      "between": { "size": ["controlMd", 64], "sizeSmall": ["controlSm", "controlLg"], "padX": ["sm", "xl"], "gap": [4, 12], "glyph": [12, 24], "shadow": [1, 32], "shadowY": [0, 12], "shadowStrength": [0, 0.4], "disabled": [0.3, 1], "glassGround": [0, 1] },
+      "between": { "size": ["controlMd", 64], "sizeSmall": ["controlSm", "controlLg"], "padX": ["sm", "xl"], "gap": [4, 12], "glyph": [12, 24], "shadow": [1, 32], "shadowY": [0, 12], "shadowStrength": [0, 0.4], "disabled": [0.3, 1], "glassGround": [0, 1], "glassGroundDisabled": [0, 1] },
       "style": {
         "radius": { "type": "radius", "default": "lg" },
         "elevation": { "type": "elevation", "default": "mid" },
@@ -263,10 +266,10 @@
       "summary": "Actions revealed by swiping a row sideways.",
       "variants": { "edge": ["trailing", "leading"], "tone": ["neutral", "accent", "success", "warning", "danger"] },
       "states": ["resting", "revealed", "committed"],
-      "content": ["row", "leading", "trailing", "fullSwipe", "open"],
+      "content": ["row", "leading", "trailing", "fullSwipe", "open", "staysOpen"],
       "moves": ["open"],
       "looks": [],
-      "between": { "actionWidth": [60, 120], "actionRadius": [4, 16], "actionGap": [0, 12], "actionInset": [0, 8], "actionPad": [4, 24] },
+      "between": { "actionWidth": [60, 120], "actionRadius": [4, 16], "actionGap": [0, 12], "actionInset": [0, 8], "actionPad": [4, 24], "resist": [0, 0.6], "flingAt": [0.25, 2], "dragStart": [8, 32], "dragSlope": [0.5, 3] },
       "style": {
         "radius": { "type": "radius", "default": "none", "note": "The outer corners of the actions and the row's corners on the open side" },
         "fill": { "options": ["solid", "tonal"], "default": "solid" },
@@ -275,7 +278,10 @@
         "weight": { "options": ["auto", "semibold"], "default": "auto", "note": "`auto` is the weight of the role" },
         "shape": { "options": ["band", "card"], "default": "band", "note": "`band` is as tall as the row and touches it, `card` a button of its own with room round it" },
         "reveal": { "options": ["under", "fade", "grow"], "default": "under", "note": "How an action comes while the row moves: it lies there, it grows stronger, or it grows wider" },
-        "labelColor": { "options": ["auto", "onAccent"], "default": "auto", "note": "On an action with `fill: solid`. `auto` is the colour that belongs to its tone" }
+        "labelColor": { "options": ["auto", "onAccent"], "default": "auto", "note": "On an action with `fill: solid`. `auto` is the colour that belongs to its tone" },
+        "letGo": { "options": ["speed", "projected"], "default": "speed", "note": "What opens the row besides the way it has gone: how fast the swipe was, or where it would have come to rest" },
+        "labelFit": { "options": ["widen", "shrink"], "default": "widen", "needs": { "shape": ["card"] }, "note": "A label wider than `swipeActions.actionWidth`: the action grows by it, or the label shrinks to three quarters and is then cut" },
+        "press": { "options": ["auto", "system"], "default": "auto", "note": "Of an action. `system` is the platform's own plain button: README, Press" }
       } },
 
     { "id": "textInput", "title": "Text Input", "group": "inputs", "wave": 1,
@@ -479,7 +485,8 @@
       "variants": { "selection": ["single", "multiple", "none"], "layout": ["scroll", "wrap"], "size": ["regular", "mini"] },
       "states": ["enabled", "selected", "pressed", "disabled"],
       "content": ["label", "leadingIcon", "leading", "leadingDot", "leadingLetter", "trailing", "menuOpen", "accessibilityLabel", "role"],
-      "between": { "radius": ["md", "lg"], "padStart": [8, 16], "padEnd": [8, 16], "padMenu": [4, 16], "glyphGap": [4, 8], "glyph": [12, 20], "letter": [14, 24], "letterText": [8, 14], "labelWidth": [120, 320], "wash": [0, 0.2], "selectedWash": [0, 0.3], "selectedLine": [0, 0.5], "disabled": [0.3, 1] },
+      "moves": ["press"],
+      "between": { "radius": ["md", "lg"], "padStart": [8, 16], "padEnd": [8, 16], "padMenu": [4, 16], "glyphGap": [4, 8], "glyph": [12, 20], "letter": [14, 24], "letterText": [8, 14], "labelWidth": [120, 320], "wash": [0, 0.2], "selectedWash": [0, 0.3], "selectedLine": [0, 0.5], "disabled": [0.3, 1], "emojiText": [8, 20] },
       "looks": ["quiet", "strong", "action", "onPicture"],
       "style": {
         "radius": { "type": "radius", "default": "full" },
@@ -500,7 +507,9 @@
         "disabledLook": { "options": ["fade", "plain", "faint"], "default": "fade", "note": "`plain` keeps its strength: `surface`, `borderSoft` and `textMuted`. `faint` keeps the fill and draws the content in `textFaint`" },
         "glyphSize": { "options": ["iconSm", "between", "iconMd"], "default": "iconSm", "note": "`between` is half way from `iconSm` to `iconMd`" },
         "glyphGap": { "type": "space", "default": "xs", "note": "Between the glyph and the label" },
-        "selectedStroke": { "type": "stroke", "default": "none", "note": "The least width of the line round a selected chip" }
+        "selectedStroke": { "type": "stroke", "default": "none", "note": "The least width of the line round a selected chip" },
+        "letterWeight": { "options": ["auto", "bold"], "default": "auto", "note": "Of `leadingLetter`. `auto` is semibold" },
+        "letterFace": { "options": ["text", "rounded"], "default": "text", "note": "Of `leadingLetter`. `rounded` is the round face of the system on iOS" }
       } },
     { "id": "inputChips", "title": "Input Chips", "group": "inputs", "wave": 2, "extends": "chips",
       "summary": "A text field that turns what is typed into removable chips, such as recipients or tags.",
@@ -532,9 +541,9 @@
       "summary": "One row with a title and optional leading and trailing content.",
       "variants": { "lines": ["one", "two", "three"], "leading": ["none", "icon", "avatar", "control"], "trailing": ["none", "chevron", "value", "control", "badge"], "leadingSize": ["regular", "large", "wide"], "tone": ["default", "muted", "accent", "danger", "faint", "link"], "toneOf": ["title", "row", "whole"] },
       "states": ["enabled", "pressed", "selected", "disabled"],
-      "content": ["title", "titleIcon", "subtitle", "leading", "trailing", "meta", "emphasized", "wrap", "highlight", "titleContent", "subtitleRuns", "subtitleContent", "detailRuns", "caption", "captionMark", "status", "longPress", "footer", "titleMaxLines", "subtitleMaxLines"],
+      "content": ["title", "titleIcon", "subtitle", "leading", "trailing", "meta", "emphasized", "wrap", "highlight", "titleContent", "subtitleRuns", "subtitleContent", "detailRuns", "caption", "captionMark", "status", "longPress", "footer", "titleMaxLines", "subtitleMaxLines", "role"],
       "moves": ["press", "pop", "settle"],
-      "between": { "minHeight": [40, 80], "wordsEnd": [0, 32], "textGap": [2, 8], "subtitleWords": ["labelSmall", "bodyTight"], "leadingGlyph": [16, 32], "chevron": [16, 24], "selectedX": [0, 16], "selectedY": [0, 8], "captionMark": [12, 20], "captionEnd": [0, 4], "statusX": [4, 12], "statusY": [1, 8], "quietWash": [0, 0.2], "staleWash": [0, 0.2], "highlight": [0, 0.5], "pressStrength": [0, 1], "pressScale": [0.9, 1], "pop": [1, 1.1], "hold": [300, 800], "disabled": [0.3, 1], "footerInset": [0, 24], "footerPadX": [0, 24], "footerPadY": [0, 24] },
+      "between": { "minHeight": [40, 80], "wordsEnd": [0, 32], "textGap": [2, 8], "subtitleWords": ["labelSmall", "bodyTight"], "leadingGlyph": [16, 32], "chevron": [16, 24], "selectedX": [0, 16], "selectedY": [0, 8], "captionMark": [12, 20], "captionEnd": [0, 4], "statusX": [4, 12], "statusY": [1, 8], "quietWash": [0, 0.2], "staleWash": [0, 0.2], "highlight": [0, 0.5], "pressStrength": [0, 1], "pressScale": [0.9, 1], "pop": [1, 1.1], "hold": [300, 800], "disabled": [0.3, 1], "footerInset": [0, 24], "footerPadX": [0, 24], "footerPadY": [0, 24], "highlightDisabled": [0, 0.5], "popStrength": [0, 1] },
       "looks": ["plain", "disc", "tight", "roomy", "strong"],
       "style": {
         "minHeight": { "type": "size", "default": "row" },
@@ -570,7 +579,11 @@
         "chevronSize": { "options": ["iconSm", "iconMd", "iconLg", "iconXl"], "default": "iconSm" },
         "chevronColor": { "options": ["text", "textMuted", "accent", "textFaint"], "default": "textMuted" },
         "textGap": { "type": "space", "default": "none", "note": "Between the title and the subtitle" },
-        "leadingGap": { "options": ["auto", "sm", "lg"], "default": "auto", "note": "After the leading part. `auto` is `md`" }
+        "leadingGap": { "options": ["auto", "sm", "lg"], "default": "auto", "note": "After the leading part. `auto` is `md`" },
+        "disabledPart": { "options": ["words", "leading", "row"], "default": "words", "needs": { "disabledLook": ["faint"] }, "note": "What `listItem.disabled` weakens: everything in the row, only what leads it, or the whole row with its card" },
+        "pressPlace": { "options": ["auto", "under"], "default": "auto", "note": "The tint of a pressed row. `auto` is the platform's `state.pressPlace`, `under` keeps it under the words" },
+        "strokePlace": { "options": ["over", "edge"], "default": "over", "needs": { "container": ["card"] }, "note": "Where the line of a card lies: over its edge, or half on each side of the edge" },
+        "measures": { "options": ["fixed", "text"], "default": "fixed", "note": "On iOS: whether the room inside a row grows with the text as well" }
       } },
     { "id": "listGroup", "title": "List Group", "group": "lists", "wave": 1,
       "summary": "A set of rows shown as one block, with an optional header and footer.",
@@ -594,7 +607,8 @@
       "variants": { "action": ["none", "link"], "emphasis": ["default", "quiet"], "inset": ["page", "none"] },
       "states": ["enabled"],
       "content": ["title", "action", "value", "pressable", "detail", "maxLines", "titleCut", "accessibilityLabel"],
-      "between": { "words": ["overline", "body"], "tracking": [0, 1] },
+      "moves": ["press"],
+      "between": { "words": ["overline", "body"], "tracking": [0, 1], "padTop": [2, 32], "ringRadius": [0, 16] },
       "style": {
         "text": { "type": "text", "default": "overline" },
         "color": { "options": ["textMuted", "text", "accent", "textSubtle"], "default": "textMuted" },
@@ -605,7 +619,8 @@
         "gap": { "type": "space", "default": "md", "note": "Between the title and what stands at the end" },
         "rule": { "options": ["none", "below", "above"], "default": "none" },
         "padX": { "type": "space", "default": "lg" },
-        "band": { "options": ["none", "sunken"], "default": "none", "note": "`sunken` draws the heading as a band from edge to edge" }
+        "band": { "options": ["none", "sunken"], "default": "none", "note": "`sunken` draws the heading as a band from edge to edge" },
+        "trackingGrows": { "options": ["true", "false"], "default": "true", "note": "On iOS: whether `sectionHeader.tracking` grows with the text" }
       } },
     { "id": "keyValueRow", "title": "Key Value Row", "group": "lists", "wave": 1,
       "summary": "A label and its value.",

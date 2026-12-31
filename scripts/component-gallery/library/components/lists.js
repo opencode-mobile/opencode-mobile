@@ -131,6 +131,7 @@
       ...["captionPlace", "captionText", "captionColor", "status", "statusText", "captionMarkColor", "captionDigits"].map((key) => ({ key, props: { lines: "two", title: "Harbour walk", subtitle: "Along the water", caption: "9:41", status: { label: "Under way", tone: "accent" } }, ...({ captionText: { values: ["caption", "labelSmall"] }, statusText: { values: ["caption", "labelSmall"] }, captionColor: { values: ["textMuted"] }, captionMarkColor: { props: { title: "Harbour walk", caption: "9:41", captionMark: { glyph: "pin", accessibilityLabel: "Kept" } }, values: ["auto"] }, captionDigits: { props: { title: "Harbour walk", caption: "11:11" } } })[key] })),
       { key: "staleColor", values: ["textMuted"], props: { status: { label: "Two left", tone: "stale" } } },
       { key: "press", props: { state: "pressed" } }, { key: "footerStroke", make: (ctx) => ({ lines: "two", title: "Harbour walk", subtitle: "Along the water", footer: ctx.render("text", { role: "caption", text: "Bring a coat" }) }) }, { key: "disabledLook", props: { state: "disabled" } },
+      { key: "disabledPart", with: { disabledLook: "faint", container: "card" }, vars: { "--ds-listItem-disabled": 0.7 }, props: { state: "disabled", leading: "icon" } }, { key: "strokePlace", with: { container: "card" } }, { key: "pressPlace", alike: "the web has the tint under the words" }, { key: "measures", alike: "iOS only" },
       { key: "valueColor", props: { trailing: "value" } },
       { key: "selected", props: { state: "selected", leading: "icon", trailing: "value", lines: "two", subtitle: "Along the river" } },
       { key: "selectedRadius", props: { state: "selected", leading: "icon" }, values: ["none", "sm", "lg", "full"] },
@@ -164,7 +165,7 @@
       const subtitle = row(second, status) + (p.detailRuns ? line(runs(ctx, p.detailRuns), " ds-listItem-runs") : "");
       const side = !inLine && (caption || status) ? `<span class="ds-listItem-side">${caption}${status}</span>` : "", words = found(p.title, p.highlight);
       const meta = p.meta ? `<span ${ctx.look({ class: "ds-listItem-meta", text: s.subtitleText })}>${esc(p.meta)}</span>` : "";
-      const hit = p.pressable && holdsControl, title = ctx.look({ class: `ds-listItem-title${hit ? " ds-listItem-hit" : ""}`, text: s.titleText }) + (cut ? cutTo(p.titleMaxLines || 1) : ""), current = p.state === "selected" ? ' aria-current="true"' : "";
+      const hit = p.pressable && holdsControl, title = ctx.look({ class: `ds-listItem-title${hit ? " ds-listItem-hit" : ""}`, text: s.titleText }) + (cut ? cutTo(p.titleMaxLines || 1) : ""), current = p.role === "radio" ? ` role="radio" aria-checked="${p.state === "selected"}"` : p.state === "selected" ? ' aria-current="true"' : "";
       const own = `${p.longPress ? " data-long-press" : ""}${p.emphasized ? " data-emphasized" : ""}${p.wrap ? " data-wrap" : ""}${p.footer ? " data-bare" : ""}${cut ? " data-cut" : ""}`;
       const named = (html) => (p.titleContent ? `<span class="ds-listItem-named ds-listItem-tagged">${html}${p.titleContent}</span>` : p.titleIcon ? `<span class="ds-listItem-named">${html}<span class="ds-listItem-mark"${p.titleIconLabel ? ` role="img" aria-label="${esc(p.titleIconLabel)}"` : ""}>${ctx.icon(p.titleIcon, "small", "solid")}</span></span>` : html);
       const last = p.trailingSlot ?? trailingSlot[p.trailing](p, ctx), level = s.trailingAlign === "title", beside = /class="ds-button /.test(last);
@@ -239,7 +240,7 @@
       { title: "detail, value, pressable", items: [{ label: "detail", props: { detail: "12", accessibilityLabel: "This week, 12 walks" } }, { label: "detail, link", props: { detail: "12", action: "link" } }, { label: "value", props: { title: "Sorted by", value: "Distance", pressable: true, accessibilityLabel: "Sorted by distance" } }, { label: "pressable", props: { pressable: true } }] },
       { title: "one line, a long title", items: ["end", "middle", "start"].map((titleCut) => ({ label: titleCut, props: { emphasis: "quiet", title: "Everything the harbour choir sang between spring and autumn, in order of the evening", maxLines: 1, titleCut } })) },
     ],
-    settings: [{ key: "band", props: { action: "link" } }, { key: "quietText", props: { emphasis: "quiet" } }, { key: "detailColor", props: { detail: "12" } }, { key: "actionText", props: { action: "link" } }, { key: "actionPress", props: { action: "link", actionState: "pressed" } }, { key: "gap", props: { title: "Everything the harbour choir sang between spring and autumn", action: "link" }, values: ["none", "md", "xxl"] }],
+    settings: [{ key: "trackingGrows", alike: "iOS only" }, { key: "band", props: { action: "link" } }, { key: "quietText", props: { emphasis: "quiet" } }, { key: "detailColor", props: { detail: "12" } }, { key: "actionText", props: { action: "link" } }, { key: "actionPress", props: { action: "link", actionState: "pressed" } }, { key: "gap", props: { title: "Everything the harbour choir sang between spring and autumn", action: "link" }, values: ["none", "md", "xxl"] }],
     // `actionState` is the state of the link, for specimens.
     render(p, ctx) {
       const s = ctx.settings("sectionHeader");

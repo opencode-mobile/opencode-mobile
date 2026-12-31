@@ -281,7 +281,7 @@
 .ds-chips:has(> .ds-chips-leading) { align-items: center; }
 .ds-chips-leading { display: grid; flex: none; margin-inline-end: calc(var(--ds-chips-leadingGap) - var(--ds-chips-gap)); }
 .ds-chips-items { display: contents; }
-.ds-chip { display: inline-flex; align-items: center; justify-content: center; flex: none; gap: var(--ds-space-xs); max-width: 100%; min-height: var(--ds-chips-height); padding: var(--ds-chips-padY) var(--ds-space-md); white-space: nowrap; }
+.ds-chip { --ds-press-move: var(--ds-move-chips-press); display: inline-flex; align-items: center; justify-content: center; flex: none; gap: var(--ds-space-xs); max-width: 100%; min-height: var(--ds-chips-height); padding: var(--ds-chips-padY) var(--ds-space-md); white-space: nowrap; }
 .ds-chips:not([data-size="mini"]) .ds-chip { gap: var(--ds-chips-glyphGap); }
 .ds-chips[data-set-glyph-size="between"]:not([data-size="mini"]) .ds-chip > .ds-glyph { --at: calc((var(--ds-size-iconSm) + var(--ds-size-iconMd)) / 2); width: var(--at); height: var(--at); }
 .ds-chips[data-set-glyph-size="iconMd"]:not([data-size="mini"]) .ds-chip > .ds-glyph { width: var(--ds-size-iconMd); height: var(--ds-size-iconMd); }
@@ -503,5 +503,7 @@
 .ds-chip[data-menu] > .ds-chip-label, .ds-chips[style*="--ds-chips-labelWidth:"] .ds-chip-label { min-inline-size: 0; max-inline-size: var(--ds-chips-labelWidth, none); overflow: hidden; text-overflow: ellipsis; }
 .ds-chips[data-set-overflow="wrap"][data-layout="wrap"] .ds-chip-label { max-inline-size: none; }
 .ds-chip-letter { display: inline-grid; place-items: center; flex: none; inline-size: var(--ds-chips-letter, var(--ds-size-iconMd)); block-size: var(--ds-chips-letter, var(--ds-size-iconMd)); border-radius: var(--ds-radius-full); font-size: var(--ds-chips-letterText, calc(var(--ds-size-iconMd) / 2)); font-weight: 600; line-height: 1; }
+.ds-chip-letter[data-emoji] { font-size: var(--ds-chips-emojiText, var(--ds-chips-letterText, calc(var(--ds-size-iconMd) / 2))); }
+.ds-chips[data-set-letter-weight="bold"] .ds-chip-letter { font-weight: 700; }
 .ds-root .ds-chips[data-set-disabled-look="faint"][aria-disabled="true"] { opacity: var(--ds-chips-disabled, 1); }
 .ds-root .ds-chips[data-set-disabled-look="faint"][aria-disabled="true"] .ds-chip:not(:has(:checked), [data-chosen]), .ds-root .ds-chips[data-set-disabled-look="faint"][aria-disabled="true"] .ds-chip { color: var(--ds-ink-textFaint); }
