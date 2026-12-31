@@ -63,6 +63,9 @@ import dev.opencode.designsystem.theme.dsShape
 
 enum class DSModalLeading { close, back }
 
+/** `centered` is a card in the middle for something short to read: only the content and a close button. */
+enum class DSModalKind { page, centered }
+
 /**
  * A page over the app for one task. Its [leading] button, called [leadingLabel] for a screen reader, and Back call [onDismiss];
  * a tap on the page behind does not, since a form could be lost. A form ends in one [action] at the end of the bar, a
@@ -71,6 +74,9 @@ enum class DSModalLeading { close, back }
  *
  * [headEnd] is up to three icon buttons, or one with a label, in place of the [action]. [foot] stays in view under what scrolls, over the
  * actions.
+ *
+ * With [kind] `centered` it has no bar, foot or actions, only the [content] under a close button called [leadingLabel], and a tap outside
+ * closes it. [dismissOutside] says something else about that tap. [accessibilityLabel], or else the [title], names it for a screen reader.
  */
 @Composable
 fun DSModal(
@@ -84,11 +90,22 @@ fun DSModal(
     headEnd: List<DSBarItem> = emptyList(),
     foot: (@Composable ColumnScope.() -> Unit)? = null,
     look: DSModalLook? = null,
+    kind: DSModalKind = DSModalKind.page,
+    accessibilityLabel: String? = null,
+    dismissOutside: Boolean? = null,
+    modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    OverlayWindow(open, onDismiss, OverlaySpeed.Slow) { motion ->
-        Scrim(motion) {}
-        val style = DSTheme.component("modal", look)
+    val name = accessibilityLabel ?: title
+    if (kind == DSModalKind.centered) {
+        CenteredModal(open, onDismiss, name, leadingLabel, dismissOutside ?: true, look, modifier, content)
+        return
+    }
+    val style = DSTheme.component("modal", look)
+    val slow = DSTheme.motion.slowSpec<Float>()
+    val moves = OverlayMoves(style.move("enter", slow), style.move("leave", slow))
+    OverlayWindow(open, onDismiss, OverlaySpeed.Slow, moves = moves) { motion ->
+        Scrim(motion) { if (dismissOutside == true) onDismiss() }
         val padX = style.space("padX")
         val hasFoot = foot != null || actions.isNotEmpty()
         val inline = LocalInlineOverlay.current != null
@@ -106,13 +123,13 @@ fun DSModal(
             }
         }
         ModalPanel(
-            title = title,
+            title = name,
             card = card,
             color = style.ground(DSTheme.colors),
             radius = if (card) style.radius("radius") else DSTheme.shape.none,
             motion = motion,
             onDismiss = onDismiss,
-            modifier = Modifier.focusRequester(first).focusGroup(),
+            modifier = modifier.focusRequester(first).focusGroup(),
         ) {
             val scroll = rememberScrollState()
             val scrolled by remember { derivedStateOf { scroll.value > 0 } }

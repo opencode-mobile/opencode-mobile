@@ -186,7 +186,16 @@ inlineNotice.bodyColor: text tone
 inlineNotice.announce: auto none
 inlineNotice.ground: opaque seeThrough
 banner.fill: tonal solid surface
-snackbar.fill: inverse surface
+snackbar.fill: inverse surface raised
+snackbar.toneShows: chip bar
+snackbar.width: fit fill
+snackbar.actionOverflow: under squeeze halves
+snackbar.queue: wait replace
+snackbar.hold: auto none
+snackbar.tap: none dismiss
+snackbar.announce: auto none polite
+snackbar.travel: rise slide scale
+snackbar.shadowForm: auto system
 emptyState.align: center start
 emptyState.iconContainer: none tonal outline
 emptyState.bodyWidth: measure fill
@@ -269,10 +278,24 @@ mediaHeader.subtitlePlace: below above
 mediaHeader.foot: edge page
 mediaHeader.actionGlyph: auto iconMd iconLg
 bottomSheet.grabber: bar none
-bottomSheet.foot: edge clear
+bottomSheet.fill: raised quiet
+bottomSheet.footRadius: same display
+bottomSheet.headGroup: auto joined
+bottomSheet.letGo: quarter near
+bottomSheet.wide: same card
+bottomSheet.travel: slide slideFade
+bottomSheet.foot: edge clear window
+bottomSheet.compactOf: content card
+bottomSheet.footRoom: safe under
 dialog.align: start center
 dialog.actions: row stack
+dialog.actionsWidth: auto equal
+dialog.firstFocus: auto none
+dialog.tooTall: scroll cut
+dialog.travel: rise fade
 dialog.fill: raised quiet
+dialog.shadowForm: auto system
+dialog.actionSize: compact regular
 modal.cover: full card
 modal.fill: bg surface quiet
 modal.titleAlign: start center
@@ -287,7 +310,14 @@ menu.dangerColor: dangerText danger
 menu.disabledLook: fade faint
 menu.press: auto system none
 menu.runs: afterClose beforeClose
+menu.tallest: share room
+menu.noRoom: flip stay
+menu.strokePlace: beside over
+menu.countDigits: auto tabular
+menu.trackingGrows: true false
+menu.separatorStroke: auto system
 contextMenu.lift: raised none
+contextMenu.held: tint none
 popover.arrow: false true
 tooltip.fill: inverse surface
 imageViewer.mode: dark theme
@@ -382,3 +412,7 @@ sectionHeader.trackingGrows: true false
 swipeActions.letGo: speed projected
 swipeActions.labelFit: widen shrink
 swipeActions.press: auto system
+surface.shadowForm: auto system
+topBar.ruleReach: screen safeArea
+topBar.windowControls: clear ignore
+splitPane.handlePress: drag touch

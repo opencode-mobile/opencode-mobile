@@ -8,9 +8,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import dev.opencode.designsystem.components.actions.systemShadow
 import dev.opencode.designsystem.components.lists.lineOnEdge
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSFill
@@ -64,13 +64,14 @@ fun DSSurface(
     val strokePlace = style.option("strokePlace")
     val onEdge = strokePlace == "edge"
     val fill = if (onEdge) filled.copy(borderWidth = 0.dp) else filled
-    val systemShadow = hook?.shadow.takeIf { raised }
-    val elevation = if (raised && systemShadow == null) style.raisedElevation() else DSTheme.elevation.none
+    val elevation = if (raised) style.raisedElevation() else DSTheme.elevation.none
+    val bySystem = style.option("shadowForm") == "system"
     val radius = style.sizeBetween("radius") ?: style.radius("radius")
     val shape = dsShape(if (corner == DSSurfaceCorner.style) radius else requireNotNull(DSTheme.shape[corner.name]))
     val pad = style.space("pad")
     val outer = modifier.blockPlace(style.space("outset"))
-    val place = if (systemShadow == null) outer else outer.shadow(systemShadow, shape, clip = false)
+    val place = if (bySystem) outer.systemShadow(fill.shadow(elevation), shape) else outer
+    val ownShadow = if (bySystem) DSTheme.elevation.none else elevation
     val item = LocalDSCarouselItem.current.inside
     // A ground that a look lets shine through is still the same ground.
     val strong = LocalDSStrongTitles.current && onClick == null && own.copy(material = filled.material).keepsStrongTitles(DSTheme.colors)
@@ -85,14 +86,14 @@ fun DSSurface(
         if (onEdge) Spacer(Modifier.matchParentSize().lineOnEdge(filled, shape))
     }
     if (onClick == null) {
-        DSContainer(fill, shape, place, elevation, clipContent = strokePlace == "over", content = inside)
+        DSContainer(fill, shape, place, ownShadow, clipContent = strokePlace == "over", content = inside)
     } else {
         DSPressable(
             onClick,
             fill,
             shape,
             place,
-            elevation,
+            ownShadow,
             contentAlignment = Alignment.TopStart,
             clipContent = strokePlace == "over",
             content = inside,

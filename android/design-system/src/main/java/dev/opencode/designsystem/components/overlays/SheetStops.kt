@@ -1,6 +1,7 @@
 package dev.opencode.designsystem.components.overlays
 
 import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.SnapSpec
 import androidx.compose.animation.core.animate
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -38,55 +39,62 @@ internal data class SheetParts(
 
 /** The fixed measures of a sheet, and what follows from them for a window. */
 internal data class SheetMeasures(
-    /** To the sides and the top of the window, and to the bottom where the system has no bar with buttons. */
-    val inset: Dp,
+    /** What stays free under the system's bar at the top. */
+    val topGap: Dp,
     val under: Dp,
     val halfPlus: Dp,
     val compactMost: Dp,
+    /** Whether [compactMost] is for the panel, or for the content alone. */
+    val countsPanel: Boolean,
     /** The height of a head that is not measured yet. */
     val headGuess: Dp,
 ) {
-    fun half(window: Dp): Dp = (window - inset) / 2 + halfPlus - under
+    /** Half of the [room], which is what a sheet has half of: the window less an inset, or the window without the system's bars. */
+    fun half(room: Dp): Dp = room / 2 + halfPlus - under
 
-    /** The highest panel, [topInset] and an inset from the top and [bottom] from the bottom. In a low window it is that of half. */
+    /** The highest panel, [topInset] and a gap from the top and [bottom] from the bottom. In a low window it is that of half. */
     fun fullPanel(
         window: Dp,
         topInset: Dp,
         bottom: Dp,
-    ): Dp = (window - topInset - inset - bottom).coerceAtLeast(half(window) + under)
+        room: Dp,
+    ): Dp = (window - topInset - topGap - bottom).coerceAtLeast(half(room) + under)
 
     fun natural(parts: SheetParts): Dp = (if (parts.head > 0.dp) parts.head else headGuess) + parts.top + parts.content + parts.foot
 
     /** [scrolled] is a sheet that has scrolled before: it keeps its stops when its content gets shorter. */
     fun fit(
         detent: DSBottomSheetDetent,
-        grows: DSSheetGrows,
         scrolled: Boolean,
         parts: SheetParts,
         fullPanel: Dp,
     ): SheetFit {
-        if (detent != DSBottomSheetDetent.content || scrolled) return SheetFit.scrolls
+        val hasOwnHeight = detent == DSBottomSheetDetent.content || detent == DSBottomSheetDetent.compact
+        if (!hasOwnHeight || scrolled) return SheetFit.scrolls
         if (parts.content == 0.dp) return SheetFit.measuring
-        val most = if (grows == DSSheetGrows.full) compactMost else fullPanel
-        return if (natural(parts) + under > most) SheetFit.scrolls else SheetFit.fits
+        val panel = natural(parts) + under
+        val isTooHigh = detent == DSBottomSheetDetent.compact && (if (countsPanel) panel else parts.content) > compactMost
+        return if (isTooHigh || panel > fullPanel) SheetFit.scrolls else SheetFit.fits
     }
 
     /** Null until the content is measured. */
     fun stops(
         detent: DSBottomSheetDetent,
-        grows: DSSheetGrows,
+        grows: DSBottomSheetGrows,
         fit: SheetFit,
         parts: SheetParts,
-        window: Dp,
+        room: Dp,
         fullPanel: Dp,
     ): SheetStops? {
-        val half = half(window)
+        val half = half(room)
         val full = fullPanel - under
-        val hasOne = grows == DSSheetGrows.none
+        val hasOne = grows == DSBottomSheetGrows.none
+        val isWhole = detent == DSBottomSheetDetent.full || detent == DSBottomSheetDetent.content
         return when {
             fit == SheetFit.measuring -> null
-            fit == SheetFit.fits -> natural(parts).let { SheetStops(it, it) }
-            detent == DSBottomSheetDetent.full || detent == DSBottomSheetDetent.content && hasOne -> SheetStops(full, full)
+            // A compact one that shows all has nothing to grow for.
+            fit == SheetFit.fits -> natural(parts).let { SheetStops(it, if (hasOne || !isWhole) it else maxOf(it, full)) }
+            isWhole -> SheetStops(full, full)
             else -> SheetStops(half, if (hasOne) half else maxOf(half, full))
         }
     }
@@ -101,27 +109,27 @@ internal fun heightOverKeyboard(
     room: Dp,
     now: Dp,
     settled: Dp,
-    keyboard: DSSheetKeyboard,
+    keyboard: DSBottomSheetKeyboard,
 ): Dp {
-    if (keyboard == DSSheetKeyboard.dismiss || now <= 0.dp || settled <= 0.dp) return resting
-    if (keyboard == DSSheetKeyboard.keep) return minOf(resting, (room - now).coerceAtLeast(LEAST_OVER_KEYBOARD))
+    if (keyboard == DSBottomSheetKeyboard.dismiss || now <= 0.dp || settled <= 0.dp) return resting
+    if (keyboard != DSBottomSheetKeyboard.expand) return minOf(resting, (room - now).coerceAtLeast(LEAST_OVER_KEYBOARD))
     val full = (room - settled).coerceAtLeast(LEAST_OVER_KEYBOARD)
     return resting + (full - resting) * (now / settled).coerceIn(0f, 1f)
 }
 
-/** How far a sheet that expands goes up. Where the system's bar has buttons the sheet stands over it already. */
+/** How far a sheet goes up for a keyboard that is [now] this high, where it stands [over] the edge of the window by this much already. */
 internal fun liftOverKeyboard(
     now: Dp,
-    bar: Dp,
-    barHasButtons: Boolean,
-): Dp = (now - if (barHasButtons) bar else 0.dp).coerceAtLeast(0.dp)
+    over: Dp,
+): Dp = (now - over).coerceAtLeast(0.dp)
 
 /** One row. */
 private val LEAST_OVER_KEYBOARD = 48.dp
 
 /**
  * Where a sheet goes that is let go [extent] high at [velocity], down being positive, or null when it closes. Faster than [flick] it
- * goes the way of the finger: up to [high], down to [low], and from there it closes.
+ * goes the way of the finger: up to [high], down to [low], and from there it closes. Slower it closes under this share of [low]:
+ * [closeUnder].
  */
 internal fun letGoAt(
     extent: Float,
@@ -129,11 +137,12 @@ internal fun letGoAt(
     low: Float,
     high: Float,
     flick: Float,
+    closeUnder: Float = CLOSE_UNDER,
 ): Float? =
     when {
         velocity > flick -> if (extent > low + 1f) low else null
         velocity < -flick -> high
-        extent < low * CLOSE_UNDER -> null
+        extent < low * closeUnder -> null
         extent < (low + high) / 2f -> low
         else -> high
     }
@@ -141,7 +150,10 @@ internal fun letGoAt(
 /** In dp a second. */
 internal const val FLICK = 900f
 
-private const val CLOSE_UNDER = 0.6f
+internal const val CLOSE_UNDER = 0.6f
+
+/** With `letGo: quarter`. */
+internal const val CLOSE_UNDER_QUARTER = 0.75f
 
 /**
  * How high a sheet is while it is open: its [extent] in pixels. Between the stops it is as high as that; under the lowest it keeps its
@@ -151,6 +163,7 @@ private const val CLOSE_UNDER = 0.6f
 internal class SheetPull(
     private val scope: CoroutineScope,
     private val settleSpec: () -> FiniteAnimationSpec<Float>,
+    private val resizeSpec: () -> FiniteAnimationSpec<Float> = settleSpec,
 ) {
     var extent by mutableFloatStateOf(Float.NaN)
         private set
@@ -164,6 +177,7 @@ internal class SheetPull(
     /** Off on the way out. */
     var enabled = true
     var flick = 0f
+    var closeUnder = CLOSE_UNDER
     var onDismiss: () -> Unit = {}
 
     private var opening = Int.MIN_VALUE
@@ -201,7 +215,7 @@ internal class SheetPull(
         this.low = low
         this.high = high
         if (!canGrow) isHigh = false
-        if (isHeld) extent = extent.coerceAtMost(high) else moveTo(if (isHigh) high else low)
+        if (isHeld) extent = extent.coerceAtMost(high) else moveTo(if (isHigh) high else low, resizeSpec())
     }
 
     /** Moves it with a finger, down being positive, and says how much of [by] it took. */
@@ -217,7 +231,7 @@ internal class SheetPull(
     fun letGo(velocity: Float) {
         if (!isHeld) return
         isHeld = false
-        val target = letGoAt(now, velocity, low, high, flick)
+        val target = letGoAt(now, velocity, low, high, flick, closeUnder)
         if (target == null) {
             onDismiss()
             return
@@ -234,10 +248,18 @@ internal class SheetPull(
         return true
     }
 
-    private fun moveTo(target: Float) {
+    private fun moveTo(
+        target: Float,
+        spec: FiniteAnimationSpec<Float> = settleSpec(),
+    ) {
         settling?.cancel()
+        // At once is in this frame, and not in the next.
+        if (spec is SnapSpec) {
+            extent = target
+            return
+        }
         val start = now
-        settling = scope.launch { animate(start, target, animationSpec = settleSpec()) { value, _ -> extent = value } }
+        settling = scope.launch { animate(start, target, animationSpec = spec) { value, _ -> extent = value } }
     }
 
     val nestedScroll =

@@ -1,5 +1,7 @@
 package dev.opencode.designsystem
 
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import dev.opencode.designsystem.components.feedback.DSBannerAction
 import dev.opencode.designsystem.components.feedback.DSBannerTone
 import dev.opencode.designsystem.components.feedback.DSEmptyStateKind
@@ -17,17 +19,19 @@ import dev.opencode.designsystem.components.feedback.DSSnackbarState
 import dev.opencode.designsystem.components.feedback.DSSnackbarTone
 import dev.opencode.designsystem.components.feedback.DSStatusLabelTone
 import dev.opencode.designsystem.components.feedback.leastMessage
+import dev.opencode.designsystem.components.feedback.millis
 import dev.opencode.designsystem.components.feedback.progressFraction
 import dev.opencode.designsystem.components.feedback.ringInk
+import kotlin.enums.EnumEntries
 import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import kotlin.enums.EnumEntries
 
 class FeedbackVariantsTest {
     private val library = bundledLibrary()
@@ -89,6 +93,50 @@ class FeedbackVariantsTest {
             assertFalse(second.await())
             assertNull(host.current)
         }
+
+    @Test
+    fun `where messages replace each other a new one takes the place at once`() =
+        runTest {
+            val host = DSSnackbarHostState().apply { replaces = true }
+            val first = async { host.show("First", actionLabel = "Undo") }
+            runCurrent()
+            val second = async { host.show("Second", actionLabel = "Retry") }
+            runCurrent()
+            assertFalse("the first is told", first.await())
+
+            val visit = requireNotNull(host.current)
+            assertEquals("Second", visit.message)
+            visit.leave(acted = true)
+            assertTrue("the caller does not wait for the way out", second.await())
+            assertSame("which is still to be seen", visit, host.current)
+            host.drop(visit)
+            assertNull(host.current)
+        }
+
+    @Test
+    fun `the same message once more only has its time again`() =
+        runTest {
+            val host = DSSnackbarHostState().apply { replaces = true }
+            val first = async { host.show("Saved") }
+            runCurrent()
+            val visit = requireNotNull(host.current)
+            val again = async { host.show("Saved") }
+            runCurrent()
+            assertSame(visit, host.current)
+            assertEquals(1, visit.round)
+            first.cancel()
+            runCurrent()
+            assertEquals("the first caller going does not take it away", DSSnackbarState.entering, visit.state)
+            again.cancel()
+            runCurrent()
+            assertEquals("the last one does", DSSnackbarState.leaving, visit.state)
+        }
+
+    @Test
+    fun `a way out lasts as long as it moves`() {
+        assertEquals(150L, tween<Float>(150).millis())
+        assertTrue(spring<Float>(dampingRatio = 0.9f, stiffness = 168f).millis() in 200L..800L)
+    }
 
     private fun assertVariant(
         component: String,

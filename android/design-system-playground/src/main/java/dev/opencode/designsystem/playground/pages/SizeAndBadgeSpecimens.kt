@@ -32,6 +32,7 @@ import dev.opencode.designsystem.components.primitives.DSAvatar
 import dev.opencode.designsystem.components.primitives.DSAvatarSize
 import dev.opencode.designsystem.components.primitives.DSSamplePicture
 import dev.opencode.designsystem.components.primitives.DSSurface
+import dev.opencode.designsystem.components.primitives.DSSurfaceLevel
 import dev.opencode.designsystem.components.primitives.DSText
 import dev.opencode.designsystem.playground.Block
 import dev.opencode.designsystem.playground.SettingSection
@@ -176,5 +177,8 @@ internal fun SurfaceSettings() {
     SettingSection("surface", "pad", values = listOf("sm", "lg", "xl")) { DSSurface { DSText("Content") } }
     SettingSection("surface", "fill") { DSSurface { DSText("Content") } }
     SettingSection("surface", "strokePlace", with = mapOf("stroke" to "thick")) { DSSurface { DSText("Content") } }
+    SettingSection("surface", "shadowForm", with = mapOf("elevation" to "mid")) {
+        DSSurface(level = DSSurfaceLevel.raised) { DSText("Content") }
+    }
     SettingSection("surface", "outset", values = listOf("none", "sm", "lg")) { DSSurface(Modifier.fillMaxWidth()) { DSText("Content") } }
 }

@@ -1,17 +1,23 @@
 package dev.opencode.designsystem
 
+import android.os.Build
 import android.os.SystemClock
 import android.view.KeyEvent
 import android.view.MotionEvent
+import android.view.WindowInsets
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -19,6 +25,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Rect
@@ -26,26 +33,38 @@ import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertContentDescriptionEquals
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.rightClick
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupProperties
 import androidx.test.platform.app.InstrumentationRegistry
+import dev.opencode.designsystem.components.actions.DSButton
+import dev.opencode.designsystem.components.overlays.DSBottomSheet
 import dev.opencode.designsystem.components.overlays.DSContextMenu
+import dev.opencode.designsystem.components.overlays.DSContextMenuOpens
 import dev.opencode.designsystem.components.overlays.DSDialog
 import dev.opencode.designsystem.components.overlays.DSMenu
 import dev.opencode.designsystem.components.overlays.DSMenuHook
@@ -53,6 +72,7 @@ import dev.opencode.designsystem.components.overlays.DSMenuItem
 import dev.opencode.designsystem.components.overlays.DSMenuPlacement
 import dev.opencode.designsystem.components.overlays.DSMenuSection
 import dev.opencode.designsystem.components.overlays.DSOverlayAction
+import dev.opencode.designsystem.components.overlays.DSOverlaysInWindow
 import dev.opencode.designsystem.components.overlays.LocalDSMenuHook
 import dev.opencode.designsystem.spec.DSLibrary
 import dev.opencode.designsystem.theme.DSTheme
@@ -60,6 +80,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -190,6 +211,31 @@ class MenuBehaviourTest {
     }
 
     @Test
+    fun theMenuOfABarFollowsWhatIsToBeSeenOfTheBar() {
+        var top by mutableStateOf(0.dp)
+        var shown by mutableStateOf(64.dp)
+        rule.setContent {
+            Page {
+                // A bar of 64 units that is pushed down, and then cut from below.
+                Box(Modifier.offset(y = top).fillMaxWidth().height(shown).testTag("seen").clipToBounds()) {
+                    val whole = Modifier.wrapContentHeight(Alignment.Top, unbounded = true)
+                    DSMenu(open, ::close, few, "", whole, placement = DSMenuPlacement.barEnd) {
+                        Box(Modifier.fillMaxWidth().height(64.dp))
+                    }
+                }
+            }
+        }
+        show()
+        near("under the bar", bounds("seen").bottom + px(8), panel().top)
+        top = 100.dp
+        rule.waitForIdle()
+        near("under the moved bar", bounds("seen").bottom + px(8), panel().top)
+        shown = 30.dp
+        rule.waitForIdle()
+        near("under what is left of it", bounds("seen").bottom + px(8), panel().top)
+    }
+
+    @Test
     fun aLongMenuOfABarScrollsAboveTheEdge() {
         placement = DSMenuPlacement.barEnd
         place = Alignment.TopStart
@@ -230,6 +276,28 @@ class MenuBehaviourTest {
         rule.onNode(hasWords("Delete")).performClick()
         rule.waitForIdle()
         assertEquals(listOf("close", "deleted"), events)
+    }
+
+    @Test
+    fun aSheetThatAnItemOpensTakesBackFirst() {
+        var asks by mutableStateOf(false)
+        val sections = listOf(listOf(DSMenuItem("Models", id = "first") { asks = true }))
+        rule.setContent {
+            Page {
+                DSOverlaysInWindow {
+                    AnchoredMenu(sections)
+                    DSBottomSheet(asks, { asks = false }, title = "Models") { Box(Modifier.size(80.dp).testTag("in the sheet")) }
+                }
+            }
+        }
+        show()
+        rule.onNodeWithTag("first").performClick()
+        waitForPage()
+        rule.onNodeWithTag("in the sheet").assertIsDisplayed()
+        instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+        rule.waitUntil(WAIT) { rule.onAllNodesWithTag("in the sheet").fetchSemanticsNodes().isEmpty() }
+        assertEquals(listOf("close"), events)
+        assertEquals(0, rule.onAllNodesWithTag("first").fetchSemanticsNodes().size)
     }
 
     private fun hasWords(words: String) =
@@ -288,6 +356,83 @@ class MenuBehaviourTest {
         rule.onNodeWithTag("anchor").assertIsFocused()
     }
 
+    /** A window as the app's menus had it before the library drew them, with two things in it. */
+    @Composable
+    private fun BareWindow() =
+        Popup(onDismissRequest = {}, properties = PopupProperties(focusable = true, usePlatformDefaultWidth = false)) {
+            Column { listOf("bare first", "bare second").forEach { Box(Modifier.size(48.dp).testTag(it).clickable {}) } }
+        }
+
+    private fun showBare(show: () -> Unit) {
+        show()
+        rule.waitUntil(WAIT) { rule.onAllNodesWithTag("bare first").fetchSemanticsNodes().isNotEmpty() && !rule.activity.hasWindowFocus() }
+        rule.waitForIdle()
+    }
+
+    @Test
+    fun theFirstFocusIsWhereTheSystemPutsIt() {
+        var bare by mutableStateOf(false)
+        instrumentation.setInTouchMode(false)
+        rule.setContent {
+            Page {
+                AnchoredMenu()
+                if (bare) BareWindow()
+            }
+        }
+
+        fun focused(vararg tags: String) = tags.map { rule.onAllNodes(tagged(it) and isFocused()).fetchSemanticsNodes().size }
+        waitForPage()
+        rule.runOnIdle { anchorFocus.requestFocus() }
+        showBare { bare = true }
+        val usual = focused("bare first", "bare second")
+        bare = false
+        waitForPage()
+        rule.runOnIdle { anchorFocus.requestFocus() }
+        show()
+        assertEquals(usual, focused("first", "second"))
+    }
+
+    @Test
+    fun theKeyboardStaysAsItDoesUnderAnyWindowOfItsSize() {
+        assumeTrue(Build.VERSION.SDK_INT >= Build.VERSION_CODES.R)
+        var bare by mutableStateOf(false)
+        place = Alignment.Center
+        placement = DSMenuPlacement.above
+        rule.setContent {
+            Page {
+                BasicTextField("", {}, Modifier.fillMaxWidth().height(48.dp).testTag("field"))
+                AnchoredMenu()
+                if (bare) BareWindow()
+            }
+        }
+        waitForPage()
+        rule.onNodeWithTag("field").performClick()
+        // A device with a hardware keyboard may show none.
+        assumeTrue(comesTrue { keyboardIsUp() })
+        showBare { bare = true }
+        SystemClock.sleep(SETTLE)
+        val usual = keyboardIsUp()
+        bare = false
+        waitForPage()
+        rule.onNodeWithTag("field").performClick()
+        assumeTrue(comesTrue { keyboardIsUp() })
+        show()
+        SystemClock.sleep(SETTLE)
+        assertEquals("the keyboard is up", usual, keyboardIsUp())
+    }
+
+    private fun keyboardIsUp(): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+            rule.runOnUiThread { rule.activity.window.decorView.rootWindowInsets?.isVisible(WindowInsets.Type.ime()) == true }
+
+    private fun comesTrue(what: () -> Boolean): Boolean =
+        try {
+            rule.waitUntil(WAIT) { what() }
+            true
+        } catch (_: ComposeTimeoutException) {
+            false
+        }
+
     private fun tagged(tag: String) = SemanticsMatcher.expectValue(SemanticsProperties.TestTag, tag)
 
     @Test
@@ -340,6 +485,43 @@ class MenuBehaviourTest {
     }
 
     @Test
+    fun aSecondaryClickAloneCanOpenTheContextMenu() {
+        rule.setContent {
+            Page(hook = null) {
+                DSContextMenu(open, { open = it }, few, "", openLabel = "", opens = DSContextMenuOpens.secondary) {
+                    DSButton("Row", { events += "row" }, Modifier.testTag("row"))
+                }
+            }
+        }
+        rule.onNodeWithTag("row").performTouchInput { longClick() }
+        rule.waitForIdle()
+        // Without a long press of its own the thing takes it as a slow tap.
+        assertEquals(listOf("row") to false, events.toList() to open)
+        val heard = rule.onNodeWithTag("row").fetchSemanticsNode().config
+        assertNull(heard.getOrNull(SemanticsActions.CustomActions))
+        assertNull(heard.getOrNull(SemanticsActions.OnLongClick))
+        rule.onNodeWithTag("row").performMouseInput { rightClick() }
+        rule.waitUntil(WAIT) { rule.onAllNodesWithTag("first").fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithTag("first").performClick()
+        waitForPage()
+        assertEquals(listOf("row", "run first") to false, events.toList() to open)
+    }
+
+    @Test
+    fun inTheLibrarysLayerALongMenuTakesTheRoomOnItsSide() {
+        place = Alignment.TopStart
+        val many = listOf(List(60) { item(if (it == 0) "first" else "item $it") })
+        rule.setContent { Page(hook = null) { AnchoredMenu(many) } }
+        show()
+        rule.onNodeWithTag("item 59").performScrollTo()
+        rule.waitForIdle()
+        val page = bounds("page")
+        val last = bounds("item 59").bottom
+        assertTrue("clear of the edge: $last of $page", last <= page.bottom - px(8) + 1.5f)
+        assertTrue("more than a share of the window: $last of $page", last > page.top + page.height * 0.75f)
+    }
+
+    @Test
     fun withoutTheHookAnItemIsAButton() {
         rule.setContent { Page(hook = null) { AnchoredMenu() } }
         show()
@@ -350,5 +532,8 @@ class MenuBehaviourTest {
 
     private companion object {
         const val WAIT = 10_000L
+
+        /** How long a keyboard may take to go. */
+        const val SETTLE = 1_000L
     }
 }

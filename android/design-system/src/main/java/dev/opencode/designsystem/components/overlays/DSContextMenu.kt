@@ -44,6 +44,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.round
@@ -62,10 +63,17 @@ import kotlin.math.roundToInt
 enum class DSContextMenuAt { thing, pointer }
 
 /**
+ * What opens a [DSContextMenu]: a long press, a secondary click and a key, or only a secondary click, for a thing whose long press does
+ * something else and whose actions a screen reader has already.
+ */
+enum class DSContextMenuOpens { hold, secondary }
+
+/**
  * A Menu that belongs to the [target], such as a List Item, a Card or a Media Tile. A long press, a secondary click, Shift+F10
  * and the menu key ask for it with [onOpenChange]; so do picking an item, Back and a touch outside, to close it. Every one of
  * the [sections]' items is also an action a screen reader offers on the target, and [openLabel] is what it says that holding the
- * target does. With [at] `pointer` a secondary click opens it where it points. Do not make the menu the only way to an action.
+ * target does. With [at] `pointer` a secondary click opens it where it points. When it [opens] by a `secondary` click only, none of the
+ * rest is there: no long press, key, haptic or action, and [openLabel] is not heard. Do not make the menu the only way to an action.
  */
 @Composable
 fun DSContextMenu(
@@ -76,11 +84,15 @@ fun DSContextMenu(
     openLabel: String,
     modifier: Modifier = Modifier,
     at: DSContextMenuAt = DSContextMenuAt.thing,
+    opens: DSContextMenuOpens = DSContextMenuOpens.hold,
     target: @Composable () -> Unit,
 ) {
-    val lifted = DSTheme.component("contextMenu").option("lift") == "raised"
+    val style = DSTheme.component("contextMenu")
+    val lifted = style.option("lift") == "raised"
+    val keepsTint = !lifted && style.option("held") == "tint"
+    val holds = opens == DSContextMenuOpens.hold
     if (LocalInlineOverlay.current != null && open) {
-        InlineContextMenu(sections, accessibilityLabel, lifted, modifier, target)
+        InlineContextMenu(sections, accessibilityLabel, lifted, keepsTint, modifier, target)
         return
     }
     val outer = LocalDSThing.current
@@ -94,38 +106,28 @@ fun DSContextMenu(
         pointer = from
         change(true)
     }
-    val actions =
-        sections.flatten().filter { it.enabled }.map { item ->
-            CustomAccessibilityAction(item.label) {
-                item.onClick()
-                true
-            }
-        }
+    val actions = if (holds) sections.actions() else emptyList()
     val thing =
         DSThing(
             actions = outer.actionsWith(actions),
-            opens = ThingMenu(openLabel) { asks(null) },
-            held = open && !lifted,
+            opens = if (holds) ThingMenu(openLabel) { asks(null) } else outer?.opens,
+            held = open && keepsTint,
             onPlace = shape::moved,
         )
     Box(
         modifier
             .marks(place)
-            .onPreviewKeyEvent {
-                val isAsked = it.key == Key.Menu || it.key == Key.F10 && it.isShiftPressed
-                if (isAsked && it.type == KeyEventType.KeyDown) asks(null)
-                isAsked
-            }.pointerInput(at) {
-                awaitHold { clicked ->
-                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+            .then(if (holds) Modifier.opensByKey { asks(null) } else Modifier)
+            .pointerInput(at, holds) {
+                awaitHold(holds) { clicked ->
+                    if (holds) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                     asks(clicked?.round()?.takeIf { at == DSContextMenuAt.pointer })
                 }
             },
         propagateMinConstraints = true,
     ) { CompositionLocalProvider(LocalDSThing provides thing, content = target) }
     val close = { onOpenChange(false) }
-    OverlayWindow(open, close, OverlaySpeed.Quick) { motion ->
-        val space = DSTheme.space
+    MenuOverlay(open, close) { motion ->
         if (lifted) {
             Scrim(motion) {}
             Box(Modifier.matchParentSize().graphicsLayer { alpha = motion.opacity }) { LiftedThing(place, shape, target) }
@@ -136,7 +138,7 @@ fun DSContextMenu(
         val from = pointer
         if (from == null) {
             val spot = if (shape.bounds == null) place else shape
-            AnchoredPlacement(spot, gap = space.xs, margin = space.xs, modifier = layer, content = panel)
+            MenuLayer(spot, DSMenuPlacement.below, DSTheme.space.xs, contextInset(), style.endRoom(), layer, panel)
         } else {
             PanelAtPointer(place, from, layer, panel)
         }
@@ -171,7 +173,7 @@ fun DSContextMenu(
     val last = remember { Ref<IntOffset>() }
     if (at != null) last.value = at
     Spacer(Modifier.onGloballyPositioned { own -> own.parentLayoutCoordinates?.let(spot::moved) })
-    OverlayWindow(at != null, onDismiss, OverlaySpeed.Quick) { motion ->
+    MenuOverlay(at != null, onDismiss) { motion ->
         Box(Modifier.matchParentSize().outsideTouch(onDismiss))
         val layer = Modifier.fillMaxSize().graphicsLayer { alpha = motion.opacity }.safeDrawingPadding()
         PanelAtPointer(spot, last.value ?: IntOffset.Zero, layer) {
@@ -187,21 +189,55 @@ private fun PanelAtPointer(
     modifier: Modifier,
     content: @Composable () -> Unit,
 ) {
-    val margin = DSTheme.component("menu").sizeBetween("windowInset") ?: DSTheme.space.xs
-    val side = with(LocalDensity.current) { margin.roundToPx() }
-    PlacedPanel(spot, remember(pointer, side) { pointerPlace(pointer, side) }, margin, modifier, content = content)
+    val margin = contextInset()
+    val edge = DSTheme.component("contextMenu").endRoom() ?: margin
+    val least = DSTheme.component("menu").size("itemHeight")
+    val place = with(LocalDensity.current) { pointerPlace(pointer, margin.roundToPx(), edge.roundToPx()) }
+    PlacedPanel(
+        spot = spot,
+        place = place,
+        margin = margin,
+        modifier = modifier,
+        room = { anchor, window -> menuRoom(null, anchor, window.height, gap = 0, edge.roundToPx(), least.roundToPx()) },
+        content = content,
+    )
 }
 
+/** How far the menu stays from the sides of the window. */
+@Composable
+private fun contextInset(): Dp = DSTheme.component("menu").sizeBetween("windowInset") ?: DSTheme.space.xs
+
+/** The items as what a screen reader offers on the thing itself. */
+private fun List<List<DSMenuItem>>.actions(): List<CustomAccessibilityAction> =
+    flatten().filter { it.enabled }.map { item ->
+        CustomAccessibilityAction(item.label) {
+            item.onClick()
+            true
+        }
+    }
+
+/** Shift+F10 and the menu key call [ask]. */
+private fun Modifier.opensByKey(ask: () -> Unit): Modifier =
+    onPreviewKeyEvent {
+        val isAsked = it.key == Key.Menu || it.key == Key.F10 && it.isShiftPressed
+        if (isAsked && it.type == KeyEventType.KeyDown) ask()
+        isAsked
+    }
+
 /**
- * Calls [open] when a finger has been down for the spec's time without moving away, or at once for a secondary click, with its place.
- * What the finger does afterwards goes nowhere, so letting go is not a tap.
+ * Calls [open] at once for a secondary click, with its place, and where the menu [holds] when a finger has been down for the spec's time
+ * without moving away. What the finger does afterwards goes nowhere, so letting go is not a tap.
  */
-private suspend fun PointerInputScope.awaitHold(open: (clicked: Offset?) -> Unit) =
+private suspend fun PointerInputScope.awaitHold(
+    holds: Boolean,
+    open: (clicked: Offset?) -> Unit,
+) =
     awaitEachGesture {
         // Something further out, such as an open row of Swipe Actions, may have taken the press.
         val down = awaitFirstDown(requireUnconsumed = true, pass = PointerEventPass.Initial)
         val secondary = currentEvent.buttons.isSecondaryPressed
         if (!secondary) {
+            if (!holds) return@awaitEachGesture
             val slip = SLIP.toPx()
             val leftEarly =
                 try {
@@ -272,6 +308,7 @@ private fun InlineContextMenu(
     sections: List<List<DSMenuItem>>,
     accessibilityLabel: String,
     lifted: Boolean,
+    keepsTint: Boolean,
     modifier: Modifier,
     target: @Composable () -> Unit,
 ) = Box(Modifier.fillMaxSize()) {
@@ -281,7 +318,7 @@ private fun InlineContextMenu(
     Column(modifier.padding(horizontal = side)) {
         Box {
             if (lifted) LiftFill(Modifier.matchParentSize())
-            val held = DSThing(emptyList(), held = !lifted)
+            val held = DSThing(emptyList(), held = keepsTint)
             Box(Modifier.padding(horizontal = reach)) { CompositionLocalProvider(LocalDSThing provides held, content = target) }
         }
         MenuPanel(sections, {}, accessibilityLabel, Modifier.padding(vertical = DSTheme.space.xs), component = "contextMenu")

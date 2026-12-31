@@ -39,8 +39,8 @@ import dev.opencode.designsystem.components.actions.DSButton
 import dev.opencode.designsystem.components.overlays.DSBottomSheet
 import dev.opencode.designsystem.components.overlays.DSBottomSheetDetent
 import dev.opencode.designsystem.components.overlays.DSBottomSheetEdge
+import dev.opencode.designsystem.components.overlays.DSBottomSheetKeyboard
 import dev.opencode.designsystem.components.overlays.DSOverlaysInWindow
-import dev.opencode.designsystem.components.overlays.DSSheetKeyboard
 import dev.opencode.designsystem.components.overlays.DSSheetState
 import dev.opencode.designsystem.components.overlays.rememberDSSheetState
 import dev.opencode.designsystem.spec.DSLibrary
@@ -64,7 +64,7 @@ class SheetInWindowTest {
     private val root: ViewGroup get() = rule.activity.window.decorView as ViewGroup
     private var first by mutableStateOf(false)
     private var second by mutableStateOf(false)
-    private var policy by mutableStateOf(DSSheetKeyboard.dismiss)
+    private var policy by mutableStateOf(DSBottomSheetKeyboard.dismiss)
     private var title by mutableStateOf("First")
     private val asked = mutableListOf<String>()
     private var state: DSSheetState? = null
@@ -265,14 +265,14 @@ class SheetInWindowTest {
     fun dismissTakesTheFocusFromAFieldAndKeepLeavesItThere() {
         assumeTrue(Build.VERSION.SDK_INT >= Build.VERSION_CODES.R)
         touch(true)
-        policy = DSSheetKeyboard.keep
+        policy = DSBottomSheetKeyboard.keep
         show()
         rule.onNodeWithTag("field").performClick()
         keyboard(KEYBOARD)
         first = true
         rule.waitForIdle()
         rule.onNodeWithTag("field").assertIsFocused()
-        policy = DSSheetKeyboard.dismiss
+        policy = DSBottomSheetKeyboard.dismiss
         rule.waitForIdle()
         rule.onNodeWithTag("field").assertIsNotFocused()
     }
@@ -280,7 +280,7 @@ class SheetInWindowTest {
     @Test
     fun keepRidesOverTheKeyboardAndExpandFillsTheRoom() {
         assumeTrue(Build.VERSION.SDK_INT >= Build.VERSION_CODES.R)
-        policy = DSSheetKeyboard.keep
+        policy = DSBottomSheetKeyboard.keep
         show()
         first = true
         rule.waitForIdle()
@@ -288,13 +288,13 @@ class SheetInWindowTest {
         keyboard(KEYBOARD)
         val kept = rule.onNodeWithTag("next").getBoundsInRoot()
         assertTrue("it has gone up: $resting $kept", kept.top < resting.top)
-        policy = DSSheetKeyboard.expand
+        policy = DSBottomSheetKeyboard.expand
         rule.waitForIdle()
         val expanded = rule.onNodeWithTag("next").getBoundsInRoot()
         assertTrue("its top is higher still: $kept $expanded", expanded.top < kept.top)
         keyboard(0)
         assertEquals("and back", resting, rule.onNodeWithTag("next").getBoundsInRoot())
-        policy = DSSheetKeyboard.dismiss
+        policy = DSBottomSheetKeyboard.dismiss
         rule.waitForIdle()
         keyboard(KEYBOARD)
         assertEquals("dismiss makes no room", resting, rule.onNodeWithTag("next").getBoundsInRoot())

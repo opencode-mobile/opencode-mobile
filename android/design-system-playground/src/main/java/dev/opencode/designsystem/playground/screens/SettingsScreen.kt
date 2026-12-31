@@ -120,8 +120,8 @@ private fun DeleteAccountDialog(
     body = "This cannot be undone.",
     actions =
         listOf(
-            DSOverlayAction("Cancel", DSButtonEmphasis.secondary, onClose),
-            DSOverlayAction("Delete", DSButtonEmphasis.danger, onDelete),
+            DSOverlayAction("Cancel", DSButtonEmphasis.secondary, cancels = true, onClick = onClose),
+            DSOverlayAction("Delete", DSButtonEmphasis.danger, onClick = onDelete),
         ),
     kind = DSDialogKind.destructive,
 )

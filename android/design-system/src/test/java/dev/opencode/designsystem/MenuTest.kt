@@ -1,5 +1,7 @@
 package dev.opencode.designsystem
 
+import androidx.compose.animation.core.SnapSpec
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
@@ -10,8 +12,10 @@ import dev.opencode.designsystem.components.overlays.DSMenuItem
 import dev.opencode.designsystem.components.overlays.DSMenuItemKind
 import dev.opencode.designsystem.components.overlays.DSMenuPlacement
 import dev.opencode.designsystem.components.overlays.DSMenuSection
+import dev.opencode.designsystem.components.overlays.endRoom
 import dev.opencode.designsystem.components.overlays.itemInk
 import dev.opencode.designsystem.components.overlays.menuPlace
+import dev.opencode.designsystem.components.overlays.menuRoom
 import dev.opencode.designsystem.components.overlays.pointerPlace
 import dev.opencode.designsystem.components.overlays.roomUnderBar
 import dev.opencode.designsystem.spec.DSStyle
@@ -46,7 +50,8 @@ class MenuTest {
         direction: LayoutDirection = LayoutDirection.Ltr,
         panel: IntSize = menu,
         margin: Int = 0,
-    ) = menuPlace(placement, gap = 8, inset = 12, margin = margin).at(anchor, panel, window, direction)
+        end: Int = margin,
+    ) = menuPlace(placement, gap = 8, inset = 12, margin = margin, end = end).at(anchor, panel, window, direction)
 
     @Test
     fun `the menu of a bar opens at its end and stays on screen`() {
@@ -116,6 +121,42 @@ class MenuTest {
     }
 
     @Test
+    fun `a menu that takes all the room on its side stays clear of the edge there`() {
+        fun room(placement: DSMenuPlacement?) = menuRoom(placement, moreButton, window.height, gap = 8, end = 20, least = 120)
+        val under = 2400 - 560 - 8 - 20
+        assertEquals(
+            listOf(under, under, under, 2400 - 40, 2400 - 40),
+            listOf(DSMenuPlacement.below, DSMenuPlacement.above, DSMenuPlacement.barEnd, DSMenuPlacement.beside, null).map(::room),
+        )
+        assertEquals("One item shows", 120, menuRoom(DSMenuPlacement.below, IntRect(0, 50, 80, 90), 140, gap = 8, end = 20, least = 120))
+        assertEquals(568, placed(DSMenuPlacement.below, panel = IntSize(500, under), end = 20).y)
+        // Over the button there is less room than it takes with the edge left clear.
+        assertEquals(568, placed(DSMenuPlacement.above, panel = IntSize(500, 480), end = 20).y)
+        assertEquals(500 - 8 - 480, placed(DSMenuPlacement.above, panel = IntSize(500, 480)).y)
+        assertEquals(2400 - 1900 - 20, placed(DSMenuPlacement.beside, panel = IntSize(500, 1900), end = 20).y)
+    }
+
+    @Test
+    fun `OpenCode's menu is there at once and as tall as its side, and others fade and take a share`() {
+        fun words(
+            component: String,
+            style: DSStyle,
+        ) = look(component, style) { menu ->
+            listOf("tallest", "strokePlace", "separatorStroke").map(menu::option) to (menu.endRoom() to menu.radius("itemRadius"))
+        }
+
+        fun isAtOnce(style: DSStyle) =
+            look("menu", style) { menu -> listOf("enter", "leave").map { menu.move(it, tween<Float>(120)) is SnapSpec<*> } }
+        listOf("menu", "contextMenu").forEach {
+            assertEquals(it, listOf("room", "over", "system") to (8.dp to 8.dp), words(it, openCode))
+            assertEquals(it, listOf("share", "beside", "auto") to (null to 0.dp), words(it, linear))
+        }
+        assertEquals(listOf(true, true), isAtOnce(openCode))
+        assertEquals(listOf(false, false), isAtOnce(linear))
+        assertEquals("none" to "tint", look("contextMenu") { it.option("held") } to look("contextMenu", linear) { it.option("held") })
+    }
+
+    @Test
     fun `an item has the colours of its style`() {
         val gone = DSMenuItem("Delete", DSMenuItemKind.danger, enabled = false)
         val danger = DSMenuItem("Delete", DSMenuItemKind.danger)
@@ -129,9 +170,10 @@ class MenuTest {
 
     @Test
     fun `sizes between two steps reach only the style that has them`() {
-        val names = listOf("padX", "padY", "leastWidth", "labelWidth", "offset", "barInset", "windowInset")
+        val places = listOf("offset", "barInset", "windowInset", "endInset")
+        val names = listOf("padX", "padY", "leastWidth", "labelWidth") + places + listOf("trailingGap", "headingTracking")
         assertEquals(
-            listOf(12.dp, 12.dp, 200.dp, 240.dp, 8.dp, 4.dp, 0.dp),
+            listOf(12.dp, 12.dp, 200.dp, 240.dp, 8.dp, 4.dp, 0.dp, 8.dp, 40.dp, 0.5.dp),
             look("menu") { style -> names.map { style.sizeBetween(it) } },
         )
         look("menu", linear) { style -> names.map { style.sizeBetween(it) } }.forEach { assertNull(it) }

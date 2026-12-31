@@ -12,6 +12,7 @@ import dev.opencode.designsystem.components.navigation.CutRowPolicy
 import dev.opencode.designsystem.components.navigation.DSBarAction
 import dev.opencode.designsystem.components.navigation.TitleSlots
 import dev.opencode.designsystem.components.navigation.barButtonLook
+import dev.opencode.designsystem.components.navigation.leastRow
 import dev.opencode.designsystem.components.navigation.onBar
 import dev.opencode.designsystem.components.primitives.raisedElevation
 import dev.opencode.designsystem.components.primitives.raisedFill
@@ -62,8 +63,8 @@ class TopBarAndDockTest {
         assertEquals(0.95f, fill.background.alpha, STEP)
         assertEquals(colors.surfaceRaised.toward(colors.text, 0.12f) to 1.dp, fill.border to fill.borderWidth)
         val shadow = look("surface", look = dock) { it.raisedElevation() }
-        assertEquals(listOf(4.dp, 16.dp), listOf(shadow.y, shadow.blur))
-        assertEquals(0.12f, shadow.opacity, STEP)
+        assertEquals("twice as much as it is high", 8.dp, shadow.blur)
+        assertEquals("system", look("surface", look = dock) { it.option("shadowForm") })
         assertEquals(26.dp, look("surface", look = dock) { it.sizeBetween("radius") })
         assertEquals("over", look("surface", look = dock) { it.option("strokePlace") })
     }
@@ -79,6 +80,7 @@ class TopBarAndDockTest {
             assertEquals(own, drawn)
             assertEquals(look("surface", style) { it.elevation("elevation") }, look("surface", style) { it.raisedElevation() })
             assertEquals("beside", look("surface", style) { it.option("strokePlace") })
+            assertEquals("auto", look("surface", style) { it.option("shadowForm") })
         }
     }
 
@@ -99,6 +101,18 @@ class TopBarAndDockTest {
         )
         look("topBar", linear) { style -> keys.map { style.sizeBetween(it) } }.forEach { assertNull(it) }
         assertEquals(listOf("cut", "wrap"), listOf(openCode, linear).map { style -> look("topBar", style) { it.option("overflow") } })
+    }
+
+    @Test
+    fun `a bar without a title is as low as its buttons, and as any other bar in another style`() {
+        fun least(style: DSStyle) = look("topBar", style) { listOf(it.leastRow(bare = true), it.leastRow(bare = false)) }
+        assertEquals(listOf(40.dp, 48.dp), least(openCode))
+        assertEquals(listOf(48.dp, 48.dp), least(linear))
+    }
+
+    @Test
+    fun `the circles of the app's bar are solid here`() {
+        assertEquals(false, look("topBar") { it.asksForGlass("actionMaterial") })
     }
 
     @Test

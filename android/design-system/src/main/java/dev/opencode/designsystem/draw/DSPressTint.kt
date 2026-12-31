@@ -81,6 +81,8 @@ internal fun Modifier.dsPressTint(
     onGlass: Boolean = false,
     /** For a control that keeps it here where the platform has it over the content. */
     staysUnder: Boolean = false,
+    /** False where only the ring says the focus. */
+    showsFocus: Boolean = true,
 ): Modifier =
     if (LocalDSPressHook.current?.indication != null || !staysUnder && pressLiesOver(onGlass)) {
         this
@@ -93,7 +95,7 @@ internal fun Modifier.dsPressTint(
                 pressed,
                 hovered,
                 // How strong a wash on glass may be is settled, and the ring says it there.
-                (if (onGlass) null else DSTheme.state.focusOverlay) ?: 0f,
+                (if (onGlass || !showsFocus) null else DSTheme.state.focusOverlay) ?: 0f,
                 tintForm(DSTheme.state.pressForm, onGlass, animationsAreOff()),
                 DSTheme.motion,
             ),

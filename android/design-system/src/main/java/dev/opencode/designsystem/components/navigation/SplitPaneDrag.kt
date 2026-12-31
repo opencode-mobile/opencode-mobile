@@ -151,6 +151,22 @@ private suspend fun AwaitPointerEventScope.followHandle(
 
 private fun PointerInputChange.stepX(): Float = positionChangeIgnoreConsumed().x
 
+/** Tells [onChange] of a finger that is here, whatever becomes of it. It takes nothing from the drag and the tap. */
+internal fun Modifier.saysTouched(onChange: (Boolean) -> Unit): Modifier =
+    pointerInput(Unit) {
+        awaitEachGesture {
+            awaitFirstDown(requireUnconsumed = false)
+            onChange(true)
+            try {
+                do {
+                    val event = awaitPointerEvent()
+                } while (event.changes.any { it.pressed })
+            } finally {
+                onChange(false)
+            }
+        }
+    }
+
 /** A finger moves this far before it is a drag. */
 private val NEAR = 3.dp
 

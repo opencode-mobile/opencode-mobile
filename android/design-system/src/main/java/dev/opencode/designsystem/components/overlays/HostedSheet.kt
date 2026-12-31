@@ -83,6 +83,7 @@ internal val LocalDSSheetHost = staticCompositionLocalOf<SheetHost?> { null }
 internal class HostedSheet {
     var isOpen by mutableStateOf(false)
     var onDismiss: () -> Unit = {}
+    var moves by mutableStateOf<OverlayMoves?>(null)
     var locals by mutableStateOf<CompositionLocalContext?>(null)
     var content by mutableStateOf<@Composable BoxScope.(OverlayMotion) -> Unit>({})
     private val shown = MutableTransitionState(false)
@@ -108,7 +109,9 @@ internal class HostedSheet {
         shown.targetState = isOpen
         if (!shown.currentState && !shown.targetState) return
         val slow = DSTheme.motion.slowSpec<Float>()
-        val progress = rememberTransition(shown, label = "sheet").animateFloat({ slow }, label = "sheet") { if (it) 1f else 0f }
+        val progress =
+            rememberTransition(shown, label = "sheet")
+                .animateFloat({ moves.at(targetState) ?: slow }, label = "sheet") { if (it) 1f else 0f }
         val focus = LocalFocusManager.current
         var hasFocus by remember { mutableStateOf(false) }
         LaunchedEffect(isOpen) {
@@ -145,6 +148,7 @@ internal fun HostedOverlay(
     host: SheetHost,
     open: Boolean,
     onDismiss: () -> Unit,
+    moves: OverlayMoves? = null,
     content: @Composable BoxScope.(OverlayMotion) -> Unit,
 ) {
     val sheet = remember(host) { HostedSheet() }
@@ -152,6 +156,7 @@ internal fun HostedOverlay(
     SideEffect {
         sheet.isOpen = open
         sheet.onDismiss = onDismiss
+        sheet.moves = moves
         sheet.locals = locals
         sheet.content = content
         // The one that opens last is the one that shows.

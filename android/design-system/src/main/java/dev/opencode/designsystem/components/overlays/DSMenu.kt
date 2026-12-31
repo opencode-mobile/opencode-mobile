@@ -112,9 +112,13 @@ fun DSMenu(
     }
     val spot = remember { AnchorSpot() }
     Box(modifier.marks(spot), propagateMinConstraints = true) { anchor() }
-    OverlayWindow(open, onDismiss, OverlaySpeed.Quick) { motion ->
+    MenuOverlay(open, onDismiss) { motion ->
         Box(Modifier.matchParentSize().outsideTap(onDismiss))
-        MenuLayer(spot, placement, Modifier.fillMaxSize().graphicsLayer { alpha = motion.opacity }.safeDrawingPadding()) {
+        val style = DSTheme.component("menu")
+        val gap = style.sizeBetween("offset") ?: DSTheme.space.xs
+        val margin = style.sizeBetween("windowInset") ?: DSTheme.space.screen
+        val layer = Modifier.fillMaxSize().graphicsLayer { alpha = motion.opacity }.safeDrawingPadding()
+        MenuLayer(spot, placement, gap, margin, style.endRoom(), layer) {
             val width = spot.bounds?.takeIf { matchAnchorWidth }?.let { with(LocalDensity.current) { it.width.toDp() } }
             MenuPanel(sections, onDismiss, accessibilityLabel, if (width == null) Modifier else Modifier.width(width))
         }
@@ -137,7 +141,8 @@ private fun HookedMenu(
     val inset = style.sizeBetween("barInset") ?: 0.dp
     val isBar = placement == DSMenuPlacement.barEnd
     var bar by remember { mutableStateOf(Rect.Zero) }
-    val tallest = if (isBar) Modifier.heightIn(max = roomUnder(bar, gap, style.size("itemHeight"))) else Modifier
+    val edge = style.endRoom() ?: DSTheme.space.sm
+    val tallest = if (isBar) Modifier.heightIn(max = roomUnder(bar, gap, edge, style.size("itemHeight"))) else Modifier
     val density = LocalDensity.current
     val place = remember(placement, gap, inset, density) { with(density) { menuPlace(placement, gap.roundToPx(), inset.roundToPx()) } }
     Box(
@@ -151,30 +156,37 @@ private fun HookedMenu(
     }
 }
 
-/** Puts the panel of an open menu next to its [spot], over the page. */
+/**
+ * Puts the panel of an open menu next to its [spot], [gap] away and [margin] clear of the window's sides. With an [end] it may be as tall
+ * as its side of the window, less that.
+ */
 @Composable
-private fun MenuLayer(
+internal fun MenuLayer(
     spot: AnchorSpot,
     placement: DSMenuPlacement,
+    gap: Dp,
+    margin: Dp,
+    end: Dp?,
     modifier: Modifier,
     content: @Composable () -> Unit,
 ) {
-    val style = DSTheme.component("menu")
-    val gap = style.sizeBetween("offset") ?: DSTheme.space.xs
-    val margin = style.sizeBetween("windowInset") ?: DSTheme.space.screen
-    if (placement == DSMenuPlacement.barEnd || placement == DSMenuPlacement.beside) {
-        val inset = style.sizeBetween("barInset") ?: 0.dp
-        val place = with(LocalDensity.current) { menuPlace(placement, gap.roundToPx(), inset.roundToPx(), margin.roundToPx()) }
-        PlacedPanel(spot, place, margin, modifier, under = gap.takeIf { placement == DSMenuPlacement.barEnd }, content = content)
+    if (end == null && placement != DSMenuPlacement.barEnd && placement != DSMenuPlacement.beside) {
+        val align = if (placement == DSMenuPlacement.belowEnd) AnchorAlign.End else AnchorAlign.Start
+        AnchoredPlacement(spot, gap, margin, modifier, above = placement == DSMenuPlacement.above, align = align, content = content)
         return
     }
-    AnchoredPlacement(
+    val style = DSTheme.component("menu")
+    val inset = style.sizeBetween("barInset") ?: 0.dp
+    val least = style.size("itemHeight")
+    val edge = end ?: margin
+    val place =
+        with(LocalDensity.current) { menuPlace(placement, gap.roundToPx(), inset.roundToPx(), margin.roundToPx(), edge.roundToPx()) }
+    PlacedPanel(
         spot = spot,
-        gap = gap,
+        place = place,
         margin = margin,
         modifier = modifier,
-        above = placement == DSMenuPlacement.above,
-        align = if (placement == DSMenuPlacement.belowEnd) AnchorAlign.End else AnchorAlign.Start,
+        room = { anchor, window -> menuRoom(placement, anchor, window.height, gap.roundToPx(), edge.roundToPx(), least.roundToPx()) },
         content = content,
     )
 }
@@ -192,7 +204,7 @@ internal fun MenuPanel(
     val hook = LocalDSMenuHook.current
     val stroke = style.stroke("stroke")
     // A line over the rows takes no room from them.
-    val edge = if (hook == null) stroke else 0.dp
+    val edge = if (style.option("strokePlace") == "over") 0.dp else stroke
     val radius = style.radius("radius")
     // Square corners need no room above the first row.
     val inset = min(DSTheme.space.xs, radius)
@@ -219,7 +231,7 @@ internal fun MenuPanel(
         elevation = style.elevation("elevation"),
     ) {
         val shape = dsShape((radius - edge).coerceAtLeast(0.dp))
-        Column(Modifier.padding(edge).clip(shape).menuScroll(hook).padding(vertical = inset)) {
+        Column(Modifier.padding(edge).clip(shape).menuScroll(style).padding(vertical = inset)) {
             WithPress(hook) {
                 MenuSections(style, sections, inset, start, focus) { item ->
                     if (style.option("runs") == "beforeClose") {
@@ -235,14 +247,21 @@ internal fun MenuPanel(
     }
 }
 
-/** A menu takes a part of the window before it scrolls. One with a [hook] takes all the room it is given. */
+/** `tallest`: a menu takes a part of the window before it scrolls, or all the room it is given. */
 @Composable
-private fun Modifier.menuScroll(hook: DSMenuHook?): Modifier =
-    if (hook == null) {
-        heightIn(max = LocalWindowInfo.current.containerDpSize.height * MAX_HEIGHT).verticalScroll(rememberScrollStop())
-    } else {
-        verticalScroll(rememberScrollState())
-    }
+private fun Modifier.menuScroll(style: DSComponentStyle): Modifier {
+    val part =
+        when {
+            style.option("tallest") == "share" -> MAX_HEIGHT
+            // A gallery can stand in a page that scrolls, which gives it no end.
+            LocalInlineOverlay.current != null -> 1f
+            else -> null
+        }
+    val most = if (part == null) Modifier else Modifier.heightIn(max = LocalWindowInfo.current.containerDpSize.height * part)
+    val sized = then(most)
+    // The stop for the keyboard is the library's own. An app with a hook has its focus as it was.
+    return if (LocalDSMenuHook.current == null) sized.verticalScroll(rememberScrollStop()) else sized.verticalScroll(rememberScrollState())
+}
 
 @Composable
 private fun WithPress(
@@ -264,7 +283,7 @@ private fun MenuSections(
     sections.forEachIndexed { place, rows ->
         val section = rows as? DSMenuSection
         val divided = place > 0 && section?.divider != false
-        if (divided) DividerLine(Modifier.padding(vertical = inset), color = null, system = LocalDSMenuHook.current != null)
+        if (divided) DividerLine(Modifier.padding(vertical = inset), color = null, system = style.option("separatorStroke") == "system")
         section?.heading?.let { MenuHeading(style, it, first = place == 0 || divided) }
         rows.forEach { item ->
             MenuRow(

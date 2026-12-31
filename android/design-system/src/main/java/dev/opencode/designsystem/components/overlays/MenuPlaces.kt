@@ -1,5 +1,9 @@
 package dev.opencode.designsystem.components.overlays
 
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.rememberTransition
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.runtime.Composable
@@ -17,6 +21,7 @@ import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
@@ -27,6 +32,7 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import dev.opencode.designsystem.draw.LocalDSThing
+import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
 import kotlin.math.roundToInt
 
@@ -58,12 +64,16 @@ internal fun interface MenuPlace {
     ): IntOffset
 }
 
-/** The place of a menu with [placement], [gap] away from its anchor. [inset] is from the end of a bar, [margin] from the window's sides. */
+/**
+ * The place of a menu with [placement], [gap] away from its anchor. [inset] is from the end of a bar, [margin] from the window's sides
+ * and [end] from its top and bottom.
+ */
 internal fun menuPlace(
     placement: DSMenuPlacement,
     gap: Int,
     inset: Int,
     margin: Int = 0,
+    end: Int = margin,
 ): MenuPlace =
     MenuPlace { anchor, panel, window, direction ->
         val rtl = direction == LayoutDirection.Rtl
@@ -76,13 +86,13 @@ internal fun menuPlace(
             DSMenuPlacement.beside ->
                 IntOffset(
                     x = besideX(anchor, panel.width, window.width, gap, margin, rtl).let { kept(it, panel.width, window.width, margin) },
-                    y = kept(anchor.top, panel.height, window.height, margin),
+                    y = kept(anchor.top, panel.height, window.height, end),
                 )
             else -> {
                 val align = if (placement == DSMenuPlacement.belowEnd) AnchorAlign.End else AnchorAlign.Start
                 IntOffset(
                     x = alignedLeft(anchor, panel.width, window.width, margin, align, rtl),
-                    y = verticalPlace(anchor, panel.height, window.height, gap, above = placement == DSMenuPlacement.above),
+                    y = verticalPlace(anchor, panel.height, window.height, gap, end, above = placement == DSMenuPlacement.above),
                 )
             }
         }
@@ -92,12 +102,13 @@ internal fun menuPlace(
 internal fun pointerPlace(
     pointer: IntOffset,
     margin: Int = 0,
+    end: Int = margin,
 ): MenuPlace =
     MenuPlace { anchor, panel, window, direction ->
         val at = anchor.left + pointer.x
         IntOffset(
             x = kept(if (direction == LayoutDirection.Rtl) at - panel.width else at, panel.width, window.width, margin),
-            y = kept(anchor.top + pointer.y, panel.height, window.height, margin),
+            y = kept(anchor.top + pointer.y, panel.height, window.height, end),
         )
     }
 
@@ -110,6 +121,21 @@ internal fun roomUnderBar(
     margin: Int,
     least: Int,
 ): Int = (window - safeBottom - margin - (barBottom + gap)).coerceAtLeast(least)
+
+/** The height a [window] this high has for a menu with [placement], or for one at the pointer without: all on its side, less [end]. */
+internal fun menuRoom(
+    placement: DSMenuPlacement?,
+    anchor: IntRect,
+    window: Int,
+    gap: Int,
+    end: Int,
+    least: Int,
+): Int =
+    when (placement) {
+        DSMenuPlacement.barEnd -> window - anchor.bottom - gap - end
+        DSMenuPlacement.beside, null -> window - 2 * end
+        else -> maxOf(anchor.top, window - anchor.bottom) - gap - end
+    }.coerceAtLeast(least)
 
 private fun kept(
     at: Int,
@@ -124,12 +150,13 @@ private fun verticalPlace(
     height: Int,
     window: Int,
     gap: Int,
+    end: Int,
     above: Boolean,
 ): Int {
     val over = anchor.top - gap - height
     val under = anchor.bottom + gap
-    val fitsUnder = under + height <= window
-    return if (over >= 0 && (above || !fitsUnder)) over else under
+    val fitsUnder = under + height <= window - end
+    return if (over >= end && (above || !fitsUnder)) over else under
 }
 
 private fun besideX(
@@ -186,30 +213,56 @@ private class PlaceProvider(
 
 private fun Rect.rounded() = IntRect(left.roundToInt(), top.roundToInt(), right.roundToInt(), bottom.roundToInt())
 
-/** [roomUnderBar] for a [bar] in this window. */
+/** The layer of a menu without a [DSMenuHook]: there until it has closed, in the times `menu.enter` and `menu.leave`. */
+@Composable
+internal fun MenuOverlay(
+    open: Boolean,
+    onDismiss: () -> Unit,
+    content: @Composable BoxScope.(OverlayMotion) -> Unit,
+) {
+    val shown = remember { MutableTransitionState(false) }
+    shown.targetState = open
+    if (!shown.currentState && !shown.targetState) return
+    val style = DSTheme.component("menu")
+    val quick = DSTheme.motion.quickSpec<Float>()
+    val enter = style.move("enter", quick)
+    val leave = style.move("leave", quick)
+    val progress =
+        rememberTransition(shown, label = "menu")
+            .animateFloat({ if (targetState) enter else leave }, label = "menu") { if (it) 1f else 0f }
+    // The window goes with this, once the way out has played.
+    OverlayWindow(open = true, onDismiss, OverlaySpeed.Quick) { content(remember(progress) { OverlayMotion(progress) }) }
+}
+
+/** How far a menu with `tallest: room` stays from the edge it grows towards, or null for one that takes a share of the window. */
+@Composable
+internal fun DSComponentStyle.endRoom(): Dp? =
+    if (option("tallest") == "room") DSTheme.component("menu").sizeBetween("endInset") ?: DSTheme.space.xs else null
+
+/** [roomUnderBar] for a [bar] in this window, [margin] over its safe edge. */
 @Composable
 internal fun roomUnder(
     bar: Rect,
     gap: Dp,
+    margin: Dp,
     least: Dp,
 ): Dp {
     val density = LocalDensity.current
     val window = LocalWindowInfo.current.containerSize.height
     val safeBottom = WindowInsets.safeDrawing.getBottom(density)
-    val margin = DSTheme.space.sm
     return with(density) {
         roomUnderBar(bar.bottom.roundToInt(), gap.roundToPx(), window, safeBottom, margin.roundToPx(), least.roundToPx()).toDp()
     }
 }
 
-/** Puts its one child where [place] says, from [spot], in a layer over the page. [under] leaves it only the room under the spot. */
+/** Puts its one child where [place] says, from [spot], in a layer over the page. [room] is the most height it gets there. */
 @Composable
 internal fun PlacedPanel(
     spot: AnchorSpot,
     place: MenuPlace,
     margin: Dp,
     modifier: Modifier,
-    under: Dp? = null,
+    room: Density.(anchor: IntRect, window: IntSize) -> Int,
     content: @Composable () -> Unit,
 ) {
     var origin by remember { mutableStateOf<Offset?>(null) }
@@ -218,13 +271,8 @@ internal fun PlacedPanel(
         val anchor = (spot.bounds ?: Rect.Zero).translate(-from.x, -from.y).roundToIntRect()
         val window = IntSize(constraints.maxWidth, constraints.maxHeight)
         val side = margin.roundToPx()
-        val top = if (under == null) side else anchor.bottom + under.roundToPx()
-        val room =
-            Constraints(
-                maxWidth = (window.width - 2 * side).coerceAtLeast(0),
-                maxHeight = (window.height - top - side).coerceAtLeast(0),
-            )
-        val panel = measurables.first().measure(room)
+        val most = Constraints(maxWidth = (window.width - 2 * side).coerceAtLeast(0), maxHeight = room(anchor, window).coerceAtLeast(0))
+        val panel = measurables.first().measure(most)
         val at = place.at(anchor, IntSize(panel.width, panel.height), window, layoutDirection)
         layout(window.width, window.height) {
             // Its place on the screen is known only once this layer has been placed itself.

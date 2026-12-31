@@ -34,11 +34,16 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.UiComposable
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Measurable
@@ -54,6 +59,7 @@ import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.layout.DSPaneFocus
 import dev.opencode.designsystem.components.layout.LocalDSPaneFocus
@@ -71,6 +77,9 @@ internal val LocalDSPaneBeside = staticCompositionLocalOf { false }
 
 /** One of the two panes of a [DSSplitPane]. */
 enum class DSSplitPaneSide { primary, secondary }
+
+/** Whether a [DSSplitPane] cuts its panes at their outer sides. `shown` is for a bar beside a pane, in the room of the notch. */
+enum class DSSplitPaneOverflow { cut, shown }
 
 /** Where the divider of a [DSSplitPane] is, and which pane shows where there is room for one. */
 @Stable
@@ -262,7 +271,8 @@ private fun DSComponentStyle.limits(): DSSplitPaneLimits =
  * A caller that keeps [width] and [collapsed] itself passes them on every call and takes the new ones from [onChange], which is called
  * once for each thing a person does. [limits] are for a pane that differs from the style's.
  *
- * On a window with a fold, [dividerRoom] is the width of the fold. [locked] leaves out the handle.
+ * On a window with a fold, [dividerRoom] is the width of the fold. [locked] leaves out the handle. With an [overflow] of `shown` a pane
+ * can draw past its outer side.
  *
  * [hostKeepsPanes] is for an app that moves to the library and has rules of its own for its panes: an aid for the move, as `DSPressHook`
  * is, and no choice of a style. The library then gives the panes their place and their size alone. It takes no insets from them, makes no
@@ -282,6 +292,7 @@ fun DSSplitPane(
     stacked: Boolean? = null,
     dividerRoom: Dp = 0.dp,
     locked: Boolean = false,
+    overflow: DSSplitPaneOverflow = DSSplitPaneOverflow.cut,
     hostKeepsPanes: Boolean = false,
     primary: @Composable (beside: Boolean) -> Unit,
     secondary: @Composable () -> Unit,
@@ -295,14 +306,16 @@ fun DSSplitPane(
     val bounds = limits ?: style.limits()
     val words = DividerWords(label, hint, closedLabel)
     val place = DividerPlace(dividerRoom, locked)
-    val whole = modifier.fillMaxSize().then(if (style.follows()) Modifier else Modifier.clipToBounds()).saysItsWidth(leastForAnything())
+    val shown = overflow == DSSplitPaneOverflow.shown
+    val edges = if (style.follows() || shown) Modifier else Modifier.clipToBounds()
+    val whole = modifier.fillMaxSize().then(edges).saysItsWidth(leastForAnything())
     if (stacked != null && bounds.standAlone && style.option("heardAs") == "button") {
         // Nothing here asks how wide the window is, so nothing is composed anew when that changes.
-        Panes(state, bounds, Dp.Infinity, stacked, words, place, hostKeepsPanes, whole, primary, secondary)
+        Panes(state, bounds, Dp.Infinity, stacked, words, place, shown, hostKeepsPanes, whole, primary, secondary)
     } else {
         BoxWithConstraints(whole) {
             val alone = stacked ?: bounds.stacked(maxWidth)
-            Panes(state, bounds, maxWidth, alone, words, place, hostKeepsPanes, Modifier, primary, secondary)
+            Panes(state, bounds, maxWidth, alone, words, place, shown, hostKeepsPanes, Modifier, primary, secondary)
         }
     }
 }
@@ -353,6 +366,7 @@ private fun Panes(
     stacked: Boolean,
     words: DividerWords,
     place: DividerPlace,
+    shown: Boolean,
     bare: Boolean,
     modifier: Modifier,
     primary: @Composable (beside: Boolean) -> Unit,
@@ -380,7 +394,7 @@ private fun Panes(
     val covers = style.option("closing") == "cover"
     val cut = !stacked && (covers || style.follows())
     val first: @Composable @UiComposable () -> Unit = {
-        val frame = if (cut) Modifier.cutTo({ limits.held(state.width, all) }, covers) else Modifier
+        val frame = if (cut) Modifier.cutTo({ limits.held(state.width, all) }, covers, shown) else Modifier
         if (bare) {
             // As the app has it: what is closed is not there.
             if (stacked || edge.shows.value) Box(frame.fillMaxSize()) { primary(!stacked) }
@@ -412,15 +426,32 @@ private fun Panes(
     )
 }
 
-/** This pane is [content] wide and seen through a frame as wide as its place. It moves out with its end, or stands still, [covered]. */
+/**
+ * This pane is [content] wide and seen through a frame as wide as its place. It moves out with its end, or stands still, [covered].
+ * [open] cuts it on the side of the other pane alone.
+ */
 private fun Modifier.cutTo(
     content: () -> Dp,
     covered: Boolean,
+    open: Boolean,
 ): Modifier =
-    clipToBounds().layout { measurable, constraints ->
+    (if (open) clip(OpenAtStart) else clipToBounds()).layout { measurable, constraints ->
         val wide = content().roundToPx()
         val pane = measurable.measure(Constraints.fixed(wide, constraints.maxHeight))
         layout(constraints.maxWidth, constraints.maxHeight) { pane.placeRelative(if (covered) 0 else constraints.maxWidth - wide, 0) }
+    }
+
+/** A frame that cuts nothing at its start, for as far as it is wide. */
+internal val OpenAtStart =
+    object : Shape {
+        override fun createOutline(
+            size: Size,
+            layoutDirection: LayoutDirection,
+            density: Density,
+        ): Outline {
+            val ltr = layoutDirection == LayoutDirection.Ltr
+            return Outline.Rectangle(Rect(if (ltr) -size.width else 0f, 0f, if (ltr) size.width else size.width * 2, size.height))
+        }
     }
 
 @Composable

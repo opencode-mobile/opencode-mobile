@@ -354,7 +354,7 @@ private fun SampleDialog(
     fun action(
         label: String,
         emphasis: DSButtonEmphasis = DSButtonEmphasis.primary,
-    ) = DSOverlayAction(label, emphasis, close)
+    ) = DSOverlayAction(label, emphasis, onClick = close)
     when (kind) {
         DSDialogKind.alert ->
             DSDialog(

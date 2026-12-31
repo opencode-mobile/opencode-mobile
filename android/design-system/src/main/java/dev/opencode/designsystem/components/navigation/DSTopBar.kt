@@ -108,8 +108,7 @@ enum class DSTopBarDivider { style, shown, hidden }
  * subtitle the first is not drawn. [divider] is for a page that knows better than the scroll position. [accessibilityLabel] is heard in the
  * place of the title, the subtitle and both slots.
  *
- * [titleModifier] goes on the block of the title and the subtitle, and [leastHeight] takes the place of the style's least height of the
- * row.
+ * [titleModifier] goes on the block of the title and the subtitle.
  * The bar keeps clear of [windowInsets]; an app that does that for the whole screen passes none.
  */
 @Composable
@@ -139,7 +138,6 @@ fun DSTopBar(
     divider: DSTopBarDivider = DSTopBarDivider.style,
     accessibilityLabel: String? = null,
     titleModifier: Modifier = Modifier,
-    leastHeight: Dp? = null,
     windowInsets: WindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top),
 ) {
     val style = DSTheme.component("topBar", look)
@@ -249,7 +247,7 @@ fun DSTopBar(
                 TopBarRow(
                     centered = centered,
                     pageEdge = edge,
-                    minHeight = leastHeight ?: style.sizeBetween("least") ?: DSTheme.size.controlLg,
+                    minHeight = style.leastRow(bare = title == null),
                     cuts = cuts,
                     fixed = style.option("rowHeight") == "fixed",
                     labels = labels,
@@ -635,3 +633,8 @@ private fun TopBarRow(
         }
     }
 }
+
+/** The least height of the bar's row, which can be less in a [bare] bar: one without a title. */
+@Composable
+internal fun DSComponentStyle.leastRow(bare: Boolean): Dp =
+    (if (bare) sizeBetween("leastBare") else null) ?: sizeBetween("least") ?: DSTheme.size.controlLg

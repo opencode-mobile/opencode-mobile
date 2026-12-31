@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
+import dev.opencode.designsystem.components.data.tabular
 import dev.opencode.designsystem.components.navigation.LocalForcedItem
 import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSForcedState
@@ -58,7 +59,6 @@ import dev.opencode.designsystem.spec.weighted
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.LocalDSContentColor
-import dev.opencode.designsystem.theme.dsShape
 
 /** The colour of an item's words. */
 internal fun DSComponentStyle.itemInk(
@@ -90,6 +90,10 @@ internal fun MenuRow(
     val more = if (item.subtitle == null) 0.dp else sizes.sizeBetween("subtitlePadY") ?: 0.dp
     val cuts = style.option("labelCut") == "end"
     val hasGlyph = column || item.glyph != null
+    val spacing = if (cuts && !hasGlyph) 0.dp else DSTheme.space.md
+    // Words that are cut have the spacing twice before the end of the row, with what fills the row between them.
+    val trailingGap = (if (column) sizes.sizeBetween("trailingGap") else null) ?: DSTheme.space.lg
+    val before = (trailingGap - if (cuts) spacing * 2 else spacing).coerceAtLeast(0.dp)
     MenuPressable(style, item, index, fades = !faint, modifier, onClick) {
         Row(
             modifier =
@@ -98,7 +102,7 @@ internal fun MenuRow(
                     .defaultMinSize(minHeight = maxOf(style.size("itemHeight"), DSTheme.size.touch))
                     .padding(horizontal = padX, vertical = padY + more)
                     .alpha(strength),
-            horizontalArrangement = Arrangement.spacedBy(if (cuts && !hasGlyph) 0.dp else DSTheme.space.md),
+            horizontalArrangement = Arrangement.spacedBy(spacing),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (hasGlyph) ItemGlyph(item, if (faint) DSTheme.colors["glyphMuted"] else null)
@@ -107,7 +111,7 @@ internal fun MenuRow(
             } else {
                 ItemWords(style, item, Modifier.weight(1f), sizes.sizeBetween("textGap"))
             }
-            ItemEnd(style, item, faint, cuts)
+            ItemEnd(style, item, faint, cuts, before)
         }
     }
 }
@@ -154,19 +158,19 @@ private fun ItemWords(
     }
 }
 
-/** The typed way to the same, a count and the mark of a choice, at the end of the row. */
+/** The typed way to the same, a count and the mark of a choice, at the end of the row. [before] is the room before a word. */
 @Composable
 private fun RowScope.ItemEnd(
     style: DSComponentStyle,
     item: DSMenuItem,
     faint: Boolean,
     cuts: Boolean,
+    before: Dp,
 ) {
     val choice = item.item == DSMenuItemKind.checked
     val hasWords = item.shortcut != null || item.count != null
     // Words that are cut take only their own width.
     if (cuts && (hasWords || choice)) Spacer(Modifier.weight(1f))
-    val before = if (cuts) DSTheme.space.lg else DSTheme.space.lg - DSTheme.space.md
     val type = style.text("subtitleText")
     item.shortcut?.let {
         // The label says what the item does. How to type it is only to be seen.
@@ -175,7 +179,8 @@ private fun RowScope.ItemEnd(
     }
     item.count?.let {
         val spoken = item.countLabel?.let { words -> Modifier.clearAndSetSemantics { contentDescription = words } } ?: Modifier
-        EndWords(it.toString(), type, if (faint) DSTheme.colors.textSubtle else DSTheme.colors.textMuted, before, spoken)
+        val digits = if (style.option("countDigits") == "tabular") type.tabular() else type
+        EndWords(it.toString(), digits, if (faint) DSTheme.colors.textSubtle else DSTheme.colors.textMuted, before, spoken)
     }
     if (choice) {
         DSGlyphMark(DSGlyph.check, DSTheme.size.iconMd, Modifier.alpha(if (item.checked) 1f else 0f), DSTheme.colors.accentText)
@@ -208,7 +213,7 @@ private fun MenuPressable(
     val danger = item.item == DSMenuItemKind.danger
     val choice = item.item == DSMenuItemKind.checked
     val fill = DSFill(Color.Transparent, style.itemInk(item, DSTheme.colors), destructive = danger)
-    val shape = dsShape(hook?.itemRadius ?: DSTheme.shape.none)
+    val shape = style.shape("itemRadius")
     val role =
         when {
             choice -> Role.RadioButton
@@ -245,7 +250,7 @@ private fun Modifier.named(item: DSMenuItem): Modifier =
     then(item.accessibilityLabel?.let { Modifier.semantics(mergeDescendants = true) { contentDescription = it } } ?: Modifier)
         .then(item.id?.let { Modifier.testTag(it) } ?: Modifier)
 
-/** The tint of a press and of a mouse, or with `press: none` only that of a mouse. The ripple is the system's own press already. */
+/** The tint of a press, a mouse and the focus, or with `press: none` only that of a mouse. The ripple is the system's own press already. */
 @Composable
 private fun Modifier.itemGround(
     style: DSComponentStyle,
@@ -254,7 +259,7 @@ private fun Modifier.itemGround(
     press: DSPress,
 ): Modifier =
     if (style.option("press") == "none") {
-        dsPressTint(press, shape, fill.content, pressed = 0f, hovered = DSTheme.state.hoverOpacity())
+        dsPressTint(press, shape, fill.content, pressed = 0f, hovered = DSTheme.state.hoverOpacity(), showsFocus = false)
     } else {
         dsContainer(fill, shape, DSTheme.elevation.none, press)
     }
@@ -267,13 +272,12 @@ internal fun MenuHeading(
     first: Boolean,
 ) {
     val sizes = DSTheme.component("menu")
-    val hook = LocalDSMenuHook.current
     val role = style.text("headingText").weighted(style.option("headingWeight"))
-    val locale = hook?.capitals ?: LocalConfiguration.current.locales[0]
+    val locale = LocalDSMenuHook.current?.capitals ?: LocalConfiguration.current.locales[0]
     val space = DSTheme.space
     DSLabel(
         text = if (role.uppercase || style.option("headingCase") == "upper") words.uppercase(locale) else words,
-        type = role.asWritten(headingTracking(hook, sizes)),
+        type = role.asWritten(sizes.sizeBetween("headingTracking")?.value?.sp ?: TextUnit.Unspecified),
         modifier =
             Modifier
                 .fillMaxWidth()
@@ -289,11 +293,6 @@ internal fun MenuHeading(
         direction = directionOfLayout(),
     )
 }
-
-private fun headingTracking(
-    hook: DSMenuHook?,
-    sizes: DSComponentStyle,
-): TextUnit = hook?.headingTracking?.takeIf { it.isSpecified } ?: sizes.sizeBetween("headingTracking")?.value?.sp ?: TextUnit.Unspecified
 
 /** The role for words that have their capitals already, with [tracking] where there is one. */
 private fun DSTypeRole.asWritten(tracking: TextUnit): DSTypeRole =

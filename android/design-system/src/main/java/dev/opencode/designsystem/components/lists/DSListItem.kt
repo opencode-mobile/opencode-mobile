@@ -286,7 +286,7 @@ fun DSListItem(
         }
     }
     // A size of the style's own can be less than a target. Touches beside the row count then, as they do for any small control.
-    val leastHeight = style.sizeBetween("minHeight") ?: maxOf(style.size("minHeight"), DSTheme.size.touch)
+    val leastHeight = hook?.minHeight ?: style.sizeBetween("minHeight") ?: maxOf(style.size("minHeight"), DSTheme.size.touch)
     val wordsEnd = style.sizeBetween("wordsEnd")
     val free = if (wordsEnd == null) Modifier else Modifier.padding(end = wordsEnd)
     val words: @Composable (Modifier) -> Unit = { place ->

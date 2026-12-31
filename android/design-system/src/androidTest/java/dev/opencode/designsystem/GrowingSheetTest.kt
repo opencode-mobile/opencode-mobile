@@ -26,10 +26,9 @@ import androidx.test.platform.app.InstrumentationRegistry
 import dev.opencode.designsystem.components.overlays.DSBottomSheet
 import dev.opencode.designsystem.components.overlays.DSBottomSheetDetent
 import dev.opencode.designsystem.components.overlays.DSBottomSheetEdge
+import dev.opencode.designsystem.components.overlays.DSBottomSheetGrows
+import dev.opencode.designsystem.components.overlays.DSBottomSheetStop
 import dev.opencode.designsystem.components.overlays.DSOverlaysInWindow
-import dev.opencode.designsystem.components.overlays.DSSheetGrows
-import dev.opencode.designsystem.components.overlays.DSSheetHook
-import dev.opencode.designsystem.components.overlays.DSSheetLabels
 import dev.opencode.designsystem.components.overlays.DSSheetState
 import dev.opencode.designsystem.components.overlays.rememberDSSheetState
 import dev.opencode.designsystem.spec.DSLibrary
@@ -49,10 +48,11 @@ class GrowingSheetTest {
     private var high by mutableStateOf(2000.dp)
     private var closed = 0
     private var state: DSSheetState? = null
+    private val stops = mutableListOf<DSBottomSheetStop>()
 
     private fun show(
         detent: DSBottomSheetDetent = DSBottomSheetDetent.half,
-        grows: DSSheetGrows = DSSheetGrows.full,
+        grows: DSBottomSheetGrows = DSBottomSheetGrows.full,
     ) {
         rule.setContent {
             DSTheme(style) {
@@ -68,12 +68,11 @@ class GrowingSheetTest {
                         detent = detent,
                         edge = DSBottomSheetEdge.floating,
                         state = sheet,
-                        hook =
-                            DSSheetHook(
-                                grows = grows,
-                                labels = DSSheetLabels("Expand", "Collapse"),
-                                top = { Box(Modifier.testTag("top").fillMaxWidth().height(40.dp)) },
-                            ),
+                        grows = grows,
+                        growLabel = "Expand",
+                        shrinkLabel = "Collapse",
+                        top = { Box(Modifier.testTag("top").fillMaxWidth().height(40.dp)) },
+                        onStopChange = { stops += it },
                     ) { Box(Modifier.testTag("body").fillMaxWidth().height(high)) }
                 }
             }
@@ -150,12 +149,13 @@ class GrowingSheetTest {
         assertTrue(top() < window * 0.25f)
         perform("Collapse")
         assertEquals(resting.value, top().value, 2f)
+        assertEquals("and the caller hears both", listOf(DSBottomSheetStop.full, DSBottomSheetStop.low), stops)
     }
 
     @Test
     fun aShortSheetFollowsItsContentAndGetsStopsPast420() {
         high = 100.dp
-        show(DSBottomSheetDetent.content)
+        show(DSBottomSheetDetent.compact)
         val short = top()
         assertTrue("it has one height", ways().isEmpty())
         assertEquals(true, state?.fits)
@@ -173,7 +173,7 @@ class GrowingSheetTest {
     @Test
     fun oneThatDoesNotGrowShowsAllUpToTheWindow() {
         high = window(share = 0.6f)
-        show(DSBottomSheetDetent.content, DSSheetGrows.none)
+        show(DSBottomSheetDetent.content, DSBottomSheetGrows.none)
         assertEquals(true, state?.fits)
         assertTrue(ways().isEmpty())
         high = 3000.dp

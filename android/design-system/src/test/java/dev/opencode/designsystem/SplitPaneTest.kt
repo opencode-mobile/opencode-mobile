@@ -1,10 +1,15 @@
 package dev.opencode.designsystem
 
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.navigation.DSSplitPaneLimits
 import dev.opencode.designsystem.components.navigation.DSSplitPaneState
+import dev.opencode.designsystem.components.navigation.OpenAtStart
 import dev.opencode.designsystem.components.navigation.ToldPane
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -99,6 +104,13 @@ class SplitPaneTest {
         state.drag(500.dp, 1000.dp)
         state.letGo()
         assertEquals(500.dp to false, state.width to state.closed)
+    }
+
+    @Test
+    fun `a pane that may be seen past its outer side is still cut at the other pane`() {
+        fun frame(direction: LayoutDirection) = OpenAtStart.createOutline(Size(300f, 800f), direction, Density(1f)).bounds
+        assertEquals(Rect(-300f, 0f, 300f, 800f), frame(LayoutDirection.Ltr))
+        assertEquals(Rect(0f, 0f, 600f, 800f), frame(LayoutDirection.Rtl))
     }
 
     @Test

@@ -154,7 +154,7 @@ internal fun DSComponentStyle.fabElevation(): DSElevation {
 }
 
 /** `shadowForm: system`: Android's own shadow of something raised, as high as half of the blur. */
-private fun Modifier.systemShadow(
+internal fun Modifier.systemShadow(
     elevation: DSElevation,
     shape: Shape,
 ): Modifier = if (elevation.isNone) this else shadow(elevation.blur / 2, shape, clip = false)

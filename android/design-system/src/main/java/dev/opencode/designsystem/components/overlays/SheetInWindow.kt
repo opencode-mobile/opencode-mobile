@@ -18,18 +18,6 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Density
 import kotlin.math.roundToInt
 
-/** What a Bottom Sheet in the window of the page does with the keyboard on the screen. See [DSOverlaysInWindow]. */
-enum class DSSheetKeyboard {
-    /** It stays. The sheet is as high as without it and stands over it, or as high as there is room. */
-    keep,
-
-    /** It stays, and while it is there the sheet takes all the room over it. */
-    expand,
-
-    /** The sheet takes the focus and puts the keyboard away, when it opens or comes to this. It makes no room for one. */
-    dismiss,
-}
-
 /** How far a Bottom Sheet is scrolled, for its caller. Each time the sheet has gone it starts afresh. */
 @Stable
 class DSSheetState internal constructor() {
@@ -37,7 +25,7 @@ class DSSheetState internal constructor() {
         private set
     internal val room = mutableIntStateOf(0)
 
-    /** Whether all of it shows at the height it has by its content, and nothing scrolls. Only with a [DSSheetHook]. */
+    /** Whether all of it shows at the height it has by its content, and nothing scrolls. Only a sheet with stops says it. */
     var fits by mutableStateOf(true)
         internal set
 
@@ -99,15 +87,15 @@ internal fun sheetRoom(
     rest: Int?,
     rested: Int?,
     reach: KeyboardReach,
-    keyboard: DSSheetKeyboard,
+    keyboard: DSBottomSheetKeyboard,
     onEdge: Boolean = false,
     gap: Int = 0,
 ): SheetRoom {
-    if (keyboard == DSSheetKeyboard.dismiss || reach.over <= 0) return SheetRoom(rest ?: 0, rest ?: place)
+    if (keyboard == DSBottomSheetKeyboard.dismiss || reach.over <= 0) return SheetRoom(rest ?: 0, rest ?: place)
     val left = (place - reach.over).coerceAtLeast(0)
     val behind = if (onEdge) reach.over else 0
     val lift = if (onEdge) 0 else reach.over
-    if (keyboard == DSSheetKeyboard.keep) {
+    if (keyboard != DSBottomSheetKeyboard.expand) {
         val high = rest?.coerceAtMost(left)
         return SheetRoom(if (high == null) 0 else high + behind, (high ?: left) + behind, lift)
     }
@@ -148,7 +136,7 @@ internal fun keyboardInsets(): KeyboardInsets {
 /** The height of a panel by [sheetRoom], [part] of its place or as high as its content. */
 @Composable
 internal fun Modifier.overKeyboard(
-    keyboard: DSSheetKeyboard,
+    keyboard: DSBottomSheetKeyboard,
     part: Float?,
     insets: KeyboardInsets,
     taken: Int,

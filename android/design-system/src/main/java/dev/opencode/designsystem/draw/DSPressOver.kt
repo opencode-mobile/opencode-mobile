@@ -3,6 +3,7 @@ package dev.opencode.designsystem.draw
 import androidx.compose.foundation.Indication
 import androidx.compose.foundation.IndicationNodeFactory
 import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.FocusInteraction
 import androidx.compose.foundation.interaction.Interaction
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
@@ -40,7 +41,7 @@ internal class DSOverTint(
     val shape: Shape,
     /** The colour of the words around the control, or null for the one where the press is taken. */
     val ink: Color? = null,
-    /** False for a control that shows a mouse and the focus and no press. */
+    /** False for a control that shows only a mouse. The ring says the focus there. */
     val shows: Boolean = true,
 )
 
@@ -83,7 +84,7 @@ internal fun DSPress.indication(over: DSOverTint?): Indication {
             color = hook?.ink ?: over.ink ?: LocalDSContentColor.current,
             pressed = if (over.shows) state.overlayOpacity(DSTheme.elevation.none) else 0f,
             hovered = state.hoverOpacity(),
-            focused = state.focusOverlay ?: 0f,
+            focused = state.focusOverlay?.takeIf { over.shows } ?: 0f,
             held = LocalForcedState.current == DSInteractionState.pressed,
         )
     val now = rememberUpdatedState(look)
@@ -138,13 +139,22 @@ private data class OverIndication(
     override fun create(interactionSource: InteractionSource): DelegatableNode = OverNode(interactionSource, look, isFlat)
 }
 
-/** What the ripple hears of [all] that happens: no press while there is none to show, since one without strength could still sparkle. */
+/**
+ * What the ripple hears of [all] that happens: no press while there is none to show, since one without strength could still sparkle, and
+ * no focus without a tint, which would take the place of the mouse.
+ */
 private class HeardByRipple(
     all: InteractionSource,
     look: State<OverLook>,
 ) : InteractionSource {
     override val interactions: Flow<Interaction> =
-        all.interactions.filter { it !is PressInteraction.Press || look.value.takesPress }
+        all.interactions.filter {
+            when (it) {
+                is PressInteraction.Press -> look.value.takesPress
+                is FocusInteraction.Focus -> look.value.focused > 0f
+                else -> true
+            }
+        }
 }
 
 private class OverNode(

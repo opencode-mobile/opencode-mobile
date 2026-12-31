@@ -84,6 +84,9 @@ internal data class DividerPlace(
 internal class DividerHold {
     val focus = FocusRequester()
     var focused by mutableStateOf(false)
+
+    /** Whether a finger is on the handle, where the style colours it from the touch on. */
+    var touched by mutableStateOf(false)
     val pointer = MutableInteractionSource()
 }
 
@@ -155,7 +158,7 @@ private fun dividerInk(
     val hovered by hold.pointer.collectIsHoveredAsState()
     val held = state.held || state.isDragged || hold.focused && keyboard
     val onLine = held && style.option("activeOn") == "divider"
-    val onBar = held || hovered && style.option("handleHover") == "active"
+    val onBar = held || hold.touched || hovered && style.option("handleHover") == "active"
     val bar =
         when (style.option("handleColor")) {
             "textSubtle" -> colors.textSubtle
@@ -216,7 +219,7 @@ private fun DividerHandle(
                     onEnd = state::letGo,
                     onCancel = state::forgetDrag,
                     onTap = { if (taps || state.closed) state.toggle(reach.limits) },
-                ),
+                ).then(style.handleTouch(hold)),
         contentAlignment = Alignment.Center,
     ) {
         Box(Modifier.size(grip, style.gripHeight()).clip(dsShape(grip / 2)).background(ink.bar))
@@ -286,11 +289,16 @@ private fun DividerStrip(
                     .width(style.targetWidth())
                     .height(style.targetHeight())
                     .then(hover)
-                    .then(finger),
+                    .then(finger)
+                    .then(style.handleTouch(hold)),
             )
         }
     }
 }
+
+/** `handlePress: touch`: the handle is told of a finger on it before that is a drag. */
+private fun DSComponentStyle.handleTouch(hold: DividerHold): Modifier =
+    if (option("handlePress") == "touch") Modifier.saysTouched { hold.touched = it } else Modifier
 
 @Composable
 private fun DSComponentStyle.gripWidth(): Dp = sizeBetween("grip") ?: DSTheme.space.xs

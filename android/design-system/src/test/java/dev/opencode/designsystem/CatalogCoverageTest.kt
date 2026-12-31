@@ -203,6 +203,8 @@ class CatalogCoverageTest {
                 "progressBar" to listOf("DSTrack"),
                 "topBar" to listOf("BarParts"),
                 "bottomSheet" to listOf("SheetHead"),
+                "dialog" to listOf("DSOwnShadow"),
+                "snackbar" to listOf("DSOwnShadow"),
                 "charts" to listOf("DSTrack"),
                 "listGroup" to listOf("DSDivider"),
                 "buttonGroup" to listOf("ButtonPill"),
@@ -218,8 +220,13 @@ class CatalogCoverageTest {
                 "listItem.measures",
                 "listItem.popStrength",
                 "sectionHeader.trackingGrows",
+                "menu.noRoom",
+                "menu.trackingGrows",
+                "menu.itemInset",
                 "swipeActions.dragStart",
                 "swipeActions.dragSlope",
+                "topBar.ruleReach",
+                "topBar.windowControls",
             )
 
         /** What the README of the spec says that Android's own controls do not let a style choose. */
