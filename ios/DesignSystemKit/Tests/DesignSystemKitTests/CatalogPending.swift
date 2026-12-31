@@ -37,7 +37,7 @@ enum CatalogPending {
     ]
     static let settings: Set<String> = [
         "inlineNotice.ground",
-        "segmentedControl.thumbShadow",
+        "segmentedControl.thumbShadow", "segmentedControl.trackCut",
         "tag.labelCut",
         "splitPane.activeOn", "splitPane.closedHandle", "splitPane.closes", "splitPane.closing", "splitPane.grab", "splitPane.handleColor", "splitPane.handleHover", "splitPane.handleKeys", "splitPane.heardAs", "splitPane.tap",
         "menu.dangerColor", "menu.disabledLook", "menu.glyphColumn", "menu.headingCase", "menu.headingText", "menu.headingWeight", "menu.labelCut", "menu.press", "menu.runs", "menu.subtitleColor", "menu.subtitleText", "menu.width",

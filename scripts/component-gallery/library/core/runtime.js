@@ -152,7 +152,7 @@
     }
     return v;
   }
-  const CURVES = { out: "cubic-bezier(0, 0, 0.58, 1)", inOut: "cubic-bezier(0.42, 0, 0.58, 1)", standard: "cubic-bezier(0.4, 0, 0.2, 1)" };
+  const CURVES = { out: "cubic-bezier(0, 0, 0.58, 1)", inOut: "cubic-bezier(0.42, 0, 0.58, 1)", standard: "cubic-bezier(0.4, 0, 0.2, 1)", accelerate: "cubic-bezier(0.4, 0, 1, 1)" };
   /** One of a style's `moves` as a time and a curve in CSS. A spring is followed until it stays within a thousandth of its end. */
   function moveCSS({ ms, curve, spring, damping, after = 0 }) {
     const wait = after ? ` ${after}ms` : "";
