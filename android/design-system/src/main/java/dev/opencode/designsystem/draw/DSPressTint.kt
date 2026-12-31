@@ -80,17 +80,21 @@ internal fun Modifier.dsPressTint(
     hovered: Float,
     onGlass: Boolean = false,
 ): Modifier =
-    then(
-        PressTintElement(
-            press,
-            shape,
-            color,
-            pressed,
-            hovered,
-            tintForm(DSTheme.state.pressForm, onGlass, animationsAreOff()),
-            DSTheme.motion,
-        ),
-    )
+    if (LocalDSPressHook.current?.indication != null) {
+        this
+    } else {
+        then(
+            PressTintElement(
+                press,
+                shape,
+                color,
+                pressed,
+                hovered,
+                tintForm(DSTheme.state.pressForm, onGlass, animationsAreOff()),
+                DSTheme.motion,
+            ),
+        )
+    }
 
 private data class PressTintElement(
     val press: DSPress,

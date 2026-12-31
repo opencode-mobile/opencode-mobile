@@ -357,6 +357,8 @@ internal fun circleFill(
 ): DSFill =
     if (emphasis == DSIconButtonEmphasis.primary) {
         dsFill("solid", DSTone.of(DSTheme.component("iconButton").option("primaryColor")))
+    } else if (emphasis == DSIconButtonEmphasis.accent) {
+        dsFill("solid", DSTone.accent)
     } else {
         val shape = DSTheme.component("topBar").materialFill("actionMaterial", dsFill("sunken", stroke = stroke))
         if (emphasis == DSIconButtonEmphasis.danger) shape.forDanger() else shape

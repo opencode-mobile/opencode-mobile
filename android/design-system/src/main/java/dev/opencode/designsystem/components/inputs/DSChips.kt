@@ -1,5 +1,6 @@
 package dev.opencode.designsystem.components.inputs
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -9,8 +10,12 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
@@ -18,6 +23,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.AlignmentLine
 import androidx.compose.ui.layout.HorizontalAlignmentLine
@@ -25,16 +32,27 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.collapse
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.opencode.designsystem.components.layout.FillsRow
 import dev.opencode.designsystem.components.layout.LocalDSEdgeInset
 import dev.opencode.designsystem.components.layout.ScrollsRow
@@ -44,11 +62,13 @@ import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSFillMaterial
 import dev.opencode.designsystem.draw.DSFixedSize
 import dev.opencode.designsystem.draw.DSGlyphMark
+import dev.opencode.designsystem.draw.DSHaptics
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.DSPress
 import dev.opencode.designsystem.draw.DSPressable
 import dev.opencode.designsystem.draw.DSTone
 import dev.opencode.designsystem.draw.KeepChosenInView
+import dev.opencode.designsystem.draw.directionOfLayout
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsNaturalWidth
 import dev.opencode.designsystem.draw.filledOverPage
@@ -60,6 +80,7 @@ import dev.opencode.designsystem.draw.selected
 import dev.opencode.designsystem.draw.selectedOnGlass
 import dev.opencode.designsystem.spec.DSChipsLook
 import dev.opencode.designsystem.spec.DSGlyph
+import dev.opencode.designsystem.spec.weighted
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.dsShape
@@ -70,12 +91,34 @@ enum class DSChipsLayout { scroll, wrap }
 
 enum class DSChipsSize { regular, mini }
 
+/** `menu` has a chevron after the label: the chip opens a menu of other values for what it shows. It belongs to [DSChipsSelection.none]. */
+enum class DSChipTrailing { none, menu }
+
+/** `switch` is for a chip of [DSChipsSelection.multiple] that turns one thing on or off by itself. A screen reader hears it as a switch. */
+enum class DSChipRole { auto, switch }
+
+/** One letter or an emoji on a round ground. Both colours come from what it stands for. */
+@Immutable
+data class DSChipLetter(
+    val text: String,
+    val fill: Color,
+    val color: Color,
+)
+
 @Immutable
 data class DSChip(
     val label: String,
     val leadingIcon: DSGlyph? = null,
     /** A dot of a colour of its own in place of the icon, for a label that has one. */
     val leadingDot: Color? = null,
+    /** In place of the icon. It is decoration, so a screen reader skips it. */
+    val leadingLetter: DSChipLetter? = null,
+    val trailing: DSChipTrailing = DSChipTrailing.none,
+    /** Whether the menu of a chip with [trailing] `menu` is open now. */
+    val menuOpen: Boolean = false,
+    /** Read in the place of the label. */
+    val accessibilityLabel: String? = null,
+    val role: DSChipRole = DSChipRole.auto,
 )
 
 /**
@@ -83,7 +126,7 @@ data class DSChip(
  * [DSChipsSelection.none] chips are plain buttons and only [onPress] runs. [leading] is one thing before the first chip that
  * scrolls or wraps with them, such as a small Avatar, and is not one of the choices. In a `DSEdgeToEdge` a scrolling row runs from
  * edge to edge; [scrollInset] is for one that does so outside a page, the room before its first and after its last item. `mini` chips
- * stand beside small text.
+ * stand beside small text. With [DSChipsSelection.none] an index in [selected] draws a chip that opens a menu as a chosen one.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -118,11 +161,7 @@ fun DSChips(
         items.forEachIndexed { index, chip ->
             ForcedStateFor(index == 0) {
                 Chip(chip, index in selected, selection, enabled, style, mini, wraps, places.ofItem(index)) {
-                    when (selection) {
-                        DSChipsSelection.single -> if (selected != setOf(index)) haptics.ticked()
-                        DSChipsSelection.multiple -> haptics.turned(index !in selected)
-                        DSChipsSelection.none -> Unit
-                    }
+                    haptics.chosen(selection, wasSelected = index in selected, changes = selected != setOf(index))
                     onPress(index)
                     when (selection) {
                         DSChipsSelection.single -> onSelectedChange(setOf(index))
@@ -157,6 +196,47 @@ fun DSChips(
             }
         else -> Row(modifier.then(place).then(group).then(scrolling), apart) { chips() }
     }
+}
+
+/**
+ * One chip by itself, for an app that lays out its chips in a way of its own or has only one. It is no group, so nothing is heard round
+ * it. [selection] is what it would have among others, and [onPress] has to change [selected].
+ */
+@Composable
+fun DSSingleChip(
+    item: DSChip,
+    onPress: () -> Unit,
+    modifier: Modifier = Modifier,
+    selected: Boolean = false,
+    selection: DSChipsSelection = DSChipsSelection.single,
+    enabled: Boolean = true,
+    look: DSChipsLook? = null,
+    size: DSChipsSize = DSChipsSize.regular,
+) {
+    val haptics = rememberDSHaptics("chips")
+    Chip(
+        chip = item,
+        isSelected = selected,
+        selection = selection,
+        enabled = enabled,
+        style = DSTheme.component("chips", look),
+        mini = size == DSChipsSize.mini,
+        wraps = false,
+        modifier = modifier,
+    ) {
+        haptics.chosen(selection, wasSelected = selected, changes = !selected)
+        onPress()
+    }
+}
+
+private fun DSHaptics.chosen(
+    selection: DSChipsSelection,
+    wasSelected: Boolean,
+    changes: Boolean,
+) = when (selection) {
+    DSChipsSelection.single -> if (changes) ticked() else Unit
+    DSChipsSelection.multiple -> turned(!wasSelected)
+    DSChipsSelection.none -> Unit
 }
 
 /** Before its neighbours in the same traversal group. */
@@ -234,42 +314,112 @@ private fun Chip(
     modifier: Modifier,
     onClick: () -> Unit,
 ) {
+    val opensMenu = chip.trailing == DSChipTrailing.menu && selection == DSChipsSelection.none
     val state =
         when (selection) {
             DSChipsSelection.single -> Modifier.semantics { selected = isSelected }
             DSChipsSelection.multiple -> Modifier.semantics { toggleableState = ToggleableState(isSelected) }
-            DSChipsSelection.none -> Modifier
+            DSChipsSelection.none -> if (opensMenu) Modifier.opensMenu(chip.menuOpen, enabled, onClick) else Modifier
         }
+    val named = chip.accessibilityLabel?.let { label -> Modifier.semantics { contentDescription = label } } ?: Modifier
     ChipFrame(
         onClick = onClick,
-        filled = isSelected && selection != DSChipsSelection.none,
+        filled = isSelected && (selection != DSChipsSelection.none || opensMenu),
         press = rememberInputPress(enabled),
         role =
             when (selection) {
                 DSChipsSelection.single -> Role.RadioButton
-                DSChipsSelection.multiple -> Role.Checkbox
-                DSChipsSelection.none -> Role.Button
+                DSChipsSelection.multiple -> if (chip.role == DSChipRole.switch) Role.Switch else Role.Checkbox
+                DSChipsSelection.none -> if (opensMenu) Role.DropdownList else Role.Button
             },
-        modifier = modifier.then(state),
+        modifier = modifier.then(named).then(state),
         style = style,
         mini = mini,
-        gap = if (mini) DSTheme.space.xs else style.space("glyphGap"),
+        gap = if (mini) DSTheme.space.xs else style.sizeBetween("glyphGap") ?: style.space("glyphGap"),
+        opensMenu = opensMenu,
     ) {
+        val glyph = if (mini) DSFixedSize.glyph else style.chipGlyph()
         val solid = isSelected && style.option("selectedFill") == "outline" && losesItsInk()
         val dot = chip.leadingDot
-        if (dot != null) {
-            DSDot(dot)
-        } else {
-            chip.leadingIcon?.let { DSGlyphMark(it, if (mini) DSFixedSize.glyph else style.chipGlyph(), solid = solid) }
+        when {
+            dot != null -> DSDot(dot)
+            chip.leadingLetter != null -> ChipLetter(style, chip.leadingLetter)
+            else -> chip.leadingIcon?.let { DSGlyphMark(it, glyph, solid = solid) }
         }
+        val most = if (wraps) null else style.sizeBetween("labelWidth")
         DSLabel(
             text = chip.label,
-            type = if (mini) DSTheme.type.labelSmall else style.text("text"),
-            modifier = Modifier.weight(1f, fill = false),
+            type = if (mini) DSTheme.type.labelSmall else style.text("text").weighted(style.option("weight")),
+            modifier = if (most == null) Modifier.weight(1f, fill = false) else Modifier.widthIn(max = most),
             maxLines = if (wraps) Int.MAX_VALUE else 1,
+            direction = if (most == null) TextDirection.Unspecified else directionOfLayout(),
         )
+        if (opensMenu) DSGlyphMark(DSGlyph.chevronDown, glyph)
     }
 }
+
+/** A chip that opens a menu, for a screen reader. */
+private fun Modifier.opensMenu(
+    isOpen: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit,
+): Modifier =
+    semantics {
+        val toggle = {
+            onClick()
+            true
+        }
+        if (enabled && isOpen) collapse(action = toggle)
+        if (enabled && !isOpen) expand(action = toggle)
+    }
+
+/** The letter in the middle of its ground: its line is as high as the letter, so nothing pushes it up or down. */
+@Composable
+private fun ChipLetter(
+    style: DSComponentStyle,
+    letter: DSChipLetter,
+) {
+    val size = (style.sizeBetween("letterText") ?: LETTER).value
+    val words =
+        if (letter.text.isPicture()) {
+            // It has colours of its own, and at the size of a letter it is hard to make out.
+            TextStyle(fontSize = (size * PICTURE).sp, lineHeight = (size * PICTURE).sp, textAlign = TextAlign.Center)
+        } else {
+            TextStyle(
+                color = letter.color,
+                fontSize = size.sp,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+                lineHeight = size.sp,
+                platformStyle = PlatformTextStyle(includeFontPadding = false),
+                lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both),
+            )
+        }
+    Box(
+        modifier =
+            Modifier
+                .size(style.sizeBetween("letter") ?: DSTheme.size.iconMd)
+                .clip(CircleShape)
+                .background(letter.fill)
+                .clearAndSetSemantics {},
+        contentAlignment = Alignment.Center,
+    ) { BasicText(letter.text, style = words, maxLines = 1) }
+}
+
+/** Whether this is an emoji and no letter, digit or question mark. A keycap begins with a digit. */
+internal fun String.isPicture(): Boolean {
+    if (isEmpty() || this == "?") return false
+    return KEYCAP in this || !Character.isLetterOrDigit(codePointAt(0))
+}
+
+/** The last part of a keycap emoji. */
+private const val KEYCAP = '\u20e3'
+
+/** How much larger than a letter an emoji is. */
+private const val PICTURE = 1.25f
+
+/** The letter where the style does not say. */
+private val LETTER = 10.dp
 
 /** The glyph of a chip that is not `mini`. */
 @Composable
@@ -277,13 +427,14 @@ internal fun DSComponentStyle.chipGlyph(): Dp =
     when (option("glyphSize")) {
         "between" -> (DSTheme.size.iconSm + DSTheme.size.iconMd) / 2
         "iconMd" -> DSTheme.size.iconMd
-        else -> DSTheme.size.iconSm
+        else -> sizeBetween("glyph") ?: DSTheme.size.iconSm
     }
 
 /** What a chip is filled with. The line round a [selected] one is at least `selectedStroke` wide; `neutral` and `ghost` have none. */
 @Composable
 internal fun DSComponentStyle.chipFill(selected: Boolean): DSFill {
-    val fill = restingOrSelectedFill(selected)
+    val own = restingOrSelectedFill(selected)
+    val fill = if (!selected && option("labelColor") == "textMuted") own.copy(content = DSTheme.colors.textMuted) else own
     val bare = option(if (selected) "selectedFill" else "fill") in setOf("neutral", "ghost", "wash")
     return when {
         bare -> fill
@@ -342,21 +493,34 @@ internal fun ChipFrame(
     style: DSComponentStyle = DSTheme.component("chips"),
     mini: Boolean = false,
     gap: Dp = DSTheme.space.xs,
+    /** The room after a chevron is one of its own. */
+    opensMenu: Boolean = false,
     content: @Composable RowScope.(DSComponentStyle) -> Unit,
 ) {
     val stroke = style.stroke("stroke")
     val plain = !press.enabled && style.option("disabledLook") == "plain"
-    val usual = (if (plain) style.plainChipFill() else style.chipFill(filled)).filledOverPage()
+    val faint = !press.enabled && style.option("disabledLook") == "faint"
+    val asked = if (plain) style.plainChipFill() else style.chipFill(filled)
+    val usual = (if (faint) asked.copy(content = DSTheme.colors.textFaint) else asked).filledOverPage()
     val fill =
         if (isError) usual.copy(border = DSTheme.colors.danger, borderWidth = maxOf(stroke, DSTheme.stroke.thin)) else usual
+    val strength = if (faint) style.sizeBetween("disabled")?.value ?: 1f else 1f
+    val side = if (mini) DSTheme.space.sm else DSTheme.space.md
+    val start = if (mini) null else style.sizeBetween("padStart")
+    val end =
+        when {
+            mini -> null
+            opensMenu -> style.sizeBetween("padMenu")
+            else -> style.sizeBetween("padEnd")
+        }
     DSPressable(
         onClick = onClick,
         fill = fill,
         shape = style.sizeBetween("radius")?.let(::dsShape) ?: style.shape("radius"),
-        modifier = modifier,
+        modifier = if (strength < 1f) modifier.alpha(strength) else modifier,
         press = press,
         role = role,
-        fades = !plain,
+        fades = !plain && !faint,
     ) {
         Row(
             modifier =
@@ -364,8 +528,10 @@ internal fun ChipFrame(
                     .dsNaturalWidth()
                     .defaultMinSize(minHeight = style.size(if (mini) "heightMini" else "height"))
                     .padding(
-                        horizontal = if (mini) DSTheme.space.sm else DSTheme.space.md,
-                        vertical = if (mini) DSTheme.space.xxs else style.space("padY"),
+                        start = start ?: side,
+                        end = end ?: side,
+                        top = if (mini) DSTheme.space.xxs else style.space("padY"),
+                        bottom = if (mini) DSTheme.space.xxs else style.space("padY"),
                     ),
             horizontalArrangement = Arrangement.spacedBy(gap),
             verticalAlignment = Alignment.CenterVertically,

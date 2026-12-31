@@ -194,9 +194,10 @@ internal fun AddressLabel(
     words: String,
     type: DSTypeRole,
     color: Color,
+    modifier: Modifier = Modifier,
 ) {
     val breaking = remember(words) { words.breakingAddresses() }
-    val spoken = if (breaking == words) Modifier else Modifier.clearAndSetSemantics { text = AnnotatedString(words) }
+    val spoken = if (breaking == words) modifier else modifier.clearAndSetSemantics { text = AnnotatedString(words) }
     DSLabel(breaking, type, spoken, color)
 }
 

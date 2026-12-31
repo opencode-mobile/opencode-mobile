@@ -115,6 +115,16 @@ value class DSListItemLook private constructor(
     }
 }
 
+/** A look of `DSSwipeActions`. */
+@JvmInline
+value class DSSwipeActionsLook private constructor(
+    override val name: String,
+) : DSLook {
+    companion object {
+        fun own(name: String) = DSSwipeActionsLook(name)
+    }
+}
+
 /** A look of `DSListGroup`. */
 @JvmInline
 value class DSListGroupLook private constructor(

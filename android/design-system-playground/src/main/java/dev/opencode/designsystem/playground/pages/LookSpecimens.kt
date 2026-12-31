@@ -69,6 +69,7 @@ import dev.opencode.designsystem.spec.DSScreenScaffoldLook
 import dev.opencode.designsystem.spec.DSSelectableCardLook
 import dev.opencode.designsystem.spec.DSSpinnerLook
 import dev.opencode.designsystem.spec.DSSurfaceLook
+import dev.opencode.designsystem.spec.DSSwipeActionsLook
 import dev.opencode.designsystem.spec.DSTabsLook
 import dev.opencode.designsystem.spec.DSTagLook
 import dev.opencode.designsystem.spec.DSTextInputLook
@@ -164,6 +165,7 @@ val lookSpecimens: Map<String, LookSpecimen> =
         "textInput" to
             { look, _ -> DSTextInput("", {}, placeholder = "Name this list", look = look?.let(DSTextInputLook::own)) },
         "listItem" to { look, _ -> LookRow("Reminders", look) },
+        "swipeActions" to { look, _ -> LookedSwipe(look?.let(DSSwipeActionsLook::own)) },
         "listGroup" to
             { look, _ ->
                 DSListGroup(look = look?.let(DSListGroupLook::own)) {

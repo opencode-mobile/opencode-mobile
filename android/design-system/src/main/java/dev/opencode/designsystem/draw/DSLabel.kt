@@ -57,6 +57,8 @@ internal fun DSLabel(
     clips: Boolean = false,
     /** Where a single line is cut. */
     cut: DSCut = DSCut.end,
+    /** False keeps the words on one line, so that they are cut or get smaller and never go on to a second. */
+    wraps: Boolean = true,
     onTextLayout: ((TextLayoutResult) -> Unit)? = null,
 ) {
     val words = type.cased(text)
@@ -108,12 +110,18 @@ internal fun DSLabel(
         style = style,
         maxLines = maxLines,
         overflow = if (clips) TextOverflow.Clip else cut.overflow(maxLines),
+        softWrap = wraps,
         onTextLayout = laidOut,
         autoSize = if (minScale < 1f) smaller(type.text, minScale) else null,
     )
 }
 
-private fun DSCut.overflow(lines: Int): TextOverflow =
+/** The layout's own direction, for words that are cut: they are drawn as they are given, with no number moved to its unit. */
+@Composable
+internal fun directionOfLayout(): TextDirection =
+    if (LocalLayoutDirection.current == LayoutDirection.Rtl) TextDirection.Rtl else TextDirection.Ltr
+
+internal fun DSCut.overflow(lines: Int): TextOverflow =
     when (if (lines == 1) this else DSCut.end) {
         DSCut.end -> TextOverflow.Ellipsis
         DSCut.middle -> TextOverflow.MiddleEllipsis
@@ -127,7 +135,7 @@ private fun smaller(
 
 /** [color], or `textStrong` for a title that would be in `text`. */
 @Composable
-private fun titleInk(
+internal fun titleInk(
     color: Color,
     type: DSTypeRole,
 ): Color {

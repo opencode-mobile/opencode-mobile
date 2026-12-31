@@ -171,7 +171,7 @@ class GlassTest {
     @Test
     fun `a danger icon button is text on glass, by itself, in a dock and in a top bar, and red with its label below`() {
         fun glyph(fill: @Composable () -> DSFill): Color =
-            inside {
+            inside("iconButton", "dangerFill" to "ghost") {
                 var result = Color.Unspecified
                 OnFill(fill()) { result = inkOnGlass(LocalDSContentColor.current, DSMark.glyph) }
                 result
@@ -183,8 +183,10 @@ class GlassTest {
         assertEquals(colors.dangerText, glyph { DSTheme.component("iconButton").labelledIconButtonFill(danger) })
         assertEquals(colors.text, glyph { DSTheme.component("iconButton").labelledIconButtonFill(DSIconButtonEmphasis.tertiary) })
         // Off glass both are red.
-        val plain = look("iconButton") { listOf(it.iconButtonFill(danger), it.labelledIconButtonFill(danger)) }
+        val plain = look("iconButton", "dangerFill" to "ghost") { listOf(it.iconButtonFill(danger), it.labelledIconButtonFill(danger)) }
         assertEquals(listOf(colors.dangerText, colors.dangerText), plain.map { it.content })
+        val solid = look("iconButton", "dangerFill" to "solid") { it.iconButtonFill(danger) }
+        assertEquals(listOf(colors.danger, colors.onDanger), listOf(solid.background, solid.content))
     }
 
     @Test
@@ -475,9 +477,9 @@ class GlassTest {
             look("topBar", *settings) {
                 DSIconButtonEmphasis.entries.map { emphasis -> withContrast(false) { circleFill(emphasis, 2.dp) } }
             }
-        val expected = listOf(DSFillMaterial.solid, DSFillMaterial.glass, DSFillMaterial.glass, DSFillMaterial.glass)
+        val expected = listOf(DSFillMaterial.solid, DSFillMaterial.glass, DSFillMaterial.glass, DSFillMaterial.glass, DSFillMaterial.solid)
         assertEquals(expected, fills.map { it.material })
-        assertEquals(colors.dangerText, fills.last().content)
+        assertEquals(colors.dangerText, fills[DSIconButtonEmphasis.danger.ordinal].content)
         val ghost = look("topBar", "actionFill" to "ghost", "actionMaterial" to "glass") { it.asksForGlass("actionMaterial") }
         assertFalse(ghost)
     }
@@ -509,9 +511,13 @@ class GlassTest {
     }
 
     /** What [read] gives inside a glass surface. */
-    private fun <T> inside(read: @Composable () -> T): T {
+    private fun <T> inside(
+        component: String = "surface",
+        vararg settings: Pair<String, String>,
+        read: @Composable () -> T,
+    ): T {
         val results = mutableListOf<T>()
-        look("surface") {
+        look(component, *settings) {
             CompositionLocalProvider(LocalDSGlassPlace provides DSGlassPlace.onGlass, LocalDSMoreContrast provides false) {
                 results +=
                     read()

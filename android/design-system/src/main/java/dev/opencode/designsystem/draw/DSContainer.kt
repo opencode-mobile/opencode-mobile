@@ -48,8 +48,10 @@ internal fun Modifier.dsContainer(
         }
     val overlayOpacity = onGlass ?: DSTheme.state.overlayOpacity(elevation)
     val sinks = DSTheme.state.press == DSPressStyle.sink
-    // A border in the fill's own colour shows only as a ring around the pressed tint. Borders take no space, so skip it.
-    val bordered = fill.borderWidth > 0.dp && fill.border != fill.background
+    // A border in the fill's own colour shows only as a ring around the pressed tint. Borders take no space, so skip it. An app that
+    // draws its own press over all of the control has none of that ring, and its line makes the edge as firm as in the app.
+    val shows = fill.border != fill.background || LocalDSPressHook.current?.indication != null
+    val bordered = fill.borderWidth > 0.dp && shows
     return dsShadow(
         elevation = elevation,
         shape = shape,
@@ -125,6 +127,7 @@ internal fun DSContainer(
     contentAlignment: Alignment = Alignment.TopStart,
     clipContent: Boolean = false,
     fades: Boolean = true,
+    tints: Boolean = true,
     content: @Composable BoxScope.() -> Unit,
 ) {
     Box(
@@ -134,7 +137,7 @@ internal fun DSContainer(
                     fill,
                     shape,
                     fill.shadow(elevation),
-                    press,
+                    press.takeIf { tints },
                 ).then(if (clipContent) Modifier.clip(shape) else Modifier)
                 .dsDisabled(fades && fill.staysWhenDisabled && press?.enabled == false),
         contentAlignment = contentAlignment,
@@ -162,6 +165,9 @@ internal fun DSPressable(
     ringShape: Shape = shape,
     /** False where a disabled one has colours of its own and keeps its strength. */
     fades: Boolean = true,
+    longPress: DSLongPress? = null,
+    /** False where a press shows in another way than by the tint and the movement of `state.press`. */
+    tints: Boolean = true,
     content: @Composable BoxScope.() -> Unit,
 ) {
     DSContainer(
@@ -177,12 +183,15 @@ internal fun DSPressable(
                 joined,
                 fades =
                     fades && !fill.staysWhenDisabled,
+                moves = tints,
+                longPress = longPress,
             ),
         elevation = elevation,
         press = press,
         contentAlignment = contentAlignment,
         clipContent = clipContent,
         fades = fades,
+        tints = tints,
     ) {
         // "In a button a title keeps the colour of what it stands on."
         val strong = LocalDSStrongTitles.current && role != Role.Button

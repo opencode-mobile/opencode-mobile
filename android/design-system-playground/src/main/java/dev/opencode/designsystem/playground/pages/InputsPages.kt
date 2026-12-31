@@ -12,6 +12,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import dev.opencode.designsystem.components.inputs.DSCheckbox
 import dev.opencode.designsystem.components.inputs.DSChip
+import dev.opencode.designsystem.components.inputs.DSChipLetter
+import dev.opencode.designsystem.components.inputs.DSChipRole
+import dev.opencode.designsystem.components.inputs.DSChipTrailing
 import dev.opencode.designsystem.components.inputs.DSChips
 import dev.opencode.designsystem.components.inputs.DSChipsLayout
 import dev.opencode.designsystem.components.inputs.DSChipsSelection
@@ -29,6 +32,7 @@ import dev.opencode.designsystem.components.inputs.DSSegmentedControlContent
 import dev.opencode.designsystem.components.inputs.DSSegmentedControlWidth
 import dev.opencode.designsystem.components.inputs.DSSelect
 import dev.opencode.designsystem.components.inputs.DSSelectShape
+import dev.opencode.designsystem.components.inputs.DSSingleChip
 import dev.opencode.designsystem.components.inputs.DSSlider
 import dev.opencode.designsystem.components.inputs.DSSliderKind
 import dev.opencode.designsystem.components.inputs.DSStepper
@@ -138,6 +142,7 @@ val InputsPages: PageMap =
                 LedChips()
                 DottedChips()
                 MiniChips()
+                MenuChips()
             }, settings = { ChipsSettings() }) {
                 val selection = it.variant<DSChipsSelection>("selection")
                 val others = if (selection == DSChipsSelection.multiple) setOf(1, 2) else setOf(1)
@@ -338,6 +343,29 @@ private fun ChipsSettings() {
     }
     SettingSection("chips", "leadingGap", values = listOf("xs", "md", "xl")) { SampleChips(leading = { SamplePerson() }) }
 }
+
+@Composable
+private fun MenuChips() =
+    Block("trailing: menu, leadingLetter, role: switch") {
+        var open by rememberSaveable { mutableStateOf(false) }
+        var archived by rememberSaveable { mutableStateOf(true) }
+        val letter = DSChipLetter("H", fill = DSTheme.colors.accentSoft, color = DSTheme.colors.onAccentSoft)
+        val places =
+            DSChip(
+                label = "Harbour",
+                leadingLetter = letter,
+                trailing = DSChipTrailing.menu,
+                menuOpen = open,
+                accessibilityLabel = "Place, Harbour",
+            )
+        DSSingleChip(places, { open = !open }, selected = true, selection = DSChipsSelection.none)
+        DSSingleChip(
+            item = DSChip("Include the archive", leadingIcon = DSGlyph.archive, role = DSChipRole.switch),
+            onPress = { archived = !archived },
+            selected = archived,
+            selection = DSChipsSelection.multiple,
+        )
+    }
 
 @Composable
 private fun DottedChips() =

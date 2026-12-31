@@ -21,7 +21,7 @@ iconButton.secondaryColor: text accent
 iconButton.tertiaryColor: text textMuted accent textFaint link
 iconButton.secondaryStrength: full half
 iconButton.outlineColor: strong faint control label
-buttonGroup.join: separate attached
+buttonGroup.join: separate attached one
 fab.color: accent primary surface
 link.underline: none always pressed
 link.color: accent text
@@ -80,14 +80,14 @@ chips.glyphSize: iconSm between iconMd
 chips.press: auto system
 chips.overflow: cut wrap
 chips.lineColor: auto borderSoft
-chips.disabledLook: fade plain
+chips.disabledLook: fade plain faint
 inputChips.fill: tonal outline surface soft
 inputChips.fieldFill: auto surface bg deep
 codeInput.field: outlined filled underlined dots
 codeInput.split: none middle
 codeInput.dotColor: text success
 listItem.valueColor: textMuted textSubtle
-listItem.selected: tonal bar outline text
+listItem.selected: tonal bar outline text inset
 listItem.iconContainer: none tonal outline solid
 listItem.leadingColumn: auto controlSm controlMd controlLg
 listItem.leadingGlyph: iconSm iconMd iconLg
@@ -296,3 +296,33 @@ treeRow.chevronColor: textMuted glyphMuted glyphFaint
 treeRow.glyphColor: textMuted glyphMuted
 treeRow.press: auto system
 selectableCard.press: auto system
+button.press: auto fade
+button.disabledLook: fade plain
+button.disabledLine: fill over
+button.lineColor: auto borderSoft
+button.labelCut: ellipsis clip
+iconButton.dangerFill: ghost solid
+splitButton.halves: joined apart
+link.weight: auto semibold
+link.disabledLook: fade plain
+chips.weight: auto semibold
+chips.labelColor: auto textMuted
+sectionHeader.detailColor: textMuted textSubtle
+sectionHeader.actionText: auto quiet
+swipeActions.weight: auto semibold
+swipeActions.shape: band card
+swipeActions.reveal: under fade grow
+swipeActions.labelColor: auto onAccent
+listItem.titleWeight: auto medium semibold
+listItem.subtitleWeight: auto medium
+listItem.container: none card
+listItem.captionPlace: end title
+listItem.captionColor: textMuted textSubtle
+listItem.captionMarkColor: auto textSubtle
+listItem.captionDigits: auto tabular
+listItem.status: pill text
+listItem.staleColor: textMuted textSubtle textFaint
+listItem.press: auto ground
+listItem.disabledLook: fade faint
+link.press: auto system
+sectionHeader.actionPress: auto system

@@ -65,6 +65,8 @@ import dev.opencode.designsystem.draw.rememberNumbersKept
 import dev.opencode.designsystem.draw.spoken
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.spec.DSLinkLook
+import dev.opencode.designsystem.spec.DSTypeRole
+import dev.opencode.designsystem.spec.weighted
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.dsShape
@@ -99,16 +101,22 @@ fun DSLink(
     val style = DSTheme.component("link", look)
     val quiet = emphasis == DSLinkEmphasis.quiet
     val onSolid = LocalDSOnSolid.current
+    // A disabled link that keeps its strength.
+    val plain = !enabled && style.option("disabledLook") == "plain"
     val own =
         when {
             onSolid != null -> onSolid
+            plain -> DSTheme.colors.textMuted
             visited || quiet -> DSTheme.colors.textMuted
             style.option("color") == "text" -> DSTheme.colors.text
             else -> DSTheme.colors.accentText
         }
     val color = inkOnGlass(own, DSMark.word)
     when (placement) {
-        DSLinkPlacement.standalone -> StandaloneLink(style, label, onClick, modifier, color, quiet, trailingIcon, enabled)
+        DSLinkPlacement.standalone -> {
+            val type = if (quiet) DSTheme.type.caption else style.linkText()
+            StandaloneLink(style, label, onClick, modifier, color, type, quiet, trailingIcon, enabled, fades = !plain)
+        }
         DSLinkPlacement.inline ->
             InlineLink(
                 style = style,
@@ -123,9 +131,26 @@ fun DSLink(
                 sentenceTone = sentenceTone,
                 trailingIcon = trailingIcon,
                 enabled = enabled,
+                fades = !plain,
             )
     }
 }
+
+/** A standalone link in words of another [type], for a part that has a size of its own for it. */
+@Composable
+internal fun SizedLink(
+    label: String,
+    onClick: () -> Unit,
+    type: DSTypeRole,
+) {
+    LocalDSRowButtons.current?.NoteLink()
+    val style = DSTheme.component("link")
+    val own = LocalDSOnSolid.current ?: if (style.option("color") == "text") DSTheme.colors.text else DSTheme.colors.accentText
+    StandaloneLink(style, label, onClick, Modifier, inkOnGlass(own, DSMark.word), type, false, null, enabled = true)
+}
+
+/** The words of a link in the weight that the style gives them. */
+internal fun DSComponentStyle.linkText(): DSTypeRole = text("text").weighted(option("weight"))
 
 @Composable
 private fun StandaloneLink(
@@ -134,9 +159,11 @@ private fun StandaloneLink(
     onClick: () -> Unit,
     modifier: Modifier,
     color: Color,
+    type: DSTypeRole,
     quiet: Boolean,
     trailingIcon: DSGlyph?,
     enabled: Boolean,
+    fades: Boolean = true,
 ) {
     val press = rememberDSPress(enabled)
     DSPressable(
@@ -145,6 +172,7 @@ private fun StandaloneLink(
         shape = dsShape(DSTheme.shape.xs),
         modifier = modifier,
         press = press,
+        fades = fades,
     ) {
         Row(
             modifier = Modifier.dsNaturalWidth(),
@@ -153,7 +181,7 @@ private fun StandaloneLink(
         ) {
             DSLabel(
                 text = label,
-                type = if (quiet) DSTheme.type.caption else style.text("text"),
+                type = type,
                 modifier = Modifier.weight(1f, fill = false),
                 underline = underlined(style.linkUnderline(quiet), press.pressed || press.hovered),
             )
@@ -186,6 +214,7 @@ private fun InlineLink(
     sentenceTone: DSTextTone,
     trailingIcon: DSGlyph?,
     enabled: Boolean,
+    fades: Boolean,
 ) {
     val state = DSTheme.state
     val type = DSTheme.type[sentenceRole.name] ?: DSTheme.type.body
@@ -205,8 +234,8 @@ private fun InlineLink(
 
     val rest =
         SpanStyle(
-            color = if (enabled) color else color.copy(alpha = color.alpha * state.disabledOpacity),
-            fontWeight = if (quiet) null else style.text("text").text.fontWeight,
+            color = if (enabled || !fades) color else color.copy(alpha = color.alpha * state.disabledOpacity),
+            fontWeight = if (quiet) null else style.linkText().text.fontWeight,
             textDecoration = if (underlined(underline, false)) TextDecoration.Underline else TextDecoration.None,
         )
     val held =

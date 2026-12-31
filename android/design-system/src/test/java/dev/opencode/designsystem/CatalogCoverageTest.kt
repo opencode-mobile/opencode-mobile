@@ -115,6 +115,7 @@ class CatalogCoverageTest {
                 component.between.keys
                     .filter { "Between(\"$it\")" !in code }
                     .map { "${component.id}.$it" }
+                    .filter { it !in timedBySystem }
             }
         assertOwed("no code asks for it", missing, CatalogPending.between)
     }
@@ -204,8 +205,12 @@ class CatalogCoverageTest {
                 "bottomSheet" to listOf("SheetHead"),
                 "charts" to listOf("DSTrack"),
                 "listGroup" to listOf("DSDivider"),
+                "buttonGroup" to listOf("ButtonPill"),
                 "picker" to listOf("DSDivider"),
             )
+
+        /** A long press takes as long as the person has set for all of Android. */
+        val timedBySystem = setOf("button.hold", "listItem.hold")
 
         /** What the README of the spec says that Android's own controls do not let a style choose. */
         val drawnBySystem =
@@ -216,6 +221,8 @@ class CatalogCoverageTest {
                 // `auto` and `system` are the same here: "On Android the ripple is the system's already, so nothing changes."
                 "segmentedControl.press",
                 "chips.press",
+                "link.press",
+                "sectionHeader.actionPress",
                 "treeRow.press",
                 "selectableCard.press",
             )

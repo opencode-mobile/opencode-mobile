@@ -2,8 +2,11 @@ package dev.opencode.designsystem.components.lists
 
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -16,6 +19,7 @@ import androidx.compose.runtime.ProvidedValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.geometry.Offset
@@ -58,6 +62,7 @@ import dev.opencode.designsystem.draw.dsNaturalWidth
 import dev.opencode.designsystem.draw.focusShape
 import dev.opencode.designsystem.draw.glyph
 import dev.opencode.designsystem.draw.lineHeight
+import dev.opencode.designsystem.draw.longPressOf
 import dev.opencode.designsystem.draw.losesItsInk
 import dev.opencode.designsystem.draw.outset
 import dev.opencode.designsystem.draw.rememberDSHaptics
@@ -106,6 +111,14 @@ enum class DSListItemToneOf { title, row, whole }
  * A row for an on/off control passes [checked] and changes it in [onClick]. The whole row then is the switch (or, with
  * a leading control, the checkbox) for input and screen readers, and the control inside only shows the value. A control
  * draws its own disabled look, so disable it together with the row.
+ *
+ * [emphasized] makes the title stronger, and [wrap] shows all of the title and the subtitle at every text size. [highlight] is the part of
+ * the title that a search found, and [titleContent] takes Tags after it. [subtitleRuns] or a slot, [subtitleContent], stand in the place of
+ * the subtitle, and [detailRuns] are one more line under it; all of them need [lines] over `one`. [caption] says when or how much, with a
+ * [captionMark] before it, and [status] how it stands; they are never cut.
+ *
+ * [longPress] asks for more about the row, also by a secondary click and the menu key, and [longPressLabel] is what a screen reader calls it.
+ * [footer] stands under the row, in its card where it has one, and is not pressed with it.
  */
 @Composable
 fun DSListItem(
@@ -130,6 +143,19 @@ fun DSListItem(
     tone: DSListItemTone = DSListItemTone.default,
     toneOf: DSListItemToneOf = DSListItemToneOf.title,
     meta: String? = null,
+    emphasized: Boolean = false,
+    wrap: Boolean = false,
+    highlight: IntRange? = null,
+    titleContent: (@Composable () -> Unit)? = null,
+    subtitleRuns: List<DSListItemRun>? = null,
+    subtitleContent: (@Composable () -> Unit)? = null,
+    detailRuns: List<DSListItemRun>? = null,
+    caption: String? = null,
+    captionMark: DSListItemCaptionMark? = null,
+    status: DSListItemStatus? = null,
+    longPress: (() -> Unit)? = null,
+    longPressLabel: String? = null,
+    footer: (@Composable () -> Unit)? = null,
 ) {
     val style = DSTheme.component("listItem", look)
     val mark = style.option("selected").takeIf { selected }
@@ -140,9 +166,11 @@ fun DSListItem(
     val placed = modifier.focusShape(isControl = false, isChosen = selected).outset(start = inset.outset, end = inset.outset)
     // The control dims itself, so the row dims only what is around it.
     val holdsControl = leading == DSListItemLeading.control || trailing == DSListItemTrailing.control
-    val dimmed = Modifier.dsDisabled(!enabled && holdsControl)
+    val faint = !enabled && style.option("disabledLook") == "faint"
+    val dimmed = Modifier.dsDisabled(!enabled && holdsControl && !faint)
     // On a tonal fill, the row's own or that of a lifted one, everything is in the colour that belongs to it.
-    val onTonal = LocalDSLiftedInk.current ?: fill.content.takeIf { mark == "tonal" }
+    // So it is in a disabled row that is faint.
+    val onTonal = if (faint) DSTheme.colors.textFaint else LocalDSLiftedInk.current ?: fill.content.takeIf { mark == "tonal" }
     val quiet = onTonal ?: DSTheme.colors.textMuted
     val ink = tone.ink()
     val rowInk = ink.takeIf { toneOf != DSListItemToneOf.title }
@@ -165,8 +193,11 @@ fun DSListItem(
         }
 
     // An ellipsis would hide most of the words at a large text size, and nothing else on the row says them.
-    val whole = LocalDensity.current.fontScale > CUT_UP_TO
-    val top = lines == DSListItemLines.three
+    val whole = wrap || LocalDensity.current.fontScale > CUT_UP_TO
+    val top = lines == DSListItemLines.three || wrap
+    val side = RowSide(look, caption, captionMark, status, onTonal, isFaint = faint)
+    val sideByLine = style.option("captionPlace") == "title"
+    val sideAtEnd = !sideByLine && !side.isEmpty
     val buttons = remember { DSRowButtons() }
     val endAlign =
         when (style.option("trailingAlign")) {
@@ -174,8 +205,33 @@ fun DSListItem(
             "center" -> RowEndAlign.center
             else -> null
         }
-    val titleType = style.text("titleText")
+    val titleType = style.titleWords(emphasized)
     val padY = style.space("padY")
+    val ending: @Composable () -> Unit = {
+        CompositionLocalProvider(LocalDSRowButtons provides buttons) {
+            Side(
+                listOf(LocalDSRowEnd provides true, LocalDSThumbnail provides style.trailingThumbnail()),
+                DSTheme.space.sm,
+                when {
+                    ownTrailing -> own
+                    trailing == DSListItemTrailing.value -> value
+                    trailing == DSListItemTrailing.chevron -> chevron
+                    else -> quiet
+                },
+                if (trailing == DSListItemTrailing.control) Modifier.controlSide(checked) else dimmed,
+            ) {
+                when (trailing) {
+                    DSListItemTrailing.none -> null
+                    DSListItemTrailing.chevron -> {
+                        { DSGlyphMark(DSGlyph.chevronRight, style.sizeBetween("chevron") ?: style.glyphSize("chevronSize")) }
+                    }
+                    DSListItemTrailing.value ->
+                        trailingValue?.let { { DSLabel(it, style.text("subtitleText")) } } ?: trailingContent
+                    DSListItemTrailing.control, DSListItemTrailing.badge -> trailingContent
+                }
+            }
+        }
+    }
     val content: @Composable () -> Unit = {
         TitleRow(
             modifier =
@@ -183,7 +239,7 @@ fun DSListItem(
                     .dsNaturalWidth()
                     .selectedMark(mark, shape)
                     .fillMaxWidth()
-                    .heightIn(min = maxOf(style.size("minHeight"), DSTheme.size.touch))
+                    .heightIn(min = maxOf(style.sizeBetween("minHeight") ?: style.size("minHeight"), DSTheme.size.touch))
                     .padding(horizontal = inset.padding, vertical = padY)
                     // The row itself puts its end in the middle of all its height.
                     .then(
@@ -201,9 +257,11 @@ fun DSListItem(
                     else -> null
                 }
             },
-            mostEnd = MOST_SIDE,
+            // A caption and a status are never cut.
+            mostEnd = if (sideAtEnd) 1f else MOST_SIDE,
             beforeOnTop = top,
-            textOnTop = top,
+            // One line of words beside a control stands on its middle.
+            textOnTop = top && !(wrap && trailing == DSListItemTrailing.control),
             endOnTop = top,
             endAlign = endAlign,
             titleLine = titleType.lineHeight(),
@@ -226,7 +284,7 @@ fun DSListItem(
                         } else {
                             dimmed
                         }
-                    ).then(style.leadingColumn(leadingSize)),
+                    ).then(style.faintness(faint)).then(style.leadingColumn(leadingSize)),
                 ) {
                     when (leading) {
                         DSListItemLeading.none -> null
@@ -238,99 +296,184 @@ fun DSListItem(
                 }
             },
             end = {
-                CompositionLocalProvider(LocalDSRowButtons provides buttons) {
-                    Side(
-                        listOf(LocalDSRowEnd provides true, LocalDSThumbnail provides style.trailingThumbnail()),
-                        DSTheme.space.sm,
-                        when {
-                            ownTrailing -> own
-                            trailing == DSListItemTrailing.value -> value
-                            trailing == DSListItemTrailing.chevron -> chevron
-                            else -> quiet
-                        },
-                        if (trailing == DSListItemTrailing.control) Modifier.controlSide(checked) else dimmed,
-                    ) {
-                        when (trailing) {
-                            DSListItemTrailing.none -> null
-                            DSListItemTrailing.chevron -> {
-                                { DSGlyphMark(DSGlyph.chevronRight, style.glyphSize("chevronSize")) }
-                            }
-                            DSListItemTrailing.value ->
-                                trailingValue?.let { { DSLabel(it, style.text("subtitleText")) } } ?: trailingContent
-                            DSListItemTrailing.control, DSListItemTrailing.badge -> trailingContent
-                        }
+                if (sideAtEnd) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(DSTheme.space.md), verticalAlignment = Alignment.CenterVertically) {
+                        SideColumn(side)
+                        ending()
                     }
+                } else {
+                    ending()
                 }
             },
         ) {
-            Column(dimmed, Arrangement.spacedBy(style.space("textGap"))) {
-                TitleAndIcon(title, titleType, onTonal ?: titleColor(mark, fill, ink), whole, titleIcon, titleIconLabel)
-                if (subtitle != null && lines != DSListItemLines.one) {
-                    val type = style.text("subtitleText")
-                    if (whole) {
-                        AddressLabel(subtitle, type, under)
-                    } else {
-                        DSLabel(subtitle, type, color = under, maxLines = if (top) 2 else 1)
+            Column(dimmed, Arrangement.spacedBy(style.sizeBetween("textGap") ?: style.space("textGap"))) {
+                val titleInk = onTonal ?: titleColor(mark, fill, ink)
+                LineWithEnd(whole, if (sideByLine && side.hasCaption) ({ Caption(side) }) else null) {
+                    TitleLine(
+                        title = title,
+                        found = foundIn(title, highlight),
+                        type = titleType,
+                        color = titleInk,
+                        whole = whole,
+                        icon = titleIcon,
+                        iconLabel = titleIconLabel,
+                        look = look,
+                        tags = titleContent,
+                        modifier = it,
+                    )
+                }
+                val type = style.subtitleWords()
+                val stands = status.takeIf { sideByLine }
+                val more = lines != DSListItemLines.one
+                val second: (@Composable (Modifier) -> Unit)? =
+                    when {
+                        !more -> null
+                        subtitleContent != null -> ({ place -> Box(place, propagateMinConstraints = true) { subtitleContent() } })
+                        subtitleRuns != null -> ({ place -> RunsLine(subtitleRuns, type, under, onTonal, place) })
+                        subtitle == null -> null
+                        whole -> ({ place -> AddressLabel(subtitle, type, under, place) })
+                        else -> ({ place -> DSLabel(subtitle, type, place, under, maxLines = if (top) 2 else 1) })
+                    }
+                if (second != null || stands != null) {
+                    LineWithEnd(whole, stands?.let { { StatusWord(side, it) } }) { place ->
+                        // Without words the status still stands at the end.
+                        if (second == null) Spacer(place) else second(place)
                     }
                 }
-                meta?.let { DSLabel(it, style.text("subtitleText"), color = under, maxLines = if (whole) Int.MAX_VALUE else 1) }
+                if (more && !detailRuns.isNullOrEmpty()) RunsLine(detailRuns, type, under, onTonal)
+                meta?.let { DSLabel(it, type, color = under, maxLines = if (whole) Int.MAX_VALUE else 1) }
             }
         }
     }
 
-    if (onClick == null) {
+    val haptics = rememberDSHaptics(if (leading == DSListItemLeading.control) "checkbox" else "switch")
+    val click: (() -> Unit)? =
+        onClick?.let {
+            {
+                checked?.let { haptics.turned(!it) }
+                it()
+            }
+        }
+    val role =
+        when {
+            onClick == null && longPress == null -> null
+            checked == null -> Role.Button
+            leading == DSListItemLeading.control -> Role.Checkbox
+            else -> Role.Switch
+        }
+    val hold = longPressOf(longPress, longPressLabel)
+    if (style.option("press") == "ground") {
+        GroundRow(
+            look = look,
+            fill = fill,
+            ground = rowGround(look, shape),
+            touch = RowTouch(click, hold, enabled, role),
+            selected = mark == "inset",
+            fades = !holdsControl && !faint,
+            footer = footer,
+            modifier = placed,
+            state = if (role == null) Modifier.semantics(mergeDescendants = !holdsControl) {}.then(state) else state,
+            content = content,
+        )
+        return
+    }
+    val isCard = style.option("container") == "card"
+    val row: @Composable (Modifier) -> Unit = { place ->
+        TintedRow(
+            touch = RowTouch(click, hold, enabled, role),
+            fill = fill,
+            shape = if (isCard) style.shape("containerRadius") else shape,
+            holdsControl = holdsControl,
+            fades = !faint,
+            // A card would cut off a focus ring outside of the row.
+            ringInside = isCard,
+            modifier = place,
+            state = state,
+        ) {
+            if (mark == "inset") GroundUnder(rowGround(look, shape), DSTheme.colors.surface)
+            content()
+        }
+    }
+    if (isCard || footer != null) RowFrame(look, footer, placed) { row(Modifier) } else row(placed)
+}
+
+/** A row whose press is the style's own, on its [fill]. */
+@Composable
+private fun TintedRow(
+    touch: RowTouch,
+    fill: DSFill,
+    shape: Shape,
+    holdsControl: Boolean,
+    fades: Boolean,
+    ringInside: Boolean,
+    modifier: Modifier,
+    state: Modifier,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    if (!touch.any) {
         DSContainer(
             fill = fill,
             shape = shape,
             modifier =
-                placed
-                    .then(
-                        LocalDSThing.current?.modifier ?: Modifier,
-                    ).semantics(mergeDescendants = !holdsControl) {}
+                modifier
+                    .then(LocalDSThing.current?.modifier ?: Modifier)
+                    .semantics(mergeDescendants = !holdsControl) {}
                     .then(state)
-                    .dsDisabled(
-                        !enabled && !holdsControl,
-                    ),
-        ) { content() }
+                    .dsDisabled(!touch.enabled && !holdsControl && fades),
+            content = content,
+        )
     } else {
-        val haptics = rememberDSHaptics(if (leading == DSListItemLeading.control) "checkbox" else "switch")
         DSPressable(
-            onClick = {
-                checked?.let { haptics.turned(!it) }
-                onClick()
-            },
+            onClick = touch.onClick ?: {},
             fill = fill,
             shape = shape,
-            modifier = placed.then(state),
-            press = rememberDSPress(enabled = enabled || holdsControl, busy = !enabled),
-            role =
-                when {
-                    checked == null -> Role.Button
-                    leading == DSListItemLeading.control -> Role.Checkbox
-                    else -> Role.Switch
-                },
-        ) { content() }
+            modifier = modifier.then(state),
+            press = rememberDSPress(enabled = touch.enabled || holdsControl, busy = !touch.enabled),
+            role = touch.role,
+            joined = ringInside,
+            fades = fades,
+            longPress = touch.longPress,
+            content = content,
+        )
     }
 }
 
-/** The [title], on one line unless it shows [whole], and the small mark after it, which keeps its room. */
+/** What leads a disabled row that is [faint] keeps its colours, and is as strong as the style says. */
+private fun DSComponentStyle.faintness(faint: Boolean): Modifier {
+    val strength = sizeBetween("disabled")?.value ?: 1f
+    return if (faint && strength < 1f) Modifier.alpha(strength) else Modifier
+}
+
+/** The [title], on one line unless it shows [whole], and what stands after it and keeps its room: the small mark or the [tags]. */
 @Composable
-private fun TitleAndIcon(
+private fun TitleLine(
     title: String,
+    /** The part of it that a search found. */
+    found: IntRange?,
     type: DSTypeRole,
     color: Color,
     whole: Boolean,
     icon: DSGlyph?,
     iconLabel: String?,
+    look: DSListItemLook?,
+    tags: (@Composable () -> Unit)?,
+    modifier: Modifier,
 ) {
     val lines = if (whole) Int.MAX_VALUE else 1
-    if (icon == null) {
-        DSLabel(title, type, color = color, maxLines = lines)
+    val words: @Composable (Modifier) -> Unit = {
+        if (found == null) DSLabel(title, type, it, color, maxLines = lines) else FoundTitle(look, title, found, type, color, lines, it)
+    }
+    if (icon == null && tags == null) {
+        words(modifier)
         return
     }
-    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(DSTheme.space.xs), Alignment.CenterVertically) {
-        DSLabel(title, type, Modifier.weight(1f, fill = false), color = color, maxLines = lines)
-        DSGlyphMark(icon, DSTheme.size.iconSm, color = DSTheme.colors.accentText, accessibilityLabel = iconLabel, solid = true)
+    val gap = if (tags == null) DSTheme.space.xs else DSTheme.space.xs + DSTheme.space.xxs
+    Row(modifier.fillMaxWidth(), Arrangement.spacedBy(gap), Alignment.CenterVertically) {
+        words(Modifier.weight(1f, fill = false))
+        if (icon != null) {
+            DSGlyphMark(icon, DSTheme.size.iconSm, color = DSTheme.colors.accentText, accessibilityLabel = iconLabel, solid = true)
+        }
+        tags?.invoke()
     }
 }
 
@@ -442,7 +585,7 @@ private fun LeadingIcon(
 ) {
     val size = style.glyphSize("leadingGlyph")
     if (fill == null) {
-        DSGlyphMark(glyph, size, solid = solid)
+        DSGlyphMark(glyph, style.sizeBetween("leadingGlyph") ?: size, solid = solid)
     } else {
         val side = DSTheme.size.controlMd
         DSContainer(fill, style.shape("iconRadius"), Modifier.size(side), contentAlignment = Alignment.Center) {

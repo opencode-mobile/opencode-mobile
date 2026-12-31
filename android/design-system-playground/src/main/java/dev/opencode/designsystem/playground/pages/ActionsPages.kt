@@ -17,6 +17,7 @@ import dev.opencode.designsystem.components.actions.DSButtonGroupAxis
 import dev.opencode.designsystem.components.actions.DSButtonGroupDistribution
 import dev.opencode.designsystem.components.actions.DSButtonGroupItem
 import dev.opencode.designsystem.components.actions.DSButtonGroupLayout
+import dev.opencode.designsystem.components.actions.DSButtonShape
 import dev.opencode.designsystem.components.actions.DSButtonSize
 import dev.opencode.designsystem.components.actions.DSButtonWords
 import dev.opencode.designsystem.components.actions.DSFloatingActionButton
@@ -32,6 +33,7 @@ import dev.opencode.designsystem.components.actions.DSLinkEmphasis
 import dev.opencode.designsystem.components.actions.DSLinkPlacement
 import dev.opencode.designsystem.components.actions.DSSplitButton
 import dev.opencode.designsystem.components.actions.DSSplitButtonEmphasis
+import dev.opencode.designsystem.components.actions.DSSplitButtonSize
 import dev.opencode.designsystem.components.data.DSBadge
 import dev.opencode.designsystem.components.layout.DSGrid
 import dev.opencode.designsystem.components.layout.DSGridColumns
@@ -56,6 +58,7 @@ val ActionsPages: PageMap =
                 ButtonIcons()
                 ButtonDots()
                 ButtonSizes()
+                ButtonLabels()
             }, settings = { ButtonColors() }) {
                 DSButton(
                     label = "Continue",
@@ -65,6 +68,7 @@ val ActionsPages: PageMap =
                     width = it.variant("width"),
                     enabled = it.enabled,
                     loading = it.state == "loading",
+                    shape = it.variant("shape"),
                     // Hidden words need a glyph to stand for them.
                     words = it.variant("words"),
                     leadingIcon = DSGlyph.send.takeIf { _ -> it["words"] == "hidden" },
@@ -75,6 +79,7 @@ val ActionsPages: PageMap =
                 IconButtons()
                 IconButtonSizes()
                 IconButtonBadges()
+                IconButtonLetters()
             }, settings = { IconButtonSettings() }) {
                 DSIconButton(
                     glyph = DSGlyph.plus,
@@ -87,6 +92,7 @@ val ActionsPages: PageMap =
                     label = it.variant("label"),
                     badge = it.badge,
                     badgePlace = it.variant("badgePlace"),
+                    shape = it.variant("shape"),
                 )
             },
         "buttonGroup" to
@@ -98,7 +104,7 @@ val ActionsPages: PageMap =
                     layout = it.variant("layout"),
                 )
             },
-        "splitButton" to ComponentSample { SampleSplitButton(it.variant("emphasis"), it.enabled) },
+        "splitButton" to ComponentSample { SampleSplitButton(it.variant("emphasis"), it.enabled, it.variant("size")) },
         "fab" to
             ComponentSample({ it["width"] == "fill" }, extra = { ExtendedButtons() }, settings = { FabSettings() }) {
                 DSFloatingActionButton(
@@ -240,6 +246,15 @@ private fun ButtonGroups() {
             )
         DSButtonGroup(votes, size = DSButtonSize.compact, accessibilityLabel = "Votes", look = DSButtonGroupLook.joined)
     }
+    Block("active, and one that is off") {
+        val edit =
+            listOf(
+                DSButtonGroupItem("Done", {}, DSButtonEmphasis.secondary, active = true),
+                DSButtonGroupItem("Undo", {}, DSButtonEmphasis.secondary, enabled = false),
+                DSButtonGroupItem("Close", {}, DSButtonEmphasis.secondary, leadingIcon = DSGlyph.close, words = DSButtonWords.hidden),
+            )
+        DSButtonGroup(edit, accessibilityLabel = "Editing", look = DSButtonGroupLook.joined)
+    }
     Block("stack, fill") {
         DSButtonGroup(saveOrDiscard, axis = DSButtonGroupAxis.stack, distribution = DSButtonGroupDistribution.fill)
     }
@@ -254,13 +269,54 @@ private fun ButtonGroups() {
     }
 }
 
+/** One line that gets smaller and is then cut, and a button that does a second thing when it is held. */
+@Composable
+private fun ButtonLabels() =
+    Block("maxLines, minScale, longPress") {
+        val long = "Notifications of all conversations on every server"
+        DSButton(long, {}, maxLines = 1)
+        DSButton(long, {}, shape = DSButtonShape.pill, maxLines = 1, minScale = 0.7f)
+        var held by rememberSaveable { mutableStateOf(0) }
+        DSButton("Held $held times", {}, longPress = { held += 1 }, longPressLabel = "Count")
+    }
+
+@Composable
+private fun IconButtonLetters() =
+    Block("letters, longPress") {
+        var held by rememberSaveable { mutableStateOf(false) }
+        SpecimenRow {
+            Specimen("letters") { DSIconButton(null, "Speed", {}, letters = "2x") }
+            Specimen("longPress") {
+                DSIconButton(
+                    glyph = DSGlyph.heart,
+                    accessibilityLabel = "Favourite",
+                    onClick = {},
+                    glyphFill = if (held) DSIconFill.solid else DSIconFill.outline,
+                    longPress = { held = !held },
+                    longPressLabel = "Keep",
+                )
+            }
+        }
+    }
+
 @Composable
 private fun SampleSplitButton(
     emphasis: DSSplitButtonEmphasis,
     enabled: Boolean,
+    size: DSSplitButtonSize,
 ) {
     var open by rememberSaveable { mutableStateOf(false) }
-    DSSplitButton("Merge", {}, "More ways to merge", { open = !open }, emphasis = emphasis, menuOpen = open, enabled = enabled)
+    DSSplitButton(
+        label = "Merge",
+        onClick = {},
+        menuLabel = "More ways to merge",
+        onMenuClick = { open = !open },
+        emphasis = emphasis,
+        menuOpen = open,
+        enabled = enabled,
+        size = size,
+        longPress = true,
+    )
 }
 
 @Composable

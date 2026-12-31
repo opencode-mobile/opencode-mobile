@@ -33,6 +33,7 @@ import dev.opencode.designsystem.playground.SettingSection
 import dev.opencode.designsystem.playground.SpecimenProps
 import dev.opencode.designsystem.playground.WideSpecimen
 import dev.opencode.designsystem.spec.DSGlyph
+import dev.opencode.designsystem.spec.DSSwipeActionsLook
 import kotlinx.coroutines.delay
 
 private val wide: (SpecimenProps) -> Boolean = { true }
@@ -78,13 +79,34 @@ private fun HeldRow(
     state: DSSwipeActionsState,
 ) = DSInlineOverlays { DSSwipeActions(leading = leading, trailing = trailing, fullSwipe = true, state = state) { SampleWalk() } }
 
+/** Open, with the actions that have a glyph and one that has none. */
+@Composable
+internal fun LookedSwipe(look: DSSwipeActionsLook?) =
+    DSInlineOverlays {
+        DSSwipeActions(
+            open = DSSwipeActionsEdge.trailing,
+            onOpenChange = {},
+            trailing = listOf(DSSwipeAction(null, "Remove", DSSwipeActionsTone.danger, "Remove from favourites") {}),
+            look = look,
+        ) { SampleWalk() }
+    }
+
+/** The page keeps which side is open. */
+@Composable
+private fun HeardSwipe() {
+    var open by rememberSaveable { mutableStateOf<DSSwipeActionsEdge?>(null) }
+    DSSwipeActions(open = open, onOpenChange = { open = it }, trailing = shareAndDelete) { SampleWalk() }
+}
+
 private val shareAndDelete =
     listOf(DSSwipeAction(DSGlyph.share, "Share") {}, DSSwipeAction(DSGlyph.trash, "Delete", DSSwipeActionsTone.danger) {})
 
 @Composable
 private fun SwipeBlocks() {
     Block("two actions") { HeldRow(emptyList(), shareAndDelete, rememberDSSwipeActionsState(DSSwipeActionsEdge.trailing)) }
+    Block("no glyph") { LookedSwipe(null) }
     Block("try it") {
+        WideSpecimen("open is the page's") { HeardSwipe() }
         WideSpecimen("both edges") {
             DSSwipeActions(
                 leading = listOf(DSSwipeAction(DSGlyph.bookmark, "Keep", DSSwipeActionsTone.accent) {}),
@@ -99,6 +121,10 @@ private fun SwipeBlocks() {
 private fun SwipeSettings() {
     SettingSection("swipeActions", "fill") { HeldSwipe(tone = DSSwipeActionsTone.accent) }
     SettingSection("swipeActions", "label") { HeldSwipe() }
+    SettingSection("swipeActions", "weight") { HeldSwipe() }
+    SettingSection("swipeActions", "labelColor") { HeldSwipe(tone = DSSwipeActionsTone.warning) }
+    SettingSection("swipeActions", "shape") { HeldSwipe(tone = DSSwipeActionsTone.danger) }
+    SettingSection("swipeActions", "reveal", hint = "Swipe it.", with = mapOf("shape" to "card")) { HeardSwipe() }
     SettingSection("swipeActions", "radius", values = listOf("none", "md", "xl")) {
         HeldSwipe(DSSwipeActionsEdge.leading, DSSwipeActionsTone.accent)
     }
