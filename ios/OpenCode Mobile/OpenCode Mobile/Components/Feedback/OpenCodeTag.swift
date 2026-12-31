@@ -43,9 +43,9 @@ struct OpenCodeTag: View {
 
     var body: some View {
         switch size {
-        case .regular: DSTag(title.resolved, tone: tone.library)
+        case .regular: DSTag(title.resolved, tone: tone.library, isReadAsText: true)
         // Never cut: the title beside it gives way.
-        case .small: DSTag(title.resolved, tone: tone.library, size: .small, maxLines: 1).fixedSize()
+        case .small: DSTag(title.resolved, tone: tone.library, size: .small, maxLines: 1, isReadAsText: true).fixedSize()
         }
     }
 }
