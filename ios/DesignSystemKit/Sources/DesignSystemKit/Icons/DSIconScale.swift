@@ -22,6 +22,11 @@ extension EnvironmentValues {
     @Entry var dsIconGrowth: CGFloat?
 }
 
+public extension View {
+    /// Icons inside, and the boxes that hold one, stay at their usual size while the text beside them grows.
+    func dsKeepsIconSize() -> some View { environment(\.dsHoldsIconSize, true) }
+}
+
 extension View {
     /// A square of `side` that grows as the icon inside it does.
     func dsIconFrame(_ side: CGFloat) -> some View { modifier(DSIconFrame(side: side)) }

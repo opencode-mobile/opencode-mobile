@@ -9,18 +9,35 @@ public struct DSGrid<Items: View>: View {
     public typealias Columns = DSGridColumns
 
     private let columns: Columns
+    private let minColumns: Int
+    private let maxColumns: Int
+    private let minItemWidth: CGFloat?
     private let items: Items
     @Environment(\.dsTheme) private var theme
 
-    public init(columns: Columns = .two, @ViewBuilder items: () -> Items) {
+    /// The others are for `adaptive`: the narrowest item, in units, and how few and how many columns there may be. `minColumns` holds
+    /// also where an item is then narrower.
+    public init(columns: Columns = .two, minItemWidth: CGFloat? = nil, minColumns: Int = 1, maxColumns: Int = .max, @ViewBuilder items: () -> Items) {
         self.columns = columns
+        self.minItemWidth = minItemWidth
+        self.minColumns = max(1, minColumns)
+        self.maxColumns = max(1, maxColumns)
         self.items = items()
     }
 
     public var body: some View {
-        DSGridLayout(columns: columns, gap: theme.component("grid").space("gap"), narrowest: theme.size.row * 2.5) { items }
+        let style = theme.component("grid")
+        DSGridLayout(
+            columns: columns, gap: style.between("gap") ?? style.space("gap"), narrowest: minItemWidth ?? theme.size.row * 2.5,
+            minColumns: minColumns, maxColumns: maxColumns
+        ) { items }
             .environment(\.dsFillsCell, true)
     }
+}
+
+public extension View {
+    /// Tiles inside are as tall as the place they are given, as they are in a Grid. For a row of tiles the app lays out itself.
+    func dsFillsHeight() -> some View { environment(\.dsFillsCell, true) }
 }
 
 extension EnvironmentValues {
@@ -33,6 +50,9 @@ struct DSGridLayout: Layout {
     let gap: CGFloat
     /// The narrowest adaptive column.
     let narrowest: CGFloat
+    /// The bounds of `adaptive`.
+    var minColumns = 1
+    var maxColumns = Int.max
 
     /// The number of columns for each width that was asked for.
     typealias Cache = [CGFloat: Int]
@@ -45,7 +65,7 @@ struct DSGridLayout: Layout {
         switch columns {
         case .two: 2
         case .three: 3
-        case .adaptive: max(1, Int((width + gap) / (narrowest + gap)))
+        case .adaptive: max(minColumns, min(maxColumns, Int(max(0, width + gap) / (narrowest + gap))))
         }
     }
 
@@ -87,7 +107,7 @@ struct DSGridLayout: Layout {
     private func cell(width: CGFloat, count: Int) -> CGFloat { max(0, (width - gap * CGFloat(count - 1)) / CGFloat(count)) }
 
     private func naturalWidth(_ subviews: Subviews) -> CGFloat {
-        let count = CGFloat(columns == .adaptive ? subviews.count : count(width: 0))
+        let count = CGFloat(columns == .adaptive ? max(minColumns, min(maxColumns, subviews.count)) : count(width: 0))
         return (subviews.map { $0.sizeThatFits(.unspecified).width }.max() ?? 0) * count + gap * max(0, count - 1)
     }
 

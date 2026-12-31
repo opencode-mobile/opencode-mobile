@@ -5,9 +5,14 @@ import SwiftUI
 public struct DSPressableStyle: ButtonStyle {
     let box: DSBox
     var mark: DSCornerMark?
+    var look = DSPressLook()
+    /// How strong it is while disabled, where that is not the style's.
+    var disabledOpacity: CGFloat?
+    /// Disabled, its parts fade each by itself and not as one picture.
+    var fadesInParts = false
 
     public func makeBody(configuration: Configuration) -> some View {
-        DSPressPhase(isPressed: configuration.isPressed) { DSPressableBody(box: box, label: configuration.label, isPressed: $0, mark: mark) }
+        DSPressPhase(isPressed: configuration.isPressed) { DSPressableBody(box: box, label: configuration.label, isPressed: $0, mark: mark, look: look, disabledOpacity: disabledOpacity, fadesInParts: fadesInParts) }
     }
 }
 
@@ -15,20 +20,33 @@ public extension ButtonStyle where Self == DSPressableStyle {
     static func dsPressable(_ box: DSBox) -> DSPressableStyle { DSPressableStyle(box: box) }
 }
 
+/// What a component does while pressed that the style's own press does not.
+struct DSPressLook {
+    /// How it moves. Nil is over `quick`.
+    var move: Animation?
+    /// The fill changes to this, and there is no tint.
+    var ground: Color?
+    /// The size it goes to.
+    var scale: CGFloat?
+}
+
 struct DSPressableBody<Label: View>: View {
     let box: DSBox
     let label: Label
     let isPressed: Bool
     var mark: DSCornerMark?
+    var look = DSPressLook()
+    var disabledOpacity: CGFloat?
+    var fadesInParts = false
     @Environment(\.dsTheme) private var theme
     @Environment(\.isFocused) private var isFocused
 
     var body: some View {
         label
-            .dsDimsWhenDisabled(box.isGlass)
-            .modifier(DSBoxModifier(box: box, isPressed: isPressed, mark: mark))
+            .dsDimsWhenDisabled(box.isGlass, to: disabledOpacity)
+            .modifier(DSBoxModifier(box: box, isPressed: isPressed, look: look, mark: mark))
             .dsFocusRing(radius: box.radius, squareEdges: box.squareEdges, isFocused: isFocused)
-            .dsDimsWhenDisabled(!box.isGlass)
+            .dsDimsWhenDisabled(!box.isGlass, to: disabledOpacity, isOneDrawing: fadesInParts)
             .dsTouchTarget()
             .focusEffectDisabled()
     }

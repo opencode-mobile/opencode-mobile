@@ -95,7 +95,7 @@ public struct DSCard<Media: View, Content: View, Actions: View>: View {
             radius: style.radius("radius"),
             elevation: emphasis == .raised ? style.elevation("elevation") : .none,
             clipsContent: !isOnEdge
-        )
+        ).filledExactly
         box.hasLineOnEdge = isOnEdge
         box.isDashed = style.option("line", as: DSCardLine.self) == .dashed
         return box

@@ -8,21 +8,31 @@ public struct DSReadableColumn<Content: View>: View {
     public typealias Width = DSReadableColumnWidth
 
     private let width: Width
+    private let maxWidth: CGFloat?
     private let content: Content
     @Environment(\.dsTheme) private var theme
 
     /// As CSS `ch`: the width of a zero. Ten of them, since a measured width is rounded.
     private static var ruler: String { "0000000000" }
 
-    public init(width: Width = .regular, @ViewBuilder content: () -> Content) {
+    /// `maxWidth`, in units, takes the place of `width`, for an app that has one width for all its pages.
+    public init(width: Width = .regular, maxWidth: CGFloat? = nil, @ViewBuilder content: () -> Content) {
         self.width = width
+        self.maxWidth = maxWidth
         self.content = content()
     }
 
     public var body: some View {
-        DSReadableLayout(tens: tens) {
-            Text(verbatim: Self.ruler).dsTextStyle(theme.type.body).lineLimit(1).hidden().accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 0) { content }.frame(maxWidth: .infinity, alignment: .leading)
+        if let maxWidth {
+            // A stack would round where the page starts, which a style that draws as the system does not.
+            Group { if theme.drawsAsSystem { content } else { VStack(alignment: .leading, spacing: 0) { content } } }
+                .frame(maxWidth: maxWidth, alignment: .leading)
+                .frame(maxWidth: .infinity)
+        } else {
+            DSReadableLayout(tens: tens) {
+                Text(verbatim: Self.ruler).dsTextStyle(theme.type.body).lineLimit(1).hidden().accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 0) { content }.frame(maxWidth: .infinity, alignment: .leading)
+            }
         }
     }
 

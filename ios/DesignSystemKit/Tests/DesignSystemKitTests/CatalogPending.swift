@@ -11,11 +11,6 @@ enum CatalogPending {
         "button.emphasis: accent", "button.shape: auto", "button.shape: pill",
         "iconButton.emphasis: accent", "iconButton.shape: auto", "iconButton.shape: circle", "iconButton.shape: square",
         "sectionHeader.emphasis: default", "sectionHeader.emphasis: quiet", "sectionHeader.inset: none", "sectionHeader.inset: page",
-        "bottomFade.strength: full", "bottomFade.strength: part",
-        "codeSnippet.copy: button", "codeSnippet.copy: none", "codeSnippet.lines: scroll", "codeSnippet.lines: wrap",
-        "featureItem.tone: neutral", "featureItem.tone: success",
-        "meter.layout: row", "meter.layout: stacked", "meter.tone: info",
-        "progressRing.kind: determinate", "progressRing.kind: indeterminate", "progressRing.tone: accent", "progressRing.tone: danger", "progressRing.tone: muted", "progressRing.tone: success", "progressRing.tone: text", "progressRing.tone: warning",
     ]
     static let content: Set<String> = [
         "searchField.submit",
@@ -39,16 +34,6 @@ enum CatalogPending {
         "buttonGroup.active", "chips.leadingLetter", "chips.menuOpen", "chips.role", "chips.trailing", "splitButton.longPress", "splitButton.menuLabel", "splitButton.menuOpen",
         "button.longPress", "button.maxLines", "button.minScale", "iconButton.letters", "iconButton.longPress",
         "sectionHeader.accessibilityLabel", "sectionHeader.detail", "sectionHeader.maxLines", "sectionHeader.pressable", "sectionHeader.titleCut", "sectionHeader.value",
-        "actionTile.accessibilityLabel", "actionTile.badge", "actionTile.labelMaxLines",
-        "bottomFade.height",
-        "codeSnippet.codeColors", "codeSnippet.runs",
-        "featureItem.textDirection",
-        "flowLayout.gap", "flowLayout.lineGap",
-        "grid.maxColumns", "grid.minColumns", "grid.minItemWidth",
-        "progressRing.decorative", "progressRing.diameter",
-        "readableColumn.maxWidth",
-        "selectableCard.accessibilityLabel", "selectableCard.bodyMaxLines", "selectableCard.preview", "selectableCard.tag", "selectableCard.tagContent", "selectableCard.tagTone", "selectableCard.titleMaxLines",
-        "statTile.detail", "statTile.detailMaxLines", "statTile.labelMaxLines", "statTile.minScale", "statTile.valueMaxLines",
     ]
     static let settings: Set<String> = [
         "snackbar.shadowForm", "dialog.shadowForm", "dialog.actionSize", "bottomSheet.compactOf", "bottomSheet.footRoom", "listItem.selectedFill", "listItem.subtitleColor", "listItem.disabledSubtitle", "textInput.caretColor", "textInput.areaPlaceholder", "searchField.clearRoom", "searchField.clearFocus", "formField.countColor", "formField.countDigits",
@@ -77,12 +62,6 @@ enum CatalogPending {
         "button.disabledLine", "button.disabledLook", "button.labelCut", "button.lineColor", "button.press",
         "iconButton.dangerFill", "iconButton.lettersText", "iconButton.squareRadius", "link.disabledLook", "link.press", "link.weight",
         "sectionHeader.actionPress", "sectionHeader.actionText", "sectionHeader.detailColor", "sectionHeader.gap", "sectionHeader.quietText",
-        "selectableCard.press",
-        "actionTile.disabledColor", "actionTile.disabledLook", "actionTile.labelText", "actionTile.press",
-        "featureItem.bodyColor",
-        "meter.rowSplit", "meter.rowText",
-        "selectableCard.bodyColor", "selectableCard.bodyText", "selectableCard.gap", "selectableCard.mark", "selectableCard.previewPlace", "selectableCard.ringColor", "selectableCard.tagGap", "selectableCard.titleText",
-        "statTile.detailText", "statTile.gap", "statTile.labelColor",
     ]
     /// New words of a setting that is read already.
     static let settingValues: Set<String> = [
@@ -93,8 +72,6 @@ enum CatalogPending {
         "topBar.actionFill: own",
         "listItem.selected: inset",
         "chips.fill: wash", "chips.selectedFill: wash",
-        "featureItem.iconContainer: surface",
-        "progressRing.trackColor: tint",
     ]
     /// What has looks and does not take one yet.
     static let looks: Set<String> = ["fab", "link"]
@@ -107,7 +84,7 @@ enum CatalogPending {
         "platforms.state: pressLeast", "platforms.state: holdHaptic", "between: listItem.highlightDisabled", "between: listItem.popStrength", "between: buttonGroup.glyph", "between: fab.glassGroundDisabled", "between: chips.emojiText", "between: sectionHeader.padTop", "between: swipeActions.resist", "between: swipeActions.flingAt", "between: swipeActions.dragStart", "between: swipeActions.dragSlope", "moves: iconButton.enable", "moves: chips.press", "moves: sectionHeader.press",
         "between: searchField.mark", "between: searchField.clearGlyph", "between: searchField.clearDisc", "between: searchField.clearPlace", "between: searchField.disabled",
         "between: formField.gap",
-        "platforms.state: pressPlace", "between: listItem.wordsEnd",
+        "between: listItem.wordsEnd",
         "platforms.glass: system", "platforms.state: focusOffset", "surface.material: glass", "between: fab.glassGround",
         "between: menu.padX", "between: menu.padY", "between: menu.subtitlePadY",
         "between: splitPane.least", "between: splitPane.most", "between: splitPane.leastSecond", "between: splitPane.closeAt",
@@ -117,9 +94,9 @@ enum CatalogPending {
         "between: menu.barInset", "between: menu.windowInset", "between: menu.disabled", "between: menu.headingTracking",
         "between: surface.radius", "between: surface.edge", "between: surface.ground", "between: surface.shadow", "between: surface.shadowY", "between: surface.shadowStrength", "between: surface.glassGround",
         "moves: button.press", "moves: button.enable", "moves: iconButton.press", "moves: buttonGroup.press",
-        "moves: buttonGroup.state", "moves: fab.press", "moves: actionTile.press", "moves: swipeActions.open",
+        "moves: buttonGroup.state", "moves: fab.press", "moves: swipeActions.open",
         "moves: listItem.press", "moves: listItem.pop",
-        "moves: listItem.settle", "moves: selectableCard.press", "moves: progressRing.fill", "between: selectableCard.pressScale", "moves: meter.fill",
+        "moves: listItem.settle", "between: selectableCard.pressScale", "moves: meter.fill",
         "between: listItem.leadingPlace",
         "between: snackbar.time", "between: snackbar.padX", "between: snackbar.padY", "between: snackbar.padEnd", "between: snackbar.gap", "between: snackbar.height", "between: snackbar.shadow", "between: snackbar.shadowY", "between: snackbar.shadowStrength",
         "between: bottomSheet.cardWidth", "between: bottomSheet.compactMost", "between: bottomSheet.halfPlus", "between: bottomSheet.headTop", "between: bottomSheet.headBottom", "between: bottomSheet.headGap", "between: bottomSheet.bodyTop", "between: bottomSheet.bodyBottom", "between: bottomSheet.footTop", "between: bottomSheet.under", "between: bottomSheet.wideInset",
