@@ -12,53 +12,10 @@ internal object CatalogPending {
         emptySet<String>()
 
     val content =
-        setOf(
-            "splitPane.hint",
-            "splitPane.width",
-            "splitPane.collapsed",
-            "splitPane.stacked",
-            "splitPane.dividerRoom",
-            "splitPane.locked",
-            "menu.placement",
-            "contextMenu.at",
-            "topBar.titleAction",
-            "topBar.subtitleLeading",
-            "topBar.subtitleTrailing",
-            "topBar.divider",
-            "topBar.accessibilityLabel",
-        )
+        emptySet<String>()
 
     val settings =
         setOf(
-            "splitPane.activeOn",
-            "splitPane.handleColor",
-            "splitPane.handleHover",
-            "splitPane.closedHandle",
-            "splitPane.grab",
-            "splitPane.tap",
-            "splitPane.closes",
-            "splitPane.closing",
-            "splitPane.heardAs",
-            "splitPane.handleKeys",
-            "menu.subtitleText",
-            "menu.subtitleColor",
-            "menu.headingText",
-            "menu.headingWeight",
-            "menu.headingCase",
-            "menu.labelCut",
-            "menu.width",
-            "menu.glyphColumn",
-            "menu.dangerColor",
-            "menu.disabledLook",
-            "menu.press",
-            "menu.runs",
-            "topBar.actionPress",
-            "topBar.titleTarget",
-            "topBar.titlePress",
-            "topBar.subtitleKeeps",
-            "topBar.rowHeight",
-            "topBar.overflow",
-            "surface.strokePlace",
             "fab.surfaceFill",
             "fab.surfaceLine",
             "fab.press",
@@ -70,9 +27,6 @@ internal object CatalogPending {
         setOf(
             "inlineNotice.actionOverflow: halves",
             "keyValueRow.inlineOverflow: halves",
-            "splitPane.activeColor: accentFill",
-            "splitPane.activeColor: onAccentSoft",
-            "topBar.actionFill: own",
         )
 
     /** Colour roles a theme may have that [dev.opencode.designsystem.spec.DSColors] does not name. */
@@ -84,50 +38,12 @@ internal object CatalogPending {
     /** Owed too, but no test can see it. Whoever draws it takes it off by hand. */
     val byHand =
         setOf(
-            "surface.material: glass",
-            "moves: splitPane.pane",
             "moves: fab.press",
         )
 
     /** Sizes between two steps that no component asks for yet. */
     val between =
         setOf(
-            "splitPane.least",
-            "splitPane.most",
-            "splitPane.leastSecond",
-            "splitPane.closeAt",
-            "splitPane.grip",
-            "splitPane.gripHeight",
-            "splitPane.targetWidth",
-            "splitPane.targetHeight",
-            "menu.padX",
-            "menu.padY",
-            "menu.subtitlePadY",
-            "menu.textGap",
-            "menu.leastWidth",
-            "menu.labelWidth",
-            "menu.offset",
-            "menu.barInset",
-            "menu.windowInset",
-            "menu.disabled",
-            "menu.headingTracking",
-            "topBar.padX",
-            "topBar.padY",
-            "topBar.least",
-            "topBar.titleInset",
-            "topBar.leading",
-            "topBar.titleMark",
-            "topBar.subtitleGap",
-            "topBar.subtitleWidth",
-            "topBar.actionGlassGround",
-            "topBar.actionDisabled",
-            "surface.radius",
-            "surface.edge",
-            "surface.ground",
-            "surface.shadow",
-            "surface.shadowY",
-            "surface.shadowStrength",
-            "surface.glassGround",
             "fab.glassGround",
             "fab.sizeSmall",
             "fab.padX",

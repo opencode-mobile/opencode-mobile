@@ -225,6 +225,8 @@ class CatalogCoverageTest {
                 "sectionHeader.actionPress",
                 "treeRow.press",
                 "selectableCard.press",
+                "topBar.actionPress",
+                "topBar.titlePress",
             )
     }
 }

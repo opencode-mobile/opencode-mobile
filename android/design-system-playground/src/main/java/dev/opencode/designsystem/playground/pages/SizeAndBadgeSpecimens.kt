@@ -175,5 +175,6 @@ internal fun TagFills() =
 internal fun SurfaceSettings() {
     SettingSection("surface", "pad", values = listOf("sm", "lg", "xl")) { DSSurface { DSText("Content") } }
     SettingSection("surface", "fill") { DSSurface { DSText("Content") } }
+    SettingSection("surface", "strokePlace", with = mapOf("stroke" to "thick")) { DSSurface { DSText("Content") } }
     SettingSection("surface", "outset", values = listOf("none", "sm", "lg")) { DSSurface(Modifier.fillMaxWidth()) { DSText("Content") } }
 }

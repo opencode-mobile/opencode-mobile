@@ -182,12 +182,17 @@ internal fun SizedIconButton(
     shape: DSIconButtonShape = DSIconButtonShape.auto,
     letters: String? = null,
     longPress: DSLongPress? = null,
+    /** What a bar makes of the button's own fill. */
+    ground: (@Composable (DSFill) -> DSFill)? = null,
+    /** False where what is around fades a disabled one. */
+    fades: Boolean = true,
 ) {
     val style = DSTheme.component("iconButton", look.here())
     val spot = LocalDSBarSpot.current
     val side = side ?: style.side(size).atMost(spot?.most ?: LocalDSTileEnd.current)
-    val resting =
+    val filled =
         style.iconButtonFill(emphasis).inField(emphasis == DSIconButtonEmphasis.primary && style.option("primaryColor") == "primary")
+    val resting = if (ground == null) filled else ground(filled)
     val press = style.rememberButtonPress(enabled, loading)
     val isSecondary = emphasis == DSIconButtonEmphasis.secondary
     val inSurface = isSecondary && style.option("secondaryFill") == "surface"
@@ -215,7 +220,7 @@ internal fun SizedIconButton(
                 }
             ).then(GlyphRoom((side - glyphSize) / 2, fill.isBare)).then(face.modifier),
         insetFocus = spot?.isField == true,
-        fades = face.fades,
+        fades = face.fades && fades,
         tints = face.tints,
         longPress = longPress,
     ) {

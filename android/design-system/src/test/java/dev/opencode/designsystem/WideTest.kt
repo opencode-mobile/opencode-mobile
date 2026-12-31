@@ -3,8 +3,8 @@ package dev.opencode.designsystem
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.inputs.segmentWidths
 import dev.opencode.designsystem.components.layout.WindowRoom
+import dev.opencode.designsystem.components.navigation.DSSplitPaneLimits
 import dev.opencode.designsystem.components.navigation.DSSplitPaneState
-import dev.opencode.designsystem.components.navigation.PaneWidths
 import dev.opencode.designsystem.components.navigation.railWidth
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -13,6 +13,8 @@ import org.junit.Test
 
 /** What decides how a window's room is used, and what gives way when there is little. */
 class WideTest {
+    private val limits = DSSplitPaneLimits()
+
     @Test
     fun `a window has a rail from 600 and an expanded one from 840`() {
         val rooms = listOf(599, 600, 839, 840).map { WindowRoom.of(it.dp) }
@@ -27,19 +29,19 @@ class WideTest {
 
     @Test
     fun `both panes keep their least width and one shows alone below that`() {
-        assertTrue(PaneWidths.stacked(599.dp))
-        assertFalse(PaneWidths.stacked(600.dp))
-        assertEquals(280.dp, PaneWidths.held(100.dp, 1000.dp))
-        assertEquals(680.dp, PaneWidths.held(900.dp, 1000.dp))
-        assertEquals(280.dp, PaneWidths.held(360.dp, 600.dp))
+        assertTrue(limits.stacked(599.dp))
+        assertFalse(limits.stacked(600.dp))
+        assertEquals(280.dp, limits.held(100.dp, 1000.dp))
+        assertEquals(680.dp, limits.held(900.dp, 1000.dp))
+        assertEquals(280.dp, limits.held(360.dp, 600.dp))
     }
 
     @Test
     fun `a pane that had to give way gets its width back`() {
         val state = DSSplitPaneState()
         state.moveTo(500.dp, all = 1000.dp)
-        assertEquals(380.dp, PaneWidths.held(state.width, 700.dp))
-        assertEquals(500.dp, PaneWidths.held(state.width, 1000.dp))
+        assertEquals(380.dp, limits.held(state.width, 700.dp))
+        assertEquals(500.dp, limits.held(state.width, 1000.dp))
     }
 
     @Test

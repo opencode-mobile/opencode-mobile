@@ -199,7 +199,7 @@ topBar.fill: bg surface transparent
 topBar.searchFill: fill raised
 topBar.ruleColor: border borderSoft
 topBar.ruleAlways: false true
-topBar.actionFill: ghost tonal
+topBar.actionFill: ghost tonal own
 topBar.actionGlyph: auto iconMd iconLg iconXl
 topBar.actionGroup: separate joined
 topBar.backGlyph: arrow chevron
@@ -247,7 +247,17 @@ floatingDock.fill: surface inverse primary
 floatingDock.labels: none below
 floatingDock.width: hug fill
 splitPane.handle: bar none
-splitPane.activeColor: accent text
+splitPane.activeColor: accent text accentFill onAccentSoft
+splitPane.activeOn: divider handle
+splitPane.handleColor: borderStrong textSubtle textFaint
+splitPane.handleHover: none active
+splitPane.closedHandle: shown none
+splitPane.grab: divider handle
+splitPane.tap: opens toggles
+splitPane.closes: during release
+splitPane.closing: slide cover
+splitPane.heardAs: adjustable button
+splitPane.handleKeys: on off
 mediaHeader.titleAlign: start center
 mediaHeader.subtitlePlace: below above
 mediaHeader.foot: edge page
@@ -261,6 +271,16 @@ modal.cover: full card
 modal.fill: bg surface quiet
 modal.titleAlign: start center
 modal.titleText: auto heading bodyStrong label
+menu.subtitleColor: textMuted textSubtle
+menu.headingWeight: auto semibold
+menu.headingCase: role upper
+menu.labelCut: wrap end
+menu.width: window content
+menu.glyphColumn: item menu
+menu.dangerColor: dangerText danger
+menu.disabledLook: fade faint
+menu.press: auto system none
+menu.runs: afterClose beforeClose
 contextMenu.lift: raised none
 popover.arrow: false true
 tooltip.fill: inverse surface
@@ -335,3 +355,10 @@ listItem.press: auto ground
 listItem.disabledLook: fade faint
 link.press: auto system
 sectionHeader.actionPress: auto system
+surface.strokePlace: beside over edge
+topBar.actionPress: auto system
+topBar.titleTarget: words row
+topBar.titlePress: auto system
+topBar.subtitleKeeps: trailing words
+topBar.rowHeight: grows fixed
+topBar.overflow: wrap cut

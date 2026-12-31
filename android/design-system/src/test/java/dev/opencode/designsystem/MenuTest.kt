@@ -1,0 +1,151 @@
+package dev.opencode.designsystem
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import dev.opencode.designsystem.components.overlays.DSMenuItem
+import dev.opencode.designsystem.components.overlays.DSMenuItemKind
+import dev.opencode.designsystem.components.overlays.DSMenuPlacement
+import dev.opencode.designsystem.components.overlays.DSMenuSection
+import dev.opencode.designsystem.components.overlays.itemInk
+import dev.opencode.designsystem.components.overlays.menuPlace
+import dev.opencode.designsystem.components.overlays.pointerPlace
+import dev.opencode.designsystem.components.overlays.roomUnderBar
+import dev.opencode.designsystem.spec.DSStyle
+import dev.opencode.designsystem.theme.DSComponentStyle
+import dev.opencode.designsystem.theme.DSTheme
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+/** Where a Menu and a Context Menu open, and what the settings of a style make of their items. */
+class MenuTest {
+    private val library = bundledLibrary()
+    private val openCode = library.style("opencode")
+    private val linear = library.style("linear")
+    private val window = IntSize(1080, 2400)
+    private val menu = IntSize(500, 300)
+    private val moreButton = IntRect(left = 960, top = 500, right = 1040, bottom = 560)
+
+    private fun <T> look(
+        component: String,
+        style: DSStyle = openCode,
+        read: @Composable (DSComponentStyle) -> T,
+    ): T {
+        val results = mutableListOf<T>()
+        compose { DSTheme(style, dark = false) { results += read(DSTheme.component(component)) } }
+        return results.single()
+    }
+
+    private fun placed(
+        placement: DSMenuPlacement,
+        anchor: IntRect = moreButton,
+        direction: LayoutDirection = LayoutDirection.Ltr,
+        panel: IntSize = menu,
+        margin: Int = 0,
+    ) = menuPlace(placement, gap = 8, inset = 12, margin = margin).at(anchor, panel, window, direction)
+
+    @Test
+    fun `the menu of a bar opens at its end and stays on screen`() {
+        val bar = IntRect(left = 0, top = 0, right = 1080, bottom = 200)
+
+        fun x(
+            direction: LayoutDirection,
+            width: Int = 600,
+        ) = placed(DSMenuPlacement.barEnd, bar, direction, IntSize(width, 300)).x
+        assertEquals(IntOffset(1080 - 600 - 12, 208), placed(DSMenuPlacement.barEnd, bar, panel = IntSize(600, 300)))
+        assertEquals(listOf(12, 0, 5), listOf(600, 1200, 1075).map { x(LayoutDirection.Rtl, it) })
+        assertEquals(0, x(LayoutDirection.Ltr, 1200))
+    }
+
+    @Test
+    fun `a menu above its anchor goes below when there is no room`() {
+        val plus = IntRect(left = 40, top = 2000, right = 120, bottom = 2080)
+        assertEquals(IntOffset(40, 2000 - 8 - 300), placed(DSMenuPlacement.above, plus))
+        assertEquals(IntOffset(0, 2000 - 8 - 300), placed(DSMenuPlacement.above, plus, LayoutDirection.Rtl))
+        assertEquals(IntOffset(40, 188), placed(DSMenuPlacement.above, IntRect(left = 40, top = 100, right = 120, bottom = 180)))
+    }
+
+    @Test
+    fun `a menu below its anchor keeps to the edge it is asked for`() {
+        assertEquals(IntOffset(1040 - 500, 568), placed(DSMenuPlacement.belowEnd))
+        // From right to left the end is the left edge; the panel is then moved back on screen.
+        assertEquals(IntOffset(580, 568), placed(DSMenuPlacement.belowEnd, direction = LayoutDirection.Rtl))
+        assertEquals(IntOffset(580, 568), placed(DSMenuPlacement.below))
+        assertEquals(IntOffset(560, 568), placed(DSMenuPlacement.below, margin = 20))
+    }
+
+    @Test
+    fun `a menu below its anchor goes above only when it fits there`() {
+        val low = IntRect(left = 960, top = 2200, right = 1040, bottom = 2260)
+        assertEquals(IntOffset(540, 2200 - 8 - 300), placed(DSMenuPlacement.belowEnd, low))
+        assertEquals(2268, placed(DSMenuPlacement.belowEnd, low, panel = IntSize(500, 2300)).y)
+    }
+
+    @Test
+    fun `a menu beside its anchor stands before it, or after it without room`() {
+        assertEquals(IntOffset(960 - 8 - 500, 500), placed(DSMenuPlacement.beside))
+        val start = IntRect(left = 0, top = 500, right = 80, bottom = 560)
+        assertEquals(IntOffset(88, 500), placed(DSMenuPlacement.beside, start))
+        assertEquals(IntOffset(88, 500), placed(DSMenuPlacement.beside, start, LayoutDirection.Rtl))
+    }
+
+    @Test
+    fun `a menu at the pointer opens toward the end and stays in the window`() {
+        val row = IntRect(left = 40, top = 500, right = 1040, bottom = 640)
+
+        fun at(
+            x: Int,
+            y: Int,
+            direction: LayoutDirection = LayoutDirection.Ltr,
+        ) = pointerPlace(IntOffset(x, y)).at(row, menu, window, direction)
+        assertEquals(IntOffset(340, 560), at(300, 60))
+        // From right to left its right corner is at the pointer itself, not at the mirrored place.
+        assertEquals(IntOffset(940 - 500, 560), at(900, 60, LayoutDirection.Rtl))
+        assertEquals(IntOffset(0, 560), at(300, 60, LayoutDirection.Rtl))
+        assertEquals(IntOffset(1080 - 500, 2400 - 300), at(950, 1850))
+    }
+
+    @Test
+    fun `the menu of a bar ends above the safe edge and keeps one item`() {
+        fun room(window: Int) = roomUnderBar(barBottom = 300, gap = 20, window = window, safeBottom = 60, margin = 20, least = 120)
+        assertEquals(listOf(1080 - 60 - 20 - 320, 120), listOf(room(1080), room(400)))
+    }
+
+    @Test
+    fun `an item has the colours of its style`() {
+        val gone = DSMenuItem("Delete", DSMenuItemKind.danger, enabled = false)
+        val danger = DSMenuItem("Delete", DSMenuItemKind.danger)
+
+        fun inks(style: DSStyle) = look("menu", style) { listOf(it.itemInk(danger, DSTheme.colors), it.itemInk(gone, DSTheme.colors)) }
+        val own = openCode.themes.first().light
+        val other = linear.themes.first().light
+        assertEquals(listOf(own.danger, own.textSubtle), inks(openCode))
+        assertEquals(listOf(other.dangerText, other.dangerText), inks(linear))
+    }
+
+    @Test
+    fun `sizes between two steps reach only the style that has them`() {
+        val names = listOf("padX", "padY", "leastWidth", "labelWidth", "offset", "barInset", "windowInset")
+        assertEquals(
+            listOf(12.dp, 12.dp, 200.dp, 240.dp, 8.dp, 4.dp, 0.dp),
+            look("menu") { style -> names.map { style.sizeBetween(it) } },
+        )
+        look("menu", linear) { style -> names.map { style.sizeBetween(it) } }.forEach { assertNull(it) }
+    }
+
+    @Test
+    fun `the app closes a menu before it runs an item`() {
+        assertEquals("afterClose" to "none", look("menu") { it.option("runs") to it.option("press") })
+        assertEquals("afterClose", look("contextMenu") { it.option("runs") })
+    }
+
+    @Test
+    fun `a section is the list of its items`() {
+        val items = listOf(DSMenuItem("Rename"), DSMenuItem("Move"))
+        assertEquals(items, DSMenuSection(items, heading = "Session", divider = false).toList())
+    }
+}

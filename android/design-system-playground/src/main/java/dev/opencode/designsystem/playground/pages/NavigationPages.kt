@@ -61,6 +61,7 @@ import dev.opencode.designsystem.components.navigation.DSTabsWidth
 import dev.opencode.designsystem.components.navigation.DSToolbar
 import dev.opencode.designsystem.components.navigation.DSToolbarPlacement
 import dev.opencode.designsystem.components.navigation.DSTopBar
+import dev.opencode.designsystem.components.navigation.DSTopBarDivider
 import dev.opencode.designsystem.components.navigation.DSTopBarLeading
 import dev.opencode.designsystem.components.navigation.DSTopBarSize
 import dev.opencode.designsystem.components.primitives.DSAvatar
@@ -69,6 +70,7 @@ import dev.opencode.designsystem.components.primitives.DSIconFill
 import dev.opencode.designsystem.components.primitives.DSImage
 import dev.opencode.designsystem.components.primitives.DSSamplePicture
 import dev.opencode.designsystem.components.primitives.DSText
+import dev.opencode.designsystem.components.primitives.DSTextTone
 import dev.opencode.designsystem.draw.DSInteractionState
 import dev.opencode.designsystem.playground.Block
 import dev.opencode.designsystem.playground.ComponentSample
@@ -264,6 +266,7 @@ private fun TopBars() {
             )
         }
     }
+    Block("a title that opens something, and what stands beside the subtitle") { TitlesWithMore() }
     Block("badge") {
         WideSpecimen("a dot on the leading button") {
             DSTopBar(
@@ -481,6 +484,7 @@ private fun TopBarSettings() {
     SettingSection("topBar", "subtitleText", values = listOf("labelSmall", "caption", "body")) {
         DSTopBar("Harbour walk", subtitle = "Playing next", actions = barActions)
     }
+    TitleSettings()
     SettingSection("topBar", "ruleAbove", with = mapOf("rule" to "thin", "ruleAlways" to "true")) { SampleTopBar() }
     SettingSection("topBar", "actionFill") { SampleTopBar(barActions + addAction) }
     val tonal = mapOf("actionFill" to "tonal")
@@ -534,6 +538,44 @@ private fun TopBarSettings() {
     SettingSection("topBar", "topGap", values = listOf("none", "sm", "lg")) { SampleTopBar() }
     SettingSection("topBar", "belowFoot", values = listOf("none", "sm", "lg")) {
         DSTopBar("Weekend trip", below = { SampleTabs(DSTabsWidth.fill) })
+    }
+}
+
+/** `titleAction`, `subtitleLeading`, `subtitleTrailing` and `divider`. */
+@Composable
+private fun TitlesWithMore() {
+    DSTopBarDivider.entries.forEach { divider ->
+        WideSpecimen("divider: ${divider.name}") { BarWithSlots(divider = divider) }
+    }
+    WideSpecimen("too long for its line") { BarWithSlots("Harbour walk with the lighthouse", "From the old harbour to the ferry") }
+    WideSpecimen("no subtitle") { BarWithSlots(subtitle = null) }
+}
+
+@Composable
+private fun BarWithSlots(
+    title: String = "Harbour walk",
+    subtitle: String? = "Three stops",
+    divider: DSTopBarDivider = DSTopBarDivider.style,
+) = DSTopBar(
+    title,
+    subtitle = subtitle,
+    leading = DSTopBarLeading.back,
+    leadingLabel = "Back",
+    actions = barActions,
+    titleAction = {},
+    subtitleLeading = { DSBadge(tone = DSBadgeTone.accent, accessibilityLabel = "New") },
+    subtitleTrailing = { DSText("Open", tone = DSTextTone.muted) },
+    divider = divider,
+)
+
+@Composable
+private fun TitleSettings() {
+    listOf("titleTarget", "subtitleKeeps").forEach { key ->
+        SettingSection("topBar", key) { BarWithSlots("Harbour walk with the lighthouse", "From the old harbour to the ferry") }
+    }
+    SettingSection("topBar", "rowHeight") { BarWithSlots() }
+    SettingSection("topBar", "overflow") {
+        DSTopBar("Harbour walk with the lighthouse", actions = listOf(DSBarButton("Filter", leadingIcon = DSGlyph.filter) {}))
     }
 }
 

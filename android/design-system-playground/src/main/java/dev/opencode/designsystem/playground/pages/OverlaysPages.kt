@@ -37,6 +37,7 @@ import dev.opencode.designsystem.components.overlays.DSInlineOverlays
 import dev.opencode.designsystem.components.overlays.DSMenu
 import dev.opencode.designsystem.components.overlays.DSMenuItem
 import dev.opencode.designsystem.components.overlays.DSMenuItemKind
+import dev.opencode.designsystem.components.overlays.DSMenuSection
 import dev.opencode.designsystem.components.overlays.DSOverlayAction
 import dev.opencode.designsystem.components.overlays.DSTooltip
 import dev.opencode.designsystem.components.overlays.DSTooltipEdge
@@ -259,19 +260,44 @@ private fun SampleMenu(item: DSMenuItemKind) {
 }
 
 @Composable
-private fun OpenMenus() = Block("open, by item") { DSMenuItemKind.entries.forEach { item -> Specimen(item.name) { OpenMenu(item) } } }
+private fun OpenMenus() {
+    Block("open, by item") { DSMenuItemKind.entries.forEach { item -> Specimen(item.name) { OpenMenu(item) } } }
+    Block("heading, subtitle, shortcut and count") { OpenMenu(fullMenu()) }
+}
 
 @Composable
 private fun OpenMenu(
     item: DSMenuItemKind,
     disabled: Boolean = false,
-) {
+) = OpenMenu(menuSections(item, disabled))
+
+private fun fullMenu(): List<List<DSMenuItem>> {
+    val icon = DSMenuItemKind.icon
+    return listOf(
+        DSMenuSection(
+            listOf(
+                DSMenuItem("Rename", icon, DSGlyph.edit, shortcut = "R"),
+                DSMenuItem("Photos", icon, DSGlyph.share, count = 12, countLabel = "12 photos"),
+            ),
+            heading = "This walk",
+        ),
+        DSMenuSection(
+            listOf(DSMenuItem("Offline map", subtitle = "Needs 40 MB", enabled = false)),
+            heading = "On this phone",
+            divider = false,
+        ),
+        listOf(DSMenuItem("Delete", DSMenuItemKind.danger, DSGlyph.trash)),
+    )
+}
+
+@Composable
+private fun OpenMenu(sections: List<List<DSMenuItem>>) {
     ChromeFrame(height = 370.dp) {
         DSInlineOverlays {
             DSMenu(
                 open = true,
                 onDismiss = {},
-                sections = menuSections(item, disabled),
+                sections = sections,
                 accessibilityLabel = "Actions",
                 modifier = Modifier.align(Alignment.TopEnd).padding(top = DSTheme.size.controlLg + DSTheme.space.lg),
             ) {}
