@@ -15,6 +15,7 @@ enum CatalogPending {
         "progressRing.kind: determinate", "progressRing.kind: indeterminate", "progressRing.tone: accent", "progressRing.tone: danger", "progressRing.tone: muted", "progressRing.tone: success", "progressRing.tone: text", "progressRing.tone: warning",
     ]
     static let content: Set<String> = [
+        "listItem.titleMaxLines", "listItem.subtitleMaxLines",
         "splitPane.collapsed", "splitPane.dividerRoom", "splitPane.hint", "splitPane.locked", "splitPane.stacked", "splitPane.width",
         "contextMenu.at",
         "menu.placement",
@@ -36,6 +37,8 @@ enum CatalogPending {
         "statTile.detail", "statTile.detailMaxLines", "statTile.labelMaxLines", "statTile.minScale", "statTile.valueMaxLines",
     ]
     static let settings: Set<String> = [
+        "button.labelAlign", "fab.shadowForm",
+        "listItem.footerStroke",
         "featureItem.titleWeight", "charts.labelRoom", "selectableCard.titleWeight", "focusRing.place", "slider.defaultMarkColor", "slider.disabledLook", "slider.thumbShadow", "statTile.unitOrder", "meter.unitOrder",
         "inlineNotice.ground",
         "segmentedControl.thumbShadow", "segmentedControl.trackCut",
@@ -59,6 +62,7 @@ enum CatalogPending {
     ]
     /// New words of a setting that is read already.
     static let settingValues: Set<String> = [
+        "iconButton.secondaryFill: wash",
         "topBar.actionFill: own",
         "listItem.selected: inset",
         "chips.fill: wash", "chips.selectedFill: wash",
@@ -69,6 +73,7 @@ enum CatalogPending {
     static let looks: Set<String> = ["fab", "link"]
     /// Owed too, but no test can see it. Whoever draws it takes it off by hand.
     static let byHand: Set<String> = [
+        "platforms.state: pressPlace", "between: listItem.wordsEnd",
         "platforms.glass: system", "surface.material: glass", "between: fab.glassGround",
         "between: menu.padX", "between: menu.padY", "between: menu.subtitlePadY",
         "between: splitPane.least", "between: splitPane.most", "between: splitPane.leastSecond", "between: splitPane.closeAt",

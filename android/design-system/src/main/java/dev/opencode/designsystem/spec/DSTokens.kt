@@ -122,6 +122,7 @@ class DSTypography internal constructor(
     val labelSmall = step("labelSmall")
     val caption = step("caption")
     val micro = step("micro")
+    val supporting = step("supporting")
     val overline = step("overline")
     val code = step("code")
 }

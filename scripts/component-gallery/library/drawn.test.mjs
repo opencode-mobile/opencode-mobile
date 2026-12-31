@@ -1078,3 +1078,23 @@ test("unitOrder: reading puts a unit left of its number in right-to-left, and no
     assert.deepEqual(sides, [["ltr", "written", true], ["ltr", "reading", true], ["rtl", "written", true], ["rtl", "reading", false]]);
   });
 });
+
+test("a List Item with a number of lines keeps its shape at large text, and one without shows every word", { skip }, async () => {
+  await inPage(async (page) => {
+    const got = await page.evaluate(() => {
+      const l = window.DSLibrary, ctx = l.createContext({ style: "linear" }), out = {};
+      const draw = (scale, props) => {
+        document.body.innerHTML = `<div style="width:340px;--ds-text-scale:${scale}">${ctx.scope(ctx.render("listItem", { lines: "two", trailing: "chevron", title: "Everything the harbour choir sang between spring and autumn", subtitle: "Along the river and back over the old bridge, before the shops open", ...props }))}</div>`;
+        const row = document.querySelector(".ds-listItem"); l.components.get("listItem").attach(row);
+        const count = (part) => { const x = row.querySelector(part); return Math.round(x.clientHeight / parseFloat(getComputedStyle(x).lineHeight)); };
+        const text = row.querySelector(".ds-listItem-text").getBoundingClientRect(), end = row.querySelector(".ds-listItem-trailing").getBoundingClientRect();
+        return [count(".ds-listItem-title"), count(".ds-listItem-clamp"), end.left >= text.right];
+      };
+      out.one = draw(2, { titleMaxLines: 1 }); out.two = draw(2, { titleMaxLines: 2, subtitleMaxLines: 1 }); out.wrap = draw(2, { titleMaxLines: 2, wrap: true });
+      out.all = draw(1, { titleMaxLines: 99, subtitleMaxLines: 99 }).slice(0, 2).every((n) => n > 1);
+      out.usual = draw(1, {}); out.large = draw(2, {}).slice(0, 2).every((n) => n > 2);
+      return out;
+    });
+    assert.deepEqual(got, { one: [1, 1, true], two: [2, 1, true], wrap: [2, 1, true], all: true, usual: [1, 1, true], large: true });
+  });
+});
