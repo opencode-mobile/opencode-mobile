@@ -58,6 +58,11 @@ internal object CatalogPending {
 
     val content =
         setOf(
+            "topBar.titleAction",
+            "topBar.subtitleLeading",
+            "topBar.subtitleTrailing",
+            "topBar.divider",
+            "topBar.accessibilityLabel",
             "swipeActions.open",
             "listItem.emphasized",
             "listItem.wrap",
@@ -142,6 +147,12 @@ internal object CatalogPending {
 
     val settings =
         setOf(
+            "topBar.actionPress",
+            "topBar.titleTarget",
+            "topBar.titlePress",
+            "topBar.subtitleKeeps",
+            "topBar.rowHeight",
+            "topBar.overflow",
             "surface.strokePlace",
             "swipeActions.weight",
             "swipeActions.shape",
@@ -258,6 +269,7 @@ internal object CatalogPending {
     /** New words of a setting that is read already. Whoever draws one moves it to `drawn-words.txt`. */
     val settingValues =
         setOf(
+            "topBar.actionFill: own",
             "listItem.selected: inset",
             "chips.fill: wash",
             "chips.selectedFill: wash",
@@ -317,6 +329,16 @@ internal object CatalogPending {
     /** Sizes between two steps that no component asks for yet. */
     val between =
         setOf(
+            "topBar.padX",
+            "topBar.padY",
+            "topBar.least",
+            "topBar.titleInset",
+            "topBar.leading",
+            "topBar.titleMark",
+            "topBar.subtitleGap",
+            "topBar.subtitleWidth",
+            "topBar.actionGlassGround",
+            "topBar.actionDisabled",
             "surface.radius",
             "surface.edge",
             "surface.ground",

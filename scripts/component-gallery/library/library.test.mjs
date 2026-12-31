@@ -1255,3 +1255,20 @@ test("a size between two steps that is a strength has no unit, and a floating Su
   assert.match(glass({ level: "raised" }), /ds-glass/);
   assert.doesNotMatch(glass({ level: "base" }), /ds-glass/, "only the raised level floats");
 });
+
+test("a Top Bar's title may open something, its subtitle has two slots, and the caller may say the whole", () => {
+  const bar = (p, style = "linear", settings = {}) => ctx(style).withSettings("topBar", settings).render("topBar", { title: "Trip", ...p });
+  assert.match(bar({ titleAction: true }), /role="heading"[^>]*><button type="button"[^>]*><span>Trip<\/span><svg/);
+  const both = bar({ subtitle: "Three", subtitleLeading: "<b>A</b>", subtitleTrailing: "<b>Z</b>", accessibilityLabel: "Trip, three, ready" });
+  assert.match(both, /<b>A<\/b>.*Three.*<b>Z<\/b>/s);
+  assert.match(both, /role="heading" aria-level="1" aria-label="Trip, three, ready"/);
+  assert.match(both, /class="ds-topBar-line" aria-hidden="true"/);
+  const alone = bar({ subtitleLeading: "<b>A</b>", subtitleTrailing: "<b>Z</b>" });
+  assert.ok(!alone.includes("<b>A</b>") && alone.includes("<b>Z</b>"), "a state may stand alone, a mark before nothing may not");
+  assert.match(bar({ divider: "hidden" }), /data-divider="hidden"/);
+  assert.doesNotMatch(bar({ divider: "style" }), /data-divider/);
+  const own = bar({ actions: [{ glyph: "more", label: "More" }] }, "opencode", { actionFill: "own", actionMaterial: "solid" });
+  assert.match(own, /ds-iconButton[^>]*data-emphasis="secondary" data-size="regular"/, "an action is drawn as it is");
+  assert.doesNotMatch(own, /ds-topBar-glass/);
+  assert.match(bar({ actions: [{ glyph: "more", label: "More" }] }, "opencode", { actionFill: "own", actionMaterial: "glass" }), /ds-topBar-glass/);
+});

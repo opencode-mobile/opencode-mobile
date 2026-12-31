@@ -15,6 +15,7 @@ enum CatalogPending {
         "progressRing.kind: determinate", "progressRing.kind: indeterminate", "progressRing.tone: accent", "progressRing.tone: danger", "progressRing.tone: muted", "progressRing.tone: success", "progressRing.tone: text", "progressRing.tone: warning",
     ]
     static let content: Set<String> = [
+        "topBar.accessibilityLabel", "topBar.divider", "topBar.subtitleLeading", "topBar.subtitleTrailing", "topBar.titleAction",
         "listItem.caption", "listItem.captionMark", "listItem.detailRuns", "listItem.emphasized", "listItem.footer", "listItem.highlight", "listItem.longPress", "listItem.status", "listItem.subtitleContent", "listItem.subtitleRuns", "listItem.titleContent", "listItem.wrap",
         "swipeActions.open",
         "buttonGroup.active", "chips.leadingLetter", "chips.menuOpen", "chips.role", "chips.trailing", "splitButton.longPress", "splitButton.menuLabel", "splitButton.menuOpen",
@@ -33,6 +34,7 @@ enum CatalogPending {
         "treeRow.dimmed", "treeRow.leading", "treeRow.loadingLabel", "treeRow.subtitle", "treeRow.subtitleCut", "treeRow.subtitleMaxLines", "treeRow.tag", "treeRow.tagContent", "treeRow.titleCut", "treeRow.titleMaxLines",
     ]
     static let settings: Set<String> = [
+        "topBar.actionPress", "topBar.overflow", "topBar.rowHeight", "topBar.subtitleKeeps", "topBar.titlePress", "topBar.titleTarget",
         "surface.strokePlace",
         "listItem.captionColor", "listItem.captionDigits", "listItem.captionMarkColor", "listItem.captionPlace", "listItem.captionText", "listItem.container", "listItem.containerRadius", "listItem.disabledLook", "listItem.press", "listItem.staleColor", "listItem.status", "listItem.statusText", "listItem.subtitleWeight", "listItem.titleWeight",
         "swipeActions.labelColor", "swipeActions.reveal", "swipeActions.shape", "swipeActions.weight",
@@ -50,6 +52,7 @@ enum CatalogPending {
     ]
     /// New words of a setting that is read already.
     static let settingValues: Set<String> = [
+        "topBar.actionFill: own",
         "listItem.selected: inset",
         "chips.fill: wash", "chips.selectedFill: wash",
         "featureItem.iconContainer: surface",

@@ -51,7 +51,7 @@ test("glass is refused in Wise's Green alone, and glass.json says where", () => 
   assert.deepEqual(Object.keys(refused.wise), ["green"]);
   assert.deepEqual(refused.wise.green.light, { topBar: ["ios"], miniPlayer: ["ios", "web"] }); // The Mini Player could be `sunken`.
   assert.deepEqual(refused.wise.green.dark, {
-    tabBar: all, fab: all, topBar: ["ios"], miniPlayer: all, snackbar: all, floatingDock: ["ios"], toolbar: all, bottomSheet: all, menu: all, contextMenu: all, popover: all,
+    tabBar: all, surface: all, fab: all, topBar: ["ios"], miniPlayer: all, snackbar: all, floatingDock: ["ios"], toolbar: all, bottomSheet: all, menu: all, contextMenu: all, popover: all,
   });
 });
 

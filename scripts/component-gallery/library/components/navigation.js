@@ -9,9 +9,9 @@
 
   /** An action with a look that the style has is drawn as that look and its own emphasis say, and not as the bar's actions are. */
   const ownLook = (ctx, a) => !!a.look && ctx.hasLook("iconButton", a.look);
-  const iconButton = (ctx, a, emphasis = "tertiary", more = {}) => ctx.render("iconButton", { ...more, emphasis: a.emphasis ?? emphasis, size: "compact", glyph: a.glyph, accessibilityLabel: a.label, look: a.look, badge: a.badge === true ? { kind: "dot" } : a.badge, badgePlace: a.badgePlace ?? "top", state: a.state ?? (a.disabled ? "disabled" : "enabled") });
+  const iconButton = (ctx, a, emphasis = "tertiary", more = {}) => ctx.render("iconButton", { ...more, emphasis: a.emphasis ?? emphasis, size: ctx.settings("topBar").actionFill === "own" && more.bar ? "regular" : "compact", glyph: a.glyph, accessibilityLabel: a.label, look: a.look, badge: a.badge === true ? { kind: "dot" } : a.badge, badgePlace: a.badgePlace ?? "top", state: a.state ?? (a.disabled ? "disabled" : "enabled") });
   /** A bar action: a button, with `badge` as Badge props or `true` for a dot, or ready HTML. */
-  const barAction = (ctx, a) => (typeof a === "string" ? a : iconButton(ctx, a));
+  const barAction = (ctx, a) => (typeof a === "string" ? a : iconButton(ctx, a, ctx.settings("topBar").actionFill === "own" ? "secondary" : "tertiary", { bar: true }));
   /** The actions of a bar. Joined, every icon button that is not `primary` shares one capsule, where the first of them stood; a single one stays a circle. */
   const barActions = (ctx, actions, joined) => {
     const shares = (a) => (typeof a === "string" ? a.includes("ds-iconButton") && !a.includes('data-emphasis="primary"') && !a.includes(" data-look=") : a.emphasis !== "primary" && !ownLook(ctx, a));
@@ -82,6 +82,12 @@
         { label: "large", make: (ctx) => ({ size: "large", below: ctx.render("text", { role: "caption", tone: "muted", text: "Saved on this phone" }) }) },
       ] },
       { title: "subtitle", items: [{ label: "with a back button", props: { subtitle: "Three stops", leading: "back" } }, { label: "a long title", props: { title: "A very long title that cannot fit on one line of a phone", leading: "close" } }] },
+      { title: "titleAction, and slots in the subtitle's line", items: [
+        { label: "titleAction", props: { leading: "back", titleAction: true, subtitle: "Three stops" } },
+        ...["shown", "hidden"].map((divider) => ({ label: `divider: ${divider}`, props: { leading: "back", state: "scrolled", divider } })),
+        ...[["both slots", "Three stops"], ["a long subtitle", "Three stops along the northern coast and one more on the way home"], ["no subtitle", ""]].map(([label, subtitle]) => ({ label, make: (ctx) => ({ leading: "back", subtitle, accessibilityLabel: "Weekend trip, Three stops, Ready", subtitleLeading: ctx.icon("pin", "small"), subtitleTrailing: ctx.render("statusLabel", { tone: "success", label: "Ready" }) }) })),
+        { label: "no button before the title", props: { titleAction: true } },
+      ] },
       { title: "the subtitle above, small and centred", items: [{ label: "", props: { title: "Rainy Kitchen", subtitle: "Side two", leading: "back" }, settings: { subtitlePlace: "above", titleAlign: "center", titleText: "label", subtitleText: "labelSmall" } }] },
       { title: "one action with a look", items: [{ label: "onPicture, where the style has it", props: { leading: "back", actions: [{ glyph: "search", label: "Search" }, { glyph: "share", label: "Share" }, { glyph: "more", label: "More", emphasis: "secondary", look: "onPicture" }] }, settings: { actionFill: "tonal" } }] },
       { title: "status", items: ["neutral", "success", "warning", "danger", "working"].map((status) => ({ label: status, props: { status, title: { neutral: "Paused", success: "Ready", warning: "Needs input", danger: "Failed", working: "Working" }[status] } })) },
@@ -122,11 +128,19 @@
       { key: "leadingGap", props: { leading: "back" } },
       { key: "topGap", values: ["none", "sm", "lg"], props: { leading: "back" } },
       { key: "belowFoot", values: ["none", "sm", "lg"], make: (ctx) => ({ leading: "back", below: ctx.render("tabs", { items: [{ label: "Today" }, { label: "Later" }] }) }) },
+      { key: "actionPress", props: { leading: "back" }, with: { actionFill: "own", actionMaterial: "glass" } },
+      { key: "titleTarget", props: { leading: "back", titleAction: true } },
+      { key: "titlePress", props: { leading: "back", titleAction: true } },
+      { key: "subtitleKeeps", make: (ctx) => ({ leading: "back", subtitle: "Three stops along the northern coast", subtitleTrailing: ctx.render("statusLabel", { tone: "warning", label: "Waiting for a reply" }) }) },
+      { key: "rowHeight", props: { leading: "back", subtitle: "Three stops" } },
+      { key: "overflow", make: (ctx) => ({ title: "Walks along the northern coast", leading: "back", actions: [ctx.render("button", { size: "compact", leadingIcon: "plus", label: "New walk" }), ctx.render("button", { size: "compact", emphasis: "secondary", label: "Share" })] }) },
       { key: "ruleAbove", props: { leading: "back" }, with: { rule: "hairline", ruleAlways: "true" } },
     ],
     // actions: [{ glyph, label, badge, emphasis, look, state }] or HTML. `leadingAction` changes the button of the `leading` variant, with the same fields.
     // `leadingContent` is an HTML slot that replaces the button of the `leading` variant.
     // `search` is the props of a Search Field that stands in the title's place. `below` is HTML of one part under the row, such as Chips.
+    // `titleAction` makes the title a button with a mark after it. `subtitleLeading` and `subtitleTrailing` are HTML slots in the subtitle's line. `divider` is `style`, `shown` or `hidden`.
+    // `accessibilityLabel` is what is heard in place of the title and its line.
     // `status` is a tone of Status Label, shown as its dot before the title and in the title's colour.
     render(p, ctx) {
       const s = ctx.settings("topBar"), large = p.size === "large", lead = LEADING[p.leading];
@@ -134,17 +148,21 @@
       // Without a title the bar holds only its buttons; the page has a heading of its own.
       const dot = p.status && ctx.settings("statusLabel").marker !== "none" ? "<i></i>" : "";
       const words = p.status ? `<span class="ds-topBar-status" data-tone="${esc(p.status)}">${dot}<span>${esc(p.title)}</span></span>` : esc(p.title);
-      const title = (role, name) => (!p.title ? `<div class="ds-topBar-title ${name}"></div>` : `<div class="ds-topBar-title ${name}"><span ${ctx.look({ text: role })} role="heading" aria-level="1">${words}</span>${p.subtitle ? `<span ${ctx.look({ class: "ds-topBar-subtitle", text: s.subtitleText })}>${esc(p.subtitle)}</span>` : ""}</div>`);
+      const said = p.accessibilityLabel ? ` aria-label="${esc(p.accessibilityLabel)}"` : "", quiet = said ? ' aria-hidden="true"' : "";
+      const pressed = p.titleAction ? `<button type="button" ${ctx.look({ class: "ds-topBar-titleAction", press: true })}${said}><span>${words}</span>${ctx.icon("chevronDown", "small")}</button>` : words;
+      const slots = p.subtitleLeading || p.subtitleTrailing, sub = p.subtitle ? `<span ${ctx.look({ class: "ds-topBar-subtitle", text: s.subtitleText })}${quiet}>${esc(p.subtitle)}</span>` : "";
+      const line = slots ? `<div class="ds-topBar-line"${quiet}>${p.subtitle && p.subtitleLeading ? `<span class="ds-topBar-slot">${p.subtitleLeading}</span>` : ""}${sub}${p.subtitleTrailing ? `<span class="ds-topBar-slot" data-end>${p.subtitleTrailing}</span>` : ""}</div>` : sub;
+      const title = (role, name) => (!p.title ? `<div class="ds-topBar-title ${name}"></div>` : `<div class="ds-topBar-title ${name}"><span ${ctx.look({ text: role })} role="heading" aria-level="1"${p.titleAction ? "" : said}>${pressed}</span>${line}</div>`);
       const row = `<div class="ds-topBar-row"><div class="ds-topBar-side">${leading}</div>${p.search ? `<div class="ds-topBar-title ds-topBar-search">${ctx.render("searchField", p.search)}</div>` : title(s.titleText, "ds-topBar-small")}<div class="ds-topBar-side" data-end>${barActions(ctx, p.actions ?? [], s.actionFill === "tonal" && s.actionGroup === "joined")}</div></div>`;
       const below = p.below ? `<div class="ds-topBar-below">${p.below}</div>` : "";
-      const bar = `<header ${ctx.attrs("topBar", p, { class: ctx.glass("topBar", { key: "actionMaterial" }) ? "ds-topBar-glass" : "" })}${p.search ? " data-search" : ""}>${row}${large && !p.search ? title(s.largeTitleText, "ds-topBar-large") : ""}${below}</header>`;
+      const bar = `<header ${ctx.attrs("topBar", p, { class: ctx.glass("topBar", { key: "actionMaterial" }) ? "ds-topBar-glass" : "" })}${p.search ? " data-search" : ""}${p.divider && p.divider !== "style" ? ` data-divider="${esc(p.divider)}"` : ""}>${row}${large && !p.search ? title(s.largeTitleText, "ds-topBar-large") : ""}${below}</header>`;
       if (!p.live) return bar;
       const lines = ["Pack the small tent.", "Buy two train tickets.", "Ask about the ferry.", "Charge the lamp.", "Print the map.", "Find the good flask.", "Water the plants.", "Leave a spare key.", "Check the tide times.", "Book a table for four."];
       return `<div class="ds-frame" data-crop="top"><div class="ds-frame-screen ds-topBar-live">${bar}<div class="ds-topBar-scroller" tabindex="0" role="region" aria-label="Scrolling content"><div class="ds-frame-rows">${[...lines, ...lines].map((text) => ctx.render("text", { role: "body", text })).join("")}</div></div></div></div>`;
     },
     attach(el) {
       const labels = el.querySelectorAll(".ds-topBar-side > .ds-button > .ds-button-content > span");
-      if (labels.length) {
+      if (labels.length && el.dataset.setOverflow !== "cut") {
         fitButtons(el);
         const watch = new ResizeObserver(() => fitButtons(el));
         for (const x of [el, ...labels]) watch.observe(x);
