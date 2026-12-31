@@ -437,6 +437,11 @@ component's own shape, and shows for keyboard focus only.
   right-to-left with `mirror`, solid with `glyphFill: solid` when it can be. `shape: true` is for a drawing made of filled areas: `paths` are filled with the even-odd rule and
   never stroked, and `solid` changes nothing. No colours, no text, no picture file: that is an Image. A name nobody registered is a mistake of the caller: a debug build says so, a release leaves
   its place empty and keeps its size. The web has `defineGlyph(id, glyph)`, the apps `DSGlyph.own("app.scooter")`; every parameter that takes a library glyph takes it.
+- **A host may supply the drawing of a glyph.** It gives a function that takes a glyph and a size and returns a view, or nothing, and then the library draws the glyph as always. It is for an app
+  that moves its finished screens onto the library and has pictures of the same glyphs: a picture and a path soften their edges differently, and this way a comparison of before and after shows only what the move changed.
+  The library still says where the glyph stands, how large it is, its colour, and that a screen reader does not hear it. The picture takes that colour and turns round by itself from right to left. A solid glyph stays the library's.
+  It is not for another set of icons, and the look of a style must not depend on it: a style is judged, and the gallery and the playground draw, without it. iOS has it, as the environment value `dsGlyphHook`. Another renderer
+  offers the same only where its own comparison shows that it needs it; the web has none, since no app draws its glyphs there.
 - **Words are read as text.** What is neither a control nor a heading is plain text for a screen reader, also where a part reads several words as one
   element: Tag, Badge, Key Value Row, Stat Tile and each step of a Step List. On iOS that is the static text trait. One that can be pressed is a button instead.
 - Icon Button takes `glyphFill` (`outline`, the default, or `solid`) as content and hands it to its glyph.
