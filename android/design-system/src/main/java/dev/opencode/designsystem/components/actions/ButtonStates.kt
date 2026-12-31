@@ -6,6 +6,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -64,7 +65,7 @@ internal fun rememberButtonFace(
 ): ButtonFace {
     val plain = keepsStrengthDisabled()
     val asked = if (plain && !press.enabled) resting.disabledPlainly(kind, stroke) else resting
-    val shrinks = plain && kind == ButtonKind.accent
+    val shrinks = plain && kind == ButtonKind.accent && !LocalJoinedHalf.current
     val fades = fadesPressed()
     val faint = fades && !isSecondary && kind != ButtonKind.bare && asked.background.alpha > 0f
     val fill =
@@ -125,6 +126,9 @@ internal fun DSFill.enabling(): DSFill {
     val ink by animateColorAsState(content, spec, label = "enable content")
     return copy(background = ground, border = line, content = ink)
 }
+
+/** Inside a half of a Split Button. Two halves that shrink would each go their own way, so neither does. */
+internal val LocalJoinedHalf = staticCompositionLocalOf { false }
 
 /** An `accent` button shrinks a little while it is disabled, with the same movement. */
 @Composable
