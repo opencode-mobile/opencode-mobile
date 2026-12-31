@@ -115,35 +115,37 @@ fun OpenCodeTreeRow(
     val resolvedSubtitle = subtitle?.takeIf { it.isNotBlank() }
     val expandedLabel = stringResource(R.string.common_expanded)
     val collapsedLabel = stringResource(R.string.common_collapsed)
-    DSTreeRow(
-        title = title,
-        onClick = onClick,
-        modifier =
-            modifier
-                .treeRowInset()
-                .clip(OpenCodeSmallShape)
-                .then(if (onClick != null) Modifier.openCodeFocusRing(OpenCodeSmallShape) else Modifier)
-                .semantics {
-                    this.selected = selected
-                    when (disclosure) {
-                        OpenCodeTreeRowDisclosure.Expanded -> stateDescription = expandedLabel
-                        OpenCodeTreeRowDisclosure.Collapsed -> stateDescription = collapsedLabel
-                        OpenCodeTreeRowDisclosure.None -> Unit
-                    }
-                },
-        kind = if (isBranch) DSTreeRowKind.branch else DSTreeRowKind.leaf,
-        depth = depth.coerceAtLeast(0),
-        expanded = disclosure == OpenCodeTreeRowDisclosure.Expanded,
-        selected = selected,
-        trailing = if (state == OpenCodeTreeRowState.Loading) ({ TreeRowSpinner() }) else null,
-        leading = { TreeRowPicture(icon, disclosure, selected) },
-        subtitle = resolvedSubtitle,
-        titleMaxLines = 1,
-        subtitleMaxLines = 1,
-        tagContent = tag?.let { { OpenCodeTag(title = it) } },
-        dimmed = state == OpenCodeTreeRowState.Dimmed,
-        accessibilityLabel = listOfNotNull(title, if (isBranch) "folder" else null, resolvedSubtitle, tag).joinToString(", "),
-    )
+    OpenCodeLibraryPress {
+        DSTreeRow(
+            title = title,
+            onClick = onClick,
+            modifier =
+                modifier
+                    .treeRowInset()
+                    .clip(OpenCodeSmallShape)
+                    .then(if (onClick != null) Modifier.openCodeControl() else Modifier)
+                    .semantics {
+                        this.selected = selected
+                        when (disclosure) {
+                            OpenCodeTreeRowDisclosure.Expanded -> stateDescription = expandedLabel
+                            OpenCodeTreeRowDisclosure.Collapsed -> stateDescription = collapsedLabel
+                            OpenCodeTreeRowDisclosure.None -> Unit
+                        }
+                    },
+            kind = if (isBranch) DSTreeRowKind.branch else DSTreeRowKind.leaf,
+            depth = depth.coerceAtLeast(0),
+            expanded = disclosure == OpenCodeTreeRowDisclosure.Expanded,
+            selected = selected,
+            trailing = if (state == OpenCodeTreeRowState.Loading) ({ TreeRowSpinner() }) else null,
+            leading = { TreeRowPicture(icon, disclosure, selected) },
+            subtitle = resolvedSubtitle,
+            titleMaxLines = 1,
+            subtitleMaxLines = 1,
+            tagContent = tag?.let { { OpenCodeTag(title = it) } },
+            dimmed = state == OpenCodeTreeRowState.Dimmed,
+            accessibilityLabel = listOfNotNull(title, if (isBranch) "folder" else null, resolvedSubtitle, tag).joinToString(", "),
+        )
+    }
 }
 
 /**

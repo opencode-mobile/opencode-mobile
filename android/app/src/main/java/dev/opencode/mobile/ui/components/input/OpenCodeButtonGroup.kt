@@ -1,7 +1,6 @@
 package dev.opencode.mobile.ui.components
 
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.contentColorFor
@@ -18,10 +17,9 @@ import dev.opencode.designsystem.components.actions.DSButtonWords
 import dev.opencode.designsystem.spec.DSButtonGroupLook
 import dev.opencode.mobile.theme.OpenCodeTheme
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
-import dev.opencode.mobile.ui.icons.libraryGlyph
+import dev.opencode.mobile.ui.icons.requiredGlyph
 
 internal val OpenCodeButtonGroupHeight = 40.dp
-private val OpenCodeButtonGroupSegmentFocusShape = RoundedCornerShape(OpenCodeButtonGroupHeight / 2)
 
 /** One segment of an [OpenCodeButtonGroup]. */
 sealed interface OpenCodeButtonGroupItem {
@@ -69,7 +67,7 @@ fun OpenCodeButtonGroup(
 ) {
     // The ripple of a segment is in the colour of what stands on the capsule.
     CompositionLocalProvider(LocalContentColor provides contentColorFor(MaterialTheme.colorScheme.surfaceVariant)) {
-        OpenCodeLibraryPress(ring = { _, enabled -> Modifier.openCodeFocusRing(OpenCodeButtonGroupSegmentFocusShape, enabled) }) {
+        OpenCodeLibraryPress {
             DSButtonGroup(
                 buttons = items.map { it.libraryItem() },
                 modifier = modifier.height(OpenCodeButtonGroupHeight),
@@ -81,6 +79,7 @@ fun OpenCodeButtonGroup(
 
 private fun OpenCodeButtonGroupItem.libraryItem(): DSButtonGroupItem {
     val icon = this as? OpenCodeButtonGroupItem.Icon
+    val enabled = state != OpenCodeButtonGroupItemState.Disabled
     return DSButtonGroupItem(
         label =
             when (this) {
@@ -88,11 +87,11 @@ private fun OpenCodeButtonGroupItem.libraryItem(): DSButtonGroupItem {
                 is OpenCodeButtonGroupItem.Text -> title
             },
         onClick = onClick,
-        leadingIcon = icon?.imageVector?.libraryGlyph,
-        enabled = state != OpenCodeButtonGroupItemState.Disabled,
+        leadingIcon = icon?.imageVector?.requiredGlyph,
+        enabled = enabled,
         words = if (icon == null) DSButtonWords.shown else DSButtonWords.hidden,
         active = state == OpenCodeButtonGroupItemState.Active,
-        modifier = testTag?.let { Modifier.testTag(it) } ?: Modifier,
+        modifier = Modifier.openCodeControl(enabled).then(testTag?.let { Modifier.testTag(it) } ?: Modifier),
     )
 }
 

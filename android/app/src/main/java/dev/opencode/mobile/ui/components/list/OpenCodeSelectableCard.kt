@@ -21,15 +21,17 @@ fun OpenCodeSelectableCard(
     preview: @Composable () -> Unit,
 ) {
     require(title.isNotBlank()) { "Selectable Card requires a non-blank title" }
-    DSSelectableCard(
-        title = title,
-        selected = selected,
-        onClick = onClick,
-        // Cut out as well as filled, which the round corners show, with the app's own focus ring inside the edge.
-        modifier = modifier.clip(OpenCodeMediumShape).openCodeFocusRing(OpenCodeMediumShape),
-        body = blurb,
-        preview = preview,
-    )
+    OpenCodeLibraryPress {
+        DSSelectableCard(
+            title = title,
+            selected = selected,
+            onClick = onClick,
+            // Cut out as well as filled, which the round corners show.
+            modifier = modifier.clip(OpenCodeMediumShape).openCodeControl(),
+            body = blurb,
+            preview = preview,
+        )
+    }
 }
 
 @Preview(showBackground = true)

@@ -25,7 +25,7 @@ import dev.opencode.designsystem.components.layout.DSGridColumns
 import dev.opencode.mobile.theme.OpenCodeTheme
 import dev.opencode.mobile.theme.openCodeColor
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
-import dev.opencode.mobile.ui.icons.libraryGlyph
+import dev.opencode.mobile.ui.icons.requiredGlyph
 
 private val ActionTileShape = RoundedCornerShape(14.dp)
 private val ActionTileBadgeDotSize = 10.dp
@@ -59,11 +59,11 @@ fun OpenCodeActionTile(
     accessibilityLabel: String = label,
     badge: OpenCodeActionTileBadge? = null,
 ) = DSActionTile(
-    glyph = icon.libraryGlyph,
+    glyph = icon.requiredGlyph,
     label = label,
     onClick = onClick,
-    // Cut out as well as filled, with the app's own focus ring inside the edge.
-    modifier = modifier.clip(ActionTileShape).openCodeFocusRing(ActionTileShape, enabled),
+    // Cut out as well as filled.
+    modifier = modifier.clip(ActionTileShape).openCodeControl(enabled),
     enabled = enabled,
     labelMaxLines = 1,
     badge = badge?.let { shown -> @Composable { ActionTileBadge(shown) } },

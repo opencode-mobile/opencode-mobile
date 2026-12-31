@@ -78,8 +78,8 @@ private fun StandardChoiceBadge(
 ) = OpenCodeLibraryPress(ink = openCodeColor(if (enabled) "text-strong" else "text-base")) {
     DSChips(
         items = listOf(DSChip(label)),
-        // The app cuts the badge out as well, which its round corners show. That cuts the library's focus ring, so the app draws its own.
-        modifier = modifier.clip(BadgeShape).openCodeFocusRing(BadgeShape, enabled),
+        // The app cuts the badge out as well, which its round corners show.
+        modifier = modifier.clip(BadgeShape).openCodeControl(enabled),
         selected = if (selected) setOf(0) else emptySet(),
         onSelectedChange = { onClick() },
         layout = DSChipsLayout.wrap,
