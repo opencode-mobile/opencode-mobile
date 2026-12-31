@@ -52,6 +52,13 @@ public struct DSComponentStyle: Sendable {
         return sizes?.sizes[key]
     }
 
+    /// How the style moves a part the catalogue names, or `usual` where it says nothing. Nil is at once, and so is every movement with reduced motion,
+    /// which is for the caller to ask.
+    func animation(_ part: String, or usual: Animation?) -> Animation? {
+        assert(lineage.contains { $0.moves.contains(part) }, "Design system: \(id) has no movement \"\(part)\"")
+        return theme.style.moves[id]?[part].map(\.animation) ?? usual
+    }
+
     /// Words of a size between two roles, and how much larger than the smaller role they are.
     func betweenText(_ key: String) -> (style: DSTextStyle, growth: CGFloat)? {
         let ends = lineage.lazy.compactMap { $0.between[key] }.first ?? []

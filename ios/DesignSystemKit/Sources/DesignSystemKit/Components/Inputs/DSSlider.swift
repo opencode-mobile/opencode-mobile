@@ -16,6 +16,7 @@ public struct DSSlider: View {
     @FocusState private var isFocused: Bool
     /// Counts what the person changed.
     @State private var changes = 0
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsPreviewState) private var previewState
     @Environment(\.isEnabled) private var isEnabled
@@ -48,6 +49,8 @@ public struct DSSlider: View {
             .frame(maxWidth: .infinity)
             .frame(height: theme.size.touch)
             .dsAnimates(.quick, value: configuration.isDragging)
+            // Without a movement in the style the animation of the caller holds.
+            .transaction(value: value) { if let move = style.animation("thumb", or: nil) { $0.animation = reducesMotion ? nil : move } }
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
             .dsDimsWhenDisabled()
             .contentShape(Rectangle())

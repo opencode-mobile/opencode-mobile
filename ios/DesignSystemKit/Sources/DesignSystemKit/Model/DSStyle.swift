@@ -27,9 +27,11 @@ public struct DSStyle: Decodable, Sendable, Identifiable {
     let hasSystemPixels: Bool
     /// How strong `fill: tint` is, per component id and tone.
     var tint: [String: [String: Double]]
+    /// How a part moves where it does not take one of the times of `motion`, per component id and part.
+    var moves: [String: [String: DSMove]]
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, blurb, themes, typography, shape, spacing, size, stroke, icon, elevation, motion, state, components, looks, between, tint, alpha, platforms
+        case id, name, blurb, themes, typography, shape, spacing, size, stroke, icon, elevation, motion, state, components, looks, between, tint, moves, alpha, platforms
     }
 
     /// What the style says for this platform alone: "Where an app differs between its platforms" in the spec.
@@ -40,6 +42,7 @@ public struct DSStyle: Decodable, Sendable, Identifiable {
         let pixels: String?
         let between: [String: DSBetweenSizes]?
         let components: [String: DSOverrides]?
+        let moves: [String: [String: DSMove]]?
     }
 
     public init(from decoder: any Decoder) throws {
@@ -77,6 +80,8 @@ public struct DSStyle: Decodable, Sendable, Identifiable {
         between = try (container.decodeIfPresent([String: DSBetweenSizes].self, forKey: .between) ?? [:])
             .merging(platform?.between ?? [:]) { $0.merging($1) }
         tint = try container.decodeIfPresent([String: [String: Double]].self, forKey: .tint) ?? [:]
+        moves = try (container.decodeIfPresent([String: [String: DSMove]].self, forKey: .moves) ?? [:])
+            .merging(platform?.moves ?? [:]) { $0.merging($1) { $1 } }
     }
 }
 

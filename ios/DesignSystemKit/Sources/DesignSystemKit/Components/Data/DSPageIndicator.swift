@@ -31,7 +31,7 @@ public struct DSPageIndicator: View {
                 marks(style, width: dot, height: dot, gap: style.between("gap") ?? theme.space.sm, wide: style.between("wide") ?? theme.space.xl)
             }
         }
-        .animation(mark == .pill ? reducesMotion ? nil : theme.motion.animation(.standard) : theme.motion.animation(.quick), value: current)
+        .animation(mark == .pill ? reducesMotion ? nil : style.animation("mark", or: theme.motion.animation(.standard)) : theme.motion.animation(.quick), value: current)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
     }

@@ -66,7 +66,7 @@ public struct DSSegmentedControl<Value: Hashable>: View {
             .dsTouchGap(horizontal: look.isStacked ? .infinity : 0, vertical: look.isStacked ? 0 : .infinity)
             .padding(look.pad + look.line)
             .dsBox(DSBox(look.track, radius: look.radius).filledExactly)
-            .animation(look.slide.flatMap { reducesMotion ? nil : theme.motion.animation(seconds: $0) }, value: selection)
+            .animation(look.slides && !reducesMotion ? look.thumbMove : nil, value: selection)
             .dsDimsWhenDisabled(to: theme.component("segmentedControl").between("disabled"), isOneDrawing: look.isSystem)
     }
 
@@ -128,8 +128,11 @@ struct DSSegmentLook {
     let shrinks: Bool
     /// The platform's own plain button round each segment.
     let isSystem: Bool
-    /// How long the thumb moves to a new choice, in seconds. Nil where it does not.
-    let slide: Double?
+    /// The thumb slides to another segment.
+    let slides: Bool
+    let thumbMove: Animation?
+    /// Of the colour of a label, which goes with the thumb.
+    let labelMove: Animation?
     let countColor: Color
     /// The blur under the thumb, for a style with one of its own.
     let shadowBlur: CGFloat?
@@ -143,7 +146,9 @@ struct DSSegmentLook {
         self.isStacked = isStacked
         shrinks = style.option("overflow") == "shrink"
         isSystem = style.option("press") == "system"
-        slide = indicator == .raised && style.option("thumbMotion") == "slide" ? style.between("slide").map { $0 / 1000 } ?? theme.motion.seconds(.standard) : nil
+        slides = indicator == .raised && style.option("thumbMotion") == "slide"
+        thumbMove = style.animation("thumb", or: theme.motion.animation(seconds: style.between("slide").map { $0 / 1000 } ?? theme.motion.seconds(.standard)))
+        labelMove = slides ? thumbMove : theme.motion.animation(.quick)
         countColor = style.color("countColor")
         shadowBlur = style.between("shadow")
         text = style.text("text")
@@ -178,9 +183,6 @@ struct DSSegmentLook {
         unselected = DSBox(quiet, radius: inner)
     }
 
-    /// How long a label takes to change its colour.
-    func labelSeconds(_ motion: DSMotion) -> Double { slide ?? motion.seconds(.quick) }
-
     var spacing: CGFloat { isAttached ? line : 0 }
 
     /// The corners of an attached cell that touch the track's corners.
@@ -208,7 +210,7 @@ private struct DSSegment<Value: Hashable>: View {
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
 
     var body: some View {
-        let isApart = look.slide != nil, box = isSelected ? look.selected : look.unselected
+        let isApart = look.slides, box = isSelected ? look.selected : look.unselected
         cell
             .modifier(DSBoxModifier(box: isSelected && isApart ? DSBox(.plain(box.fill.content), radius: box.radius) : box, isPressed: phase.isPressed))
             .background {
@@ -229,7 +231,7 @@ private struct DSSegment<Value: Hashable>: View {
             }
             .dsFocusRing(radius: box.radius, isFocused: phase.isFocused)
             // A label changes with the thumb that comes to it.
-            .animation(reducesMotion ? nil : theme.motion.animation(seconds: look.labelSeconds(theme.motion)), value: isSelected)
+            .animation(reducesMotion ? nil : look.labelMove, value: isSelected)
     }
 
     @ViewBuilder private var cell: some View {

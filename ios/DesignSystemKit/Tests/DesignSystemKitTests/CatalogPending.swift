@@ -74,9 +74,8 @@ enum CatalogPending {
         "between: surface.radius", "between: surface.edge", "between: surface.ground", "between: surface.shadow", "between: surface.shadowY", "between: surface.shadowStrength", "between: surface.glassGround",
         "moves: button.press", "moves: button.enable", "moves: iconButton.press", "moves: buttonGroup.press",
         "moves: buttonGroup.state", "moves: fab.press", "moves: actionTile.press", "moves: swipeActions.open",
-        "moves: segmentedControl.thumb", "moves: slider.thumb", "moves: listItem.press", "moves: listItem.pop",
-        "moves: listItem.settle", "moves: treeRow.chevron", "moves: selectableCard.press", "moves: pageIndicator.mark",
-        "moves: progressBar.fill", "moves: progressRing.fill",
+        "moves: listItem.press", "moves: listItem.pop",
+        "moves: listItem.settle", "moves: treeRow.chevron", "moves: selectableCard.press", "moves: progressRing.fill",
     ]
 
     /// The options of a variant, or the words of a setting, that are drawn: `drawn(values, of: "badge.kind")`.
