@@ -7,10 +7,6 @@ enum CatalogPending {
         "textInput.kind: url", "textInput.kind: username", "textInput.kind: filter", "textInput.submit: auto", "textInput.submit: next", "textInput.submit: done", "textInput.submit: go",
         "bottomSheet.detent: compact", "bottomSheet.grows: none", "bottomSheet.grows: full", "bottomSheet.keyboard: auto", "bottomSheet.keyboard: dismiss", "bottomSheet.keyboard: keep", "bottomSheet.keyboard: expand",
         "modal.kind: page", "modal.kind: centered",
-        "splitButton.emphasis: accent", "splitButton.size: medium", "splitButton.size: regular",
-        "button.emphasis: accent", "button.shape: auto", "button.shape: pill",
-        "iconButton.emphasis: accent", "iconButton.shape: auto", "iconButton.shape: circle", "iconButton.shape: square",
-        "sectionHeader.emphasis: default", "sectionHeader.emphasis: quiet", "sectionHeader.inset: none", "sectionHeader.inset: page",
     ]
     static let content: Set<String> = [
         "searchField.submit",
@@ -31,9 +27,7 @@ enum CatalogPending {
         "topBar.accessibilityLabel", "topBar.divider", "topBar.subtitleLeading", "topBar.subtitleTrailing", "topBar.titleAction",
         "listItem.caption", "listItem.captionMark", "listItem.detailRuns", "listItem.emphasized", "listItem.footer", "listItem.highlight", "listItem.longPress", "listItem.status", "listItem.subtitleContent", "listItem.subtitleRuns", "listItem.titleContent", "listItem.wrap",
         "swipeActions.open",
-        "buttonGroup.active", "chips.leadingLetter", "chips.menuOpen", "chips.role", "chips.trailing", "splitButton.longPress", "splitButton.menuLabel", "splitButton.menuOpen",
-        "button.longPress", "button.maxLines", "button.minScale", "iconButton.letters", "iconButton.longPress",
-        "sectionHeader.accessibilityLabel", "sectionHeader.detail", "sectionHeader.maxLines", "sectionHeader.pressable", "sectionHeader.titleCut", "sectionHeader.value",
+        "chips.leadingLetter", "chips.menuOpen", "chips.role", "chips.trailing",
     ]
     static let settings: Set<String> = [
         "snackbar.shadowForm", "dialog.shadowForm", "dialog.actionSize", "bottomSheet.compactOf", "bottomSheet.footRoom", "listItem.selectedFill", "listItem.subtitleColor", "listItem.disabledSubtitle", "textInput.caretColor", "textInput.areaPlaceholder", "searchField.clearRoom", "searchField.clearFocus", "formField.countColor", "formField.countDigits",
@@ -57,10 +51,8 @@ enum CatalogPending {
         "surface.strokePlace",
         "listItem.captionColor", "listItem.captionDigits", "listItem.captionMarkColor", "listItem.captionPlace", "listItem.captionText", "listItem.container", "listItem.containerRadius", "listItem.disabledLook", "listItem.press", "listItem.staleColor", "listItem.status", "listItem.statusText", "listItem.subtitleWeight", "listItem.titleWeight",
         "swipeActions.labelColor", "swipeActions.reveal", "swipeActions.shape", "swipeActions.weight",
-        "chips.labelColor", "chips.weight", "fab.disabledLook", "fab.press", "fab.surfaceFill", "fab.surfaceLine", "splitButton.halves",
-        "button.disabledLine", "button.disabledLook", "button.labelCut", "button.lineColor", "button.press",
-        "iconButton.dangerFill", "iconButton.lettersText", "iconButton.squareRadius", "link.disabledLook", "link.press", "link.weight",
-        "sectionHeader.actionPress", "sectionHeader.actionText", "sectionHeader.detailColor", "sectionHeader.gap", "sectionHeader.quietText",
+        "chips.labelColor", "chips.weight", "fab.disabledLook", "fab.press", "fab.surfaceFill", "fab.surfaceLine",
+        "button.labelCut",
     ]
     /// New words of a setting that is read already.
     static let settingValues: Set<String> = [
@@ -92,8 +84,7 @@ enum CatalogPending {
         "between: menu.textGap", "between: menu.leastWidth", "between: menu.labelWidth", "between: menu.offset",
         "between: menu.barInset", "between: menu.windowInset", "between: menu.disabled", "between: menu.headingTracking",
         "between: surface.radius", "between: surface.edge", "between: surface.ground", "between: surface.shadow", "between: surface.shadowY", "between: surface.shadowStrength", "between: surface.glassGround",
-        "moves: button.press", "moves: button.enable", "moves: iconButton.press", "moves: buttonGroup.press",
-        "moves: buttonGroup.state", "moves: fab.press", "moves: swipeActions.open",
+        "moves: fab.press", "moves: swipeActions.open",
         "moves: listItem.press", "moves: listItem.pop",
         "moves: listItem.settle", "between: selectableCard.pressScale", "moves: meter.fill",
         "between: listItem.leadingPlace",

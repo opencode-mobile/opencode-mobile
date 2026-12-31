@@ -8,13 +8,16 @@ public struct DSBoxShape: InsettableShape {
     var corners: RectangleCornerRadii?
     /// The system's own corners on a pill too, whose ends are no true arcs. A square one stays a circle, unless `isCapsule`.
     var isSystem = false
+    /// `corners` that are arcs, for two parts that meet.
+    var hasArcs = false
     var isCapsule = false
     private var inset: CGFloat = 0
 
-    init(radius: CGFloat, squareEdges: Edge.Set = [], corners: RectangleCornerRadii? = nil) {
+    init(radius: CGFloat, squareEdges: Edge.Set = [], corners: RectangleCornerRadii? = nil, hasArcs: Bool = false) {
         self.radius = radius
         self.squareEdges = squareEdges
         self.corners = corners
+        self.hasArcs = hasArcs
     }
 
     /// As the style of `theme` draws its corners.
@@ -36,7 +39,7 @@ public struct DSBoxShape: InsettableShape {
     /// Leading is the left side here; SwiftUI mirrors shapes in right-to-left layouts.
     public func path(in rect: CGRect) -> Path {
         if let corners {
-            return UnevenRoundedRectangle(cornerRadii: corners, style: .continuous).inset(by: inset).path(in: rect)
+            return UnevenRoundedRectangle(cornerRadii: corners, style: hasArcs ? .circular : .continuous).inset(by: inset).path(in: rect)
         }
         let round = max(0, min(radius, rect.width / 2, rect.height / 2))
         let isCircle = rect.width == rect.height && round >= rect.width / 2 && !isCapsule

@@ -164,6 +164,7 @@ private struct DSDockButton: View {
     private func fill(_ style: DSComponentStyle) -> DSFillStyle {
         let stroke = style.stroke("stroke")
         return switch action.emphasis {
+        case .accent: theme.fill(.solid, tone: .accent)
         case .tertiary: .plain(dock.content)
         case .danger: .plain(theme.content(.dangerText, .glyph))
         // The inverse fill is the primary colour in most styles, so the two swap.

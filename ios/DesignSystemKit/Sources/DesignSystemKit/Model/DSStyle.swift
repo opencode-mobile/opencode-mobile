@@ -230,6 +230,11 @@ public struct DSTextStyle: Decodable, Sendable, Equatable {
         )
     }
 
+    /// In capitals only where the words are.
+    var asWritten: DSTextStyle {
+        DSTextStyle(family: family, size: size, weight: weight, lineHeight: lineHeight, tracking: tracking, case: .none, isTitle: isTitle)
+    }
+
     func weighing(_ weight: Int) -> DSTextStyle {
         DSTextStyle(family: family, size: size, weight: weight, lineHeight: lineHeight, tracking: tracking, case: `case`, isTitle: isTitle)
     }

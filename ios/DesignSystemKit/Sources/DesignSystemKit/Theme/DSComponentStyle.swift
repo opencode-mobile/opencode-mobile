@@ -59,6 +59,9 @@ public struct DSComponentStyle: Sendable {
         return theme.style.moves[id]?[part].map(\.animation) ?? usual
     }
 
+    /// The word of a setting that the catalogue may not have yet.
+    func optionIfNamed(_ key: String) -> String? { lineage.contains { $0.settings[key] != nil } ? option(key) : nil }
+
     /// Words of a size between two roles, and how much larger than the smaller role they are.
     func betweenText(_ key: String) -> (style: DSTextStyle, growth: CGFloat)? {
         let ends = lineage.lazy.compactMap { $0.between[key] }.first ?? []
@@ -77,6 +80,8 @@ public struct DSComponentStyle: Sendable {
         let isForContent = resolve(key)?.setting.options?.contains("text") ?? false
         return theme.colors[isForContent && role == .accent ? .accentText : role]
     }
+
+    func role(_ role: DSColorRole) -> Color { theme.colors[role] }
 
     /// For options that name a fill.
     public func fill(_ key: String) -> DSFill { step(key, DSFill.self) ?? .surface }

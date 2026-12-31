@@ -17,7 +17,10 @@ struct ListsTests {
                 "toneOf": DSListItemToneOf.allCases.map(\.rawValue),
             ],
             "listGroup": [:],
-            "sectionHeader": ["action": DSSectionHeader.Action.allCases.map(\.rawValue)],
+            "sectionHeader": [
+                "action": DSSectionHeader.Action.allCases.map(\.rawValue), "emphasis": DSSectionHeader.Emphasis.allCases.map(\.rawValue),
+                "inset": DSSectionHeader.Inset.allCases.map(\.rawValue),
+            ],
             "keyValueRow": ["layout": DSKeyValueRow.Layout.allCases.map(\.rawValue)],
             "accordion": ["group": DSAccordion.Group.allCases.map(\.rawValue)],
             "featureItem": ["layout": DSFeatureItem.Layout.allCases.map(\.rawValue), "tone": DSFeatureItem.Tone.allCases.map(\.rawValue)],
@@ -138,6 +141,8 @@ struct ListsTests {
             let words = try CatalogPending.drawn(#require(resolved.setting.options ?? Self.steps[resolved.setting.type ?? ""]), of: "\(id).\(resolved.key)")
                 // On the Mac the system's own divider is as thick as `hairline`. The app's pictures show it on iOS.
                 .filter { "\(id).\(resolved.key).\($0)" != "listGroup.separatorStroke.system" }
+                // Only while it is pressed.
+                .filter { "\(id).\(resolved.key).\($0)" != "sectionHeader.actionPress.system" }
             var pictures: [Data] = []
             // The corners and the line of something that is there only with another setting.
             let container = ["iconRadius": "tonal", "outlineColor": "outline"][resolved.key]
@@ -194,7 +199,11 @@ struct ListsTests {
                 DSListItem("Tickets")
                 DSListItem("Alerts")
             }
-        case "sectionHeader": DSSectionHeader("This week", action: .link, actionContent: "See all") {}
+        case "sectionHeader":
+            VStack {
+                DSSectionHeader("This week", action: .link, actionContent: "See all") {}
+                DSSectionHeader("Harbour", emphasis: .quiet, detail: "24", maxLines: 1, action: .link, actionContent: "See all")
+            }
         case "keyValueRow":
             VStack {
                 DSKeyValueRow("Departure", value: "Friday 9:40")

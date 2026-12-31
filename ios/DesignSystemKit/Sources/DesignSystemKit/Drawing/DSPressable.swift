@@ -24,10 +24,18 @@ public extension ButtonStyle where Self == DSPressableStyle {
 struct DSPressLook {
     /// How it moves. Nil is over `quick`.
     var move: Animation?
-    /// The fill changes to this, and there is no tint.
+    /// The fill and the line change to these.
     var ground: Color?
+    var line: Color?
+    /// Whether it has the style's tint.
+    var hasTint = true
+    /// How strong all of it is.
+    var strength: CGFloat?
     /// The size it goes to.
     var scale: CGFloat?
+    /// Its size while nobody presses it, for one that is smaller while it is disabled, and how it goes from one to the other.
+    var rest: CGFloat?
+    var settle: Animation?
 }
 
 struct DSPressableBody<Label: View>: View {

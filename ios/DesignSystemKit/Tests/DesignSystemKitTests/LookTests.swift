@@ -51,7 +51,7 @@ struct LookTests {
             "listGroup": names(DSListGroupLook.self), "tag": names(DSTagLook.self), "topBar": names(DSTopBarLook.self), "tabs": names(DSTabsLook.self),
             "screenScaffold": names(DSScreenScaffoldLook.self), "bottomSheet": names(DSBottomSheetLook.self), "modal": names(DSModalLook.self),
             "chatMessage": names(DSChatMessageLook.self), "mediaHeader": names(DSMediaHeaderLook.self), "pageSection": names(DSPageSectionLook.self),
-            "buttonGroup": names(DSButtonGroupLook.self), "carousel": names(DSCarouselLook.self), "textInput": names(DSTextInputLook.self), "card": names(DSCardLook.self),
+            "buttonGroup": names(DSButtonGroupLook.self), "carousel": names(DSCarouselLook.self), "textInput": names(DSTextInputLook.self), "card": names(DSCardLook.self), "link": names(DSLinkLook.self),
         ]
         #expect(types == DSLibrary.shared.catalog.components.filter { !$0.looks.isEmpty && !CatalogPending.looks.contains($0.id) }.reduce(into: [:]) { $0[$1.id] = $1.looks })
     }

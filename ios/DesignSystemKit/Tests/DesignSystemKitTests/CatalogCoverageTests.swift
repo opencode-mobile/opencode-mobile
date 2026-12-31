@@ -42,12 +42,12 @@ struct CatalogCoverageTests {
         "avatarGroup.size": values(DSAvatarGroup.Size.self),
         "skeleton.shape": values(DSSkeleton.Shape.self),
         "button.emphasis": values(DSButton.Emphasis.self), "button.size": values(DSButton.Size.self), "button.width": values(DSButton.Width.self),
-        "button.words": values(DSButton.Words.self),
+        "button.words": values(DSButton.Words.self), "button.shape": values(DSButton.Shape.self), "iconButton.shape": values(DSIconButton.Shape.self),
         "iconButton.emphasis": values(DSIconButton.Emphasis.self), "iconButton.size": values(DSIconButton.Size.self),
         "iconButton.label": values(DSIconButton.Label.self), "iconButton.badgePlace": values(DSIconButton.BadgePlace.self),
         "buttonGroup.axis": values(DSButtonGroup.Axis.self), "buttonGroup.distribution": values(DSButtonGroup.Distribution.self),
         "buttonGroup.layout": values(DSButtonGroup.Layout.self),
-        "splitButton.emphasis": values(DSSplitButton.Emphasis.self),
+        "splitButton.emphasis": values(DSSplitButton.Emphasis.self), "splitButton.size": values(DSSplitButton.Size.self),
         "fab.size": values(DSFloatingActionButton.Size.self), "fab.label": values(DSFloatingActionButton.Label.self),
         "fab.width": values(DSFloatingActionButton.Width.self),
         "link.placement": values(DSLink.Placement.self), "link.emphasis": values(DSLink.Emphasis.self),
@@ -68,7 +68,7 @@ struct CatalogCoverageTests {
         "listItem.lines": values(DSListItemLines.self), "listItem.leading": values(DSListItemLeading.self),
         "listItem.trailing": values(DSListItemTrailing.self), "listItem.leadingSize": values(DSListItemLeadingSize.self),
         "listItem.tone": values(DSListItemTone.self), "listItem.toneOf": values(DSListItemToneOf.self),
-        "sectionHeader.action": values(DSSectionHeader.Action.self),
+        "sectionHeader.action": values(DSSectionHeader.Action.self), "sectionHeader.emphasis": values(DSSectionHeader.Emphasis.self), "sectionHeader.inset": values(DSSectionHeader.Inset.self),
         "keyValueRow.layout": values(DSKeyValueRow.Layout.self),
         "accordion.group": values(DSAccordion.Group.self),
         "featureItem.layout": values(DSFeatureItem.Layout.self), "featureItem.tone": values(DSFeatureItem.Tone.self),
@@ -141,6 +141,7 @@ struct CatalogCoverageTests {
 
     /// Content with another name in Swift.
     private static let contentNames = [
+        "buttonGroup.active": "isActive", "splitButton.longPress": "opensWhenHeld", "splitButton.menuLabel": "menuAccessibilityLabel", "splitButton.menuOpen": "isMenuOpen",
         "textInput.value": "text", "textArea.value": "text", "searchField.value": "text", "select.value": "selection",
         // An item brings its badge.
         "navigationRail.badge": "items", "navigationDrawer.badge": "sections",

@@ -11,10 +11,15 @@ struct DSPressPhase<Content: View>: View {
     @ViewBuilder let content: (_ isPressed: Bool) -> Content
     @State private var start: ContinuousClock.Instant?
     @Environment(\.dsPreviewState) private var previewState
+    @Environment(\.dsHeld) private var held
 
     var body: some View {
         content(isPressed || start != nil || showsPreview && previewState == .pressed)
-            .onChange(of: isPressed) { if isPressed { start = .now } }
+            .onChange(of: isPressed) {
+                if isPressed { start = .now }
+                // A finger that slid off the button after it was held gives no tap to leave out.
+                if isPressed { held?.isHeld = false }
+            }
             .task(id: isPressed) {
                 guard !isPressed, let start else { return }
                 // A scroll that took the press away starts to move only after that.

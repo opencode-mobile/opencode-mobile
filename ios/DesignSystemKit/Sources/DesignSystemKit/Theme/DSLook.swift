@@ -239,3 +239,11 @@ public struct DSSelectableCardLook: DSLook {
 
     public static let common: [Self] = []
 }
+
+public struct DSLinkLook: DSLook {
+    public let name: String
+    public init(name: String) { self.name = name }
+
+    public static let common: [Self] = [.strong]
+    public static let strong = Self(name: "strong")
+}

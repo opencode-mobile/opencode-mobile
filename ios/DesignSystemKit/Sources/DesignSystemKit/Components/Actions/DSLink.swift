@@ -17,7 +17,11 @@ public struct DSLink: View {
     private let sentenceTone: DSText.Tone
     private let trailingIcon: DSGlyph?
     private let isVisited: Bool
+    private let look: DSLinkLook?
     private let action: () -> Void
+    /// Set by a Section Header, which has settings of its own for its link.
+    var words: DSTextStyle?
+    var isSystem = false
     /// Set by a message whose fill has a content colour of its own.
     var tint: Color?
     @Environment(\.dsTheme) private var theme
@@ -38,6 +42,7 @@ public struct DSLink: View {
         sentenceTone: DSText.Tone = .default,
         trailingIcon: DSGlyph? = nil,
         isVisited: Bool = false,
+        look: DSLinkLook? = nil,
         action: @escaping () -> Void
     ) {
         self.label = label
@@ -49,26 +54,32 @@ public struct DSLink: View {
         self.sentenceTone = sentenceTone
         self.trailingIcon = trailingIcon
         self.isVisited = isVisited
+        self.look = look
         self.action = action
     }
 
     public var body: some View {
-        let style = theme.component("link")
+        let style = theme.component("link", look: look)
         if placement == .inline, !(before.isEmpty && after.isEmpty) { sentence(style) } else { control(style) }
     }
 
     private func control(_ style: DSComponentStyle) -> some View {
-        Button(action: action) {
+        let isSystem = isSystem || style.option("press") == "system", isPlain = !isEnabled && style.option("disabledLook") == "plain"
+        let color = isPlain ? theme.colors.textMuted : color(style), radius = theme.shape.sm
+        return Button(action: action) {
             HStack(spacing: theme.space.xs) {
                 if placement == .inline {
                     DSWords(label, theme.type[sentenceRole]).fontWeight(inlineWeight(style))
                 } else {
-                    DSWords(label, emphasis == .quiet ? theme.type.caption : style.text("text")).multilineTextAlignment(.leading)
+                    DSWords(label, words ?? (emphasis == .quiet ? theme.type.caption : style.text("text", weight: "weight"))).multilineTextAlignment(.leading)
                 }
                 if let trailingIcon { DSIcon(trailingIcon, size: .small) }
             }
+            .modifier(DSSystemLink(color: isSystem ? color : nil, isUnderlined: underline(style) == .always, radius: radius))
         }
-        .buttonStyle(DSLinkButtonStyle(color: color(style), underline: underline(style), radius: theme.shape.xs))
+        .modifier(DSLinkStyled(style: isSystem ? nil : DSLinkButtonStyle(color: color, underline: underline(style), radius: theme.shape.xs)))
+        .transformEnvironment(\.dsSkipsDimming) { if isPlain { $0 = true } }
+        .dsHooksFocus(radius: radius, activate: action)
         .accessibilityLabel(label)
         .accessibilityRemoveTraits(.isButton)
         .accessibilityAddTraits(.isLink)
@@ -122,6 +133,24 @@ struct DSInlineLinkLook {
         weight = style.text("text").weight
         isUnderlined = theme.isOnGlass || theme.ink != nil || style.option("underline", as: DSLink.Underline.self) == .always
     }
+}
+
+/// What the platform's own plain button holds.
+private struct DSSystemLink: ViewModifier {
+    /// Nil for a link that is pressed as the style says.
+    let color: Color?
+    let isUnderlined: Bool
+    let radius: CGFloat
+
+    func body(content: Content) -> some View {
+        if let color { content.underline(isUnderlined).foregroundStyle(color).dsInSystemButton(radius: radius) } else { content }
+    }
+}
+
+private struct DSLinkStyled: ViewModifier {
+    let style: DSLinkButtonStyle?
+
+    func body(content: Content) -> some View { if let style { content.buttonStyle(style) } else { content.buttonStyle(.plain) } }
 }
 
 /// The shared press look without a fill, plus the underline that may depend on the press.

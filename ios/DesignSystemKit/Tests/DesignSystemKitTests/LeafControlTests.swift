@@ -170,10 +170,10 @@ struct LeafControlTests {
         let button = DSButton("Go") {}, box = DSCheckbox("Wind", isChecked: .constant(true))
         let segments = DSSegmentedControl([DSInputOption("Day"), DSInputOption("Week")], selection: .constant("Day"), accessibilityLabel: "")
         let chips = DSChips([DSInputOption("Day")], selection: .constant(String?.none), layout: .wrap, accessibilityLabel: "")
-        for (name, view) in [("button", AnyView(button)), ("checkbox", AnyView(box))] {
+        for (name, view) in [("checkbox", AnyView(box))] {
             #expect(try hasRing(view, hook: nil) && hasRing(view, hook: hook), "\(name) does not read the hook")
         }
-        for (name, view) in [("segments", AnyView(segments)), ("chips", AnyView(chips))] {
+        for (name, view) in [("segments", AnyView(segments)), ("chips", AnyView(chips)), ("button", AnyView(button))] {
             #expect(try hasRing(view, hook: nil), "\(name)")
             #expect(try !hasRing(view, hook: hook), "the host draws the ring of \(name)")
         }

@@ -15,6 +15,8 @@ public struct DSBox: Sendable {
     public var squareEdges: Edge.Set = []
     /// Corners that differ, such as those of a bubble in a group. They take the place of `radius`.
     var corners: RectangleCornerRadii?
+    /// Those are arcs, and not the usual corners.
+    var hasArcs = false
     /// The fill ends exactly where the content does, between two pixels too. A view behind the content, as it is otherwise, ends on a whole one.
     var fillsExactly = false
     /// Its line is dashed.
@@ -61,6 +63,12 @@ public struct DSBox: Sendable {
         guard let background = fill.background else { return self }
         var box = filled(background.opacity(0.5))
         box.isHalved = true
+        return box
+    }
+
+    func pressed(_ look: DSPressLook) -> DSBox {
+        var box = look.ground.map(filled) ?? self
+        if let line = look.line, box.fill.border != nil { box.fill.border = line }
         return box
     }
 
@@ -138,15 +146,15 @@ struct DSBoxModifier: ViewModifier {
     @Environment(\.dsOver) private var over
 
     func body(content: Content) -> some View {
-        let shape = DSBoxShape(radius: box.radius, squareEdges: box.squareEdges, corners: box.corners).like(theme)
-        let own = isPressed ? look.ground.map(box.filled) ?? box : box
+        let shape = DSBoxShape(radius: box.radius, squareEdges: box.squareEdges, corners: box.corners, hasArcs: box.hasArcs).like(theme)
+        let own = isPressed ? box.pressed(look) : box
         let box = theme.settled(over.map { own.over($0, in: theme) } ?? own), rest = theme.inside(box)
         let elevation = theme.isWash(box.fill.background) ? .none : box.elevation
         let isHovered = isUnderPointer && hovers && pointer.canRest && rest.isOnGlass && !isPressed
         let isExact = theme.drawsAsSystem && box.fillsExactly && box.ground == nil && box.fillInset == 0 && box.takesTaps && box.fill.background != nil
         let sinks = isPressed && theme.state.press == .sink && !theme.pressIsOnlyTint && !elevation.isNone
         // Over what it holds a tint is a wash of the text's colour. On glass it stays under it.
-        let isOver = theme.state.pressPlace == .over && !rest.isOnGlass, hasTint = isPressed && !sinks && look.ground == nil
+        let isOver = theme.state.pressPlace == .over && !rest.isOnGlass, hasTint = isPressed && !sinks && look.hasTint
         content
             .underline(box.fill.isUnderlined)
             .foregroundStyle(box.fill.content)
@@ -177,7 +185,7 @@ struct DSBoxModifier: ViewModifier {
                         .accessibilityHidden(true)
                 }
             }
-            .modifier(DSPressOver(isOn: isOver && hovers && look.ground == nil, strength: hasTint ? rest.pressStrength : 0, shape: shape))
+            .modifier(DSPressOver(isOn: isOver && hovers && look.hasTint, strength: hasTint ? rest.pressStrength : 0, shape: shape))
             .dsBadge(mark)
             // Outside the clip, which would cut off its rim.
             .dsGlass(box.glass, fill: box.glassFill, in: shape)
@@ -185,8 +193,10 @@ struct DSBoxModifier: ViewModifier {
             .modifier(DSPressTint(isPressed: isPressed, isOn: look.move == nil))
             .dsShadow(sinks ? .none : elevation, shape)
             .offset(x: sinks ? layoutDirection == .rightToLeft ? -elevation.x : elevation.x : 0, y: sinks ? elevation.y : 0)
-            .modifier(DSPressScale(isPressed: isPressed && scales, canPress: hovers, own: look.scale))
+            .modifier(DSPressStrength(strength: look.strength, isPressed: isPressed))
+            .modifier(DSPressScale(isPressed: isPressed && scales, canPress: hovers, own: look.scale, rest: look.rest))
             .modifier(DSPressMove(isPressed: isPressed, move: look.move))
+            .modifier(DSSettles(rest: look.rest, move: look.settle))
             .dsAnswersPointer(hovers, in: shape, highlights: !rest.isOnGlass, isUnder: $isUnderPointer)
     }
 }
@@ -245,11 +255,12 @@ struct DSPressScale: ViewModifier {
     let isPressed: Bool
     var canPress = true
     var own: CGFloat?
+    var rest: CGFloat?
     @Environment(\.dsTheme) private var theme
 
     func body(content: Content) -> some View {
-        if canPress && theme.state.press == .scale || own != nil || !theme.drawsAsSystem {
-            content.scaleEffect(isPressed ? own ?? theme.pressScale : 1)
+        if canPress && theme.state.press == .scale || own != nil || rest != nil || !theme.drawsAsSystem {
+            content.scaleEffect(isPressed ? own ?? theme.pressScale : rest ?? 1)
         } else {
             content
         }
@@ -288,6 +299,21 @@ private struct DSPressOver: ViewModifier {
             content
         }
     }
+}
+
+private struct DSPressStrength: ViewModifier {
+    let strength: CGFloat?
+    let isPressed: Bool
+
+    func body(content: Content) -> some View { if let strength { content.opacity(isPressed ? strength : 1) } else { content } }
+}
+
+private struct DSSettles: ViewModifier {
+    let rest: CGFloat?
+    let move: Animation?
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
+
+    func body(content: Content) -> some View { if rest != nil { content.animation(reducesMotion ? nil : move, value: rest) } else { content } }
 }
 
 private struct DSExactFill: ViewModifier {

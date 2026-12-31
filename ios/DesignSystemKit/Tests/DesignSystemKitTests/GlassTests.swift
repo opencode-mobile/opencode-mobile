@@ -165,7 +165,7 @@ struct GlassTests {
     @Test func aRedGlyphOnGlassHasItsWordBesideIt() throws {
         // Its painted red, as of an outline, is too pale to count here.
         let theme = DSTheme(style: DSLibrary.shared.defaultStyle, dark: true).overriding("button", ["dangerFill": "outline"]).overriding("floatingDock", ["material": "solid"]).overriding("topBar", ["actionFill": "tonal", "actionMaterial": "glass"])
-        let reds = theme.with(colors: theme.colors.replacing([.dangerText: .red]), wash: nil)
+        let reds = theme.with(colors: theme.colors.replacing([.dangerText: .red]), wash: nil).overriding("iconButton", ["dangerFill": "ghost"])
         func isRed(_ view: some View, on theme: DSTheme) throws -> Bool { try !red(picture(view.environment(\.dsDrawsGlass, true), width: 300, theme: theme)).isNull }
         let action = DSBarAction(.trash, label: "Delete", emphasis: .danger) {}
         struct MenuRow: View {
