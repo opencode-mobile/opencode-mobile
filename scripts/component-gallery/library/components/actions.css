@@ -108,6 +108,15 @@
 .ds-buttonGroup[data-set-join="attached"][data-axis="stack"] > .ds-button:not(:first-child) { margin-block-start: calc(var(--ds-button-stroke) * -1); border-start-start-radius: 0; border-start-end-radius: 0; }
 .ds-buttonGroup[data-set-join="attached"][data-axis="stack"] > .ds-button:not(:last-child) { border-end-start-radius: 0; border-end-end-radius: 0; }
 
+/* One: a pill with a ground and a line of its own. Its Buttons have none, and thin lines stand between them. */
+.ds-root .ds-buttonGroup[data-one] { flex-wrap: nowrap; align-items: stretch; gap: 0; background-color: var(--ds-color-surface); border: var(--ds-stroke-thin) solid var(--ds-color-borderSoft); border-radius: var(--ds-radius-full); overflow: clip; }
+.ds-root .ds-buttonGroup[data-one] > .ds-button { --tall: calc(var(--ds-button-heightMedium) - 2 * var(--ds-stroke-thin)); color: var(--ds-color-text); scale: none; }
+.ds-root .ds-buttonGroup[data-one] > .ds-button[data-words="hidden"] { inline-size: var(--ds-button-heightMedium); padding-inline: 0; }
+.ds-root .ds-buttonGroup[data-one] > .ds-button[aria-pressed="true"] { color: var(--ds-color-onAccentSoft); font-weight: 600; }
+.ds-root .ds-buttonGroup[data-one] > .ds-button[data-state="disabled"] { color: var(--ds-ink-textSubtle); }
+.ds-root .ds-buttonGroup[data-one] > .ds-button:is(:focus-visible, [data-state="focused"]) { outline-offset: calc(var(--ds-focus-width) * -1); }
+.ds-buttonGroup-line { flex: none; inline-size: var(--ds-stroke-thin); margin-block: var(--ds-buttonGroup-lineInset, var(--ds-space-sm)); background-color: var(--ds-color-borderSoft); }
+
 /* Split Button. The whole shape presses; the half under the finger tints once more. */
 .ds-splitButton { --line: var(--ds-box-line); display: inline-flex; align-items: stretch; max-inline-size: 100%; min-block-size: var(--ds-splitButton-height); }
 .ds-root .ds-splitButton.ds-box { border-radius: min(var(--ds-box-radius), max(var(--ds-splitButton-height), 1lh + 2 * (var(--ds-space-xs) + var(--ds-box-stroke))) / 2); }
@@ -121,6 +130,12 @@
 .ds-splitButton > .ds-splitButton-main { border-start-end-radius: 0; border-end-end-radius: 0; }
 .ds-splitButton-menu { display: grid; place-items: center; flex: none; min-inline-size: var(--ds-size-touch); }
 .ds-splitButton > .ds-splitButton-menu { border-start-start-radius: 0; border-end-start-radius: 0; border-inline-start: var(--ds-splitButton-separator) solid var(--line); }
+.ds-splitButton[data-set-halves="apart"] { gap: var(--ds-splitButton-halfGap, var(--ds-space-xxs)); min-block-size: 0; }
+/* Each half says itself that it is disabled. */
+.ds-root .ds-splitButton[data-set-halves="apart"][aria-disabled="true"] { opacity: 1; }
+.ds-root .ds-splitButton[data-set-halves="apart"] > .ds-button { border-start-end-radius: var(--ds-splitButton-innerRadius, var(--ds-space-xs)); border-end-end-radius: var(--ds-splitButton-innerRadius, var(--ds-space-xs)); }
+.ds-root .ds-splitButton[data-set-halves="apart"] > .ds-iconButton { block-size: auto; inline-size: var(--ds-splitButton-menuWidth, var(--ds-size-controlSm)); border-start-start-radius: var(--ds-splitButton-innerRadius, var(--ds-space-xs)); border-end-start-radius: var(--ds-splitButton-innerRadius, var(--ds-space-xs)); }
+.ds-splitButton[data-set-halves="apart"] > .ds-iconButton > .ds-glyph { width: var(--ds-size-iconSm); height: var(--ds-size-iconSm); }
 .ds-splitButton-menu > .ds-glyph { transition: rotate var(--ds-motion-quick) var(--ds-motion-easing); }
 .ds-splitButton-menu[aria-expanded="true"] > .ds-glyph { rotate: 180deg; }
 
@@ -134,6 +149,15 @@
 .ds-fab[data-width="fill"][data-size="regular"] { min-block-size: var(--ds-size-controlLg); }
 .ds-fab[data-width="fill"][data-label="extended"] { padding-inline: var(--ds-space-lg); }
 .ds-fab[data-label="extended"]:not(:has(> .ds-glyph)) { padding-inline: var(--ds-space-lg); }
+.ds-fab { gap: var(--ds-fab-gap, var(--ds-space-sm)); }
+.ds-root .ds-fab[data-size="small"] { min-block-size: var(--ds-fab-sizeSmall, var(--ds-size-controlMd)); min-inline-size: var(--ds-fab-sizeSmall, var(--ds-size-controlMd)); }
+.ds-fab[data-look][data-label="extended"] { padding-block: calc(var(--ds-space-sm) - var(--ds-box-stroke, 0px)); padding-inline: var(--ds-fab-padX, var(--ds-space-lg)); }
+.ds-fab[data-look] > .ds-glyph { width: var(--ds-fab-glyph, var(--ds-size-iconMd)); height: var(--ds-fab-glyph, var(--ds-size-iconMd)); }
+.ds-root .ds-fab[data-look]:not(.ds-glass) { box-shadow: 0 var(--ds-fab-shadowY, var(--ds-box-y)) var(--ds-fab-shadow, 0) color-mix(in srgb, var(--ds-color-shadow) calc(var(--ds-fab-shadowStrength, 0) * 100%), transparent); }
+.ds-root .ds-fab[data-set-surface-line="text"][data-set-color="surface"]:not(.ds-glass) { border-color: color-mix(in srgb, var(--ds-color-text) 10%, transparent); }
+.ds-root .ds-fab[data-set-press="fade"] > * { transition: opacity var(--ds-motion-quick) var(--ds-motion-easing), scale var(--ds-motion-quick) var(--ds-motion-easing); }
+.ds-root .ds-fab[data-set-press="fade"]:not([data-state="disabled"]):is(:active, [data-state="pressed"]) > * { opacity: var(--ds-button-pressFade, 0.92); scale: var(--ds-button-pressScale, 0.98); }
+.ds-root .ds-fab[data-set-disabled-look="plain"][data-state="disabled"] { opacity: var(--ds-fab-disabled, 1); background-color: color-mix(in srgb, var(--ds-box-bg) 70%, transparent); color: var(--ds-ink-textMuted); box-shadow: none; }
 
 /* Link. Colours carry .ds-root so a page's own rule for `a` does not win. */
 .ds-root .ds-link { color: var(--ds-ink-accentText); border-radius: var(--ds-radius-xs); text-decoration: none; text-underline-offset: var(--ds-space-xs); text-decoration-thickness: var(--ds-stroke-thin); }

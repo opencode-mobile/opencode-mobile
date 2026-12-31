@@ -8,9 +8,9 @@
     "space": ["none", "xxs", "xs", "sm", "md", "lg", "xl", "xxl", "screen"],
     "size": ["controlSm", "controlMd", "controlLg", "touch", "row", "iconSm", "iconMd", "iconLg"],
     "text": ["displayLarge", "display", "figure", "title", "heading", "body", "bodyTight", "bodyStrong", "label", "labelSmall", "caption", "micro", "overline", "code"],
-    "color": ["bg", "bgSubtle", "bgDeep", "surface", "surfaceQuiet", "surfaceRaised", "surfaceSunken", "surfacePressed", "surfaceInverse", "text", "textStrong", "textSoft", "textMuted", "textSubtle", "textFaint", "glyphMuted", "glyphFaint", "textDisabled", "textInverse", "border", "borderSoft", "borderStrong", "borderControl", "primary", "onPrimary", "accent", "onAccent", "accentSoft", "onAccentSoft", "accentText", "link", "selection", "onSelection", "success", "onSuccess", "successSoft", "warning", "onWarning", "warningSoft", "danger", "dangerText", "onDanger", "dangerSoft", "info", "onInfo", "infoSoft", "focus", "scrim", "shadow", "overlay"]
+    "color": ["bg", "bgSubtle", "bgDeep", "surface", "surfaceQuiet", "surfaceRaised", "surfaceSunken", "surfacePressed", "surfaceFloating", "surfaceInverse", "text", "textStrong", "textSoft", "textMuted", "textSubtle", "textFaint", "glyphMuted", "glyphFaint", "textDisabled", "textInverse", "border", "borderSoft", "borderStrong", "borderControl", "primary", "onPrimary", "accent", "onAccent", "accentSoft", "onAccentSoft", "accentText", "link", "selection", "onSelection", "success", "onSuccess", "successSoft", "warning", "onWarning", "warningSoft", "danger", "dangerText", "onDanger", "dangerSoft", "info", "onInfo", "infoSoft", "focus", "scrim", "shadow", "overlay"]
   },
-  "colorFallback": { "surfaceQuiet": "surface", "borderSoft": "border", "borderControl": "borderStrong", "dangerText": "danger", "bgDeep": "bgSubtle", "textSoft": "text", "textStrong": "text", "textFaint": "textMuted", "glyphMuted": "textMuted", "surfacePressed": "surfaceSunken", "glyphFaint": "borderStrong", "link": "accentText", "selection": "accent", "onSelection": "onAccent" },
+  "colorFallback": { "surfaceQuiet": "surface", "borderSoft": "border", "borderControl": "borderStrong", "dangerText": "danger", "bgDeep": "bgSubtle", "textSoft": "text", "textStrong": "text", "textFaint": "textMuted", "glyphMuted": "textMuted", "surfacePressed": "surfaceSunken", "surfaceFloating": "surfaceRaised", "glyphFaint": "borderStrong", "link": "accentText", "selection": "accent", "onSelection": "onAccent" },
   "textFallback": { "displayLarge": "display", "figure": "title", "bodyTight": "body", "micro": "labelSmall" },
   "groups": [
     { "id": "primitives", "title": "Primitives", "hint": "The parts every other component is made of" },
@@ -180,34 +180,42 @@
       "summary": "Buttons that belong together.",
       "variants": { "axis": ["row", "stack"], "distribution": ["hug", "fill"], "layout": ["wrap", "scroll"] },
       "states": ["enabled"],
-      "content": ["buttons"],
+      "content": ["buttons", "active"],
+      "between": { "lineInset": [0, 16] },
       "looks": ["joined"],
       "style": {
         "gap": { "type": "space", "default": "sm" },
-        "join": { "options": ["separate", "attached"], "default": "separate" },
+        "join": { "options": ["separate", "attached", "one"], "default": "separate", "note": "`one` is a single pill in `surface` with a line round it, that holds its Buttons without a shape of their own" },
         "scrollHeight": { "type": "size", "default": "controlMd", "note": "The height of the Buttons in `layout: scroll`, which are all drawn as `compact` ones" }
       } },
     { "id": "splitButton", "title": "Split Button", "group": "actions", "wave": 2,
       "summary": "A main action with a second part that opens more choices.",
       "extends": "button",
-      "variants": { "emphasis": ["primary", "secondary"] },
+      "variants": { "emphasis": ["primary", "secondary", "accent"], "size": ["regular", "medium"] },
       "states": ["enabled", "pressed", "disabled"],
-      "content": ["label", "menuGlyph"],
+      "content": ["label", "menuGlyph", "longPress", "menuOpen", "menuLabel"],
+      "between": { "halfGap": [0, 8], "innerRadius": [0, 8], "menuWidth": [24, 48] },
       "style": {
-        "separator": { "type": "stroke", "default": "thin" }
+        "separator": { "type": "stroke", "default": "thin" },
+        "halves": { "options": ["joined", "apart"], "default": "joined", "note": "`joined` is one shape with a line in it, `apart` two Buttons with small corners where they meet" }
       } },
     { "id": "fab", "title": "Floating Action Button", "group": "actions", "wave": 2,
       "summary": "The main action of a screen, floating above its content.",
       "variants": { "size": ["regular", "small"], "label": ["icon", "extended"], "width": ["hug", "fill"] },
       "states": ["enabled", "pressed", "focused", "disabled"],
       "content": ["glyph", "label"],
-      "between": { "size": ["controlMd", 64] },
+      "looks": ["quiet"],
+      "between": { "size": ["controlMd", 64], "sizeSmall": ["controlSm", "controlLg"], "padX": ["sm", "xl"], "gap": [4, 12], "glyph": [12, 24], "shadow": [1, 32], "shadowY": [0, 12], "shadowStrength": [0, 0.4], "disabled": [0.3, 1] },
       "style": {
         "radius": { "type": "radius", "default": "lg" },
         "elevation": { "type": "elevation", "default": "mid" },
         "stroke": { "type": "stroke", "default": "none" },
         "surfaceStroke": { "type": "stroke", "default": "hairline", "needs": { "color": ["surface"] }, "note": "The edge of a `surface` button, in `border`. `none` wants a shadow" },
         "color": { "options": ["accent", "primary", "surface"], "default": "accent", "note": "`surface` fills `surfaceRaised` with content in `text`. Its edge is `surfaceStroke`, whatever `stroke` says" },
+        "surfaceFill": { "options": ["raised", "floating"], "default": "raised", "needs": { "color": ["surface"] }, "note": "The fill of a `surface` button: `surfaceRaised` or `surfaceFloating`" },
+        "surfaceLine": { "options": ["border", "borderSoft", "text"], "default": "border", "needs": { "color": ["surface"] }, "note": "The colour of `surfaceStroke`. `text` is `text` at a tenth" },
+        "press": { "options": ["auto", "fade"], "default": "auto", "note": "`fade` is that of Button, on what stands on the button and not on its fill: README, Press" },
+        "disabledLook": { "options": ["fade", "plain"], "default": "fade", "note": "`plain` draws the content in `textMuted` on seven tenths of the fill, without a shadow" },
         "material": { "type": "material", "default": "solid", "needs": {"color": ["surface"]}, "note": "`glass` works with `color: surface` only" }
       } },
     { "id": "link", "title": "Link", "group": "actions", "wave": 1,

@@ -73,9 +73,9 @@ const LINES_OF = ["font", "trimmed"];
 /** The settings a style may set for one platform: README, "Where an app differs between its platforms". */
 const PER_PLATFORM = ["switch.onColor", "switch.thumbColor", "tag.text", "tag.textSmall", "tag.neutralColor", "keyValueRow.stackedText", "keyValueRow.gap", "listGroup.strokePlace", "listGroup.separatorStroke", "emptyState.titleText", "treeRow.press", "button.press", "button.disabledLine", "button.labelCut", "selectableCard.press", "sectionHeader.actionPress", "charts.range", "charts.gapWidth", "charts.baseline", "charts.highColor", "segmentedControl.press", "chips.press", "statTile.gap", "statTile.labelText", "statTile.detailText", "treeRow.subtitleColor", "treeRow.chevronColor", "featureItem.bodyColor", "actionTile.disabledColor", "slider.trackColor", "slider.thumbFill", "slider.tickPassed", "slider.defaultMark", "meter.trackColor", "meter.rowSplit"];
 /** The settings of a look a style may set for one platform. */
-const LOOK_PER_PLATFORM = ["selectableCard.titleText", "selectableCard.tagGap", "selectableCard.press", "link.text", "link.weight", "link.press"];
+const LOOK_PER_PLATFORM = ["selectableCard.titleText", "selectableCard.tagGap", "selectableCard.press", "link.text", "link.weight", "link.press", "fab.surfaceFill", "fab.surfaceLine", "fab.material", "fab.press"];
 /** The sizes between two steps a style may set for one platform. */
-const BETWEEN_PER_PLATFORM = ["button", "iconButton", "sectionHeader", "charts", "card", "statTile", "segmentedControl", "treeRow", "slider", "meter"];
+const BETWEEN_PER_PLATFORM = ["splitButton", "fab", "button", "iconButton", "sectionHeader", "charts", "card", "statTile", "segmentedControl", "treeRow", "slider", "meter"];
 /** The controls whose change of value may tick: README, "Haptics". */
 const TICKS = ["switch", "checkbox", "chips", "selectableCard", "radioGroup", "segmentedControl", "dateTimePicker", "stepper", "slider", "picker"];
 /** The name of a look, without the style's id in front of one of its own. */

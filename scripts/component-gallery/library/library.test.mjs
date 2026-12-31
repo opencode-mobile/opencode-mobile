@@ -1164,3 +1164,22 @@ test("a Button keeps its strength when it is disabled, fades when it is pressed,
   assert.match(ctx("opencode").render("iconButton", { shape: "square" }), /--ds-box-radius:var\(--ds-radius-sm\)/);
   assert.match(ctx("opencode").render("iconButton", { letters: "ab", accessibilityLabel: "Two letters" }), /aria-label="Two letters".*ds-iconButton-letters"[^>]*>ab</s);
 });
+
+test("a joined Button Group is one pill with lines in it, and a Split Button may be two halves", () => {
+  const group = ctx("opencode").render("buttonGroup", { look: "joined", accessibilityLabel: "Map", buttons: [{ label: "Walks", active: true }, { label: "Boats" }, { label: "Snow", state: "disabled" }] });
+  assert.equal(group.match(/ds-buttonGroup-line/g).length, 2);
+  assert.equal(group.match(/aria-pressed="true"/g).length, 1);
+  assert.doesNotMatch(ctx("hex").render("buttonGroup", { buttons: [{ label: "Walks" }, { label: "Boats" }] }), /aria-pressed|ds-buttonGroup-line/);
+  const split = ctx("opencode").render("splitButton", { size: "medium", longPress: true, menuOpen: true });
+  assert.match(split, /ds-button [^>]*>.*ds-iconButton/s);
+  assert.match(split, /aria-haspopup="menu" aria-expanded="true"/);
+  assert.match(split, /data-long-press/);
+  assert.match(ctx("hex").render("splitButton", {}), /ds-splitButton-menu/);
+});
+
+test("a quiet Floating Action Button is a low pill, on a fill of its own where the style has one", () => {
+  const draw = (over = {}) => ctx("opencode").withSettings("fab", over).render("fab", { look: "quiet", size: "small", label: "extended", labelContent: "To the end" });
+  assert.match(draw(), /--ds-box-radius:var\(--ds-radius-full\)/);
+  assert.match(draw(), /--ds-fab-sizeSmall:36px/);
+  assert.match(ctx("opencode").withSettings("fab", { color: "surface", surfaceFill: "floating" }).render("fab"), /surfaceFloating/);
+});
