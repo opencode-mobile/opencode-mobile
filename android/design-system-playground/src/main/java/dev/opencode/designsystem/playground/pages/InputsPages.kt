@@ -105,7 +105,10 @@ val InputsPages: PageMap =
                 SampleSegments(if (it.state == "selected") 1 else 0, it.variant("width"), it.variant("content"), it.enabled)
             },
         "slider" to
-            ComponentSample(wide, extra = { SmallThumbs() }, settings = { SliderSettings() }) {
+            ComponentSample(wide, extra = {
+                SmallThumbs()
+                Block("stepLabels and defaultStep") { SizeSlider() }
+            }, settings = { SliderSettings() }) {
                 val slider = @Composable { SampleSlider(it.variant("kind"), it.enabled) }
                 if (it.state == "dragging") DSForcedState(DSInteractionState.pressed, slider) else slider()
             },
@@ -289,6 +292,12 @@ private fun SmallThumbs() =
 private fun SliderSettings() {
     SettingSection("slider", "thumbSize") { SampleSlider(DSSliderKind.continuous) }
     SettingSection("slider", "trackColor") { SampleSlider(DSSliderKind.continuous) }
+    SettingSection("slider", "color", values = listOf("accent", "primary", "text")) { SampleSlider(DSSliderKind.continuous) }
+    SettingSection("slider", "trackEnds", values = listOf("edge", "thumb")) { SizeSlider() }
+    SettingSection("slider", "thumbFill", values = listOf("color", "bg", "surface")) { SizeSlider() }
+    SettingSection("slider", "tick", values = listOf("line", "dot")) { SizeSlider() }
+    SettingSection("slider", "tickPassed", values = listOf("plain", "color"), with = mapOf("tick" to "dot")) { SizeSlider() }
+    SettingSection("slider", "defaultMark", values = listOf("large", "faint"), with = mapOf("tick" to "dot")) { SizeSlider() }
 }
 
 @Composable
@@ -465,6 +474,23 @@ private fun SampleSlider(
 ) {
     var value by rememberSaveable { mutableFloatStateOf(if (kind == DSSliderKind.stepped) 50f else 60f) }
     DSSlider(value, { value = it }, "Volume", range = 0f..100f, kind = kind, enabled = enabled)
+}
+
+/** Its steps have names, which only a screen reader says, and the middle one is marked. */
+@Composable
+private fun SizeSlider() {
+    val sizes = listOf("Very small", "Small", "Usual", "Large", "Very large")
+    var step by rememberSaveable { mutableFloatStateOf(3f) }
+    DSSlider(
+        value = step,
+        onValueChange = { step = it },
+        accessibilityLabel = "Text size",
+        range = 0f..4f,
+        kind = DSSliderKind.stepped,
+        steps = sizes.size,
+        stepLabels = sizes,
+        defaultStep = 2,
+    )
 }
 
 @Composable

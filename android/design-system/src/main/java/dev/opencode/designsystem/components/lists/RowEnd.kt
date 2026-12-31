@@ -41,11 +41,13 @@ internal fun TitleRow(
     endReach: Dp = 0.dp,
     /** After what stands before the text, where that differs from the rest. */
     leadGap: Dp? = null,
+    /** Between the text and what stands beside it, where that is not `md`. */
+    besideGap: Dp? = null,
     before: @Composable () -> Unit = {},
     end: @Composable () -> Unit = {},
     text: @Composable () -> Unit,
 ) {
-    val between = DSTheme.space.md
+    val between = besideGap ?: DSTheme.space.md
     val under = DSTheme.space.sm
     DSAskedLayout(contents = listOf(before, text, end), modifier = modifier) { (befores, texts, ends), constraints, take ->
         val gap = between.roundToPx()

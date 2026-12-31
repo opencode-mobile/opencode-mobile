@@ -341,3 +341,23 @@ value class DSFloatingActionButtonLook private constructor(
         fun own(name: String) = DSFloatingActionButtonLook(name)
     }
 }
+
+/** A look of `DSSelectableCard`. No name is common to all styles. */
+@JvmInline
+value class DSSelectableCardLook private constructor(
+    override val name: String,
+) : DSLook {
+    companion object {
+        fun own(name: String) = DSSelectableCardLook(name)
+    }
+}
+
+/** A look of `DSCodeSnippet`. No name is common to all styles. */
+@JvmInline
+value class DSCodeSnippetLook private constructor(
+    override val name: String,
+) : DSLook {
+    companion object {
+        fun own(name: String) = DSCodeSnippetLook(name)
+    }
+}

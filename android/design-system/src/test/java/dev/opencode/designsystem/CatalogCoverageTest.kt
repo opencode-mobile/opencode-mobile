@@ -216,6 +216,8 @@ class CatalogCoverageTest {
                 // `auto` and `system` are the same here: "On Android the ripple is the system's already, so nothing changes."
                 "segmentedControl.press",
                 "chips.press",
+                "treeRow.press",
+                "selectableCard.press",
             )
     }
 }

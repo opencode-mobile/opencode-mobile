@@ -33,6 +33,7 @@ import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.asGround
+import dev.opencode.designsystem.draw.dashes
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.spec.DSElevation
 import dev.opencode.designsystem.spec.DSListGroupLook
@@ -181,14 +182,17 @@ private fun BlockBox(
 }
 
 /** The line of [fill] with its middle on the edge of [shape]. */
-private fun Modifier.lineOnEdge(
+internal fun Modifier.lineOnEdge(
     fill: DSFill,
     shape: Shape,
 ): Modifier =
     drawWithContent {
         drawContent()
         val width = fill.borderWidth.toPx()
-        if (width > 0f) drawOutline(shape.createOutline(size, layoutDirection, this), fill.border, style = Stroke(width))
+        if (width > 0f) {
+            val stroke = Stroke(width, pathEffect = if (fill.dashed) dashes(width) else null)
+            drawOutline(shape.createOutline(size, layoutDirection, this), fill.border, style = stroke)
+        }
     }
 
 @Composable

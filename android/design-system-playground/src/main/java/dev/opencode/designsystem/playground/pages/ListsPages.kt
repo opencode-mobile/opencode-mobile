@@ -23,6 +23,8 @@ import dev.opencode.designsystem.components.lists.DSAccordion
 import dev.opencode.designsystem.components.lists.DSAccordionGroup
 import dev.opencode.designsystem.components.lists.DSAccordionItem
 import dev.opencode.designsystem.components.lists.DSFeatureItem
+import dev.opencode.designsystem.components.lists.DSFeatureItemTextDirection
+import dev.opencode.designsystem.components.lists.DSFeatureItemTone
 import dev.opencode.designsystem.components.lists.DSKeyValueRow
 import dev.opencode.designsystem.components.lists.DSKeyValueRowLayout
 import dev.opencode.designsystem.components.lists.DSListGroup
@@ -96,7 +98,12 @@ val ListsPages: PageMap =
                 )
             },
         "featureItem" to
-            ComponentSample(wide, settings = {
+            ComponentSample(wide, extra = { OtherDirection() }, settings = {
+                listOf("iconContainer", "bodyColor").forEach { key ->
+                    SettingSection("featureItem", key) {
+                        DSFeatureItem(DSGlyph.check, "Fewer wrong turns", "The way back is right now.", tone = DSFeatureItemTone.success)
+                    }
+                }
                 SettingSection("featureItem", "outlineColor", with = mapOf("iconContainer" to "outline")) {
                     DSFeatureItem(DSGlyph.bell, "Gentle reminders", "A nudge the evening before, and nothing after that.")
                 }
@@ -107,10 +114,22 @@ val ListsPages: PageMap =
                     title = "Gentle reminders",
                     body = "A nudge the evening before, and nothing after that.",
                     layout = it.variant("layout"),
+                    tone = it.variant("tone"),
                 )
             },
         "stepList" to ComponentSample(wide) { DSStepList(trip(DSStepState.valueOf(it.state)), ::stepWords, axis = it.variant("axis")) },
     )
+
+@Composable
+private fun OtherDirection() =
+    Block("textDirection: content") {
+        DSFeatureItem(
+            glyph = DSGlyph.bell,
+            title = "\u05EA\u05D6\u05DB\u05D5\u05E8\u05EA",
+            body = "\u05E2\u05E8\u05D1 \u05DC\u05E4\u05E0\u05D9.",
+            textDirection = DSFeatureItemTextDirection.content,
+        )
+    }
 
 @Composable
 private fun ChangedRow(

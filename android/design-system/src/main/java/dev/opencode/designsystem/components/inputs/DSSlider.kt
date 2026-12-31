@@ -1,5 +1,10 @@
 package dev.opencode.designsystem.components.inputs
 
+import androidx.compose.animation.core.SnapSpec
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -28,6 +33,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -35,6 +41,7 @@ import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -42,6 +49,7 @@ import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
@@ -53,12 +61,14 @@ import dev.opencode.designsystem.draw.DSTone
 import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.draw.dsFocusRing
 import dev.opencode.designsystem.draw.dsNaturalWidth
+import dev.opencode.designsystem.draw.dsShadow
 import dev.opencode.designsystem.draw.focusRingRoom
 import dev.opencode.designsystem.draw.focusShape
 import dev.opencode.designsystem.draw.onGlass
 import dev.opencode.designsystem.draw.rememberDSHaptics
 import dev.opencode.designsystem.draw.tone
 import dev.opencode.designsystem.draw.trackThickness
+import dev.opencode.designsystem.spec.DSElevation
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.dsShape
@@ -84,9 +94,53 @@ internal class DSSliderConfig(
     /** The space the thumb's centre keeps from each end is half of this. */
     val thumbWidth: Dp,
     val thumbHeight: Dp,
+    /** What an app's slider has of its own, or null for the library's usual one. */
+    val marks: SliderMarks? = null,
 )
 
-/** Picks a value from a [range] by dragging. The `stepped` kind has [steps] positions, both ends included. */
+/** How a slider draws whose track ends under its thumb, whose steps are dots, or whose thumb has a ground of its own. */
+@Immutable
+internal data class SliderMarks(
+    /** The track ends under the middle of a thumb at either end. */
+    val endsUnderThumb: Boolean,
+    /** Null where the steps are lines. */
+    val dots: SliderDots?,
+    /** Null where the thumb is in the slider's colour, with its gap and its halo. */
+    val face: SliderFace?,
+)
+
+@Immutable
+internal data class SliderDots(
+    val size: Dp,
+    val color: Color,
+    /** That of the steps up to the thumb. */
+    val passed: Color,
+    /** The step that is marked, counted from 0. */
+    val marked: Int?,
+    val markedSize: Dp,
+    /** Null where the marked step is told by its size alone. */
+    val markedColor: Color?,
+) {
+    fun sizeOf(step: Int): Dp = if (step == marked) markedSize else size
+
+    fun colorOf(
+        step: Int,
+        isPassed: Boolean,
+    ): Color = markedColor.takeIf { step == marked } ?: if (isPassed) passed else color
+}
+
+@Immutable
+internal data class SliderFace(
+    val color: Color,
+    val line: Color,
+    val lineWidth: Dp,
+    val shadow: DSElevation,
+)
+
+/**
+ * Picks a value from a [range] by dragging. The `stepped` kind has [steps] positions, both ends included. [stepLabels] names each of
+ * them for a screen reader and is not shown. [defaultStep] is the one to mark, counted from 0, where the style draws steps as dots.
+ */
 @Composable
 fun DSSlider(
     value: Float,
@@ -98,6 +152,8 @@ fun DSSlider(
     steps: Int = DEFAULT_STEPS,
     enabled: Boolean = true,
     onValueChangeFinished: () -> Unit = {},
+    stepLabels: List<String> = emptyList(),
+    defaultStep: Int? = null,
 ) {
     val style = DSTheme.component("slider")
     val press = rememberInputPress(enabled)
@@ -106,19 +162,22 @@ fun DSSlider(
     val thumbSize = style.sliderThumbSize()
     val positions = if (kind == DSSliderKind.stepped) steps.coerceAtLeast(2) else 0
     val scale = SliderScale(range, positions)
+    val fraction = scale.fraction(value)
+    val name = if (positions > 0) stepLabels.getOrNull((fraction * (positions - 1)).roundToInt()) else null
     val config =
         DSSliderConfig(
-            fraction = scale.fraction(value),
+            fraction = if (positions > 0) style.sliderPlace(fraction) else fraction,
             steps = positions,
             press = press,
-            color = DSTheme.colors.tone(DSTone.of(style.option("color"))).solid,
+            color = style.sliderColor(),
             trackColor = style.sliderTrackColor(),
-            track = style.trackThickness(),
+            track = style.sizeBetween("track") ?: style.trackThickness(),
             radius = style.radius("radius"),
             stroke = stroke,
             thumb = thumb,
             thumbWidth = thumbSize.width,
             thumbHeight = thumbSize.height,
+            marks = style.sliderMarks(defaultStep),
         )
     val touch = DSTheme.size.touch
     val haptics = rememberDSHaptics("slider")
@@ -137,7 +196,7 @@ fun DSSlider(
     val input =
         if (press.takesInput) {
             Modifier
-                .sliderKeys(config.fraction, scale.keyStep) {
+                .sliderKeys(fraction, scale.keyStep) {
                     change(it)
                     finished()
                 }.focusShape(focusRingRoom())
@@ -152,6 +211,7 @@ fun DSSlider(
                 .inputLabel(accessibilityLabel)
                 .semantics {
                     progressBarRangeInfo = ProgressBarRangeInfo(value.coerceIn(range), range, (positions - 2).coerceAtLeast(0))
+                    if (name != null) stateDescription = name
                     if (press.takesInput) {
                         setProgress { target ->
                             change(scale.fraction(target))
@@ -174,9 +234,73 @@ fun DSSlider(
 }
 
 @Composable
+internal fun DSComponentStyle.sliderColor(): Color =
+    when (val word = option("color")) {
+        "text" -> DSTheme.colors.text
+        else -> DSTheme.colors.tone(DSTone.of(word)).solid
+    }
+
+/** Where the thumb is on its way to the step at [fraction]: there at once, unless the style says how it moves. */
+@Composable
+private fun DSComponentStyle.sliderPlace(fraction: Float): Float {
+    val way = move("thumb", snap<Float>())
+    return if (way is SnapSpec<*>) fraction else animateFloatAsState(fraction, way, label = "thumb").value
+}
+
+/** Null where every one of these settings is the usual one. */
+@Composable
+internal fun DSComponentStyle.sliderMarks(defaultStep: Int?): SliderMarks? {
+    val endsUnderThumb = option("trackEnds") == "thumb"
+    val dots = if (option("tick") == "dot") sliderDots(defaultStep) else null
+    val face = sliderFace()
+    return if (endsUnderThumb || dots != null || face != null) SliderMarks(endsUnderThumb, dots, face) else null
+}
+
+@Composable
+private fun DSComponentStyle.sliderDots(defaultStep: Int?): SliderDots {
+    val colors = DSTheme.colors
+    val size = sizeBetween("tick") ?: DSTheme.space.sm
+    val isLarge = option("defaultMark") == "large"
+    return SliderDots(
+        size = size,
+        color = colors.border,
+        passed = if (option("tickPassed") == "color") sliderColor() else colors.border,
+        marked = defaultStep,
+        markedSize = if (isLarge) sizeBetween("tickDefault") ?: DSTheme.space.md else size,
+        markedColor = if (isLarge) null else colors["glyphFaint"] ?: colors.borderStrong,
+    )
+}
+
+/** The ground of the thumb would be lost on a dark page, so there it is `text`. */
+@Composable
+private fun DSComponentStyle.sliderFace(): SliderFace? {
+    val colors = DSTheme.colors
+    val ground =
+        when (option("thumbFill")) {
+            "bg" -> colors.bg
+            "surface" -> colors.surface
+            else -> return null
+        }
+    val line = DSTheme.stroke.hairline
+    return SliderFace(
+        color = if (DSTheme.isDark) colors.text else ground,
+        line = colors.border,
+        lineWidth = line,
+        shadow =
+            DSElevation(
+                x = 0.dp,
+                y = line,
+                blur = sizeBetween("shadow") ?: DSTheme.elevation.low.blur,
+                opacity = sizeBetween("shadowStrength")?.value ?: FACE_SHADOW,
+            ),
+    )
+}
+
+@Composable
 internal fun DSComponentStyle.sliderTrackColor(): Color =
     when (option("trackColor")) {
         "border" -> DSTheme.colors.border
+        "borderSoft" -> DSTheme.colors.borderSoft
         "sunken" -> onGlass(DSTheme.colors.surfaceSunken)
         else -> DSTheme.colors.borderStrong
     }
@@ -291,17 +415,12 @@ private fun DefaultSlider(
     config: DSSliderConfig,
     modifier: Modifier,
 ) {
+    if (config.marks != null) {
+        MarkedSlider(config, config.marks, modifier)
+        return
+    }
     val colors = DSTheme.colors
-    val lined = config.stroke > 0.dp
     val tickWidth = DSTheme.stroke.thick
-    val gap = sliderGap(config.thumbHeight)
-    val thumbHeight = config.thumbHeight
-    val corner =
-        when (config.thumb) {
-            "square" -> DSTheme.shape.xs
-            "bar" -> config.radius
-            else -> thumbHeight / 2
-        }
     Box(modifier, contentAlignment = Alignment.CenterStart) {
         Spacer(
             Modifier.matchParentSize().drawBehind {
@@ -315,36 +434,139 @@ private fun DefaultSlider(
         )
         Spacer(
             Modifier
-                .sliderThumb(config.fraction, config.thumbWidth, thumbHeight)
-                .dsFocusRing(config.press.focused, dsShape(corner))
-                .drawBehind {
-                    val radius = minOf(corner.toPx(), size.minDimension / 2)
-                    val held = config.press.moved
-                    if (!lined && gap > 0.dp) {
-                        // Without a line, a gap in the page colour keeps the thumb apart from its track.
-                        val grow = gap.toPx()
-                        drawRoundRect(
-                            color = colors.bg,
-                            topLeft = Offset(-grow, -grow),
-                            size = Size(size.width + 2 * grow, size.height + 2 * grow),
-                            cornerRadius = CornerRadius(if (radius > 0f) radius + grow else 0f),
-                        )
-                    }
-                    if (held > 0f) {
-                        val reach = HALO.toPx() * held
-                        drawRoundRect(
-                            color = config.color,
-                            topLeft = Offset(-reach, -reach),
-                            size = Size(size.width + 2 * reach, size.height + 2 * reach),
-                            cornerRadius = CornerRadius(radius + reach),
-                            alpha = HALO_OPACITY,
-                        )
-                    }
-                    drawRoundRect(config.color, cornerRadius = CornerRadius(radius))
-                    if (lined) roundLine(colors.borderStrong, config.stroke.toPx(), Offset.Zero, size, radius)
-                },
+                .sliderThumb(config.fraction, config.thumbWidth, config.thumbHeight)
+                .usualThumb(config),
         )
     }
+}
+
+@Composable
+private fun DSSliderConfig.thumbCorner(): Dp =
+    when (thumb) {
+        "square" -> DSTheme.shape.xs
+        "bar" -> radius
+        else -> thumbHeight / 2
+    }
+
+/** The thumb in the slider's colour, with the gap round it, its halo and its line. */
+@Composable
+private fun Modifier.usualThumb(config: DSSliderConfig): Modifier {
+    val colors = DSTheme.colors
+    val lined = config.stroke > 0.dp
+    val gap = sliderGap(config.thumbHeight)
+    val corner = config.thumbCorner()
+    return dsFocusRing(config.press.focused, dsShape(corner))
+        .drawBehind {
+            val radius = minOf(corner.toPx(), size.minDimension / 2)
+            val held = config.press.moved
+            if (!lined && gap > 0.dp) {
+                // Without a line, a gap in the page colour keeps the thumb apart from its track.
+                val grow = gap.toPx()
+                drawRoundRect(
+                    color = colors.bg,
+                    topLeft = Offset(-grow, -grow),
+                    size = Size(size.width + 2 * grow, size.height + 2 * grow),
+                    cornerRadius = CornerRadius(if (radius > 0f) radius + grow else 0f),
+                )
+            }
+            if (held > 0f) {
+                val reach = HALO.toPx() * held
+                drawRoundRect(
+                    color = config.color,
+                    topLeft = Offset(-reach, -reach),
+                    size = Size(size.width + 2 * reach, size.height + 2 * reach),
+                    cornerRadius = CornerRadius(radius + reach),
+                    alpha = HALO_OPACITY,
+                )
+            }
+            drawRoundRect(config.color, cornerRadius = CornerRadius(radius))
+            if (lined) roundLine(colors.borderStrong, config.stroke.toPx(), Offset.Zero, size, radius)
+        }
+}
+
+/** The thumb with a ground of its own: a line and a shadow, and no gap or halo. */
+@Composable
+private fun Modifier.facedThumb(
+    config: DSSliderConfig,
+    face: SliderFace,
+): Modifier {
+    val shape = dsShape(config.thumbCorner())
+    return dsFocusRing(config.press.focused, shape)
+        .dsShadow(face.shadow, shape)
+        .background(face.color, shape)
+        .border(face.lineWidth, face.line, shape)
+}
+
+/** The slider with [marks]. Its track is a box of its own, as high as its largest dot and in the middle of the thumb's height. */
+@Composable
+private fun MarkedSlider(
+    config: DSSliderConfig,
+    marks: SliderMarks,
+    modifier: Modifier,
+) {
+    val colors = DSTheme.colors
+    val tickWidth = DSTheme.stroke.thick
+    val lineHeight = TRACK_SLIM * 3
+    val dots = marks.dots
+    val highest =
+        when {
+            config.steps == 0 -> config.track
+            dots == null -> maxOf(config.track, lineHeight)
+            else -> maxOf(config.track, dots.size, if (dots.marked == null) 0.dp else dots.markedSize)
+        }
+    Layout(
+        content = {
+            Spacer(
+                Modifier.drawBehind {
+                    val inset = if (marks.endsUnderThumb) 0f else config.thumbWidth.toPx() / 2
+                    // Drawn from the start, and turned round where that is on the right.
+                    scale(if (layoutDirection == LayoutDirection.Rtl) -1f else 1f, 1f) {
+                        markedTrack(config, colors.borderStrong, inset)
+                        repeat(config.steps) { step ->
+                            val at = step / (config.steps - 1f)
+                            val center = Offset(inset + (size.width - 2 * inset) * step / (config.steps - 1), size.height / 2)
+                            if (dots == null) {
+                                val line = Size(tickWidth.toPx(), lineHeight.toPx())
+                                drawRect(colors.textSubtle, center - Offset(line.width / 2, line.height / 2), line)
+                            } else {
+                                val color = dots.colorOf(step, at <= config.fraction + AS_GOOD_AS)
+                                drawCircle(color, dots.sizeOf(step).toPx() / 2, center)
+                            }
+                        }
+                    }
+                },
+            )
+            Spacer(if (marks.face == null) Modifier.usualThumb(config) else Modifier.facedThumb(config, marks.face))
+        },
+        modifier = modifier,
+    ) { (track, thumb), constraints ->
+        val handle = thumb.measure(Constraints.fixed(config.thumbWidth.roundToPx(), config.thumbHeight.roundToPx()))
+        val width = if (constraints.hasBoundedWidth) constraints.maxWidth else maxOf(constraints.minWidth, handle.width)
+        val way = (width - handle.width).coerceAtLeast(0)
+        val line = track.measure(Constraints.fixed(if (marks.endsUnderThumb) way else width, highest.roundToPx()))
+        val high = maxOf(handle.height, line.height)
+        val height = maxOf(constraints.minHeight, high)
+        layout(width, height) {
+            val top = ((height - high) / 2f).roundToInt()
+            line.placeRelative(if (marks.endsUnderThumb) handle.width / 2 else 0, top + (high - line.height) / 2)
+            handle.placeRelative((way * config.fraction).roundToInt(), top + (high - handle.height) / 2)
+        }
+    }
+}
+
+/** The track, and over it the part up to the value with an end as round as the track's. [inset] is where the middle of the thumb begins. */
+private fun DrawScope.markedTrack(
+    config: DSSliderConfig,
+    line: Color,
+    inset: Float,
+) {
+    val height = config.track.toPx()
+    val topLeft = Offset(0f, size.height / 2 - height / 2)
+    val corner = CornerRadius(minOf(config.radius.toPx(), height / 2))
+    drawRoundRect(config.trackColor, topLeft, Size(size.width, height), corner)
+    drawRoundRect(config.color, topLeft, Size(inset + (size.width - 2 * inset) * config.fraction, height), corner)
+    val stroke = config.stroke.toPx()
+    if (stroke > 0f) roundLine(line, stroke, topLeft, Size(size.width, height), corner.x)
 }
 
 /** The track with the part up to the value in the slider's colour. */
@@ -407,6 +629,12 @@ private fun Modifier.sliderThumb(
 private val HALO = 8.dp
 private const val HALO_OPACITY = 0.16f
 private const val DEFAULT_STEPS = 5
+
+/** The strength of the shadow under a thumb with a ground of its own, where the style does not say. */
+private const val FACE_SHADOW = 0.12f
+
+/** A step the thumb stands on counts as passed, however the fraction was rounded. */
+private const val AS_GOOD_AS = 0.001f
 
 /** Arrow key presses from one end of a continuous slider to the other. */
 private const val KEY_STEPS = 100

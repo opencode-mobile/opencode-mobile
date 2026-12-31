@@ -32,6 +32,7 @@ import dev.opencode.designsystem.components.actions.DSLinkEmphasis
 import dev.opencode.designsystem.components.actions.DSLinkPlacement
 import dev.opencode.designsystem.components.actions.DSSplitButton
 import dev.opencode.designsystem.components.actions.DSSplitButtonEmphasis
+import dev.opencode.designsystem.components.data.DSBadge
 import dev.opencode.designsystem.components.layout.DSGrid
 import dev.opencode.designsystem.components.layout.DSGridColumns
 import dev.opencode.designsystem.components.primitives.DSIconFill
@@ -125,7 +126,8 @@ val ActionsPages: PageMap =
             ComponentSample(extra = {
                 PictureTiles()
                 TileTrailing()
-            }) { SampleActionTile(it.variant("layout"), it.state == "selected", it.enabled) },
+                BadgedTiles()
+            }, settings = { TileSettings() }) { SampleActionTile(it.variant("layout"), it.state == "selected", it.enabled) },
     )
 
 @Composable
@@ -326,6 +328,40 @@ private fun PictureTiles() {
         }
     }
     Block("glyphFill: solid") { DSActionTile(DSGlyph.heart, "Favourites", {}, half, inline, glyphFill = DSIconFill.solid) }
+}
+
+@Composable
+private fun BadgedTiles() {
+    val width = Modifier.width(DSTheme.size.row * 2.7f)
+    Block("badge") {
+        SpecimenRow {
+            Specimen("a dot") {
+                DSActionTile(DSGlyph.bell, "Messages", {}, width, badge = { DSBadge() }, accessibilityLabel = "Messages, one is new")
+            }
+            Specimen("disabled") { DSActionTile(DSGlyph.bell, "Messages", {}, width, enabled = false, badge = { DSBadge() }) }
+            Specimen("selected") { DSActionTile(DSGlyph.bell, "Messages", {}, width, selected = true, badge = { DSBadge() }) }
+        }
+    }
+    Block("labelMaxLines: 1") {
+        DSActionTile(DSGlyph.calendar, "Every ferry timetable for the islands this summer", {}, width, labelMaxLines = 1)
+    }
+}
+
+@Composable
+private fun TileSettings() {
+    val stacked = DSActionTileLayout.stacked
+    SettingSection("actionTile", "labelText", values = listOf("label", "body")) {
+        SampleActionTile(stacked, initial = false, enabled = true)
+    }
+    SettingSection("actionTile", "press", values = listOf("auto", "ground")) {
+        DSForcedState(DSInteractionState.pressed) { SampleActionTile(stacked, initial = false, enabled = true) }
+    }
+    SettingSection("actionTile", "disabledLook", values = listOf("fade", "quiet")) {
+        SampleActionTile(stacked, initial = false, enabled = false)
+    }
+    SettingSection("actionTile", "disabledColor", values = listOf("faint", "muted"), with = mapOf("disabledLook" to "quiet")) {
+        SampleActionTile(stacked, initial = false, enabled = false)
+    }
 }
 
 @Composable

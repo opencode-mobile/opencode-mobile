@@ -1,6 +1,7 @@
 package dev.opencode.designsystem.draw
 
 import android.os.SystemClock
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.foundation.IndicationNodeFactory
@@ -137,6 +138,8 @@ internal fun rememberDSPress(
     enabled: Boolean = true,
     busy: Boolean = false,
     loading: Boolean = false,
+    /** How it moves both when it is pressed and when it is let go, where the style says so. */
+    move: FiniteAnimationSpec<Float>? = null,
 ): DSPress {
     val touch = remember { DSTouch() }
     val interactions = touch.interactions
@@ -154,7 +157,7 @@ internal fun rememberDSPress(
     val progress = animateFloatAsState(if (pressed) 1f else 0f, if (pressed) snap() else quick, label = "press")
     val standing = animateFloatAsState(if (stands) 1f else 0f, if (stands) snap() else quick, label = "held")
     val mouse = animateFloatAsState(if (hovered) 1f else 0f, quick, label = "hover")
-    val moves = animateFloatAsState(if (pressed && !held) 1f else 0f, quick, label = "press motion")
+    val moves = animateFloatAsState(if (pressed && !held) 1f else 0f, move ?: quick, label = "press motion")
     return DSPress(remember(touch) { listOf(touch) }, enabled, busy, loading, pressed, hovered, focused, progress, standing, mouse, moves)
 }
 

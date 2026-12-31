@@ -508,7 +508,11 @@ private fun ScaffoldBody(
                         Behind(covers, pageShape) {
                             Box(propagateMinConstraints = true) {
                                 if (placement == DSScreenScaffoldPlacement.fill) fills() else page()
-                                if (fade.count > 0) Box(Modifier.fillMaxSize(), Alignment.BottomCenter) { DSBottomFade() }
+                                fade.asked.lastOrNull()?.let {
+                                    Box(Modifier.fillMaxSize(), Alignment.BottomCenter) {
+                                        DSBottomFade(height = it.height, strength = it.strength)
+                                    }
+                                }
                             }
                         }
                     },

@@ -58,9 +58,9 @@ segmentedControl.countColor: textMuted textSubtle
 segmentedControl.thumbShadow: auto system
 slider.track: slim regular chunky
 slider.thumb: round square bar
-slider.color: accent primary
+slider.color: accent primary text
 slider.thumbSize: regular small
-slider.trackColor: strong border sunken
+slider.trackColor: strong border sunken borderSoft
 stepper.fill: outline tonal surface
 select.indicator: chevron caret arrows
 select.indicatorColor: muted accent
@@ -111,7 +111,7 @@ keyValueRow.inlineOverflow: stack wrap squeeze
 treeRow.indicator: start end none
 treeRow.indent: glyph tight
 treeRow.guide: none line
-treeRow.selected: tonal text
+treeRow.selected: tonal text surface
 reorderableList.handle: grip bars
 reorderableList.separator: none divider
 reorderableList.liftFill: raised tonal
@@ -121,14 +121,14 @@ accordion.indicator: chevron plus
 table.container: plain card
 table.stripes: none rows
 table.headerFill: none sunken
-featureItem.iconContainer: tonal outline none
+featureItem.iconContainer: tonal outline none surface
 featureItem.outlineColor: strong faint
 featureItem.lone: top center
 stepList.marker: dot number icon
 stepList.connector: line dashed none
 card.fill: surface bg subtle quiet
 card.line: solid dashed
-selectableCard.selected: outline fill check
+selectableCard.selected: outline fill check wash
 tag.fill: tonal outline solid neutral ghost tint
 tag.weight: auto medium semibold bold
 tag.weightSmall: auto medium semibold bold
@@ -139,17 +139,17 @@ charts.color: accent primary text
 charts.restColor: soft primary border
 charts.barEnds: top both
 charts.line: straight smooth
-charts.area: none fill
+charts.area: none fill fade
 charts.track: slim regular chunky
 charts.parts: mixed tints
 meter.track: slim regular chunky
 meter.color: accent primary
-meter.trackColor: border sunken
+meter.trackColor: border sunken borderSoft surface
 mediaTile.titleLines: one two
 mediaTile.pictureHeight: auto controlMd controlLg
 pageIndicator.shape: dot bar number pill
 pageIndicator.color: text accent
-codeSnippet.fill: sunken surface inverse
+codeSnippet.fill: sunken surface inverse quiet
 renderedMarkdown.marker: dot dash
 renderedMarkdown.markerColor: textMuted text accent
 renderedMarkdown.quote: bar block
@@ -170,7 +170,7 @@ progressBar.trackColor: border sunken
 progressBar.segment: wide narrow
 progressBar.travel: eased even
 progressRing.cap: round butt
-progressRing.trackColor: border sunken
+progressRing.trackColor: border sunken tint
 inlineNotice.fill: tonal outline surface tint
 inlineNotice.accent: icon bar none
 inlineNotice.actionPlace: below end
@@ -267,3 +267,31 @@ imageViewer.mode: dark theme
 imageViewer.position: count indicator
 screenScaffold.fill: bg bgSubtle
 screenScaffold.statusFill: page subtle
+treeRow.indentLimit: share none
+featureItem.bodyColor: textMuted textSubtle
+selectableCard.mark: auto check radio
+selectableCard.ringColor: borderControl glyphFaint
+selectableCard.bodyColor: textMuted textSubtle
+selectableCard.previewPlace: below end
+actionTile.press: auto ground
+actionTile.disabledLook: fade quiet
+actionTile.disabledColor: faint muted
+slider.trackEnds: edge thumb
+slider.thumbFill: color bg surface
+slider.tick: line dot
+slider.tickPassed: plain color
+slider.defaultMark: large faint
+card.strokePlace: beside over edge
+statTile.labelColor: textMuted textSubtle
+charts.range: full padded lifted
+charts.gapWidth: step slot
+charts.barWidth: fill share
+charts.baseline: none on under
+charts.zero: line none
+charts.highColor: textMuted textSubtle textFaint
+meter.rowSplit: label shares
+treeRow.subtitleColor: textMuted textSubtle textFaint
+treeRow.chevronColor: textMuted glyphMuted glyphFaint
+treeRow.glyphColor: textMuted glyphMuted
+treeRow.press: auto system
+selectableCard.press: auto system

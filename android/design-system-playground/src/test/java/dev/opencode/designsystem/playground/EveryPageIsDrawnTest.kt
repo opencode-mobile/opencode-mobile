@@ -123,4 +123,4 @@ class EveryPageIsDrawnTest {
 }
 
 /** They take no look on Android, so a style's look cannot reach them. One that gets the parameter goes from here to `LookSpecimens.kt`. */
-private val WITHOUT_LOOK = setOf("swipeActions", "selectableCard", "statTile", "codeSnippet", "textArea", "fieldGroup", "select")
+private val WITHOUT_LOOK = setOf("swipeActions", "statTile", "textArea", "fieldGroup", "select")

@@ -13,8 +13,10 @@ import dev.opencode.designsystem.components.data.DSBadge
 import dev.opencode.designsystem.components.data.DSBadgeKind
 import dev.opencode.designsystem.components.data.DSBadgeTone
 import dev.opencode.designsystem.components.data.DSCharts
+import dev.opencode.designsystem.components.data.DSChartsGaps
 import dev.opencode.designsystem.components.data.DSChartsKind
 import dev.opencode.designsystem.components.data.DSChartsPoint
+import dev.opencode.designsystem.components.data.DSChartsTone
 import dev.opencode.designsystem.components.inputs.DSDateAndTime
 import dev.opencode.designsystem.components.inputs.DSDateAndTimePicker
 import dev.opencode.designsystem.components.inputs.DSDateAndTimePickerKind
@@ -46,6 +48,7 @@ import dev.opencode.designsystem.playground.WideSpecimen
 import dev.opencode.designsystem.playground.rememberKept
 import dev.opencode.designsystem.playground.screens.reorderWords
 import dev.opencode.designsystem.playground.screens.treePlace
+import dev.opencode.designsystem.spec.DSCut
 import dev.opencode.designsystem.spec.DSGlyph
 import java.util.Locale
 
@@ -61,7 +64,7 @@ val RecordPages: PageMap =
             },
         "charts" to
             ComponentSample(wide, extra = { MoreCharts() }, settings = { ChartSettings() }) {
-                SampleChart(it.variant("kind"), empty = it.state == "empty")
+                SampleChart(it.variant("kind"), empty = it.state == "empty", tone = it.variant("tone"))
             },
         "treeRow" to
             ComponentSample(wide, extra = { Trees() }, settings = { TreeSettings() }) {
@@ -72,6 +75,8 @@ val RecordPages: PageMap =
                     glyph = DSGlyph.folder,
                     expanded = it.state == "expanded",
                     selected = it.state == "selected",
+                    loading = it.state == "loading",
+                    loadingLabel = "Loading",
                 )
             },
         "reorderableList" to
@@ -208,7 +213,27 @@ private fun samplePoints(kind: DSChartsKind) =
             listOf("Path" to 9.2, "Street" to 5.1, "Forest" to 2.8, "Beach" to 1.3).map { (label, value) ->
                 DSChartsPoint(label, value, "$value km")
             }
+        DSChartsKind.strip -> ferries
     }
+
+/** How each of the day's ferries went. The last ones have not been seen. */
+private val ferries =
+    List(24) { hour ->
+        when {
+            hour > 20 -> DSChartsPoint("$hour:00", text = "not seen", unknown = true)
+            hour == 9 -> DSChartsPoint("$hour:00", 1.0, "cancelled", tone = DSChartsTone.danger)
+            hour in 10..12 -> DSChartsPoint("$hour:00", 1.0, "late", tone = DSChartsTone.warning)
+            else -> DSChartsPoint("$hour:00", 1.0, "on time", tone = DSChartsTone.success)
+        }
+    }
+
+/** Bars without labels, some of them not measured. */
+private val visits =
+    listOf(0, 1, 0, null, null, 3, 0, 2, 0, 1).mapIndexed { index, value ->
+        DSChartsPoint("", value?.toDouble(), "${index + 8}:00, ${value ?: "not counted"}", unknown = value == null)
+    }
+
+private val depths = listOf(38.0, 52.0, 44.0, null, null, 61.0, null, 58.0, 74.0, 69.0)
 
 @Composable
 private fun SampleChart(
@@ -217,15 +242,20 @@ private fun SampleChart(
     chosen: Int? = if (kind == DSChartsKind.bar || kind == DSChartsKind.band) 5 else null,
     showValue: Boolean = false,
     points: List<DSChartsPoint> = samplePoints(kind),
+    tone: DSChartsTone = DSChartsTone.auto,
+    gaps: DSChartsGaps = DSChartsGaps.skip,
+    highText: String = if (kind == DSChartsKind.band) "5.9" else "",
 ) = DSCharts(
     points = if (empty) emptyList() else points,
-    accessibilityLabel = listOf("Climb", "Distance by day", "Speed by day", "Ground")[kind.ordinal],
+    accessibilityLabel = listOf("Climb", "Distance by day", "Speed by day", "Ground", "Ferries today")[kind.ordinal],
     kind = kind,
     chosen = chosen,
     showValue = showValue,
-    highText = "5.9",
+    highText = highText,
     lowText = "3.2",
     emptyText = "No walks yet",
+    tone = tone,
+    gaps = gaps,
 )
 
 @Composable
@@ -243,6 +273,14 @@ private fun MoreCharts() {
             }
         SampleChart(DSChartsKind.proportion, points = six)
     }
+    Block("sparkline, gaps") {
+        DSChartsGaps.entries.forEach { gaps ->
+            WideSpecimen(gaps.name) { SampleChart(DSChartsKind.sparkline, points = depths.map { DSChartsPoint("", it) }, gaps = gaps) }
+        }
+    }
+    Block("bar, hours not counted") {
+        SampleChart(DSChartsKind.bar, chosen = null, points = visits, tone = DSChartsTone.warning, highText = "3")
+    }
     Block("empty") { DSChartsKind.entries.forEach { kind -> WideSpecimen(kind.name) { SampleChart(kind, empty = true) } } }
 }
 
@@ -257,7 +295,12 @@ private fun ChartSettings() {
     SettingSection("charts", "barEnds", with = mapOf("radius" to "sm"), content = bar)
     SettingSection("charts", "gap", values = listOf("xxs", "sm", "lg"), content = bar)
     SettingSection("charts", "stroke", values = listOf("thin", "thick")) { SampleChart(DSChartsKind.sparkline) }
-    listOf("line", "area").forEach { key -> SettingSection("charts", key) { SampleChart(DSChartsKind.sparkline) } }
+    listOf("line", "area", "range").forEach { key -> SettingSection("charts", key) { SampleChart(DSChartsKind.sparkline) } }
+    SettingSection("charts", "gapWidth") {
+        SampleChart(DSChartsKind.sparkline, points = depths.map { DSChartsPoint("", it) }, gaps = DSChartsGaps.mark)
+    }
+    listOf("barWidth", "baseline", "zero").forEach { key -> SettingSection("charts", key, content = bar) }
+    SettingSection("charts", "highColor") { SampleChart(DSChartsKind.bar, highText = "5.1") }
     listOf("track", "parts").forEach { key -> SettingSection("charts", key) { SampleChart(DSChartsKind.proportion) } }
 }
 
@@ -301,11 +344,41 @@ private fun Trees() {
             trailing = { DSBadge(kind = DSBadgeKind.count, tone = DSBadgeTone.neutral, count = 3) },
         )
     }
+    Block("subtitle, tag, dimmed") {
+        PlaceRow()
+        DSTreeRow("Old town loop", {}, glyph = DSGlyph.pin, tag = "Closed", dimmed = true)
+        DSTreeRow(
+            title = "Lake shore",
+            onClick = {},
+            leading = { DSBadge(accessibilityLabel = "New") },
+            tagContent = { DSBadge(kind = DSBadgeKind.count, count = 2) },
+        )
+    }
+    Block("titleCut, subtitleCut") {
+        DSCut.entries.forEach { cut -> WideSpecimen(cut.name) { PlaceRow(cut) } }
+    }
 }
+
+/** A row whose words are too long for a line. */
+@Composable
+private fun PlaceRow(cut: DSCut = DSCut.end) =
+    DSTreeRow(
+        title = "From the ferry steps along the harbour to the old lighthouse",
+        onClick = {},
+        glyph = DSGlyph.pin,
+        subtitle = "Collections/Weekend walks/By the water/Longer than an hour",
+        titleMaxLines = 1,
+        titleCut = cut,
+        subtitleMaxLines = 1,
+        subtitleCut = cut,
+    )
 
 @Composable
 private fun TreeSettings() {
-    listOf("indicator", "indent", "guide").forEach { key -> SettingSection("treeRow", key) { Shelf() } }
+    listOf("indicator", "indent", "guide", "chevronColor", "glyphColor").forEach { key -> SettingSection("treeRow", key) { Shelf() } }
+    SettingSection("treeRow", "indentLimit") { DSTreeRow("Harbour and back", {}, glyph = DSGlyph.pin, depth = 12) }
+    SettingSection("treeRow", "subtitleText", values = listOf("caption", "body")) { PlaceRow() }
+    SettingSection("treeRow", "subtitleColor") { PlaceRow() }
     val leaf = @Composable { DSTreeRow("Weekend walks", {}, glyph = DSGlyph.folder, selected = true) }
     SettingSection("treeRow", "selected", content = leaf)
     SettingSection("treeRow", "radius", values = listOf("none", "md", "full"), content = leaf)

@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.constrainHeight
+import dev.opencode.designsystem.spec.DSCut
 import dev.opencode.designsystem.spec.DSTypeRole
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.LocalDSContentColor
@@ -54,6 +55,8 @@ internal fun DSLabel(
     minScale: Float = 1f,
     /** Whether [maxLines] cuts the words without a mark. */
     clips: Boolean = false,
+    /** Where a single line is cut. */
+    cut: DSCut = DSCut.end,
     onTextLayout: ((TextLayoutResult) -> Unit)? = null,
 ) {
     val words = type.cased(text)
@@ -104,11 +107,18 @@ internal fun DSLabel(
         modifier = modifier.readable(text, type.text).tightLines(type.text).spoken(drawn),
         style = style,
         maxLines = maxLines,
-        overflow = if (clips) TextOverflow.Clip else TextOverflow.Ellipsis,
+        overflow = if (clips) TextOverflow.Clip else cut.overflow(maxLines),
         onTextLayout = laidOut,
         autoSize = if (minScale < 1f) smaller(type.text, minScale) else null,
     )
 }
+
+private fun DSCut.overflow(lines: Int): TextOverflow =
+    when (if (lines == 1) this else DSCut.end) {
+        DSCut.end -> TextOverflow.Ellipsis
+        DSCut.middle -> TextOverflow.MiddleEllipsis
+        DSCut.start -> TextOverflow.StartEllipsis
+    }
 
 private fun smaller(
     type: TextStyle,

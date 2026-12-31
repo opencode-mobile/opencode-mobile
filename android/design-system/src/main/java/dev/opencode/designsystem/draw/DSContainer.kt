@@ -79,7 +79,7 @@ private fun Modifier.dashedBorder(
 ): Modifier =
     drawWithCache {
         val line = width.toPx()
-        val stroke = Stroke(line, pathEffect = PathEffect.dashPathEffect(floatArrayOf(line * DASH, line * GAP)))
+        val stroke = Stroke(line, pathEffect = dashes(line))
         val path = Path().apply { addOutline(shape.createOutline(size, layoutDirection, this@drawWithCache).inside(line / 2)) }
         onDrawWithContent {
             drawContent()
@@ -106,6 +106,9 @@ private fun Outline.inside(by: Float): Outline =
         }
         is Outline.Generic -> this
     }
+
+/** The dashes of a border [line] pixels wide. */
+internal fun dashes(line: Float): PathEffect = PathEffect.dashPathEffect(floatArrayOf(line * DASH, line * GAP))
 
 // The dashes of a border, in line widths, as a Divider's.
 private const val DASH = 4f

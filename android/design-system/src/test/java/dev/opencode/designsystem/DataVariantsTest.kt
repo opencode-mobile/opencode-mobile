@@ -5,10 +5,13 @@ import dev.opencode.designsystem.components.data.DSBadgeTone
 import dev.opencode.designsystem.components.data.DSCardEmphasis
 import dev.opencode.designsystem.components.data.DSCardMedia
 import dev.opencode.designsystem.components.data.DSCarouselKind
+import dev.opencode.designsystem.components.data.DSChartsKind
+import dev.opencode.designsystem.components.data.DSChartsTone
 import dev.opencode.designsystem.components.data.DSCodeSnippetKind
 import dev.opencode.designsystem.components.data.DSMediaTileAlign
 import dev.opencode.designsystem.components.data.DSMediaTileShape
 import dev.opencode.designsystem.components.data.DSMeterKind
+import dev.opencode.designsystem.components.data.DSMeterLayout
 import dev.opencode.designsystem.components.data.DSMeterTone
 import dev.opencode.designsystem.components.data.DSStatTileTrend
 import dev.opencode.designsystem.components.data.DSTagTone
@@ -34,7 +37,10 @@ class DataVariantsTest {
         assertVariant("badge", "tone", DSBadgeTone.entries)
         assertVariant("statTile", "trend", DSStatTileTrend.entries)
         assertVariant("meter", "kind", DSMeterKind.entries)
+        assertVariant("meter", "layout", DSMeterLayout.entries)
         assertVariant("meter", "tone", DSMeterTone.entries)
+        assertVariant("charts", "kind", DSChartsKind.entries)
+        assertVariant("charts", "tone", DSChartsTone.entries)
         assertVariant("codeSnippet", "kind", DSCodeSnippetKind.entries)
     }
 
