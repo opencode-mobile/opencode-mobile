@@ -52,6 +52,7 @@ segmentedControl.indicator: raised solid outline underline
 segmentedControl.track: sunken outline none
 segmentedControl.thumbFill: raised bg
 segmentedControl.press: auto system
+segmentedControl.trackCut: none all
 segmentedControl.overflow: stack shrink
 segmentedControl.thumbMotion: none slide
 segmentedControl.countColor: textMuted textSubtle
