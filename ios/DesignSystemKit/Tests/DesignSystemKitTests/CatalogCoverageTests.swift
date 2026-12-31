@@ -74,7 +74,7 @@ struct CatalogCoverageTests {
         "featureItem.layout": values(DSFeatureItem.Layout.self),
         "stepList.axis": values(DSStepList.Axis.self),
         "table.density": values(DSTableDensity.self), "treeRow.kind": values(DSTreeRow.Kind.self),
-        "reorderableList.handleSide": values(DSReorderableListHandleSide.self), "charts.kind": values(DSCharts.Kind.self),
+        "reorderableList.handleSide": values(DSReorderableListHandleSide.self), "charts.kind": values(DSCharts.Kind.self), "charts.tone": values(DSCharts.Tone.self),
         "card.emphasis": values(DSCardEmphasis.self), "card.media": values(DSCardMedia.self),
         "tag.tone": values(DSTag.Tone.self),
         "badge.kind": values(DSBadge.Kind.self), "badge.tone": values(DSBadge.Tone.self),
