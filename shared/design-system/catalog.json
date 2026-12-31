@@ -1455,7 +1455,7 @@
         "dangerColor": { "options": ["dangerText", "danger"], "default": "dangerText" },
         "disabledLook": { "options": ["fade", "faint"], "default": "fade", "note": "`faint` draws the words in `textSubtle` and the glyph in `glyphMuted`, at `menu.disabled`" },
         "press": { "options": ["auto", "system", "none"], "default": "auto", "note": "`system` is what the platform's own plain button does. `none` draws no press, and a pointer over an item still shows" },
-        "runs": { "options": ["afterClose", "beforeClose"], "default": "afterClose", "note": "Whether an item does its work once the menu has begun to close, or before" },
+        "runs": { "options": ["auto", "afterClose", "beforeClose"], "default": "auto", "note": "Whether an item does its work once the menu has begun to close, or before. `auto` is as each platform has it: before on iOS and Android, after on the web" },
         "tallest": { "options": ["share", "room"], "default": "share", "note": "How tall the menu grows before it scrolls: six tenths of the window, or all the room on its side" },
         "noRoom": { "options": ["flip", "stay"], "default": "flip", "note": "On iOS: what a menu does that has no room where `placement` puts it. `stay` scrolls there" },
         "strokePlace": { "options": ["beside", "over"], "default": "beside", "note": "Where the line lies: round the items, or over their edge" },
