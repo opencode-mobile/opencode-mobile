@@ -2,7 +2,6 @@ package dev.opencode.mobile.ui.components
 
 import android.content.res.Configuration
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
@@ -10,7 +9,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.lists.DSSectionHeader
 import dev.opencode.designsystem.components.lists.DSSectionHeaderAction
 import dev.opencode.designsystem.components.lists.DSSectionHeaderEmphasis
@@ -19,8 +17,6 @@ import dev.opencode.mobile.R
 import dev.opencode.mobile.theme.OpenCodeSmallShape
 import dev.opencode.mobile.theme.OpenCodeTheme
 import java.util.Locale
-
-private val SectionHeaderMoreAbove = 12.dp
 
 /** How the title text is treated. */
 enum class OpenCodeSectionHeaderVariant {
@@ -95,8 +91,7 @@ fun OpenCodeSectionHeader(
         SameCapitalsEverywhere(applies = !plain) {
             DSSectionHeader(
                 title = title,
-                // The library has 4 above the words, the app 16.
-                modifier = modifier.padding(top = SectionHeaderMoreAbove),
+                modifier = modifier,
                 action = if (action == null) DSSectionHeaderAction.none else DSSectionHeaderAction.link,
                 actionContent = action?.label,
                 onAction = { action?.onClick?.invoke() },

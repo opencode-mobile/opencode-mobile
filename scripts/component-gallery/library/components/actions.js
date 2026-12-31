@@ -14,7 +14,7 @@
   const manner = (p, s, ctx) => {
     const own = [];
     if (s.press === "fade") own.push('data-press="fade"');
-    if (p.state === "disabled" && s.disabledLook === "plain") own.push(`data-off="plain" data-off-line="${s.disabledLine}"`);
+    if (p.state === "disabled" && s.disabledLook === "plain") own.push(`data-off="plain" data-off-line="${s.disabledLine}"${s.disabledMix === "oklab" ? ' data-off-mix="oklab"' : ""}`);
     if (p.longPress) own.push("data-long-press");
     return own.length ? ` ${own.join(" ")}` : "";
   };
@@ -29,7 +29,7 @@
     axes: { words: { leadingIcon: "send", emphasis: "secondary" } },
     sample: { label: "Continue" },
     wide: (p) => p.width === "fill",
-    settings: ["secondaryColor", "tertiaryColor"].map((key) => ({ key, props: { emphasis: key.replace("Color", ""), leadingIcon: "plus" } })).concat({ key: "labelAlign", props: { width: "fill", label: "Ask the harbour desk whether the night boat still has a free cabin for two" } }, { key: "outlineColor", props: { emphasis: "secondary" }, with: { secondaryFill: "outline" } }, ["heightMini", "heightMedium"].map((key) => ({ key, props: { size: key.slice(6).toLowerCase() } })), [{ key: "press", props: { state: "pressed" } }, { key: "disabledLook", props: { state: "disabled" } }, { key: "disabledLine", props: { state: "disabled", emphasis: "accent" }, with: { disabledLook: "plain" } }, { key: "lineColor", props: { emphasis: "secondary" }, with: { secondaryFill: "surface" } }, { key: "labelCut", props: { label: LONG, maxLines: 1 } }]),
+    settings: ["secondaryColor", "tertiaryColor"].map((key) => ({ key, props: { emphasis: key.replace("Color", ""), leadingIcon: "plus" } })).concat({ key: "labelAlign", props: { width: "fill", label: "Ask the harbour desk whether the night boat still has a free cabin for two" } }, { key: "outlineColor", props: { emphasis: "secondary" }, with: { secondaryFill: "outline" } }, ["heightMini", "heightMedium"].map((key) => ({ key, props: { size: key.slice(6).toLowerCase() } })), [{ key: "press", props: { state: "pressed" } }, { key: "disabledLook", props: { state: "disabled" } }, { key: "disabledLine", props: { state: "disabled", emphasis: "accent" }, with: { disabledLook: "plain" } }, { key: "disabledMix", props: { state: "disabled", emphasis: "accent" }, with: { disabledLook: "plain" } }, { key: "lineColor", props: { emphasis: "secondary" }, with: { secondaryFill: "surface" } }, { key: "labelCut", props: { label: LONG, maxLines: 1 } }]),
     extra: [{ title: "shape: pill", items: [{ label: "", props: { shape: "pill" } }, { label: "minScale, then cut", props: { shape: "pill", label: LONG, maxLines: 1, minScale: 0.7 } }] }, { title: "disabled", items: ["primary", "secondary", "tertiary", "danger", "accent"].map((emphasis) => ({ label: emphasis, props: { emphasis, state: "disabled" } })) }, { title: "size, with a glyph", items: ["regular", "medium", "compact", "mini"].map((size) => ({ label: size, props: { size, leadingIcon: "plus" } })).concat({ label: "mini, loading", props: { size: "mini", state: "loading" } }) }, { title: "leadingDot", items: ["#B588FF", "#71D98C", "#439CFF"].map((leadingDot, i) => ({ label: leadingDot, props: { leadingDot, emphasis: "secondary", size: "compact", label: ["Coast", "Harbour", "River"][i] } })) }, { title: "icons", items: [{ label: "leadingIcon", props: { leadingIcon: "plus" } }, { label: "trailingIcon", props: { trailingIcon: "arrowRight", emphasis: "secondary" } }] }],
     compare: [{ emphasis: "primary" }, { emphasis: "secondary" }, { emphasis: "tertiary" }, { emphasis: "danger", label: "Delete" }, { state: "disabled" }, { state: "loading" }],
     // `longPress` is on or off: what it opens is the page's, which hears `ds-long-press`.
@@ -75,6 +75,7 @@
 
   define({
     id: "buttonGroup",
+    settings: [{ key: "pressPlace", alike: "the web has the tint under the words" }],
     // `buttons` is a list of Button props. In one that has `active` something is on now.
     sample: { buttons: [{ label: "Save" }, { label: "Discard", emphasis: "secondary" }], accessibilityLabel: "Sample actions" },
     wide: (p) => p.distribution === "fill" || p.layout === "scroll",
@@ -112,19 +113,19 @@
     id: "splitButton",
     sample: { label: "Merge", menuGlyph: "chevronDown", menuLabel: "More ways to merge" },
     compare: [{ emphasis: "primary" }, { emphasis: "secondary" }],
-    settings: [{ key: "halves", props: { size: "medium" } }],
+    settings: [{ key: "halves", props: { size: "medium" } }, { key: "corners", alike: "the web has only round corners" }],
     // One shape that holds two buttons. Its settings are Button's, so the two match side by side.
     render(p, ctx) {
       const s = ctx.settings("splitButton"), open = `aria-haspopup="menu" aria-expanded="${Boolean(p.menuOpen)}"`;
       if (s.halves === "apart") {
         const same = { emphasis: p.emphasis, state: p.state === "disabled" ? "disabled" : "enabled" }, tall = p.size === "medium" ? "medium" : "regular";
-        const main = ctx.render("button", { ...same, state: p.state, size: tall, label: p.label, longPress: p.longPress, maxLines: 1 });
+        const main = ctx.render("button", { ...same, state: p.state, size: tall, label: p.label, longPress: p.longPress, maxLines: p.maxLines ?? 1 });
         const menu = ctx.render("iconButton", { ...same, shape: "square", size: tall === "medium" ? "regular" : "match", glyph: p.menuGlyph, accessibilityLabel: p.menuLabel }).replace("<button ", `<button ${open} `);
         return `<div ${ctx.attrs("splitButton", p)} role="group" aria-label="${esc(p.label)}">${main}${menu}</div>`;
       }
       const [fill, tone] = p.emphasis === "accent" ? ["solid", "accent"] : p.emphasis === "primary" ? [s.primaryFill, s.primaryColor] : [s.secondaryFill, "neutral"];
       const look = { fill, tone, stroke: s.stroke, radius: s.radius, ...surfaceLine(s, fill), elevation: s.elevation, text: s.text, press: true, ...(p.emphasis === "secondary" && fill === "outline" ? { line: outlineRole(s) } : {}), class: fill === "solid" && ctx.style.state.solidBorder === "fill" ? "ds-splitButton-plain" : "" };
-      return `<div ${ctx.attrs("splitButton", p, look)}${manner(p, s)} role="group" aria-label="${esc(p.label)}"><button type="button" class="ds-splitButton-main"${off(p)}>${esc(p.label)}</button><button type="button" class="ds-splitButton-menu" aria-label="${esc(p.menuLabel)}" ${open}${off(p)}>${ctx.icon(p.menuGlyph)}</button></div>`;
+      return `<div ${ctx.attrs("splitButton", p, look)}${manner(p, s)} role="group" aria-label="${esc(p.label)}"><button type="button" class="ds-splitButton-main"${off(p)}>${p.maxLines ? `<span${cutTo(p.maxLines)}>${esc(p.label)}</span>` : esc(p.label)}</button><button type="button" class="ds-splitButton-menu" aria-label="${esc(p.menuLabel)}" ${open}${off(p)}>${ctx.icon(p.menuGlyph)}</button></div>`;
     },
     // The menu itself belongs to the caller. This keeps the open state, which turns the glyph.
     attach(el) {
@@ -235,7 +236,7 @@
     wide: true,
     sample: { state: "revealed", label: "Keep", fullSwipe: true },
     compare: [{ edge: "trailing", tone: "danger", label: "Delete" }, { edge: "leading", tone: "accent" }],
-    settings: [{ key: "fill", props: { tone: "accent" } }, { key: "label" }, { key: "weight" }, { key: "shape", props: { tone: "danger" } }, { key: "reveal", values: ["under"] }, { key: "labelColor", values: ["auto"], props: { tone: "danger" } }, { key: "radius", values: ["none", "md", "xl"], props: { edge: "leading", tone: "accent" } }],
+    settings: [{ key: "fill", props: { tone: "accent" } }, { key: "label" }, { key: "weight" }, { key: "shape", props: { tone: "danger" } }, { key: "reveal", values: ["under"] }, { key: "labelColor", values: ["auto"], props: { tone: "danger" } }, { key: "radius", values: ["none", "md", "xl"], props: { edge: "leading", tone: "accent" } }, { key: "letGo", alike: "shows only while a row is let go" }, { key: "labelFit", alike: "iOS only: the action grows on the web" }, { key: "press", values: ["auto"] }],
     extra: [{ title: "words alone, as a card", items: [{ label: "", settings: { shape: "card" }, props: { state: "revealed", trailing: [{ label: "Remove", tone: "danger", accessibilityLabel: "Remove Harbour walk" }] } }] }, { title: "two actions", items: [{ label: "", props: { trailing: [{ glyph: "share", label: "Share" }, REMOVE] } }] }, { title: "try it", items: [{ label: "both edges", props: { state: "resting", leading: [KEEP], trailing: [{ glyph: "share", label: "Share" }, REMOVE] } }] }],
     // `row` is the HTML of a List Item. `leading` and `trailing` are { glyph, label, tone, accessibilityLabel }, without `glyph` words alone, the outermost last at the trailing edge and first at the leading one. `fullSwipe` lets a long swipe do the outermost.
     // `open` is the edge that is open, "" for none; the page hears `ds-open-change` with the edge when the person opens or closes the row.
@@ -247,7 +248,7 @@
       const side = (edge, list) => (list.length ? `<div class="ds-swipeActions-side" data-edge="${edge}">${list.map(button).join("")}</div>` : "");
       const row = p.row ?? ctx.render("listItem", { title: "Harbour walk", subtitle: "Two hours, mostly flat", lines: "two", leading: "icon", leadingContent: "pin" });
       if (p.open !== undefined) p = { ...p, state: p.open ? "revealed" : "resting", ...(p.open ? { edge: p.open } : {}) };
-      return `<div ${ctx.attrs("swipeActions", p)}${p.fullSwipe ? " data-full" : ""}><div class="ds-swipeActions-row">${row}</div>${side("leading", own("leading"))}${side("trailing", own("trailing"))}</div>`;
+      return `<div ${ctx.attrs("swipeActions", p)}${p.fullSwipe ? " data-full" : ""}${p.staysOpen ? " data-stays" : ""}><div class="ds-swipeActions-row">${row}</div>${side("leading", own("leading"))}${side("trailing", own("trailing"))}</div>`;
     },
     attach(el) {
       const row = el.querySelector(".ds-swipeActions-row"), sides = Object.fromEntries([...el.querySelectorAll(":scope > .ds-swipeActions-side")].map((x) => [x.dataset.edge, x]));
@@ -315,7 +316,7 @@
       el.addEventListener("click", (e) => { const swiped = swallow && e.detail > 0, shuts = open && row.contains(e.target); swallow = false; if (!swiped && !shuts) return; e.preventDefault(); e.stopPropagation(); if (!swiped) show(); }, { capture: true });
       /** Focus goes back to the row before its actions are gone. */
       const toRow = () => { if (Object.values(sides).some((x) => x.contains(document.activeElement))) controls(row)[0]?.focus(); };
-      for (const side of Object.values(sides)) side.addEventListener("click", ({ detail }) => { if (isStill) return; toRow(); setTimeout(() => { if (el.isConnected) (detail ? show : showNow)(); }); });
+      for (const side of Object.values(sides)) side.addEventListener("click", ({ detail }) => { if (isStill || el.hasAttribute("data-stays")) return; toRow(); setTimeout(() => { if (el.isConnected) (detail ? show : showNow)(); }); });
       // With the keyboard the actions come after the row. Tab opens the side that the next one is on and goes to it; leaving, or Escape, puts the row back.
       el.addEventListener("keydown", (e) => {
         if (e.key !== "Tab" || isStill || e.defaultPrevented) return;

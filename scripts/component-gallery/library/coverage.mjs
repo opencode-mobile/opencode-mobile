@@ -86,7 +86,8 @@ export function webCoverage(edit = () => {}) {
     }
     // A prop that is copied along counts once the drawing names it, such as `c.title` or `slot("title")`.
     for (const key of c.content) if (!props.get(id)?.has(key) && !(copies.get(id)?.has(key) && new RegExp(`[."]${key}\\b`).test(source.get(id)))) missing.content.push(`${id}.${key}`);
-    for (const key of Object.keys(c.style)) if (!settings.get(id)?.has(key) && !ruled(`[data-set-${kebab(key)}=`) && !(sheets + drawn).includes(`var(--ds-${id}-${key})`)) missing.settings.push(`${id}.${key}`);
+    // A setting with `alike` says why the web has nothing to change; check.mjs fails when it has after all.
+    for (const key of Object.keys(c.style)) if (!def.settings?.some((s) => s.key === key && s.alike) && !settings.get(id)?.has(key) && !ruled(`[data-set-${kebab(key)}=`) && !(sheets + drawn).includes(`var(--ds-${id}-${key})`)) missing.settings.push(`${id}.${key}`);
     // Options the drawing asks about, or has a rule for.
     for (const [key, options] of Object.entries(c.variants)) {
       const asked = [...source.get(id).matchAll(new RegExp(`\\b(?:p|dataset)\\.${key}\\s*[!=]==\\s*"(\\w+)"`, "g"))].map((m) => m[1]);

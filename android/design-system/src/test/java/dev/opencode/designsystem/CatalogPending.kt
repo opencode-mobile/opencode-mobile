@@ -11,9 +11,29 @@ internal object CatalogPending {
     val options =
         emptySet<String>()
 
-    val content = emptySet<String>()
+    val content =
+        setOf(
+            "listItem.role",
+            "splitButton.maxLines",
+            "swipeActions.staysOpen",
+        )
 
-    val settings = emptySet<String>()
+    val settings =
+        setOf(
+            "listItem.disabledPart",
+            "listItem.pressPlace",
+            "listItem.strokePlace",
+            "listItem.measures",
+            "button.disabledMix",
+            "buttonGroup.pressPlace",
+            "splitButton.corners",
+            "chips.letterWeight",
+            "chips.letterFace",
+            "sectionHeader.trackingGrows",
+            "swipeActions.letGo",
+            "swipeActions.labelFit",
+            "swipeActions.press",
+        )
 
     /** New words of a setting that is read already. Whoever draws one moves it to `drawn-words.txt`. */
     val settingValues =
@@ -30,10 +50,27 @@ internal object CatalogPending {
     val styleFields = emptySet<String>()
 
     /** Owed too, but no test can see it. Whoever draws it takes it off by hand. */
-    val byHand = emptySet<String>()
+    val byHand =
+        setOf(
+            "platforms.state: pointer",
+            "moves: iconButton.enable",
+            "moves: chips.press",
+            "moves: sectionHeader.press",
+        )
 
     /** Sizes between two steps that no component asks for yet. */
-    val between = emptySet<String>()
+    val between =
+        setOf(
+            "sectionHeader.ringRadius",
+            "listItem.highlightDisabled",
+            "listItem.popStrength",
+            "fab.glassGroundDisabled",
+            "chips.emojiText",
+            "swipeActions.resist",
+            "swipeActions.flingAt",
+            "swipeActions.dragStart",
+            "swipeActions.dragSlope",
+        )
 
     /** What has looks and does not take one yet. */
     val looks = emptySet<String>()

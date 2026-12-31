@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
@@ -44,7 +45,6 @@ import dev.opencode.designsystem.draw.LocalDSThing
 import dev.opencode.designsystem.draw.LocalForcedState
 import dev.opencode.designsystem.draw.asGround
 import dev.opencode.designsystem.draw.directionOfLayout
-import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsNaturalWidth
 import dev.opencode.designsystem.draw.lineHeight
@@ -114,7 +114,7 @@ fun DSSelectableCard(
                 .semantics {
                     this.selected = selected
                     accessibilityLabel?.let { contentDescription = it }
-                }.then(if (ownStrength == null) Modifier else Modifier.dsDisabled(!enabled, ownStrength)),
+                }.then(if (enabled || ownStrength == null) Modifier else Modifier.alpha(ownStrength)),
         elevation = style.elevation("elevation"),
         press = press,
         role = Role.RadioButton,

@@ -108,7 +108,7 @@ fun DSSectionHeader(
                 .fillMaxWidth()
                 .padding(horizontal = margin + if (inset == DSSectionHeaderInset.none) 0.dp else style.space("padX"))
                 .padding(
-                    top = if (rule == "above" || band) DSTheme.space.sm else DSTheme.space.xs,
+                    top = style.sizeBetween("padTop") ?: if (rule == "above" || band) DSTheme.space.sm else DSTheme.space.xs,
                     bottom = if (rule == "below" || band) DSTheme.space.sm else DSTheme.space.xs,
                 )
         val head: @Composable () -> Unit = {

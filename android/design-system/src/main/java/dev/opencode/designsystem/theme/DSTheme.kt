@@ -29,8 +29,9 @@ private class DSThemeValues(
     val style: DSStyle,
     val colorTheme: DSColorTheme,
     val dark: Boolean,
+    own: Map<String, Color>,
 ) {
-    val colors = colorTheme.colors(dark)
+    val colors = colorTheme.colors(dark).with(own)
 }
 
 // Static: a change of style, theme or mode redraws everything below, which is what it should do.
@@ -50,15 +51,16 @@ private object DSFallback {
     private val made = ConcurrentHashMap<DSThemeChoice, DSThemeValues>()
 
     fun values(): DSThemeValues? =
-        choice?.invoke()?.let { made.getOrPut(it) { DSThemeValues(it.style, it.style.theme(it.themeId), it.dark) } }
+        choice?.invoke()?.let { made.getOrPut(it) { DSThemeValues(it.style, it.style.theme(it.themeId), it.dark, it.colors) } }
 }
 
-/** A style with its colour theme and mode. */
+/** A style with its colour theme and mode, and the [colors] of the app's own as in [DSTheme]. */
 @Immutable
 data class DSThemeChoice(
     val style: DSStyle,
     val themeId: String?,
     val dark: Boolean,
+    val colors: Map<String, Color> = emptyMap(),
 )
 
 /** The content colour of the nearest filled container, which `default` tones draw in. */
@@ -69,7 +71,8 @@ internal val LocalDSStrongTitles = staticCompositionLocalOf { true }
 
 /**
  * Draws [content] in one style, colour theme and mode. Nest it to show another style inside. [textSize] is how large all text in it is;
- * null is as around it, which is [DSTextSize.System] in the outermost.
+ * null is as around it, which is [DSTextSize.System] in the outermost. [colors] are roles, by their names in the style file, that the app
+ * works out itself; they come before the style's. Hand over the same map while nothing in it changes.
  */
 @Composable
 fun DSTheme(
@@ -77,9 +80,10 @@ fun DSTheme(
     themeId: String? = null,
     dark: Boolean = isSystemInDarkTheme(),
     textSize: DSTextSize? = null,
+    colors: Map<String, Color> = emptyMap(),
     content: @Composable () -> Unit,
 ) {
-    val values = remember(style, themeId, dark) { DSThemeValues(style, style.theme(themeId), dark) }
+    val values = remember(style, themeId, dark, colors) { DSThemeValues(style, style.theme(themeId), dark, colors) }
     CompositionLocalProvider(
         LocalDSTheme provides values,
         LocalDSContentColor provides values.colors.text,
