@@ -154,7 +154,8 @@ fun DSChips(
     val group =
         Modifier
             .inputLabel(accessibilityLabel)
-            .then(if (selection == DSChipsSelection.single) Modifier.selectableGroup() else Modifier)
+            // One chip alone is no group: a screen reader would count it as 1 of 1.
+            .then(if (selection == DSChipsSelection.single && items.size > 1) Modifier.selectableGroup() else Modifier)
     val haptics = rememberDSHaptics("chips")
     val wraps = layout == DSChipsLayout.wrap && style.option("overflow") == "wrap"
     val places = rememberRowPlaces()
