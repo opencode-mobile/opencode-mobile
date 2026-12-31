@@ -172,8 +172,7 @@ internal fun DSPressable(
         fill = fill,
         shape = shape,
         modifier =
-            // Before the press, so that it is drawn after what the press shows.
-            modifier.then(if (LocalDSPressHook.current?.lineOver == true && fill.borderWidth > 0.dp) fill.line(shape) else Modifier).dsPressable(
+            modifier.dsPressable(
                 press,
                 onClick,
                 shape,
@@ -185,6 +184,7 @@ internal fun DSPressable(
                 moves = tints,
                 longPress = longPress,
                 ringShape = ringShape,
+                line = if (LocalDSPressHook.current?.lineOver == true && fill.borderWidth > 0.dp) fill.line(shape) else Modifier,
             ),
         elevation = elevation,
         press = press,

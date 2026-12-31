@@ -226,19 +226,20 @@ internal fun Modifier.dsPressable(
     moves: Boolean = true,
     longPress: DSLongPress? = null,
     ringShape: Shape = shape,
+    line: Modifier = Modifier,
 ): Modifier {
     val takes = press.enabled && !press.busy
     val ringOver = ringLiesOverTouch(moves)
     return then(LocalDSThing.current?.modifier ?: Modifier)
         .focusShape(if (joined) 0.dp else focusRingRoom(), isControl = takes)
         .loads(press)
-        .dsTouch(press, onClick, shape, role, longPress, ring = ringShape.takeIf { ringOver })
+        .dsTouch(press, onClick, shape, role, longPress, ring = ringShape.takeIf { ringOver }, line = line)
         .then(if (moves) Modifier.dsPressMotion(press, elevation) else Modifier)
         .dsDisabled(fades && !press.enabled)
         .then(if (joined || ringOver) Modifier else Modifier.dsFocusRing(press.focused, shape))
 }
 
-/** The input alone: a tap, and what [longPress] does. A [DSPressHook] goes right before it, and then a [ring] that lies over the touch. */
+/** The input alone: a tap, and what [longPress] does. A [DSPressHook] goes right before it, and then a [line] and a [ring] that lie over the touch. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun Modifier.dsTouch(
@@ -248,6 +249,7 @@ internal fun Modifier.dsTouch(
     role: Role? = Role.Button,
     longPress: DSLongPress? = null,
     ring: Shape? = null,
+    line: Modifier = Modifier,
 ): Modifier {
     val hook = LocalDSPressHook.current
     val takes = press.enabled && !press.busy
@@ -256,6 +258,7 @@ internal fun Modifier.dsTouch(
     val ringed =
         then(if (longPress != null && takes && !press.loading) Modifier.opensToo(hold) else Modifier)
             .then(hook.around(shape, takes))
+            .then(line)
             .then(if (ring == null) Modifier else Modifier.dsRingOverTouch(press.focused, ring))
     if (longPress == null) {
         return ringed.clickable(
