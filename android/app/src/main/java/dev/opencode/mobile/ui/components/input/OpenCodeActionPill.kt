@@ -1,40 +1,34 @@
 package dev.opencode.mobile.ui.components
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import dev.opencode.designsystem.components.actions.DSFloatingActionButton
+import dev.opencode.designsystem.components.actions.DSFloatingActionButtonLabel
+import dev.opencode.designsystem.components.actions.DSFloatingActionButtonSize
+import dev.opencode.designsystem.components.actions.LocalDSFloatingActionButtonPadY
+import dev.opencode.designsystem.spec.DSFloatingActionButtonLook
 import dev.opencode.mobile.R
 import dev.opencode.mobile.theme.OpenCodeTheme
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
+import dev.opencode.mobile.ui.icons.requiredGlyph
 
-private val ActionPillShape = RoundedCornerShape(percent = 50)
-private val ActionPillPaddingHorizontal = 14.dp
 private val ActionPillPaddingVertical = 8.dp
 private val ActionPillMinHeight = 36.dp
-private val ActionPillIconSize = 16.dp
-private val ActionPillIconSpacing = 6.dp
-private val ActionPillShadowElevation = 4.dp
 
 enum class OpenCodeActionPillVariant {
     ScrollToEnd,
 }
 
+/** A small action that floats over scrolling content. The Design System library draws it. */
 @Composable
 fun OpenCodeActionPill(
     variant: OpenCodeActionPillVariant,
@@ -46,52 +40,28 @@ fun OpenCodeActionPill(
         when (variant) {
             OpenCodeActionPillVariant.ScrollToEnd -> stringResource(R.string.session_chat_navigation_scroll_to_end)
         }
-    val icon: ImageVector? =
+    val icon =
         when (variant) {
             OpenCodeActionPillVariant.ScrollToEnd -> OpenCodeIcons.ArrowDownward
         }
-    val accessibilityLabel = label
-
-    val contentColor =
-        if (enabled) {
-            MaterialTheme.colorScheme.onSurface
-        } else {
-            MaterialTheme.colorScheme.onSurfaceVariant
-        }
-
-    Surface(
-        onClick = onClick,
-        enabled = enabled,
-        modifier =
-            modifier
-                .defaultMinSize(minHeight = ActionPillMinHeight)
-                .semantics { contentDescription = accessibilityLabel }
-                .openCodeControl(enabled),
-        shape = ActionPillShape,
-        color = OpenCodeFloatingPillStyle.fill(enabled),
-        contentColor = contentColor,
-        border = OpenCodeFloatingPillStyle.border(),
-        tonalElevation = 2.dp,
-        shadowElevation = if (enabled) ActionPillShadowElevation else 0.dp,
-    ) {
-        Row(
-            modifier =
-                Modifier.padding(
-                    horizontal = ActionPillPaddingHorizontal,
-                    vertical = ActionPillPaddingVertical,
-                ),
-            horizontalArrangement = Arrangement.spacedBy(ActionPillIconSpacing),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (icon != null) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    modifier = Modifier.size(ActionPillIconSize),
-                    tint = contentColor,
-                )
-            }
-            Text(text = label, style = MaterialTheme.typography.labelLarge)
+    // It has no focus ring, only the layer of the ripple.
+    OpenCodeLibraryPress(ring = { shape, _ -> Modifier.clip(shape) }, lineOver = true) {
+        CompositionLocalProvider(LocalDSFloatingActionButtonPadY provides ActionPillPaddingVertical) {
+            DSFloatingActionButton(
+                glyph = icon.requiredGlyph,
+                labelContent = label,
+                onClick = onClick,
+                modifier =
+                    modifier
+                        .defaultMinSize(minHeight = ActionPillMinHeight)
+                        .semantics { contentDescription = label }
+                        .openCodeControl(enabled)
+                        .minimumInteractiveComponentSize(),
+                size = DSFloatingActionButtonSize.small,
+                label = DSFloatingActionButtonLabel.extended,
+                enabled = enabled,
+                look = DSFloatingActionButtonLook.quiet,
+            )
         }
     }
 }
