@@ -79,9 +79,9 @@ const FAINT_BY_SETTING = [
   ["treeRow", "chevronColor", ["bg", "surface"], GLYPHS], ["selectableCard", "ringColor", ["bg", "surface"], LINES],
 ];
 /** All values a style gives a setting. */
-const valuesOf = (style, styled, component, key) => new Set([styled(component, key), ...[style, ...Object.values(style.platforms ?? {})].flatMap((own) => [own.components?.[component]?.[key], ...Object.values(own.looks?.[component] ?? {}).map((look) => look[key])])]);
+const valuesOf = (style, styled, component, key) => new Set([styled(component, key), ...Object.values(style.platforms ?? {}).map((own) => own.components?.[component]?.[key]), ...[style, ...Object.values(style.platforms ?? {})].flatMap((own) => Object.values(own.looks?.[component] ?? {}).map((look) => look[key]))]);
 /** Every setting `faintWords` holds wherever a style sets it. A drawing of one of their faint values in a style that does not set it says nothing about that style. */
-export const HELD_WHERE_SET = [...FAINT_BY_SETTING.map(([component, key]) => `${component}.${key}`), "segmentedControl.countColor", "tag.neutralColorSmall", "charts.highColor"];
+export const HELD_WHERE_SET = [...FAINT_BY_SETTING.map(([component, key]) => `${component}.${key}`), "menu.subtitleColor", "segmentedControl.countColor", "tag.neutralColorSmall", "charts.highColor"];
 
 /** `#RRGGBB` or `#RRGGBBAA` as red, green, blue (0 to 255) and alpha (0 to 1). */
 export function parseColor(hex) {
@@ -165,9 +165,9 @@ export function faintWords(style, styled) {
       const ratio = wordOnStack(colors, role, [ground], "surfaceSunken");
       if (ratio < WORDS) found.push(`${where} ${role} on a control's surfaceSunken on ${ground} is ${shown(ratio)}:1, under ${WORDS}:1`);
     }
-    for (const [component, key, text, grounds = GROUNDS] of FAINT) {
-      const role = { accent: "accentText" }[styled(component, key)] ?? styled(component, key);
-      if (ANYWHERE.includes(role)) continue;
+    for (const [component, key, text, grounds = GROUNDS] of FAINT) for (const value of valuesOf(style, styled, component, key)) {
+      const role = { accent: "accentText" }[value] ?? value;
+      if (role === undefined || ANYWHERE.includes(role)) continue;
       for (const ground of grounds) hold(`${component}.${key} `, role, ground, text && large(styled(component, text)) ? GLYPHS : WORDS);
     }
     // A Tag without a soft fill of its tone: its word stands on the neutral fill, or on what the Tag stands on.
