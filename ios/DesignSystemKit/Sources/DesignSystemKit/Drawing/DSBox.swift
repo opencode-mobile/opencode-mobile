@@ -211,7 +211,7 @@ struct DSBoxModifier: ViewModifier {
             .dsShadow(sinks ? .none : elevation, shape)
             .offset(x: sinks ? layoutDirection == .rightToLeft ? -elevation.x : elevation.x : 0, y: sinks ? elevation.y : 0)
             .modifier(DSPressStrength(strength: look.strength, isPressed: isPressed))
-            .modifier(DSPressScale(isPressed: isPressed && scales, canPress: hovers, own: look.scale, rest: look.rest))
+            .modifier(DSPressScale(isPressed: isPressed && scales, canPress: hovers && scales, own: look.scale, rest: look.rest))
             .modifier(DSPressMove(isPressed: isPressed, move: look.move))
             .modifier(DSSettles(rest: look.rest, move: look.settle))
             .dsAnswersPointer(hovers, in: shape, highlights: !rest.isOnGlass, isUnder: $isUnderPointer)
