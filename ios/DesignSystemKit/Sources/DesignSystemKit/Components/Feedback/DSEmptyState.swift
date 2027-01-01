@@ -15,19 +15,21 @@ public struct DSEmptyState: View {
     private let secondaryAction: String?
     private let onSecondaryAction: () -> Void
     private let actionContent, secondaryActionContent: AnyView?
-    private let showsGlyph: Bool
+    private let showsGlyph, titleIsHeading: Bool
     @Environment(\.dsTheme) private var theme
     @DSDrawnTextSize private var typeSize
     @Environment(\.dsScreenMargin) private var screenMargin
 
     /// `glyph` nil shows the kind's own, and `showsGlyph` false none. Without `actionLabel` there is no button, and without
     /// `secondaryAction`, which is its words, no second one under it. The two contents are controls of the caller's own in their place.
+    /// `titleIsHeading` false leaves the title a plain text for a screen reader.
     public init<ActionContent: View, SecondaryContent: View>(
         kind: Kind = .empty,
         title: String,
         body: String? = nil,
         glyph: DSGlyph? = nil,
         showsGlyph: Bool = true,
+        titleIsHeading: Bool = true,
         actionLabel: String? = nil,
         action: @escaping () -> Void = {},
         secondaryAction: String? = nil,
@@ -36,6 +38,7 @@ public struct DSEmptyState: View {
         @ViewBuilder secondaryActionContent: () -> SecondaryContent = { EmptyView() }
     ) {
         self.showsGlyph = showsGlyph
+        self.titleIsHeading = titleIsHeading
         self.secondaryAction = secondaryAction
         self.onSecondaryAction = onSecondaryAction
         self.actionContent = ActionContent.self == EmptyView.self ? nil : AnyView(actionContent())
@@ -58,7 +61,7 @@ public struct DSEmptyState: View {
             DSWords(title, style.text("titleText"))
                 .dsTitleInk(style.text("titleText"))
                 .foregroundStyle(theme.colors.text)
-                .accessibilityAddTraits(.isHeader)
+                .accessibilityAddTraits(titleIsHeading ? .isHeader : [])
                 // On the words alone: a caller's own action keeps its own.
                 .multilineTextAlignment(isCentered ? .center : .leading)
             if let message {

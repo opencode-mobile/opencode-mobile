@@ -212,7 +212,7 @@ private struct DSSegment<Value: Hashable>: View {
     var body: some View {
         let isApart = look.slides, box = isSelected ? look.selected : look.unselected
         cell
-            .modifier(DSBoxModifier(box: isSelected && isApart ? DSBox(.plain(box.fill.content), radius: box.radius) : box, isPressed: phase.isPressed))
+            .modifier(DSBoxModifier(box: isSelected && isApart ? DSBox(.plain(box.fill.content), radius: box.radius) : box, isPressed: phase.isPressed, scales: !look.isSystem))
             .background {
                 // One thumb for all segments, which goes from the last to the new one.
                 if isSelected, isApart {

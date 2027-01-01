@@ -270,10 +270,13 @@ private struct DSNoticeLayout: Layout {
         var row: CGRect?
         /// Where the row came out wider than its room. Nil is the width that was asked for.
         var width: CGFloat?
+        /// The height the row was offered.
+        var rowLimit: CGFloat?
         var height: CGFloat
     }
 
-    private func plan(_ subviews: Subviews, width: CGFloat) -> Plan {
+    /// `limit` is the height it was offered. Where the action never goes under the words, they are cut to it, as in the system's row.
+    private func plan(_ subviews: Subviews, width: CGFloat, limit: CGFloat?) -> Plan {
         func part(_ part: DSNoticePart.Part) -> LayoutSubview? { subviews.first { $0[DSNoticePart.self] == part } }
         let mark = part(.mark)?.sizeThatFits(.unspecified), close = part(.close)?.sizeThatFits(.unspecified)
         let start = bar + padX
@@ -295,16 +298,17 @@ private struct DSNoticeLayout: Layout {
         let x = start + (isAbove ? 0 : beside)
         let y = padY + (isAbove ? (mark?.height ?? 0) + space.sm : 0)
         let room = max(0, width - x - end)
-        let text = part(.text)?.sizeThatFits(ProposedViewSize(width: room, height: nil)).height ?? 0
+        let tallest = overflow == .under ? nil : limit.map { max(0, $0 - y - padY) }
+        let text = part(.text)?.sizeThatFits(ProposedViewSize(width: room, height: tallest)).height ?? 0
         if overflow != .under, action != nil, let pair = pair(subviews) {
-            let size = pair.size(width - x - edge)
+            let size = pair.size(width - x - edge, tallest)
             let inner = max(y - padY + size.height, mark?.height ?? 0)
             let own = max(text, mark?.height ?? 0)
             return Plan(
                 mark: mark.map { CGRect(origin: CGPoint(x: start, y: padY + (isAbove ? 0 : max(0, inner - own) / 2)), size: $0) },
                 close: close.map { CGRect(origin: CGPoint(x: width - closeInset.width - $0.width, y: closeInset.height), size: $0) },
                 row: CGRect(origin: CGPoint(x: x, y: isAbove ? y : padY + (inner - size.height) / 2), size: size), width: x + size.width + edge,
-                height: max(inner + padY * 2, close.map { $0.height + space.sm * 2 } ?? 0)
+                rowLimit: tallest, height: max(inner + padY * 2, close.map { $0.height + space.sm * 2 } ?? 0)
             )
         }
         let under = isUnder ? action.map { $0.height + space.sm } ?? 0 : 0
@@ -330,14 +334,14 @@ private struct DSNoticeLayout: Layout {
         let views: Subviews
 
         /// It rounds its parts to pixels, so it can be a part of a point wider than its room.
-        func size(_ width: CGFloat) -> CGSize {
+        func size(_ width: CGFloat, _ height: CGFloat?) -> CGSize {
             var cache = layout.makeCache(subviews: views)
-            return layout.sizeThatFits(proposal: ProposedViewSize(width: max(0, width), height: nil), subviews: views, cache: &cache)
+            return layout.sizeThatFits(proposal: ProposedViewSize(width: max(0, width), height: height), subviews: views, cache: &cache)
         }
 
-        func place(in frame: CGRect, room: CGFloat) {
+        func place(in frame: CGRect, room: CGFloat, height: CGFloat?) {
             var cache = layout.makeCache(subviews: views)
-            layout.placeSubviews(in: frame, proposal: ProposedViewSize(width: max(0, room), height: nil), subviews: views, cache: &cache)
+            layout.placeSubviews(in: frame, proposal: ProposedViewSize(width: max(0, room), height: height), subviews: views, cache: &cache)
         }
     }
 
@@ -367,15 +371,15 @@ private struct DSNoticeLayout: Layout {
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
         let width = proposal.asksForLeast ? least(subviews) : proposal.room ?? ideal(subviews)
-        let plan = plan(subviews, width: width)
+        let plan = plan(subviews, width: width, limit: proposal.height)
         return CGSize(width: plan.width ?? width, height: plan.height)
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
         // The room it was measured with, which `bounds` can be a part of a point wider than.
         let width = overflow == .under || proposal.asksForLeast ? bounds.width : proposal.room ?? bounds.width
-        let plan = plan(subviews, width: width)
-        if let row = plan.row { pair(subviews)?.place(in: row.offsetBy(dx: bounds.minX, dy: bounds.minY), room: width - (plan.width ?? width) + row.width) }
+        let plan = plan(subviews, width: width, limit: proposal.height)
+        if let row = plan.row { pair(subviews)?.place(in: row.offsetBy(dx: bounds.minX, dy: bounds.minY), room: width - (plan.width ?? width) + row.width, height: plan.rowLimit) }
         for view in subviews {
             let frame: CGRect? = switch view[DSNoticePart.self] {
             case .mark: plan.mark

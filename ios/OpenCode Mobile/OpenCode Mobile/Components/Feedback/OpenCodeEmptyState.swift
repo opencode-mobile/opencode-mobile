@@ -39,6 +39,7 @@ struct OpenCodeEmptyState: View {
             body: message.resolved,
             glyph: icon?.libraryGlyph,
             showsGlyph: icon != nil,
+            titleIsHeading: false,
             actionContent: { if let primaryAction { button(primaryAction) } },
             secondaryActionContent: { if let secondaryAction { button(secondaryAction) } }
         )
