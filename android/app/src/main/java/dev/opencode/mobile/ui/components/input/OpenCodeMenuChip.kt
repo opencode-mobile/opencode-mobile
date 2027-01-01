@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.inputs.DSChip
@@ -82,6 +83,8 @@ fun OpenCodeMenuChip(
     // As tall as a finger needs: the chip stands in the middle of that, and the focus ring goes round all of it.
     val place =
         modifier
+            // A screen reader frames all that takes a finger, and not the chip alone.
+            .semantics {}
             .defaultMinSize(minHeight = MenuChipMinHeight)
             .openCodeFocusRing(MenuChipShape, enabled)
             .minimumInteractiveComponentSize()
@@ -114,6 +117,7 @@ fun OpenCodeMenuChip(
                 },
             enabled = enabled,
             look = MenuChipLook,
+            offersExpand = false,
         )
     }
 }

@@ -173,6 +173,7 @@ fun OpenCodeTopBar(
             titleModifier = block,
             // The screens keep clear of the status bar and the cutout, for the bar and what is under it at once.
             windowInsets = NoInsets,
+            titleIsHeading = false,
         )
     }
 }

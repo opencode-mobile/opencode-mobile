@@ -63,6 +63,7 @@ fun OpenCodeActionPill(
                 label = DSFloatingActionButtonLabel.extended,
                 enabled = enabled,
                 look = DSFloatingActionButtonLook.quiet,
+                role = null,
             )
         }
     }

@@ -278,7 +278,7 @@ fun OpenCodeListItem(
             subtitleMaxLines = mostLines,
             longPress = onLongPress,
             longPressLabel = if (onLongPress == null) null else stringResource(R.string.component_list_item_show_actions),
-            footer = footer?.let { { CompositionLocalProvider(LocalDSPressHook provides outside, content = it) } },
+            footer = footer?.let { { Box { CompositionLocalProvider(LocalDSPressHook provides outside, content = it) } } },
             role = if (choiceSelected == null) null else DSListItemRole.radio,
             hook = hook,
         )
