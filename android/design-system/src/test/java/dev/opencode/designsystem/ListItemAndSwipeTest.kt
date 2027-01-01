@@ -225,7 +225,7 @@ class ListItemAndSwipeTest {
     }
 
     @Test
-    fun `the app's swipe lets go by where it comes to rest, and other styles by its speed`() {
+    fun `a swipe lets go by its speed in every style`() {
         fun <T> swipe(
             style: DSStyle,
             look: DSSwipeActionsLook? = null,
@@ -236,8 +236,8 @@ class ListItemAndSwipeTest {
             return results.single()
         }
         val own = DSSwipeActionsLook.own("opencode.reveal")
-        assertEquals("projected", swipe(library.style("opencode"), own) { it.option("letGo") })
-        assertEquals(listOf(0.125f, 0.5f), swipe(library.style("opencode"), own) { listOf(it.follows(), it.flingAt()) })
+        assertEquals("speed", swipe(library.style("opencode"), own) { it.option("letGo") })
+        assertEquals(listOf(0.125f, null), swipe(library.style("opencode"), own) { listOf(it.follows(), it.flingAt()) })
         library.styles.forEach { style ->
             assertEquals(style.id, listOf(0.125f, null), swipe(style) { listOf(it.follows(), it.flingAt()) })
             assertFalse(style.id, swipe(style) { it.shrinksLabel })
