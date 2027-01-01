@@ -46,7 +46,8 @@ class OpenCodeLibraryFocusTest {
             "segments" to {
                 OpenCodeSegmentedControl(listOf("Off", "All").map { OpenCodeSegmentedControlOption(it, it) }, selection = "Off", onSelect = {})
             },
-            "slider" to { OpenCodeStepSlider(listOf("S", "M", "L"), 1, onSelectedIndexChange = {}, accessibilityLabel = "Size") },
+            // At its start: the filled part has the colour of the ring and lies under it.
+            "slider" to { OpenCodeStepSlider(listOf("S", "M", "L"), 0, onSelectedIndexChange = {}, accessibilityLabel = "Size") },
             "header action" to { OpenCodeSectionHeader("Recent", trailing = OpenCodeSectionHeaderTrailing.Action("All") {}) },
             "header title" to { OpenCodeSectionHeader("Recent", value = "24h", onClick = {}) },
             "option card" to { OpenCodeOptionCard("Standard", onClick = {}, subtitle = "Tool cards") },
