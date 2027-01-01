@@ -40,8 +40,12 @@ struct OpenCodeModalCard<ModalContent: View>: View {
                 )
                 .padding(10)
             }
-            .background(OpenCodeColors.surfaceBase, in: RoundedRectangle(cornerRadius: modalCornerRadius))
-            .shadow(color: .black.opacity(0.18), radius: 16, y: 8)
+            // The shadow is the card's alone: on the whole view each button casts it onto the card too.
+            .background {
+                RoundedRectangle(cornerRadius: modalCornerRadius)
+                    .fill(OpenCodeColors.surfaceBase)
+                    .shadow(color: .black.opacity(0.18), radius: 16, y: 8)
+            }
             .accessibilityAddTraits(.isModal)
     }
 }

@@ -48,8 +48,6 @@ struct OpenCodeSplitButton: View {
         .dsPreviewState(!enabled || pressedPreview == .none ? nil : .pressed)
         .environment(\.dsPreviewHalf, pressedPreview.matches("label") == pressedPreview.matches("menu") ? nil : pressedPreview.matches("menu") ? .menu : .main)
         .environment(\.dsFocusHook, .openCode)
-        // It answers where it is drawn, as it always has.
-        .dsTouchLimit(.zero)
         .disabled(!enabled)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         // Right-click on the label half opens what a long-press opens.
@@ -61,8 +59,8 @@ struct OpenCodeSplitButton: View {
     }
 }
 
-/// The menu half.
-private let splitMenuWidth: CGFloat = 32
+/// The menu half: the library makes it as wide as a touch.
+private let splitMenuWidth: CGFloat = 44
 
 private extension OpenCodeButtonContrast {
     var splitEmphasis: DSSplitButton.Emphasis {

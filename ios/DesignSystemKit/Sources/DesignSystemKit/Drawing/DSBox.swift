@@ -153,8 +153,6 @@ struct DSBoxModifier: ViewModifier {
     var mark: DSCornerMark?
     /// Whether it answers a pointer that rests over it.
     var hovers = true
-    /// See `DSPressableStyle.framesWords`. To ask for the pointer, or a tint of no strength, would widen the frame.
-    var framesWords = false
     @State private var isUnderPointer = false
     @DSPointer private var pointer
     @Environment(\.dsTheme) private var theme
@@ -170,7 +168,7 @@ struct DSBoxModifier: ViewModifier {
         let isHovered = isUnderPointer && hovers && pointer.canRest && rest.isOnGlass && !isPressed
         let canBeExact = theme.drawsAsSystem && box.fillsExactly && box.takesTaps
         let isExact = canBeExact && box.ground == nil && box.fillInset == 0 && box.fill.background != nil
-        let sinks = isPressed && theme.state.press == .sink && !theme.pressIsOnlyTint && !elevation.isNone
+        let sinks = isPressed && theme.sinks(elevation)
         // Over what it holds a tint is a wash of the text's colour. On glass it stays under it.
         let isOver = theme.state.pressPlace == .over && !look.isUnder && !rest.isOnGlass, hasTint = isPressed && !sinks && look.hasTint
         content
@@ -186,7 +184,7 @@ struct DSBoxModifier: ViewModifier {
                     if let ground = box.ground { DSBoxFill(color: ground, shape: shape, isCircle: box.isCircle) }
                     if !isExact, let background = box.fill.background { DSBoxFill(color: background, shape: shape, isCircle: box.isCircle) }
                     // On glass a press is a wash.
-                    DSBoxFill(color: framesWords && !(hasTint && !isOver) ? .clear : rest.isOnGlass ? theme.colors.text : box.fill.content, shape: shape, isCircle: box.isCircle)
+                    DSBoxFill(color: rest.isOnGlass ? theme.colors.text : box.fill.content, shape: shape, isCircle: box.isCircle)
                         .modifier(DSTintStrength(strength: hasTint && !isOver ? rest.pressStrength : isHovered ? rest.hoverStrength : 0, limit: rest.pressStrength))
                 }
                 .padding(box.fillInset)
@@ -212,10 +210,10 @@ struct DSBoxModifier: ViewModifier {
             .dsShadow(sinks ? .none : elevation, shape)
             .offset(x: sinks ? layoutDirection == .rightToLeft ? -elevation.x : elevation.x : 0, y: sinks ? elevation.y : 0)
             .modifier(DSPressStrength(strength: look.strength, isPressed: isPressed))
-            .modifier(DSPressScale(isPressed: isPressed && scales, canPress: hovers && scales, own: look.scale, rest: look.rest))
+            .modifier(DSPressScale(isPressed: isPressed && scales, canPress: (hovers || look.isOfParts) && scales, own: look.scale, rest: look.rest))
             .modifier(DSPressMove(isPressed: isPressed, move: look.move))
             .modifier(DSSettles(rest: look.rest, move: look.settle))
-            .dsAnswersPointer(hovers, in: shape, highlights: !rest.isOnGlass, isUnder: framesWords ? nil : $isUnderPointer)
+            .dsAnswersPointer(hovers, in: shape, highlights: !rest.isOnGlass, isUnder: $isUnderPointer)
     }
 }
 
@@ -257,6 +255,8 @@ extension DSTheme {
     var pressStrength: Double { wash?.adding(.most) ?? flatPressOverlay }
     /// How strong the wash under a pointer is on glass: half way from the one that is there to that of a press.
     var hoverStrength: Double { wash.map { $0.adding($0.hovered) } ?? 0 }
+    /// Whether something with this shadow goes down into it when pressed, and then has no tint.
+    func sinks(_ elevation: DSElevation) -> Bool { state.press == .sink && !pressIsOnlyTint && !elevation.isNone }
     /// The size of something pressed.
     var pressScale: CGFloat { state.press == .scale && !pressIsOnlyTint ? motion.pressScale : 1 }
 }

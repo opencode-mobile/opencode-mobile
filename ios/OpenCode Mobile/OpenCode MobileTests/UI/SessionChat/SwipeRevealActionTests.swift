@@ -11,4 +11,11 @@ struct SwipeRevealActionTests {
         #expect(OpenCodeSwipeRevealAction.opensOnRelease(travel: 10, projected: width * 1.5))
         #expect(!OpenCodeSwipeRevealAction.opensOnRelease(travel: 0, projected: 0))
     }
+
+    @Test func drag_followsByAnEighthPastTheButton() {
+        let width = OpenCodeSwipeRevealAction.revealWidth
+        #expect(OpenCodeSwipeRevealAction.offset(proposed: -40) == -40)
+        #expect(OpenCodeSwipeRevealAction.offset(proposed: -width - 80) == -width - 10)
+        #expect(OpenCodeSwipeRevealAction.offset(proposed: 20) == 0)
+    }
 }

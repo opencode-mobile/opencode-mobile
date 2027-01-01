@@ -58,8 +58,6 @@ struct OpenCodeMenuChip: View {
             .openCodeLibraryFixedText()
             .dsPreviewState(pressedPreview.matches() ? .pressed : nil)
             .environment(\.dsFocusHook, .openCode)
-            // It answers where it is drawn, as it always has.
-            .dsTouchLimit(.zero)
             .disabled(!enabled)
     }
 

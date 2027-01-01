@@ -24,7 +24,6 @@ public struct DSButton: View {
     private let minScale: CGFloat
     private let isLoading: Bool
     private let longPress: DSLongPress?
-    private let framesWords: Bool
     private let action: () -> Void
     /// Set by a Split Button: the corners where its halves meet.
     var corners: RectangleCornerRadii?
@@ -46,8 +45,7 @@ public struct DSButton: View {
     @Environment(\.dsTheme) private var theme
 
     /// `leadingDot` is a dot in place of the leading icon, for a label with a colour of its own. With `maxLines` the label shrinks down to
-    /// `minScale` before it is cut. `longPress` is what holding the button does. With `framesWords` it answers, and a screen reader
-    /// frames it, only where its words are: for an app whose quiet buttons have always done so.
+    /// `minScale` before it is cut. `longPress` is what holding the button does.
     public init(
         _ label: String,
         emphasis: Emphasis = .primary,
@@ -63,7 +61,6 @@ public struct DSButton: View {
         look: DSButtonLook? = nil,
         isLoading: Bool = false,
         longPress: DSLongPress? = nil,
-        framesWords: Bool = false,
         action: @escaping () -> Void
     ) {
         self.label = label
@@ -80,7 +77,6 @@ public struct DSButton: View {
         self.maxLines = maxLines
         self.minScale = minScale
         self.longPress = longPress
-        self.framesWords = framesWords
         self.action = action
     }
 
@@ -113,7 +109,7 @@ public struct DSButton: View {
         let padX = isMini ? theme.space.sm : (shape == .pill ? style.between("pillPadX") : nil) ?? style.between("padX") ?? style.space("padX")
         let padY = isMini ? theme.space.xxs : (barHeight == nil ? style.between("padY") : nil) ?? theme.space.xs, tall = height(style)
         let box = box(style).round(oneLine: max(tall, max(lineHeight(text), spinner) + 2 * padY))
-        let press = DSButtonPress(theme, isAccent: emphasis == .accent, isFilled: isFilled(style), changesGround: emphasis == .secondary && style.option("secondaryFill") == "surface")
+        let press = DSButtonPress(theme, isAccent: emphasis == .accent, isFilled: DSButtonGround(theme: theme, style: style, contentColor: contentColor).isFilled(emphasis), changesGround: emphasis == .secondary && style.option("secondaryFill") == "surface")
         DSButtonOrRoom { held.tap(tap) } label: {
             let height = tall
             let isBare = theme.drawsAsSystem && width == .fill && maxLines == 1 && leadingDot == nil && leadingIcon == nil && trailingIcon == nil && !isLoading
@@ -164,12 +160,12 @@ public struct DSButton: View {
                 words
             }
         }
-        .buttonStyle(DSPressableStyle(box: box, look: press.look(isEnabled: isEnabled, isPlain: isPlain(style)), framesWords: framesWords))
+        .buttonStyle(DSPressableStyle(box: box, look: press.look(isEnabled: isEnabled, isPlain: isPlain(style))))
         .transformEnvironment(\.dsSkipsDimming) { if isPlain(style) { $0 = true } }
         .modifier(DSHolds(longPress: isLoading ? nil : longPress, time: style.between("hold"), held: held))
         .dsHooksFocus(radius: box.radius, activate: tap)
         .dsLoading(isLoading)
-        .modifier(DSCalled(label: framesWords && !isLoading ? nil : label))
+        .accessibilityLabel(label)
         .modifier(DSPreviewsHalf(part: previewPart))
         .dsStands(in: endPlace, height: tall, isBare: box.fill.isBare, inset: padX)
         .layoutValue(key: DSHasLabel.self, value: !hidesWords)
@@ -180,15 +176,6 @@ public struct DSButton: View {
 
     /// `disabledLook: plain`: it is as strong as ever, in colours that step back.
     private func isPlain(_ style: DSComponentStyle) -> Bool { !isEnabled && style.option("disabledLook") == "plain" }
-
-    private func isFilled(_ style: DSComponentStyle) -> Bool {
-        switch emphasis {
-        case .primary: style.fill("primaryFill") == .solid
-        case .danger: style.fill("dangerFill") == .solid
-        case .accent: true
-        case .secondary, .tertiary: false
-        }
-    }
 
     /// The glyph of a `mini` one keeps its size to the words.
     private func miniGlyph(_ style: DSComponentStyle) -> CGFloat { (DSIcon.miniSide * (style.betweenText("textMini")?.growth ?? 1)).rounded() }
@@ -202,34 +189,10 @@ public struct DSButton: View {
         }
     }
 
-    private func secondaryFill(_ style: DSComponentStyle) -> DSFill {
-        let fill = style.fill("secondaryFill")
-        return isOnMessage && fill == .soft ? .tonal : fill
-    }
-
-    /// The words and glyphs in the colour of a setting. On a message, on an inverse ground and on glass the surroundings decide.
-    private func inked(_ fill: DSFillStyle, _ style: DSComponentStyle, _ key: String, counts: Bool = true) -> DSFillStyle {
-        guard counts, style.option(key) != "text", !isOnMessage, !theme.isOnGlass, contentColor != theme.colors.textInverse else { return fill }
-        return fill.withContent(style.color(key))
-    }
-
     private func box(_ style: DSComponentStyle) -> DSBox {
         let stroke = style.stroke("stroke"), isWash = style.option("secondaryFill") == "wash"
         let plain = isPlain(style) ? DSPlainButton(theme, isAccent: emphasis == .accent, isBare: emphasis == .tertiary, wash: emphasis == .secondary && isWash, stroke: stroke) : nil
-        let fill = plain?.fill ?? {
-        switch emphasis {
-        case .primary: return theme.fill(style.fill("primaryFill"), tone: style.tone("primaryColor"), stroke: stroke)
-        case .accent: return theme.fill(.solid, tone: .accent, stroke: stroke)
-        case .secondary:
-            if isWash { return inked(theme.buttonWash, style, "secondaryColor") }
-            return style.softened(style.lined(
-                inked(theme.fill(secondaryFill(style), stroke: stroke), style, "secondaryColor", counts: secondaryFill(style) != .soft),
-                as: secondaryFill(style), "outlineColor"
-            ), as: secondaryFill(style), "lineColor")
-        case .tertiary: return inked(theme.fill(style.fill("tertiaryFill")), style, "tertiaryColor")
-        case .danger: return theme.fill(style.fill("dangerFill"), tone: .danger, stroke: stroke)
-        }
-        }()
+        let fill = plain?.fill ?? DSButtonGround(theme: theme, style: style, contentColor: contentColor, isOnMessage: isOnMessage).fill(emphasis)
         let isPrimary = emphasis == .primary && style.fill("primaryFill") == .solid && style.option("primaryColor") == "primary"
         var box = DSBox(endPlace?.worn(fill, isPrimary: isPrimary, in: theme) ?? fill, radius: shape == .pill ? theme.shape.full : style.radius("radius"), elevation: plain == nil ? style.elevation("elevation") : .none)
         box.ground = plain?.ground
@@ -238,6 +201,44 @@ public struct DSButton: View {
         box.squareEdges = squareEdges
         box.isBare = emphasis == .tertiary
         return endPlace?.laid(box, in: theme) ?? box
+    }
+}
+
+/// What a Button is filled with, and a Split Button of one shape as well.
+@MainActor struct DSButtonGround {
+    let theme: DSTheme
+    let style: DSComponentStyle
+    /// Of what it stands on.
+    let contentColor: Color?
+    var isOnMessage = false
+
+    func fill(_ emphasis: DSButton.Emphasis) -> DSFillStyle {
+        let stroke = style.stroke("stroke")
+        switch emphasis {
+        case .primary: return theme.fill(style.fill("primaryFill"), tone: style.tone("primaryColor"), stroke: stroke)
+        case .accent: return theme.fill(.solid, tone: .accent, stroke: stroke)
+        case .secondary:
+            if style.option("secondaryFill") == "wash" { return inked(theme.buttonWash, "secondaryColor") }
+            let own = style.fill("secondaryFill"), word = isOnMessage && own == .soft ? .tonal : own
+            return style.softened(style.lined(inked(theme.fill(word, stroke: stroke), "secondaryColor", counts: word != .soft), as: word, "outlineColor"), as: word, "lineColor")
+        case .tertiary: return inked(theme.fill(style.fill("tertiaryFill")), "tertiaryColor")
+        case .danger: return theme.fill(style.fill("dangerFill"), tone: .danger, stroke: stroke)
+        }
+    }
+
+    func isFilled(_ emphasis: DSButton.Emphasis) -> Bool {
+        switch emphasis {
+        case .primary: style.fill("primaryFill") == .solid
+        case .danger: style.fill("dangerFill") == .solid
+        case .accent: true
+        case .secondary, .tertiary: false
+        }
+    }
+
+    /// The words and glyphs in the colour of a setting. On a message, on an inverse ground and on glass the surroundings decide.
+    private func inked(_ fill: DSFillStyle, _ key: String, counts: Bool = true) -> DSFillStyle {
+        guard counts, style.option(key) != "text", !isOnMessage, !theme.isOnGlass, contentColor != theme.colors.textInverse else { return fill }
+        return fill.withContent(style.color(key))
     }
 }
 
