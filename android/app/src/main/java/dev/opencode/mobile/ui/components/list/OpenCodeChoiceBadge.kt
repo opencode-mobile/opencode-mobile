@@ -68,7 +68,7 @@ fun OpenCodeChoiceBadge(
     }
 }
 
-/** The Design System library draws it, as Chips with one item in the look `opencode.badge`. */
+/** The Design System library draws it, as Chips with one item in the look of a Menu Chip. */
 @Composable
 private fun StandardChoiceBadge(
     label: String,
@@ -88,7 +88,7 @@ private fun StandardChoiceBadge(
     )
 }
 
-private val BadgeLook = DSChipsLook.own("opencode.badge")
+private val BadgeLook = DSChipsLook.own("opencode.menu")
 
 @Composable
 private fun GlassChoiceBadge(
