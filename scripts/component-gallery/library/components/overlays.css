@@ -120,7 +120,7 @@
 
 /* Menu. The panel keeps its shadow and corners; the items scroll inside it. */
 .ds-menu-panel { display: flex; flex-direction: column; inline-size: max-content; min-inline-size: var(--ds-menu-leastWidth, calc(var(--ds-size-touch) * 4.5)); max-inline-size: calc(100% - var(--ds-space-screen) * 2); }
-.ds-menu-items { min-block-size: 0; max-block-size: 60vh; overflow: hidden auto; border-radius: calc(var(--ds-menu-radius) - var(--ds-menu-stroke)); padding-block: min(var(--ds-space-xs), var(--ds-menu-radius)); }
+.ds-menu-items { min-block-size: 0; max-block-size: calc(100vh * var(--ds-menu-tallestShare, 0.6)); overflow: hidden auto; border-radius: calc(var(--ds-menu-radius) - var(--ds-menu-stroke)); padding-block: min(var(--ds-space-xs), var(--ds-menu-radius)); }
 .ds-menu-panel[popover] { position: fixed; inset: auto; margin: var(--ds-menu-offset, var(--ds-space-xs)) 0; padding: 0; overflow: visible; transition: opacity var(--ds-move-menu-enter, var(--ds-motion-quick) var(--ds-motion-easing)), display var(--ds-motion-quick) allow-discrete, overlay var(--ds-motion-quick) allow-discrete; }
 .ds-menu-panel[popover]:not(:popover-open) { transition: opacity var(--ds-move-menu-leave, var(--ds-motion-quick) var(--ds-motion-easing)), display var(--ds-motion-quick) allow-discrete, overlay var(--ds-motion-quick) allow-discrete; }
 .ds-menu-panel[popover]:not(:popover-open) { display: none; opacity: 0; }
