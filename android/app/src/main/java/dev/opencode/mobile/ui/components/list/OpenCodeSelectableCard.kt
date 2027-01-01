@@ -22,18 +22,16 @@ fun OpenCodeSelectableCard(
     preview: @Composable () -> Unit,
 ) {
     require(title.isNotBlank()) { "Selectable Card requires a non-blank title" }
-    OpenCodeLibraryPress(lineOver = true) {
-        DSSelectableCard(
-            title = title,
-            selected = selected,
-            onClick = onClick,
-            modifier = modifier.openCodeLibraryControl(),
-            body = blurb,
-            role = Role.Button,
-            markLabel = stringResource(R.string.common_selected),
-            preview = preview,
-        )
-    }
+    DSSelectableCard(
+        title = title,
+        selected = selected,
+        onClick = onClick,
+        modifier = modifier.openCodeLibraryControl(),
+        body = blurb,
+        role = Role.Button,
+        markLabel = stringResource(R.string.common_selected),
+        preview = preview,
+    )
 }
 
 @Preview(showBackground = true)

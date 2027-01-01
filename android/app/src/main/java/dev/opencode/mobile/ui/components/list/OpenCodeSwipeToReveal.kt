@@ -1,7 +1,6 @@
 package dev.opencode.mobile.ui.components
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
@@ -12,7 +11,6 @@ import dev.opencode.designsystem.components.actions.DSSwipeActionsEdge
 import dev.opencode.designsystem.components.actions.DSSwipeActionsTone
 import dev.opencode.designsystem.components.actions.DSSwipeHook
 import dev.opencode.designsystem.components.actions.LocalDSSwipeHook
-import dev.opencode.designsystem.draw.DSPressHook
 import dev.opencode.designsystem.draw.LocalDSPressHook
 import dev.opencode.designsystem.spec.DSSwipeActionsLook
 import dev.opencode.mobile.theme.openCodeColor
@@ -62,9 +60,7 @@ fun OpenCodeSwipeToReveal(
         }
     val swipe = remember(ground) { DSSwipeHook(ground = ground, clipsLabel = true, leavesButtons = true) }
     val around = LocalDSPressHook.current
-    val ink = LocalContentColor.current
-    val press = remember(ink) { DSPressHook(ink = ink) }
-    CompositionLocalProvider(LocalDSSwipeHook provides swipe, LocalDSPressHook provides press) {
+    CompositionLocalProvider(LocalDSSwipeHook provides swipe, LocalDSPressHook provides null) {
         DSSwipeActions(
             open = if (revealed) DSSwipeActionsEdge.trailing else null,
             onOpenChange = { onRevealedChange(it != null) },

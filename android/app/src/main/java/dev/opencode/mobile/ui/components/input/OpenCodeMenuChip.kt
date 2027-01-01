@@ -84,37 +84,34 @@ fun OpenCodeMenuChip(
             .defaultMinSize(minHeight = MenuChipMinHeight)
             .openCodeLibraryControl()
             .minimumInteractiveComponentSize()
-    // The ripple is in the colour of the chip's own words.
-    OpenCodeLibraryPress(ink = null, lineOver = true, cutsInk = true) {
-        DSSingleChip(
-            item =
-                DSChip(
-                    label = title,
-                    leadingIcon = (leading as? OpenCodeMenuChipLeading.Icon)?.imageVector?.requiredGlyph,
-                    leadingLetter = (leading as? OpenCodeMenuChipLeading.Letter)?.libraryLetter(),
-                    trailing = if (variant == OpenCodeMenuChipVariant.Menu) DSChipTrailing.menu else DSChipTrailing.none,
-                    accessibilityLabel = accessibilityLabel ?: title,
-                    role =
-                        when (variant) {
-                            OpenCodeMenuChipVariant.Menu -> DSChipRole.menu
-                            OpenCodeMenuChipVariant.Toggle -> DSChipRole.switch
-                            OpenCodeMenuChipVariant.Choice -> DSChipRole.auto
-                        },
-                ),
-            onPress = onClick,
-            modifier = place,
-            selected = selected,
-            selection =
-                when (variant) {
-                    OpenCodeMenuChipVariant.Menu -> DSChipsSelection.none
-                    OpenCodeMenuChipVariant.Toggle -> DSChipsSelection.multiple
-                    OpenCodeMenuChipVariant.Choice -> DSChipsSelection.single
-                },
-            enabled = enabled,
-            look = MenuChipLook,
-            offersExpand = false,
-        )
-    }
+    DSSingleChip(
+        item =
+            DSChip(
+                label = title,
+                leadingIcon = (leading as? OpenCodeMenuChipLeading.Icon)?.imageVector?.requiredGlyph,
+                leadingLetter = (leading as? OpenCodeMenuChipLeading.Letter)?.libraryLetter(),
+                trailing = if (variant == OpenCodeMenuChipVariant.Menu) DSChipTrailing.menu else DSChipTrailing.none,
+                accessibilityLabel = accessibilityLabel ?: title,
+                role =
+                    when (variant) {
+                        OpenCodeMenuChipVariant.Menu -> DSChipRole.menu
+                        OpenCodeMenuChipVariant.Toggle -> DSChipRole.switch
+                        OpenCodeMenuChipVariant.Choice -> DSChipRole.auto
+                    },
+            ),
+        onPress = onClick,
+        modifier = place,
+        selected = selected,
+        selection =
+            when (variant) {
+                OpenCodeMenuChipVariant.Menu -> DSChipsSelection.none
+                OpenCodeMenuChipVariant.Toggle -> DSChipsSelection.multiple
+                OpenCodeMenuChipVariant.Choice -> DSChipsSelection.single
+            },
+        enabled = enabled,
+        look = MenuChipLook,
+        offersExpand = false,
+    )
 }
 
 @Composable

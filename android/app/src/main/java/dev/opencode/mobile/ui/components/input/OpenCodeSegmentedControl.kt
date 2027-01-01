@@ -43,7 +43,7 @@ fun <ID> OpenCodeSegmentedControl(
     if (options.isEmpty()) return
     val unseen = stringResource(R.string.component_filter_tabs_unseen)
     val selected = options.indexOfFirst { it.id == selection }
-    OpenCodeLibraryPress(before = { _, _ -> Modifier.openCodeLibraryControl() }) {
+    OpenCodeLibraryPress {
         DSSegmentedControl(
             segments =
                 options.map {

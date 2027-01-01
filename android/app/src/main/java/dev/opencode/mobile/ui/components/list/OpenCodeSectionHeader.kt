@@ -6,7 +6,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -87,7 +86,7 @@ fun OpenCodeSectionHeader(
             else -> null
         }
     val plain = variant == OpenCodeSectionHeaderVariant.Plain
-    OpenCodeLibraryPress(before = HeaderControl) {
+    OpenCodeLibraryPress {
         SameCapitalsEverywhere(applies = !plain) {
             DSSectionHeader(
                 title = title,
@@ -109,9 +108,6 @@ fun OpenCodeSectionHeader(
         }
     }
 }
-
-/** What every control of the app has beside its press. */
-private val HeaderControl: @Composable (Shape, Boolean) -> Modifier = { _, _ -> Modifier.openCodeLibraryControl() }
 
 /**
  * The library writes capitals by the rules of the phone's language, which takes the accents off Greek ones and puts a dot on a

@@ -77,17 +77,15 @@ private fun StandardChoiceBadge(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) = OpenCodeRaisedSurface {
-    OpenCodeLibraryPress(ink = null) {
-        DSChips(
-            items = listOf(DSChip(label, role = DSChipRole.none)),
-            modifier = modifier.openCodeControl(enabled),
-            selected = if (selected) setOf(0) else emptySet(),
-            onSelectedChange = { onClick() },
-            layout = DSChipsLayout.wrap,
-            enabled = enabled,
-            look = BadgeLook,
-        )
-    }
+    DSChips(
+        items = listOf(DSChip(label, role = DSChipRole.none)),
+        modifier = modifier.openCodeControl(enabled),
+        selected = if (selected) setOf(0) else emptySet(),
+        onSelectedChange = { onClick() },
+        layout = DSChipsLayout.wrap,
+        enabled = enabled,
+        look = BadgeLook,
+    )
 }
 
 private val BadgeLook = DSChipsLook.own("opencode.badge")

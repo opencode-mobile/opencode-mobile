@@ -47,26 +47,24 @@ fun OpenCodeActionPill(
     // Material tints what has the page's own colour, and a disabled pill, which is see-through, has another.
     val fill = OpenCodeFloatingPillStyle.fill()
     OpenCodeFloatingGround(if (enabled) null else fill) {
-        OpenCodeLibraryPress(ink = null, lineOver = true, cutsInk = true) {
-            CompositionLocalProvider(LocalDSFloatingActionButtonPadY provides ActionPillPaddingVertical) {
-                DSFloatingActionButton(
-                    glyph = icon.requiredGlyph,
-                    labelContent = label,
-                    onClick = onClick,
-                    modifier =
-                        modifier
-                            .defaultMinSize(minHeight = ActionPillMinHeight)
-                            .semantics { contentDescription = label }
-                            .openCodeControl(enabled)
-                            .minimumInteractiveComponentSize(),
-                    size = DSFloatingActionButtonSize.small,
-                    label = DSFloatingActionButtonLabel.extended,
-                    enabled = enabled,
-                    look = DSFloatingActionButtonLook.quiet,
-                    role = null,
-                    startsWords = true,
-                )
-            }
+        CompositionLocalProvider(LocalDSFloatingActionButtonPadY provides ActionPillPaddingVertical) {
+            DSFloatingActionButton(
+                glyph = icon.requiredGlyph,
+                labelContent = label,
+                onClick = onClick,
+                modifier =
+                    modifier
+                        .defaultMinSize(minHeight = ActionPillMinHeight)
+                        .semantics { contentDescription = label }
+                        .openCodeControl(enabled)
+                        .minimumInteractiveComponentSize(),
+                size = DSFloatingActionButtonSize.small,
+                label = DSFloatingActionButtonLabel.extended,
+                enabled = enabled,
+                look = DSFloatingActionButtonLook.quiet,
+                role = null,
+                startsWords = true,
+            )
         }
     }
 }

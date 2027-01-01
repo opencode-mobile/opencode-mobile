@@ -66,9 +66,6 @@ private val RowLook = DSListItemLook.own("opencode.row")
 private val CardLook = DSListItemLook.own("opencode.card")
 private val CompactLook = DSListItemLook.own("opencode.compact")
 
-/** The library shows the press. This adds what every control of the app has beside it. */
-private val RowPress = DSPressHook(before = { _, _ -> Modifier.openCodeLibraryControl() })
-
 enum class OpenCodeListItemStyle {
     Plain,
     Card,
@@ -235,7 +232,7 @@ fun OpenCodeListItem(
     val outside = LocalDSPressHook.current
     val end = listItemEnd(accessory, hasTrailing = trailing != null, isCompact = isCompact)
     val ink = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
-    CompositionLocalProvider(LocalDSPressHook provides RowPress, LocalContentColor provides ink) {
+    CompositionLocalProvider(LocalDSPressHook provides OpenCodeLibraryPressHook, LocalContentColor provides ink) {
         DSListItem(
             title = title,
             modifier = modifier,

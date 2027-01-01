@@ -60,7 +60,7 @@ fun OpenCodeOptionCard(
     enabled: Boolean = true,
 ) {
     require(title.isNotBlank()) { "Option Card requires a non-blank title" }
-    OpenCodeLibraryPress(before = { _, _ -> Modifier.openCodeLibraryControl() }, lineOver = true) {
+    OpenCodeLibraryPress {
         DSSelectableCard(
             title = title,
             selected = selected,

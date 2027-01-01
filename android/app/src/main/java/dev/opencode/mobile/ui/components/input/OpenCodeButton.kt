@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
@@ -86,7 +85,7 @@ enum class OpenCodeButtonSize {
 }
 
 /**
- * A button drawn by the Design System library. A press shows Material's ripple in the colour of what is around the button. A disabled
+ * A button drawn by the Design System library. A press shows Material's ripple in the colour of the button's own words. A disabled
  * Accent button shrinks a little and springs back when it is enabled again.
  */
 @Composable
@@ -100,10 +99,7 @@ fun OpenCodeButton(
     onLongClick: (() -> Unit)? = null,
 ) {
     val look = ButtonLook(modifier, enabled, contrast, size, onLongClick)
-    OpenCodeLibraryPress(
-        before = { _, _ -> Modifier.openCodeLibraryControl() },
-        ink = if (variant is OpenCodeButtonVariant.Link) LocalContentColor.current else null,
-    ) {
+    OpenCodeLibraryPress {
         when (variant) {
             is OpenCodeButtonVariant.FullWidthText -> TextButton(variant.title, onClick, look, width = DSButtonWidth.fill)
             is OpenCodeButtonVariant.CompactText -> TextButton(variant.title, onClick, look, maxLines = 1)
