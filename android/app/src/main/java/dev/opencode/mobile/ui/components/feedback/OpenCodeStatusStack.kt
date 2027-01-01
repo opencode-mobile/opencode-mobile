@@ -27,7 +27,6 @@ import dev.opencode.designsystem.components.primitives.DSText
 import dev.opencode.designsystem.components.primitives.DSTextAlign
 import dev.opencode.designsystem.components.primitives.DSTextRole
 import dev.opencode.designsystem.components.primitives.DSTextTone
-import dev.opencode.designsystem.spec.DSSpinnerLook
 import dev.opencode.mobile.theme.OpenCodeTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -64,9 +63,6 @@ fun statusStackVisibility(reveal: OpenCodeStatusStackReveal): Flow<Boolean> =
         }
         emit(true)
     }
-
-/** The ring with its whole circle behind it. */
-private val TrackedSpinner = DSSpinnerLook.own("opencode.track")
 
 /** Centered mid-well indeterminate status: neutral ring + title + subtitle, or a ring alone. */
 @Composable
@@ -112,7 +108,7 @@ fun OpenCodeStatusStack(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        DSSpinner(size = DSSpinnerSize.xl, tone = DSSpinnerTone.muted, look = TrackedSpinner)
+        DSSpinner(size = DSSpinnerSize.xl, tone = DSSpinnerTone.muted)
         if (style == OpenCodeStatusStackStyle.Labeled) {
             Spacer(modifier = Modifier.height(14.dp))
             DSText(title, tone = DSTextTone.muted, align = DSTextAlign.center)
