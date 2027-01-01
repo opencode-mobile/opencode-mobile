@@ -37,14 +37,16 @@ import org.junit.Rule
 import org.junit.Test
 import java.util.Locale
 
-/** The answers of a permission prompt: how they share the line, and which of them shows that it is being sent. */
-class PermissionAnswersTest {
+/** The answers of a prompt: how they share the line, and which of them shows that it is being sent. */
+class PromptAnswersTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
     private var language by mutableStateOf("en")
     private var wide by mutableStateOf(340.dp)
     private var scale by mutableStateOf(1f)
     private var submitting by mutableStateOf(false)
+    private var question by mutableStateOf<Int?>(null)
+    private var note by mutableStateOf<String?>(null)
     private val heard = mutableListOf<OpenCodeSessionComposerAction>()
 
     private fun resources() =
@@ -64,14 +66,10 @@ class PermissionAnswersTest {
                     Box(Modifier.width(wide)) {
                         OpenCodeSessionComposer(
                             state =
-                                OpenCodeSessionComposerState.Permission(
-                                    requestId = "request",
-                                    sessionId = "session",
-                                    permission = "bash",
-                                    patterns = listOf("npm test"),
-                                    alwaysPatterns = listOf("npm *"),
-                                    submitting = submitting,
-                                ),
+                                when (val at = question) {
+                                    null -> permission()
+                                    else -> question(at)
+                                },
                             onAction = { heard += it },
                         )
                     }
@@ -79,10 +77,42 @@ class PermissionAnswersTest {
             }
         }
 
+    private fun permission() =
+        OpenCodeSessionComposerState.Permission(
+            requestId = "request",
+            sessionId = "session",
+            permission = "bash",
+            patterns = listOf("npm test"),
+            alwaysPatterns = listOf("npm *"),
+            submitting = submitting,
+            note = note,
+        )
+
+    private fun question(at: Int) =
+        OpenCodeSessionComposerState.Question(
+            requestId = "request",
+            sessionId = "session",
+            questionIndex = at,
+            questionCount = 3,
+            header = "Tests",
+            question = "Which tests should run?",
+            options = listOf(OpenCodeSessionComposerState.QuestionOption("All of them", "")),
+            selectedLabels = listOf("All of them"),
+            backEnabled = true,
+            nextEnabled = true,
+            submitEnabled = true,
+            submitting = submitting,
+        )
+
     private val labels: List<String>
         get() =
-            listOf(R.string.component_composer_deny, R.string.component_composer_always, R.string.component_composer_allow_once)
-                .map { resources().getString(it) }
+            when {
+                question == 0 -> listOf(R.string.component_composer_dismiss, R.string.component_composer_next)
+                question == 1 -> listOf(R.string.component_composer_dismiss, R.string.top_bar_back, R.string.component_composer_next)
+                question == 2 -> listOf(R.string.component_composer_dismiss, R.string.top_bar_back, R.string.component_composer_submit)
+                note != null -> listOf(R.string.common_cancel, R.string.component_composer_send)
+                else -> listOf(R.string.component_composer_deny, R.string.component_composer_always, R.string.component_composer_allow_once)
+            }.map { resources().getString(it) }
 
     private fun bounds(label: String): DpRect = rule.onNodeWithText(label).getUnclippedBoundsInRoot()
 
@@ -96,12 +126,11 @@ class PermissionAnswersTest {
     private fun give(units: Int) {
         repeat(2) {
             rule.waitForIdle()
-            val (deny, _, once) = labels
-            val now = bounds(once).right - bounds(deny).left
+            val now = bounds(labels.last()).right - bounds(labels.first()).left
             rule.runOnIdle { wide += units.dp - now }
         }
         rule.waitForIdle()
-        assertEquals(units.toFloat(), (bounds(labels[2]).right - bounds(labels[0]).left).value, 0.8f)
+        assertEquals(units.toFloat(), (bounds(labels.last()).right - bounds(labels.first()).left).value, 0.8f)
     }
 
     private fun tops() = labels.map { bounds(it).top }.distinct().size
@@ -163,6 +192,70 @@ class PermissionAnswersTest {
             rule.waitForIdle()
             assertEquals(emptyList<String>(), labels.filter(::spins))
             labels.forEach { rule.onNodeWithText(it).assertIsEnabled() }
+        }
+    }
+
+    /** Dismiss, Back and Next or Submit are a row of the same kind, and so are Cancel and Send of a note. */
+    @Test
+    fun aQuestionAndANoteAnswerInTheSameWay() {
+        show()
+        listOf<Pair<Int?, String?>>(0 to null, 1 to null, 2 to null, null to "Use the other branch").forEach { (at, draft) ->
+            rule.runOnIdle {
+                question = at
+                note = draft
+            }
+            give(327)
+            val sends = if (draft == null) labels else labels.drop(1)
+            sends.forEach { tapped ->
+                val before = labels.map { bounds(it) }
+                heard.clear()
+                rule.onNodeWithText(tapped).performClick()
+                rule.runOnIdle {
+                    assertEquals(tapped, 1, heard.size)
+                    submitting = true
+                }
+                rule.waitForIdle()
+                assertEquals(before, labels.map { bounds(it) })
+                assertEquals(listOf(tapped), labels.filter(::spins))
+                labels.forEach { rule.onNodeWithText(it).assertIsNotEnabled() }
+                rule.runOnIdle { submitting = false }
+                rule.waitForIdle()
+                assertEquals(emptyList<String>(), labels.filter(::spins))
+            }
+        }
+    }
+
+    /** The next question starts afresh, also when the reply to the one before it is still on its way. */
+    @Test
+    fun theNextQuestionShowsNoSpinnerOfTheLastOne() {
+        question = 0
+        show()
+        rule.onNodeWithText(labels[1]).performClick()
+        rule.runOnIdle { submitting = true }
+        rule.waitForIdle()
+        assertEquals(listOf(labels[1]), labels.filter(::spins))
+        rule.runOnIdle { question = 1 }
+        rule.waitForIdle()
+        assertEquals(emptyList<String>(), labels.filter(::spins))
+    }
+
+    @Test
+    fun aQuestionWithBackIsNeverCut() {
+        question = 1
+        show()
+        listOf("de", "ru", "hu", "en").forEach { tag ->
+            listOf(1f, 2f).forEach { size ->
+                rule.runOnIdle {
+                    language = tag
+                    scale = size
+                }
+                give(327)
+                val start = bounds(labels[0]).left
+                labels.forEach {
+                    assertTrue("$tag at $size: $it", !words(it).hasVisualOverflow)
+                    assertTrue("$tag at $size: $it", bounds(it).left >= start - 0.5.dp && (bounds(it).right - start).value <= 327.8f)
+                }
+            }
         }
     }
 
