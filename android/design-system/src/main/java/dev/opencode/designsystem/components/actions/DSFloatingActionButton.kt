@@ -15,6 +15,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -59,6 +60,8 @@ fun DSFloatingActionButton(
     width: DSFloatingActionButtonWidth = DSFloatingActionButtonWidth.hug,
     enabled: Boolean = true,
     look: DSFloatingActionButtonLook? = null,
+    /** What a screen reader calls it, or null for nothing. */
+    role: Role? = Role.Button,
 ) {
     val style = DSTheme.component("fab", look)
     val space = DSTheme.space
@@ -93,6 +96,7 @@ fun DSFloatingActionButton(
                 .then(if (raised) Modifier.systemShadow(fill.shadow(elevation), shape) else Modifier),
         elevation = if (raised) DSTheme.elevation.none else elevation,
         press = press,
+        role = role,
         fades = !plain,
         tints = !fades,
     ) {

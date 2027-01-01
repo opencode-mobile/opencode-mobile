@@ -43,6 +43,7 @@ internal class TitleSlots(
     val leading: (@Composable RowScope.() -> Unit)?,
     val trailing: (@Composable RowScope.() -> Unit)?,
     val spoken: String?,
+    val isHeading: Boolean = true,
 ) {
     /** One sentence for all of the block, unless the title is a button: that one then says it, and the rest is silent. */
     fun heard(block: Modifier): Modifier =
@@ -51,7 +52,7 @@ internal class TitleSlots(
         } else {
             block.clearAndSetSemantics {
                 contentDescription = spoken
-                heading()
+                if (isHeading) heading()
             }
         }
 
@@ -100,7 +101,7 @@ internal fun TitleTarget(
         slots.spoken?.let { sentence ->
             Modifier.semantics {
                 contentDescription = sentence
-                heading()
+                if (slots.isHeading) heading()
             }
         } ?: Modifier
     DSPressable(

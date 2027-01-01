@@ -166,7 +166,7 @@ fun DSChips(
     val chips: @Composable () -> Unit = {
         items.forEachIndexed { index, chip ->
             ForcedStateFor(index == 0) {
-                Chip(chip, index in selected, selection, enabled, style, mini, wraps, places.ofItem(index)) {
+                Chip(chip, index in selected, selection, enabled, style, mini, wraps, true, places.ofItem(index)) {
                     haptics.chosen(selection, wasSelected = index in selected, changes = selected != setOf(index))
                     onPress(index)
                     when (selection) {
@@ -218,6 +218,8 @@ fun DSSingleChip(
     enabled: Boolean = true,
     look: DSChipsLook? = null,
     size: DSChipsSize = DSChipsSize.regular,
+    /** Whether a screen reader offers to expand and to collapse a chip that opens a menu, besides the tap that does it. */
+    offersExpand: Boolean = true,
 ) {
     val haptics = rememberDSHaptics("chips")
     Chip(
@@ -228,6 +230,7 @@ fun DSSingleChip(
         style = DSTheme.component("chips", look),
         mini = size == DSChipsSize.mini,
         wraps = false,
+        offersExpand = offersExpand,
         modifier = modifier,
     ) {
         haptics.chosen(selection, wasSelected = selected, changes = !selected)
@@ -317,6 +320,7 @@ private fun Chip(
     mini: Boolean,
     /** Whether a label that is wider than its place goes on to a second line. */
     wraps: Boolean,
+    offersExpand: Boolean,
     modifier: Modifier,
     onClick: () -> Unit,
 ) {
@@ -325,7 +329,7 @@ private fun Chip(
         when (selection) {
             DSChipsSelection.single -> Modifier.semantics { selected = isSelected }
             DSChipsSelection.multiple -> Modifier.semantics { toggleableState = ToggleableState(isSelected) }
-            DSChipsSelection.none -> if (opensMenu) Modifier.opensMenu(chip.menuOpen, enabled, onClick) else Modifier
+            DSChipsSelection.none -> if (opensMenu) Modifier.opensMenu(chip.menuOpen, enabled && offersExpand, onClick) else Modifier
         }
     val valued = opensMenu && chip.role == DSChipRole.menu
     val named =
@@ -375,7 +379,7 @@ private fun Chip(
 /** A chip that opens a menu, for a screen reader. */
 private fun Modifier.opensMenu(
     isOpen: Boolean,
-    enabled: Boolean,
+    toggles: Boolean,
     onClick: () -> Unit,
 ): Modifier =
     semantics {
@@ -383,8 +387,8 @@ private fun Modifier.opensMenu(
             onClick()
             true
         }
-        if (enabled && isOpen) collapse(action = toggle)
-        if (enabled && !isOpen) expand(action = toggle)
+        if (toggles && isOpen) collapse(action = toggle)
+        if (toggles && !isOpen) expand(action = toggle)
     }
 
 /** The letter in the middle of its ground: its line is as high as the letter, so nothing pushes it up or down. */

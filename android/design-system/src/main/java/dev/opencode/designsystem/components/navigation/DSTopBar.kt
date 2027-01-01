@@ -139,12 +139,14 @@ fun DSTopBar(
     accessibilityLabel: String? = null,
     titleModifier: Modifier = Modifier,
     windowInsets: WindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top),
+    /** Whether a screen reader hears the title as a heading. */
+    titleIsHeading: Boolean = true,
 ) {
     val style = DSTheme.component("topBar", look)
     val shift = LocalDSEdgeShift.current
     val edge = (style.sizeBetween("padX") ?: DSTheme.space.screen) + shift
     val padY = style.sizeBetween("padY") ?: DSTheme.space.xs
-    val slots = TitleSlots(titleAction, subtitleLeading, subtitleTrailing, accessibilityLabel)
+    val slots = TitleSlots(titleAction, subtitleLeading, subtitleTrailing, accessibilityLabel, titleIsHeading)
     val centered = style.option("titleAlign") == "center"
     val rule = if (divider == DSTopBarDivider.hidden) DSTheme.stroke.none else style.stroke("rule")
     val large = size == DSTopBarSize.large && title != null && search == null
@@ -532,7 +534,7 @@ private fun BarTitle(
     val group = if (subtitleAbove) modifier.semantics { isTraversalGroup = true } else modifier
     Column(slots.heard(group), Arrangement.spacedBy(textGap), if (centered) Alignment.CenterHorizontally else Alignment.Start) {
         if (subtitleAbove) under()
-        title?.let { TitleTarget(slots) { TitleWords(it, status, type, maxLines, align) } }
+        title?.let { TitleTarget(slots) { TitleWords(it, status, type, maxLines, align, slots.isHeading) } }
         if (!subtitleAbove) under()
     }
 }
@@ -545,8 +547,9 @@ private fun TitleWords(
     type: DSTypeRole,
     maxLines: Int,
     align: TextAlign,
+    isHeading: Boolean,
 ) {
-    val heading = Modifier.semantics { heading() }
+    val heading = if (isHeading) Modifier.semantics { heading() } else Modifier
     if (status == null) {
         DSLabel(title, type, heading, maxLines = maxLines, align = align, direction = cutDirection())
         return
