@@ -102,6 +102,23 @@ struct PromptActionRowTests {
         print("PROMPTROW \(Self.languages.count) languages, on two lines:", wrapped.sorted { $0.key < $1.key }.map { "\($0.key): \($0.value.count) \($0.value.joined(separator: " "))" })
     }
 
+    /// The words round the row keep theirs too.
+    @Test func theButtonsKeepTheirSizeAtEveryTextSize() throws {
+        func sizes(_ isLargest: Bool) throws -> [CGSize] {
+            let seen = Seen(), row = try Row(words: #require(Self.words("en")), seen: seen).frame(width: 600)
+            let view = isLargest ? AnyView(row.openCodeTextScale(.extraLarge).dynamicTypeSize(.accessibility5).openCodeTheme()) : AnyView(row.openCodeTheme())
+            let host = UIHostingController(rootView: view), window = UIWindow(frame: CGRect(x: 0, y: 0, width: 600, height: 400))
+            window.rootViewController = host
+            window.isHidden = false
+            defer { window.isHidden = true }
+            window.layoutIfNeeded()
+            return seen.sizes
+        }
+        let usual = try sizes(false)
+        #expect(usual.allSatisfy { $0.width > 44 })
+        #expect(try sizes(true) == usual)
+    }
+
     @Test func theSpinnerMovesNothing() throws {
         for language in ["en", "de"] {
             let words = try #require(Self.words(language)), rooms: [CGFloat] = [354, 327]

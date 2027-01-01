@@ -48,6 +48,7 @@ struct OpenCodeChoiceBadge: View {
             accessibilityLabel: ""
         )
         .environment(\.dsFocusHook, .openCode)
+        .openCodeLibraryFixedText()
         .disabled(!enabled)
     }
 

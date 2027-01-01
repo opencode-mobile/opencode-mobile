@@ -64,6 +64,7 @@ struct OpenCodeButton: View {
 
     var body: some View {
         sized
+            .dsKeepsIconSize()
             .dsPreviewState(enabled && pressedPreview.matches("whole") ? .pressed : nil)
             .environment(\.dsFocusHook, .openCode)
             .disabled(!enabled)
@@ -71,13 +72,10 @@ struct OpenCodeButton: View {
             .openCodeSecondaryClick(enabled ? longPress : nil)
     }
 
-    /// Words grow with the text size. A button that is a glyph keeps its size: several stand in a row, and beside words.
+    /// Only the label of a pill follows the text size of its region.
     @ViewBuilder
     private var sized: some View {
-        switch variant {
-        case .iconSquare, .iconCircle, .iconCircleText: control.dsKeepsIconSize().openCodeLibraryFixedText()
-        case .fullWidthText, .compactText, .pillText, .link: control
-        }
+        if case .pillText = variant { control } else { control.openCodeLibraryFixedText() }
     }
 
     @ViewBuilder

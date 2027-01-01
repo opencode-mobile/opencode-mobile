@@ -23,6 +23,8 @@ struct OpenCodeActionPill: View {
 
     var body: some View {
         DSFloatingActionButton(icon.libraryGlyph, labelContent: label, size: .small, label: .extended, look: .quiet, action: action)
+            .dsKeepsIconSize()
+            .openCodeLibraryFixedText()
             .dsPreviewState(pressedPreview.matches() ? .pressed : nil)
             .environment(\.dsFocusHook, .openCode)
             .disabled(!enabled)

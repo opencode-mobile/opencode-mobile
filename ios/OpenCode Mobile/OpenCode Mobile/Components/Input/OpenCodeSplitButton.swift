@@ -49,6 +49,8 @@ struct OpenCodeSplitButton: View {
             title.resolved, emphasis: contrast.splitEmphasis, size: .medium, maxLines: 1, opensWhenHeld: true, menuGlyph: OpenCodeIcon.keyboardArrowDown.libraryGlyph,
             menuAccessibilityLabel: menuAccessibilityLabel.resolved, isLoading: isLoading, isMenuOpen: Binding(get: { false }, set: { _ in menuAction() }), action: action
         )
+        .dsKeepsIconSize()
+        .openCodeLibraryFixedText()
         .dsPreviewState(!enabled || pressedPreview == .none ? nil : .pressed)
         .environment(\.dsPreviewHalf, pressedPreview.matches("label") == pressedPreview.matches("menu") ? nil : pressedPreview.matches("menu") ? .menu : .main)
         .environment(\.dsFocusHook, .openCode)

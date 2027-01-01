@@ -59,6 +59,8 @@ struct OpenCodeButtonGroup: View {
 
     var body: some View {
         DSButtonGroup(items.map(\.library), size: .medium, look: .joined)
+            .dsKeepsIconSize()
+            .openCodeLibraryFixedText()
             .dsPreviewState(pressedPreview.matches() ? .pressed : nil)
             .environment(\.dsFocusHook, .openCode)
     }
