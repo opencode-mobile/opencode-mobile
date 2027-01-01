@@ -84,6 +84,16 @@ internal fun OpenCodeLibraryTheme(
     }
 }
 
+/** What floats in here lies on [fill] where that is not null, and not on the ground the theme has for it. */
+@Composable
+internal fun OpenCodeFloatingGround(
+    fill: Color?,
+    content: @Composable () -> Unit,
+) {
+    val colors = remember(fill) { if (fill == null) emptyMap() else mapOf("surfaceFloating" to fill) }
+    OpenCodeLibraryTheme(LocalOpenCodeDarkTheme.current, colors, content)
+}
+
 /**
  * On a raised surface Material tints what has the page's own colour, and the library has to be told so. In some themes a card has that
  * colour as well.

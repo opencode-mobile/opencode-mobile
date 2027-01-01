@@ -29,7 +29,7 @@ fun OpenCodeSplitButton(
     enabled: Boolean = true,
     contrast: OpenCodeButtonContrast = OpenCodeButtonContrast.High,
 ) {
-    OpenCodeLibraryPress(before = { shape, _ -> Modifier.clip(shape).openCodeLibraryControl() }) {
+    OpenCodeLibraryPress(before = { shape, _ -> Modifier.clip(shape).openCodeLibraryControl() }, ink = contrast.ink) {
         DSSplitButton(
             label = title,
             onClick = onClick,

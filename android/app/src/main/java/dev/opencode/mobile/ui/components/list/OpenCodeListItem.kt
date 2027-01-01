@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.ZeroCornerSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -22,6 +23,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -48,6 +50,7 @@ import dev.opencode.designsystem.draw.LocalDSPressHook
 import dev.opencode.designsystem.spec.DSListItemLook
 import dev.opencode.mobile.R
 import dev.opencode.mobile.theme.LetterAccent
+import dev.opencode.mobile.theme.OpenCodeSmallShape
 import dev.opencode.mobile.theme.OpenCodeTheme
 import dev.opencode.mobile.theme.openCodeColor
 import dev.opencode.mobile.theme.openCodeTextScaled
@@ -55,6 +58,7 @@ import dev.opencode.mobile.ui.icons.OpenCodeIcons
 import dev.opencode.mobile.ui.icons.requiredGlyph
 
 private val ListItemLetterBadgeSize = 32.dp
+private const val LIST_ITEM_CIRCLE_DISABLED_ALPHA = 0.7f
 private const val LIST_ITEM_SWITCH_DISABLED_ALPHA = 0.38f
 private val ListItemLetterStatusDotSize = 10.dp
 private val BadgeEditTouchTarget = 48.dp
@@ -65,7 +69,11 @@ private val CardLook = DSListItemLook.own("opencode.card")
 private val CompactLook = DSListItemLook.own("opencode.compact")
 
 /** The library shows the press. This adds what every control of the app has beside it. */
-private val RowPress = DSPressHook(before = { _, _ -> Modifier.openCodeLibraryControl() })
+private val RowPress = DSPressHook(before = { _, _ -> Modifier.clip(OpenCodeSmallShape).openCodeLibraryControl() })
+
+/** The same over a footer, which has the row's lower corners. */
+private val RowPressOverFooter =
+    DSPressHook(before = { _, _ -> Modifier.clip(OpenCodeSmallShape.copy(bottomStart = ZeroCornerSize, bottomEnd = ZeroCornerSize)).openCodeLibraryControl() })
 
 enum class OpenCodeListItemStyle {
     Plain,
@@ -221,18 +229,19 @@ fun OpenCodeListItem(
     // A disabled icon has a colour of its own, which the app draws.
     val icon = (startDecorator as? StartDecorator.Icon)?.takeIf { enabled }
     val hook =
-        remember(icon?.contentDescription, subtitleReadsLeftToRight, isCompact) {
+        remember(icon?.contentDescription, subtitleReadsLeftToRight, isCompact, startDecorator is StartDecorator.IconCircle) {
             DSListItemHook(
                 leadingLabel = icon?.contentDescription,
                 subtitleLeftToRight = subtitleReadsLeftToRight,
                 // The style's 43 is the height at 100% text. With smaller text the row is shorter; a compact one never is.
                 minHeight = if (isCompact) null else 0.dp,
+                fadesLeading = startDecorator !is StartDecorator.IconCircle,
             )
         }
     val outside = LocalDSPressHook.current
     val end = listItemEnd(accessory, hasTrailing = trailing != null, isCompact = isCompact)
     val ink = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
-    CompositionLocalProvider(LocalDSPressHook provides RowPress, LocalContentColor provides ink) {
+    CompositionLocalProvider(LocalDSPressHook provides (if (footer == null) RowPress else RowPressOverFooter), LocalContentColor provides ink) {
         DSListItem(
             title = title,
             modifier = modifier,
@@ -450,7 +459,7 @@ internal fun OpenCodeListItemStatusTone.background(): Color =
         OpenCodeListItemStatusTone.Stale -> openCodeColor("text-strong").copy(alpha = 0.08f)
     }
 
-/** What leads a row, at full strength: the library fades it with a row that is not [enabled]. */
+/** What leads a row, at full strength: the library fades it with a row that is not [enabled], and all but the ground of a circle. */
 @Composable
 internal fun ListItemStartDecoration(
     decorator: StartDecorator,
@@ -576,7 +585,7 @@ internal fun ListItemStartDecoration(
                 Icon(
                     imageVector = decorator.imageVector,
                     contentDescription = decorator.contentDescription,
-                    modifier = Modifier.size(ListItemIconCircleGlyphSize),
+                    modifier = Modifier.size(ListItemIconCircleGlyphSize).alpha(if (enabled) 1f else LIST_ITEM_CIRCLE_DISABLED_ALPHA),
                     tint = tone?.foreground() ?: textStrong,
                 )
             }

@@ -4,10 +4,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -24,7 +28,9 @@ import dev.opencode.designsystem.components.actions.DSLink
 import dev.opencode.designsystem.components.actions.LocalDSCircle
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.spec.DSLinkLook
+import dev.opencode.mobile.theme.OpenCodeSmallShape
 import dev.opencode.mobile.theme.OpenCodeTheme
+import dev.opencode.mobile.theme.openCodeColor
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
 import dev.opencode.mobile.ui.icons.requiredGlyph
 
@@ -102,7 +108,11 @@ fun OpenCodeButton(
     val look = ButtonLook(modifier, enabled, contrast, size, onLongClick)
     // The words of a link are not cut to a shape.
     val isLink = variant is OpenCodeButtonVariant.Link
-    OpenCodeLibraryPress(before = { shape, _ -> (if (isLink) Modifier else Modifier.clip(shape)).openCodeLibraryControl() }) {
+    OpenCodeLibraryPress(
+        ring = LinkRing.takeIf { isLink },
+        before = { shape, _ -> Modifier.clip(shape).openCodeLibraryControl() },
+        ink = if (isLink) LocalContentColor.current else contrast.ink,
+    ) {
         when (variant) {
             is OpenCodeButtonVariant.FullWidthText -> TextButton(variant.title, onClick, look, width = DSButtonWidth.fill)
             is OpenCodeButtonVariant.CompactText -> TextButton(variant.title, onClick, look, maxLines = 1)
@@ -117,6 +127,20 @@ fun OpenCodeButton(
         }
     }
 }
+
+private val LinkRing: @Composable (Shape, Boolean) -> Modifier = { _, enabled -> Modifier.openCodeFocusRing(OpenCodeSmallShape, enabled) }
+
+/** The colour of a button's own words, which its ripple is in. */
+internal val OpenCodeButtonContrast.ink: Color
+    @Composable
+    get() =
+        when (this) {
+            OpenCodeButtonContrast.High -> MaterialTheme.colorScheme.surface
+            OpenCodeButtonContrast.Low -> MaterialTheme.colorScheme.onSurface
+            OpenCodeButtonContrast.Accent -> openCodeColor("text-on-brand-base")
+            OpenCodeButtonContrast.Destructive -> MaterialTheme.colorScheme.onError
+            OpenCodeButtonContrast.Text -> openCodeColor("text-base")
+        }
 
 /** What all variants but the link have in common. */
 private class ButtonLook(

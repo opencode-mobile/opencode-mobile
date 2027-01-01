@@ -17,6 +17,7 @@ import dev.opencode.designsystem.components.actions.DSFloatingActionButtonSize
 import dev.opencode.designsystem.components.actions.LocalDSFloatingActionButtonPadY
 import dev.opencode.designsystem.spec.DSFloatingActionButtonLook
 import dev.opencode.mobile.R
+import dev.opencode.mobile.theme.OpenCodeFloatingGround
 import dev.opencode.mobile.theme.OpenCodeTheme
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
 import dev.opencode.mobile.ui.icons.requiredGlyph
@@ -46,24 +47,29 @@ fun OpenCodeActionPill(
         }
     // It has no focus ring, only the layer of the ripple, which is in the colour of its own words.
     val ink = MaterialTheme.colorScheme.onSurface
-    OpenCodeLibraryPress(ring = { _, _ -> Modifier }, ink = ink, lineOver = true, cutsInk = true) {
-        CompositionLocalProvider(LocalDSFloatingActionButtonPadY provides ActionPillPaddingVertical) {
-            DSFloatingActionButton(
-                glyph = icon.requiredGlyph,
-                labelContent = label,
-                onClick = onClick,
-                modifier =
-                    modifier
-                        .defaultMinSize(minHeight = ActionPillMinHeight)
-                        .semantics { contentDescription = label }
-                        .openCodeControl(enabled)
-                        .minimumInteractiveComponentSize(),
-                size = DSFloatingActionButtonSize.small,
-                label = DSFloatingActionButtonLabel.extended,
-                enabled = enabled,
-                look = DSFloatingActionButtonLook.quiet,
-                role = null,
-            )
+    // Material tints what has the page's own colour, and a disabled pill, which is see-through, has another.
+    val fill = OpenCodeFloatingPillStyle.fill()
+    OpenCodeFloatingGround(if (enabled) null else fill) {
+        OpenCodeLibraryPress(ring = { _, _ -> Modifier }, ink = ink, lineOver = true, cutsInk = true) {
+            CompositionLocalProvider(LocalDSFloatingActionButtonPadY provides ActionPillPaddingVertical) {
+                DSFloatingActionButton(
+                    glyph = icon.requiredGlyph,
+                    labelContent = label,
+                    onClick = onClick,
+                    modifier =
+                        modifier
+                            .defaultMinSize(minHeight = ActionPillMinHeight)
+                            .semantics { contentDescription = label }
+                            .openCodeControl(enabled)
+                            .minimumInteractiveComponentSize(),
+                    size = DSFloatingActionButtonSize.small,
+                    label = DSFloatingActionButtonLabel.extended,
+                    enabled = enabled,
+                    look = DSFloatingActionButtonLook.quiet,
+                    role = null,
+                    startsWords = true,
+                )
+            }
         }
     }
 }
