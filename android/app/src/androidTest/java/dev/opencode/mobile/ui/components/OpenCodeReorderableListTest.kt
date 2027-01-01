@@ -116,7 +116,8 @@ class OpenCodeReorderableListTest {
             assertNull(selected)
         }
 
-        composeTestRule.onNodeWithText("Remove").performTouchInput { click() }
+        // The clickable parent merges the word into itself, so the merged node's centre is the list's.
+        composeTestRule.onNodeWithText("Remove", useUnmergedTree = true).performTouchInput { click() }
 
         composeTestRule.runOnIdle {
             assertEquals("/playground", removed)
