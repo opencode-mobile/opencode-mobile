@@ -177,23 +177,30 @@ struct ButtonPartTests {
     }
 
     @Test func anActionThatOpensNothingIsReadAsAButton() throws {
+        func header(_ isButton: Bool) -> some View { DSSectionHeader("Recent", action: .link, actionContent: "Clear", actionIsButton: isButton) }
+        #expect(try roles("Clear", in: header(true)) == [.button])
+        #expect(try roles("Clear", in: header(false)) == [.link])
+    }
+
+    @Test func aLinkSaysWhetherItActsOrLeadsSomewhere() throws {
+        #expect(try roles("Clear", in: DSLink("Clear") {}) == [.link])
+        #expect(try roles("Clear", in: DSLink("Clear", role: .button) {}) == [.button])
+    }
+
+    /// What a screen reader calls each element named `label`.
+    private func roles(_ label: String, in view: some View) throws -> [NSAccessibility.Role] {
         startsScreenReader()
-        func roles(_ isButton: Bool) throws -> [NSAccessibility.Role] {
-            let header = DSSectionHeader("Recent", action: .link, actionContent: "Clear", actionIsButton: isButton)
-            let host = NSHostingView(rootView: header.frame(width: 300).drawnStill(in: try openCode))
-            host.frame = CGRect(x: 0, y: 0, width: 300, height: 60)
-            let window = NSWindow(contentRect: host.frame, styleMask: .borderless, backing: .buffered, defer: false)
-            window.contentView = host
-            host.layoutSubtreeIfNeeded()
-            func walk(_ element: Any) -> [NSAccessibility.Role] {
-                guard let element = element as? NSObject else { return [] }
-                let role = element.value(forKey: "accessibilityLabel") as? String == "Clear" ? element.value(forKey: "accessibilityRole") as? NSAccessibility.Role : nil
-                return (role.map { [$0] } ?? []) + (element.value(forKey: "accessibilityChildren") as? [Any] ?? []).flatMap(walk)
-            }
-            return walk(host)
+        let host = NSHostingView(rootView: view.frame(width: 300).drawnStill(in: try openCode))
+        host.frame = CGRect(x: 0, y: 0, width: 300, height: 60)
+        let window = NSWindow(contentRect: host.frame, styleMask: .borderless, backing: .buffered, defer: false)
+        window.contentView = host
+        host.layoutSubtreeIfNeeded()
+        func walk(_ element: Any) -> [NSAccessibility.Role] {
+            guard let element = element as? NSObject else { return [] }
+            let role = element.value(forKey: "accessibilityLabel") as? String == label ? element.value(forKey: "accessibilityRole") as? NSAccessibility.Role : nil
+            return (role.map { [$0] } ?? []) + (element.value(forKey: "accessibilityChildren") as? [Any] ?? []).flatMap(walk)
         }
-        #expect(try roles(true) == [.button])
-        #expect(try roles(false) == [.link])
+        return walk(host)
     }
 
     @Test func aHeaderWithoutAnInsetStartsAtItsEdge() throws {
