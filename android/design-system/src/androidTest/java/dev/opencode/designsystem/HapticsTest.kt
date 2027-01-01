@@ -52,6 +52,10 @@ import dev.opencode.designsystem.components.navigation.DSTabBarItem
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.spec.DSLibrary
 import dev.opencode.designsystem.theme.DSTheme
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -99,7 +103,8 @@ class HapticsTest {
         )
 
     private var shown by mutableStateOf("switch")
-    private var look = "linear"
+    private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
+    private var style = DSLibrary.load(context).style("linear")
 
     private fun start() =
         rule.setContent {
@@ -110,7 +115,7 @@ class HapticsTest {
                     }
                 }
             CompositionLocalProvider(LocalHapticFeedback provides hand) {
-                DSTheme(DSLibrary.load(InstrumentationRegistry.getInstrumentation().targetContext).style(look)) {
+                DSTheme(style) {
                     Column(Modifier.width(320.dp)) { key(shown) { Box { controls.getValue(shown)() } } }
                 }
             }
@@ -238,9 +243,32 @@ class HapticsTest {
         felt("turned by the app")
     }
 
+    /** OpenCode says nothing about haptics, so it has those of every control. */
+    @Test
+    fun openCodeHasThemAll() {
+        style = DSLibrary.load(context).style("opencode")
+        start()
+        for (name in listOf("switch", "checkbox", "row")) {
+            show(name)
+            rule.onNode(isToggleable()).tap()
+            felt("on", listOf(On))
+        }
+        for (name in listOf("radio", "segments", "one chip", "list")) {
+            show(name)
+            word("B").tap()
+            felt("another", listOf(Tick))
+        }
+        show("chips")
+        word("B").tap()
+        felt("on", listOf(On))
+        show("card")
+        word("A").tap()
+        felt("chosen", listOf(Tick))
+    }
+
     @Test
     fun aStyleThatAsksForNoneHasNone() {
-        look = "opencode"
+        style = openCodeWithoutHaptics()
         start()
         for (name in listOf("switch", "checkbox", "row")) {
             show(name)
@@ -268,6 +296,17 @@ class HapticsTest {
         wrong = false
         felt("right again")
     }
+
+    /** OpenCode's style with an empty list in its `state.haptics`. */
+    private fun openCodeWithoutHaptics() =
+        DSLibrary
+            .parse { path ->
+                val text = context.assets.open("design-system/$path").bufferedReader().use { it.readText() }
+                if (path != "styles/opencode.json") return@parse text
+                val file = Json.parseToJsonElement(text).jsonObject
+                val state = JsonObject(file.getValue("state").jsonObject + ("haptics" to JsonArray(emptyList())))
+                JsonObject(file + ("state" to state)).toString()
+            }.style("opencode")
 
     private companion object {
         val chips = listOf(DSChip("A"), DSChip("B"))
