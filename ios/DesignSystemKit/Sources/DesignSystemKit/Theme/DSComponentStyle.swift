@@ -78,6 +78,8 @@ public struct DSComponentStyle: Sendable {
         return theme.colors[isForContent && role == .accent ? .accentText : role]
     }
 
+    func role(_ role: DSColorRole) -> Color { theme.colors[role] }
+
     /// For options that name a fill.
     public func fill(_ key: String) -> DSFill { step(key, DSFill.self) ?? .surface }
     /// For options that name the colour of a fill, such as `primary` or `accent`.

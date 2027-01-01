@@ -3,7 +3,8 @@ import SwiftUI
 /// A button that shows only an icon.
 public struct DSIconButton: View {
     /// `danger` is a tertiary button whose glyph is in the danger colour.
-    public enum Emphasis: String, CaseIterable, Sendable { case primary, secondary, tertiary, danger }
+    public enum Emphasis: String, CaseIterable, Sendable { case primary, secondary, tertiary, danger, accent }
+    public enum Shape: String, CaseIterable, Sendable { case auto, circle, square }
     /// `match` is as high as a regular Button, to stand beside one. `large` is for the one main action of a page.
     public enum Size: String, CaseIterable, Sendable { case regular, compact, mini, match, large }
     public typealias BadgePlace = DSBadgePlace
@@ -21,8 +22,24 @@ public struct DSIconButton: View {
     private let look: DSIconButtonLook?
     private let badge: DSBadge?
     private let badgePlace: BadgePlace
+    private let shape: Shape
+    /// In place of the glyph.
+    private let letters: String?
     private let isLoading: Bool
+    private let longPress: DSLongPress?
+    private let framesWords: Bool
     private let action: () -> Void
+    /// Set by a Split Button: the corners where its halves meet, and how wide it is.
+    var corners: RectangleCornerRadii?
+    var hasArcs = false
+    var halfWidth: CGFloat?
+    /// The radius of its outer corners, which its focus ring goes round.
+    var halfRadius: CGFloat?
+    var previewPart: DSSplitButtonHalf?
+    var glyphSide: CGFloat?
+    @State private var held = DSHeld()
+    @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.dsHoldsIconSize) private var holdsSize
     /// Set by a bar, which has settings of its own for its buttons.
     var barLook: DSBarButtonLook?
     /// Set by a strip, whose buttons all have one size and the colour of what it is filled with.
@@ -49,13 +66,38 @@ public struct DSIconButton: View {
         accessibilityLabel: String,
         emphasis: Emphasis = .secondary,
         size: Size = .regular,
+        shape: Shape = .auto,
         label placement: Label = .hidden,
         look: DSIconButtonLook? = nil,
         badge: DSBadge? = nil,
         badgePlace: BadgePlace = .top,
         isLoading: Bool = false,
+        longPress: DSLongPress? = nil,
+        framesWords: Bool = false,
         action: @escaping () -> Void
     ) {
+        self.init(
+            glyph, nil, glyphFill, accessibilityLabel, emphasis, size, shape, placement, look, badge, badgePlace, isLoading, longPress, framesWords, action
+        )
+    }
+
+    /// One or two letters, or a sign such as a slash, in place of a glyph. They are never read out. `framesWords` is that of Button.
+    public init(
+        letters: String, accessibilityLabel: String, emphasis: Emphasis = .secondary, size: Size = .regular, shape: Shape = .auto,
+        look: DSIconButtonLook? = nil, longPress: DSLongPress? = nil, framesWords: Bool = false, action: @escaping () -> Void
+    ) {
+        self.init(.more, letters, .outline, accessibilityLabel, emphasis, size, shape, .hidden, look, nil, .top, false, longPress, framesWords, action)
+    }
+
+    private init(
+        _ glyph: DSGlyph, _ letters: String?, _ glyphFill: DSIcon.Fill, _ accessibilityLabel: String, _ emphasis: Emphasis, _ size: Size, _ shape: Shape,
+        _ placement: Label, _ look: DSIconButtonLook?, _ badge: DSBadge?, _ badgePlace: BadgePlace, _ isLoading: Bool, _ longPress: DSLongPress?,
+        _ framesWords: Bool, _ action: @escaping () -> Void
+    ) {
+        self.letters = letters
+        self.shape = shape
+        self.longPress = longPress
+        self.framesWords = framesWords
         self.glyph = glyph
         self.glyphFill = glyphFill
         label = accessibilityLabel
@@ -75,9 +117,13 @@ public struct DSIconButton: View {
         }
         // Its glyph has a size for every text size already.
         .transformEnvironment(\.dsHoldsIconSize) { if size == .large, bar == nil { $0 = true } }
+        .modifier(DSPreviewsHalf(part: previewPart))
         .dsLoading(isLoading)
-        .accessibilityLabel([label, badge?.label].compactMap(\.self).joined(separator: ", "))
+        .modifier(DSCalled(label: saysItself ? nil : spoken))
     }
+
+    private var spoken: String { [label, badge?.label].compactMap(\.self).joined(separator: ", ") }
+    private var saysItself: Bool { framesWords && !isLoading && placement != .below }
 
     /// What the bar round it says. In the leading place of a Top Bar it is drawn like the bar's own buttons.
     private var bar: DSBarButtonLook? { barLook ?? barLead }
@@ -98,6 +144,7 @@ public struct DSIconButton: View {
         case .compact: (style.size("sizeCompact"), true)
         case .mini: (style.size("sizeMini"), true)
         // The Button grows with its label, which grows more slowly than an icon.
+        case .match where holdsSize: (theme.component("button").size("height"), false)
         case .match: (max(theme.component("button").size("height"), lineHeight(theme.component("button").text("text")) + theme.space.xs * 2), false)
         case .large: (max(64, style.size(placement == .below ? "sizeLabelled" : "size") * iconScale), false)
         }
@@ -110,8 +157,9 @@ public struct DSIconButton: View {
     private var plain: some View {
         let style = style
         let (length, side) = side(style), box = settledBox(style)
-        let button = DSButtonOrRoom(action: press) {
-            face.frame(width: side, height: side)
+        let button = DSButtonOrRoom { held.tap(press) } label: {
+            face.modifier(DSSaysItself(label: saysItself ? spoken : nil)).modifier(DSCentredAgain(isOn: theme.drawsAsSystem, least: CGSize(width: halfWidth ?? side, height: side)))
+                .frame(width: halfWidth ?? side, height: side)
                 .overlay { if let badgeOffset { DSBadge().offset(badgeOffset).allowsHitTesting(false) } }
         }
         return Group {
@@ -119,9 +167,12 @@ public struct DSIconButton: View {
             if bar?.isInCapsule == true {
                 button.buttonStyle(DSInsetPressableStyle(box: box, mark: mark(box, side: side)))
             } else {
-                button.buttonStyle(DSPressableStyle(box: box, mark: mark(box, side: side)))
+                button.buttonStyle(DSPressableStyle(box: box, mark: mark(box, side: side), look: pressLook(style), framesWords: framesWords))
             }
         }
+        .transformEnvironment(\.dsSkipsDimming) { if isPlainOff { $0 = true } }
+        .modifier(DSHolds(longPress: isLoading ? nil : longPress, time: theme.component("button").between("hold"), held: held))
+        .dsHooksFocus(radius: box.radius, activate: press)
         // At the start of a bar and at the end of a row the glyph, not its empty frame, lines up with the edge.
         .padding(.leading, barLook == nil && barLead != nil && isPlain && bar?.circle == nil ? (glyphLength - length) / 2 : 0)
         .padding(.trailing, endsRow && isPlain ? (glyphLength - length) / 2 : 0)
@@ -147,6 +198,16 @@ public struct DSIconButton: View {
             .dsAsksForWords([(label, style.text("labelText"))])
     }
 
+    /// `disabledLook: plain` of Button. A bar, a strip and a field draw theirs as they draw the others.
+    private var isPlainOff: Bool { !isEnabled && bar == nil && cell == nil && endPlace == nil && theme.component("button").option("disabledLook") == "plain" }
+
+    private func pressLook(_ style: DSComponentStyle) -> DSPressLook {
+        guard bar == nil, cell == nil else { return DSPressLook() }
+        let isFilled = emphasis == .primary || emphasis == .accent || emphasis == .danger && style.option("dangerFill") == "solid"
+        return DSButtonPress(theme, isAccent: emphasis == .accent, isFilled: isFilled, changesGround: emphasis == .secondary && style.option("secondaryFill") == "surface", follower: style)
+            .look(isEnabled: isEnabled, isPlain: isPlainOff)
+    }
+
     private func press() { if !isLoading { action() } }
 
     private var glyphSize: DSIcon.Size {
@@ -163,6 +224,8 @@ public struct DSIconButton: View {
     private var glyphLength: CGFloat {
         if let barLook = bar { return barLook.glyph.length(theme) }
         if isMini { return DSIcon.miniSide }
+        if let glyphSide { return glyphSide }
+        if size == .regular || size == .match, let units = style.between("glyph") { return units }
         // Never smaller than that of a regular one beside it.
         return size == .large ? max(theme.size.iconLg, theme.size.iconMd * iconScale) : glyphSize.length(theme)
     }
@@ -182,13 +245,21 @@ public struct DSIconButton: View {
 
     private var face: some View {
         ZStack {
-            if isLoading { DSSpinner().sized((bar == nil ? glyphLength : glyphSize.length(theme)) * glyphScale) } else { DSIcon(glyph, size: glyphSize, fill: glyphFill).sized(glyphLength) }
+            if isLoading { DSSpinner().sized((bar == nil ? glyphLength : glyphSize.length(theme)) * glyphScale) } else if let letters { lettering(letters) } else { DSIcon(glyph, size: glyphSize, fill: glyphFill).sized(glyphLength) }
         }
+    }
+
+    private func lettering(_ letters: String) -> some View {
+        let text = style.betweenText("letters").map { $0.style.weighing(theme.type.bodyStrong.weight) } ?? style.text("lettersText")
+        return DSWords(letters, text).lineLimit(1).fixedSize().environment(\.dsLargestText, holdsSize ? text.size : .infinity).accessibilityHidden(true)
     }
 
     private func settledBox(_ style: DSComponentStyle) -> DSBox {
         var box = box(style)
-        box.isBare = emphasis == .tertiary || emphasis == .danger
+        box.isBare = emphasis == .tertiary || emphasis == .danger && box.fill.background == nil
+        box.corners = corners
+        box.hasArcs = hasArcs
+        box.isCircle = theme.drawsAsSystem && bar == nil && cell == nil && endPlace == nil && corners == nil && halfWidth == nil && box.radius >= theme.shape.full
         // A badge goes by what is drawn.
         return over == .picture ? box.over(.picture, in: theme) : box
     }
@@ -197,13 +268,20 @@ public struct DSIconButton: View {
         let stroke = style.stroke("stroke")
         // A button of a Top Bar is the glass itself, so it does not stand on any.
         let inside = !hasOwnLook && bar?.isGlass == true ? theme.onGlass : theme
-        let fill = switch emphasis {
-        case .primary: theme.fill(.solid, tone: style.tone("primaryColor"), stroke: stroke)
-        case .secondary: secondary(style)
+        let isWash = style.option("secondaryFill") == "wash"
+        let plain = isPlainOff ? DSPlainButton(theme, isAccent: emphasis == .accent, isBare: emphasis == .tertiary, wash: emphasis == .secondary && isWash, stroke: stroke) : nil
+        let fill = plain?.fill ?? {
+        switch emphasis {
+        case .accent: return theme.fill(.solid, tone: .accent, stroke: stroke)
+        case .secondary where isWash: return theme.buttonWash
+        case .danger where bar == nil && cell == nil && style.option("dangerFill") == "solid": return theme.fill(.solid, tone: .danger, stroke: stroke)
+        case .primary: return theme.fill(.solid, tone: style.tone("primaryColor"), stroke: stroke)
+        case .secondary: return secondary(style)
         // In a bar it has the bar's own colour.
-        case .tertiary: !hasOwnLook && (barLook != nil || keepsGlyphColor) ? theme.fill(.ghost) : theme.fill(.ghost).recoloured(style.color("tertiaryColor"))
-        case .danger: theme.fill(.ghost).recoloured(inside.content(.dangerText, placement == .below ? .glyphBesideItsWord : .glyph))
+        case .tertiary: return !hasOwnLook && (barLook != nil || keepsGlyphColor) ? theme.fill(.ghost) : theme.fill(.ghost).recoloured(style.color("tertiaryColor"))
+        case .danger: return theme.fill(.ghost).recoloured(inside.content(.dangerText, placement == .below ? .glyphBesideItsWord : .glyph))
         }
+        }()
         if !hasOwnLook, let barLook = bar, barLook.circle != nil {
             // A primary action keeps its colour, or it would no longer stand out. In a capsule the capsule has the fill.
             var circle = barLook.isInCapsule ? theme.fill(.ghost) : theme.fill(.sunken, stroke: barLook.stroke)
@@ -213,7 +291,13 @@ public struct DSIconButton: View {
         }
         if let cell { return DSBox(.plain(cell.color), radius: style.radius("radius")) }
         let inked = endPlace?.worn(fill, isPrimary: emphasis == .primary && style.option("primaryColor") == "primary", in: theme) ?? fill
-        var box = DSBox(inked, radius: style.radius("radius"), elevation: style.elevation("elevation"))
+        let radius = switch shape {
+        case .auto: halfRadius ?? style.radius("radius")
+        case .circle: theme.shape.full
+        case .square: style.radius("squareRadius")
+        }
+        var box = DSBox(inked, radius: radius, elevation: plain == nil ? style.elevation("elevation") : .none)
+        box.ground = plain?.ground
         // What floats over a page that scrolls stays whole, and so does what is only a wash.
         if emphasis == .secondary, style.option("secondaryStrength", as: Strength.self) == .half, over != .page, !theme.isOnGlass { box = box.halved }
         return endPlace?.laid(box, in: theme) ?? box
@@ -223,7 +307,7 @@ public struct DSIconButton: View {
         let word = style.fill("secondaryFill"), fill = theme.fill(word, stroke: style.stroke("stroke"))
         // These two bring a colour for what stands on them. The accent may take the place of the soft one's.
         let keepsInk = word == .inverse || word == .soft && style.option("secondaryColor") == "text"
-        return style.lined(keepsInk ? fill : fill.withContent(style.color("secondaryColor")), as: word, "outlineColor")
+        return theme.component("button").softened(style.lined(keepsInk ? fill : fill.withContent(style.color("secondaryColor")), as: word, "outlineColor"), as: word, "lineColor")
     }
 }
 
@@ -287,5 +371,14 @@ private struct DSLabelledShape<Words: View, Shape: View>: View {
         .dsTouchTarget()
         .focusEffectDisabled()
         .dsAnimates(.quick, value: isPressed)
+    }
+}
+
+/// The glyph with a name of its own, framed by itself.
+private struct DSSaysItself: ViewModifier {
+    let label: String?
+
+    func body(content: Content) -> some View {
+        if let label { content.accessibilityElement(children: .ignore).accessibilityLabel(label).accessibilityHidden(label.isEmpty) } else { content }
     }
 }

@@ -46,12 +46,12 @@ struct LookTests {
     @Test func theCommonNamesAreThoseOfTheCatalogue() {
         func names<Look: DSLook>(_: Look.Type) -> [String] { Look.common.map(\.name) }
         let types = [
-            "avatar": names(DSAvatarLook.self), "surface": names(DSSurfaceLook.self), "divider": names(DSDividerLook.self), "image": names(DSImageLook.self), "button": names(DSButtonLook.self),
+            "avatar": names(DSAvatarLook.self), "fab": names(DSFloatingActionButtonLook.self), "surface": names(DSSurfaceLook.self), "divider": names(DSDividerLook.self), "image": names(DSImageLook.self), "button": names(DSButtonLook.self),
             "iconButton": names(DSIconButtonLook.self), "chips": names(DSChipsLook.self), "listItem": names(DSListItemLook.self),
             "listGroup": names(DSListGroupLook.self), "tag": names(DSTagLook.self), "topBar": names(DSTopBarLook.self), "tabs": names(DSTabsLook.self),
             "screenScaffold": names(DSScreenScaffoldLook.self), "bottomSheet": names(DSBottomSheetLook.self), "modal": names(DSModalLook.self),
             "chatMessage": names(DSChatMessageLook.self), "mediaHeader": names(DSMediaHeaderLook.self), "pageSection": names(DSPageSectionLook.self),
-            "buttonGroup": names(DSButtonGroupLook.self), "carousel": names(DSCarouselLook.self), "textInput": names(DSTextInputLook.self), "card": names(DSCardLook.self),
+            "buttonGroup": names(DSButtonGroupLook.self), "carousel": names(DSCarouselLook.self), "textInput": names(DSTextInputLook.self), "card": names(DSCardLook.self), "link": names(DSLinkLook.self),
         ]
         #expect(types == DSLibrary.shared.catalog.components.filter { !$0.looks.isEmpty && !CatalogPending.looks.contains($0.id) }.reduce(into: [:]) { $0[$1.id] = $1.looks })
     }

@@ -59,6 +59,14 @@ public struct DSButtonLook: DSLook {
     public static let onPicture = Self(name: "onPicture")
 }
 
+public struct DSFloatingActionButtonLook: DSLook {
+    public let name: String
+    public init(name: String) { self.name = name }
+
+    public static let common: [Self] = [.quiet]
+    public static let quiet = Self(name: "quiet")
+}
+
 public struct DSIconButtonLook: DSLook {
     public let name: String
     public init(name: String) { self.name = name }
@@ -79,6 +87,13 @@ public struct DSChipsLook: DSLook {
     public static let strong = Self(name: "strong")
     public static let action = Self(name: "action")
     public static let onPicture = Self(name: "onPicture")
+}
+
+public struct DSSwipeActionsLook: DSLook {
+    public let name: String
+    public init(name: String) { self.name = name }
+
+    public static let common: [Self] = []
 }
 
 public struct DSListItemLook: DSLook {
@@ -238,4 +253,12 @@ public struct DSSelectableCardLook: DSLook {
     public init(name: String) { self.name = name }
 
     public static let common: [Self] = []
+}
+
+public struct DSLinkLook: DSLook {
+    public let name: String
+    public init(name: String) { self.name = name }
+
+    public static let common: [Self] = [.strong]
+    public static let strong = Self(name: "strong")
 }

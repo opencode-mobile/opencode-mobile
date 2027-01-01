@@ -8,6 +8,8 @@ enum OpenCodeFocusRingShape {
     case roundedRectangle(cornerRadius: CGFloat)
     case capsule
     case circle
+    /// A circle round a square, a capsule round anything longer.
+    case round
     /// Drawn inside the control's frame, for full-width rows whose edges meet the
     /// screen or a scroll view's clip.
     case insetRoundedRectangle(cornerRadius: CGFloat, horizontalInset: CGFloat = 0, verticalInset: CGFloat = 0)
@@ -84,22 +86,35 @@ extension View {
 extension DSFocusHook {
     /// Controls inside a library component take the keyboard as every control of the app does.
     static let openCode = DSFocusHook(id: "opencode") { control, radius, activate in
-        AnyView(OpenCodeHookedControl(control: control, ring: .roundedRectangle(cornerRadius: radius), activate: activate))
+        AnyView(OpenCodeHookedControl(control: control, ring: radius < 500 ? .roundedRectangle(cornerRadius: radius) : .round, radius: radius, activate: activate))
     }
 
     /// The same with the ring inside the control, for rows that touch each other or the edge.
     static let openCodeInset = DSFocusHook(id: "opencode.inset") { control, radius, activate in
-        AnyView(OpenCodeHookedControl(control: control, ring: .insetRoundedRectangle(cornerRadius: radius), activate: activate))
+        AnyView(OpenCodeHookedControl(control: control, ring: .insetRoundedRectangle(cornerRadius: radius), radius: radius, activate: activate))
     }
 }
 
 private struct OpenCodeHookedControl: View {
     let control: AnyView
     let ring: OpenCodeFocusRingShape
+    let radius: CGFloat
     let activate: () -> Void
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.dsSplitHalf) private var half
+    @Environment(\.dsFocusInset) private var inset
 
-    var body: some View { control.openCodeKeyboardFocusable(ring, enabled: isEnabled, activate: activate) }
+    var body: some View {
+        control
+            .openCodeKeyboardFocusable(place, enabled: isEnabled, activate: activate)
+            // A key set on a split button names its label half.
+            .transformEnvironment(\.openCodeFocusKey) { if half == .menu { $0 = nil } }
+    }
+
+    private var place: OpenCodeFocusRingShape {
+        guard let inset else { return ring }
+        return .insetRoundedRectangle(cornerRadius: radius, horizontalInset: inset.width, verticalInset: inset.height)
+    }
 }
 
 /// Reports which control inside it has keyboard focus. (iPadOS SwiftUI cannot
@@ -368,6 +383,8 @@ private struct OpenCodeKeyboardFocusableModifier: ViewModifier {
             Capsule().strokeBorder(stroke, lineWidth: width).padding(-outset)
         case .circle:
             Circle().strokeBorder(stroke, lineWidth: width).padding(-outset)
+        case .round:
+            OpenCodeRoundShape().strokeBorder(stroke, lineWidth: width).padding(-outset)
         case let .insetRoundedRectangle(cornerRadius, horizontalInset, verticalInset):
             RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                 .strokeBorder(stroke, lineWidth: width)
@@ -375,6 +392,17 @@ private struct OpenCodeKeyboardFocusableModifier: ViewModifier {
                 .padding(.vertical, verticalInset)
         }
     }
+}
+
+private struct OpenCodeRoundShape: InsettableShape {
+    var inset: CGFloat = 0
+
+    func path(in rect: CGRect) -> Path {
+        let place = rect.insetBy(dx: inset, dy: inset)
+        return abs(rect.width - rect.height) < 0.001 ? Circle().path(in: place) : Capsule().path(in: place)
+    }
+
+    func inset(by amount: CGFloat) -> OpenCodeRoundShape { OpenCodeRoundShape(inset: inset + amount) }
 }
 
 /// A control's outline from its ring shape, without the ring's outset: the
@@ -394,6 +422,8 @@ struct OpenCodeControlOutline: Shape {
             Capsule().path(in: rect)
         case .circle:
             Circle().path(in: rect)
+        case .round:
+            OpenCodeRoundShape().path(in: rect)
         case let .insetRoundedRectangle(cornerRadius, horizontalInset, verticalInset):
             RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                 .path(in: rect.insetBy(dx: horizontalInset, dy: verticalInset))

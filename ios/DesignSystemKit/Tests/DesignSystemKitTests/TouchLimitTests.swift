@@ -21,24 +21,43 @@ import Testing
         #expect(wide.count == 2 && wide.allSatisfy { $0 == 44 } && limited.count == 2 && limited.allSatisfy { $0 < 36 }, "\(wide) \(limited)")
     }
 
-    @Test func aTagIsFramedByItselfOrByItsWords() throws {
+    /// What a screen reader is told of the elements called `words`: where each is, and whether it can be used.
+    private func told(_ words: String, of view: some View) throws -> [(width: CGFloat, isEnabled: Bool)] {
         startsScreenReader()
-        func width(_ isReadAsText: Bool) throws -> CGFloat {
-            let host = NSHostingView(rootView: DSTag("Harbour", isReadAsText: isReadAsText).padding(40).drawnStill(in: try openCode))
-            host.frame = CGRect(x: 0, y: 0, width: 300, height: 120)
-            let window = NSWindow(contentRect: host.frame, styleMask: .borderless, backing: .buffered, defer: false)
-            window.contentView = host
-            host.layoutSubtreeIfNeeded()
-            func walk(_ element: Any) -> [CGFloat] {
-                guard let element = element as? NSObject else { return [] }
-                func ask(_ name: String) -> Any? { element.responds(to: Selector((name))) ? element.value(forKey: name) : nil }
-                let isTag = ask("accessibilityLabel") as? String == "Harbour" || ask("accessibilityValue") as? String == "Harbour"
-                let own = isTag ? (ask("accessibilityFrame") as? NSValue).map { [$0.rectValue.width] } ?? [] : []
-                return own + (ask("accessibilityChildren") as? [Any] ?? []).flatMap(walk)
-            }
-            return try #require(walk(host).last)
+        let host = NSHostingView(rootView: view.padding(40).drawnStill(in: try openCode))
+        host.frame = CGRect(x: 0, y: 0, width: 400, height: 160)
+        let window = NSWindow(contentRect: host.frame, styleMask: .borderless, backing: .buffered, defer: false)
+        window.contentView = host
+        host.layoutSubtreeIfNeeded()
+        func walk(_ element: Any) -> [(width: CGFloat, isEnabled: Bool)] {
+            guard let element = element as? NSObject else { return [] }
+            func ask(_ name: String) -> Any? { element.responds(to: Selector((name))) ? element.value(forKey: name) : nil }
+            let isIt = ask("accessibilityLabel") as? String == words || ask("accessibilityValue") as? String == words
+            let own = isIt ? (ask("accessibilityFrame") as? NSValue).map { [($0.rectValue.width, (ask("isAccessibilityEnabled") as? Bool) ?? true)] } ?? [] : []
+            return own + (ask("accessibilityChildren") as? [Any] ?? []).flatMap(walk)
         }
+        let found = walk(host)
+        #expect(!found.isEmpty)
+        return found
+    }
+
+    @Test func aTagIsFramedByItselfOrByItsWords() throws {
+        func width(_ isReadAsText: Bool) throws -> CGFloat { try #require(told("Harbour", of: DSTag("Harbour", isReadAsText: isReadAsText)).last).width }
         #expect(try width(false) > width(true) + 10)
+    }
+
+    @Test func aButtonIsFramedByItselfOrByItsWords() throws {
+        func width(_ framesWords: Bool) throws -> CGFloat {
+            try #require(told("Harbour", of: DSButton("Harbour", emphasis: .tertiary, width: .fill, framesWords: framesWords) {}).last).width
+        }
+        #expect(try width(false) == 320)
+        #expect(try width(true) < 100)
+    }
+
+    @Test func aKeyWithoutAValueIsFramedByItselfOrByItsRow() throws {
+        func width(_ framesWords: Bool) throws -> CGFloat { try #require(told("Harbour", of: DSKeyValueRow("Harbour", value: "", framesWords: framesWords)).last).width }
+        #expect(try width(false) == 320)
+        #expect(try width(true) < 100)
     }
 }
 

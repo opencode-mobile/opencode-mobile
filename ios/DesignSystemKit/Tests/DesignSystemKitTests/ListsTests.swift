@@ -17,7 +17,10 @@ struct ListsTests {
                 "toneOf": DSListItemToneOf.allCases.map(\.rawValue),
             ],
             "listGroup": [:],
-            "sectionHeader": ["action": DSSectionHeader.Action.allCases.map(\.rawValue)],
+            "sectionHeader": [
+                "action": DSSectionHeader.Action.allCases.map(\.rawValue), "emphasis": DSSectionHeader.Emphasis.allCases.map(\.rawValue),
+                "inset": DSSectionHeader.Inset.allCases.map(\.rawValue),
+            ],
             "keyValueRow": ["layout": DSKeyValueRow.Layout.allCases.map(\.rawValue)],
             "accordion": ["group": DSAccordion.Group.allCases.map(\.rawValue)],
             "featureItem": ["layout": DSFeatureItem.Layout.allCases.map(\.rawValue), "tone": DSFeatureItem.Tone.allCases.map(\.rawValue)],
@@ -138,10 +141,14 @@ struct ListsTests {
             let words = try CatalogPending.drawn(#require(resolved.setting.options ?? Self.steps[resolved.setting.type ?? ""]), of: "\(id).\(resolved.key)")
                 // On the Mac the system's own divider is as thick as `hairline`. The app's pictures show it on iOS.
                 .filter { "\(id).\(resolved.key).\($0)" != "listGroup.separatorStroke.system" }
+                // Only while it is pressed.
+                .filter { !["sectionHeader.actionPress.system", "listItem.press.ground"].contains("\(id).\(resolved.key).\($0)") }
+            if Self.shownElsewhere.contains("\(id).\(resolved.key)") { continue }
             var pictures: [Data] = []
             // The corners and the line of something that is there only with another setting.
             let container = ["iconRadius": "tonal", "outlineColor": "outline"][resolved.key]
-            let base = container.map { base.overriding(id, ["iconContainer": $0]) } ?? base
+            let isOfCard = id == "listItem" && ["containerRadius", "strokePlace"].contains(resolved.key)
+            let base = isOfCard ? base.overriding(id, ["container": "card"]) : "\(id).\(resolved.key)" == "listItem.titleWeight" ? base.overriding(id, ["titleText": "body"]) : container.map { base.overriding(id, ["iconContainer": $0]) } ?? base
             for word in words {
                 pictures.append(try picture(id, base.overriding(id, [resolved.key: word])))
             }
@@ -150,6 +157,9 @@ struct ListsTests {
             }
         }
     }
+
+    /// Only in a pressed or a disabled row, over a footer, or with text of another size. `ListItemPartTests` and `ButtonPartTests` have most of them.
+    private static let shownElsewhere = ["listItem.pressPlace", "listItem.disabledPart", "listItem.footerStroke", "listItem.measures", "sectionHeader.trackingGrows"]
 
     private static let steps = [
         "radius": ["none", "lg"], "stroke": ["none", "thick"], "space": ["none", "xxl"], "size": ["touch", "row"],
@@ -188,13 +198,22 @@ struct ListsTests {
                 DSListItem("Distance", trailing: .value, trailingContent: { Text("4 km") })
                 DSListItem("Distance", subtitle: "Along the river and back over the old bridge, before the shops open", lines: .three, trailing: .chevron)
                 DSListItem("Distance", trailing: .badge, trailingContent: { DSImage(.loading).frame(maxWidth: 60) })
+                DSListItem(
+                    "Harbour", subtitle: "Two hours", lines: .two, caption: "14:05", captionMark: DSListItemCaptionMark(.star, accessibilityLabel: "Kept"),
+                    status: DSListItemStatus("Waiting", tone: .stale), action: {}
+                )
+                DSListItem("Closed", subtitle: "Until May", lines: .two, action: {}).disabled(true)
             }
         case "listGroup":
             DSListGroup(header: "Weekend trip", footer: "Shared") {
                 DSListItem("Tickets")
                 DSListItem("Alerts")
             }
-        case "sectionHeader": DSSectionHeader("This week", action: .link, actionContent: "See all") {}
+        case "sectionHeader":
+            VStack {
+                DSSectionHeader("This week", action: .link, actionContent: "See all") {}
+                DSSectionHeader("Harbour", emphasis: .quiet, detail: "24", maxLines: 1, action: .link, actionContent: "See all")
+            }
         case "keyValueRow":
             VStack {
                 DSKeyValueRow("Departure", value: "Friday 9:40")

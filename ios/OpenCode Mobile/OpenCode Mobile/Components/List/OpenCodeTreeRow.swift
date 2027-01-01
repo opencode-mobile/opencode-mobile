@@ -1,5 +1,16 @@
-import DesignSystemKit
 import SwiftUI
+
+private enum OpenCodeTreeRowMetrics {
+    static let indentPerDepth: CGFloat = 16
+    static let leadingInset: CGFloat = 12
+    static let trailingInset: CGFloat = 12
+    static let disclosureSize: CGFloat = 16
+    static let iconSize: CGFloat = 18
+    static let spacing: CGFloat = 6
+    static let minHeight: CGFloat = 40
+    static let cornerRadius: CGFloat = 6
+    static let dimmedOpacity: Double = 0.55
+}
 
 /// What the row represents. Folders get a disclosure chevron and a folder icon.
 enum OpenCodeTreeRowKind: Equatable {
@@ -58,66 +69,132 @@ struct OpenCodeTreeRow: View {
 
     /// Leading inset for a row at `depth`, so inline notes under a folder line up with its children.
     static func contentInset(depth: Int) -> CGFloat {
-        outerInset + CGFloat(max(0, depth)) * 16 + 16 + 6
+        OpenCodeTreeRowMetrics.leadingInset
+            + CGFloat(max(0, depth)) * OpenCodeTreeRowMetrics.indentPerDepth
+            + OpenCodeTreeRowMetrics.disclosureSize
+            + OpenCodeTreeRowMetrics.spacing
     }
-
-    /// The library's row reaches out of its place by this much on both sides, up to the edges of the tree.
-    private static let outerInset: CGFloat = 12
 
     var body: some View {
-        DSTreeRow(item, depth: depth, isExpanded: Binding { isExpanded } set: { _ in action() }, words: Self.words, onTap: action)
-            .padding(.horizontal, Self.outerInset)
-            .environment(\.dsFocusHook, .openCodeInset)
+        Button(action: action) {
+            HStack(spacing: OpenCodeTreeRowMetrics.spacing) {
+                disclosure
+                leadingIcon
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(title)
+                        .font(OpenCodeTypography.bodySecondary)
+                        .foregroundStyle(OpenCodeColors.textStrong)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                    if let subtitle {
+                        Text(subtitle)
+                            .font(OpenCodeTypography.caption)
+                            .foregroundStyle(OpenCodeColors.textWeak)
+                            .lineLimit(1)
+                            .truncationMode(.head)
+                    }
+                }
+                .opacity(isDimmed ? OpenCodeTreeRowMetrics.dimmedOpacity : 1)
+                Spacer(minLength: 0)
+                if let tag {
+                    Text(tag)
+                        .font(OpenCodeTypography.caption)
+                        .foregroundStyle(OpenCodeColors.textWeak)
+                        .lineLimit(1)
+                        .fixedSize()
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 1)
+                        .background(OpenCodeColors.surfaceRaisedBase, in: Capsule())
+                }
+                if state == .loading {
+                    ProgressView()
+                        .controlSize(.small)
+                        .accessibilityHidden(true)
+                }
+            }
+            .padding(.leading, OpenCodeTreeRowMetrics.leadingInset + CGFloat(depth) * OpenCodeTreeRowMetrics.indentPerDepth)
+            .padding(.trailing, OpenCodeTreeRowMetrics.trailingInset)
+            .frame(maxWidth: .infinity, minHeight: OpenCodeTreeRowMetrics.minHeight, alignment: .leading)
+            .background {
+                if state == .selected {
+                    RoundedRectangle(cornerRadius: OpenCodeTreeRowMetrics.cornerRadius)
+                        .fill(OpenCodeColors.surfaceRaisedBase)
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilityLabel)
+        .accessibilityValue(accessibilityValue)
+        .accessibilityAddTraits(state == .selected ? [.isButton, .isSelected] : .isButton)
+        .openCodeKeyboardFocusable(.insetRoundedRectangle(cornerRadius: OpenCodeTreeRowMetrics.cornerRadius), activate: action)
     }
 
-    private var isFolder: Bool { kind != .file }
-    private var isExpanded: Bool { kind == .folder(isExpanded: true) }
-
-    private var item: DSTreeItem {
-        DSTreeItem(
-            title: title, titleMaxLines: 1, titleCut: .middle, subtitle: subtitle, subtitleMaxLines: 1, subtitleCut: .start,
-            isSelected: state == .selected, isDimmed: isDimmed, isLoading: state == .loading,
-            loadingLabel: isFolder ? String(localized: "component.tree_row.loading", defaultValue: "Loading") : nil,
-            accessibilityLabel: [title, subtitle, tag].compactMap(\.self).joined(separator: ", "),
-            items: isFolder ? [] : nil, leadingColor: icon == .generic ? isFolder ? OpenCodeColors.iconBase : OpenCodeColors.iconWeakBase : nil
-        ) {
-            leadingIcon
-        } tagContent: {
-            trailingTag
+    @ViewBuilder
+    private var disclosure: some View {
+        switch kind {
+        case let .folder(isExpanded):
+            OpenCodeIconImage(icon: .chevronRight, size: OpenCodeTreeRowMetrics.disclosureSize)
+                .foregroundStyle(OpenCodeColors.iconWeakBase)
+                // SwiftUI mirrors the rotation with the chevron in right-to-left layouts,
+                // so the same angle points down in both directions.
+                .rotationEffect(.degrees(isExpanded ? 90 : 0))
+                .animation(.easeOut(duration: 0.15), value: isExpanded)
+                .frame(width: OpenCodeTreeRowMetrics.disclosureSize)
+        case .file:
+            Color.clear.frame(width: OpenCodeTreeRowMetrics.disclosureSize, height: 1)
         }
     }
 
-    @ViewBuilder private var leadingIcon: some View {
+    @ViewBuilder
+    private var leadingIcon: some View {
         switch icon {
         case .generic:
-            OpenCodeIconImage(icon: isFolder ? .folder : .description, size: 18)
+            OpenCodeIconImage(icon: genericGlyph, size: OpenCodeTreeRowMetrics.iconSize)
+                .foregroundStyle(iconColor)
         case let .fileType(path):
-            OpenCodeFileIcon(path: path, kind: isFolder ? .directory : .file, expanded: isExpanded, size: 18)
-        }
-    }
-
-    /// The room between the words and what follows them is twice the gap of the row, also with nothing after them.
-    private var trailingTag: some View {
-        HStack(spacing: 0) {
-            if let tag {
-                Text(tag)
-                    .font(OpenCodeTypography.caption)
-                    .foregroundStyle(OpenCodeColors.textWeak)
-                    .lineLimit(1)
-                    .fixedSize()
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 1)
-                    .background(OpenCodeColors.surfaceRaisedBase, in: Capsule())
-                    .padding(.leading, 6)
+            switch kind {
+            case let .folder(isExpanded):
+                OpenCodeFileIcon(path: path, kind: .directory, expanded: isExpanded, size: OpenCodeTreeRowMetrics.iconSize)
+                    .opacity(isDimmed ? OpenCodeTreeRowMetrics.dimmedOpacity : 1)
+            case .file:
+                OpenCodeFileIcon(path: path, kind: .file, size: OpenCodeTreeRowMetrics.iconSize)
+                    .opacity(isDimmed ? OpenCodeTreeRowMetrics.dimmedOpacity : 1)
             }
         }
     }
 
-    private static var words: DSTreeWords {
-        DSTreeWords(
-            expanded: String(localized: "common.expanded", defaultValue: "Expanded"),
-            collapsed: String(localized: "common.collapsed", defaultValue: "Collapsed")
-        ) { _, _, _ in "" }
+    private var genericGlyph: OpenCodeIcon {
+        switch kind {
+        case .folder: .folder
+        case .file: .description
+        }
+    }
+
+    private var iconColor: Color {
+        let base: Color
+        switch kind {
+        case .folder: base = OpenCodeColors.iconBase
+        case .file: base = OpenCodeColors.iconWeakBase
+        }
+        return isDimmed ? base.opacity(OpenCodeTreeRowMetrics.dimmedOpacity) : base
+    }
+
+    private var accessibilityLabel: String {
+        [title, subtitle, tag].compactMap { $0 }.joined(separator: ", ")
+    }
+
+    private var accessibilityValue: String {
+        switch kind {
+        case let .folder(isExpanded):
+            if state == .loading { return String(localized: "component.tree_row.loading", defaultValue: "Loading") }
+            return isExpanded
+                ? String(localized: "common.expanded", defaultValue: "Expanded")
+                : String(localized: "common.collapsed", defaultValue: "Collapsed")
+        case .file:
+            return ""
+        }
     }
 }
 

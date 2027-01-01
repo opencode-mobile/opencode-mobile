@@ -13,10 +13,10 @@ enum DSHaptic: CaseIterable {
     /// The component itself knows that it is wrong.
     case rejected
 
-    var feedback: SensoryFeedback {
+    func feedback(_ state: DSStateStyle) -> SensoryFeedback {
         switch self {
         case .changed: .selection
-        case .held: .impact(weight: .medium)
+        case .held: state.holdHaptic == .soft ? .impact(flexibility: .soft, intensity: 0.9) : .impact(weight: .medium)
         case .lifted: .impact
         case .armed: .impact(weight: .light)
         case .rejected: .error
@@ -54,7 +54,7 @@ private struct DSHapticGiver<Trigger: Equatable>: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .sensoryFeedback(haptic.feedback, trigger: trigger) { ticks && when($0, $1) }
+            .sensoryFeedback(haptic.feedback(theme.state), trigger: trigger) { ticks && when($0, $1) }
             .onChange(of: trigger) { if ticks, when($0, $1) { heard?(haptic) } }
     }
 }

@@ -20,7 +20,12 @@ import Testing
     }
 
     /// A quick tap in a scroll view is over in a frame. The tint no longer needs time to fade in, so this holds for the slowest style too.
-    @Test func aPressShowsForAFifthOfASecond() { #expect(DSPressMotion.shortest == .milliseconds(200)) }
+    @Test func aPressShowsForAFifthOfASecond() throws {
+        var state = try testStyle([:]).state
+        #expect(DSPressMotion.least(state) == .milliseconds(200))
+        state.pressLeast = 0
+        #expect(DSPressMotion.least(state) == .zero)
+    }
 
     /// SwiftUI adds what is left of the last press as it leaves, which was twice the tint in the first frame of a quick tap.
     @Test func noFrameIsStrongerThanThePress() {

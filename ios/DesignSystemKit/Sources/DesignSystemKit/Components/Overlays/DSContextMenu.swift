@@ -208,10 +208,18 @@ private struct DSHoldGesture: ViewModifier {
 
     func body(content: Content) -> some View {
         let held = content.highPriorityGesture(LongPressGesture(minimumDuration: Self.time, maximumDistance: Self.slip).onEnded { _ in onHold() })
+        held.modifier(DSSecondaryClicks(action: onSecondaryClick))
+    }
+}
+
+struct DSSecondaryClicks: ViewModifier {
+    let action: () -> Void
+
+    func body(content: Content) -> some View {
         #if os(iOS)
-            if #available(iOS 18, *) { held.gesture(DSSecondaryClick(action: onSecondaryClick)) } else { held }
+            if #available(iOS 18, *) { content.gesture(DSSecondaryClick(action: action)) } else { content }
         #else
-            held
+            content
         #endif
     }
 }

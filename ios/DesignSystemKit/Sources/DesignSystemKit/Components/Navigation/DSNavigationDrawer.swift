@@ -73,7 +73,7 @@ public struct DSNavigationDrawer<ID: Hashable, Header: View, Footer: View>: View
                     .modifier(DSSwipeGesture(
                         onMove: { drag = max(0, -$0) },
                         // Past a quarter of its width it closes.
-                        onEnd: { distance, _ in if -distance > width / 4 { onDismiss() } else { settle() } },
+                        onEnd: { distance, _, _ in if -distance > width / 4 { onDismiss() } else { settle() } },
                         onCancel: settle
                     ))
                     .allowsHitTesting(phase != .still)

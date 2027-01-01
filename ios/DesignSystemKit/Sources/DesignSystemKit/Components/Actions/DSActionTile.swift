@@ -112,7 +112,7 @@ public struct DSActionTile: View {
 
     private var press: DSPressLook {
         guard style.option("press") == "ground" else { return DSPressLook(scale: style.between("pressScale")) }
-        return DSPressLook(move: style.animation("press", or: theme.motion.animation(.standard)), ground: theme.colors[.surfacePressed], scale: style.between("pressScale"))
+        return DSPressLook(move: style.animation("press", or: theme.motion.animation(.standard)), ground: theme.colors[.surfacePressed], hasTint: false, scale: style.between("pressScale"))
     }
 
     private var stacked: some View {

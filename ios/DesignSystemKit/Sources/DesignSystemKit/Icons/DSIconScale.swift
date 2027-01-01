@@ -24,7 +24,7 @@ extension EnvironmentValues {
 
 public extension View {
     /// Icons inside, and the boxes that hold one, stay at their usual size while the text beside them grows.
-    func dsKeepsIconSize() -> some View { environment(\.dsHoldsIconSize, true) }
+    func dsKeepsIconSize(_ keeps: Bool = true) -> some View { environment(\.dsHoldsIconSize, keeps) }
 }
 
 extension View {

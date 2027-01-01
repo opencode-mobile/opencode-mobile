@@ -23,7 +23,7 @@ struct SmallPartTests {
 
     @Test func aQuietSplitButtonIsPartedInTheColourOfABorder() throws {
         func line(_ emphasis: DSSplitButton.Emphasis) throws -> CGRect {
-            let theme = marked(.border, in: base.overriding("splitButton", ["primaryFill": "solid", "secondaryFill": "tonal", "stroke": "none", "separator": "thick"]))
+            let theme = marked(.border, in: base.overriding("splitButton", ["primaryFill": "solid", "secondaryFill": "tonal", "stroke": "none", "separator": "thick", "halves": "joined"]))
             return try red(picture(DSSplitButton("Save", emphasis: emphasis, menuAccessibilityLabel: "More", isMenuOpen: .constant(false)) {}, theme: theme))
         }
         let quiet = try line(.secondary)
@@ -158,7 +158,7 @@ struct SmallPartTests {
 
     @Test func aPillRoundTwoLinesKeepsTheCornersOfOne() throws {
         let pill = ["radius": "full", "stroke": "none", "primaryFill": "solid", "primaryColor": "primary"]
-        let theme = marked(.primary, .surfaceSunken, in: base.overriding("button", pill).overriding("splitButton", pill)
+        let theme = marked(.primary, .surfaceSunken, in: base.overriding("button", pill).overriding("splitButton", pill.merging(["halves": "joined"]) { $1 })
             .overriding("segmentedControl", ["radius": "full", "track": "sunken", "stroke": "none", "overflow": "stack"]))
         // The words are in the colour of the shape, so only the shape counts.
         let same = theme.with(colors: theme.colors.replacing([.onPrimary: .red, .text: .red, .textMuted: .red, .surfaceRaised: .red]), wash: nil)

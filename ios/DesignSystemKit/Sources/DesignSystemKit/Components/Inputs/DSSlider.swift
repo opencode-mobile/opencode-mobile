@@ -52,7 +52,7 @@ public struct DSSlider: View {
             // Without a movement in the style the animation of the caller holds.
             .transaction(value: value) { if let move = style.animation("thumb", or: nil) { $0.animation = reducesMotion ? nil : move } }
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-            .dsDimsWhenDisabled()
+            .dsDimsWhenDisabled(style.option("disabledLook") != "plain")
             .contentShape(Rectangle())
             .onTapGesture { move(to: $0.x, thumb: configuration.thumbWidth) }
             .modifier(DSSidewaysDrag(isDragging: $isDragging) { move(to: $0, thumb: configuration.thumbWidth) })
@@ -154,7 +154,7 @@ public struct DSSlider: View {
         let isFaint = style.option("defaultMark") == "faint"
         return .init(
             size: size, color: theme.colors.border, passedColor: style.option("tickPassed") == "color" ? color : theme.colors.border,
-            marked: defaultStep, markedSize: isFaint ? size : style.between("tickDefault") ?? theme.space.md, markedColor: isFaint ? theme.colors[.glyphFaint] : nil
+            marked: defaultStep, markedSize: isFaint ? size : style.between("tickDefault") ?? theme.space.md, markedColor: isFaint ? theme.colors[style.option("defaultMarkColor") == "textFaint" ? .textFaint : .glyphFaint] : nil
         )
     }
 

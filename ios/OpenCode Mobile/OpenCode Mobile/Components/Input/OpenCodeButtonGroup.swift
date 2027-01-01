@@ -1,3 +1,4 @@
+import DesignSystemKit
 import SwiftUI
 
 /// One segment of an `OpenCodeButtonGroup`.
@@ -54,96 +55,29 @@ struct OpenCodeButtonGroupItem: Identifiable {
 struct OpenCodeButtonGroup: View {
     let items: [OpenCodeButtonGroupItem]
 
-    static let height: CGFloat = 40
-    /// Width of an icon segment.
-    static let iconSegmentWidth: CGFloat = 40
-    static let textHorizontalPadding: CGFloat = 14
-    /// Vertical inset of the hairline between segments.
-    static let dividerInset: CGFloat = 10
+    @Environment(\.openCodePressedPreview) private var pressedPreview
 
     var body: some View {
-        HStack(spacing: 0) {
-            ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
-                if index > 0 {
-                    Rectangle()
-                        .fill(OpenCodeColors.borderWeakerBase)
-                        .frame(width: 1)
-                        .padding(.vertical, Self.dividerInset)
-                        .accessibilityHidden(true)
-                }
-                OpenCodeButtonGroupSegment(item: item)
-            }
-        }
-        .frame(height: Self.height)
-        .background(Capsule().fill(OpenCodeColors.surfaceRaisedBase))
-        .overlay(Capsule().strokeBorder(OpenCodeColors.borderWeakerBase, lineWidth: 1))
-        .clipShape(Capsule())
-        .fixedSize()
+        DSButtonGroup(items.map(\.library), size: .medium, look: .joined)
+            .dsKeepsIconSize()
+            .openCodeLibraryFixedText()
+            .dsPreviewState(pressedPreview.matches() ? .pressed : nil)
+            .environment(\.dsFocusHook, .openCode)
+            // It answers where it is drawn, as it always has.
+            .dsTouchLimit(.zero)
     }
 }
 
-private struct OpenCodeButtonGroupSegment: View {
-    let item: OpenCodeButtonGroupItem
-
-    private var enabled: Bool { item.state != .disabled }
-
-    var body: some View {
-        let button = Button(action: item.action) { label }
-            .buttonStyle(OpenCodeButtonGroupSegmentStyle(state: item.state))
-            .disabled(!enabled)
-            .accessibilityLabel(openCode: item.accessibilityLabel)
-            .accessibilityAddTraits(item.state == .active ? .isSelected : [])
-            .openCodeKeyboardFocusable(
-                .roundedRectangle(cornerRadius: OpenCodeButtonGroup.height / 2),
-                enabled: enabled,
-                activate: item.action
-            )
-        if let identifier = item.accessibilityIdentifier {
-            button.accessibilityIdentifier(identifier)
-        } else {
-            button
+private extension OpenCodeButtonGroupItem {
+    var library: DSButtonGroupItem {
+        let (words, glyph): (String, DSGlyph?) = switch variant {
+        case let .text(title): (title.resolved, nil)
+        case let .icon(icon): (accessibilityLabel.resolved, icon.libraryGlyph)
         }
-    }
-
-    @ViewBuilder
-    private var label: some View {
-        switch item.variant {
-        case let .text(title):
-            Text(openCode: title)
-                .font(OpenCodeTypography.button)
-                .fontWeight(item.state == .active ? .semibold : nil)
-                .lineLimit(1)
-                .padding(.horizontal, OpenCodeButtonGroup.textHorizontalPadding)
-                .frame(maxHeight: .infinity)
-        case let .icon(icon):
-            OpenCodeIconImage(icon: icon, size: 18)
-                .frame(width: OpenCodeButtonGroup.iconSegmentWidth)
-                .frame(maxHeight: .infinity)
-        }
-    }
-}
-
-private struct OpenCodeButtonGroupSegmentStyle: ButtonStyle {
-    let state: OpenCodeButtonGroupItem.State
-
-    func makeBody(configuration: Configuration) -> some View {
-        let pressed = configuration.isPressed && state != .disabled
-        configuration.label
-            .foregroundStyle(foreground)
-            .contentShape(Rectangle())
-            .background(
-                OpenCodeColors.textStrong.opacity(pressed ? OpenCodeSubtlePress.washOpacity : 0)
-            )
-            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
-            .animation(OpenCodeSubtlePress.animation, value: state)
-    }
-
-    private var foreground: Color {
-        switch state {
-        case .normal: OpenCodeColors.textStrong
-        case .active: OpenCodeColors.textInteractiveBase
-        case .disabled: OpenCodeColors.textWeak
-        }
+        return DSButtonGroupItem(
+            words, emphasis: .secondary, words: glyph == nil ? .shown : .hidden, leadingIcon: glyph, isEnabled: state != .disabled,
+            isActive: state == .active, accessibilityIdentifier: accessibilityIdentifier, accessibilityLabel: accessibilityLabel.resolved, action: action
+        )
     }
 }
 
