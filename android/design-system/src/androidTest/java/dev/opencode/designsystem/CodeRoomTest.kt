@@ -72,7 +72,7 @@ class CodeRoomTest {
     private fun show() {
         val style = DSLibrary.load(InstrumentationRegistry.getInstrumentation().targetContext).style("opencode")
         rule.setContent {
-            DSTheme(style) {
+            DSTheme(style, dark = false) {
                 CompositionLocalProvider(LocalDSOnBubble provides own) {
                     Box(Modifier.background(Color.White).testTag("page")) {
                         val line = listOf(DSMarkdownInline.Text("HH "), code, DSMarkdownInline.Text(" HH"))
@@ -176,7 +176,7 @@ class CodeRoomTest {
     private fun showColumn() {
         val style = DSLibrary.load(InstrumentationRegistry.getInstrumentation().targetContext).style("opencode")
         rule.setContent {
-            DSTheme(style) {
+            DSTheme(style, dark = false) {
                 CompositionLocalProvider(LocalClipboard provides clipboard) {
                     Box(Modifier.background(Color.White).testTag("page").padding(MARGIN.dp)) {
                         Box(Modifier.width(wide.dp)) {
@@ -231,7 +231,7 @@ class CodeRoomTest {
         val widths = (40..200 step 4).toList()
         rule.setContent {
             CompositionLocalProvider(LocalDensity provides Density(1f)) {
-                DSTheme(style) {
+                DSTheme(style, dark = false) {
                     FlowRow(Modifier.fillMaxWidth().background(Color.White).testTag("page")) {
                         widths.forEach { width ->
                             Box(Modifier.testTag("$width").padding(MARGIN.dp).width(width.dp)) {

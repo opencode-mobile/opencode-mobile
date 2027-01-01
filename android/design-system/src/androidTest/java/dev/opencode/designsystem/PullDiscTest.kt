@@ -34,7 +34,7 @@ class PullDiscTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         var pull by mutableStateOf(0f)
         rule.setContent {
-            DSTheme(DSLibrary.load(context).style("bolt")) {
+            DSTheme(DSLibrary.load(context).style("bolt"), dark = false) {
                 Box(Modifier.testTag("page").size(200.dp)) {
                     key(pull) {
                         DSHeldPull(pull) {
