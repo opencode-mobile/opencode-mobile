@@ -1042,6 +1042,22 @@ test("Escape and a tap outside close the overlay on top and nothing under it", {
   });
 });
 
+test("the words of a menu are no wider than its style says: a longer name takes a second line, or is cut", { skip }, async () => {
+  await inPage(async (page) => {
+    const words = (width, labelCut) => page.evaluate((width, labelCut) => {
+      const own = window.DSLibrary.styles.find((x) => x.id === "opencode"), { labelWidth, ...rest } = own.between.menu;
+      own.between = { ...own.between, menu: width ? { ...rest, labelWidth: width } : rest };
+      const ctx = window.DSLibrary.createContext({ style: "opencode" });
+      document.body.innerHTML = `<div style="width:402px">${ctx.scope(ctx.withSettings("menu", { labelCut }).render("menu", { state: "open", sections: [[{ label: "Move the whole walk to another weekend", glyph: "calendar" }, { label: "Share", glyph: "share", subtitle: "With everyone who came along on the last one" }]] }))}</div>`;
+      return [...document.querySelectorAll(".ds-menu-item > span:not(.ds-menu-end)")].map((e) => [e.getBoundingClientRect().width, Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight))]);
+    }, width, labelCut);
+    const [name, two] = await words(240, "wrap"), [free] = await words(0, "wrap"), [cut] = await words(240, "end");
+    assert.ok(name[0] <= 240 && name[1] === 2 && two[0] <= 240, JSON.stringify([name, two]));
+    assert.ok(free[0] > 240, JSON.stringify(free));
+    assert.ok(cut[0] <= 240 && cut[1] === 1, JSON.stringify(cut));
+  });
+});
+
 test("the tap that closes a menu or a popover does nothing else", { skip }, async () => {
   await inPage(async (page) => {
     const { put, click, now } = overlays(page);

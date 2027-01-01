@@ -193,7 +193,7 @@
   "motion": { "quick": 120, "standard": 200, "slow": 320, "easing": [0.2, 0, 0, 1], "pressScale": 1 },
   "state": { "press": "overlay", "pressedOverlay": 0.16, "disabledOpacity": 0.4, "focusWidth": 2, "focusOffset": 2, "solidBorder": "fill" },
   "alpha": { "surfaceSunken": 0.08 },
-  "between": { "splitPane": { "most": 480, "leastSecond": 0 }, "menu": { "endInset": 8 }, "topBar": { "padX": 12, "titleInset": 18 }, "surface": { "opencode.dock": { "radius": 26 } }, "listItem": { "opencode.row": { "leadingGlyph": 24, "selectedX": 8, "selectedY": 2, "pressScale": 0.965, "pop": 1.035 }, "opencode.card": { "leadingGlyph": 24, "pressScale": 0.965, "pop": 1.035 }, "opencode.entry": { "minHeight": 48, "leadingGlyph": 20, "leadingPlace": 24, "pressScale": 0.97, "disabled": 0.7, "pressStrength": 0.88, "selectedCorner": 10, "pressSpring": 162, "pressDamping": 0.62 }, "opencode.compact": { "leadingGlyph": 24, "selectedX": 8, "selectedY": 2, "pressScale": 0.965, "pop": 1.035 }, "opencode.entryTint": { "minHeight": 48, "leadingGlyph": 20, "leadingPlace": 24, "pressScale": 0.97, "disabled": 0.7, "pressStrength": 0.88, "selectedCorner": 10, "pressSpring": 162, "pressDamping": 0.62 } },
+  "between": { "splitPane": { "most": 480, "leastSecond": 0 }, "menu": { "labelWidth": 240, "endInset": 8 }, "topBar": { "padX": 12, "titleInset": 18 }, "surface": { "opencode.dock": { "radius": 26, "ground": 0.95 } }, "listItem": { "opencode.row": { "leadingGlyph": 24, "selectedX": 8, "selectedY": 2, "pressScale": 0.965, "pop": 1.035 }, "opencode.card": { "leadingGlyph": 24, "pressScale": 0.965, "pop": 1.035 }, "opencode.entry": { "minHeight": 48, "leadingGlyph": 20, "leadingPlace": 24, "pressScale": 0.97, "disabled": 0.7, "pressStrength": 0.88, "selectedCorner": 10, "pressSpring": 162, "pressDamping": 0.62 }, "opencode.compact": { "leadingGlyph": 24, "selectedX": 8, "selectedY": 2, "pressScale": 0.965, "pop": 1.035 }, "opencode.entryTint": { "minHeight": 48, "leadingGlyph": 20, "leadingPlace": 24, "pressScale": 0.97, "disabled": 0.7, "pressStrength": 0.88, "selectedCorner": 10, "pressSpring": 162, "pressDamping": 0.62 } },
     "sectionHeader": { "padTop": 16 }, "tag": { "padXSmall": 6, "padYSmall": 1 }, "actionTile": { "minHeight": 88 }, "segmentedControl": { "height": 36 }, "card": { "opencode.chart": { "slotGap": 10 } }, "codeSnippet": { "padX": 12, "padY": 10 }, "treeRow": { "height": 36, "padStart": 12, "padEnd": 12 }, "featureItem": { "box": 40 }, "searchField": { "clearPlace": 32 } },
   "moves": { "swipeActions": { "open": { "spring": 300, "damping": 0.9 } } },
   "looks": {
@@ -238,7 +238,7 @@
     "spinner": { "kind": "system" },
     "progressRing": { "trackColor": "tint" },
     "inlineNotice": { "bodyColor": "tone", "accent": "none" },
-    "emptyState": { "bodyText": "bodyTight", "iconSize": "controlMd" },
+    "emptyState": { "bodyText": "bodyTight", "actionWidth": "fill", "iconSize": "controlMd" },
     "statusLabel": { "color": "textMuted" },
     "topBar": { "rule": "hairline", "actionFill": "tonal", "actionGlyph": "iconMd", "actionMaterial": "glass" },
     "splitPane": { "closedHandle": "none", "closes": "release" },
