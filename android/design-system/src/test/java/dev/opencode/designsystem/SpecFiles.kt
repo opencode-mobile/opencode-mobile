@@ -47,6 +47,14 @@ internal fun openCodeWith(vararg changes: Pair<String, String>): DSStyle =
             }
         }.style("opencode")
 
+/** OpenCode with [changes], a piece of a style file, laid over it: for what no shipped style says. */
+internal fun openCodeOver(changes: String): DSStyle =
+    DSLibrary
+        .parse { path ->
+            val text = File("src/main/assets/design-system/$path").readText()
+            if (path == "styles/opencode.json") Json.parseToJsonElement(text).with(changes).toString() else text
+        }.style("opencode")
+
 /** A style for tests of the token values, so they do not depend on a shipped style's look. It has two themes. */
 internal fun sampleStyle(): DSStyle =
     DSLibrary

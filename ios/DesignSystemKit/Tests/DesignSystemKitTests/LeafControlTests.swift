@@ -123,7 +123,10 @@ struct LeafControlTests {
     }
 
     @Test func aSizeOfThePlatformIsAddedToTheStylesOwn() throws {
-        let style = try #require(DSLibrary.shared.style("opencode"))
+        let style = try testStyle([
+            "between": ["segmentedControl": ["height": 36], "charts": ["dot": 6, "highSize": 12]],
+            "platforms": ["ios": ["between": ["segmentedControl": ["shadow": 4], "charts": ["highSize": 10]]]],
+        ])
         #expect(style.between["segmentedControl"]?.sizes["shadow"] == 4 && style.between["segmentedControl"]?.sizes["height"] == 36)
         #expect(style.between["charts"]?.sizes["highSize"] == 10 && style.between["charts"]?.sizes["dot"] == 6)
         let sizes = DSBetweenSizes(["a": 1, "b": 2], looks: ["x": ["a": 3, "b": 4]]).merging(DSBetweenSizes(["b": 5], looks: ["x": ["b": 6], "y": ["a": 7]]))

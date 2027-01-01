@@ -29,6 +29,11 @@ const unaccepted = (found) => found.filter((line) => {
   const [id, theme, mode] = line.split(" "), ink = line.match(/ (?:in )?(#[0-9a-f]{6})(?= on #|$)/)?.[1], colors = THEMES.find((t) => t.id === theme)?.[mode];
   return id !== ACCEPTS || !RECORDS.some(({ pair, at }) => { const role = pair.split(" on ")[0].split(" ").at(-1); return at[`${theme} ${mode}`] && (colors[role] ?? { dangerText: colors.danger }[role])?.toLowerCase() === ink; });
 });
+/** In the page: gives one style sizes or movements of its own, over those in its file. */
+const say = (page, id, part, values) => page.evaluate((id, part, values) => {
+  const style = window.DSLibrary.styles.find((x) => x.id === id);
+  for (const [component, own] of Object.entries(values)) style[part] = { ...style[part], [component]: { ...style[part]?.[component], ...own } };
+}, id, part, values);
 /** Runs `work` in a page that has the library and nothing drawn yet. */
 async function inPage(work) {
   const browser = await puppeteer.launch({ headless: "new", executablePath: chrome, args: [MOUSE, ...(process.env.CI ? ["--no-sandbox"] : [])] });
@@ -752,6 +757,7 @@ test("what moves takes the style's own time, and with reduced motion nothing doe
       }
       return found;
     }, style);
+    await say(page, "opencode", "moves", { segmentedControl: { thumb: { ms: 180, curve: "out" } }, pageIndicator: { mark: { ms: 200, curve: "inOut" } }, progressBar: { fill: { ms: 250, curve: "out" } }, actionTile: { press: { spring: 260, damping: 0.62 } } });
     const own = await times("opencode"), other = await times("linear");
     assert.equal(own["segmentedControl default left"], 180);
     assert.equal(own["pageIndicator default width"], 200);
@@ -824,6 +830,8 @@ test("a Card's line takes no room over or on its edge, and a deep Tree Row moves
 test("a Split Pane follows the finger and closes when it lifts, at a tap and by key, and leaves no handle where the style says so", { skip }, async () => {
   await inPage(async (page) => {
     await page.setViewport({ width: 1000, height: 500 });
+    await say(page, "opencode", "between", { splitPane: { most: 480, leastSecond: 0, closeAt: 220 } });
+    const ITS = { grab: "handle", tap: "toggles" };
     const put = (style, settings, props) => page.evaluate((id, s, p) => {
       const ctx = window.DSLibrary.createContext({ style: id }).withSettings("splitPane", s);
       document.body.innerHTML = `<div style="position:fixed;inset:0">${ctx.scope(`<div style="height:400px">${ctx.render("splitPane", { primary: "<div>list</div>", secondary: "<button>open</button>", hint: "Drag", ...p })}</div>`)}</div>`;
@@ -840,7 +848,7 @@ test("a Split Pane follows the finger and closes when it lifts, at a tap and by 
     const rest = () => new Promise((r) => setTimeout(r, 450));
     for (const closing of ["slide", "cover"]) {
       const drag = async (by, up = true) => { const { x, y } = await read(); await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + by, y, { steps: 4 }); if (up) { await page.mouse.up(); await rest(); } };
-      await put("opencode", { closing }, {});
+      await put("opencode", { ...ITS, closing }, {});
       assert.equal((await read()).first, 360, closing);
       await drag(60);
       assert.deepEqual((await read()).told, [[420, false]], closing);
@@ -856,12 +864,12 @@ test("a Split Pane follows the finger and closes when it lifts, at a tap and by 
       const shut = await read();
       assert.deepEqual([shut.closed, shut.line, shut.second], [true, 0, 0], closing);
     }
-    await put("opencode", {}, { width: 300 });
+    await put("opencode", ITS, { width: 300 });
     const { x, y } = await read();
     await page.mouse.click(x, y);
     await rest();
     assert.deepEqual([(await read()).closed, (await read()).told], [true, [[300, true]]], "a tap closes it");
-    await put("opencode", {}, {});
+    await put("opencode", ITS, {});
     await page.focus(".ds-splitPane-divider");
     await page.keyboard.press("ArrowRight");
     assert.deepEqual((await read()).told, [[384, false]]);
@@ -872,9 +880,9 @@ test("a Split Pane follows the finger and closes when it lifts, at a tap and by 
     const other = await read();
     await page.mouse.click(other.x, 200);
     assert.equal((await read()).closed, false, "elsewhere a tap closes nothing");
-    await put("opencode", {}, { collapsed: true });
+    await put("opencode", ITS, { collapsed: true });
     assert.deepEqual([(await read()).closed, (await read()).focus.length > 0], [true, true], "it may start closed, with the focus elsewhere");
-    await put("opencode", {}, { dividerRoom: 32, locked: true });
+    await put("opencode", ITS, { dividerRoom: 32, locked: true });
     assert.equal((await read()).line, 32);
   });
 });

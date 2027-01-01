@@ -7,11 +7,11 @@ import Testing
 @MainActor struct TouchLimitTests {
     private var openCode: DSTheme { get throws { DSTheme(style: try #require(DSLibrary.shared.style("opencode"))) } }
 
-    /// The heights of the areas in `view` that take a touch.
+    /// The heights of the areas in `view` that take a touch. Segments shrink here, so that none are measured a second time above each other.
     private func heights(_ view: some View) throws -> [CGFloat] {
         nonisolated(unsafe) let heard = HeardAreas()
         let hook = DSFocusHook(id: "test") { control, _, _ in AnyView(AreaProbe(control: control, heard: heard)) }
-        _ = try picture(view.environment(\.dsFocusHook, hook).padding(40), theme: openCode)
+        _ = try picture(view.environment(\.dsFocusHook, hook).padding(40), theme: openCode.overriding("segmentedControl", ["overflow": "shrink"]))
         return heard.areas.values.map(\.height)
     }
 
