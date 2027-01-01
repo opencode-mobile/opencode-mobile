@@ -56,7 +56,10 @@ public struct DSSplitButton: View {
 
     public var body: some View {
         let style = theme.component("splitButton", look: look)
-        if style.option("halves", as: Halves.self) == .apart { apart(style) } else { joined(style) }
+        // A choice at the very outside rounds the place of what it holds once more: joined halves from right to left would stand a pixel further on.
+        HStack(spacing: 0) {
+            if style.option("halves", as: Halves.self) == .apart { apart(style) } else { joined(style) }
+        }
     }
 
     private var longPress: DSLongPress? { opensWhenHeld ? DSLongPress(menuLabel) { isMenuOpen = true } : nil }
