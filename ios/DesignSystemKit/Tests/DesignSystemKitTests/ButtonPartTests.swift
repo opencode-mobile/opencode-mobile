@@ -156,7 +156,7 @@ struct ButtonPartTests {
     @Test func aHostLimitsWhereATouchCounts() throws {
         let pill = DSFloatingActionButton(.arrowDown, labelContent: "Harbour", size: .small, label: .extended, look: .quiet) {}
         #expect(try touches(pill).map(\.height) == [44])
-        #expect(try touches(pill.dsTouchLimit(.zero)).map(\.height) == [36])
+        #expect(try touches(pill.dsTouchLimit(.zero)).map(\.height) == [40])
         // Chips say themselves how far apart they are, and the host still has the last word.
         let chip = DSChips([DSInputOption(true, label: "Harbour")], layout: .wrap, look: .own("opencode.menu"), accessibilityLabel: "", selected: [], action: { _ in })
         #expect(try touches(chip).map(\.height) == [40])
@@ -272,12 +272,12 @@ struct MenuChipTests {
     @Test func aMenuHasAChevronAfterItsLabel() throws {
         let plain = try chip(DSInputOption(true, label: "Harbour")), menu = try chip(DSInputOption(true, label: "Harbour", opensMenu: true))
         #expect(plain.height == 32)
-        #expect(menu.width == plain.width + 6 + 14)
+        #expect(menu.width == plain.width + 4 + 16)
     }
 
     @Test func aLetterStandsOnItsGround() throws {
         let letter = try chip(DSInputOption(true, label: "Harbour", letter: DSLeadingLetter("H", color: .red, ground: .red)))
-        #expect(try red(letter) == CGRect(x: 12, y: 7, width: 18, height: 18))
+        #expect(try red(letter) == CGRect(x: 12, y: 6, width: 20, height: 20))
     }
 
     @Test func aChosenOneAndADisabledOneDiffer() throws {
@@ -290,15 +290,15 @@ struct MenuChipTests {
 /// The quiet look of the Floating Action Button.
 @MainActor
 struct QuietFloatingButtonTests {
-    private func pill(_ look: DSFloatingActionButtonLook?, on: Bool = true, state: DSPreviewState? = nil) throws -> CGImage {
-        let theme = try DSTheme(style: #require(DSLibrary.shared.style("opencode")))
+    private func pill(_ look: DSFloatingActionButtonLook?, on: Bool = true, state: DSPreviewState? = nil, sizes: [String: CGFloat] = [:]) throws -> CGImage {
+        let theme = try DSTheme(style: #require(DSLibrary.shared.style("opencode"))).sizing("fab", sizes)
         return try picture(
             DSFloatingActionButton(.arrowDown, labelContent: "Harbour", size: .small, label: .extended, look: look) {}.disabled(!on).dsPreviewState(state), theme: theme
         )
     }
 
-    @Test func itIsLowerAndCloser() throws {
-        let quiet = try pill(.quiet), usual = try pill(nil)
+    @Test func aStyleCanMakeItLowerAndCloser() throws {
+        let quiet = try pill(.quiet, sizes: ["sizeSmall": 36, "padX": 14, "gap": 6]), usual = try pill(.quiet)
         #expect(quiet.height == 36)
         #expect(usual.height == 40)
         #expect(quiet.width < usual.width)

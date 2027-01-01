@@ -50,10 +50,11 @@ class ButtonWordsTest {
     }
 
     @Test
-    fun `an emoji on a chip has a size of its own, and a letter the weight of the look`() {
+    fun `an emoji on a chip has a size of its own, and a letter the weight a style gives it`() {
         val menu = DSChipsLook.own("opencode.menu")
         assertEquals(listOf(10.dp, 12.5.dp), read("chips", look = menu) { chips -> listOf("A", ROCKET).map(chips::letterSize) })
-        assertEquals(FontWeight.Bold, read("chips", look = menu) { it.letterWeight() })
+        val bold = openCode.withSettings(mapOf("chips" to mapOf("letterWeight" to "bold")))
+        assertEquals(FontWeight.Bold, read("chips", bold) { it.letterWeight() })
         library.styles.forEach { style ->
             assertEquals(style.id, FontWeight.SemiBold, read("chips", style) { it.letterWeight() })
             val (letter, emoji) = read("chips", style) { chips -> listOf("A", ROCKET).map(chips::letterSize) }

@@ -20,6 +20,17 @@ vm.runInContext(specScript(join(here, "../../..")), sandbox);
 for (const file of scripts) vm.runInContext(readFileSync(join(here, file), "utf8"), sandbox, { filename: file });
 const lib = sandbox.DSLibrary, plain = (x) => JSON.parse(JSON.stringify(x));
 const ctx = (style = "linear") => lib.createContext({ style });
+/** OpenCode with more sizes between two steps than it has: `{ fab: { quiet: { sizeSmall: 36 } } }`. */
+const sized = (sizes) => {
+  const own = { console, structuredClone };
+  own.window = own;
+  vm.createContext(own);
+  vm.runInContext(specScript(join(here, "../../..")), own);
+  const style = [own.DS_SPEC.styles].flatMap((x) => (Array.isArray(x) ? x : Object.values(x))).find((s) => s.id === "opencode");
+  for (const [id, more] of Object.entries(sizes)) for (const [look, values] of Object.entries(more)) Object.assign((style.between[id] ??= {})[look] ??= {}, values);
+  for (const file of scripts) vm.runInContext(readFileSync(join(here, file), "utf8"), own, { filename: file });
+  return own.DSLibrary.createContext({ style: "opencode" });
+};
 
 test("only a glyph marked solid is filled, and only its listed paths", () => {
   const c = ctx(), filled = /ds-glyph-fill/;
@@ -1052,10 +1063,11 @@ test("an Empty State takes the caller's own actions, two of them, and no glyph",
   assert.doesNotMatch(html, /ds-button|ds-emptyState-glyph/);
 });
 
-test("the badge look of OpenCode's Chips has its corner between two steps", () => {
-  const chips = (look) => ctx("opencode").render("chips", { look, items: [{ label: "One" }], selected: [0] });
-  assert.match(chips("opencode.badge"), /--ds-chips-radius:16px/);
-  assert.match(chips("opencode.badge"), /--ds-box-radius:var\(--ds-chips-radius\)/);
+test("a look of Chips can have its corner between two steps", () => {
+  const own = sized({ chips: { "opencode.menu": { radius: 16 } } });
+  const chips = (look) => own.render("chips", { look, items: [{ label: "One" }], selected: [0] });
+  assert.match(chips("opencode.menu"), /--ds-chips-radius:16px/);
+  assert.match(chips("opencode.menu"), /--ds-box-radius:var\(--ds-chips-radius\)/);
   assert.doesNotMatch(chips(), /--ds-chips-radius:16px/);
 });
 
@@ -1218,10 +1230,11 @@ test("a joined Button Group is one pill with lines in it, and a Split Button may
   assert.match(ctx("hex").render("splitButton", {}), /ds-splitButton-menu/);
 });
 
-test("a quiet Floating Action Button is a low pill, on a fill of its own where the style has one", () => {
-  const draw = (over = {}) => ctx("opencode").withSettings("fab", over).render("fab", { look: "quiet", size: "small", label: "extended", labelContent: "To the end" });
+test("a quiet Floating Action Button is a pill, lower and on a fill of its own where the style has one", () => {
+  const draw = (own = ctx("opencode")) => own.render("fab", { look: "quiet", size: "small", label: "extended", labelContent: "To the end" });
   assert.match(draw(), /--ds-box-radius:var\(--ds-radius-full\)/);
-  assert.match(draw(), /--ds-fab-sizeSmall:36px/);
+  assert.doesNotMatch(draw(), /--ds-fab-sizeSmall/);
+  assert.match(draw(sized({ fab: { quiet: { sizeSmall: 36 } } })), /--ds-fab-sizeSmall:36px/);
   assert.match(ctx("opencode").withSettings("fab", { color: "surface", surfaceFill: "floating" }).render("fab"), /surfaceFloating/);
 });
 

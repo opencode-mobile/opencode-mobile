@@ -33,21 +33,28 @@ class FloatingButtonLookTest {
     }
 
     @Test
-    fun `the quiet one has the floating ground, a line of the text and the system's shadow`() {
+    fun `the quiet one is a raised plate with a soft line, and has the sizes and the shadow of every other style`() {
         val quiet = DSFloatingActionButtonLook.quiet
         listOf(false, true).forEach { dark ->
             val colors = openCode.themes.first().let { if (dark) it.dark else it.light }
             val fill = read("fab", look = quiet, dark = dark) { it.fabFill() }
-            assertEquals(colors["surfaceFloating"], fill.background)
-            assertEquals(colors.text.copy(alpha = 0.1f), fill.border)
+            assertEquals(colors.surfaceRaised to colors.borderSoft, fill.background to fill.border)
         }
-        assertEquals("system", read("fab", look = quiet) { it.option("shadowForm") })
-        val shadow = read("fab", look = quiet) { it.fabElevation() }
-        assertEquals(Triple(8.dp, 2.dp, 0.12f), Triple(shadow.blur, shadow.y, shadow.opacity))
+        assertEquals(openCode.elevation.mid, read("fab", look = quiet) { it.fabElevation() })
         assertEquals(
-            listOf(36.dp, 14.dp, 6.dp, 16.dp),
+            listOf(null, null, null, null),
             read("fab", look = quiet) { style -> listOf("sizeSmall", "padX", "gap", "glyph").map { style.sizeBetween(it) } },
         )
+    }
+
+    @Test
+    fun `a style can give it the floating ground, a line of the text and the system's shadow`() {
+        val said = mapOf("color" to "surface", "surfaceFill" to "floating", "surfaceLine" to "text", "shadowForm" to "system")
+        val style = openCode.withSettings(mapOf("fab" to said))
+        val colors = openCode.themes.first().dark
+        val fill = read("fab", style, dark = true) { it.fabFill() }
+        assertEquals(colors["surfaceFloating"] to colors.text.copy(alpha = 0.1f), fill.background to fill.border)
+        assertEquals("system", read("fab", style) { it.option("shadowForm") })
     }
 
     @Test

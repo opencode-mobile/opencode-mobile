@@ -160,12 +160,13 @@ class ButtonsAndHeadersTest {
     }
 
     @Test
-    fun `a chip that opens a menu has a look and sizes of its own, and other chips keep theirs`() {
+    fun `a chip that opens a menu has a look and a widest label of its own, and other chips keep theirs`() {
         val menu = DSChipsLook.own("opencode.menu")
         val (rest, chosen) = look("chips", look = menu) { it.chipFill(false) to it.chipFill(true) }
         assertEquals(listOf(colors.surface, colors.textMuted, colors.border), listOf(rest.background, rest.content, rest.border))
-        assertEquals(colors.accent.copy(alpha = 0.14f) to colors.accent.copy(alpha = 0.32f), chosen.background to chosen.border)
+        assertEquals(colors.accent.copy(alpha = 0.12f) to colors.accent.copy(alpha = 0.3f), chosen.background to chosen.border)
         assertEquals(16.dp, look("chips", look = menu) { it.chipGlyph() })
+        assertEquals(240.dp, look("chips", look = menu) { it.sizeBetween("labelWidth") })
         assertNull(look("chips") { it.sizeBetween("labelWidth") })
     }
 
