@@ -7,7 +7,9 @@ private enum OpenCodeTreeRowMetrics {
     static let disclosureSize: CGFloat = 16
     static let iconSize: CGFloat = 18
     static let spacing: CGFloat = 6
-    static let minHeight: CGFloat = 40
+    static let minHeight: CGFloat = 36
+    /// With a subtitle under the title.
+    static let twoLineMinHeight: CGFloat = 40
     static let cornerRadius: CGFloat = 6
     static let dimmedOpacity: Double = 0.55
 }
@@ -114,7 +116,7 @@ struct OpenCodeTreeRow: View {
             }
             .padding(.leading, OpenCodeTreeRowMetrics.leadingInset + CGFloat(depth) * OpenCodeTreeRowMetrics.indentPerDepth)
             .padding(.trailing, OpenCodeTreeRowMetrics.trailingInset)
-            .frame(maxWidth: .infinity, minHeight: OpenCodeTreeRowMetrics.minHeight, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: subtitle == nil ? OpenCodeTreeRowMetrics.minHeight : OpenCodeTreeRowMetrics.twoLineMinHeight, alignment: .leading)
             .background {
                 if state == .selected {
                     RoundedRectangle(cornerRadius: OpenCodeTreeRowMetrics.cornerRadius)
