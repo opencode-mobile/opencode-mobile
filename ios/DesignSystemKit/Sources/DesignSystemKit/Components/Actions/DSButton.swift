@@ -24,7 +24,6 @@ public struct DSButton: View {
     private let minScale: CGFloat
     private let isLoading: Bool
     private let longPress: DSLongPress?
-    private let framesWords: Bool
     private let action: () -> Void
     /// Set by a Split Button: the corners where its halves meet.
     var corners: RectangleCornerRadii?
@@ -46,8 +45,7 @@ public struct DSButton: View {
     @Environment(\.dsTheme) private var theme
 
     /// `leadingDot` is a dot in place of the leading icon, for a label with a colour of its own. With `maxLines` the label shrinks down to
-    /// `minScale` before it is cut. `longPress` is what holding the button does. With `framesWords` it answers, and a screen reader
-    /// frames it, only where its words are: for an app whose quiet buttons have always done so.
+    /// `minScale` before it is cut. `longPress` is what holding the button does.
     public init(
         _ label: String,
         emphasis: Emphasis = .primary,
@@ -63,7 +61,6 @@ public struct DSButton: View {
         look: DSButtonLook? = nil,
         isLoading: Bool = false,
         longPress: DSLongPress? = nil,
-        framesWords: Bool = false,
         action: @escaping () -> Void
     ) {
         self.label = label
@@ -80,7 +77,6 @@ public struct DSButton: View {
         self.maxLines = maxLines
         self.minScale = minScale
         self.longPress = longPress
-        self.framesWords = framesWords
         self.action = action
     }
 
@@ -164,12 +160,12 @@ public struct DSButton: View {
                 words
             }
         }
-        .buttonStyle(DSPressableStyle(box: box, look: press.look(isEnabled: isEnabled, isPlain: isPlain(style)), framesWords: framesWords))
+        .buttonStyle(DSPressableStyle(box: box, look: press.look(isEnabled: isEnabled, isPlain: isPlain(style))))
         .transformEnvironment(\.dsSkipsDimming) { if isPlain(style) { $0 = true } }
         .modifier(DSHolds(longPress: isLoading ? nil : longPress, time: style.between("hold"), held: held))
         .dsHooksFocus(radius: box.radius, activate: tap)
         .dsLoading(isLoading)
-        .modifier(DSCalled(label: framesWords && !isLoading ? nil : label))
+        .accessibilityLabel(label)
         .modifier(DSPreviewsHalf(part: previewPart))
         .dsStands(in: endPlace, height: tall, isBare: box.fill.isBare, inset: padX)
         .layoutValue(key: DSHasLabel.self, value: !hidesWords)
