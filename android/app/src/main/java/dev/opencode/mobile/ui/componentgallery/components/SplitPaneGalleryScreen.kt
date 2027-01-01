@@ -52,7 +52,7 @@ internal fun SplitPaneGalleryLeading() {
         OpenCodeEmptyState(
             title = "Leading pane",
             message =
-                "Drag the handle to resize between 280 and 480dp. Release below 220dp to snap closed; tap to toggle. " +
+                "Drag the line to resize. Release far below 280dp to close the pane. " +
                     "Home, Changes, and Terminals share this range.",
             modifier = Modifier.fillMaxSize(),
         )

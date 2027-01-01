@@ -18,6 +18,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -25,7 +26,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -49,6 +52,8 @@ import dev.opencode.designsystem.draw.dsPressTint
 import dev.opencode.designsystem.draw.dsTouch
 import dev.opencode.designsystem.draw.focusShape
 import dev.opencode.designsystem.draw.hoverOpacity
+import dev.opencode.designsystem.draw.isTrimmed
+import dev.opencode.designsystem.draw.lineStep
 import dev.opencode.designsystem.draw.offGlass
 import dev.opencode.designsystem.draw.rememberDSPress
 import dev.opencode.designsystem.draw.ringLiesOverTouch
@@ -59,6 +64,7 @@ import dev.opencode.designsystem.spec.weighted
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.LocalDSContentColor
+import kotlin.math.ceil
 
 /** The colour of an item's words. */
 internal fun DSComponentStyle.itemInk(
@@ -109,7 +115,10 @@ internal fun MenuRow(
             if (cuts) {
                 ItemWords(style, item, Modifier.widthIn(max = sizes.sizeBetween("labelWidth") ?: Dp.Infinity), sizes.sizeBetween("textGap"))
             } else {
-                ItemWords(style, item, Modifier.weight(1f), sizes.sizeBetween("textGap"))
+                // In a menu that other rows make wider the name still wraps at its own width.
+                Box(Modifier.weight(1f)) {
+                    ItemWords(style, item, Modifier.widthIn(max = sizes.sizeBetween("labelWidth") ?: Dp.Infinity), sizes.sizeBetween("textGap"))
+                }
             }
             ItemEnd(style, item, faint, cuts, before)
         }
@@ -130,6 +139,39 @@ private fun ItemGlyph(
     }
 }
 
+/** How a name is set that may wrap: its lines are [line] pixels apart, and the first and the last stand [room] pixels from the row's own room. */
+internal class NameLines(
+    val line: Float,
+    val room: Int,
+)
+
+/**
+ * The lines of a name, closer together than those of a text to read, so that they are one name and not two rows. What each gives up is the
+ * same above and below and in whole pixels, so a name of one line stands exactly where it would with the lines of [type].
+ */
+internal fun Density.nameLines(type: TextStyle): NameLines {
+    val own = lineStep(type)
+    val drawn = ceil(own - EVEN)
+    val room = ((drawn - type.fontSize.toPx() * NAME_LINE) / 2 + EVEN).toInt().coerceAtLeast(0)
+    return if (room == 0) NameLines(own, 0) else NameLines(drawn - 2 * room, room)
+}
+
+/** For a sum of pixels that comes out a hair over or under a whole one. */
+private const val EVEN = 0.01f
+
+private fun DSTypeRole.withLines(
+    lines: NameLines,
+    density: Density,
+): DSTypeRole {
+    if (lines.room == 0) return this
+    // Compose rounds the height of a line up to a whole pixel, so it is asked for a hair less.
+    val share = (lines.line - EVEN / 2) / with(density) { text.fontSize.toPx() }
+    return DSTypeRole(text.copy(lineHeight = text.fontSize * share), family, uppercase, isTitle)
+}
+
+/** From one line of a name to the next, in text sizes: 22 for words of 16. Scripts with tall letters still have their room. */
+private const val NAME_LINE = 1.375f
+
 /** The label and what stands under it. Words that are cut take the direction of the layout. */
 @Composable
 private fun ItemWords(
@@ -143,7 +185,12 @@ private fun ItemWords(
         if (cuts) {
             DSLabel(item.label, style.text("text"), it, maxLines = 1, direction = directionOfLayout())
         } else {
-            DSLabel(item.label, style.text("text"), it)
+            val type = style.text("text")
+            val density = LocalDensity.current
+            val lines = density.nameLines(type.text)
+            // Trimmed lines have nothing above and below to give up.
+            val room = if (type.text.isTrimmed) 0.dp else with(density) { lines.room.toDp() }
+            DSLabel(item.label, type.withLines(lines, density), it.padding(vertical = room))
         }
     }
     val subtitle = item.subtitle ?: return label(modifier)

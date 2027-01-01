@@ -3,7 +3,9 @@ package dev.opencode.designsystem.components.overlays
 import android.view.View
 import android.view.ViewGroup
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.ime
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
@@ -155,6 +157,8 @@ fun rememberDSOverlayHost(
     around: @Composable (@Composable () -> Unit) -> Unit = { it() },
 ): DSOverlayHost {
     val view = LocalView.current
+    // The height is followed from the first reading on. Read first by an overlay as it opens, it would be 0 with the keyboard up.
+    WindowInsets.ime
     // An overlay that is open from the start needs both at once.
     val host =
         remember(view) {

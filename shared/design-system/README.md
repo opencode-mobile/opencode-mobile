@@ -284,7 +284,7 @@ set one.
 | `splitPane.closeAt` | The width under which a dragged pane closes | half of the least |
 | `splitPane.grip`, `splitPane.gripHeight`, `splitPane.targetWidth`, `splitPane.targetHeight` | The handle, and the area around it that takes a finger | `xs`, `controlSm`, `touch` and one and a half `touch` |
 | `menu.padX`, `menu.padY`, `menu.subtitlePadY`, `menu.textGap` | The padding of an item at the sides, above and below, what one with a subtitle has there besides, and the room between label and subtitle | `lg`, `xs`, 0 and 0 |
-| `menu.leastWidth`, `menu.labelWidth` | The least width of the menu, and the most the words of an item take with `labelCut: end` | 198 and no limit |
+| `menu.leastWidth`, `menu.labelWidth` | The least width of the menu, and the most the words of an item take: a longer label goes on to a second line inside it, or is cut with `labelCut: end` | 198 and no limit |
 | `menu.offset`, `menu.barInset`, `menu.windowInset` | How far the menu stands from what opened it, from the end of a bar with `placement: barEnd`, and from the sides of the window at least | `xs`, 0, and `screen` for a Menu, `xs` for a Context Menu |
 | `menu.endInset` | With `tallest: room`, how far the menu stays from the safe edge it grows towards | `xs` |
 | `menu.trailingGap` | The least room before a shortcut or a count in a menu that keeps a column for its glyphs. One without such a column has `lg` | `lg` |

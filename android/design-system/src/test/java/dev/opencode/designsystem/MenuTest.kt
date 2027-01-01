@@ -17,7 +17,6 @@ import dev.opencode.designsystem.components.overlays.itemInk
 import dev.opencode.designsystem.components.overlays.menuPlace
 import dev.opencode.designsystem.components.overlays.menuRoom
 import dev.opencode.designsystem.components.overlays.pointerPlace
-import dev.opencode.designsystem.components.overlays.roomUnderBar
 import dev.opencode.designsystem.spec.DSStyle
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
@@ -120,12 +119,6 @@ class MenuTest {
         assertEquals(IntOffset(940 - 500, 560), at(900, 60, LayoutDirection.Rtl))
         assertEquals(IntOffset(0, 560), at(300, 60, LayoutDirection.Rtl))
         assertEquals(IntOffset(1080 - 500, 2400 - 300), at(950, 1850))
-    }
-
-    @Test
-    fun `the menu of a bar ends above the safe edge and keeps one item`() {
-        fun room(window: Int) = roomUnderBar(barBottom = 300, gap = 20, window = window, safeBottom = 60, margin = 20, least = 120)
-        assertEquals(listOf(1080 - 60 - 20 - 320, 120), listOf(room(1080), room(400)))
     }
 
     @Test

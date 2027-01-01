@@ -40,7 +40,7 @@ internal fun libraryThemeId(id: String): String = if (id == ThemeManager.FALLBAC
  * mix down and the style file rounds it, so these come from the app.
  */
 internal val libraryMixedRoles =
-    mapOf("glyphFaint" to "icon-weak-base", "surfacePressed" to "surface-raised-base-hover")
+    mapOf("glyphFaint" to "icon-weak-base")
 
 private fun libraryColors(dark: Boolean): Map<String, Color> = libraryMixedRoles.mapValues { openCodeColor(it.value, dark) }
 

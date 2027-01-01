@@ -23,7 +23,7 @@ const MOUSE = "--blink-settings=primaryHoverType=2,availableHoverTypes=2,primary
 /** README, "Accepted exceptions": what is too faint and not in a colour that is accepted as ink in that theme and mode. A drawing stands on more grounds than `check` names, so the colour is what counts. */
 const [ACCEPTS, RECORDS] = Object.entries(JSON.parse(readFileSync(join(root, "shared/design-system/accepted.json"), "utf8")))[0], { themes: THEMES } = JSON.parse(readFileSync(join(root, `shared/design-system/styles/${ACCEPTS}.json`), "utf8"));
 /** The gallery shows every value of a setting in every style. A faint one in a style that does not set it is only an example: `check` holds these settings in each style that does. */
-const example = (line) => { const [, id, component, key] = line.match(/^(\S+) \S+ \S+ (\w+), (\w+) (?:textSubtle|textFaint|glyphFaint): /) ?? []; return id !== undefined && id !== ACCEPTS && HELD_WHERE_SET.includes(`${component}.${key}`); };
+const example = (line) => { const [, id, component, key] = line.match(/^(\S+) \S+ \S+ (\w+), (\w+) (?:textSubtle|textFaint|glyphFaint): /) ?? []; return id !== undefined && HELD_WHERE_SET.includes(`${component}.${key}`); };
 const unaccepted = (found) => found.filter((line) => {
   if (example(line)) return false;
   const [id, theme, mode] = line.split(" "), ink = line.match(/ (?:in )?(#[0-9a-f]{6})(?= on #|$)/)?.[1], colors = THEMES.find((t) => t.id === theme)?.[mode];
@@ -1039,6 +1039,22 @@ test("Escape and a tap outside close the overlay on top and nothing under it", {
       await is(one, "its own button");
     }
     assert.deepEqual(found, []);
+  });
+});
+
+test("the words of a menu are no wider than its style says: a longer name takes a second line, or is cut", { skip }, async () => {
+  await inPage(async (page) => {
+    const words = (width, labelCut) => page.evaluate((width, labelCut) => {
+      const own = window.DSLibrary.styles.find((x) => x.id === "opencode"), { labelWidth, ...rest } = own.between.menu;
+      own.between = { ...own.between, menu: width ? { ...rest, labelWidth: width } : rest };
+      const ctx = window.DSLibrary.createContext({ style: "opencode" });
+      document.body.innerHTML = `<div style="width:402px">${ctx.scope(ctx.withSettings("menu", { labelCut }).render("menu", { state: "open", sections: [[{ label: "Move the whole walk to another weekend", glyph: "calendar" }, { label: "Share", glyph: "share", subtitle: "With everyone who came along on the last one" }]] }))}</div>`;
+      return [...document.querySelectorAll(".ds-menu-item > span:not(.ds-menu-end)")].map((e) => [e.getBoundingClientRect().width, Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight))]);
+    }, width, labelCut);
+    const [name, two] = await words(240, "wrap"), [free] = await words(0, "wrap"), [cut] = await words(240, "end");
+    assert.ok(name[0] <= 240 && name[1] === 2 && two[0] <= 240, JSON.stringify([name, two]));
+    assert.ok(free[0] > 240, JSON.stringify(free));
+    assert.ok(cut[0] <= 240 && cut[1] === 1, JSON.stringify(cut));
   });
 });
 

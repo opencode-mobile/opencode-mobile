@@ -37,7 +37,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 
-/** The handle of a Split Pane in the OpenCode style: a drag, a tap, the keys, and what a screen reader can do. A pixel is a unit here. */
+/** The line of a Split Pane in the OpenCode style: a drag, a tap, the keys, and what a screen reader can do. A pixel is a unit here. */
 class SplitPaneHandleTest {
     @get:Rule
     val rule = createAndroidComposeRule<ComponentActivity>()
@@ -98,10 +98,13 @@ class SplitPaneHandleTest {
     }
 
     @Test
-    fun aDragUnderTheThresholdClosesAndKeepsTheWidth() {
+    fun aDragUnderHalfTheLeastWidthClosesAndKeepsTheWidth() {
         show()
+        // Half of the least width of 280 is where it closes.
+        drag(-210f)
+        assertRests(280.dp, false, 1)
         drag(-150f)
-        assertRests(360.dp, true, 1)
+        assertRests(280.dp, true, 2)
         rule.onAllNodesWithContentDescription(HANDLE).assertCountEquals(0)
         rule.onAllNodesWithTag("first").assertCountEquals(0)
     }
@@ -114,19 +117,17 @@ class SplitPaneHandleTest {
     }
 
     @Test
-    fun aTapAndTheReadersActionClose() {
+    fun aTapDoesNothingAndTheReadersActionCloses() {
         show()
         rule.onNodeWithContentDescription(HANDLE).performTouchInput {
             down(center)
             up()
         }
         rule.waitForIdle()
-        assertRests(360.dp, true, 1)
-        closed = false
-        rule.waitForIdle()
+        assertRests(360.dp, false, 0)
         rule.onNodeWithContentDescription(HANDLE).performSemanticsAction(SemanticsActions.OnClick)
         rule.waitForIdle()
-        assertRests(360.dp, true, 2)
+        assertRests(360.dp, true, 1)
     }
 
     @Test

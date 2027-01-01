@@ -8,9 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.navigation.DSSplitPane
-import dev.opencode.designsystem.components.navigation.DSSplitPaneLimits
 import dev.opencode.mobile.ProductAnalytics
 import dev.opencode.mobile.R
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
@@ -66,7 +64,6 @@ fun OpenCodeSplitPane(
         }
     val ancestorNesting = LocalOpenCodeSplitNesting.current
     val ownedNesting = remember { OpenCodeSplitNesting() }
-    val bounds = OpenCodeSplitPaneLayout.sidebarBounds
     val forcedCollapsed = !screen.collapsesAncestorSidebar && ownedNesting.isContentSplitVisible
     if (screen.collapsesAncestorSidebar) {
         DisposableEffect(ancestorNesting) {
@@ -89,7 +86,6 @@ fun OpenCodeSplitPane(
                 SplitPanePreferences.update(screen, next)
             },
             modifier = modifier,
-            bounds = bounds,
             forcedCollapsed = forcedCollapsed,
             leading = leading,
             trailing = trailing,
@@ -99,21 +95,20 @@ fun OpenCodeSplitPane(
 
 /**
  * State-hoisted [OpenCodeSplitPane] for previews and the Component Gallery. The library draws the panes, the line and the handle, and
- * keeps the drag within [bounds]; what is stored, nesting and Back are the app's.
+ * holds the drag; what is stored, nesting and Back are the app's.
  */
 @Composable
 fun OpenCodeSplitPane(
     state: OpenCodeSplitPaneState,
     onStateChange: (OpenCodeSplitPaneState) -> Unit,
     modifier: Modifier = Modifier,
-    bounds: OpenCodeSplitPaneBounds = OpenCodeSplitPaneLayout.sidebarBounds,
     forcedCollapsed: Boolean = false,
     leading: @Composable () -> Unit,
     trailing: @Composable (OpenCodeSplitPaneDetailControl) -> Unit,
 ) {
     val displayedCollapsed = OpenCodeSplitPaneLayout.displayedCollapsed(state.isCollapsed, forcedCollapsed)
     val toggle = {
-        if (!forcedCollapsed) onStateChange(OpenCodeSplitPaneLayout.toggled(state, bounds))
+        if (!forcedCollapsed) onStateChange(OpenCodeSplitPaneLayout.toggled(state))
     }
     val currentToggle by rememberUpdatedState(toggle)
     val control = OpenCodeSplitPaneDetailControl(isCollapsed = displayedCollapsed, toggle = { currentToggle() })
@@ -126,7 +121,6 @@ fun OpenCodeSplitPane(
         onChange = { width, collapsed ->
             if (!forcedCollapsed) onStateChange(OpenCodeSplitPaneState(leadingWidth = width, isCollapsed = collapsed))
         },
-        limits = bounds.takeIf { it != OpenCodeSplitPaneLayout.sidebarBounds }?.libraryLimits(),
         // A screen asks for a split only where there is room for one.
         stacked = false,
         hostKeepsPanes = true,
@@ -134,7 +128,3 @@ fun OpenCodeSplitPane(
         secondary = { trailing(control) },
     )
 }
-
-/** The style says [OpenCodeSplitPaneLayout.sidebarBounds]. The second pane is never held back. */
-private fun OpenCodeSplitPaneBounds.libraryLimits(): DSSplitPaneLimits =
-    DSSplitPaneLimits(least = minLeading, most = maxLeading, leastSecond = 0.dp, closeAt = collapseThreshold)
