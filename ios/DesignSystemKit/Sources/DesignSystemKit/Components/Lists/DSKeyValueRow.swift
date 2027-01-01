@@ -44,7 +44,8 @@ public struct DSKeyValueRow: View {
             .dsDimsWhenDisabled(isOneDrawing: true)
             // Or VoiceOver frames the lines of a text as they are before they wrap, which can be thousands of units wide.
             .modifier(RowFrame(isOn: !value.isEmpty))
-            .accessibilityElement(children: .ignore)
+            // Without a value it is framed as its key.
+            .accessibilityElement(children: value.isEmpty ? .combine : .ignore)
             .accessibilityAddTraits(.isStaticText)
             .accessibilityLabel(key)
             .accessibilityValue(value)

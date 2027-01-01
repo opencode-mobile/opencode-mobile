@@ -44,7 +44,7 @@ public struct DSBoxShape: InsettableShape {
         let round = max(0, min(radius, rect.width / 2, rect.height / 2))
         let isCircle = rect.width == rect.height && round >= rect.width / 2 && !isCapsule
         // Between two pixels the sides of a square are rounded apart by one. SwiftUI's own circle stays one.
-        if isSystem, !isCapsule, squareEdges.isEmpty, abs(rect.width - rect.height) < 0.5, round >= min(rect.width, rect.height) / 2 {
+        if isSystem, !isCapsule, squareEdges.isEmpty, rect.width != rect.height, abs(rect.width - rect.height) < 0.5, round >= min(rect.width, rect.height) / 2 {
             return Circle().inset(by: inset).path(in: rect)
         }
         let style = isSystem && !isCircle ? .continuous : dsCornerStyle(round, in: rect.size)
