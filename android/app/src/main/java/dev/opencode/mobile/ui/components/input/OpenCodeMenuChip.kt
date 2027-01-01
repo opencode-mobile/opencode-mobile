@@ -23,7 +23,6 @@ import dev.opencode.mobile.theme.LetterAccent
 import dev.opencode.mobile.theme.LocalOpenCodeDarkTheme
 import dev.opencode.mobile.theme.OpenCodeTheme
 import dev.opencode.mobile.theme.badgeColors
-import dev.opencode.mobile.theme.openCodeColor
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
 import dev.opencode.mobile.ui.icons.requiredGlyph
 
@@ -88,8 +87,7 @@ fun OpenCodeMenuChip(
             .openCodeFocusRing(MenuChipShape, enabled)
             .minimumInteractiveComponentSize()
     // The ripple is in the colour of the chip's own words.
-    val ink = openCodeColor(if (selected) "interactive" else "text-base")
-    OpenCodeLibraryPress(ring = { _, _ -> Modifier }, ink = ink, lineOver = true, cutsInk = true) {
+    OpenCodeLibraryPress(ring = { _, _ -> Modifier }, ink = null, lineOver = true, cutsInk = true) {
         DSSingleChip(
             item =
                 DSChip(

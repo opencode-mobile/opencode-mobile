@@ -78,7 +78,7 @@ private fun StandardChoiceBadge(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) = OpenCodeRaisedSurface {
-    OpenCodeLibraryPress(ink = openCodeColor(if (enabled) "text-strong" else "text-base")) {
+    OpenCodeLibraryPress(ink = null) {
         DSChips(
             items = listOf(DSChip(label, role = DSChipRole.none)),
             // The app cuts the badge out as well, which its round corners show.

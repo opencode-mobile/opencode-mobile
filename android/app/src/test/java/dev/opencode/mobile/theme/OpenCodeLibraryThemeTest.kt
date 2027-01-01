@@ -48,6 +48,7 @@ class OpenCodeLibraryThemeTest {
             "selection" to "text-strong",
             "primary" to "button-primary-base",
             "danger" to "error",
+            "onDanger" to "surface-base",
             "success" to "success",
             "warning" to "warning",
             "info" to "info",
@@ -81,6 +82,13 @@ class OpenCodeLibraryThemeTest {
             }
         assertEquals(emptyList<String>(), wrong.filter { it.substringBefore(" ") !in libraryMixedRoles })
         assertEquals("handed over without need", libraryMixedRoles.keys, wrong.map { it.substringBefore(" ") }.toSet())
+    }
+
+    /** The words on a red button are the style's own on both platforms (#1426), and not the white Material has for them. */
+    @Test
+    fun theWordsOnRedAreNotReplaced() {
+        val theme = File("src/main/java/dev/opencode/mobile/theme/OpenCodeLibraryTheme.kt").readText()
+        assertEquals(false, "onDanger" in theme || "onError" in theme)
     }
 
     /** Whatever draws in a window of its own begins with the theme or takes the one of the page. */

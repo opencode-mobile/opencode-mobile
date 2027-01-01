@@ -26,12 +26,15 @@ class DSPressHook(
     /** The control's line lies over what the press shows, and not under it. */
     val lineOver: Boolean = false,
     /**
-     * With `pressPlace: over` and no [indication]: the library's own ripple is in this colour, not in that of the words around the control.
-     * It then lies as the app's does: over all of the control, on glass too, cut only by what [ring] or [before] cut, with the line
-     * where [lineOver] says.
+     * With `pressPlace: over` and no [indication]: the library's own ripple is in this colour, not in that of the control's own words.
      */
     val ink: Color? = null,
-    /** The ripple in [ink] is cut to the control's shape as well, and the line is not, as with Material's `Surface`. */
+    /**
+     * With `pressPlace: over`: the library's ripple lies as the app's does, over all of the control, on glass too, cut only by what
+     * [ring] or [before] cut, with the line where [lineOver] says. So it does with an [ink] unless it is said otherwise.
+     */
+    val covers: Boolean = ink != null,
+    /** The ripple that [covers] is cut to the control's shape as well, and the line is not, as with Material's `Surface`. */
     val cutsInk: Boolean = false,
 )
 

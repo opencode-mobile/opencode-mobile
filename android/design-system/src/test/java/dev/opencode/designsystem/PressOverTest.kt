@@ -12,18 +12,22 @@ import dev.opencode.designsystem.draw.DSPressHook
 import dev.opencode.designsystem.draw.DSTouch
 import dev.opencode.designsystem.draw.LocalDSGlassPlace
 import dev.opencode.designsystem.draw.LocalDSPressHook
+import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.hoverOpacity
 import dev.opencode.designsystem.draw.hoverOpacityOfWords
 import dev.opencode.designsystem.draw.lineLiesOver
 import dev.opencode.designsystem.draw.offGlass
+import dev.opencode.designsystem.draw.ofWordsOn
 import dev.opencode.designsystem.draw.pressLiesOver
 import dev.opencode.designsystem.spec.DSLibrary
 import dev.opencode.designsystem.spec.DSPointer
 import dev.opencode.designsystem.spec.DSPressPlace
 import dev.opencode.designsystem.spec.DSStyle
+import dev.opencode.designsystem.draw.DSTone
 import dev.opencode.designsystem.theme.DSTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -122,6 +126,49 @@ class PressOverTest {
         assertEquals("A line that cannot be seen", false to false, liesOver(null, Color.White))
         assertEquals(true to false, liesOver(DSPressHook(ink = Color.Red), Color.Red))
         assertEquals(true to true, liesOver(DSPressHook(ink = Color.Red, lineOver = true), Color.Red))
+    }
+
+    @Test
+    fun `the ripple of a filled control is in the colour of its own words, in every style`() {
+        library.styles.forEach { style ->
+            listOf(false, true).forEach { dark ->
+                val inks = mutableListOf<Triple<DSTone, DSFill, DSOverTint?>>()
+                compose {
+                    DSTheme(style, dark = dark) {
+                        listOf(DSTone.primary, DSTone.accent, DSTone.danger).forEach {
+                            val fill = dsFill("solid", it)
+                            inks += Triple(it, fill, DSOverTint(RectangleShape).offGlass(fill))
+                        }
+                    }
+                }
+                inks.forEach { (tone, fill, tint) ->
+                    val what = "${style.id} $tone ${if (dark) "dark" else "light"}"
+                    assertEquals(what, fill.content, tint?.ink)
+                    assertNotEquals("$what cannot be seen", fill.background, tint?.ink)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `a colour that is said stays, and a control without one has what is around it`() {
+        val fill = DSFill(Color.Black, Color.White)
+        assertEquals(Color.Red, DSOverTint(RectangleShape, Color.Red).ofWordsOn(fill).ink)
+        assertEquals(Color.White, DSOverTint(RectangleShape).ofWordsOn(fill).ink)
+        assertNull(DSOverTint(RectangleShape).ofWordsOn(DSFill(Color.Black, Color.Unspecified)).ink)
+    }
+
+    @Test
+    fun `an app can have the press over all in the colour of the words`() {
+        assertFalse(DSPressHook().covers)
+        assertTrue(DSPressHook(ink = Color.Red).covers)
+        assertTrue(
+            read(over) {
+                val results = mutableListOf<Boolean>()
+                CompositionLocalProvider(LocalDSPressHook provides DSPressHook(covers = true)) { results += pressLiesOver(onGlass = true) }
+                results.single()
+            },
+        )
     }
 
     @Test

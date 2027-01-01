@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.ui.node.DelegatingNode
 import androidx.compose.ui.node.DrawModifierNode
@@ -39,7 +40,7 @@ import kotlinx.coroutines.flow.filter
 internal class DSOverTint(
     /** It is cut to this. */
     val shape: Shape,
-    /** The colour of the words around the control, or null for the one where the press is taken. */
+    /** The colour of the control's own words. A control without a fill has none of its own, and null is the colour it stands in. */
     val ink: Color? = null,
     /** False for a control that shows only a mouse. The ring says the focus there. */
     val shows: Boolean = true,
@@ -52,20 +53,24 @@ internal class DSOverTint(
 @Composable
 internal fun pressLiesOver(onGlass: Boolean = false): Boolean {
     val hook = LocalDSPressHook.current
-    return DSTheme.state.pressPlace == DSPressPlace.over && hook?.indication == null && (!onGlass || hook?.ink != null)
+    return DSTheme.state.pressPlace == DSPressPlace.over && hook?.indication == null && (!onGlass || hook?.covers == true)
 }
 
 /** Whether the line of a control with this fill lies over its press: as a [DSPressHook] with an ink says, else when it can be seen. */
 @Composable
 internal fun DSFill.lineLiesOver(): Boolean {
     val hook = LocalDSPressHook.current
-    return if (hook?.ink != null) hook.lineOver else border != background
+    return if (hook?.covers == true) hook.lineOver else border != background
 }
 
-/** The tint of a control whose [fill] is known: none where it stays under on glass. */
+/** The tint of a control whose [fill] is known: in the colour of its words, and none where it stays under on glass. */
 @Composable
 internal fun DSOverTint.offGlass(fill: DSFill): DSOverTint? =
-    takeIf { LocalDSPressHook.current?.ink != null || fill.pressOnGlass() == null }
+    ofWordsOn(fill).takeIf { LocalDSPressHook.current?.covers == true || fill.pressOnGlass() == null }
+
+/** In the colour of the words on [fill], as under them: what is around a filled control can be the colour of the fill itself. */
+internal fun DSOverTint.ofWordsOn(fill: DSFill): DSOverTint =
+    if (ink != null || !fill.content.isSpecified) this else DSOverTint(shape, fill.content, shows)
 
 /**
  * For the `clickable` of a control: what shows its press. That is the app's own, or [over] all of the control, or nothing here, since
@@ -80,7 +85,7 @@ internal fun DSPress.indication(over: DSOverTint?): Indication {
     val look =
         OverLook(
             press = this,
-            shape = if (hook?.ink == null || hook.cutsInk) over.shape else RectangleShape,
+            shape = if (hook?.covers != true || hook.cutsInk) over.shape else RectangleShape,
             color = hook?.ink ?: over.ink ?: LocalDSContentColor.current,
             pressed = if (over.shows) state.overlayOpacity(DSTheme.elevation.none) else 0f,
             hovered = state.hoverOpacity(),

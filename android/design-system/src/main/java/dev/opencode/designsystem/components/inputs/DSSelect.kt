@@ -136,7 +136,7 @@ private fun SelectTrigger(
                 .dsPointer(press.takesInput)
                 .clickable(
                     interactionSource = press.interactions,
-                    indication = press.indication(DSOverTint(row?.place?.shape(look.radius) ?: look.shape)),
+                    indication = press.indication(DSOverTint(row?.place?.shape(look.radius) ?: look.shape, colors.text)),
                     enabled = press.takesInput,
                     role = Role.DropdownList,
                     onClick = onOpen,
