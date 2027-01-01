@@ -79,7 +79,7 @@ private fun StandardChoiceBadge(
 ) = OpenCodeRaisedSurface {
     DSChips(
         items = listOf(DSChip(label, role = DSChipRole.none)),
-        modifier = modifier.openCodeControl(enabled),
+        modifier = modifier.openCodeControl(),
         selected = if (selected) setOf(0) else emptySet(),
         onSelectedChange = { onClick() },
         layout = DSChipsLayout.wrap,
@@ -114,7 +114,7 @@ private fun GlassChoiceBadge(
                 .semantics { this.selected = selected }
                 .clip(GlassShape)
                 .background(fill)
-                .openCodeFocusRing(GlassShape, enabled)
+                .openCodeFocusRing(GlassShape)
                 .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
                 .heightIn(min = 36.dp)
                 .padding(horizontal = BadgePaddingHorizontal, vertical = BadgePaddingVertical),

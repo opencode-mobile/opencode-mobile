@@ -155,7 +155,7 @@ fun OpenCodeReviewChangesPill(
         modifier =
             modifier
                 .semantics { contentDescription = summary.accessibilityLabel }
-                .openCodeControl(enabled),
+                .openCodeControl(),
         shape = ReviewChangesPillShape,
         color = OpenCodeFloatingPillStyle.fill(enabled),
         contentColor = contentColor,

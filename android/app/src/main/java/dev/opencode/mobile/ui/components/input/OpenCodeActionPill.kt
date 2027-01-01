@@ -56,13 +56,12 @@ fun OpenCodeActionPill(
                     modifier
                         .defaultMinSize(minHeight = ActionPillMinHeight)
                         .semantics { contentDescription = label }
-                        .openCodeControl(enabled)
+                        .openCodeControl()
                         .minimumInteractiveComponentSize(),
                 size = DSFloatingActionButtonSize.small,
                 label = DSFloatingActionButtonLabel.extended,
                 enabled = enabled,
                 look = DSFloatingActionButtonLook.quiet,
-                role = null,
                 startsWords = true,
             )
         }

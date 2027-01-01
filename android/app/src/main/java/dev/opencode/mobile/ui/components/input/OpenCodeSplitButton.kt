@@ -48,7 +48,6 @@ fun OpenCodeSplitButton(
             enabled = enabled,
             size = DSSplitButtonSize.medium,
             longPress = true,
-            offersExpand = false,
         )
     }
 }

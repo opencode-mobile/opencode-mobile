@@ -26,7 +26,7 @@ fun OpenCodeSelectableCard(
         title = title,
         selected = selected,
         onClick = onClick,
-        modifier = modifier.openCodeLibraryControl(),
+        modifier = modifier.openCodeControl(),
         body = blurb,
         role = Role.Button,
         markLabel = stringResource(R.string.common_selected),

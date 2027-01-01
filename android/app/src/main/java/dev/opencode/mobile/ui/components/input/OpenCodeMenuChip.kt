@@ -82,7 +82,7 @@ fun OpenCodeMenuChip(
             // A screen reader frames all that takes a finger, and not the chip alone.
             .semantics(mergeDescendants = true) {}
             .defaultMinSize(minHeight = MenuChipMinHeight)
-            .openCodeLibraryControl()
+            .openCodeControl()
             .minimumInteractiveComponentSize()
     DSSingleChip(
         item =
@@ -110,7 +110,6 @@ fun OpenCodeMenuChip(
             },
         enabled = enabled,
         look = MenuChipLook,
-        offersExpand = false,
     )
 }
 
