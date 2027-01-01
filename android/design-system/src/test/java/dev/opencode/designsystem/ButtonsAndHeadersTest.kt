@@ -29,7 +29,6 @@ import dev.opencode.designsystem.components.lists.titleText
 import dev.opencode.designsystem.components.lists.titleWithValue
 import dev.opencode.designsystem.draw.longPressOf
 import dev.opencode.designsystem.spec.DSChipsLook
-import dev.opencode.designsystem.spec.DSLibrary
 import dev.opencode.designsystem.spec.DSLinkLook
 import dev.opencode.designsystem.spec.DSLook
 import dev.opencode.designsystem.spec.DSStyle
@@ -40,7 +39,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
 import kotlin.enums.EnumEntries
 
 /** Button and its relatives, Section Header and the chip that opens a menu as the app has them, and that another style keeps its own. */
@@ -106,14 +104,7 @@ class ButtonsAndHeadersTest {
     @Test
     fun `sizes between two steps reach only the style that has them`() {
         fun sizes(style: DSStyle) = look("button", style) { listOf(it.buttonSides(), it.buttonSides(pill = true), it.pillWidth()) }
-        val own =
-            DSLibrary.parse {
-                val text = File("src/main/assets/design-system/$it").readText()
-                if (it != "styles/opencode.json") return@parse text
-                val here = "\"between\": { \"splitPane\": {"
-                check(text.split(here).size == 2)
-                text.replace(here, here.replace("{ ", "{ \"button\": { \"padX\": 14, \"pillPadX\": 18, \"pillWidth\": 96 }, "))
-            }.style("opencode")
+        val own = openCodeOver("""{ "between": { "button": { "padX": 14, "pillPadX": 18, "pillWidth": 96 } } }""")
         assertEquals(listOf(14.dp, 18.dp, 96.dp), sizes(own))
         val usual = look("button", linear) { it.space("padX") }
         assertEquals(listOf(usual, usual, 0.dp), sizes(linear))

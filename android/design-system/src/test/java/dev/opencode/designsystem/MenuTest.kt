@@ -30,6 +30,14 @@ class MenuTest {
     private val library = bundledLibrary()
     private val openCode = library.style("opencode")
     private val linear = library.style("linear")
+
+    /** An app's own menu: every size between two steps, its own lines, and work that waits for the menu to close. */
+    private val appMenu =
+        openCodeOver(
+            """{ "between": { "menu": { "padX": 12, "padY": 12, "leastWidth": 200, "labelWidth": 240, "offset": 8, "barInset": 4,
+                "windowInset": 0, "endInset": 8, "trailingGap": 40, "headingTracking": 0.5 } },
+              "components": { "menu": { "strokePlace": "over", "itemRadius": "sm", "disabledLook": "faint", "runs": "afterClose", "press": "none" } } }""",
+        )
     private val window = IntSize(1080, 2400)
     private val menu = IntSize(500, 300)
     private val moreButton = IntRect(left = 960, top = 500, right = 1040, bottom = 560)
@@ -137,7 +145,7 @@ class MenuTest {
     }
 
     @Test
-    fun `OpenCode's menu is as tall as its side, others take a share, and a style can have one there at once`() {
+    fun `the menu of an app is as tall as its side, others take a share, and a style can have one there at once`() {
         fun words(
             component: String,
             style: DSStyle,
@@ -148,7 +156,8 @@ class MenuTest {
         fun isAtOnce(style: DSStyle) =
             look("menu", style) { menu -> listOf("enter", "leave").map { menu.move(it, tween<Float>(120)) is SnapSpec<*> } }
         listOf("menu", "contextMenu").forEach {
-            assertEquals(it, listOf("room", "over", "system") to (8.dp to 8.dp), words(it, openCode))
+            assertEquals(it, listOf("room", "over", "system") to (8.dp to 8.dp), words(it, appMenu))
+            assertEquals(it, listOf("room", "beside", "system") to (8.dp to 0.dp), words(it, openCode))
             assertEquals(it, listOf("share", "beside", "auto") to (null to 0.dp), words(it, linear))
         }
         val still = openCodeWith(""""moves": { "meter":""" to """"moves": { "menu": { "enter": { "ms": 0 }, "leave": { "ms": 0 } }, "meter":""")
@@ -166,7 +175,8 @@ class MenuTest {
         fun inks(style: DSStyle) = look("menu", style) { listOf(it.itemInk(danger, DSTheme.colors), it.itemInk(gone, DSTheme.colors)) }
         val own = openCode.themes.first().light
         val other = linear.themes.first().light
-        assertEquals(listOf(own.danger, own.textSubtle), inks(openCode))
+        assertEquals(listOf(own.danger, own.textSubtle), inks(appMenu))
+        assertEquals(listOf(own.dangerText, own.dangerText), inks(openCode))
         assertEquals(listOf(other.dangerText, other.dangerText), inks(linear))
     }
 
@@ -176,15 +186,16 @@ class MenuTest {
         val names = listOf("padX", "padY", "leastWidth", "labelWidth") + places + listOf("trailingGap", "headingTracking")
         assertEquals(
             listOf(12.dp, 12.dp, 200.dp, 240.dp, 8.dp, 4.dp, 0.dp, 8.dp, 40.dp, 0.5.dp),
-            look("menu") { style -> names.map { style.sizeBetween(it) } },
+            look("menu", appMenu) { style -> names.map { style.sizeBetween(it) } },
         )
         look("menu", linear) { style -> names.map { style.sizeBetween(it) } }.forEach { assertNull(it) }
     }
 
     @Test
     fun `the app closes a menu before it runs an item`() {
-        assertEquals("afterClose" to "none", look("menu") { it.option("runs") to it.option("press") })
-        assertEquals("afterClose", look("contextMenu") { it.option("runs") })
+        assertEquals("afterClose" to "none", look("menu", appMenu) { it.option("runs") to it.option("press") })
+        assertEquals("afterClose", look("contextMenu", appMenu) { it.option("runs") })
+        assertEquals("auto", look("menu") { it.option("runs") })
     }
 
     @Test

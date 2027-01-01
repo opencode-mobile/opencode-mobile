@@ -39,10 +39,16 @@ class MoveTest {
 
     @Test
     fun `what Android says comes before what the style says, and other styles say nothing`() {
-        assertEquals(DSMove(ms = 180, curve = "standard"), library.style("opencode").move("segmentedControl", "thumb"))
-        assertEquals(DSMove(spring = 162), library.style("opencode").move("pageIndicator", "mark"))
+        val own =
+            openCodeOver(
+                """{ "moves": { "segmentedControl": { "thumb": { "ms": 180, "curve": "out" } }, "meter": { "fill": { "ms": 0 } } },
+                  "platforms": { "android": { "moves": { "segmentedControl": { "thumb": { "ms": 180, "curve": "standard" } },
+                    "pageIndicator": { "mark": { "spring": 162, "damping": 1 } } } } } }""",
+            )
+        assertEquals(DSMove(ms = 180, curve = "standard"), own.move("segmentedControl", "thumb"))
+        assertEquals(DSMove(spring = 162), own.move("pageIndicator", "mark"))
         assertNull(library.style("linear").move("segmentedControl", "thumb"))
-        assertEquals(DSMove(ms = 0), library.style("opencode").move("meter", "fill"))
+        assertEquals(DSMove(ms = 0), own.move("meter", "fill"))
         assertNull(library.style("linear").move("meter", "fill"))
     }
 }

@@ -18,7 +18,7 @@ import org.junit.Test
 
 /** How far the divider of a Split Pane goes, where it comes to rest, and what its caller hears of it. */
 class SplitPaneTest {
-    private val style = bundledLibrary().style("opencode")
+    private val style = openCodeOver("""{ "between": { "splitPane": { "most": 480, "leastSecond": 0, "closeAt": 220 } } }""")
 
     private fun size(key: String): Dp = checkNotNull(style.between("splitPane", key)).dp
 
@@ -44,7 +44,7 @@ class SplitPaneTest {
     }
 
     @Test
-    fun `OpenCode's pane is 280 to 480 wide and closes under 220, however wide the window`() {
+    fun `a pane with limits of an app's own is 280 to 480 wide and closes under 220, however wide the window`() {
         assertEquals(DSSplitPaneLimits(280.dp, 480.dp, 0.dp, 220.dp), limits)
         assertTrue(limits.standAlone)
         listOf(700.dp, 840.dp, 1200.dp, Dp.Infinity).forEach { all ->
