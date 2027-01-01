@@ -9,7 +9,7 @@ public struct DSKeyValueRow: View {
     private let layout: Layout
     private let keyMaxLines, valueMaxLines: Int?
     private let minScale: CGFloat
-    private let ownPadding: Bool
+    private let ownPadding, framesWords: Bool
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsGroupCorner) private var groupCorner
     @Environment(\.dsGroupHasEdges) private var groupHasEdges
@@ -20,13 +20,16 @@ public struct DSKeyValueRow: View {
     ///   - keyMaxLines, valueMaxLines: After so many lines the words are cut with an ellipsis. Without them they wrap.
     ///   - minScale: How small the words that `maxLines` holds may get before they are cut, as a share of their size.
     ///   - ownPadding: For a row in a List Group that its caller has put into padding already.
+    ///   - framesWords: A screen reader frames the words and not the whole row, for a row that may have no value.
     public init(
-        _ key: String, value: String, layout: Layout = .inline, keyMaxLines: Int? = nil, valueMaxLines: Int? = nil, minScale: CGFloat = 1, ownPadding: Bool = false
+        _ key: String, value: String, layout: Layout = .inline, keyMaxLines: Int? = nil, valueMaxLines: Int? = nil, minScale: CGFloat = 1, ownPadding: Bool = false,
+        framesWords: Bool = false
     ) {
         self.keyMaxLines = keyMaxLines
         self.valueMaxLines = valueMaxLines
         self.minScale = minScale
         self.ownPadding = ownPadding
+        self.framesWords = framesWords
         self.key = key
         self.value = value
         self.layout = layout
@@ -38,16 +41,14 @@ public struct DSKeyValueRow: View {
         let isGroupRow = groupCorner != nil && !ownPadding
         let insets = DSRowInsets(theme, hasEdges: groupHasEdges)
         content(style)
+            // Inside what would widen its frame.
+            .modifier(SpokenByItsWords(isOn: framesWords))
             .padding(.horizontal, isGroupRow ? insets.content - insets.outset : 0)
             .padding(.vertical, isGroupRow ? item.space("padY") : 0)
             // Two texts beside each other: nothing shows through, and a layer would move them by a part of a pixel.
             .dsDimsWhenDisabled(isOneDrawing: true)
             // Or VoiceOver frames the lines of a text as they are before they wrap, which can be thousands of units wide.
-            .contentShape(.accessibility, Rectangle())
-            .accessibilityElement(children: .ignore)
-            .accessibilityAddTraits(.isStaticText)
-            .accessibilityLabel(key)
-            .accessibilityValue(value)
+            .modifier(Spoken(key: key, value: value, isOn: !framesWords))
     }
 
     private enum Overflow: String, CaseIterable { case stack, wrap, squeeze, halves }
@@ -58,6 +59,7 @@ public struct DSKeyValueRow: View {
         let keyLabel = DSWords(key, style.text("keyText")).lineLimit(keyMaxLines).minimumScaleFactor(keyMaxLines == nil ? 1 : minScale)
             .foregroundStyle(style.color("keyColor"))
         let valueLabel = DSWords(value, valueText).lineLimit(valueMaxLines).minimumScaleFactor(valueMaxLines == nil ? 1 : minScale)
+            .accessibilityHidden(framesWords && value.isEmpty)
         // Side by side, the accessibility text sizes would leave a few letters per line.
         let stacked = VStack(alignment: .leading, spacing: style.between("stackedGap") ?? theme.space.xxs) {
             keyLabel
@@ -199,5 +201,31 @@ private struct DSKeyValueSize: Layout {
     func explicitAlignment(of guide: VerticalAlignment, in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGFloat? {
         guard guide == .firstTextBaseline else { return nil }
         return bounds.minY + subviews[0].dimensions(in: ProposedViewSize(width: bounds.width, height: nil))[guide]
+    }
+}
+
+/// One element with the key and the value, framed as its words are.
+private struct SpokenByItsWords: ViewModifier {
+    let isOn: Bool
+
+    func body(content: Content) -> some View { if isOn { content.accessibilityElement(children: .combine) } else { content } }
+}
+
+/// The same, framed as the whole row.
+private struct Spoken: ViewModifier {
+    let key, value: String
+    let isOn: Bool
+
+    func body(content: Content) -> some View {
+        if !isOn {
+            content
+        } else {
+            content
+                .contentShape(.accessibility, Rectangle())
+                .accessibilityElement(children: .ignore)
+                .accessibilityAddTraits(.isStaticText)
+                .accessibilityLabel(key)
+                .accessibilityValue(value)
+        }
     }
 }

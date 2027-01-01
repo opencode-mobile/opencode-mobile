@@ -208,7 +208,10 @@ import Testing
     }
 
     /// The system's own kinds, as the table in the spec has them.
-    @Test func eachIsTheSystemsOwnFeedback() {
-        #expect(DSHaptic.allCases.map(\.feedback) == [.selection, .impact(weight: .medium), .impact, .impact(weight: .light), .error])
+    @Test func eachIsTheSystemsOwnFeedback() throws {
+        var state = try testStyle([:]).state
+        #expect(DSHaptic.allCases.map { $0.feedback(state) } == [.selection, .impact(weight: .medium), .impact, .impact(weight: .light), .error])
+        state.holdHaptic = .soft
+        #expect(DSHaptic.held.feedback(state) == .impact(flexibility: .soft, intensity: 0.9))
     }
 }

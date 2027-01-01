@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Draws `content` pressed for as long as a finger is down, and never shorter than `shortest`.
+/// Draws `content` pressed for as long as a finger is down, and never shorter than `shortest`, or than the style's `pressLeast`.
 ///
 /// A scroll view holds a touch back until it knows that it is not a scroll, so a quick tap on a button
 /// inside one is over in the frame it starts and its pressed look would not be seen.
@@ -11,14 +11,21 @@ struct DSPressPhase<Content: View>: View {
     @ViewBuilder let content: (_ isPressed: Bool) -> Content
     @State private var start: ContinuousClock.Instant?
     @Environment(\.dsPreviewState) private var previewState
+    @Environment(\.dsHeld) private var held
+    @Environment(\.dsTheme) private var theme
 
     var body: some View {
+        let least = DSPressMotion.least(theme.state)
         content(isPressed || start != nil || showsPreview && previewState == .pressed)
-            .onChange(of: isPressed) { if isPressed { start = .now } }
+            .onChange(of: isPressed) {
+                if isPressed, least > .zero { start = .now }
+                // A finger that slid off the button after it was held gives no tap to leave out.
+                if isPressed { held?.isHeld = false }
+            }
             .task(id: isPressed) {
                 guard !isPressed, let start else { return }
                 // A scroll that took the press away starts to move only after that.
-                while ContinuousClock.now < start + DSPressMotion.shortest, !DSPressMotion.isScrolling {
+                while ContinuousClock.now < start + least, !DSPressMotion.isScrolling {
                     do { try await Task.sleep(for: .milliseconds(8)) } catch { return } // Pressed again.
                 }
                 self.start = nil
@@ -33,6 +40,8 @@ struct DSPressPhase<Content: View>: View {
 enum DSPressMotion {
     /// The tint shows at full strength for this long at least.
     static let shortest = Duration.milliseconds(200)
+
+    static func least(_ state: DSStateStyle) -> Duration { state.pressLeast.map { Duration.milliseconds($0) } ?? shortest }
 
     /// The tint is there at once and leaves over `quick`.
     static func tint(isPressed: Bool, _ motion: DSMotion, reducesMotion: Bool) -> Animation? { isPressed ? nil : move(motion, reducesMotion: reducesMotion) }
@@ -75,9 +84,16 @@ extension View {
 
     /// A box that is no control has the same modifiers and answers nothing. Leaving them out with an `if` splits the layers there,
     /// which smooths a thin line in it differently.
-    func dsAnswersPointer(_ isOn: Bool, in shape: some Shape, highlights: Bool, isUnder: Binding<Bool>) -> some View {
-        dsHighlights(shape, isOn: isOn && highlights).onHover { if isOn { isUnder.wrappedValue = $0 } }
+    func dsAnswersPointer(_ isOn: Bool, in shape: some Shape, highlights: Bool, isUnder: Binding<Bool>?) -> some View {
+        dsHighlights(shape, isOn: isOn && highlights).modifier(DSHears(isUnder: isUnder, isOn: isOn))
     }
+}
+
+private struct DSHears: ViewModifier {
+    let isUnder: Binding<Bool>?
+    let isOn: Bool
+
+    func body(content: Content) -> some View { if let isUnder { content.onHover { if isOn { isUnder.wrappedValue = $0 } } } else { content } }
 }
 
 private struct DSTintMotion: ViewModifier {

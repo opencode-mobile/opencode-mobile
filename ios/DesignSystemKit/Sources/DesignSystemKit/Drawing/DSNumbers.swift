@@ -59,15 +59,18 @@ extension DSTextStyle {
 struct DSWords: View {
     let words: String
     let style: DSTextStyle
+    /// Nil is `words`.
+    let spoken: String?
 
-    init(_ words: String, _ style: DSTextStyle) {
+    init(_ words: String, _ style: DSTextStyle, spoken: String? = nil) {
         self.words = words
         self.style = style
+        self.spoken = spoken
     }
 
     var body: some View {
         // Read as it was written.
-        DSNumberFit([words], style) { keep in Text(verbatim: keep(words)).dsTextStyle(style).accessibilityLabel(Text(verbatim: words)) }
+        DSNumberFit([words], style) { keep in Text(verbatim: keep(words)).dsTextStyle(style).accessibilityLabel(Text(verbatim: spoken ?? words)) }
     }
 }
 

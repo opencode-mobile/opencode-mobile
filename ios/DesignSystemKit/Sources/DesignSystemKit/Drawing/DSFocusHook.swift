@@ -19,6 +19,8 @@ public struct DSFocusHook: Equatable, Sendable {
 public extension EnvironmentValues {
     /// Read by Segmented Control, Chips, Slider, whose `activate` does nothing, and by a Tree Row whose caller opens and closes it.
     @Entry var dsFocusHook: DSFocusHook?
+    /// For the host: how far inside a control its ring goes, for a row whose own edges are those of the page. Nil is round it.
+    @Entry var dsFocusInset: CGSize?
 }
 
 extension EnvironmentValues {
@@ -28,15 +30,16 @@ extension EnvironmentValues {
 
 extension View {
     /// `activate` is what the control does when it is chosen with a key.
-    func dsHooksFocus(radius: CGFloat, activate: @escaping () -> Void) -> some View { modifier(DSHooksFocus(radius: radius, activate: activate)) }
+    func dsHooksFocus(radius: CGFloat, inset: CGSize? = nil, activate: @escaping () -> Void) -> some View { modifier(DSHooksFocus(radius: radius, inset: inset, activate: activate)) }
 }
 
 private struct DSHooksFocus: ViewModifier {
     let radius: CGFloat
+    let inset: CGSize?
     let activate: () -> Void
     @Environment(\.dsFocusHook) private var hook
 
     func body(content: Content) -> some View {
-        if let hook { hook.wrap(AnyView(content.environment(\.dsRingIsTheHosts, true)), radius, activate) } else { content }
+        if let hook { hook.wrap(AnyView(content.environment(\.dsRingIsTheHosts, true)), radius, activate).environment(\.dsFocusInset, inset) } else { content }
     }
 }

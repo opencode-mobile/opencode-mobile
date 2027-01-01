@@ -60,7 +60,7 @@ extension View {
     }
 }
 
-private extension View {
+extension View {
     @ViewBuilder func monospacedDigit(_ isOn: Bool) -> some View { if isOn { monospacedDigit() } else { self } }
 }
 

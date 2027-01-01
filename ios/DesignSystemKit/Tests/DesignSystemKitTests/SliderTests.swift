@@ -40,6 +40,19 @@ struct SliderTests {
         #expect(try ink(slider(0), faint).isNull && !ink(slider(0, defaultStep: 2), faint).isNull)
     }
 
+    @Test func theFaintStepHasAColourOfItsOwn() throws {
+        let faint = try theme(["tick": "dot", "defaultMark": "faint", "defaultMarkColor": "textFaint"], red: .textFaint)
+        #expect(try !ink(slider(0, defaultStep: 2), faint).isNull)
+    }
+
+    @Test func aDisabledSliderFadesOrStaysAsItIs() throws {
+        func fades(_ look: String) throws -> Bool {
+            let theme = try theme(["disabledLook": look])
+            return try differ(picture(slider(0.5), width: 200, theme: theme), picture(slider(0.5).disabled(true), width: 200, theme: theme))
+        }
+        #expect(try fades("fade") && !fades("plain"))
+    }
+
     /// The ground of a page is lost on a dark one.
     @Test func aThumbInTheColourOfThePageIsInkInTheDark() throws {
         func thumb(_ role: DSColorRole, dark: Bool) throws -> CGRect { try ink(slider(1), theme(["thumbFill": "surface", "color": "primary"], dark: dark, red: role)) }
