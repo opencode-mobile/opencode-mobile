@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import dev.opencode.designsystem.components.feedback.animationsAreOff
 import dev.opencode.designsystem.components.layout.LocalDSToEdge
 import dev.opencode.designsystem.components.primitives.DividerLine
@@ -245,12 +246,15 @@ internal fun GroundRow(
         }
     val ringInside = ringLiesInside()
     val ring = if (ringInside) Modifier else Modifier.dsFocusRing(focused, ground.shape)
+    // A ring that lies outside would be under the next row and the row's own footer.
+    val above = if (focused && !ringInside) Modifier.zIndex(1f) else Modifier
     RowFrame(
         look = look,
         footer = footer,
         selected = selected,
         modifier =
             modifier
+                .then(above)
                 .graphicsLayer {
                     scaleX = size.now
                     scaleY = scaleX
@@ -269,7 +273,7 @@ internal fun GroundRow(
         val heard = Modifier.onFocusChanged { hears = it.isFocused }
         Box(
             modifier =
-                Modifier
+                above
                     .fillMaxWidth()
                     .then(thing?.modifier ?: Modifier)
                     .then(state)

@@ -61,7 +61,7 @@ fun OpenCodeActionTile(
     glyph = icon.requiredGlyph,
     label = label,
     onClick = onClick,
-    modifier = modifier.openCodeControl(enabled),
+    modifier = modifier.openCodeControl(),
     enabled = enabled,
     labelMaxLines = 1,
     badge = badge?.let { shown -> @Composable { ActionTileBadge(shown) } },

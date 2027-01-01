@@ -34,6 +34,9 @@ import org.junit.Test
 class ListItemAndSwipeTest {
     private val library = bundledLibrary()
 
+    /** OpenCode with these settings for every row. */
+    private fun own(vararg said: Pair<String, String>) = library.style("opencode").withSettings(mapOf("listItem" to mapOf(*said)))
+
     /** What [style] says for a List Item in the look called [name]. */
     private fun <T> row(
         name: String? = null,
@@ -62,27 +65,27 @@ class ListItemAndSwipeTest {
     }
 
     @Test
-    fun `a pressed card of the app has no wash, and its other rows have one`() {
-        assertEquals(0f, row("opencode.card") { it.sizeBetween("pressStrength")?.value })
-        listOf("opencode.row", "opencode.compact").forEach { look ->
-            assertEquals(look, 0.92f, row(look) { it.sizeBetween("pressStrength")?.value })
+    fun `every row of the app has all of its ground when it is pressed`() {
+        ROWS.forEach { look ->
+            assertEquals(look, "ground", row(look) { it.option("press") })
+            assertEquals(look, null, row(look) { it.sizeBetween("pressStrength") })
         }
     }
 
     @Test
-    fun `the line over a footer is the system's in the app's rows, and no style but its own asks for it`() {
-        listOf("opencode.row", "opencode.card").forEach { look -> assertEquals(look, "system", row(look) { it.option("footerStroke") }) }
+    fun `no style asks for the system's line over a footer, and one can`() {
         library.styles.forEach { style -> assertEquals(style.id, "auto", row(style = style) { it.option("footerStroke") }) }
+        ROWS.forEach { look -> assertEquals(look, "auto", row(look) { it.option("footerStroke") }) }
+        assertEquals("system", row(style = own("footerStroke" to "system")) { it.option("footerStroke") })
     }
 
     @Test
-    fun `the small lines of the app's rows are in the system's small role`() {
-        val small = library.style("opencode").type.supporting.text
-        listOf("opencode.row", "opencode.card").forEach { look ->
+    fun `the small lines of the app's rows are captions, as in every other row`() {
+        val small = library.style("opencode").type.caption.text
+        ROWS.forEach { look ->
             assertEquals(look, small, row(look) { it.subtitleWords().text })
             assertEquals(look, small, row(look) { it.text("captionText").text })
         }
-        assertEquals("a compact row has its own size", 13.sp, row("opencode.compact") { it.subtitleWords().text.fontSize })
     }
 
     @Test
@@ -95,27 +98,26 @@ class ListItemAndSwipeTest {
     fun `only the part that the style names is weaker in a disabled row`() {
         fun strengths(
             name: String?,
-            faint: Boolean = true,
             style: DSStyle = library.style("opencode"),
+            faint: Boolean = true,
         ) = row(name, style) { row -> listOf("words", "leading", "row").map { row.strengthOf(it, faint) } }
-        listOf("opencode.row", "opencode.card", "opencode.compact").forEach { look ->
-            assertEquals(look, listOf(1f, 0.7f, 1f), strengths(look))
-            assertEquals(look, listOf(1f, 1f, 1f), strengths(look, faint = false))
-        }
-        library.styles.forEach { assertEquals(it.id, listOf(1f, 1f, 1f), strengths(null, style = it)) }
+        val leading =
+            libraryWith(CATALOG, """{ "listItem": { "disabledPart": "leading" } }, "between": { "listItem": { "disabled": 0.7 } }""").defaultStyle
+        assertEquals(listOf(1f, 0.7f, 1f), strengths(null, leading))
+        assertEquals(listOf(1f, 1f, 1f), strengths(null, leading, faint = false))
+        ROWS.forEach { look -> assertEquals(look, "fade", row(look) { it.option("disabledLook") }) }
+        library.styles.forEach { assertEquals(it.id, listOf(1f, 1f, 1f), strengths(null, it)) }
     }
 
     @Test
-    fun `the ripple lies under the words of the app's plain rows and over those of its cards`() {
-        fun under(look: String) = row(look) { it.option("pressPlace") }
-        assertEquals("under", under("opencode.row"))
-        assertEquals("under", under("opencode.compact"))
-        assertEquals("the platform's own", "auto", under("opencode.card"))
+    fun `the ripple lies where the platform has it, unless the style says so`() {
+        ROWS.forEach { look -> assertEquals(look, "auto", row(look) { it.option("pressPlace") }) }
+        assertEquals("under", row(style = own("pressPlace" to "under")) { it.option("pressPlace") })
     }
 
     @Test
-    fun `the app's rows are less than a target, and their line lies over the edge`() {
-        listOf("opencode.row", "opencode.card").forEach { look -> assertEquals(look, 43.dp, row(look) { it.sizeBetween("minHeight") }) }
+    fun `the app's rows have the least height of every row, and their line lies over the edge`() {
+        ROWS.forEach { look -> assertEquals(look, null, row(look) { it.sizeBetween("minHeight") }) }
         assertEquals("over", row("opencode.card") { it.option("strokePlace") })
     }
 
@@ -127,7 +129,7 @@ class ListItemAndSwipeTest {
         assertEquals(listOf(dsShape(10.dp)), entries { it.groundCorners(null) })
         assertEquals(listOf(listOf(48.dp, 20.dp, 24.dp)), entries { row -> ENTRY_SIZES.map { row.sizeBetween(it) } })
         assertEquals(listOf(DSMove(spring = 162, damping = 0.62f).spec<Float>()), entries { it.pressMove(snap()) })
-        assertEquals("all rows", DSMove(spring = 162, damping = 0.78f).spec<Float>(), row("opencode.row") { it.pressMove(snap()) })
+        assertEquals("all rows take the usual one", snap<Float>(), row("opencode.row") { it.pressMove(snap()) })
     }
 
     @Test
@@ -151,7 +153,7 @@ class ListItemAndSwipeTest {
 
     @Test
     fun `what a search found is as strong in a disabled row unless the style says otherwise`() {
-        assertEquals(listOf(0.24f, 0.24f), row("opencode.row") { listOf(it.foundStrength(true), it.foundStrength(false)) })
+        assertEquals(listOf(0.2f, 0.2f), row("opencode.row") { listOf(it.foundStrength(true), it.foundStrength(false)) })
         val own = libraryWith(CATALOG, """{}, "between": { "listItem": { "highlight": 0.3, "highlightDisabled": 0.1 } }""").defaultStyle
         assertEquals(listOf(0.3f, 0.1f), row(style = own) { listOf(it.foundStrength(true), it.foundStrength(false)) })
     }
@@ -223,7 +225,7 @@ class ListItemAndSwipeTest {
     }
 
     @Test
-    fun `the app's swipe lets go by where it comes to rest, and other styles by its speed`() {
+    fun `a swipe lets go by its speed in every style`() {
         fun <T> swipe(
             style: DSStyle,
             look: DSSwipeActionsLook? = null,
@@ -234,8 +236,8 @@ class ListItemAndSwipeTest {
             return results.single()
         }
         val own = DSSwipeActionsLook.own("opencode.reveal")
-        assertEquals("projected", swipe(library.style("opencode"), own) { it.option("letGo") })
-        assertEquals(listOf(0.125f, 0.5f), swipe(library.style("opencode"), own) { listOf(it.follows(), it.flingAt()) })
+        assertEquals("speed", swipe(library.style("opencode"), own) { it.option("letGo") })
+        assertEquals(listOf(0.125f, null), swipe(library.style("opencode"), own) { listOf(it.follows(), it.flingAt()) })
         library.styles.forEach { style ->
             assertEquals(style.id, listOf(0.125f, null), swipe(style) { listOf(it.follows(), it.flingAt()) })
             assertFalse(style.id, swipe(style) { it.shrinksLabel })
@@ -243,10 +245,12 @@ class ListItemAndSwipeTest {
     }
 
     private companion object {
+        val ROWS = listOf("opencode.row", "opencode.card", "opencode.compact")
         val ENTRY_SIZES = listOf("minHeight", "leadingGlyph", "leadingPlace")
 
         const val CATALOG =
             """{ "groups": [], "components": [ { "id": "listItem", "title": "List Item", "group": "g", "wave": 1, "summary": "",
-            "between": { "highlight": [0, 0.5], "highlightDisabled": [0, 0.5] } } ] }"""
+            "style": { "disabledPart": { "options": ["words", "leading", "row"], "default": "words" } },
+            "between": { "highlight": [0, 0.5], "highlightDisabled": [0, 0.5], "disabled": [0.3, 1] } } ] }"""
     }
 }

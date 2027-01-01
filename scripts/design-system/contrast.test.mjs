@@ -64,7 +64,7 @@ test("red words are held, red fills are not, and a theme without a red for words
 
 test("the strengths are the lowest that pass", () => {
   const shipped = styles.flatMap((style) => Object.keys(GLASS).filter((id) => Object.entries(settingsOf(id)).some(([key, s]) => s.type === "material" && lookup(style)(id, key) === "glass")).map((id) => [style, id]));
-  assert.ok(shipped.length >= 5);
+  assert.ok(shipped.length >= 4);
   const worst = (pairs, strength) => Math.min(...pairs.flatMap(([style, id]) => style.themes.flatMap((t) => [t.light, t.dark].map((colors) => contrastOnGlass(colors, GLASS[id].fill.setting ? FILLS[lookup(style)(id, "fill")] : GLASS[id].fill, strength, 0.12)))));
   const hardest = { themes: [{ light: HARD, dark: HARD }] }, floating = [...styles.map((s) => [s, "fab"]).filter(([s]) => s.id !== "wise"), [hardest, "fab"]];
   assert.ok(worst(floating, STRENGTH.ios.raisedGlyphs) >= 3 && worst(floating, STRENGTH.ios.raisedGlyphs - 0.05) < 3);

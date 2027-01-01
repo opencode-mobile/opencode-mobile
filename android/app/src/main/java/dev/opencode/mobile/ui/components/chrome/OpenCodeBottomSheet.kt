@@ -1477,7 +1477,7 @@ fun OpenCodeBottomSheetEntry(
                         else -> Color.Transparent
                     },
                 ).defaultMinSize(minHeight = BottomSheetEntryMinHeight)
-                .openCodeFocusRing(entryShape, enabled)
+                .openCodeFocusRing(entryShape)
                 .clickable(
                     interactionSource = interactionSource,
                     indication = ripple(bounded = true),
@@ -1539,7 +1539,7 @@ private fun BottomSheetEntryActionButton(
                     Modifier
                         .size(BottomSheetEntryActionSize)
                         .clip(shape)
-                        .openCodeFocusRing(shape, enabled)
+                        .openCodeFocusRing(shape)
                         .clickable(
                             enabled = enabled,
                             role = Role.Checkbox,
@@ -1571,7 +1571,7 @@ private fun BottomSheetEntryActionButton(
                         .minimumInteractiveComponentSize()
                         .clip(shape)
                         .background(openCodeColor("surface-raised-base"))
-                        .openCodeFocusRing(shape, enabled)
+                        .openCodeFocusRing(shape)
                         .clickable(enabled = enabled, role = Role.Button, onClick = action.onClick)
                         // Read as one button named for what it acts on, not the bare title.
                         .clearAndSetSemantics { contentDescription = action.contentDescription }

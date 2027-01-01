@@ -35,6 +35,18 @@ internal fun libraryWith(
         }
     }
 
+/** OpenCode as it is shipped, with each first text of [changes] in its file replaced by the second: for an option that no shipped style sets. */
+internal fun openCodeWith(vararg changes: Pair<String, String>): DSStyle =
+    DSLibrary
+        .parse { path ->
+            val text = File("src/main/assets/design-system/$path").readText()
+            if (path != "styles/opencode.json") return@parse text
+            changes.fold(text) { file, (old, new) ->
+                check(file.split(old).size == 2) { old }
+                file.replace(old, new)
+            }
+        }.style("opencode")
+
 /** A style for tests of the token values, so they do not depend on a shipped style's look. It has two themes. */
 internal fun sampleStyle(): DSStyle =
     DSLibrary

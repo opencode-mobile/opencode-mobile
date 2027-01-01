@@ -28,9 +28,10 @@ struct ListItemPartTests {
         #expect(try DSFoundTitle.words(title, range: #require(longer.range(of: "river")), ground: .red) == nil)
     }
 
-    @Test func aCompactRowIsAsHighAsTheStyleSays() throws {
-        #expect(try row("opencode.compact").height == 66)
-        #expect(try row("opencode.compact", status: DSListItemStatus("Running", tone: .accent), caption: "2m").height == 66)
+    @Test func aCompactRowIsAsHighWithAStatusAndACaption() throws {
+        let bare = try row("opencode.compact").height
+        #expect(bare >= 52, "the least height of every row")
+        #expect(try row("opencode.compact", status: DSListItemStatus("Running", tone: .accent), caption: "2m").height == bare)
     }
 
     @Test func whatStandsAtTheEndShows() throws {

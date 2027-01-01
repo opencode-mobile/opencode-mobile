@@ -137,7 +137,7 @@ class MenuTest {
     }
 
     @Test
-    fun `OpenCode's menu is there at once and as tall as its side, and others fade and take a share`() {
+    fun `OpenCode's menu is as tall as its side, others take a share, and a style can have one there at once`() {
         fun words(
             component: String,
             style: DSStyle,
@@ -151,7 +151,9 @@ class MenuTest {
             assertEquals(it, listOf("room", "over", "system") to (8.dp to 8.dp), words(it, openCode))
             assertEquals(it, listOf("share", "beside", "auto") to (null to 0.dp), words(it, linear))
         }
-        assertEquals(listOf(true, true), isAtOnce(openCode))
+        val still = openCodeWith(""""moves": { "meter":""" to """"moves": { "menu": { "enter": { "ms": 0 }, "leave": { "ms": 0 } }, "meter":""")
+        assertEquals(listOf(true, true), isAtOnce(still))
+        assertEquals(listOf(false, false), isAtOnce(openCode))
         assertEquals(listOf(false, false), isAtOnce(linear))
         assertEquals("none" to "tint", look("contextMenu") { it.option("held") } to look("contextMenu", linear) { it.option("held") })
     }

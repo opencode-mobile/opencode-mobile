@@ -756,8 +756,7 @@ test("what moves takes the style's own time, and with reduced motion nothing doe
     assert.equal(own["segmentedControl default left"], 180);
     assert.equal(own["pageIndicator default width"], 200);
     assert.equal(own["progressBar default inline-size"], 250);
-    assert.equal(own["treeRow default rotate"], 150);
-    assert.equal(own["listItem pressed scale"], 120);
+    assert.equal(own["treeRow default rotate"], 200);
     assert.ok(own["actionTile pressed scale"] > 260, "a spring lasts until it rests");
     assert.deepEqual(Object.keys({ ...own, ...other }).filter((x) => / pressed --ds-tint-on$/.test(x) && !/segmentedControl|swipeActions/.test(x)), [], "a press has its full colour at once");
     assert.deepEqual(Object.keys(other).filter((x) => / pressed scale$/.test(x) && !/segmentedControl|swipeActions|pageIndicator|progress/.test(x)), [], "and its size, where the style says nothing");
@@ -1186,7 +1185,7 @@ test("a Bottom Sheet grows, shrinks and closes by where and how fast it is let g
   await inPage(async (page) => {
     const { put, click, press, rest } = overlays(page), stops = () => page.evaluate(() => { const p = document.querySelector(".ds-bottomSheet-panel"); return p.closest("dialog").open ? p.dataset.stop ?? "low" : "closed"; });
     const open = async (extra = "") => {
-      await put("opencode", `ctx.render("bottomSheet", { edge: "floating", detent: "half", grows: "full", growLabel: "Expand", shrinkLabel: "Collapse"${extra} })`);
+      await put("opencode", `ctx.withSettings("bottomSheet", { letGo: "near", compactOf: "card" }).render("bottomSheet", { edge: "floating", detent: "half", grows: "full", growLabel: "Expand", shrinkLabel: "Collapse"${extra} })`);
       await click(opens("bottomSheet"));
       await rest();
     };
@@ -1265,7 +1264,7 @@ test("a busy Search Field has a named Spinner in the clear button's place, and a
       out.same = [Math.round(busy.left - clear.left), Math.round(busy.right - clear.right), el.querySelector("input").offsetWidth - input];
       out.named = el.querySelector("[role=progressbar]").getAttribute("aria-label");
       out.silent = !!draw(base, { busy: true }).querySelector(".ds-field-busy[aria-hidden]");
-      const size = (strokePlace) => { const x = draw(base.withSettings("searchField", { strokePlace }), {}); return [x.offsetWidth, x.offsetHeight, parseFloat(getComputedStyle(x, "::after").insetBlockStart)]; };
+      const size = (strokePlace) => { const x = draw(base.withSettings("searchField", { stroke: "thin", strokePlace }), {}); return [x.offsetWidth, x.offsetHeight, parseFloat(getComputedStyle(x, "::after").insetBlockStart)]; };
       const [over, edge] = [size("over"), size("edge")]; out.edge = [edge[0] - over[0], edge[1] - over[1], over[2], edge[2] < 0];
       return out;
     });

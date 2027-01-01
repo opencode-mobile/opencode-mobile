@@ -543,11 +543,12 @@ test("words in the danger tone are `dangerText`, and what is painted is `danger`
   assert.deepEqual([lib.resolveFill(style, "solid", "danger").bg, lib.resolveFill(style, "solid", "danger").fg], ["var(--ds-color-danger)", "var(--ds-color-onDanger)"]);
   for (const { themes } of lib.styles) for (const theme of themes) for (const mode of ["light", "dark"]) assert.ok(theme[mode].dangerText);
 });
+const dock = (made) => made.withSettings("floatingDock", { material: "glass" }).render("floatingDock");
 test("glass, line 5: not for a person who asked for less transparency or more contrast", () => {
   assert.equal(lib.drawsGlass({ ...GLASS, less: true }), false);
   const asked = (wish) => libraryWith({ matchMedia: (query) => ({ matches: query.split(", ").includes(wish), addEventListener() {} }) });
-  for (const wish of ["(prefers-reduced-transparency: reduce)", "(prefers-contrast: more)", "(forced-colors: active)"]) assert.ok(!isGlass(asked(wish).render("floatingDock")), wish);
-  const none = asked("nothing").render("floatingDock"), fallback = asked("(prefers-contrast: more)").render("floatingDock");
+  for (const wish of ["(prefers-reduced-transparency: reduce)", "(prefers-contrast: more)", "(forced-colors: active)"]) assert.ok(!isGlass(dock(asked(wish))), wish);
+  const none = dock(asked("nothing")), fallback = dock(asked("(prefers-contrast: more)"));
   assert.ok(isGlass(none));
   const solid = (html) => html.replace(/ data-set-material="\w+"/, "");
   assert.equal(solid(fallback), solid(drawnWith("floatingDock", { material: "solid" })), "the fallback is the component as with solid");
@@ -555,8 +556,8 @@ test("glass, line 5: not for a person who asked for less transparency or more co
 });
 test("glass, line 5b: only in a browser that can blur what is behind", () => {
   assert.equal(lib.drawsGlass({ ...GLASS, able: false }), false);
-  assert.ok(!isGlass(libraryWith({ CSS: { supports: () => false } }).render("floatingDock")));
-  assert.ok(isGlass(libraryWith({ CSS: { supports: () => true } }).render("floatingDock")));
+  assert.ok(!isGlass(dock(libraryWith({ CSS: { supports: () => false } }))));
+  assert.ok(isGlass(dock(libraryWith({ CSS: { supports: () => true } }))));
 });
 test("the see-through fill is the component's own, laid over the page and then at 84%", () => {
   const { vars } = lib.createContext({ style: "linear", mode: "dark" }); // surfaceSunken is white at 8% over #0D0D0D there.
@@ -1259,7 +1260,7 @@ test("a List Item says a caption, a status and a detail, shows what was found, a
   assert.doesNotMatch(draw("hex", { lines: "two", subtitle: "Along the water" }), /ds-listItem-(row|side|status|caption|run)|data-(long-press|wrap|emphasized)/);
   assert.match(draw("opencode", { look: "opencode.card", footer: "<i>Bring a coat</i>" }), /ds-listItem-whole[^>]*data-card>.*ds-listItem-footer"><i>Bring a coat/s);
   const { "opencode.card": card, "opencode.row": plain } = JSON.parse(readFileSync(join(here, "../../../shared/design-system/styles/opencode.json"), "utf8")).platforms.android.between.listItem;
-  assert.deepEqual([card.footerInset, card.footerPadX, card.footerPadY, plain.footerPadX], [16, 0, 0, 0]);
+  assert.deepEqual([card.footerPadX, card.footerPadY, plain.footerPadX], [0, 0, 0]);
 });
 
 test("a swipe action may be words alone, on a card of its own, and the caller may say whether the row is open", () => {

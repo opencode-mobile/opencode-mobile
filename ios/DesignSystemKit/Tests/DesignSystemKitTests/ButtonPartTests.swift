@@ -210,14 +210,15 @@ struct ButtonPartTests {
 
     @Test func oneLineStaysOneLine() throws {
         let title = "Everything that leaves from the harbour this summer"
-        let one = try picture(DSSectionHeader("Harbour"), width: 160).height
+        let one = try picture(DSSectionHeader("Harbour", detail: "24"), width: 160).height
         #expect(try picture(DSSectionHeader(title, detail: "24", maxLines: 1), width: 160).height == one)
         #expect(try picture(DSSectionHeader(title, detail: "24"), width: 160).height > one)
     }
 
     @Test func theRoomBetweenLettersGrowsWhereTheStyleSaysSo() throws {
         func header(_ grows: String) throws -> CGImage {
-            try picture(DSSectionHeader("Harbour"), width: 300, theme: openCode.overriding("sectionHeader", ["trackingGrows": grows]).drawing(textSize: .given(2)))
+            let style = try testStyle(["between": ["sectionHeader": ["tracking": 0.6]], "components": ["sectionHeader": ["trackingGrows": grows]]])
+            return try picture(DSSectionHeader("Harbour"), width: 300, theme: DSTheme(style: style).drawing(textSize: .given(2)))
         }
         #expect(try differ(header("true"), header("false")))
     }

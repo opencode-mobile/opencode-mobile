@@ -160,7 +160,8 @@ class ChoicesAndRowsTest {
 
     @Test
     fun `a row is as low as its style says, and otherwise a target`() {
-        assertEquals(36.dp to 48.dp, look("treeRow") { it.leastHeight(two = false) to it.leastHeight(two = true) })
+        assertEquals(36.dp to 48.dp, look("treeRow", ownTreeRow) { it.leastHeight(two = false) to it.leastHeight(two = true) })
+        assertEquals(36.dp to 36.dp, look("treeRow") { it.leastHeight(two = false) to it.leastHeight(two = true) })
         val usual = look("treeRow", linear) { it.leastHeight(two = false) to it.leastHeight(two = true) }
         assertEquals(linear.size.row to linear.size.row, usual)
     }
@@ -179,7 +180,19 @@ class ChoicesAndRowsTest {
         val chosen = look("treeRow") { treeRowFill(selected = true, tonal = false, surface = true) }
         assertEquals(colors.surface to colors.text, chosen.background to chosen.content)
         assertEquals(0f, look("treeRow") { treeRowFill(selected = false, tonal = false, surface = true) }.background.alpha)
-        assertEquals(colors["glyphMuted"], look("treeRow") { it.color("chevronColor") })
-        assertEquals(colors.textFaint, look("treeRow") { it.color("subtitleColor") })
+        assertEquals(colors["glyphMuted"], look("treeRow", ownTreeRow) { it.color("chevronColor") })
+        assertEquals(colors.textFaint, look("treeRow", ownTreeRow) { it.color("subtitleColor") })
+        assertEquals(colors.textMuted, look("treeRow") { it.color("subtitleColor") })
     }
+
+    /** A style that says of a Tree Row what no shipped one does. */
+    private val ownTreeRow =
+        libraryWith(
+            """{ "groups": [], "components": [ { "id": "treeRow", "title": "Tree Row", "group": "g", "wave": 1, "summary": "",
+            "style": { "chevronColor": { "options": ["textMuted", "glyphMuted"], "default": "textMuted" },
+            "subtitleColor": { "options": ["textMuted", "textFaint"], "default": "textMuted" } },
+            "between": { "height": [28, 64], "heightTwo": [28, 80] } } ] }""",
+            """{ "treeRow": { "chevronColor": "glyphMuted", "subtitleColor": "textFaint" } },
+            "between": { "treeRow": { "height": 36, "heightTwo": 48 } }""",
+        ).defaultStyle
 }

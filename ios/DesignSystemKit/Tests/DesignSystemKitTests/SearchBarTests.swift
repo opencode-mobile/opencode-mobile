@@ -8,7 +8,8 @@ import Testing
 struct SearchBarTests {
     private let theme = DSTheme(style: DSLibrary.shared.defaultStyle)
         .overriding("topBar", ["actionFill": "ghost", "actionGlyph": "auto", "fill": "bg", "rule": "none"])
-        .overriding("searchField", ["stroke": "none", "quietRadius": "none", "quietHeight": "controlSm", "clear": "filled"])
+        // Its own fill, so that it is told from a button beside it.
+        .overriding("searchField", ["fieldFill": "surface", "stroke": "none", "quietRadius": "none", "quietHeight": "controlSm", "clear": "filled"])
 
     private func field(_ text: String = "harbour", tone: DSSearchField.Tone = .quiet, icon: DSSearchField.Icon = .none) -> DSSearchField {
         DSSearchField(text: .constant(text), placeholder: "Search", clearLabel: "Clear", tone: tone, icon: icon)

@@ -875,7 +875,7 @@ fun SessionListWorktreesPill(
             modifier
                 .clip(RoundedCornerShape(percent = 50))
                 .background(textStrong.copy(alpha = if (enabled) 0.08f else 0.04f))
-                .openCodeFocusRing(RoundedCornerShape(percent = 50), enabled)
+                .openCodeFocusRing(RoundedCornerShape(percent = 50))
                 .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
                 .semantics { this.contentDescription = contentDescription }
                 .heightIn(min = 28.dp)

@@ -37,8 +37,12 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -51,7 +55,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.opencode.mobile.theme.openCodeColor
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
@@ -59,6 +65,18 @@ import kotlinx.coroutines.delay
 import kotlin.math.exp
 import kotlin.math.ln
 import kotlin.math.roundToInt
+
+/** A row that slides is cut off at the sides alone: above and below it has the keyboard's ring, which lies outside of it. */
+private object SwipeSides : Shape {
+    override fun createOutline(
+        size: Size,
+        layoutDirection: LayoutDirection,
+        density: Density,
+    ): Outline {
+        val room = with(density) { 8.dp.toPx() }
+        return Outline.Rectangle(Rect(0f, -room, size.width, size.height + room))
+    }
+}
 
 /** Travel at which the swipe arms; releasing beyond it removes the row. Matches iOS. */
 private val SwipeToRemoveThreshold = 96.dp
@@ -247,7 +265,7 @@ private fun RemovableSwipe(
         modifier =
             modifier
                 .onSizeChanged { rowWidth = it.width }
-                .clipToBounds()
+                .clip(SwipeSides)
                 .semantics {
                     customActions =
                         listOfNotNull(
