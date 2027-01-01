@@ -807,6 +807,44 @@ class MainScreenViewModelTest {
         }
 
     @Test
+    fun supportPrompt_waitsADayAfterTheRecentsPromoWasClosed() =
+        runTest(testDispatcher) {
+            val day = SupportPromptPolicy.DELAY_MS
+            var now = 1_785_967_200_000L
+            val homePrefs = dev.opencode.mobile.domain.preferences.HomeDisplayPreferences
+            homePrefs.initialize(InMemoryPreferences())
+            homePrefs.resolveRecentsPromo(existingInstall = true)
+            SupportPromptPreferences.initialize(InMemoryPreferences(), "1.7.0")
+            SupportPromptPreferences.resolve(existingInstall = true, nowMs = now - 2 * day)
+            try {
+                val session = Session(id = "ses-1", title = "Fix login", updatedAtEpochMs = now - 60_000L, directory = "/repo")
+                val viewModel =
+                    createViewModel(
+                        connectionProfileStore = FakeConnectionProfileStore(initial = listOf("/repo")),
+                        sessionsByWorktree = mapOf("/repo" to listOf(session)),
+                    )
+                viewModel.clock = { now }
+                viewModel.refresh()
+                advanceUntilIdle()
+
+                viewModel.onHomeIdleForRecentsPromo(whatsNewOfferedThisLaunch = false)
+                assertTrue(viewModel.uiState.value.recentsPromoVisible)
+                viewModel.dismissRecentsPromo()
+                viewModel.onHomeIdleForSupportPrompt(whatsNewOfferedThisLaunch = false)
+                assertFalse(viewModel.uiState.value.supportPromptVisible)
+
+                now += day
+                viewModel.onHomeIdleForSupportPrompt(whatsNewOfferedThisLaunch = false)
+                assertTrue(viewModel.uiState.value.supportPromptVisible)
+            } finally {
+                homePrefs.initialize(InMemoryPreferences())
+                homePrefs.clear()
+                SupportPromptPreferences.initialize(InMemoryPreferences(), "1.0")
+                SupportPromptPreferences.clear()
+            }
+        }
+
+    @Test
     fun supportPrompt_showsOnceOverLoadedHome_aDayAfterWhatsNew() =
         runTest(testDispatcher) {
             val prefs = SupportPromptPreferences

@@ -942,6 +942,8 @@ class MainScreenViewModel
                 )
             if (!show) return
             HomeDisplayPreferences.finishRecentsPromo()
+            // Noted as it shows: closing it makes Home idle again, and Support us must still wait.
+            SupportPromptPreferences.noteOtherSheet(clock())
             _uiState.update { it.copy(recentsPromoVisible = true) }
         }
 
@@ -970,7 +972,7 @@ class MainScreenViewModel
         fun onHomeIdleForSupportPrompt(whatsNewOfferedThisLaunch: Boolean) {
             if (_uiState.value.supportPromptVisible) return
             val now = clock()
-            if (whatsNewOfferedThisLaunch || _uiState.value.recentsPromoVisible) {
+            if (whatsNewOfferedThisLaunch) {
                 SupportPromptPreferences.noteOtherSheet(now)
             }
             if (!SupportPromptPreferences.shouldShow(listLoaded = content is MainScreenUiState.Loaded, nowMs = now)) return

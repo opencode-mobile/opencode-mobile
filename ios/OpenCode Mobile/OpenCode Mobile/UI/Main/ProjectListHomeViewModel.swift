@@ -784,6 +784,8 @@ final class ProjectListHomeViewModel {
             whatsNewOfferedThisLaunch: whatsNewOfferedThisLaunch
         ) else { return }
         homeDisplayPreferences.finishRecentsPromo()
+        // Noted as it shows: closing it makes Home idle again, and Support us must still wait.
+        supportPromptPreferences.noteOtherSheet(nowMs: nowEpochMs())
         recentsPromoVisible = true
         publishUiState()
     }
@@ -813,7 +815,7 @@ final class ProjectListHomeViewModel {
     func homeIsIdleForSupportPrompt(whatsNewOfferedThisLaunch: Bool) {
         guard !supportPromptVisible else { return }
         let now = nowEpochMs()
-        if whatsNewOfferedThisLaunch || recentsPromoVisible {
+        if whatsNewOfferedThisLaunch {
             supportPromptPreferences.noteOtherSheet(nowMs: now)
         }
         let listLoaded = if case .loaded = content { true } else { false }

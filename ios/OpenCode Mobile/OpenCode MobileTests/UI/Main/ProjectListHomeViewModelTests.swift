@@ -4344,6 +4344,41 @@ struct ProjectListHomeRecentsTests {
         #expect(!viewModel.uiState.supportPromptVisible)
     }
 
+    @Test func supportPromptWaitsADayAfterTheRecentsPromoWasClosed() async {
+        let name = "ProjectListHomeSupportPromptTests-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: name)!
+        defer { defaults.removePersistentDomain(forName: name) }
+        let day = SupportPromptPolicy.delayMs
+        var now: Int64 = 1_785_967_200_000
+        let home = HomeDisplayPreferences(defaults: defaults)
+        home.resolveRecentsPromo(existingInstall: true)
+        let preferences = SupportPromptPreferences(defaults: defaults, installedVersion: "1.7.0")
+        preferences.resolve(existingInstall: true, nowMs: now - 2 * day)
+        let viewModel = makeViewModel(
+            projectRepository: FakeProjectRepository(),
+            sessionRepository: FakeSessionRepository(sessions: sessions),
+            connectionProfileStore: FakeConnectionProfileStore(initial: ["/repo"]),
+            homeDisplayPreferences: home,
+            supportPromptPreferences: preferences,
+            nowEpochMs: { now }
+        )
+        await viewModel.refresh()
+        let loaded = await waitUntil {
+            if case .loaded = viewModel.uiState.content { true } else { false }
+        }
+        #expect(loaded)
+
+        viewModel.homeIsIdleForRecentsPromo(whatsNewOfferedThisLaunch: false)
+        #expect(viewModel.uiState.recentsPromoVisible)
+        viewModel.dismissRecentsPromo()
+        viewModel.homeIsIdleForSupportPrompt(whatsNewOfferedThisLaunch: false)
+        #expect(!viewModel.uiState.supportPromptVisible)
+
+        now += day
+        viewModel.homeIsIdleForSupportPrompt(whatsNewOfferedThisLaunch: false)
+        #expect(viewModel.uiState.supportPromptVisible)
+    }
+
     @Test func removeUndoAndOpenRestoreTheSession() async throws {
         let viewModel = await loadedModel()
         viewModel.removeFromRecents(sessionId: "ses-1", title: "Alpha")
