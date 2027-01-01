@@ -1014,6 +1014,17 @@ test("what counts as a number is what samples/numbers.json says", () => {
   for (const { text, numbers } of cases) assert.deepEqual(lib.numbersIn(text).map(({ from, to, digits }) => [text.slice(from, to), text.slice(...digits)]).join("|"), numbers.map((n) => [n.whole, n.digits]).join("|"), text);
 });
 
+test("on a raised segment in dark the unseen dot is the label's colour only where the accent cannot be seen", () => {
+  const lifted = { indicator: "raised", thumbFill: "raised" }, segments = [{ label: "All", count: 2, unseen: true }, { label: "Mine" }], turned = [];
+  for (const style of lib.styles) for (const theme of style.themes) for (const mode of ["light", "dark"]) {
+    const own = lib.createContext({ style: style.id, theme: theme.id, mode }), html = own.render("segmentedControl", { segments });
+    if (/data-dot="text"/.test(html)) turned.push(`${style.id} ${theme.id} ${mode}`);
+    assert.doesNotMatch(own.withSettings("segmentedControl", { thumbFill: "bg" }).render("segmentedControl", { segments }), /data-dot/);
+    if (mode === "light") assert.doesNotMatch(own.withSettings("segmentedControl", lifted).render("segmentedControl", { segments }), /data-dot/);
+  }
+  assert.deepEqual(turned.sort(), ["bolt moss dark", "hex indigo dark", "linear standard dark", "reddit coal dark"]);
+});
+
 test("an Action Row gives its actions the widths samples/actionRow.json says", () => {
   const { defaults, cases } = JSON.parse(readFileSync(new URL("../../../shared/design-system/samples/actionRow.json", import.meta.url), "utf8")), round = (x) => +x.toFixed(2);
   for (const { name, lines, menus, ...row } of cases) {

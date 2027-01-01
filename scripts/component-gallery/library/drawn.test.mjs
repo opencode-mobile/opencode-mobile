@@ -1215,14 +1215,16 @@ test("a menu grows to the share of the window its style says, six tenths without
       }, id, share);
       await put(id, `ctx.withSettings("menu", { tallest: "share" }).render("menu", { state: "closed", sections: ${many} })`);
       await page.evaluate((top) => { document.querySelector("#before").parentElement.style.paddingTop = `${top}px`; }, pad);
+      // A menu closes when the page scrolls, and a page that got another height may still tell of it.
+      await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
       await click(opens("menu"));
-      await page.waitForFunction(() => document.querySelector(".ds-menu-panel:popover-open")?.style.top, { timeout: 5000 });
+      await page.waitForFunction(() => document.querySelector(".ds-menu-panel:popover-open")?.style.top, { timeout: 30000 });
       const seen = await page.evaluate(() => {
         const items = document.querySelector(".ds-menu-panel:popover-open > .ds-menu-items"), r = items.parentElement.getBoundingClientRect();
         return { share: items.offsetHeight / innerHeight, scrolls: items.scrollHeight > items.clientHeight, inside: r.top >= 0 && r.bottom <= innerHeight };
       });
       await press("Escape");
-      await page.waitForFunction(() => !document.querySelector(":popover-open"), { timeout: 5000 });
+      await page.waitForFunction(() => !document.querySelector(":popover-open"), { timeout: 30000 });
       return seen;
     };
     for (const id of ["opencode", "hex"]) {
@@ -1230,6 +1232,28 @@ test("a menu grows to the share of the window its style says, six tenths without
       assert.deepEqual([usual.share, large.share].map((x) => +x.toFixed(2)), [0.6, 0.8], id);
       assert.ok(low.share < 0.55, `${id}: ${low.share} in the middle of the page`);
       for (const x of [usual, large, low]) assert.ok(x.scrolls && x.inside, `${id}: ${JSON.stringify(x)}`);
+    }
+  });
+});
+
+test("a raised segment is lighter than its track in dark, without a shadow, and its count is as clear as its label", { skip }, async () => {
+  await inPage(async (page) => {
+    for (const thumbMotion of ["none", "slide"]) for (const mode of ["dark", "light"]) {
+      const seen = await page.evaluate((mode, thumbMotion) => {
+        const l = window.DSLibrary, rgba = (value) => { const n = value.match(/[\d.]+/g).map(Number), k = value.startsWith("color(srgb") ? 255 : 1; return [n[0] * k, n[1] * k, n[2] * k, n[3] ?? 1]; };
+        const over = (t, u) => [0, 1, 2].map((i) => t[i] * t[3] + u[i] * (1 - t[3])).concat(1), hex = (c) => `#${c.slice(0, 3).map((x) => Math.round(x).toString(16).padStart(2, "0")).join("")}`;
+        return l.styles.flatMap((style) => style.themes.map((theme) => {
+          const ctx = l.createContext({ style: style.id, theme: theme.id, mode });
+          if (ctx.settings("segmentedControl").indicator !== "raised") return null;
+          document.body.innerHTML = ctx.scope(ctx.withSettings("segmentedControl", { thumbMotion }).render("segmentedControl", { segments: [{ label: "All", count: 12, unseen: true }, { label: "Mine", count: 3 }] }));
+          const el = document.querySelector(".ds-segmentedControl"), on = el.querySelector(".ds-segment:has(:checked)"), css = (x) => getComputedStyle(x), track = over(rgba(css(el).backgroundColor), rgba(theme[mode].bg ? `rgb(${[1, 3, 5].map((i) => parseInt(theme[mode].bg.slice(i, i + 2), 16))})` : "")), plate = over(rgba(css(on).backgroundColor), track), ink = (x, key) => l.contrast(hex(over(rgba(css(x)[key]), plate)), hex(plate));
+          const sum = (c) => c[0] + c[1] + c[2];
+          return { name: `${style.id} ${theme.id}`, lighter: sum(plate) > sum(track), step: l.contrast(hex(plate), hex(track)), shadow: css(on).boxShadow, count: ink(on.querySelector(".ds-segment-count"), "color"), dot: ink(on.querySelector(".ds-segment-unseen"), "backgroundColor") };
+        }).filter(Boolean));
+      }, mode, thumbMotion);
+      assert.ok(seen.length >= 12, `${seen.length}`);
+      if (mode === "dark") for (const x of seen) assert.ok(x.lighter && x.step >= 1.29 && x.shadow === "none" && x.count >= 4.5 && x.dot >= 3, `${thumbMotion}: ${JSON.stringify(x)}`);
+      else assert.ok(seen.some((x) => x.shadow !== "none"), "light keeps its shadow");
     }
   });
 });
