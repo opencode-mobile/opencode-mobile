@@ -48,8 +48,6 @@ struct OpenCodeChoiceBadge: View {
             accessibilityLabel: ""
         )
         .environment(\.dsFocusHook, .openCode)
-        // It answers where it is drawn, as it always has.
-        .dsTouchLimit(.zero)
         .openCodeLibraryFixedText()
         .disabled(!enabled)
     }
