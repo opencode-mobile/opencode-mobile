@@ -111,12 +111,17 @@ class SplitPaneHandleTest {
         assertRests(280.dp, false, 3)
     }
 
-    /** Only the page beside the pane says how far it goes, so a wider window gives the pane all that it has more. */
+    /** Only the page beside the pane says how far it goes, so a wider window gives the pane all that it has more. Its 320 begin with the line. */
     @Test
     fun thePaneHasNoGreatestWidthAndThePageBesideItKeeps320() {
         show()
 
         fun drawn(tag: String) = rule.onNodeWithTag(tag).fetchSemanticsNode().size.width
+
+        fun assertDrawn(
+            first: Int,
+            room: Int,
+        ) = assertEquals("both as drawn in $room", first to 320 - LINE, drawn("first") to drawn("second"))
         val window = rule.onRoot().fetchSemanticsNode().size.width
         listOf(900, 1_000, window).forEach { room ->
             across = room.dp
@@ -124,12 +129,12 @@ class SplitPaneHandleTest {
             rule.waitForIdle()
             drag(room.toFloat())
             assertEquals("the first pane in $room", (room - 320).dp, width)
-            assertEquals("both as drawn in $room", room - 320 to 320, drawn("first") to drawn("second"))
+            assertDrawn(room - 320, room)
         }
         // A window that gets narrower takes from the first pane, and not from the page.
         across = 700.dp
         rule.waitForIdle()
-        assertEquals(380 to 320, drawn("first") to drawn("second"))
+        assertDrawn(380, 700)
     }
 
     @Test
@@ -198,5 +203,8 @@ class SplitPaneHandleTest {
     private companion object {
         const val HANDLE = "Resize"
         const val STEPS = 10
+
+        /** The line between the panes. */
+        const val LINE = 1
     }
 }
