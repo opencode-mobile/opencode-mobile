@@ -157,17 +157,16 @@ internal object OpenCodeListItemPathSplit {
 @Composable
 internal fun ListItemPathText(
     path: OpenCodeListItemPath,
-    enabled: Boolean,
     modifier: Modifier = Modifier,
 ) {
     // Project and worktree names take their own direction, so a cut name ends in "…" on its
     // trailing side, not before it.
     val style = MaterialTheme.typography.bodySmall.ownDirectionLabel()
     val projectStyle = style.copy(fontWeight = FontWeight.Medium)
-    val projectColor = if (enabled) openCodeColor("text-strong").copy(alpha = 0.8f) else openCodeColor("text-weaker")
+    val projectColor = openCodeColor("text-strong").copy(alpha = 0.8f)
     val removed = path.worktreeRemovedNote != null
-    val worktreeColor = if (enabled && !removed) openCodeColor("text-base") else openCodeColor("text-weaker")
-    val separatorColor = if (enabled) openCodeColor("text-weak") else openCodeColor("text-weaker")
+    val worktreeColor = openCodeColor(if (removed) "text-weaker" else "text-base")
+    val separatorColor = openCodeColor("text-weak")
     val worktree = path.worktree
     if (worktree.isNullOrEmpty()) {
         Text(

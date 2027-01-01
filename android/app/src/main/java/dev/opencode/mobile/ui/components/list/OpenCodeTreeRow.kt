@@ -4,7 +4,6 @@ import android.content.res.Configuration
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -31,7 +30,7 @@ import dev.opencode.mobile.ui.icons.OpenCodeIcons
 /** Indent added per tree depth level. */
 val OpenCodeTreeRowIndent: Dp = 16.dp
 
-private val TreeRowIconSize = 18.dp
+private val TreeRowIconSize = 20.dp
 
 enum class OpenCodeTreeRowDisclosure {
     /** Leaf row: the disclosure slot stays empty so titles align. */
@@ -136,11 +135,11 @@ fun OpenCodeTreeRow(
             depth = depth.coerceAtLeast(0),
             expanded = disclosure == OpenCodeTreeRowDisclosure.Expanded,
             selected = selected,
-            trailing = if (state == OpenCodeTreeRowState.Loading) ({ TreeRowSpinner() }) else null,
             leading = { TreeRowPicture(icon, disclosure, selected) },
             subtitle = resolvedSubtitle,
             titleMaxLines = 1,
             subtitleMaxLines = 1,
+            loading = state == OpenCodeTreeRowState.Loading,
             offersExpand = false,
             tagContent = tag?.let { { OpenCodeTag(title = it) } },
             dimmed = state == OpenCodeTreeRowState.Dimmed,
@@ -186,16 +185,6 @@ private fun TreeRowPicture(
             )
     }
 }
-
-/** The app's own, since the library's spinner of a row has no ring behind it. */
-@Composable
-private fun TreeRowSpinner() =
-    CircularProgressIndicator(
-        modifier = Modifier.size(14.dp),
-        strokeWidth = 2.dp,
-        color = openCodeColor("text-base"),
-        trackColor = openCodeColor("border-weaker-base"),
-    )
 
 @Preview(showBackground = true, name = "Tree Row")
 @Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES, name = "Tree Row Dark")
