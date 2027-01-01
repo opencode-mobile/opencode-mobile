@@ -156,7 +156,7 @@ public struct DSChips<Value: Hashable>: View {
 
     private func lettering(_ letter: DSLeadingLetter, _ style: DSComponentStyle, _ strength: CGFloat) -> some View {
         let side = style.between("letter") ?? theme.size.iconMd, size = style.between("letterText") ?? 10
-        let face: Font = letter.isEmoji ? .system(size: style.between("emojiText") ?? size) : .system(
+        let face: Font = letter.isEmoji ? .system(size: style.emojiSize) : .system(
             size: size, weight: style.option("letterWeight") == "bold" ? .bold : .semibold, design: style.option("letterFace") == "rounded" ? .rounded : style.text("text").design
         )
         return Text(verbatim: letter.letter).font(face).foregroundStyle(letter.color)
@@ -207,6 +207,11 @@ private struct DSWidest: ViewModifier {
 
 private extension DSComponentStyle {
     var labelWidth: CGFloat? { between("labelWidth") }
+}
+
+extension DSComponentStyle {
+    /// An emoji fills less of its box than a letter does, so in the usual badge of 20 it is 13 where a letter is 10. It grows with the badge.
+    var emojiSize: CGFloat { between("emojiText") ?? 13 * (between("letter") ?? 20) / 20 }
 }
 
 /// The box of a chip in the platform's own button, which has to hold it to fade it.

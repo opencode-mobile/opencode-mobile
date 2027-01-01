@@ -287,6 +287,20 @@ struct MenuChipTests {
         #expect(try red(letter) == CGRect(x: 12, y: 6, width: 20, height: 20))
     }
 
+    /// In the usual badge, and in a larger one.
+    @Test func anEmojiIsLargerThanALetter() throws {
+        for style in DSLibrary.shared.styles {
+            let theme = DSTheme(style: style)
+            #expect(theme.component("chips").emojiSize == 13, "\(style.id)")
+            #expect(theme.sizing("chips", ["letter": 24]).component("chips").emojiSize == 15.6, "\(style.id)")
+        }
+        func badge(_ isEmoji: Bool) throws -> CGRect {
+            let option = DSInputOption(true, label: "", letter: DSLeadingLetter("█", color: .red, ground: .white, isEmoji: isEmoji))
+            return try red(picture(DSChips([option], layout: .wrap, accessibilityLabel: "", selected: [], action: { _ in }), theme: DSTheme(style: DSLibrary.shared.defaultStyle)))
+        }
+        #expect(try badge(true).height > badge(false).height + 1)
+    }
+
     @Test func aChosenOneAndADisabledOneDiffer() throws {
         let option = DSInputOption(true, label: "Harbour")
         #expect(try differ(chip(option), chip(option, selected: true)))
