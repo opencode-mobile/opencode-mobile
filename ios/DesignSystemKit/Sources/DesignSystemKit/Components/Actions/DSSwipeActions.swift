@@ -359,14 +359,19 @@ private extension DSTheme {
 }
 
 /// One revealed action by itself, as wide and as tall as its place, for a caller that moves the row itself. Its words
-/// are cut where they do not fit, and with `labelFit: shrink` they shrink first.
+/// are cut where they do not fit, and with `labelFit: shrink` they shrink first. With `width: hug` it is as wide as in a row of Swipe Actions,
+/// for a caller that has to know how far its row goes.
 public struct DSSwipeActionButton: View {
+    public enum Width: String, CaseIterable, Sendable { case fill, hug }
+
     private let item: DSSwipeAction
+    private let width: Width
     private let look: DSSwipeActionsLook?
     @Environment(\.dsTheme) private var theme
 
-    public init(_ item: DSSwipeAction, look: DSSwipeActionsLook? = nil) {
+    public init(_ item: DSSwipeAction, width: Width = .fill, look: DSSwipeActionsLook? = nil) {
         self.item = item
+        self.width = width
         self.look = look
     }
 
@@ -374,8 +379,8 @@ public struct DSSwipeActionButton: View {
         let style = theme.component("swipeActions", look: look), card = DSSwipeCard(style, theme), isSystem = style.option("press") == "system"
         let box = DSBox(theme.swipeFill(item.tone, style), radius: card?.radius ?? 0, clipsContent: !isSystem)
         Button(action: item.action) {
-            DSSwipeActionFace(action: item, isBare: false, style: style, card: card, fillsPlace: true)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            DSSwipeActionFace(action: item, isBare: false, style: style, card: card, fillsPlace: width == .fill, hugsWords: width == .hug)
+                .frame(maxWidth: width == .fill ? .infinity : nil, maxHeight: .infinity)
                 .modifier(DSSwipeSystemFace(box: isSystem ? box : nil))
         }
         .modifier(DSSwipePress(box: isSystem ? nil : box))
@@ -409,11 +414,13 @@ private struct DSSwipeActionFace: View {
     let card: DSSwipeCard?
     /// The caller says how wide the action is, which may be narrower than its words.
     var fillsPlace = false
+    /// As wide as its words, whatever `labelFit` says.
+    var hugsWords = false
     @Environment(\.dsTheme) private var theme
 
     var body: some View {
         let label = style.option("label", as: Label.self), text = style.text("text", weight: "weight")
-        let shrinks = card != nil && style.option("labelFit") == "shrink", isWhole = !fillsPlace && !shrinks
+        let shrinks = !hugsWords && card != nil && style.option("labelFit") == "shrink", isWhole = !fillsPlace && !shrinks
         let words = Text(action.label).dsTextStyle(text).lineLimit(1).minimumScaleFactor(shrinks ? 0.75 : 1).fixedSize(horizontal: isWhole, vertical: isWhole)
         Group {
             if let glyph = action.glyph {
