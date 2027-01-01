@@ -1,7 +1,6 @@
 package dev.opencode.mobile.ui.components
 
 import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -47,11 +46,10 @@ fun OpenCodeActionPill(
             OpenCodeActionPillVariant.ScrollToEnd -> OpenCodeIcons.ArrowDownward
         }
     // It has no focus ring, only the layer of the ripple, which is in the colour of its own words.
-    val ink = MaterialTheme.colorScheme.onSurface
     // Material tints what has the page's own colour, and a disabled pill, which is see-through, has another.
     val fill = OpenCodeFloatingPillStyle.fill()
     OpenCodeFloatingGround(if (enabled) null else fill) {
-        OpenCodeLibraryPress(ring = { _, _ -> Modifier }, before = { shape, _ -> Modifier.clip(shape) }, ink = ink, lineOver = true, cutsInk = true) {
+        OpenCodeLibraryPress(ring = { _, _ -> Modifier }, before = { shape, _ -> Modifier.clip(shape) }, ink = null, lineOver = true, cutsInk = true) {
             CompositionLocalProvider(LocalDSFloatingActionButtonPadY provides ActionPillPaddingVertical) {
                 DSFloatingActionButton(
                     glyph = icon.requiredGlyph,
