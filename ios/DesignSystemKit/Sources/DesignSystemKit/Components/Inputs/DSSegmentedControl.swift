@@ -47,7 +47,7 @@ public struct DSSegmentedControl<Value: Hashable>: View {
                     track(stacked) { VStack(spacing: stacked.spacing) { buttons(stacked) } }
                 }
             }
-            ForEach(segments) { DSSegmentFace(option: $0, content: content, look: look).padding(.horizontal, theme.space.md) }
+            ForEach(segments) { DSSegmentFace(option: $0, content: content, isSelected: false, look: look).padding(.horizontal, theme.space.md) }
                 .hidden().accessibilityHidden(true)
         }
         .accessibilityElement(children: .contain)
@@ -134,6 +134,8 @@ struct DSSegmentLook {
     /// Of the colour of a label, which goes with the thumb.
     let labelMove: Animation?
     let countColor: Color
+    /// The same on the chosen segment, and the colour of its dot.
+    let selectedCount, selectedDot: Color
     /// The blur under the thumb, for a style with one of its own.
     let shadowBlur: CGFloat?
 
@@ -173,15 +175,21 @@ struct DSSegmentLook {
         }
         let inner = isAttached || indicator == .underline ? 0 : max(0, radius - line - pad)
         // Solid segments have no border of their own: the track draws the lines.
-        selected = DSBox(
-            theme.selected(theme.fill(fill, tone: .primary, stroke: indicator == .solid ? 0 : stroke)),
-            radius: inner,
-            elevation: indicator == .raised ? theme.elevation.low : .none
-        )
+        var plate = theme.selected(theme.fill(fill, tone: .primary, stroke: indicator == .solid ? 0 : stroke))
+        // In dark a raised ground is often no lighter than the track, and would look sunken. A shadow would show through this one.
+        let isLit = indicator == .raised && fill == .raised && theme.isDark && !theme.isOnGlass
+        if isLit { plate.background = theme.colors.text.opacity(Self.lit) }
+        // That ground is lighter than the one the quiet colours are made for.
+        selectedCount = isLit ? plate.content : countColor
+        selectedDot = !isLit || theme.isSeen(.accent, onText: Self.lit, over: kind == .sunken ? .surfaceSunken : nil) ? theme.colors.accent : plate.content
+        selected = DSBox(plate, radius: inner, elevation: indicator == .raised && !isLit ? theme.elevation.low : .none)
         var quiet = theme.fill(.ghost)
         quiet.content = theme.colors.textMuted
         unselected = DSBox(quiet, radius: inner)
     }
+
+    /// How much of the text's colour the chosen segment has over the track in dark.
+    private static let lit = 0.12
 
     var spacing: CGFloat { isAttached ? line : 0 }
 
@@ -236,7 +244,7 @@ private struct DSSegment<Value: Hashable>: View {
 
     @ViewBuilder private var cell: some View {
         if look.shrinks {
-            DSSegmentFace(option: option, content: content, look: look)
+            DSSegmentFace(option: option, content: content, isSelected: isSelected, look: look)
                 .padding(.horizontal, theme.space.sm)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .overlay(alignment: .bottom) { underline }
@@ -253,7 +261,7 @@ private struct DSSegment<Value: Hashable>: View {
 
     private var growing: some View {
         DSSegmentCell(padding: theme.space.xs, padY: theme.space.xxs, least: CGSize(width: theme.size.touch, height: look.height)) {
-            DSSegmentFace(option: option, content: content, look: look)
+            DSSegmentFace(option: option, content: content, isSelected: isSelected, look: look)
             if content == .label || option.icon == nil { DSLongestWord(option.label, look.text) }
         }
         .overlay(alignment: .bottom) { underline }
@@ -286,6 +294,7 @@ private struct DSSegmentThumb: View {
 private struct DSSegmentFace<Value: Hashable>: View {
     let option: DSInputOption<Value>
     let content: DSSegmentedControlContent
+    let isSelected: Bool
     let look: DSSegmentLook
     @Environment(\.dsTheme) private var theme
 
@@ -298,9 +307,9 @@ private struct DSSegmentFace<Value: Hashable>: View {
             HStack(spacing: step) {
                 label
                 if let count = option.count {
-                    DSWords(String(count), look.text).monospacedDigit().lineLimit(1).foregroundStyle(look.countColor).fixedSize()
+                    DSWords(String(count), look.text).monospacedDigit().lineLimit(1).foregroundStyle(isSelected ? look.selectedCount : look.countColor).fixedSize()
                 }
-                if option.isUnseen { Circle().fill(theme.colors.accent).frame(width: step, height: step) }
+                if option.isUnseen { Circle().fill(isSelected ? look.selectedDot : theme.colors.accent).frame(width: step, height: step) }
             }
         }
     }

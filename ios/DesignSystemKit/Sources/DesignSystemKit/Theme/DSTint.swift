@@ -36,6 +36,14 @@ extension DSTheme {
         return grounds.allSatisfy { values.primary.contrast(with: $0) >= (mark == .word ? 4.5 : 3) } ? .primary : .accentText
     }
 
+    /// Whether `role` can be seen as a mark on `strength` of the text's colour over `track`, wherever a control can stand.
+    func isSeen(_ role: DSColorRole, onText strength: Double, over track: DSColorRole?) -> Bool {
+        [DSColorRole.bg, .surface, .surfaceRaised].allSatisfy { base in
+            let under = track.map { ground($0, on: base) } ?? ground(base), plate = values.text.mixed(strength, over: under)
+            return values[role].mixed(over: plate).contrast(with: plate) >= 3
+        }
+    }
+
     /// The tint of the system's calendar, which has one for three things: today's number and the arrows on the ground, and the disc of
     /// today when it is chosen. It is the picker's own colour or `accentText`, whichever is easier to read where it is hardest. Nil where
     /// neither reads in all of them: the library draws the month there.
