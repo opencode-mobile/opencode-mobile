@@ -62,6 +62,8 @@ fun DSFloatingActionButton(
     look: DSFloatingActionButtonLook? = null,
     /** What a screen reader calls it, or null for nothing. */
     role: Role? = Role.Button,
+    /** Whether the glyph and the words of an `extended` one start at its beginning, and not in its middle. */
+    startsWords: Boolean = false,
 ) {
     val style = DSTheme.component("fab", look)
     val space = DSTheme.space
@@ -97,6 +99,7 @@ fun DSFloatingActionButton(
         elevation = if (raised) DSTheme.elevation.none else elevation,
         press = press,
         role = role,
+        contentAlignment = if (startsWords) Alignment.CenterStart else Alignment.Center,
         fades = !plain,
         tints = !fades,
     ) {
@@ -107,11 +110,11 @@ fun DSFloatingActionButton(
                     .then(padding)
                     .then(if (fades) Modifier.faintPressed(press) else Modifier),
             horizontalArrangement =
-                Arrangement.spacedBy(style.sizeBetween("gap").takeIf { extended } ?: space.sm, Alignment.CenterHorizontally),
+                Arrangement.spacedBy(style.sizeBetween("gap").takeIf { extended } ?: space.sm, if (startsWords) Alignment.Start else Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (glyph != null) DSGlyphMark(glyph, style.sizeBetween("glyph").takeIf { extended } ?: glyphSize)
-            if (extended) DSLabel(labelContent, DSTheme.type.label, Modifier.weight(1f, fill = false), align = TextAlign.Center)
+            if (extended) DSLabel(labelContent, DSTheme.type.label, Modifier.weight(1f, fill = false), align = if (startsWords) TextAlign.Start else TextAlign.Center)
         }
     }
 }

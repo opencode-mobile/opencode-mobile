@@ -360,7 +360,7 @@ fun DSListItem(
                         beginning()
                     } else if (leadingContent != null) {
                         // A box only where there is something to fade.
-                        if (faint) Box(style.faintLeading(true)) { leadingContent() } else leadingContent()
+                        if (faint && hook.fadesLeading) Box(style.faintLeading(true)) { leadingContent() } else leadingContent()
                     }
                 },
                 end = {

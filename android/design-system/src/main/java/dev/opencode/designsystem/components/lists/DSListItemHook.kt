@@ -18,4 +18,6 @@ class DSListItemHook(
     val subtitleLeftToRight: Boolean = false,
     /** In the place of the style's least height: 0 for a row that is as tall as its text, which can be smaller than usual. */
     val minHeight: Dp? = null,
+    /** False where what leads the row is weaker by itself while the row is disabled. */
+    val fadesLeading: Boolean = true,
 )

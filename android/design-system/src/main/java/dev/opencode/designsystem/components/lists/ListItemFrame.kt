@@ -30,6 +30,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.translate
@@ -134,7 +135,7 @@ internal fun BoxScope.GroundUnder(
         .padding(horizontal = ground.x, vertical = ground.y)
         // Cut and not drawn in the shape, since a ripple on it is cut as well: one edge for both.
         .clip(ground.corners)
-        .background(color)
+        .background(color, ground.corners)
         .then(modifier),
 )
 
@@ -263,6 +264,9 @@ internal fun GroundRow(
             size.pop()
             open()
         }
+        // A row that gets the focus in the moment it appears has it before anyone listens to its interactions.
+        var hears by remember { mutableStateOf(false) }
+        val heard = Modifier.onFocusChanged { hears = it.isFocused }
         Box(
             modifier =
                 Modifier
@@ -272,7 +276,7 @@ internal fun GroundRow(
                     .dsDisabled(fades && !touch.enabled)
                     .then(if (isCard) Modifier else ring)
                     // One that lies inside goes round what takes the press, and not round the footer.
-                    .then(if (ringInside && live) Modifier.dsRingOverTouch(focused, ground.shape) else Modifier)
+                    .then(if (!ringInside || !live) Modifier else if (under) heard else Modifier.dsRingOverTouch(focused, ground.shape))
                     .then(if (touch.any) Modifier.dsPointer(touch.enabled).then(hook.around(ground.shape, touch.enabled)) else Modifier)
                     .then(if (live && touch.longPress != null) Modifier.opensToo(open) else Modifier)
                     .then(
@@ -305,7 +309,14 @@ internal fun GroundRow(
             GroundUnder(
                 ground = if (isCard) ground.copy(corners = RectangleShape) else ground,
                 color = color,
-                modifier = if (under && ripple != null) Modifier.indication(interactions, ripple) else Modifier,
+                modifier =
+                    if (under && ripple != null) {
+                        // The ring lies on the ground too, and the ripple over both.
+                        val ringHere = if (ringInside && live) Modifier.dsRingOverTouch(focused || hears, ground.corners) else Modifier
+                        Modifier.indication(interactions, ripple).then(ringHere)
+                    } else {
+                        Modifier
+                    },
             )
             OnFill(fill) {
                 CompositionLocalProvider(
