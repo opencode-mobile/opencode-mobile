@@ -153,11 +153,12 @@ class MenuTest {
             assertEquals(it, listOf("room", "beside", "system") to (8.dp to 0.dp), words(it, openCode))
             assertEquals(it, listOf("share", "beside", "auto") to (null to 0.dp), words(it, linear))
         }
-        val still = openCodeWith(""""moves": { "meter":""" to """"moves": { "menu": { "enter": { "ms": 0 }, "leave": { "ms": 0 } }, "meter":""")
+        val still = openCodeOver("""{ "moves": { "menu": { "enter": { "ms": 0 }, "leave": { "ms": 0 } } } }""")
         assertEquals(listOf(true, true), isAtOnce(still))
         assertEquals(listOf(false, false), isAtOnce(openCode))
         assertEquals(listOf(false, false), isAtOnce(linear))
-        assertEquals("none" to "tint", look("contextMenu") { it.option("held") } to look("contextMenu", linear) { it.option("held") })
+        val unheld = openCodeOver("""{ "components": { "contextMenu": { "held": "none" } } }""")
+        assertEquals("none" to "tint", look("contextMenu", unheld) { it.option("held") } to look("contextMenu", linear) { it.option("held") })
     }
 
     @Test

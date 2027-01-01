@@ -124,7 +124,7 @@ struct PanelAndEntryTests {
         func height(_ label: String, width: CGFloat, detail: String? = nil) throws -> Int {
             let option = DSPickerOption(label, label: label, detail: detail) { Color.red.frame(width: 60, height: 40) }
             let picker = DSPicker(options: [option], selection: .constant(nil), accessibilityLabel: "Currency")
-            return try picture(picker, width: width, theme: theme).height
+            return try picture(picker, width: width, theme: theme.overriding("picker", ["container": "card", "padY": "md"])).height
         }
         let beside = try height("EUR", width: 340)
         #expect(try height("EUR", width: 200) == beside)

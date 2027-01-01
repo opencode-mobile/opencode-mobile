@@ -1020,10 +1020,10 @@ test("a variant that is left out has the value the catalogue names", () => {
 });
 
 test("Input Chips takes the line and the placeholder of the style's Text Input", () => {
-  for (const [style, line, placeholder] of [["opencode", "borderSoft", "textFaint"], ["hex", "border", "textMuted"]]) {
-    const html = ctx(style).render("inputChips", { state: "empty" });
-    assert.match(html, new RegExp(`data-set-line-color="${line}"`), style);
-    assert.match(html, new RegExp(`data-set-placeholder-color="${placeholder}"`), style);
+  for (const [style, line, placeholder] of [[over({ components: { textInput: { lineColor: "borderSoft", placeholderColor: "textFaint" } } }), "borderSoft", "textFaint"], [ctx("hex"), "border", "textMuted"]]) {
+    const html = style.render("inputChips", { state: "empty" });
+    assert.match(html, new RegExp(`data-set-line-color="${line}"`));
+    assert.match(html, new RegExp(`data-set-placeholder-color="${placeholder}"`));
   }
 });
 
@@ -1075,11 +1075,12 @@ test("a look of Chips can have its corner between two steps", () => {
   assert.doesNotMatch(chips(), /--ds-chips-radius:16px/);
 });
 
-test("OpenCode's Spinner is the platform's own, with a track where an instance asks for one, and its Progress Bar fills in 250 ms", () => {
-  const spinner = (props) => ctx("opencode").render("spinner", { accessibilityLabel: "Loading", ...props });
+test("OpenCode's Spinner is the platform's own, with a track where a look asks for one, and a style may say how thick it is and how fast a Progress Bar fills", () => {
+  const own = over({ looks: { spinner: { "opencode.track": { track: "borderSoft" } } }, between: { spinner: { strokeXl: 2.5 }, progressBar: { fill: 250 } } });
+  const spinner = (props) => own.render("spinner", { accessibilityLabel: "Loading", ...props });
   assert.match(spinner({ size: "xl", tone: "muted", look: "opencode.track" }), /data-set-kind="system"[^>]*data-set-track="borderSoft"|data-set-track="borderSoft"[^>]*data-set-kind="system"/);
   assert.match(spinner({}), /data-set-track="none"/);
-  const vars = ctx("opencode").vars;
+  const vars = own.vars;
   assert.equal(vars["--ds-spinner-strokeXl"], "2.5px");
   assert.equal(vars["--ds-progressBar-fill"], "250ms");
 });
@@ -1128,7 +1129,7 @@ test("code in pieces keeps the caller's colours, wraps and has no copy button wh
 });
 
 test("a Selectable Card draws its mark, its preview and its tag", () => {
-  const option = ctx("opencode").render("selectableCard", { look: "opencode.option", title: "Quiet", body: "One line", tag: "New", preview: "<b>picture</b>", accessibilityLabel: "Quiet, One line, New" });
+  const option = over({ looks: { selectableCard: { "opencode.option": { selected: "wash" } } } }).render("selectableCard", { look: "opencode.option", title: "Quiet", body: "One line", tag: "New", preview: "<b>picture</b>", accessibilityLabel: "Quiet, One line, New" });
   assert.match(option, /ds-selectableCard-ring/);
   assert.match(option, /data-set-selected="wash"/);
   assert.match(option, /ds-selectableCard-line.*data-ds="tag"/s);
@@ -1157,12 +1158,13 @@ test("a Tree Row has a second line, a slot for its picture, a tag, and a state w
 });
 
 test("the box of a Feature Item takes the tint of its tone", () => {
-  assert.match(ctx("opencode").render("featureItem", { title: "Done", body: "", tone: "success" }), /14%, transparent/);
-  assert.doesNotMatch(ctx("opencode").render("featureItem", { title: "Done", body: "" }), /14%/);
+  const own = over({ tint: { featureItem: { success: 0.14 } }, components: { featureItem: { iconContainer: "surface" } } });
+  assert.match(own.render("featureItem", { title: "Done", body: "", tone: "success" }), /14%, transparent/);
+  assert.doesNotMatch(own.render("featureItem", { title: "Done", body: "" }), /14%/);
 });
 
 test("an Action Tile has a badge, a label of its own for a screen reader, and changes its ground where the style says so", () => {
-  const tile = ctx("opencode").render("actionTile", { label: "Bell", caption: "", labelMaxLines: 1, badge: "<b>3</b>", accessibilityLabel: "Bell, 3 new" });
+  const tile = ctx("opencode").withSettings("actionTile", { press: "ground" }).render("actionTile", { label: "Bell", caption: "", labelMaxLines: 1, badge: "<b>3</b>", accessibilityLabel: "Bell, 3 new" });
   assert.match(tile, /aria-label="Bell, 3 new"/);
   assert.match(tile, /ds-actionTile-badge"><b>3<\/b>/);
   assert.doesNotMatch(tile, /ds-press/);

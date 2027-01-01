@@ -534,7 +534,6 @@ class SettingLooksTest {
 
     @Test
     fun `a small slider thumb is 14 across and a bar keeps its width`() {
-        // OpenCode gives its thumb a size of its own, which comes before all of these.
         val linear = bundledLibrary().style("linear")
         val large = linear.size.iconLg
         assertEquals(
@@ -547,7 +546,9 @@ class SettingLooksTest {
         )
         val bar = look("slider", "thumbSize" to "small", "thumb" to "bar", "stroke" to "none", of = linear) { it.sliderThumbSize() }
         assertEquals(DpSize(4.dp, 14.dp), bar)
-        assertEquals("The app's on Android", DpSize(22.dp, 22.dp), look("slider") { it.sliderThumbSize() })
+        // A size between two steps comes before all of these.
+        val own = openCodeOver("""{ "between": { "slider": { "thumb": 22 } } }""")
+        assertEquals(DpSize(22.dp, 22.dp), look("slider", "thumbSize" to "small", of = own) { it.sliderThumbSize() })
     }
 
     @Test

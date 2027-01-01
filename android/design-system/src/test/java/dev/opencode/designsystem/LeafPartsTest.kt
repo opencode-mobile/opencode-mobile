@@ -34,7 +34,42 @@ import org.junit.Test
 /** What the small parts of an app that the library follows ask of it, and that the other styles do not. */
 class LeafPartsTest {
     private val library = bundledLibrary()
-    private val openCode = library.style("opencode")
+
+    /** OpenCode with small parts as an app may have them. No shipped style says these. */
+    private val openCode =
+        openCodeOver(
+            """
+            {
+              "platforms": { "android": {
+                "moves": {
+                  "pageIndicator": { "mark": { "spring": 162, "damping": 1 } },
+                  "progressBar": { "fill": { "ms": 0 } }
+                },
+                "components": {
+                  "tag": { "text": "labelSmall", "textSmall": "labelSmall", "neutralColor": "textMuted", "labelCut": "clip" }
+                }
+              } },
+              "tint": {
+                "tag": { "success": 0.14, "warning": 0.14 }
+              },
+              "between": {
+                "tag": { "padX": 10, "padY": 5 },
+                "statusLabel": { "dot": 6 },
+                "progressBar": { "fill": 250 },
+                "pageIndicator": { "dot": 7, "gap": 6, "wide": 18 }
+              },
+              "moves": {
+                "pageIndicator": { "mark": { "ms": 200, "curve": "inOut" } },
+                "progressBar": { "fill": { "ms": 250, "curve": "out" } }
+              },
+              "components": {
+                "tag": { "fill": "tint", "text": "caption", "textSmall": "caption", "weight": "bold", "weightSmall": "semibold", "neutralColorSmall": "textSubtle" },
+                "progressBar": { "color": "text", "segment": "narrow", "travel": "even" },
+                "statusLabel": { "gap": "xs" }
+              }
+            }
+            """,
+        )
     private val linear = library.style("linear")
     private val colors = openCode.themes.first().light
 
