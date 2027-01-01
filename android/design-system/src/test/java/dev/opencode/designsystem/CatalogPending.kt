@@ -7,7 +7,7 @@ package dev.opencode.designsystem
  */
 internal object CatalogPending {
     val components =
-        setOf("actionRow")
+        emptySet<String>()
 
     val options =
         emptySet<String>()

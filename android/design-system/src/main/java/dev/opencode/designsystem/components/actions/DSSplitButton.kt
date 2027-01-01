@@ -23,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
@@ -33,6 +34,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.zIndex
+import dev.opencode.designsystem.components.feedback.SizedSpinner
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSGlassPlace
@@ -55,6 +57,7 @@ import dev.opencode.designsystem.draw.dsTouch
 import dev.opencode.designsystem.draw.focusRingRoom
 import dev.opencode.designsystem.draw.focusShape
 import dev.opencode.designsystem.draw.hoverOpacity
+import dev.opencode.designsystem.draw.loads
 import dev.opencode.designsystem.draw.longPressOf
 import dev.opencode.designsystem.draw.pressOnGlass
 import dev.opencode.designsystem.draw.ringLiesOverTouch
@@ -73,7 +76,8 @@ enum class DSSplitButtonSize { regular, medium }
  * A main action with a second part that opens more choices. The menu belongs to the caller: show it while [menuOpen],
  * which also turns the glyph. [menuLabel] is what a screen reader says for the second part. With [longPress] holding the first part opens
  * the menu as well, and so do a secondary click and the menu key. A style may draw the two parts as buttons of their own.
- * [maxLines] cuts the label; without it only a first part of its own is cut, to one line.
+ * [maxLines] cuts the label; without it only a first part of its own is cut, to one line, and that not in an Action Row. While [loading]
+ * the spinner stands in place of the label, which keeps its room, and the second part is off.
  */
 @Composable
 fun DSSplitButton(
@@ -92,7 +96,9 @@ fun DSSplitButton(
     maxLines: Int? = null,
     /** Whether a screen reader offers to expand and to collapse the part that opens the menu, besides the tap that does it. */
     offersExpand: Boolean = true,
+    loading: Boolean = false,
 ) {
+    val give = LocalDSRowGive.current
     val style = DSTheme.component("splitButton", look)
     val held = longPressOf(onMenuClick.takeIf { longPress }, menuLabel)
     if (style.option("halves") == "apart") {
@@ -111,8 +117,9 @@ fun DSSplitButton(
                 enabled = enabled,
                 look = look,
                 size = size,
-                maxLines = maxLines ?: 1,
+                maxLines = maxLines ?: if (give == null) 1 else Int.MAX_VALUE,
                 offersExpand = offersExpand,
+                loading = loading,
             )
         }
         return
@@ -123,8 +130,10 @@ fun DSSplitButton(
     val above = button.sizeBetween("padY") ?: DSTheme.space.xs
     val shape = style.shape("radius").roundOneLine(height, type, above)
     val elevation = style.elevation("elevation")
-    val main = button.rememberButtonPress(enabled)
-    val menu = button.rememberButtonPress(enabled)
+    val side = button.sizeBetween("padX") ?: style.space("padX")
+    give?.Note(side)
+    val main = button.rememberButtonPress(enabled, loading)
+    val menu = button.rememberButtonPress(enabled && !loading)
     val whole = rememberEither(main, menu)
     val isSecondary = emphasis == DSSplitButtonEmphasis.secondary
     val inSurface = isSecondary && style.option("secondaryFill") == "surface"
@@ -146,13 +155,16 @@ fun DSSplitButton(
         press = whole,
         tints = face.tints,
     ) {
-        Row(Modifier.dsNaturalWidth().height(IntrinsicSize.Min).defaultMinSize(minHeight = height)) {
+        // On a borderless fill the border colour is the fill itself, which would not show.
+        val line = if (fill.border == fill.background) fill.content.copy(alpha = LINE_ON_FILL) else fill.border
+        val separator = style.stroke("separator")
+        val first: @Composable (Modifier, Modifier) -> Unit = { size, sides ->
             Half(
                 onClick = onClick,
                 press = main,
                 other = menu,
                 shape = shape.copy(topEnd = ZeroCornerSize, bottomEnd = ZeroCornerSize),
-                modifier = Modifier.weight(1f, fill = false),
+                modifier = size,
                 tints = face.tints,
                 over = over,
                 longPress = held,
@@ -160,25 +172,44 @@ fun DSSplitButton(
                 DSLabel(
                     text = label,
                     type = type,
-                    modifier = Modifier.padding(horizontal = button.sizeBetween("padX") ?: style.space("padX"), vertical = above),
+                    modifier = sides.padding(vertical = above).alpha(if (loading) 0f else 1f),
                     align = TextAlign.Center,
                     maxLines = maxLines ?: Int.MAX_VALUE,
                     direction = if (maxLines == null) TextDirection.Unspecified else directionOfLayout(),
                 )
+                if (loading) SizedSpinner(DSTheme.size.iconMd)
             }
-            // On a borderless fill the border colour is the fill itself, which would not show.
-            val line = if (fill.border == fill.background) fill.content.copy(alpha = LINE_ON_FILL) else fill.border
-            Spacer(Modifier.width(style.stroke("separator")).fillMaxHeight().background(line))
+        }
+        val second: @Composable (Modifier) -> Unit = { size ->
             Half(
                 onClick = onMenuClick,
                 press = menu,
                 other = main,
                 shape = shape.copy(topStart = ZeroCornerSize, bottomStart = ZeroCornerSize),
-                modifier = Modifier.opensMenu(menuLabel, menuOpen, enabled && offersExpand, onMenuClick),
+                modifier = size.opensMenu(menuLabel, menuOpen, enabled && !loading && offersExpand, onMenuClick),
                 tints = face.tints,
                 over = over,
             ) {
                 DSGlyphMark(menuGlyph, DSTheme.size.iconMd, Modifier.graphicsLayer { rotationZ = turn.value })
+            }
+        }
+        val whole = Modifier.dsNaturalWidth().height(IntrinsicSize.Min).defaultMinSize(minHeight = height)
+        if (give != null) {
+            RowHalves(
+                give = give,
+                most = DSTheme.size.touch,
+                between = separator,
+                modifier = whole,
+                first = { first(Modifier, RowSides(side, give.leastOf(side))) },
+                line = { Spacer(Modifier.fillMaxHeight().background(line)) },
+                second = { second(Modifier) },
+            )
+        } else {
+            val touch = Modifier.defaultMinSize(minWidth = DSTheme.size.touch)
+            Row(whole) {
+                first(Modifier.weight(1f, fill = false).then(touch), Modifier.padding(horizontal = side))
+                Spacer(Modifier.width(separator).fillMaxHeight().background(line))
+                second(touch)
             }
         }
     }
@@ -202,20 +233,19 @@ private fun HalvesApart(
     size: DSSplitButtonSize,
     maxLines: Int,
     offersExpand: Boolean,
+    loading: Boolean,
 ) {
     val inner = CornerSize(style.sizeBetween("innerRadius") ?: DSTheme.space.xs)
     val outer = style.shape("radius")
     val medium = size == DSSplitButtonSize.medium
-    Row(
-        modifier = modifier.dsNaturalWidth().height(IntrinsicSize.Min),
-        horizontalArrangement = Arrangement.spacedBy(style.sizeBetween("halfGap") ?: DSTheme.space.xxs),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    val apart = style.sizeBetween("halfGap") ?: DSTheme.space.xxs
+    val menuWidth = style.sizeBetween("menuWidth") ?: DSTheme.size.controlSm
+    val first: @Composable (Modifier) -> Unit = { width ->
         ButtonBody(
             label = label,
             onClick = onClick,
             shape = outer.copy(topEnd = inner, bottomEnd = inner),
-            modifier = Modifier.weight(1f, fill = false).fillMaxHeight(),
+            modifier = width.fillMaxHeight(),
             emphasis =
                 when (emphasis) {
                     DSSplitButtonEmphasis.primary -> DSButtonEmphasis.primary
@@ -227,20 +257,21 @@ private fun HalvesApart(
             leadingIcon = null,
             trailingIcon = null,
             enabled = enabled,
-            loading = false,
+            loading = loading,
             look = look,
             maxLines = maxLines,
             longPress = held,
         )
+    }
+    val second: @Composable (Modifier) -> Unit = { width ->
         MenuHalf(
             onClick = onMenuClick,
             shape = outer.copy(topStart = inner, bottomStart = inner),
             modifier =
-                Modifier
-                    .width(style.sizeBetween("menuWidth") ?: DSTheme.size.controlSm)
+                width
                     .fillMaxHeight()
                     .defaultMinSize(minHeight = style.size(if (medium) "heightMedium" else "height"))
-                    .opensMenu(menuLabel, menuOpen, enabled && offersExpand, onMenuClick),
+                    .opensMenu(menuLabel, menuOpen, enabled && !loading && offersExpand, onMenuClick),
             emphasis =
                 when (emphasis) {
                     DSSplitButtonEmphasis.primary -> DSIconButtonEmphasis.primary
@@ -248,8 +279,22 @@ private fun HalvesApart(
                     DSSplitButtonEmphasis.accent -> DSIconButtonEmphasis.accent
                 },
             glyph = menuGlyph,
-            enabled = enabled,
+            enabled = enabled && !loading,
         )
+    }
+    val whole = modifier.dsNaturalWidth().height(IntrinsicSize.Min)
+    val give = LocalDSRowGive.current
+    if (give != null) {
+        RowHalves(give, menuWidth, apart, whole, first = { first(Modifier) }, line = {}, second = { second(Modifier) })
+        return
+    }
+    Row(
+        modifier = whole,
+        horizontalArrangement = Arrangement.spacedBy(apart),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        first(Modifier.weight(1f, fill = false))
+        second(Modifier.width(menuWidth))
     }
 }
 
@@ -348,8 +393,8 @@ private fun Half(
             modifier
                 .zIndex(if (press.focused) 1f else 0f)
                 .fillMaxHeight()
-                .defaultMinSize(minWidth = DSTheme.size.touch)
                 .focusShape(focusRingRoom())
+                .loads(press)
                 .dsTouch(
                     press = press,
                     onClick = onClick,
