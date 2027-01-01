@@ -5,8 +5,8 @@ import Testing
 
 /// What an Inline Notice says by itself when it appears.
 @MainActor struct AnnouncementTests {
-    private func heard(_ tone: DSMessageTone, style: String = "hex") async throws -> [String] {
-        let theme = try DSTheme(style: #require(DSLibrary.shared.style(style)))
+    private func heard(_ tone: DSMessageTone, _ settings: [String: String] = [:]) async throws -> [String] {
+        let theme = try DSTheme(style: #require(DSLibrary.shared.style("hex"))).overriding("inlineNotice", settings)
         var heard: [String] = []
         let window = NSWindow(contentRect: CGRect(x: -4000, y: -4000, width: 320, height: 200), styleMask: .borderless, backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
@@ -30,6 +30,6 @@ import Testing
     }
 
     @Test func aDangerNoticeIsReadOutWhenItAppears() async throws { #expect(try await heard(.danger) == ["Refresh failed"]) }
-    @Test func aStyleCanKeepItSilent() async throws { #expect(try await heard(.danger, style: "opencode").isEmpty) }
+    @Test func aStyleCanKeepItSilent() async throws { #expect(try await heard(.danger, ["announce": "none"]).isEmpty) }
     @Test func anyOtherNoticeIsSilent() async throws { #expect(try await heard(.neutral).isEmpty) }
 }
