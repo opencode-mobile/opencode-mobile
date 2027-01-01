@@ -34,8 +34,10 @@ sealed interface OpenCodeButtonVariant {
         val title: String,
     ) : OpenCodeButtonVariant
 
+    /** Hugs its label, on one line. With [wraps] a label that has no room goes on to a second line, as in an [OpenCodeActionRow]. */
     data class CompactText(
         val title: String,
+        val wraps: Boolean = false,
     ) : OpenCodeButtonVariant
 
     /**
@@ -86,7 +88,8 @@ enum class OpenCodeButtonSize {
 
 /**
  * A button drawn by the Design System library. A press shows Material's ripple in the colour of the button's own words. A disabled
- * Accent button shrinks a little and springs back when it is enabled again.
+ * Accent button shrinks a little and springs back when it is enabled again. While [loading] a button with words shows a spinner in
+ * their place, at the same width, and takes no tap.
  */
 @Composable
 fun OpenCodeButton(
@@ -97,12 +100,13 @@ fun OpenCodeButton(
     contrast: OpenCodeButtonContrast = OpenCodeButtonContrast.High,
     size: OpenCodeButtonSize = OpenCodeButtonSize.Medium,
     onLongClick: (() -> Unit)? = null,
+    loading: Boolean = false,
 ) {
-    val look = ButtonLook(modifier, enabled, contrast, size, onLongClick)
+    val look = ButtonLook(modifier, enabled, contrast, size, onLongClick, loading)
     OpenCodeLibraryPress {
         when (variant) {
             is OpenCodeButtonVariant.FullWidthText -> TextButton(variant.title, onClick, look, width = DSButtonWidth.fill)
-            is OpenCodeButtonVariant.CompactText -> TextButton(variant.title, onClick, look, maxLines = 1)
+            is OpenCodeButtonVariant.CompactText -> TextButton(variant.title, onClick, look, maxLines = if (variant.wraps) Int.MAX_VALUE else 1)
             is OpenCodeButtonVariant.PillText -> TextButton(variant.title, onClick, look, maxLines = 1, shape = DSButtonShape.pill)
             is OpenCodeButtonVariant.Link -> DSLink(variant.title, onClick, modifier, enabled = enabled, look = DSLinkLook.strong)
             is OpenCodeButtonVariant.IconSquare ->
@@ -122,6 +126,7 @@ private class ButtonLook(
     val contrast: OpenCodeButtonContrast,
     val size: OpenCodeButtonSize,
     val onLongClick: (() -> Unit)?,
+    val loading: Boolean,
 )
 
 @Composable
@@ -147,6 +152,7 @@ private fun TextButton(
     size = if (look.size == OpenCodeButtonSize.Large) DSButtonSize.regular else DSButtonSize.medium,
     width = width,
     enabled = look.enabled,
+    loading = look.loading,
     shape = shape,
     maxLines = maxLines,
     minScale = if (shape == DSButtonShape.pill) OPEN_CODE_BUTTON_PILL_MIN_LABEL_SCALE else 1f,

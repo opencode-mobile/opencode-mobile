@@ -1447,15 +1447,29 @@ private fun PermissionPromptContent(
     // Reading order: Deny, Always (when offered), Allow once.
     val actionTargetsEnabled = listOfNotNull(actionsEnabled, actionsEnabled.takeIf { showsAlways }, actionsEnabled)
     val keyboard = rememberPromptKeyboardFocus(KeyboardPromptKind.Permission, actionTargetsEnabled)
+    // The answer that was given here, by a tap or by a chord: its button shows the spinner until the reply is through.
+    var given by remember(state.requestId) { mutableStateOf<PermissionAnswer?>(null) }
+    LaunchedEffect(state.submitting, state.errorMessage) { if (!state.submitting) given = null }
+    val sending = given.takeIf { state.submitting }
+    val answer = { with: PermissionAnswer ->
+        given = with
+        onAction(
+            when (with) {
+                PermissionAnswer.Deny -> OpenCodeSessionComposerAction.DenyPermission(state.requestId, state.sessionId)
+                PermissionAnswer.Always -> OpenCodeSessionComposerAction.AlwaysAllowPermission(state.requestId, state.sessionId)
+                PermissionAnswer.Once -> OpenCodeSessionComposerAction.AllowPermissionOnce(state.requestId, state.sessionId)
+            },
+        )
+    }
     // Chords answer through the same actions, and the same enabled rules, as the buttons.
     KeyboardShortcutHandler(KeyboardShortcutAction.PromptPrimary, enabled = actionsEnabled, title = UiText.resource(R.string.keyboard_shortcuts_allow_once)) {
-        onAction(OpenCodeSessionComposerAction.AllowPermissionOnce(state.requestId, state.sessionId))
+        answer(PermissionAnswer.Once)
     }
     KeyboardShortcutHandler(KeyboardShortcutAction.PromptAlways, enabled = actionsEnabled && showsAlways, title = UiText.resource(R.string.keyboard_shortcuts_always_allow)) {
-        onAction(OpenCodeSessionComposerAction.AlwaysAllowPermission(state.requestId, state.sessionId))
+        answer(PermissionAnswer.Always)
     }
     KeyboardShortcutHandler(KeyboardShortcutAction.PromptReject, enabled = actionsEnabled, title = UiText.resource(R.string.keyboard_shortcuts_deny)) {
-        onAction(OpenCodeSessionComposerAction.DenyPermission(state.requestId, state.sessionId))
+        answer(PermissionAnswer.Deny)
     }
     KeyboardShortcutHandler(
         KeyboardShortcutAction.PromptRejectWithNote,
@@ -1520,38 +1534,30 @@ private fun PermissionPromptContent(
             }
         }
         PromptKeyboardHint(keyboard)
-        Row(
-            Modifier.fillMaxWidth().focusGroup(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+        OpenCodeActionRow(Modifier.fillMaxWidth().focusGroup()) {
             PermissionDenyButton(
                 state = state,
                 enabled = actionsEnabled,
+                sending = sending == PermissionAnswer.Deny,
+                onDeny = { answer(PermissionAnswer.Deny) },
                 onAction = onAction,
                 modifier = Modifier.focusRequester(keyboard.target(0)),
             )
-            Spacer(Modifier.weight(1f))
-            if (state.submitting) {
-                CircularProgressIndicator(modifier = Modifier.padding(horizontal = 8.dp), strokeWidth = 2.dp)
-            }
             if (showsAlways) {
                 OpenCodeButton(
-                    OpenCodeButtonVariant.CompactText(stringResource(R.string.component_composer_always)),
-                    onClick = {
-                        onAction(OpenCodeSessionComposerAction.AlwaysAllowPermission(state.requestId, state.sessionId))
-                    },
-                    enabled = actionsEnabled,
+                    OpenCodeButtonVariant.CompactText(stringResource(R.string.component_composer_always), wraps = true),
+                    onClick = { answer(PermissionAnswer.Always) },
+                    enabled = actionsEnabled || sending == PermissionAnswer.Always,
+                    loading = sending == PermissionAnswer.Always,
                     contrast = OpenCodeButtonContrast.Low,
                     modifier = Modifier.focusRequester(keyboard.target(1)),
                 )
             }
             OpenCodeButton(
-                OpenCodeButtonVariant.CompactText(stringResource(R.string.component_composer_allow_once)),
-                onClick = {
-                    onAction(OpenCodeSessionComposerAction.AllowPermissionOnce(state.requestId, state.sessionId))
-                },
-                enabled = actionsEnabled,
+                OpenCodeButtonVariant.CompactText(stringResource(R.string.component_composer_allow_once), wraps = true),
+                onClick = { answer(PermissionAnswer.Once) },
+                enabled = actionsEnabled || sending == PermissionAnswer.Once,
+                loading = sending == PermissionAnswer.Once,
                 modifier = Modifier.focusRequester(keyboard.target(if (showsAlways) 2 else 1)),
             )
         }
@@ -1559,11 +1565,16 @@ private fun PermissionPromptContent(
     }
 }
 
+/** What a permission prompt is answered with. */
+private enum class PermissionAnswer { Deny, Always, Once }
+
 /** Split Deny: one tap denies; ▾ or a long-press opens Deny / Deny with a note…. */
 @Composable
 private fun PermissionDenyButton(
     state: OpenCodeSessionComposerState.Permission,
     enabled: Boolean,
+    sending: Boolean,
+    onDeny: () -> Unit,
     onAction: (OpenCodeSessionComposerAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -1578,7 +1589,7 @@ private fun PermissionDenyButton(
                 icon = OpenCodeIcons.Close,
                 enabled = enabled,
                 testTag = "sessionComposerDenyMenuDeny",
-                onClick = { onAction(OpenCodeSessionComposerAction.DenyPermission(state.requestId, state.sessionId)) },
+                onClick = onDeny,
             ),
             OpenCodeOverflowMenuEntry(
                 title = stringResource(R.string.component_composer_deny_with_note_menu),
@@ -1597,9 +1608,10 @@ private fun PermissionDenyButton(
         OpenCodeSplitButton(
             title = denyTitle,
             menuContentDescription = stringResource(R.string.component_composer_deny_options),
-            onClick = { onAction(OpenCodeSessionComposerAction.DenyPermission(state.requestId, state.sessionId)) },
+            onClick = onDeny,
             onMenu = { menuOpen = true },
-            enabled = enabled,
+            enabled = enabled || sending,
+            loading = sending,
             contrast = OpenCodeButtonContrast.Low,
             modifier = modifier.testTag("sessionComposerDeny"),
         )

@@ -16,7 +16,8 @@ import dev.opencode.mobile.theme.OpenCodeTheme
  * as its long-press action) and [menuContentDescription].
  *
  * A focus requester in [modifier] focuses the title segment. The Design System library draws it, with
- * [contrast] High, Low or Accent.
+ * [contrast] High, Low or Accent. While [loading] a spinner stands in place of the title, which keeps
+ * its room, and neither half takes a tap.
  */
 @Composable
 fun OpenCodeSplitButton(
@@ -27,6 +28,7 @@ fun OpenCodeSplitButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     contrast: OpenCodeButtonContrast = OpenCodeButtonContrast.High,
+    loading: Boolean = false,
 ) {
     OpenCodeLibraryPress {
         DSSplitButton(
@@ -48,6 +50,7 @@ fun OpenCodeSplitButton(
             enabled = enabled,
             size = DSSplitButtonSize.medium,
             longPress = true,
+            loading = loading,
         )
     }
 }
