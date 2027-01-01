@@ -43,6 +43,7 @@ import dev.opencode.designsystem.spec.DSLibrary
 import dev.opencode.designsystem.theme.DSTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 
@@ -50,6 +51,10 @@ import org.junit.Test
 class CodeRoomTest {
     @get:Rule
     val rule = createComposeRule()
+
+    /** A finger selects here, and a phone that was last used with keys starts a test as such. */
+    @Before
+    fun touch() = InstrumentationRegistry.getInstrumentation().setInTouchMode(true)
 
     private var code by mutableStateOf<DSMarkdownInline>(DSMarkdownInline.Text("HH"))
     private var own by mutableStateOf<Color?>(null)
