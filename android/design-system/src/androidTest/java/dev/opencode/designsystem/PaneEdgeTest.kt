@@ -37,7 +37,12 @@ class PaneEdgeTest {
 
     @Test
     fun aPaneThatTakesAllOfTheWindowHasNoLine() {
-        val style = DSLibrary.load(InstrumentationRegistry.getInstrumentation().targetContext).style("opencode")
+        // The line and the handle each for itself. With `grab: divider` the strip stays at the edge, for the drag back.
+        val style =
+            DSLibrary
+                .load(InstrumentationRegistry.getInstrumentation().targetContext)
+                .style("opencode")
+                .withSettings(mapOf("splitPane" to mapOf("grab" to "handle")))
         var case by mutableStateOf(LayoutDirection.Ltr to 300.dp)
         rule.setContent {
             key(case) {

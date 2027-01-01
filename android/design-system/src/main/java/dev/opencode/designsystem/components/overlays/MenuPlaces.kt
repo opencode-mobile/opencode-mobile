@@ -19,6 +19,7 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
@@ -173,7 +174,8 @@ internal fun MenuWindow(
     anchor: Rect? = null,
     content: @Composable () -> Unit,
 ) {
-    val provider = remember(place, anchor) { PlaceProvider(place, anchor?.rounded()) }
+    val page = insideOfWindow()
+    val provider = remember(place, anchor, page) { PlaceProvider(place, anchor?.rounded(), page) }
     Popup(
         popupPositionProvider = provider,
         onDismissRequest = onDismiss,
@@ -189,16 +191,18 @@ internal fun MenuWindow(
     }
 }
 
+/** Finds the place within [page], the window less the bars of the system. What a popup is told of the window is its size alone. */
 private class PlaceProvider(
     private val place: MenuPlace,
     private val anchor: IntRect?,
+    private val page: IntRect,
 ) : PopupPositionProvider {
     override fun calculatePosition(
         anchorBounds: IntRect,
         windowSize: IntSize,
         layoutDirection: LayoutDirection,
         popupContentSize: IntSize,
-    ): IntOffset = place.at(anchor ?: anchorBounds, popupContentSize, windowSize, layoutDirection)
+    ): IntOffset = place.at((anchor ?: anchorBounds).translate(-page.left, -page.top), popupContentSize, page.size, layoutDirection) + page.topLeft
 }
 
 private fun Rect.rounded() = IntRect(left.roundToInt(), top.roundToInt(), right.roundToInt(), bottom.roundToInt())
@@ -238,20 +242,31 @@ internal fun roomFor(
     margin: Dp,
     least: Dp,
 ): Dp {
-    val density = LocalDensity.current
-    val window = LocalWindowInfo.current.containerSize.height
-    val safe = WindowInsets.safeDrawing
-    return with(density) {
-        // The bars of the system lie over the window at both ends.
-        val from = anchor.roundToIntRect().translate(0, -safe.getTop(density))
-        val inside = window - safe.getTop(density) - safe.getBottom(density)
-        menuRoom(placement, from, inside, gap.roundToPx(), margin.roundToPx(), least.roundToPx()).toDp()
+    val page = insideOfWindow()
+    return with(LocalDensity.current) {
+        val from = anchor.roundToIntRect().translate(0, -page.top)
+        menuRoom(placement, from, page.height, gap.roundToPx(), margin.roundToPx(), least.roundToPx()).toDp()
     }
+}
+
+/** What the bars of the system, a cutout and the keyboard leave of the window. */
+@Composable
+private fun insideOfWindow(): IntRect {
+    val density = LocalDensity.current
+    val direction = LocalLayoutDirection.current
+    val window = LocalWindowInfo.current.containerSize
+    val safe = WindowInsets.safeDrawing
+    return IntRect(
+        left = safe.getLeft(density, direction),
+        top = safe.getTop(density),
+        right = window.width - safe.getRight(density, direction),
+        bottom = window.height - safe.getBottom(density),
+    )
 }
 
 /** The width a menu in a window of its own can have, [margin] clear of both sides of the page. */
 @Composable
-internal fun widthInside(margin: Dp): Dp = LocalWindowInfo.current.containerDpSize.width - margin * 2
+internal fun widthInside(margin: Dp): Dp = with(LocalDensity.current) { insideOfWindow().width.toDp() } - margin * 2
 
 /** Puts its one child where [place] says, from [spot], in a layer over the page. [room] is the most height it gets there. */
 @Composable

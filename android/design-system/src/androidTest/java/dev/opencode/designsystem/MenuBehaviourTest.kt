@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.text.BasicTextField
@@ -119,7 +120,7 @@ class MenuBehaviourTest {
 
     @Composable
     private fun AnchoredMenu(sections: List<List<DSMenuItem>> = few) =
-        Box(Modifier.fillMaxSize(), contentAlignment = place) {
+        Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = place) {
             DSMenu(open, ::close, sections, "", placement = placement) {
                 Box(Modifier.size(48.dp).testTag("anchor").focusRequester(anchorFocus).clickable { open = true })
             }
