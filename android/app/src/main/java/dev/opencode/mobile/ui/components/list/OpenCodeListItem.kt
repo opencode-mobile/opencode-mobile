@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.ZeroCornerSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -25,7 +24,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -33,6 +37,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.lists.DSListItem
 import dev.opencode.designsystem.components.lists.DSListItemCaptionMark
@@ -50,6 +56,7 @@ import dev.opencode.designsystem.draw.LocalDSPressHook
 import dev.opencode.designsystem.spec.DSListItemLook
 import dev.opencode.mobile.R
 import dev.opencode.mobile.theme.LetterAccent
+import dev.opencode.mobile.theme.OpenCodeRadius
 import dev.opencode.mobile.theme.OpenCodeSmallShape
 import dev.opencode.mobile.theme.OpenCodeTheme
 import dev.opencode.mobile.theme.openCodeColor
@@ -71,9 +78,21 @@ private val CompactLook = DSListItemLook.own("opencode.compact")
 /** The library shows the press. This adds what every control of the app has beside it. */
 private val RowPress = DSPressHook(before = { _, _ -> Modifier.clip(OpenCodeSmallShape).openCodeLibraryControl() })
 
+/** Round above and open below, so that what is drawn there ends with the row and not with a soft edge of its own. */
+private object RowTop : Shape {
+    override fun createOutline(
+        size: Size,
+        layoutDirection: LayoutDirection,
+        density: Density,
+    ): Outline {
+        val round = CornerRadius(with(density) { OpenCodeRadius.small.toPx() })
+        return Outline.Rounded(RoundRect(0f, 0f, size.width, size.height * 2, round))
+    }
+}
+
 /** The same over a footer, which has the row's lower corners. */
 private val RowPressOverFooter =
-    DSPressHook(before = { _, _ -> Modifier.clip(OpenCodeSmallShape.copy(bottomStart = ZeroCornerSize, bottomEnd = ZeroCornerSize)).openCodeLibraryControl() })
+    DSPressHook(before = { _, _ -> Modifier.clip(RowTop).openCodeLibraryControl() })
 
 enum class OpenCodeListItemStyle {
     Plain,
