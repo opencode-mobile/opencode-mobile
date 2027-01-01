@@ -12,9 +12,9 @@
   const outlineRole = (s) => ({ faint: "border", control: "borderControl", label: { accent: "accentText" }[s.secondaryColor] ?? s.secondaryColor })[s.outlineColor];
   /** What a Button, an Icon Button and a Split Button have in common of Button's settings: README, "Press" and "Component settings". */
   const manner = (p, s, ctx) => {
-    const own = [];
+    const own = [], { disabledLine, disabledMix } = s;
     if (s.press === "fade") own.push('data-press="fade"');
-    if (p.state === "disabled" && s.disabledLook === "plain") own.push(`data-off="plain" data-off-line="${s.disabledLine}"${s.disabledMix === "oklab" ? ' data-off-mix="oklab"' : ""}`);
+    if (p.state === "disabled" && s.disabledLook === "plain") own.push(`data-off="plain" data-off-line="${disabledLine}"${disabledMix === "oklab" ? ' data-off-mix="oklab"' : ""}`);
     if (p.longPress) own.push("data-long-press");
     return own.length ? ` ${own.join(" ")}` : "";
   };

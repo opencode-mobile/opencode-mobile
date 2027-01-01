@@ -67,9 +67,9 @@ import Testing
 
     private let options = [DSInputOption("Pier"), DSInputOption("Harbour")]
 
-    /// OpenCode on iOS: its switch ticks and nothing else does.
+    /// A style in which the switch ticks and nothing else does.
     @Test func aStyleSaysWhatTicks() async throws {
-        let style = try #require(DSLibrary.shared.style("opencode"))
+        let style = try testStyle(["state": ["haptics": ["switch"]]])
         #expect(style.state.haptics == ["switch"])
         let toggle = await Live(false, style: style) { DSSwitch(isOn: $0, accessibilityLabel: "Ferries") }
         try await toggle.press("Ferries")
@@ -164,7 +164,7 @@ import Testing
     /// Porcelain dark is a theme whose single date the library draws.
     @Test func aDayOfTheLibrarysMonthIsChosenAndFelt() async throws {
         func june(_ day: Int) -> DSDay { DSDay(year: 2025, month: 6, day: day) }
-        let locale = Locale(identifier: "en-GB"), style = try openCodeWithItsLines(ticks: true), theme = DSTheme(style: style, themeID: "porcelain", dark: true)
+        let locale = Locale(identifier: "en-GB"), style = try openCodeWithItsLines(), theme = DSTheme(style: style, themeID: "porcelain", dark: true)
         func name(_ day: DSDay) -> String { day.formatted(locale) { $0.weekday(.wide).day().month(.wide).year() } }
         let live = await Live(june(14)) { DSDateAndTimePicker(value: $0, locale: locale, accessibilityLabel: "Day").environment(\.dsTheme, theme) }
         try await live.press(name(june(19)))

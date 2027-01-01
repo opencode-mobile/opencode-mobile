@@ -1196,12 +1196,12 @@ test("a Section Header has a detail, a value and a title that can be pressed, an
 
 test("a Button keeps its strength when it is disabled, fades when it is pressed, and asks for more when it is held, where the style says so", () => {
   const draw = (style, props) => ctx(style).render("button", props);
-  assert.match(draw("opencode", { state: "disabled" }), /data-off="plain"/);
+  assert.match(ctx("opencode").withSettings("button", { disabledLook: "plain" }).render("button", { state: "disabled" }), /data-off="plain"/);
   assert.doesNotMatch(draw("hex", { state: "disabled" }), /data-off/);
   assert.match(ctx("opencode").withSettings("button", { press: "fade" }).render("iconButton", { emphasis: "accent" }), /data-press="fade"/);
   assert.match(draw("hex", { longPress: true }), /data-long-press/);
   assert.match(draw("hex", { shape: "pill", maxLines: 1, minScale: 0.7 }), /--ds-box-radius:var\(--ds-radius-full\).*data-min-scale="0.7"/s);
-  assert.match(ctx("opencode").render("iconButton", { emphasis: "danger" }), /--ds-box-fg:var\(--ds-color-onDanger\)/);
+  assert.match(ctx("opencode").withSettings("iconButton", { dangerFill: "solid" }).render("iconButton", { emphasis: "danger" }), /--ds-box-fg:var\(--ds-color-onDanger\)/);
   assert.match(ctx("opencode").render("iconButton", { shape: "square" }), /--ds-box-radius:var\(--ds-radius-sm\)/);
   assert.match(ctx("opencode").render("iconButton", { letters: "ab", accessibilityLabel: "Two letters" }), /aria-label="Two letters".*ds-iconButton-letters"[^>]*>ab</s);
 });

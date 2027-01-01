@@ -69,11 +69,10 @@ class FloatingButtonLookTest {
     }
 
     @Test
-    fun `only the app starts the lines of a label at the start, and never those of a pill`() {
-        library.styles.forEach { style ->
-            val usual = if (style.id == "opencode") TextAlign.Start else TextAlign.Center
-            assertEquals(style.id, usual, read("button", style) { it.labelAlign() })
-            assertEquals(style.id, TextAlign.Center, read("button", style) { it.labelAlign(pill = true) })
-        }
+    fun `a style can start the lines of a label at the start, and never those of a pill`() {
+        library.styles.forEach { style -> assertEquals(style.id, TextAlign.Center, read("button", style) { it.labelAlign() }) }
+        val start = openCode.withSettings(mapOf("button" to mapOf("labelAlign" to "start")))
+        assertEquals(TextAlign.Start, read("button", start) { it.labelAlign() })
+        assertEquals(TextAlign.Center, read("button", start) { it.labelAlign(pill = true) })
     }
 }

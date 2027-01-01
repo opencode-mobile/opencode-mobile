@@ -16,20 +16,20 @@ struct ButtonPartTests {
     // MARK: Button
 
     @Test func aPillHasALeastWidthAndOneLine() throws {
-        let theme = try openCode
+        let theme = try openCode.sizing("button", ["pillWidth": 96])
         #expect(try picture(DSButton("Go", size: .medium, shape: .pill) {}, theme: theme).width == 96)
         let long = DSButton("Leave for the harbour before the others do", size: .medium, shape: .pill, maxLines: 1, minScale: 0.7) {}
         #expect(try picture(long, width: 140, theme: theme).height == 40)
     }
 
     @Test func aPlainDisabledButtonKeepsItsStrength() throws {
-        let theme = try openCode, colors = theme.colorTheme.light
+        let theme = try openCode.overriding("button", ["disabledLook": "plain"]), colors = theme.colorTheme.light
         let off = try sRGB(picture(DSButton("Go", width: .fill) {}.disabled(true), width: 200, theme: theme))
         #expect(near(off(20, 24), colors.surface))
     }
 
     @Test func aDisabledAccentButtonIsSmaller() throws {
-        let theme = try openCode
+        let theme = try openCode.overriding("button", ["disabledLook": "plain"]).sizing("button", ["accentOff": 0.96])
         func button(_ isOn: Bool) throws -> CGImage { try picture(DSButton("Go", emphasis: .accent, width: .fill) {}.disabled(!isOn), width: 200, theme: theme) }
         #expect(try sRGB(button(true))(1, 24).blue > 0.3)
         #expect(try sRGB(button(false))(1, 24).blue == 0)
@@ -230,7 +230,8 @@ struct ButtonPartTests {
     // MARK: Press
 
     @Test func aStyleSaysHowAPressIsHere() throws {
-        let state = try openCode.style.state, usual = try testStyle([:]).state
+        let usual = try testStyle([:]).state
+        let state = try testStyle(["state": ["pressPlace": "over", "pressLeast": 0, "holdHaptic": "soft"]]).state
         #expect(state.pressPlace == .over && state.pressLeast == 0 && state.holdHaptic == .soft)
         #expect(usual.pressPlace == nil && usual.pressLeast == nil && usual.holdHaptic == nil)
     }

@@ -89,10 +89,9 @@ class PlatformTest {
     }
 
     @Test
-    fun `OpenCode has no haptics and a faint press here, and every other style ticks`() {
-        assertEquals(emptySet<String>(), openCode.state.haptics)
-        assertEquals(0.1f, openCode.state.pressedOverlay)
-        library.styles.filter { it.id != "opencode" }.forEach { assertNull(it.id, it.state.haptics) }
+    fun `every style ticks, and OpenCode has one strength of a press`() {
+        library.styles.forEach { assertNull(it.id, it.state.haptics) }
+        assertEquals(0.16f, openCode.state.pressedOverlay)
     }
 
     @Test
