@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
@@ -139,19 +140,23 @@ private fun HookedMenu(
     val style = DSTheme.component("menu")
     val gap = style.sizeBetween("offset") ?: DSTheme.space.xs
     val inset = style.sizeBetween("barInset") ?: 0.dp
+    val margin = style.sizeBetween("windowInset") ?: DSTheme.space.screen
     val isBar = placement == DSMenuPlacement.barEnd
-    var bar by remember { mutableStateOf(Rect.Zero) }
+    var bounds by remember { mutableStateOf(Rect.Zero) }
     val edge = style.endRoom() ?: DSTheme.space.sm
-    val tallest = if (isBar) Modifier.heightIn(max = roomUnder(bar, gap, edge, style.size("itemHeight"))) else Modifier
+    val most = Modifier.sizeIn(maxWidth = widthInside(margin), maxHeight = roomFor(placement, bounds, gap, edge, style.size("itemHeight")))
     val density = LocalDensity.current
-    val place = remember(placement, gap, inset, density) { with(density) { menuPlace(placement, gap.roundToPx(), inset.roundToPx()) } }
+    val place =
+        remember(placement, gap, inset, margin, edge, density) {
+            with(density) { menuPlace(placement, gap.roundToPx(), inset.roundToPx(), margin.roundToPx(), edge.roundToPx()) }
+        }
     Box(
-        modifier.then(if (isBar) Modifier.onGloballyPositioned { bar = it.boundsInWindow() } else Modifier),
+        modifier.onGloballyPositioned { bounds = it.boundsInWindow() },
         propagateMinConstraints = true,
     ) {
         anchor()
         if (open) {
-            MenuWindow(place, onDismiss, bar.takeIf { isBar }) { MenuPanel(sections, onDismiss, accessibilityLabel, tallest) }
+            MenuWindow(place, onDismiss, bounds.takeIf { isBar }) { MenuPanel(sections, onDismiss, accessibilityLabel, most) }
         }
     }
 }

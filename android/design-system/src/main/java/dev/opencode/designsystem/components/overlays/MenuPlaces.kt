@@ -112,16 +112,6 @@ internal fun pointerPlace(
         )
     }
 
-/** The height there is under a bar that ends at [barBottom]: a taller menu scrolls. Never under [least], so that one item shows. */
-internal fun roomUnderBar(
-    barBottom: Int,
-    gap: Int,
-    window: Int,
-    safeBottom: Int,
-    margin: Int,
-    least: Int,
-): Int = (window - safeBottom - margin - (barBottom + gap)).coerceAtLeast(least)
-
 /** The height a [window] this high has for a menu with [placement], or for one at the pointer without: all on its side, less [end]. */
 internal fun menuRoom(
     placement: DSMenuPlacement?,
@@ -239,21 +229,29 @@ internal fun MenuOverlay(
 internal fun DSComponentStyle.endRoom(): Dp? =
     if (option("tallest") == "room") DSTheme.component("menu").sizeBetween("endInset") ?: DSTheme.space.xs else null
 
-/** [roomUnderBar] for a [bar] in this window, [margin] over its safe edge. */
+/** The height a menu in a window of its own has on its side of [anchor], [margin] over the safe edge. */
 @Composable
-internal fun roomUnder(
-    bar: Rect,
+internal fun roomFor(
+    placement: DSMenuPlacement,
+    anchor: Rect,
     gap: Dp,
     margin: Dp,
     least: Dp,
 ): Dp {
     val density = LocalDensity.current
     val window = LocalWindowInfo.current.containerSize.height
-    val safeBottom = WindowInsets.safeDrawing.getBottom(density)
+    val safe = WindowInsets.safeDrawing
     return with(density) {
-        roomUnderBar(bar.bottom.roundToInt(), gap.roundToPx(), window, safeBottom, margin.roundToPx(), least.roundToPx()).toDp()
+        // The bars of the system lie over the window at both ends.
+        val from = anchor.roundToIntRect().translate(0, -safe.getTop(density))
+        val inside = window - safe.getTop(density) - safe.getBottom(density)
+        menuRoom(placement, from, inside, gap.roundToPx(), margin.roundToPx(), least.roundToPx()).toDp()
     }
 }
+
+/** The width a menu in a window of its own can have, [margin] clear of both sides of the page. */
+@Composable
+internal fun widthInside(margin: Dp): Dp = LocalWindowInfo.current.containerDpSize.width - margin * 2
 
 /** Puts its one child where [place] says, from [spot], in a layer over the page. [room] is the most height it gets there. */
 @Composable
