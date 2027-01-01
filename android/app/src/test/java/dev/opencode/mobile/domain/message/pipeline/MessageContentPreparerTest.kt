@@ -601,7 +601,9 @@ class MessageContentPreparerTest {
 
             val final = preparer.prepareMessage(message)
 
-            val expected = HighlightCoreHighlightingEngine().highlightNow(jsonRequest(code)).spans
+            // No deadline: with the default one a busy machine cuts the reference short.
+            val reference = HighlightCoreHighlightingEngine(deadlineMillis = Double.POSITIVE_INFINITY)
+            val expected = reference.highlightNow(jsonRequest(code)).spans
             assertEquals(expected, final.renderedMarkdown!!.codeBlock().spans)
             assertFalse(final.awaitingTextMateUpgrade)
             assertSame(final.renderedMarkdown, preparer.prepareMessage(message).renderedMarkdown)
