@@ -12,11 +12,14 @@ public struct DSTag: View {
     private let size: Size
     private let maxLines: Int?
     private let isIconOnly: Bool
+    private let isReadAsText: Bool
     private let look: DSTagLook?
     @Environment(\.dsTheme) private var theme
 
-    /// `maxLines` cuts a longer label with an ellipsis. Without it the label wraps.
-    public init(_ label: String, tone: Tone = .neutral, size: Size = .medium, leadingIcon: DSGlyph? = nil, maxLines: Int? = nil, look: DSTagLook? = nil) {
+    /// `maxLines` cuts a longer label with an ellipsis. Without it the label wraps. With `isReadAsText` a screen reader frames the words and
+    /// not the mark round them.
+    public init(_ label: String, tone: Tone = .neutral, size: Size = .medium, leadingIcon: DSGlyph? = nil, maxLines: Int? = nil, isReadAsText: Bool = false, look: DSTagLook? = nil) {
+        self.isReadAsText = isReadAsText
         self.size = size
         self.maxLines = maxLines
         self.label = label
@@ -30,6 +33,7 @@ public struct DSTag: View {
     public init(icon: DSGlyph, tone: Tone = .neutral, size: Size = .medium, look: DSTagLook? = nil, accessibilityLabel: String) {
         self.size = size
         maxLines = nil
+        isReadAsText = false
         label = accessibilityLabel
         self.tone = tone
         leadingIcon = icon
@@ -60,9 +64,7 @@ public struct DSTag: View {
             }
         }
         .dsBox(DSBox(fill(style), radius: style.radius("radius")).filledExactly)
-        .accessibilityElement(children: .ignore)
-        .accessibilityAddTraits(.isStaticText)
-        .accessibilityLabel(label)
+        .modifier(DSTagElement(label: isReadAsText ? nil : label))
     }
 
     /// `neutral` and `ghost` leave the word in the colour of its tone.
@@ -79,6 +81,15 @@ public struct DSTag: View {
             if role != .text { fill.content = theme.content(role, .word) }
         }
         return fill
+    }
+}
+
+private struct DSTagElement: ViewModifier {
+    /// Nil leaves the words to be read by themselves.
+    let label: String?
+
+    func body(content: Content) -> some View {
+        if let label { content.accessibilityElement(children: .ignore).accessibilityAddTraits(.isStaticText).accessibilityLabel(label) } else { content }
     }
 }
 

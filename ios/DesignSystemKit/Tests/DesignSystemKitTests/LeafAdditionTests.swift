@@ -156,6 +156,16 @@ struct LeafAdditionTests {
         #expect(try ink("halves", asks: 60, width: 170).width == 60)
     }
 
+    @Test func theWordsBesideAnActionAreCutToTheHeightTheyGet() throws {
+        let style = try DSTheme(style: testStyle([:])).overriding("inlineNotice", ["actionPlace": "end", "bodyColor": "content"])
+        let theme = style.with(colors: style.colors.replacing([.text: .red]), wash: nil)
+        func words(_ overflow: String, _ height: CGFloat?) throws -> CGFloat {
+            let notice = DSInlineNotice(body: "The server did not answer in time, so the list may be old", emphasis: .plain, actionContent: { Color.blue.frame(width: 60, height: 20) })
+            return try red(picture(notice.frame(maxHeight: height), width: 240, theme: theme.overriding("inlineNotice", ["actionOverflow": overflow]))).height
+        }
+        #expect(try words("halves", nil) > 25 && words("halves", 22) < 22)
+    }
+
     @Test func aPlainNoticeIsItsWordsAndItsAction() throws {
         let theme = try theme(["components": ["inlineNotice": ["accent": "none", "actionPlace": "end", "stroke": "thick", "fill": "outline"]]])
         let image = try picture(notice("The path is closed", .plain), width: 300, theme: theme)

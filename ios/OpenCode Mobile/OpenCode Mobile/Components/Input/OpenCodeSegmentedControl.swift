@@ -39,6 +39,8 @@ struct OpenCodeSegmentedControl<ID: Hashable>: View {
             accessibilityLabel: ""
         )
         .environment(\.dsFocusHook, .openCode)
+        // A segment answers where it is drawn, as it always has.
+        .dsTouchLimit(.zero)
         .openCodeLibraryFixedText()
         .openCodeFocusGroup(.horizontal)
         .disabled(!isEnabled)

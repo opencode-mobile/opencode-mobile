@@ -622,8 +622,9 @@ Where a host draws the ring (`dsFocusHook`), the host decides.
   The web and Android have none: there the platform's own focus is the one the app uses.
 - **A host may wrap what a person types in, on Android.** An app that guards what reaches the clipboard, or holds back a key, has to stand between the field and the system. It gives a function that takes the bare input of a Text Input, Text Area or Search Field and returns it wrapped, as `LocalDSInputWrap`.
   It changes nothing that is drawn: the frame, the placeholder and what stands beside the input are the library's, and so are its keyboard, its focus and what a screen reader hears. iOS and the web have none, since there the system's own field has this.
-- **Two things a caller may say for everything inside a view, on iOS.** `dsKeepsIconSize()` holds icons, and the boxes made for one, at their usual size while the text beside them grows; without it they grow with the text.
-  `dsFillsHeight()` makes tiles as tall as the place they are given, as they are in a Grid, for a row of tiles the app lays out itself. Neither is a setting, and no style depends on them.
+- **Three things a caller may say for everything inside a view, on iOS.** `dsKeepsIconSize()` holds icons, and the boxes made for one, at their usual size while the text beside them grows; without it they grow with the text.
+  `dsFillsHeight()` makes tiles as tall as the place they are given, as they are in a Grid, for a row of tiles the app lays out itself.
+  `dsTouchLimit(_:)` says how far a control inside may take touches outside what it draws, for a host whose own content lies close to it. `.zero` is exactly what is drawn, which may be smaller than `size.touch`, so it is the host that answers for a target large enough. None of them is a setting, and no style depends on them.
 - **These are the only things a host may take over inside a component.** iOS names them `dsGlyphHook` and `dsFocusHook`, Android `LocalDSGlyphHook` and `LocalDSInputWrap`, and another is a decision like a new setting.
 - **Words are read as text.** What is neither a control nor a heading is plain text for a screen reader, also where a part reads several words as one
   element: Tag, Badge, Key Value Row, Stat Tile and each step of a Step List. On iOS that is the static text trait. One that can be pressed is a button instead.
@@ -1168,7 +1169,7 @@ For these too the web gallery does not preview the OpenCode style. How OpenCode 
 | Charts | `gaps` is what a `sparkline` does at a point without a value. `skip` leaves it out and the others share the width. With `break` every point keeps its place and the line ends before the gap and begins again after it; a point alone between two gaps is a dot of twice the line. `mark` also fills the place of the gap with `danger` at 14%, over the whole height, no further than the chart's edge. When the last point is a gap there is no dot at the end. With `mark` and no value at all the marks are drawn over the whole width, since they say something: that chart is not `empty` |
 | Charts | `range` is what the height of a `sparkline` stands for, from foot to top. `full`: the lowest value to the highest. `padded`: 15% of the spread more at both ends, and at least 1. `lifted`: 25% more below and 15% above, and with one value only from zero to a quarter above it, at least to 1. Neither goes below zero. With these two the line runs from edge to edge, `inset` from the top and the foot, so the dot at the end may reach past the edge. `full` keeps `xs` on all four sides |
 | Charts | `area: fade` washes from the chart's top to nothing at its foot, down to the edge and not only to the lowest value. How strong it is at the top is `between`'s `fade`, or 0.14 |
-| Charts | `highText` is the caller's words for the highest value: at the top end of a `band`, and of a `bar` over the drawing, `xxs` from the edge, where the bars leave 14 units free. `highColor` is its colour in a `bar` |
+| Charts | `highText` is the caller's words for the highest value: at the top end of a `band`, and of a `bar` over the drawing, `xxs` from the edge, where the bars leave 14 units free. A `bar` draws it whenever the caller passes it, in every style, and without it the bars have the whole height; `lowText` counts for nothing there. `highColor` is its colour in a `bar` |
 | Charts | `barWidth: share` takes `barCorner` at all four corners, no more than half of the bar's width. `baseline` is a line of `hairline` in `border`. With `on` the bars end above it and are at least 1.5 units tall. With `under` they reach over it to the foot and are as tall as their value |
 | Charts | `sparkline`: one line from the lowest value at the bottom to the highest at the top, so it shows a direction and no amounts. A dot marks the last point, or `chosen`. `smooth` rounds the line without going past a point. `area` washes it at 0.14 |
 | Charts | `bar`: one series from zero. The chosen bar draws in `color`, the others in `restColor`; when none is chosen all draw in `color`. A value of zero is a line at the foot, and a point without a value is a gap. A bar is at most `controlLg` wide, and with many of them `gap` gives way, so that it is never wider than half of a bar and its gap together. `showValue` puts the chosen one's words above it, and above any bar beside it that they reach over, so they lie on none |
@@ -1598,6 +1599,17 @@ moves no page: the finger is already on the thing.
    away: a Banner, an Inline Notice, the last notice of a Status Stack, a row or
    a card that is removed. It holds for a change of size too. Where a component
    has a better place, its own reading says which.
+
+## What a host app can ask of a screen reader
+
+What a component is to a screen reader is the library's: its role, whether a title is a heading, whether rows are counted, and which actions it offers. That is the same in every style, and a new screen leaves it as it is.
+An app that moves finished screens onto the library may have been heard otherwise before. It can keep that reading through the parameters below. They are the caller's: no style sets them, they change nothing that is drawn, and left out, the library's own reading holds.
+
+| Component | Parameter | What it asks for | Platform |
+|---|---|---|---|
+| Empty State | `titleIsHeading: false` | The title is plain text and no heading | iOS |
+| Tag | `isReadAsText: true` | A screen reader frames the words, and not the whole tag. What it says is the same | iOS |
+| Selectable Card | `checkAccessibilityLabel` | Words for the check mark, besides the card being selected | iOS |
 
 ## Sample pictures
 

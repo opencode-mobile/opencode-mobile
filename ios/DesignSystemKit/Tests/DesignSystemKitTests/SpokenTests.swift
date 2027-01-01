@@ -49,6 +49,13 @@ import Testing
         return false
     }
 
+    @Test func theTitleOfAnEmptyStateIsAHeadingUnlessTheCallerSaysNo() {
+        func isHeading(_ state: DSEmptyState) -> Bool { elements(state).contains { $0.words == "Harbour" && $0.role.rawValue == "AXHeading" } }
+        #expect(isHeading(DSEmptyState(title: "Harbour")))
+        #expect(!isHeading(DSEmptyState(title: "Harbour", titleIsHeading: false)))
+        #expect(elements(DSEmptyState(title: "Harbour", titleIsHeading: false)).contains { $0.words == "Harbour" })
+    }
+
     @Test func aDisabledDateAndTimePickerIsOneElementWithItsValue() {
         let day = DSDay(year: 2025, month: 6, day: 14), last = DSDay(year: 2025, month: 6, day: 19), time = DSTime(hour: 9, minute: 30), locale = Locale(identifier: "en-GB")
         // AppKit leaves out the value of an element without a role, so its words are asked for by themselves.
