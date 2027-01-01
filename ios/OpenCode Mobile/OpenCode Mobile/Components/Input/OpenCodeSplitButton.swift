@@ -45,6 +45,8 @@ struct OpenCodeSplitButton: View {
         )
         .dsKeepsIconSize()
         .openCodeLibraryFixedText()
+        // In a full row another button gives way: the label of this one, such as Deny, is never cut.
+        .fixedSize()
         .dsPreviewState(!enabled || pressedPreview == .none ? nil : .pressed)
         .environment(\.dsPreviewHalf, pressedPreview.matches("label") == pressedPreview.matches("menu") ? nil : pressedPreview.matches("menu") ? .menu : .main)
         .environment(\.dsFocusHook, .openCode)
