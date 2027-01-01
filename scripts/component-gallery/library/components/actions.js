@@ -1,11 +1,11 @@
 // Actions. Recipe: ../README.md
 (() => {
-  const { define, esc, cutTo, keepLines, focus: { controls } } = window.DSLibrary;
+  const { define, esc, cutTo, keepLines, actionRow, focus: { controls } } = window.DSLibrary;
 
   const busy = (p) => (p.state === "loading" ? ' aria-busy="true"' : "");
   /** One that is loading keeps keyboard focus, so it only refuses presses. */
   const off = (p) => (p.state === "disabled" ? " disabled" : p.state === "loading" ? ' aria-disabled="true"' : "");
-  if (window.document) document.addEventListener("click", (e) => { if (e.target.closest?.(':is(.ds-button, .ds-iconButton)[aria-busy="true"]')) { e.preventDefault(); e.stopImmediatePropagation(); } }, { capture: true });
+  if (window.document) document.addEventListener("click", (e) => { if (e.target.closest?.(':is(.ds-button, .ds-iconButton, .ds-splitButton-main)[aria-busy="true"]')) { e.preventDefault(); e.stopImmediatePropagation(); } }, { capture: true });
 
   const LONG = "Everything the harbour choir sang between spring and autumn";
   /** README, "Decisions that apply to every renderer", `outlineColor`: the role of the line round an outlined button. */
@@ -112,20 +112,20 @@
   define({
     id: "splitButton",
     sample: { label: "Merge", menuGlyph: "chevronDown", menuLabel: "More ways to merge" },
-    compare: [{ emphasis: "primary" }, { emphasis: "secondary" }],
+    compare: [{ emphasis: "primary" }, { emphasis: "secondary" }, { state: "loading" }],
     settings: [{ key: "halves", props: { size: "medium" } }, { key: "corners", alike: "the web has only round corners" }],
     // One shape that holds two buttons. Its settings are Button's, so the two match side by side.
     render(p, ctx) {
-      const s = ctx.settings("splitButton"), open = `aria-haspopup="menu" aria-expanded="${Boolean(p.menuOpen)}"`;
+      const s = ctx.settings("splitButton"), loading = p.state === "loading", open = `aria-haspopup="menu" aria-expanded="${Boolean(p.menuOpen)}"`, longPress = p.longPress && !loading;
       if (s.halves === "apart") {
-        const same = { emphasis: p.emphasis, state: p.state === "disabled" ? "disabled" : "enabled" }, tall = p.size === "medium" ? "medium" : "regular";
-        const main = ctx.render("button", { ...same, state: p.state, size: tall, label: p.label, longPress: p.longPress, maxLines: p.maxLines ?? 1 });
+        const same = { emphasis: p.emphasis, state: p.state === "disabled" || loading ? "disabled" : "enabled" }, tall = p.size === "medium" ? "medium" : "regular";
+        const main = ctx.render("button", { ...same, state: p.state, size: tall, label: p.label, longPress, maxLines: p.maxLines ?? 1 });
         const menu = ctx.render("iconButton", { ...same, shape: "square", size: tall === "medium" ? "regular" : "match", glyph: p.menuGlyph, accessibilityLabel: p.menuLabel }).replace("<button ", `<button ${open} `);
-        return `<div ${ctx.attrs("splitButton", p)} role="group" aria-label="${esc(p.label)}">${main}${menu}</div>`;
+        return `<div ${ctx.attrs("splitButton", p)}${p.maxLines ? "" : " data-cut-auto"} role="group" aria-label="${esc(p.label)}">${main}${menu}</div>`;
       }
       const [fill, tone] = p.emphasis === "accent" ? ["solid", "accent"] : p.emphasis === "primary" ? [s.primaryFill, s.primaryColor] : [s.secondaryFill, "neutral"];
       const look = { fill, tone, stroke: s.stroke, radius: s.radius, ...surfaceLine(s, fill), elevation: s.elevation, text: s.text, press: true, ...(p.emphasis === "secondary" && fill === "outline" ? { line: outlineRole(s) } : {}), class: fill === "solid" && ctx.style.state.solidBorder === "fill" ? "ds-splitButton-plain" : "" };
-      return `<div ${ctx.attrs("splitButton", p, look)}${manner(p, s)} role="group" aria-label="${esc(p.label)}"><button type="button" class="ds-splitButton-main"${off(p)}>${p.maxLines ? `<span${cutTo(p.maxLines)}>${esc(p.label)}</span>` : esc(p.label)}</button><button type="button" class="ds-splitButton-menu" aria-label="${esc(p.menuLabel)}" ${open}${off(p)}>${ctx.icon(p.menuGlyph)}</button></div>`;
+      return `<div ${ctx.attrs("splitButton", p, look)}${manner({ ...p, longPress }, s)} role="group" aria-label="${esc(p.label)}"><button type="button" class="ds-splitButton-main"${off(p)}${busy(p)}>${p.maxLines || loading ? `<span${cutTo(p.maxLines)}>${esc(p.label)}</span>` : esc(p.label)}${loading ? ctx.render("spinner", { size: "medium" }) : ""}</button><button type="button" class="ds-splitButton-menu" aria-label="${esc(p.menuLabel)}" ${open}${loading ? " disabled" : off(p)}>${ctx.icon(p.menuGlyph)}</button></div>`;
     },
     // The menu itself belongs to the caller. This keeps the open state, which turns the glyph.
     attach(el) {
@@ -136,6 +136,63 @@
       menu.addEventListener("click", () => open(menu.getAttribute("aria-expanded") !== "true"));
       menu.addEventListener("keydown", (e) => { if (e.key === "Escape") open(false); });
       menu.addEventListener("blur", () => open(false));
+    },
+  });
+
+  /** The answers of the samples. The first has more ways to say it. */
+  const answers = (ctx, [first, ...others], props = {}) => [ctx.render("splitButton", { emphasis: "secondary", label: first, menuLabel: `More ways to answer ${first}`, ...props }), ...others.map((label, i) => ctx.render("button", { label, emphasis: i === others.length - 1 ? "primary" : "secondary" }))];
+  const LONG_ANSWERS = ["Not this weekend", "Only on Saturday morning", "Every weekend"];
+  define({
+    id: "actionRow",
+    wide: true,
+    compare: [{}],
+    settings: [{ key: "gap", values: ["xs", "sm", "lg"] }, { key: "fit", props: { long: true } }, { key: "overflow", props: { long: true } }],
+    extra: [
+      { title: "buttons alone", items: [{ label: "", make: (ctx) => ({ actions: [ctx.render("button", { label: "Skip", emphasis: "tertiary" }), ctx.render("button", { label: "Later", emphasis: "secondary" }), ctx.render("button", { label: "Accept" })] }) }] },
+      { title: "the first is loading", items: [{ label: "", make: (ctx) => ({ actions: answers(ctx, ["Decline", "Once", "Always"], { state: "loading" }) }) }] },
+      { title: "too long for one line", items: [{ label: "", props: { long: true } }] },
+      { title: "two, too long for one line", items: [{ label: "", make: (ctx) => ({ actions: answers(ctx, [LONG_ANSWERS[1], "Whenever the others can come too"]) }) }] },
+    ],
+    // `actions` is a list of HTML strings, each a Button or a Split Button, or one of them inside what the page puts round it. `long` is a sample that needs two lines.
+    render(p, ctx) {
+      const actions = p.actions ?? answers(ctx, p.long ? LONG_ANSWERS : ["Decline", "Once", "Always"]);
+      return `<div ${ctx.attrs("actionRow", p)} role="group"${p.accessibilityLabel ? ` aria-label="${esc(p.accessibilityLabel)}"` : ""}>${actions.join("")}</div>`;
+    },
+    /** Only widths change, so an open menu, the focus and a press live through a new width. */
+    attach(el) {
+      const SHAPE = ".ds-splitButton, .ds-button", items = [...el.children].map((item) => ({ item, shape: item.matches(SHAPE) ? item : item.querySelector(SHAPE) })).filter((x) => x.shape);
+      const num = (style, key) => parseFloat(style[key]) || 0;
+      const settle = () => {
+        const own = getComputedStyle(el), size = (name) => parseFloat(own.getPropertyValue(`--ds-actionRow-${name}`)) || undefined, gap = num(own, "columnGap"), touch = parseFloat(own.getPropertyValue("--ds-size-touch"));
+        for (const name of ["data-settled", "data-under"]) el.removeAttribute(name);
+        el.toggleAttribute("data-measure", true);
+        let padX = 0;
+        const actions = items.map(({ shape }) => {
+          const split = shape.matches(".ds-splitButton"), main = split ? shape.firstElementChild : shape, menu = split ? shape.lastElementChild : undefined, box = getComputedStyle(main), round = getComputedStyle(shape), side = num(box, "paddingInlineStart");
+          padX = Math.max(padX, side);
+          const line = (s) => num(s, "borderInlineStartWidth") + num(s, "borderInlineEndWidth"), edge = line(box);
+          return { word: num(box, "width") - 2 * side - edge, extra: edge + (split ? line(round) : 0), ...(split ? { halfGap: num(round, "columnGap"), menu: num(getComputedStyle(menu), "width") } : {}) };
+        });
+        const room = num(own, "width"), lines = actionRow({ room, gap, padX, padStep: size("padStep"), padLeast: size("padLeast"), menuLeast: size("menuLeast"), fit: el.dataset.setFit, overflow: el.dataset.setOverflow, actions });
+        el.removeAttribute("data-measure");
+        const free = lines.length > 1 ? gap : room - lines[0].reduce((sum, x) => sum + x.width, gap * (lines[0].length - 2));
+        let i = 0;
+        for (const line of lines) for (const [at, { width, side, menu }] of line.entries()) {
+          const { item, shape } = items[i], whole = line.length === 1 && lines.length > 1, after = at === line.length - 1 ? 0 : i === 0 ? free : gap;
+          // A hair less than its part, so that the parts of a line never add up to more than the line.
+          item.style.setProperty("--wide", whole ? "100%" : `${width - (lines.length > 1 ? 0.02 : 0)}px`);
+          shape.style.setProperty("--side", `${side}px`);
+          shape.style.setProperty("--menu", `${menu}px`);
+          shape.style.setProperty("--reach", `${Math.max(0, Math.min(touch - menu, after / 2))}px`);
+          shape.toggleAttribute("data-wraps", whole && 2 * side + actions[i].word + actions[i].extra + (actions[i].halfGap ?? 0) + menu > width + 0.05);
+          i += 1;
+        }
+        el.toggleAttribute("data-under", lines.length > 1);
+        el.toggleAttribute("data-settled", true);
+      };
+      settle();
+      const watch = new ResizeObserver(settle);
+      for (const part of [el, ...items.map((x) => x.shape)]) watch.observe(part);
     },
   });
 

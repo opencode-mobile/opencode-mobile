@@ -2,7 +2,7 @@
 /// that is there after all, so the lists can only get shorter. A round that adds to the catalogue first names here what iOS
 /// still owes. The web and Android have lists of their own.
 enum CatalogPending {
-    static let components: Set<String> = []
+    static let components: Set<String> = ["actionRow"]
     static let options: Set<String> = [
         "textInput.kind: url", "textInput.kind: username", "textInput.kind: filter", "textInput.submit: auto", "textInput.submit: next", "textInput.submit: done", "textInput.submit: go",
         "bottomSheet.detent: compact", "bottomSheet.grows: none", "bottomSheet.grows: full", "bottomSheet.keyboard: auto", "bottomSheet.keyboard: dismiss", "bottomSheet.keyboard: keep", "bottomSheet.keyboard: expand",

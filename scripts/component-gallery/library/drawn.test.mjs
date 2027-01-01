@@ -1234,6 +1234,81 @@ test("a menu grows to the share of the window its style says, six tenths without
   });
 });
 
+test("an Action Row tightens before it breaks, keeps every word whole, and keeps its buttons while its width changes", { skip }, async () => {
+  await inPage(async (page) => {
+    const draw = (id, { settings = {}, halves = "joined", labels = ["Decline", "Once", "Always"], state, dir = "ltr" } = {}) => page.evaluate((id, settings, halves, labels, state, dir) => {
+      const { createContext, components } = window.DSLibrary, ctx = createContext({ style: id, mode: "light" }), split = ctx.withSettings("splitButton", { halves }), row = ctx.withSettings("actionRow", settings);
+      const actions = labels.map((label, i) => (i ? ctx.render("button", { label, emphasis: "secondary", state: state?.[i] }) : `<span class="host">${split.render("splitButton", { label, emphasis: "secondary", menuLabel: "More", state: state?.[0] })}</span>`));
+      document.body.innerHTML = `<div id="room" dir="${dir}" style="width:900px">${ctx.scope(row.render("actionRow", { actions }))}</div>`;
+      for (const el of document.querySelectorAll("[data-ds]")) components.get(el.dataset.ds)?.attach?.(el);
+    }, id, settings, halves, labels, state, dir);
+    const at = async (width) => {
+      await page.evaluate((w) => { document.querySelector("#room").style.width = `${w}px`; }, width);
+      await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+      return page.evaluate(() => {
+        const row = document.querySelector(".ds-actionRow"), edge = row.getBoundingClientRect(), one = (e) => { const r = e.getBoundingClientRect(); return { x: r.x - edge.x, y: r.y - edge.y, w: r.width, h: r.height }; };
+        const shapes = [...row.querySelectorAll(".host > *, .ds-actionRow > .ds-button")], split = row.querySelector(".ds-splitButton"), words = (e) => { const range = document.createRange(); range.selectNodeContents(e); return range.getBoundingClientRect(); };
+        const mains = [...row.querySelectorAll(".ds-splitButton > :first-child, .ds-actionRow > .ds-button")].map((e) => { const text = [...e.querySelectorAll("span")].at(-1) ?? e, w = words(text), r = e.getBoundingClientRect(); return { side: Math.min(w.left - r.left, r.right - w.right), lines: Math.round(w.height / parseFloat(getComputedStyle(text).lineHeight)) }; });
+        return { room: edge.width, shapes: shapes.map(one), menu: one(split.lastElementChild).w, mains, lines: new Set(shapes.map((e) => Math.round(one(e).y))).size, over: row.scrollWidth - row.clientWidth };
+      });
+    };
+    for (const id of ["opencode", "hex", "wise"]) for (const halves of ["joined", "apart"]) {
+      await draw(id, { halves });
+      const wide = await at(900), name = `${id}, ${halves}`, sum = (x) => x.shapes.reduce((n, s) => n + s.w, 0), gap = wide.shapes[2].x - wide.shapes[1].x - wide.shapes[1].w, need = Math.round(sum(wide) + 2 * gap);
+      assert.ok(wide.lines === 1 && Math.abs(wide.shapes[0].x) < 0.1 && Math.abs(wide.shapes[2].x + wide.shapes[2].w - 900) < 0.1, `${name}: from edge to edge`);
+      const seen = [];
+      let broke;
+      for (let width = need; !broke && width > 100; width -= 1) {
+        const now = await at(width);
+        assert.ok(now.mains.every((x) => x.lines === 1 && x.side > 5) && now.over <= 0, `${name} at ${width}: ${JSON.stringify(now)}`);
+        if (now.lines > 1) broke = now; else seen.push([width, Math.round(need - sum(now) - 2 * gap), Math.round(now.menu)]);
+      }
+      // One line gives up what the steps say and nothing in between: 3 buttons with 2 sides each, and then the second half.
+      const padX = await page.evaluate(() => { const e = document.querySelector(".ds-actionRow > .ds-button"), row = document.querySelector(".ds-actionRow"); row.removeAttribute("data-settled"); const side = parseFloat(getComputedStyle(e).paddingInlineStart); row.setAttribute("data-settled", ""); return side; });
+      const sides = [12, 10].filter((x) => x < padX).map((x) => 6 * (padX - x)), last = sides.at(-1) ?? 0, menu = Math.round(wide.menu), given = [...new Set(seen.map((x) => x[1]))];
+      assert.deepEqual(given, [0, ...sides, ...(menu > 36 ? [last + menu - 36] : [])].map(Math.round), name);
+      assert.equal(seen.at(-1)[2], Math.min(menu, 36), name);
+      for (const [width, less] of seen) assert.ok(need - less <= width, `${name} at ${width}`);
+      // Two lines: the last one is the last action alone, and the line above is full.
+      assert.ok(broke.lines === 2 && Math.abs(broke.shapes[2].w - broke.room) < 0.1 && Math.abs(broke.shapes[1].x + broke.shapes[1].w - broke.room) < 0.1, `${name}: ${JSON.stringify(broke)}`);
+    }
+    // Loading keeps every frame, and right to left is the same row mirrored.
+    for (const halves of ["joined", "apart"]) for (const width of [900, 250, 180]) {
+      await draw("opencode", { halves });
+      const usual = await at(width);
+      for (const i of [0, 1, 2]) { await draw("opencode", { halves, state: [0, 1, 2].map((k) => (k === i ? "loading" : "enabled")) }); assert.deepEqual((await at(width)).shapes, usual.shapes, `${halves} ${width}: loading ${i}`); }
+      await draw("opencode", { halves, dir: "rtl" });
+      const mirrored = await at(width);
+      for (const [i, s] of mirrored.shapes.entries()) assert.ok(Math.abs(s.x + s.w + usual.shapes[i].x - usual.room) < 0.1 && Math.abs(s.w - usual.shapes[i].w) < 0.1, `${halves} ${width}: right to left ${i}`);
+    }
+    // `wrap` and `stack`.
+    await draw("opencode");
+    const need = (await at(900)).shapes.reduce((n, s) => n + s.w, 16);
+    await draw("opencode", { settings: { fit: "wrap" } });
+    assert.deepEqual([(await at(need)).lines, (await at(need - 1)).lines], [1, 2]);
+    await draw("opencode", { settings: { overflow: "stack" } });
+    assert.deepEqual([(await at(need - 1)).lines, (await at(180)).lines], [1, 3]);
+    // Too long even alone: between words, and never cut.
+    for (const halves of ["joined", "apart"]) {
+      await draw("opencode", { halves, labels: ["Everything the harbour choir sang between spring and autumn", "Once", "Always"] });
+      const long = await at(260);
+      assert.ok(long.lines === 3 && long.mains[0].lines > 1 && long.mains[0].side >= 9.9 && long.over <= 0, `${halves}: ${JSON.stringify(long)}`);
+      assert.equal(await page.evaluate(() => { const e = document.querySelector(".ds-splitButton > :first-child"); return [e, ...e.querySelectorAll("*")].every((x) => x.scrollWidth <= x.clientWidth + 1 || getComputedStyle(x).overflow === "visible"); }), true, halves);
+    }
+    // The same elements, focus and open state after a new width, and the narrow half answers in the gap.
+    await draw("opencode");
+    await at(900);
+    await page.evaluate(() => { const e = document.querySelector(".ds-splitButton").lastElementChild; window.was = e; e.focus(); e.click(); });
+    const broken = await at(180);
+    assert.equal(broken.lines > 1 && await page.evaluate(() => window.was.isConnected && document.activeElement === window.was && window.was.getAttribute("aria-expanded") === "true"), true);
+    for (let width = Math.ceil(need); ; width -= 1) if (Math.round((await at(width)).menu) === 36) break;
+    assert.deepEqual(await page.evaluate(() => {
+      const menu = document.querySelector(".ds-splitButton").lastElementChild, next = document.querySelector(".ds-actionRow > .ds-button"), m = menu.getBoundingClientRect(), n = next.getBoundingClientRect(), y = m.top + m.height / 2;
+      return [document.elementFromPoint(m.right + 2, y) === menu, Boolean(document.elementFromPoint(n.left + 2, y).closest(".ds-button") === next)];
+    }), [true, true]);
+  });
+});
+
 test("a Bottom Sheet grows, shrinks and closes by where and how fast it is let go", { skip }, async () => {
   await inPage(async (page) => {
     const { put, click, press, rest } = overlays(page), stops = () => page.evaluate(() => { const p = document.querySelector(".ds-bottomSheet-panel"); return p.closest("dialog").open ? p.dataset.stop ?? "low" : "closed"; });

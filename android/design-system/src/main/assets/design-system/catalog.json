@@ -203,13 +203,24 @@
       "summary": "A main action with a second part that opens more choices.",
       "extends": "button",
       "variants": { "emphasis": ["primary", "secondary", "accent"], "size": ["regular", "medium"] },
-      "states": ["enabled", "pressed", "disabled"],
+      "states": ["enabled", "pressed", "disabled", "loading"],
       "content": ["label", "menuGlyph", "longPress", "menuOpen", "menuLabel", "maxLines"],
       "between": { "halfGap": [0, 8], "innerRadius": [0, 8], "menuWidth": [24, 48] },
       "style": {
         "separator": { "type": "stroke", "default": "thin" },
         "halves": { "options": ["joined", "apart"], "default": "joined", "note": "`joined` is one shape with a line in it, `apart` two Buttons with small corners where they meet" },
         "corners": { "options": ["auto", "round"], "default": "auto", "note": "With `halves: apart` on iOS: `auto` is the style's `corners`, `round` an arc of a circle at each corner" }
+      } },
+    { "id": "actionRow", "title": "Action Row", "group": "actions", "wave": 2,
+      "summary": "The answers to one question on a line: the first at the start, the others at the end.",
+      "variants": {},
+      "states": ["enabled"],
+      "content": ["actions"],
+      "between": { "padStep": [8, 24], "padLeast": [8, 24], "menuLeast": [32, 48] },
+      "style": {
+        "gap": { "type": "space", "default": "sm", "note": "The least room between two actions, and the room between two lines" },
+        "fit": { "options": ["tighten", "wrap"], "default": "tighten", "note": "`tighten` takes from the buttons' side room before it breaks the line, `wrap` breaks it at once" },
+        "overflow": { "options": ["share", "stack"], "default": "share", "note": "What does not fit on one line: `share` gives the last action a line of its own and the others the line above, `stack` gives each a line" }
       } },
     { "id": "fab", "title": "Floating Action Button", "group": "actions", "wave": 2,
       "summary": "The main action of a screen, floating above its content.",
