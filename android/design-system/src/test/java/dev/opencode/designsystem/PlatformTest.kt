@@ -242,9 +242,10 @@ class PlatformTest {
     @Test
     fun `a tint is the tone's colour as strong as the style says, or 12 percent`() {
         val colors = openCode.themes.first().light
-        val tag = openCode.component("tag")
+        val own = openCodeOver("""{ "tint": { "tag": { "success": 0.14 }, "inlineNotice": { "danger": 0.1 } } }""")
+        val tag = own.component("tag")
         assertEquals(listOf(0.14f, 0.12f), listOf("success", "danger").map(tag::tint))
-        assertEquals(0.1f, openCode.component("inlineNotice").tint("danger"))
+        assertEquals(0.1f, own.component("inlineNotice").tint("danger"))
 
         val danger = colors.tint(DSTone.danger, tag.tint("danger"), 0.dp)
         assertEquals(colors.danger.copy(alpha = 0.12f), danger.background)

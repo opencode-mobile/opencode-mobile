@@ -1197,14 +1197,16 @@ test("a Bottom Sheet grows, shrinks and closes by where and how fast it is let g
       await click(opens("bottomSheet"));
       await rest();
     };
-    /** Drags the head by `by`, waits `still` before letting go. */
+    /** Drags the head by `by`, and holds it `still` before letting go. The page is told the time, so a flick is as fast on a busy machine. */
     const drag = async (by, still) => {
       const [x, y] = await page.evaluate(() => { const r = document.querySelector(".ds-bottomSheet-head").getBoundingClientRect(); return [r.left + 30, r.top + 20]; });
       await page.mouse.move(x, y);
+      const pass = (ms) => page.evaluate((more) => { const at = performance.now() + more; performance.now = () => at; }, ms);
       await page.mouse.down();
-      for (let i = 1; i <= 4; i++) await page.mouse.move(x, y + (by * i) / 4);
-      if (still) await new Promise((done) => setTimeout(done, still));
+      for (let i = 1; i <= 4; i++) { await pass(10); await page.mouse.move(x, y + (by * i) / 4); }
+      if (still) await pass(still);
       await page.mouse.up();
+      await page.evaluate(() => { delete performance.now; });
       await rest();
       return stops();
     };
