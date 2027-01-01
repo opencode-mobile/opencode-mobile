@@ -28,6 +28,7 @@ import dev.opencode.designsystem.draw.dsPointer
 import dev.opencode.designsystem.draw.dsPressTint
 import dev.opencode.designsystem.draw.hoverOpacity
 import dev.opencode.designsystem.draw.indication
+import dev.opencode.designsystem.draw.ofWordsOn
 import dev.opencode.designsystem.draw.overlayOpacity
 import dev.opencode.designsystem.draw.rememberDSPress
 import dev.opencode.designsystem.theme.DSComponentStyle
@@ -178,7 +179,7 @@ internal fun ActionCard(
                 .dsPressTint(press, shape, fill.content, state.overlayOpacity(DSTheme.elevation.none), state.hoverOpacity())
                 .clickable(
                     interactionSource = press.interactions,
-                    indication = press.indication(DSOverTint(shape)),
+                    indication = press.indication(DSOverTint(shape).ofWordsOn(fill)),
                     enabled = enabled,
                     role = Role.Button,
                     onClick = onClick,

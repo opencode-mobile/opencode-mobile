@@ -131,7 +131,7 @@ fun DSSplitButton(
     val kind = style.kindOf(emphasis)
     val face = style.rememberButtonFace(style.splitButtonFill(emphasis), kind, style.stroke("stroke"), whole, inSurface, isSecondary)
     val fill = face.fill
-    val over = OverHalf(LocalDSContentColor.current, shows = face.tints && fill.pressOnGlass() == null)
+    val over = OverHalf(fill.content, shows = face.tints && fill.pressOnGlass() == null)
     val turn = animateFloatAsState(if (menuOpen) 180f else 0f, DSTheme.motion.quickSpec(), label = "menu")
 
     DSContainer(
@@ -319,7 +319,7 @@ internal fun DSComponentStyle.splitButtonFill(emphasis: DSSplitButtonEmphasis): 
     }
 }
 
-/** For a press that lies over a half: the colour around the whole button, and whether there is one. */
+/** For a press that lies over a half: the colour of the button's words, and whether there is one. */
 private class OverHalf(
     val ink: Color,
     val shows: Boolean,
