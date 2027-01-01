@@ -106,7 +106,8 @@ struct PromptActionRowTests {
         for language in ["en", "de"] {
             let words = try #require(Self.words(language)), rooms: [CGFloat] = [354, 327]
             let still = measured(words, rooms: rooms).rows
-            for index in 0 ..< 3 {
+            // The last one is an answer sent from elsewhere: all are disabled, and no spinner shows.
+            for index in 0 ..< 4 {
                 let sending = measured(words, loading: index, rooms: rooms).rows
                 #expect(sending.map(\.sizes) == still.map(\.sizes) && sending.map(\.height) == still.map(\.height), "\(language) \(index)")
             }
@@ -118,6 +119,71 @@ struct PromptActionRowTests {
         let (rows, made) = try measured(#require(Self.words("de")), rooms: [900, 345, 327, 240, 900])
         #expect(Set(rows.map(\.height)).count == 2)
         #expect(made == 3)
+    }
+
+    // MARK: A keyboard shortcut answers from outside the component
+
+    private func spinners(in view: UIView) -> Int { (view is UIActivityIndicatorView ? 1 : 0) + view.subviews.reduce(0) { $0 + spinners(in: $1) } }
+
+    /// The app takes only an enabled control on screen as the next Tab stop.
+    private func isEnabled(_ target: OpenCodePromptFocusTarget) -> Bool {
+        let focus = OpenCodeKeyboardFocusState.shared
+        focus.setNextTabTarget(target)
+        defer { focus.clearNextTabTarget() }
+        return focus.nextTabTarget == AnyHashable(target)
+    }
+
+    private func waitUntil(_ predicate: @MainActor () -> Bool) async -> Bool {
+        let deadline = Date().addingTimeInterval(TimeInterval(TestWait.backstopMs) / 1_000)
+        while Date() < deadline {
+            if predicate() { return true }
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+        return predicate()
+    }
+
+    @Test(arguments: [CGFloat(375), 402]) func anAnswerFromAShortcutShowsNoSpinnerAndDisablesAll(width: CGFloat) async throws {
+        func permission(submitting: Bool) -> OpenCodeSessionComposerState {
+            .permission(.init(requestID: "one", sessionID: "s", permission: "bash", patterns: ["git status"], alwaysPatterns: ["git *"], submitting: submitting))
+        }
+        func composer(_ state: OpenCodeSessionComposerState) -> some View {
+            OpenCodeSessionComposer(state: state, onAction: { _ in Issue.record("the component sent it") }).frame(width: width).openCodeTheme()
+        }
+        let rest = permission(submitting: false), sending = permission(submitting: true)
+        let targets: [OpenCodePromptFocusTarget] = [.action(0), .action(1), .primaryAction], room = CGSize(width: width, height: 1000)
+        // In a window without a scene a spinner that comes later is never made.
+        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        func window(_ host: UIViewController) -> UIWindow {
+            let window = UIWindow(windowScene: scene)
+            window.frame = CGRect(origin: .zero, size: room)
+            window.rootViewController = host
+            window.isHidden = false
+            window.layoutIfNeeded()
+            return window
+        }
+        for shortcut in [OpenCodeKeyboardShortcut.promptPrimary, .promptAlwaysAllow, .promptReject] {
+            let host = UIHostingController(rootView: composer(rest)), window = window(host)
+            defer { window.isHidden = true }
+            let height = host.sizeThatFits(in: room).height
+            #expect(targets.map(isEnabled) == [true, true, true] && spinners(in: host.view) == 0)
+            // As the screen does it: the shortcut's action goes to the screen model, which then says that it is being sent.
+            let outcome = try #require(OpenCodePromptChordRule.outcome(shortcut, state: rest.promptChordState))
+            #expect(rest.action(for: outcome) != nil)
+            host.rootView = composer(sending)
+            window.layoutIfNeeded()
+            // A button gives up being a Tab stop after the layout that disabled it.
+            try #require(await waitUntil { targets.map(isEnabled) == [false, false, false] })
+            #expect(spinners(in: host.view) == 0)
+            #expect(host.sizeThatFits(in: room).height == height)
+        }
+        // A spinner that comes to a button would have been found.
+        func row(loading: Int?) -> some View { Row(words: ["Deny", "Always", "Allow once"], loading: loading, seen: Seen()).frame(width: 354).openCodeTheme() }
+        let busy = UIHostingController(rootView: row(loading: nil)), window = window(busy)
+        defer { window.isHidden = true }
+        #expect(spinners(in: busy.view) == 0)
+        busy.rootView = row(loading: 2)
+        window.layoutIfNeeded()
+        #expect(spinners(in: busy.view) == 1)
     }
 
     @Test func onlyTheButtonThatSentTheAnswerShowsTheSpinner() {
