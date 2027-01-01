@@ -76,4 +76,17 @@ struct LayoutTests {
         #expect(dsCornerStyle(20, in: size) == .circular)
         #expect(dsCornerStyle(12, in: size) == .continuous)
     }
+
+    /// No shipped style asks for it, so this is what keeps `corners: system` drawn.
+    @Test func aStyleCanAskForTheSystemsOwnCorners() throws {
+        #expect(DSLibrary.shared.styles.allSatisfy { !$0.hasSystemCorners })
+        let system = try DSTheme(style: testStyle(["platforms": ["ios": ["corners": "system"]]])), usual = try DSTheme(style: testStyle([:]))
+        let pill = CGRect(x: 0, y: 0, width: 100, height: 40), square = CGRect(x: 0, y: 0, width: 40, height: 40), box = DSBoxShape(radius: 999)
+        #expect(box.like(system).path(in: pill) == RoundedRectangle(cornerRadius: 20, style: .continuous).path(in: pill))
+        #expect(box.like(usual).path(in: pill) == RoundedRectangle(cornerRadius: 20, style: .circular).path(in: pill))
+        #expect(box.like(system).path(in: pill) != box.like(usual).path(in: pill))
+        // What is a circle stays one, and a corner with room has the same shape either way.
+        #expect(box.like(system).path(in: square) == box.like(usual).path(in: square))
+        #expect(DSBoxShape(radius: 10).like(system).path(in: pill) == DSBoxShape(radius: 10).like(usual).path(in: pill))
+    }
 }
