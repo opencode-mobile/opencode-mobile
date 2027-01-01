@@ -49,15 +49,6 @@ import Testing
         return false
     }
 
-    @Test func aRowIsOneStopOrOneForEveryPart() {
-        func read(_ partsAreStops: Bool) -> [String] {
-            let row = DSListItem("Harbour", subtitle: "acme", lines: .two, look: .own("opencode.compact"), caption: "2m", longPress: DSLongPress {}, partsAreStops: partsAreStops, action: {})
-            return elements(row).map(\.words).filter { !$0.isEmpty }
-        }
-        #expect(read(false).count == 1)
-        #expect(Set(read(true)) == ["Harbour", "2m", "acme"])
-    }
-
     @Test func theTitleOfAnEmptyStateIsAHeadingUnlessTheCallerSaysNo() {
         func isHeading(_ state: DSEmptyState) -> Bool { elements(state).contains { $0.words == "Harbour" && $0.role.rawValue == "AXHeading" } }
         #expect(isHeading(DSEmptyState(title: "Harbour")))

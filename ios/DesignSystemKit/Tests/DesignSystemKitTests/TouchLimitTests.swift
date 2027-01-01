@@ -59,15 +59,6 @@ import Testing
         #expect(try width(false) == 320)
         #expect(try width(true) < 100)
     }
-
-    @Test func theWordsOfADisabledRowAreDimmedUnlessTheCallerSaysNo() throws {
-        func isEnabled(_ staysEnabled: Bool) throws -> Bool {
-            let row = DSListItem("Harbour", trailing: .control, look: .own("opencode.row"), controlIsSeparate: true, wordsStayEnabled: staysEnabled, trailingContent: { Toggle("Quay", isOn: .constant(false)) })
-            return try #require(told("Harbour", of: row.disabled(true)).last).isEnabled
-        }
-        #expect(try !isEnabled(false))
-        #expect(try isEnabled(true))
-    }
 }
 
 private final class HeardAreas { var areas: [UUID: CGRect] = [:] }

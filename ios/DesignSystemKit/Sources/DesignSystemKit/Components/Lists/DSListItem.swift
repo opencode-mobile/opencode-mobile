@@ -29,8 +29,6 @@ public enum DSListItemRole: String, CaseIterable, Sendable { case radio }
 /// title that a search found, and `titleContent` takes Tags after it. `subtitleRuns` or a slot, `subtitleContent`, stand in the place of the
 /// subtitle, and `detailRuns` are one more line under it. `caption` says when or how much, and `status` how it stands; they are never cut.
 /// `longPress` asks for more about the row. `footer` stands under the row, in its card where it has one, and is not pressed with it.
-/// `partsAreStops`: a screen reader stops at every part of a row with a ground, each read as a button, and not once at the row.
-/// `wordsStayEnabled`: a screen reader does not call the words of a disabled row with a control dimmed, only the control.
 ///
 /// Two Icons in the `avatar` place stand beside each other.
 public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
@@ -68,7 +66,6 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
     private let captionMark: DSListItemCaptionMark?
     private let status: DSListItemStatus?
     private let longPress: DSLongPress?
-    private let partsAreStops, wordsStayEnabled: Bool
     private let leadingContent: LeadingContent
     private let trailingContent: TrailingContent
     @Environment(\.dsTheme) private var theme
@@ -119,8 +116,6 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
         captionMark: DSListItemCaptionMark? = nil,
         status: DSListItemStatus? = nil,
         longPress: DSLongPress? = nil,
-        partsAreStops: Bool = false,
-        wordsStayEnabled: Bool = false,
         footer: AnyView? = nil,
         action: (() -> Void)? = nil,
         @ViewBuilder leadingContent: () -> LeadingContent = { EmptyView() },
@@ -154,8 +149,6 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
         self.captionMark = captionMark
         self.status = status
         self.longPress = longPress
-        self.partsAreStops = partsAreStops
-        self.wordsStayEnabled = wordsStayEnabled
         self.footer = footer
         self.action = action
         self.leadingContent = leadingContent()
@@ -189,7 +182,6 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
         } else if action != nil || longPress != nil {
             Button { held.tap { action?() } } label: { row(style, chrome).foregroundStyle(chrome.fill.content) }
                 .buttonStyle(DSRowGroundStyle(ground: ground, holds: holds))
-                .modifier(DSRowStops(parts: partsAreStops ? row(style, chrome) : nil))
                 .accessibilityAddTraits(traits)
                 .modifier(DSHolds(longPress: longPress, time: style.between("hold"), held: held, slip: 18) { holds += 1 })
                 .dsHooksFocus(radius: ground.radius, inset: ground.inset == .zero ? nil : ground.inset) { if let action { action() } else { longPress?.action() } }
@@ -273,12 +265,12 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
                 DSGroundSlot(color: chrome.fill.content) { leadingContent }.environment(\.dsLeadsRow, true).modifier(DSPartStrength(strength: leadStrength))
             }
             if let room {
-                words(style, chrome, quiet).transformEnvironment(\.isEnabled, transform: keepsEnabled)
+                words(style, chrome, quiet)
                 Spacer(minLength: max(0, room - theme.space.md))
             } else {
-                words(style, chrome, quiet).transformEnvironment(\.isEnabled, transform: keepsEnabled).frame(maxWidth: .infinity, alignment: .leading)
+                words(style, chrome, quiet).frame(maxWidth: .infinity, alignment: .leading)
             }
-            if style.option("captionPlace") == "end", !side.isEmpty { sideColumn(style, side).transformEnvironment(\.isEnabled, transform: keepsEnabled) }
+            if style.option("captionPlace") == "end", !side.isEmpty { sideColumn(style, side) }
             switch trailing {
             case .none: EmptyView()
             case .chevron:
@@ -297,8 +289,6 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
         .frame(height: nil)
         .contentShape(Rectangle())
     }
-
-    private func keepsEnabled(_ isEnabled: inout Bool) { if wordsStayEnabled { isEnabled = true } }
 
     /// The caption over the status, after the words of the row.
     private func sideColumn(_ style: DSComponentStyle, _ side: DSRowSide) -> some View {
@@ -916,14 +906,5 @@ struct DSRowTextAndControl: Layout {
         for (view, frame) in zip(subviews, [plan.text] + plan.controls) {
             view.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY), proposal: ProposedViewSize(frame.size))
         }
-    }
-}
-
-/// What a screen reader gets of a row that is one button to a finger: every part a stop of its own, read as a button. Activating one taps the row.
-private struct DSRowStops<Parts: View>: ViewModifier {
-    let parts: Parts?
-
-    func body(content: Content) -> some View {
-        if let parts { content.accessibilityRepresentation { parts.accessibilityAddTraits(.isButton) } } else { content }
     }
 }
