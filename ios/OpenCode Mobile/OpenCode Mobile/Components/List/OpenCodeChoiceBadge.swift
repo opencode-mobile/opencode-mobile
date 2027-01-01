@@ -2,7 +2,7 @@ import DesignSystemKit
 import SwiftUI
 
 enum OpenCodeChoiceBadgeVariant: Hashable {
-    /// Surface pill with rounded-rectangle stroke (gallery / dense controls).
+    /// The same chip as `OpenCodeMenuChip`, without a menu.
     case standard
     /// Capsule well for chips on floating glass chrome (composer), matching the
     /// home dock controls.
@@ -44,7 +44,7 @@ struct OpenCodeChoiceBadge: View {
             [DSInputOption(true, label: label.resolved)],
             selection: Binding { selected ? true : nil } set: { _ in action() },
             layout: .wrap,
-            look: .own("opencode.badge"),
+            look: .own("opencode.menu"),
             accessibilityLabel: ""
         )
         .environment(\.dsFocusHook, .openCode)
