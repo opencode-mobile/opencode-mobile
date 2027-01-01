@@ -172,7 +172,7 @@
       if (!layer.offsetWidth) return;
       el.toggleAttribute("data-wide", layer.offsetWidth >= WIDE);
       if (el.dataset.detent !== "compact") return;
-      const most = parseFloat(getComputedStyle(panel).getPropertyValue("--most")), whole = el.dataset.setCompactOf === "card" ? panel.offsetHeight - body.offsetHeight + body.scrollHeight : body.scrollHeight;
+      const css = getComputedStyle(panel), most = parseFloat(css.getPropertyValue("--ds-bottomSheet-compactMost")) || parseFloat(css.getPropertyValue("--ds-size-touch")) * 9, whole = el.dataset.setCompactOf === "card" ? panel.offsetHeight - body.offsetHeight + body.scrollHeight : body.scrollHeight;
       el.toggleAttribute("data-half", whole > most + 1);
     };
     const to = (name) => {

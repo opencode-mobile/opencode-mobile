@@ -223,14 +223,12 @@ class PlatformTest {
             key: String,
         ) = openCode.component(id).sizeBetween(key)
         assertEquals(
-            listOf(14.dp, 10.dp, 36.dp, 10.dp, 26.dp, 16.dp),
+            listOf(14.dp, 10.dp, 36.dp, 10.dp),
             listOf(
                 size("actionTile", "radius"),
                 size("segmentedControl", "radius"),
                 size("segmentedControl", "height"),
                 size("codeSnippet", "radius"),
-                size("floatingDock", "radius"),
-                size("dialog", "radius"),
             ),
         )
         assertNull(library.style("linear").component("dialog").sizeBetween("radius"))

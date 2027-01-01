@@ -63,8 +63,15 @@ class FieldWordsTest {
     }
 
     @Test
-    fun `the parts of OpenCode's search field have sizes of their own`() {
-        val parts = read("searchField") { it.searchParts(it.searchLook(DSSearchFieldTone.default)) }
+    fun `the parts of a search field can have sizes of their own`() {
+        val style =
+            openCodeWith(
+                """"searchField": { "radius": "sm",""" to
+                    """"searchField": { "markColor": "textSubtle", "clearColor": "textSubtle", "clearRoom": "give", "radius": "sm",""",
+                """"searchField": { "clearPlace": 32 }""" to
+                    """"searchField": { "clearPlace": 32, "mark": 18, "clearGlyph": 18, "clearGap": 0, "spinner": 18 }""",
+            )
+        val parts = read("searchField", style) { it.searchParts(it.searchLook(DSSearchFieldTone.default)) }
         assertEquals(listOf(18.dp, 32.dp, 18.dp, 0.dp), listOf(parts.mark, parts.clear.place, parts.clear.glyph, parts.clearGap))
         assertEquals(listOf(18.dp, 18.dp), listOf(parts.spinner, parts.spinnerPlace))
         val subtle = read("searchField") { DSTheme.colors.textSubtle }

@@ -1043,9 +1043,11 @@ class SettingLooksTest {
     }
 
     @Test
-    fun `only opencode has the panel with stops for every sheet`() {
+    fun `a style asks for the panel with stops for every sheet, and no shipped one does`() {
         val asks = bundledLibrary().styles.filter { look("bottomSheet", of = it) { sheet -> sheet.asksForStops() } }
-        assertEquals(listOf("opencode"), asks.map { it.id })
+        assertEquals(emptyList<String>(), asks.map { it.id })
+        val words = listOf("letGo" to "near", "travel" to "slideFade", "foot" to "window", "footRadius" to "display", "wide" to "card")
+        words.forEach { assertEquals(it.first, true, look("bottomSheet", it) { sheet -> sheet.asksForStops() }) }
     }
 
     @Test
