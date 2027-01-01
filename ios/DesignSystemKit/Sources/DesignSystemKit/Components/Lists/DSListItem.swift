@@ -290,6 +290,8 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
         // Smaller text of the host's needs less room round it, and larger text no more.
         .padding(.vertical, style.space("padY") * min(growth, 1))
         .frame(maxWidth: .infinity, minHeight: style.between("minHeight").map { $0 * growth } ?? max(style.size("minHeight"), theme.size.touch), alignment: .leading)
+        // Centred once more, as a row with a height of its own is: that decides where a glyph goes that falls between two pixels.
+        .frame(height: nil)
         .contentShape(Rectangle())
     }
 
@@ -479,10 +481,9 @@ public struct DSListItem<LeadingContent: View, TrailingContent: View>: View {
             DSRowRuns(runs: subtitleRuns, words: style.rowWords, color: quiet, ink: ink(style, chrome))
         } else if let shownSubtitle {
             let isWhole = showsAllWords && !hasLimits
-            DSWords(isWhole ? shownSubtitle.dsBreakingAddresses : shownSubtitle, style.rowWords)
+            DSWords(isWhole ? shownSubtitle.dsBreakingAddresses : shownSubtitle, style.rowWords, spoken: shownSubtitle)
                 .lineLimit(hasLimits ? subtitleMaxLines ?? 1 : wrap || isWhole ? nil : lines == .three ? 2 : 1)
                 .fixedSize(horizontal: false, vertical: hasLimits ? (subtitleMaxLines ?? 1) > 1 : wrap)
-                .accessibilityLabel(shownSubtitle)
                 .foregroundStyle(quiet)
         }
     }

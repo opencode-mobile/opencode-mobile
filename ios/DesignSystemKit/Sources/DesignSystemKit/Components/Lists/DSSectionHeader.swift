@@ -21,7 +21,7 @@ public struct DSSectionHeader: View {
     private let onPress: (() -> Void)?
     private let action: Action
     private let actionContent: String
-    private let actionIsButton: Bool
+    private let actionIsButton, titleIsHeading: Bool
     private let onAction: () -> Void
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsScreenMargin) private var margin
@@ -37,10 +37,11 @@ public struct DSSectionHeader: View {
     ///   - accessibilityLabel: Read in place of the title, the value and the detail.
     ///   - actionContent: The link's label.
     ///   - actionIsButton: Whether the link is read as a button, for one that does something here and opens nothing.
+    ///   - titleIsHeading: Whether the title is a heading for a screen reader.
     ///   - pressable: What a press on the title does.
     public init(
         _ title: String, emphasis: Emphasis = .default, inset: Inset = .page, value: String? = nil, detail: String? = nil, maxLines: Int? = nil,
-        titleCut: DSCut = .end, accessibilityLabel: String? = nil, action: Action = .none, actionContent: String = "", actionIsButton: Bool = false, pressable: (() -> Void)? = nil,
+        titleCut: DSCut = .end, accessibilityLabel: String? = nil, action: Action = .none, actionContent: String = "", actionIsButton: Bool = false, titleIsHeading: Bool = true, pressable: (() -> Void)? = nil,
         onAction: @escaping () -> Void = {}
     ) {
         self.title = title
@@ -55,6 +56,7 @@ public struct DSSectionHeader: View {
         self.action = action
         self.actionContent = actionContent
         self.actionIsButton = actionIsButton
+        self.titleIsHeading = titleIsHeading
         self.onAction = onAction
     }
 
@@ -114,9 +116,9 @@ public struct DSSectionHeader: View {
                 .buttonStyle(DSPressableStyle(box: DSBox(.plain(style.color("color")), radius: radius), look: DSPressLook(move: style.animation("press", or: nil))))
                 .dsHooksFocus(radius: radius, activate: onPress)
                 .modifier(DSOwnLabel(label: spoken))
-                .accessibilityAddTraits(.isHeader)
+                .accessibilityAddTraits(titleIsHeading ? .isHeader : [])
         } else {
-            words(style).modifier(DSOwnLabel(label: spoken)).accessibilityAddTraits(.isHeader)
+            words(style).modifier(DSOwnLabel(label: spoken)).accessibilityAddTraits(titleIsHeading ? .isHeader : [])
         }
     }
 

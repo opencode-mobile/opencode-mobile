@@ -135,6 +135,7 @@ public struct DSButton: View {
             .padding(.horizontal, padX)
             .padding(.vertical, padY)
             .frame(minWidth: shape == .pill ? style.between("pillWidth") : nil, maxWidth: width == .fill ? .infinity : nil, minHeight: height, maxHeight: fillsHeight ? .infinity : nil)
+            .modifier(DSCentredAgain(isOn: theme.drawsAsSystem))
             if endPlace != nil, let glyph = leadingIcon ?? trailingIcon {
                 let side = glyphSide ?? iconSize.length(theme)
                 DSDroppedLabel {

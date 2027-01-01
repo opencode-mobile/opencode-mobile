@@ -51,7 +51,7 @@ import Testing
 
     @Test func aRowIsOneStopOrOneForEveryPart() {
         func read(_ partsAreStops: Bool) -> [String] {
-            let row = DSListItem("Harbour", subtitle: "acme", look: .own("opencode.compact"), caption: "2m", longPress: DSLongPress {}, partsAreStops: partsAreStops, action: {})
+            let row = DSListItem("Harbour", subtitle: "acme", lines: .two, look: .own("opencode.compact"), caption: "2m", longPress: DSLongPress {}, partsAreStops: partsAreStops, action: {})
             return elements(row).map(\.words).filter { !$0.isEmpty }
         }
         #expect(read(false).count == 1)

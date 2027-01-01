@@ -102,6 +102,21 @@ struct DSRowGroundStyle: ButtonStyle {
     }
 }
 
+/// A screen reader frames a selected row round its ground.
+private struct DSGroundFrame: ViewModifier {
+    let inset: CGSize
+
+    func body(content: Content) -> some View {
+        if inset == .zero { content } else { content.contentShape(.accessibility, DSInsetRect(inset: inset)) }
+    }
+}
+
+private struct DSInsetRect: Shape {
+    let inset: CGSize
+
+    func path(in rect: CGRect) -> Path { Path(rect.insetBy(dx: inset.width, dy: inset.height)) }
+}
+
 private struct DSRowGroundBody<Label: View>: View {
     let ground: DSRowGround
     let holds: Int
@@ -130,6 +145,7 @@ private struct DSRowGroundBody<Label: View>: View {
                 Color.clear.dsFocusRing(radius: ground.radius, isFocused: isFocused).modifier(DSGroundInset(inset: ground.inset))
             }
             .contentShape(Rectangle())
+            .modifier(DSGroundFrame(inset: ground.fill == nil ? .zero : ground.inset))
             .focusEffectDisabled()
             .onChange(of: isDown) { if !isDown { wasHeld = false } }
             .task(id: holds) { await popped() }

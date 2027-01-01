@@ -152,7 +152,8 @@ public struct DSIconButton: View {
         let style = style
         let (length, side) = side(style), box = settledBox(style)
         let button = DSButtonOrRoom { held.tap(press) } label: {
-            face.frame(width: halfWidth ?? side, height: side)
+            face.modifier(DSCentredAgain(isOn: theme.drawsAsSystem, least: CGSize(width: halfWidth ?? side, height: side)))
+                .frame(width: halfWidth ?? side, height: side)
                 .overlay { if let badgeOffset { DSBadge().offset(badgeOffset).allowsHitTesting(false) } }
         }
         return Group {
@@ -252,7 +253,7 @@ public struct DSIconButton: View {
         box.isBare = emphasis == .tertiary || emphasis == .danger && box.fill.background == nil
         box.corners = corners
         box.hasArcs = hasArcs
-        box.isEllipse = bar == nil && cell == nil && endPlace == nil
+        box.isCircle = theme.drawsAsSystem && bar == nil && cell == nil && endPlace == nil && corners == nil && halfWidth == nil && box.radius >= theme.shape.full
         // A badge goes by what is drawn.
         return over == .picture ? box.over(.picture, in: theme) : box
     }

@@ -11,8 +11,6 @@ public struct DSBoxShape: InsettableShape {
     /// `corners` that are arcs, for two parts that meet.
     var hasArcs = false
     var isCapsule = false
-    /// With the system's corners a square one is its own circle. That keeps an edge between two pixels, where a rounded box goes to a whole one.
-    var isEllipse = false
     private var inset: CGFloat = 0
 
     init(radius: CGFloat, squareEdges: Edge.Set = [], corners: RectangleCornerRadii? = nil, hasArcs: Bool = false) {
@@ -23,9 +21,9 @@ public struct DSBoxShape: InsettableShape {
     }
 
     /// As the style of `theme` draws its corners.
-    func like(_ theme: DSTheme, isCapsule: Bool = false, isEllipse: Bool = false) -> DSBoxShape {
+    func like(_ theme: DSTheme, isCapsule: Bool = false) -> DSBoxShape {
         var copy = self
-        (copy.isSystem, copy.isCapsule, copy.isEllipse) = (theme.style.hasSystemCorners, isCapsule, isEllipse)
+        (copy.isSystem, copy.isCapsule) = (theme.style.hasSystemCorners, isCapsule)
         return copy
     }
 
@@ -45,7 +43,10 @@ public struct DSBoxShape: InsettableShape {
         }
         let round = max(0, min(radius, rect.width / 2, rect.height / 2))
         let isCircle = rect.width == rect.height && round >= rect.width / 2 && !isCapsule
-        if isSystem, isEllipse, isCircle, squareEdges.isEmpty { return Path(ellipseIn: rect.insetBy(dx: inset, dy: inset)) }
+        // Between two pixels the sides of a square are rounded apart by one. SwiftUI's own circle stays one.
+        if isSystem, !isCapsule, squareEdges.isEmpty, abs(rect.width - rect.height) < 0.5, round >= min(rect.width, rect.height) / 2 {
+            return Circle().inset(by: inset).path(in: rect)
+        }
         let style = isSystem && !isCircle ? .continuous : dsCornerStyle(round, in: rect.size)
         guard !squareEdges.isEmpty else {
             return RoundedRectangle(cornerRadius: round, style: style).inset(by: inset).path(in: rect)
@@ -68,4 +69,14 @@ public struct DSBoxShape: InsettableShape {
 func dsCornerStyle(_ radius: CGFloat, in size: CGSize) -> RoundedCornerStyle {
     let reach: CGFloat = 1.528665
     return radius * reach > min(size.width, size.height) / 2 ? .circular : .continuous
+}
+
+/// `pixels: system`: content is centred in two frames, as in an app's own button. A glyph or a line that falls between two pixels then goes the same way.
+struct DSCentredAgain: ViewModifier {
+    let isOn: Bool
+    var least: CGSize?
+
+    func body(content: Content) -> some View {
+        if !isOn { content } else if let least { content.frame(minWidth: least.width, minHeight: least.height) } else { content.frame(width: nil, height: nil) }
+    }
 }

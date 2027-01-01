@@ -70,10 +70,11 @@ struct OpenCodeSectionHeader: View {
             detail: detail,
             maxLines: 1,
             titleCut: variant == .label ? .end : .middle,
-            accessibilityLabel: value?.accessibilityLabel.resolved ?? title.resolved,
+            accessibilityLabel: value?.accessibilityLabel.resolved ?? (variant == .label ? title.resolved.uppercased() : title.resolved),
             action: linkLabel == nil ? .none : .link,
             actionContent: linkLabel ?? "",
             actionIsButton: true,
+            titleIsHeading: false,
             pressable: value?.action,
             onAction: { if case let .action(_, action) = trailing { action() } }
         )

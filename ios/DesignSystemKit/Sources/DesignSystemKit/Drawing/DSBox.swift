@@ -19,8 +19,8 @@ public struct DSBox: Sendable {
     var hasArcs = false
     /// The fill ends exactly where the content does, between two pixels too. A view behind the content, as it is otherwise, ends on a whole one.
     var fillsExactly = false
-    /// See `DSBoxShape.isEllipse`.
-    var isEllipse = false
+    /// It is as wide as it is high. SwiftUI rounds its own circle to pixels as it does no other shape, so the fill is one.
+    var isCircle = false
     /// Its line is dashed.
     var isDashed = false
     /// Its line lies half on each side of the edge, not inside it.
@@ -161,7 +161,7 @@ struct DSBoxModifier: ViewModifier {
     @Environment(\.dsOver) private var over
 
     func body(content: Content) -> some View {
-        let shape = DSBoxShape(radius: box.radius, squareEdges: box.squareEdges, corners: box.corners, hasArcs: box.hasArcs).like(theme, isEllipse: box.isEllipse)
+        let shape = DSBoxShape(radius: box.radius, squareEdges: box.squareEdges, corners: box.corners, hasArcs: box.hasArcs).like(theme)
         let own = isPressed ? box.pressed(look) : box
         let box = theme.settled(over.map { own.over($0, in: theme) } ?? own), rest = theme.inside(box)
         let elevation = theme.isWash(box.fill.background) ? .none : box.elevation
@@ -181,10 +181,10 @@ struct DSBoxModifier: ViewModifier {
             .environment(\.dsOver, nil)
             .background {
                 ZStack {
-                    if let ground = box.ground { shape.fill(ground) }
-                    if !isExact, let background = box.fill.background { shape.fill(background) }
+                    if let ground = box.ground { DSBoxFill(color: ground, shape: shape, isCircle: box.isCircle) }
+                    if !isExact, let background = box.fill.background { DSBoxFill(color: background, shape: shape, isCircle: box.isCircle) }
                     // On glass a press is a wash.
-                    shape.fill(rest.isOnGlass ? theme.colors.text : box.fill.content)
+                    DSBoxFill(color: rest.isOnGlass ? theme.colors.text : box.fill.content, shape: shape, isCircle: box.isCircle)
                         .modifier(DSTintStrength(strength: hasTint && !isOver ? rest.pressStrength : isHovered ? rest.hoverStrength : 0, limit: rest.pressStrength))
                 }
                 .padding(box.fillInset)
@@ -201,7 +201,7 @@ struct DSBoxModifier: ViewModifier {
                         .accessibilityHidden(true)
                 }
             }
-            .modifier(DSPressOver(isOn: isOver && hovers && look.hasTint, strength: hasTint ? rest.pressStrength : 0, shape: shape))
+            .modifier(DSPressOver(isOn: isOver && hovers && look.hasTint, strength: hasTint ? rest.pressStrength : 0, shape: shape, isCircle: box.isCircle))
             .dsBadge(mark)
             // Outside the clip, which would cut off its rim.
             .dsGlass(box.glass, fill: box.glassFill, in: shape, isExact: canBeExact)
@@ -306,11 +306,12 @@ private struct DSPressOver: ViewModifier {
     let isOn: Bool
     let strength: Double
     let shape: DSBoxShape
+    var isCircle = false
     @Environment(\.dsTheme) private var theme
 
     func body(content: Content) -> some View {
         if isOn {
-            content.overlay { shape.fill(theme.colors.text.opacity(strength)).allowsHitTesting(false).accessibilityHidden(true) }
+            content.overlay { DSBoxFill(color: theme.colors.text.opacity(strength), shape: shape, isCircle: isCircle).allowsHitTesting(false).accessibilityHidden(true) }
         } else {
             content
         }
@@ -330,6 +331,15 @@ private struct DSSettles: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
 
     func body(content: Content) -> some View { if rest != nil { content.animation(reducesMotion ? nil : move, value: rest) } else { content } }
+}
+
+/// See `DSBox.isCircle`.
+struct DSBoxFill: View {
+    let color: Color
+    let shape: DSBoxShape
+    let isCircle: Bool
+
+    var body: some View { if isCircle { Circle().fill(color) } else { shape.fill(color) } }
 }
 
 private struct DSExactFill: ViewModifier {
