@@ -54,6 +54,9 @@ class OpenCodeLibraryFocusTest {
             "row" to { OpenCodeListItem("Session", subtitle = "Two", onClick = {}) },
             "row with a footer" to { OpenCodeListItem("Session", onClick = {}, footer = { Box(Modifier.padding(20.dp)) }) },
             "card row" to { OpenCodeListItem("Session", style = OpenCodeListItemStyle.Card, onClick = {}) },
+            "row that is swiped away" to {
+                OpenCodeSwipeToRemove("Remove", onRemove = {}) { OpenCodeListItem("Session", subtitle = "Two", onClick = {}) }
+            },
             "bar title" to { OpenCodeTopBar(title = "Session", onTitleClick = {}) },
             "swipe action" to {
                 OpenCodeSwipeToReveal("Remove", "Remove it", revealed = true, onRevealedChange = {}, onAction = {}) {
