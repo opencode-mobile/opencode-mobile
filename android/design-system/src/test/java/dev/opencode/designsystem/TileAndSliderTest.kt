@@ -21,7 +21,38 @@ import org.junit.Test
 /** What an Action Tile and a Slider draw with where a style follows an app, and that the other styles keep theirs. */
 class TileAndSliderTest {
     private val library = bundledLibrary()
-    private val openCode = library.style("opencode")
+
+    /** OpenCode with a tile and a slider as an app may have them. No shipped style says these. */
+    private val openCode =
+        openCodeOver(
+            """
+            {
+              "platforms": { "android": {
+                "moves": {
+                  "actionTile": { "press": { "spring": 162, "damping": 0.62 } }
+                },
+                "between": {
+                  "slider": { "thumb": 22, "track": 2, "tick": 8, "tickDefault": 8 }
+                },
+                "components": {
+                  "slider": { "trackColor": "border", "thumbFill": "surface", "tickPassed": "plain", "defaultMark": "faint", "defaultMarkColor": "textFaint", "thumbShadow": "system" },
+                  "actionTile": { "disabledColor": "muted" }
+                }
+              } },
+              "between": {
+                "actionTile": { "radius": 14, "padX": 14, "padTop": 18, "padBottom": 16, "disabled": 0.7, "pressScale": 0.97 },
+                "slider": { "tick": 6, "tickDefault": 10, "shadow": 4, "shadowStrength": 0.15 }
+              },
+              "moves": {
+                "actionTile": { "press": { "spring": 260, "damping": 0.62 } }
+              },
+              "components": {
+                "actionTile": { "labelText": "body", "press": "ground", "disabledLook": "quiet" },
+                "slider": { "color": "text", "trackColor": "borderSoft", "trackEnds": "thumb", "thumbFill": "bg", "tickPassed": "color", "disabledLook": "plain" }
+              }
+            }
+            """,
+        )
     private val others = library.styles.filter { it.id != "opencode" }
 
     private fun <T> look(

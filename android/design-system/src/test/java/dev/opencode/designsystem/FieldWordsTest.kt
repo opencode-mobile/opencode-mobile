@@ -52,13 +52,23 @@ class FieldWordsTest {
     }
 
     @Test
-    fun `a field of OpenCode has a thick line in error, a cursor of its own and no movement`() {
+    fun `a field of an app can have a thick line in error, a cursor of its own and no movement`() {
+        val style =
+            openCodeOver(
+                """
+                {
+                  "between": { "textInput": { "disabled": 0.6 } },
+                  "moves": { "textInput": { "focus": { "ms": 0 } } },
+                  "components": { "textInput": { "errorStroke": "thick", "caretColor": "onAccentSoft" } }
+                }
+                """,
+            )
         listOf("textInput", "textArea").forEach { id ->
-            val look = read(id) { it.inputLook() }
+            val look = read(id, style) { it.inputLook() }
             assertEquals(id, listOf(1.dp, 2.dp), listOf(false, true).map { look.restingWidth(1.dp, isError = it, readOnly = false) })
             assertEquals(id, 0.6f, look.disabled)
             assertNull(id, look.focusMove)
-            assertEquals(id, read(id) { DSTheme.colors.onAccentSoft }, read(id) { look.ink(DSTheme.colors).caret })
+            assertEquals(id, read(id, style) { DSTheme.colors.onAccentSoft }, read(id, style) { look.ink(DSTheme.colors).caret })
         }
     }
 
@@ -77,7 +87,8 @@ class FieldWordsTest {
         val subtle = read("searchField") { DSTheme.colors.textSubtle }
         assertEquals(listOf(subtle, subtle), listOf(parts.markColor, parts.clear.color))
         assertTrue(parts.givesRoom)
-        assertEquals(6.dp, read("formField") { it.formGap() })
+        val form = openCodeOver("""{ "between": { "formField": { "gap": 6 } } }""")
+        assertEquals(6.dp, read("formField", form) { it.formGap() })
     }
 
     @Test
