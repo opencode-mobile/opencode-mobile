@@ -26,7 +26,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -62,6 +64,7 @@ import dev.opencode.designsystem.spec.weighted
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.LocalDSContentColor
+import kotlin.math.ceil
 
 /** The colour of an item's words. */
 internal fun DSComponentStyle.itemInk(
@@ -136,16 +139,35 @@ private fun ItemGlyph(
     }
 }
 
-/** The lines of a name that wraps, closer together than those of a text to read, so that they are one name and not two rows. */
-private fun DSTypeRole.closer(): DSTypeRole {
-    val line = text.fontSize * NAME_LINE
-    return if (line.value >= text.lineHeight.value) this else DSTypeRole(text.copy(lineHeight = line), family, uppercase, isTitle)
+/** How a name is set that may wrap: its lines are [line] pixels apart, and the first and the last stand [room] pixels from the row's own room. */
+internal class NameLines(
+    val line: Float,
+    val room: Int,
+)
+
+/**
+ * The lines of a name, closer together than those of a text to read, so that they are one name and not two rows. What each gives up is the
+ * same above and below and in whole pixels, so a name of one line stands exactly where it would with the lines of [type].
+ */
+internal fun Density.nameLines(type: TextStyle): NameLines {
+    val own = lineStep(type)
+    val drawn = ceil(own - EVEN)
+    val room = ((drawn - type.fontSize.toPx() * NAME_LINE) / 2 + EVEN).toInt().coerceAtLeast(0)
+    return if (room == 0) NameLines(own, 0) else NameLines(drawn - 2 * room, room)
 }
 
-/** What the first and the last line give up above and below with [closer], so that the row keeps its height. Trimmed lines give up nothing. */
-@Composable
-private fun DSTypeRole.givenUp(): Dp =
-    if (text.isTrimmed) 0.dp else with(LocalDensity.current) { ((lineStep(text) - lineStep(closer().text)) / 2).toDp() }
+/** For a sum of pixels that comes out a hair over or under a whole one. */
+private const val EVEN = 0.01f
+
+private fun DSTypeRole.withLines(
+    lines: NameLines,
+    density: Density,
+): DSTypeRole {
+    if (lines.room == 0) return this
+    // Compose rounds the height of a line up to a whole pixel, so it is asked for a hair less.
+    val share = (lines.line - EVEN / 2) / with(density) { text.fontSize.toPx() }
+    return DSTypeRole(text.copy(lineHeight = text.fontSize * share), family, uppercase, isTitle)
+}
 
 /** From one line of a name to the next, in text sizes: 22 for words of 16. Scripts with tall letters still have their room. */
 private const val NAME_LINE = 1.375f
@@ -164,7 +186,11 @@ private fun ItemWords(
             DSLabel(item.label, style.text("text"), it, maxLines = 1, direction = directionOfLayout())
         } else {
             val type = style.text("text")
-            DSLabel(item.label, type.closer(), it.padding(vertical = type.givenUp()))
+            val density = LocalDensity.current
+            val lines = density.nameLines(type.text)
+            // Trimmed lines have nothing above and below to give up.
+            val room = if (type.text.isTrimmed) 0.dp else with(density) { lines.room.toDp() }
+            DSLabel(item.label, type.withLines(lines, density), it.padding(vertical = room))
         }
     }
     val subtitle = item.subtitle ?: return label(modifier)
