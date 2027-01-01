@@ -2129,6 +2129,7 @@
     <string name="push_settings_row_requires_v2">opencode v2 चाहिन्छ</string>
     <string name="push_action_answer">उत्तर दिनुहोस्</string>
     <string name="push_action_reply">जवाफ दिनुहोस्</string>
+    <string name="push_action_allow_once">एक पटक अनुमति दिनुहोस्</string>
     <string name="push_action_failed">पठाउन सकिएन। फेरि प्रयास गर्न OpenCode खोल्नुहोस्।</string>
     <string name="push_channel_needs_you">तपाईंको आवश्यकता छ</string>
     <string name="push_channel_needs_you_description">तपाईंका सत्रहरूबाट अनुमति अनुरोध र प्रश्नहरू</string>

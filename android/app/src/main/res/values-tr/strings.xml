@@ -2129,6 +2129,7 @@
     <string name="push_settings_row_requires_v2">opencode v2 gerekiyor</string>
     <string name="push_action_answer">Yanıtla</string>
     <string name="push_action_reply">Cevapla</string>
+    <string name="push_action_allow_once">Bir kez izin ver</string>
     <string name="push_action_failed">Gönderilemedi. Tekrar denemek için OpenCode’u aç.</string>
     <string name="push_channel_needs_you">Sana ihtiyaç var</string>
     <string name="push_channel_needs_you_description">Oturumlarından gelen izin istekleri ve sorular</string>

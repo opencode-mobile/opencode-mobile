@@ -2010,6 +2010,7 @@
     <string name="push_settings_row_requires_v2">opencode v2 が必要</string>
     <string name="push_action_answer">回答</string>
     <string name="push_action_reply">返信</string>
+    <string name="push_action_allow_once">1回だけ許可</string>
     <string name="push_action_failed">送信できませんでした。OpenCode を開いてもう一度お試しください。</string>
     <string name="push_channel_needs_you">対応が必要</string>
     <string name="push_channel_needs_you_description">セッションからの権限リクエストと質問</string>

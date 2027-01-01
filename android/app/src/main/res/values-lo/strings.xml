@@ -2010,6 +2010,7 @@
     <string name="push_settings_row_requires_v2">ຕ້ອງການ opencode v2</string>
     <string name="push_action_answer">ຕອບ</string>
     <string name="push_action_reply">ຕອບກັບ</string>
+    <string name="push_action_allow_once">ອະນຸຍາດຄັ້ງດຽວ</string>
     <string name="push_action_failed">ບໍ່ສາມາດສົ່ງໄດ້. ເປີດ OpenCode ເພື່ອລອງໃໝ່.</string>
     <string name="push_channel_needs_you">ຕ້ອງການທ່ານ</string>
     <string name="push_channel_needs_you_description">ຄຳຂໍອະນຸຍາດ ແລະ ຄຳຖາມຈາກເຊດຊັນຂອງທ່ານ</string>

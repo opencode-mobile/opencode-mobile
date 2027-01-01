@@ -2129,6 +2129,7 @@
     <string name="push_settings_row_requires_v2">Vajab opencode v2</string>
     <string name="push_action_answer">Vasta</string>
     <string name="push_action_reply">Vasta</string>
+    <string name="push_action_allow_once">Luba üks kord</string>
     <string name="push_action_failed">Saatmine ebaõnnestus. Ava OpenCode, et uuesti proovida.</string>
     <string name="push_channel_needs_you">Vajab sind</string>
     <string name="push_channel_needs_you_description">Loataotlused ja küsimused sinu seanssidest</string>

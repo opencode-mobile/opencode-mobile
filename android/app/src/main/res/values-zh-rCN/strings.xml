@@ -2010,6 +2010,7 @@
     <string name="push_settings_row_requires_v2">需要 opencode v2</string>
     <string name="push_action_answer">回答</string>
     <string name="push_action_reply">回复</string>
+    <string name="push_action_allow_once">允许一次</string>
     <string name="push_action_failed">无法发送。请打开 OpenCode 重试。</string>
     <string name="push_channel_needs_you">需要你</string>
     <string name="push_channel_needs_you_description">来自你的会话的权限请求和问题</string>

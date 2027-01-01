@@ -2129,6 +2129,7 @@
     <string name="push_settings_row_requires_v2">Απαιτεί opencode v2</string>
     <string name="push_action_answer">Απάντηση</string>
     <string name="push_action_reply">Απάντηση</string>
+    <string name="push_action_allow_once">Να επιτραπεί μία φορά</string>
     <string name="push_action_failed">Η αποστολή απέτυχε. Ανοίξτε το OpenCode για να δοκιμάσετε ξανά.</string>
     <string name="push_channel_needs_you">Σας χρειάζεται</string>
     <string name="push_channel_needs_you_description">Αιτήματα άδειας και ερωτήσεις από τις συνεδρίες σας</string>

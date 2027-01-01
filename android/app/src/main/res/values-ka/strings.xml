@@ -2129,6 +2129,7 @@
     <string name="push_settings_row_requires_v2">საჭიროა opencode v2</string>
     <string name="push_action_answer">პასუხი</string>
     <string name="push_action_reply">პასუხის გაცემა</string>
+    <string name="push_action_allow_once">ერთხელ დაშვება</string>
     <string name="push_action_failed">გაგზავნა ვერ მოხერხდა. ხელახლა საცდელად გახსენით OpenCode.</string>
     <string name="push_channel_needs_you">თქვენ გჭირდებათ</string>
     <string name="push_channel_needs_you_description">ნებართვის მოთხოვნები და კითხვები თქვენი სესიებიდან</string>

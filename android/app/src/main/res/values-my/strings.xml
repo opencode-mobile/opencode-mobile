@@ -2010,6 +2010,7 @@
     <string name="push_settings_row_requires_v2">opencode v2 လိုအပ်သည်</string>
     <string name="push_action_answer">ဖြေရန်</string>
     <string name="push_action_reply">ပြန်စာပို့ရန်</string>
+    <string name="push_action_allow_once">တစ်ကြိမ်ခွင့်ပြုရန်</string>
     <string name="push_action_failed">ပို့၍မရပါ။ ထပ်စမ်းရန် OpenCode ကို ဖွင့်ပါ။</string>
     <string name="push_channel_needs_you">သင့်ကို လိုအပ်သည်</string>
     <string name="push_channel_needs_you_description">သင့်ဆက်ရှင်များမှ ခွင့်ပြုချက်တောင်းဆိုမှုများနှင့် မေးခွန်းများ</string>

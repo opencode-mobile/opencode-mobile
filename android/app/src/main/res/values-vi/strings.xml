@@ -2010,6 +2010,7 @@
     <string name="push_settings_row_requires_v2">Cần opencode v2</string>
     <string name="push_action_answer">Trả lời</string>
     <string name="push_action_reply">Phản hồi</string>
+    <string name="push_action_allow_once">Cho phép một lần</string>
     <string name="push_action_failed">Không gửi được. Hãy mở OpenCode để thử lại.</string>
     <string name="push_channel_needs_you">Cần bạn</string>
     <string name="push_channel_needs_you_description">Yêu cầu cấp quyền và câu hỏi từ các phiên của bạn</string>

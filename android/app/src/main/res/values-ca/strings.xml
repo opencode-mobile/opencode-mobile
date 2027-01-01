@@ -2248,6 +2248,7 @@
     <string name="push_settings_row_requires_v2">Necessita opencode v2</string>
     <string name="push_action_answer">Respon</string>
     <string name="push_action_reply">Respon</string>
+    <string name="push_action_allow_once">Permet una vegada</string>
     <string name="push_action_failed">No s’ha pogut enviar. Obre OpenCode per tornar-ho a provar.</string>
     <string name="push_channel_needs_you">Et necessita</string>
     <string name="push_channel_needs_you_description">Sol·licituds de permís i preguntes de les teves sessions</string>

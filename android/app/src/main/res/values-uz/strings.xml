@@ -2129,6 +2129,7 @@
     <string name="push_settings_row_requires_v2">opencode v2 kerak</string>
     <string name="push_action_answer">Javob berish</string>
     <string name="push_action_reply">Javob yozish</string>
+    <string name="push_action_allow_once">Bir marta ruxsat berish</string>
     <string name="push_action_failed">Yuborib bo‘lmadi. Qayta urinish uchun OpenCode’ni oching.</string>
     <string name="push_channel_needs_you">Siz keraksiz</string>
     <string name="push_channel_needs_you_description">Seanslaringizdan ruxsat so‘rovlari va savollar</string>

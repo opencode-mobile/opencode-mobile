@@ -210,7 +210,7 @@ class PushNotifier
                     is PushAction.Permission ->
                         context.getString(
                             when (action.decision) {
-                                "once" -> R.string.component_composer_allow_once
+                                "once" -> R.string.push_action_allow_once
                                 else -> R.string.component_composer_deny
                             },
                         )

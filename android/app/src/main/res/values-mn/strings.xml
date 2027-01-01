@@ -2129,6 +2129,7 @@
     <string name="push_settings_row_requires_v2">opencode v2 шаардлагатай</string>
     <string name="push_action_answer">Хариулах</string>
     <string name="push_action_reply">Хариу бичих</string>
+    <string name="push_action_allow_once">Нэг удаа зөвшөөрөх</string>
     <string name="push_action_failed">Илгээж чадсангүй. Дахин оролдохын тулд OpenCode-г нээнэ үү.</string>
     <string name="push_channel_needs_you">Таныг хэрэгтэй</string>
     <string name="push_channel_needs_you_description">Таны сессүүдээс ирсэн зөвшөөрлийн хүсэлт ба асуултууд</string>

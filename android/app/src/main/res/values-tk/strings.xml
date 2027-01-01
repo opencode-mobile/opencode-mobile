@@ -2129,6 +2129,7 @@
     <string name="push_settings_row_requires_v2">opencode v2 gerek</string>
     <string name="push_action_answer">Jogap ber</string>
     <string name="push_action_reply">Jogapla</string>
+    <string name="push_action_allow_once">Bir gezek rugsat ber</string>
     <string name="push_action_failed">Iberip bolmady. Täzeden synanyşmak üçin OpenCode-y açyň.</string>
     <string name="push_channel_needs_you">Siz gerek</string>
     <string name="push_channel_needs_you_description">Sessiýalaryňyzdan rugsat haýyşlary we soraglar</string>

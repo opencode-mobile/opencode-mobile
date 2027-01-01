@@ -2129,6 +2129,7 @@
     <string name="push_settings_row_requires_v2">opencode v2 দরকার</string>
     <string name="push_action_answer">উত্তর দিন</string>
     <string name="push_action_reply">জবাব দিন</string>
+    <string name="push_action_allow_once">একবার অনুমতি দিন</string>
     <string name="push_action_failed">পাঠানো যায়নি। আবার চেষ্টা করতে OpenCode খুলুন।</string>
     <string name="push_channel_needs_you">আপনাকে দরকার</string>
     <string name="push_channel_needs_you_description">আপনার সেশনগুলোর অনুমতির অনুরোধ ও প্রশ্ন</string>

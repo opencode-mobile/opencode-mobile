@@ -2129,6 +2129,7 @@
     <string name="push_settings_row_requires_v2">به opencode v2 نیاز دارد</string>
     <string name="push_action_answer">پاسخ دادن</string>
     <string name="push_action_reply">پاسخ</string>
+    <string name="push_action_allow_once">اجازه برای یک بار</string>
     <string name="push_action_failed">ارسال نشد. برای امتحان دوباره، OpenCode را باز کنید.</string>
     <string name="push_channel_needs_you">به شما نیاز دارد</string>
     <string name="push_channel_needs_you_description">درخواست‌های مجوز و سؤال‌های جلسات شما</string>

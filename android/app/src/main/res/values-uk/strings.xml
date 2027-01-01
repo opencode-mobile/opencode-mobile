@@ -2367,6 +2367,7 @@
     <string name="push_settings_row_requires_v2">Потрібен opencode v2</string>
     <string name="push_action_answer">Відповісти</string>
     <string name="push_action_reply">Відповісти</string>
+    <string name="push_action_allow_once">Дозволити один раз</string>
     <string name="push_action_failed">Не вдалося надіслати. Відкрийте OpenCode, щоб спробувати ще раз.</string>
     <string name="push_channel_needs_you">Потрібна ваша участь</string>
     <string name="push_channel_needs_you_description">Запити на дозвіл і запитання з ваших сесій</string>

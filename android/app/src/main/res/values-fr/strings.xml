@@ -2248,6 +2248,7 @@
     <string name="push_settings_row_requires_v2">Nécessite opencode v2</string>
     <string name="push_action_answer">Répondre</string>
     <string name="push_action_reply">Répondre</string>
+    <string name="push_action_allow_once">Autoriser une fois</string>
     <string name="push_action_failed">Envoi impossible. Ouvrez OpenCode pour réessayer.</string>
     <string name="push_channel_needs_you">Vous attend</string>
     <string name="push_channel_needs_you_description">Demandes d’autorisation et questions de vos sessions</string>

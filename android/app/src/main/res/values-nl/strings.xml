@@ -2129,6 +2129,7 @@
     <string name="push_settings_row_requires_v2">Vereist opencode v2</string>
     <string name="push_action_answer">Beantwoorden</string>
     <string name="push_action_reply">Reageren</string>
+    <string name="push_action_allow_once">Eenmalig toestaan</string>
     <string name="push_action_failed">Kan niet verzenden. Open OpenCode om het opnieuw te proberen.</string>
     <string name="push_channel_needs_you">Heeft je nodig</string>
     <string name="push_channel_needs_you_description">Toestemmingsverzoeken en vragen uit je sessies</string>

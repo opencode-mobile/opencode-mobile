@@ -2129,6 +2129,7 @@
     <string name="push_settings_row_requires_v2">Нужен е opencode v2</string>
     <string name="push_action_answer">Отговор</string>
     <string name="push_action_reply">Отговори</string>
+    <string name="push_action_allow_once">Разреши веднъж</string>
     <string name="push_action_failed">Изпращането не бе успешно. Отворете OpenCode, за да опитате отново.</string>
     <string name="push_channel_needs_you">Нужни сте</string>
     <string name="push_channel_needs_you_description">Заявки за разрешение и въпроси от вашите сесии</string>

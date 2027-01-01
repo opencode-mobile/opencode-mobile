@@ -2605,6 +2605,7 @@
     <string name="push_settings_row_requires_v2">يحتاج إلى opencode v2</string>
     <string name="push_action_answer">الإجابة</string>
     <string name="push_action_reply">الرد</string>
+    <string name="push_action_allow_once">السماح مرة واحدة</string>
     <string name="push_action_failed">تعذّر الإرسال. افتح OpenCode وحاول مرة أخرى.</string>
     <string name="push_channel_needs_you">بحاجة إليك</string>
     <string name="push_channel_needs_you_description">طلبات الأذونات والأسئلة من جلساتك</string>

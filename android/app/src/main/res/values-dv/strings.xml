@@ -2129,6 +2129,7 @@
     <string name="push_settings_row_requires_v2">opencode v2 ބޭނުންވޭ</string>
     <string name="push_action_answer">ޖަވާބު ދޭ</string>
     <string name="push_action_reply">ރިޕްލައި ކުރޭ</string>
+    <string name="push_action_allow_once">އެއްފަހަރު ހުއްދަ ދޭ</string>
     <string name="push_action_failed">ނުފޮނުވުނު. އަލުން ޖައްސަވާލުމަށް OpenCode ހުޅުވާ.</string>
     <string name="push_channel_needs_you">ތިބާ ބޭނުންވޭ</string>
     <string name="push_channel_needs_you_description">ތިބާގެ ސެޝަންތަކުން ހުއްދައަށް އެދުންތަކާއި ސުވާލުތައް</string>

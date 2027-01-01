@@ -2248,6 +2248,7 @@
     <string name="push_settings_row_requires_v2">נדרש opencode v2</string>
     <string name="push_action_answer">ענה</string>
     <string name="push_action_reply">השב</string>
+    <string name="push_action_allow_once">אפשר פעם אחת</string>
     <string name="push_action_failed">השליחה נכשלה. פתח את OpenCode כדי לנסות שוב.</string>
     <string name="push_channel_needs_you">צריכים אותך</string>
     <string name="push_channel_needs_you_description">בקשות הרשאה ושאלות מההפעלות שלך</string>

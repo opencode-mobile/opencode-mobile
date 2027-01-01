@@ -2248,6 +2248,7 @@
     <string name="push_settings_row_requires_v2">Vajag opencode v2</string>
     <string name="push_action_answer">Atbildēt</string>
     <string name="push_action_reply">Atbildēt</string>
+    <string name="push_action_allow_once">Atļaut vienreiz</string>
     <string name="push_action_failed">Neizdevās nosūtīt. Atver OpenCode, lai mēģinātu vēlreiz.</string>
     <string name="push_channel_needs_you">Tevi gaida</string>
     <string name="push_channel_needs_you_description">Atļauju pieprasījumi un jautājumi no tavām sesijām</string>

@@ -2129,6 +2129,7 @@
     <string name="push_settings_row_requires_v2">Պետք է opencode v2</string>
     <string name="push_action_answer">Պատասխանել</string>
     <string name="push_action_reply">Պատասխանել</string>
+    <string name="push_action_allow_once">Թույլատրել մեկ անգամ</string>
     <string name="push_action_failed">Չհաջողվեց ուղարկել։ Բացեք OpenCode-ը՝ նորից փորձելու համար։</string>
     <string name="push_channel_needs_you">Դուք պետք եք</string>
     <string name="push_channel_needs_you_description">Թույլտվության հարցումներ և հարցեր ձեր նիստերից</string>

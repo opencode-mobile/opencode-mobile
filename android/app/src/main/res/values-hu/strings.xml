@@ -2129,6 +2129,7 @@
     <string name="push_settings_row_requires_v2">opencode v2 szükséges</string>
     <string name="push_action_answer">Válasz</string>
     <string name="push_action_reply">Válasz</string>
+    <string name="push_action_allow_once">Egyszeri engedélyezés</string>
     <string name="push_action_failed">Nem sikerült elküldeni. Nyisd meg az OpenCode-ot az újrapróbáláshoz.</string>
     <string name="push_channel_needs_you">Szükség van rád</string>
     <string name="push_channel_needs_you_description">Engedélykérések és kérdések a munkameneteidből</string>

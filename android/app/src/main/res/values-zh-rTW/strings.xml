@@ -2010,6 +2010,7 @@
     <string name="push_settings_row_requires_v2">需要 opencode v2</string>
     <string name="push_action_answer">回答</string>
     <string name="push_action_reply">回覆</string>
+    <string name="push_action_allow_once">允許一次</string>
     <string name="push_action_failed">無法傳送。請開啟 OpenCode 再試一次。</string>
     <string name="push_channel_needs_you">需要你</string>
     <string name="push_channel_needs_you_description">來自你的工作階段的權限請求和問題</string>

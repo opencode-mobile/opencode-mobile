@@ -795,7 +795,7 @@ enum PushNotificationCategories {
         case .once:
             UNNotificationAction(
                 identifier: PushAction.allowOnce,
-                title: String(localized: "component.composer.allow_once", defaultValue: "Allow once"),
+                title: String(localized: "push.action.allow_once", defaultValue: "Allow once"),
                 options: [.authenticationRequired]
             )
         case .always:

@@ -2129,6 +2129,7 @@
     <string name="push_settings_row_requires_v2">opencode v2 چاہیدا اے</string>
     <string name="push_action_answer">جواب دیو</string>
     <string name="push_action_reply">جواب گھلو</string>
+    <string name="push_action_allow_once">اک واری اجازت دیو</string>
     <string name="push_action_failed">گھلیا نہیں جا سکیا۔ فیر کوشش کرن لئی OpenCode کھولو۔</string>
     <string name="push_channel_needs_you">تہاڈی لوڑ اے</string>
     <string name="push_channel_needs_you_description">تہاڈے سیشناں توں اجازت دیاں درخواستاں تے سوال</string>

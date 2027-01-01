@@ -2129,6 +2129,7 @@
     <string name="push_settings_row_requires_v2">Kräver opencode v2</string>
     <string name="push_action_answer">Svara</string>
     <string name="push_action_reply">Svara</string>
+    <string name="push_action_allow_once">Tillåt en gång</string>
     <string name="push_action_failed">Det gick inte att skicka. Öppna OpenCode för att försöka igen.</string>
     <string name="push_channel_needs_you">Behöver dig</string>
     <string name="push_channel_needs_you_description">Behörighetsbegäranden och frågor från dina sessioner</string>
