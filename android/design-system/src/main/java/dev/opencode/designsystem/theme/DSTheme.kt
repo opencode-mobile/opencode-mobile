@@ -32,6 +32,15 @@ private class DSThemeValues(
     own: Map<String, Color>,
 ) {
     val colors = colorTheme.colors(dark).with(own)
+
+    // One for each component and look, for as long as the theme is there: a list makes its rows while it scrolls, and each asks several times.
+    private val components = ConcurrentHashMap<Pair<String, DSLook?>, DSComponentStyle>()
+
+    fun component(
+        id: String,
+        look: DSLook?,
+    ): DSComponentStyle =
+        components.getOrPut(id to look) { DSComponentStyle(id, style, colors, style.refusesGlass(id, colorTheme.id, dark), look) }
 }
 
 // Static: a change of style, theme or mode redraws everything below, which is what it should do.
@@ -162,10 +171,5 @@ object DSTheme {
     fun component(
         id: String,
         look: DSLook? = null,
-    ): DSComponentStyle {
-        val values = values
-        return remember(values, id, look) {
-            DSComponentStyle(id, values.style, values.colors, values.style.refusesGlass(id, values.colorTheme.id, values.dark), look)
-        }
-    }
+    ): DSComponentStyle = values.component(id, look)
 }
