@@ -146,7 +146,8 @@
 .ds-menu-heading[data-first] { padding-block-start: var(--ds-space-sm); }
 .ds-root .ds-menu-panel[data-set-heading-weight="semibold"] .ds-menu-heading { font-weight: 600; letter-spacing: var(--ds-menu-headingTracking, inherit); }
 .ds-root .ds-menu-panel[data-set-heading-case="upper"] .ds-menu-heading { text-transform: uppercase; }
-.ds-menu-panel[data-set-label-cut="end"] .ds-menu-item > span:not(.ds-menu-check, .ds-menu-end) { max-inline-size: var(--ds-menu-labelWidth, none); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ds-menu-item > span:not(.ds-menu-check, .ds-menu-end, .ds-menu-space) { max-inline-size: var(--ds-menu-labelWidth, none); }
+.ds-menu-panel[data-set-label-cut="end"] .ds-menu-item > span:not(.ds-menu-check, .ds-menu-end) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ds-menu-panel[data-set-label-cut="end"] .ds-menu-item > span > span:first-child { overflow: hidden; text-overflow: ellipsis; }
 .ds-menu-panel[data-set-label-cut="end"] .ds-menu-subtitle { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; white-space: normal; }
 .ds-root .ds-menu-panel[data-set-width="content"] { max-inline-size: none; }
