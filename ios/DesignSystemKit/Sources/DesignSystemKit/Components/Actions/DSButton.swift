@@ -132,7 +132,7 @@ public struct DSButton: View {
             let words = Group {
                 if isBare { DSWords(label, text).multilineTextAlignment(style.labelAlignment).lineLimit(maxLines).minimumScaleFactor(minScale) } else { content }
             }
-            .padding(.horizontal, padX)
+            .modifier(DSSideRoom(usual: padX))
             .padding(.vertical, padY)
             .frame(minWidth: shape == .pill ? style.between("pillWidth") : nil, maxWidth: width == .fill ? .infinity : nil, minHeight: height, maxHeight: fillsHeight ? .infinity : nil)
             .modifier(DSCentredAgain(isOn: theme.drawsAsSystem))

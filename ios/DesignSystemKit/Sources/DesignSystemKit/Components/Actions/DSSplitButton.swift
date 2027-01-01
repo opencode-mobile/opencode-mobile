@@ -16,6 +16,7 @@ public struct DSSplitButton: View {
     private let menuGlyph: DSGlyph
     private let menuLabel: String
     private let look: DSButtonLook?
+    private let isLoading: Bool
     @Binding private var isMenuOpen: Bool
     private let action: () -> Void
     @State private var held = DSHeld()
@@ -25,13 +26,16 @@ public struct DSSplitButton: View {
     @Environment(\.dsPreviewState) private var previewState
     @Environment(\.dsContentColor) private var contentColor
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.dsActionRowSides) private var rowSides
+    @Environment(\.dsSplitMenuWidth) private var menuWidth
     @DSTextScale private var lineHeight
     @DSIconScale private var iconScale
 
     /// Opacity of a separator drawn in the content colour.
     private static let lineOnFill = 0.35
 
-    /// `opensWhenHeld` lets a long press on the main half open the menu too, as a click with the secondary button does.
+    /// `opensWhenHeld` lets a long press on the main half open the menu too, as a click with the secondary button does. While `isLoading`
+    /// a spinner stands for the word, and neither half takes a touch.
     public init(
         _ label: String,
         emphasis: Emphasis = .primary,
@@ -41,6 +45,7 @@ public struct DSSplitButton: View {
         menuGlyph: DSGlyph = .chevronDown,
         menuAccessibilityLabel: String,
         look: DSButtonLook? = nil,
+        isLoading: Bool = false,
         isMenuOpen: Binding<Bool>,
         action: @escaping () -> Void
     ) {
@@ -52,6 +57,7 @@ public struct DSSplitButton: View {
         self.menuGlyph = menuGlyph
         menuLabel = menuAccessibilityLabel
         self.look = look
+        self.isLoading = isLoading
         _isMenuOpen = isMenuOpen
         self.action = action
     }
@@ -64,12 +70,12 @@ public struct DSSplitButton: View {
         }
     }
 
-    private var longPress: DSLongPress? { opensWhenHeld ? DSLongPress(menuLabel) { isMenuOpen = true } : nil }
+    private var longPress: DSLongPress? { opensWhenHeld && !isLoading ? DSLongPress(menuLabel) { isMenuOpen = true } : nil }
 
     /// `halves: apart`: two buttons, each pressed by itself, whose corners are small where they meet.
     private func apart(_ style: DSComponentStyle) -> some View {
         let outer = style.radius("radius"), inner = style.between("innerRadius") ?? theme.shape.xs, hasArcs = hasArcs(style, outer: outer)
-        var main = DSButton(label, emphasis: DSButton.Emphasis(rawValue: emphasis.rawValue) ?? .primary, size: size == .medium ? .medium : .regular, maxLines: maxLines, look: look, longPress: longPress, action: action)
+        var main = DSButton(label, emphasis: DSButton.Emphasis(rawValue: emphasis.rawValue) ?? .primary, size: size == .medium ? .medium : .regular, maxLines: maxLines, look: look, isLoading: isLoading, longPress: longPress, action: action)
         main.corners = RectangleCornerRadii(topLeading: outer, bottomLeading: outer, bottomTrailing: inner, topTrailing: inner)
         main.hasArcs = hasArcs
         main.previewPart = .main
@@ -80,15 +86,14 @@ public struct DSSplitButton: View {
         menu.halfRadius = outer
         menu.glyphSide = theme.size.iconSm
         menu.previewPart = .menu
+        let usual = menu.halfWidth ?? (size == .medium ? theme.size.controlMd : style.size("height"))
+        if let rowSides { (menu.halfWidth, menu.halfLeast) = (usual, min(usual, rowSides.menuLeast)) }
         let gap = style.between("halfGap") ?? theme.space.xxs
-        return HStack(spacing: gap) {
-            main
-            menu
-        }
+        return halves(gap: gap, main, menu.dsBusy(isLoading).modifier(DSTellsMenuWidth(width: menuWidth)))
         // The halves meet in the middle of the gap.
         .environment(\.dsTouchReachStart, nil)
         .transformEnvironment(\.dsTouchReach) { $0.width = min($0.width, gap / 2) }
-        .fixedSize()
+        .fixedSize(horizontal: rowSides == nil, vertical: true)
         .accessibilityElement(children: .contain)
     }
 
@@ -103,38 +108,64 @@ public struct DSSplitButton: View {
         let height = style.size(size == .medium ? "heightMedium" : "height")
         let box = box(style).round(oneLine: max(height, theme.size.iconMd * iconScale, lineHeight(style.text("text")) + 2 * theme.space.xs))
         let isPressed = isMainPressed || isMenuPressed || previewState == .pressed, press = press(style, box)
-        return HStack(spacing: 0) {
-            Button { held.tap(action) } label: {
+        let glyph = theme.size.iconMd * iconScale, touch = theme.size.touch
+        return halves(
+            gap: 0,
+            Button { held.tap(tap) } label: {
                 DSWords(label, style.text("text"))
                     .lineLimit(maxLines)
                     .multilineTextAlignment(style.labelAlignment)
-                    .padding(.horizontal, style.space("padX"))
+                    .opacity(isLoading ? 0 : 1)
+                    .overlay { if isLoading { DSSpinner().sized(glyph) } }
+                    .modifier(DSSideRoom(usual: style.space("padX"), least: touch))
                     .padding(.vertical, theme.space.xs)
-                    .dsLeastFrame(width: theme.size.touch)
+                    .dsLeastFrame(width: rowSides == nil ? touch : 0)
                     .frame(minHeight: height, maxHeight: .infinity)
             }
             .buttonStyle(DSHalfStyle(isPressed: $isMainPressed, press: press.half, radius: box.radius, squareEdges: .trailing))
             .modifier(DSHolds(longPress: longPress, time: style.between("hold"), held: held))
-            .dsHooksFocus(radius: box.radius, activate: action)
-            .modifier(DSPreviewsHalf(part: .main))
+            .dsHooksFocus(radius: box.radius, activate: tap)
+            .dsLoading(isLoading)
+            .modifier(DSPreviewsHalf(part: .main)),
             Button { isMenuOpen.toggle() } label: {
                 DSIcon(menuGlyph)
                     .rotationEffect(.degrees(isMenuOpen ? 180 : 0))
                     .animation(theme.motion.animation(.quick), value: isMenuOpen)
-                    .frame(minWidth: theme.size.touch, maxHeight: .infinity)
+                    .frame(
+                        minWidth: rowSides.map { max(glyph, min(touch, $0.menuLeast)) } ?? touch, idealWidth: rowSides == nil ? nil : max(glyph, touch),
+                        maxWidth: rowSides == nil ? nil : .infinity, maxHeight: .infinity
+                    )
                     .overlay(alignment: .leading) {
                         Rectangle().fill(separator(box.fill)).frame(width: style.stroke("separator"))
                     }
             }
-            .buttonStyle(DSHalfStyle(isPressed: $isMenuPressed, press: press.half, radius: box.radius, squareEdges: .leading))
+            .buttonStyle(DSHalfStyle(isPressed: $isMenuPressed, press: press.half, radius: box.radius, squareEdges: .leading, reachesOverGap: rowSides != nil))
             .accessibilityLabel(menuLabel)
             .dsHooksFocus(radius: box.radius) { isMenuOpen.toggle() }
             .modifier(DSPreviewsHalf(part: .menu))
-        }
+            .dsBusy(isLoading)
+            .modifier(DSTellsMenuWidth(width: menuWidth))
+        )
         .fixedSize(horizontal: false, vertical: true)
         .modifier(DSBoxModifier(box: box, isPressed: isPressed, look: press.whole, hovers: false))
         .dsDimsWhenDisabled()
         .accessibilityElement(children: .contain)
+    }
+
+    private func tap() { if !isLoading { action() } }
+
+    @ViewBuilder private func halves(gap: CGFloat, _ main: some View, _ menu: some View) -> some View {
+        if rowSides == nil {
+            HStack(spacing: gap) {
+                main
+                menu
+            }
+        } else {
+            DSElasticHalves(gap: gap) {
+                main
+                menu
+            }
+        }
     }
 
     /// Fill, line and press are those of a Button, so that one beside it differs in the menu's part alone.
@@ -174,6 +205,24 @@ public extension EnvironmentValues {
     @Entry var dsPreviewHalf: DSSplitButtonHalf?
     /// Which half this is, for a `DSFocusHook` that tells them apart. Nil outside a Split Button.
     @Entry var dsSplitHalf: DSSplitButtonHalf?
+    /// Hears how wide the menu's half is, which an Action Row may narrow.
+    @Entry var dsSplitMenuWidth: Binding<CGFloat>?
+}
+
+private struct DSTellsMenuWidth: ViewModifier {
+    let width: Binding<CGFloat>?
+
+    func body(content: Content) -> some View { content.onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width?.wrappedValue = $0 } }
+}
+
+/// In an Action Row the menu's half may be narrower than a touch. It then reaches over the gap beside it, and never over the other half.
+private struct DSMenuHalfTouch: Shape {
+    let touch: CGFloat, gap: CGFloat
+
+    func path(in rect: CGRect) -> Path {
+        let end = max(0, min(gap, touch - rect.width)), tall = max(0, min(gap / 2, (touch - rect.height) / 2))
+        return Path(CGRect(x: rect.minX, y: rect.minY - tall, width: rect.width + end, height: rect.height + tall * 2))
+    }
 }
 
 /// Leaves the state out on the other half.
@@ -199,10 +248,11 @@ private struct DSHalfStyle: ButtonStyle {
     let press: DSHalfPress
     let radius: CGFloat
     let squareEdges: Edge.Set
+    var reachesOverGap = false
 
     func makeBody(configuration: Configuration) -> some View {
         DSPressPhase(isPressed: configuration.isPressed) { pressedNow in
-            DSHalfBody(label: configuration.label, isPressed: pressedNow, press: press, radius: radius, squareEdges: squareEdges)
+            DSHalfBody(label: configuration.label, isPressed: pressedNow, press: press, radius: radius, squareEdges: squareEdges, reachesOverGap: reachesOverGap)
                 .onChange(of: pressedNow) { isPressed = pressedNow }
         }
     }
@@ -214,6 +264,7 @@ private struct DSHalfBody<Label: View>: View {
     let press: DSHalfPress
     let radius: CGFloat
     let squareEdges: Edge.Set
+    let reachesOverGap: Bool
     @Environment(\.dsTheme) private var theme
     @Environment(\.isFocused) private var isFocused
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
@@ -236,7 +287,16 @@ private struct DSHalfBody<Label: View>: View {
             }
             .dsAnswersPointer(true, in: shape, highlights: !theme.isOnGlass, isUnder: $isUnderPointer)
             .dsFocusRing(radius: radius, squareEdges: squareEdges, isFocused: isFocused)
-            .dsTouchTarget()
+            .modifier(DSHalfTouch(reachesOverGap: reachesOverGap))
             .focusEffectDisabled()
+    }
+}
+
+private struct DSHalfTouch: ViewModifier {
+    let reachesOverGap: Bool
+    @Environment(\.dsTheme) private var theme
+
+    func body(content: Content) -> some View {
+        if reachesOverGap { content.contentShape(DSMenuHalfTouch(touch: theme.size.touch, gap: theme.space.sm)) } else { content.dsTouchTarget() }
     }
 }
