@@ -44,6 +44,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.ui.node.requireLayoutCoordinates
@@ -56,6 +58,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import dev.opencode.designsystem.spec.DSElevation
+import dev.opencode.designsystem.spec.DSPointer
 import dev.opencode.designsystem.spec.DSPressStyle
 import dev.opencode.designsystem.spec.DSStateStyle
 import dev.opencode.designsystem.theme.DSTheme
@@ -208,11 +211,13 @@ internal suspend fun Flow<Interaction>.followPresses(
 }
 
 /**
- * Everything a pressable does except its fill: input, `state.press` movement, focus ring and disabled opacity. A control
- * smaller than the `touch` size keeps its own size in the layout: Compose already takes touches around it. Follow it with [dsContainer] and the same [press], [shape] and [elevation]; `DSPressable` does both. A [joined]
- * control touches its neighbours, so it follows [dsContainer] with [dsInsetFocusRing] instead, unless [ringLiesOverTouch]: then the ring
- * is here, in [ringShape]. With [fades] off the surface keeps its strength when disabled, and what stands on it has to fade by itself.
- * With [moves] off a press moves nothing. A [longPress] is felt once, after the system's own time, and the control is then not pressed.
+ * Everything a pressable does except its fill: input, `state.press` movement, focus ring and disabled opacity. A control smaller than
+ * the `touch` size keeps its own size in the layout: Compose already takes touches around it. Follow it with [dsContainer] and the same
+ * [press], [shape] and [elevation]; `DSPressable` does both. A [joined] control touches its neighbours, so it follows [dsContainer] with
+ * [dsInsetFocusRing] instead, unless [ringLiesOverTouch]: then the ring is here, in [ringShape]. With [fades] off the surface keeps its
+ * strength when disabled, and what stands on it has to fade by itself. With [moves] off a press moves nothing. A [longPress] is felt
+ * once, after the system's own time, and the control is then not pressed. [over] is what a press draws over the control where the style
+ * asks for it, null for nothing.
  */
 @Composable
 internal fun Modifier.dsPressable(
@@ -227,19 +232,23 @@ internal fun Modifier.dsPressable(
     longPress: DSLongPress? = null,
     ringShape: Shape = shape,
     line: Modifier = Modifier,
+    over: DSOverTint? = DSOverTint(shape),
 ): Modifier {
     val takes = press.enabled && !press.busy
     val ringOver = ringLiesOverTouch(moves)
     return then(LocalDSThing.current?.modifier ?: Modifier)
         .focusShape(if (joined) 0.dp else focusRingRoom(), isControl = takes)
         .loads(press)
-        .dsTouch(press, onClick, shape, role, longPress, ring = ringShape.takeIf { ringOver }, line = line)
+        .dsTouch(press, onClick, shape, role, longPress, ring = ringShape.takeIf { ringOver }, line = line, over = over)
         .then(if (moves) Modifier.dsPressMotion(press, elevation) else Modifier)
         .dsDisabled(fades && !press.enabled)
         .then(if (joined || ringOver) Modifier else Modifier.dsFocusRing(press.focused, shape))
 }
 
-/** The input alone: a tap, and what [longPress] does. A [DSPressHook] goes right before it, and then a [line] and a [ring] that lie over the touch. */
+/**
+ * The input alone: a tap, and what [longPress] does. A [DSPressHook] goes right before it, and then a [line] and a [ring] that lie over
+ * the touch and what it draws [over] the control.
+ */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun Modifier.dsTouch(
@@ -250,20 +259,23 @@ internal fun Modifier.dsTouch(
     longPress: DSLongPress? = null,
     ring: Shape? = null,
     line: Modifier = Modifier,
+    over: DSOverTint? = DSOverTint(shape),
 ): Modifier {
     val hook = LocalDSPressHook.current
     val takes = press.enabled && !press.busy
+    val indication = press.indication(over)
     val held by rememberUpdatedState(longPress)
     val hold = remember { { held?.run?.invoke() ?: Unit } }
     val ringed =
-        then(if (longPress != null && takes && !press.loading) Modifier.opensToo(hold) else Modifier)
+        dsPointer(takes)
+            .then(if (longPress != null && takes && !press.loading) Modifier.opensToo(hold) else Modifier)
             .then(hook.around(shape, takes))
             .then(line)
             .then(if (ring == null) Modifier else Modifier.dsRingOverTouch(press.focused, ring))
     if (longPress == null) {
         return ringed.clickable(
             interactionSource = press.interactions,
-            indication = hook?.indication ?: press.touch,
+            indication = indication,
             enabled = takes,
             role = role,
             onClick = { if (!press.loading) onClick() },
@@ -271,7 +283,7 @@ internal fun Modifier.dsTouch(
     }
     return ringed.combinedClickable(
         interactionSource = press.interactions,
-        indication = hook?.indication ?: press.touch,
+        indication = indication,
         enabled = takes,
         role = role,
         onLongClickLabel = longPress.label,
@@ -280,6 +292,11 @@ internal fun Modifier.dsTouch(
         onClick = { if (!press.loading) onClick() },
     )
 }
+
+/** `state.pointer`: a mouse over a control that [takes] input is a hand, and over one that does not an arrow, whatever is around it. */
+@Composable
+internal fun Modifier.dsPointer(takes: Boolean): Modifier =
+    if (DSTheme.state.pointer == DSPointer.hand) pointerHoverIcon(if (takes) PointerIcon.Hand else PointerIcon.Default) else this
 
 /** A screen reader hears of a control that is loading that it cannot be pressed now; its spinner says that it is busy. */
 internal fun Modifier.loads(press: DSPress): Modifier = if (press.loading) semantics { disabled() } else this
@@ -318,8 +335,12 @@ internal fun DSStateStyle.overlayOpacity(elevation: DSElevation): Float =
         else -> 0f
     }
 
-/** How strongly the tint covers a fill while a mouse rests on it: half as much as a press. */
-internal fun DSStateStyle.hoverOpacity(): Float = (if (press == DSPressStyle.sink) SINK_WITHOUT_SHADOW_OVERLAY else pressedOverlay) / 2
+/** How strongly the tint covers a fill while a mouse rests on it: as the style says, or half as much as a press. */
+internal fun DSStateStyle.hoverOpacity(): Float = hoverOverlay ?: hoverOpacityOfWords()
+
+/** The same behind the words of a link, which has no layer of the system's ripple. */
+internal fun DSStateStyle.hoverOpacityOfWords(): Float =
+    (if (press == DSPressStyle.sink) SINK_WITHOUT_SHADOW_OVERLAY else pressedOverlay) / 2
 
 @Composable
 internal fun focusRingColor(): Color = LocalDSOnSolid.current ?: DSTheme.component("focusRing").color("color")

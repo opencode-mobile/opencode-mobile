@@ -33,6 +33,7 @@ import dev.opencode.designsystem.draw.DSDot
 import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
+import dev.opencode.designsystem.draw.DSOverTint
 import dev.opencode.designsystem.draw.OnFill
 import dev.opencode.designsystem.draw.directionOfLayout
 import dev.opencode.designsystem.draw.dsFill
@@ -42,6 +43,7 @@ import dev.opencode.designsystem.draw.dsPressTint
 import dev.opencode.designsystem.draw.dsPressable
 import dev.opencode.designsystem.draw.filledOverPage
 import dev.opencode.designsystem.draw.hoverOpacity
+import dev.opencode.designsystem.draw.offGlass
 import dev.opencode.designsystem.draw.overlayOpacity
 import dev.opencode.designsystem.draw.rememberDSPress
 import dev.opencode.designsystem.draw.ringLiesOverTouch
@@ -112,14 +114,24 @@ private fun PillButton(
     val fill = DSFill(Color.Transparent, ink)
     // The pill cuts the ring to its own ends.
     val ring = dsShape(height / 2)
+    // `pressPlace: under` keeps it there whatever the platform has.
+    val staysUnder = style.option("pressPlace") == "under"
+    val over = if (staysUnder) null else DSOverTint(RectangleShape).offGlass(fill)
     Box(
         modifier =
             place
                 .fillMaxHeight()
                 .then(if (alone) Modifier.width(height) else Modifier)
                 .then(item.modifier)
-                .dsPressable(press, item.onClick, ring, joined = true, fades = false, moves = false)
-                .dsPressTint(press, RectangleShape, ink, state.overlayOpacity(DSTheme.elevation.none), state.hoverOpacity())
+                .dsPressable(press, item.onClick, ring, joined = true, fades = false, moves = false, over = over)
+                .dsPressTint(
+                    press = press,
+                    shape = RectangleShape,
+                    color = ink,
+                    pressed = state.overlayOpacity(DSTheme.elevation.none),
+                    hovered = state.hoverOpacity(),
+                    staysUnder = staysUnder,
+                )
                 .semantics {
                     selected = item.active
                     if (alone) contentDescription = item.label

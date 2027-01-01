@@ -21,10 +21,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
+import dev.opencode.designsystem.draw.DSOverTint
 import dev.opencode.designsystem.draw.OnFill
 import dev.opencode.designsystem.draw.dsContainer
 import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.draw.dsFill
+import dev.opencode.designsystem.draw.offGlass
 import dev.opencode.designsystem.draw.rememberDSHaptics
 import dev.opencode.designsystem.draw.rememberDSPress
 import dev.opencode.designsystem.spec.DSGlyph
@@ -104,7 +106,7 @@ private fun StepButton(
         modifier =
             Modifier
                 .semantics { contentDescription = label }
-                .innerPressable(press, onClick, shape)
+                .innerPressable(press, onClick, shape, DSOverTint(shape).offGlass(fill))
                 .dsContainer(fill, shape, press = press)
                 .fillMaxHeight()
                 .defaultMinSize(minWidth = maxOf(height, DSTheme.size.touch)),

@@ -108,6 +108,7 @@ import dev.opencode.designsystem.components.navigation.selectedColors
 import dev.opencode.designsystem.components.navigation.selectedGlyphInk
 import dev.opencode.designsystem.components.navigation.tabHeight
 import dev.opencode.designsystem.components.navigation.tabWidths
+import dev.opencode.designsystem.components.overlays.asksForStops
 import dev.opencode.designsystem.components.overlays.barSettings
 import dev.opencode.designsystem.components.overlays.footLift
 import dev.opencode.designsystem.components.overlays.hasHead
@@ -1039,6 +1040,12 @@ class SettingLooksTest {
             listOf("Sort places", "Create", ""),
             listOf(sheetName("Sort places", "Create"), sheetName("", "Create"), sheetName("", null)),
         )
+    }
+
+    @Test
+    fun `only opencode has the panel with stops for every sheet`() {
+        val asks = bundledLibrary().styles.filter { look("bottomSheet", of = it) { sheet -> sheet.asksForStops() } }
+        assertEquals(listOf("opencode"), asks.map { it.id })
     }
 
     @Test

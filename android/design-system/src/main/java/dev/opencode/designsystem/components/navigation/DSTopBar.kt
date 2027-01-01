@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -53,6 +54,8 @@ import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.actions.BarLabels
 import dev.opencode.designsystem.components.actions.DSIconButtonEmphasis
 import dev.opencode.designsystem.components.actions.LocalDSOnBar
+import dev.opencode.designsystem.components.actions.iconButtonFill
+import dev.opencode.designsystem.components.actions.isBare
 import dev.opencode.designsystem.components.data.DSBadgePlace
 import dev.opencode.designsystem.components.feedback.DSStatusLabelTone
 import dev.opencode.designsystem.components.feedback.StatusDot
@@ -81,6 +84,9 @@ enum class DSTopBarSize { regular, large }
 
 enum class DSTopBarLeading { none, back, close, menu }
 
+/** Whether the bar has its `rule`: as the style says, always, or never and with no room for it. */
+enum class DSTopBarDivider { style, shown, hidden }
+
 /**
  * The bar at the top of a screen. Pass [scrolled] while the content below is off its top: the rule shows and a large
  * title folds into the row, unless the page would fit without it and come back to its top. There it shows only if enough of it fits between the sides; a screen reader has it either way.
@@ -96,6 +102,14 @@ enum class DSTopBarLeading { none, back, close, menu }
  * `DSSearchField` that fills the row in place of the title, the subtitle and the [status], at either [size]. [below] is one part under
  * them, such as Chips, which stays while the page scrolls. Put a row that scrolls sideways in a `DSEdgeToEdge` of the kind `scroll`, as on
  * a page, so that it runs to both edges.
+ *
+ * [titleAction] makes the title a button with a mark after it. [subtitleLeading] and [subtitleTrailing] stand before and after the
+ * subtitle, in the middle of its line; what is between the words and the last one, such as a dot, is part of that slot. Without a
+ * subtitle the first is not drawn. [divider] is for a page that knows better than the scroll position. [accessibilityLabel] is heard in the
+ * place of the title, the subtitle and both slots.
+ *
+ * [titleModifier] goes on the block of the title and the subtitle.
+ * The bar keeps clear of [windowInsets]; an app that does that for the whole screen passes none.
  */
 @Composable
 fun DSTopBar(
@@ -115,15 +129,26 @@ fun DSTopBar(
     below: (@Composable () -> Unit)? = null,
     leadingBadge: (@Composable () -> Unit)? = null,
     leadingBadgePlace: DSBadgePlace = DSBadgePlace.top,
-    leadingEmphasis: DSIconButtonEmphasis = DSIconButtonEmphasis.tertiary,
+    leadingEmphasis: DSIconButtonEmphasis? = null,
     leadingLook: DSIconButtonLook? = null,
     look: DSTopBarLook? = null,
+    titleAction: (() -> Unit)? = null,
+    subtitleLeading: (@Composable RowScope.() -> Unit)? = null,
+    subtitleTrailing: (@Composable RowScope.() -> Unit)? = null,
+    divider: DSTopBarDivider = DSTopBarDivider.style,
+    accessibilityLabel: String? = null,
+    titleModifier: Modifier = Modifier,
+    windowInsets: WindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top),
+    /** Whether a screen reader hears the title as a heading. */
+    titleIsHeading: Boolean = true,
 ) {
     val style = DSTheme.component("topBar", look)
     val shift = LocalDSEdgeShift.current
-    val edge = DSTheme.space.screen + shift
+    val edge = (style.sizeBetween("padX") ?: DSTheme.space.screen) + shift
+    val padY = style.sizeBetween("padY") ?: DSTheme.space.xs
+    val slots = TitleSlots(titleAction, subtitleLeading, subtitleTrailing, accessibilityLabel, titleIsHeading)
     val centered = style.option("titleAlign") == "center"
-    val rule = style.stroke("rule")
+    val rule = if (divider == DSTopBarDivider.hidden) DSTheme.stroke.none else style.stroke("rule")
     val large = size == DSTopBarSize.large && title != null && search == null
     val colors = DSTheme.colors
     val background =
@@ -144,7 +169,8 @@ fun DSTopBar(
     val textGap = style.space("textGap")
     val labels = remember { BarLabels() }
     val rulesAbove = style.flag("ruleAbove")
-    val ruled = scrolled || style.flag("ruleAlways")
+    val isShown = divider == DSTopBarDivider.shown
+    val ruled = scrolled || isShown || style.flag("ruleAlways")
     val ruleColor by animateColorAsState(
         style.color("ruleColor").let { if (ruled) it else it.copy(alpha = 0f) },
         DSTheme.motion.quickSpec(),
@@ -183,30 +209,49 @@ fun DSTopBar(
     val isBare = button != null && buttons.isBare(button)
     // A title may stand closer to a glyph without a circle, since the button has room around it. A Search Field may not.
     val closeGlyph = leadingContent == null && isBare && search == null
-    val hasTitle = search == null && (title != null || subtitle != null)
-    val titleGap = (if (closeGlyph) DSTheme.space.xs else DSTheme.space.sm) + if (hasTitle) style.moreLeadingGap() else 0.dp
+    val hasTitle = search == null && (title != null || subtitle != null || subtitleTrailing != null)
+    val hasLeading = leadingContent != null || button != null
+    val fromLeading = style.sizeBetween("leading")
+    val titleGap =
+        when {
+            fromLeading != null -> DSTheme.space.sm
+            closeGlyph -> DSTheme.space.xs + if (hasTitle) style.moreLeadingGap() else 0.dp
+            else -> DSTheme.space.sm + if (hasTitle) style.moreLeadingGap() else 0.dp
+        }
+    val inset = style.sizeBetween("titleInset")?.plus(shift)
+    // The rest of the way to the title is its own, so that it is what gives way in a narrow bar.
+    val titleStart =
+        when {
+            !hasTitle -> 0.dp
+            hasLeading -> fromLeading?.minus(DSTheme.space.sm) ?: 0.dp
+            else -> inset?.minus(edge) ?: 0.dp
+        }.coerceAtLeast(0.dp)
+    val shownRule = style.color("ruleColor")
 
     DSContainer(
         DSFill(background, colors.text),
         dsShape(DSTheme.shape.none),
-        modifier.fillMaxWidth().edgeRule(rule, top = false) {
-            ruleColor
-        },
+        modifier.fillMaxWidth().then(
+            if (isShown) Modifier.ruleBelow(rule, shownRule) else Modifier.edgeRule(rule, top = false) { ruleColor },
+        ),
     ) {
         CompositionLocalProvider(LocalDSOnBar provides true) {
             Column(
                 Modifier
-                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
+                    .windowInsetsPadding(windowInsets)
                     .then(if (rulesAbove) Modifier.edgeRule(rule, top = true) { ruleColor }.padding(top = rule) else Modifier)
                     .padding(
-                        top = DSTheme.space.xs + style.space("topGap"),
-                        bottom = if (below == null) DSTheme.space.xs else style.space("belowFoot"),
+                        top = padY + style.space("topGap"),
+                        bottom = if (below == null) padY else style.space("belowFoot"),
                     ).padding(bottom = rule),
             ) {
+                val cuts = style.option("overflow") == "cut"
                 TopBarRow(
                     centered = centered,
                     pageEdge = edge,
-                    minHeight = DSTheme.size.controlLg,
+                    minHeight = style.leastRow(bare = title == null),
+                    cuts = cuts,
+                    fixed = style.option("rowHeight") == "fixed",
                     labels = labels,
                     // A large title has a place of its own below the row.
                     titleRoom =
@@ -214,7 +259,7 @@ fun DSTopBar(
                             search != null ->
 
                                 fun MeasureScope.(): Int = SEARCHABLE.roundToPx()
-                            title == null || large -> null
+                            title == null || large || cuts -> null
                             else -> readableTitle(title, style.text("titleText"), status != null)
                         },
                     titleFills = search != null,
@@ -249,25 +294,29 @@ fun DSTopBar(
                         val type = style.text("titleText")
                         val readable = if (large && status == null) Modifier.onlyWhenReadable(title, type) else Modifier
                         val hidden = if (unfolded || header != null) Modifier.clearAndSetSemantics {} else Modifier
-                        BarTitle(
-                            title = title,
-                            subtitle = subtitle,
-                            status = status,
-                            type = type,
-                            centered = centered,
-                            // One nobody sees must not make the row taller.
-                            maxLines = if (status == null || unfolded) 1 else 2,
-                            subtitleType = subtitleType,
-                            subtitleAbove = style.option("subtitlePlace") == "above",
-                            subtitleLines = 1,
-                            subtitleColor = subtitleColor,
-                            textGap = textGap,
-                            modifier =
-                                Modifier
-                                    .graphicsLayer { alpha = rowTitle.coerceIn(0f, 1f) }
-                                    .then(readable)
-                                    .then(hidden),
-                        )
+                        TitlePlace(titleStart, titleModifier) {
+                            BarTitle(
+                                title = title,
+                                subtitle = subtitle,
+                                // The large title has them while it shows.
+                                slots = if (unfolded) TitleSlots.none else slots,
+                                status = status,
+                                type = type,
+                                centered = centered,
+                                // One nobody sees must not make the row taller.
+                                maxLines = if (status == null || unfolded) 1 else 2,
+                                subtitleType = subtitleType,
+                                subtitleAbove = style.option("subtitlePlace") == "above",
+                                subtitleLines = 1,
+                                subtitleColor = subtitleColor,
+                                textGap = textGap,
+                                modifier =
+                                    Modifier
+                                        .then(if (large) Modifier.graphicsLayer { alpha = rowTitle.coerceIn(0f, 1f) } else Modifier)
+                                        .then(readable)
+                                        .then(hidden),
+                            )
+                        }
                     },
                     actions = {
                         if (actionsContent != null) {
@@ -294,6 +343,7 @@ fun DSTopBar(
                         BarTitle(
                             title = title,
                             subtitle = subtitle,
+                            slots = slots,
                             status = status,
                             type = style.text("largeTitleText"),
                             centered = centered,
@@ -305,7 +355,7 @@ fun DSTopBar(
                             modifier =
                                 Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = edge)
+                                    .padding(start = inset ?: edge, end = edge)
                                     .padding(top = DSTheme.space.xs, bottom = DSTheme.space.md),
                         )
                     }
@@ -353,8 +403,13 @@ internal fun DSComponentStyle.moreLeadingGap(): Dp =
 /** Whether [action] shows only its glyph, with nothing around it. */
 @Composable
 private fun BarButtonLook.isBare(action: DSBarAction): Boolean =
-    (!circled || action.hasOwnLook()) &&
-        (action.emphasis == DSIconButtonEmphasis.tertiary || action.emphasis == DSIconButtonEmphasis.danger)
+    if (own && !action.hasOwnLook()) {
+        val emphasis = action.ownEmphasis
+        DSTheme.component("iconButton").iconButtonFill(emphasis).onBar(emphasis).isBare
+    } else {
+        (!circled || action.hasOwnLook()) &&
+            (action.emphasis == DSIconButtonEmphasis.tertiary || action.emphasis == DSIconButtonEmphasis.danger)
+    }
 
 /** The outer padding that lines what an [item] shows, its glyph or the edge of its shape, up with the page [edge]. */
 @Composable
@@ -453,6 +508,7 @@ private val SEARCHABLE = 160.dp
 private fun BarTitle(
     title: String?,
     subtitle: String?,
+    slots: TitleSlots,
     status: DSStatusLabelTone?,
     type: DSTypeRole,
     centered: Boolean,
@@ -469,36 +525,49 @@ private fun BarTitle(
     val second =
         if (subtitleAbove) Modifier.semantics { traversalIndex = 1f } else Modifier
     val under: @Composable () -> Unit = {
-        subtitle?.let {
-            DSLabel(it, subtitleType, second, color = subtitleColor, maxLines = subtitleLines, align = align)
+        SubtitleLine(subtitle, slots, second) { words ->
+            subtitle?.let {
+                DSLabel(it, subtitleType, words, subtitleColor, maxLines = subtitleLines, align = align, direction = cutDirection())
+            }
         }
     }
     val group = if (subtitleAbove) modifier.semantics { isTraversalGroup = true } else modifier
-    Column(group, Arrangement.spacedBy(textGap), if (centered) Alignment.CenterHorizontally else Alignment.Start) {
+    Column(slots.heard(group), Arrangement.spacedBy(textGap), if (centered) Alignment.CenterHorizontally else Alignment.Start) {
         if (subtitleAbove) under()
-        title?.let {
-            val heading = Modifier.semantics { heading() }
-            if (status == null) {
-                DSLabel(it, type, heading, maxLines = maxLines, align = align)
-            } else {
-                val ink = status.ink()
-                Row(horizontalArrangement = Arrangement.spacedBy(DSTheme.space.sm)) {
-                    if (DSTheme.component("statusLabel").option("marker") != "none") {
-                        // In the middle of the first line.
-                        Box(Modifier.height(type.lineHeight()), contentAlignment = Alignment.Center) { StatusDot(status, status.line()) }
-                    }
-                    DSLabel(it, type, heading, color = ink, maxLines = maxLines, align = align)
-                }
-            }
-        }
+        title?.let { TitleTarget(slots) { TitleWords(it, status, type, maxLines, align, slots.isHeading) } }
         if (!subtitleAbove) under()
+    }
+}
+
+/** The words of the title, with the dot of a [status] before them. */
+@Composable
+private fun TitleWords(
+    title: String,
+    status: DSStatusLabelTone?,
+    type: DSTypeRole,
+    maxLines: Int,
+    align: TextAlign,
+    isHeading: Boolean,
+) {
+    val heading = if (isHeading) Modifier.semantics { heading() } else Modifier
+    if (status == null) {
+        DSLabel(title, type, heading, maxLines = maxLines, align = align, direction = cutDirection())
+        return
+    }
+    val ink = status.ink()
+    Row(horizontalArrangement = Arrangement.spacedBy(DSTheme.space.sm)) {
+        if (DSTheme.component("statusLabel").option("marker") != "none") {
+            // In the middle of the first line.
+            Box(Modifier.height(type.lineHeight()), contentAlignment = Alignment.Center) { StatusDot(status, status.line()) }
+        }
+        DSLabel(title, type, heading, color = ink, maxLines = maxLines, align = align)
     }
 }
 
 /**
  * Sides at their natural width and the title between them: at the start, or in the middle of the bar where it fits. When the
  * sides leave less than [titleRoom], or are too wide by themselves, [labels] give way first, and then the actions get a line
- * below as long as one still has its label. [gap] is the room each side keeps
+ * below as long as one still has its label. With [cuts] none of that happens and the title gives way. [gap] is the room each side keeps
  * towards the title, which counts once without one. With [titleFills] the title takes all the room there is.
  */
 @Composable
@@ -506,6 +575,8 @@ private fun TopBarRow(
     centered: Boolean,
     pageEdge: Dp,
     minHeight: Dp,
+    cuts: Boolean,
+    fixed: Boolean,
     labels: BarLabels,
     titleRoom: (MeasureScope.() -> Int)?,
     titleFills: Boolean,
@@ -514,6 +585,10 @@ private fun TopBarRow(
     title: @Composable () -> Unit,
     actions: @Composable () -> Unit,
 ) {
+    if (cuts) {
+        CutRow(centered, minHeight, fixed, titleFills, gap, leading, title, actions)
+        return
+    }
     val lineGap = DSTheme.space.xs
     // Its labels go by the width it gets, so there is no telling before.
     Layout(
@@ -550,7 +625,8 @@ private fun TopBarRow(
                 ),
             )
         val width = if (constraints.hasBoundedWidth) constraints.maxWidth else sides + middle.width
-        val height = maxOf(minHeight.roundToPx(), start.height, middle.height, if (wraps) 0 else end.height)
+        val tallest = maxOf(minHeight.roundToPx(), start.height, middle.height, if (wraps) 0 else end.height)
+        val height = if (fixed) minHeight.roundToPx() else tallest
         layout(width, if (wraps) height + lineGap.roundToPx() + end.height else height) {
             start.placeRelative(0, (height - start.height) / 2)
             end.placeRelative(width - end.width, if (wraps) height + lineGap.roundToPx() else (height - end.height) / 2)
@@ -560,3 +636,8 @@ private fun TopBarRow(
         }
     }
 }
+
+/** The least height of the bar's row, which can be less in a [bare] bar: one without a title. */
+@Composable
+internal fun DSComponentStyle.leastRow(bare: Boolean): Dp =
+    (if (bare) sizeBetween("leastBare") else null) ?: sizeBetween("least") ?: DSTheme.size.controlLg

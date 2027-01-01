@@ -1,61 +1,13 @@
 package dev.opencode.mobile.ui.components
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
-import dev.opencode.mobile.theme.OpenCodeRadius
+import dev.opencode.designsystem.components.actions.DSSplitButton
+import dev.opencode.designsystem.components.actions.DSSplitButtonEmphasis
+import dev.opencode.designsystem.components.actions.DSSplitButtonSize
 import dev.opencode.mobile.theme.OpenCodeTheme
-import dev.opencode.mobile.ui.icons.OpenCodeIcons
-
-private val SplitButtonOuterRadius = OpenCodeRadius.small
-private val SplitButtonInnerRadius = 3.dp
-private val SplitButtonGap = 2.dp
-private val SplitButtonMenuWidth = 30.dp
-private val SplitButtonMenuIconSize = 16.dp
-
-private val SplitButtonPrimaryShape =
-    RoundedCornerShape(
-        topStart = SplitButtonOuterRadius,
-        bottomStart = SplitButtonOuterRadius,
-        topEnd = SplitButtonInnerRadius,
-        bottomEnd = SplitButtonInnerRadius,
-    )
-
-private val SplitButtonMenuShape =
-    RoundedCornerShape(
-        topStart = SplitButtonInnerRadius,
-        bottomStart = SplitButtonInnerRadius,
-        topEnd = SplitButtonOuterRadius,
-        bottomEnd = SplitButtonOuterRadius,
-    )
 
 /**
  * A compact text button with a menu half: the [title] segment runs [onClick] in one tap, the
@@ -64,9 +16,9 @@ private val SplitButtonMenuShape =
  * joined by a 2 dp gap. Screen readers get two buttons: [title] (with [menuContentDescription]
  * as its long-press action) and [menuContentDescription].
  *
- * A focus requester in [modifier] focuses the title segment.
+ * A focus requester in [modifier] focuses the title segment. The Design System library draws it, with
+ * [contrast] High, Low or Accent.
  */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun OpenCodeSplitButton(
     title: String,
@@ -77,76 +29,28 @@ fun OpenCodeSplitButton(
     enabled: Boolean = true,
     contrast: OpenCodeButtonContrast = OpenCodeButtonContrast.High,
 ) {
-    val colors = openCodeButtonColors(contrast, enabled)
-    val haptic = LocalHapticFeedback.current
-    Row(
-        modifier = modifier.height(IntrinsicSize.Min),
-        horizontalArrangement = Arrangement.spacedBy(SplitButtonGap),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Surface(
-            modifier =
-                Modifier
-                    .fillMaxHeight()
-                    .defaultMinSize(minHeight = OpenCodeButtonCompactMinHeight)
-                    .clip(SplitButtonPrimaryShape)
-                    .openCodeFocusRing(SplitButtonPrimaryShape, enabled)
-                    .openCodeSecondaryClick(enabled = enabled) { onMenu() }
-                    .combinedClickable(
-                        enabled = enabled,
-                        role = Role.Button,
-                        onClick = onClick,
-                        onLongClickLabel = menuContentDescription,
-                        onLongClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            onMenu()
-                        },
-                    ),
-            shape = SplitButtonPrimaryShape,
-            color = colors.container,
-            contentColor = colors.content,
-            border = BorderStroke(OpenCodeButtonBorderWidth, colors.border),
-        ) {
-            Box(
-                modifier =
-                    Modifier.padding(
-                        horizontal = OpenCodeButtonTextHorizontalPadding,
-                        vertical = OpenCodeButtonTextVerticalPadding,
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.labelLarge,
-                    maxLines = 1,
-                    overflow = TextOverflow.Clip,
-                )
-            }
-        }
-        Surface(
-            modifier =
-                Modifier
-                    .width(SplitButtonMenuWidth)
-                    .fillMaxHeight()
-                    .defaultMinSize(minHeight = OpenCodeButtonCompactMinHeight)
-                    .clip(SplitButtonMenuShape)
-                    .openCodeFocusRing(SplitButtonMenuShape, enabled)
-                    .clickable(enabled = enabled, role = Role.Button, onClick = onMenu)
-                    .semantics { contentDescription = menuContentDescription },
-            shape = SplitButtonMenuShape,
-            color = colors.container,
-            contentColor = colors.content,
-            border = BorderStroke(OpenCodeButtonBorderWidth, colors.border),
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = OpenCodeIcons.KeyboardArrowDown,
-                    contentDescription = null,
-                    modifier = Modifier.size(SplitButtonMenuIconSize),
-                    tint = colors.content,
-                )
-            }
-        }
+    OpenCodeLibraryPress(before = { shape, _ -> Modifier.clip(shape).openCodeLibraryControl() }, ink = contrast.ink) {
+        DSSplitButton(
+            label = title,
+            onClick = onClick,
+            menuLabel = menuContentDescription,
+            onMenuClick = onMenu,
+            modifier = modifier,
+            emphasis =
+                when (contrast) {
+                    OpenCodeButtonContrast.High -> DSSplitButtonEmphasis.primary
+                    OpenCodeButtonContrast.Accent -> DSSplitButtonEmphasis.accent
+                    // The library has no red and no bare one, and neither has the app.
+                    OpenCodeButtonContrast.Low,
+                    OpenCodeButtonContrast.Destructive,
+                    OpenCodeButtonContrast.Text,
+                    -> DSSplitButtonEmphasis.secondary
+                },
+            enabled = enabled,
+            size = DSSplitButtonSize.medium,
+            longPress = true,
+            offersExpand = false,
+        )
     }
 }
 

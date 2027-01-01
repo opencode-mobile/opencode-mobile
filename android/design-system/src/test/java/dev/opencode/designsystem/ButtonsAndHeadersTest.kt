@@ -71,19 +71,21 @@ class ButtonsAndHeadersTest {
     @Test
     fun `a disabled button that keeps its strength has colours of its own`() {
         val any = look("button") { it.buttonFill(DSButtonEmphasis.primary) }
-        val filled = any.disabledPlainly(ButtonKind.filled, 1.dp, colors, lineOver = false)
+        val filled = any.disabledPlainly(ButtonKind.filled, 1.dp, colors, lineOver = false, inOklab = true)
         assertEquals(listOf(colors.surface, colors.textMuted, colors.borderSoft), listOf(filled.background, filled.content, filled.border))
 
-        val accent = any.disabledPlainly(ButtonKind.accent, 1.dp, colors, lineOver = false)
+        val accent = any.disabledPlainly(ButtonKind.accent, 1.dp, colors, lineOver = false, inOklab = true)
         val ground = lerp(colors.surface, colors.accent, 0.1f)
         assertEquals(listOf(ground, colors.textSubtle, ground), listOf(accent.background, accent.content, accent.border))
-        val over = any.disabledPlainly(ButtonKind.accent, 1.dp, colors, lineOver = true)
+        val over = any.disabledPlainly(ButtonKind.accent, 1.dp, colors, lineOver = true, inOklab = true)
         assertEquals(ground to colors.accent.copy(alpha = 0.1f), over.background to over.border)
+        val usual = any.disabledPlainly(ButtonKind.accent, 1.dp, colors, lineOver = false, inOklab = false).background
+        assertEquals("Without the word it is mixed in sRGB", colors.surface.red * 0.9f + colors.accent.red * 0.1f, usual.red, 0.005f)
 
         val bare = look("button") { it.buttonFill(DSButtonEmphasis.tertiary) }
         assertEquals(
             bare.background to colors.textSubtle,
-            bare.disabledPlainly(ButtonKind.bare, 1.dp, colors, lineOver = false).let { it.background to it.content },
+            bare.disabledPlainly(ButtonKind.bare, 1.dp, colors, lineOver = false, inOklab = true).let { it.background to it.content },
         )
     }
 

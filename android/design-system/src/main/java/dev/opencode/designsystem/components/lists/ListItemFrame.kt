@@ -1,6 +1,7 @@
 package dev.opencode.designsystem.components.lists
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -16,7 +17,6 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
@@ -30,12 +30,14 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.translate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.InputMode
@@ -59,11 +61,17 @@ import dev.opencode.designsystem.draw.OnFill
 import dev.opencode.designsystem.draw.around
 import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.draw.dsFocusRing
+import dev.opencode.designsystem.draw.dsPointer
+import dev.opencode.designsystem.draw.dsRingOverTouch
 import dev.opencode.designsystem.draw.opensToo
+import dev.opencode.designsystem.draw.ringLiesInside
 import dev.opencode.designsystem.spec.DSListItemLook
+import dev.opencode.designsystem.spec.DSMove
+import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.LocalDSStrongTitles
 import dev.opencode.designsystem.theme.dsShape
+import kotlin.math.roundToInt
 
 /** What a row does when it is touched. */
 @Immutable
@@ -101,6 +109,20 @@ internal fun rowGround(
     )
 }
 
+/** Whether `selected: inset` is in a colour that a press does not have. */
+private val DSComponentStyle.isTinted: Boolean get() = option("selectedFill") == "accentSoft"
+
+/** What `selected: inset` is filled with. */
+@Composable
+internal fun DSComponentStyle.selectedGround(): Color = if (isTinted) DSTheme.colors.accentSoft else DSTheme.colors.surface
+
+/** How a row gets smaller under a finger: by the spring of its look, which gives both numbers, or as all rows of the style. */
+internal fun DSComponentStyle.pressMove(usually: FiniteAnimationSpec<Float>): FiniteAnimationSpec<Float> {
+    val swing = sizeBetween("pressSpring") ?: return move("press", usually)
+    val damping = sizeBetween("pressDamping") ?: return move("press", usually)
+    return DSMove(spring = swing.value.roundToInt(), damping = damping.value).spec()
+}
+
 /** Draws the [ground] in [color] under what the row holds. */
 @Composable
 internal fun BoxScope.GroundUnder(
@@ -113,7 +135,7 @@ internal fun BoxScope.GroundUnder(
         .padding(horizontal = ground.x, vertical = ground.y)
         // Cut and not drawn in the shape, since a ripple on it is cut as well: one edge for both.
         .clip(ground.corners)
-        .background(color)
+        .background(color, ground.corners)
         .then(modifier),
 )
 
@@ -123,6 +145,8 @@ internal fun RowFrame(
     look: DSListItemLook?,
     footer: (@Composable () -> Unit)?,
     modifier: Modifier = Modifier,
+    /** Fills all of the card, its footer too. A row that is no card fills its own ground. */
+    selected: Boolean = false,
     row: @Composable () -> Unit,
 ) {
     val style = DSTheme.component("listItem", look)
@@ -131,7 +155,8 @@ internal fun RowFrame(
     val card =
         if (isCard) {
             val shape = style.shape("containerRadius")
-            Modifier.clip(shape).background(colors.surfaceQuiet, shape).border(DSTheme.stroke.thin, colors.borderSoft, shape)
+            val ground = if (selected) style.selectedGround() else colors.surfaceQuiet
+            cardLine(style, shape).clip(shape).background(ground, shape).then(cardLine(style, shape, inside = true))
         } else {
             Modifier
         }
@@ -139,7 +164,8 @@ internal fun RowFrame(
         row()
         if (footer != null) {
             val inset = style.sizeBetween("footerInset") ?: if (isCard) 0.dp else DSTheme.space.lg
-            DividerLine(Modifier.padding(horizontal = inset), color = colors.borderSoft)
+            val system = style.option("footerStroke") == "system"
+            DividerLine(Modifier.padding(horizontal = inset), color = colors.borderSoft, system = system)
             Box(
                 modifier =
                     Modifier.fillMaxWidth().padding(
@@ -152,9 +178,25 @@ internal fun RowFrame(
     }
 }
 
+/** The line of a card, which `strokePlace` puts over its edge, [inside] of it, or half on each side, where the card would cut it. */
+@Composable
+private fun cardLine(
+    style: DSComponentStyle,
+    shape: Shape,
+    inside: Boolean = false,
+): Modifier {
+    val color = DSTheme.colors.borderSoft
+    val width = DSTheme.stroke.thin
+    return when {
+        inside == (style.option("strokePlace") == "edge") -> Modifier
+        inside -> Modifier.border(width, color, shape)
+        else -> Modifier.lineOnEdge(DSFill(Color.Transparent, color, border = color, borderWidth = width), shape)
+    }
+}
+
 /**
  * A row with `press: ground`: pressed it is filled as a selected one, a little weaker, and shrinks, with the system's ripple on the
- * [ground]. It has one layer, which is there for the size, and reads that while drawing.
+ * [ground] or, by `pressPlace`, over the words. It has one layer, which is there for the size, and reads that while drawing.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -184,24 +226,37 @@ internal fun GroundRow(
     val focused = live && (hasFocus && keyboard || forced == DSInteractionState.focused)
     val size = rowSize(look, small = pressed && thing?.held != true, pops = touch.longPress != null)
     val surface = DSTheme.colors.surface
+    val isCard = style.option("container") == "card"
     val color =
         when {
-            selected -> surface
+            // The card has it already.
+            selected && isCard -> Color.Transparent
+            // A tint gives way to the ground of a press, which is not the same colour.
+            selected && !(pressed && style.isTinted) -> style.selectedGround()
             pressed -> surface.copy(alpha = surface.alpha * (style.sizeBetween("pressStrength")?.value ?: 1f))
             else -> Color.Transparent
         }
-    val isCard = style.option("container") == "card"
-    // Outside of the card, which would cut it off.
-    val ring = Modifier.dsFocusRing(focused, ground.shape)
+    val under = style.pressLiesUnder(fill)
+    val ripple =
+        if (touch.any) {
+            hook?.indication ?: rowRipple(hook?.ink ?: fill.content, cut = if (under || isCard) null else ground.shape)
+        } else {
+            null
+        }
+    val ringInside = ringLiesInside()
+    val ring = if (ringInside) Modifier else Modifier.dsFocusRing(focused, ground.shape)
     RowFrame(
         look = look,
         footer = footer,
+        selected = selected,
         modifier =
             modifier
                 .graphicsLayer {
                     scaleX = size.now
                     scaleY = scaleX
-                }.then(if (isCard) ring else Modifier),
+                }
+                // Outside of the card, which would cut it off.
+                .then(if (isCard) ring else Modifier),
     ) {
         val held by rememberUpdatedState(touch.longPress)
         val open = remember { { held?.run?.invoke() ?: Unit } }
@@ -209,6 +264,9 @@ internal fun GroundRow(
             size.pop()
             open()
         }
+        // A row that gets the focus in the moment it appears has it before anyone listens to its interactions.
+        var hears by remember { mutableStateOf(false) }
+        val heard = Modifier.onFocusChanged { hears = it.isFocused }
         Box(
             modifier =
                 Modifier
@@ -217,7 +275,9 @@ internal fun GroundRow(
                     .then(state)
                     .dsDisabled(fades && !touch.enabled)
                     .then(if (isCard) Modifier else ring)
-                    .then(if (touch.any) hook.around(ground.shape, touch.enabled) else Modifier)
+                    // One that lies inside goes round what takes the press, and not round the footer.
+                    .then(if (!ringInside || !live) Modifier else if (under) heard else Modifier.dsRingOverTouch(focused, ground.shape))
+                    .then(if (touch.any) Modifier.dsPointer(touch.enabled).then(hook.around(ground.shape, touch.enabled)) else Modifier)
                     .then(if (live && touch.longPress != null) Modifier.opensToo(open) else Modifier)
                     .then(
                         when {
@@ -225,8 +285,8 @@ internal fun GroundRow(
                             touch.longPress == null ->
                                 Modifier.clickable(
                                     interactionSource = interactions,
-                                    // On the ground, which is smaller than what takes the press.
-                                    indication = null,
+                                    // Under the words it lies on the ground, which is smaller than what takes the press.
+                                    indication = if (under) null else ripple,
                                     enabled = touch.enabled,
                                     role = touch.role,
                                     onClick = touch.onClick ?: {},
@@ -235,7 +295,7 @@ internal fun GroundRow(
                                 // It gives the haptic of a long press by itself.
                                 Modifier.combinedClickable(
                                     interactionSource = interactions,
-                                    indication = null,
+                                    indication = if (under) null else ripple,
                                     enabled = touch.enabled,
                                     role = touch.role,
                                     onLongClickLabel = touch.longPress.label,
@@ -245,7 +305,19 @@ internal fun GroundRow(
                         },
                     ),
         ) {
-            GroundUnder(ground, color, Modifier.indication(interactions, hook?.indication ?: ripple()))
+            // The card cuts it at its own corners, and only there.
+            GroundUnder(
+                ground = if (isCard) ground.copy(corners = RectangleShape) else ground,
+                color = color,
+                modifier =
+                    if (under && ripple != null) {
+                        // The ring lies on the ground too, and the ripple over both.
+                        val ringHere = if (ringInside && live) Modifier.dsRingOverTouch(focused || hears, ground.corners) else Modifier
+                        Modifier.indication(interactions, ripple).then(ringHere)
+                    } else {
+                        Modifier
+                    },
+            )
             OnFill(fill) {
                 CompositionLocalProvider(
                     LocalDSToEdge provides 0.dp,
@@ -279,7 +351,7 @@ private fun rowSize(
     val motion = DSTheme.motion
     val smallest = style.sizeBetween("pressScale")?.value ?: motion.pressScale
     var popping by remember { mutableStateOf(false) }
-    val press = animateFloatAsState(if (small && !popping) smallest else 1f, style.move("press", motion.quickSpec()), label = "row press")
+    val press = animateFloatAsState(if (small && !popping) smallest else 1f, style.pressMove(motion.quickSpec()), label = "row press")
     val largest = style.sizeBetween("pop")?.value
     if (!pops || largest == null || animationsAreOff()) return remember(press) { RowSize({ press.value }, { null }, {}) }
 

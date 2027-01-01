@@ -1,87 +1,75 @@
 package dev.opencode.designsystem.components.navigation
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.focusGroup
-import androidx.compose.foundation.focusable
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableFloatState
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.UiComposable
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.InputMode
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onKeyEvent
-import androidx.compose.ui.input.key.type
-import androidx.compose.ui.input.pointer.AwaitPointerEventScope
-import androidx.compose.ui.input.pointer.PointerId
-import androidx.compose.ui.input.pointer.PointerInputScope
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.layout.MultiContentMeasurePolicy
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.platform.LocalInputModeManager
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.semantics.ProgressBarRangeInfo
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.isTraversalGroup
-import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.setProgress
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import dev.opencode.designsystem.components.data.localPercent
 import dev.opencode.designsystem.components.layout.DSPaneFocus
 import dev.opencode.designsystem.components.layout.LocalDSPaneFocus
 import dev.opencode.designsystem.draw.ChosenRow
 import dev.opencode.designsystem.draw.claimFocus
-import dev.opencode.designsystem.draw.focusShape
 import dev.opencode.designsystem.draw.holdFocus
 import dev.opencode.designsystem.draw.leastForAnything
 import dev.opencode.designsystem.draw.saysItsWidth
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
-import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /** True in the second pane of a Split Pane while the first is beside it, so there is nowhere to go back to. */
@@ -90,30 +78,41 @@ internal val LocalDSPaneBeside = staticCompositionLocalOf { false }
 /** One of the two panes of a [DSSplitPane]. */
 enum class DSSplitPaneSide { primary, secondary }
 
+/** Whether a [DSSplitPane] cuts its panes at their outer sides. `shown` is for a bar beside a pane, in the room of the notch. */
+enum class DSSplitPaneOverflow { cut, shown }
+
 /** Where the divider of a [DSSplitPane] is, and which pane shows where there is room for one. */
 @Stable
 class DSSplitPaneState internal constructor(
     width: Dp = PaneWidths.START,
     closed: Boolean = false,
     showing: DSSplitPaneSide = DSSplitPaneSide.primary,
-    /** Draws the divider as if a finger were on it. */
-    internal val held: Boolean = false,
+    held: Boolean = false,
     private val keptWidth: MutableFloatState = mutableFloatStateOf(width.value),
     private val keptClosed: MutableState<Boolean> = mutableStateOf(closed),
     private val keptShowing: MutableState<DSSplitPaneSide> = mutableStateOf(showing),
 ) {
-    /** Where the divider is under a finger, until it lets go: the width, and whether that puts the first pane away. */
-    private var dragged by mutableStateOf<Pair<Dp, Boolean>?>(null)
+    /** Draws the divider as if a finger were on it, until one lets it go. */
+    internal var held by mutableStateOf(held)
+        private set
+
+    /** What the caller of the pane says itself. It goes before what is kept here. */
+    internal var told by mutableStateOf<State<ToldPane>?>(null)
+
+    /** Where the divider is under a finger, until it lets go. */
+    private var dragged by mutableStateOf<DraggedPane?>(null)
+
+    internal val isDragged: Boolean get() = dragged != null
+
+    private val restingWidth: Dp get() = told?.value?.width ?: keptWidth.floatValue.dp
+
+    private val restingClosed: Boolean get() = told?.value?.closed ?: keptClosed.value
 
     /** The width a person chose for the first pane. It can get less in a narrow window. */
-    internal val width: Dp get() = dragged?.first ?: keptWidth.floatValue.dp
+    internal val width: Dp get() = dragged?.width ?: restingWidth
 
     /** Whether the first pane is put away. That says nothing where one pane shows at a time. */
-    var closed: Boolean
-        get() = dragged?.second ?: keptClosed.value
-        internal set(value) {
-            keptClosed.value = value
-        }
+    val closed: Boolean get() = dragged?.closed ?: restingClosed
 
     /** The pane that shows where there is room for one. */
     val showing: DSSplitPaneSide get() = keptShowing.value
@@ -126,27 +125,72 @@ class DSSplitPaneState internal constructor(
     internal fun moveTo(
         width: Dp,
         all: Dp,
-    ) {
-        keptClosed.value = false
-        keptWidth.floatValue = PaneWidths.held(width, all).value
-    }
+        limits: DSSplitPaneLimits = DSSplitPaneLimits(),
+    ) = rest(limits.held(width, all), closed = false)
 
-    /** A finger has pulled the divider to [width]. */
+    /** Closes the first pane, or opens it at its last width. */
+    internal fun toggle(limits: DSSplitPaneLimits = DSSplitPaneLimits()) = rest(limits.kept(restingWidth), !restingClosed)
+
+    /** A finger has pulled the divider to [width]. With [follows] the pane goes all the way with it and closes only when it lifts. */
     internal fun drag(
         width: Dp,
         all: Dp,
+        limits: DSSplitPaneLimits = DSSplitPaneLimits(),
+        follows: Boolean = false,
     ) {
-        val away = width < PaneWidths.LEAST_FIRST / 2
-        dragged = (if (away) this.width else PaneWidths.held(width, all)) to away
+        val away = width < limits.closeAt
+        dragged =
+            if (follows) {
+                DraggedPane(
+                    width = width.coerceIn(0.dp, limits.most ?: all),
+                    closed = false,
+                    endsAt = if (away) limits.kept(restingWidth) else limits.held(width, all),
+                    endsClosed = away,
+                )
+            } else {
+                val at = if (away) this.width else limits.held(width, all)
+                DraggedPane(at, away, at, away)
+            }
     }
 
     internal fun letGo() {
-        val (width, closed) = dragged ?: return
-        keptWidth.floatValue = width.value
-        keptClosed.value = closed
+        held = false
+        val end = dragged ?: return
+        dragged = null
+        rest(end.endsAt, end.endsClosed)
+    }
+
+    /** The drag was taken away, so everything is as before it. */
+    internal fun forgetDrag() {
+        held = false
         dragged = null
     }
+
+    private fun rest(
+        width: Dp,
+        closed: Boolean,
+    ) {
+        val changes = width != restingWidth || closed != restingClosed
+        keptWidth.floatValue = width.value
+        keptClosed.value = closed
+        if (changes) told?.value?.onChange?.invoke(width, closed)
+    }
 }
+
+/** The first pane under a finger, and what becomes of it when that lifts now. */
+private data class DraggedPane(
+    val width: Dp,
+    val closed: Boolean,
+    val endsAt: Dp,
+    val endsClosed: Boolean,
+)
+
+/** What the caller of a [DSSplitPane] keeps of it, null for what it leaves to the state. */
+internal class ToldPane(
+    val width: Dp?,
+    val closed: Boolean?,
+    val onChange: ((width: Dp, collapsed: Boolean) -> Unit)?,
+)
 
 /** The state of a Split Pane, kept when the window changes. [closed] and [dragging] start it so, for galleries and captures. */
 @Composable
@@ -162,25 +206,55 @@ fun rememberDSSplitPaneState(
     }
 }
 
-/** The widths of the two panes. */
+/** Where a Split Pane starts, and how far its keys go. */
 internal object PaneWidths {
     val START = 360.dp
-    val LEAST_FIRST = 280.dp
-    val LEAST_SECOND = 320.dp
 
     /** How far an arrow key moves the divider, and how far Page Up and a screen reader do. */
     val STEP = 24.dp
     val PAGE = 96.dp
+}
+
+/**
+ * How wide the first pane of a [DSSplitPane] can be. [most] null is no limit but the window, which leaves the second pane [leastSecond];
+ * at 0 the second pane is not held back. Dragged under [closeAt] the first pane closes. The style says them; an app passes its own only
+ * for a pane that differs.
+ */
+@Immutable
+data class DSSplitPaneLimits(
+    val least: Dp = 280.dp,
+    val most: Dp? = null,
+    val leastSecond: Dp = 320.dp,
+    val closeAt: Dp = least / 2,
+) {
+    /** Whether the window's width has no say in them. */
+    internal val standAlone: Boolean get() = most != null && leastSecond == 0.dp
 
     /** Whether [all] has no room for both panes. */
-    fun stacked(all: Dp): Boolean = all - LEAST_SECOND < LEAST_FIRST
+    internal fun stacked(all: Dp): Boolean = all - maxOf(leastSecond, 320.dp) < least
 
     /** The first pane's width where [wished] is asked for and both have [all] together. */
-    fun held(
+    internal fun held(
         wished: Dp,
         all: Dp,
-    ): Dp = maxOf(LEAST_FIRST, minOf(wished, all - LEAST_SECOND))
+    ): Dp = maxOf(least, minOf(kept(wished), if (leastSecond > 0.dp) all - leastSecond else Dp.Infinity))
+
+    /** What is remembered of [width], whatever the window has room for now. */
+    internal fun kept(width: Dp): Dp = maxOf(least, minOf(width, most ?: Dp.Infinity))
 }
+
+@Composable
+private fun DSComponentStyle.limits(): DSSplitPaneLimits =
+    remember(this) {
+        val usual = DSSplitPaneLimits()
+        val least = sizeBetween("least") ?: usual.least
+        DSSplitPaneLimits(
+            least = least,
+            most = sizeBetween("most"),
+            leastSecond = sizeBetween("leastSecond") ?: usual.leastSecond,
+            closeAt = sizeBetween("closeAt") ?: (least / 2),
+        )
+    }
 
 /**
  * A list, [primary], and what is chosen in it, [secondary], side by side with a divider that moves. Each pane brings its own
@@ -188,88 +262,266 @@ internal object PaneWidths {
  *
  * Where there is no room for both, one shows at a time. A choice in the list calls [DSSplitPaneState.show] with `secondary`, and
  * the `back` button of the second pane's Top Bar with `primary`, as the system's back does by itself. That button is drawn only
- * then. [primary] is told whether the other pane is `beside` it, since the list marks its choice as selected only then.
+ * then. [primary] is told whether the other pane is `beside` it, since the list marks its choice as selected only then. [stacked] is the
+ * caller's own word on whether there is room.
  *
- * [label] names the divider for a screen reader, such as "Width of the list", and [closedLabel] says that the list is put away.
+ * [label] names the divider for a screen reader, such as "Width of the list", and [closedLabel] says that the list is put away. Where the
+ * style has it heard as a button, [hint] says what a double tap does, and [closedLabel] is not heard.
+ *
+ * A caller that keeps [width] and [collapsed] itself passes them on every call and takes the new ones from [onChange], which is called
+ * once for each thing a person does. [limits] are for a pane that differs from the style's.
+ *
+ * On a window with a fold, [dividerRoom] is the width of the fold. [locked] leaves out the handle. With an [overflow] of `shown` a pane
+ * can draw past its outer side.
+ *
+ * [hostKeepsPanes] is for an app that moves to the library and has rules of its own for its panes: an aid for the move, as `DSPressHook`
+ * is, and no choice of a style. The library then gives the panes their place and their size alone. It takes no insets from them, makes no
+ * groups of them for a screen reader or a keyboard, leaves Back and `back` to the app, and a first pane that has closed is no longer there.
  */
 @Composable
 fun DSSplitPane(
     label: String,
-    closedLabel: String,
+    closedLabel: String = "",
     modifier: Modifier = Modifier,
     state: DSSplitPaneState = rememberDSSplitPaneState(),
+    hint: String? = null,
+    width: Dp? = null,
+    collapsed: Boolean? = null,
+    onChange: ((width: Dp, collapsed: Boolean) -> Unit)? = null,
+    limits: DSSplitPaneLimits? = null,
+    stacked: Boolean? = null,
+    dividerRoom: Dp = 0.dp,
+    locked: Boolean = false,
+    overflow: DSSplitPaneOverflow = DSSplitPaneOverflow.cut,
+    hostKeepsPanes: Boolean = false,
     primary: @Composable (beside: Boolean) -> Unit,
     secondary: @Composable () -> Unit,
 ) {
-    val stroke = DSTheme.component("splitPane").stroke("stroke")
-    val touch = DSTheme.size.touch
-    BoxWithConstraints(modifier.fillMaxSize().clipToBounds().saysItsWidth(leastForAnything())) {
-        val all = maxWidth
-        val stacked = PaneWidths.stacked(all)
-        val speed = DSTheme.motion.standardSpec<Float>()
-        val opened = animateFloatAsState(if (state.closed) 0f else 1f, speed, label = "pane")
-        val second = state.showing == DSSplitPaneSide.secondary
-        val slid = animateFloatAsState(if (second) 1f else 0f, speed, label = "panes")
-        val firstFocus = remember { FocusRequester() }
-        val rows = remember { DSPaneFocus() }
-        val chosen = remember { ChosenRow() }
-        val secondFocus = remember { FocusRequester() }
-        val dividerFocus = remember { FocusRequester() }
-        // Which part has the focus: a pane, or the divider.
-        val inFirst = remember { mutableStateOf(false) }
-        val inside = remember { mutableStateOf(false) }
+    val style = DSTheme.component("splitPane")
+    val told = rememberUpdatedState(ToldPane(width, collapsed, onChange))
+    // Before anything reads the state, so that what the caller says counts in the same frame.
+    state.told = told
+    // What closes the pane from outside ends a drag.
+    LaunchedEffect(state, collapsed) { if (collapsed == true && state.isDragged) state.forgetDrag() }
+    val bounds = limits ?: style.limits()
+    val words = DividerWords(label, hint, closedLabel)
+    val place = DividerPlace(dividerRoom, locked)
+    val shown = overflow == DSSplitPaneOverflow.shown
+    val edges = if (style.follows() || shown) Modifier else Modifier.clipToBounds()
+    val whole = modifier.fillMaxSize().then(edges).saysItsWidth(leastForAnything())
+    if (stacked != null && bounds.standAlone && style.option("heardAs") == "button") {
+        // Nothing here asks how wide the window is, so nothing is composed anew when that changes.
+        Panes(state, bounds, Dp.Infinity, stacked, words, place, shown, hostKeepsPanes, whole, primary, secondary)
+    } else {
+        BoxWithConstraints(whole) {
+            val alone = stacked ?: bounds.stacked(maxWidth)
+            Panes(state, bounds, maxWidth, alone, words, place, shown, hostKeepsPanes, Modifier, primary, secondary)
+        }
+    }
+}
+
+/** `closes: release`: the pane goes with the finger down to nothing. */
+internal fun DSComponentStyle.follows(): Boolean = option("closes") == "release"
+
+/** Where the first pane ends, and whether anything of it is to be seen. */
+private class PaneEdge(
+    val at: Density.() -> Dp,
+    val shows: State<Boolean>,
+)
+
+/** The edge while the pane opens, closes, and goes with a finger. */
+@Composable
+private fun paneEdge(
+    state: DSSplitPaneState,
+    limits: DSSplitPaneLimits,
+    all: Dp,
+): PaneEdge {
+    val style = DSTheme.component("splitPane")
+    if (style.follows()) {
+        val target =
+            when {
+                state.closed -> 0.dp
+                state.isDragged -> state.width
+                else -> limits.held(state.width, all)
+            }
+        val moves = style.move("pane", DSTheme.motion.standardSpec<Dp>())
+        val edge = animateDpAsState(target, if (state.isDragged) snap() else moves, label = "pane")
+        return remember(edge) { PaneEdge({ edge.value }, derivedStateOf { edge.value > 0.dp }) }
+    }
+    val opened = animateFloatAsState(if (state.closed) 0f else 1f, style.move("pane", DSTheme.motion.standardSpec()), label = "pane")
+    return remember(opened, state, limits, all) {
+        PaneEdge(
+            at = { (limits.held(state.width, all).roundToPx() * opened.value.coerceIn(0f, 1f)).roundToInt().toDp() },
+            shows = derivedStateOf { opened.value > 0f },
+        )
+    }
+}
+
+/** Both panes and what is between them. [all] is the width they share, or without end where no limit asks for it. */
+@Composable
+private fun Panes(
+    state: DSSplitPaneState,
+    limits: DSSplitPaneLimits,
+    all: Dp,
+    stacked: Boolean,
+    words: DividerWords,
+    place: DividerPlace,
+    shown: Boolean,
+    bare: Boolean,
+    modifier: Modifier,
+    primary: @Composable (beside: Boolean) -> Unit,
+    secondary: @Composable () -> Unit,
+) {
+    val style = DSTheme.component("splitPane")
+    val edge = paneEdge(state, limits, all)
+    val second = state.showing == DSSplitPaneSide.secondary
+    val slid = animateFloatAsState(if (second) 1f else 0f, DSTheme.motion.standardSpec(), label = "panes")
+    val firstFocus = remember { FocusRequester() }
+    val rows = remember { DSPaneFocus() }
+    val chosen = remember { ChosenRow() }
+    val secondFocus = remember { FocusRequester() }
+    val divider = remember { DividerHold() }
+    // Which part has the focus: a pane, or the divider.
+    val inFirst = remember { mutableStateOf(false) }
+    val inside = remember { mutableStateOf(false) }
+    val leaves = style.option("closedHandle") == "none"
+    if (!bare) {
         MoveFocus(state, stacked, firstFocus, rows, secondFocus)
-        LeaveHidden(state, stacked, { inFirst.value }, { inside.value }, firstFocus, chosen, dividerFocus, secondFocus)
+        LeaveHidden(state, stacked, leaves, { inFirst.value }, { inside.value }, firstFocus, chosen, divider.focus, secondFocus)
         BackHandler(enabled = stacked && second) { state.show(DSSplitPaneSide.primary) }
-        Layout(
-            modifier = Modifier.onFocusChanged { inside.value = it.hasFocus },
-            contents =
-                listOf(
-                    {
-                        val hidden = if (stacked) second else state.closed
-                        Pane(0f, firstFocus, hidden, WindowInsetsSides.End.takeIf { !stacked }, chosen, { inFirst.value = it }) {
-                            CompositionLocalProvider(LocalDSPaneBeside provides false, LocalDSPaneFocus provides rows) { primary(!stacked) }
-                        }
-                    },
-                    { if (!stacked) Divider(state, all, label, closedLabel, dividerFocus) },
-                    {
-                        val beside = !stacked && !state.closed
-                        Pane(2f, secondFocus, stacked && !second, WindowInsetsSides.Start.takeIf { beside }) {
-                            CompositionLocalProvider(
-                                LocalDSPaneBeside provides !stacked,
-                                LocalDSPaneFocus provides null,
-                                content = secondary,
-                            )
-                        }
-                    },
-                ),
-        ) { (firsts, dividers, seconds), constraints ->
-            val width = constraints.maxWidth
-            val height = constraints.maxHeight
-            if (stacked) {
-                val whole = Constraints.fixed(width, height)
-                val list = firsts.first().measure(whole)
-                val page = seconds.first().measure(whole)
-                val moved = slid.value.coerceIn(0f, 1f)
-                layout(width, height) {
-                    if (moved < 1f) list.placeRelative((-width * moved * LIST_MOVES).roundToInt(), 0)
-                    if (moved > 0f) page.placeRelative((width * (1f - moved)).roundToInt(), 0, zIndex = 1f)
-                }
-            } else {
-                val line = stroke.roundToPx()
-                val at = PaneWidths.held(state.width, all).roundToPx()
-                val edge = (at * opened.value.coerceIn(0f, 1f)).roundToInt()
-                val list = firsts.first().measure(Constraints.fixed(at, height))
-                val page = seconds.first().measure(Constraints.fixed((width - edge - line).coerceAtLeast(0), height))
-                val divider = dividers.first().measure(Constraints.fixed(touch.roundToPx(), height))
-                layout(width, height) {
-                    if (edge > 0) list.placeRelative(edge - at, 0)
-                    // The focus goes from one to the next in the order they are placed.
-                    divider.placeRelative(edge + (line - divider.width) / 2, 0, zIndex = 1f)
-                    page.placeRelative(edge + line, 0)
-                }
+    }
+    LeaveClosed(state.closed && leaves && !stacked, { divider.focused || !bare && inFirst.value }, secondFocus)
+    val covers = style.option("closing") == "cover"
+    val cut = !stacked && (covers || style.follows())
+    val first: @Composable @UiComposable () -> Unit = {
+        val frame = if (cut) Modifier.cutTo({ limits.held(state.width, all) }, covers, shown) else Modifier
+        if (bare) {
+            // As the app has it: what is closed is not there.
+            if (stacked || edge.shows.value) Box(frame.fillMaxSize()) { primary(!stacked) }
+        } else {
+            val hidden = if (stacked) second else state.closed
+            Pane(0f, firstFocus, hidden, WindowInsetsSides.End.takeIf { !stacked }, frame, chosen, { inFirst.value = it }) {
+                CompositionLocalProvider(LocalDSPaneBeside provides false, LocalDSPaneFocus provides rows) { primary(!stacked) }
             }
         }
+    }
+    val page: @Composable @UiComposable () -> Unit = {
+        if (bare) {
+            Box(Modifier.fillMaxSize().focusRequester(secondFocus)) { secondary() }
+        } else {
+            val beside = !stacked && !state.closed
+            Pane(2f, secondFocus, stacked && !second, WindowInsetsSides.Start.takeIf { beside }) {
+                CompositionLocalProvider(LocalDSPaneBeside provides !stacked, LocalDSPaneFocus provides null, content = secondary)
+            }
+        }
+    }
+    val between: @Composable @UiComposable () -> Unit = {
+        if (!stacked) Divider(state, limits, all, words, place, divider, grouped = !bare, lineShows = { !leaves || edge.shows.value })
+    }
+    val measure = panesPolicy(state, limits, all, edge, slid, stacked, cut, place, leaves)
+    Layout(
+        contents = listOf(first, between, page),
+        modifier = modifier.onFocusChanged { inside.value = it.hasFocus },
+        measurePolicy = measure,
+    )
+}
+
+/**
+ * This pane is [content] wide and seen through a frame as wide as its place. It moves out with its end, or stands still, [covered].
+ * [open] cuts it on the side of the other pane alone.
+ */
+private fun Modifier.cutTo(
+    content: () -> Dp,
+    covered: Boolean,
+    open: Boolean,
+): Modifier =
+    (if (open) clip(OpenAtStart) else clipToBounds()).layout { measurable, constraints ->
+        val wide = content().roundToPx()
+        val pane = measurable.measure(Constraints.fixed(wide, constraints.maxHeight))
+        layout(constraints.maxWidth, constraints.maxHeight) { pane.placeRelative(if (covered) 0 else constraints.maxWidth - wide, 0) }
+    }
+
+/** A frame that cuts nothing at its start, for as far as it is wide. */
+internal val OpenAtStart =
+    object : Shape {
+        override fun createOutline(
+            size: Size,
+            layoutDirection: LayoutDirection,
+            density: Density,
+        ): Outline {
+            val ltr = layoutDirection == LayoutDirection.Ltr
+            return Outline.Rectangle(Rect(if (ltr) -size.width else 0f, 0f, if (ltr) size.width else size.width * 2, size.height))
+        }
+    }
+
+@Composable
+private fun panesPolicy(
+    state: DSSplitPaneState,
+    limits: DSSplitPaneLimits,
+    all: Dp,
+    edge: PaneEdge,
+    slid: State<Float>,
+    stacked: Boolean,
+    cut: Boolean,
+    place: DividerPlace,
+    leaves: Boolean,
+): MultiContentMeasurePolicy {
+    val stroke = place.room.takeIf { it > 0.dp } ?: DSTheme.component("splitPane").stroke("stroke")
+    val inset = DSTheme.space.xs
+    // Not the width in whole pixels, which is up to half a one off.
+    val target = DSTheme.component("splitPane").targetWidth()
+    return MultiContentMeasurePolicy { (firsts, dividers, seconds), constraints ->
+        if (stacked) return@MultiContentMeasurePolicy stackedPanes(firsts.first(), seconds.first(), slid, constraints)
+        val width = constraints.maxWidth
+        val height = constraints.maxHeight
+        val ends = edge.at(this)
+        val at = ends.roundToPx().coerceIn(0, width)
+        val line = if (leaves && ends <= 0.dp) 0 else stroke.roundToPx().coerceAtMost(width - at)
+        val own = limits.held(state.width, all).roundToPx()
+        val list = firsts.firstOrNull()?.measure(Constraints.fixed(if (cut) at else own, height))
+        val page = seconds.first().measure(Constraints.fixed((width - at - line).coerceAtLeast(0), height))
+        val parts =
+            dividers.map {
+                val part = it.layoutId as DividerPart
+                val room = if (part == DividerPart.line) Constraints.fixed(line, height) else Constraints(maxHeight = height)
+                part to it.measure(room)
+            }
+        layout(width, height) {
+            if (at > 0) list?.placeRelative(if (cut) 0 else at - own, 0)
+            // The focus goes from one to the next in the order they are placed.
+            parts.forEach { (part, placeable) ->
+                when (part) {
+                    DividerPart.line -> placeable.placeRelative(at, 0)
+                    DividerPart.strip -> placeable.placeRelative(at + (line - placeable.width) / 2, 0, zIndex = 1f)
+                    DividerPart.handle -> {
+                        val middle = Alignment.CenterVertically.align(placeable.height, height)
+                        val x = (ends + stroke / 2 - target / 2).roundToPx()
+                        // A closed pane's handle stands inside the edge of the window.
+                        val inside = if (state.closed) placeable.width / 2 + inset.roundToPx() else 0
+                        placeable.placeRelative(x + inside, middle, zIndex = 1f)
+                    }
+                }
+            }
+            page.placeRelative(at + line, 0)
+        }
+    }
+}
+
+/** One pane over the other, on its way in or out. */
+private fun MeasureScope.stackedPanes(
+    first: Measurable,
+    second: Measurable,
+    slid: State<Float>,
+    constraints: Constraints,
+): MeasureResult {
+    val width = constraints.maxWidth
+    val whole = Constraints.fixed(width, constraints.maxHeight)
+    val list = first.measure(whole)
+    val page = second.measure(whole)
+    val moved = slid.value.coerceIn(0f, 1f)
+    return layout(width, constraints.maxHeight) {
+        if (moved < 1f) list.placeRelative((-width * moved * LIST_MOVES).roundToInt(), 0)
+        if (moved > 0f) page.placeRelative((width * (1f - moved)).roundToInt(), 0, zIndex = 1f)
     }
 }
 
@@ -280,12 +532,13 @@ private fun Pane(
     focus: FocusRequester,
     hidden: Boolean,
     inner: WindowInsetsSides?,
+    frame: Modifier = Modifier,
     chosen: ChosenRow? = null,
     onFocus: (Boolean) -> Unit = {},
     content: @Composable () -> Unit,
 ) = Box(
     modifier =
-        Modifier
+        frame
             .fillMaxSize()
             .onFocusChanged { onFocus(it.hasFocus) }
             .then(if (inner == null) Modifier else Modifier.consumeWindowInsets(WindowInsets.safeDrawing.only(inner)))
@@ -298,6 +551,25 @@ private fun Pane(
             .focusGroup(),
     propagateMinConstraints = true,
 ) { content() }
+
+/** Where a closed pane leaves no handle, the focus that was on what is gone goes to the first control of the second pane. */
+@Composable
+private fun LeaveClosed(
+    gone: Boolean,
+    had: () -> Boolean,
+    second: FocusRequester,
+) {
+    val input = LocalInputModeManager.current
+    // Asked while the divider and the pane are still there.
+    val goes = remember(gone) { gone && had() }
+    LaunchedEffect(gone) {
+        if (!goes || input.inputMode != InputMode.Keyboard) return@LaunchedEffect
+        repeat(FRAMES_TO_PLACE) {
+            withFrameNanos {}
+            if (second.requestFocus()) return@LaunchedEffect
+        }
+    }
+}
 
 /** With a keyboard the focus goes to the pane that takes over, and later back to where it was in the list. */
 @Composable
@@ -326,13 +598,15 @@ private fun MoveFocus(
 }
 
 /**
- * The focus of a first pane that closes goes to the divider, which brings the pane back. When there is no more room for two, the
- * focus of the part that goes is taken by the pane that stays: by the chosen row of the list, or by the first control of the other.
+ * The focus of a first pane that closes goes to the divider, which brings the pane back, unless it [leaves] too. When there is no more
+ * room for two, the focus of the part that goes is taken by the pane that stays: by the chosen row of the list, or by the first control
+ * of the other.
  */
 @Composable
 private fun LeaveHidden(
     state: DSSplitPaneState,
     stacked: Boolean,
+    leaves: Boolean,
     inFirst: () -> Boolean,
     inside: () -> Boolean,
     first: FocusRequester,
@@ -342,7 +616,7 @@ private fun LeaveHidden(
 ) {
     val input = LocalInputModeManager.current
     LaunchedEffect(state.closed, stacked) {
-        if (state.closed && !stacked && inFirst()) {
+        if (state.closed && !stacked && !leaves && inFirst()) {
             claimFocus()
             divider.requestFocus()
         }
@@ -365,185 +639,6 @@ private fun LeaveHidden(
         }
     }
 }
-
-/** The line between the panes, in the middle of a strip as wide as a touch. Only the line itself and its handle take a finger. */
-@Composable
-private fun Divider(
-    state: DSSplitPaneState,
-    all: Dp,
-    label: String,
-    closedLabel: String,
-    focus: FocusRequester,
-) {
-    val style = DSTheme.component("splitPane")
-    val colors = DSTheme.colors
-    val stroke = style.stroke("stroke")
-    val touch = DSTheme.size.touch
-    val inset = DSTheme.space.xs
-    val barHeight = DSTheme.size.controlSm
-    val thick = DSTheme.stroke.thick
-    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val reading = if (rtl) -1 else 1
-    val keyboard = LocalInputModeManager.current.inputMode == InputMode.Keyboard
-    var focused by remember { mutableStateOf(false) }
-    var dragging by remember { mutableStateOf(state.held) }
-    val active = dragging || focused && keyboard
-    val closed = state.closed
-    val handled = closed || style.option("handle") == "bar"
-    val lineColor = if (active) style.activeColor() else colors.border
-    val barColor = if (active) style.activeColor() else colors.borderStrong
-    val at = PaneWidths.held(state.width, all)
-    val share = if (closed) 0f else at / all
-    val shareText = if (closed) closedLabel else localPercent(share)
-
-    fun step(by: Dp) = state.moveTo(if (state.closed) PaneWidths.LEAST_FIRST else PaneWidths.held(state.width, all) + by, all)
-
-    fun onKey(key: Key): Boolean {
-        when (key) {
-            Key.DirectionRight -> step(PaneWidths.STEP * reading)
-            Key.DirectionLeft -> step(-PaneWidths.STEP * reading)
-            Key.PageUp -> step(PaneWidths.PAGE)
-            Key.PageDown -> step(-PaneWidths.PAGE)
-            Key.MoveHome -> state.moveTo(PaneWidths.LEAST_FIRST, all)
-            Key.MoveEnd -> state.moveTo(all, all)
-            Key.Enter, Key.NumPadEnter, Key.Spacebar, Key.DirectionCenter -> state.closed = !state.closed
-            else -> return false
-        }
-        return true
-    }
-    val finger =
-        Modifier.pointerInput(state, all, reading) {
-            awaitDivider(
-                start = { if (state.closed) 0.dp else PaneWidths.held(state.width, all) },
-                reading = reading,
-                onMove = { to ->
-                    dragging = true
-                    state.drag(to, all)
-                },
-                onEnd = {
-                    dragging = false
-                    state.letGo()
-                },
-                onTap = { if (state.closed) state.closed = false },
-            )
-        }
-    Box(
-        modifier =
-            Modifier
-                .fillMaxHeight()
-                .focusRequester(focus)
-                .onFocusChanged { focused = it.isFocused }
-                .onKeyEvent {
-                    // Letting go of a key that moved it is no key of its own either.
-                    if (it.type == KeyEventType.KeyDown) onKey(it.key) else it.key in dividerKeys
-                }.semantics {
-                    traversalIndex = 1f
-                    contentDescription = label
-                    stateDescription = shareText
-                    progressBarRangeInfo = ProgressBarRangeInfo(share, 0f..(1f - PaneWidths.LEAST_SECOND / all))
-                    setProgress { to ->
-                        if (to != share) step(if (to > share) PaneWidths.PAGE else -PaneWidths.PAGE)
-                        to != share
-                    }
-                    onClick {
-                        state.closed = !state.closed
-                        true
-                    }
-                }.focusShape()
-                .focusable()
-                .drawBehind {
-                    val middle = size.width / 2
-                    val line = if (active) thick.toPx() else stroke.toPx()
-                    if (line > 0f) drawRect(lineColor, Offset(middle - line / 2, 0f), Size(line, size.height))
-                    if (handled) {
-                        val wide = inset.toPx()
-                        val high = barHeight.toPx()
-                        // A closed pane's handle stands inside the edge of the window.
-                        val left = middle - wide / 2 + if (closed) reading * wide * 1.5f else 0f
-                        drawRoundRect(barColor, Offset(left, (size.height - high) / 2), Size(wide, high), CornerRadius(wide / 2))
-                    }
-                },
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(Modifier.width(DSTheme.space.md * 2).fillMaxHeight().then(finger))
-        // The drag that opens the pane goes on after it is open, so what it began on stays until it ends.
-        if (handled || dragging) {
-            val inside = if (closed) touch / 2 else 0.dp
-            // The system's own swipe from the edge would take the drag that opens it.
-            val own = if (closed || dragging) Modifier.systemGestureExclusion() else Modifier
-            Box(
-                Modifier
-                    .offset(x = inside)
-                    .then(own)
-                    .width(touch)
-                    .height(touch * 1.5f)
-                    .then(finger),
-            )
-        }
-    }
-}
-
-@Composable
-private fun DSComponentStyle.activeColor() = if (option("activeColor") == "text") DSTheme.colors.text else DSTheme.colors.accentText
-
-private val dividerKeys =
-    setOf(
-        Key.DirectionRight,
-        Key.DirectionLeft,
-        Key.PageUp,
-        Key.PageDown,
-        Key.MoveHome,
-        Key.MoveEnd,
-        Key.Enter,
-        Key.NumPadEnter,
-        Key.Spacebar,
-        Key.DirectionCenter,
-    )
-
-/** Follows one finger from [start], the first pane's width then. [reading] is 1 where the reading direction is to the right, else -1. */
-private suspend fun PointerInputScope.awaitDivider(
-    start: () -> Dp,
-    reading: Int,
-    onMove: (Dp) -> Unit,
-    onEnd: () -> Unit,
-    onTap: () -> Unit,
-) = awaitEachGesture {
-    val down = awaitFirstDown()
-    down.consume()
-    try {
-        follow(down.id, start(), reading, onMove, onTap)
-    } finally {
-        onEnd()
-    }
-}
-
-private suspend fun AwaitPointerEventScope.follow(
-    finger: PointerId,
-    from: Dp,
-    reading: Int,
-    onMove: (Dp) -> Unit,
-    onTap: () -> Unit,
-) {
-    // The divider moves with the finger, so only the steps say how far that went.
-    var moved = 0f
-    var drags = false
-    while (true) {
-        val change = awaitPointerEvent().changes.firstOrNull { it.id == finger }
-        if (change == null || !change.pressed) {
-            change?.consume()
-            if (change != null && !drags) onTap()
-            return
-        }
-        moved += (change.position.x - change.previousPosition.x) * reading
-        change.consume()
-        if (!drags && abs(moved) < NEAR.toPx()) continue
-        drags = true
-        onMove(from + moved.toDp())
-    }
-}
-
-/** A finger moves this far before it is a drag. */
-private val NEAR = 3.dp
 
 /** How much of its width the list moves aside while the page slides over it. */
 private const val LIST_MOVES = 0.25f

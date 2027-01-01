@@ -352,12 +352,32 @@ private fun WhatARowSays() {
                 onClick = {},
             )
         }
+        WideSpecimen("the same number of lines at every text size: one and two, then all") {
+            Column {
+                KeptLinesRow(titleMaxLines = 1, subtitleMaxLines = 2)
+                KeptLinesRow(titleMaxLines = Int.MAX_VALUE, subtitleMaxLines = Int.MAX_VALUE)
+            }
+        }
         WideSpecimen("a slot in the place of the subtitle") {
             DSListItem("Harbour walk", lines = DSListItemLines.two, subtitleContent = { DSBadge(kind = DSBadgeKind.count, count = 3) })
         }
         WideSpecimen("footer") { SaidRow { DSButton("Start", {}, size = DSButtonSize.compact) } }
     }
 }
+
+@Composable
+private fun KeptLinesRow(
+    titleMaxLines: Int,
+    subtitleMaxLines: Int,
+) = DSListItem(
+    title = "Everything the harbour choir sang between spring and autumn",
+    subtitle = "With the names of all who sang, and where to hear it again, in the hall and on the water",
+    lines = DSListItemLines.two,
+    trailing = DSListItemTrailing.chevron,
+    titleMaxLines = titleMaxLines,
+    subtitleMaxLines = subtitleMaxLines,
+    onClick = {},
+)
 
 @Composable
 private fun SaidSettings() {
@@ -368,8 +388,17 @@ private fun SaidSettings() {
     SettingSection("listItem", "container", hint = "With a footer.") {
         SaidRow { DSButton("Start", {}, size = DSButtonSize.compact) }
     }
+    SettingSection("listItem", "footerStroke", hint = "The line over a footer.") {
+        SaidRow { DSButton("Start", {}, size = DSButtonSize.compact) }
+    }
     SettingSection("listItem", "press", hint = "Pressed.") { DSForcedState(DSInteractionState.pressed) { SaidRow() } }
     SettingSection("listItem", "disabledLook") { SaidRow(enabled = false) }
+    SettingSection("listItem", "disabledPart", hint = "Where the style makes a disabled row weaker.") { SaidRow(enabled = false) }
+    SettingSection("listItem", "pressPlace", hint = "Press it.", with = mapOf("press" to "ground")) { SaidRow() }
+    SettingSection("listItem", "strokePlace", with = mapOf("container" to "card")) { SaidRow() }
+    SettingSection("listItem", "selectedFill", with = mapOf("selected" to "inset")) { SaidRow(selected = true) }
+    SettingSection("listItem", "subtitleColor") { SaidRow() }
+    SettingSection("listItem", "disabledSubtitle", with = mapOf("disabledLook" to "faint")) { SaidRow(enabled = false) }
 }
 
 @Composable

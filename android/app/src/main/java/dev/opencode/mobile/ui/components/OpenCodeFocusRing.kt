@@ -96,9 +96,10 @@ private fun DrawScope.drawInsetOutline(
  * secondary-button press (right-click) does not click the control.
  */
 fun Modifier.openCodeControl(enabled: Boolean = true): Modifier =
-    pointerHoverIcon(if (enabled) PointerIcon.Hand else PointerIcon.Default)
-        .openCodeSwallowSecondaryPress()
-        .openCodeFocusMemory()
+    pointerHoverIcon(if (enabled) PointerIcon.Hand else PointerIcon.Default).openCodeLibraryControl()
+
+/** [openCodeControl] for a control that the Design System library draws, which has the hand pointer by itself. */
+internal fun Modifier.openCodeLibraryControl(): Modifier = openCodeSwallowSecondaryPress().openCodeFocusMemory()
 
 private fun Modifier.openCodeFocusMemory(): Modifier =
     composed {

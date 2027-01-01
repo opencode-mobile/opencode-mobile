@@ -62,6 +62,7 @@ import dev.opencode.designsystem.draw.OnFill
 import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsFocusRing
+import dev.opencode.designsystem.draw.dsPointer
 import dev.opencode.designsystem.draw.dsRingOverTouch
 import dev.opencode.designsystem.draw.dsShadow
 import dev.opencode.designsystem.draw.focusRingRoom
@@ -283,6 +284,7 @@ private fun GroundBox(
                 .then(if (bordered) Modifier.border(fill.borderWidth, fill.border, shape) else Modifier)
                 // Cut with the ground, and over the ripple.
                 .then(if (ringInside) Modifier.dsRingOverTouch(press.focused, shape) else Modifier)
+                .dsPointer(press.enabled)
                 .clickable(
                     interactionSource = press.interactions,
                     indication = ripple(),

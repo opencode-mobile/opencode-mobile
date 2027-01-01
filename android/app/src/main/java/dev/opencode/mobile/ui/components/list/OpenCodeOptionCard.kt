@@ -61,7 +61,7 @@ fun OpenCodeOptionCard(
 ) {
     require(title.isNotBlank()) { "Option Card requires a non-blank title" }
     // Cut out as well as filled. The cut gets smaller with a pressed card, so it goes inside of it and not on the modifier.
-    OpenCodeLibraryPress(before = { shape, takes -> Modifier.clip(shape).openCodeControl(takes) }, lineOver = true) {
+    OpenCodeLibraryPress(before = { shape, _ -> Modifier.clip(shape).openCodeLibraryControl() }, lineOver = true) {
         DSSelectableCard(
             title = title,
             selected = selected,

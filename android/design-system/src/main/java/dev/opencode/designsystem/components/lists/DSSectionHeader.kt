@@ -43,6 +43,7 @@ import dev.opencode.designsystem.draw.inkOnGlass
 import dev.opencode.designsystem.draw.outset
 import dev.opencode.designsystem.draw.overflow
 import dev.opencode.designsystem.draw.readable
+import dev.opencode.designsystem.draw.rememberDSPress
 import dev.opencode.designsystem.draw.tightLines
 import dev.opencode.designsystem.spec.DSCut
 import dev.opencode.designsystem.spec.DSTypeRole
@@ -81,6 +82,10 @@ fun DSSectionHeader(
     maxLines: Int = Int.MAX_VALUE,
     titleCut: DSCut = DSCut.end,
     accessibilityLabel: String? = null,
+    /** Whether a screen reader hears the title as a heading. */
+    titleIsHeading: Boolean = true,
+    /** Whether [accessibilityLabel] stands for the title and the [value] alone, and the [detail] is heard after it. */
+    detailIsHeard: Boolean = false,
 ) {
     val style = DSTheme.component("sectionHeader")
     val rule = style.option("rule")
@@ -90,13 +95,13 @@ fun DSSectionHeader(
     val margin = if (band) LocalDSToEdge.current else 0.dp
     val ground = dsFill(if (band) "sunken" else "ghost").asGround()
     // With nothing to press all of the row is one thing to hear.
-    val whole = accessibilityLabel.takeIf { !linked && !pressable }
+    val whole = accessibilityLabel.takeIf { !linked && !pressable && !detailIsHeard }
     val heard =
         if (whole == null) {
             Modifier
         } else {
             Modifier.clearAndSetSemantics {
-                heading()
+                if (titleIsHeading) heading()
                 contentDescription = whole
             }
         }
@@ -112,10 +117,10 @@ fun DSSectionHeader(
                     bottom = if (rule == "below" || band) DSTheme.space.sm else DSTheme.space.xs,
                 )
         val head: @Composable () -> Unit = {
-            Title(style, title, emphasis, value, onPress.takeIf { pressable }, maxLines, titleCut, accessibilityLabel)
+            Title(style, title, emphasis, value, onPress.takeIf { pressable }, maxLines, titleCut, accessibilityLabel, titleIsHeading)
         }
         val gap = style.space("gap")
-        val silent = accessibilityLabel != null
+        val silent = accessibilityLabel != null && !detailIsHeard
         if (maxLines == Int.MAX_VALUE) {
             TitleRow(
                 modifier = room,
@@ -156,6 +161,7 @@ private fun Title(
     maxLines: Int,
     cut: DSCut,
     heardAs: String?,
+    isHeading: Boolean,
 ) {
     val colors = DSTheme.colors
     val type = style.titleText(emphasis)
@@ -168,7 +174,7 @@ private fun Title(
         }
     val asHeading =
         Modifier.semantics {
-            heading()
+            if (isHeading) heading()
             heardAs?.let { contentDescription = it }
         }
     val words: @Composable (Modifier) -> Unit = { modifier ->
@@ -184,7 +190,9 @@ private fun Title(
     } else {
         // The press covers the words and not the row.
         val place = Modifier.wrapContentWidth(Alignment.Start).then(asHeading)
-        DSPressable(onPress, DSFill(Color.Transparent, color), dsShape(DSTheme.shape.xs), place) { words(Modifier) }
+        val shape = dsShape(style.sizeBetween("ringRadius") ?: DSTheme.shape.sm)
+        val press = rememberDSPress(move = style.move("press", DSTheme.motion.quickSpec()))
+        DSPressable(onPress, DSFill(Color.Transparent, color), shape, place, press = press) { words(Modifier) }
     }
 }
 

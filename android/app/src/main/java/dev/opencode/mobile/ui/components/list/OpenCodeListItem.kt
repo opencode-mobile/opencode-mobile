@@ -1,122 +1,79 @@
 package dev.opencode.mobile.ui.components
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.indication
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
-import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.InlineTextContent
-import androidx.compose.foundation.text.appendInlineContent
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.shape.ZeroCornerSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchColors
 import androidx.compose.material3.SwitchDefaults
-import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.hideFromAccessibility
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.Placeholder
-import androidx.compose.ui.text.PlaceholderVerticalAlign
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
+import dev.opencode.designsystem.components.lists.DSListItem
+import dev.opencode.designsystem.components.lists.DSListItemCaptionMark
+import dev.opencode.designsystem.components.lists.DSListItemHook
+import dev.opencode.designsystem.components.lists.DSListItemLeading
+import dev.opencode.designsystem.components.lists.DSListItemLines
+import dev.opencode.designsystem.components.lists.DSListItemRole
+import dev.opencode.designsystem.components.lists.DSListItemRun
+import dev.opencode.designsystem.components.lists.DSListItemRunTone
+import dev.opencode.designsystem.components.lists.DSListItemStatus
+import dev.opencode.designsystem.components.lists.DSListItemStatusTone
+import dev.opencode.designsystem.components.lists.DSListItemTrailing
+import dev.opencode.designsystem.draw.DSPressHook
+import dev.opencode.designsystem.draw.LocalDSPressHook
+import dev.opencode.designsystem.spec.DSListItemLook
 import dev.opencode.mobile.R
 import dev.opencode.mobile.theme.LetterAccent
-import dev.opencode.mobile.theme.OpenCodePillShape
-import dev.opencode.mobile.theme.OpenCodeRadius
+import dev.opencode.mobile.theme.OpenCodeSmallShape
 import dev.opencode.mobile.theme.OpenCodeTheme
 import dev.opencode.mobile.theme.openCodeColor
 import dev.opencode.mobile.theme.openCodeTextScaled
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
+import dev.opencode.mobile.ui.icons.requiredGlyph
 
 private val ListItemLetterBadgeSize = 32.dp
-private const val LIST_ITEM_TITLE_HIGHLIGHT_ALPHA = 0.24f
+private const val LIST_ITEM_CIRCLE_DISABLED_ALPHA = 0.7f
 private const val LIST_ITEM_SWITCH_DISABLED_ALPHA = 0.38f
 private val ListItemLetterStatusDotSize = 10.dp
 private val BadgeEditTouchTarget = 48.dp
 private val ListItemIconDecoratorSize = 24.dp
 private val ListItemIconCircleGlyphSize = 16.dp
-private val ListItemCornerRadius = OpenCodeRadius.small
+private val RowLook = DSListItemLook.own("opencode.row")
+private val CardLook = DSListItemLook.own("opencode.card")
+private val CompactLook = DSListItemLook.own("opencode.compact")
 
-// Plain-style selection and press highlights are inset from the row edges so they read as
-// a compact rounded highlight; the row frame, padding, and tap target are unchanged.
-private val ListItemSelectionHorizontalInset = 8.dp
-private val ListItemSelectionVerticalInset = 2.dp
-private val ListItemSelectionShape = RoundedCornerShape(OpenCodeRadius.medium)
-private val ListItemVerticalPadding = 12.dp
-private val ListItemTitleSubtitleSpacing = 2.dp
-private val ListItemMetaSpacing = 4.dp
-private val SubtitleIconWidth = 1.15.em
-private val SubtitleIconHeight = 1.em
-private val ListItemTitleTagSpacing = 6.dp
-private val StatusChipShape = OpenCodePillShape
-private const val ListItemPressedScale = 0.965f
-private const val ListItemPopPeakScale = 1.035f
+/** The library shows the press. This adds what every control of the app has beside it. */
+private val RowPress = DSPressHook(before = { _, _ -> Modifier.clip(OpenCodeSmallShape).openCodeLibraryControl() })
 
-private fun subtitleIconId(index: Int): String = "subtitle-icon-$index"
-
-private val OpenCodeListItemTextFlow.maxLines: Int
-    get() =
-        when (this) {
-            OpenCodeListItemTextFlow.SingleLine -> 1
-            OpenCodeListItemTextFlow.Wrapped -> Int.MAX_VALUE
-        }
+/** The same over a footer, which has the row's lower corners. */
+private val RowPressOverFooter =
+    DSPressHook(before = { _, _ -> Modifier.clip(OpenCodeSmallShape.copy(bottomStart = ZeroCornerSize, bottomEnd = ZeroCornerSize)).openCodeLibraryControl() })
 
 enum class OpenCodeListItemStyle {
     Plain,
@@ -208,7 +165,7 @@ sealed class OpenCodeListItemAccessory {
     ) : OpenCodeListItemAccessory()
 }
 
-@OptIn(ExperimentalFoundationApi::class)
+/** A row of a list. The Design System library draws it; the start decorators and the switch are the app's own. */
 @Composable
 fun OpenCodeListItem(
     title: String,
@@ -262,295 +219,184 @@ fun OpenCodeListItem(
     require(subtitle == null || subtitleSegments == null) {
         "List Item accepts either a plain subtitle or semantic segments"
     }
-    val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val isFocused by interactionSource.collectIsFocusedAsState()
-    val haptic = LocalHapticFeedback.current
-    val popScale = remember { Animatable(1f) }
-    var popTick by remember { mutableIntStateOf(0) }
-    var isPopping by remember { mutableStateOf(false) }
-    val pressScale by animateFloatAsState(
-        targetValue = if (enabled && isPressed && !isPopping) ListItemPressedScale else 1f,
-        animationSpec = spring(dampingRatio = 0.78f, stiffness = Spring.StiffnessMedium),
-        label = "listItemPressScale",
-    )
-    LaunchedEffect(popTick) {
-        if (popTick == 0) return@LaunchedEffect
-        isPopping = true
-        popScale.snapTo(ListItemPressedScale)
-        popScale.animateTo(
-            ListItemPopPeakScale,
-            animationSpec = spring(dampingRatio = 0.48f, stiffness = Spring.StiffnessMediumLow),
-        )
-        popScale.animateTo(
-            1f,
-            animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMedium),
-        )
-        isPopping = false
-    }
-    val combinedScale = if (isPopping) popScale.value else pressScale
-    val surfaceBase = openCodeColor("surface-base")
-    val surfaceRaised = openCodeColor("surface-raised-base")
-    val isPlain = style == OpenCodeListItemStyle.Plain
-    val containerColor =
-        when {
-            style == OpenCodeListItemStyle.Card && selected -> surfaceRaised
-            style == OpenCodeListItemStyle.Card -> surfaceBase
-            else -> Color.Transparent
-        }
-    val plainHighlightColor =
-        when {
-            selected -> surfaceRaised
-            enabled && isPressed -> surfaceRaised.copy(alpha = 0.92f)
-            else -> Color.Transparent
-        }
-    // Plain rows draw their ripple on the inset highlight layer below, so the row-level
-    // clickable keeps the full-width tap target without a full-bleed ripple.
-    val rowIndication = if (isPlain) null else ripple(bounded = true)
-    val containerShape = RoundedCornerShape(ListItemCornerRadius)
-    val contentColor =
-        if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
-    val textStrong = openCodeColor("text-strong")
-    val textBase = openCodeColor("text-base")
-    val textWeaker = openCodeColor("text-weaker")
-    val borderWeaker = openCodeColor("border-weaker-base")
-    val hasMeta = status != null || !caption.isNullOrEmpty() || captionMark != null
-    val playContextPop: () -> Unit = {
-        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-        popTick += 1
-    }
+    val isCompact = variant == OpenCodeListItemVariant.Compact
+    val wraps = !isCompact && textFlow == OpenCodeListItemTextFlow.Wrapped
+    val mostLines = if (!isCompact && (style == OpenCodeListItemStyle.Card || wraps)) Int.MAX_VALUE else 1
+    val toggle = accessory as? OpenCodeListItemAccessory.Toggle
     // A switch row with no click of its own toggles as a whole, so the switch needs no touch
     // target of its own and the row stays as short as its text.
-    val rowToggle = (accessory as? OpenCodeListItemAccessory.Toggle)?.takeIf { onClick == null && onLongPress == null }
-    val interactionModifier =
-        when {
-            onClick != null && onLongPress != null ->
-                Modifier.combinedClickable(
-                    interactionSource = interactionSource,
-                    indication = rowIndication,
-                    enabled = enabled,
-                    onClick = onClick,
-                    onLongClick = {
-                        playContextPop()
-                        onLongPress()
-                    },
-                    onLongClickLabel = stringResource(R.string.component_list_item_show_actions),
-                )
-            onClick != null ->
-                Modifier.clickable(
-                    interactionSource = interactionSource,
-                    indication = rowIndication,
-                    enabled = enabled,
-                    onClick = onClick,
-                )
-            onLongPress != null ->
-                Modifier.combinedClickable(
-                    interactionSource = interactionSource,
-                    indication = rowIndication,
-                    enabled = enabled,
-                    onClick = {},
-                    onLongClick = {
-                        playContextPop()
-                        onLongPress()
-                    },
-                    onLongClickLabel = stringResource(R.string.component_list_item_show_actions),
-                )
-            rowToggle != null ->
-                Modifier.toggleable(
-                    value = rowToggle.checked,
-                    interactionSource = interactionSource,
-                    indication = rowIndication,
-                    enabled = enabled,
-                    role = Role.Switch,
-                    onValueChange = rowToggle.onCheckedChange,
-                )
-            else -> Modifier
+    val rowToggle = toggle?.takeIf { onClick == null && onLongPress == null }
+    // A disabled icon has a colour of its own, which the app draws.
+    val icon = (startDecorator as? StartDecorator.Icon)?.takeIf { enabled }
+    val hook =
+        remember(icon?.contentDescription, subtitleReadsLeftToRight, isCompact, startDecorator is StartDecorator.IconCircle) {
+            DSListItemHook(
+                leadingLabel = icon?.contentDescription,
+                subtitleLeftToRight = subtitleReadsLeftToRight,
+                // The style's 43 is the height at 100% text. With smaller text the row is shorter; a compact one never is.
+                minHeight = if (isCompact) null else 0.dp,
+                fadesLeading = startDecorator !is StartDecorator.IconCircle,
+            )
         }
-
-    CompositionLocalProvider(LocalContentColor provides contentColor) {
-        Column(
-            modifier =
-                modifier
-                    .fillMaxWidth()
-                    .scale(combinedScale)
-                    .clip(containerShape)
-                    .background(containerColor, containerShape)
-                    .then(
-                        if (style == OpenCodeListItemStyle.Card) {
-                            Modifier.border(1.dp, borderWeaker, containerShape)
-                        } else {
-                            Modifier
-                        },
-                    ),
-        ) {
-            Box(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .openCodeFocusRing(focused = isFocused && !isPlain, shape = containerShape)
-                        .then(if (interactionModifier === Modifier) Modifier else Modifier.openCodeControl(enabled))
-                        // A secondary click opens the same actions as a long-press.
-                        .openCodeSecondaryClick(enabled = enabled && onLongPress != null) { onLongPress?.invoke() }
-                        .then(interactionModifier)
-                        .then(
-                            if (choiceSelected == null) {
-                                Modifier
-                            } else {
-                                Modifier.semantics {
-                                    role = Role.RadioButton
-                                    // `this.`: the row's own `selected` parameter shadows the property.
-                                    this.selected = choiceSelected
-                                }
-                            },
-                        ),
-            ) {
-                if (isPlain) {
-                    Box(
-                        modifier =
-                            Modifier
-                                .matchParentSize()
-                                .padding(
-                                    horizontal = ListItemSelectionHorizontalInset,
-                                    vertical = ListItemSelectionVerticalInset,
-                                ).clip(ListItemSelectionShape)
-                                .background(plainHighlightColor, ListItemSelectionShape)
-                                .indication(interactionSource, ripple(bounded = true))
-                                .openCodeFocusRing(focused = isFocused, shape = ListItemSelectionShape),
-                    )
-                }
-                if (variant == OpenCodeListItemVariant.Compact) {
-                    CompactListItemContent(
-                        title = title,
-                        titleEmphasized = titleEmphasized,
-                        titleHighlight = titleHighlight,
-                        path = path,
-                        subtitle = subtitle,
-                        subtitleReadsLeftToRight = subtitleReadsLeftToRight,
-                        status = status,
-                        caption = caption,
-                        startDecorator = startDecorator,
-                        enabled = enabled,
-                        trailing = trailing,
-                        captionMark = captionMark,
-                    )
+    val outside = LocalDSPressHook.current
+    val end = listItemEnd(accessory, hasTrailing = trailing != null, isCompact = isCompact)
+    val ink = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+    CompositionLocalProvider(LocalDSPressHook provides (if (footer == null) RowPress else RowPressOverFooter), LocalContentColor provides ink) {
+        DSListItem(
+            title = title,
+            modifier = modifier,
+            subtitle = subtitle.takeUnless { isCompact && (path != null || it.isNullOrEmpty()) },
+            lines = DSListItemLines.two,
+            leading =
+                when {
+                    startDecorator is StartDecorator.None -> DSListItemLeading.none
+                    icon != null -> DSListItemLeading.icon
+                    else -> DSListItemLeading.avatar
+                },
+            trailing = end,
+            leadingIcon = icon?.imageVector?.requiredGlyph,
+            leadingContent =
+                if (icon != null || startDecorator is StartDecorator.None) {
+                    null
                 } else {
-                    Row(
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = ListItemVerticalPadding),
-                        verticalAlignment =
-                            if (textFlow == OpenCodeListItemTextFlow.Wrapped) Alignment.Top else Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        ListItemStartDecoration(decorator = startDecorator, enabled = enabled)
-                        val textMaxLines = if (style == OpenCodeListItemStyle.Card) Int.MAX_VALUE else textFlow.maxLines
-
-                        Column(
-                            // Wrapped rows align to the top for the start decorator; next to a
-                            // switch a single line of text centers on it instead.
-                            modifier =
-                                Modifier
-                                    .weight(1f)
-                                    .then(
-                                        if (accessory is OpenCodeListItemAccessory.Toggle) {
-                                            Modifier.align(Alignment.CenterVertically)
-                                        } else {
-                                            Modifier
-                                        },
-                                    ),
-                            verticalArrangement = Arrangement.spacedBy(ListItemTitleSubtitleSpacing),
-                        ) {
-                            val titleText = @Composable { titleModifier: Modifier ->
-                                Text(
-                                    text = listItemTitleText(title, titleHighlight),
-                                    color = if (enabled) textStrong else textWeaker,
-                                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
-                                    maxLines = textMaxLines,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = titleModifier,
-                                )
-                            }
-                            if (titleTag.isNullOrBlank() && !isNew) {
-                                titleText(Modifier)
-                            } else {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(ListItemTitleTagSpacing),
-                                ) {
-                                    titleText(Modifier.weight(1f, fill = false))
-                                    if (!titleTag.isNullOrBlank()) OpenCodeTag(title = titleTag, size = OpenCodeTagSize.Small)
-                                    if (isNew) {
-                                        OpenCodeTag(
-                                            title = stringResource(R.string.common_new),
-                                            size = OpenCodeTagSize.Small,
-                                            tone = OpenCodeTagTone.Accent,
-                                        )
-                                    }
-                                }
-                            }
-                            if (subtitleSegments != null) {
-                                ListItemSegmentsText(subtitleSegments, enabled)
-                            } else if (subtitle != null) {
-                                Text(
-                                    text = subtitle,
-                                    style =
-                                        MaterialTheme.typography.labelMedium.let {
-                                            if (subtitleReadsLeftToRight) it.leftToRightLiteral() else it
-                                        },
-                                    color = if (enabled) textBase else textWeaker,
-                                    maxLines = textMaxLines,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                            if (!detailSegments.isNullOrEmpty()) {
-                                ListItemSegmentsText(detailSegments, enabled)
-                            }
-                        }
-
-                        if (hasMeta) {
-                            ListItemMetaColumn(
-                                status = status,
-                                caption = caption,
-                                captionMark = captionMark,
-                                enabled = enabled,
-                                textBase = textBase,
-                                textWeaker = textWeaker,
-                            )
-                        }
-
-                        if (trailing != null) {
-                            Box(contentAlignment = Alignment.Center) { trailing() }
-                        }
-
-                        when (val itemAccessory = accessory) {
-                            null -> Unit
-                            OpenCodeListItemAccessory.Disclosure -> {
-                                Icon(
-                                    imageVector = OpenCodeIcons.ChevronRight,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp),
-                                    tint = if (enabled) openCodeColor("text-base") else openCodeColor("text-weaker"),
-                                )
-                            }
-                            is OpenCodeListItemAccessory.Toggle -> {
-                                Switch(
-                                    checked = itemAccessory.checked,
-                                    onCheckedChange = itemAccessory.onCheckedChange.takeIf { rowToggle == null },
-                                    enabled = enabled,
-                                    colors = listItemSwitchColors(),
-                                    modifier = Modifier.align(Alignment.CenterVertically),
-                                )
-                            }
-                        }
-                    }
+                    { ListItemStartDecoration(decorator = startDecorator, enabled = enabled) }
+                },
+            trailingContent = {
+                if (trailing != null) ListItemSlot(outside, trailing)
+                if (end == DSListItemTrailing.control && toggle != null) {
+                    ListItemSwitch(toggle, isRow = rowToggle != null, enabled = enabled)
                 }
-            }
-            if (footer != null) {
-                HorizontalDivider(color = borderWeaker, modifier = Modifier.padding(horizontal = 16.dp))
-                footer()
-            }
+            },
+            selected = selected,
+            checked = rowToggle?.checked ?: choiceSelected,
+            enabled = enabled,
+            onClick = if (rowToggle == null) onClick else ({ rowToggle.onCheckedChange(!rowToggle.checked) }),
+            look = listItemLook(style, isCompact),
+            emphasized = isCompact && titleEmphasized,
+            wrap = wraps,
+            highlight = titleHighlight?.let { listItemTitleHighlightRange(title, it) },
+            titleContent =
+                if (isCompact || (titleTag.isNullOrBlank() && !isNew)) null else ({ ListItemTags(titleTag, isNew) }),
+            subtitleRuns = if (isCompact) null else subtitleSegments?.let { listItemRuns(it) },
+            subtitleContent = if (isCompact) compactSecondLine(path, subtitle, enabled) else null,
+            detailRuns = if (isCompact) null else detailSegments?.let { listItemRuns(it) },
+            caption = caption,
+            captionMark = captionMark?.let { DSListItemCaptionMark(it.icon.requiredGlyph, it.description) },
+            status = status?.let { DSListItemStatus(it.text, it.tone.libraryTone) },
+            titleMaxLines = mostLines,
+            subtitleMaxLines = mostLines,
+            longPress = onLongPress,
+            longPressLabel = if (onLongPress == null) null else stringResource(R.string.component_list_item_show_actions),
+            footer = footer?.let { { Box { CompositionLocalProvider(LocalDSPressHook provides outside, content = it) } } },
+            role = if (choiceSelected == null) null else DSListItemRole.radio,
+            hook = hook,
+        )
+    }
+}
+
+private fun listItemLook(
+    style: OpenCodeListItemStyle,
+    isCompact: Boolean,
+): DSListItemLook =
+    when {
+        isCompact -> CompactLook
+        style == OpenCodeListItemStyle.Card -> CardLook
+        else -> RowLook
+    }
+
+/** What the library draws at the row's end. A compact row has no accessory. */
+private fun listItemEnd(
+    accessory: OpenCodeListItemAccessory?,
+    hasTrailing: Boolean,
+    isCompact: Boolean,
+): DSListItemTrailing =
+    when {
+        !isCompact && accessory is OpenCodeListItemAccessory.Toggle -> DSListItemTrailing.control
+        !isCompact && accessory == OpenCodeListItemAccessory.Disclosure -> DSListItemTrailing.chevron
+        hasTrailing -> DSListItemTrailing.badge
+        else -> DSListItemTrailing.none
+    }
+
+/** A [content] of the caller's, which shows its own presses as it does [outside] of the row. */
+@Composable
+private fun ListItemSlot(
+    outside: DSPressHook?,
+    content: @Composable () -> Unit,
+) = CompositionLocalProvider(LocalDSPressHook provides outside) {
+    Box(contentAlignment = Alignment.Center) { content() }
+}
+
+/** The switch of a [toggle]. Where it [isRow], the row takes the tap and says how it stands. */
+@Composable
+private fun ListItemSwitch(
+    toggle: OpenCodeListItemAccessory.Toggle,
+    isRow: Boolean,
+    enabled: Boolean,
+) = Switch(
+    checked = toggle.checked,
+    onCheckedChange = toggle.onCheckedChange.takeUnless { isRow },
+    enabled = enabled,
+    colors = listItemSwitchColors(),
+)
+
+/** The tags after the title: they keep their width, and the title gives way. */
+@Composable
+private fun ListItemTags(
+    titleTag: String?,
+    isNew: Boolean,
+) {
+    if (!titleTag.isNullOrBlank()) OpenCodeTag(title = titleTag, size = OpenCodeTagSize.Small)
+    if (isNew) {
+        OpenCodeTag(title = stringResource(R.string.common_new), size = OpenCodeTagSize.Small, tone = OpenCodeTagTone.Accent)
+    }
+}
+
+/**
+ * The second line of a compact row that the library has no words for: the [path], or nothing, which
+ * still keeps the line's place. Null for a plain [subtitle].
+ */
+@Composable
+private fun compactSecondLine(
+    path: OpenCodeListItemPath?,
+    subtitle: String?,
+    enabled: Boolean,
+): (@Composable () -> Unit)? =
+    when {
+        path != null -> ({ ListItemPathText(path = path, enabled = enabled) })
+        subtitle.isNullOrEmpty() -> ({})
+        else -> null
+    }
+
+private val OpenCodeListItemStatusTone.libraryTone: DSListItemStatusTone
+    get() =
+        when (this) {
+            OpenCodeListItemStatusTone.Interactive -> DSListItemStatusTone.accent
+            OpenCodeListItemStatusTone.Success -> DSListItemStatusTone.success
+            OpenCodeListItemStatusTone.Warning -> DSListItemStatusTone.warning
+            OpenCodeListItemStatusTone.Error -> DSListItemStatusTone.danger
+            OpenCodeListItemStatusTone.Info -> DSListItemStatusTone.neutral
+            OpenCodeListItemStatusTone.Stale -> DSListItemStatusTone.stale
         }
+
+/** One line of semantic segments as the library's pieces. */
+@Composable
+private fun listItemRuns(segments: List<OpenCodeListItemSubtitleSegment>): List<DSListItemRun> {
+    val added = openCodeColor("diff-add")
+    val deleted = openCodeColor("diff-delete")
+    return remember(segments, added, deleted) { segments.map { it.libraryRun(added, deleted) } }
+}
+
+private fun OpenCodeListItemSubtitleSegment.libraryRun(
+    added: Color,
+    deleted: Color,
+): DSListItemRun {
+    val glyph = icon?.requiredGlyph
+    return when (tone) {
+        OpenCodeListItemSubtitleTone.Secondary -> DSListItemRun(text, glyph = glyph)
+        OpenCodeListItemSubtitleTone.Tertiary -> DSListItemRun(text, DSListItemRunTone.subtle, glyph)
+        OpenCodeListItemSubtitleTone.Addition -> DSListItemRun(text, glyph = glyph, color = added)
+        OpenCodeListItemSubtitleTone.Deletion -> DSListItemRun(text, glyph = glyph, color = deleted)
+        OpenCodeListItemSubtitleTone.Removed -> DSListItemRun(text, DSListItemRunTone.faint, glyph, struck = true)
     }
 }
 
@@ -581,20 +427,6 @@ private fun listItemSwitchColors(): SwitchColors {
     )
 }
 
-/** [title] with [highlight] marked on the interactive tint; plain when there is nothing to mark. */
-@Composable
-internal fun listItemTitleText(
-    title: String,
-    highlight: IntRange?,
-): AnnotatedString {
-    val range = highlight?.let { listItemTitleHighlightRange(title, it) } ?: return AnnotatedString(title)
-    val background = openCodeColor("interactive").copy(alpha = LIST_ITEM_TITLE_HIGHLIGHT_ALPHA)
-    return buildAnnotatedString {
-        append(title)
-        addStyle(SpanStyle(background = background), range.first, range.last + 1)
-    }
-}
-
 /** [highlight] clipped to [title]; null when nothing of it is inside. */
 internal fun listItemTitleHighlightRange(
     title: String,
@@ -603,83 +435,6 @@ internal fun listItemTitleHighlightRange(
     val start = highlight.first.coerceAtLeast(0)
     val end = highlight.last.coerceAtMost(title.length - 1)
     return if (start > end) null else start..end
-}
-
-@Composable
-private fun ListItemMetaColumn(
-    status: OpenCodeListItemStatus?,
-    caption: String?,
-    captionMark: OpenCodeListItemCaptionMark?,
-    enabled: Boolean,
-    textBase: Color,
-    textWeaker: Color,
-) {
-    Column(
-        modifier = Modifier.width(IntrinsicSize.Max),
-        horizontalAlignment = Alignment.End,
-        verticalArrangement = Arrangement.spacedBy(ListItemMetaSpacing),
-    ) {
-        if (!caption.isNullOrEmpty() || captionMark != null) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(end = 2.dp),
-                horizontalArrangement = Arrangement.spacedBy(ListItemCaptionMarkSpacing, Alignment.End),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (captionMark != null) ListItemCaptionMarkIcon(captionMark, enabled)
-                if (!caption.isNullOrEmpty()) {
-                    Text(
-                        text = caption,
-                        color = if (enabled) textBase else textWeaker,
-                        style = MaterialTheme.typography.labelMedium,
-                        textAlign = TextAlign.End,
-                        maxLines = 1,
-                    )
-                }
-            }
-        }
-        if (status != null) {
-            ListItemStatusPill(status = status, enabled = enabled)
-        }
-    }
-}
-
-/** Gap between a [OpenCodeListItemCaptionMark] and the caption after it. */
-internal val ListItemCaptionMarkSpacing = 4.dp
-
-/** The [OpenCodeListItemCaptionMark] glyph: 14 dp, muted, read with the row. */
-@Composable
-internal fun ListItemCaptionMarkIcon(
-    mark: OpenCodeListItemCaptionMark,
-    enabled: Boolean,
-) {
-    Icon(
-        imageVector = mark.icon,
-        contentDescription = mark.description,
-        tint = if (enabled) openCodeColor("text-weak") else openCodeColor("text-weaker"),
-        modifier = Modifier.size(14.dp),
-    )
-}
-
-/** Status chip. */
-@Composable
-internal fun ListItemStatusPill(
-    status: OpenCodeListItemStatus,
-    enabled: Boolean,
-) {
-    val foreground = if (enabled) status.tone.foreground() else openCodeColor("text-weaker")
-    val background = if (enabled) status.tone.background() else openCodeColor("surface-raised-base")
-    Text(
-        text = status.text,
-        color = foreground,
-        textAlign = TextAlign.Center,
-        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-        maxLines = 1,
-        modifier =
-            Modifier
-                .clip(StatusChipShape)
-                .background(background)
-                .padding(horizontal = 8.dp, vertical = 3.dp),
-    )
 }
 
 @Composable
@@ -704,16 +459,13 @@ internal fun OpenCodeListItemStatusTone.background(): Color =
         OpenCodeListItemStatusTone.Stale -> openCodeColor("text-strong").copy(alpha = 0.08f)
     }
 
+/** What leads a row, at full strength: the library fades it with a row that is not [enabled], and all but the ground of a circle. */
 @Composable
 internal fun ListItemStartDecoration(
     decorator: StartDecorator,
     enabled: Boolean,
 ) {
     if (decorator is StartDecorator.None) return
-    val emphasize =
-        Modifier.then(
-            if (enabled) Modifier else Modifier.alpha(0.7f),
-        )
     when (decorator) {
         is StartDecorator.Letter -> {
             val backgroundBase = openCodeColor("background-base")
@@ -722,8 +474,7 @@ internal fun ListItemStartDecoration(
                 modifier =
                     Modifier
                         // Grows with the row's text inside a text region (#1044).
-                        .size(openCodeTextScaled(ListItemLetterBadgeSize))
-                        .then(emphasize),
+                        .size(openCodeTextScaled(ListItemLetterBadgeSize)),
             ) {
                 BadgeCircle(
                     glyph = decorator.glyph,
@@ -812,17 +563,12 @@ internal fun ListItemStartDecoration(
             }
         }
         is StartDecorator.Icon -> {
-            val tint =
-                if (enabled) {
-                    openCodeColor("icon-strong-base")
-                } else {
-                    openCodeColor("icon-base")
-                }
+            // The library draws the icon of an enabled row.
             Icon(
                 imageVector = decorator.imageVector,
                 contentDescription = decorator.contentDescription,
-                modifier = Modifier.size(ListItemIconDecoratorSize).then(emphasize),
-                tint = tint,
+                modifier = Modifier.size(ListItemIconDecoratorSize),
+                tint = openCodeColor("icon-base"),
             )
         }
         is StartDecorator.IconCircle -> {
@@ -833,85 +579,20 @@ internal fun ListItemStartDecoration(
                     Modifier
                         .size(ListItemLetterBadgeSize)
                         .clip(CircleShape)
-                        .background(tone?.background() ?: textStrong.copy(alpha = 0.10f))
-                        .then(emphasize),
+                        .background(tone?.background() ?: textStrong.copy(alpha = 0.10f)),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     imageVector = decorator.imageVector,
                     contentDescription = decorator.contentDescription,
-                    modifier = Modifier.size(ListItemIconCircleGlyphSize),
+                    modifier = Modifier.size(ListItemIconCircleGlyphSize).alpha(if (enabled) 1f else LIST_ITEM_CIRCLE_DISABLED_ALPHA),
                     tint = tone?.foreground() ?: textStrong,
                 )
             }
         }
-        is StartDecorator.Tile -> ListItemTile(decorator = decorator, modifier = emphasize)
+        is StartDecorator.Tile -> ListItemTile(decorator = decorator)
         is StartDecorator.None -> Unit
     }
-}
-
-/** One line of semantic segments with inline icons, cut with an ellipsis at its end. */
-@Composable
-private fun ListItemSegmentsText(
-    segments: List<OpenCodeListItemSubtitleSegment>,
-    enabled: Boolean,
-) {
-    val textBase = openCodeColor("text-base")
-    val textWeak = openCodeColor("text-weak")
-    val textWeaker = openCodeColor("text-weaker")
-    val diffAdd = openCodeColor("diff-add")
-    val diffDelete = openCodeColor("diff-delete")
-    val segmentColors =
-        segments.map { segment ->
-            if (!enabled) {
-                textWeaker
-            } else {
-                when (segment.tone) {
-                    OpenCodeListItemSubtitleTone.Secondary -> textBase
-                    OpenCodeListItemSubtitleTone.Tertiary -> textWeak
-                    OpenCodeListItemSubtitleTone.Addition -> diffAdd
-                    OpenCodeListItemSubtitleTone.Deletion -> diffDelete
-                    OpenCodeListItemSubtitleTone.Removed -> textWeaker
-                }
-            }
-        }
-    val inlineIcons =
-        segments
-            .mapIndexedNotNull { index, segment ->
-                val icon = segment.icon ?: return@mapIndexedNotNull null
-                subtitleIconId(index) to
-                    InlineTextContent(
-                        Placeholder(
-                            width = SubtitleIconWidth,
-                            height = SubtitleIconHeight,
-                            placeholderVerticalAlign = PlaceholderVerticalAlign.TextCenter,
-                        ),
-                    ) {
-                        Icon(
-                            imageVector = icon,
-                            contentDescription = null,
-                            tint = segmentColors[index],
-                            modifier = Modifier.fillMaxSize().padding(end = 2.dp),
-                        )
-                    }
-            }.toMap()
-    Text(
-        text =
-            buildAnnotatedString {
-                segments.forEachIndexed { index, segment ->
-                    // Decorative icon: alternate text must be non-empty, so use a zero-width space
-                    // rather than the default replacement character screen readers announce.
-                    if (segment.icon != null) appendInlineContent(subtitleIconId(index), "\u200B")
-                    val decoration =
-                        if (segment.tone == OpenCodeListItemSubtitleTone.Removed) TextDecoration.LineThrough else null
-                    withStyle(SpanStyle(color = segmentColors[index], textDecoration = decoration)) { append(segment.text) }
-                }
-            },
-        inlineContent = inlineIcons,
-        style = MaterialTheme.typography.labelMedium,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-    )
 }
 
 @Preview(showBackground = true)

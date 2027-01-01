@@ -30,7 +30,7 @@ fun OpenCodeSelectableCard(
             selected = selected,
             onClick = onClick,
             // Cut out as well as filled, which the round corners show.
-            modifier = modifier.clip(OpenCodeMediumShape).openCodeControl(),
+            modifier = modifier.clip(OpenCodeMediumShape).openCodeLibraryControl(),
             body = blurb,
             role = Role.Button,
             markLabel = stringResource(R.string.common_selected),

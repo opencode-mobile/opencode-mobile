@@ -39,6 +39,7 @@ import dev.opencode.designsystem.draw.DSGlassPlace
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.DSLongPress
+import dev.opencode.designsystem.draw.DSOverTint
 import dev.opencode.designsystem.draw.DSPress
 import dev.opencode.designsystem.draw.DSPressable
 import dev.opencode.designsystem.draw.DSTone
@@ -48,6 +49,7 @@ import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsFocusRing
 import dev.opencode.designsystem.draw.dsPressMotion
+import dev.opencode.designsystem.draw.dsPressOver
 import dev.opencode.designsystem.draw.dsTouch
 import dev.opencode.designsystem.draw.filledOverPage
 import dev.opencode.designsystem.draw.focusRingRoom
@@ -56,6 +58,7 @@ import dev.opencode.designsystem.draw.forDanger
 import dev.opencode.designsystem.draw.here
 import dev.opencode.designsystem.draw.loads
 import dev.opencode.designsystem.draw.longPressOf
+import dev.opencode.designsystem.draw.offGlass
 import dev.opencode.designsystem.draw.onPicture
 import dev.opencode.designsystem.draw.outset
 import dev.opencode.designsystem.spec.DSElevation
@@ -130,7 +133,7 @@ fun DSIconButton(
             onClick = onClick,
             fill = style.labelledIconButtonFill(emphasis),
             kind = style.kindOf(emphasis),
-            shape = dsShape(corner),
+            shape = style.outline(shape),
             longPress = held,
             borderInside = badge != null,
             side = style.side(size, labelled = true),
@@ -182,16 +185,21 @@ internal fun SizedIconButton(
     shape: DSIconButtonShape = DSIconButtonShape.auto,
     letters: String? = null,
     longPress: DSLongPress? = null,
+    /** What a bar makes of the button's own fill. */
+    ground: (@Composable (DSFill) -> DSFill)? = null,
+    /** False where what is around fades a disabled one. */
+    fades: Boolean = true,
 ) {
     val style = DSTheme.component("iconButton", look.here())
     val spot = LocalDSBarSpot.current
     val side = side ?: style.side(size).atMost(spot?.most ?: LocalDSTileEnd.current)
-    val resting =
+    val filled =
         style.iconButtonFill(emphasis).inField(emphasis == DSIconButtonEmphasis.primary && style.option("primaryColor") == "primary")
+    val resting = if (ground == null) filled else ground(filled)
     val press = style.rememberButtonPress(enabled, loading)
     val isSecondary = emphasis == DSIconButtonEmphasis.secondary
     val inSurface = isSecondary && style.option("secondaryFill") == "surface"
-    val face = rememberButtonFace(resting, style.kindOf(emphasis), style.stroke("stroke"), press, inSurface, isSecondary)
+    val face = style.rememberButtonFace(resting, style.kindOf(emphasis), style.stroke("stroke"), press, inSurface, isSecondary)
     val fill = face.fill
     val corner = style.corner(shape)
     val hangs = LocalDSRowEnd.current && style.kindOf(emphasis) == ButtonKind.bare
@@ -200,7 +208,7 @@ internal fun SizedIconButton(
         accessibilityLabel = accessibilityLabel,
         onClick = onClick,
         fill = if (badge == null) fill else fill.copy(borderWidth = 0.dp),
-        shape = dsShape(corner),
+        shape = style.outline(shape),
         side = side,
         elevation = style.elevation("elevation"),
         press = press,
@@ -215,7 +223,7 @@ internal fun SizedIconButton(
                 }
             ).then(GlyphRoom((side - glyphSize) / 2, fill.isBare)).then(face.modifier),
         insetFocus = spot?.isField == true,
-        fades = face.fades,
+        fades = face.fades && fades,
         tints = face.tints,
         longPress = longPress,
     ) {
@@ -269,6 +277,16 @@ internal fun DSComponentStyle.corner(shape: DSIconButtonShape): Dp =
         DSIconButtonShape.circle -> CIRCLE
         DSIconButtonShape.square -> radius("squareRadius")
     }
+
+/**
+ * The outline of a `circle` Icon Button, for an app that moves to the library and draws its circles in another way: the two differ in the
+ * last pixel of the edge. An aid for the move, as `DSPressHook` is, and no choice of a style.
+ */
+val LocalDSCircle = staticCompositionLocalOf<Shape?> { null }
+
+@Composable
+private fun DSComponentStyle.outline(shape: DSIconButtonShape): Shape =
+    LocalDSCircle.current.takeIf { shape == DSIconButtonShape.circle } ?: dsShape(corner(shape))
 
 /** More than half of any button, whatever `full` is in the style. */
 private val CIRCLE = 999.dp
@@ -422,7 +440,7 @@ private fun LabelledIconButton(
                 .focusShape(focusRingRoom())
                 .semantics { contentDescription = label }
                 .loads(press)
-                .dsTouch(press, onClick, shape, longPress = longPress)
+                .dsTouch(press, onClick, shape, longPress = longPress, over = null)
                 .then(if (together) motion else Modifier)
                 .dsDisabled(!plain && !press.enabled),
         verticalArrangement = Arrangement.spacedBy(style.space("labelGap")),
@@ -431,7 +449,10 @@ private fun LabelledIconButton(
         DSContainer(
             fill = if (borderInside) shown.copy(borderWidth = 0.dp) else shown,
             shape = shape,
-            modifier = (if (together) Modifier else motion).dsFocusRing(press.focused, shape),
+            modifier =
+                (if (together) Modifier else motion)
+                    .dsFocusRing(press.focused, shape)
+                    .dsPressOver(press, DSOverTint(shape).offGlass(shown)),
             elevation = elevation,
             press = press,
         ) { Box(Modifier.size(side), contentAlignment = Alignment.Center) { mark(shown, side) } }

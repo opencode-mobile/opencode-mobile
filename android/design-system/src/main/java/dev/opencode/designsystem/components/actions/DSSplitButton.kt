@@ -23,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.collapse
@@ -30,6 +31,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.zIndex
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSFill
@@ -37,10 +39,12 @@ import dev.opencode.designsystem.draw.DSGlassPlace
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.DSLongPress
+import dev.opencode.designsystem.draw.DSOverTint
 import dev.opencode.designsystem.draw.DSPress
 import dev.opencode.designsystem.draw.DSPressable
 import dev.opencode.designsystem.draw.DSTone
 import dev.opencode.designsystem.draw.LocalDSGlassPlace
+import dev.opencode.designsystem.draw.directionOfLayout
 import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.draw.dsFill
 import dev.opencode.designsystem.draw.dsFocusRing
@@ -52,6 +56,7 @@ import dev.opencode.designsystem.draw.focusRingRoom
 import dev.opencode.designsystem.draw.focusShape
 import dev.opencode.designsystem.draw.hoverOpacity
 import dev.opencode.designsystem.draw.longPressOf
+import dev.opencode.designsystem.draw.pressOnGlass
 import dev.opencode.designsystem.draw.ringLiesOverTouch
 import dev.opencode.designsystem.draw.roundOneLine
 import dev.opencode.designsystem.spec.DSButtonLook
@@ -68,6 +73,7 @@ enum class DSSplitButtonSize { regular, medium }
  * A main action with a second part that opens more choices. The menu belongs to the caller: show it while [menuOpen],
  * which also turns the glyph. [menuLabel] is what a screen reader says for the second part. With [longPress] holding the first part opens
  * the menu as well, and so do a secondary click and the menu key. A style may draw the two parts as buttons of their own.
+ * [maxLines] cuts the label; without it only a first part of its own is cut, to one line.
  */
 @Composable
 fun DSSplitButton(
@@ -83,12 +89,31 @@ fun DSSplitButton(
     look: DSButtonLook? = null,
     size: DSSplitButtonSize = DSSplitButtonSize.regular,
     longPress: Boolean = false,
+    maxLines: Int? = null,
+    /** Whether a screen reader offers to expand and to collapse the part that opens the menu, besides the tap that does it. */
+    offersExpand: Boolean = true,
 ) {
     val style = DSTheme.component("splitButton", look)
     val held = longPressOf(onMenuClick.takeIf { longPress }, menuLabel)
     if (style.option("halves") == "apart") {
         CompositionLocalProvider(LocalJoinedHalf provides true) {
-            HalvesApart(style, label, onClick, held, menuLabel, onMenuClick, modifier, emphasis, menuGlyph, menuOpen, enabled, look, size)
+            HalvesApart(
+                style = style,
+                label = label,
+                onClick = onClick,
+                held = held,
+                menuLabel = menuLabel,
+                onMenuClick = onMenuClick,
+                modifier = modifier,
+                emphasis = emphasis,
+                menuGlyph = menuGlyph,
+                menuOpen = menuOpen,
+                enabled = enabled,
+                look = look,
+                size = size,
+                maxLines = maxLines ?: 1,
+                offersExpand = offersExpand,
+            )
         }
         return
     }
@@ -104,8 +129,9 @@ fun DSSplitButton(
     val isSecondary = emphasis == DSSplitButtonEmphasis.secondary
     val inSurface = isSecondary && style.option("secondaryFill") == "surface"
     val kind = style.kindOf(emphasis)
-    val face = rememberButtonFace(style.splitButtonFill(emphasis), kind, style.stroke("stroke"), whole, inSurface, isSecondary)
+    val face = style.rememberButtonFace(style.splitButtonFill(emphasis), kind, style.stroke("stroke"), whole, inSurface, isSecondary)
     val fill = face.fill
+    val over = OverHalf(LocalDSContentColor.current, shows = face.tints && fill.pressOnGlass() == null)
     val turn = animateFloatAsState(if (menuOpen) 180f else 0f, DSTheme.motion.quickSpec(), label = "menu")
 
     DSContainer(
@@ -128,6 +154,7 @@ fun DSSplitButton(
                 shape = shape.copy(topEnd = ZeroCornerSize, bottomEnd = ZeroCornerSize),
                 modifier = Modifier.weight(1f, fill = false),
                 tints = face.tints,
+                over = over,
                 longPress = held,
             ) {
                 DSLabel(
@@ -135,6 +162,8 @@ fun DSSplitButton(
                     type = type,
                     modifier = Modifier.padding(horizontal = button.sizeBetween("padX") ?: style.space("padX"), vertical = above),
                     align = TextAlign.Center,
+                    maxLines = maxLines ?: Int.MAX_VALUE,
+                    direction = if (maxLines == null) TextDirection.Unspecified else directionOfLayout(),
                 )
             }
             // On a borderless fill the border colour is the fill itself, which would not show.
@@ -145,8 +174,9 @@ fun DSSplitButton(
                 press = menu,
                 other = main,
                 shape = shape.copy(topStart = ZeroCornerSize, bottomStart = ZeroCornerSize),
-                modifier = Modifier.opensMenu(menuLabel, menuOpen, enabled, onMenuClick),
+                modifier = Modifier.opensMenu(menuLabel, menuOpen, enabled && offersExpand, onMenuClick),
                 tints = face.tints,
+                over = over,
             ) {
                 DSGlyphMark(menuGlyph, DSTheme.size.iconMd, Modifier.graphicsLayer { rotationZ = turn.value })
             }
@@ -170,6 +200,8 @@ private fun HalvesApart(
     enabled: Boolean,
     look: DSButtonLook?,
     size: DSSplitButtonSize,
+    maxLines: Int,
+    offersExpand: Boolean,
 ) {
     val inner = CornerSize(style.sizeBetween("innerRadius") ?: DSTheme.space.xs)
     val outer = style.shape("radius")
@@ -197,7 +229,7 @@ private fun HalvesApart(
             enabled = enabled,
             loading = false,
             look = look,
-            maxLines = 1,
+            maxLines = maxLines,
             longPress = held,
         )
         MenuHalf(
@@ -208,7 +240,7 @@ private fun HalvesApart(
                     .width(style.sizeBetween("menuWidth") ?: DSTheme.size.controlSm)
                     .fillMaxHeight()
                     .defaultMinSize(minHeight = style.size(if (medium) "heightMedium" else "height"))
-                    .opensMenu(menuLabel, menuOpen, enabled, onMenuClick),
+                    .opensMenu(menuLabel, menuOpen, enabled && offersExpand, onMenuClick),
             emphasis =
                 when (emphasis) {
                     DSSplitButtonEmphasis.primary -> DSIconButtonEmphasis.primary
@@ -236,7 +268,7 @@ private fun MenuHalf(
     val isSecondary = emphasis == DSIconButtonEmphasis.secondary
     val inSurface = isSecondary && style.option("secondaryFill") == "surface"
     val stroke = style.stroke("stroke")
-    val face = rememberButtonFace(style.iconButtonFill(emphasis), style.kindOf(emphasis), stroke, press, inSurface, isSecondary)
+    val face = style.rememberButtonFace(style.iconButtonFill(emphasis), style.kindOf(emphasis), stroke, press, inSurface, isSecondary)
     DSPressable(
         onClick = onClick,
         fill = face.fill,
@@ -253,7 +285,7 @@ private fun MenuHalf(
 private fun Modifier.opensMenu(
     label: String,
     isOpen: Boolean,
-    enabled: Boolean,
+    toggles: Boolean,
     onClick: () -> Unit,
 ): Modifier =
     semantics {
@@ -262,8 +294,8 @@ private fun Modifier.opensMenu(
             onClick()
             true
         }
-        if (enabled && isOpen) collapse(action = toggle)
-        if (enabled && !isOpen) expand(action = toggle)
+        if (toggles && isOpen) collapse(action = toggle)
+        if (toggles && !isOpen) expand(action = toggle)
     }
 
 private fun DSComponentStyle.kindOf(emphasis: DSSplitButtonEmphasis): ButtonKind =
@@ -287,6 +319,12 @@ internal fun DSComponentStyle.splitButtonFill(emphasis: DSSplitButtonEmphasis): 
     }
 }
 
+/** For a press that lies over a half: the colour around the whole button, and whether there is one. */
+private class OverHalf(
+    val ink: Color,
+    val shows: Boolean,
+)
+
 /** One pressable part. The whole shape shows the press; the part under the finger is tinted once more. */
 @Composable
 private fun Half(
@@ -296,6 +334,7 @@ private fun Half(
     shape: Shape,
     modifier: Modifier,
     tints: Boolean,
+    over: OverHalf,
     longPress: DSLongPress? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
@@ -311,7 +350,14 @@ private fun Half(
                 .fillMaxHeight()
                 .defaultMinSize(minWidth = DSTheme.size.touch)
                 .focusShape(focusRingRoom())
-                .dsTouch(press, onClick, shape, longPress = longPress, ring = shape.takeIf { ringOver })
+                .dsTouch(
+                    press = press,
+                    onClick = onClick,
+                    shape = shape,
+                    longPress = longPress,
+                    ring = shape.takeIf { ringOver },
+                    over = if (over.shows) DSOverTint(shape, over.ink) else null,
+                )
                 .then(if (ringOver) Modifier else Modifier.dsFocusRing(press.focused, shape))
                 .dsPressTint(
                     press = rememberAlone(press, other),

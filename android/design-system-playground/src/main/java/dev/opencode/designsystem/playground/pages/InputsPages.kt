@@ -162,6 +162,9 @@ private fun inputValue(kind: DSTextInputKind): String =
         DSTextInputKind.secure -> "paper-lantern"
         DSTextInputKind.number -> "24"
         DSTextInputKind.email -> "hello@example.com"
+        DSTextInputKind.url -> "https://example.com/plan"
+        DSTextInputKind.username -> "opencode"
+        DSTextInputKind.filter -> "trip"
     }
 
 private const val NOTE = "Pack the small tent, two lamps and the blue rope."
@@ -404,6 +407,9 @@ private fun SampleInput(
             DSTextInputKind.secure -> "Password"
             DSTextInputKind.number -> "Amount"
             DSTextInputKind.email -> "Email address"
+            DSTextInputKind.url -> "Address"
+            DSTextInputKind.username -> "Username"
+            DSTextInputKind.filter -> "Filter"
         }
     DSTextInput(
         value = value,

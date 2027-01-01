@@ -3,6 +3,10 @@
 
 package dev.opencode.designsystem.components.inputs
 
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.SnapSpec
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.defaultMinSize
@@ -30,7 +34,9 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isAltPressed
@@ -52,11 +58,13 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
 import dev.opencode.designsystem.components.layout.FillsRow
 import dev.opencode.designsystem.components.overlays.entryField
 import dev.opencode.designsystem.draw.DSGlyphDisc
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
+import dev.opencode.designsystem.draw.DSOverTint
 import dev.opencode.designsystem.draw.DSPress
 import dev.opencode.designsystem.draw.InField
 import dev.opencode.designsystem.draw.dsContainer
@@ -68,6 +76,7 @@ import dev.opencode.designsystem.draw.focusRingRoom
 import dev.opencode.designsystem.draw.focusShape
 import dev.opencode.designsystem.draw.ground
 import dev.opencode.designsystem.draw.hoverOpacity
+import dev.opencode.designsystem.draw.offGlass
 import dev.opencode.designsystem.draw.onOwnGround
 import dev.opencode.designsystem.draw.overlayOpacity
 import dev.opencode.designsystem.draw.rememberDSPress
@@ -95,6 +104,16 @@ internal class FieldLook(
     val line: String = "border",
     /** `textMuted` or `textFaint`. An `inverse` field has its own. */
     val placeholder: String = "textMuted",
+    /** The line of a field with something wrong, never thinner than [stroke]. */
+    val errorStroke: Dp = 0.dp,
+    /** The line stands half outside the field's edge, and not inside of it. */
+    val onEdge: Boolean = false,
+    /** The cursor: `auto` or `onAccentSoft`. */
+    val caret: String = "auto",
+    /** How strong a disabled field is, or null for the style's usual share. */
+    val disabled: Float? = null,
+    /** How the line of a field in use comes and goes, or null for at once. */
+    val focusMove: FiniteAnimationSpec<Float>? = null,
 ) {
     val underlined = field == "underlined"
     val inverse = field == "inverse"
@@ -108,7 +127,23 @@ internal class FieldLook(
         radius: Dp = this.radius,
         padX: Dp = this.padX,
         fill: String = this.fill,
-    ) = FieldLook(field, radius, stroke, focusStroke, height, padX, fill, focusColor, line, placeholder)
+    ) = FieldLook(
+        field = field,
+        radius = radius,
+        stroke = stroke,
+        focusStroke = focusStroke,
+        height = height,
+        padX = padX,
+        fill = fill,
+        focusColor = focusColor,
+        line = line,
+        placeholder = placeholder,
+        errorStroke = errorStroke,
+        onEdge = onEdge,
+        caret = caret,
+        disabled = disabled,
+        focusMove = focusMove,
+    )
 }
 
 internal fun FieldLook.background(colors: DSColors): Color =
@@ -136,6 +171,18 @@ internal fun FieldLook.restingLine(thin: Dp): Dp =
         else -> maxOf(stroke, thin)
     }
 
+/** How thick the line is of a field that is not in use. */
+internal fun FieldLook.restingWidth(
+    thin: Dp,
+    isError: Boolean,
+    readOnly: Boolean,
+): Dp =
+    when {
+        readOnly -> thin
+        isError -> maxOf(errorStroke, stroke, thin)
+        else -> restingLine(thin)
+    }
+
 /** What is drawn on a field's background. [selection] lies behind selected text. */
 @Immutable
 internal class FieldInk(
@@ -144,6 +191,7 @@ internal class FieldInk(
     val glyph: Color,
     val handle: Color,
     val selection: Color,
+    val caret: Color = text,
 )
 
 internal fun FieldLook.ink(colors: DSColors): FieldInk =
@@ -152,17 +200,12 @@ internal fun FieldLook.ink(colors: DSColors): FieldInk =
         FieldInk(ink, ink.copy(alpha = ink.alpha * INVERSE_PLACEHOLDER), ink, ink, ink.copy(alpha = ink.alpha * INVERSE_SELECTION))
     } else {
         FieldInk(
-            colors.text,
-            if (placeholder ==
-                "textFaint"
-            ) {
-                colors.textFaint
-            } else {
-                colors.textMuted
-            },
-            colors.textMuted,
-            colors.accentText,
-            colors.accentSoft,
+            text = colors.text,
+            placeholder = if (placeholder == "textFaint") colors.textFaint else colors.textMuted,
+            glyph = colors.textMuted,
+            handle = colors.accentText,
+            selection = colors.accentSoft,
+            caret = if (caret == "onAccentSoft") colors.onAccentSoft else colors.text,
         )
     }
 
@@ -193,8 +236,10 @@ internal fun FieldLook.lineColor(
 
 /** The look of `textInput` and the components that extend it. */
 @Composable
-internal fun DSComponentStyle.inputLook(): FieldLook =
-    FieldLook(
+internal fun DSComponentStyle.inputLook(): FieldLook {
+    // A size between two steps does not go on to what extends the component.
+    val input = if (id == "textInput") this else DSTheme.component("textInput")
+    return FieldLook(
         field = option("field"),
         radius = radius("radius"),
         stroke = stroke("stroke"),
@@ -205,7 +250,35 @@ internal fun DSComponentStyle.inputLook(): FieldLook =
         focusColor = option("focusColor"),
         line = option("lineColor"),
         placeholder = option("placeholderColor"),
+        errorStroke = stroke("errorStroke"),
+        onEdge = option("strokePlace") == "edge",
+        caret = option("caretColor"),
+        disabled = input.sizeBetween("disabled")?.value,
+        focusMove = input.focusMove(),
     )
+}
+
+/** How the line of a field in use moves by the settings of `textInput`. Null is at once, which it also is without a word of the style. */
+internal fun DSComponentStyle.focusMove(): FiniteAnimationSpec<Float>? = move<Float>("focus", snap()).takeUnless { it is SnapSpec<*> }
+
+/** The line round a field, or under it. */
+@Immutable
+private class FieldLine(
+    val color: Color,
+    val width: Dp,
+)
+
+/** From the line of a field at rest, at 0, to that of one in use, at 1. */
+@Composable
+private fun shareInUse(
+    focused: Boolean,
+    move: FiniteAnimationSpec<Float>?,
+): () -> Float {
+    val target = if (focused) 1f else 0f
+    if (move == null) return { target }
+    val share = animateFloatAsState(target, move, label = "field in use")
+    return { share.value }
+}
 
 /** Background and line of a field. The line is drawn over the edge, so a thicker one on focus does not move the text. */
 @Composable
@@ -222,14 +295,9 @@ internal fun Modifier.fieldFrame(
     val thin = DSTheme.stroke.thin
     val own = if (readOnly) Color.Transparent else look.background(colors)
     val background = onOwnGround(if (isGround) colors.ground(own) else own)
-    val line = look.lineColor(colors, focused, isError, readOnly)
-    val width =
-        when {
-            focused -> maxOf(look.focusStroke, thin)
-            readOnly -> thin
-            isError -> maxOf(look.stroke, thin)
-            else -> look.restingLine(thin)
-        }
+    val rest = FieldLine(look.lineColor(colors, focused = false, isError, readOnly), look.restingWidth(thin, isError, readOnly))
+    val inUse = FieldLine(look.lineColor(colors, focused = true, isError, readOnly), maxOf(look.focusStroke, thin))
+    val share = shareInUse(focused, look.focusMove)
     val tint = colors.text
     val state = DSTheme.state
     val tinted =
@@ -241,23 +309,43 @@ internal fun Modifier.fieldFrame(
     return drawBehind {
         drawRoundRect(background, cornerRadius = CornerRadius(minOf(look.radius.toPx(), size.minDimension / 2)))
     }.then(tinted).drawBehind {
-        val radius = minOf(look.radius.toPx(), size.minDimension / 2)
-        val stroke = width.toPx()
-        if (stroke <= 0f) return@drawBehind
-        val dash = if (readOnly) PathEffect.dashPathEffect(floatArrayOf(stroke * DASH, stroke * DASH)) else null
-        if (look.underlined) {
-            val y = size.height - stroke / 2
-            drawLine(line, Offset(0f, y), Offset(size.width, y), stroke, pathEffect = dash)
-        } else {
-            drawRoundRect(
-                color = line,
-                topLeft = Offset(stroke / 2, stroke / 2),
-                size = Size(size.width - stroke, size.height - stroke),
-                cornerRadius = CornerRadius((radius - stroke / 2).coerceAtLeast(0f)),
-                style = Stroke(stroke, pathEffect = dash),
-            )
-        }
+        val line = rest.towards(inUse, share())
+        val dash = if (readOnly) PathEffect.dashPathEffect(floatArrayOf(line.width.toPx() * DASH, line.width.toPx() * DASH)) else null
+        drawFieldLine(look, line, dash)
     }
+}
+
+private fun FieldLine.towards(
+    other: FieldLine,
+    share: Float,
+): FieldLine =
+    when {
+        share <= 0f -> this
+        share >= 1f -> other
+        else -> FieldLine(lerp(color, other.color, share), lerp(width, other.width, share))
+    }
+
+private fun DrawScope.drawFieldLine(
+    look: FieldLook,
+    line: FieldLine,
+    dash: PathEffect?,
+) {
+    val stroke = line.width.toPx()
+    if (stroke <= 0f) return
+    if (look.underlined) {
+        val y = size.height - stroke / 2
+        drawLine(line.color, Offset(0f, y), Offset(size.width, y), stroke, pathEffect = dash)
+        return
+    }
+    val inset = if (look.onEdge) 0f else stroke / 2
+    val radius = minOf(look.radius.toPx(), size.minDimension / 2)
+    drawRoundRect(
+        color = line.color,
+        topLeft = Offset(inset, inset),
+        size = Size(size.width - inset * 2, size.height - inset * 2),
+        cornerRadius = CornerRadius((radius - inset).coerceAtLeast(0f)),
+        style = Stroke(stroke, pathEffect = dash),
+    )
 }
 
 /**
@@ -285,6 +373,11 @@ internal fun FieldText(
     trailing: FieldTrailing? = null,
     /** Puts the placeholder, and the cursor beside it, in the middle. What is typed starts at the start. */
     centred: Boolean = false,
+    /** Cuts what is typed or pasted, but no word that is still being composed. */
+    maxLength: Int? = null,
+    /** Cuts a placeholder that is longer. */
+    placeholderLines: Int = lines?.last ?: 1,
+    events: FieldEvents = FieldEvents.None,
     arrange: @Composable (text: @Composable (Modifier) -> Unit) -> Unit,
 ) {
     val colors = DSTheme.colors
@@ -298,86 +391,86 @@ internal fun FieldText(
     val row = LocalFieldRow.current
     row?.Tells(isInUse = focused, isWrong = wrong)
     val focus = LocalFocusManager.current
-    val align = if (centred && value.isEmpty()) TextAlign.Center else TextAlign.Unspecified
+    val typed = rememberFieldTyped(value, onValueChange, maxLength)
+    val isEmpty = typed.shown.text.isEmpty()
+    val align = if (centred && isEmpty) TextAlign.Center else TextAlign.Unspecified
+    val strength = look.disabled ?: DSTheme.state.disabledOpacity
+    // Merged into the field, the way a label inside it would be; a content description would hide the value.
+    val named = if (label == null) Modifier else Modifier.semantics { text = AnnotatedString(label) }
+    // Without a frame of its own a field needs room for text larger than its height.
+    val room = if (row == null) Modifier else Modifier.padding(vertical = DSTheme.space.sm)
     CompositionLocalProvider(LocalTextSelectionColors provides TextSelectionColors(ink.handle, ink.selection)) {
-        BasicTextField(
-            value = value,
-            onValueChange = onValueChange,
-            modifier =
-                modifier
-                    .then(FillsRow)
-                    .entryField()
-                    .focusShape(if (look.inverse) focusRingRoom() else 0.dp)
-                    .fillMaxWidth()
-                    // What stands at the end is not disabled with the field.
-                    .dsDisabled(!press.enabled && trailing == null)
-                    .then(if (lines == null) Modifier else Modifier.tabMovesOn(focus))
-                    .semantics { if (wrong) error(message) },
-            enabled = press.takesInput,
-            readOnly = readOnly,
-            textStyle = type.text.merge(TextStyle(color = ink.text, textAlign = align)),
-            keyboardOptions = keyboardOptions,
-            keyboardActions = keyboardActions,
-            singleLine = lines == null,
-            minLines = lines?.first ?: 1,
-            maxLines = lines?.last ?: 1,
-            visualTransformation = if (type.uppercase && transformation == VisualTransformation.None) UpperCase else transformation,
-            interactionSource = press.interactions,
-            cursorBrush = SolidColor(ink.text),
-            decorationBox = { editable ->
-                val field: @Composable () -> Unit = {
-                    Box(
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .dsDisabled(!press.enabled && trailing != null)
-                                // `focus` can match the inverse fill, so that field shows the ring outside itself instead of a line.
-                                .dsFocusRing(focused && look.inverse, look.shape)
-                                .then(
-                                    if (row == null) {
-                                        Modifier.fieldFrame(look, focused && !look.inverse, wrong, readOnly)
-                                    } else {
-                                        Modifier.rowFrame(row, ring = readOnly && press.focused)
-                                    },
-                                ).defaultMinSize(minHeight = look.height),
-                        contentAlignment = Alignment.CenterStart,
-                        propagateMinConstraints = true,
-                    ) {
-                        InField {
-                            arrange { place ->
-                                // Merged into the field, the way a label inside it would be; a content description would hide the value.
-                                val named = if (label == null) Modifier else Modifier.semantics { text = AnnotatedString(label) }
-                                Box(
-                                    // Without a frame of its own a field needs room for text larger than its height.
-                                    place.then(named).then(if (row == null) Modifier else Modifier.padding(vertical = DSTheme.space.sm)),
-                                    contentAlignment =
-                                        if (lines ==
-                                            null
-                                        ) {
-                                            Alignment.CenterStart
+        WrappedInput(typed) { onTyped ->
+            BasicTextField(
+                value = typed.shown,
+                onValueChange = onTyped,
+                modifier =
+                    modifier
+                        .then(FillsRow)
+                        .entryField()
+                        .focusShape(if (look.inverse) focusRingRoom() else 0.dp)
+                        .fillMaxWidth()
+                        // What stands at the end is not disabled with the field.
+                        .dsDisabled(!press.enabled && trailing == null, strength)
+                        .then(if (lines == null) Modifier else Modifier.tabMovesOn(focus))
+                        .hears(events)
+                        .semantics { if (wrong) error(message) },
+                enabled = press.takesInput,
+                readOnly = readOnly,
+                textStyle = type.text.merge(TextStyle(color = ink.text, textAlign = align)),
+                keyboardOptions = keyboardOptions,
+                keyboardActions = keyboardActions,
+                singleLine = lines == null,
+                minLines = lines?.first ?: 1,
+                maxLines = lines?.last ?: 1,
+                visualTransformation = if (type.uppercase && transformation == VisualTransformation.None) UpperCase else transformation,
+                interactionSource = press.interactions,
+                cursorBrush = SolidColor(ink.caret),
+                decorationBox = { editable ->
+                    val field: @Composable () -> Unit = {
+                        Box(
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .dsDisabled(!press.enabled && trailing != null, strength)
+                                    // `focus` can match the inverse fill, so that field shows the ring outside itself instead of a line.
+                                    .dsFocusRing(focused && look.inverse, look.shape)
+                                    .then(
+                                        if (row == null) {
+                                            Modifier.fieldFrame(look, focused && !look.inverse, wrong, readOnly)
                                         } else {
-                                            Alignment.TopStart
+                                            Modifier.rowFrame(row, ring = readOnly && press.focused)
                                         },
-                                ) {
-                                    if (value.isEmpty() && placeholder != null) {
-                                        DSLabel(
-                                            placeholder,
-                                            type,
-                                            if (centred) Modifier.fillMaxWidth() else Modifier,
-                                            color = ink.placeholder,
-                                            maxLines = lines?.last ?: 1,
-                                            align = align,
-                                        )
+                                    ).defaultMinSize(minHeight = look.height),
+                            contentAlignment = Alignment.CenterStart,
+                            propagateMinConstraints = true,
+                        ) {
+                            InField {
+                                arrange { place ->
+                                    Box(
+                                        place.then(named).then(room),
+                                        contentAlignment = if (lines == null) Alignment.CenterStart else Alignment.TopStart,
+                                    ) {
+                                        if (isEmpty && placeholder != null) {
+                                            DSLabel(
+                                                placeholder,
+                                                type,
+                                                if (centred) Modifier.fillMaxWidth() else Modifier,
+                                                color = ink.placeholder,
+                                                maxLines = placeholderLines,
+                                                align = align,
+                                            )
+                                        }
+                                        editable()
                                     }
-                                    editable()
                                 }
                             }
                         }
                     }
-                }
-                if (trailing == null) field() else TrailingInField(trailing, look, press, field)
-            },
-        )
+                    if (trailing == null) field() else TrailingInField(trailing, look, press, field)
+                },
+            )
+        }
     }
 }
 
@@ -389,9 +482,23 @@ private fun Modifier.tabMovesOn(focus: FocusManager): Modifier =
         true
     }
 
+/** How a clear button looks: a cross, or with [disc] a filled circle that has the cross cut out of it, or in [cross] on it. */
+@Immutable
+internal class ClearLook(
+    /** The width of the place it stands in the middle of. */
+    val place: Dp,
+    val glyph: Dp,
+    val color: Color,
+    val disc: Dp? = null,
+    val cross: Color? = null,
+)
+
+@Composable
+private fun usualClear() = ClearLook(DSTheme.size.iconLg, DSTheme.size.iconSm, DSTheme.colors.textMuted)
+
 /**
  * Empties a field. It keeps its place while [visible] is false, so the text does not jump. With [enabled] false it is
- * drawn but takes no taps; the field dims it. With [disc] it is a filled circle with the cross cut out.
+ * drawn but takes no taps; the field dims it.
  */
 @Composable
 internal fun FieldClearButton(
@@ -399,40 +506,42 @@ internal fun FieldClearButton(
     label: String?,
     enabled: Boolean,
     modifier: Modifier = Modifier,
-    color: Color = DSTheme.colors.textMuted,
-    disc: Boolean = false,
+    look: ClearLook = usualClear(),
     onClear: () -> Unit,
 ) {
-    val slot = modifier.size(DSTheme.size.iconLg)
     if (!visible) {
-        Box(slot.alpha(0f))
+        Box(modifier.size(look.place).alpha(0f))
         return
     }
     // A field held in the focused state does not hold its button in it too.
-    ForcedStateFor(false) { ClearMark(label, enabled, color, disc, onClear, modifier) }
+    ForcedStateFor(false) { ClearMark(label, enabled, look, onClear, modifier) }
 }
 
 @Composable
 private fun ClearMark(
     label: String?,
     enabled: Boolean,
-    color: Color,
-    disc: Boolean,
+    look: ClearLook,
     onClear: () -> Unit,
     modifier: Modifier,
 ) {
     val press = rememberDSPress(busy = !enabled)
     val shape = dsShape(DSTheme.shape.full)
+    val fill = dsFill("ghost").copy(content = look.color)
     Box(
         modifier =
             modifier
                 .semantics { label?.let { contentDescription = it } }
-                .innerPressable(press, onClear, shape)
-                .dsContainer(dsFill("ghost").copy(content = color), shape, press = press)
-                .size(DSTheme.size.iconLg),
+                .innerPressable(press, onClear, shape, DSOverTint(shape).offGlass(fill))
+                .dsContainer(fill, shape, press = press)
+                .size(look.place),
         contentAlignment = Alignment.Center,
     ) {
-        if (disc) DSGlyphDisc(DSGlyph.close, DSTheme.size.iconSm, color) else DSGlyphMark(DSGlyph.close, DSTheme.size.iconSm, color = color)
+        if (look.disc == null) {
+            DSGlyphMark(DSGlyph.close, look.glyph, color = look.color)
+        } else {
+            DSGlyphDisc(DSGlyph.close, look.disc, look.color, cross = look.glyph, crossColor = look.cross)
+        }
     }
 }
 

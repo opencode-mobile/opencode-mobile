@@ -141,8 +141,8 @@ private fun PermissionSheet(
     open = open,
     onDismiss = onClose,
     title = "Permission requested",
-    leadingAction = DSOverlayAction("Deny", DSButtonEmphasis.danger, onClose),
-    actions = listOf(DSOverlayAction("Always", DSButtonEmphasis.secondary, onClose), DSOverlayAction("Allow once", onClick = onClose)),
+    leadingAction = DSOverlayAction("Deny", DSButtonEmphasis.danger, onClick = onClose),
+    actions = listOf(DSOverlayAction("Always", DSButtonEmphasis.secondary, onClick = onClose), DSOverlayAction("Allow once", onClick = onClose)),
 ) {
     Together {
         DSText("Run a command", tone = DSTextTone.muted)

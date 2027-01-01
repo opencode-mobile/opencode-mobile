@@ -43,6 +43,7 @@ internal class DSStyleFile(
     @Serializable
     class Platform(
         val lines: String? = null,
+        val typography: Map<String, TypeRole> = emptyMap(),
         val components: Map<String, Map<String, String>> = emptyMap(),
         val looks: Map<String, Map<String, Map<String, String>>> = emptyMap(),
         val between: Map<String, Map<String, JsonElement>> = emptyMap(),
@@ -57,6 +58,12 @@ internal class DSStyleFile(
         val press: String? = null,
         val pressedOverlay: Float? = null,
         val pressScale: Float? = null,
+        /** `over` or `under`. This and those below are said only for a platform. */
+        val pressPlace: String? = null,
+        val hoverOverlay: Float? = null,
+        val focusOverlay: Float? = null,
+        /** `arrow` or `hand`, for Android only. */
+        val pointer: String? = null,
     )
 
     @Serializable
@@ -75,6 +82,8 @@ internal class DSStyleFile(
         val lineHeight: Float,
         val tracking: Float = 0f,
         val case: String = "none",
+        /** Only in `platforms`: `whole` keeps every line [lineHeight] tall where the platform's are trimmed. */
+        val lines: String? = null,
     )
 
     @Serializable
@@ -127,8 +136,8 @@ internal class DSStyleFile(
             type =
                 DSTypography(
                     complete(typography, catalog.textFallback).mapValues { (name, role) ->
-                        role.toRole(name in TITLE_ROLES, here?.lines)
-                    },
+                        role.toRole(name in TITLE_ROLES, trimmed = here?.lines == TRIMMED)
+                    } + here?.typography.orEmpty().mapValues { (name, role) -> role.toOwnRole(name, here?.lines) },
                 ),
             shape = DSShapes(shape.mapValues { it.value.dp }),
             space = DSSpacing(spacing.mapValues { it.value.dp }),
@@ -154,6 +163,10 @@ internal class DSStyleFile(
                     focusOffset = state.focusOffset.dp,
                     solidBorder = DSSolidBorder.entries.firstOrNull { it.name == state.solidBorder } ?: DSSolidBorder.fill,
                     haptics = (here?.haptics ?: state.haptics)?.toSet(),
+                    pressPlace = DSPressPlace.entries.firstOrNull { it.name == here?.state?.pressPlace } ?: DSPressPlace.under,
+                    hoverOverlay = here?.state?.hoverOverlay,
+                    focusOverlay = here?.state?.focusOverlay,
+                    pointer = DSPointer.entries.firstOrNull { it.name == here?.state?.pointer } ?: DSPointer.arrow,
                 ),
             catalog = catalog,
             icons = icons,
@@ -177,9 +190,19 @@ internal class DSStyleFile(
         fallback: Map<String, String>,
     ): Map<String, T> = roles + fallback.filter { (role, other) -> role !in roles && other in roles }.mapValues { roles.getValue(it.value) }
 
+    /** A role that the platform gives in place of the style's. The room between its letters is in `sp`, as in the app's own text. */
+    private fun TypeRole.toOwnRole(
+        name: String,
+        usual: String?,
+    ): DSTypeRole {
+        require(lines == null || lines == WHOLE) { "$id: Android does not draw `lines: $lines` of $name" }
+        return toRole(name in TITLE_ROLES, trimmed = lines == null && usual == TRIMMED, spacedInSp = true)
+    }
+
     private fun TypeRole.toRole(
         isTitle: Boolean,
-        lines: String?,
+        trimmed: Boolean,
+        spacedInSp: Boolean = trimmed,
     ) = DSTypeRole(
         text =
             TextStyle(
@@ -195,8 +218,8 @@ internal class DSStyleFile(
                 lineHeight = lineHeight.sp,
                 // Text that is Compose's own keeps the room between its letters in `sp`. Large text grows less than small text, and a room in
                 // `em` would grow as the letters do.
-                letterSpacing = if (lines == TRIMMED) (tracking * size).sp else tracking.em,
-                lineHeightStyle = if (lines == TRIMMED) LineHeightStyle.Default else EVEN_LINES,
+                letterSpacing = if (spacedInSp) (tracking * size).sp else tracking.em,
+                lineHeightStyle = if (trimmed) LineHeightStyle.Default else EVEN_LINES,
             ),
         family = family,
         uppercase = case == "upper",
@@ -219,6 +242,7 @@ private fun sizes(
 /** The name of this platform in a style's `platforms`. */
 private const val PLATFORM = "android"
 private const val TRIMMED = "trimmed"
+private const val WHOLE = "whole"
 
 /** Every line as tall as its role says, the first and the last too. `trimmed` is what Compose does when it is told nothing. */
 private val EVEN_LINES = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)

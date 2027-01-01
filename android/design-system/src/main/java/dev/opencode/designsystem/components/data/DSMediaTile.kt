@@ -32,8 +32,11 @@ import dev.opencode.designsystem.components.primitives.LocalDSThumbnail
 import dev.opencode.designsystem.components.primitives.LocalDSWholeImage
 import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSLabel
+import dev.opencode.designsystem.draw.DSOverTint
 import dev.opencode.designsystem.draw.dsContainer
+import dev.opencode.designsystem.draw.dsPressOver
 import dev.opencode.designsystem.draw.dsPressable
+import dev.opencode.designsystem.draw.offGlass
 import dev.opencode.designsystem.draw.rememberDSPress
 import dev.opencode.designsystem.spec.DSTypeRole
 import dev.opencode.designsystem.theme.DSComponentStyle
@@ -81,7 +84,7 @@ fun DSMediaTile(
             modifier
                 .semantics { contentDescription = accessibilityLabel ?: words.joinToString() }
                 // A rounder ring would cut through the words at the bottom.
-                .dsPressable(press, onClick, if (words.isEmpty()) picture else dsShape(minOf(corner, DSTheme.shape.sm)))
+                .dsPressable(press, onClick, if (words.isEmpty()) picture else dsShape(minOf(corner, DSTheme.shape.sm)), over = null)
                 .then(if (thumbnail == null) Modifier.fillMaxWidth() else Modifier.width(thumbnail.width)),
         verticalArrangement = Arrangement.spacedBy(style.space("gap")),
     ) {
@@ -91,7 +94,13 @@ fun DSMediaTile(
                 DSImage(source, accessibilityLabel = null, ratio = ratio, state = state)
             }
             // The pressed tint, on the picture only.
-            Spacer(Modifier.matchParentSize().dsContainer(DSFill(Color.Transparent, DSTheme.colors.text), picture, press = press))
+            val tint = DSFill(Color.Transparent, DSTheme.colors.text)
+            Spacer(
+                Modifier
+                    .matchParentSize()
+                    .dsPressOver(press, DSOverTint(picture).offGlass(tint))
+                    .dsContainer(tint, picture, press = press),
+            )
             badge?.let {
                 val high = with(LocalDensity.current) { height.toDp() }
                 if (shape == DSMediaTileShape.circle) {

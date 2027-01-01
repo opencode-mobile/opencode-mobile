@@ -22,7 +22,13 @@ iconButton.tertiaryColor: text textMuted accent textFaint link
 iconButton.secondaryStrength: full half
 iconButton.outlineColor: strong faint control label
 buttonGroup.join: separate attached one
+buttonGroup.pressPlace: auto under
 fab.color: accent primary surface
+fab.shadowForm: auto system
+fab.surfaceFill: raised floating
+fab.surfaceLine: border borderSoft text
+fab.press: auto fade
+fab.disabledLook: fade plain
 link.underline: none always pressed
 link.color: accent text
 actionTile.fill: surface tonal outline
@@ -33,12 +39,23 @@ textInput.focusColor: focus accent
 textInput.fieldFill: auto surface bg deep
 textInput.lineColor: border borderSoft
 textInput.placeholderColor: textMuted textFaint
+textInput.strokePlace: over edge
+textInput.caretColor: auto onAccentSoft
+textInput.areaPlaceholder: all one
 searchField.field: filled outlined underlined inverse
 searchField.clear: plain filled
 searchField.align: start center
 searchField.placeholderColor: textMuted textFaint
 searchField.fieldFill: auto surface bg deep
 searchField.lineColor: border borderSoft
+searchField.strokePlace: over edge
+searchField.markColor: textMuted glyphMuted textSubtle
+searchField.clearColor: textMuted textFaint textSubtle
+searchField.clearCross: cut bg
+searchField.clearRoom: keep give
+formField.errorMark: icon none
+formField.countColor: textMuted textSubtle
+formField.countDigits: tabular auto
 fieldGroup.divider: inset full none
 fieldGroup.startMark: text accent
 switch.onColor: accent primary success
@@ -87,7 +104,7 @@ codeInput.field: outlined filled underlined dots
 codeInput.split: none middle
 codeInput.dotColor: text success
 listItem.valueColor: textMuted textSubtle
-listItem.selected: tonal bar outline text inset
+listItem.selected: tonal bar outline text inset none
 listItem.iconContainer: none tonal outline solid
 listItem.leadingColumn: auto controlSm controlMd controlLg
 listItem.leadingGlyph: iconSm iconMd iconLg
@@ -180,7 +197,16 @@ inlineNotice.bodyColor: text tone
 inlineNotice.announce: auto none
 inlineNotice.ground: opaque seeThrough
 banner.fill: tonal solid surface
-snackbar.fill: inverse surface
+snackbar.fill: inverse surface raised
+snackbar.toneShows: chip bar
+snackbar.width: fit fill
+snackbar.actionOverflow: under squeeze halves
+snackbar.queue: wait replace
+snackbar.hold: auto none
+snackbar.tap: none dismiss
+snackbar.announce: auto none polite
+snackbar.travel: rise slide scale
+snackbar.shadowForm: auto system
 emptyState.align: center start
 emptyState.iconContainer: none tonal outline
 emptyState.bodyWidth: measure fill
@@ -199,7 +225,7 @@ topBar.fill: bg surface transparent
 topBar.searchFill: fill raised
 topBar.ruleColor: border borderSoft
 topBar.ruleAlways: false true
-topBar.actionFill: ghost tonal
+topBar.actionFill: ghost tonal own
 topBar.actionGlyph: auto iconMd iconLg iconXl
 topBar.actionGroup: separate joined
 topBar.backGlyph: arrow chevron
@@ -247,21 +273,62 @@ floatingDock.fill: surface inverse primary
 floatingDock.labels: none below
 floatingDock.width: hug fill
 splitPane.handle: bar none
-splitPane.activeColor: accent text
+splitPane.activeColor: accent text accentFill onAccentSoft
+splitPane.activeOn: divider handle
+splitPane.handleColor: borderStrong textSubtle textFaint
+splitPane.handleHover: none active
+splitPane.closedHandle: shown none
+splitPane.grab: divider handle
+splitPane.tap: opens toggles
+splitPane.closes: during release
+splitPane.closing: slide cover
+splitPane.heardAs: adjustable button
+splitPane.handleKeys: on off
 mediaHeader.titleAlign: start center
 mediaHeader.subtitlePlace: below above
 mediaHeader.foot: edge page
 mediaHeader.actionGlyph: auto iconMd iconLg
 bottomSheet.grabber: bar none
-bottomSheet.foot: edge clear
+bottomSheet.fill: raised quiet
+bottomSheet.footRadius: same display
+bottomSheet.headGroup: auto joined
+bottomSheet.letGo: quarter near
+bottomSheet.wide: same card
+bottomSheet.travel: slide slideFade
+bottomSheet.foot: edge clear window
+bottomSheet.compactOf: content card
+bottomSheet.footRoom: safe under
 dialog.align: start center
 dialog.actions: row stack
+dialog.actionsWidth: auto equal
+dialog.firstFocus: auto none
+dialog.tooTall: scroll cut
+dialog.travel: rise fade
 dialog.fill: raised quiet
+dialog.shadowForm: auto system
+dialog.actionSize: compact regular
 modal.cover: full card
 modal.fill: bg surface quiet
 modal.titleAlign: start center
 modal.titleText: auto heading bodyStrong label
+menu.subtitleColor: textMuted textSubtle
+menu.headingWeight: auto semibold
+menu.headingCase: role upper
+menu.labelCut: wrap end
+menu.width: window content
+menu.glyphColumn: item menu
+menu.dangerColor: dangerText danger
+menu.disabledLook: fade faint
+menu.press: auto system none
+menu.runs: afterClose auto beforeClose
+menu.tallest: share room
+menu.noRoom: flip stay
+menu.strokePlace: beside over
+menu.countDigits: auto tabular
+menu.trackingGrows: true false
+menu.separatorStroke: auto system
 contextMenu.lift: raised none
+contextMenu.held: tint none
 popover.arrow: false true
 tooltip.fill: inverse surface
 imageViewer.mode: dark theme
@@ -310,12 +377,17 @@ button.disabledLook: fade plain
 button.disabledLine: fill over
 button.lineColor: auto borderSoft
 button.labelCut: ellipsis clip
+button.labelAlign: center start
+button.disabledMix: srgb oklab
 iconButton.dangerFill: ghost solid
 splitButton.halves: joined apart
+splitButton.corners: auto round
 link.weight: auto semibold
 link.disabledLook: fade plain
 chips.weight: auto semibold
 chips.labelColor: auto textMuted
+chips.letterWeight: auto bold
+chips.letterFace: text rounded
 sectionHeader.detailColor: textMuted textSubtle
 sectionHeader.actionText: auto quiet
 swipeActions.weight: auto semibold
@@ -332,6 +404,29 @@ listItem.captionDigits: auto tabular
 listItem.status: pill text
 listItem.staleColor: textMuted textSubtle textFaint
 listItem.press: auto ground
+listItem.footerStroke: auto system
 listItem.disabledLook: fade faint
 link.press: auto system
 sectionHeader.actionPress: auto system
+surface.strokePlace: beside over edge
+topBar.actionPress: auto system
+topBar.titleTarget: words row
+topBar.titlePress: auto system
+topBar.subtitleKeeps: trailing words
+topBar.rowHeight: grows fixed
+topBar.overflow: wrap cut
+listItem.disabledPart: words leading row
+listItem.pressPlace: auto under
+listItem.strokePlace: over edge
+listItem.measures: fixed text
+sectionHeader.trackingGrows: true false
+swipeActions.letGo: speed projected
+swipeActions.labelFit: widen shrink
+swipeActions.press: auto system
+surface.shadowForm: auto system
+topBar.ruleReach: screen safeArea
+topBar.windowControls: clear ignore
+splitPane.handlePress: drag touch
+listItem.selectedFill: surface accentSoft
+listItem.subtitleColor: textMuted textSubtle
+listItem.disabledSubtitle: faint keep

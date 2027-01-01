@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.InlineTextContent
@@ -27,6 +28,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.em
@@ -91,6 +93,12 @@ internal fun foundIn(
     asked: IntRange?,
 ): IntRange? = asked?.takeIf { !it.isEmpty() && it.first >= 0 && it.last < title.length }
 
+/** How strong the tint behind what a search found is. A disabled row has its own where the style says so. */
+internal fun DSComponentStyle.foundStrength(enabled: Boolean): Float {
+    val off = if (enabled) null else sizeBetween("highlightDisabled")
+    return (off ?: sizeBetween("highlight"))?.value ?: FOUND
+}
+
 /** The title with the part a search [found] on a tint. */
 @Composable
 internal fun FoundTitle(
@@ -100,10 +108,10 @@ internal fun FoundTitle(
     type: DSTypeRole,
     color: Color,
     maxLines: Int,
+    enabled: Boolean,
     modifier: Modifier,
 ) {
-    val style = DSTheme.component("listItem", look)
-    val tint = DSTheme.colors.accent.copy(alpha = style.sizeBetween("highlight")?.value ?: FOUND)
+    val tint = DSTheme.colors.accent.copy(alpha = DSTheme.component("listItem", look).foundStrength(enabled))
     val words = type.cased(title)
     val marked =
         remember(words, found, tint) {
@@ -163,13 +171,14 @@ internal fun RunsLine(
     val after = DSTheme.space.xxs
     // As large as the letters, less the room after it.
     val size = with(LocalDensity.current) { minOf(type.text.fontSize.toDp() * GLYPH_ROOM - after, type.text.fontSize.toDp()) }
+    val room = Modifier.fillMaxSize().padding(end = after)
     val glyphs =
         remember(runs, inks, size) {
             runs
                 .mapIndexedNotNull { index, run ->
                     val glyph = run.glyph ?: return@mapIndexedNotNull null
                     val place = Placeholder(GLYPH_ROOM.em, 1.em, PlaceholderVerticalAlign.TextCenter)
-                    index.toString() to InlineTextContent(place) { DSGlyphMark(glyph, size, color = inks[index]) }
+                    index.toString() to InlineTextContent(place) { DSGlyphMark(glyph, size, color = inks[index], room = room) }
                 }.toMap()
         }
     BasicText(
@@ -192,6 +201,10 @@ internal class RowSide(
     /** One ink for all of it: that of a tonal row, or of a disabled one that is faint. */
     val ink: Color?,
     val isFaint: Boolean,
+    /** Where its words are drawn as they are given, the direction of the layout. */
+    val direction: TextDirection = TextDirection.Unspecified,
+    /** The mark and the caption are two things for a screen reader. */
+    val apart: Boolean = false,
 ) {
     val hasCaption: Boolean get() = !caption.isNullOrEmpty() || mark != null
     val isEmpty: Boolean get() = !hasCaption && status == null
@@ -218,7 +231,9 @@ internal fun Caption(
     val type = if (style.option("captionDigits") == "tabular") remember(plain) { plain.tabular() } else plain
     val mark = side.mark
     val words: @Composable (Modifier) -> Unit = {
-        if (!side.caption.isNullOrEmpty()) DSLabel(side.caption, type, it, color, maxLines = 1, align = TextAlign.End, clips = true)
+        if (!side.caption.isNullOrEmpty()) {
+            DSLabel(side.caption, type, it, color, maxLines = 1, align = TextAlign.End, direction = side.direction, clips = true)
+        }
     }
     if (mark == null) {
         words(modifier)
@@ -226,12 +241,17 @@ internal fun Caption(
     }
     val spoken = listOfNotNull(mark.accessibilityLabel, side.caption?.ifEmpty { null }).joinToString()
     Row(
-        modifier = modifier.clearAndSetSemantics { text = AnnotatedString(spoken) },
+        modifier = if (side.apart) modifier else modifier.clearAndSetSemantics { text = AnnotatedString(spoken) },
         horizontalArrangement = Arrangement.spacedBy(DSTheme.space.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val ink = side.ink ?: if (style.option("captionMarkColor") == "textSubtle") DSTheme.colors.textSubtle else color
-        DSGlyphMark(mark.glyph, style.sizeBetween("captionMark") ?: DSTheme.size.iconSm, color = ink)
+        DSGlyphMark(
+            glyph = mark.glyph,
+            size = style.sizeBetween("captionMark") ?: DSTheme.size.iconSm,
+            color = ink,
+            accessibilityLabel = mark.accessibilityLabel.takeIf { side.apart },
+        )
         words(Modifier)
     }
 }
@@ -255,7 +275,8 @@ internal fun StatusWord(
     val ink = side.ink ?: own
     val usual = style.text("statusText")
     if (style.option("status") == "text") {
-        DSLabel(status.label, (style.textBetween("subtitleWords") ?: usual).weighted("semibold"), color = ink, maxLines = 1, clips = true)
+        val words = (style.textBetween("subtitleWords") ?: usual).weighted("semibold")
+        DSLabel(status.label, words, color = ink, maxLines = 1, direction = side.direction, clips = true)
         return
     }
     val ground =
@@ -279,6 +300,7 @@ internal fun StatusWord(
         color = ink,
         maxLines = 1,
         align = TextAlign.Center,
+        direction = side.direction,
         clips = true,
     )
 }

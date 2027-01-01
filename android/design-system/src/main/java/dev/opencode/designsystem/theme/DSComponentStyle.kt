@@ -16,6 +16,7 @@ import dev.opencode.designsystem.spec.DSLook
 import dev.opencode.designsystem.spec.DSScale
 import dev.opencode.designsystem.spec.DSStyle
 import dev.opencode.designsystem.spec.DSTypeRole
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * One component's settings in the current style, from `DSTheme.component(id)`. Each getter takes the setting's key in
@@ -31,6 +32,16 @@ class DSComponentStyle internal constructor(
     private val look: DSLook? = null,
 ) {
     private val settings = style.settings(id, look?.name).associateBy { it.key }
+
+    /** Each size between two steps that the component may have, and what it is here, or null. */
+    private val sizes: Map<String, Float?> =
+        style.catalog
+            .component(id)
+            ?.between
+            .orEmpty()
+            .keys
+            .associateWith { style.between(id, it, look?.name) }
+    private val wordsBetween = ConcurrentHashMap<String, DSTypeRole>()
 
     /** Key of the custom drawing this style names, for `DSRendered`. */
     val renderer: String? = style.renderer(id)
@@ -72,6 +83,7 @@ class DSComponentStyle internal constructor(
      * the two roles; family and weight are those of the smaller one.
      */
     fun textBetween(key: String): DSTypeRole? {
+        wordsBetween[key]?.let { return it }
         val size = between(key) ?: return null
         val (from, to) =
             style.catalog
@@ -91,18 +103,12 @@ class DSComponentStyle internal constructor(
                 ),
             family = from.family,
             uppercase = from.uppercase,
-        )
+        ).also { wordsBetween[key] = it }
     }
 
     private fun between(key: String): Float? {
-        if (style.catalog
-                .component(id)
-                ?.between
-                ?.containsKey(key) != true
-        ) {
-            return fail("$id has no size \"$key\" between two steps")
-        }
-        return style.between(id, key, look?.name)
+        if (key !in sizes) return fail("$id has no size \"$key\" between two steps")
+        return sizes[key]
     }
 
     /** A colour setting, or an option that is a colour role's name, such as the button's `primaryColor`. */
