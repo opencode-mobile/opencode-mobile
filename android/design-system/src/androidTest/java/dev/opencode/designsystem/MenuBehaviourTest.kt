@@ -25,6 +25,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
@@ -273,6 +274,8 @@ class MenuBehaviourTest {
     fun aLongMenuInTheMiddleOfAPageStaysInTheWindowAndScrolls() {
         val many = listOf(List(60) { item(if (it == 0) "first" else "item $it") })
         rule.setContent { Page { AnchoredMenu(many) } }
+        // A little over the middle, so that there is more room under it.
+        place = BiasAlignment(0f, -0.2f)
         show()
         val first = bounds("first")
         assertTrue("under what opened it: $first", first.top >= bounds("anchor").bottom)
