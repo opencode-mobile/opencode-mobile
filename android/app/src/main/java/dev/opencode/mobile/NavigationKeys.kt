@@ -54,6 +54,9 @@ import kotlinx.serialization.Serializable
 
 @Serializable data object AboutHome : NavKey
 
+/** Settings › About › Support us (#1430). */
+@Serializable data object SupportUsHome : NavKey
+
 @Serializable data object FeatureFlagsHome : NavKey
 
 @Serializable data object ComponentGalleryHome : NavKey

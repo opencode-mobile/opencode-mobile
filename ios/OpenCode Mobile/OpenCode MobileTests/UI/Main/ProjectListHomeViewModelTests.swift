@@ -3034,6 +3034,7 @@ private func makeViewModel(
     questionLiveStore: (any QuestionLiveStore)? = nil,
     recentsRemovalStore: RecentsRemovalStore? = nil,
     homeDisplayPreferences: HomeDisplayPreferences? = nil,
+    supportPromptPreferences: SupportPromptPreferences? = nil,
     nowEpochMs: @escaping () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) },
     onCoordinator: (ConnectionSessionCoordinator) -> Void = { _ in },
     onManager: (ActiveConnectionManager) -> Void = { _ in }
@@ -3083,6 +3084,7 @@ private func makeViewModel(
         questionLiveStore: questionLiveStore,
         recentsRemovalStore: recentsRemovalStore ?? RecentsRemovalStore(persistence: InMemoryRecentsRemovalPersistence()),
         homeDisplayPreferences: homeDisplayPreferences,
+        supportPromptPreferences: supportPromptPreferences,
         nowEpochMs: nowEpochMs,
         sessionCache: sessionCache,
         addProjectListingDebounce: .zero,
@@ -4095,6 +4097,7 @@ private final class VcsCallCounter: @unchecked Sendable {
             appOnboardingPreferences: AppOnboardingPreferences(defaults: defaults),
             sessionChatDisplayPreferences: SessionChatDisplayPreferences(defaults: defaults),
             homeDisplayPreferences: HomeDisplayPreferences(defaults: defaults),
+            supportPromptPreferences: SupportPromptPreferences(defaults: defaults),
             newFeatures: NewFeatureStore(defaults: defaults),
             whatsNew: WhatsNewStore(defaults: defaults),
             makeHomeViewModel: {
@@ -4300,6 +4303,45 @@ struct ProjectListHomeRecentsTests {
 
         viewModel.homeIsIdleForRecentsPromo(whatsNewOfferedThisLaunch: false)
         #expect(!viewModel.uiState.recentsPromoVisible)
+    }
+
+    @Test func supportPromptWaitsForTheListAndADayAfterWhatsNewThenShowsOnce() async {
+        let name = "ProjectListHomeSupportPromptTests-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: name)!
+        defer { defaults.removePersistentDomain(forName: name) }
+        let day = SupportPromptPolicy.delayMs
+        var now: Int64 = 1_785_967_200_000
+        let preferences = SupportPromptPreferences(defaults: defaults, installedVersion: "1.7.0")
+        preferences.resolve(existingInstall: true, nowMs: now - 2 * day)
+        let viewModel = makeViewModel(
+            projectRepository: FakeProjectRepository(),
+            sessionRepository: FakeSessionRepository(sessions: sessions),
+            connectionProfileStore: FakeConnectionProfileStore(initial: ["/repo"]),
+            supportPromptPreferences: preferences,
+            nowEpochMs: { now }
+        )
+
+        // Due, but Home has no list yet: it stays due for when the list arrives.
+        viewModel.homeIsIdleForSupportPrompt(whatsNewOfferedThisLaunch: false)
+        #expect(!viewModel.uiState.supportPromptVisible)
+        #expect(!preferences.record.done)
+
+        await viewModel.refresh()
+        let loaded = await waitUntil {
+            if case .loaded = viewModel.uiState.content { true } else { false }
+        }
+        #expect(loaded)
+        viewModel.homeIsIdleForSupportPrompt(whatsNewOfferedThisLaunch: true)
+        #expect(!viewModel.uiState.supportPromptVisible)
+
+        now += day
+        viewModel.homeIsIdleForSupportPrompt(whatsNewOfferedThisLaunch: true)
+        #expect(viewModel.uiState.supportPromptVisible)
+        #expect(preferences.record.done)
+
+        viewModel.closeSupportPrompt(opensSupportUs: false)
+        viewModel.homeIsIdleForSupportPrompt(whatsNewOfferedThisLaunch: false)
+        #expect(!viewModel.uiState.supportPromptVisible)
     }
 
     @Test func removeUndoAndOpenRestoreTheSession() async throws {

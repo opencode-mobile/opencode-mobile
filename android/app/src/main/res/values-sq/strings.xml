@@ -1376,6 +1376,11 @@
     <string name="settings_rate_app_subtitle">Një vlerësim i ndihmon të tjerët ta gjejnë aplikacionin</string>
     <string name="settings_star_on_github_title">Jepi yll në GitHub</string>
     <string name="settings_follow_on_x_title">Ndiq në X</string>
+    <string name="settings_support_us_title">Na mbështet</string>
+    <string name="settings_support_us_subtitle">Vlerëso, jep yll ose ndiq</string>
+    <string name="support_us_body">OpenCode Mobile është falas dhe me burim të hapur. Ka disa mënyra të shpejta për të ndihmuar.</string>
+    <string name="support_prompt_see_how">Shiko si të ndihmosh</string>
+    <string name="support_prompt_not_now">Ndoshta herën tjetër</string>
     <string name="diagnostics_title">Regjistrat e diagnostikimit</string>
     <string name="diagnostics_loading">Po ngarkohen regjistrat e diagnostikimit</string>
     <string name="diagnostics_entries_title">Hyrjet</string>

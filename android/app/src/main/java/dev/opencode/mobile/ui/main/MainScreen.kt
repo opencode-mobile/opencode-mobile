@@ -156,10 +156,12 @@ fun MainScreen(
     onHomeIdleChange: (Boolean) -> Unit = {},
     /**
      * Home is the visible, idle screen and What's new has decided this launch; the Recents promo
-     * (#1238) may show. [whatsNewOfferedThisLaunch] keeps it away on a launch with notes.
+     * (#1238) or the Support us popup (#1430) may show. [whatsNewOfferedThisLaunch] keeps them
+     * away on a launch with notes.
      */
     recentsPromoReady: Boolean = false,
     whatsNewOfferedThisLaunch: Boolean = false,
+    onSupportUsClick: () -> Unit = {},
     viewModel: MainScreenViewModel = hiltViewModel(),
 ) {
     val home by viewModel.uiState.collectAsStateWithLifecycle()
@@ -178,10 +180,26 @@ fun MainScreen(
         delay(RECENTS_PROMO_SETTLE_MS)
         viewModel.onHomeIdleForRecentsPromo(whatsNewOfferedThisLaunch)
     }
+    // Home can be idle before its list loads, so this also runs when the list arrives. The longer
+    // settle lets the Recents promo go first.
+    val supportPromptReady = recentsPromoReady && home.content is MainScreenUiState.Loaded
+    LaunchedEffect(supportPromptReady, whatsNewOfferedThisLaunch) {
+        if (!supportPromptReady) return@LaunchedEffect
+        delay(SUPPORT_PROMPT_SETTLE_MS)
+        viewModel.onHomeIdleForSupportPrompt(whatsNewOfferedThisLaunch)
+    }
     RecentsPromoSheet(
         visible = home.recentsPromoVisible,
         onTry = viewModel::tryRecentsFromPromo,
         onDismiss = viewModel::dismissRecentsPromo,
+    )
+    SupportPromptSheet(
+        visible = home.supportPromptVisible,
+        onSeeHow = {
+            viewModel.closeSupportPrompt(opensSupportUs = true)
+            onSupportUsClick()
+        },
+        onDismiss = { viewModel.closeSupportPrompt(opensSupportUs = false) },
     )
     val iconEditor: ItemIconEditorViewModel = hiltViewModel()
     MainScreen(
@@ -792,6 +810,7 @@ internal fun HomeSnackbar.toSnackbarMessage(): OpenCodeSnackbarMessage =
 
 /** How long Home stays idle before the Recents promo may show; matches iOS. */
 private const val RECENTS_PROMO_SETTLE_MS = 600L
+private const val SUPPORT_PROMPT_SETTLE_MS = 900L
 
 @Composable
 internal fun HomeSessionActions(

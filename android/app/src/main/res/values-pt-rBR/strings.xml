@@ -1456,6 +1456,11 @@
     <string name="settings_rate_app_subtitle">Uma avaliação ajuda outras pessoas a encontrar o app</string>
     <string name="settings_star_on_github_title">Dar estrela no GitHub</string>
     <string name="settings_follow_on_x_title">Seguir no X</string>
+    <string name="settings_support_us_title">Apoie o projeto</string>
+    <string name="settings_support_us_subtitle">Avaliar, dar estrela ou seguir</string>
+    <string name="support_us_body">O OpenCode Mobile é gratuito e de código aberto. Há algumas formas rápidas de ajudar.</string>
+    <string name="support_prompt_see_how">Ver como ajudar</string>
+    <string name="support_prompt_not_now">Talvez na próxima</string>
     <string name="diagnostics_title">Logs de diagnóstico</string>
     <string name="diagnostics_loading">Carregando logs de diagnóstico</string>
     <string name="diagnostics_entries_title">Entradas</string>

@@ -1296,6 +1296,11 @@
     <string name="settings_rate_app_subtitle">Ulasan membantu orang lain menemui aplikasi ini</string>
     <string name="settings_star_on_github_title">Beri bintang di GitHub</string>
     <string name="settings_follow_on_x_title">Ikuti di X</string>
+    <string name="settings_support_us_title">Sokong kami</string>
+    <string name="settings_support_us_subtitle">Nilai, beri bintang atau ikuti</string>
+    <string name="support_us_body">OpenCode Mobile percuma dan bersumber terbuka. Terdapat beberapa cara pantas untuk membantu.</string>
+    <string name="support_prompt_see_how">Lihat cara membantu</string>
+    <string name="support_prompt_not_now">Mungkin lain kali</string>
     <string name="diagnostics_title">Log diagnostik</string>
     <string name="diagnostics_loading">Memuatkan log diagnostik</string>
     <string name="diagnostics_entries_title">Entri</string>

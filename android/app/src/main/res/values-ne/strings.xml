@@ -1376,6 +1376,11 @@
     <string name="settings_rate_app_subtitle">समीक्षाले अरूलाई एप भेट्टाउन मद्दत गर्छ</string>
     <string name="settings_star_on_github_title">GitHub मा स्टार दिनुहोस्</string>
     <string name="settings_follow_on_x_title">X मा फलो गर्नुहोस्</string>
+    <string name="settings_support_us_title">हामीलाई समर्थन गर्नुहोस्</string>
+    <string name="settings_support_us_subtitle">मूल्याङ्कन गर्नुहोस्, स्टार दिनुहोस् वा फलो गर्नुहोस्</string>
+    <string name="support_us_body">OpenCode Mobile निःशुल्क र खुला स्रोत हो। मद्दत गर्ने केही सजिला तरिका छन्।</string>
+    <string name="support_prompt_see_how">कसरी मद्दत गर्ने हेर्नुहोस्</string>
+    <string name="support_prompt_not_now">सायद अर्को पटक</string>
     <string name="diagnostics_title">डायग्नोस्टिक लग</string>
     <string name="diagnostics_loading">डायग्नोस्टिक लग लोड हुँदैछ</string>
     <string name="diagnostics_entries_title">प्रविष्टिहरू</string>

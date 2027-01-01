@@ -432,7 +432,7 @@ fun SettingsScreen(
                                 val title = stringResource(R.string.settings_about_title)
                                 OpenCodeListItem(
                                     title = title,
-                                    selected = selectedDetail == SettingsDetail.About,
+                                    selected = selectedDetail == SettingsDetail.About || selectedDetail == SettingsDetail.SupportUs,
                                     subtitle = versionLabel,
                                     style = OpenCodeListItemStyle.Card,
                                     startDecorator = StartDecorator.Icon(OpenCodeIcons.Description, title),

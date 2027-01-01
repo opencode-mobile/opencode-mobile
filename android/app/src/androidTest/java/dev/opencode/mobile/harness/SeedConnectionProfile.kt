@@ -8,6 +8,7 @@ import dev.opencode.mobile.domain.connection.ServerProtocol
 import dev.opencode.mobile.domain.preferences.AnalyticsConsentPreferences
 import dev.opencode.mobile.domain.preferences.AppOnboardingPreferences
 import dev.opencode.mobile.domain.preferences.HomeDisplayPreferences
+import dev.opencode.mobile.domain.preferences.SupportPromptPreferences
 import kotlinx.coroutines.runBlocking
 
 /**
@@ -52,5 +53,6 @@ fun seedConnectionProfile(
     AppOnboardingPreferences.markCompleted()
     // Past onboarding reads as an existing install, which would get the Recents promo over Home.
     HomeDisplayPreferences.finishRecentsPromo()
+    SupportPromptPreferences.finish()
     AnalyticsConsentPreferences.updateProductAnalyticsConsented(false)
 }

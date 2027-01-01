@@ -77,6 +77,7 @@ enum StoreScreenshotSeeder {
         AppOnboardingPreferences.shared.markCompleted()
         // Past onboarding reads as an existing install, which would get the Recents promo over Home.
         HomeDisplayPreferences.shared.finishRecentsPromo()
+        SupportPromptPreferences.shared.finish()
         // Past onboarding reads as an existing install, which would get the Timeline Style picker.
         SessionChatDisplayPreferences.shared.setTimelineStyle(.activityCard)
         AnalyticsConsentPreferences.shared.setProductAnalyticsConsented(true)

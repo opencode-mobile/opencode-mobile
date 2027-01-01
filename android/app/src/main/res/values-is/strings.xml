@@ -1376,6 +1376,11 @@
     <string name="settings_rate_app_subtitle">Umsögn hjálpar öðrum að finna appið</string>
     <string name="settings_star_on_github_title">Gefa stjörnu á GitHub</string>
     <string name="settings_follow_on_x_title">Fylgja á X</string>
+    <string name="settings_support_us_title">Styddu okkur</string>
+    <string name="settings_support_us_subtitle">Gefa einkunn, gefa stjörnu eða fylgja</string>
+    <string name="support_us_body">OpenCode Mobile er ókeypis og með opinn frumkóða. Það eru nokkrar fljótlegar leiðir til að hjálpa.</string>
+    <string name="support_prompt_see_how">Sjá hvernig þú getur hjálpað</string>
+    <string name="support_prompt_not_now">Kannski næst</string>
     <string name="diagnostics_title">Greiningarannálar</string>
     <string name="diagnostics_loading">Hleð greiningarannálum</string>
     <string name="diagnostics_entries_title">Færslur</string>

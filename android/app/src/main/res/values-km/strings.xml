@@ -1296,6 +1296,11 @@
     <string name="settings_rate_app_subtitle">ការវាយតម្លៃជួយឱ្យអ្នកដទៃរកឃើញកម្មវិធី</string>
     <string name="settings_star_on_github_title">ដាក់ផ្កាយនៅលើ GitHub</string>
     <string name="settings_follow_on_x_title">តាមដានលើ X</string>
+    <string name="settings_support_us_title">គាំទ្រយើង</string>
+    <string name="settings_support_us_subtitle">វាយតម្លៃ ដាក់ផ្កាយ ឬតាមដាន</string>
+    <string name="support_us_body">OpenCode Mobile ឥតគិតថ្លៃ និងជាកូដចំហ។ មានវិធីរហ័សមួយចំនួនដើម្បីជួយយើង។</string>
+    <string name="support_prompt_see_how">មើលរបៀបជួយយើង</string>
+    <string name="support_prompt_not_now">ប្រហែលលើកក្រោយ</string>
     <string name="diagnostics_title">កំណត់ហេតុវិនិច្ឆ័យ</string>
     <string name="diagnostics_loading">កំពុងផ្ទុកកំណត់ហេតុវិនិច្ឆ័យ</string>
     <string name="diagnostics_entries_title">ធាតុ</string>

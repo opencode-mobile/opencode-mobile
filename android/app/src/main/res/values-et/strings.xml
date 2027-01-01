@@ -1376,6 +1376,11 @@
     <string name="settings_rate_app_subtitle">Arvustus aitab teistel rakenduse leida</string>
     <string name="settings_star_on_github_title">Anna GitHubis täht</string>
     <string name="settings_follow_on_x_title">Jälgi X-is</string>
+    <string name="settings_support_us_title">Toeta meid</string>
+    <string name="settings_support_us_subtitle">Hinda, anna täht või jälgi</string>
+    <string name="support_us_body">OpenCode Mobile on tasuta ja avatud lähtekoodiga. Aitamiseks on mõned kiired võimalused.</string>
+    <string name="support_prompt_see_how">Vaata, kuidas aidata</string>
+    <string name="support_prompt_not_now">Võib-olla järgmine kord</string>
     <string name="diagnostics_title">Diagnostikalogid</string>
     <string name="diagnostics_loading">Diagnostikalogide laadimine</string>
     <string name="diagnostics_entries_title">Kirjed</string>

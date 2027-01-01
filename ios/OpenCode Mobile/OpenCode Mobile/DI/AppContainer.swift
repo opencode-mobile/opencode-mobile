@@ -869,6 +869,7 @@ extension Container {
                 appOnboardingPreferences: AppOnboardingPreferences.shared,
                 sessionChatDisplayPreferences: SessionChatDisplayPreferences.shared,
                 homeDisplayPreferences: HomeDisplayPreferences.shared,
+                supportPromptPreferences: SupportPromptPreferences.shared,
                 newFeatures: NewFeatureStore.shared,
                 whatsNew: WhatsNewStore.shared,
                 makeHomeViewModel: { Container.shared.projectListHomeViewModel() }
@@ -1128,6 +1129,7 @@ extension Container {
             shared.newSessionDraftStore().clearAll()
             ThemeManager.shared.clearAll()
             HomeDisplayPreferences.shared.clear()
+            SupportPromptPreferences.shared.clear()
             AppearancePreferences.shared.clear()
             AnalyticsConsentPreferences.shared.clear()
             // Apply the reset default to Crashlytics and Analytics collection now, not at next launch.
@@ -1146,6 +1148,7 @@ extension Container {
             // update-only picker never shows and the promo waits for Home to load again.
             SessionChatDisplayPreferences.shared.resolveTimelineForInstall(existingInstall: false)
             HomeDisplayPreferences.shared.resolveRecentsPromo(existingInstall: false)
+            SupportPromptPreferences.shared.resolve(existingInstall: false)
             SplitPanePreferences.shared.clear()
             FeatureFlags.shared.clearOverrides()
             MessageContentPreparer.shared.clearDocumentCache()

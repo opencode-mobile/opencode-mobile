@@ -1296,6 +1296,11 @@
     <string name="settings_rate_app_subtitle">Một đánh giá giúp người khác tìm thấy ứng dụng</string>
     <string name="settings_star_on_github_title">Gắn sao trên GitHub</string>
     <string name="settings_follow_on_x_title">Theo dõi trên X</string>
+    <string name="settings_support_us_title">Ủng hộ chúng tôi</string>
+    <string name="settings_support_us_subtitle">Đánh giá, gắn sao hoặc theo dõi</string>
+    <string name="support_us_body">OpenCode Mobile miễn phí và có mã nguồn mở. Có vài cách nhanh chóng để bạn giúp dự án.</string>
+    <string name="support_prompt_see_how">Xem cách giúp dự án</string>
+    <string name="support_prompt_not_now">Có lẽ để lần sau</string>
     <string name="diagnostics_title">Nhật ký chẩn đoán</string>
     <string name="diagnostics_loading">Đang tải nhật ký chẩn đoán</string>
     <string name="diagnostics_entries_title">Mục nhật ký</string>

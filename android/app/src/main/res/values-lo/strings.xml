@@ -1296,6 +1296,11 @@
     <string name="settings_rate_app_subtitle">ລີວິວຊ່ວຍໃຫ້ຄົນອື່ນພົບແອັບ</string>
     <string name="settings_star_on_github_title">ໃຫ້ດາວໃນ GitHub</string>
     <string name="settings_follow_on_x_title">ຕິດຕາມໃນ X</string>
+    <string name="settings_support_us_title">ສະໜັບສະໜູນພວກເຮົາ</string>
+    <string name="settings_support_us_subtitle">ໃຫ້ຄະແນນ, ໃຫ້ດາວ ຫຼື ຕິດຕາມ</string>
+    <string name="support_us_body">OpenCode Mobile ໃຊ້ໄດ້ຟຣີ ແລະ ເປັນໂອເພນຊອດ. ມີວິທີງ່າຍໆ ຈຳນວນໜຶ່ງທີ່ຈະຊ່ວຍພວກເຮົາ.</string>
+    <string name="support_prompt_see_how">ເບິ່ງວິທີຊ່ວຍພວກເຮົາ</string>
+    <string name="support_prompt_not_now">ໄວ້ເທື່ອໜ້າ</string>
     <string name="diagnostics_title">ບັນທຶກການວິນິດໄສ</string>
     <string name="diagnostics_loading">ກຳລັງໂຫຼດບັນທຶກການວິນິດໄສ</string>
     <string name="diagnostics_entries_title">ລາຍການ</string>

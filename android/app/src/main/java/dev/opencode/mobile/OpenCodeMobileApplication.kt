@@ -20,6 +20,7 @@ import dev.opencode.mobile.domain.preferences.DeveloperToolsPreferences
 import dev.opencode.mobile.domain.preferences.HomeDisplayPreferences
 import dev.opencode.mobile.domain.preferences.PerformanceOverlayPreferences
 import dev.opencode.mobile.domain.preferences.SessionChatDisplayPreferences
+import dev.opencode.mobile.domain.preferences.SupportPromptPreferences
 import dev.opencode.mobile.domain.push.PushCoordinator
 import dev.opencode.mobile.domain.textmate.TextMateProcessPressureObserver
 import dev.opencode.mobile.platform.ComposeFoundationWorkarounds
@@ -41,6 +42,7 @@ class OpenCodeMobileApplication : Application() {
         ComposeFoundationWorkarounds.apply()
         ThemeManager.initialize(this)
         HomeDisplayPreferences.initialize(this)
+        SupportPromptPreferences.initialize(this)
         AppearancePreferences.initialize(this)
         AnalyticsConsentPreferences.initialize(this)
         AppLockPreferences.initialize(this)

@@ -1376,6 +1376,11 @@
     <string name="settings_rate_app_subtitle">نقد شما به دیگران کمک می‌کند برنامه را پیدا کنند</string>
     <string name="settings_star_on_github_title">ستاره در GitHub</string>
     <string name="settings_follow_on_x_title">دنبال کردن در X</string>
+    <string name="settings_support_us_title">از ما حمایت کنید</string>
+    <string name="settings_support_us_subtitle">امتیاز، ستاره یا دنبال کردن</string>
+    <string name="support_us_body">OpenCode Mobile رایگان و متن‌باز است. چند راه سریع برای کمک به ما وجود دارد.</string>
+    <string name="support_prompt_see_how">ببینید چطور کمک کنید</string>
+    <string name="support_prompt_not_now">شاید دفعهٔ بعد</string>
     <string name="diagnostics_title">لاگ‌های عیب‌یابی</string>
     <string name="diagnostics_loading">در حال بارگیری لاگ‌های عیب‌یابی</string>
     <string name="diagnostics_entries_title">ورودی‌ها</string>

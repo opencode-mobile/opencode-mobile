@@ -1536,6 +1536,11 @@
     <string name="settings_rate_app_subtitle">Відгук допомагає іншим знайти застосунок</string>
     <string name="settings_star_on_github_title">Поставити зірку на GitHub</string>
     <string name="settings_follow_on_x_title">Стежити в X</string>
+    <string name="settings_support_us_title">Підтримати нас</string>
+    <string name="settings_support_us_subtitle">Оцінити, поставити зірку або стежити</string>
+    <string name="support_us_body">OpenCode Mobile — безкоштовний застосунок із відкритим кодом. Є кілька швидких способів допомогти проєкту.</string>
+    <string name="support_prompt_see_how">Як допомогти проєкту</string>
+    <string name="support_prompt_not_now">Можливо, іншим разом</string>
     <string name="diagnostics_title">Журнали діагностики</string>
     <string name="diagnostics_loading">Завантаження журналів діагностики</string>
     <string name="diagnostics_entries_title">Записи</string>

@@ -26,6 +26,7 @@ import dev.opencode.mobile.domain.home.HomeProjectAdded
 import dev.opencode.mobile.domain.home.HomeProjectsSnapshot
 import dev.opencode.mobile.domain.home.HomeWorktreesFeed
 import dev.opencode.mobile.domain.home.RecentsActiveReason
+import dev.opencode.mobile.domain.home.SupportPromptPolicy
 import dev.opencode.mobile.domain.home.WorktreeLayout
 import dev.opencode.mobile.domain.live.DefaultSessionLiveStore
 import dev.opencode.mobile.domain.live.DefaultSessionReadyStore
@@ -50,6 +51,8 @@ import dev.opencode.mobile.domain.model.ModelSelectionCatalog
 import dev.opencode.mobile.domain.model.ModelSelectionConnectionIdentity
 import dev.opencode.mobile.domain.model.SessionModelSelection
 import dev.opencode.mobile.domain.model.SessionModelSelectionStore
+import dev.opencode.mobile.domain.preferences.InMemoryPreferences
+import dev.opencode.mobile.domain.preferences.SupportPromptPreferences
 import dev.opencode.mobile.domain.project.Project
 import dev.opencode.mobile.domain.project.ProjectRepository
 import dev.opencode.mobile.domain.project.ServerProbeError
@@ -799,6 +802,50 @@ class MainScreenViewModelTest {
                 assertFalse(viewModel.uiState.value.recentsPromoVisible)
             } finally {
                 prefs.initialize(dev.opencode.mobile.domain.preferences.InMemoryPreferences())
+                prefs.clear()
+            }
+        }
+
+    @Test
+    fun supportPrompt_showsOnceOverLoadedHome_aDayAfterWhatsNew() =
+        runTest(testDispatcher) {
+            val prefs = SupportPromptPreferences
+            val day = SupportPromptPolicy.DELAY_MS
+            var now = 1_785_967_200_000L
+            prefs.initialize(InMemoryPreferences(), "1.7.0")
+            prefs.resolve(existingInstall = true, nowMs = now - 2 * day)
+            try {
+                val viewModel =
+                    createViewModel(
+                        connectionProfileStore = FakeConnectionProfileStore(initial = listOf("/repo")),
+                        sessionsByWorktree =
+                            mapOf(
+                                "/repo" to
+                                    listOf(
+                                        Session(id = "ses-1", title = "Fix login", updatedAtEpochMs = now - 60_000L, directory = "/repo"),
+                                    ),
+                            ),
+                    )
+                viewModel.clock = { now }
+                viewModel.onHomeIdleForSupportPrompt(whatsNewOfferedThisLaunch = false)
+                assertFalse(viewModel.uiState.value.supportPromptVisible)
+                viewModel.refresh()
+                advanceUntilIdle()
+
+                viewModel.onHomeIdleForSupportPrompt(whatsNewOfferedThisLaunch = true)
+                assertFalse(viewModel.uiState.value.supportPromptVisible)
+
+                now += day
+                viewModel.onHomeIdleForSupportPrompt(whatsNewOfferedThisLaunch = true)
+                assertTrue(viewModel.uiState.value.supportPromptVisible)
+                assertTrue(prefs.record.done)
+
+                viewModel.closeSupportPrompt(opensSupportUs = false)
+                assertFalse(viewModel.uiState.value.supportPromptVisible)
+                viewModel.onHomeIdleForSupportPrompt(whatsNewOfferedThisLaunch = false)
+                assertFalse(viewModel.uiState.value.supportPromptVisible)
+            } finally {
+                prefs.initialize(InMemoryPreferences(), "1.0")
                 prefs.clear()
             }
         }

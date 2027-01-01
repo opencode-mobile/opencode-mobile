@@ -1376,6 +1376,11 @@
     <string name="settings_rate_app_subtitle">შეფასება სხვებს აპის პოვნაში ეხმარება</string>
     <string name="settings_star_on_github_title">მონიშნეთ ვარსკვლავით GitHub-ზე</string>
     <string name="settings_follow_on_x_title">გამოგვყევით X-ზე</string>
+    <string name="settings_support_us_title">მხარი დაგვიჭირეთ</string>
+    <string name="settings_support_us_subtitle">შეაფასეთ, მონიშნეთ ვარსკვლავით ან გამოგვყევით</string>
+    <string name="support_us_body">OpenCode Mobile უფასოა და ღია კოდი აქვს. დახმარების რამდენიმე სწრაფი გზა არსებობს.</string>
+    <string name="support_prompt_see_how">ნახეთ, როგორ დაგვეხმაროთ</string>
+    <string name="support_prompt_not_now">იქნებ შემდეგ ჯერზე</string>
     <string name="diagnostics_title">დიაგნოსტიკური ლოგები</string>
     <string name="diagnostics_loading">დიაგნოსტიკური ლოგები იტვირთება</string>
     <string name="diagnostics_entries_title">ჩანაწერები</string>

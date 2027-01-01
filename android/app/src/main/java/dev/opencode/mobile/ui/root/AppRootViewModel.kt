@@ -10,6 +10,7 @@ import dev.opencode.mobile.domain.event.WorldSignals
 import dev.opencode.mobile.domain.preferences.AppOnboardingPreferences
 import dev.opencode.mobile.domain.preferences.HomeDisplayPreferences
 import dev.opencode.mobile.domain.preferences.SessionChatDisplayPreferences
+import dev.opencode.mobile.domain.preferences.SupportPromptPreferences
 import dev.opencode.mobile.network.ActiveConnectionManager
 import dev.opencode.mobile.network.OpencodeHttpClient
 import dev.opencode.mobile.network.OpencodeSseHttpClient
@@ -85,6 +86,7 @@ class AppRootViewModel
             val existingInstall = AppOnboardingPreferences.isCompleted || hasProfile
             SessionChatDisplayPreferences.resolveTimelineForInstall(existingInstall)
             HomeDisplayPreferences.resolveRecentsPromo(existingInstall)
+            SupportPromptPreferences.resolve(existingInstall)
             if (!existingInstall) {
                 _state.value = AppRootState.AppOnboarding
             } else {

@@ -1376,6 +1376,11 @@
     <string name="settings_rate_app_subtitle">ایک ریویو دوسروں کو ایپ تلاش کرنے میں مدد دیتا ہے</string>
     <string name="settings_star_on_github_title">GitHub پر اسٹار دیں</string>
     <string name="settings_follow_on_x_title">X پر فالو کریں</string>
+    <string name="settings_support_us_title">ہماری حمایت کریں</string>
+    <string name="settings_support_us_subtitle">ریٹ کریں، اسٹار دیں یا فالو کریں</string>
+    <string name="support_us_body">OpenCode Mobile مفت اور اوپن سورس ہے۔ مدد کرنے کے چند آسان طریقے ہیں۔</string>
+    <string name="support_prompt_see_how">دیکھیں کیسے مدد کریں</string>
+    <string name="support_prompt_not_now">شاید اگلی بار</string>
     <string name="diagnostics_title">تشخیصی لاگز</string>
     <string name="diagnostics_loading">تشخیصی لاگز لوڈ ہو رہے ہیں</string>
     <string name="diagnostics_entries_title">اندراجات</string>

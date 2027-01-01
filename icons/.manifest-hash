@@ -62,6 +62,7 @@ lucide/rotate-ccw/restart:lucide_restart
 lucide/minimize-2/minimize:lucide_minimize
 lucide/grip-vertical/drag_handle:lucide_drag_handle
 lucide/star/star:lucide_star
+lucide/heart/heart:lucide_heart
 lucide/message-square-heart/rate_review:lucide_rate_review:mirrors-in-rtl
 lucide/at-sign/at_sign:lucide_at_sign
 lucide/sparkles/sparkles:lucide_sparkles

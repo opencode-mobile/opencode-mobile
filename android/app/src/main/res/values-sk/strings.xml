@@ -1536,6 +1536,11 @@
     <string name="settings_rate_app_subtitle">Recenzia pomáha ostatným nájsť aplikáciu</string>
     <string name="settings_star_on_github_title">Dať hviezdičku na GitHub</string>
     <string name="settings_follow_on_x_title">Sledovať na X</string>
+    <string name="settings_support_us_title">Podporte nás</string>
+    <string name="settings_support_us_subtitle">Ohodnotiť, dať hviezdičku alebo sledovať</string>
+    <string name="support_us_body">OpenCode Mobile je zadarmo a má otvorený zdrojový kód. Pomôcť môžete niekoľkými rýchlymi spôsobmi.</string>
+    <string name="support_prompt_see_how">Zistiť, ako pomôcť</string>
+    <string name="support_prompt_not_now">Možno nabudúce</string>
     <string name="diagnostics_title">Diagnostické logy</string>
     <string name="diagnostics_loading">Načítavajú sa diagnostické logy</string>
     <string name="diagnostics_entries_title">Záznamy</string>
