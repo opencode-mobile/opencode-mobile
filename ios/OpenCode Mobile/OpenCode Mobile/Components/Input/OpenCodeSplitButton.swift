@@ -59,8 +59,8 @@ struct OpenCodeSplitButton: View {
     }
 }
 
-/// The menu half.
-private let splitMenuWidth: CGFloat = 32
+/// The menu half: the library makes it as wide as a touch.
+private let splitMenuWidth: CGFloat = 44
 
 private extension OpenCodeButtonContrast {
     var splitEmphasis: DSSplitButton.Emphasis {
