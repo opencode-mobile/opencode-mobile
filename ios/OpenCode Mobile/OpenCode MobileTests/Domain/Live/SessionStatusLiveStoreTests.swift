@@ -200,7 +200,9 @@ struct SessionStatusLiveStoreTests {
         let eventStream = FakeForegroundEventStream()
         let store = DefaultSessionStatusLiveStore(
             sessionRepository: repository,
-            eventStream: eventStream
+            eventStream: eventStream,
+            // Stands still, so the optimistic entry cannot expire on a slow machine.
+            clock: ControllableSyncClock(now: 1_000)
         )
 
         let collector = ActivityCollector(store: store, directory: "/repo")
@@ -279,7 +281,9 @@ struct SessionStatusLiveStoreTests {
         let eventStream = FakeForegroundEventStream()
         let store = DefaultSessionStatusLiveStore(
             sessionRepository: repository,
-            eventStream: eventStream
+            eventStream: eventStream,
+            // Stands still, so the optimistic entry cannot expire on a slow machine.
+            clock: ControllableSyncClock(now: 1_000)
         )
 
         let collector = ActivityCollector(store: store, directory: "/repo")
@@ -305,7 +309,9 @@ struct SessionStatusLiveStoreTests {
         let eventStream = FakeForegroundEventStream()
         let store = DefaultSessionStatusLiveStore(
             sessionRepository: repository,
-            eventStream: eventStream
+            eventStream: eventStream,
+            // Stands still, so the optimistic entry cannot expire on a slow machine.
+            clock: ControllableSyncClock(now: 1_000)
         )
 
         let collector = ActivityCollector(store: store, directory: "/repo")
@@ -560,7 +566,9 @@ struct SessionStatusLiveStoreTests {
         let eventStream = FakeForegroundEventStream()
         let store = DefaultSessionStatusLiveStore(
             sessionRepository: repository,
-            eventStream: eventStream
+            eventStream: eventStream,
+            // Stands still, so the optimistic entry cannot expire on a slow machine.
+            clock: ControllableSyncClock(now: 1_000)
         )
         let collector = ActivityCollector(store: store, directory: "/repo")
         _ = try await collector.awaitEmission { $0.seeded }
