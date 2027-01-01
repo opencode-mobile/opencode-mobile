@@ -49,7 +49,7 @@ internal object CatalogPending {
 
     /** Sizes between two steps that no component asks for yet. */
     val between =
-        setOf("menu.tallestShare")
+        emptySet<String>()
 
     /** What has looks and does not take one yet. */
     val looks =

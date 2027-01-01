@@ -17,6 +17,7 @@ import dev.opencode.designsystem.components.overlays.itemInk
 import dev.opencode.designsystem.components.overlays.menuPlace
 import dev.opencode.designsystem.components.overlays.menuRoom
 import dev.opencode.designsystem.components.overlays.pointerPlace
+import dev.opencode.designsystem.components.overlays.tallestShare
 import dev.opencode.designsystem.spec.DSStyle
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
@@ -35,7 +36,7 @@ class MenuTest {
         openCodeOver(
             """{ "between": { "menu": { "padX": 12, "padY": 12, "leastWidth": 200, "labelWidth": 240, "offset": 8, "barInset": 4,
                 "windowInset": 0, "endInset": 8, "trailingGap": 40, "headingTracking": 0.5 } },
-              "components": { "menu": { "strokePlace": "over", "itemRadius": "sm", "disabledLook": "faint", "runs": "afterClose", "press": "none" } } }""",
+              "components": { "menu": { "tallest": "room", "strokePlace": "over", "itemRadius": "sm", "disabledLook": "faint", "runs": "afterClose", "press": "none" } } }""",
         )
     private val window = IntSize(1080, 2400)
     private val menu = IntSize(500, 300)
@@ -146,12 +147,20 @@ class MenuTest {
             listOf("tallest", "strokePlace", "separatorStroke").map(menu::option) to (menu.endRoom() to menu.radius("itemRadius"))
         }
 
+        val roomy = openCodeOver("""{ "between": { "menu": { "endInset": 8 } }, "components": { "menu": { "tallest": "room" } } }""")
+
         fun isAtOnce(style: DSStyle) =
             look("menu", style) { menu -> listOf("enter", "leave").map { menu.move(it, tween<Float>(120)) is SnapSpec<*> } }
         listOf("menu", "contextMenu").forEach {
             assertEquals(it, listOf("room", "over", "system") to (8.dp to 8.dp), words(it, appMenu))
-            assertEquals(it, listOf("room", "beside", "system") to (8.dp to 0.dp), words(it, openCode))
+            assertEquals(it, listOf("room", "beside", "system") to (8.dp to 0.dp), words(it, roomy))
             assertEquals(it, listOf("share", "beside", "auto") to (null to 0.dp), words(it, linear))
+        }
+        // A share of its own ends at the edge of its side as well.
+        val share = """{ "between": { "menu": { "tallestShare": 0.8, "endInset": 8 } }, "components": { "menu": { "tallest": "share" } } }"""
+        listOf("menu", "contextMenu").forEach { id ->
+            assertEquals(id, 0.8f to 8.dp, look(id, openCodeOver(share)) { tallestShare() to it.endRoom() })
+            assertEquals(id, null to null, look(id, linear) { tallestShare() to it.endRoom() })
         }
         val still = openCodeOver("""{ "moves": { "menu": { "enter": { "ms": 0 }, "leave": { "ms": 0 } } } }""")
         assertEquals(listOf(true, true), isAtOnce(still))

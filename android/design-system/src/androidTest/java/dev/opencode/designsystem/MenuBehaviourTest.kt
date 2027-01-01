@@ -33,6 +33,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
@@ -80,6 +81,7 @@ import dev.opencode.designsystem.components.overlays.DSOverlayAction
 import dev.opencode.designsystem.components.overlays.DSOverlaysInWindow
 import dev.opencode.designsystem.components.overlays.LocalDSMenuHook
 import dev.opencode.designsystem.spec.DSLibrary
+import dev.opencode.designsystem.spec.DSStyle
 import dev.opencode.designsystem.theme.DSTheme
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -317,6 +319,61 @@ class MenuBehaviourTest {
         with = DSMenuItem("A short name", shortcut = "a shortcut that is much longer than the others", id = "wide")
         check()
         assertTrue("wider now", bounds("second").width > panel + px(20))
+    }
+
+    /** OpenCode with menus of a share of the window, [share] of it where that is not null. */
+    private fun sharing(share: Float?): DSStyle {
+        val between = if (share == null) "" else """, "between": { "menu": { "tallestShare": $share, "endInset": 8 } }"""
+        return openCodeOver(instrumentation.targetContext, """{ "components": { "menu": { "tallest": "share" } }$between }""")
+    }
+
+    /**
+     * `tallestShare`: a long menu is that part of the whole window, and no taller than the larger side of its button, less `endInset`.
+     * A Context Menu has the share of Menu. None of them ever lies over its button, without a share as well.
+     */
+    @Test
+    fun aLongMenuTakesItsShareAndNeverLiesOverItsButton() {
+        val many = listOf(List(60) { item(if (it == 0) "first" else "item $it") })
+        var kind by mutableStateOf("menu")
+        var window = 0
+        rule.setContent {
+            window = LocalWindowInfo.current.containerSize.height
+            Page(if (kind == "hooked") DSMenuHook() else null) {
+                Box(Modifier.fillMaxSize().safeDrawingPadding().testTag("safe"), contentAlignment = place) {
+                    val anchor = @Composable { Box(Modifier.size(48.dp).testTag("anchor")) }
+                    if (kind == "context") {
+                        DSContextMenu(open, { open = it }, many, "Menu", "Hold", target = anchor)
+                    } else {
+                        DSMenu(open, ::close, many, "Menu", placement = placement, anchor = anchor)
+                    }
+                }
+            }
+        }
+        listOf("menu", "hooked", "context").forEach { what ->
+            listOf(null, 0.5f, 0.8f).forEach { share ->
+                listOf(-1f, -0.4f, 0f, 0.4f, 1f).forEach { bias ->
+                    open = false
+                    waitForPage()
+                    kind = what
+                    style = sharing(share)
+                    place = BiasAlignment(0f, bias)
+                    rule.waitForIdle()
+                    val button = bounds("anchor")
+                    val safe = bounds("safe")
+                    show()
+                    val title = SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, "Menu")
+                    val node = rule.onNode(title, useUnmergedTree = true).fetchSemanticsNode()
+                    val panel = Rect(node.layoutInfo.coordinates.positionOnScreen(), node.size.toSize())
+                    val name = "$what, share $share, at $bias: $panel, button $button, $safe of $window"
+                    assertTrue(name, panel.bottom <= button.top + 1.5f || panel.top >= button.bottom - 1.5f)
+                    assertTrue(name, panel.top >= safe.top - 1.5f && panel.bottom <= safe.bottom + 1.5f)
+                    if (share != null) {
+                        val side = maxOf(button.top - safe.top, safe.bottom - button.bottom) - px(4) - px(8)
+                        assertEquals(name, minOf(window * share, side), panel.height, 2.5f)
+                    }
+                }
+            }
+        }
     }
 
     @Test

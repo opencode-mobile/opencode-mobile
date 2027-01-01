@@ -228,10 +228,21 @@ internal fun MenuOverlay(
     OverlayWindow(open = true, onDismiss, OverlaySpeed.Quick) { content(remember(progress) { OverlayMotion(progress) }) }
 }
 
-/** How far a menu with `tallest: room` stays from the edge it grows towards, or null for one that takes a share of the window. */
+/**
+ * How far a menu stays from the edge it grows towards, where its side of the window ends it: with `tallest: room`, and with a share the
+ * style gives itself. Null for one that takes the usual share of the window.
+ */
 @Composable
 internal fun DSComponentStyle.endRoom(): Dp? =
-    if (option("tallest") == "room") DSTheme.component("menu").sizeBetween("endInset") ?: DSTheme.space.xs else null
+    if (option("tallest") == "room" || tallestShare() != null) {
+        DSTheme.component("menu").sizeBetween("endInset") ?: DSTheme.space.xs
+    } else {
+        null
+    }
+
+/** The part of the window a menu grows to, where the style gives one: `menu.tallestShare`. A Context Menu has that of Menu. */
+@Composable
+internal fun tallestShare(): Float? = DSTheme.component("menu").sizeBetween("tallestShare")?.value
 
 /** The height a menu in a window of its own has on its side of [anchor], [margin] over the safe edge. */
 @Composable
