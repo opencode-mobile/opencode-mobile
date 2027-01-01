@@ -1211,7 +1211,7 @@ test("a joined Button Group is one pill with lines in it, and a Split Button may
   assert.equal(group.match(/ds-buttonGroup-line/g).length, 2);
   assert.equal(group.match(/aria-pressed="true"/g).length, 1);
   assert.doesNotMatch(ctx("hex").render("buttonGroup", { buttons: [{ label: "Walks" }, { label: "Boats" }] }), /aria-pressed|ds-buttonGroup-line/);
-  const split = ctx("opencode").render("splitButton", { size: "medium", longPress: true, menuOpen: true });
+  const split = ctx("opencode").withSettings("splitButton", { halves: "apart" }).render("splitButton", { size: "medium", longPress: true, menuOpen: true });
   assert.match(split, /ds-button [^>]*>.*ds-iconButton/s);
   assert.match(split, /aria-haspopup="menu" aria-expanded="true"/);
   assert.match(split, /data-long-press/);

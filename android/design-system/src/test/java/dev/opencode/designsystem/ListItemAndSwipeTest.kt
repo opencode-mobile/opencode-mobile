@@ -235,7 +235,7 @@ class ListItemAndSwipeTest {
         }
         val own = DSSwipeActionsLook.own("opencode.reveal")
         assertEquals("projected", swipe(library.style("opencode"), own) { it.option("letGo") })
-        assertEquals(listOf(0.25f, 0.5f), swipe(library.style("opencode"), own) { listOf(it.follows(), it.flingAt()) })
+        assertEquals(listOf(0.125f, 0.5f), swipe(library.style("opencode"), own) { listOf(it.follows(), it.flingAt()) })
         library.styles.forEach { style ->
             assertEquals(style.id, listOf(0.125f, null), swipe(style) { listOf(it.follows(), it.flingAt()) })
             assertFalse(style.id, swipe(style) { it.shrinksLabel })

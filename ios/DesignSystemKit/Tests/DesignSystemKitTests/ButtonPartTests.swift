@@ -99,8 +99,10 @@ struct ButtonPartTests {
         #expect(try near(drawn(0), plain(colors.surface)) && near(drawn(1), plain(colors.accent)))
     }
 
+    private var apart: DSTheme { get throws { try openCode.overriding("splitButton", ["halves": "apart"]) } }
+
     @Test func theHalvesOfASplitButtonStandApart() throws {
-        let theme = try openCode
+        let theme = try apart
         func button(_ half: DSSplitButtonHalf?) throws -> CGImage {
             try picture(
                 DSSplitButton("Deny", emphasis: .accent, size: .medium, menuAccessibilityLabel: "More", isMenuOpen: .constant(false)) {}
@@ -109,16 +111,16 @@ struct ButtonPartTests {
         }
         let rest = try button(nil)
         #expect(rest.height == 40)
-        // The menu half is 32 wide, and the gap before it 2.
-        #expect(try sRGB(rest)(rest.width - 33, 20).blue == 0)
-        #expect(try sRGB(rest)(rest.width - 31, 20).blue > 0.3)
+        // The gap is 2, and the only place in the middle of the height where nothing is drawn.
+        let color = try sRGB(rest), gap = (1 ..< rest.width - 1).filter { color($0, 20).blue == 0 }
+        #expect(gap.count == 2 && gap.last == gap.first.map { $0 + 1 }, "\(gap)")
         #expect(try differ(rest, button(.main)) && differ(button(.main), button(.menu)))
     }
 
     /// The ring goes round the half's own corners, not round a circle.
     @Test func bothHalvesOfASplitButtonHaveARingOfTheirOwnCorners() throws {
         final class Heard { var radii: Set<CGFloat> = [] }
-        let theme = try openCode
+        let theme = try apart
         nonisolated(unsafe) let heard = Heard()
         let hook = DSFocusHook(id: "test") { control, radius, _ in
             heard.radii.insert(radius)
@@ -131,15 +133,15 @@ struct ButtonPartTests {
     // MARK: Touch
 
     /// Where each control in `view` takes a touch, from the start to the end.
-    private func touches(_ view: some View) throws -> [CGRect] {
+    private func touches(_ view: some View, theme: DSTheme? = nil) throws -> [CGRect] {
         nonisolated(unsafe) let heard = HeardTouches()
         let hook = DSFocusHook(id: "test") { control, _, _ in AnyView(TouchProbe(control: control, heard: heard)) }
-        _ = try picture(view.environment(\.dsFocusHook, hook).padding(40).coordinateSpace(.named(TouchProbe.space)), theme: openCode)
+        _ = try picture(view.environment(\.dsFocusHook, hook).padding(40).coordinateSpace(.named(TouchProbe.space)), theme: theme ?? openCode)
         return heard.areas.values.sorted { $0.minX < $1.minX }
     }
 
     @Test func theHalvesOfASplitButtonDoNotShareATouch() throws {
-        let areas = try touches(DSSplitButton("Deny", size: .medium, menuAccessibilityLabel: "More", isMenuOpen: .constant(false)) {})
+        let areas = try touches(DSSplitButton("Deny", size: .medium, menuAccessibilityLabel: "More", isMenuOpen: .constant(false)) {}, theme: apart)
         try #require(areas.count == 2)
         #expect(areas[0].maxX <= areas[1].minX + 0.01, "\(areas)")
     }

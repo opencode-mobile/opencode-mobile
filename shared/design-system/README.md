@@ -1725,6 +1725,16 @@ since a decision changes how OpenCode or Hex looks on one side. A decided one le
 | Trade Republic | The look of the Trade Republic mobile app: colours, type sizes, weights, spacing and page edge as that app defines them, button and row sizes measured on public pictures of it | One theme, light and dark; dark was not checked against a picture. Its pale greys, and green, orange and red as words, are darker here in light so that they can be read. Motion, elevation and focus are our own |
 | Zalando | The look of the Zalando mobile app: colours for light and dark, type sizes, weights, spacing, radii and control heights as that app defines them, layout from public pictures of it | One theme, light and dark; dark was not checked against a picture. The accent is black and the primary is the orange. The orange is a fill only: as a small word it cannot be read on white, so the current place is black with a filled glyph where the app has it in orange. In dark, red words are lighter than the app's red. Status colours other than red, elevation, motion and focus are our own |
 
+**Where OpenCode takes the library's own drawing.** OpenCode draws a shipped app, and what the style says is what that app shipped with. For these the owner decided that the app
+follows the library instead, so the style says nothing about them and no value for them comes back:
+
+- Split Button: `joined`, one shape with a line in it, and not two halves with a gap between them;
+- Swipe Actions: a drag past the last action is followed by an eighth, on iOS and Android;
+- List Item: the chevron of its rows is `iconSm`. Selectable Card: the check mark is `iconMd`;
+- Tree Row: a dimmed row is as strong as what is disabled. Top Bar: on glass a disabled button is as "Glass" says;
+- Modal, `kind: centered`: its width, the room inside it and the place of its close button;
+- Menu: a destructive item is in `dangerText`.
+
 Every style but OpenCode and Hex is here to show how far a style can move. They
 carry values only: colours, sizes, weights, radii and spacing. No logo, icon,
 image or font file comes from those apps, their typefaces are approximated
