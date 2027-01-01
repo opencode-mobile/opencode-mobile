@@ -24,7 +24,7 @@ internal fun libraryWith(
                 catalog.replaceFirst(
                     "{",
                     """{ "colorFallback": { "surfaceQuiet": "surface", "borderSoft": "border", "borderControl": "borderStrong", "dangerText": "danger", "bgDeep": "bgSubtle", "textSoft": "text",
-                       "textStrong": "text", "textFaint": "textMuted", "link": "accentText", "selection": "accent", "onSelection": "onAccent" },
+                       "textStrong": "text", "textFaint": "textMuted", "glyphMuted": "textMuted", "link": "accentText", "selection": "accent", "onSelection": "onAccent" },
                        "textFallback": { "displayLarge": "display", "figure": "title", "bodyTight": "body", "micro": "labelSmall", "supporting": "caption" },""",
                 )
             "styles/manifest.json" -> """{ "default": "opencode", "styles": ["opencode"], "unknown": 1 }"""

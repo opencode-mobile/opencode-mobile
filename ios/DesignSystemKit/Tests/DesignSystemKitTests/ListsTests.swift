@@ -133,8 +133,8 @@ struct ListsTests {
     func everySettingChangesTheDrawing(id: String) throws {
         let own = try DSTheme(style: openCodeWithItsLines())
             .overriding("accordion", ["container": "card"])
-        // This style leaves the faintest colour to `textMuted`.
-        let base = own.with(colors: own.colors.replacing([.textFaint: Color(white: 0.6)]), wash: nil)
+        // This style leaves the faintest colour to `textMuted` and the fainter line to `border`.
+        let base = own.with(colors: own.colors.replacing([.textFaint: Color(white: 0.6), .borderSoft: Color(white: 0.97)]), wash: nil)
         // The same settings give the same picture, so a difference below comes from the setting.
         #expect(try !picturesDiffer(picture(id, base), picture(id, base)))
         for resolved in base.component(id).settings where !CatalogPending.settings.contains("\(id).\(resolved.key)") {

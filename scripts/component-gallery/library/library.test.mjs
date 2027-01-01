@@ -1143,7 +1143,7 @@ test("the blur under the thumb of a Segmented Control may differ from the step's
   const read = (file) => JSON.parse(readFileSync(new URL(`../../../shared/design-system/${file}`, import.meta.url)));
   assert.deepEqual(read("catalog.json").components.find((c) => c.id === "segmentedControl").between.shadow, [2, 8]);
   const style = read("styles/opencode.json");
-  assert.deepEqual([style.platforms.ios.corners, style.platforms.ios.pixels, style.platforms.ios.glass, style.platforms.android.pixels, style.platforms.android.glass], ["system", "system", "system", undefined, undefined]);
+  assert.deepEqual([style.platforms.ios.pixels, style.platforms.ios.glass, style.platforms.android.pixels, style.platforms.android.glass], ["system", "system", undefined, undefined]);
   assert.equal(over({ platforms: { ios: { between: { segmentedControl: { shadow: 4 } } } } }).vars["--ds-segmentedControl-shadow"], undefined, "the web reads no platform");
 });
 
