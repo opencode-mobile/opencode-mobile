@@ -99,7 +99,12 @@ val PrimitivesPages: PageMap =
                 }
             }) { DSAvatarGroup(trio, size = it.variant("size")) },
         "skeleton" to ComponentSample { SampleSkeleton(it.variant("shape")) },
-        "focusRing" to ComponentSample(holdsStates = true, extra = { FocusRings() }) { DSFocusRing { DSButton("Continue", {}) } },
+        "focusRing" to
+            ComponentSample(
+                holdsStates = true,
+                extra = { FocusRings() },
+                settings = { SettingSection("focusRing", "place") { DSFocusRing { DSButton("Continue", {}) } } },
+            ) { DSFocusRing { DSButton("Continue", {}) } },
     )
 
 @Composable

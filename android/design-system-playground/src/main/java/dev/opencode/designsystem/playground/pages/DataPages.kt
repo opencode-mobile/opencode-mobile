@@ -5,13 +5,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.actions.DSButton
 import dev.opencode.designsystem.components.actions.DSButtonEmphasis
@@ -27,8 +30,12 @@ import dev.opencode.designsystem.components.data.DSCarouselHeights
 import dev.opencode.designsystem.components.data.DSCarouselIndicator
 import dev.opencode.designsystem.components.data.DSCarouselKind
 import dev.opencode.designsystem.components.data.DSCarouselWidth
+import dev.opencode.designsystem.components.data.DSCodeColors
+import dev.opencode.designsystem.components.data.DSCodeRun
 import dev.opencode.designsystem.components.data.DSCodeSnippet
+import dev.opencode.designsystem.components.data.DSCodeSnippetCopy
 import dev.opencode.designsystem.components.data.DSCodeSnippetKind
+import dev.opencode.designsystem.components.data.DSCodeSnippetLines
 import dev.opencode.designsystem.components.data.DSCodeSnippetTone
 import dev.opencode.designsystem.components.data.DSMediaTile
 import dev.opencode.designsystem.components.data.DSMediaTileAlign
@@ -36,6 +43,7 @@ import dev.opencode.designsystem.components.data.DSMediaTileBadgePlace
 import dev.opencode.designsystem.components.data.DSMediaTileShape
 import dev.opencode.designsystem.components.data.DSMeter
 import dev.opencode.designsystem.components.data.DSMeterKind
+import dev.opencode.designsystem.components.data.DSMeterLayout
 import dev.opencode.designsystem.components.data.DSMeterTone
 import dev.opencode.designsystem.components.data.DSPageIndicator
 import dev.opencode.designsystem.components.data.DSSelectableCard
@@ -87,7 +95,10 @@ val DataPages: PageMap =
                 )
             },
         "selectableCard" to
-            ComponentSample(wide, extra = { PickOne() }) {
+            ComponentSample(wide, extra = {
+                PickOne()
+                PicturedCards()
+            }, settings = { ChoiceSettings() }) {
                 var selected by rememberSaveable { mutableStateOf(it.state == "selected") }
                 DSSelectableCard(
                     title = "Cabin",
@@ -107,13 +118,16 @@ val DataPages: PageMap =
                 DSBadge(kind = it.variant("kind"), tone = it.variant("tone"), count = 3, accessibilityLabel = "3 new")
             },
         "statTile" to
-            ComponentSample {
+            ComponentSample(extra = { StatDetails() }, settings = { StatSettings() }) {
                 val trend = it.variant<DSStatTileTrend>("trend")
                 DSStatTile("42 km", "Distance", trend = trend, delta = "12%".takeIf { trend != DSStatTileTrend.none })
             },
         "meter" to
-            ComponentSample(wide, extra = { SegmentTones() }) {
-                DSMeter(0.62f, "Storage", kind = it.variant("kind"), tone = it.variant("tone"))
+            ComponentSample(wide, extra = {
+                SegmentTones()
+                MeterRows()
+            }, settings = { MeterSettings() }) {
+                DSMeter(0.62f, "Storage", kind = it.variant("kind"), layout = it.variant("layout"), tone = it.variant("tone"))
             },
         "mediaTile" to
             ComponentSample(extra = {
@@ -275,7 +289,7 @@ internal fun CardCarousel(
 
 @Composable
 private fun CardSettings() {
-    listOf("fill", "line").forEach { key -> SettingSection("card", key) { DSCard("Cabin by the lake", body = CARD_BODY) } }
+    listOf("fill", "line", "strokePlace").forEach { key -> SettingSection("card", key) { DSCard("Cabin by the lake", body = CARD_BODY) } }
     SettingSection("card", "outset", values = listOf("none", "sm", "lg")) { DSCard("Cabin by the lake", body = CARD_BODY) }
 }
 
@@ -311,6 +325,44 @@ private fun PickOne() =
             }
         }
     }
+
+@Composable
+private fun PicturedCards() {
+    Block("preview, tag") { Pictured() }
+    Block("titleMaxLines: 1, bodyMaxLines: 1") {
+        DSSelectableCard(
+            title = "Cabin beside the northern lake, with a stove and a boat",
+            selected = false,
+            onClick = {},
+            body = "Quiet, by the water, an hour from the nearest road and two from a shop",
+            titleMaxLines = 1,
+            bodyMaxLines = 1,
+        )
+    }
+}
+
+@Composable
+private fun Pictured(selected: Boolean = true) =
+    DSSelectableCard(
+        title = "Cabin beside the northern lake",
+        selected = selected,
+        onClick = {},
+        body = "Quiet, by the water",
+        tag = "Free this weekend",
+        tagTone = DSTagTone.accent,
+    ) { DSImage(DSSamplePicture.all[0], null, Modifier.width(DSTheme.size.row * 1.5f)) }
+
+@Composable
+private fun ChoiceSettings() {
+    listOf("selected", "mark", "bodyColor", "previewPlace", "titleWeight").forEach { key -> SettingSection("selectableCard", key) { Pictured() } }
+    SettingSection("selectableCard", "ringColor", with = mapOf("mark" to "radio")) { Pictured(selected = false) }
+    val gaps = listOf("xxs", "sm", "lg")
+    SettingSection("selectableCard", "gap", values = gaps, with = mapOf("mark" to "check")) { Pictured() }
+    SettingSection("selectableCard", "tagGap", values = gaps) { Pictured() }
+    listOf("titleText", "bodyText").forEach { key ->
+        SettingSection("selectableCard", key, values = listOf("body", "bodyStrong", "caption")) { Pictured() }
+    }
+}
 
 @Composable
 private fun Tags() {
@@ -361,6 +413,66 @@ private fun SegmentTones() {
 }
 
 @Composable
+private fun MeterRows() =
+    Block("layout: row") {
+        WideSpecimen("under each other") {
+            Column(verticalArrangement = Arrangement.spacedBy(DSTheme.space.sm)) {
+                DSMeter(0.6f, "Harbour path", layout = DSMeterLayout.row, tone = DSMeterTone.warning, valueText = "6")
+                DSMeter(0.3f, "Old town", layout = DSMeterLayout.row, tone = DSMeterTone.danger, valueText = "3")
+                val long = "A path with a name too long for its place"
+                DSMeter(0.1f, long, layout = DSMeterLayout.row, tone = DSMeterTone.info, valueText = "1")
+            }
+        }
+    }
+
+@Composable
+private fun MeterSettings() {
+    SettingSection("meter", "trackColor") { DSMeter(0.62f, "Storage") }
+    SettingSection("meter", "rowText", values = listOf("caption", "label", "body")) {
+        DSMeter(0.62f, "Storage", layout = DSMeterLayout.row)
+    }
+    SettingSection("meter", "rowSplit") { DSMeter(0.62f, "Storage", layout = DSMeterLayout.row) }
+    SettingSection("meter", "unitOrder", hint = "right-to-left") {
+        FromTheRight { DSMeter(0.62f, "First 12 km", layout = DSMeterLayout.row, valueText = "8 km") }
+    }
+}
+
+@Composable
+private fun FromTheRight(content: @Composable () -> Unit) =
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl, content = content)
+
+@Composable
+private fun StatDetails() =
+    Block("detail") {
+        SpecimenRow {
+            Specimen("a line under it") { DSStatTile("99.4%", "Ferries on time", detail = "of 312 this month") }
+            Specimen("cut to its lines") {
+                DSStatTile(
+                    value = "1 hour 48 minutes",
+                    label = "The longest walk of this summer so far",
+                    detail = "from the harbour over the hill to the lighthouse and back along the beach",
+                    labelMaxLines = 1,
+                    valueMaxLines = 1,
+                    detailMaxLines = 2,
+                    minScale = 0.7f,
+                )
+            }
+        }
+    }
+
+@Composable
+private fun StatSettings() {
+    SettingSection("statTile", "gap", values = listOf("xxs", "xs", "sm")) { DSStatTile("42 km", "Distance", detail = "in June") }
+    SettingSection("statTile", "unitOrder", hint = "right-to-left") {
+        FromTheRight { DSStatTile("42 km", "Distance", detail = "12 km in June") }
+    }
+    SettingSection("statTile", "labelColor") { DSStatTile("42 km", "Distance") }
+    SettingSection("statTile", "detailText", values = listOf("labelSmall", "caption")) {
+        DSStatTile("42 km", "Distance", detail = "in June")
+    }
+}
+
+@Composable
 private fun Positions() =
     Block("position") {
         SpecimenRow {
@@ -386,6 +498,27 @@ private fun SeveralLines() {
                 DSCodeSnippetKind.block,
             )
         }
+    }
+    Block("lines: wrap, copy: none") {
+        val code = "git commit --message \"Try a different order for the opening chapter\""
+        DSCodeSnippet(code, kind = DSCodeSnippetKind.block, copy = DSCodeSnippetCopy.none, lines = DSCodeSnippetLines.wrap)
+    }
+    Block("runs, codeColors") {
+        // The colours of a syntax theme are the caller's, so any do here.
+        val colors = DSTheme.colors
+        DSCodeSnippet(
+            code = "",
+            kind = DSCodeSnippetKind.block,
+            copy = DSCodeSnippetCopy.none,
+            lines = DSCodeSnippetLines.wrap,
+            runs =
+                listOf(
+                    DSCodeRun("plan", colors.accent),
+                    DSCodeRun(" --route harbour "),
+                    DSCodeRun("\"with a long way round by the old mill\"", colors.success),
+                ),
+            codeColors = DSCodeColors(ground = colors.surfaceInverse, text = colors.textInverse),
+        )
     }
 }
 

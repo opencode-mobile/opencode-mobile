@@ -8,7 +8,9 @@ import dev.opencode.designsystem.components.feedback.DSInlineNoticeEmphasis
 import dev.opencode.designsystem.components.feedback.DSInlineNoticeTone
 import dev.opencode.designsystem.components.feedback.DSProgressBarKind
 import dev.opencode.designsystem.components.feedback.DSProgressBarTone
+import dev.opencode.designsystem.components.feedback.DSProgressRingKind
 import dev.opencode.designsystem.components.feedback.DSProgressRingSize
+import dev.opencode.designsystem.components.feedback.DSProgressRingTone
 import dev.opencode.designsystem.components.feedback.DSSnackbarAction
 import dev.opencode.designsystem.components.feedback.DSSnackbarHostState
 import dev.opencode.designsystem.components.feedback.DSSnackbarState
@@ -16,6 +18,7 @@ import dev.opencode.designsystem.components.feedback.DSSnackbarTone
 import dev.opencode.designsystem.components.feedback.DSStatusLabelTone
 import dev.opencode.designsystem.components.feedback.leastMessage
 import dev.opencode.designsystem.components.feedback.progressFraction
+import dev.opencode.designsystem.components.feedback.ringInk
 import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -33,7 +36,9 @@ class FeedbackVariantsTest {
     fun `variant enums match the catalogue`() {
         assertVariant("progressBar", "kind", DSProgressBarKind.entries)
         assertVariant("progressBar", "tone", DSProgressBarTone.entries)
+        assertVariant("progressRing", "kind", DSProgressRingKind.entries)
         assertVariant("progressRing", "size", DSProgressRingSize.entries)
+        assertVariant("progressRing", "tone", DSProgressRingTone.entries)
         assertVariant("inlineNotice", "tone", DSInlineNoticeTone.entries)
         assertVariant("inlineNotice", "action", DSInlineNoticeAction.entries)
         assertVariant("inlineNotice", "emphasis", DSInlineNoticeEmphasis.entries)
@@ -52,6 +57,13 @@ class FeedbackVariantsTest {
         assertEquals(1f, progressFraction(3f, complete = false))
         assertEquals(0f, progressFraction(Float.NaN, complete = false))
         assertEquals(1f, progressFraction(0.2f, complete = true))
+    }
+
+    @Test
+    fun `a ring draws in the ink of its tone`() {
+        val colors = library.style("opencode").themes.first().light
+        val inks = listOf(colors.accentText, colors.text, colors.textMuted, colors.success, colors.warning, colors.dangerText)
+        assertEquals(inks, DSProgressRingTone.entries.map { colors.ringInk(it) })
     }
 
     @Test

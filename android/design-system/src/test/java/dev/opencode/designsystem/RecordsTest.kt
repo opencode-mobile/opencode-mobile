@@ -2,24 +2,35 @@ package dev.opencode.designsystem
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.data.ChartSlots
 import dev.opencode.designsystem.components.data.DSChartsPoint
 import dev.opencode.designsystem.components.data.DSMarkdownBlock
 import dev.opencode.designsystem.components.data.DSMarkdownInline
 import dev.opencode.designsystem.components.data.DSMarkdownSamples
+import dev.opencode.designsystem.components.data.ShareBars
 import dev.opencode.designsystem.components.data.chartLabels
+import dev.opencode.designsystem.components.data.chartRange
+import dev.opencode.designsystem.components.data.chartRuns
 import dev.opencode.designsystem.components.data.partWidths
 import dev.opencode.designsystem.components.data.shares
 import dev.opencode.designsystem.components.data.slopes
 import dev.opencode.designsystem.components.data.sparkDots
 import dev.opencode.designsystem.components.data.spoken
+import dev.opencode.designsystem.components.data.stripWidth
 import dev.opencode.designsystem.components.data.valuePlace
 import dev.opencode.designsystem.components.inputs.DSDay
 import dev.opencode.designsystem.components.inputs.dialScale
 import dev.opencode.designsystem.components.inputs.onStep
 import dev.opencode.designsystem.components.inputs.toDay
 import dev.opencode.designsystem.components.inputs.toMillis
+import dev.opencode.designsystem.components.layout.adaptiveColumns
 import dev.opencode.designsystem.components.layout.fittingColumns
+import dev.opencode.designsystem.components.layout.sharedWidths
+import dev.opencode.designsystem.components.layout.veil
+import dev.opencode.designsystem.components.layout.within
 import dev.opencode.designsystem.components.lists.ColumnWants
 import dev.opencode.designsystem.components.lists.DSTableDirection
 import dev.opencode.designsystem.components.lists.DSTableSort
@@ -118,6 +129,63 @@ class RecordsTest {
     fun `a small part of a whole can still be seen`() {
         val widths = partWidths(listOf(98.0, 1.0, 0.0, 1.0), 100f, 2f, 4f)
         assertEquals(listOf(88f, 4f, 0f, 4f), widths)
+    }
+
+    @Test
+    fun `bars that are all zero stay at the foot, and so does a chart that was not measured`() {
+        assertEquals(listOf(0f to 0f, 0f to 0f), shares(listOf(DSChartsPoint("a", 0.0), DSChartsPoint("b", 0.0)), band = false))
+        assertEquals(listOf(null), shares(listOf(DSChartsPoint("a", unknown = true)), band = false))
+    }
+
+    @Test
+    fun `a sparkline stands for more than its values where the style says so`() {
+        assertEquals(20.0 to 60.0, chartRange("full", listOf(20.0, 60.0)))
+        assertEquals(14.0 to 66.0, chartRange("padded", listOf(20.0, 60.0)))
+        assertEquals(10.0 to 66.0, chartRange("lifted", listOf(20.0, 60.0)))
+        // At least 1 more, and never below zero.
+        assertEquals(4.0 to 6.0, chartRange("padded", listOf(5.0)))
+        assertEquals(0.0 to 3.0, chartRange("padded", listOf(0.0, 2.0)))
+        assertEquals(0.0 to 5.0, chartRange("lifted", listOf(4.0)))
+        assertEquals(0.0 to 1.0, chartRange("lifted", listOf(0.0)))
+    }
+
+    @Test
+    fun `a line ends before a gap and begins again after it`() {
+        assertEquals(listOf(listOf(1, 2), listOf(4)), chartRuns(listOf(null, 1.0, 2.0, null, 3.0, null)))
+        assertEquals(listOf(listOf(0)), chartRuns(listOf(1.0)))
+        assertEquals(emptyList<List<Int>>(), chartRuns(listOf(null, null)))
+    }
+
+    @Test
+    fun `what was not measured is read only when it has words`() {
+        assertFalse(DSChartsPoint("a").heard)
+        assertFalse(DSChartsPoint("a", text = "none").heard)
+        assertFalse(DSChartsPoint("a", unknown = true).heard)
+        assertTrue(DSChartsPoint("a", text = "closed", unknown = true).heard)
+        assertTrue(DSChartsPoint("a", 0.0).heard)
+    }
+
+    @Test
+    fun `the parts of a strip share the width and can always be seen`() {
+        assertEquals(24.25f, stripWidth(100f, 4, 1f), 0.001f)
+        assertEquals(0.5f, stripWidth(100f, 200, 0.5f), 0f)
+    }
+
+    @Test
+    fun `a bar of a share keeps clear of the words over it and of the line it stands on`() {
+        val points = listOf(4.0, 1.0, 0.0, null, 0.0625).map { DSChartsPoint("", it) }
+
+        fun heights(
+            baseline: String,
+            zero: Color?,
+        ): List<Float?> {
+            val bars =
+                ShareBars(points, points.map { Color.Black }, Color.Black, zero, 2.dp, baseline, Color.Black, 1.dp, 2.dp, top = 14.dp)
+            return points.map { bars.height(it, 54f, Density(1f)) }
+        }
+        assertEquals(listOf(40f, 10f, null, null, 0.625f), heights("under", zero = null))
+        assertEquals(listOf(39f, 9.75f, 2f, null, 1.5f), heights("on", zero = Color.Black))
+        assertEquals(listOf(40f, 10f, 2f, null, 2f), heights("none", zero = Color.Black))
     }
 
     // Table
@@ -274,6 +342,33 @@ class RecordsTest {
         assertEquals(3, fittingColumns(3, 300, 0, 100))
         assertEquals(2, fittingColumns(3, 300, 0, 101))
         assertEquals(1, fittingColumns(2, 300, 10, 200))
+    }
+
+    @Test
+    fun `an adaptive grid has the columns that fit, within its bounds`() {
+        assertEquals(2, adaptiveColumns(width = 330, gap = 10, least = 160))
+        assertEquals(1, adaptiveColumns(width = 329, gap = 10, least = 160))
+        assertEquals("Never none", 1, adaptiveColumns(width = 100, gap = 10, least = 160))
+        assertEquals(listOf(2, 3, 4), listOf(1, 3, 6).map { it.within(2, 4) })
+        assertEquals(6, 6.within(null, null))
+        assertEquals("The lower bound comes first", 3, 5.within(3, 2))
+    }
+
+    @Test
+    fun `a bounded grid shares its width to the pixel, as a row of equal weights does`() {
+        assertEquals(listOf(100, 100), sharedWidths(2, 210, 10))
+        assertEquals("Half a pixel is rounded up and the first gives it back", listOf(100, 101), sharedWidths(2, 211, 10))
+        assertEquals(listOf(101, 100, 100), sharedWidths(3, 321, 10))
+        assertEquals(listOf(100, 101, 101), sharedWidths(3, 322, 10))
+        (1..4).forEach { count -> (200..260).forEach { assertEquals(it, sharedWidths(count, it, 10).sum() + 10 * (count - 1)) } }
+        assertEquals("No room", listOf(0, 0), sharedWidths(2, 5, 10))
+    }
+
+    // Bottom Fade
+
+    @Test
+    fun `a veil has its full strength half way down`() {
+        assertEquals(listOf(0f to 0f, 0.5f to 0.7f, 1f to 0.7f), veil)
     }
 
     // Rendered Markdown

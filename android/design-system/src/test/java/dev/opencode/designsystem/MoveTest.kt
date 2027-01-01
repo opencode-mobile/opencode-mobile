@@ -42,5 +42,7 @@ class MoveTest {
         assertEquals(DSMove(ms = 180, curve = "standard"), library.style("opencode").move("segmentedControl", "thumb"))
         assertEquals(DSMove(spring = 162), library.style("opencode").move("pageIndicator", "mark"))
         assertNull(library.style("linear").move("segmentedControl", "thumb"))
+        assertEquals(DSMove(ms = 0), library.style("opencode").move("meter", "fill"))
+        assertNull(library.style("linear").move("meter", "fill"))
     }
 }

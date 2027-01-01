@@ -551,7 +551,13 @@ class SettingLooksTest {
 
     @Test
     fun `the unfilled slider track takes the setting's colour`() {
-        val expected = mapOf("strong" to colors.borderStrong, "border" to colors.border, "sunken" to colors.surfaceSunken)
+        val expected =
+            mapOf(
+                "strong" to colors.borderStrong,
+                "border" to colors.border,
+                "borderSoft" to colors.borderSoft,
+                "sunken" to colors.surfaceSunken,
+            )
         assertEquals(expected, expected.mapValues { (word, _) -> look("slider", "trackColor" to word) { it.sliderTrackColor() } })
     }
 

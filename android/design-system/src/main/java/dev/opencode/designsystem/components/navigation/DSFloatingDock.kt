@@ -246,7 +246,7 @@ internal fun DSComponentStyle.dockButtonFill(
                 else -> solid
             }
         }
-        DSIconButtonEmphasis.secondary -> iconButtonFill(emphasis)
+        DSIconButtonEmphasis.secondary, DSIconButtonEmphasis.accent -> iconButtonFill(emphasis)
         DSIconButtonEmphasis.tertiary -> {
             val ink =
                 when (dock) {

@@ -1,6 +1,11 @@
 package dev.opencode.designsystem.components.actions
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -12,12 +17,19 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.IntrinsicMeasurable
@@ -27,22 +39,43 @@ import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.MultiContentMeasurePolicy
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.opencode.designsystem.components.layout.LocalDSToEdge
 import dev.opencode.designsystem.components.primitives.DSIconFill
+import dev.opencode.designsystem.draw.DSFill
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
+import dev.opencode.designsystem.draw.DSPress
 import dev.opencode.designsystem.draw.DSPressable
 import dev.opencode.designsystem.draw.DSTone
+import dev.opencode.designsystem.draw.LocalDSOverPage
+import dev.opencode.designsystem.draw.LocalDSThing
+import dev.opencode.designsystem.draw.OnFill
+import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.draw.dsFill
+import dev.opencode.designsystem.draw.dsFocusRing
+import dev.opencode.designsystem.draw.dsRingOverTouch
+import dev.opencode.designsystem.draw.dsShadow
+import dev.opencode.designsystem.draw.focusRingRoom
+import dev.opencode.designsystem.draw.focusShape
+import dev.opencode.designsystem.draw.overPage
 import dev.opencode.designsystem.draw.rememberDSPress
+import dev.opencode.designsystem.draw.ringLiesInside
+import dev.opencode.designsystem.spec.DSElevation
 import dev.opencode.designsystem.spec.DSGlyph
+import dev.opencode.designsystem.spec.DSTypeRole
+import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.LocalDSContentColor
+import dev.opencode.designsystem.theme.LocalDSStrongTitles
 import dev.opencode.designsystem.theme.dsShape
 
 enum class DSActionTileLayout { stacked, inline }
@@ -53,6 +86,10 @@ enum class DSActionTileLayout { stacked, inline }
  *
  * [trailing] is one part at the end of an `inline` tile: a `DSIcon`, or a compact `DSButton` or a `DSIconButton`, which is pressed by itself. It
  * goes below the words when they would get too narrow.
+ *
+ * [badge] stands in the top corner at the end of a `stacked` tile, for a `DSBadge`, and a selected tile shows its check mark there instead.
+ * A screen reader does not hear it: say it in [accessibilityLabel], which takes the place of [label] and [caption]. [labelMaxLines]
+ * cuts the label with an ellipsis; without it a label takes the lines it needs, or two beside a picture.
  */
 @Composable
 fun DSActionTile(
@@ -66,6 +103,11 @@ fun DSActionTile(
     enabled: Boolean = true,
     glyphFill: DSIconFill = DSIconFill.outline,
     source: Painter? = null,
+    labelMaxLines: Int? = null,
+    badge: (@Composable () -> Unit)? = null,
+    accessibilityLabel: String? = null,
+    /** What a screen reader calls it, or null for nothing. */
+    role: Role? = Role.Button,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val style = DSTheme.component("actionTile")
@@ -77,34 +119,48 @@ fun DSActionTile(
             dsFill(style.option("fill"), DSTone.neutral, stroke)
         }
     val picture = source.takeIf { layout == DSActionTileLayout.inline }
-    DSPressable(
+    val quiet = style.option("disabledLook") == "quiet"
+    val weak = quiet && !enabled
+    // What stands on the tile gets weaker by itself, so that the ground does not: all of it as one, or, without a ground, part by part.
+    val strength = if (weak) style.sizeBetween("disabled")?.value ?: 1f else 1f
+    val onGround = style.option("press") == "ground"
+    val named = if (accessibilityLabel == null) Modifier else Modifier.semantics { contentDescription = accessibilityLabel }
+    val atTop = layout == DSActionTileLayout.stacked && style.sizeBetween("minHeight") != null
+    TileBox(
         onClick = onClick,
         fill = fill,
         shape = dsShape(style.sizeBetween("radius") ?: style.radius("radius")),
-        modifier = modifier.fillMaxWidth().then(if (selected) Modifier.semantics { this.selected = true } else Modifier),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .then(if (selected) Modifier.semantics { this.selected = true } else Modifier)
+                .then(named),
         elevation = style.elevation("elevation"),
         press = rememberDSPress(enabled),
-        contentAlignment = Alignment.CenterStart,
+        // Glyphs in one row of a Grid stand in one line where the style says how high a tile is.
+        contentAlignment = if (atTop) Alignment.TopStart else Alignment.CenterStart,
         clipContent = picture != null,
+        fades = !quiet,
+        contentStrength = if (onGround) strength else 1f,
+        role = role,
     ) {
+        val look = style.tileLook(selected, weak, labelMaxLines ?: if (picture != null) PICTURE_LINES else Int.MAX_VALUE)
+        val weakened = if (strength < 1f && !onGround) Modifier.alpha(strength) else Modifier
         if (picture != null) {
-            PictureTile(picture, label, caption, selected, trailing)
-            return@DSPressable
+            PictureTile(picture, label, caption, look, selected, trailing, weakened)
+            return@TileBox
         }
-        val inside = Modifier.fillMaxWidth().padding(DSTheme.space.md)
+        val solid = glyphFill == DSIconFill.solid
+        val mark: @Composable () -> Unit = {
+            if (glyph != null) DSGlyphMark(glyph, DSTheme.size.iconLg, color = look.glyph, solid = solid)
+        }
         when (layout) {
-            DSActionTileLayout.stacked ->
-                Column(
-                    modifier = Modifier.defaultMinSize(minHeight = DSTheme.size.row * STACKED_ROWS).then(inside),
-                    verticalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Row(Modifier.fillMaxWidth().padding(bottom = DSTheme.space.md)) {
-                        glyph?.let { DSGlyphMark(it, DSTheme.size.iconLg, solid = glyphFill == DSIconFill.solid) }
-                        Spacer(Modifier.weight(1f))
-                        if (selected) SelectedMark()
-                    }
-                    Words(label, caption, selected)
+            DSActionTileLayout.stacked -> {
+                StackedTile(style, selected, weakened, mark) { Words(label, caption, look) }
+                if (badge != null && !selected) {
+                    Box(Modifier.align(Alignment.TopEnd).then(weakened).padding(DSTheme.space.md).clearAndSetSemantics {}) { badge() }
                 }
+            }
             DSActionTileLayout.inline ->
                 TileRow(
                     start = DSTheme.space.md,
@@ -112,9 +168,176 @@ fun DSActionTile(
                     gap = DSTheme.space.md,
                     selected = selected,
                     trailing = trailing,
-                    lead = { glyph?.let { DSGlyphMark(it, DSTheme.size.iconLg, solid = glyphFill == DSIconFill.solid) } },
-                ) { Words(label, caption, selected) }
+                    modifier = weakened,
+                    lead = mark,
+                ) { Words(label, caption, look) }
         }
+    }
+}
+
+/** What the words and the glyph of a tile are drawn in. */
+@Immutable
+internal data class TileLook(
+    val text: DSTypeRole,
+    val labelLines: Int,
+    val glyph: Color,
+    val label: Color,
+    val caption: Color,
+)
+
+/** [weak] is a disabled tile with `disabledLook: quiet`, whose colours are those of `disabledColor`. Call it on the tile's fill. */
+@Composable
+internal fun DSComponentStyle.tileLook(
+    selected: Boolean,
+    weak: Boolean,
+    labelLines: Int,
+): TileLook {
+    val colors = DSTheme.colors
+    val text = text("labelText")
+    val content = LocalDSContentColor.current
+    return when {
+        !weak -> TileLook(text, labelLines, content, content, if (selected) content else colors.textMuted)
+        option("disabledColor") == "muted" -> TileLook(text, labelLines, colors.textMuted, colors.textMuted, colors.textMuted)
+        else ->
+            TileLook(text, labelLines, colors["glyphMuted"] ?: colors.textMuted, colors.textDisabled, colors.textDisabled)
+    }
+}
+
+/** The ground of a tile and what a press does to it: `press: auto` is the style's own `state.press`, and `ground` is [GroundBox]. */
+@Composable
+private fun TileBox(
+    onClick: () -> Unit,
+    fill: DSFill,
+    shape: Shape,
+    modifier: Modifier,
+    elevation: DSElevation,
+    press: DSPress,
+    contentAlignment: Alignment,
+    clipContent: Boolean,
+    fades: Boolean,
+    contentStrength: Float,
+    role: Role?,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    if (DSTheme.component("actionTile").option("press") == "ground") {
+        GroundBox(onClick, fill, shape, modifier, elevation, press, contentAlignment, fades, contentStrength, role, content)
+    } else {
+        DSPressable(
+            onClick = onClick,
+            fill = fill,
+            shape = shape,
+            modifier = modifier,
+            elevation = elevation,
+            press = press,
+            contentAlignment = contentAlignment,
+            clipContent = clipContent,
+            role = role,
+            fades = fades,
+            content = content,
+        )
+    }
+}
+
+/**
+ * A tile that changes its ground to `surfacePressed` while pressed and shrinks, with the system's ripple over it. The ground is cut to the
+ * [shape] and not drawn in it, since the ripple is cut as well: one edge for both.
+ */
+@Composable
+private fun GroundBox(
+    onClick: () -> Unit,
+    fill: DSFill,
+    shape: Shape,
+    modifier: Modifier,
+    elevation: DSElevation,
+    press: DSPress,
+    contentAlignment: Alignment,
+    fades: Boolean,
+    contentStrength: Float,
+    role: Role?,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    val style = DSTheme.component("actionTile")
+    val colors = DSTheme.colors
+    val thing = LocalDSThing.current
+    val smallest = style.sizeBetween("pressScale")?.value ?: DSTheme.motion.pressScale
+    // One that is only held while its menu is open stands in its own place.
+    val scale by animateFloatAsState(
+        targetValue = if (press.pressed && thing?.held != true) smallest else 1f,
+        animationSpec = style.move("press", tween<Float>(DSTheme.motion.standard, easing = DSTheme.motion.easing)),
+        label = "tile press",
+    )
+    val ground = if (press.pressed) colors["surfacePressed"] ?: colors.surfaceSunken else fill.overPage().background
+    val bordered = fill.borderWidth > 0.dp && fill.border != fill.background
+    val ringInside = ringLiesInside()
+    Box(
+        modifier =
+            modifier
+                .then(thing?.modifier ?: Modifier)
+                .focusShape(focusRingRoom(), isControl = press.enabled)
+                .scale(scale)
+                .dsDisabled(fades && !press.enabled)
+                .then(if (ringInside) Modifier else Modifier.dsFocusRing(press.focused, shape))
+                .dsShadow(fill.shadow(elevation), shape)
+                .clip(shape)
+                .background(ground)
+                .then(if (bordered) Modifier.border(fill.borderWidth, fill.border, shape) else Modifier)
+                // Cut with the ground, and over the ripple.
+                .then(if (ringInside) Modifier.dsRingOverTouch(press.focused, shape) else Modifier)
+                .clickable(
+                    interactionSource = press.interactions,
+                    indication = ripple(),
+                    enabled = press.enabled,
+                    role = role,
+                    onClick = onClick,
+                ).then(if (contentStrength < 1f) Modifier.alpha(contentStrength) else Modifier),
+        contentAlignment = contentAlignment,
+    ) {
+        OnFill(fill) {
+            CompositionLocalProvider(
+                LocalDSToEdge provides 0.dp,
+                LocalDSOverPage provides false,
+                LocalDSThing provides null,
+                LocalDSStrongTitles provides false,
+            ) { content() }
+        }
+    }
+}
+
+/**
+ * The [glyph] over the [words]. In a tile that is higher than both the words stand at its foot, or right below the glyph where the style
+ * gives the tile a height of its own.
+ */
+@Composable
+private fun StackedTile(
+    style: DSComponentStyle,
+    selected: Boolean,
+    modifier: Modifier,
+    glyph: @Composable () -> Unit,
+    words: @Composable () -> Unit,
+) {
+    val usual = DSTheme.space.md
+    val padX = style.sizeBetween("padX") ?: usual
+    val least = style.sizeBetween("minHeight")
+    Column(
+        modifier =
+            Modifier
+                .defaultMinSize(minHeight = least ?: (DSTheme.size.row * STACKED_ROWS))
+                .then(modifier)
+                .fillMaxWidth()
+                .padding(
+                    start = padX,
+                    top = style.sizeBetween("padTop") ?: usual,
+                    end = padX,
+                    bottom = style.sizeBetween("padBottom") ?: usual,
+                ),
+        verticalArrangement = if (least == null) Arrangement.SpaceBetween else Arrangement.Top,
+    ) {
+        Row(Modifier.fillMaxWidth().padding(bottom = usual)) {
+            glyph()
+            Spacer(Modifier.weight(1f))
+            if (selected) SelectedMark()
+        }
+        words()
     }
 }
 
@@ -124,16 +347,18 @@ private fun BoxScope.PictureTile(
     picture: Painter,
     label: String,
     caption: String?,
+    look: TileLook,
     selected: Boolean,
     trailing: (@Composable () -> Unit)?,
+    modifier: Modifier,
 ) {
     val side = DSTheme.size.touch
     val space = DSTheme.space
-    Box(Modifier.matchParentSize()) {
+    Box(Modifier.matchParentSize().then(modifier)) {
         Image(picture, contentDescription = null, Modifier.width(side).fillMaxHeight(), contentScale = ContentScale.Crop)
     }
-    TileRow(start = side + space.sm, padY = space.xs, gap = space.sm, selected = selected, trailing = trailing) {
-        Words(label, caption, selected, lines = 2)
+    TileRow(start = side + space.sm, padY = space.xs, gap = space.sm, selected = selected, trailing = trailing, modifier = modifier) {
+        Words(label, caption, look)
     }
 }
 
@@ -148,6 +373,7 @@ private fun TileRow(
     gap: Dp,
     selected: Boolean,
     trailing: (@Composable () -> Unit)?,
+    modifier: Modifier = Modifier,
     lead: @Composable () -> Unit = {},
     words: @Composable () -> Unit,
 ) {
@@ -171,7 +397,7 @@ private fun TileRow(
                     }
                 },
             ),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         measurePolicy = TilePolicy(start, padY, gap, padEnd = space.md, near = near, under = space.sm, touch = touch),
     )
 }
@@ -293,17 +519,16 @@ private fun SelectedMark() = DSGlyphMark(DSGlyph.check, DSTheme.size.iconSm)
 private fun Words(
     label: String,
     caption: String?,
-    selected: Boolean,
-    modifier: Modifier = Modifier,
-    lines: Int = Int.MAX_VALUE,
+    look: TileLook,
 ) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(DSTheme.space.xxs)) {
-        DSLabel(label, DSTheme.type.label, maxLines = lines)
-        caption?.let {
-            DSLabel(it, DSTheme.type.caption, color = if (selected) LocalDSContentColor.current else DSTheme.colors.textMuted)
-        }
+    Column(verticalArrangement = Arrangement.spacedBy(DSTheme.space.xxs)) {
+        DSLabel(label, look.text, color = look.label, maxLines = look.labelLines)
+        caption?.let { DSLabel(it, DSTheme.type.caption, color = look.caption) }
     }
 }
+
+/** The lines of a label beside a picture. */
+private const val PICTURE_LINES = 2
 
 /** A stacked tile is at least two rows high. */
 private const val STACKED_ROWS = 2

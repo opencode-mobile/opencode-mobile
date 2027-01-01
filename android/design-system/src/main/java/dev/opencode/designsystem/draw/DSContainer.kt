@@ -48,8 +48,11 @@ internal fun Modifier.dsContainer(
         }
     val overlayOpacity = onGlass ?: DSTheme.state.overlayOpacity(elevation)
     val sinks = DSTheme.state.press == DSPressStyle.sink
-    // A border in the fill's own colour shows only as a ring around the pressed tint. Borders take no space, so skip it.
-    val bordered = fill.borderWidth > 0.dp && fill.border != fill.background
+    // A border in the fill's own colour shows only as a ring around the pressed tint. Borders take no space, so skip it. An app that
+    // draws its own press over all of the control has none of that ring, and its line makes the edge as firm as in the app.
+    val shows = fill.border != fill.background || LocalDSPressHook.current?.indication != null
+    val lineOver = press != null && LocalDSPressHook.current?.lineOver == true
+    val bordered = fill.borderWidth > 0.dp && shows && !lineOver
     return dsShadow(
         elevation = elevation,
         shape = shape,
@@ -62,14 +65,11 @@ internal fun Modifier.dsContainer(
                 val hovered = fill.hoverOnGlass() ?: DSTheme.state.hoverOpacity()
                 Modifier.dsPressTint(press, shape, tint, overlayOpacity, hovered, onGlass != null)
             },
-        ).then(
-            when {
-                !bordered -> Modifier
-                fill.dashed -> Modifier.dashedBorder(fill.borderWidth, fill.border, shape)
-                else -> Modifier.border(fill.borderWidth, fill.border, shape)
-            },
-        )
+        ).then(if (bordered) fill.line(shape) else Modifier)
 }
+
+private fun DSFill.line(shape: Shape): Modifier =
+    if (dashed) Modifier.dashedBorder(borderWidth, border, shape) else Modifier.border(borderWidth, border, shape)
 
 /** A dashed line just inside the edge of [shape]. */
 private fun Modifier.dashedBorder(
@@ -79,7 +79,7 @@ private fun Modifier.dashedBorder(
 ): Modifier =
     drawWithCache {
         val line = width.toPx()
-        val stroke = Stroke(line, pathEffect = PathEffect.dashPathEffect(floatArrayOf(line * DASH, line * GAP)))
+        val stroke = Stroke(line, pathEffect = dashes(line))
         val path = Path().apply { addOutline(shape.createOutline(size, layoutDirection, this@drawWithCache).inside(line / 2)) }
         onDrawWithContent {
             drawContent()
@@ -107,6 +107,9 @@ private fun Outline.inside(by: Float): Outline =
         is Outline.Generic -> this
     }
 
+/** The dashes of a border [line] pixels wide. */
+internal fun dashes(line: Float): PathEffect = PathEffect.dashPathEffect(floatArrayOf(line * DASH, line * GAP))
+
 // The dashes of a border, in line widths, as a Divider's.
 private const val DASH = 4f
 private const val GAP = 3f
@@ -122,6 +125,7 @@ internal fun DSContainer(
     contentAlignment: Alignment = Alignment.TopStart,
     clipContent: Boolean = false,
     fades: Boolean = true,
+    tints: Boolean = true,
     content: @Composable BoxScope.() -> Unit,
 ) {
     Box(
@@ -131,7 +135,7 @@ internal fun DSContainer(
                     fill,
                     shape,
                     fill.shadow(elevation),
-                    press,
+                    press.takeIf { tints },
                 ).then(if (clipContent) Modifier.clip(shape) else Modifier)
                 .dsDisabled(fades && fill.staysWhenDisabled && press?.enabled == false),
         contentAlignment = contentAlignment,
@@ -159,6 +163,9 @@ internal fun DSPressable(
     ringShape: Shape = shape,
     /** False where a disabled one has colours of its own and keeps its strength. */
     fades: Boolean = true,
+    longPress: DSLongPress? = null,
+    /** False where a press shows in another way than by the tint and the movement of `state.press`. */
+    tints: Boolean = true,
     content: @Composable BoxScope.() -> Unit,
 ) {
     DSContainer(
@@ -174,17 +181,22 @@ internal fun DSPressable(
                 joined,
                 fades =
                     fades && !fill.staysWhenDisabled,
+                moves = tints,
+                longPress = longPress,
+                ringShape = ringShape,
+                line = if (LocalDSPressHook.current?.lineOver == true && fill.borderWidth > 0.dp) fill.line(shape) else Modifier,
             ),
         elevation = elevation,
         press = press,
         contentAlignment = contentAlignment,
         clipContent = clipContent,
         fades = fades,
+        tints = tints,
     ) {
         // "In a button a title keeps the colour of what it stands on."
         val strong = LocalDSStrongTitles.current && role != Role.Button
         CompositionLocalProvider(LocalDSThing provides null, LocalDSStrongTitles provides strong) { content() }
-        if (joined) Spacer(Modifier.matchParentSize().dsInsetFocusRing(press.focused, ringShape))
+        if (joined && !ringLiesOverTouch(tints)) Spacer(Modifier.matchParentSize().dsInsetFocusRing(press.focused, ringShape))
     }
 }
 

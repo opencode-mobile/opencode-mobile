@@ -4,6 +4,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import dev.opencode.designsystem.draw.DSGlyphHook
 import dev.opencode.designsystem.spec.DSGlyph
+import dev.opencode.mobile.BuildConfig
+import dev.opencode.mobile.domain.diagnostic.DiagnosticLog
+import dev.opencode.mobile.domain.diagnostic.DiagnosticLogArea
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.reflect.KProperty0
 
 // These two turn the other way from right to left in the app than in the library, which other apps draw with.
@@ -21,6 +25,30 @@ internal fun registerOpenCodeGlyphs() {
  * other picture, such as a coloured file type, which a component takes as content of its own.
  */
 internal val ImageVector.libraryGlyph: DSGlyph? get() = glyphs[name]
+
+/** Pictures that are no icon of [OpenCodeIcons] and were asked for as one. */
+private val strangers = ConcurrentHashMap<DSGlyph, ImageVector>()
+
+/**
+ * [libraryGlyph] for a component that has to have one. Any other picture stops a debug build, where the developer sees it. In a release
+ * it is drawn as it is, through [OpenCodeGlyphHook], and logged once.
+ */
+internal val ImageVector.requiredGlyph: DSGlyph
+    get() {
+        libraryGlyph?.let { return it }
+        check(!BuildConfig.DEBUG) { "$name is no icon of OpenCodeIcons" }
+        return strangeGlyph()
+    }
+
+internal fun ImageVector.strangeGlyph(): DSGlyph {
+    val glyph = DSGlyph.own("app.other.$name")
+    if (strangers.putIfAbsent(glyph, this) == null) {
+        // Only for the side it is drawn from: the hook has the picture.
+        DSGlyph.register(glyph.name, like = DSGlyph.circleOutline, mirror = autoMirror)
+        DiagnosticLog.warning(DiagnosticLogArea.Ui, "glyph missing icon=$name")
+    }
+    return glyph
+}
 
 /** Every icon of the app and the glyph it is. Two pairs of icons are one glyph. */
 private val pairs: List<Pair<KProperty0<ImageVector>, DSGlyph>> =
@@ -108,4 +136,4 @@ private val glyphs: Map<String, DSGlyph> = pairs.associate { (icon, glyph) -> ic
 private val icons: Map<DSGlyph, KProperty0<ImageVector>> = pairs.associate { (icon, glyph) -> glyph to icon }
 
 /** The library's components draw the app's own pictures of the glyphs, so that an icon is the same to the pixel wherever it stands. */
-internal val OpenCodeGlyphHook = DSGlyphHook { glyph, _ -> icons[glyph]?.let { rememberVectorPainter(it.get()) } }
+internal val OpenCodeGlyphHook = DSGlyphHook { glyph, _ -> (icons[glyph]?.get() ?: strangers[glyph])?.let { rememberVectorPainter(it) } }

@@ -12,7 +12,7 @@ import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.feedback.DSEmptyState
 import dev.opencode.mobile.theme.OpenCodeTheme
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
-import dev.opencode.mobile.ui.icons.libraryGlyph
+import dev.opencode.mobile.ui.icons.requiredGlyph
 
 data class OpenCodeEmptyStateAction(
     val title: String,
@@ -32,13 +32,14 @@ fun OpenCodeEmptyState(
     require(title.isNotBlank()) { "OpenCodeEmptyState requires a non-blank title" }
     require(message.isNotBlank()) { "OpenCodeEmptyState requires a non-blank message" }
 
-    val glyph = icon?.libraryGlyph
+    val glyph = icon?.requiredGlyph
     Box(modifier, contentAlignment = Alignment.Center) {
         DSEmptyState(
             title = title,
             body = message,
             glyph = glyph,
             showsGlyph = glyph != null,
+            titleIsHeading = false,
             actionContent = primaryAction?.let { { EmptyStateButton(it) } },
             secondaryActionContent =
                 secondaryAction?.let {

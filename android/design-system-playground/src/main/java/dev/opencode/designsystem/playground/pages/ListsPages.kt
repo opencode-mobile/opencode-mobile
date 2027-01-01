@@ -16,6 +16,7 @@ import dev.opencode.designsystem.components.actions.DSIconButtonSize
 import dev.opencode.designsystem.components.data.DSBadge
 import dev.opencode.designsystem.components.data.DSBadgeKind
 import dev.opencode.designsystem.components.data.DSTag
+import dev.opencode.designsystem.components.data.DSTagSize
 import dev.opencode.designsystem.components.data.DSTagTone
 import dev.opencode.designsystem.components.inputs.DSCheckbox
 import dev.opencode.designsystem.components.inputs.DSSwitch
@@ -23,17 +24,26 @@ import dev.opencode.designsystem.components.lists.DSAccordion
 import dev.opencode.designsystem.components.lists.DSAccordionGroup
 import dev.opencode.designsystem.components.lists.DSAccordionItem
 import dev.opencode.designsystem.components.lists.DSFeatureItem
+import dev.opencode.designsystem.components.lists.DSFeatureItemTextDirection
+import dev.opencode.designsystem.components.lists.DSFeatureItemTone
 import dev.opencode.designsystem.components.lists.DSKeyValueRow
 import dev.opencode.designsystem.components.lists.DSKeyValueRowLayout
 import dev.opencode.designsystem.components.lists.DSListGroup
 import dev.opencode.designsystem.components.lists.DSListItem
+import dev.opencode.designsystem.components.lists.DSListItemCaptionMark
 import dev.opencode.designsystem.components.lists.DSListItemLeading
 import dev.opencode.designsystem.components.lists.DSListItemLeadingSize
 import dev.opencode.designsystem.components.lists.DSListItemLines
+import dev.opencode.designsystem.components.lists.DSListItemRun
+import dev.opencode.designsystem.components.lists.DSListItemRunTone
+import dev.opencode.designsystem.components.lists.DSListItemStatus
+import dev.opencode.designsystem.components.lists.DSListItemStatusTone
 import dev.opencode.designsystem.components.lists.DSListItemTone
 import dev.opencode.designsystem.components.lists.DSListItemToneOf
 import dev.opencode.designsystem.components.lists.DSListItemTrailing
 import dev.opencode.designsystem.components.lists.DSSectionHeader
+import dev.opencode.designsystem.components.lists.DSSectionHeaderAction
+import dev.opencode.designsystem.components.lists.DSSectionHeaderEmphasis
 import dev.opencode.designsystem.components.lists.DSStep
 import dev.opencode.designsystem.components.lists.DSStepList
 import dev.opencode.designsystem.components.lists.DSStepState
@@ -50,6 +60,7 @@ import dev.opencode.designsystem.playground.ComponentSample
 import dev.opencode.designsystem.playground.SettingSection
 import dev.opencode.designsystem.playground.SpecimenProps
 import dev.opencode.designsystem.playground.WideSpecimen
+import dev.opencode.designsystem.spec.DSCut
 import dev.opencode.designsystem.spec.DSGlyph
 
 private val wide: (SpecimenProps) -> Boolean = { true }
@@ -59,9 +70,11 @@ val ListsPages: PageMap =
         "listItem" to
             ComponentSample(wide, extra = {
                 ListItemsTogether()
+                WhatARowSays()
                 ListItemAdditions()
             }, settings = {
                 ListItemSettings()
+                SaidSettings()
                 ListItemPlaces()
             }) {
                 if (it["tone"] != "default" || it["toneOf"] != "title" || it["leadingSize"] != "regular") {
@@ -73,8 +86,14 @@ val ListsPages: PageMap =
             },
         "listGroup" to ComponentSample(wide, extra = { ValueRows() }, settings = { GroupSettings() }) { TripGroup() },
         "sectionHeader" to
-            ComponentSample(wide, settings = { HeaderSettings() }) {
-                DSSectionHeader("This week", action = it.variant("action"), actionContent = "See all")
+            ComponentSample(wide, extra = { HeaderValues() }, settings = { HeaderSettings() }) {
+                DSSectionHeader(
+                    title = "This week",
+                    action = it.variant("action"),
+                    actionContent = "See all",
+                    emphasis = it.variant("emphasis"),
+                    inset = it.variant("inset"),
+                )
             },
         "keyValueRow" to
             ComponentSample(wide, extra = {
@@ -96,7 +115,12 @@ val ListsPages: PageMap =
                 )
             },
         "featureItem" to
-            ComponentSample(wide, settings = {
+            ComponentSample(wide, extra = { OtherDirection() }, settings = {
+                listOf("iconContainer", "bodyColor", "titleWeight").forEach { key ->
+                    SettingSection("featureItem", key) {
+                        DSFeatureItem(DSGlyph.check, "Fewer wrong turns", "The way back is right now.", tone = DSFeatureItemTone.success)
+                    }
+                }
                 SettingSection("featureItem", "outlineColor", with = mapOf("iconContainer" to "outline")) {
                     DSFeatureItem(DSGlyph.bell, "Gentle reminders", "A nudge the evening before, and nothing after that.")
                 }
@@ -107,10 +131,22 @@ val ListsPages: PageMap =
                     title = "Gentle reminders",
                     body = "A nudge the evening before, and nothing after that.",
                     layout = it.variant("layout"),
+                    tone = it.variant("tone"),
                 )
             },
         "stepList" to ComponentSample(wide) { DSStepList(trip(DSStepState.valueOf(it.state)), ::stepWords, axis = it.variant("axis")) },
     )
+
+@Composable
+private fun OtherDirection() =
+    Block("textDirection: content") {
+        DSFeatureItem(
+            glyph = DSGlyph.bell,
+            title = "\u05EA\u05D6\u05DB\u05D5\u05E8\u05EA",
+            body = "\u05E2\u05E8\u05D1 \u05DC\u05E4\u05E0\u05D9.",
+            textDirection = DSFeatureItemTextDirection.content,
+        )
+    }
 
 @Composable
 private fun ChangedRow(
@@ -265,6 +301,75 @@ private fun ListItemsTogether() {
             )
         }
     }
+}
+
+/** A row with all that can be said beside its title. */
+@Composable
+private fun SaidRow(
+    selected: Boolean = false,
+    enabled: Boolean = true,
+    tone: DSListItemStatusTone = DSListItemStatusTone.accent,
+    footer: (@Composable () -> Unit)? = null,
+) = DSListItem(
+    title = "Harbour walk",
+    lines = DSListItemLines.two,
+    leading = DSListItemLeading.icon,
+    leadingIcon = DSGlyph.pin,
+    selected = selected,
+    enabled = enabled,
+    onClick = {},
+    subtitleRuns = listOf(DSListItemRun("3 stops, "), DSListItemRun("the mill", struck = true, tone = DSListItemRunTone.faint)),
+    detailRuns = listOf(DSListItemRun("Along the water", DSListItemRunTone.subtle, DSGlyph.pin)),
+    caption = "9:41",
+    captionMark = DSListItemCaptionMark(DSGlyph.bookmark, "Kept"),
+    status = DSListItemStatus(if (tone == DSListItemStatusTone.stale) "Was under way" else "Under way", tone),
+    longPress = {},
+    longPressLabel = "More",
+    footer = footer,
+)
+
+@Composable
+private fun WhatARowSays() {
+    Block("what a row says beside its title") {
+        WideSpecimen("caption with its mark, status, runs, detail") { SaidRow() }
+        WideSpecimen("every tone of the status") { Column { DSListItemStatusTone.entries.forEach { SaidRow(tone = it) } } }
+        WideSpecimen("a part found, emphasized, a Tag after the title") {
+            DSListItem(
+                title = "Harbour walk",
+                emphasized = true,
+                highlight = 0..6,
+                titleContent = { DSTag("New", tone = DSTagTone.accent, size = DSTagSize.small) },
+                onClick = {},
+            )
+        }
+        WideSpecimen("wrap") {
+            DSListItem(
+                title = "Everything the harbour choir sang between spring and autumn",
+                subtitle = "With the names of all who sang, and where to hear it again",
+                lines = DSListItemLines.two,
+                trailing = DSListItemTrailing.chevron,
+                wrap = true,
+                onClick = {},
+            )
+        }
+        WideSpecimen("a slot in the place of the subtitle") {
+            DSListItem("Harbour walk", lines = DSListItemLines.two, subtitleContent = { DSBadge(kind = DSBadgeKind.count, count = 3) })
+        }
+        WideSpecimen("footer") { SaidRow { DSButton("Start", {}, size = DSButtonSize.compact) } }
+    }
+}
+
+@Composable
+private fun SaidSettings() {
+    listOf("titleWeight", "subtitleWeight", "captionPlace", "captionColor", "captionMarkColor", "captionDigits", "status").forEach {
+        SettingSection("listItem", it) { SaidRow() }
+    }
+    SettingSection("listItem", "staleColor") { SaidRow(tone = DSListItemStatusTone.stale) }
+    SettingSection("listItem", "container", hint = "With a footer.") {
+        SaidRow { DSButton("Start", {}, size = DSButtonSize.compact) }
+    }
+    SettingSection("listItem", "press", hint = "Pressed.") { DSForcedState(DSInteractionState.pressed) { SaidRow() } }
+    SettingSection("listItem", "disabledLook") { SaidRow(enabled = false) }
 }
 
 @Composable
@@ -425,6 +530,28 @@ internal fun stepWords(state: DSStepState): String =
         DSStepState.current -> "Current step"
         DSStepState.upcoming -> "To do"
         DSStepState.failed -> "Failed"
+    }
+
+@Composable
+private fun HeaderValues() =
+    Block("value, detail, maxLines") {
+        var hours by rememberSaveable { mutableStateOf(24) }
+        DSSectionHeader(
+            title = "Recent",
+            value = "$hours h",
+            pressable = true,
+            onPress = { hours = if (hours == 24) 48 else 24 },
+            accessibilityLabel = "Recent, the last $hours hours",
+        )
+        DSSectionHeader("Changed files", emphasis = DSSectionHeaderEmphasis.quiet, detail = "12", accessibilityLabel = "Changed files, 12")
+        DSSectionHeader(
+            title = "/Users/example/project/a/folder/with/a/long/name/src/main",
+            emphasis = DSSectionHeaderEmphasis.quiet,
+            maxLines = 1,
+            titleCut = DSCut.middle,
+            action = DSSectionHeaderAction.link,
+            actionContent = "Clear all",
+        )
     }
 
 @Composable

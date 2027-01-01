@@ -14,6 +14,7 @@ import dev.opencode.designsystem.components.actions.DSLinkEmphasis
 import dev.opencode.designsystem.components.actions.DSLinkPlacement
 import dev.opencode.designsystem.components.actions.DSSplitButtonEmphasis
 import dev.opencode.designsystem.components.layout.ContentPlaces
+import dev.opencode.designsystem.components.layout.DSBottomFadeStrength
 import dev.opencode.designsystem.components.layout.DSGridColumns
 import dev.opencode.designsystem.components.layout.DSReadableColumnWidth
 import dev.opencode.designsystem.components.layout.DSScreenScaffoldPlacement
@@ -68,6 +69,7 @@ class BaseVariantsTest {
         assertVariant("actionTile", "layout", DSActionTileLayout.entries)
         assertVariant("readableColumn", "width", DSReadableColumnWidth.entries)
         assertVariant("grid", "columns", DSGridColumns.entries)
+        assertVariant("bottomFade", "strength", DSBottomFadeStrength.entries)
         assertVariant("splitRow", "align", DSSplitRowAlign.entries)
         assertVariant("splitRow", "startGap", DSSplitRowGap.entries)
         assertVariant("splitRow", "endGap", DSSplitRowGap.entries)

@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.lists.LocalDSRowGround
+import dev.opencode.designsystem.components.lists.lineOnEdge
 import dev.opencode.designsystem.components.primitives.LocalDSBareImage
 import dev.opencode.designsystem.draw.DSContainer
 import dev.opencode.designsystem.draw.DSFill
@@ -56,6 +57,8 @@ enum class DSCardMedia { none, top }
  *
  * It fills an item of a `DSCarousel` whose items are as tall as each other.
  *
+ * `strokePlace` says whether the line lies `over` the edge, cutting what reaches it, or half on each side of the `edge`.
+ *
  * [mediaContent] shows with [DSCardMedia.top], at the card's full width; without it the card draws a placeholder.
  */
 @Composable
@@ -86,13 +89,24 @@ fun DSCard(
     val shape = style.shape("radius")
     val titleInk = fill.cardTitleInk()
     val hasMedia = media == DSCardMedia.top
+    // A picture reaches the edge of the card, and the line lies over it.
+    val strokePlace = if (hasMedia && style.option("strokePlace") == "edge") "over" else style.option("strokePlace")
+    val onEdge = strokePlace == "edge"
+    val clips = hasMedia || strokePlace == "over"
+    val drawnFill = if (onEdge) fill.copy(borderWidth = 0.dp) else fill
+    val slotGap = style.sizeBetween("slotGap")?.let { (it - DSTheme.space.xs).coerceAtLeast(0.dp) } ?: DSTheme.space.xs
+    val padding =
+        Modifier.padding(
+            horizontal = style.sizeBetween("padX") ?: style.space("pad"),
+            vertical = style.sizeBetween("padY") ?: style.space("pad"),
+        )
     val inside: @Composable () -> Unit = {
         OutOfBubble {
             CompositionLocalProvider(LocalDSCarouselItem provides item) {
                 Column(Modifier.fillMaxWidth()) {
                     if (hasMedia) CardMedia(fill, mediaContent)
                     Column(
-                        modifier = Modifier.padding(style.space("pad")),
+                        modifier = padding,
                         verticalArrangement = Arrangement.spacedBy(DSTheme.space.xs),
                     ) {
                         title?.let {
@@ -105,7 +119,7 @@ fun DSCard(
                         }
                         body?.let { DSLabel(it, DSTheme.type.body, color = DSTheme.colors.textMuted) }
                         content?.let {
-                            val gap = if (title == null && body == null) DSTheme.space.none else DSTheme.space.xs
+                            val gap = if (title == null && body == null) DSTheme.space.none else slotGap
                             Box(Modifier.fillMaxWidth().padding(top = gap).then(if (enabled) Modifier else Modifier.inert())) {
                                 CompositionLocalProvider(LocalDSRowGround provides fill.background, content = it)
                             }
@@ -118,7 +132,7 @@ fun DSCard(
     }
     if (onClick == null) {
         DSContainer(
-            fill = fill,
+            fill = drawnFill,
             shape = shape,
             modifier =
                 modifier
@@ -127,19 +141,25 @@ fun DSCard(
                     .then(if (enabled) Modifier else Modifier.semantics { disabled() })
                     .dsDisabled(!enabled),
             elevation = elevation,
-            clipContent = hasMedia,
-        ) { inside() }
+            clipContent = clips,
+        ) {
+            inside()
+            if (onEdge) Spacer(Modifier.matchParentSize().lineOnEdge(fill, shape))
+        }
     } else {
         DSPressable(
             onClick = onClick,
-            fill = fill,
+            fill = drawnFill,
             shape = shape,
             modifier = modifier.then(place).fillMaxWidth(),
             elevation = elevation,
             press = rememberDSPress(enabled),
             contentAlignment = Alignment.TopStart,
-            clipContent = hasMedia,
-        ) { inside() }
+            clipContent = clips,
+        ) {
+            inside()
+            if (onEdge) Spacer(Modifier.matchParentSize().lineOnEdge(fill, shape))
+        }
     }
 }
 

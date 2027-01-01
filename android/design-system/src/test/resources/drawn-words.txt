@@ -21,7 +21,7 @@ iconButton.secondaryColor: text accent
 iconButton.tertiaryColor: text textMuted accent textFaint link
 iconButton.secondaryStrength: full half
 iconButton.outlineColor: strong faint control label
-buttonGroup.join: separate attached
+buttonGroup.join: separate attached one
 fab.color: accent primary surface
 link.underline: none always pressed
 link.color: accent text
@@ -52,15 +52,16 @@ segmentedControl.indicator: raised solid outline underline
 segmentedControl.track: sunken outline none
 segmentedControl.thumbFill: raised bg
 segmentedControl.press: auto system
+segmentedControl.trackCut: none all
 segmentedControl.overflow: stack shrink
 segmentedControl.thumbMotion: none slide
 segmentedControl.countColor: textMuted textSubtle
 segmentedControl.thumbShadow: auto system
 slider.track: slim regular chunky
 slider.thumb: round square bar
-slider.color: accent primary
+slider.color: accent primary text
 slider.thumbSize: regular small
-slider.trackColor: strong border sunken
+slider.trackColor: strong border sunken borderSoft
 stepper.fill: outline tonal surface
 select.indicator: chevron caret arrows
 select.indicatorColor: muted accent
@@ -79,14 +80,14 @@ chips.glyphSize: iconSm between iconMd
 chips.press: auto system
 chips.overflow: cut wrap
 chips.lineColor: auto borderSoft
-chips.disabledLook: fade plain
+chips.disabledLook: fade plain faint
 inputChips.fill: tonal outline surface soft
 inputChips.fieldFill: auto surface bg deep
 codeInput.field: outlined filled underlined dots
 codeInput.split: none middle
 codeInput.dotColor: text success
 listItem.valueColor: textMuted textSubtle
-listItem.selected: tonal bar outline text
+listItem.selected: tonal bar outline text inset
 listItem.iconContainer: none tonal outline solid
 listItem.leadingColumn: auto controlSm controlMd controlLg
 listItem.leadingGlyph: iconSm iconMd iconLg
@@ -111,7 +112,7 @@ keyValueRow.inlineOverflow: stack wrap squeeze
 treeRow.indicator: start end none
 treeRow.indent: glyph tight
 treeRow.guide: none line
-treeRow.selected: tonal text
+treeRow.selected: tonal text surface
 reorderableList.handle: grip bars
 reorderableList.separator: none divider
 reorderableList.liftFill: raised tonal
@@ -121,14 +122,14 @@ accordion.indicator: chevron plus
 table.container: plain card
 table.stripes: none rows
 table.headerFill: none sunken
-featureItem.iconContainer: tonal outline none
+featureItem.iconContainer: tonal outline none surface
 featureItem.outlineColor: strong faint
 featureItem.lone: top center
 stepList.marker: dot number icon
 stepList.connector: line dashed none
 card.fill: surface bg subtle quiet
 card.line: solid dashed
-selectableCard.selected: outline fill check
+selectableCard.selected: outline fill check wash
 tag.fill: tonal outline solid neutral ghost tint
 tag.weight: auto medium semibold bold
 tag.weightSmall: auto medium semibold bold
@@ -139,17 +140,17 @@ charts.color: accent primary text
 charts.restColor: soft primary border
 charts.barEnds: top both
 charts.line: straight smooth
-charts.area: none fill
+charts.area: none fill fade
 charts.track: slim regular chunky
 charts.parts: mixed tints
 meter.track: slim regular chunky
 meter.color: accent primary
-meter.trackColor: border sunken
+meter.trackColor: border sunken borderSoft surface
 mediaTile.titleLines: one two
 mediaTile.pictureHeight: auto controlMd controlLg
 pageIndicator.shape: dot bar number pill
 pageIndicator.color: text accent
-codeSnippet.fill: sunken surface inverse
+codeSnippet.fill: sunken surface inverse quiet
 renderedMarkdown.marker: dot dash
 renderedMarkdown.markerColor: textMuted text accent
 renderedMarkdown.quote: bar block
@@ -170,7 +171,7 @@ progressBar.trackColor: border sunken
 progressBar.segment: wide narrow
 progressBar.travel: eased even
 progressRing.cap: round butt
-progressRing.trackColor: border sunken
+progressRing.trackColor: border sunken tint
 inlineNotice.fill: tonal outline surface tint
 inlineNotice.accent: icon bar none
 inlineNotice.actionPlace: below end
@@ -267,3 +268,70 @@ imageViewer.mode: dark theme
 imageViewer.position: count indicator
 screenScaffold.fill: bg bgSubtle
 screenScaffold.statusFill: page subtle
+treeRow.indentLimit: share none
+featureItem.bodyColor: textMuted textSubtle
+featureItem.titleWeight: auto medium semibold
+selectableCard.mark: auto check radio
+selectableCard.ringColor: borderControl glyphFaint
+selectableCard.bodyColor: textMuted textSubtle
+selectableCard.previewPlace: below end
+selectableCard.titleWeight: auto medium semibold
+actionTile.press: auto ground
+actionTile.disabledLook: fade quiet
+actionTile.disabledColor: faint muted
+slider.trackEnds: edge thumb
+slider.thumbFill: color bg surface
+slider.tick: line dot
+slider.tickPassed: plain color
+slider.defaultMark: large faint
+slider.defaultMarkColor: glyphFaint textFaint
+slider.thumbShadow: auto system
+slider.disabledLook: fade plain
+focusRing.place: outside inside
+card.strokePlace: beside over edge
+statTile.labelColor: textMuted textSubtle
+charts.range: full padded lifted
+charts.gapWidth: step slot
+charts.barWidth: fill share
+charts.baseline: none on under
+charts.zero: line none
+charts.highColor: textMuted textSubtle textFaint
+meter.rowSplit: label shares
+meter.unitOrder: written reading
+statTile.unitOrder: written reading
+charts.labelRoom: auto needed
+treeRow.subtitleColor: textMuted textSubtle textFaint
+treeRow.chevronColor: textMuted glyphMuted glyphFaint
+treeRow.glyphColor: textMuted glyphMuted
+treeRow.press: auto system
+selectableCard.press: auto system
+button.press: auto fade
+button.disabledLook: fade plain
+button.disabledLine: fill over
+button.lineColor: auto borderSoft
+button.labelCut: ellipsis clip
+iconButton.dangerFill: ghost solid
+splitButton.halves: joined apart
+link.weight: auto semibold
+link.disabledLook: fade plain
+chips.weight: auto semibold
+chips.labelColor: auto textMuted
+sectionHeader.detailColor: textMuted textSubtle
+sectionHeader.actionText: auto quiet
+swipeActions.weight: auto semibold
+swipeActions.shape: band card
+swipeActions.reveal: under fade grow
+swipeActions.labelColor: auto onAccent
+listItem.titleWeight: auto medium semibold
+listItem.subtitleWeight: auto medium
+listItem.container: none card
+listItem.captionPlace: end title
+listItem.captionColor: textMuted textSubtle
+listItem.captionMarkColor: auto textSubtle
+listItem.captionDigits: auto tabular
+listItem.status: pill text
+listItem.staleColor: textMuted textSubtle textFaint
+listItem.press: auto ground
+listItem.disabledLook: fade faint
+link.press: auto system
+sectionHeader.actionPress: auto system

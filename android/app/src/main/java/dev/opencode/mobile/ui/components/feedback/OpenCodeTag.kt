@@ -5,6 +5,7 @@ import androidx.compose.ui.Modifier
 import dev.opencode.designsystem.components.data.DSTag
 import dev.opencode.designsystem.components.data.DSTagSize
 import dev.opencode.designsystem.components.data.DSTagTone
+import dev.opencode.mobile.theme.OpenCodeRaisedSurface
 
 enum class OpenCodeTagSize {
     /** Standalone label, such as the onboarding "Unofficial" tag. */
@@ -33,15 +34,17 @@ fun OpenCodeTag(
 ) {
     require(title.isNotBlank()) { "Tag requires a non-blank title" }
     val small = size == OpenCodeTagSize.Small
-    DSTag(
-        label = title,
-        modifier = modifier,
-        tone =
-            when (tone) {
-                OpenCodeTagTone.Neutral -> DSTagTone.neutral
-                OpenCodeTagTone.Accent -> DSTagTone.accent
-            },
-        size = if (small) DSTagSize.small else DSTagSize.medium,
-        maxLines = if (small) 1 else Int.MAX_VALUE,
-    )
+    OpenCodeRaisedSurface {
+        DSTag(
+            label = title,
+            modifier = modifier,
+            tone =
+                when (tone) {
+                    OpenCodeTagTone.Neutral -> DSTagTone.neutral
+                    OpenCodeTagTone.Accent -> DSTagTone.accent
+                },
+            size = if (small) DSTagSize.small else DSTagSize.medium,
+            maxLines = if (small) 1 else Int.MAX_VALUE,
+        )
+    }
 }

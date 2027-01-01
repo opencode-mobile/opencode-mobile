@@ -13,6 +13,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.actions.DSButton
 import dev.opencode.designsystem.components.actions.DSButtonEmphasis
 import dev.opencode.designsystem.components.actions.DSButtonSize
@@ -28,6 +29,8 @@ import dev.opencode.designsystem.components.feedback.DSInlineNoticeTone
 import dev.opencode.designsystem.components.feedback.DSProgressBar
 import dev.opencode.designsystem.components.feedback.DSProgressBarKind
 import dev.opencode.designsystem.components.feedback.DSProgressRing
+import dev.opencode.designsystem.components.feedback.DSProgressRingKind
+import dev.opencode.designsystem.components.feedback.DSProgressRingTone
 import dev.opencode.designsystem.components.feedback.DSSnackbar
 import dev.opencode.designsystem.components.feedback.DSSnackbarAction
 import dev.opencode.designsystem.components.feedback.DSSnackbarHost
@@ -44,7 +47,9 @@ import dev.opencode.designsystem.components.primitives.DSText
 import dev.opencode.designsystem.playground.Block
 import dev.opencode.designsystem.playground.ComponentSample
 import dev.opencode.designsystem.playground.SettingSection
+import dev.opencode.designsystem.playground.Specimen
 import dev.opencode.designsystem.playground.SpecimenProps
+import dev.opencode.designsystem.playground.SpecimenRow
 import dev.opencode.designsystem.playground.WideSpecimen
 import dev.opencode.designsystem.theme.DSTheme
 import kotlinx.coroutines.launch
@@ -69,7 +74,16 @@ val FeedbackPages: PageMap =
                 )
             },
         "progressRing" to
-            ComponentSample { DSProgressRing(0.64f, "Synced", size = it.variant("size"), complete = it.state == "complete") },
+            ComponentSample(extra = { SmallRings() }, settings = { RingSettings() }) {
+                DSProgressRing(
+                    value = 0.64f,
+                    label = "Synced",
+                    size = it.variant("size"),
+                    complete = it.state == "complete",
+                    kind = it.variant("kind"),
+                    tone = it.variant("tone"),
+                )
+            },
         "inlineNotice" to
             ComponentSample(wide, extra = {
                 Notices()
@@ -115,6 +129,21 @@ private val statusWords =
         DSStatusLabelTone.danger to "Offline",
         DSStatusLabelTone.working to "Connecting",
     )
+
+@Composable
+private fun SmallRings() =
+    Block("diameter: 20, decorative") {
+        SpecimenRow {
+            DSProgressRingKind.entries.forEach { kind ->
+                Specimen(kind.name) {
+                    DSProgressRing(0.3f, "Packed", kind = kind, tone = DSProgressRingTone.text, diameter = 20.dp, decorative = true)
+                }
+            }
+        }
+    }
+
+@Composable
+private fun RingSettings() = SettingSection("progressRing", "trackColor") { DSProgressRing(0.64f, "Synced") }
 
 @Composable
 private fun BarValues() =

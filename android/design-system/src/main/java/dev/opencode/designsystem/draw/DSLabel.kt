@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.constrainHeight
+import dev.opencode.designsystem.spec.DSCut
 import dev.opencode.designsystem.spec.DSTypeRole
 import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.designsystem.theme.LocalDSContentColor
@@ -34,6 +35,12 @@ import dev.opencode.designsystem.theme.LocalDSStrongTitles
 import java.util.Locale
 import kotlin.math.ceil
 import kotlin.math.roundToInt
+
+/**
+ * For an app that moves to the library, as [DSPressHook] is, and no choice of a style. Words with no limit on their lines, in less height
+ * than they need: true cuts them off where the room ends, false ends the last line that fits with "…".
+ */
+val LocalDSCutsAtHeight = staticCompositionLocalOf { false }
 
 /** Hears of the lines of every label inside, which a test cannot ask for where a component has a name of its own. */
 internal val LocalDSLabelLines = staticCompositionLocalOf<((label: Any, lines: TextLayoutResult) -> Unit)?> { null }
@@ -54,6 +61,10 @@ internal fun DSLabel(
     minScale: Float = 1f,
     /** Whether [maxLines] cuts the words without a mark. */
     clips: Boolean = false,
+    /** Where a single line is cut. */
+    cut: DSCut = DSCut.end,
+    /** False keeps the words on one line, so that they are cut or get smaller and never go on to a second. */
+    wraps: Boolean = true,
     onTextLayout: ((TextLayoutResult) -> Unit)? = null,
 ) {
     val words = type.cased(text)
@@ -104,11 +115,28 @@ internal fun DSLabel(
         modifier = modifier.readable(text, type.text).tightLines(type.text).spoken(drawn),
         style = style,
         maxLines = maxLines,
-        overflow = if (clips) TextOverflow.Clip else TextOverflow.Ellipsis,
+        overflow = if (clips || maxLines == Int.MAX_VALUE && LocalDSCutsAtHeight.current) TextOverflow.Clip else cut.overflow(maxLines),
+        softWrap = wraps,
         onTextLayout = laidOut,
         autoSize = if (minScale < 1f) smaller(type.text, minScale) else null,
     )
 }
+
+/** The layout's own direction, for words that are cut: they are drawn as they are given, with no number moved to its unit. */
+@Composable
+internal fun directionOfLayout(): TextDirection =
+    if (LocalLayoutDirection.current == LayoutDirection.Rtl) TextDirection.Rtl else TextDirection.Ltr
+
+/** The direction of words whose setting `unitOrder` is [order]: a line of the interface, or with each number before its unit. */
+@Composable
+internal fun directionOfUnits(order: String): TextDirection = if (order == "reading") directionOfLayout() else TextDirection.Unspecified
+
+internal fun DSCut.overflow(lines: Int): TextOverflow =
+    when (if (lines == 1) this else DSCut.end) {
+        DSCut.end -> TextOverflow.Ellipsis
+        DSCut.middle -> TextOverflow.MiddleEllipsis
+        DSCut.start -> TextOverflow.StartEllipsis
+    }
 
 private fun smaller(
     type: TextStyle,
@@ -117,7 +145,7 @@ private fun smaller(
 
 /** [color], or `textStrong` for a title that would be in `text`. */
 @Composable
-private fun titleInk(
+internal fun titleInk(
     color: Color,
     type: DSTypeRole,
 ): Color {

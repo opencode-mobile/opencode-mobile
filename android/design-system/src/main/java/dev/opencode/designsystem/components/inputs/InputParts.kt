@@ -18,11 +18,15 @@ import dev.opencode.designsystem.draw.DSForcedState
 import dev.opencode.designsystem.draw.DSInteractionState
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.DSPress
+import dev.opencode.designsystem.draw.LocalDSPressHook
+import dev.opencode.designsystem.draw.around
 import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.draw.dsInsetFocusRing
 import dev.opencode.designsystem.draw.dsPressMotion
+import dev.opencode.designsystem.draw.dsRingOverTouch
 import dev.opencode.designsystem.draw.focusShape
 import dev.opencode.designsystem.draw.rememberDSPress
+import dev.opencode.designsystem.draw.ringLiesOverTouch
 import dev.opencode.designsystem.spec.DSElevation
 import dev.opencode.designsystem.theme.DSTheme
 
@@ -66,17 +70,22 @@ internal fun Modifier.innerPressable(
     shape: Shape,
     elevation: DSElevation = DSTheme.elevation.none,
     role: Role? = Role.Button,
-): Modifier =
-    focusShape(isControl = press.takesInput)
+): Modifier {
+    val hook = LocalDSPressHook.current
+    val ringOver = ringLiesOverTouch()
+    return focusShape(isControl = press.takesInput)
+        .then(hook.around(shape, press.takesInput))
+        .then(if (ringOver) Modifier.dsRingOverTouch(press.focused, shape) else Modifier)
         .clickable(
             interactionSource = press.interactions,
-            indication = press.touch,
+            indication = hook?.indication ?: press.touch,
             enabled = press.takesInput,
             role = role,
             onClick = onClick,
         ).dsPressMotion(press, elevation)
         .dsDisabled(!press.enabled)
-        .dsInsetFocusRing(press.focused, shape)
+        .then(if (ringOver) Modifier else Modifier.dsInsetFocusRing(press.focused, shape))
+}
 
 /** Lets a [DSForcedState] around a group reach only one of its items. */
 @Composable

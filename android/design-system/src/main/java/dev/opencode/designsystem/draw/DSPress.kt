@@ -1,10 +1,13 @@
 package dev.opencode.designsystem.draw
 
 import android.os.SystemClock
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.IndicationNodeFactory
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.Interaction
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -16,6 +19,7 @@ import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
@@ -24,14 +28,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
@@ -44,6 +52,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import dev.opencode.designsystem.spec.DSElevation
@@ -58,7 +67,7 @@ import kotlinx.coroutines.flow.filterIsInstance
 /** A state [DSForcedState] can hold a component in. */
 enum class DSInteractionState { enabled, pressed, focused }
 
-private val LocalForcedState = compositionLocalOf { DSInteractionState.enabled }
+internal val LocalForcedState = compositionLocalOf { DSInteractionState.enabled }
 
 /** Draws the components inside as if pressed or keyboard-focused. For galleries and captures, not for app code. */
 @Composable
@@ -137,6 +146,8 @@ internal fun rememberDSPress(
     enabled: Boolean = true,
     busy: Boolean = false,
     loading: Boolean = false,
+    /** How it moves both when it is pressed and when it is let go, where the style says so. */
+    move: FiniteAnimationSpec<Float>? = null,
 ): DSPress {
     val touch = remember { DSTouch() }
     val interactions = touch.interactions
@@ -154,7 +165,7 @@ internal fun rememberDSPress(
     val progress = animateFloatAsState(if (pressed) 1f else 0f, if (pressed) snap() else quick, label = "press")
     val standing = animateFloatAsState(if (stands) 1f else 0f, if (stands) snap() else quick, label = "held")
     val mouse = animateFloatAsState(if (hovered) 1f else 0f, quick, label = "hover")
-    val moves = animateFloatAsState(if (pressed && !held) 1f else 0f, quick, label = "press motion")
+    val moves = animateFloatAsState(if (pressed && !held) 1f else 0f, move ?: quick, label = "press motion")
     return DSPress(remember(touch) { listOf(touch) }, enabled, busy, loading, pressed, hovered, focused, progress, standing, mouse, moves)
 }
 
@@ -199,8 +210,9 @@ internal suspend fun Flow<Interaction>.followPresses(
 /**
  * Everything a pressable does except its fill: input, `state.press` movement, focus ring and disabled opacity. A control
  * smaller than the `touch` size keeps its own size in the layout: Compose already takes touches around it. Follow it with [dsContainer] and the same [press], [shape] and [elevation]; `DSPressable` does both. A [joined]
- * control touches its neighbours, so it follows [dsContainer] with [dsInsetFocusRing] instead. With [fades] off the surface keeps its
- * strength when disabled, and what stands on it has to fade by itself.
+ * control touches its neighbours, so it follows [dsContainer] with [dsInsetFocusRing] instead, unless [ringLiesOverTouch]: then the ring
+ * is here, in [ringShape]. With [fades] off the surface keeps its strength when disabled, and what stands on it has to fade by itself.
+ * With [moves] off a press moves nothing. A [longPress] is felt once, after the system's own time, and the control is then not pressed.
  */
 @Composable
 internal fun Modifier.dsPressable(
@@ -211,19 +223,63 @@ internal fun Modifier.dsPressable(
     role: Role? = Role.Button,
     joined: Boolean = false,
     fades: Boolean = true,
-): Modifier =
-    then(LocalDSThing.current?.modifier ?: Modifier)
-        .focusShape(if (joined) 0.dp else focusRingRoom(), isControl = press.enabled && !press.busy)
+    moves: Boolean = true,
+    longPress: DSLongPress? = null,
+    ringShape: Shape = shape,
+    line: Modifier = Modifier,
+): Modifier {
+    val takes = press.enabled && !press.busy
+    val ringOver = ringLiesOverTouch(moves)
+    return then(LocalDSThing.current?.modifier ?: Modifier)
+        .focusShape(if (joined) 0.dp else focusRingRoom(), isControl = takes)
         .loads(press)
-        .clickable(
+        .dsTouch(press, onClick, shape, role, longPress, ring = ringShape.takeIf { ringOver }, line = line)
+        .then(if (moves) Modifier.dsPressMotion(press, elevation) else Modifier)
+        .dsDisabled(fades && !press.enabled)
+        .then(if (joined || ringOver) Modifier else Modifier.dsFocusRing(press.focused, shape))
+}
+
+/** The input alone: a tap, and what [longPress] does. A [DSPressHook] goes right before it, and then a [line] and a [ring] that lie over the touch. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+internal fun Modifier.dsTouch(
+    press: DSPress,
+    onClick: () -> Unit,
+    shape: Shape,
+    role: Role? = Role.Button,
+    longPress: DSLongPress? = null,
+    ring: Shape? = null,
+    line: Modifier = Modifier,
+): Modifier {
+    val hook = LocalDSPressHook.current
+    val takes = press.enabled && !press.busy
+    val held by rememberUpdatedState(longPress)
+    val hold = remember { { held?.run?.invoke() ?: Unit } }
+    val ringed =
+        then(if (longPress != null && takes && !press.loading) Modifier.opensToo(hold) else Modifier)
+            .then(hook.around(shape, takes))
+            .then(line)
+            .then(if (ring == null) Modifier else Modifier.dsRingOverTouch(press.focused, ring))
+    if (longPress == null) {
+        return ringed.clickable(
             interactionSource = press.interactions,
-            indication = press.touch,
-            enabled = press.enabled && !press.busy,
+            indication = hook?.indication ?: press.touch,
+            enabled = takes,
             role = role,
             onClick = { if (!press.loading) onClick() },
-        ).dsPressMotion(press, elevation)
-        .dsDisabled(fades && !press.enabled)
-        .then(if (joined) Modifier else Modifier.dsFocusRing(press.focused, shape))
+        )
+    }
+    return ringed.combinedClickable(
+        interactionSource = press.interactions,
+        indication = hook?.indication ?: press.touch,
+        enabled = takes,
+        role = role,
+        onLongClickLabel = longPress.label,
+        // The haptic of a long press comes with it.
+        onLongClick = { if (!press.loading) hold() },
+        onClick = { if (!press.loading) onClick() },
+    )
+}
 
 /** A screen reader hears of a control that is loading that it cannot be pressed now; its spinner says that it is busy. */
 internal fun Modifier.loads(press: DSPress): Modifier = if (press.loading) semantics { disabled() } else this
@@ -268,13 +324,117 @@ internal fun DSStateStyle.hoverOpacity(): Float = (if (press == DSPressStyle.sin
 @Composable
 internal fun focusRingColor(): Color = LocalDSOnSolid.current ?: DSTheme.component("focusRing").color("color")
 
-/** The keyboard focus ring, outside [shape] and following its corners. */
+/** Focus Ring's `place: inside`: every ring of the style lies inside its control's own edge, and nothing keeps room for one. */
+@Composable
+internal fun ringLiesInside(): Boolean = DSTheme.component("focusRing").option("place") == "inside"
+
+/**
+ * Whether the ring goes before what takes the press, and so over all that a press draws. Only one that lies inside does. One that gets
+ * smaller with its pressed control goes after it, as the control's movement does.
+ */
+@Composable
+internal fun ringLiesOverTouch(moves: Boolean = true): Boolean =
+    ringLiesInside() && (!moves || DSTheme.state.press == DSPressStyle.overlay)
+
+/**
+ * The ring where [ringLiesOverTouch], right before what takes the press. It is there without the focus too, so that nothing before a
+ * control changes when it gets it.
+ */
+@Composable
+internal fun Modifier.dsRingOverTouch(
+    focused: Boolean,
+    shape: Shape,
+): Modifier {
+    if (LocalDSPressHook.current?.ring != null) return this
+    // Asked for here too: the interactions of a control that gets the focus in the moment it appears can come before anyone listens.
+    var hasFocus by remember { mutableStateOf(false) }
+    return onFocusChanged { hasFocus = it.isFocused }.ringInside(focused || hasFocus, shape)
+}
+
+/** The ring at the edge of [shape], and a thin line along its inner side, which tells it from a control as dark as it is. */
+@Composable
+private fun Modifier.ringInside(
+    focused: Boolean,
+    shape: Shape,
+): Modifier {
+    val color = focusRingColor()
+    val inner = DSTheme.colors.surfaceQuiet
+    val width = DSTheme.state.focusWidth
+    val thin = DSTheme.stroke.thin
+    return drawWithContent {
+        drawContent()
+        if (!focused) return@drawWithContent
+        val ring = width.toPx()
+        val line = thin.toPx()
+        lineInside(shape, ring / 2f, ring, color)
+        lineInside(shape, ring + line / 2f, line, inner)
+    }
+}
+
+/** A line of [width] whose middle is [inset] inside the edge. It has the corners of [shape], not smaller ones. */
+private fun DrawScope.lineInside(
+    shape: Shape,
+    inset: Float,
+    width: Float,
+    color: Color,
+) {
+    val box = Size((size.width - inset * 2f).coerceAtLeast(0f), (size.height - inset * 2f).coerceAtLeast(0f))
+    val outline = shape.createOutline(box, layoutDirection, this)
+    translate(inset, inset) { drawOutline(outline, color, style = Stroke(width)) }
+}
+
+/** The ring round words that are part of a text, one box for each line. */
+@Immutable
+internal class WordsRing(
+    private val color: Color,
+    private val width: Dp,
+    private val offset: Dp,
+    private val corner: Dp,
+    /** The line along the inner side of a ring that lies inside, or null for one that lies outside. */
+    private val inner: Color?,
+    private val thin: Dp,
+) {
+    fun DrawScope.drawRound(line: Rect) {
+        val ring = width.toPx()
+        if (inner == null) {
+            val grow = offset.toPx() + ring / 2
+            frame(line.inflate(grow), color, ring, if (corner.value > 0f) corner.toPx() + grow else 0f)
+        } else {
+            val hair = thin.toPx()
+            frame(line.deflate(ring / 2), color, ring, corner.toPx())
+            frame(line.deflate(ring + hair / 2), inner, hair, corner.toPx())
+        }
+    }
+
+    private fun DrawScope.frame(
+        box: Rect,
+        color: Color,
+        width: Float,
+        radius: Float,
+    ) {
+        if (!box.isEmpty) drawRoundRect(color, box.topLeft, box.size, CornerRadius(radius), Stroke(width))
+    }
+}
+
+@Composable
+internal fun wordsRing(): WordsRing =
+    WordsRing(
+        color = focusRingColor(),
+        width = DSTheme.state.focusWidth,
+        offset = DSTheme.state.focusOffset,
+        corner = DSTheme.shape.xs,
+        inner = if (ringLiesInside()) DSTheme.colors.surfaceQuiet else null,
+        thin = DSTheme.stroke.thin,
+    )
+
+/** The keyboard focus ring, following the corners of [shape]: outside of it, or inside where the style says so. */
 @Composable
 internal fun Modifier.dsFocusRing(
     focused: Boolean,
     shape: Shape,
 ): Modifier {
-    if (!focused) return this
+    if (!focused || LocalDSPressHook.current?.ring != null) return this
+    if (ringLiesInside()) return ringInside(focused = true, shape)
     val state = DSTheme.state
     val color = focusRingColor()
     return drawWithContent {
@@ -293,7 +453,8 @@ internal fun Modifier.dsInsetFocusRing(
     focused: Boolean,
     shape: Shape,
 ): Modifier {
-    if (!focused) return this
+    if (!focused || LocalDSPressHook.current?.ring != null) return this
+    if (ringLiesInside()) return ringInside(focused = true, shape)
     val width = DSTheme.state.focusWidth
     val color = focusRingColor()
     return drawWithContent {
