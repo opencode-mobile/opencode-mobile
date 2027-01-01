@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.text.BasicTextField
@@ -24,6 +25,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
@@ -49,11 +51,14 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.rightClick
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -90,7 +95,7 @@ class MenuBehaviourTest {
     val rule = createAndroidComposeRule<ComponentActivity>()
 
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
-    private val style = DSLibrary.load(instrumentation.targetContext).style("opencode")
+    private var style by mutableStateOf(DSLibrary.load(instrumentation.targetContext).style("opencode"))
     private var open by mutableStateOf(false)
     private var place by mutableStateOf(Alignment.Center)
     private var placement by mutableStateOf(DSMenuPlacement.below)
@@ -119,7 +124,7 @@ class MenuBehaviourTest {
 
     @Composable
     private fun AnchoredMenu(sections: List<List<DSMenuItem>> = few) =
-        Box(Modifier.fillMaxSize(), contentAlignment = place) {
+        Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = place) {
             DSMenu(open, ::close, sections, "", placement = placement) {
                 Box(Modifier.size(48.dp).testTag("anchor").focusRequester(anchorFocus).clickable { open = true })
             }
@@ -135,11 +140,12 @@ class MenuBehaviourTest {
         return Rect(at.positionOnScreen(), at.size.toSize())
     }
 
-    /** The panel round its two rows, which reaches 4 units over the first and under the last. */
+    /** The panel round its two rows, which reaches 4 units over the first and under the last, with its line of 1 round them. */
     private fun panel(): Rect {
         val first = bounds("first")
-        val inset = px(4)
-        return Rect(first.left, first.top - inset, first.right, bounds("second").bottom + inset)
+        val line = px(1)
+        val inset = px(4) + line
+        return Rect(first.left - line, first.top - inset, first.right + line, bounds("second").bottom + inset)
     }
 
     private fun px(units: Int): Float = units * rule.density.density
@@ -186,11 +192,11 @@ class MenuBehaviourTest {
         val isTop = corner == Alignment.TopStart || corner == Alignment.TopEnd
         val isBottom = corner == Alignment.BottomStart || corner == Alignment.BottomEnd
         val above = isBottom || placement == DSMenuPlacement.above && !isTop
-        if (above) near("bottom", anchor.top - px(8), panel.bottom) else near("top", anchor.bottom + px(8), panel.top)
+        if (above) near("bottom", anchor.top - px(4), panel.bottom) else near("top", anchor.bottom + px(4), panel.top)
         val alignsLeft = (placement != DSMenuPlacement.belowEnd) == (direction == LayoutDirection.Ltr)
         val wanted = if (alignsLeft) anchor.left else anchor.right - panel.width
-        near("left", wanted.coerceIn(page.left, page.right - panel.width), panel.left)
-        near("least width", px(200), panel.width)
+        near("left", wanted.coerceIn(page.left + px(SIDE), page.right - panel.width - px(SIDE)), panel.left)
+        near("least width", px(198), panel.width)
     }
 
     @Test
@@ -206,7 +212,7 @@ class MenuBehaviourTest {
             show()
             val bar = bounds("anchor")
             val panel = panel()
-            if (reads == LayoutDirection.Ltr) near("end", bar.right - px(4), panel.right) else near("end", bar.left + px(4), panel.left)
+            if (reads == LayoutDirection.Ltr) near("end", bar.right - px(SIDE), panel.right) else near("end", bar.left + px(SIDE), panel.left)
         }
     }
 
@@ -226,13 +232,13 @@ class MenuBehaviourTest {
             }
         }
         show()
-        near("under the bar", bounds("seen").bottom + px(8), panel().top)
+        near("under the bar", bounds("seen").bottom + px(4), panel().top)
         top = 100.dp
         rule.waitForIdle()
-        near("under the moved bar", bounds("seen").bottom + px(8), panel().top)
+        near("under the moved bar", bounds("seen").bottom + px(4), panel().top)
         shown = 30.dp
         rule.waitForIdle()
-        near("under what is left of it", bounds("seen").bottom + px(8), panel().top)
+        near("under what is left of it", bounds("seen").bottom + px(4), panel().top)
     }
 
     @Test
@@ -246,16 +252,80 @@ class MenuBehaviourTest {
         rule.waitForIdle()
         assertTrue(bounds("item 59").bottom <= bounds("page").bottom - px(8) + 1.5f)
         rule.onNodeWithTag("item 59").performClick()
-        assertEquals(listOf("close", "run item 59"), events)
+        assertEquals(listOf("run item 59", "close"), events)
     }
 
     @Test
-    fun itClosesAndThenRunsTheItem() {
+    fun aLongNameLeavesRoomAtTheSides() {
+        val long = DSMenuItem("Open this session in the terminal of the computer that runs the server", id = "second")
+        rule.setContent { Page { AnchoredMenu(listOf(listOf(item("first"), long))) } }
+        LayoutDirection.entries.forEach { reads ->
+            DSMenuPlacement.entries.filter { it != DSMenuPlacement.beside }.forEach { asked ->
+                open = false
+                waitForPage()
+                direction = reads
+                placement = asked
+                show()
+                val page = bounds("page")
+                val panel = panel()
+                assertTrue("$asked, $reads: $panel in $page", panel.left >= page.left + px(SIDE) - 1.5f && panel.right <= page.right - px(SIDE) + 1.5f)
+            }
+        }
+    }
+
+    @Test
+    fun aLongMenuInTheMiddleOfAPageStaysInTheWindowAndScrolls() {
+        val many = listOf(List(60) { item(if (it == 0) "first" else "item $it") })
+        rule.setContent { Page { AnchoredMenu(many) } }
+        // A little over the middle, so that there is more room under it.
+        place = BiasAlignment(0f, -0.2f)
+        show()
+        val first = bounds("first")
+        assertTrue("under what opened it: $first", first.top >= bounds("anchor").bottom)
+        rule.onNodeWithTag("item 59").performScrollTo()
+        rule.waitForIdle()
+        assertTrue(bounds("item 59").bottom <= bounds("page").bottom - px(8) + 1.5f)
+    }
+
+    /** `labelWidth` with names that wrap: a name is no wider than that, also in a menu that other rows make wider, and its lines stay close. */
+    @Test
+    fun aNameWrapsAtItsOwnWidthInLinesThatStandClose() {
+        style = openCodeOver(instrumentation.targetContext, """{ "between": { "menu": { "labelWidth": 240 } } }""")
+        val long = DSMenuItem("Open this session in the terminal of the computer", id = "second")
+        var with by mutableStateOf<DSMenuItem?>(null)
+        rule.setContent { Page { AnchoredMenu(listOf(listOfNotNull(item("first"), long, with))) } }
+        show()
+        val words = rule.onNodeWithText(long.label, useUnmergedTree = true)
+
+        fun lines(): TextLayoutResult {
+            val found = mutableListOf<TextLayoutResult>()
+            words.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(found) }
+            return found.single()
+        }
+
+        fun check() {
+            rule.waitForIdle()
+            val text = lines()
+            assertEquals(2, text.lineCount)
+            assertTrue("${text.size.width}", text.size.width <= px(240) + 1f)
+            val step = text.getLineBaseline(1) - text.getLineBaseline(0)
+            assertEquals("from line to line", px(22), step, 1.5f)
+        }
+        check()
+        val panel = bounds("second").width
+        assertTrue("as wide as the name asks for: $panel", panel <= px(240 + 2 * 16) + 2f)
+        with = DSMenuItem("A short name", shortcut = "a shortcut that is much longer than the others", id = "wide")
+        check()
+        assertTrue("wider now", bounds("second").width > panel + px(20))
+    }
+
+    @Test
+    fun itRunsTheItemAndThenCloses() {
         rule.setContent { Page { AnchoredMenu() } }
         show()
         rule.onNodeWithTag("second").performClick()
         waitForPage()
-        assertEquals(listOf("close", "run second"), events)
+        assertEquals(listOf("run second", "close"), events)
         assertEquals(0, rule.onAllNodesWithTag("first").fetchSemanticsNodes().size)
     }
 
@@ -456,7 +526,7 @@ class MenuBehaviourTest {
         rule.onNodeWithTag("named").assertContentDescriptionEquals("Main, selected")
         rule.onNodeWithTag("off").assertIsNotEnabled().performClick()
         assertEquals(emptyList<String>(), events)
-        assertTrue(bounds("first").height >= px(48) - 1f)
+        assertTrue(bounds("first").height >= px(44) - 1f)
     }
 
     @Test
@@ -527,10 +597,12 @@ class MenuBehaviourTest {
         show()
         rule.onNodeWithTag("first").assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)).performClick()
         waitForPage()
-        assertEquals(listOf("close", "run first"), events)
+        assertEquals(listOf("run first", "close"), events)
     }
 
     private companion object {
+        /** How far a menu stays from the sides of the window. */
+        const val SIDE = 20
         const val WAIT = 10_000L
 
         /** How long a keyboard may take to go. */

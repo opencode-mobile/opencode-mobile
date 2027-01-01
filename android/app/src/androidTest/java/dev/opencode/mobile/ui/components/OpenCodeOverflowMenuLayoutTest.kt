@@ -90,7 +90,7 @@ class OpenCodeOverflowMenuLayoutTest {
         assertEquals(emptyList<String>(), events)
         composeTestRule.onNodeWithTag(SETTINGS_TAG).performMouseInput { click() }
         composeTestRule.waitForIdle()
-        assertEquals(listOf("close", "run"), events)
+        assertEquals("the entry runs, then the menu closes", listOf("run", "close"), events)
     }
 
     private companion object {

@@ -26,7 +26,7 @@ data class OpenCodeInlineNoticeAction(
     val onClick: () -> Unit,
 )
 
-/** Tonal inline message. An optional trailing action sits on the same row. The Design System library draws it. */
+/** Tonal inline message. An optional action stands under the words. The Design System library draws it. */
 @Composable
 fun OpenCodeInlineNotice(
     message: String,

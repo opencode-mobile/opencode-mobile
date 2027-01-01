@@ -25,9 +25,9 @@ class SplitPanePreferencesCodecTest {
     }
 
     @Test
-    fun decode_clampsStoredWidth() {
+    fun decode_hasALeastWidthAndNoGreatest() {
         assertEquals(280.dp, SplitPanePreferencesCodec.decode(100f, false).leadingWidth)
-        assertEquals(480.dp, SplitPanePreferencesCodec.decode(2000f, false).leadingWidth)
+        assertEquals(2000.dp, SplitPanePreferencesCodec.decode(2000f, false).leadingWidth)
         assertEquals(400.dp, SplitPanePreferencesCodec.decode(400f, false).leadingWidth)
     }
 
@@ -45,17 +45,8 @@ class SplitPanePreferencesCodecTest {
     @Test
     fun sanitize_clampsWidthAndKeepsCollapsed() {
         assertEquals(
-            OpenCodeSplitPaneState(leadingWidth = 480.dp, isCollapsed = true),
-            SplitPanePreferencesCodec.sanitize(OpenCodeSplitPaneState(leadingWidth = 900.dp, isCollapsed = true)),
-        )
-    }
-
-    @Test
-    fun changesAndTerminals_clampToSidebarRange() {
-        assertEquals(480.dp, SplitPanePreferencesCodec.decode(640f, false).leadingWidth)
-        assertEquals(
-            OpenCodeSplitPaneState(leadingWidth = 480.dp, isCollapsed = false),
-            SplitPanePreferencesCodec.sanitize(OpenCodeSplitPaneState(leadingWidth = 640.dp, isCollapsed = false)),
+            OpenCodeSplitPaneState(leadingWidth = 280.dp, isCollapsed = true),
+            SplitPanePreferencesCodec.sanitize(OpenCodeSplitPaneState(leadingWidth = 200.dp, isCollapsed = true)),
         )
     }
 }

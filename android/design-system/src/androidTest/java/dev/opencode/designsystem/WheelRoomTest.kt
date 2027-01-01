@@ -33,6 +33,7 @@ import dev.opencode.designsystem.components.inputs.DSPickerOption
 import dev.opencode.designsystem.components.overlays.OverlayColumn
 import dev.opencode.designsystem.spec.DSLibrary
 import dev.opencode.designsystem.theme.DSTheme
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -72,6 +73,9 @@ class WheelRoomTest {
         rule.onNode(isRoot()).performKeyInput { pressKey(key) }
         rule.waitForIdle()
     }
+
+    @After
+    fun touchAgain() = InstrumentationRegistry.getInstrumentation().setInTouchMode(true)
 
     @Test
     fun aWheelInAShortSheetShowsThreeRowsAndThenStandsStill() {

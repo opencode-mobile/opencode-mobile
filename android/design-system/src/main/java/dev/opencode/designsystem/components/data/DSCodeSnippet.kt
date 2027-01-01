@@ -85,10 +85,13 @@ data class DSCodeRun(
     val color: Color? = null,
 )
 
-/** The ground of a syntax theme and the colour of what it does not colour. They are the caller's, and no part of the style. */
+/**
+ * The ground of a syntax theme, or null for one without, which leaves the style's own, and the colour of what it does not colour. They are
+ * the caller's, and no part of the style.
+ */
 @Immutable
 data class DSCodeColors(
-    val ground: Color,
+    val ground: Color?,
     val text: Color,
 )
 
@@ -123,7 +126,7 @@ fun DSCodeSnippet(
     val ground = if (LocalDSOnBubble.current != null && kind == DSCodeSnippetKind.block) "surface" else style.option("fill")
     val fill =
         dsFill(ground, stroke = style.stroke("stroke")).let {
-            if (codeColors == null) it else it.copy(background = codeColors.ground, content = codeColors.text)
+            if (codeColors == null) it else it.copy(background = codeColors.ground ?: it.background, content = codeColors.text)
         }
     val words = runs?.joinToString("") { it.text } ?: code
     val copying = rememberCopy(words)
@@ -134,7 +137,7 @@ fun DSCodeSnippet(
     when (kind) {
         DSCodeSnippetKind.inline -> InlineCode(words, runs, type, style, fill, button, modifier)
         DSCodeSnippetKind.block ->
-            DSContainer(if (codeColors == null) fill.asGround() else fill, style.corners(), modifier.fillMaxWidth()) {
+            DSContainer(if (codeColors?.ground == null) fill.asGround() else fill, style.corners(), modifier.fillMaxWidth()) {
                 OutOfBubble {
                     if (button == null && lines == DSCodeSnippetLines.wrap) {
                         BlockCode(words, runs, tones, lines, type, style, Modifier.fillMaxWidth())

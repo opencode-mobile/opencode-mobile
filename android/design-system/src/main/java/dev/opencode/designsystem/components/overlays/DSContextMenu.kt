@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -163,8 +164,11 @@ fun DSContextMenu(
     }
     if (LocalDSMenuHook.current != null) {
         if (at == null) return
-        MenuWindow(remember(at) { pointerPlace(at) }, onDismiss) {
-            MenuPanel(sections, onDismiss, accessibilityLabel, component = "contextMenu")
+        val margin = contextInset()
+        val edge = DSTheme.component("contextMenu").endRoom() ?: margin
+        val place = with(LocalDensity.current) { pointerPlace(at, margin.roundToPx(), edge.roundToPx()) }
+        MenuWindow(place, onDismiss) {
+            MenuPanel(sections, onDismiss, accessibilityLabel, Modifier.widthIn(max = widthInside(margin)), component = "contextMenu")
         }
         return
     }

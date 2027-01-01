@@ -34,26 +34,13 @@ data class OpenCodeSplitPaneState(
     val isCollapsed: Boolean = false,
 )
 
-/** Width range and snap thresholds for one split-pane role. */
-data class OpenCodeSplitPaneBounds(
-    val minLeading: Dp,
-    val maxLeading: Dp,
-    val defaultLeading: Dp,
-    val collapseThreshold: Dp,
-    val reopenThreshold: Dp,
-)
-
-/** Pure sizing rules for [OpenCodeSplitPane]. The library draws the divider and follows the finger, to the same numbers. */
+/**
+ * When a window splits, and the width [OpenCodeSplitPane] stores. The library draws the divider, follows the finger, and says how wide a
+ * pane may get and when it closes.
+ */
 object OpenCodeSplitPaneLayout {
     val MinLeadingWidth = 280.dp
-    val MaxLeadingWidth = 480.dp
     val DefaultLeadingWidth = 360.dp
-
-    /** Releasing a drag on an open pane below this width snaps it closed. */
-    val CollapseThreshold = 220.dp
-
-    /** Dragging a collapsed pane past this width reopens it at the remembered width. */
-    val ReopenThreshold = 120.dp
 
     /** Window container width at which a tablet switches to the split layout. */
     val SplitMinWindowWidth = 720.dp
@@ -63,15 +50,6 @@ object OpenCodeSplitPaneLayout {
      * landscape window is wider than [SplitMinWindowWidth]; unfolded foldables qualify.
      */
     val SplitMinSmallestScreenWidth = 600.dp
-
-    val sidebarBounds =
-        OpenCodeSplitPaneBounds(
-            minLeading = MinLeadingWidth,
-            maxLeading = MaxLeadingWidth,
-            defaultLeading = DefaultLeadingWidth,
-            collapseThreshold = CollapseThreshold,
-            reopenThreshold = ReopenThreshold,
-        )
 
     /**
      * Split only on tablet-class displays ([smallestScreenWidth], from
@@ -91,44 +69,11 @@ object OpenCodeSplitPaneLayout {
         nestedContentSplitVisible: Boolean,
     ): Boolean = persisted || nestedContentSplitVisible
 
-    fun clamp(width: Dp): Dp = clamp(width, sidebarBounds)
+    /** No greatest width: the library keeps room for the second pane. */
+    fun clamp(width: Dp): Dp = width.coerceAtLeast(MinLeadingWidth)
 
-    fun clamp(
-        width: Dp,
-        bounds: OpenCodeSplitPaneBounds,
-    ): Dp = width.coerceIn(bounds.minLeading, bounds.maxLeading)
-
-    fun resolveDragEnd(
-        startedCollapsed: Boolean,
-        rememberedWidth: Dp,
-        proposedWidth: Dp,
-    ): OpenCodeSplitPaneState = resolveDragEnd(startedCollapsed, rememberedWidth, proposedWidth, sidebarBounds)
-
-    fun resolveDragEnd(
-        startedCollapsed: Boolean,
-        rememberedWidth: Dp,
-        proposedWidth: Dp,
-        bounds: OpenCodeSplitPaneBounds,
-    ): OpenCodeSplitPaneState {
-        val remembered = clamp(rememberedWidth, bounds)
-        return if (startedCollapsed) {
-            OpenCodeSplitPaneState(
-                leadingWidth = remembered,
-                isCollapsed = proposedWidth <= bounds.reopenThreshold,
-            )
-        } else if (proposedWidth < bounds.collapseThreshold) {
-            OpenCodeSplitPaneState(leadingWidth = remembered, isCollapsed = true)
-        } else {
-            OpenCodeSplitPaneState(leadingWidth = clamp(proposedWidth, bounds), isCollapsed = false)
-        }
-    }
-
-    fun toggled(state: OpenCodeSplitPaneState): OpenCodeSplitPaneState = toggled(state, sidebarBounds)
-
-    fun toggled(
-        state: OpenCodeSplitPaneState,
-        bounds: OpenCodeSplitPaneBounds,
-    ): OpenCodeSplitPaneState = state.copy(leadingWidth = clamp(state.leadingWidth, bounds), isCollapsed = !state.isCollapsed)
+    fun toggled(state: OpenCodeSplitPaneState): OpenCodeSplitPaneState =
+        state.copy(leadingWidth = clamp(state.leadingWidth), isCollapsed = !state.isCollapsed)
 }
 
 @Composable
