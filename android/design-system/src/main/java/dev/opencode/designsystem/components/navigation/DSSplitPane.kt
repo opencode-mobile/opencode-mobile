@@ -491,7 +491,8 @@ private fun panesPolicy(
             // The focus goes from one to the next in the order they are placed.
             parts.forEach { (part, placeable) ->
                 when (part) {
-                    DividerPart.line -> placeable.placeRelative(at, 0)
+                    // It is as thick as it is whatever room it gets, so one without any would lie half over the edge.
+                    DividerPart.line -> if (line > 0) placeable.placeRelative(at, 0)
                     DividerPart.strip -> placeable.placeRelative(at + (line - placeable.width) / 2, 0, zIndex = 1f)
                     DividerPart.handle -> {
                         val middle = Alignment.CenterVertically.align(placeable.height, height)

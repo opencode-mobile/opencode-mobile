@@ -149,30 +149,27 @@ fun OpenCodeStepSlider(
             color = textBase,
             modifier = Modifier.clearAndSetSemantics {},
         )
-        // The app's slider shows no focus ring.
-        OpenCodeLibraryPress(ring = { _, _ -> Modifier }) {
-            DSSlider(
-                value = index.toFloat(),
-                onValueChange = { value ->
-                    val next = value.roundToInt().coerceIn(0, lastIndex)
-                    if (next != index) onSelectedIndexChange(next)
-                },
-                accessibilityLabel = accessibilityLabel,
-                modifier =
-                    Modifier
-                        .weight(1f)
-                        .height(StepSliderHeight)
-                        .spokenAsMaterials()
-                        .moreSliderKeys(enabled, index, lastIndex, onSelectedIndexChange),
-                range = 0f..lastIndex.toFloat(),
-                kind = DSSliderKind.stepped,
-                steps = stepNames.size,
-                enabled = enabled,
-                stepLabels = stepNames,
-                defaultStep = defaultIndex,
-                systemTouch = true,
-            )
-        }
+        DSSlider(
+            value = index.toFloat(),
+            onValueChange = { value ->
+                val next = value.roundToInt().coerceIn(0, lastIndex)
+                if (next != index) onSelectedIndexChange(next)
+            },
+            accessibilityLabel = accessibilityLabel,
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .height(StepSliderHeight)
+                    .spokenAsMaterials()
+                    .moreSliderKeys(enabled, index, lastIndex, onSelectedIndexChange),
+            range = 0f..lastIndex.toFloat(),
+            kind = DSSliderKind.stepped,
+            steps = stepNames.size,
+            enabled = enabled,
+            stepLabels = stepNames,
+            defaultStep = defaultIndex,
+            systemTouch = true,
+        )
         Text(
             text = sampleLetter,
             style = MaterialTheme.typography.titleLarge,

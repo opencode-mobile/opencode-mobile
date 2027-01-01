@@ -2,7 +2,6 @@ package dev.opencode.mobile.ui.components
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.tooling.preview.Preview
 import dev.opencode.designsystem.components.actions.DSSplitButton
 import dev.opencode.designsystem.components.actions.DSSplitButtonEmphasis
@@ -29,7 +28,7 @@ fun OpenCodeSplitButton(
     enabled: Boolean = true,
     contrast: OpenCodeButtonContrast = OpenCodeButtonContrast.High,
 ) {
-    OpenCodeLibraryPress(before = { shape, _ -> Modifier.clip(shape).openCodeLibraryControl() }, ink = null) {
+    OpenCodeLibraryPress {
         DSSplitButton(
             label = title,
             onClick = onClick,
@@ -49,7 +48,6 @@ fun OpenCodeSplitButton(
             enabled = enabled,
             size = DSSplitButtonSize.medium,
             longPress = true,
-            offersExpand = false,
         )
     }
 }

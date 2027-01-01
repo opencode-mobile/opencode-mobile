@@ -19,8 +19,6 @@ import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.input.pointer.PointerIcon
-import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.unit.dp
 import dev.opencode.mobile.theme.openCodeColor
 
@@ -43,18 +41,15 @@ object OpenCodeFocusRing {
 /**
  * Draws the focus ring while the focus target that follows this modifier in the chain (for
  * example `clickable` or `focusable`) holds focus. Place it right before that modifier. Also
- * applies [openCodeControl]: the hand pointer while [enabled], and focus memory.
+ * applies [openCodeControl].
  */
-fun Modifier.openCodeFocusRing(
-    shape: Shape = RectangleShape,
-    enabled: Boolean = true,
-): Modifier =
+fun Modifier.openCodeFocusRing(shape: Shape = RectangleShape): Modifier =
     composed {
         var focused by remember { mutableStateOf(false) }
         this
             .onFocusChanged { focused = it.isFocused }
             .openCodeFocusRing(focused = focused, shape = shape)
-            .openCodeControl(enabled)
+            .openCodeControl()
     }
 
 /** Draws the focus ring while [focused]; for components that track focus themselves. */
@@ -89,17 +84,12 @@ private fun DrawScope.drawInsetOutline(
 }
 
 /**
- * What every design-system control carries next to its click handler: the hand pointer under a
- * mouse while [enabled], and focus memory (the control is remembered while it holds keyboard
- * focus, so a bottom sheet it opens can return focus to it). Place it right before the control's
+ * What every design-system control carries next to its click handler: focus memory (the control is
+ * remembered while it holds keyboard focus, so a bottom sheet it opens can return focus to it). Place it right before the control's
  * focus target (`clickable`); [openCodeFocusRing] with a shape already includes it. A
  * secondary-button press (right-click) does not click the control.
  */
-fun Modifier.openCodeControl(enabled: Boolean = true): Modifier =
-    pointerHoverIcon(if (enabled) PointerIcon.Hand else PointerIcon.Default).openCodeLibraryControl()
-
-/** [openCodeControl] for a control that the Design System library draws, which has the hand pointer by itself. */
-internal fun Modifier.openCodeLibraryControl(): Modifier = openCodeSwallowSecondaryPress().openCodeFocusMemory()
+fun Modifier.openCodeControl(): Modifier = openCodeSwallowSecondaryPress().openCodeFocusMemory()
 
 private fun Modifier.openCodeFocusMemory(): Modifier =
     composed {

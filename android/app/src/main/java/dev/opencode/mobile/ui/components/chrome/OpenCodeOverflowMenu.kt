@@ -16,7 +16,6 @@ import dev.opencode.designsystem.components.overlays.DSMenuItemKind
 import dev.opencode.designsystem.components.overlays.DSMenuPlacement
 import dev.opencode.designsystem.components.overlays.DSMenuSection
 import dev.opencode.designsystem.components.overlays.LocalDSMenuHook
-import dev.opencode.designsystem.draw.DSPressHook
 import dev.opencode.mobile.theme.OpenCodeTheme
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
 import dev.opencode.mobile.ui.icons.requiredGlyph
@@ -172,7 +171,7 @@ private fun OpenCodeOverflowMenuEntry.menuItem(): DSMenuItem {
 /** What the app's menus have and no style can say: their own window, what a control does with a right click, and capitals as in English. */
 private val OverflowMenuHook =
     DSMenuHook(
-        press = DSPressHook(before = { _, _ -> Modifier.openCodeLibraryControl() }),
+        press = OpenCodeLibraryPressHook,
         capitals = Locale.ROOT,
     )
 

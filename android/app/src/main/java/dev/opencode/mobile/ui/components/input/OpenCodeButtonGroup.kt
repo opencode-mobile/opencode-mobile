@@ -91,7 +91,7 @@ private fun OpenCodeButtonGroupItem.libraryItem(): DSButtonGroupItem {
         enabled = enabled,
         words = if (icon == null) DSButtonWords.shown else DSButtonWords.hidden,
         active = state == OpenCodeButtonGroupItemState.Active,
-        modifier = Modifier.openCodeControl(enabled).then(testTag?.let { Modifier.testTag(it) } ?: Modifier),
+        modifier = Modifier.openCodeControl().then(testTag?.let { Modifier.testTag(it) } ?: Modifier),
     )
 }
 

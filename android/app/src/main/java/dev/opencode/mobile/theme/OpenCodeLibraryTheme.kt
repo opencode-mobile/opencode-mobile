@@ -22,7 +22,6 @@ import dev.opencode.mobile.BuildConfig
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLog
 import dev.opencode.mobile.domain.diagnostic.DiagnosticLogArea
 import dev.opencode.mobile.domain.preferences.AppearancePreferences
-import dev.opencode.mobile.ui.components.OpenCodeFloatingPillStyle
 import dev.opencode.mobile.ui.icons.OpenCodeGlyphHook
 import dev.opencode.mobile.ui.icons.registerOpenCodeGlyphs
 import java.util.concurrent.atomic.AtomicBoolean
@@ -45,16 +44,6 @@ internal val libraryMixedRoles =
 
 private fun libraryColors(dark: Boolean): Map<String, Color> = libraryMixedRoles.mapValues { openCodeColor(it.value, dark) }
 
-/** What the app's pills that float over a page are filled with. Material tints a surface in the colour of its own. */
-@Composable
-private fun floatingSurface(): Color {
-    val fill = OpenCodeFloatingPillStyle.fill()
-    val scheme = MaterialTheme.colorScheme
-    return if (fill == scheme.surface) scheme.surfaceColorAtElevation(FloatingTone) else fill
-}
-
-private val FloatingTone = 2.dp
-
 /**
  * The library's theme for what the app shows. Only [OpenCodeTheme] calls it, and [OpenCodeRaisedSurface] inside it. Text is as large as the density here says, which carries
  * the phone's setting and the app's own size of an [OpenCodeTextRegion]. [raised] has what stands in for the theme's own.
@@ -68,11 +57,7 @@ internal fun OpenCodeLibraryTheme(
     val context = LocalContext.current
     val style = remember(context) { libraryStyle(context) }
     val mixed = libraryColors(darkTheme)
-    val floating = floatingSurface()
-    val colors =
-        remember(mixed, floating, raised) {
-            mixed + ("surfaceFloating" to floating) + raised
-        }
+    val colors = remember(mixed, raised) { mixed + raised }
     DSTheme(style, libraryThemeId(ThemeManager.currentTheme.id), darkTheme, DSTextSize.System, colors) {
         CompositionLocalProvider(
             LocalDSGlyphHook provides OpenCodeGlyphHook,
@@ -80,16 +65,6 @@ internal fun OpenCodeLibraryTheme(
             content = content,
         )
     }
-}
-
-/** What floats in here lies on [fill] where that is not null, and not on the ground the theme has for it. */
-@Composable
-internal fun OpenCodeFloatingGround(
-    fill: Color?,
-    content: @Composable () -> Unit,
-) {
-    val colors = remember(fill) { if (fill == null) emptyMap() else mapOf("surfaceFloating" to fill) }
-    OpenCodeLibraryTheme(LocalOpenCodeDarkTheme.current, colors, content)
 }
 
 /**
