@@ -58,14 +58,14 @@ import kotlin.math.roundToInt
 private val DictationRecordingTranscriptMaxHeight = 215.dp
 private val DictationReviewTranscriptMaxHeight = 286.dp
 
-private val DictationFadeHeight = 18.dp
+private val ScrollFadeHeight = 18.dp
 
 /** Fades the top or bottom edge only while there is more text past it. A mask, not a colour. */
-private fun Modifier.dictationFadingEdges(scrollState: ScrollState): Modifier =
+internal fun Modifier.scrollFadingEdges(scrollState: ScrollState): Modifier =
     graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
         .drawWithContent {
             drawContent()
-            val fade = DictationFadeHeight.toPx().coerceAtMost(size.height / 2)
+            val fade = ScrollFadeHeight.toPx().coerceAtMost(size.height / 2)
             if (scrollState.value > 0) {
                 drawRect(
                     brush = Brush.verticalGradient(listOf(Color.Transparent, Color.Black), startY = 0f, endY = fade),
@@ -255,7 +255,7 @@ internal fun DictationRecordingTranscript(
         modifier
             .fillMaxWidth()
             .heightIn(max = DictationRecordingTranscriptMaxHeight)
-            .dictationFadingEdges(scrollState)
+            .scrollFadingEdges(scrollState)
             .verticalScroll(scrollState),
     ) {
         Text(
@@ -336,7 +336,7 @@ internal fun DictationReviewTranscript(
         modifier
             .fillMaxWidth()
             .heightIn(max = DictationReviewTranscriptMaxHeight)
-            .dictationFadingEdges(scrollState)
+            .scrollFadingEdges(scrollState)
             .verticalScroll(scrollState),
     ) {
         Text(

@@ -23,7 +23,7 @@
 import { P1 } from "./scenarios-p1.mjs";
 import { P2 } from "./scenarios-p2.mjs";
 import { CHANGES } from "./scenarios-changes.mjs";
-import { shell, path, say, CLEAN_DIST, CURRENCY_QUESTION } from "./scenario-kit.mjs";
+import { shell, path, say, run, CLEAN_DIST, CURRENCY_QUESTION, LONG_SCRIPT } from "./scenario-kit.mjs";
 
 // Twelve options with descriptions: taller than a phone screen.
 const MANY_OPTIONS_QUESTION = {
@@ -199,6 +199,15 @@ const P0 = [
     prompt: "Clean the stale build output.",
     expect: "Home: Needs approval. Chat: approval card for `rm -rf dist`; tap Allow once; shell row completes; reply streams.",
     modelCalls: CLEAN_DIST,
+    variants: {
+      // A script taller than the screen: it scrolls inside the card, and Deny / Always / Allow once stay visible.
+      "long-command": {
+        modelCalls: [
+          { steps: [say("I'll count the lines per file type."), run(LONG_SCRIPT, "Count lines per file type")] },
+          { steps: [say("Counted. TypeScript makes up most of the project.")] },
+        ],
+      },
+    },
   },
   {
     id: "permission-answered-from-outside",
