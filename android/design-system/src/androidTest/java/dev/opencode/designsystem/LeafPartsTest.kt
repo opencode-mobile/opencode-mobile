@@ -292,7 +292,8 @@ class LeafPartsTest {
 
     @Test
     fun aPagePillAndALoaderHaveTheirSizes() {
-        show {
+        val sizes = """{ "between": { "pageIndicator": { "dot": 7, "gap": 6, "wide": 18 } } }"""
+        show(openCodeOver(InstrumentationRegistry.getInstrumentation().targetContext, sizes)) {
             Column {
                 DSPageIndicator(3, 2, Modifier.testTag("pages"))
                 DSSpinner(Modifier.testTag("loader"), size = DSSpinnerSize.xl)

@@ -84,12 +84,12 @@ class NumberOrderTest {
         }
     }
 
-    /** OpenCode asks for `unitOrder: reading`, as its app has it. */
+    /** `unitOrder: reading`. */
     @Test
     fun aStyleCanHaveTheUnitOnTheSideWhereReadingEnds() {
         rule.setContent {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                DSTheme(library.style("opencode")) { Column(Modifier.width(360.dp)) { DSStatTile("2.8 km", "Path") } }
+                DSTheme(library.style("opencode").withSettings(mapOf("statTile" to mapOf("unitOrder" to "reading")))) { Column(Modifier.width(360.dp)) { DSStatTile("2.8 km", "Path") } }
             }
         }
         assertEquals("km2.8", drawn(lines("2.8 km").single()))
