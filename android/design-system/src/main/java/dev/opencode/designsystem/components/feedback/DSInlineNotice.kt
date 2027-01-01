@@ -60,7 +60,7 @@ enum class DSInlineNoticeEmphasis { soft, solid, plain }
  *
  * With [dismissible] the notice has the close button beside any other [action]: [dismissLabel] is what a screen reader says
  * for it, and [onDismiss] reports it. [media] is a picture in place of the icon. A `solid` [emphasis] fills the notice
- * with the tone's own colour, and a `plain` one is the words and the action alone, on what the notice stands on.
+ * with the tone's own colour, and a `plain` one has no ground, no side room and no bar: it stands on what the notice stands on.
  *
  * [actionContent] is a control of the caller's own where the link or the button would be.
  */
@@ -90,7 +90,8 @@ fun DSInlineNotice(
     val fill = style.noticeFill(messageTone, solid).let { if (plain) DSFill(Color.Transparent, it.content) else it }
     val ink = if (solid) fill.content else DSTheme.colors.tone(messageTone).ink
     val line = if (solid) fill.content else DSTheme.colors.tone(messageTone).line
-    val accent = if (plain) "none" else style.option("accent")
+    val accent = style.option("accent")
+    val pictured = accent == "icon" || accent == "iconUnlessNeutral" && (glyph != null || messageTone != DSTone.neutral)
     val said = if (style.option("announce") == "none") null else messageTone
     val beside = style.option("actionPlace") == "end"
     val padX = if (plain) space.none else style.space("padX")
@@ -108,7 +109,7 @@ fun DSInlineNotice(
     val onClose = if (dismissible) onDismiss else onAction
     val closeSide = DSTheme.component("iconButton").size("sizeCompact")
     val barWidth = DSTheme.stroke.thick * 2
-    val barred = accent == "bar"
+    val barred = accent == "bar" && !plain
     val bar =
         if (barred) {
             Modifier.drawBehind {
@@ -149,7 +150,7 @@ fun DSInlineNotice(
                         ).padding(vertical = padY),
                 beside = beside,
                 keepsBeside = beside && style.option("actionOverflow") == "squeeze",
-                mark = { NoticeMark(media, (glyph ?: messageTone.messageGlyph()).takeIf { accent == "icon" }, ink) },
+                mark = { NoticeMark(media, (glyph ?: messageTone.messageGlyph()).takeIf { pictured }, ink) },
                 words = {
                     title?.let { DSLabel(it, type.bodyStrong) }
                     body?.let { DSLabel(it, type.caption, color = bodyInk) }

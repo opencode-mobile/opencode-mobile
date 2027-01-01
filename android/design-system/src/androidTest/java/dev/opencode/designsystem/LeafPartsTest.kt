@@ -15,11 +15,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -43,6 +46,7 @@ import dev.opencode.designsystem.components.inputs.DSSegmentedControl
 import dev.opencode.designsystem.components.inputs.DSSegmentedControlWidth
 import dev.opencode.designsystem.components.lists.DSKeyValueRow
 import dev.opencode.designsystem.components.lists.DSListGroup
+import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.spec.DSLibrary
 import dev.opencode.designsystem.spec.DSStyle
 import dev.opencode.designsystem.theme.DSTheme
@@ -170,7 +174,7 @@ class LeafPartsTest {
     }
 
     @Test
-    fun theActionOfANoticeStandsAtTheEndInTheMiddle() {
+    fun theActionOfANoticeStandsUnderItsWords() {
         show {
             DSInlineNotice(
                 title = null,
@@ -182,10 +186,10 @@ class LeafPartsTest {
         }
         val notice = bounds("notice")
         val action = bounds("action")
-        assertNear("12 from the end", 12.dp, notice.right - action.right)
-        assertNear("in the middle", (notice.top + notice.bottom) / 2, (action.top + action.bottom) / 2)
+        assertNear("16 from the start", 16.dp, action.left - notice.left)
+        assertNear("12 from the bottom", 12.dp, notice.bottom - action.bottom)
         val said = rule.onNodeWithTag("notice").fetchSemanticsNode().config
-        assertTrue("It stands on a page and is no event", SemanticsProperties.LiveRegion !in said)
+        assertEquals("It is heard at once", LiveRegionMode.Assertive, said[SemanticsProperties.LiveRegion])
     }
 
     @Test
@@ -199,6 +203,66 @@ class LeafPartsTest {
         assertNear("24 for the padding", bounds("plain").height + 24.dp, bounds("soft").height)
     }
 
+    /** `accent` with and without a ground: where the words begin says whether a picture has its room, and the pixels that it is drawn. */
+    @Test
+    fun aNoticeHasItsPictureAlsoWithoutAGround() {
+        var accent by mutableStateOf("icon")
+        var emphasis by mutableStateOf(DSInlineNoticeEmphasis.plain)
+        var tone by mutableStateOf(DSInlineNoticeTone.danger)
+        var glyph by mutableStateOf<DSGlyph?>(null)
+        rule.setContent {
+            DSTheme(library.style("opencode").withSettings(mapOf("inlineNotice" to mapOf("accent" to accent)))) {
+                CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                    Box(Modifier.width(320.dp)) {
+                        DSInlineNotice("Words", Modifier.testTag("notice"), tone = tone, glyph = glyph, emphasis = emphasis)
+                    }
+                }
+            }
+        }
+
+        fun check(
+            picture: Boolean,
+            bar: Boolean = false,
+        ) {
+            rule.waitForIdle()
+            val name = "$accent, $emphasis, $tone, $glyph"
+            val side = if (emphasis == DSInlineNoticeEmphasis.plain) 0 else 16
+            val words = rule.onNodeWithText("Words", useUnmergedTree = true).getUnclippedBoundsInRoot()
+            if (!bar) assertNear(name, (side + if (picture) 32 else 0).dp, words.left - bounds("notice").left)
+            val pixels = rule.onNodeWithTag("notice").captureToImage().toPixelMap()
+            val ground = pixels[side + 24, pixels.height - 3]
+            val drawn = (side until side + 20).any { x -> (4 until pixels.height - 4).any { pixels[x, it] != ground } }
+            if (picture) assertTrue(name, drawn)
+            val said = rule.onNodeWithTag("notice").fetchSemanticsNode().config
+            assertTrue("The picture says nothing: $name", SemanticsProperties.ContentDescription !in said)
+        }
+
+        val wrong = DSInlineNoticeTone.entries - DSInlineNoticeTone.neutral
+        for (ground in listOf(DSInlineNoticeEmphasis.plain, DSInlineNoticeEmphasis.soft)) {
+            emphasis = ground
+            accent = "icon"
+            for (each in DSInlineNoticeTone.entries) {
+                tone = each
+                check(picture = true)
+            }
+            accent = "iconUnlessNeutral"
+            for (each in wrong) {
+                tone = each
+                check(picture = true)
+            }
+            tone = DSInlineNoticeTone.neutral
+            check(picture = false)
+            glyph = DSGlyph.home
+            check(picture = true)
+            accent = "none"
+            check(picture = false)
+            glyph = null
+            accent = "bar"
+            tone = DSInlineNoticeTone.danger
+            check(picture = false, bar = ground != DSInlineNoticeEmphasis.plain)
+        }
+    }
+
     @Test
     fun aNoticeThatReportsIsHeardInAnotherStyle() {
         show(library.style("linear")) { DSInlineNotice("Saved", Modifier.testTag("notice")) }
@@ -206,7 +270,7 @@ class LeafPartsTest {
     }
 
     @Test
-    fun anEmptyStateHasTheRoomOfTheApp() {
+    fun anEmptyStateHasItsRoom() {
         show {
             DSEmptyState(
                 title = "Nothing here",
@@ -219,11 +283,11 @@ class LeafPartsTest {
         }
         val title = rule.onNodeWithText("Nothing here").getUnclippedBoundsInRoot()
         val body = rule.onNodeWithText("Add the first one").getUnclippedBoundsInRoot()
-        assertNear("no room above", bounds("state").top, title.top)
-        assertNear("title to body", 12.dp, body.top - title.bottom)
-        assertNear("body to action", 16.dp, bounds("first").top - body.bottom)
+        assertNear("24 above", bounds("state").top + 24.dp, title.top)
+        assertNear("title to body", 8.dp, body.top - title.bottom)
+        assertNear("body to action", 20.dp, bounds("first").top - body.bottom)
         assertNear("action to action", 8.dp, bounds("second").top - bounds("first").bottom)
-        assertNear("24 at the sides", 320.dp - 48.dp, bounds("first").width)
+        assertNear("20 at the sides", 320.dp - 40.dp, bounds("first").width)
     }
 
     @Test
