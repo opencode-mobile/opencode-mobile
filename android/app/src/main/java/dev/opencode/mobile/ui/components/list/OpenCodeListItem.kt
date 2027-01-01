@@ -22,7 +22,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -56,11 +55,9 @@ import dev.opencode.mobile.ui.icons.OpenCodeIcons
 import dev.opencode.mobile.ui.icons.requiredGlyph
 
 private val ListItemLetterBadgeSize = 32.dp
-private const val LIST_ITEM_CIRCLE_DISABLED_ALPHA = 0.7f
 private const val LIST_ITEM_SWITCH_DISABLED_ALPHA = 0.38f
 private val ListItemLetterStatusDotSize = 10.dp
 private val BadgeEditTouchTarget = 48.dp
-private val ListItemIconDecoratorSize = 24.dp
 private val ListItemIconCircleGlyphSize = 16.dp
 private val RowLook = DSListItemLook.own("opencode.row")
 private val CardLook = DSListItemLook.own("opencode.card")
@@ -217,21 +214,15 @@ fun OpenCodeListItem(
     // A switch row with no click of its own toggles as a whole, so the switch needs no touch
     // target of its own and the row stays as short as its text.
     val rowToggle = toggle?.takeIf { onClick == null && onLongPress == null }
-    // A disabled icon has a colour of its own, which the app draws.
-    val icon = (startDecorator as? StartDecorator.Icon)?.takeIf { enabled }
+    val icon = startDecorator as? StartDecorator.Icon
     val hook =
-        remember(icon?.contentDescription, subtitleReadsLeftToRight, isCompact, startDecorator is StartDecorator.IconCircle) {
-            DSListItemHook(
-                leadingLabel = icon?.contentDescription,
-                subtitleLeftToRight = subtitleReadsLeftToRight,
-                // The style's 43 is the height at 100% text. With smaller text the row is shorter; a compact one never is.
-                minHeight = if (isCompact) null else 0.dp,
-                fadesLeading = startDecorator !is StartDecorator.IconCircle,
-            )
+        remember(icon?.contentDescription, subtitleReadsLeftToRight) {
+            DSListItemHook(leadingLabel = icon?.contentDescription, subtitleLeftToRight = subtitleReadsLeftToRight)
         }
     val outside = LocalDSPressHook.current
     val end = listItemEnd(accessory, hasTrailing = trailing != null, isCompact = isCompact)
-    val ink = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+    // The library fades a disabled row as a whole, so nothing in it has a weaker colour of its own but the switch, which it leaves alone.
+    val ink = MaterialTheme.colorScheme.onSurface
     CompositionLocalProvider(LocalDSPressHook provides OpenCodeLibraryPressHook, LocalContentColor provides ink) {
         DSListItem(
             title = title,
@@ -269,7 +260,7 @@ fun OpenCodeListItem(
             titleContent =
                 if (isCompact || (titleTag.isNullOrBlank() && !isNew)) null else ({ ListItemTags(titleTag, isNew) }),
             subtitleRuns = if (isCompact) null else subtitleSegments?.let { listItemRuns(it) },
-            subtitleContent = if (isCompact) compactSecondLine(path, subtitle, enabled) else null,
+            subtitleContent = if (isCompact) compactSecondLine(path, subtitle) else null,
             detailRuns = if (isCompact) null else detailSegments?.let { listItemRuns(it) },
             caption = caption,
             captionMark = captionMark?.let { DSListItemCaptionMark(it.icon.requiredGlyph, it.description) },
@@ -350,10 +341,9 @@ private fun ListItemTags(
 private fun compactSecondLine(
     path: OpenCodeListItemPath?,
     subtitle: String?,
-    enabled: Boolean,
 ): (@Composable () -> Unit)? =
     when {
-        path != null -> ({ ListItemPathText(path = path, enabled = enabled) })
+        path != null -> ({ ListItemPathText(path = path) })
         subtitle.isNullOrEmpty() -> ({})
         else -> null
     }
@@ -450,13 +440,12 @@ internal fun OpenCodeListItemStatusTone.background(): Color =
         OpenCodeListItemStatusTone.Stale -> openCodeColor("text-strong").copy(alpha = 0.08f)
     }
 
-/** What leads a row, at full strength: the library fades it with a row that is not [enabled], and all but the ground of a circle. */
+/** What leads a row, at full strength: the library fades it with a row that is not [enabled], and draws an icon itself. */
 @Composable
 internal fun ListItemStartDecoration(
     decorator: StartDecorator,
     enabled: Boolean,
 ) {
-    if (decorator is StartDecorator.None) return
     when (decorator) {
         is StartDecorator.Letter -> {
             val backgroundBase = openCodeColor("background-base")
@@ -553,15 +542,6 @@ internal fun ListItemStartDecoration(
                 }
             }
         }
-        is StartDecorator.Icon -> {
-            // The library draws the icon of an enabled row.
-            Icon(
-                imageVector = decorator.imageVector,
-                contentDescription = decorator.contentDescription,
-                modifier = Modifier.size(ListItemIconDecoratorSize),
-                tint = openCodeColor("icon-base"),
-            )
-        }
         is StartDecorator.IconCircle -> {
             val textStrong = openCodeColor("text-strong")
             val tone = decorator.tone
@@ -576,13 +556,13 @@ internal fun ListItemStartDecoration(
                 Icon(
                     imageVector = decorator.imageVector,
                     contentDescription = decorator.contentDescription,
-                    modifier = Modifier.size(ListItemIconCircleGlyphSize).alpha(if (enabled) 1f else LIST_ITEM_CIRCLE_DISABLED_ALPHA),
+                    modifier = Modifier.size(ListItemIconCircleGlyphSize),
                     tint = tone?.foreground() ?: textStrong,
                 )
             }
         }
         is StartDecorator.Tile -> ListItemTile(decorator = decorator)
-        is StartDecorator.None -> Unit
+        is StartDecorator.Icon, is StartDecorator.None -> Unit
     }
 }
 

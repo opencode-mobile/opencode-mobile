@@ -33,12 +33,14 @@ class FloatingButtonLookTest {
     }
 
     @Test
-    fun `the quiet one is a raised plate with the line of a chip, and has the sizes and the shadow of every other style`() {
+    fun `the quiet one has the floating ground and a line of the text, and the sizes and the shadow of every other style`() {
         val quiet = DSFloatingActionButtonLook.quiet
         listOf(false, true).forEach { dark ->
             val colors = openCode.themes.first().let { if (dark) it.dark else it.light }
             val fill = read("fab", look = quiet, dark = dark) { it.fabFill() }
-            assertEquals(colors.surfaceRaised to colors.border, fill.background to fill.border)
+            // Only a dark page needs a lighter plate. In light it is the raised one.
+            val ground = if (dark) colors["surfaceFloating"] else colors.surfaceRaised
+            assertEquals(ground to colors.text.copy(alpha = 0.1f), fill.background to fill.border)
         }
         assertEquals(openCode.elevation.mid, read("fab", look = quiet) { it.fabElevation() })
         assertEquals(
