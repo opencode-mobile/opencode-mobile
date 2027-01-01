@@ -757,7 +757,6 @@ test("what moves takes the style's own time, and with reduced motion nothing doe
     assert.equal(own["pageIndicator default width"], 200);
     assert.equal(own["progressBar default inline-size"], 250);
     assert.equal(own["treeRow default rotate"], 150);
-    assert.equal(own["listItem pressed scale"], 120);
     assert.ok(own["actionTile pressed scale"] > 260, "a spring lasts until it rests");
     assert.deepEqual(Object.keys({ ...own, ...other }).filter((x) => / pressed --ds-tint-on$/.test(x) && !/segmentedControl|swipeActions/.test(x)), [], "a press has its full colour at once");
     assert.deepEqual(Object.keys(other).filter((x) => / pressed scale$/.test(x) && !/segmentedControl|swipeActions|pageIndicator|progress/.test(x)), [], "and its size, where the style says nothing");

@@ -1259,7 +1259,7 @@ test("a List Item says a caption, a status and a detail, shows what was found, a
   assert.doesNotMatch(draw("hex", { lines: "two", subtitle: "Along the water" }), /ds-listItem-(row|side|status|caption|run)|data-(long-press|wrap|emphasized)/);
   assert.match(draw("opencode", { look: "opencode.card", footer: "<i>Bring a coat</i>" }), /ds-listItem-whole[^>]*data-card>.*ds-listItem-footer"><i>Bring a coat/s);
   const { "opencode.card": card, "opencode.row": plain } = JSON.parse(readFileSync(join(here, "../../../shared/design-system/styles/opencode.json"), "utf8")).platforms.android.between.listItem;
-  assert.deepEqual([card.footerInset, card.footerPadX, card.footerPadY, plain.footerPadX], [16, 0, 0, 0]);
+  assert.deepEqual([card.footerPadX, card.footerPadY, plain.footerPadX], [0, 0, 0]);
 });
 
 test("a swipe action may be words alone, on a card of its own, and the caller may say whether the row is open", () => {

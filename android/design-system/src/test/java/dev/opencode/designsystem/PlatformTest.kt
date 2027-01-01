@@ -98,8 +98,7 @@ class PlatformTest {
     fun `only the OpenCode style trims its lines, and every style has a line height`() {
         library.styles.forEach { style ->
             style.roles().forEach { role ->
-                // The one role that OpenCode asks to have whole.
-                assertEquals(style.id, style.id == "opencode" && role !== style.type.supporting, role.text.isTrimmed)
+                assertEquals(style.id, style.id == "opencode", role.text.isTrimmed)
                 assertTrue(style.id, role.text.lineHeight.isSp)
             }
         }
@@ -108,15 +107,20 @@ class PlatformTest {
     }
 
     @Test
-    fun `the small line of a row is the system's on OpenCode, and the caption in every other style`() {
-        val small = openCode.type.supporting.text
+    fun `the small line of a row is the caption, and a style may have one of its own here`() {
+        library.styles.forEach { assertEquals(it.id, it.type.caption.text, it.type.supporting.text) }
+        val small =
+            libraryWith(
+                catalog,
+                """{}, "platforms": { "android": { "lines": "trimmed", "typography": { "supporting": { "family": "sans",
+                "size": 12, "weight": 500, "lineHeight": 16, "tracking": 0.04166667, "case": "none", "lines": "whole" } } } }""",
+            ).defaultStyle.type.supporting.text
         assertEquals(12.sp to 16.sp, small.fontSize to small.lineHeight)
         assertEquals(0.5f, small.letterSpacing.value, 0.001f)
         assertEquals(FontWeight.Medium, small.fontWeight)
         assertTrue("in sp, as the system's own text", small.letterSpacing.isSp)
         assertEquals("every line is whole", LineHeightStyle.Trim.None, small.lineHeightStyle?.trim)
         assertEquals(LineHeightStyle.Alignment.Center, small.lineHeightStyle?.alignment)
-        library.styles.filter { it.id != "opencode" }.forEach { assertEquals(it.id, it.type.caption.text, it.type.supporting.text) }
     }
 
     @Test
