@@ -72,16 +72,15 @@ class LeafPartsTest {
     }
 
     @Test
-    fun `a badge keeps its strength when disabled and has a soft line`() {
-        val badge = DSChipsLook.own("opencode.badge")
-        val rest = look("chips", look = badge) { it.chipFill(false) }
+    fun `a chip can keep its strength when disabled and have a soft line`() {
+        val said = mapOf("fill" to "quiet", "selectedFill" to "surface", "lineColor" to "borderSoft", "disabledLook" to "plain")
+        val style = openCode.withSettings(mapOf("chips" to said))
+        val rest = look("chips", style) { it.chipFill(false) }
         assertEquals(colors.surfaceQuiet to colors.borderSoft, rest.background to rest.border)
-        val chosen = look("chips", look = badge) { it.chipFill(true) }
+        val chosen = look("chips", style) { it.chipFill(true) }
         assertEquals(listOf(colors.surface, colors.border, colors.text), listOf(chosen.background, chosen.border, chosen.content))
-        val off = look("chips", look = badge) { it.plainChipFill() }
+        val off = look("chips", style) { it.plainChipFill() }
         assertEquals(listOf(colors.surface, colors.borderSoft, colors.textMuted), listOf(off.background, off.border, off.content))
-        assertEquals(16.dp, look("chips", look = badge) { it.sizeBetween("radius") })
-        assertNull("A size of a look counts only with it", look("chips") { it.sizeBetween("radius") })
     }
 
     @Test

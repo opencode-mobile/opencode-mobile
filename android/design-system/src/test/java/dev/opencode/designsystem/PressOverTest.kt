@@ -19,6 +19,7 @@ import dev.opencode.designsystem.draw.lineLiesOver
 import dev.opencode.designsystem.draw.offGlass
 import dev.opencode.designsystem.draw.ofWordsOn
 import dev.opencode.designsystem.draw.pressLiesOver
+import dev.opencode.designsystem.spec.DSLibrary
 import dev.opencode.designsystem.spec.DSPointer
 import dev.opencode.designsystem.spec.DSPressPlace
 import dev.opencode.designsystem.spec.DSStyle
@@ -31,11 +32,24 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 /** `state.pressPlace`, `hoverOverlay` and `focusOverlay` of a platform: "Press, hover and haptics" in the spec's README. */
 class PressOverTest {
     private val library = bundledLibrary()
-    private val openCode = library.style("opencode")
+
+    /** No style of the library says these words, so a style of an app's is made here. */
+    private val over =
+        DSLibrary.parse {
+            val text = File("src/main/assets/design-system/$it").readText()
+            if (it != "styles/opencode.json") return@parse text
+            val here = "\"state\": { \"focusOverlay\": 0.1 }"
+            check(text.split(here).size == 2)
+            text.replace(
+                here,
+                """"state": { "pressedOverlay": 0.1, "hoverOverlay": 0.08, "focusOverlay": 0.1, "pressPlace": "over", "pointer": "hand" }""",
+            )
+        }.style("opencode")
     private val catalog = """{ "groups": [], "components": [] }"""
 
     private fun <T> read(
@@ -48,8 +62,8 @@ class PressOverTest {
     }
 
     @Test
-    fun `OpenCode has the press over its controls, with layers for a mouse and the focus`() {
-        val state = openCode.state
+    fun `a style can have the press over its controls, with layers for a mouse and the focus`() {
+        val state = over.state
         assertEquals(DSPointer.hand, state.pointer)
         assertEquals(DSPressPlace.over, state.pressPlace)
         assertEquals(listOf(0.1f, 0.08f, 0.1f), listOf(state.pressedOverlay, state.hoverOpacity(), state.focusOverlay))
@@ -57,10 +71,10 @@ class PressOverTest {
     }
 
     @Test
-    fun `every other style keeps the tint under the content, half as strong for a mouse and none for the focus`() {
-        library.styles.filter { it.id != "opencode" }.forEach {
+    fun `every style of the library keeps the tint under the content, half as strong for a mouse`() {
+        library.styles.forEach {
             assertEquals(it.id, DSPressPlace.under, it.state.pressPlace)
-            assertNull(it.id, it.state.focusOverlay)
+            assertEquals(it.id, 0.1f.takeIf { _ -> it.id == "opencode" }, it.state.focusOverlay)
             assertEquals(it.id, it.state.hoverOpacityOfWords(), it.state.hoverOpacity(), 0f)
             assertFalse(it.id, read(it) { pressLiesOver() })
             assertEquals(it.id, DSPointer.arrow, it.state.pointer)
@@ -85,33 +99,33 @@ class PressOverTest {
 
     @Test
     fun `an app's own press goes before the word, and one that only cuts does not`() {
-        fun over(hook: DSPressHook) =
-            read(openCode) {
+        fun liesOver(hook: DSPressHook) =
+            read(over) {
                 val results = mutableListOf<Boolean>()
                 CompositionLocalProvider(LocalDSPressHook provides hook) { results += pressLiesOver() }
                 results.single()
             }
-        assertTrue(read(openCode) { pressLiesOver() })
-        assertFalse(over(DSPressHook(indication = DSTouch())))
-        assertTrue(over(DSPressHook(lineOver = true)))
+        assertTrue(read(over) { pressLiesOver() })
+        assertFalse(liesOver(DSPressHook(indication = DSTouch())))
+        assertTrue(liesOver(DSPressHook(lineOver = true)))
     }
 
     @Test
     fun `an app that says the ink has the press over all, and its line where it says`() {
-        fun over(
+        fun liesOver(
             hook: DSPressHook?,
             line: Color,
-        ) = read(openCode) {
+        ) = read(over) {
             val results = mutableListOf<Pair<Boolean, Boolean>>()
             CompositionLocalProvider(LocalDSPressHook provides hook) {
                 results += pressLiesOver(onGlass = true) to DSFill(Color.White, Color.Black, line, 1.dp).lineLiesOver()
             }
             results.single()
         }
-        assertEquals(false to true, over(null, Color.Red))
-        assertEquals("A line that cannot be seen", false to false, over(null, Color.White))
-        assertEquals(true to false, over(DSPressHook(ink = Color.Red), Color.Red))
-        assertEquals(true to true, over(DSPressHook(ink = Color.Red, lineOver = true), Color.Red))
+        assertEquals(false to true, liesOver(null, Color.Red))
+        assertEquals("A line that cannot be seen", false to false, liesOver(null, Color.White))
+        assertEquals(true to false, liesOver(DSPressHook(ink = Color.Red), Color.Red))
+        assertEquals(true to true, liesOver(DSPressHook(ink = Color.Red, lineOver = true), Color.Red))
     }
 
     @Test
@@ -149,7 +163,7 @@ class PressOverTest {
         assertFalse(DSPressHook().covers)
         assertTrue(DSPressHook(ink = Color.Red).covers)
         assertTrue(
-            read(openCode) {
+            read(over) {
                 val results = mutableListOf<Boolean>()
                 CompositionLocalProvider(LocalDSPressHook provides DSPressHook(covers = true)) { results += pressLiesOver(onGlass = true) }
                 results.single()
@@ -159,10 +173,10 @@ class PressOverTest {
 
     @Test
     fun `on glass it stays under`() {
-        assertFalse(read(openCode) { pressLiesOver(onGlass = true) })
+        assertFalse(read(over) { pressLiesOver(onGlass = true) })
 
         fun tint(place: DSGlassPlace) =
-            read(openCode) {
+            read(over) {
                 val fill = DSFill(DSTheme.colors.surface.copy(alpha = 0f), DSTheme.colors.text)
                 val results = mutableListOf<DSOverTint?>()
                 CompositionLocalProvider(LocalDSGlassPlace provides place) { results += DSOverTint(RectangleShape).offGlass(fill) }

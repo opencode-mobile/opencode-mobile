@@ -16,20 +16,20 @@ struct ButtonPartTests {
     // MARK: Button
 
     @Test func aPillHasALeastWidthAndOneLine() throws {
-        let theme = try openCode
+        let theme = try openCode.sizing("button", ["pillWidth": 96])
         #expect(try picture(DSButton("Go", size: .medium, shape: .pill) {}, theme: theme).width == 96)
         let long = DSButton("Leave for the harbour before the others do", size: .medium, shape: .pill, maxLines: 1, minScale: 0.7) {}
         #expect(try picture(long, width: 140, theme: theme).height == 40)
     }
 
     @Test func aPlainDisabledButtonKeepsItsStrength() throws {
-        let theme = try openCode, colors = theme.colorTheme.light
+        let theme = try openCode.overriding("button", ["disabledLook": "plain"]), colors = theme.colorTheme.light
         let off = try sRGB(picture(DSButton("Go", width: .fill) {}.disabled(true), width: 200, theme: theme))
         #expect(near(off(20, 24), colors.surface))
     }
 
     @Test func aDisabledAccentButtonIsSmaller() throws {
-        let theme = try openCode
+        let theme = try openCode.overriding("button", ["disabledLook": "plain"]).sizing("button", ["accentOff": 0.96])
         func button(_ isOn: Bool) throws -> CGImage { try picture(DSButton("Go", emphasis: .accent, width: .fill) {}.disabled(!isOn), width: 200, theme: theme) }
         #expect(try sRGB(button(true))(1, 24).blue > 0.3)
         #expect(try sRGB(button(false))(1, 24).blue == 0)
@@ -99,8 +99,10 @@ struct ButtonPartTests {
         #expect(try near(drawn(0), plain(colors.surface)) && near(drawn(1), plain(colors.accent)))
     }
 
+    private var apart: DSTheme { get throws { try openCode.overriding("splitButton", ["halves": "apart"]) } }
+
     @Test func theHalvesOfASplitButtonStandApart() throws {
-        let theme = try openCode
+        let theme = try apart
         func button(_ half: DSSplitButtonHalf?) throws -> CGImage {
             try picture(
                 DSSplitButton("Deny", emphasis: .accent, size: .medium, menuAccessibilityLabel: "More", isMenuOpen: .constant(false)) {}
@@ -109,16 +111,16 @@ struct ButtonPartTests {
         }
         let rest = try button(nil)
         #expect(rest.height == 40)
-        // The menu half is 32 wide, and the gap before it 2.
-        #expect(try sRGB(rest)(rest.width - 33, 20).blue == 0)
-        #expect(try sRGB(rest)(rest.width - 31, 20).blue > 0.3)
+        // The gap is 2, and the only place in the middle of the height where nothing is drawn.
+        let color = try sRGB(rest), gap = (1 ..< rest.width - 1).filter { color($0, 20).blue == 0 }
+        #expect(gap.count == 2 && gap.last == gap.first.map { $0 + 1 }, "\(gap)")
         #expect(try differ(rest, button(.main)) && differ(button(.main), button(.menu)))
     }
 
     /// The ring goes round the half's own corners, not round a circle.
     @Test func bothHalvesOfASplitButtonHaveARingOfTheirOwnCorners() throws {
         final class Heard { var radii: Set<CGFloat> = [] }
-        let theme = try openCode
+        let theme = try apart
         nonisolated(unsafe) let heard = Heard()
         let hook = DSFocusHook(id: "test") { control, radius, _ in
             heard.radii.insert(radius)
@@ -131,15 +133,15 @@ struct ButtonPartTests {
     // MARK: Touch
 
     /// Where each control in `view` takes a touch, from the start to the end.
-    private func touches(_ view: some View) throws -> [CGRect] {
+    private func touches(_ view: some View, theme: DSTheme? = nil) throws -> [CGRect] {
         nonisolated(unsafe) let heard = HeardTouches()
         let hook = DSFocusHook(id: "test") { control, _, _ in AnyView(TouchProbe(control: control, heard: heard)) }
-        _ = try picture(view.environment(\.dsFocusHook, hook).padding(40).coordinateSpace(.named(TouchProbe.space)), theme: openCode)
+        _ = try picture(view.environment(\.dsFocusHook, hook).padding(40).coordinateSpace(.named(TouchProbe.space)), theme: theme ?? openCode)
         return heard.areas.values.sorted { $0.minX < $1.minX }
     }
 
     @Test func theHalvesOfASplitButtonDoNotShareATouch() throws {
-        let areas = try touches(DSSplitButton("Deny", size: .medium, menuAccessibilityLabel: "More", isMenuOpen: .constant(false)) {})
+        let areas = try touches(DSSplitButton("Deny", size: .medium, menuAccessibilityLabel: "More", isMenuOpen: .constant(false)) {}, theme: apart)
         try #require(areas.count == 2)
         #expect(areas[0].maxX <= areas[1].minX + 0.01, "\(areas)")
     }
@@ -154,7 +156,7 @@ struct ButtonPartTests {
     @Test func aHostLimitsWhereATouchCounts() throws {
         let pill = DSFloatingActionButton(.arrowDown, labelContent: "Harbour", size: .small, label: .extended, look: .quiet) {}
         #expect(try touches(pill).map(\.height) == [44])
-        #expect(try touches(pill.dsTouchLimit(.zero)).map(\.height) == [36])
+        #expect(try touches(pill.dsTouchLimit(.zero)).map(\.height) == [40])
         // Chips say themselves how far apart they are, and the host still has the last word.
         let chip = DSChips([DSInputOption(true, label: "Harbour")], layout: .wrap, look: .own("opencode.menu"), accessibilityLabel: "", selected: [], action: { _ in })
         #expect(try touches(chip).map(\.height) == [40])
@@ -228,7 +230,8 @@ struct ButtonPartTests {
     // MARK: Press
 
     @Test func aStyleSaysHowAPressIsHere() throws {
-        let state = try openCode.style.state, usual = try testStyle([:]).state
+        let usual = try testStyle([:]).state
+        let state = try testStyle(["state": ["pressPlace": "over", "pressLeast": 0, "holdHaptic": "soft"]]).state
         #expect(state.pressPlace == .over && state.pressLeast == 0 && state.holdHaptic == .soft)
         #expect(usual.pressPlace == nil && usual.pressLeast == nil && usual.holdHaptic == nil)
     }
@@ -269,12 +272,12 @@ struct MenuChipTests {
     @Test func aMenuHasAChevronAfterItsLabel() throws {
         let plain = try chip(DSInputOption(true, label: "Harbour")), menu = try chip(DSInputOption(true, label: "Harbour", opensMenu: true))
         #expect(plain.height == 32)
-        #expect(menu.width == plain.width + 6 + 14)
+        #expect(menu.width == plain.width + 4 + 16)
     }
 
     @Test func aLetterStandsOnItsGround() throws {
         let letter = try chip(DSInputOption(true, label: "Harbour", letter: DSLeadingLetter("H", color: .red, ground: .red)))
-        #expect(try red(letter) == CGRect(x: 12, y: 7, width: 18, height: 18))
+        #expect(try red(letter) == CGRect(x: 12, y: 6, width: 20, height: 20))
     }
 
     @Test func aChosenOneAndADisabledOneDiffer() throws {
@@ -287,15 +290,15 @@ struct MenuChipTests {
 /// The quiet look of the Floating Action Button.
 @MainActor
 struct QuietFloatingButtonTests {
-    private func pill(_ look: DSFloatingActionButtonLook?, on: Bool = true, state: DSPreviewState? = nil) throws -> CGImage {
-        let theme = try DSTheme(style: #require(DSLibrary.shared.style("opencode")))
+    private func pill(_ look: DSFloatingActionButtonLook?, on: Bool = true, state: DSPreviewState? = nil, sizes: [String: CGFloat] = [:]) throws -> CGImage {
+        let theme = try DSTheme(style: #require(DSLibrary.shared.style("opencode"))).sizing("fab", sizes)
         return try picture(
             DSFloatingActionButton(.arrowDown, labelContent: "Harbour", size: .small, label: .extended, look: look) {}.disabled(!on).dsPreviewState(state), theme: theme
         )
     }
 
-    @Test func itIsLowerAndCloser() throws {
-        let quiet = try pill(.quiet), usual = try pill(nil)
+    @Test func aStyleCanMakeItLowerAndCloser() throws {
+        let quiet = try pill(.quiet, sizes: ["sizeSmall": 36, "padX": 14, "gap": 6]), usual = try pill(.quiet)
         #expect(quiet.height == 36)
         #expect(usual.height == 40)
         #expect(quiet.width < usual.width)

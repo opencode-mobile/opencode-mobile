@@ -98,8 +98,8 @@ platforms, and what it says holds on that platform only. OpenCode is the one sty
 - `typography`, on Android only, a value of its own for the role `supporting`, which may add `lines: whole`: every line of that role is as tall as its `lineHeight`, the first and the last too, with the words in the middle,
   also where the platform's `lines` is `trimmed`. Its `tracking` is given in `sp` as with `trimmed`. The app there writes the small line under a title in a style of the system's, 12 at weight 500, and on iOS in the size of its captions.
 - `haptics`, which controls tick there: "Haptics" below.
-- `state`, how a press looks there: `press`, `pressedOverlay` and `focusOffset` in the place of the style's own `state`, and `pressScale` in that of `motion`. `pressPlace`, on Android `hoverOverlay`, `focusOverlay` and `pointer`, and on iOS `pressLeast` and `holdHaptic`, are said only here: "Press, hover and haptics". The app on Android has Material's own ripple, which is 10% strong, and on iOS a
-  wash of 14% under which a control shrinks to 0.97.
+- `state`, how a press looks there: `press`, `pressedOverlay` and `focusOffset` in the place of the style's own `state`, and `pressScale` in that of `motion`. `pressPlace`, on Android `hoverOverlay`, `focusOverlay` and `pointer`, and on iOS `pressLeast` and `holdHaptic`, are said only here: "Press, hover and haptics". OpenCode says
+  `press: scale` and 0.97 for iOS, and `focusOverlay` for Android.
 - `components`, a few settings of a few components. They are read before the style's own `components`, and after a named look.
   - Switch, `onColor` and `thumbColor`. The app's switch that is on is its ink on Android and its accent with a white thumb on iOS.
   - Button, `labelAlign` and `disabledMix`; Button Group, `pressPlace`; Split Button, `corners`; Section Header, `trackingGrows`; Text Input, `strokePlace` and `areaPlaceholder`; Search Field, `strokePlace`, `clear`, `markColor`, `clearColor`, `clearCross` and `clearFocus`; Form Field, `countDigits`; Snackbar, `actionOverflow`, `hold`, `tap`, `announce`, `travel` and `shadowForm`; Dialog, `travel`, `shadowForm` and `actionSize`; Bottom Sheet, `footRoom`; Focus Ring, `place`; Feature Item, `titleText` and `titleWeight`; Stat Tile and Meter, `unitOrder`; Slider, `thumbShadow` and `defaultMarkColor`; Segmented Control, `thumbShadow` and `trackCut`; Inline Notice, `ground` and `actionOverflow`; Split Pane, `activeColor`, `handleColor`, `handleHover`, `handlePress` and `closing`; Card, `strokePlace`; Menu, `headingText`, `headingWeight`, `width`, `press`, `runs`, `noRoom`, `countDigits`, `trackingGrows` and `separatorStroke`; Top Bar, `fill`, `actionMaterial`, `actionPress`, `titleTarget`, `titlePress`, `subtitleKeeps`, `rowHeight`, `ruleReach` and `windowControls`; Tag, `text`, `textSmall`, `neutralColor` and `labelCut`; Key Value Row, `stackedText`, `gap` and `inlineOverflow`; List Group, `strokePlace` and `separatorStroke`; Empty State, `titleText`; Charts, `range`, `gapWidth`, `baseline` and `highColor`; Segmented Control, Chips, Tree Row and Selectable Card, `press`; Section Header, `actionPress`; Stat Tile, `gap`, `labelText` and `detailText`; Button, `press`, `disabledLine` and `labelCut`; Tree Row, `subtitleColor` and `chevronColor`; Feature Item, `bodyColor`; Action Tile, `disabledColor`; Slider, `trackColor`, `thumbFill`, `tickPassed` and `defaultMark`; Meter, `trackColor` and `rowSplit`. The app's two sides differ there in the size and the colour of a few words, and in where a hairline lies and how thick it is. Their charts were drawn apart from each other.
@@ -543,7 +543,6 @@ the platform's:
 
 **Which controls tick.** `state.haptics` is a list of components: `switch`, `checkbox`, `chips`, `selectableCard`, `radioGroup`, `segmentedControl`, `dateTimePicker`, `stepper`, `slider`, `picker`. Only those named in it give the haptic of a changed
 value, the first four rows of the table below. An empty list is none, and without one all of them do. `platforms.<id>.haptics` takes its place on that platform. It says nothing about a long press, a pull, a swipe or a Code Input.
-OpenCode has an empty list, and `switch` on iOS, where the system's own switch ticks and the app has always drawn that one.
 
 **Haptics** are the platform's own, asked for through its own API, so that the person's settings count. One is given when the person changes a value, once for each change, and never when the app changes it or when nothing changes, such
 as on an option that is chosen already or a Stepper at its end.
@@ -1724,6 +1723,16 @@ since a decision changes how OpenCode or Hex looks on one side. A decided one le
 | Bolt | The look of the Bolt mobile app: colours, type sizes, control heights and radii as that app defines them, layout from public pictures of it | One theme, light and dark. Motion, elevation and focus are our own; one red is a shade darker to be read on its soft fill |
 | Trade Republic | The look of the Trade Republic mobile app: colours, type sizes, weights, spacing and page edge as that app defines them, button and row sizes measured on public pictures of it | One theme, light and dark; dark was not checked against a picture. Its pale greys, and green, orange and red as words, are darker here in light so that they can be read. Motion, elevation and focus are our own |
 | Zalando | The look of the Zalando mobile app: colours for light and dark, type sizes, weights, spacing, radii and control heights as that app defines them, layout from public pictures of it | One theme, light and dark; dark was not checked against a picture. The accent is black and the primary is the orange. The orange is a fill only: as a small word it cannot be read on white, so the current place is black with a filled glyph where the app has it in orange. In dark, red words are lighter than the app's red. Status colours other than red, elevation, motion and focus are our own |
+
+**Where OpenCode takes the library's own drawing.** OpenCode draws a shipped app, and what the style says is what that app shipped with. For these the owner decided that the app
+follows the library instead, so the style says nothing about them and no value for them comes back:
+
+- Split Button: `joined`, one shape with a line in it, and not two halves with a gap between them;
+- Swipe Actions: a drag past the last action is followed by an eighth, on iOS and Android;
+- List Item: the chevron of its rows is `iconSm`. Selectable Card: the check mark is `iconMd`;
+- Tree Row: a dimmed row is as strong as what is disabled. Top Bar: on glass a disabled button is as "Glass" says;
+- Modal, `kind: centered`: its width, the room inside it and the place of its close button;
+- Menu: a destructive item is in `dangerText`.
 
 Every style but OpenCode and Hex is here to show how far a style can move. They
 carry values only: colours, sizes, weights, radii and spacing. No logo, icon,

@@ -136,8 +136,8 @@ struct TileAndCardTests {
     // MARK: Press and disabled
 
     @Test func aStyleSaysWhereThePressLies() throws {
-        #expect(try openCode.style.state.pressPlace == .over)
-        #expect(DSLibrary.shared.styles.filter { $0.id != "opencode" }.allSatisfy { $0.state.pressPlace == nil })
+        #expect(try testStyle(["state": ["pressPlace": "over"]]).state.pressPlace == .over)
+        #expect(DSLibrary.shared.styles.allSatisfy { $0.state.pressPlace == nil })
     }
 
     @Test func aPressLiesOverWhatACardHolds() throws {
@@ -172,7 +172,7 @@ struct TileAndCardTests {
 
     @Test func aPlatformHasAPressAndLooksOfItsOwn() throws {
         let theme = try openCode
-        #expect(theme.state.press == .scale && theme.state.pressedOverlay == 0.14 && theme.motion.pressScale == 0.97)
+        #expect(theme.state.press == .scale && theme.state.pressedOverlay == 0.16 && theme.motion.pressScale == 0.97)
         #expect(theme.component("selectableCard").option("press") == "system")
         #expect(theme.component("selectableCard", look: DSSelectableCardLook.own("opencode.option")).option("press") == "auto")
     }

@@ -14,7 +14,7 @@ import dev.opencode.designsystem.spec.DSStyle
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -50,10 +50,11 @@ class ButtonWordsTest {
     }
 
     @Test
-    fun `an emoji on a chip has a size of its own, and a letter the weight of the look`() {
+    fun `an emoji on a chip has a size of its own, and a letter the weight a style gives it`() {
         val menu = DSChipsLook.own("opencode.menu")
         assertEquals(listOf(10.dp, 12.5.dp), read("chips", look = menu) { chips -> listOf("A", ROCKET).map(chips::letterSize) })
-        assertEquals(FontWeight.Bold, read("chips", look = menu) { it.letterWeight() })
+        val bold = openCode.withSettings(mapOf("chips" to mapOf("letterWeight" to "bold")))
+        assertEquals(FontWeight.Bold, read("chips", bold) { it.letterWeight() })
         library.styles.forEach { style ->
             assertEquals(style.id, FontWeight.SemiBold, read("chips", style) { it.letterWeight() })
             val (letter, emoji) = read("chips", style) { chips -> listOf("A", ROCKET).map(chips::letterSize) }
@@ -67,11 +68,15 @@ class ButtonWordsTest {
             component: String,
             style: DSStyle = openCode,
         ) = read<FiniteAnimationSpec<Float>>(component, style) { it.enableMove() }
-        assertNotEquals("It is there", SnapSpec::class, move("iconButton")::class)
+        val moving =
+            libraryWith(
+                """{ "groups": [], "components": [{ "id": "button", "title": "B", "group": "x" },
+                  { "id": "iconButton", "title": "I", "group": "x", "extends": "button" }] }""",
+                """{}, "moves": { "button": { "enable": { "ms": 200, "curve": "out" } } }""",
+            ).defaultStyle
+        assertFalse("An Icon Button does as a button", move("iconButton", moving) is SnapSpec<*>)
         assertEquals("A Split Button has none of its own", move("button"), move("splitButton"))
-        library.styles.filter { it.id != "opencode" }.forEach {
-            assertTrue(it.id, move("iconButton", it) is SnapSpec<*>)
-        }
+        library.styles.forEach { assertTrue(it.id, move("iconButton", it) is SnapSpec<*>) }
     }
 
     @Test
