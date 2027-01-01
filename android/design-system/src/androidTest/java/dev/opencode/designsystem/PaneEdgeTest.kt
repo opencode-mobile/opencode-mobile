@@ -27,6 +27,7 @@ import dev.opencode.designsystem.components.navigation.DSSplitPaneLimits
 import dev.opencode.designsystem.spec.DSLibrary
 import dev.opencode.designsystem.theme.DSTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -36,7 +37,12 @@ class PaneEdgeTest {
 
     @Test
     fun aPaneThatTakesAllOfTheWindowHasNoLine() {
-        val style = DSLibrary.load(InstrumentationRegistry.getInstrumentation().targetContext).style("opencode")
+        // The line and the handle each for itself. With `grab: divider` the strip stays at the edge, for the drag back.
+        val style =
+            DSLibrary
+                .load(InstrumentationRegistry.getInstrumentation().targetContext)
+                .style("opencode")
+                .withSettings(mapOf("splitPane" to mapOf("grab" to "handle")))
         var case by mutableStateOf(LayoutDirection.Ltr to 300.dp)
         rule.setContent {
             key(case) {
@@ -73,7 +79,8 @@ class PaneEdgeTest {
         }
         val stroke = with(rule.density) { 1.dp.roundToPx() }
         LayoutDirection.entries.forEach {
-            assertEquals("$it, with room for both", stroke, line(it, 300.dp))
+            // The line need not begin on a whole pixel.
+            assertTrue("$it, with room for both", line(it, 300.dp) in stroke..stroke + 1)
             assertEquals("$it, as wide as the window", 0, line(it, 320.dp))
             assertEquals("$it, wider than the window", 0, line(it, 480.dp))
         }

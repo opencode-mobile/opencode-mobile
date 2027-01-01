@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -46,9 +45,6 @@ import dev.opencode.mobile.theme.OpenCodeTheme
 import dev.opencode.mobile.theme.badgeColors
 import dev.opencode.mobile.theme.openCodeColor
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
-
-/** A minimum: with a large system font the two lines need more, and the bar grows with them. */
-private val TopBarTitleBlockMinHeight = 48.dp
 
 private val NoInsets = WindowInsets(0, 0, 0, 0)
 private val TopBarLetterBadgeSize = 16.dp
@@ -154,7 +150,7 @@ fun OpenCodeTopBar(
         } else {
             val description = titleBlockAccessibilityLabel(resolvedTitle, resolvedSubtitle, resolvedLeading, subtitleAccessory)
             // Heard beside the words inside it, over all the room the title has.
-            Modifier.fillMaxWidth().heightIn(min = TopBarTitleBlockMinHeight).semantics { contentDescription = description }
+            Modifier.fillMaxWidth().semantics { contentDescription = description }
         }
     OpenCodeLibraryPress {
         DSTopBar(

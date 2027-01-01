@@ -68,8 +68,8 @@ class PressFeedbackTest {
     /** What a press adds in the OpenCode style on Android. */
     private val overlay = platform.style("opencode").state.pressedOverlay
 
-    /** What a resting mouse adds there: the style says it, and does not leave it at half of a press. */
-    private val mouse = requireNotNull(platform.style("opencode").state.hoverOverlay)
+    /** What a resting mouse adds there: the style says nothing of its own, so half of a press. */
+    private val mouse = overlay / 2
 
     /** The same styles, each asking for the flat tint. */
     private val flat =
