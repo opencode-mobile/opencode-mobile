@@ -42,6 +42,16 @@ class TopBarAndDockTest {
     private val colors = openCode.themes.first().light
     private val dock = DSSurfaceLook.own("opencode.dock")
 
+    /** An app's own bar and dock: sizes between two steps, and a shadow and a line of its own. */
+    private val app =
+        openCodeOver(
+            """{ "between": {
+                "topBar": { "padX": 12, "padY": 12, "titleInset": 18, "leading": 20, "titleMark": 18, "subtitleGap": 6, "subtitleWidth": 220, "leastBare": 40 },
+                "surface": { "opencode.dock": { "edge": 0.12, "ground": 0.95, "shadow": 8, "shadowY": 4, "shadowStrength": 0.12 } } },
+              "components": { "topBar": { "overflow": "cut" } },
+              "looks": { "surface": { "opencode.dock": { "strokePlace": "over", "shadowForm": "system" } } } }""",
+        )
+
     private fun <T> look(
         component: String,
         style: DSStyle = openCode,
@@ -59,14 +69,15 @@ class TopBarAndDockTest {
 
     @Test
     fun `the dock has a ground, a line and a shadow of its own`() {
-        val fill = look("surface", look = dock) { it.raisedFill(dsFill("raised", stroke = 1.dp).asGround()) }
+        val fill = look("surface", app, dock) { it.raisedFill(dsFill("raised", stroke = 1.dp).asGround()) }
         assertEquals(0.95f, fill.background.alpha, STEP)
         assertEquals(colors.surfaceRaised.toward(colors.text, 0.12f) to 1.dp, fill.border to fill.borderWidth)
-        val shadow = look("surface", look = dock) { it.raisedElevation() }
+        val shadow = look("surface", app, dock) { it.raisedElevation() }
         assertEquals("twice as much as it is high", 8.dp, shadow.blur)
-        assertEquals("system", look("surface", look = dock) { it.option("shadowForm") })
-        assertEquals(26.dp, look("surface", look = dock) { it.sizeBetween("radius") })
-        assertEquals("over", look("surface", look = dock) { it.option("strokePlace") })
+        assertEquals("system", look("surface", app, dock) { it.option("shadowForm") })
+        assertEquals(26.dp, look("surface", app, dock) { it.sizeBetween("radius") })
+        assertEquals("over", look("surface", app, dock) { it.option("strokePlace") })
+        assertEquals("as shipped, the library's small one", openCode.elevation.low, look("surface", look = dock) { it.raisedElevation() })
     }
 
     @Test
@@ -97,16 +108,17 @@ class TopBarAndDockTest {
         val keys = listOf("padX", "padY", "titleInset", "leading", "titleMark", "subtitleGap", "subtitleWidth", "least")
         assertEquals(
             listOf(12.dp, 12.dp, 18.dp, 20.dp, 18.dp, 6.dp, 220.dp, null),
-            look("topBar") { style -> keys.map { style.sizeBetween(it) } },
+            look("topBar", app) { style -> keys.map { style.sizeBetween(it) } },
         )
         look("topBar", linear) { style -> keys.map { style.sizeBetween(it) } }.forEach { assertNull(it) }
-        assertEquals(listOf("cut", "wrap"), listOf(openCode, linear).map { style -> look("topBar", style) { it.option("overflow") } })
+        assertEquals(listOf("cut", "wrap"), listOf(app, linear).map { style -> look("topBar", style) { it.option("overflow") } })
     }
 
     @Test
     fun `a bar without a title is as low as its buttons, and as any other bar in another style`() {
         fun least(style: DSStyle) = look("topBar", style) { listOf(it.leastRow(bare = true), it.leastRow(bare = false)) }
-        assertEquals(listOf(40.dp, 48.dp), least(openCode))
+        assertEquals(listOf(40.dp, 48.dp), least(app))
+        assertEquals(listOf(48.dp, 48.dp), least(openCode))
         assertEquals(listOf(48.dp, 48.dp), least(linear))
     }
 

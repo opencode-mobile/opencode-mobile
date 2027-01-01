@@ -218,10 +218,15 @@ class PlatformTest {
 
     @Test
     fun `corners and heights between two steps`() {
+        val own =
+            openCodeOver(
+                """{ "between": { "actionTile": { "radius": 14 }, "segmentedControl": { "radius": 10, "height": 36 }, "codeSnippet": { "radius": 10 } } }""",
+            )
+
         fun size(
             id: String,
             key: String,
-        ) = openCode.component(id).sizeBetween(key)
+        ) = own.component(id).sizeBetween(key)
         assertEquals(
             listOf(14.dp, 10.dp, 36.dp, 10.dp),
             listOf(

@@ -20,17 +20,18 @@ vm.runInContext(specScript(join(here, "../../..")), sandbox);
 for (const file of scripts) vm.runInContext(readFileSync(join(here, file), "utf8"), sandbox, { filename: file });
 const lib = sandbox.DSLibrary, plain = (x) => JSON.parse(JSON.stringify(x));
 const ctx = (style = "linear") => lib.createContext({ style });
-/** OpenCode with more sizes between two steps than it has: `{ fab: { quiet: { sizeSmall: 36 } } }`. */
-const sized = (sizes) => {
-  const own = { console, structuredClone };
+/** OpenCode with `changes`, a piece of a style file, laid over it: for what no shipped style says. */
+const over = (changes) => {
+  const own = { console, structuredClone }, lay = (base, more) => { for (const [key, x] of Object.entries(more)) base[key] = x && typeof x === "object" ? lay(base[key] && typeof base[key] === "object" ? base[key] : {}, x) : x; return base; };
   own.window = own;
   vm.createContext(own);
   vm.runInContext(specScript(join(here, "../../..")), own);
-  const style = [own.DS_SPEC.styles].flatMap((x) => (Array.isArray(x) ? x : Object.values(x))).find((s) => s.id === "opencode");
-  for (const [id, more] of Object.entries(sizes)) for (const [look, values] of Object.entries(more)) Object.assign((style.between[id] ??= {})[look] ??= {}, values);
+  lay([own.DS_SPEC.styles].flatMap((x) => (Array.isArray(x) ? x : Object.values(x))).find((s) => s.id === "opencode"), changes);
   for (const file of scripts) vm.runInContext(readFileSync(join(here, file), "utf8"), own, { filename: file });
   return own.DSLibrary.createContext({ style: "opencode" });
 };
+/** The same for sizes between two steps: `{ fab: { quiet: { sizeSmall: 36 } } }`. */
+const sized = (between) => over({ between });
 
 test("only a glyph marked solid is filled, and only its listed paths", () => {
   const c = ctx(), filled = /ds-glyph-fill/;
@@ -343,7 +344,7 @@ test("marked gaps without one value are drawn and not empty, and an unknown bar 
 });
 
 test("the divider of a Split Pane is heard as a button with a hint where the style says so, and is no stop without its keys", () => {
-  const draw = (settings, props) => ctx("opencode").withSettings("splitPane", settings).render("splitPane", { primary: "a", secondary: "b", label: "Resize", hint: "Drag", ...props });
+  const draw = (settings, props) => ctx("opencode").withSettings("splitPane", { heardAs: "button", ...settings }).render("splitPane", { primary: "a", secondary: "b", label: "Resize", hint: "Drag", ...props });
   assert.match(draw({}), /role="button" tabindex="0" aria-label="Resize" aria-description="Drag"/);
   assert.doesNotMatch(draw({}), /role="separator"|aria-value/);
   assert.match(draw({ handleKeys: "off" }), /role="button" tabindex="-1"/);
@@ -978,10 +979,11 @@ test("a size between two steps reaches the control it names, and a style without
   assert.equal(ctx("spotify").vars["--ds-slider-gap"], "0px");
   assert.equal(ctx("spotify").vars["--ds-mediaHeader-height"], "384px");
   assert.equal("--ds-slider-gap" in plainStyle, false);
-  assert.equal(plainStyle["--ds-segmentedControl-height"], "36px");
-  assert.equal(plainStyle["--ds-segmentedControl-radius"], "10px");
-  assert.match(ctx("opencode").render("actionTile"), /--ds-box-radius:var\(--ds-actionTile-radius\)/);
-  assert.match(ctx("opencode").withSettings("actionTile", { radius: "xl" }).render("actionTile"), /--ds-box-radius:var\(--ds-radius-xl\)/, "a step that is asked for wins");
+  const own = sized({ segmentedControl: { height: 36, radius: 10 }, actionTile: { radius: 14 } });
+  assert.equal(own.vars["--ds-segmentedControl-height"], "36px");
+  assert.equal(own.vars["--ds-segmentedControl-radius"], "10px");
+  assert.match(own.render("actionTile"), /--ds-box-radius:var\(--ds-actionTile-radius\)/);
+  assert.match(own.withSettings("actionTile", { radius: "xl" }).render("actionTile"), /--ds-box-radius:var\(--ds-radius-xl\)/, "a step that is asked for wins");
   assert.match(ctx("hex").render("actionTile"), /--ds-box-radius:var\(--ds-radius-/);
   assert.match(ctx("reddit").render("button", { size: "compact", look: "reddit.filter" }), /--ds-button-heightCompact:36px/);
   assert.doesNotMatch(ctx("reddit").render("button", { size: "compact" }), /heightCompact:36px/);
@@ -1051,7 +1053,7 @@ test("rows of a List Group carry their identity, and two cannot share one", () =
 
 test("a segment says its count and what is new, and shrinks only where the style asks for it", () => {
   const props = { segments: [{ label: "All", count: 12, unseen: true }, { label: "Mine" }], unseenLabel: "new" };
-  const html = ctx("opencode").render("segmentedControl", props);
+  const html = ctx("opencode").withSettings("segmentedControl", { overflow: "shrink" }).render("segmentedControl", props);
   assert.match(html, /aria-label="All, 12, new"/);
   assert.match(html, /data-max-lines="1" data-min-scale="0.8"/);
   assert.doesNotMatch(ctx("hex").render("segmentedControl", props), /data-max-lines/);
@@ -1139,9 +1141,8 @@ test("the blur under the thumb of a Segmented Control may differ from the step's
   const read = (file) => JSON.parse(readFileSync(new URL(`../../../shared/design-system/${file}`, import.meta.url)));
   assert.deepEqual(read("catalog.json").components.find((c) => c.id === "segmentedControl").between.shadow, [2, 8]);
   const style = read("styles/opencode.json");
-  assert.equal(style.platforms.ios.between.segmentedControl.shadow, 4);
   assert.deepEqual([style.platforms.ios.corners, style.platforms.ios.pixels, style.platforms.ios.glass, style.platforms.android.pixels, style.platforms.android.glass], ["system", "system", "system", undefined, undefined]);
-  assert.equal(style.between.segmentedControl.shadow, undefined);
+  assert.equal(over({ platforms: { ios: { between: { segmentedControl: { shadow: 4 } } } } }).vars["--ds-segmentedControl-shadow"], undefined, "the web reads no platform");
 });
 
 test("a Tree Row has a second line, a slot for its picture, a tag, and a state while it loads", () => {
@@ -1287,7 +1288,7 @@ test("the web moves as a style says, and leaves out only what the README names",
   const catalog = JSON.parse(readFileSync(join(here, "../../../shared/design-system/catalog.json"), "utf8"));
   for (const { id, moves = [] } of catalog.components) for (const move of moves) assert.equal(css.includes(`var(--ds-move-${id}-${move}`), !without.has(`${id}.${move}`), `${id}.${move}`);
   for (const name of without) assert.ok(readme.includes(`\`${name}\``), name);
-  const { vars } = ctx("opencode"), hex = ctx("hex").vars;
+  const { vars } = over({ moves: { segmentedControl: { thumb: { ms: 180, curve: "out" } }, actionTile: { press: { spring: 260, damping: 0.62 } } } }), hex = ctx("hex").vars;
   assert.equal(vars["--ds-move-segmentedControl-thumb"], "180ms cubic-bezier(0, 0, 0.58, 1)");
   const spring = vars["--ds-move-actionTile-press"].match(/^(\d+)ms linear\((.*)\)$/), way = spring[2].split(", ").map(Number);
   assert.ok(+spring[1] > 260 && +spring[1] < 800 && way[0] === 0 && way.at(-1) === 1, spring[1]);
@@ -1296,7 +1297,7 @@ test("the web moves as a style says, and leaves out only what the README names",
 });
 
 test("a size between two steps that is a strength has no unit, and a floating Surface takes its look's", () => {
-  const catalog = JSON.parse(readFileSync(join(here, "../../../shared/design-system/catalog.json"), "utf8")), { style, render, vars } = ctx("opencode");
+  const catalog = JSON.parse(readFileSync(join(here, "../../../shared/design-system/catalog.json"), "utf8")), { style, render, vars } = over({ between: { surface: { "opencode.dock": { radius: 26, edge: 0.12, ground: 0.95 } } }, looks: { surface: { "opencode.dock": { strokePlace: "over" } } } });
   const flat = (sizes) => Object.entries(sizes).flatMap(([key, x]) => (typeof x === "object" ? flat(x) : [[key, x]]));
   for (const [id, sizes] of Object.entries(plain(style.between))) for (const [key, value] of flat(sizes)) {
     const range = catalog.components.find((c) => c.id === id).between[key];

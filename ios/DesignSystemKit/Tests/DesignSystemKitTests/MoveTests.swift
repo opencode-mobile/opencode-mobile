@@ -6,13 +6,14 @@ import Testing
 /// Time and curve of what moves. No picture shows them: captures are taken at rest.
 @MainActor
 struct MoveTests {
-    /// What the app's own code says for each part that has moved into the library.
+    /// A style's own time and curve reach the part that moves.
     @Test(arguments: [
-        ("segmentedControl", "thumb", Animation.easeOut(duration: 0.18)), ("pageIndicator", "mark", .easeInOut(duration: 0.2)),
-        ("progressBar", "fill", .easeOut(duration: 0.25)), ("slider", "thumb", .easeOut(duration: 0.12)),
+        ("segmentedControl", "thumb", 180, "out", Animation.easeOut(duration: 0.18)), ("pageIndicator", "mark", 200, "inOut", .easeInOut(duration: 0.2)),
+        ("progressBar", "fill", 250, "out", .easeOut(duration: 0.25)), ("slider", "thumb", 120, "out", .easeOut(duration: 0.12)),
     ])
-    func openCodeMovesAsTheAppDoes(id: String, part: String, own: Animation) throws {
-        #expect(try DSTheme(style: #require(DSLibrary.shared.style("opencode"))).component(id).animation(part, or: nil) == own)
+    func aStyleSaysHowAPartMoves(id: String, part: String, ms: Int, curve: String, drawn: Animation) throws {
+        let style = try testStyle(["moves": [id: [part: ["ms": ms, "curve": curve] as [String: Any]]]])
+        #expect(DSTheme(style: style).component(id).animation(part, or: nil) == drawn)
     }
 
     @Test func aStyleThatSaysNothingKeepsItsOwnTimes() {
