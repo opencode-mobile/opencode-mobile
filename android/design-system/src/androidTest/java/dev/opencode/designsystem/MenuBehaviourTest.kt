@@ -51,11 +51,14 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.rightClick
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -92,7 +95,7 @@ class MenuBehaviourTest {
     val rule = createAndroidComposeRule<ComponentActivity>()
 
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
-    private val style = DSLibrary.load(instrumentation.targetContext).style("opencode")
+    private var style by mutableStateOf(DSLibrary.load(instrumentation.targetContext).style("opencode"))
     private var open by mutableStateOf(false)
     private var place by mutableStateOf(Alignment.Center)
     private var placement by mutableStateOf(DSMenuPlacement.below)
@@ -282,6 +285,38 @@ class MenuBehaviourTest {
         rule.onNodeWithTag("item 59").performScrollTo()
         rule.waitForIdle()
         assertTrue(bounds("item 59").bottom <= bounds("page").bottom - px(8) + 1.5f)
+    }
+
+    /** `labelWidth` with names that wrap: a name is no wider than that, also in a menu that other rows make wider, and its lines stay close. */
+    @Test
+    fun aNameWrapsAtItsOwnWidthInLinesThatStandClose() {
+        style = openCodeOver(instrumentation.targetContext, """{ "between": { "menu": { "labelWidth": 240 } } }""")
+        val long = DSMenuItem("Open this session in the terminal of the computer", id = "second")
+        var with by mutableStateOf<DSMenuItem?>(null)
+        rule.setContent { Page { AnchoredMenu(listOf(listOfNotNull(item("first"), long, with))) } }
+        show()
+        val words = rule.onNodeWithText(long.label, useUnmergedTree = true)
+
+        fun lines(): TextLayoutResult {
+            val found = mutableListOf<TextLayoutResult>()
+            words.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(found) }
+            return found.single()
+        }
+
+        fun check() {
+            rule.waitForIdle()
+            val text = lines()
+            assertEquals(2, text.lineCount)
+            assertTrue("${text.size.width}", text.size.width <= px(240) + 1f)
+            val step = text.getLineBaseline(1) - text.getLineBaseline(0)
+            assertEquals("from line to line", px(22), step, 1.5f)
+        }
+        check()
+        val panel = bounds("second").width
+        assertTrue("as wide as the name asks for: $panel", panel <= px(240 + 2 * 16) + 2f)
+        with = DSMenuItem("A short name", shortcut = "a shortcut that is much longer than the others", id = "wide")
+        check()
+        assertTrue("wider now", bounds("second").width > panel + px(20))
     }
 
     @Test
