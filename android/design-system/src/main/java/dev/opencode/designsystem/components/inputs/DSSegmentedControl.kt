@@ -74,8 +74,10 @@ import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.DSOverTint
 import dev.opencode.designsystem.draw.DSTone
+import dev.opencode.designsystem.draw.GLYPHS
 import dev.opencode.designsystem.draw.LocalDSOverPage
 import dev.opencode.designsystem.draw.OnFill
+import dev.opencode.designsystem.draw.contrast
 import dev.opencode.designsystem.draw.dsContainer
 import dev.opencode.designsystem.draw.dsDisabled
 import dev.opencode.designsystem.draw.dsFill
@@ -85,6 +87,7 @@ import dev.opencode.designsystem.draw.oneLineRadius
 import dev.opencode.designsystem.draw.rememberDSHaptics
 import dev.opencode.designsystem.draw.rememberDSPress
 import dev.opencode.designsystem.draw.selected
+import dev.opencode.designsystem.spec.DSColors
 import dev.opencode.designsystem.spec.DSElevation
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.spec.DSTypeRole
@@ -193,10 +196,11 @@ fun DSSegmentedControl(
             border = if (track == "outline") colors.borderStrong else colors.border,
             borderWidth = line,
         )
-    val lifted = DSTheme.isDark && indicator == "raised" && style.option("thumbFill") == "raised"
+    val chosenFill = segmentFill(indicator, style.option("thumbFill"), stroke, trackFill)
+    val lifted = DSTheme.isDark && indicator == "raised" && style.option("thumbFill") == "raised" && chosenFill.material == DSFillMaterial.solid
     val look =
         SegmentLook(
-            fill = segmentFill(indicator, style.option("thumbFill"), stroke, trackFill),
+            fill = chosenFill,
             radius = if (indicator == "underline") 0.dp else (radius - indent).coerceAtLeast(0.dp),
             stackedRadius = if (indicator == "underline") 0.dp else (stackedRadius - indent).coerceAtLeast(0.dp),
             raised = indicator == "raised",
@@ -210,6 +214,9 @@ fun DSSegmentedControl(
             slides = indicator == "raised" && (moves || cuts),
             shrinks = shrinks,
             countInk = style.color("countColor"),
+            // A lifted plate is too light for the quiet colour of a count, and in some styles for that of the dot.
+            chosenCountInk = if (lifted) chosenFill.content else style.color("countColor"),
+            chosenDot = if (lifted) colors.dotOn(chosenFill, trackFill) else colors.accent,
         )
     val millis = style.sizeBetween("slide")?.value?.roundToInt() ?: DSTheme.motion.standard
     val slide = if (moves) style.move("thumb", tween<Float>(millis, easing = DSTheme.motion.easing)) else snap()
@@ -627,6 +634,9 @@ private class SegmentLook(
     /** One height and one line, in which a label gets smaller. */
     val shrinks: Boolean,
     val countInk: Color,
+    /** The colour of the count and of the dot in the chosen segment. */
+    val chosenCountInk: Color,
+    val chosenDot: Color,
 ) {
     fun radiusOf(stacked: Boolean): Dp = if (stacked) stackedRadius else radius
 }
@@ -656,6 +666,18 @@ internal fun DSFill.liftedOver(track: DSFill): DSFill {
     val plate = colors.text.copy(alpha = LIFT)
     // Over a page that must not show through, the track is in the plate's colour too.
     return copy(background = if (LocalDSOverPage.current) plate.compositeOver(track.background.compositeOver(colors.bg)) else plate)
+}
+
+/**
+ * The colour of the dot for something new on a lifted [plate] over its [track]: `accent` where that shows on a page and on a card, and else the
+ * label's own, so that one style has one colour wherever the control stands.
+ */
+internal fun DSColors.dotOn(
+    plate: DSFill,
+    track: DSFill,
+): Color {
+    val grounds = listOf(bg, surface, surfaceRaised).map { plate.background.compositeOver(track.background.compositeOver(it.compositeOver(bg))) }
+    return if (grounds.all { contrast(accent.compositeOver(it), it) >= GLYPHS }) accent else plate.content
 }
 
 /** How much of the text's colour a raised segment has over its track in dark. */
@@ -737,8 +759,8 @@ private fun Segment(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     SegmentLabel(segment, look, Modifier.weight(1f, fill = false))
-                    segment.count?.let { DSLabel(it.toString(), look.text.tabular(), color = look.countInk, maxLines = 1) }
-                    if (segment.unseen) Spacer(Modifier.size(AFTER_LABEL).background(colors.accent, CircleShape))
+                    segment.count?.let { DSLabel(it.toString(), look.text.tabular(), color = if (chosen) look.chosenCountInk else look.countInk, maxLines = 1) }
+                    if (segment.unseen) Spacer(Modifier.size(AFTER_LABEL).background(if (chosen) look.chosenDot else colors.accent, CircleShape))
                 }
             }
         }
