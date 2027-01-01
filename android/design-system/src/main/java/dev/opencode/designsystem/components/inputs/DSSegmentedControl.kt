@@ -38,6 +38,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.layout.IntrinsicMeasurable
 import androidx.compose.ui.layout.IntrinsicMeasureScope
 import androidx.compose.ui.layout.Layout
@@ -68,10 +69,12 @@ import androidx.compose.ui.util.lerp
 import dev.opencode.designsystem.components.actions.withRoomForWords
 import dev.opencode.designsystem.components.data.tabular
 import dev.opencode.designsystem.draw.DSFill
+import dev.opencode.designsystem.draw.DSFillMaterial
 import dev.opencode.designsystem.draw.DSGlyphMark
 import dev.opencode.designsystem.draw.DSLabel
 import dev.opencode.designsystem.draw.DSOverTint
 import dev.opencode.designsystem.draw.DSTone
+import dev.opencode.designsystem.draw.LocalDSOverPage
 import dev.opencode.designsystem.draw.OnFill
 import dev.opencode.designsystem.draw.dsContainer
 import dev.opencode.designsystem.draw.dsDisabled
@@ -190,6 +193,7 @@ fun DSSegmentedControl(
             border = if (track == "outline") colors.borderStrong else colors.border,
             borderWidth = line,
         )
+    val lifted = DSTheme.isDark && indicator == "raised" && style.option("thumbFill") == "raised"
     val look =
         SegmentLook(
             fill = segmentFill(indicator, style.option("thumbFill"), stroke, trackFill),
@@ -200,7 +204,8 @@ fun DSSegmentedControl(
             cellLine = if (cells) line else 0.dp,
             text = text,
             systemShadow = systemShadow,
-            elevation = style.sizeBetween("shadow")?.let { low.copy(blur = it) } ?: low,
+            // A lifted plate is see-through, and its shadow would show in it.
+            elevation = if (lifted) DSTheme.elevation.none else style.sizeBetween("shadow")?.let { low.copy(blur = it) } ?: low,
             // What is cut is drawn apart from its segment, so that the segment's focus ring and its room for a finger stay whole.
             slides = indicator == "raised" && (moves || cuts),
             shrinks = shrinks,
@@ -637,8 +642,24 @@ private fun segmentFill(
         "solid" -> dsFill("solid", DSTone.primary)
         "outline" -> dsFill("outline", DSTone.primary, stroke)
         "underline" -> dsFill("ghost")
-        else -> dsFill(thumb, stroke = stroke).selected(track)
+        else -> dsFill(thumb, stroke = stroke).let { if (thumb == "raised") it.liftedOver(track) else it }.selected(track)
     }
+
+/**
+ * This plate, lighter than the [track] in dark as it is in light. Many styles have a raised colour there that is darker than a sunken one,
+ * so it is a step of the text's colour on the track itself, which is as clear on whatever the control stands.
+ */
+@Composable
+internal fun DSFill.liftedOver(track: DSFill): DSFill {
+    if (!DSTheme.isDark || material != DSFillMaterial.solid) return this
+    val colors = DSTheme.colors
+    val plate = colors.text.copy(alpha = LIFT)
+    // Over a page that must not show through, the track is in the plate's colour too.
+    return copy(background = if (LocalDSOverPage.current) plate.compositeOver(track.background.compositeOver(colors.bg)) else plate)
+}
+
+/** How much of the text's colour a raised segment has over its track in dark. */
+private const val LIFT = 0.12f
 
 @Composable
 private fun Segment(
