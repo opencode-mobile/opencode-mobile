@@ -1,28 +1,20 @@
 package dev.opencode.mobile.ui.components
 
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import dev.opencode.designsystem.components.actions.DSFloatingActionButton
 import dev.opencode.designsystem.components.actions.DSFloatingActionButtonLabel
 import dev.opencode.designsystem.components.actions.DSFloatingActionButtonSize
-import dev.opencode.designsystem.components.actions.LocalDSFloatingActionButtonPadY
 import dev.opencode.designsystem.spec.DSFloatingActionButtonLook
 import dev.opencode.mobile.R
-import dev.opencode.mobile.theme.OpenCodeFloatingGround
 import dev.opencode.mobile.theme.OpenCodeTheme
 import dev.opencode.mobile.ui.icons.OpenCodeIcons
 import dev.opencode.mobile.ui.icons.requiredGlyph
-
-private val ActionPillPaddingVertical = 8.dp
-private val ActionPillMinHeight = 36.dp
 
 enum class OpenCodeActionPillVariant {
     ScrollToEnd,
@@ -44,28 +36,21 @@ fun OpenCodeActionPill(
         when (variant) {
             OpenCodeActionPillVariant.ScrollToEnd -> OpenCodeIcons.ArrowDownward
         }
-    // Material tints what has the page's own colour, and a disabled pill, which is see-through, has another.
-    val fill = OpenCodeFloatingPillStyle.fill()
-    OpenCodeFloatingGround(if (enabled) null else fill) {
-        CompositionLocalProvider(LocalDSFloatingActionButtonPadY provides ActionPillPaddingVertical) {
-            DSFloatingActionButton(
-                glyph = icon.requiredGlyph,
-                labelContent = label,
-                onClick = onClick,
-                modifier =
-                    modifier
-                        .defaultMinSize(minHeight = ActionPillMinHeight)
-                        .semantics { contentDescription = label }
-                        .openCodeControl()
-                        .minimumInteractiveComponentSize(),
-                size = DSFloatingActionButtonSize.small,
-                label = DSFloatingActionButtonLabel.extended,
-                enabled = enabled,
-                look = DSFloatingActionButtonLook.quiet,
-                startsWords = true,
-            )
-        }
-    }
+    DSFloatingActionButton(
+        glyph = icon.requiredGlyph,
+        labelContent = label,
+        onClick = onClick,
+        modifier =
+            modifier
+                .semantics { contentDescription = label }
+                .openCodeControl()
+                .minimumInteractiveComponentSize(),
+        size = DSFloatingActionButtonSize.small,
+        label = DSFloatingActionButtonLabel.extended,
+        enabled = enabled,
+        look = DSFloatingActionButtonLook.quiet,
+        startsWords = true,
+    )
 }
 
 @Preview(showBackground = true)
