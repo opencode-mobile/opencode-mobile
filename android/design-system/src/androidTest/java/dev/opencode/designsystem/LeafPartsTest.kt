@@ -116,7 +116,7 @@ class LeafPartsTest {
 
     @Test
     fun aLineOverTheRowsTakesNoRoom() {
-        show {
+        show(library.style("opencode").withSettings(mapOf("listGroup" to mapOf("strokePlace" to "over")))) {
             Column {
                 DSListGroup(Modifier.testTag("over")) { row { Spacer(Modifier.fillMaxWidth().height(40.dp).testTag("row")) } }
             }
