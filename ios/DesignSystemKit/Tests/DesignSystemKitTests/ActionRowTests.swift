@@ -27,6 +27,7 @@ struct ActionRowTests {
         #expect(plan(291).widths == [141.5, 141.5, 291])
         #expect(plan(335, fit: .wrap).widths == [163.5, 163.5, 335], "without a step between")
         #expect(plan(336, fit: .wrap).lines == [0 ..< 3])
+        #expect(plan(216, fit: .wrap).widths == [126, 82, 216] && plan(215, fit: .wrap).lines.count == 3, "the shared line does not tighten either")
         #expect(plan(291, overflow: .stack) == DSActionRowPlan(steps: [[300, 300, 300]], room: 291, gap: 8))
     }
 
@@ -45,6 +46,7 @@ struct ActionRowTests {
     }
 
     @Test func oneTwoOrFourActions() {
+        #expect(DSActionRowPlan(steps: [[90], [80]], room: 89, gap: 8).widths == [80] && DSActionRowPlan(steps: [[90], [80]], room: 79, gap: 8).widths == [79])
         #expect(DSActionRowPlan(steps: [[90]], room: 300, gap: 8) == DSActionRowPlan(steps: [[90], [80]], room: 300, gap: 8))
         #expect(DSActionRowPlan(steps: [[200, 180]], room: 300, gap: 8).widths == [300, 300])
         #expect(DSActionRowPlan(steps: [[150, 60, 60, 60]], room: 316, gap: 8).widths == [150, 75, 75, 316])

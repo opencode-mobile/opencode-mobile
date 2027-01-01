@@ -215,12 +215,12 @@ private struct DSTellsMenuWidth: ViewModifier {
     func body(content: Content) -> some View { content.onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width?.wrappedValue = $0 } }
 }
 
-/// In an Action Row the menu's half may be narrower than a touch. It then reaches over the gap beside it, and never over the other half.
+/// In an Action Row the menu's half may be narrower than a touch. It then reaches to the middle of the gap beside it, and never over the other half.
 private struct DSMenuHalfTouch: Shape {
     let touch: CGFloat, gap: CGFloat
 
     func path(in rect: CGRect) -> Path {
-        let end = max(0, min(gap, touch - rect.width)), tall = max(0, min(gap / 2, (touch - rect.height) / 2))
+        let end = max(0, min(gap / 2, touch - rect.width)), tall = max(0, min(gap / 2, (touch - rect.height) / 2))
         return Path(CGRect(x: rect.minX, y: rect.minY - tall, width: rect.width + end, height: rect.height + tall * 2))
     }
 }

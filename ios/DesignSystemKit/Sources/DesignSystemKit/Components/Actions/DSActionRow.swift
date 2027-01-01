@@ -34,7 +34,7 @@ extension EnvironmentValues {
 
 /// Which actions share a line, and how wide each is.
 struct DSActionRowPlan: Equatable {
-    /// `wrap` goes to two lines without tightening first.
+    /// `wrap` goes to two lines without tightening, and does not tighten those either.
     enum Fit: String, CaseIterable { case tighten, wrap }
     /// `stack` gives every action a line when one line is not enough.
     enum Overflow: String, CaseIterable { case share, stack }
@@ -47,13 +47,11 @@ struct DSActionRowPlan: Equatable {
 
     /// `steps` are the widths of all actions, the widest first.
     init(steps: [[CGFloat]], room: CGFloat, gap: CGFloat, fit: Fit = .tighten, overflow: Overflow = .share) {
-        let room = (room + 0.05).rounded(.down), count = steps[0].count
+        let room = (room + 0.05).rounded(.down), count = steps[0].count, steps = fit == .tighten ? steps : [steps[0]]
         func fits(_ widths: some Collection<CGFloat>) -> Bool { widths.reduce(0, +) + gap * CGFloat(widths.count - 1) <= room }
-        if count < 2 {
-            (lines, widths) = ([0 ..< count], steps[0].map { min($0, room) })
-        } else if let widths = (fit == .tighten ? steps : [steps[0]]).first(where: fits) {
+        if let widths = steps.first(where: fits) {
             (lines, self.widths) = ([0 ..< count], widths)
-        } else if overflow == .share, let shared = steps.map({ $0.dropLast() }).first(where: fits) {
+        } else if count > 1, overflow == .share, let shared = steps.map({ $0.dropLast() }).first(where: fits) {
             lines = [0 ..< count - 1, count - 1 ..< count]
             widths = Self.parts(Array(shared), of: room - gap * CGFloat(count - 2)) + [room]
         } else {
@@ -87,6 +85,10 @@ struct DSActionRowLayout: Layout {
     private func steps(_ actions: Subviews) -> [[CGFloat]] {
         let usual = actions.map { DSActionRowPlan.whole($0.sizeThatFits(.unspecified).width) }
         let least = zip(actions, usual).map { min($1, DSActionRowPlan.whole($0.sizeThatFits(ProposedViewSize(width: 0, height: nil)).width)) }
+        return Self.steps(usual: usual, least: least, padX: padX, sides: sides)
+    }
+
+    static func steps(usual: [CGFloat], least: [CGFloat], padX: CGFloat, sides: DSActionRowSides) -> [[CGFloat]] {
         let tighter = [sides.padStep, sides.padLeast].filter { $0 < padX }.map { pad in
             zip(usual, least).map { max($1, $0 - 2 * (padX - pad)) }
         }
@@ -172,9 +174,12 @@ struct DSElasticHalves: Layout {
         guard let offered, offered.isFinite else { return (width(0, .unspecified), menu) }
         let least = (main: width(0, none), menu: width(1, none))
         if offered == 0 { return least }
-        let narrowed = max(least.menu, min(menu, offered - gap - least.main))
+        let narrowed = Self.menu(menu, least: least.menu, main: least.main, gap: gap, offered: offered)
         return (max(0, offered - gap - narrowed), narrowed)
     }
+
+    /// The width of the menu's half, when the first needs at least `main`.
+    static func menu(_ usual: CGFloat, least: CGFloat, main: CGFloat, gap: CGFloat, offered: CGFloat) -> CGFloat { max(least, min(usual, offered - gap - main)) }
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
         let (main, menu) = widths(subviews, proposal.width)
