@@ -94,6 +94,18 @@ test("a build past its limit is stopped with its children and exits 124", () => 
   assert.ok(gone());
 });
 
+test("only a running CI job, not an installed runner, puts builds at background priority", () => {
+  const priority = (running) => {
+    const bin = scratch();
+    writeFileSync(join(bin, "pgrep"), `#!/bin/sh\n[ "$2" = "${running}" ]\n`, { mode: 0o755 });
+    const script = `log() { :; }; source "${join(scripts, "lib/machine-lock.sh")}"; echo "$agent_priority"`;
+    const env = { ...slotEnv(scratch()), OPENCODE_AGENT_PRIORITY: "", PATH: `${bin}:${process.env.PATH}` };
+    return spawnSync("bash", ["-c", script], { env, encoding: "utf8" }).stdout.trim();
+  };
+  assert.equal(priority("Runner.Listener"), "nice");
+  assert.equal(priority("Runner.Worker"), "background");
+});
+
 test("the build's exit status is passed on and a nested call does not wait for itself", () => {
   const dir = scratch();
   assert.equal(spawnSync(slot, ["gradle", "--", "bash", "-c", "exit 65"], { env: slotEnv(dir) }).status, 65);

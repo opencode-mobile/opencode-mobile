@@ -7,7 +7,7 @@
 # of memory and disk, and devices left running starved CI before. So agents share
 # a few named devices instead of creating their own, take turns through a lock,
 # and shut the device down when the command ends, even when it fails.
-# The command runs at low priority; on a machine with a CI runner, at background
+# The command runs at low priority; while a CI job runs on the machine, at background
 # priority, so CI wins the CPU. Build before taking the device (scripts/ios.sh
 # does), so other agents do not wait for your compile.
 #
