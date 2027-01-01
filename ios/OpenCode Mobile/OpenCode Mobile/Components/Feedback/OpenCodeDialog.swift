@@ -289,8 +289,12 @@ struct OpenCodeDialogCard: View {
         .padding(.horizontal, dialogPaddingHorizontal)
         .padding(.vertical, dialogPaddingVertical)
         .frame(maxWidth: dialogMaxWidth)
-        .background(OpenCodeColors.surfaceBase, in: RoundedRectangle(cornerRadius: dialogCornerRadius))
-        .shadow(color: .black.opacity(0.18), radius: 16, y: 8)
+        // The shadow is the card's alone: on the whole view each button casts it onto the card too.
+        .background {
+            RoundedRectangle(cornerRadius: dialogCornerRadius)
+                .fill(OpenCodeColors.surfaceBase)
+                .shadow(color: .black.opacity(0.18), radius: 16, y: 8)
+        }
         .accessibilityAddTraits(.isModal)
     }
 }
