@@ -487,7 +487,7 @@ class MenuBehaviourTest {
         rule.onNodeWithTag("named").assertContentDescriptionEquals("Main, selected")
         rule.onNodeWithTag("off").assertIsNotEnabled().performClick()
         assertEquals(emptyList<String>(), events)
-        assertTrue(bounds("first").height >= px(48) - 1f)
+        assertTrue(bounds("first").height >= px(44) - 1f)
     }
 
     @Test

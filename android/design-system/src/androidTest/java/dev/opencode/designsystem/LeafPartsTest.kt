@@ -77,20 +77,24 @@ class LeafPartsTest {
     ) = assertEquals(what, expected.value, actual.value, 1f)
 
     @Test
-    fun aSegmentedControlIsAsHighAtEveryTextSize() {
+    fun aSegmentedControlGrowsWithWhatItSays() {
+        var label by mutableStateOf("All")
         show {
             DSSegmentedControl(
-                listOf(DSSegment("Everything there is to see", identifier = "a"), DSSegment("B", identifier = "b")),
+                listOf(DSSegment(label, identifier = "a"), DSSegment("B", identifier = "b")),
                 selected = 0,
                 onSelect = {},
                 modifier = Modifier.testTag("control"),
                 width = DSSegmentedControlWidth.fill,
             )
         }
+        rule.waitForIdle()
+        assertNear("one line", 36.dp, bounds("control").height)
+        label = "Everything there is to see"
         for (scale in listOf(1f, 2f)) {
             text = scale
             rule.waitForIdle()
-            assertNear("at $scale", 36.dp, bounds("control").height)
+            assertTrue("more lines at $scale", bounds("control").height > 36.dp)
             assertNear("equally wide at $scale", bounds("a").width, bounds("b").width)
         }
     }

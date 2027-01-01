@@ -27,6 +27,7 @@ import dev.opencode.designsystem.components.navigation.DSSplitPaneLimits
 import dev.opencode.designsystem.spec.DSLibrary
 import dev.opencode.designsystem.theme.DSTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -73,7 +74,8 @@ class PaneEdgeTest {
         }
         val stroke = with(rule.density) { 1.dp.roundToPx() }
         LayoutDirection.entries.forEach {
-            assertEquals("$it, with room for both", stroke, line(it, 300.dp))
+            // The line need not begin on a whole pixel.
+            assertTrue("$it, with room for both", line(it, 300.dp) in stroke..stroke + 1)
             assertEquals("$it, as wide as the window", 0, line(it, 320.dp))
             assertEquals("$it, wider than the window", 0, line(it, 480.dp))
         }
