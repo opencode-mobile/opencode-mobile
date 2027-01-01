@@ -625,6 +625,8 @@ Where a host draws the ring (`dsFocusHook`), the host decides.
 - **Three things a caller may say for everything inside a view, on iOS.** `dsKeepsIconSize()` holds icons, and the boxes made for one, at their usual size while the text beside them grows; without it they grow with the text.
   `dsFillsHeight()` makes tiles as tall as the place they are given, as they are in a Grid, for a row of tiles the app lays out itself.
   `dsTouchLimit(_:)` says how far a control inside may take touches outside what it draws, for a host whose own content lies close to it. `.zero` is exactly what is drawn, which may be smaller than `size.touch`, so it is the host that answers for a target large enough. None of them is a setting, and no style depends on them.
+- **Words in less height than they need, on Android.** A text with no limit on its lines ends the last line that fits with "…". A host app whose words were cut off where the height ends sets `LocalDSCutsAtHeight` to true, once, around everything: then they are cut there without a mark, and in an Inline Notice the words and the button end where the notice does.
+  iOS has no such value: there the system's own text ends with "…", in an app as in the library. It is no setting, and the other styles keep the "…".
 - **These are the only things a host may take over inside a component.** iOS names them `dsGlyphHook` and `dsFocusHook`, Android `LocalDSGlyphHook` and `LocalDSInputWrap`, and another is a decision like a new setting.
 - **Words are read as text.** What is neither a control nor a heading is plain text for a screen reader, also where a part reads several words as one
   element: Tag, Badge, Key Value Row, Stat Tile and each step of a Step List. On iOS that is the static text trait. One that can be pressed is a button instead.
@@ -1607,9 +1609,15 @@ An app that moves finished screens onto the library may have been heard otherwis
 
 | Component | Parameter | What it asks for | Platform |
 |---|---|---|---|
-| Empty State | `titleIsHeading: false` | The title is plain text and no heading | iOS |
+| Empty State | `titleIsHeading: false` | The title is plain text and no heading | iOS, Android |
 | Tag | `isReadAsText: true` | A screen reader frames the words, and not the whole tag. What it says is the same | iOS |
-| Selectable Card | `checkAccessibilityLabel` | Words for the check mark, besides the card being selected | iOS |
+| Selectable Card | `checkAccessibilityLabel` on iOS, `markLabel` on Android | Words for the check mark of `mark: check`, besides the card being selected | iOS, Android |
+| Selectable Card | `role` | Another role than radio button, such as button. An option card of the app's is a Selectable Card too | Android |
+| Action Tile | `role` | Another role than button, or none | Android |
+| Tree Row | `offersExpand: false` | No actions of its own to expand and to collapse a branch. A tap still does it, and whether it is open is still said | Android |
+| Segmented Control | `segmentRole` | Another role for each segment than radio button, or none | Android |
+| Chips | `role: none` of a chip, `DSChipRole.none` | The chip has no role | Android |
+| List Group | `countsRows: false` | Neither how many rows there are nor which one this is | Android |
 
 ## Sample pictures
 
