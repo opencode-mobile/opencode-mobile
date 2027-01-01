@@ -19,7 +19,6 @@ import dev.opencode.designsystem.draw.lineLiesOver
 import dev.opencode.designsystem.draw.offGlass
 import dev.opencode.designsystem.draw.ofWordsOn
 import dev.opencode.designsystem.draw.pressLiesOver
-import dev.opencode.designsystem.spec.DSLibrary
 import dev.opencode.designsystem.spec.DSPointer
 import dev.opencode.designsystem.spec.DSPressPlace
 import dev.opencode.designsystem.spec.DSStyle
@@ -32,7 +31,6 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
 
 /** `state.pressPlace`, `hoverOverlay` and `focusOverlay` of a platform: "Press, hover and haptics" in the spec's README. */
 class PressOverTest {
@@ -40,16 +38,11 @@ class PressOverTest {
 
     /** No style of the library says these words, so a style of an app's is made here. */
     private val over =
-        DSLibrary.parse {
-            val text = File("src/main/assets/design-system/$it").readText()
-            if (it != "styles/opencode.json") return@parse text
-            val here = "\"state\": { \"focusOverlay\": 0.1 }"
-            check(text.split(here).size == 2)
-            text.replace(
-                here,
-                """"state": { "pressedOverlay": 0.1, "hoverOverlay": 0.08, "focusOverlay": 0.1, "pressPlace": "over", "pointer": "hand" }""",
-            )
-        }.style("opencode")
+        openCodeWith(
+            "\"android\": { \"lines\": \"trimmed\"," to
+                """"android": { "lines": "trimmed", "state": {
+                  "pressedOverlay": 0.1, "hoverOverlay": 0.08, "focusOverlay": 0.1, "pressPlace": "over", "pointer": "hand" },""",
+        )
     private val catalog = """{ "groups": [], "components": [] }"""
 
     private fun <T> read(
@@ -74,7 +67,7 @@ class PressOverTest {
     fun `every style of the library keeps the tint under the content, half as strong for a mouse`() {
         library.styles.forEach {
             assertEquals(it.id, DSPressPlace.under, it.state.pressPlace)
-            assertEquals(it.id, 0.1f.takeIf { _ -> it.id == "opencode" }, it.state.focusOverlay)
+            assertNull(it.id, it.state.focusOverlay)
             assertEquals(it.id, it.state.hoverOpacityOfWords(), it.state.hoverOpacity(), 0f)
             assertFalse(it.id, read(it) { pressLiesOver() })
             assertEquals(it.id, DSPointer.arrow, it.state.pointer)
