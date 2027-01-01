@@ -1571,10 +1571,10 @@
     <string name="keyboard_shortcuts_settings">सेटिङहरू</string>
     <string name="keyboard_shortcuts_project">परियोजना %1$d</string>
     <string name="keyboard_shortcuts_show_project">%1$s देखाउनुहोस्</string>
-    <string name="keyboard_shortcuts_allow_once">एक पटक अनुमति दिनुहोस्</string>
+    <string name="keyboard_shortcuts_allow_once">एक पटक अनुमति</string>
     <string name="keyboard_shortcuts_always_allow">सधैं अनुमति दिनुहोस्</string>
-    <string name="keyboard_shortcuts_deny">अस्वीकार गर्नुहोस्</string>
-    <string name="keyboard_shortcuts_deny_with_note">नोटसहित अस्वीकार गर्नुहोस्</string>
+    <string name="keyboard_shortcuts_deny">अस्वीकार</string>
+    <string name="keyboard_shortcuts_deny_with_note">नोटसहित अस्वीकार</string>
     <string name="keyboard_shortcuts_send_note">नोट पठाउनुहोस्</string>
     <string name="keyboard_shortcuts_next_question">अर्को प्रश्न</string>
     <string name="keyboard_shortcuts_submit_answers">उत्तरहरू पेश गर्नुहोस्</string>
@@ -1757,11 +1757,11 @@
     <string name="component_composer_leave_side_question_mode">साइड प्रश्न मोडबाट बाहिर निस्कनुहोस्</string>
     <string name="session_list_worktree_empty_other_projects">अन्य परियोजनाका सत्रहरू हेर्न फिल्टर हटाउनुहोस्।</string>
     <string name="component_attachment_uploading">अपलोड हुँदैछ…</string>
-    <string name="component_composer_deny">अस्वीकार गर्नुहोस्</string>
+    <string name="component_composer_deny">अस्वीकार</string>
     <string name="component_composer_deny_options">थप अस्वीकार विकल्पहरू</string>
-    <string name="component_composer_deny_with_note_menu">टिप्पणीसहित अस्वीकार गर्नुहोस्…</string>
+    <string name="component_composer_deny_with_note_menu">टिप्पणीसहित अस्वीकार…</string>
     <string name="component_composer_deny_with_note_menu_subtitle">एजेन्टलाई बरु के गर्ने भन्नुहोस्</string>
-    <string name="component_composer_deny_with_note_title">टिप्पणीसहित अस्वीकार गर्नुहोस्</string>
+    <string name="component_composer_deny_with_note_title">टिप्पणीसहित अस्वीकार</string>
     <string name="component_composer_deny_note_placeholder">OpenCode लाई अर्कै के गर्ने भन्नुहोस्</string>
     <plurals name="component_composer_deny_note_also_denies">
         <item quantity="one">प्रतीक्षामा रहेको अर्को %1$d अनुरोध पनि अस्वीकार हुन्छ।</item>
@@ -1869,7 +1869,7 @@
     <string name="dictation_action_download">डाउनलोड गर्नुहोस्</string>
     <string name="component_attachment_kind_pdf">PDF</string>
     <string name="session_list_dock_next_project">अर्को परियोजना</string>
-    <string name="component_composer_allow_once">एक पटक अनुमति दिनुहोस्</string>
+    <string name="component_composer_allow_once">एक पटक अनुमति</string>
     <string name="session_list_worktree_empty_title">यो वर्कट्रीमा कुनै सत्र छैन</string>
     <string name="component_activity_card_opens_activity_hint">गतिविधि खोल्छ</string>
     <string name="dictation_speech_model">स्पिच मोडेल</string>

@@ -1479,7 +1479,7 @@
     <string name="keyboard_shortcuts_settings">Cài đặt</string>
     <string name="keyboard_shortcuts_project">Dự án %1$d</string>
     <string name="keyboard_shortcuts_show_project">Hiện %1$s</string>
-    <string name="keyboard_shortcuts_allow_once">Cho phép một lần</string>
+    <string name="keyboard_shortcuts_allow_once">Cho phép 1 lần</string>
     <string name="keyboard_shortcuts_always_allow">Luôn cho phép</string>
     <string name="keyboard_shortcuts_deny">Từ chối</string>
     <string name="keyboard_shortcuts_deny_with_note">Từ chối kèm ghi chú</string>
@@ -1763,7 +1763,7 @@
     <string name="dictation_action_download">Tải xuống</string>
     <string name="component_attachment_kind_pdf">PDF</string>
     <string name="session_list_dock_next_project">Dự án tiếp theo</string>
-    <string name="component_composer_allow_once">Cho phép một lần</string>
+    <string name="component_composer_allow_once">Cho phép 1 lần</string>
     <string name="session_list_worktree_empty_title">Chưa có phiên nào trong worktree này</string>
     <string name="component_activity_card_opens_activity_hint">Mở hoạt động</string>
     <string name="dictation_speech_model">mô hình giọng nói</string>

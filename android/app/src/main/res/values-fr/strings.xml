@@ -1663,7 +1663,7 @@
     <string name="keyboard_shortcuts_settings">Paramètres</string>
     <string name="keyboard_shortcuts_project">Projet %1$d</string>
     <string name="keyboard_shortcuts_show_project">Afficher %1$s</string>
-    <string name="keyboard_shortcuts_allow_once">Autoriser une fois</string>
+    <string name="keyboard_shortcuts_allow_once">Une seule fois</string>
     <string name="keyboard_shortcuts_always_allow">Toujours autoriser</string>
     <string name="keyboard_shortcuts_deny">Refuser</string>
     <string name="keyboard_shortcuts_deny_with_note">Refuser avec une note</string>
@@ -1975,7 +1975,7 @@
     <string name="dictation_action_download">Télécharger</string>
     <string name="component_attachment_kind_pdf">PDF</string>
     <string name="session_list_dock_next_project">Projet suivant</string>
-    <string name="component_composer_allow_once">Autoriser une fois</string>
+    <string name="component_composer_allow_once">Une seule fois</string>
     <string name="session_list_worktree_empty_title">Aucune session dans ce worktree</string>
     <string name="component_activity_card_opens_activity_hint">Ouvre l’activité</string>
     <string name="dictation_speech_model">modèle vocal</string>

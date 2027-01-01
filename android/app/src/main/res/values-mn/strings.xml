@@ -1571,7 +1571,7 @@
     <string name="keyboard_shortcuts_settings">Тохиргоо</string>
     <string name="keyboard_shortcuts_project">Төсөл %1$d</string>
     <string name="keyboard_shortcuts_show_project">Харуулах: %1$s</string>
-    <string name="keyboard_shortcuts_allow_once">Нэг удаа зөвшөөрөх</string>
+    <string name="keyboard_shortcuts_allow_once">Нэг удаа</string>
     <string name="keyboard_shortcuts_always_allow">Үргэлж зөвшөөрөх</string>
     <string name="keyboard_shortcuts_deny">Татгалзах</string>
     <string name="keyboard_shortcuts_deny_with_note">Тэмдэглэлтэй татгалзах</string>
@@ -1869,7 +1869,7 @@
     <string name="dictation_action_download">Татах</string>
     <string name="component_attachment_kind_pdf">PDF</string>
     <string name="session_list_dock_next_project">Дараагийн төсөл</string>
-    <string name="component_composer_allow_once">Нэг удаа зөвшөөрөх</string>
+    <string name="component_composer_allow_once">Нэг удаа</string>
     <string name="session_list_worktree_empty_title">Энэ worktree-д сесс алга</string>
     <string name="component_activity_card_opens_activity_hint">Үйл ажиллагааг нээнэ</string>
     <string name="dictation_speech_model">яриа таних загвар</string>

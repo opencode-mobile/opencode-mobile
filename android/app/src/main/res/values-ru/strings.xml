@@ -1755,7 +1755,7 @@
     <string name="keyboard_shortcuts_settings">Настройки</string>
     <string name="keyboard_shortcuts_project">Проект %1$d</string>
     <string name="keyboard_shortcuts_show_project">Показать %1$s</string>
-    <string name="keyboard_shortcuts_allow_once">Разрешить один раз</string>
+    <string name="keyboard_shortcuts_allow_once">Один раз</string>
     <string name="keyboard_shortcuts_always_allow">Всегда разрешать</string>
     <string name="keyboard_shortcuts_deny">Запретить</string>
     <string name="keyboard_shortcuts_deny_with_note">Запретить с заметкой</string>
@@ -2081,7 +2081,7 @@
     <string name="dictation_action_download">Скачать</string>
     <string name="component_attachment_kind_pdf">PDF</string>
     <string name="session_list_dock_next_project">Следующий проект</string>
-    <string name="component_composer_allow_once">Разрешить один раз</string>
+    <string name="component_composer_allow_once">Один раз</string>
     <string name="session_list_worktree_empty_title">В этом worktree нет сессий</string>
     <string name="component_activity_card_opens_activity_hint">Открывает активность</string>
     <string name="dictation_speech_model">модель распознавания речи</string>

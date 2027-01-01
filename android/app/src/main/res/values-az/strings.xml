@@ -1571,7 +1571,7 @@
     <string name="keyboard_shortcuts_settings">Tənzimləmələr</string>
     <string name="keyboard_shortcuts_project">Layihə %1$d</string>
     <string name="keyboard_shortcuts_show_project">Göstər: %1$s</string>
-    <string name="keyboard_shortcuts_allow_once">Bir dəfə icazə ver</string>
+    <string name="keyboard_shortcuts_allow_once">Bu dəfəlik</string>
     <string name="keyboard_shortcuts_always_allow">Həmişə icazə ver</string>
     <string name="keyboard_shortcuts_deny">Rədd et</string>
     <string name="keyboard_shortcuts_deny_with_note">Qeydlə rədd et</string>
@@ -1869,7 +1869,7 @@
     <string name="dictation_action_download">Endir</string>
     <string name="component_attachment_kind_pdf">PDF</string>
     <string name="session_list_dock_next_project">Növbəti layihə</string>
-    <string name="component_composer_allow_once">Bir dəfə icazə ver</string>
+    <string name="component_composer_allow_once">Bu dəfəlik</string>
     <string name="session_list_worktree_empty_title">Bu worktree-də sessiya yoxdur</string>
     <string name="component_activity_card_opens_activity_hint">Fəaliyyəti açır</string>
     <string name="dictation_speech_model">nitq modeli</string>

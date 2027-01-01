@@ -1571,7 +1571,7 @@
     <string name="keyboard_shortcuts_settings">Instellingen</string>
     <string name="keyboard_shortcuts_project">Project %1$d</string>
     <string name="keyboard_shortcuts_show_project">%1$s tonen</string>
-    <string name="keyboard_shortcuts_allow_once">Eenmalig toestaan</string>
+    <string name="keyboard_shortcuts_allow_once">Eén keer</string>
     <string name="keyboard_shortcuts_always_allow">Altijd toestaan</string>
     <string name="keyboard_shortcuts_deny">Weigeren</string>
     <string name="keyboard_shortcuts_deny_with_note">Weigeren met notitie</string>
@@ -1869,7 +1869,7 @@
     <string name="dictation_action_download">Downloaden</string>
     <string name="component_attachment_kind_pdf">PDF</string>
     <string name="session_list_dock_next_project">Volgend project</string>
-    <string name="component_composer_allow_once">Eenmalig toestaan</string>
+    <string name="component_composer_allow_once">Eén keer</string>
     <string name="session_list_worktree_empty_title">Geen sessies in deze worktree</string>
     <string name="component_activity_card_opens_activity_hint">Opent activiteit</string>
     <string name="dictation_speech_model">spraakmodel</string>

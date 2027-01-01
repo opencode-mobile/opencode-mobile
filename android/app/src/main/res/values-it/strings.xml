@@ -110,7 +110,7 @@
     <string name="onboarding_features_chat_title">Chat e interruzione</string>
     <string name="onboarding_features_chat_detail">Invia prompt e interrompi il lavoro in corso</string>
     <string name="onboarding_features_permissions_title">Autorizzazioni</string>
-    <string name="onboarding_features_permissions_detail">Approva o nega le richieste (nessuna memoria permanente)</string>
+    <string name="onboarding_features_permissions_detail">Approva o rifiuta le richieste (nessuna memoria permanente)</string>
     <string name="onboarding_features_changes_title">Modifiche</string>
     <string name="onboarding_features_changes_detail">Esamina i diff della sessione</string>
     <string name="onboarding_features_live_title">Live con l\'app aperta</string>
@@ -1663,10 +1663,10 @@
     <string name="keyboard_shortcuts_settings">Impostazioni</string>
     <string name="keyboard_shortcuts_project">Progetto %1$d</string>
     <string name="keyboard_shortcuts_show_project">Mostra %1$s</string>
-    <string name="keyboard_shortcuts_allow_once">Consenti una volta</string>
+    <string name="keyboard_shortcuts_allow_once">Solo una volta</string>
     <string name="keyboard_shortcuts_always_allow">Consenti sempre</string>
-    <string name="keyboard_shortcuts_deny">Nega</string>
-    <string name="keyboard_shortcuts_deny_with_note">Nega con una nota</string>
+    <string name="keyboard_shortcuts_deny">Rifiuta</string>
+    <string name="keyboard_shortcuts_deny_with_note">Rifiuta con una nota</string>
     <string name="keyboard_shortcuts_send_note">Invia nota</string>
     <string name="keyboard_shortcuts_next_question">Domanda successiva</string>
     <string name="keyboard_shortcuts_submit_answers">Invia risposte</string>
@@ -1857,16 +1857,16 @@
     <string name="component_composer_leave_side_question_mode">Esci dalla modalità domanda a margine</string>
     <string name="session_list_worktree_empty_other_projects">Cancella il filtro per vedere le sessioni di altri progetti.</string>
     <string name="component_attachment_uploading">Caricamento…</string>
-    <string name="component_composer_deny">Nega</string>
-    <string name="component_composer_deny_options">Altre opzioni per negare</string>
-    <string name="component_composer_deny_with_note_menu">Nega con una nota…</string>
+    <string name="component_composer_deny">Rifiuta</string>
+    <string name="component_composer_deny_options">Altre opzioni per rifiutare</string>
+    <string name="component_composer_deny_with_note_menu">Rifiuta con una nota…</string>
     <string name="component_composer_deny_with_note_menu_subtitle">Di\' all\'agente cosa fare invece</string>
-    <string name="component_composer_deny_with_note_title">Nega con una nota</string>
+    <string name="component_composer_deny_with_note_title">Rifiuta con una nota</string>
     <string name="component_composer_deny_note_placeholder">Di\' a OpenCode cosa fare diversamente</string>
     <plurals name="component_composer_deny_note_also_denies">
-        <item quantity="one">Nega anche %1$d altra richiesta in attesa.</item>
-        <item quantity="many">Nega anche %1$d di altre richieste in attesa.</item>
-        <item quantity="other">Nega anche altre %1$d richieste in attesa.</item>
+        <item quantity="one">Rifiuta anche %1$d altra richiesta in attesa.</item>
+        <item quantity="many">Rifiuta anche %1$d di altre richieste in attesa.</item>
+        <item quantity="other">Rifiuta anche altre %1$d richieste in attesa.</item>
     </plurals>
     <string name="dictation_stopped">Dettatura interrotta</string>
     <string name="dictation_microphone_failed">Impossibile usare il microfono</string>
@@ -1975,7 +1975,7 @@
     <string name="dictation_action_download">Scarica</string>
     <string name="component_attachment_kind_pdf">PDF</string>
     <string name="session_list_dock_next_project">Progetto successivo</string>
-    <string name="component_composer_allow_once">Consenti una volta</string>
+    <string name="component_composer_allow_once">Solo una volta</string>
     <string name="session_list_worktree_empty_title">Nessuna sessione in questo worktree</string>
     <string name="component_activity_card_opens_activity_hint">Apre l\'attività</string>
     <string name="dictation_speech_model">modello vocale</string>

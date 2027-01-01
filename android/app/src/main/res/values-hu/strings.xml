@@ -110,7 +110,7 @@
     <string name="onboarding_features_chat_title">Csevegés és leállítás</string>
     <string name="onboarding_features_chat_detail">Utasítások küldése és futó munka leállítása</string>
     <string name="onboarding_features_permissions_title">Engedélyek</string>
-    <string name="onboarding_features_permissions_detail">Kérések jóváhagyása vagy megtagadása (a döntést nem jegyzi meg tartósan)</string>
+    <string name="onboarding_features_permissions_detail">Kérések jóváhagyása vagy elutasítása (a döntést nem jegyzi meg tartósan)</string>
     <string name="onboarding_features_changes_title">Változások</string>
     <string name="onboarding_features_changes_detail">Munkamenet-diffek megtekintése</string>
     <string name="onboarding_features_live_title">Élő, amíg nyitva van</string>
@@ -1571,10 +1571,10 @@
     <string name="keyboard_shortcuts_settings">Beállítások</string>
     <string name="keyboard_shortcuts_project">%1$d. projekt</string>
     <string name="keyboard_shortcuts_show_project">%1$s megjelenítése</string>
-    <string name="keyboard_shortcuts_allow_once">Egyszeri engedélyezés</string>
+    <string name="keyboard_shortcuts_allow_once">Csak egyszer</string>
     <string name="keyboard_shortcuts_always_allow">Engedélyezés mindig</string>
-    <string name="keyboard_shortcuts_deny">Megtagadás</string>
-    <string name="keyboard_shortcuts_deny_with_note">Megtagadás megjegyzéssel</string>
+    <string name="keyboard_shortcuts_deny">Elutasítás</string>
+    <string name="keyboard_shortcuts_deny_with_note">Elutasítás megjegyzéssel</string>
     <string name="keyboard_shortcuts_send_note">Megjegyzés küldése</string>
     <string name="keyboard_shortcuts_next_question">Következő kérdés</string>
     <string name="keyboard_shortcuts_submit_answers">Válaszok elküldése</string>
@@ -1757,15 +1757,15 @@
     <string name="component_composer_leave_side_question_mode">Kilépés a mellékkérdés-módból</string>
     <string name="session_list_worktree_empty_other_projects">Töröld a szűrőt, hogy más projektek munkameneteit is lásd.</string>
     <string name="component_attachment_uploading">Feltöltés…</string>
-    <string name="component_composer_deny">Megtagadás</string>
-    <string name="component_composer_deny_options">További megtagadási lehetőségek</string>
-    <string name="component_composer_deny_with_note_menu">Megtagadás megjegyzéssel…</string>
+    <string name="component_composer_deny">Elutasítás</string>
+    <string name="component_composer_deny_options">További elutasítási lehetőségek</string>
+    <string name="component_composer_deny_with_note_menu">Elutasítás megjegyzéssel…</string>
     <string name="component_composer_deny_with_note_menu_subtitle">Mondd meg az ügynöknek, mit tegyen helyette</string>
-    <string name="component_composer_deny_with_note_title">Megtagadás megjegyzéssel</string>
+    <string name="component_composer_deny_with_note_title">Elutasítás megjegyzéssel</string>
     <string name="component_composer_deny_note_placeholder">Mondd meg az OpenCode-nak, mit csináljon másképp</string>
     <plurals name="component_composer_deny_note_also_denies">
-        <item quantity="one">Megtagad további %1$d várakozó kérést is.</item>
-        <item quantity="other">Megtagad további %1$d várakozó kérést is.</item>
+        <item quantity="one">Elutasít további %1$d várakozó kérést is.</item>
+        <item quantity="other">Elutasít további %1$d várakozó kérést is.</item>
     </plurals>
     <string name="dictation_stopped">A diktálás leállt</string>
     <string name="dictation_microphone_failed">A mikrofon nem használható</string>
@@ -1869,7 +1869,7 @@
     <string name="dictation_action_download">Letöltés</string>
     <string name="component_attachment_kind_pdf">PDF</string>
     <string name="session_list_dock_next_project">Következő projekt</string>
-    <string name="component_composer_allow_once">Egyszeri engedélyezés</string>
+    <string name="component_composer_allow_once">Csak egyszer</string>
     <string name="session_list_worktree_empty_title">Nincs munkamenet ebben a worktree-ben</string>
     <string name="component_activity_card_opens_activity_hint">Megnyitja a tevékenységet</string>
     <string name="dictation_speech_model">beszédmodell</string>
