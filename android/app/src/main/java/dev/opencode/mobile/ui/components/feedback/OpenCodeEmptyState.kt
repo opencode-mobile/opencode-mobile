@@ -54,7 +54,7 @@ fun OpenCodeEmptyState(
 
 @Composable
 private fun EmptyStateButton(action: OpenCodeEmptyStateAction) =
-    OpenCodeButton(variant = OpenCodeButtonVariant.CompactText(action.title), onClick = action.onClick)
+    OpenCodeButton(variant = OpenCodeButtonVariant.FullWidthText(action.title), onClick = action.onClick)
 
 @Preview(showBackground = true)
 @Composable
