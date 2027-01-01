@@ -43,6 +43,7 @@ import dev.opencode.designsystem.spec.DSLibrary
 import dev.opencode.designsystem.theme.DSTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 
@@ -50,6 +51,10 @@ import org.junit.Test
 class CodeRoomTest {
     @get:Rule
     val rule = createComposeRule()
+
+    /** A finger selects here, and a phone that was last used with keys starts a test as such. */
+    @Before
+    fun touch() = InstrumentationRegistry.getInstrumentation().setInTouchMode(true)
 
     private var code by mutableStateOf<DSMarkdownInline>(DSMarkdownInline.Text("HH"))
     private var own by mutableStateOf<Color?>(null)
@@ -72,7 +77,7 @@ class CodeRoomTest {
     private fun show() {
         val style = DSLibrary.load(InstrumentationRegistry.getInstrumentation().targetContext).style("opencode")
         rule.setContent {
-            DSTheme(style) {
+            DSTheme(style, dark = false) {
                 CompositionLocalProvider(LocalDSOnBubble provides own) {
                     Box(Modifier.background(Color.White).testTag("page")) {
                         val line = listOf(DSMarkdownInline.Text("HH "), code, DSMarkdownInline.Text(" HH"))
@@ -176,7 +181,7 @@ class CodeRoomTest {
     private fun showColumn() {
         val style = DSLibrary.load(InstrumentationRegistry.getInstrumentation().targetContext).style("opencode")
         rule.setContent {
-            DSTheme(style) {
+            DSTheme(style, dark = false) {
                 CompositionLocalProvider(LocalClipboard provides clipboard) {
                     Box(Modifier.background(Color.White).testTag("page").padding(MARGIN.dp)) {
                         Box(Modifier.width(wide.dp)) {
@@ -231,7 +236,7 @@ class CodeRoomTest {
         val widths = (40..200 step 4).toList()
         rule.setContent {
             CompositionLocalProvider(LocalDensity provides Density(1f)) {
-                DSTheme(style) {
+                DSTheme(style, dark = false) {
                     FlowRow(Modifier.fillMaxWidth().background(Color.White).testTag("page")) {
                         widths.forEach { width ->
                             Box(Modifier.testTag("$width").padding(MARGIN.dp).width(width.dp)) {

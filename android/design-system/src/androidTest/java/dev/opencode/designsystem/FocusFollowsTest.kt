@@ -34,6 +34,7 @@ import dev.opencode.designsystem.spec.DSLibrary
 import dev.opencode.designsystem.theme.DSTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -113,6 +114,9 @@ class FocusFollowsTest {
         rule.runOnUiThread { scope.launch { scroll.scrollBy(px(by).toFloat()) } }
         repeat(SETTLED) { rule.mainClock.advanceTimeByFrame() }
     }
+
+    @After
+    fun touchAgain() = InstrumentationRegistry.getInstrumentation().setInTouchMode(true)
 
     @Test
     fun staysInViewWhileSomethingAboveOpensAndCloses() {

@@ -12,6 +12,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -87,6 +88,9 @@ class GrowingSheetTest {
         return rule.onNodeWithTag(tag).getUnclippedBoundsInRoot().top
     }
 
+    /** In the content, just above where it ends. A bar with buttons holds the sheet higher than one for gestures. */
+    private val foot: Dp get() = rule.onNodeWithTag("body").getBoundsInRoot().bottom - 16.dp
+
     /** Slowly, so that where it is let go counts and not how fast. */
     private fun drag(
         by: Dp,
@@ -120,10 +124,10 @@ class GrowingSheetTest {
         show()
         val resting = top()
         assertTrue("near the middle: $resting of $window", resting > window * 0.4f && resting < window * 0.65f)
-        drag(-window * 0.35f, from = window * 0.9f)
+        drag(-window * 0.35f, from = foot)
         assertTrue("at the top: ${top()}", top() < window * 0.25f)
         assertEquals("nothing has scrolled", 0, state?.scroll?.value)
-        drag(-100.dp, from = window * 0.9f)
+        drag(-100.dp, from = foot)
         assertTrue("now it scrolls", (state?.scroll?.value ?: 0) > 0)
         drag(window * 0.15f, from = window * 0.5f)
         assertEquals("back at its top first", 0, state?.scroll?.value)

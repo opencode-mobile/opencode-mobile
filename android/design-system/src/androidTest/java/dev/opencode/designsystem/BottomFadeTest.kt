@@ -1,5 +1,7 @@
 package dev.opencode.designsystem
 
+import android.os.Build
+import androidx.activity.ComponentActivity
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -14,7 +16,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
@@ -24,13 +26,21 @@ import dev.opencode.designsystem.spec.DSLibrary
 import dev.opencode.designsystem.theme.DSTheme
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 
 /** Where a Bottom Fade stands. */
 class BottomFadeTest {
     @get:Rule
-    val rule = createComposeRule()
+    val rule = createAndroidComposeRule<ComponentActivity>()
+
+    /** Android lays a veil of its own over what is behind a bar with buttons, and that is in the picture too. Here only the fade counts. */
+    @Before
+    fun withoutTheVeilOfTheSystem() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
+        rule.runOnUiThread { rule.activity.window.isNavigationBarContrastEnforced = false }
+    }
 
     private val style = DSLibrary.load(InstrumentationRegistry.getInstrumentation().targetContext).style("linear")
 
