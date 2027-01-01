@@ -40,6 +40,8 @@ struct DSPressLook {
     /// Its size while nobody presses it, for one that is smaller while it is disabled, and how it goes from one to the other.
     var rest: CGFloat?
     var settle: Animation?
+    /// Its parts are pressed one by one and have the tint. The whole only shrinks, fades or sinks.
+    var isOfParts = false
     /// Its strength and its size are those of what stands on the box, which stays as it is.
     var isOnContent = false
 }
