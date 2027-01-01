@@ -18,6 +18,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -49,6 +50,8 @@ import dev.opencode.designsystem.draw.dsPressTint
 import dev.opencode.designsystem.draw.dsTouch
 import dev.opencode.designsystem.draw.focusShape
 import dev.opencode.designsystem.draw.hoverOpacity
+import dev.opencode.designsystem.draw.isTrimmed
+import dev.opencode.designsystem.draw.lineStep
 import dev.opencode.designsystem.draw.offGlass
 import dev.opencode.designsystem.draw.rememberDSPress
 import dev.opencode.designsystem.draw.ringLiesOverTouch
@@ -109,7 +112,10 @@ internal fun MenuRow(
             if (cuts) {
                 ItemWords(style, item, Modifier.widthIn(max = sizes.sizeBetween("labelWidth") ?: Dp.Infinity), sizes.sizeBetween("textGap"))
             } else {
-                ItemWords(style, item, Modifier.weight(1f), sizes.sizeBetween("textGap"))
+                // In a menu that other rows make wider the name still wraps at its own width.
+                Box(Modifier.weight(1f)) {
+                    ItemWords(style, item, Modifier.widthIn(max = sizes.sizeBetween("labelWidth") ?: Dp.Infinity), sizes.sizeBetween("textGap"))
+                }
             }
             ItemEnd(style, item, faint, cuts, before)
         }
@@ -130,6 +136,20 @@ private fun ItemGlyph(
     }
 }
 
+/** The lines of a name that wraps, closer together than those of a text to read, so that they are one name and not two rows. */
+private fun DSTypeRole.closer(): DSTypeRole {
+    val line = text.fontSize * NAME_LINE
+    return if (line.value >= text.lineHeight.value) this else DSTypeRole(text.copy(lineHeight = line), family, uppercase, isTitle)
+}
+
+/** What the first and the last line give up above and below with [closer], so that the row keeps its height. Trimmed lines give up nothing. */
+@Composable
+private fun DSTypeRole.givenUp(): Dp =
+    if (text.isTrimmed) 0.dp else with(LocalDensity.current) { ((lineStep(text) - lineStep(closer().text)) / 2).toDp() }
+
+/** From one line of a name to the next, in text sizes: 22 for words of 16. Scripts with tall letters still have their room. */
+private const val NAME_LINE = 1.375f
+
 /** The label and what stands under it. Words that are cut take the direction of the layout. */
 @Composable
 private fun ItemWords(
@@ -143,7 +163,8 @@ private fun ItemWords(
         if (cuts) {
             DSLabel(item.label, style.text("text"), it, maxLines = 1, direction = directionOfLayout())
         } else {
-            DSLabel(item.label, style.text("text"), it)
+            val type = style.text("text")
+            DSLabel(item.label, type.closer(), it.padding(vertical = type.givenUp()))
         }
     }
     val subtitle = item.subtitle ?: return label(modifier)
