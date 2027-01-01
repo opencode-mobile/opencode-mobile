@@ -3,9 +3,11 @@ import SwiftUI
 /// Text that goes somewhere when pressed. A `standalone` link is a control of its own. An `inline` one is
 /// part of the sentence `before` + label + `after`, which wraps as one text in `sentenceRole`; the link
 /// keeps the sentence's font and size. `sentenceTone` colours the words round it and not the link. A `quiet` one steps back beside something more important.
+/// `role` is what a screen reader calls a control: `button` for one that does something in place. A link in a sentence is always one.
 public struct DSLink: View {
     public enum Placement: String, CaseIterable, Sendable { case inline, standalone }
     public enum Emphasis: String, CaseIterable, Sendable { case `default`, quiet }
+    public enum Role: String, CaseIterable, Sendable { case link, button }
     fileprivate enum Underline: String, CaseIterable { case none, always, pressed }
 
     private let label: String
@@ -17,13 +19,12 @@ public struct DSLink: View {
     private let sentenceTone: DSText.Tone
     private let trailingIcon: DSGlyph?
     private let isVisited: Bool
+    private let role: Role
     private let look: DSLinkLook?
     private let action: () -> Void
     /// Set by a Section Header, which has settings of its own for its link.
     var words: DSTextStyle?
     var isSystem = false
-    /// Read as a button, for one that does something in place.
-    var isButton = false
     /// Set by a message whose fill has a content colour of its own.
     var tint: Color?
     @Environment(\.dsTheme) private var theme
@@ -44,6 +45,7 @@ public struct DSLink: View {
         sentenceTone: DSText.Tone = .default,
         trailingIcon: DSGlyph? = nil,
         isVisited: Bool = false,
+        role: Role = .link,
         look: DSLinkLook? = nil,
         action: @escaping () -> Void
     ) {
@@ -56,6 +58,7 @@ public struct DSLink: View {
         self.sentenceTone = sentenceTone
         self.trailingIcon = trailingIcon
         self.isVisited = isVisited
+        self.role = role
         self.look = look
         self.action = action
     }
@@ -83,8 +86,8 @@ public struct DSLink: View {
         .transformEnvironment(\.dsSkipsDimming) { if isPlain { $0 = true } }
         .dsHooksFocus(radius: radius, activate: action)
         .accessibilityLabel(label)
-        .accessibilityRemoveTraits(isButton ? .isLink : .isButton)
-        .accessibilityAddTraits(isButton ? .isButton : .isLink)
+        .accessibilityRemoveTraits(role == .button ? .isLink : .isButton)
+        .accessibilityAddTraits(role == .button ? .isButton : .isLink)
     }
 
     /// One text, so the link wraps with its sentence. The system handles its input and VoiceOver.

@@ -153,9 +153,8 @@ public struct DSSectionHeader: View {
     }
 
     private func link(_ style: DSComponentStyle) -> some View {
-        var link = DSLink(actionContent, action: onAction)
+        var link = DSLink(actionContent, role: actionIsButton ? .button : .link, action: onAction)
         if style.option("actionText") == "quiet" { link.words = style.text("quietText").weighing(500) }
-        link.isButton = actionIsButton
         link.isSystem = style.option("actionPress") == "system"
         return link.layoutValue(key: DSHasLabel.self, value: true)
     }

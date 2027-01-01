@@ -46,12 +46,8 @@ import Testing
         #expect(try width(false) > width(true) + 10)
     }
 
-    @Test func aButtonIsFramedByItselfOrByItsWords() throws {
-        func width(_ framesWords: Bool) throws -> CGFloat {
-            try #require(told("Harbour", of: DSButton("Harbour", emphasis: .tertiary, width: .fill, framesWords: framesWords) {}).last).width
-        }
-        #expect(try width(false) == 320)
-        #expect(try width(true) < 100)
+    @Test func aQuietButtonIsFramedByAllOfItself() throws {
+        #expect(try #require(told("Harbour", of: DSButton("Harbour", emphasis: .tertiary, width: .fill) {}).last).width == 320)
     }
 
     @Test func aKeyWithoutAValueIsFramedByItselfOrByItsRow() throws {

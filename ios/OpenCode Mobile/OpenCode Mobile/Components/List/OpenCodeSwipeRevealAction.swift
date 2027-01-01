@@ -31,6 +31,11 @@ struct OpenCodeSwipeRevealAction: ViewModifier {
     nonisolated static func opensOnRelease(travel: CGFloat, projected: CGFloat) -> Bool {
         travel >= revealWidth / 2 || projected >= revealWidth * 1.5
     }
+    /// Where the row is when the finger asks for `proposed`: past the button it follows by an eighth, as on Android, and it
+    /// never slides the other way.
+    nonisolated static func offset(proposed: CGFloat) -> CGFloat {
+        proposed < -revealWidth ? -revealWidth + (proposed + revealWidth) / 8 : min(0, proposed)
+    }
 
     /// Row offset; negative while open or opening.
     @State private var offset: CGFloat = 0
@@ -107,9 +112,7 @@ struct OpenCodeSwipeRevealAction: ViewModifier {
                 }
                 guard let tracking else { return }
                 let proposed = tracking.offset + layoutTravel(value.translation.width) - tracking.translation
-                // Resists past the button, and never slides the other way.
-                let limit = -Self.revealWidth
-                offset = proposed < limit ? limit + (proposed - limit) / 3 : min(0, proposed)
+                offset = Self.offset(proposed: proposed)
             }
             .onEnded { value in
                 guard let start = tracking else { return }

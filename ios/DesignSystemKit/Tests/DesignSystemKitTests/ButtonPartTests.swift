@@ -177,23 +177,30 @@ struct ButtonPartTests {
     }
 
     @Test func anActionThatOpensNothingIsReadAsAButton() throws {
+        func header(_ isButton: Bool) -> some View { DSSectionHeader("Recent", action: .link, actionContent: "Clear", actionIsButton: isButton) }
+        #expect(try roles("Clear", in: header(true)) == [.button])
+        #expect(try roles("Clear", in: header(false)) == [.link])
+    }
+
+    @Test func aLinkSaysWhetherItActsOrLeadsSomewhere() throws {
+        #expect(try roles("Clear", in: DSLink("Clear") {}) == [.link])
+        #expect(try roles("Clear", in: DSLink("Clear", role: .button) {}) == [.button])
+    }
+
+    /// What a screen reader calls each element named `label`.
+    private func roles(_ label: String, in view: some View) throws -> [NSAccessibility.Role] {
         startsScreenReader()
-        func roles(_ isButton: Bool) throws -> [NSAccessibility.Role] {
-            let header = DSSectionHeader("Recent", action: .link, actionContent: "Clear", actionIsButton: isButton)
-            let host = NSHostingView(rootView: header.frame(width: 300).drawnStill(in: try openCode))
-            host.frame = CGRect(x: 0, y: 0, width: 300, height: 60)
-            let window = NSWindow(contentRect: host.frame, styleMask: .borderless, backing: .buffered, defer: false)
-            window.contentView = host
-            host.layoutSubtreeIfNeeded()
-            func walk(_ element: Any) -> [NSAccessibility.Role] {
-                guard let element = element as? NSObject else { return [] }
-                let role = element.value(forKey: "accessibilityLabel") as? String == "Clear" ? element.value(forKey: "accessibilityRole") as? NSAccessibility.Role : nil
-                return (role.map { [$0] } ?? []) + (element.value(forKey: "accessibilityChildren") as? [Any] ?? []).flatMap(walk)
-            }
-            return walk(host)
+        let host = NSHostingView(rootView: view.frame(width: 300).drawnStill(in: try openCode))
+        host.frame = CGRect(x: 0, y: 0, width: 300, height: 60)
+        let window = NSWindow(contentRect: host.frame, styleMask: .borderless, backing: .buffered, defer: false)
+        window.contentView = host
+        host.layoutSubtreeIfNeeded()
+        func walk(_ element: Any) -> [NSAccessibility.Role] {
+            guard let element = element as? NSObject else { return [] }
+            let role = element.value(forKey: "accessibilityLabel") as? String == label ? element.value(forKey: "accessibilityRole") as? NSAccessibility.Role : nil
+            return (role.map { [$0] } ?? []) + (element.value(forKey: "accessibilityChildren") as? [Any] ?? []).flatMap(walk)
         }
-        #expect(try roles(true) == [.button])
-        #expect(try roles(false) == [.link])
+        return walk(host)
     }
 
     @Test func aHeaderWithoutAnInsetStartsAtItsEdge() throws {
@@ -279,6 +286,20 @@ struct MenuChipTests {
     @Test func aLetterStandsOnItsGround() throws {
         let letter = try chip(DSInputOption(true, label: "Harbour", letter: DSLeadingLetter("H", color: .red, ground: .red)))
         #expect(try red(letter) == CGRect(x: 12, y: 6, width: 20, height: 20))
+    }
+
+    /// In the usual badge, and in a larger one.
+    @Test func anEmojiIsLargerThanALetter() throws {
+        for style in DSLibrary.shared.styles {
+            let theme = DSTheme(style: style)
+            #expect(theme.component("chips").emojiSize == 13, "\(style.id)")
+            #expect(theme.sizing("chips", ["letter": 24]).component("chips").emojiSize == 15.6, "\(style.id)")
+        }
+        func badge(_ isEmoji: Bool) throws -> CGRect {
+            let option = DSInputOption(true, label: "", letter: DSLeadingLetter("█", color: .red, ground: .white, isEmoji: isEmoji))
+            return try red(picture(DSChips([option], layout: .wrap, accessibilityLabel: "", selected: [], action: { _ in }), theme: DSTheme(style: DSLibrary.shared.defaultStyle)))
+        }
+        #expect(try badge(true).height > badge(false).height + 1)
     }
 
     @Test func aChosenOneAndADisabledOneDiffer() throws {

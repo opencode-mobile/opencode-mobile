@@ -363,12 +363,9 @@ struct OpenCodeListItem<Trailing: View>: View {
                     .overlay {
                         Color.clear
                             .contentShape(Rectangle())
-                            .onTapGesture {
-                                guard enabled else { return }
-                                action?()
-                            }
+                            // Before the tap: after it, the hold waits until the tap gives up (0.75 s).
                             .onLongPressGesture(
-                                minimumDuration: 0.42,
+                                minimumDuration: 0.5,
                                 maximumDistance: 18,
                                 pressing: { pressing in
                                     guard enabled else { return }
@@ -385,6 +382,10 @@ struct OpenCodeListItem<Trailing: View>: View {
                                     onLongPress()
                                 }
                             )
+                            .onTapGesture {
+                                guard enabled else { return }
+                                action?()
+                            }
                     }
                     .allowsHitTesting(enabled)
                     .accessibilityAddTraits(.isButton)

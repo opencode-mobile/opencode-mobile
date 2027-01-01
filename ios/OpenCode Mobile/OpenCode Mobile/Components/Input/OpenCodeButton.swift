@@ -63,8 +63,6 @@ struct OpenCodeButton: View {
             .dsKeepsIconSize()
             .dsPreviewState(enabled && pressedPreview.matches("whole") ? .pressed : nil)
             .environment(\.dsFocusHook, .openCode)
-            // It answers where it is drawn, as it always has.
-            .dsTouchLimit(.zero)
             .disabled(!enabled)
             // Right-click opens what a long-press opens.
             .openCodeSecondaryClick(enabled ? longPress : nil)
@@ -83,13 +81,13 @@ struct OpenCodeButton: View {
         case let .compactText(title): button(title, maxLines: 1)
         case let .pillText(title, fillsWidth):
             button(title, width: fillsWidth ? .fill : .hug, shape: .pill, maxLines: 1, minScale: pillMinimumLabelScale)
-        case let .link(title): DSLink(title.resolved, look: .strong, action: action).accessibilityAddTraits(.isButton).accessibilityRemoveTraits(.isLink)
+        case let .link(title): DSLink(title.resolved, role: .button, look: .strong, action: action)
         case let .iconSquare(icon, label): iconButton(icon, label, shape: .square)
         case let .iconCircle(icon, label): iconButton(icon, label, shape: .circle)
         case let .iconCircleText(letters, label):
             DSIconButton(
                 letters: letters, accessibilityLabel: label?.resolved ?? "", emphasis: contrast.iconEmphasis, size: size == .large ? .match : .regular,
-                shape: .circle, look: contrast == .subtle ? .quiet : nil, longPress: held, framesWords: isBare, action: action
+                shape: .circle, look: contrast == .subtle ? .quiet : nil, longPress: held, action: action
             )
         }
     }
@@ -99,19 +97,17 @@ struct OpenCodeButton: View {
     ) -> some View {
         DSButton(
             title.resolved, emphasis: contrast.emphasis, size: size == .large ? .regular : .medium, width: width, shape: shape, maxLines: maxLines,
-            minScale: minScale, look: contrast == .subtle ? .quiet : nil, longPress: held, framesWords: isBare && shape != .pill, action: action
+            minScale: minScale, look: contrast == .subtle ? .quiet : nil, longPress: held, action: action
         )
     }
 
     private func iconButton(_ icon: OpenCodeIcon, _ label: OpenCodeText?, shape: DSIconButton.Shape) -> some View {
         DSIconButton(
             icon.libraryGlyph, accessibilityLabel: label?.resolved ?? "", emphasis: contrast.iconEmphasis, size: size == .large ? .match : .regular,
-            shape: shape, look: contrast == .subtle ? .quiet : nil, longPress: held, framesWords: isBare, action: action
+            shape: shape, look: contrast == .subtle ? .quiet : nil, longPress: held, action: action
         )
     }
 
-    /// Without a ground it has always answered, and been framed for VoiceOver, only where its words or its glyph are.
-    private var isBare: Bool { contrast == .text }
     private var held: DSLongPress? { longPress.map { DSLongPress(action: $0) } }
 }
 
