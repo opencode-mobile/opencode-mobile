@@ -625,6 +625,8 @@ Where a host draws the ring (`dsFocusHook`), the host decides.
 - **Three things a caller may say for everything inside a view, on iOS.** `dsKeepsIconSize()` holds icons, and the boxes made for one, at their usual size while the text beside them grows; without it they grow with the text.
   `dsFillsHeight()` makes tiles as tall as the place they are given, as they are in a Grid, for a row of tiles the app lays out itself.
   `dsTouchLimit(_:)` says how far a control inside may take touches outside what it draws, for a host whose own content lies close to it. `.zero` is exactly what is drawn, which may be smaller than `size.touch`, so it is the host that answers for a target large enough. None of them is a setting, and no style depends on them.
+- **Words in less height than they need, on Android.** A text with no limit on its lines ends the last line that fits with "…". A host app whose words were cut off where the height ends sets `LocalDSCutsAtHeight` to true, once, around everything: then they are cut there without a mark, and in an Inline Notice the words and the button end where the notice does.
+  iOS has no such value: there the system's own text ends with "…", in an app as in the library. It is no setting, and the other styles keep the "…".
 - **These are the only things a host may take over inside a component.** iOS names them `dsGlyphHook` and `dsFocusHook`, Android `LocalDSGlyphHook` and `LocalDSInputWrap`, and another is a decision like a new setting.
 - **Words are read as text.** What is neither a control nor a heading is plain text for a screen reader, also where a part reads several words as one
   element: Tag, Badge, Key Value Row, Stat Tile and each step of a Step List. On iOS that is the static text trait. One that can be pressed is a button instead.
@@ -1607,9 +1609,15 @@ An app that moves finished screens onto the library may have been heard otherwis
 
 | Component | Parameter | What it asks for | Platform |
 |---|---|---|---|
-| Empty State | `titleIsHeading: false` | The title is plain text and no heading | iOS |
+| Empty State | `titleIsHeading: false` | The title is plain text and no heading | iOS, Android |
 | Tag | `isReadAsText: true` | A screen reader frames the words, and not the whole tag. What it says is the same | iOS |
-| Selectable Card | `checkAccessibilityLabel` | Words for the check mark, besides the card being selected | iOS |
+| Selectable Card | `checkAccessibilityLabel` on iOS, `markLabel` on Android | Words for the check mark of `mark: check`, besides the card being selected | iOS, Android |
+| Selectable Card | `role` | Another role than radio button, such as button. An option card of the app's is a Selectable Card too | Android |
+| Action Tile | `role` | Another role than button, or none | Android |
+| Tree Row | `offersExpand: false` | No actions of its own to expand and to collapse a branch. A tap still does it, and whether it is open is still said | Android |
+| Segmented Control | `segmentRole` | Another role for each segment than radio button, or none | Android |
+| Chips | `role: none` of a chip, `DSChipRole.none` | The chip has no role | Android |
+| List Group | `countsRows: false` | Neither how many rows there are nor which one this is | Android |
 
 ## Sample pictures
 
@@ -1698,6 +1706,7 @@ since a decision changes how OpenCode or Hex looks on one side. A decided one le
 | --- | --- | --- |
 | Avatar, the initials of `xl` and `xxl` | The size is that of `title` and `display` everywhere. **Web:** their weight, tracking and case too; in Hex 600. **iOS and Android:** the weight, tracking and case of the setting `text`; in Hex 500 | As iOS and Android: a larger Avatar is the same Avatar |
 | Charts, a `bar` or a `band` without any label, with `labelRoom: auto` | **Web and iOS:** no room for the line of labels. **Android:** the room stays, so the chart is one line of `labelText` and `xs` taller. OpenCode sets `needed` and is the same everywhere | As the web and iOS |
+| List Item, how long a row of OpenCode is held until its actions open | **iOS:** 750 ms, `hold` of `opencode.row`, `opencode.card` and `opencode.compact` under `platforms.ios`. That is what the app was measured to do: its code asks for 420, but the row's tap has to give up first. **Android:** the system's own time, in the app as in the library; no `hold` is read there | 420 on iOS, as the app's code intends: take `hold` out of those three looks under `platforms.ios`, and the style's own 420 holds |
 | Modal, `titleAlign: center` with a labelled Button as `action` | **Web:** in the middle of what the two sides leave, so beside the middle of the bar. **iOS and Android:** in the middle of the bar, moved only as far as the wider side pushes it. OpenCode and Hex start the title at the side and do not show it | As iOS and Android |
 | Stat Tile, the digits of the value | **Android and web:** of one width, in every style. **iOS:** the face's own, so a number can be a little narrower and moves as it changes, unless the caller passes `valueDigits: tabular`. The app does, so OpenCode is the same everywhere | As Android and the web |
 | Tag with the `full` radius and words on two lines, as in OpenCode at 200% text on a narrow phone | **Web:** a pill still, whose corners reach up to 1.1 units into the words. **iOS and Android:** not measured | "A pill round several lines" for a Tag too |
