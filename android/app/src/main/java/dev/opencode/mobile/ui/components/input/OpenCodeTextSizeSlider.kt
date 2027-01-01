@@ -149,8 +149,7 @@ fun OpenCodeStepSlider(
             color = textBase,
             modifier = Modifier.clearAndSetSemantics {},
         )
-        // The app's slider shows no focus ring.
-        OpenCodeLibraryPress(ring = { _, _ -> Modifier }) {
+        OpenCodeLibraryPress {
             DSSlider(
                 value = index.toFloat(),
                 onValueChange = { value ->

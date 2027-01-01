@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -44,8 +43,7 @@ fun <ID> OpenCodeSegmentedControl(
     if (options.isEmpty()) return
     val unseen = stringResource(R.string.component_filter_tabs_unseen)
     val selected = options.indexOfFirst { it.id == selection }
-    // The app's segments show no focus ring, only the ripple's own look of a focus.
-    OpenCodeLibraryPress(ring = { shape, _ -> Modifier.clip(shape).openCodeLibraryControl() }) {
+    OpenCodeLibraryPress(before = { _, _ -> Modifier.openCodeLibraryControl() }) {
         DSSegmentedControl(
             segments =
                 options.map {

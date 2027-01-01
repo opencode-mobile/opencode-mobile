@@ -5,7 +5,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -81,8 +80,7 @@ private fun StandardChoiceBadge(
     OpenCodeLibraryPress(ink = null) {
         DSChips(
             items = listOf(DSChip(label, role = DSChipRole.none)),
-            // The app cuts the badge out as well, which its round corners show.
-            modifier = modifier.clip(BadgeShape).openCodeControl(enabled),
+            modifier = modifier.openCodeControl(enabled),
             selected = if (selected) setOf(0) else emptySet(),
             onSelectedChange = { onClick() },
             layout = DSChipsLayout.wrap,
@@ -91,8 +89,6 @@ private fun StandardChoiceBadge(
         )
     }
 }
-
-private val BadgeShape = RoundedCornerShape(16.dp)
 
 private val BadgeLook = DSChipsLook.own("opencode.badge")
 

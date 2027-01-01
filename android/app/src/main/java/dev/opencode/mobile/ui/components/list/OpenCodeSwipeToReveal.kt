@@ -63,8 +63,7 @@ fun OpenCodeSwipeToReveal(
     val swipe = remember(ground) { DSSwipeHook(ground = ground, clipsLabel = true, leavesButtons = true) }
     val around = LocalDSPressHook.current
     val ink = LocalContentColor.current
-    // The action shows the keyboard's focus with the ripple alone, which is in the colour of what is around the row.
-    val press = remember(ink) { DSPressHook(ring = { _, _ -> Modifier }, ink = ink) }
+    val press = remember(ink) { DSPressHook(ink = ink) }
     CompositionLocalProvider(LocalDSSwipeHook provides swipe, LocalDSPressHook provides press) {
         DSSwipeActions(
             open = if (revealed) DSSwipeActionsEdge.trailing else null,

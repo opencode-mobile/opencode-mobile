@@ -156,7 +156,7 @@ fun OpenCodeTopBar(
             // Heard beside the words inside it, over all the room the title has.
             Modifier.fillMaxWidth().heightIn(min = TopBarTitleBlockMinHeight).semantics { contentDescription = description }
         }
-    OpenCodeLibraryPress(before = { shape, _ -> Modifier.clip(shape).openCodeLibraryControl() }) {
+    OpenCodeLibraryPress(before = { _, _ -> Modifier.openCodeLibraryControl() }) {
         DSTopBar(
             title = resolvedTitle,
             modifier = modifier,

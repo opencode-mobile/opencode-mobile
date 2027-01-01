@@ -15,7 +15,6 @@ import dev.opencode.designsystem.components.lists.DSSectionHeaderAction
 import dev.opencode.designsystem.components.lists.DSSectionHeaderEmphasis
 import dev.opencode.designsystem.components.lists.DSSectionHeaderInset
 import dev.opencode.mobile.R
-import dev.opencode.mobile.theme.OpenCodeSmallShape
 import dev.opencode.mobile.theme.OpenCodeTheme
 import java.util.Locale
 
@@ -88,7 +87,7 @@ fun OpenCodeSectionHeader(
             else -> null
         }
     val plain = variant == OpenCodeSectionHeaderVariant.Plain
-    OpenCodeLibraryPress(ring = LinkRing.takeIf { action != null }, before = HeaderControl) {
+    OpenCodeLibraryPress(before = HeaderControl) {
         SameCapitalsEverywhere(applies = !plain) {
             DSSectionHeader(
                 title = title,
@@ -113,10 +112,6 @@ fun OpenCodeSectionHeader(
 
 /** What every control of the app has beside its press. */
 private val HeaderControl: @Composable (Shape, Boolean) -> Modifier = { _, _ -> Modifier.openCodeLibraryControl() }
-
-/** The library's ring round a link has smaller corners than the app's. That of the title is the same. */
-private val LinkRing: @Composable (Shape, Boolean) -> Modifier =
-    { _, enabled -> Modifier.openCodeFocusRing(OpenCodeSmallShape, enabled) }
 
 /**
  * The library writes capitals by the rules of the phone's language, which takes the accents off Greek ones and puts a dot on a
