@@ -1028,7 +1028,8 @@ test("Input Chips takes the line and the placeholder of the style's Text Input",
 });
 
 test("a tint is the tone at the strength the style names, 12% without one, and the raised ground in neutral", () => {
-  const tag = (props) => ctx("opencode").render("tag", props), notice = (props) => ctx("opencode").render("inlineNotice", props);
+  const own = over({ tint: { tag: { success: 0.14 }, inlineNotice: { danger: 0.1 } }, components: { tag: { fill: "tint" }, inlineNotice: { fill: "tint" } } });
+  const tag = (props) => own.render("tag", props), notice = (props) => own.render("inlineNotice", props);
   assert.match(tag({ tone: "success" }), /--ds-color-success\) 14%/);
   assert.match(tag({ tone: "accent" }), /--ds-color-accent\) 12%/);
   assert.match(tag({ tone: "neutral" }), /surfaceRaised/);
@@ -1040,9 +1041,9 @@ test("a caller's own action takes the place of the library's, beside the words w
   const html = ctx("opencode").render("inlineNotice", { action: "button", actionLabel: "Retry", actionContent: "<b>own</b>" });
   assert.match(html, /<b>own<\/b>/);
   assert.doesNotMatch(html, /Retry/);
-  const end = (style) => { const x = ctx(style).render("inlineNotice", { action: "button", actionContent: "<b>own</b>" }); return x.indexOf("</div>") < x.indexOf("<b>own"); };
-  assert.equal(end("opencode"), true);
-  assert.equal(end("hex"), false);
+  const end = (actionPlace) => { const x = ctx("opencode").withSettings("inlineNotice", { actionPlace }).render("inlineNotice", { action: "button", actionContent: "<b>own</b>" }); return x.indexOf("</div>") < x.indexOf("<b>own"); };
+  assert.equal(end("end"), true);
+  assert.equal(end("below"), false);
 });
 
 test("rows of a List Group carry their identity, and two cannot share one", () => {
@@ -1108,10 +1109,10 @@ test("bars that are all zero stay on the ground", () => {
   assert.equal(html.split("data-zero style=\"block-size:0%\"").length - 1, 2);
 });
 
-test("a notice in OpenCode is not announced, and in the other styles it is", () => {
-  const draw = (style) => ctx(style).render("inlineNotice", { tone: "danger", title: "", body: "Not on this phone" });
-  assert.doesNotMatch(draw("opencode"), /role="(alert|status)"/);
-  assert.match(draw("hex"), /role="alert"/);
+test("a notice is announced, and not where a style says so", () => {
+  const draw = (made) => made.render("inlineNotice", { tone: "danger", title: "", body: "Not on this phone" });
+  assert.doesNotMatch(draw(ctx("opencode").withSettings("inlineNotice", { announce: "none" })), /role="(alert|status)"/);
+  for (const style of ["opencode", "hex"]) assert.match(draw(ctx(style)), /role="alert"/);
 });
 
 test("a share in percent takes the place of the last two digits", () => {
