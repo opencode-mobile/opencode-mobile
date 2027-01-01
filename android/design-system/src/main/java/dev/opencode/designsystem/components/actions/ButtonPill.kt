@@ -164,7 +164,10 @@ private fun PillButton(
                 }
             }
         }
-        if (!ringLiesOverTouch(moves = false)) Spacer(Modifier.matchParentSize().dsInsetFocusRing(press.focused, ring))
+        if (!ringLiesOverTouch(moves = false)) {
+            // The pill's line lies over its content, so the ring begins where that line ends.
+            Spacer(Modifier.matchParentSize().padding(DSTheme.stroke.thin).dsInsetFocusRing(press.focused, ring))
+        }
     }
 }
 
