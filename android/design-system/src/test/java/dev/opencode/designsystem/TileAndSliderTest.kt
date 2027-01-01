@@ -98,19 +98,21 @@ class TileAndSliderTest {
     }
 
     @Test
-    fun `only OpenCode's focus ring lies inside, and nothing keeps room for it`() {
-        assertEquals(true to 0.dp, look("focusRing") { ringLiesInside() to focusRingRoom() })
-        others.forEach { style ->
+    fun `a focus ring lies inside where a style says so, and nothing keeps room for it`() {
+        assertEquals(true to 0.dp, look("focusRing", "place" to "inside") { ringLiesInside() to focusRingRoom() })
+        library.styles.forEach { style ->
             val room = style.state.focusWidth + style.state.focusOffset
             assertEquals(style.id, false to room, look("focusRing", style = style) { ringLiesInside() to focusRingRoom() })
+        }
+        others.forEach { style ->
             assertEquals(style.id, "fade", look("slider", style = style) { it.option("disabledLook") })
         }
     }
 
     @Test
     fun `a ring lies over the touch where a press does not move the control`() {
-        assertEquals(true, look("focusRing") { ringLiesOverTouch() })
-        others.forEach { style -> assertEquals(style.id, false, look("focusRing", style = style) { ringLiesOverTouch() }) }
+        assertEquals(true, look("focusRing", "place" to "inside") { ringLiesOverTouch() })
+        library.styles.forEach { style -> assertEquals(style.id, false, look("focusRing", style = style) { ringLiesOverTouch() }) }
     }
 
     @Test
