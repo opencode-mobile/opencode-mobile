@@ -63,12 +63,21 @@ struct OpenCodeButton: View {
     }
 
     var body: some View {
-        control
+        sized
             .dsPreviewState(enabled && pressedPreview.matches("whole") ? .pressed : nil)
             .environment(\.dsFocusHook, .openCode)
             .disabled(!enabled)
             // Right-click opens what a long-press opens.
             .openCodeSecondaryClick(enabled ? longPress : nil)
+    }
+
+    /// Words grow with the text size. A button that is a glyph keeps its size: several stand in a row, and beside words.
+    @ViewBuilder
+    private var sized: some View {
+        switch variant {
+        case .iconSquare, .iconCircle, .iconCircleText: control.dsKeepsIconSize().openCodeLibraryFixedText()
+        case .fullWidthText, .compactText, .pillText, .link: control
+        }
     }
 
     @ViewBuilder
