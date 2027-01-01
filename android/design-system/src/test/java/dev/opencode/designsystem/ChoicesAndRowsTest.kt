@@ -33,7 +33,46 @@ import org.junit.Test
 /** Feature Item, Selectable Card, Code Snippet and Tree Row as the app has them, and that the other styles keep theirs. */
 class ChoicesAndRowsTest {
     private val library = bundledLibrary()
-    private val openCode = library.style("opencode")
+
+    /** OpenCode with choices and a snippet as an app may have them. No shipped style says these. */
+    private val openCode =
+        openCodeOver(
+            """
+            {
+              "platforms": { "android": {
+                "moves": {
+                  "selectableCard": { "press": { "spring": 162, "damping": 0.62 } }
+                },
+                "looks": {
+                  "selectableCard": { "opencode.option": { "titleText": "body", "titleWeight": "semibold", "tagGap": "xxs" } }
+                },
+                "between": {
+                  "selectableCard": { "opencode.option": { "pressScale": 0.98 } }
+                },
+                "components": {
+                  "featureItem": { "titleText": "body", "titleWeight": "semibold", "bodyColor": "textSubtle" }
+                }
+              } },
+              "tint": {
+                "featureItem": { "success": 0.14 }
+              },
+              "between": {
+                "codeSnippet": { "radius": 10 },
+                "featureItem": { "gap": 14 },
+                "selectableCard": { "previewGap": 10, "opencode.option": { "radius": 14, "minHeight": 72, "disabled": 0.5 } }
+              },
+              "looks": {
+                "codeSnippet": { "opencode.quiet": { "fill": "quiet" } },
+                "selectableCard": { "opencode.option": { "stroke": "hairline", "selected": "wash", "ringColor": "glyphFaint", "bodyColor": "textSubtle", "gap": "md" } }
+              },
+              "components": {
+                "featureItem": { "iconContainer": "surface", "radius": "md", "titleText": "bodyStrong" },
+                "selectableCard": { "stroke": "none", "gap": "sm" },
+                "codeSnippet": { "fill": "surface" }
+              }
+            }
+            """,
+        )
     private val linear = library.style("linear")
     private val colors = openCode.themes.first().light
 

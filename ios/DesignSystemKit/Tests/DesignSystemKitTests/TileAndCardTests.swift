@@ -52,15 +52,16 @@ struct TileAndCardTests {
     }
 
     @Test func aPressedTileChangesItsGround() throws {
-        let theme = try openCode, colors = try sRGB(tile(theme, pressed: true)), ground = theme.colorTheme.light[.surfacePressed]
+        let style = try testStyle(["state": ["press": "scale", "pressScale": 0.97], "components": ["actionTile": ["press": "ground"]]], colors: ["surfacePressed": "#E7E7E7"])
+        let theme = DSTheme(style: style), colors = try sRGB(tile(theme, pressed: true)), ground = theme.colorTheme.light[.surfacePressed]
         #expect(abs(colors(90, 12).red - ground.red) < 0.02 && abs(colors(90, 12).blue - ground.blue) < 0.02)
         // It shrinks to 0.97, so nothing is left at its edge.
         #expect(colors(0, 44).red == 0)
     }
 
     @Test func aQuietDisabledTileKeepsItsGround() throws {
-        let theme = try openCode
-        let on = try sRGB(tile(theme)), off = try sRGB(tile(theme, on: false)), faded = try sRGB(tile(theme.overriding("actionTile", ["disabledLook": "fade"]), on: false))
+        let theme = try openCode.overriding("actionTile", ["disabledLook": "quiet"])
+        let on = try sRGB(tile(theme)), off = try sRGB(tile(theme, on: false)), faded = try sRGB(tile(openCode, on: false))
         #expect(off(90, 12) == on(90, 12))
         #expect(faded(90, 12) != on(90, 12))
         #expect(try differ(tile(theme), tile(theme, on: false)))
@@ -73,7 +74,7 @@ struct TileAndCardTests {
     }
 
     @Test func aPreviewStandsBelowOrAtTheEnd() throws {
-        let theme = try openCode, below = try red(card(theme)), end = try red(card(theme, .own("opencode.option")))
+        let theme = try DSTheme(style: openCodeOver(["between": ["selectableCard": ["opencode.option": ["minHeight": 72]]]])), below = try red(card(theme)), end = try red(card(theme, .own("opencode.option")))
         #expect(below.minX == theme.space.md)
         #expect(end.maxX == 240 - theme.space.md && abs(end.midY - 36) < 1)
     }
@@ -171,7 +172,9 @@ struct TileAndCardTests {
     // MARK: Style
 
     @Test func aPlatformHasAPressAndLooksOfItsOwn() throws {
-        let theme = try openCode
+        let theme = try DSTheme(style: openCodeOver(["platforms": ["ios": [
+            "components": ["selectableCard": ["press": "system"]], "looks": ["selectableCard": ["opencode.option": ["press": "auto"]]],
+        ]]]))
         #expect(theme.state.press == .scale && theme.state.pressedOverlay == 0.16 && theme.motion.pressScale == 0.97)
         #expect(theme.component("selectableCard").option("press") == "system")
         #expect(theme.component("selectableCard", look: DSSelectableCardLook.own("opencode.option")).option("press") == "auto")
