@@ -154,7 +154,7 @@ import Testing
             columns: [DSTableColumn("Walk"), DSTableColumn("Distance", align: .number, isSortable: true), DSTableColumn("Time", isSortable: true)],
             rows: [["Hill path", "5.1 km", "1 h"]], sort: DSTableSort(column: 1), accessibilityLabel: "Walks",
             ascendingLabel: "Sorted, lowest first", unsortedLabel: "Not sorted"
-        ))
+        ).environment(\.dsTheme, DSTheme(style: DSLibrary.shared.defaultStyle).overriding("table", ["headerText": "label"])))
         #expect(Set(found.filter { $0.role == .button }) == [
             Element(role: .button, words: "Distance", value: "Sorted, lowest first"), Element(role: .button, words: "Time", value: "Not sorted"),
         ])

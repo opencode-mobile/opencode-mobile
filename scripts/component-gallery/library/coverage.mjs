@@ -74,6 +74,8 @@ export function webCoverage(edit = () => {}) {
     const looks = combinations.flatMap((p) => (c.states.length ? c.states : [undefined]).map((state) => (state ? { ...p, state } : p)));
     const specimens = new Map(contexts.map((ctx) => [ctx, [...(def.compare ?? []), ...[...(def.extra ?? []), ...settingRows(id)].flatMap((r) => r.items).map((i) => i.make?.(ctx) ?? i.props ?? {})]]));
     const drawn = contexts.flatMap((ctx) => [...looks, ...specimens.get(ctx)].map((p) => ctx.render(id, p))).join("");
+    // The gallery's row of a setting, drawn with what it sets, for a setting that is only read beside another.
+    for (const { props = {}, make, settings: set } of settingRows(id).flatMap((r) => r.items)) contexts[0].withSettings(id, set).render(id, make?.(contexts[0]) ?? props);
     /** What an option draws, leaving out where its name is only repeated. A specimen may only fit its own option, such as an icon alone without a label. */
     const look = (key, value, from) => contexts.map((ctx) => from(ctx).map((p) => { try { return ctx.render(id, { ...p, [key]: value }); } catch { return ""; } }).join("").replace(new RegExp(` ([\\w-]+)="${value}"`, "g"), (all, name) => (name !== `data-${kebab(key)}` && sheets.includes(`[${name}="${value}"]`) ? all : "")).replace(/ds-[\w-]*-\d+/g, "")).join("");
     const alike = (key, options, from) => [...Map.groupBy(options, (value) => look(key, value, from)).values()].filter((same) => same.length > 1);
