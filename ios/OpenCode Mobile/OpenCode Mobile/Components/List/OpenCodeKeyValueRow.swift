@@ -18,8 +18,8 @@ struct OpenCodeKeyValueRow: View {
     var body: some View {
         Group {
             switch style {
-            case .inline: DSKeyValueRow(label.resolved, value: value, ownPadding: true)
-            case .stacked: DSKeyValueRow(label.resolved, value: value, layout: .stacked, valueMaxLines: 2, minScale: 0.85, ownPadding: true)
+            case .inline: DSKeyValueRow(label.resolved, value: value, ownPadding: true, framesWords: value.isEmpty)
+            case .stacked: DSKeyValueRow(label.resolved, value: value, layout: .stacked, valueMaxLines: 2, minScale: 0.85, ownPadding: true, framesWords: value.isEmpty)
             }
         }
         .openCodeLibraryFixedText()

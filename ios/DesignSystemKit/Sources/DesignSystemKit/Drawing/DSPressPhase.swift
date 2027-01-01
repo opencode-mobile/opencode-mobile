@@ -84,9 +84,16 @@ extension View {
 
     /// A box that is no control has the same modifiers and answers nothing. Leaving them out with an `if` splits the layers there,
     /// which smooths a thin line in it differently.
-    func dsAnswersPointer(_ isOn: Bool, in shape: some Shape, highlights: Bool, isUnder: Binding<Bool>) -> some View {
-        dsHighlights(shape, isOn: isOn && highlights).onHover { if isOn { isUnder.wrappedValue = $0 } }
+    func dsAnswersPointer(_ isOn: Bool, in shape: some Shape, highlights: Bool, isUnder: Binding<Bool>?) -> some View {
+        dsHighlights(shape, isOn: isOn && highlights).modifier(DSHears(isUnder: isUnder, isOn: isOn))
     }
+}
+
+private struct DSHears: ViewModifier {
+    let isUnder: Binding<Bool>?
+    let isOn: Bool
+
+    func body(content: Content) -> some View { if let isUnder { content.onHover { if isOn { isUnder.wrappedValue = $0 } } } else { content } }
 }
 
 private struct DSTintMotion: ViewModifier {

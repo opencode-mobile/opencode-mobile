@@ -89,7 +89,7 @@ struct OpenCodeButton: View {
         case let .iconCircleText(letters, label):
             DSIconButton(
                 letters: letters, accessibilityLabel: label?.resolved ?? "", emphasis: contrast.iconEmphasis, size: size == .large ? .match : .regular,
-                shape: .circle, look: contrast == .subtle ? .quiet : nil, longPress: held, action: action
+                shape: .circle, look: contrast == .subtle ? .quiet : nil, longPress: held, framesWords: isBare, action: action
             )
         }
     }
@@ -99,17 +99,19 @@ struct OpenCodeButton: View {
     ) -> some View {
         DSButton(
             title.resolved, emphasis: contrast.emphasis, size: size == .large ? .regular : .medium, width: width, shape: shape, maxLines: maxLines,
-            minScale: minScale, look: contrast == .subtle ? .quiet : nil, longPress: held, action: action
+            minScale: minScale, look: contrast == .subtle ? .quiet : nil, longPress: held, framesWords: isBare && shape != .pill, action: action
         )
     }
 
     private func iconButton(_ icon: OpenCodeIcon, _ label: OpenCodeText?, shape: DSIconButton.Shape) -> some View {
         DSIconButton(
             icon.libraryGlyph, accessibilityLabel: label?.resolved ?? "", emphasis: contrast.iconEmphasis, size: size == .large ? .match : .regular,
-            shape: shape, look: contrast == .subtle ? .quiet : nil, longPress: held, action: action
+            shape: shape, look: contrast == .subtle ? .quiet : nil, longPress: held, framesWords: isBare, action: action
         )
     }
 
+    /// Without a ground it has always answered, and been framed for VoiceOver, only where its words or its glyph are.
+    private var isBare: Bool { contrast == .text }
     private var held: DSLongPress? { longPress.map { DSLongPress(action: $0) } }
 }
 

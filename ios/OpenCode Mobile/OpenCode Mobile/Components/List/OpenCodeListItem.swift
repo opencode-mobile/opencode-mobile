@@ -289,9 +289,10 @@ struct OpenCodeListItem<Trailing: View>: View {
             status: status.map { DSListItemStatus($0.text.resolved, tone: $0.tone.library) },
             longPress: onLongPress.map { DSLongPress(action: $0) },
             partsAreStops: onLongPress != nil,
+            wordsStayEnabled: !isPressable && isPlaceEnabled,
             footer: footer.map { AnyView($0.dsKeepsIconSize(false).environment(\.isEnabled, isPlaceEnabled)) },
             action: action,
-            leadingContent: { startDecoratorSlot.dsKeepsIconSize(false) },
+            leadingContent: { startDecoratorSlot.dsKeepsIconSize(false).environment(\.isEnabled, isPressable ? isPlaceEnabled && enabled : isPlaceEnabled) },
             trailingContent: { trailingSlot.dsKeepsIconSize(false).dsTouchLimit(.zero).environment(\.isEnabled, isPressable ? isPlaceEnabled && enabled : isPlaceEnabled) }
         )
     }

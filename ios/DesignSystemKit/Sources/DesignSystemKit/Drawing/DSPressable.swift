@@ -10,9 +10,11 @@ public struct DSPressableStyle: ButtonStyle {
     var disabledOpacity: CGFloat?
     /// Disabled, its parts fade each by itself and not as one picture.
     var fadesInParts = false
+    /// It answers, and a screen reader frames it, only where its words or its glyph are.
+    var framesWords = false
 
     public func makeBody(configuration: Configuration) -> some View {
-        DSPressPhase(isPressed: configuration.isPressed) { DSPressableBody(box: box, label: configuration.label, isPressed: $0, mark: mark, look: look, disabledOpacity: disabledOpacity, fadesInParts: fadesInParts) }
+        DSPressPhase(isPressed: configuration.isPressed) { DSPressableBody(box: box, label: configuration.label, isPressed: $0, mark: mark, look: look, disabledOpacity: disabledOpacity, fadesInParts: fadesInParts, framesWords: framesWords) }
     }
 }
 
@@ -50,6 +52,7 @@ struct DSPressableBody<Label: View>: View {
     var look = DSPressLook()
     var disabledOpacity: CGFloat?
     var fadesInParts = false
+    var framesWords = false
     @Environment(\.dsTheme) private var theme
     @Environment(\.isFocused) private var isFocused
 
@@ -57,10 +60,10 @@ struct DSPressableBody<Label: View>: View {
         label
             .modifier(DSPressContent(look: look.isOnContent ? look : nil, isPressed: isPressed))
             .dsDimsWhenDisabled(box.isGlass, to: disabledOpacity, isOneDrawing: fadesInParts)
-            .modifier(DSBoxModifier(box: box, isPressed: isPressed, look: look.isOnContent ? DSPressLook(move: look.move, hasTint: look.hasTint, isUnder: look.isUnder) : look, scales: !look.isOnContent, mark: mark))
+            .modifier(DSBoxModifier(box: box, isPressed: isPressed, look: look.isOnContent ? DSPressLook(move: look.move, hasTint: look.hasTint, isUnder: look.isUnder) : look, scales: !look.isOnContent, mark: mark, framesWords: framesWords))
             .dsFocusRing(radius: box.radius, squareEdges: box.squareEdges, isFocused: isFocused)
             .dsDimsWhenDisabled(!box.isGlass, to: disabledOpacity, isOneDrawing: fadesInParts)
-            .dsTouchTarget()
+            .modifier(DSTouchPlace(isWords: framesWords))
             .focusEffectDisabled()
     }
 }
@@ -105,6 +108,21 @@ public extension CGSize {
 
 extension CGSize {
     func within(_ limit: CGSize) -> CGSize { CGSize(width: min(width, limit.width), height: min(height, limit.height)) }
+}
+
+/// What a screen reader calls a control. Said from outside, it frames the whole control; the words or the glyph inside say it themselves for one
+/// that is framed by them.
+struct DSCalled: ViewModifier {
+    let label: String?
+
+    func body(content: Content) -> some View { if let label { content.accessibilityLabel(label) } else { content } }
+}
+
+/// See `DSPressableStyle.framesWords`.
+private struct DSTouchPlace: ViewModifier {
+    let isWords: Bool
+
+    func body(content: Content) -> some View { if isWords { content } else { content.dsTouchTarget() } }
 }
 
 private struct DSTouchTargetModifier: ViewModifier {

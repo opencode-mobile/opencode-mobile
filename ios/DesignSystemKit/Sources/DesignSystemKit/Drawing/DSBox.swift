@@ -153,6 +153,8 @@ struct DSBoxModifier: ViewModifier {
     var mark: DSCornerMark?
     /// Whether it answers a pointer that rests over it.
     var hovers = true
+    /// See `DSPressableStyle.framesWords`. To ask for the pointer, or a tint of no strength, would widen the frame.
+    var framesWords = false
     @State private var isUnderPointer = false
     @DSPointer private var pointer
     @Environment(\.dsTheme) private var theme
@@ -184,7 +186,7 @@ struct DSBoxModifier: ViewModifier {
                     if let ground = box.ground { DSBoxFill(color: ground, shape: shape, isCircle: box.isCircle) }
                     if !isExact, let background = box.fill.background { DSBoxFill(color: background, shape: shape, isCircle: box.isCircle) }
                     // On glass a press is a wash.
-                    DSBoxFill(color: rest.isOnGlass ? theme.colors.text : box.fill.content, shape: shape, isCircle: box.isCircle)
+                    DSBoxFill(color: framesWords && !(hasTint && !isOver) ? .clear : rest.isOnGlass ? theme.colors.text : box.fill.content, shape: shape, isCircle: box.isCircle)
                         .modifier(DSTintStrength(strength: hasTint && !isOver ? rest.pressStrength : isHovered ? rest.hoverStrength : 0, limit: rest.pressStrength))
                 }
                 .padding(box.fillInset)
@@ -213,7 +215,7 @@ struct DSBoxModifier: ViewModifier {
             .modifier(DSPressScale(isPressed: isPressed && scales, canPress: hovers && scales, own: look.scale, rest: look.rest))
             .modifier(DSPressMove(isPressed: isPressed, move: look.move))
             .modifier(DSSettles(rest: look.rest, move: look.settle))
-            .dsAnswersPointer(hovers, in: shape, highlights: !rest.isOnGlass, isUnder: $isUnderPointer)
+            .dsAnswersPointer(hovers, in: shape, highlights: !rest.isOnGlass, isUnder: framesWords ? nil : $isUnderPointer)
     }
 }
 

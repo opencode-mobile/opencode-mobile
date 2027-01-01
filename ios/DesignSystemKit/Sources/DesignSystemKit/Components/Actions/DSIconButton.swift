@@ -27,6 +27,7 @@ public struct DSIconButton: View {
     private let letters: String?
     private let isLoading: Bool
     private let longPress: DSLongPress?
+    private let framesWords: Bool
     private let action: () -> Void
     /// Set by a Split Button: the corners where its halves meet, and how wide it is.
     var corners: RectangleCornerRadii?
@@ -72,29 +73,31 @@ public struct DSIconButton: View {
         badgePlace: BadgePlace = .top,
         isLoading: Bool = false,
         longPress: DSLongPress? = nil,
+        framesWords: Bool = false,
         action: @escaping () -> Void
     ) {
         self.init(
-            glyph, nil, glyphFill, accessibilityLabel, emphasis, size, shape, placement, look, badge, badgePlace, isLoading, longPress, action
+            glyph, nil, glyphFill, accessibilityLabel, emphasis, size, shape, placement, look, badge, badgePlace, isLoading, longPress, framesWords, action
         )
     }
 
-    /// One or two letters, or a sign such as a slash, in place of a glyph. They are never read out.
+    /// One or two letters, or a sign such as a slash, in place of a glyph. They are never read out. `framesWords` is that of Button.
     public init(
         letters: String, accessibilityLabel: String, emphasis: Emphasis = .secondary, size: Size = .regular, shape: Shape = .auto,
-        look: DSIconButtonLook? = nil, longPress: DSLongPress? = nil, action: @escaping () -> Void
+        look: DSIconButtonLook? = nil, longPress: DSLongPress? = nil, framesWords: Bool = false, action: @escaping () -> Void
     ) {
-        self.init(.more, letters, .outline, accessibilityLabel, emphasis, size, shape, .hidden, look, nil, .top, false, longPress, action)
+        self.init(.more, letters, .outline, accessibilityLabel, emphasis, size, shape, .hidden, look, nil, .top, false, longPress, framesWords, action)
     }
 
     private init(
         _ glyph: DSGlyph, _ letters: String?, _ glyphFill: DSIcon.Fill, _ accessibilityLabel: String, _ emphasis: Emphasis, _ size: Size, _ shape: Shape,
         _ placement: Label, _ look: DSIconButtonLook?, _ badge: DSBadge?, _ badgePlace: BadgePlace, _ isLoading: Bool, _ longPress: DSLongPress?,
-        _ action: @escaping () -> Void
+        _ framesWords: Bool, _ action: @escaping () -> Void
     ) {
         self.letters = letters
         self.shape = shape
         self.longPress = longPress
+        self.framesWords = framesWords
         self.glyph = glyph
         self.glyphFill = glyphFill
         label = accessibilityLabel
@@ -116,8 +119,11 @@ public struct DSIconButton: View {
         .transformEnvironment(\.dsHoldsIconSize) { if size == .large, bar == nil { $0 = true } }
         .modifier(DSPreviewsHalf(part: previewPart))
         .dsLoading(isLoading)
-        .accessibilityLabel([label, badge?.label].compactMap(\.self).joined(separator: ", "))
+        .modifier(DSCalled(label: saysItself ? nil : spoken))
     }
+
+    private var spoken: String { [label, badge?.label].compactMap(\.self).joined(separator: ", ") }
+    private var saysItself: Bool { framesWords && !isLoading && placement != .below }
 
     /// What the bar round it says. In the leading place of a Top Bar it is drawn like the bar's own buttons.
     private var bar: DSBarButtonLook? { barLook ?? barLead }
@@ -152,7 +158,7 @@ public struct DSIconButton: View {
         let style = style
         let (length, side) = side(style), box = settledBox(style)
         let button = DSButtonOrRoom { held.tap(press) } label: {
-            face.modifier(DSCentredAgain(isOn: theme.drawsAsSystem, least: CGSize(width: halfWidth ?? side, height: side)))
+            face.modifier(DSSaysItself(label: saysItself ? spoken : nil)).modifier(DSCentredAgain(isOn: theme.drawsAsSystem, least: CGSize(width: halfWidth ?? side, height: side)))
                 .frame(width: halfWidth ?? side, height: side)
                 .overlay { if let badgeOffset { DSBadge().offset(badgeOffset).allowsHitTesting(false) } }
         }
@@ -161,7 +167,7 @@ public struct DSIconButton: View {
             if bar?.isInCapsule == true {
                 button.buttonStyle(DSInsetPressableStyle(box: box, mark: mark(box, side: side)))
             } else {
-                button.buttonStyle(DSPressableStyle(box: box, mark: mark(box, side: side), look: pressLook(style)))
+                button.buttonStyle(DSPressableStyle(box: box, mark: mark(box, side: side), look: pressLook(style), framesWords: framesWords))
             }
         }
         .transformEnvironment(\.dsSkipsDimming) { if isPlainOff { $0 = true } }
@@ -365,5 +371,14 @@ private struct DSLabelledShape<Words: View, Shape: View>: View {
         .dsTouchTarget()
         .focusEffectDisabled()
         .dsAnimates(.quick, value: isPressed)
+    }
+}
+
+/// The glyph with a name of its own, framed by itself.
+private struct DSSaysItself: ViewModifier {
+    let label: String?
+
+    func body(content: Content) -> some View {
+        if let label { content.accessibilityElement(children: .ignore).accessibilityLabel(label).accessibilityHidden(label.isEmpty) } else { content }
     }
 }
