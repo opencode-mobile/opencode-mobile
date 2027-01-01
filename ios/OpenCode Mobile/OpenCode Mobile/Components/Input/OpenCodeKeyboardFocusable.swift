@@ -20,8 +20,8 @@ enum OpenCodeFocusRingShape {
 /// focus indication mapped to the same token).
 enum OpenCodeFocusRing {
     static let lineWidth: CGFloat = 2
-    /// Gap between an outside ring and the control.
-    static let outset: CGFloat = 3
+    /// How far the outer edge of an outside ring is from the control, which leaves a gap of 2, as on Android.
+    static let outset: CGFloat = 4
     static var color: Color { OpenCodeColors.interactive }
 }
 
