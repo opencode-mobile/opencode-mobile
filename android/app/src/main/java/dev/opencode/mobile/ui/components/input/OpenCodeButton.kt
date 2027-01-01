@@ -28,6 +28,7 @@ import dev.opencode.designsystem.components.actions.DSLink
 import dev.opencode.designsystem.components.actions.LocalDSCircle
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.spec.DSLinkLook
+import dev.opencode.designsystem.theme.DSTheme
 import dev.opencode.mobile.theme.OpenCodeSmallShape
 import dev.opencode.mobile.theme.OpenCodeTheme
 import dev.opencode.mobile.theme.openCodeColor
@@ -138,7 +139,7 @@ internal val OpenCodeButtonContrast.ink: Color
             OpenCodeButtonContrast.High -> MaterialTheme.colorScheme.surface
             OpenCodeButtonContrast.Low -> MaterialTheme.colorScheme.onSurface
             OpenCodeButtonContrast.Accent -> openCodeColor("text-on-brand-base")
-            OpenCodeButtonContrast.Destructive -> MaterialTheme.colorScheme.onError
+            OpenCodeButtonContrast.Destructive -> DSTheme.colors.onDanger
             OpenCodeButtonContrast.Text -> openCodeColor("text-base")
         }
 
