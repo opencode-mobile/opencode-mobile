@@ -8,7 +8,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
@@ -84,13 +83,13 @@ fun OpenCodeMenuChip(
     val place =
         modifier
             // A screen reader frames all that takes a finger, and not the chip alone.
-            .semantics {}
+            .semantics(mergeDescendants = true) {}
             .defaultMinSize(minHeight = MenuChipMinHeight)
             .openCodeFocusRing(MenuChipShape, enabled)
             .minimumInteractiveComponentSize()
     // The ripple is in the colour of the chip's own words.
     val ink = openCodeColor(if (selected) "interactive" else "text-base")
-    OpenCodeLibraryPress(ring = { shape, _ -> Modifier.clip(shape) }, ink = ink, lineOver = true) {
+    OpenCodeLibraryPress(ring = { _, _ -> Modifier }, ink = ink, lineOver = true, cutsInk = true) {
         DSSingleChip(
             item =
                 DSChip(

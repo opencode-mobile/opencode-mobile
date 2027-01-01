@@ -24,11 +24,12 @@ internal fun OpenCodeLibraryPress(
     before: (@Composable (shape: Shape, enabled: Boolean) -> Modifier)? = null,
     ink: Color = LocalContentColor.current,
     lineOver: Boolean = false,
+    cutsInk: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val hook =
-        remember(ring, before, lineOver, ink) {
-            DSPressHook(ring = ring, before = before, lineOver = lineOver, ink = ink)
+        remember(ring, before, lineOver, ink, cutsInk) {
+            DSPressHook(ring = ring, before = before, lineOver = lineOver, ink = ink, cutsInk = cutsInk)
         }
     CompositionLocalProvider(LocalDSPressHook provides hook, LocalContentColor provides ink, content = content)
 }

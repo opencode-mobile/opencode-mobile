@@ -3,7 +3,9 @@ package dev.opencode.mobile.ui.components
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -19,6 +21,7 @@ import dev.opencode.designsystem.components.actions.DSIconButtonEmphasis
 import dev.opencode.designsystem.components.actions.DSIconButtonShape
 import dev.opencode.designsystem.components.actions.DSIconButtonSize
 import dev.opencode.designsystem.components.actions.DSLink
+import dev.opencode.designsystem.components.actions.LocalDSCircle
 import dev.opencode.designsystem.spec.DSGlyph
 import dev.opencode.designsystem.spec.DSLinkLook
 import dev.opencode.mobile.theme.OpenCodeTheme
@@ -161,25 +164,27 @@ private fun IconButton(
     onClick: () -> Unit,
     look: ButtonLook,
     shape: DSIconButtonShape,
-) = DSIconButton(
-    glyph = glyph,
-    accessibilityLabel = contentDescription.orEmpty(),
-    onClick = onClick,
-    modifier = look.modifier,
-    emphasis =
-        when (look.contrast) {
-            OpenCodeButtonContrast.High -> DSIconButtonEmphasis.primary
-            OpenCodeButtonContrast.Low -> DSIconButtonEmphasis.secondary
-            OpenCodeButtonContrast.Accent -> DSIconButtonEmphasis.accent
-            OpenCodeButtonContrast.Destructive -> DSIconButtonEmphasis.danger
-            OpenCodeButtonContrast.Text -> DSIconButtonEmphasis.tertiary
-        },
-    size = if (look.size == OpenCodeButtonSize.Large) DSIconButtonSize.match else DSIconButtonSize.regular,
-    enabled = look.enabled,
-    shape = shape,
-    letters = letters,
-    longPress = look.onLongClick,
-)
+) = CompositionLocalProvider(LocalDSCircle provides CircleShape) {
+    DSIconButton(
+        glyph = glyph,
+        accessibilityLabel = contentDescription.orEmpty(),
+        onClick = onClick,
+        modifier = look.modifier,
+        emphasis =
+            when (look.contrast) {
+                OpenCodeButtonContrast.High -> DSIconButtonEmphasis.primary
+                OpenCodeButtonContrast.Low -> DSIconButtonEmphasis.secondary
+                OpenCodeButtonContrast.Accent -> DSIconButtonEmphasis.accent
+                OpenCodeButtonContrast.Destructive -> DSIconButtonEmphasis.danger
+                OpenCodeButtonContrast.Text -> DSIconButtonEmphasis.tertiary
+            },
+        size = if (look.size == OpenCodeButtonSize.Large) DSIconButtonSize.match else DSIconButtonSize.regular,
+        enabled = look.enabled,
+        shape = shape,
+        letters = letters,
+        longPress = look.onLongClick,
+    )
+}
 
 @Preview(showBackground = true)
 @Composable

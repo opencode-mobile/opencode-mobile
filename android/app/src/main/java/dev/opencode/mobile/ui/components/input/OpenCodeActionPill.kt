@@ -6,7 +6,6 @@ import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -47,7 +46,7 @@ fun OpenCodeActionPill(
         }
     // It has no focus ring, only the layer of the ripple, which is in the colour of its own words.
     val ink = MaterialTheme.colorScheme.onSurface
-    OpenCodeLibraryPress(ring = { shape, _ -> Modifier.clip(shape) }, ink = ink, lineOver = true) {
+    OpenCodeLibraryPress(ring = { _, _ -> Modifier }, ink = ink, lineOver = true, cutsInk = true) {
         CompositionLocalProvider(LocalDSFloatingActionButtonPadY provides ActionPillPaddingVertical) {
             DSFloatingActionButton(
                 glyph = icon.requiredGlyph,

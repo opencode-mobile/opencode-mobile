@@ -69,9 +69,11 @@ internal fun OpenCodeLibraryTheme(
     val style = remember(context) { libraryStyle(context) }
     val mixed = libraryColors(darkTheme)
     val floating = floatingSurface()
+    // Material's words on red are the app's, and no theme file has them.
+    val onDanger = MaterialTheme.colorScheme.onError
     val colors =
-        remember(mixed, floating, raised) {
-            mixed + ("surfaceFloating" to floating) + raised
+        remember(mixed, floating, onDanger, raised) {
+            mixed + ("surfaceFloating" to floating) + ("onDanger" to onDanger) + raised
         }
     DSTheme(style, libraryThemeId(ThemeManager.currentTheme.id), darkTheme, DSTextSize.System, colors) {
         CompositionLocalProvider(
