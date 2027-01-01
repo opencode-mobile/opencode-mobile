@@ -15,10 +15,14 @@ struct OpenCodeSplitButton: View {
     let menuAccessibilityLabel: OpenCodeText
     let enabled: Bool
     let contrast: OpenCodeButtonContrast
+    /// A spinner stands for the label while the answer is sent.
+    let isLoading: Bool
     let action: () -> Void
     let menuAction: () -> Void
 
     @State private var width: CGFloat = 0
+    /// Of the menu half, which a full action row makes narrower.
+    @State private var menuWidth: CGFloat = 44
     @Environment(\.layoutDirection) private var layoutDirection
     @Environment(\.openCodePressedPreview) private var pressedPreview
 
@@ -27,6 +31,7 @@ struct OpenCodeSplitButton: View {
         menuAccessibilityLabel: OpenCodeText,
         enabled: Bool = true,
         contrast: OpenCodeButtonContrast = .high,
+        isLoading: Bool = false,
         action: @escaping () -> Void,
         menuAction: @escaping () -> Void
     ) {
@@ -34,6 +39,7 @@ struct OpenCodeSplitButton: View {
         self.menuAccessibilityLabel = menuAccessibilityLabel
         self.enabled = enabled
         self.contrast = contrast
+        self.isLoading = isLoading
         self.action = action
         self.menuAction = menuAction
     }
@@ -41,15 +47,12 @@ struct OpenCodeSplitButton: View {
     var body: some View {
         DSSplitButton(
             title.resolved, emphasis: contrast.splitEmphasis, size: .medium, maxLines: 1, opensWhenHeld: true, menuGlyph: OpenCodeIcon.keyboardArrowDown.libraryGlyph,
-            menuAccessibilityLabel: menuAccessibilityLabel.resolved, isMenuOpen: Binding(get: { false }, set: { _ in menuAction() }), action: action
+            menuAccessibilityLabel: menuAccessibilityLabel.resolved, isLoading: isLoading, isMenuOpen: Binding(get: { false }, set: { _ in menuAction() }), action: action
         )
-        .dsKeepsIconSize()
-        .openCodeLibraryFixedText()
-        // In a full row another button gives way: the label of this one, such as Deny, is never cut.
-        .fixedSize()
         .dsPreviewState(!enabled || pressedPreview == .none ? nil : .pressed)
         .environment(\.dsPreviewHalf, pressedPreview.matches("label") == pressedPreview.matches("menu") ? nil : pressedPreview.matches("menu") ? .menu : .main)
         .environment(\.dsFocusHook, .openCode)
+        .environment(\.dsSplitMenuWidth, $menuWidth)
         .disabled(!enabled)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         // Right-click on the label half opens what a long-press opens.
@@ -57,12 +60,9 @@ struct OpenCodeSplitButton: View {
     }
 
     private func isOnLabel(_ x: CGFloat) -> Bool {
-        layoutDirection == .rightToLeft ? x > splitMenuWidth : x < width - splitMenuWidth
+        layoutDirection == .rightToLeft ? x > menuWidth : x < width - menuWidth
     }
 }
-
-/// The menu half: the library makes it as wide as a touch.
-private let splitMenuWidth: CGFloat = 44
 
 private extension OpenCodeButtonContrast {
     var splitEmphasis: DSSplitButton.Emphasis {

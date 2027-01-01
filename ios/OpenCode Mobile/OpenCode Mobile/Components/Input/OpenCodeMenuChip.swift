@@ -54,8 +54,6 @@ struct OpenCodeMenuChip: View {
 
     var body: some View {
         chip
-            .dsKeepsIconSize()
-            .openCodeLibraryFixedText()
             .dsPreviewState(pressedPreview.matches() ? .pressed : nil)
             .environment(\.dsFocusHook, .openCode)
             .disabled(!enabled)
