@@ -22,7 +22,7 @@ class SplitPaneTest {
 
     private fun size(key: String): Dp = checkNotNull(style.between("splitPane", key)).dp
 
-    private val limits = DSSplitPaneLimits(size("least"), size("most"), size("leastSecond"), size("closeAt"))
+    private val limits = DSSplitPaneLimits(most = size("most"), leastSecond = size("leastSecond"), closeAt = size("closeAt"))
     private val heard = mutableListOf<Pair<Dp, Boolean>>()
 
     /** A pane whose caller keeps its width and whether it is closed. */
