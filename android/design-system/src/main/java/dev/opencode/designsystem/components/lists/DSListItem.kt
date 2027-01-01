@@ -360,7 +360,12 @@ fun DSListItem(
                         beginning()
                     } else if (leadingContent != null) {
                         // A box only where there is something to fade.
-                        if (faint && hook.fadesLeading) Box(style.faintLeading(true)) { leadingContent() } else leadingContent()
+                        when {
+                            faint && hook.fadesLeading -> Box(style.faintLeading(true)) { leadingContent() }
+                            // Beside a control the row fades its parts one by one.
+                            !enabled && holdsControl && !faint -> Box(dimmed) { leadingContent() }
+                            else -> leadingContent()
+                        }
                     }
                 },
                 end = {
