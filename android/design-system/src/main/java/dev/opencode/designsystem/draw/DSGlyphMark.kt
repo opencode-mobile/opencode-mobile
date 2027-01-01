@@ -45,6 +45,8 @@ internal fun DSGlyphMark(
     solid: Boolean = false,
     /** The width of the line as a share of the size, where it is not the style's. */
     lineWidth: Float? = null,
+    /** Where a picture of the app's goes, when that is more than [size] and it stands in the middle. */
+    room: Modifier? = null,
 ) {
     val spec = glyph.drawing()
     val filled = spec?.isSolid(solid) == true
@@ -62,7 +64,7 @@ internal fun DSGlyphMark(
     // A line of another width is none that a picture has.
     val picture = if (filled || lineWidth != null) null else LocalDSGlyphHook.current?.picture(glyph, size)
     if (picture != null) {
-        Spacer(modifier.then(label).size(size).paint(picture, contentScale = ContentScale.Fit, colorFilter = ColorFilter.tint(ink)))
+        Spacer(modifier.then(label).then(room ?: Modifier.size(size)).paint(picture, contentScale = ContentScale.Fit, colorFilter = ColorFilter.tint(ink)))
         return
     }
     Spacer(

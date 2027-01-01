@@ -31,6 +31,8 @@ class DSPressHook(
      * where [lineOver] says.
      */
     val ink: Color? = null,
+    /** The ripple in [ink] is cut to the control's shape as well, and the line is not, as with Material's `Surface`. */
+    val cutsInk: Boolean = false,
 )
 
 /** What a host puts right before that which takes the press. */

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.InlineTextContent
@@ -170,13 +171,14 @@ internal fun RunsLine(
     val after = DSTheme.space.xxs
     // As large as the letters, less the room after it.
     val size = with(LocalDensity.current) { minOf(type.text.fontSize.toDp() * GLYPH_ROOM - after, type.text.fontSize.toDp()) }
+    val room = Modifier.fillMaxSize().padding(end = after)
     val glyphs =
         remember(runs, inks, size) {
             runs
                 .mapIndexedNotNull { index, run ->
                     val glyph = run.glyph ?: return@mapIndexedNotNull null
                     val place = Placeholder(GLYPH_ROOM.em, 1.em, PlaceholderVerticalAlign.TextCenter)
-                    index.toString() to InlineTextContent(place) { DSGlyphMark(glyph, size, color = inks[index]) }
+                    index.toString() to InlineTextContent(place) { DSGlyphMark(glyph, size, color = inks[index], room = room) }
                 }.toMap()
         }
     BasicText(

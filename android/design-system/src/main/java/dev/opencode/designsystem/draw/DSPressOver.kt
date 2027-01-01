@@ -80,7 +80,7 @@ internal fun DSPress.indication(over: DSOverTint?): Indication {
     val look =
         OverLook(
             press = this,
-            shape = if (hook?.ink == null) over.shape else RectangleShape,
+            shape = if (hook?.ink == null || hook.cutsInk) over.shape else RectangleShape,
             color = hook?.ink ?: over.ink ?: LocalDSContentColor.current,
             pressed = if (over.shows) state.overlayOpacity(DSTheme.elevation.none) else 0f,
             hovered = state.hoverOpacity(),

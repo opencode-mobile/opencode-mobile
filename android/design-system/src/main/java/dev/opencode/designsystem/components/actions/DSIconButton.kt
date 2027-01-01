@@ -133,7 +133,7 @@ fun DSIconButton(
             onClick = onClick,
             fill = style.labelledIconButtonFill(emphasis),
             kind = style.kindOf(emphasis),
-            shape = dsShape(corner),
+            shape = style.outline(shape),
             longPress = held,
             borderInside = badge != null,
             side = style.side(size, labelled = true),
@@ -208,7 +208,7 @@ internal fun SizedIconButton(
         accessibilityLabel = accessibilityLabel,
         onClick = onClick,
         fill = if (badge == null) fill else fill.copy(borderWidth = 0.dp),
-        shape = dsShape(corner),
+        shape = style.outline(shape),
         side = side,
         elevation = style.elevation("elevation"),
         press = press,
@@ -277,6 +277,16 @@ internal fun DSComponentStyle.corner(shape: DSIconButtonShape): Dp =
         DSIconButtonShape.circle -> CIRCLE
         DSIconButtonShape.square -> radius("squareRadius")
     }
+
+/**
+ * The outline of a `circle` Icon Button, for an app that moves to the library and draws its circles in another way: the two differ in the
+ * last pixel of the edge. An aid for the move, as `DSPressHook` is, and no choice of a style.
+ */
+val LocalDSCircle = staticCompositionLocalOf<Shape?> { null }
+
+@Composable
+private fun DSComponentStyle.outline(shape: DSIconButtonShape): Shape =
+    LocalDSCircle.current.takeIf { shape == DSIconButtonShape.circle } ?: dsShape(corner(shape))
 
 /** More than half of any button, whatever `full` is in the style. */
 private val CIRCLE = 999.dp
