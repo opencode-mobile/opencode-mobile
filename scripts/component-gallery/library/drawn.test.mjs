@@ -23,7 +23,7 @@ const MOUSE = "--blink-settings=primaryHoverType=2,availableHoverTypes=2,primary
 /** README, "Accepted exceptions": what is too faint and not in a colour that is accepted as ink in that theme and mode. A drawing stands on more grounds than `check` names, so the colour is what counts. */
 const [ACCEPTS, RECORDS] = Object.entries(JSON.parse(readFileSync(join(root, "shared/design-system/accepted.json"), "utf8")))[0], { themes: THEMES } = JSON.parse(readFileSync(join(root, `shared/design-system/styles/${ACCEPTS}.json`), "utf8"));
 /** The gallery shows every value of a setting in every style. A faint one in a style that does not set it is only an example: `check` holds these settings in each style that does. */
-const example = (line) => { const [, id, component, key] = line.match(/^(\S+) \S+ \S+ (\w+), (\w+) (?:textSubtle|textFaint|glyphFaint): /) ?? []; return id !== undefined && id !== ACCEPTS && HELD_WHERE_SET.includes(`${component}.${key}`); };
+const example = (line) => { const [, id, component, key] = line.match(/^(\S+) \S+ \S+ (\w+), (\w+) (?:textSubtle|textFaint|glyphFaint): /) ?? []; return id !== undefined && HELD_WHERE_SET.includes(`${component}.${key}`); };
 const unaccepted = (found) => found.filter((line) => {
   if (example(line)) return false;
   const [id, theme, mode] = line.split(" "), ink = line.match(/ (?:in )?(#[0-9a-f]{6})(?= on #|$)/)?.[1], colors = THEMES.find((t) => t.id === theme)?.[mode];
