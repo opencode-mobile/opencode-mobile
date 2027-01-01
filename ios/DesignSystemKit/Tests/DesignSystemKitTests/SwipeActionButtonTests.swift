@@ -39,4 +39,15 @@ struct SwipeActionButtonTests {
         #expect(DSSwipeAction(label: "Remove", accessibilityLabel: "Remove Harbour from favourites") {}.spoken == "Remove Harbour from favourites")
         #expect(DSSwipeAction(label: "Remove") {}.spoken == "Remove")
     }
+
+    /// As wide as its word with 12 on each side, at least 66, and 8 round it. `labelFit` of the look does not count.
+    @Test func itCanSayHowWideItsWordIs() throws {
+        let theme = try DSTheme(style: #require(DSLibrary.shared.style("opencode")))
+        func width(_ label: String) throws -> Int {
+            try picture(DSSwipeActionButton(DSSwipeAction(label: label, tone: .danger) {}, width: .hug, look: .own("opencode.reveal")).frame(height: 60).fixedSize(), theme: theme).width
+        }
+        #expect(try width("No") == 82)
+        #expect(try width("Remove") < width("Olib tashlash"))
+        #expect(try width("Olib tashlash") > 100)
+    }
 }
