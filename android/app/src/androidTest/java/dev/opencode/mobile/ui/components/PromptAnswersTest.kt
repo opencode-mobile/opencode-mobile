@@ -9,6 +9,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -17,6 +19,7 @@ import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasParent
 import androidx.compose.ui.test.hasProgressBarRangeInfo
@@ -64,7 +67,7 @@ class PromptAnswersTest {
                 LocalResources provides context.resources,
                 LocalDensity provides Density(LocalDensity.current.density, scale),
             ) {
-                OpenCodeTheme {
+                OpenCodeTheme(darkTheme = false) {
                     Box(Modifier.width(wide)) {
                         OpenCodeSessionComposer(
                             state =
@@ -191,7 +194,7 @@ class PromptAnswersTest {
             rule.waitForIdle()
             assertEquals(before, labels.map { bounds(it) })
             assertEquals(listOf(tapped), labels.filter(::spins))
-            // It is not dimmed, but takes no second tap; the others are off.
+            // All of them are off, this one too.
             labels.forEach { rule.onNodeWithText(it).assertIsNotEnabled().performClick() }
             rule.onNodeWithContentDescription(resources().getString(R.string.component_composer_deny_options)).assertIsNotEnabled()
             rule.runOnIdle {
@@ -266,6 +269,35 @@ class PromptAnswersTest {
                 }
             }
         }
+    }
+
+    /** As on iPhone: the button with the spinner is as faint as the others, both halves of Deny alike. */
+    @Test
+    fun theWholeOfDenyIsFaintWhileItIsSent() {
+        show()
+        give(327)
+        val arrow = resources().getString(R.string.component_composer_deny_options)
+
+        /** How dark the darkest part of the arrow is, from 0 to 1. */
+        fun ink(): Float {
+            val map = rule.onNodeWithContentDescription(arrow).captureToImage().toPixelMap()
+            return 1f - (map.width / 4 until map.width * 3 / 4).minOf { x -> (map.height / 4 until map.height * 3 / 4).minOf { y -> map[x, y].luminance() } }
+        }
+        val usual = ink()
+        rule.onNodeWithText(labels[0]).performClick()
+        rule.waitForIdle()
+        assertEquals("the tap alone", usual, ink(), 0.05f)
+        rule.runOnIdle { submitting = true }
+        rule.waitForIdle()
+        assertEquals(listOf(labels[0]), labels.filter(::spins))
+        assertTrue("$usual, and while it is sent ${ink()}", usual > 0.9f && ink() < 0.8f)
+        heard.clear()
+        rule.onNodeWithContentDescription(arrow).performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText(resources().getString(R.string.component_composer_deny_with_note_menu)).assertDoesNotExist()
+        rule.runOnIdle { submitting = false }
+        rule.waitForIdle()
+        assertEquals("when it is through", usual, ink(), 0.05f)
     }
 
     @Test

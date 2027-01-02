@@ -1538,7 +1538,7 @@ private fun PermissionPromptContent(
                 OpenCodeButton(
                     OpenCodeButtonVariant.CompactText(stringResource(R.string.component_composer_always), wraps = true),
                     onClick = always,
-                    enabled = actionsEnabled || answers.sending == PromptAnswer.Always,
+                    enabled = actionsEnabled,
                     loading = answers.sending == PromptAnswer.Always,
                     contrast = OpenCodeButtonContrast.Low,
                     modifier = Modifier.focusRequester(keyboard.target(1)),
@@ -1547,7 +1547,7 @@ private fun PermissionPromptContent(
             OpenCodeButton(
                 OpenCodeButtonVariant.CompactText(stringResource(R.string.component_composer_allow_once), wraps = true),
                 onClick = once,
-                enabled = actionsEnabled || answers.sending == PromptAnswer.Once,
+                enabled = actionsEnabled,
                 loading = answers.sending == PromptAnswer.Once,
                 modifier = Modifier.focusRequester(keyboard.target(if (showsAlways) 2 else 1)),
             )
@@ -1630,7 +1630,7 @@ private fun PermissionDenyButton(
             menuContentDescription = stringResource(R.string.component_composer_deny_options),
             onClick = onDeny,
             onMenu = { menuOpen = true },
-            enabled = enabled || sending,
+            enabled = enabled,
             loading = sending,
             contrast = OpenCodeButtonContrast.Low,
             modifier = modifier.testTag("sessionComposerDeny"),
@@ -1734,7 +1734,7 @@ private fun PermissionNoteContent(
             OpenCodeButton(
                 OpenCodeButtonVariant.CompactText(stringResource(R.string.component_composer_send), wraps = true),
                 onClick = send,
-                enabled = sendEnabled || answers.sending == PromptAnswer.Note,
+                enabled = sendEnabled,
                 loading = answers.sending == PromptAnswer.Note,
                 modifier = Modifier.testTag("sessionComposerPermissionNoteSend"),
             )
@@ -2152,7 +2152,7 @@ private fun ColumnScope.QuestionRequestContent(
             OpenCodeButton(
                 OpenCodeButtonVariant.CompactText(stringResource(R.string.component_composer_dismiss), wraps = true),
                 onClick = dismiss,
-                enabled = !state.submitting || answers.sending == PromptAnswer.Dismiss,
+                enabled = !state.submitting,
                 loading = answers.sending == PromptAnswer.Dismiss,
                 contrast = OpenCodeButtonContrast.Low,
             )
@@ -2160,7 +2160,7 @@ private fun ColumnScope.QuestionRequestContent(
                 OpenCodeButton(
                     OpenCodeButtonVariant.CompactText(stringResource(R.string.top_bar_back), wraps = true),
                     onClick = back,
-                    enabled = state.backEnabled && !state.submitting || answers.sending == PromptAnswer.Back,
+                    enabled = state.backEnabled && !state.submitting,
                     loading = answers.sending == PromptAnswer.Back,
                     contrast = OpenCodeButtonContrast.Low,
                 )
@@ -2169,7 +2169,7 @@ private fun ColumnScope.QuestionRequestContent(
                 OpenCodeButton(
                     OpenCodeButtonVariant.CompactText(stringResource(R.string.component_composer_next), wraps = true),
                     onClick = next,
-                    enabled = state.nextEnabled && !state.submitting || answers.sending == PromptAnswer.Next,
+                    enabled = state.nextEnabled && !state.submitting,
                     loading = answers.sending == PromptAnswer.Next,
                     modifier = Modifier.focusRequester(advance),
                 )
@@ -2177,7 +2177,7 @@ private fun ColumnScope.QuestionRequestContent(
                 OpenCodeButton(
                     OpenCodeButtonVariant.CompactText(stringResource(R.string.component_composer_submit), wraps = true),
                     onClick = submit,
-                    enabled = state.submitEnabled && !state.submitting || answers.sending == PromptAnswer.Submit,
+                    enabled = state.submitEnabled && !state.submitting,
                     loading = answers.sending == PromptAnswer.Submit,
                     modifier = Modifier.focusRequester(advance),
                 )
