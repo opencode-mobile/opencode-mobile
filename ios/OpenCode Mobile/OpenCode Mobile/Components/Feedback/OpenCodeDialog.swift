@@ -151,6 +151,8 @@ struct OpenCodeDialogOverlayHost<Card: View>: UIViewRepresentable {
                     controller.view.frame = window.bounds
                     controller.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
                     controller.view.alpha = 0
+                    // A bottom sheet below is modal too; without this VoiceOver stays in the sheet.
+                    controller.view.accessibilityViewIsModal = true
                     window.addSubview(controller.view)
                     OpenCodeWindowOverlayRegistry.shared.attach(controller.view)
                     overlayController = controller
@@ -295,6 +297,8 @@ struct OpenCodeDialogCard: View {
                 .fill(OpenCodeColors.surfaceBase)
                 .shadow(color: .black.opacity(0.18), radius: 16, y: 8)
         }
+        // As one container: on the loose stack each child was modal, and the last hid the others.
+        .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)
     }
 }
