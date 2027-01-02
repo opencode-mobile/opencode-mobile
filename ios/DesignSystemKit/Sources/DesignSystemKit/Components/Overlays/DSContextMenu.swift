@@ -166,12 +166,8 @@ private struct DSContextMenuStage<Target: View>: View {
                     DSPinnedLayout(frame: anchor, isRightToLeft: isRightToLeft) { target }
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
-                    DSAnchoredRoomLayout(
-                        placement: DSAnchoredPlacement(edge: .bottom, alignment: .start, gap: theme.space.xs, margin: theme.space.xs, isRightToLeft: isRightToLeft),
-                        anchor: anchor.insetBy(dx: -reach, dy: 0), limit: DSMenuLimit(theme, window: area.windowHeight)
-                    ) {
-                        DSContextMenu<EmptyView>.menu(sections, onDismiss: onDismiss)
-                    }
+                    let layout = DSMenu.layout(theme, anchor: anchor.insetBy(dx: -reach, dy: 0), window: area.windowHeight, isRightToLeft: isRightToLeft)
+                    layout { DSContextMenu<EmptyView>.menu(sections, onDismiss: onDismiss) }
                 }
             }
         }

@@ -4,7 +4,7 @@
     import Testing
     @testable import DesignSystemKit
 
-    /// `menu.tallestShare` and `menu.endInset`: how tall a menu gets before it scrolls.
+    /// `menu.tallest`, `menu.tallestShare` and `menu.endInset`: how tall a menu gets before it scrolls.
     @MainActor
     struct MenuShareTests {
         private static let window = CGSize(width: 400, height: 800)
@@ -12,9 +12,9 @@
         private final class Seen { var frame = CGRect.zero }
 
         /// OpenCode's menu with `between` in the place of what the style itself says of a menu's height.
-        private func theme(_ between: [String: Any] = [:]) throws -> DSTheme {
+        private func theme(_ between: [String: Any] = [:], tallest: String = "share") throws -> DSTheme {
             let unsaid: [String: Any] = ["tallestShare": NSNull(), "endInset": NSNull()]
-            return try DSTheme(style: openCodeOver(["between": ["menu": unsaid.merging(between) { $1 }]]))
+            return try DSTheme(style: openCodeOver(["between": ["menu": unsaid.merging(between) { $1 }]])).overriding("menu", ["tallest": tallest])
         }
 
         private func button(_ y: CGFloat) -> CGRect { CGRect(x: 40, y: y, width: 120, height: 40) }
@@ -24,7 +24,7 @@
             try frame(DSMenu.layout(theme, anchor: button(y), window: Self.window.height + bars, matchesAnchorWidth: width), theme, count: count)
         }
 
-        private func frame(_ layout: AnyLayout, _ theme: DSTheme, count: Int) throws -> CGRect {
+        private func frame(_ layout: DSAnchoredRoomLayout, _ theme: DSTheme, count: Int) throws -> CGRect {
             let seen = Seen(), items = (0 ..< count).map { DSMenu.Item.plain("Stop \($0)") {} }
             let view = layout {
                 DSMenu([items], onDismiss: {}).background {
@@ -40,14 +40,44 @@
             return try #require(seen.frame.height > 0 ? seen.frame : nil)
         }
 
-        @Test func aStyleThatSaysNothingKeepsSixTenths() throws {
+        // MARK: The shared cases
+
+        private struct File: Decodable { let defaults: Numbers, cases: [Case] }
+        private struct Numbers: Decodable { let window, safeTop, safeBottom, top, bottom, gap, end, least: CGFloat, edge, tallest: String }
+        private struct Case: Decodable {
+            let name: String, want, y, height: CGFloat, side: String
+            let window, safeTop, safeBottom, top, bottom, gap, end, least, share: CGFloat?, edge, tallest: String?, stays: Bool?
+        }
+
+        @Test func everyCaseHolds() throws {
+            let file = try JSONDecoder().decode(File.self, from: DSLibrary.sample("menu")), usual = file.defaults
+            // `noRoom: stay` is not drawn yet.
+            let cases = file.cases.filter { $0.stays != true }
+            #expect(cases.count >= 17 && CatalogPending.settings.contains("menu.noRoom") == (cases.count < file.cases.count))
+            for one in cases {
+                let window = one.window ?? usual.window, safeTop = one.safeTop ?? usual.safeTop, top = one.top ?? usual.top, gap = one.gap ?? usual.gap, least = one.least ?? usual.least
+                var between: [String: Any] = ["endInset": one.end ?? usual.end]
+                if let share = one.share { between["tallestShare"] = share }
+                let limit = DSMenuLimit(try theme(between, tallest: one.tallest ?? usual.tallest), window: window)
+                #expect(limit.endInset == one.end ?? usual.end, "\(one.name)")
+                let placement = DSAnchoredPlacement(edge: one.edge ?? usual.edge == "above" ? .top : .bottom, alignment: .start, gap: gap, margin: 0, isRightToLeft: false)
+                let frame = placement.frame(
+                    of: CGSize(width: 200, height: min(one.want, limit.height)), anchor: CGRect(x: 40, y: top, width: 120, height: (one.bottom ?? usual.bottom) - top),
+                    in: CGRect(x: 0, y: safeTop, width: 400, height: window - safeTop - (one.safeBottom ?? usual.safeBottom)), endInset: limit.endInset, least: least
+                )
+                #expect(abs(frame.minY - one.y) < 0.01 && abs(frame.height - one.height) < 0.01, "\(one.name): \(frame)")
+                #expect((frame.minY < top) == (one.side == "above"), "\(one.name)")
+            }
+        }
+
+        @Test func aStyleThatSaysNothingHasSixTenths() throws {
             let theme = try theme(), menu = theme.component("menu")
             // The style these tests start from, or a value of OpenCode's own would answer for a style without one.
             #expect(menu.between("tallestShare") == nil && menu.between("endInset") == nil && menu.option("tallest") == "share")
-            #expect(DSMenuLimit(theme, window: 800) == nil)
+            #expect(DSMenuLimit(theme, window: 800) == DSMenuLimit(try self.theme(["tallestShare": 0.6, "endInset": theme.space.xs]), window: 800))
             #expect(try frame(theme, 40).height == 480)
-            // As before, over its own button where no side has that much.
-            #expect(try frame(theme, 380).intersects(button(380)))
+            #expect(try !frame(theme, 380).intersects(button(380)))
+            #expect(try frame(theme, 380).height == 800 - 420 - 2 * theme.space.xs, "no side has that much")
         }
 
         /// The style as it ships: four fifths of the whole window, and 4 from its edge.
@@ -66,11 +96,25 @@
             #expect(try frame(theme(["tallestShare": 0.8]), 40, count: 3) == short, "a short menu is as tall as its items")
         }
 
+        /// With `room` the share does not count.
+        @Test func aMenuMayHaveAllItsSide() throws {
+            #expect(try frame(theme(tallest: "room"), 20).height == 732)
+            #expect(try frame(theme(["tallestShare": 0.4, "endInset": 10], tallest: "room"), 20).height == 800 - 60 - theme().space.xs - 10)
+            #expect(try frame(theme(tallest: "room"), 20, count: 3) == frame(theme(), 20, count: 3))
+        }
+
+        @Test func itAlwaysShowsOneItem() throws {
+            let theme = try theme(), item = theme.component("menu").size("itemHeight")
+            #expect(DSMenuLimit(theme, window: 800).least == item && item > 0)
+            let low = CGRect(x: 40, y: 20, width: 120, height: 760), seen = try frame(DSMenu.layout(theme, anchor: low, window: 800), theme, count: 40)
+            #expect(seen.height == item && !seen.intersects(low))
+        }
+
         /// The menu stands between the system's bars, here of 96 points together.
-        @Test func aShareIsOfTheWholeWindowAndTheUsualOneOfWhatTheBarsLeave() throws {
+        @Test func aShareIsOfTheWholeWindow() throws {
             #expect(try frame(theme(["tallestShare": 0.5]), 20, bars: 96).height == 448)
             #expect(try frame(theme(["tallestShare": 0.6]), 20, bars: 96).height == 896 * 0.6)
-            #expect(try frame(theme(), 20, bars: 96).height == 480)
+            #expect(try frame(theme(), 20, bars: 96).height == 896 * 0.6)
             // Its side has less than nine tenths of the window.
             #expect(try frame(theme(["tallestShare": 0.9, "endInset": 10]), 20, bars: 96).height == 800 - 60 - theme().space.xs - 10)
         }
@@ -118,14 +162,5 @@
             #expect(try frame(theme(["tallestShare": 0.8]), 40, width: true).width == frame(theme(), 40, width: true).width)
         }
 
-        /// It takes all its side without a share, and that of Menu with one.
-        @Test func aContextMenuHasTheShareOfMenu() throws {
-            func height(_ theme: DSTheme) throws -> CGFloat {
-                let placement = DSAnchoredPlacement(edge: .bottom, alignment: .start, gap: theme.space.xs, margin: theme.space.xs, isRightToLeft: false)
-                return try frame(AnyLayout(DSAnchoredRoomLayout(placement: placement, anchor: button(20), limit: DSMenuLimit(theme, window: Self.window.height))), theme, count: 40).height
-            }
-            #expect(try height(theme()) == 732)
-            #expect(try height(theme(["tallestShare": 0.8])) == 640)
-        }
     }
 #endif
