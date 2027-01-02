@@ -33,7 +33,6 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import dev.opencode.designsystem.draw.LocalDSThing
-import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
 import kotlin.math.roundToInt
 
@@ -125,8 +124,15 @@ internal fun menuRoom(
     when (placement) {
         DSMenuPlacement.barEnd -> window - anchor.bottom - gap - end
         DSMenuPlacement.beside, null -> window - 2 * end
-        else -> maxOf(anchor.top, window - anchor.bottom) - gap - end
+        else -> sideRooms(anchor, window, gap, end).largest
     }.coerceAtLeast(least)
+
+private fun sideRooms(
+    anchor: IntRect,
+    window: Int,
+    gap: Int,
+    end: Int,
+) = SideRooms(over = anchor.top - gap - end, under = window - anchor.bottom - gap - end)
 
 private fun kept(
     at: Int,
@@ -135,7 +141,7 @@ private fun kept(
     margin: Int,
 ): Int = at.coerceIn(margin, (room - size - margin).coerceAtLeast(margin))
 
-/** Over the anchor or under it. A menu that is to be under it stays there when neither side has room, and scrolls. */
+/** Over the anchor or under it, never on it: its own side where it fits, else the other where it fits, else the one with more room. */
 private fun verticalPlace(
     anchor: IntRect,
     height: Int,
@@ -144,10 +150,8 @@ private fun verticalPlace(
     end: Int,
     above: Boolean,
 ): Int {
-    val over = anchor.top - gap - height
-    val under = anchor.bottom + gap
-    val fitsUnder = under + height <= window - end
-    return if (over >= end && (above || !fitsUnder)) over else under
+    val goesAbove = sideRooms(anchor, window, gap, end).isAbove(height, wanted = above)
+    return if (goesAbove) anchor.top - gap - height else anchor.bottom + gap
 }
 
 private fun besideX(
@@ -228,21 +232,22 @@ internal fun MenuOverlay(
     OverlayWindow(open = true, onDismiss, OverlaySpeed.Quick) { content(remember(progress) { OverlayMotion(progress) }) }
 }
 
-/**
- * How far a menu stays from the edge it grows towards, where its side of the window ends it: with `tallest: room`, and with a share the
- * style gives itself. Null for one that takes the usual share of the window.
- */
+/** How far a menu stays from the safe edge it grows towards: `menu.endInset`. A Context Menu has that of Menu. */
 @Composable
-internal fun DSComponentStyle.endRoom(): Dp? =
-    if (option("tallest") == "room" || tallestShare() != null) {
-        DSTheme.component("menu").sizeBetween("endInset") ?: DSTheme.space.xs
-    } else {
-        null
-    }
+internal fun menuEndInset(): Dp = DSTheme.component("menu").sizeBetween("endInset") ?: DSTheme.space.xs
 
-/** The part of the window a menu grows to, where the style gives one: `menu.tallestShare`. A Context Menu has that of Menu. */
+/** The part of the window a menu grows to before it scrolls: `menu.tallestShare`. A Context Menu has that of Menu. */
 @Composable
-internal fun tallestShare(): Float? = DSTheme.component("menu").sizeBetween("tallestShare")?.value
+internal fun tallestShare(): Float = DSTheme.component("menu").sizeBetween("tallestShare")?.value ?: USUAL_SHARE
+
+/** The most height the rows get in a [window] with its bars. The [share] is that of the whole menu, with the [frame] round the rows. */
+internal fun tallestRows(
+    window: Dp,
+    share: Float,
+    frame: Dp,
+): Dp = window * share - frame
+
+private const val USUAL_SHARE = 0.6f
 
 /** The height a menu in a window of its own has on its side of [anchor], [margin] over the safe edge. */
 @Composable

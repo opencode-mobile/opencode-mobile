@@ -321,10 +321,11 @@ class MenuBehaviourTest {
         assertTrue("wider now", bounds("second").width > panel + px(20))
     }
 
-    /** OpenCode with menus of a share of the window, [share] of it where that is not null. */
+    /** OpenCode with menus of [share] of the window, or without one a style that leaves it to the usual six tenths. */
     private fun sharing(share: Float?): DSStyle {
-        val between = if (share == null) "" else """, "between": { "menu": { "tallestShare": $share, "endInset": 8 } }"""
-        return openCodeOver(instrumentation.targetContext, """{ "components": { "menu": { "tallest": "share" } }$between }""")
+        if (share == null) return DSLibrary.load(instrumentation.targetContext).style("linear")
+        val own = """{ "components": { "menu": { "tallest": "share" } }, "between": { "menu": { "tallestShare": $share, "endInset": 8 } } }"""
+        return openCodeOver(instrumentation.targetContext, own)
     }
 
     /**
@@ -367,10 +368,9 @@ class MenuBehaviourTest {
                     val name = "$what, share $share, at $bias: $panel, button $button, $safe of $window"
                     assertTrue(name, panel.bottom <= button.top + 1.5f || panel.top >= button.bottom - 1.5f)
                     assertTrue(name, panel.top >= safe.top - 1.5f && panel.bottom <= safe.bottom + 1.5f)
-                    if (share != null) {
-                        val side = maxOf(button.top - safe.top, safe.bottom - button.bottom) - px(4) - px(8)
-                        assertEquals(name, minOf(window * share, side), panel.height, 2.5f)
-                    }
+                    val end = px(if (share == null) 4 else 8)
+                    val side = maxOf(button.top - safe.top, safe.bottom - button.bottom) - px(4) - end
+                    assertEquals(name, minOf(window * (share ?: 0.6f), side), panel.height, 2.5f)
                 }
             }
         }

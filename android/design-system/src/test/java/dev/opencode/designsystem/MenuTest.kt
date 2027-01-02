@@ -12,18 +12,28 @@ import dev.opencode.designsystem.components.overlays.DSMenuItem
 import dev.opencode.designsystem.components.overlays.DSMenuItemKind
 import dev.opencode.designsystem.components.overlays.DSMenuPlacement
 import dev.opencode.designsystem.components.overlays.DSMenuSection
-import dev.opencode.designsystem.components.overlays.endRoom
 import dev.opencode.designsystem.components.overlays.itemInk
+import dev.opencode.designsystem.components.overlays.menuEndInset
 import dev.opencode.designsystem.components.overlays.menuPlace
 import dev.opencode.designsystem.components.overlays.menuRoom
 import dev.opencode.designsystem.components.overlays.pointerPlace
+import dev.opencode.designsystem.components.overlays.tallestRows
 import dev.opencode.designsystem.components.overlays.tallestShare
 import dev.opencode.designsystem.spec.DSStyle
 import dev.opencode.designsystem.theme.DSComponentStyle
 import dev.opencode.designsystem.theme.DSTheme
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.floatOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.io.File
+import kotlin.math.roundToInt
 
 /** Where a Menu and a Context Menu open, and what the settings of a style make of their items. */
 class MenuTest {
@@ -95,7 +105,8 @@ class MenuTest {
     fun `a menu below its anchor goes above only when it fits there`() {
         val low = IntRect(left = 960, top = 2200, right = 1040, bottom = 2260)
         assertEquals(IntOffset(540, 2200 - 8 - 300), placed(DSMenuPlacement.belowEnd, low))
-        assertEquals(2268, placed(DSMenuPlacement.belowEnd, low, panel = IntSize(500, 2300)).y)
+        // Too tall for both sides, as one item can be, it goes where there is more room.
+        assertEquals(2200 - 8 - 2300, placed(DSMenuPlacement.belowEnd, low, panel = IntSize(500, 2300)).y)
     }
 
     @Test
@@ -138,13 +149,41 @@ class MenuTest {
         assertEquals(2400 - 1900 - 20, placed(DSMenuPlacement.beside, panel = IntSize(500, 1900), end = 20).y)
     }
 
+    /** The cases every platform is tested with, in tenths. `noRoom: stay`, which Android's menus do not have, is left out. */
+    @Test
+    fun `how tall a menu gets and on which side it opens`() {
+        val samples = Json.parseToJsonElement(File("src/main/assets/design-system/samples/menu.json").readText()).jsonObject
+        val cases = samples.getValue("cases").jsonArray.map { JsonObject(samples.getValue("defaults").jsonObject + it.jsonObject) }
+        val own = cases.filterNot { it.getValue("stays").jsonPrimitive.boolean }
+        assertEquals(1, cases.size - own.size)
+        own.forEach { case ->
+            fun word(name: String) = case.getValue(name).jsonPrimitive.content
+
+            fun tenths(name: String) = (word(name).toFloat() * 10).roundToInt()
+            val safe = tenths("safeTop")
+            val window = tenths("window")
+            val page = window - safe - tenths("safeBottom")
+            val anchor = IntRect(0, tenths("top") - safe, 440, tenths("bottom") - safe)
+            val side = if (word("edge") == "above") DSMenuPlacement.above else DSMenuPlacement.below
+            val line = 10
+            val share = case.getValue("share").jsonPrimitive.floatOrNull ?: look("menu", linear) { tallestShare() }
+            val most = if (word("tallest") == "share") tallestRows(window.dp, share, (2 * line).dp).value.roundToInt() else Int.MAX_VALUE
+            val panel = minOf(tenths("want") - 2 * line, most) + 2 * line
+            val height = minOf(panel, menuRoom(side, anchor, page, tenths("gap"), tenths("end"), tenths("least")))
+            val place = menuPlace(side, tenths("gap"), inset = 0, margin = 0, end = tenths("end"))
+            val y = place.at(anchor, IntSize(2000, height), IntSize(4000, page), LayoutDirection.Ltr).y
+            val found = Triple(if (y < anchor.top) "above" else "below", y + safe, height)
+            assertEquals(word("name"), Triple(word("side"), tenths("y"), tenths("height")), found)
+        }
+    }
+
     @Test
     fun `the menu of an app is as tall as its side, others take a share, and a style can have one there at once`() {
         fun words(
             component: String,
             style: DSStyle,
         ) = look(component, style) { menu ->
-            listOf("tallest", "strokePlace", "separatorStroke").map(menu::option) to (menu.endRoom() to menu.radius("itemRadius"))
+            listOf("tallest", "strokePlace", "separatorStroke").map(menu::option) to (menuEndInset() to menu.radius("itemRadius"))
         }
 
         val roomy = openCodeOver("""{ "between": { "menu": { "endInset": 8 } }, "components": { "menu": { "tallest": "room" } } }""")
@@ -154,13 +193,13 @@ class MenuTest {
         listOf("menu", "contextMenu").forEach {
             assertEquals(it, listOf("room", "over", "system") to (8.dp to 8.dp), words(it, appMenu))
             assertEquals(it, listOf("room", "beside", "system") to (8.dp to 0.dp), words(it, roomy))
-            assertEquals(it, listOf("share", "beside", "auto") to (null to 0.dp), words(it, linear))
+            assertEquals(it, listOf("share", "beside", "auto") to (4.dp to 0.dp), words(it, linear))
         }
-        // A share of its own ends at the edge of its side as well.
+        // A style without a share of its own has the usual one.
         val share = """{ "between": { "menu": { "tallestShare": 0.8, "endInset": 8 } }, "components": { "menu": { "tallest": "share" } } }"""
         listOf("menu", "contextMenu").forEach { id ->
-            assertEquals(id, 0.8f to 8.dp, look(id, openCodeOver(share)) { tallestShare() to it.endRoom() })
-            assertEquals(id, null to null, look(id, linear) { tallestShare() to it.endRoom() })
+            assertEquals(id, 0.8f to 8.dp, look(id, openCodeOver(share)) { tallestShare() to menuEndInset() })
+            assertEquals(id, 0.6f to 4.dp, look(id, linear) { tallestShare() to menuEndInset() })
         }
         val still = openCodeOver("""{ "moves": { "menu": { "enter": { "ms": 0 }, "leave": { "ms": 0 } } } }""")
         assertEquals(listOf(true, true), isAtOnce(still))

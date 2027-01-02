@@ -119,7 +119,7 @@ fun DSMenu(
         val gap = style.sizeBetween("offset") ?: DSTheme.space.xs
         val margin = style.sizeBetween("windowInset") ?: DSTheme.space.screen
         val layer = Modifier.fillMaxSize().graphicsLayer { alpha = motion.opacity }.safeDrawingPadding()
-        MenuLayer(spot, placement, gap, margin, style.endRoom(), layer) {
+        MenuLayer(spot, placement, gap, margin, layer) {
             val width = spot.bounds?.takeIf { matchAnchorWidth }?.let { with(LocalDensity.current) { it.width.toDp() } }
             MenuPanel(sections, onDismiss, accessibilityLabel, if (width == null) Modifier else Modifier.width(width))
         }
@@ -143,7 +143,7 @@ private fun HookedMenu(
     val margin = style.sizeBetween("windowInset") ?: DSTheme.space.screen
     val isBar = placement == DSMenuPlacement.barEnd
     var bounds by remember { mutableStateOf(Rect.Zero) }
-    val edge = style.endRoom() ?: DSTheme.space.sm
+    val edge = menuEndInset()
     val most = Modifier.sizeIn(maxWidth = widthInside(margin), maxHeight = roomFor(placement, bounds, gap, edge, style.size("itemHeight")))
     val density = LocalDensity.current
     val place =
@@ -162,8 +162,8 @@ private fun HookedMenu(
 }
 
 /**
- * Puts the panel of an open menu next to its [spot], [gap] away and [margin] clear of the window's sides. With an [end] it may be as tall
- * as its side of the window, less that.
+ * Puts the panel of an open menu next to its [spot], [gap] away and [margin] clear of the window's sides. It is no taller than its side
+ * of the window has room for, less `menu.endInset`.
  */
 @Composable
 internal fun MenuLayer(
@@ -171,19 +171,13 @@ internal fun MenuLayer(
     placement: DSMenuPlacement,
     gap: Dp,
     margin: Dp,
-    end: Dp?,
     modifier: Modifier,
     content: @Composable () -> Unit,
 ) {
-    if (end == null && placement != DSMenuPlacement.barEnd && placement != DSMenuPlacement.beside) {
-        val align = if (placement == DSMenuPlacement.belowEnd) AnchorAlign.End else AnchorAlign.Start
-        AnchoredPlacement(spot, gap, margin, modifier, above = placement == DSMenuPlacement.above, align = align, content = content)
-        return
-    }
     val style = DSTheme.component("menu")
     val inset = style.sizeBetween("barInset") ?: 0.dp
     val least = style.size("itemHeight")
-    val edge = end ?: margin
+    val edge = menuEndInset()
     val place =
         with(LocalDensity.current) { menuPlace(placement, gap.roundToPx(), inset.roundToPx(), margin.roundToPx(), edge.roundToPx()) }
     PlacedPanel(
@@ -254,8 +248,7 @@ internal fun MenuPanel(
 }
 
 /**
- * `tallest`: a menu takes a part of the window before it scrolls, or all the room it is given. A share the style gives is that of the
- * whole menu, its [frame] with it.
+ * `tallest`: a menu takes a part of the window before it scrolls, its [frame] with it, or all the room it is given.
  */
 @Composable
 private fun Modifier.menuScroll(
@@ -263,10 +256,9 @@ private fun Modifier.menuScroll(
     frame: Dp,
 ): Modifier {
     val window = LocalWindowInfo.current.containerDpSize.height
-    val share = tallestShare()
     val most =
         when {
-            style.option("tallest") == "share" -> if (share == null) window * MAX_HEIGHT else window * share - frame
+            style.option("tallest") == "share" -> tallestRows(window, tallestShare(), frame)
             // A gallery can stand in a page that scrolls, which gives it no end.
             LocalInlineOverlay.current != null -> window
             else -> null
@@ -312,6 +304,3 @@ private fun MenuSections(
 }
 
 private const val MIN_WIDTH_TOUCHES = 4.5f
-
-/** Part of the window's height a menu takes before it scrolls, where the style gives no `tallestShare`. */
-private const val MAX_HEIGHT = 0.6f

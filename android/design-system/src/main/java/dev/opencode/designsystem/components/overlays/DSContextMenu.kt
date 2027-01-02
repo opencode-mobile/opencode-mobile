@@ -139,7 +139,7 @@ fun DSContextMenu(
         val from = pointer
         if (from == null) {
             val spot = if (shape.bounds == null) place else shape
-            MenuLayer(spot, DSMenuPlacement.below, DSTheme.space.xs, contextInset(), style.endRoom(), layer, panel)
+            MenuLayer(spot, DSMenuPlacement.below, DSTheme.space.xs, contextInset(), layer, panel)
         } else {
             PanelAtPointer(place, from, layer, panel)
         }
@@ -165,7 +165,7 @@ fun DSContextMenu(
     if (LocalDSMenuHook.current != null) {
         if (at == null) return
         val margin = contextInset()
-        val edge = DSTheme.component("contextMenu").endRoom() ?: margin
+        val edge = menuEndInset()
         val place = with(LocalDensity.current) { pointerPlace(at, margin.roundToPx(), edge.roundToPx()) }
         MenuWindow(place, onDismiss) {
             MenuPanel(sections, onDismiss, accessibilityLabel, Modifier.widthIn(max = widthInside(margin)), component = "contextMenu")
@@ -194,7 +194,7 @@ private fun PanelAtPointer(
     content: @Composable () -> Unit,
 ) {
     val margin = contextInset()
-    val edge = DSTheme.component("contextMenu").endRoom() ?: margin
+    val edge = menuEndInset()
     val least = DSTheme.component("menu").size("itemHeight")
     val place = with(LocalDensity.current) { pointerPlace(pointer, margin.roundToPx(), edge.roundToPx()) }
     PlacedPanel(
