@@ -39,6 +39,7 @@ import dev.opencode.designsystem.components.actions.DSSplitButton
 import dev.opencode.designsystem.components.actions.DSSplitButtonEmphasis
 import dev.opencode.designsystem.spec.DSLibrary
 import dev.opencode.designsystem.theme.DSTheme
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -49,6 +50,9 @@ import kotlin.math.roundToInt
 class ActionRowLayoutTest {
     @get:Rule
     val rule = createComposeRule()
+
+    @After
+    fun touchAgain() = InstrumentationRegistry.getInstrumentation().setInTouchMode(true)
 
     private val style = DSLibrary.load(InstrumentationRegistry.getInstrumentation().targetContext).style("opencode")
 
@@ -119,6 +123,13 @@ class ActionRowLayoutTest {
         return found.single()
     }
 
+    /** Every letter is on a line that fits. `hasVisualOverflow` says so of any label in the middle, whose paragraph is wider than its words. */
+    private fun isWhole(label: String): Boolean =
+        words(label).run {
+            getLineEnd(lineCount - 1) == label.length &&
+                (0 until lineCount).all { !isLineEllipsized(it) && getLineRight(it) - getLineLeft(it) <= size.width + 1 }
+        }
+
     private fun isOneLine() = bounds("Deny").top == bounds("Allow once").top
 
     @Test
@@ -140,7 +151,7 @@ class ActionRowLayoutTest {
             assertEquals(room.value, bounds("Allow once").right.value, 0.8f)
             listOf("Deny", "Always", "Allow once").forEach {
                 assertEquals(it, 1, words(it).lineCount)
-                assertTrue(it, !words(it).hasVisualOverflow)
+                assertTrue(it, isWhole(it))
             }
             give(need - saved - 1)
             steps.getOrNull(at + 1)?.let { (next, tighter) ->
@@ -156,6 +167,23 @@ class ActionRowLayoutTest {
         assertEquals(room.value, bounds("Allow once").width.value, 0.8f)
         assertEquals(44f, menu.width.value, 0.8f)
         assertEquals(8f, (bounds("Allow once").top - bounds("Deny").bottom).value, 0.8f)
+    }
+
+    /** With the least side room "No" would be narrower than a touch. */
+    @Test
+    fun aShortLabelKeepsATouchTarget() {
+        show(labels = listOf("No", "Always", "Allow once"))
+
+        fun main() = menu.left - rule.onNodeWithTag("room").getUnclippedBoundsInRoot().left
+        val widest = (menu.right + bounds("Always").width + bounds("Allow once").width + 16.dp).value.roundToInt()
+        (widest downTo widest - 40).forEach {
+            give(it)
+            val one = bounds("No").top == bounds("Allow once").top
+            assertTrue("in $it: ${main()}", main() >= 43.5.dp)
+            assertEquals("in $it", 1, words("No").lineCount)
+            if (one) assertTrue("in $it", bounds("Allow once").right <= it.dp + 0.8.dp)
+        }
+        assertTrue("it has come to two lines", bounds("No").top != bounds("Allow once").top)
     }
 
     @Test
@@ -190,6 +218,8 @@ class ActionRowLayoutTest {
 
     @Test
     fun aNewWidthKeepsTheButtonsAndTheFocus() {
+        // A finger gives no button the focus.
+        InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
         show()
         rule.onNodeWithText("Deny").performSemanticsAction(SemanticsActions.RequestFocus)
         rule.onNodeWithText("Deny").assertIsFocused()
@@ -249,7 +279,7 @@ class ActionRowLayoutTest {
             rule.runOnIdle { halves = kind }
             rule.waitForIdle()
             long.forEach {
-                assertTrue("$kind: $it", words(it).lineCount > 1 && !words(it).hasVisualOverflow)
+                assertTrue("$kind: $it", words(it).lineCount > 1 && isWhole(it))
                 assertTrue("$kind: $it", bounds(it).height > 60.dp && bounds(it).right <= 240.5.dp)
             }
             assertEquals(menu.height.value, bounds(long[0]).height.value, 1f)

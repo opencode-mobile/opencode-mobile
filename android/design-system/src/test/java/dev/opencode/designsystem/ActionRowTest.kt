@@ -40,6 +40,7 @@ class ActionRowTest {
             ActionWidths(
                 fixed = listOf("word", "extra", "halfGap").sumOf { wholeWidth(action.number(it) ?: 0.0) },
                 menu = action.number("menu") ?: 0.0,
+                least = if (action.number("menu") == null) 0.0 else TOUCH + wholeWidth(action.number("halfGap") ?: 0.0),
             )
         }
 
@@ -68,6 +69,22 @@ class ActionRowTest {
         }
     }
 
+    /** Proposed as the next two shared cases. Without the rule the first half would be 36 wide at the least side room. */
+    @Test
+    fun `the first half of a Split Button with a short label stays a touch wide at every step`() {
+        val rule = defaults.rule()
+        val actions = listOf(ActionWidths(16.0, 44.0, least = TOUCH), ActionWidths(36.0), ActionWidths(48.0))
+
+        fun line(room: Double) = rule.lines(room, actions).first()
+        listOf(256.0 to listOf(92.0, 68.0, 80.0), 236.0 to listOf(88.0, 60.0, 72.0), 228.0 to listOf(88.0, 56.0, 68.0)).forEach { (room, widths) ->
+            assertEquals("in $room", widths, line(room).map { it.width })
+            assertEquals("in $room", 44.0, line(room).first().menu, 0.0)
+        }
+        assertEquals(listOf(80.0, 56.0, 68.0), line(220.0).map { it.width })
+        assertEquals(36.0, line(220.0).first().menu, 0.0)
+        assertEquals(2, rule.lines(219.0, actions).size)
+    }
+
     @Test
     fun `a row without an end stays on one line at its own widths`() {
         val rule = defaults.rule()
@@ -75,5 +92,10 @@ class ActionRowTest {
             listOf(listOf(128.0, 68.0)),
             rule.lines(Double.POSITIVE_INFINITY, listOf(ActionWidths(52.0, 44.0), ActionWidths(36.0))).map { line -> line.map { it.width } },
         )
+    }
+
+    private companion object {
+        /** The least width of a target that is touched. */
+        const val TOUCH = 44.0
     }
 }

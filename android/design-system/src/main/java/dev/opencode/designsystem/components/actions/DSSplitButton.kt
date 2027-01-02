@@ -199,6 +199,7 @@ fun DSSplitButton(
                 give = give,
                 most = DSTheme.size.touch,
                 between = separator,
+                least = DSTheme.size.touch,
                 modifier = whole,
                 first = { first(Modifier, RowSides(side, give.leastOf(side))) },
                 line = { Spacer(Modifier.fillMaxHeight().background(line)) },
@@ -285,7 +286,8 @@ private fun HalvesApart(
     val whole = modifier.dsNaturalWidth().height(IntrinsicSize.Min)
     val give = LocalDSRowGive.current
     if (give != null) {
-        RowHalves(give, menuWidth, apart, whole, first = { first(Modifier) }, line = {}, second = { second(Modifier) })
+        // A half that is a button of its own has no least width outside a row, and none here.
+        RowHalves(give, menuWidth, apart, DSTheme.space.none, whole, first = { first(Modifier) }, line = {}, second = { second(Modifier) })
         return
     }
     Row(

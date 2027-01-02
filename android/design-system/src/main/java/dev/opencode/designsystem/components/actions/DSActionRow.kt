@@ -67,20 +67,17 @@ fun DSActionRow(
     }
 }
 
-/** What [action] needs, from how wide it would like to be and how narrow it can be. Both are made of whole units: see [RowGive]. */
+/** What [action] needs, from how wide it would like to be, which is made of whole units, and from what a Split Button in it says: see [RowGive]. */
 private fun Density.widthsOf(
     action: IntrinsicMeasurable,
     give: RowGive,
 ): ActionWidths {
-    val most = action.maxIntrinsicWidth(Constraints.Infinity) / density.toDouble()
-    val least = action.minIntrinsicWidth(Constraints.Infinity) / density.toDouble()
-    val sides = 2.0 * give.side.value
-    val fixed = (most - sides).roundToInt().toDouble()
-    val menuGives = (most - least - 2.0 * (give.side - give.sideLeast).value).roundToInt().toDouble()
-    // A second half that gives way by less than that is as narrow as it gets, and counts as part of what is fixed.
-    if (menuGives < 1.0) return ActionWidths(fixed)
-    val menu = give.menuLeast.value + menuGives
-    return ActionWidths(fixed - menu, menu)
+    give.halves = null
+    val width = action.maxIntrinsicWidth(Constraints.Infinity) / density.toDouble()
+    val halves = give.halves ?: return ActionWidths((width - 2.0 * give.side.value).roundToInt().toDouble())
+    // What the caller puts round the button, if that takes room.
+    val round = (width - halves.width).roundToInt().toDouble()
+    return ActionWidths(halves.label + halves.between + round, halves.menu, halves.least + halves.between + round)
 }
 
 /** Each child measured once in its width. One line has its free room after the first; of more lines each fills the row. */
@@ -137,6 +134,9 @@ internal class RowGive(
     var side by mutableStateOf(usual)
         private set
 
+    /** What the Split Button that was asked last is made of. Not a state: the row asks one child after the other, and reads it at once. */
+    var halves: Halves? = null
+
     val sideLeast get() = leastOf(side)
 
     fun leastOf(own: Dp): Dp = if (tightens) minOf(own, padLeast) else own
@@ -145,6 +145,15 @@ internal class RowGive(
 
     @Composable
     fun Note(own: Dp) = SideEffect { if (side != own) side = own }
+
+    /** In dp: the [label] on one line, what is [between] the halves, the second half, the [least] of the first, and all of it as it would like to be. */
+    class Halves(
+        val label: Double,
+        val between: Double,
+        val menu: Double,
+        val least: Double,
+        val width: Double,
+    )
 }
 
 /**
@@ -193,13 +202,14 @@ internal data class RowSides(
 
 /**
  * The two halves of a Split Button in an Action Row, [between] apart, with a [line] there or nothing. The [second] is [most] wide, and
- * less when the [first] needs the room. The first takes the rest.
+ * less when the [first] needs the room. The first takes the rest, and is never narrower than [least].
  */
 @Composable
 internal fun RowHalves(
     give: RowGive,
     most: Dp,
     between: Dp,
+    least: Dp,
     modifier: Modifier = Modifier,
     first: @Composable () -> Unit,
     line: @Composable () -> Unit,
@@ -211,13 +221,14 @@ internal fun RowHalves(
         second()
     },
     modifier = modifier,
-    measurePolicy = remember(give, most, between) { RowHalvesPolicy(give, most, between) },
+    measurePolicy = remember(give, most, between, least) { RowHalvesPolicy(give, most, between, least) },
 )
 
 private class RowHalvesPolicy(
     private val give: RowGive,
     private val most: Dp,
     private val between: Dp,
+    private val least: Dp,
 ) : MeasurePolicy {
     override fun MeasureScope.measure(
         measurables: List<Measurable>,
@@ -225,9 +236,9 @@ private class RowHalvesPolicy(
     ): MeasureResult {
         val first = measurables.first()
         val apart = between.roundToPx()
-        val widest = first.maxIntrinsicWidth(Constraints.Infinity) + apart + most.roundToPx()
+        val widest = maxOf(first.maxIntrinsicWidth(Constraints.Infinity), least.roundToPx()) + apart + most.roundToPx()
         val width = if (constraints.hasBoundedWidth) constraints.maxWidth else maxOf(widest, constraints.minWidth)
-        val free = width - apart - first.minIntrinsicWidth(Constraints.Infinity)
+        val free = width - apart - maxOf(first.minIntrinsicWidth(Constraints.Infinity), least.roundToPx())
         val end = free.coerceIn(give.menuOf(most).roundToPx(), most.roundToPx()).coerceAtMost(width)
         val start = (width - apart - end).coerceAtLeast(0)
 
@@ -245,21 +256,27 @@ private class RowHalvesPolicy(
     override fun IntrinsicMeasureScope.maxIntrinsicWidth(
         measurables: List<IntrinsicMeasurable>,
         height: Int,
-    ): Int = asked(measurables.first().maxIntrinsicWidth(Constraints.Infinity), give.side, most)
+    ): Int {
+        val halves = halves(measurables.first().maxIntrinsicWidth(Constraints.Infinity), give.side, most)
+        give.halves = halves
+        return px(halves.width)
+    }
 
     override fun IntrinsicMeasureScope.minIntrinsicWidth(
         measurables: List<IntrinsicMeasurable>,
         height: Int,
-    ): Int = asked(measurables.first().minIntrinsicWidth(Constraints.Infinity), give.sideLeast, give.menuOf(most))
+    ): Int = px(halves(measurables.first().minIntrinsicWidth(Constraints.Infinity), give.sideLeast, give.menuOf(most)).width)
 
     /** Turned into pixels once, as a whole, so that what is lost by rounding stays less than half a unit. */
-    private fun Density.asked(
+    private fun Density.halves(
         first: Int,
         side: Dp,
         second: Dp,
-    ): Int {
+    ): RowGive.Halves {
         val sides = 2.0 * side.value
-        return px((first / density - sides).roundToInt() + sides + wholeWidth(between.value.toDouble()) + second.value)
+        val label = (first / density - sides).roundToInt().toDouble()
+        val apart = wholeWidth(between.value.toDouble())
+        return RowGive.Halves(label, apart, second.value.toDouble(), least.value.toDouble(), maxOf(least.value.toDouble(), label + sides) + apart + second.value)
     }
 }
 

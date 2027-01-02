@@ -5,12 +5,16 @@ import kotlin.math.floor
 
 /**
  * One action of an Action Row, in dp: what has a fixed width, its label on one line included, and the second half of a Split Button
- * that can get narrower, or 0.
+ * that can get narrower, or 0. All but that half is never narrower than [least], so that a short label in the first half can be touched.
  */
 internal data class ActionWidths(
     val fixed: Double,
     val menu: Double = 0.0,
-)
+    val least: Double = 0.0,
+) {
+    /** All but the second half, with this [side] room. */
+    fun before(side: Double): Double = maxOf(least, fixed + 2 * side)
+}
 
 /** How wide an action is drawn, and the side room and the second half that go with that width. */
 internal data class ActionLook(
@@ -63,8 +67,8 @@ internal data class ActionRowRule(
     ): List<Double>? {
         val narrows = actions.any { menuOf(it) < it.menu }
         val steps =
-            sides.map { side -> actions.map { it.fixed + 2 * side + it.menu } } +
-                if (narrows) listOf(actions.map { it.fixed + 2 * leastSide + menuOf(it) }) else emptyList()
+            sides.map { side -> actions.map { it.before(side) + it.menu } } +
+                if (narrows) listOf(actions.map { it.before(leastSide) + menuOf(it) }) else emptyList()
         return steps.firstOrNull { it.sum() + gap * (it.size - 1) <= room }
     }
 
@@ -87,7 +91,7 @@ internal data class ActionRowRule(
         action: ActionWidths,
         width: Double,
     ): ActionLook {
-        val menu = (width - action.fixed - 2 * leastSide).coerceIn(menuOf(action), action.menu)
+        val menu = (width - action.before(leastSide)).coerceIn(menuOf(action), action.menu)
         return ActionLook(width, maxOf(leastSide, (width - action.fixed - menu) / 2), menu)
     }
 
