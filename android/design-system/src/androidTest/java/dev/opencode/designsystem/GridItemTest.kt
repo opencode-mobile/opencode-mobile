@@ -300,6 +300,8 @@ class GridItemTest(
 
         /** These take the whole window and are never in a cell. */
         private val OVER_THE_WINDOW = setOf("bottomSheet", "modal", "navigationDrawer", "imageViewer")
+        /** In the catalogue and not drawn on Android yet, as in `CatalogPending`. Empty again with the component itself. */
+        private val OWED = setOf("actionRow")
         private val library = DSLibrary.load(InstrumentationRegistry.getInstrumentation().targetContext)
         private val SCREEN = 320.dp
         private const val TEXT_SCALE = 2f
@@ -309,7 +311,7 @@ class GridItemTest(
 
         @JvmStatic
         @Parameterized.Parameters(name = "{0}")
-        fun components(): List<String> = library.catalog.components.map { it.id }
+        fun components(): List<String> = library.catalog.components.map { it.id } - OWED
     }
 }
 
