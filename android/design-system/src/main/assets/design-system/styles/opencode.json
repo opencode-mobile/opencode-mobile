@@ -238,7 +238,7 @@
     "spinner": { "kind": "system" },
     "progressRing": { "trackColor": "tint" },
     "inlineNotice": { "bodyColor": "tone", "accent": "none" },
-    "emptyState": { "bodyText": "bodyTight", "actionWidth": "fill", "iconSize": "controlMd" },
+    "emptyState": { "padY": "none", "bodyText": "bodyTight", "actionWidth": "fill", "iconSize": "controlMd" },
     "statusLabel": { "color": "textMuted" },
     "topBar": { "rule": "hairline", "actionFill": "tonal", "actionGlyph": "iconMd", "actionMaterial": "glass" },
     "splitPane": { "closedHandle": "none", "closes": "release" },
