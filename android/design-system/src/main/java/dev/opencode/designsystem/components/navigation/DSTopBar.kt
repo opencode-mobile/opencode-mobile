@@ -103,10 +103,14 @@ enum class DSTopBarDivider { style, shown, hidden }
  * them, such as Chips, which stays while the page scrolls. Put a row that scrolls sideways in a `DSEdgeToEdge` of the kind `scroll`, as on
  * a page, so that it runs to both edges.
  *
- * [titleAction] makes the title a button with a mark after it. [subtitleLeading] and [subtitleTrailing] stand before and after the
+ * [titleAction] makes the title a button with a mark after it. With [titleOpen], true or false, a screen reader hears whether what it opens
+ * is open, and the mark turns while it is; leave it out for a title that leads to a page. [subtitleLeading] and [subtitleTrailing] stand before and after the
  * subtitle, in the middle of its line; what is between the words and the last one, such as a dot, is part of that slot. Without a
  * subtitle the first is not drawn. [divider] is for a page that knows better than the scroll position. [accessibilityLabel] is heard in the
  * place of the title, the subtitle and both slots.
+ *
+ * [titleContent] stands in the place of the title and all that goes with it, at the regular size and without a [search]. It gets the height
+ * it asks for, and the row grows with it. What a tap does, how it looks pressed and what a screen reader says are its own.
  *
  * [titleModifier] goes on the block of the title and the subtitle.
  * The bar keeps clear of [windowInsets]; an app that does that for the whole screen passes none.
@@ -133,6 +137,8 @@ fun DSTopBar(
     leadingLook: DSIconButtonLook? = null,
     look: DSTopBarLook? = null,
     titleAction: (() -> Unit)? = null,
+    titleOpen: Boolean? = null,
+    titleContent: (@Composable () -> Unit)? = null,
     subtitleLeading: (@Composable RowScope.() -> Unit)? = null,
     subtitleTrailing: (@Composable RowScope.() -> Unit)? = null,
     divider: DSTopBarDivider = DSTopBarDivider.style,
@@ -146,7 +152,8 @@ fun DSTopBar(
     val shift = LocalDSEdgeShift.current
     val edge = (style.sizeBetween("padX") ?: DSTheme.space.screen) + shift
     val padY = style.sizeBetween("padY") ?: DSTheme.space.xs
-    val slots = TitleSlots(titleAction, subtitleLeading, subtitleTrailing, accessibilityLabel, titleIsHeading)
+    val slots = TitleSlots(titleAction, subtitleLeading, subtitleTrailing, accessibilityLabel, titleIsHeading, titleOpen)
+    val ownTitle = titleContent.takeIf { search == null && size == DSTopBarSize.regular }
     val centered = style.option("titleAlign") == "center"
     val rule = if (divider == DSTopBarDivider.hidden) DSTheme.stroke.none else style.stroke("rule")
     val large = size == DSTopBarSize.large && title != null && search == null
@@ -209,7 +216,7 @@ fun DSTopBar(
     val isBare = button != null && buttons.isBare(button)
     // A title may stand closer to a glyph without a circle, since the button has room around it. A Search Field may not.
     val closeGlyph = leadingContent == null && isBare && search == null
-    val hasTitle = search == null && (title != null || subtitle != null || subtitleTrailing != null)
+    val hasTitle = search == null && (ownTitle != null || title != null || subtitle != null || subtitleTrailing != null)
     val hasLeading = leadingContent != null || button != null
     val fromLeading = style.sizeBetween("leading")
     val titleGap =
@@ -249,9 +256,9 @@ fun DSTopBar(
                 TopBarRow(
                     centered = centered,
                     pageEdge = edge,
-                    minHeight = style.leastRow(bare = title == null),
+                    minHeight = style.leastRow(bare = title == null && ownTitle == null),
                     cuts = cuts,
-                    fixed = style.option("rowHeight") == "fixed",
+                    fixed = style.option("rowHeight") == "fixed" && ownTitle == null,
                     labels = labels,
                     // A large title has a place of its own below the row.
                     titleRoom =
@@ -259,7 +266,7 @@ fun DSTopBar(
                             search != null ->
 
                                 fun MeasureScope.(): Int = SEARCHABLE.roundToPx()
-                            title == null || large || cuts -> null
+                            title == null || ownTitle != null || large || cuts -> null
                             else -> readableTitle(title, style.text("titleText"), status != null)
                         },
                     titleFills = search != null,
@@ -289,6 +296,10 @@ fun DSTopBar(
                     title = {
                         if (search != null) {
                             search()
+                            return@TopBarRow
+                        }
+                        if (ownTitle != null) {
+                            Box(Modifier.padding(start = titleStart)) { ownTitle() }
                             return@TopBarRow
                         }
                         val type = style.text("titleText")
@@ -571,7 +582,7 @@ private fun TitleWords(
  * towards the title, which counts once without one. With [titleFills] the title takes all the room there is.
  */
 @Composable
-private fun TopBarRow(
+internal fun TopBarRow(
     centered: Boolean,
     pageEdge: Dp,
     minHeight: Dp,

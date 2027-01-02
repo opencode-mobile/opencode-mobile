@@ -1,5 +1,6 @@
 package dev.opencode.designsystem.components.navigation
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -12,13 +13,16 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasurePolicy
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDirection
@@ -44,6 +48,8 @@ internal class TitleSlots(
     val trailing: (@Composable RowScope.() -> Unit)?,
     val spoken: String?,
     val isHeading: Boolean = true,
+    /** Whether what [action] opens is open. Null where the caller does not say. */
+    val open: Boolean? = null,
 ) {
     /** One sentence for all of the block, unless the title is a button: that one then says it, and the rest is silent. */
     fun heard(block: Modifier): Modifier =
@@ -104,11 +110,12 @@ internal fun TitleTarget(
                 if (slots.isHeading) heading()
             }
         } ?: Modifier
+    val turn = animateFloatAsState(if (slots.open == true) 180f else 0f, DSTheme.motion.standardSpec(), label = "titleMark")
     DSPressable(
         onClick = action,
         fill = dsFill("ghost"),
         shape = dsShape(DSTheme.shape.sm),
-        modifier = said,
+        modifier = said.saysOpen(slots.open, action),
         press = rememberDSPress(),
         contentAlignment = Alignment.CenterStart,
     ) {
@@ -121,10 +128,32 @@ internal fun TitleTarget(
             CompositionLocalProvider(LocalDSStrongTitles provides strong, LocalDSContentColor provides ink) {
                 Box(Modifier.weight(1f, fill = false).then(silent)) { words() }
             }
-            DSGlyphMark(DSGlyph.chevronDown, style.sizeBetween("titleMark") ?: DSTheme.size.iconSm, color = DSTheme.colors.textMuted)
+            DSGlyphMark(
+                DSGlyph.chevronDown,
+                style.sizeBetween("titleMark") ?: DSTheme.size.iconSm,
+                Modifier.graphicsLayer { rotationZ = turn.value },
+                DSTheme.colors.textMuted,
+            )
         }
     }
 }
+
+/** Has a screen reader say whether what [act] opens is open, in the words of the platform. */
+private fun Modifier.saysOpen(
+    open: Boolean?,
+    act: () -> Unit,
+): Modifier =
+    if (open == null) {
+        this
+    } else {
+        semantics {
+            val does = {
+                act()
+                true
+            }
+            if (open) collapse(action = does) else expand(action = does)
+        }
+    }
 
 /**
  * The subtitle with its slots, or the slot after it alone. [words] draws the subtitle with the modifier it is given. Which of the words
