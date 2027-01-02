@@ -55,16 +55,20 @@ class OpenCodeGlyphsTest {
             shared.filter { icon ->
                 val glyph = library.getValue(own[icon.libraryGlyph!!.name]?.first ?: icon.libraryGlyph!!.name)
                 val paths = glyph.nodes()
-                icon.nodes() != paths.withoutLastClose()
+                icon.nodes().strokes() != paths.withoutLastClose().strokes()
             }
-        // Compose leaves out an arc that follows another in the short form of `Agent`, so the app draws its brain without two strokes.
-        // The library writes the same picture in the long form and draws it whole.
+        // The app rounds the numbers of its brain otherwise than the library does. It has the same eight strokes.
         assertEquals(listOf("Agent"), differing.map { it.name })
-        val agent = OpenCodeIcons.Agent.nodes()
         val brain = library.getValue("brain").nodes()
-        assertEquals(2, brain.size - agent.size)
-        assertEquals(agent.toSet(), agent.toSet() intersect brain.toSet())
+        assertEquals(brain.strokes().size, OpenCodeIcons.Agent.nodes().strokes().size)
     }
+
+    /** Each stroke by itself: the order they are drawn in does not show. */
+    private fun List<PathNode>.strokes(): Set<List<PathNode>> =
+        fold(emptyList<List<PathNode>>()) { found, node ->
+            val starts = node is PathNode.MoveTo || node is PathNode.RelativeMoveTo
+            if (starts || found.isEmpty()) found + listOf(listOf(node)) else found.dropLast(1) + listOf(found.last() + node)
+        }.toSet()
 
     @Test
     fun theGlyphTurnsWhereTheIconDoes() {
