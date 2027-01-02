@@ -75,6 +75,7 @@ private var _restart: ImageVector? = null
 private var _minimize: ImageVector? = null
 private var _drag_handle: ImageVector? = null
 private var _star: ImageVector? = null
+private var _heart: ImageVector? = null
 private var _rate_review: ImageVector? = null
 private var _at_sign: ImageVector? = null
 private var _sparkles: ImageVector? = null
@@ -2718,6 +2719,29 @@ private var _bell: ImageVector? = null
     )
       }.build()
       return _star!!
+    }
+
+  val Heart: ImageVector
+    get() {
+      if (_heart != null) return _heart!!
+      _heart = ImageVector.Builder(
+        name = "Heart",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f,
+      ).apply {
+    addPath(
+      pathData = PathParser().parsePathString("M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5").toNodes(),
+      fill = null,
+      stroke = SolidColor(Color.Black),
+      strokeLineWidth = 1.5f,
+      strokeLineCap = StrokeCap.Round,
+      strokeLineJoin = StrokeJoin.Round,
+      pathFillType = PathFillType.NonZero,
+    )
+      }.build()
+      return _heart!!
     }
 
   val RateReview: ImageVector

@@ -1376,6 +1376,11 @@
     <string name="settings_rate_app_subtitle">রিভিউ অন্যদের অ্যাপটি খুঁজে পেতে সাহায্য করে</string>
     <string name="settings_star_on_github_title">GitHub-এ স্টার দিন</string>
     <string name="settings_follow_on_x_title">X-এ ফলো করুন</string>
+    <string name="settings_support_us_title">আমাদের সমর্থন করুন</string>
+    <string name="settings_support_us_subtitle">রেট দিন, স্টার দিন বা ফলো করুন</string>
+    <string name="support_us_body">OpenCode Mobile বিনামূল্যের ও ওপেন সোর্স। সাহায্য করার কয়েকটি সহজ উপায় আছে।</string>
+    <string name="support_prompt_see_how">কীভাবে সাহায্য করবেন দেখুন</string>
+    <string name="support_prompt_not_now">হয়তো পরের বার</string>
     <string name="diagnostics_title">ডায়াগনস্টিক লগ</string>
     <string name="diagnostics_loading">ডায়াগনস্টিক লগ লোড হচ্ছে</string>
     <string name="diagnostics_entries_title">এন্ট্রি</string>

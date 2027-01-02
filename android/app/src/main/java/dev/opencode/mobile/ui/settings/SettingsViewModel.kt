@@ -23,6 +23,7 @@ import dev.opencode.mobile.domain.preferences.HomeStyle
 import dev.opencode.mobile.domain.preferences.PerformanceOverlayPreferences
 import dev.opencode.mobile.domain.preferences.SessionChatDisplayPreferences
 import dev.opencode.mobile.domain.preferences.SessionChatTimelineStyle
+import dev.opencode.mobile.domain.preferences.SupportPromptPreferences
 import dev.opencode.mobile.domain.releasenotes.WhatsNew
 import dev.opencode.mobile.domain.sessioncache.SessionCache
 import dev.opencode.mobile.domain.speech.SpeechModelsState
@@ -100,6 +101,7 @@ class SettingsViewModel
                 runCatching { sessionCache.clearAll() }
                 ThemeManager.clearAll()
                 HomeDisplayPreferences.clear()
+                SupportPromptPreferences.clear()
                 AppearancePreferences.clear()
                 AnalyticsConsentPreferences.clear()
                 // Apply the reset default to Crashlytics and Analytics collection now, not at next launch.
@@ -116,6 +118,7 @@ class SettingsViewModel
                 // update-only picker never shows and the promo waits for Home to load again.
                 SessionChatDisplayPreferences.resolveTimelineForInstall(existingInstall = false)
                 HomeDisplayPreferences.resolveRecentsPromo(existingInstall = false)
+                SupportPromptPreferences.resolve(existingInstall = false)
                 SplitPanePreferences.clear()
                 FeatureFlags.clearOverrides()
                 messageContentPreparer.clearDocumentCache()

@@ -1376,6 +1376,11 @@
     <string name="settings_rate_app_subtitle">Rəy başqalarının tətbiqi tapmasına kömək edir</string>
     <string name="settings_star_on_github_title">GitHub-da ulduzla</string>
     <string name="settings_follow_on_x_title">X-də izlə</string>
+    <string name="settings_support_us_title">Bizi dəstəkləyin</string>
+    <string name="settings_support_us_subtitle">Qiymətləndir, ulduzla və ya izlə</string>
+    <string name="support_us_body">OpenCode Mobile pulsuz və açıq mənbəlidir. Kömək etməyin bir neçə sürətli yolu var.</string>
+    <string name="support_prompt_see_how">Necə kömək edəcəyinizə baxın</string>
+    <string name="support_prompt_not_now">Bəlkə növbəti dəfə</string>
     <string name="diagnostics_title">Diaqnostika jurnalları</string>
     <string name="diagnostics_loading">Diaqnostika jurnalları yüklənir</string>
     <string name="diagnostics_entries_title">Qeydlər</string>

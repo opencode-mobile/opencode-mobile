@@ -1296,6 +1296,11 @@
     <string name="settings_rate_app_subtitle">レビューは他の人がアプリを見つける助けになります</string>
     <string name="settings_star_on_github_title">GitHubでスターを付ける</string>
     <string name="settings_follow_on_x_title">Xでフォロー</string>
+    <string name="settings_support_us_title">応援する</string>
+    <string name="settings_support_us_subtitle">評価、スター、フォローで応援</string>
+    <string name="support_us_body">OpenCode Mobileは無料のオープンソースアプリです。手軽に応援できる方法がいくつかあります。</string>
+    <string name="support_prompt_see_how">応援方法を見る</string>
+    <string name="support_prompt_not_now">また今度</string>
     <string name="diagnostics_title">診断ログ</string>
     <string name="diagnostics_loading">診断ログを読み込み中</string>
     <string name="diagnostics_entries_title">エントリー</string>

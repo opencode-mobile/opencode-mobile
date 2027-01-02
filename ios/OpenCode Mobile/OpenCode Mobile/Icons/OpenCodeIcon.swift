@@ -66,6 +66,7 @@ enum OpenCodeIcon: String, CaseIterable, Hashable {
     case minimize = "lucide_minimize"
     case dragHandle = "lucide_drag_handle"
     case star = "lucide_star"
+    case heart = "lucide_heart"
     case rateReview = "lucide_rate_review"
     case atSign = "lucide_at_sign"
     case sparkles = "lucide_sparkles"

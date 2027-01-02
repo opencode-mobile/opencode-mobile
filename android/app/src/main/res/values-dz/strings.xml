@@ -1296,6 +1296,11 @@
     <string name="settings_rate_app_subtitle">བསྐྱར་ཞིབ་ཅིག་གིས་གཞན་ཚུ་ལུ་གློག་རིམ་འདི་ཐོབ་ནི་ལུ་རོགས་པ་འབདཝ་ཨིན།</string>
     <string name="settings_star_on_github_title">GitHub ཁར་སྐར་མ་བཀོད།</string>
     <string name="settings_follow_on_x_title">X ཁར་རྗེས་འབྲེལ་འབད།</string>
+    <string name="settings_support_us_title">ང་བཅས་ལུ་རྒྱབ་སྐྱོར་འབད།</string>
+    <string name="settings_support_us_subtitle">ཚད་ལེན་འབད། སྐར་མ་བཀོད། ཡང་ན་ རྗེས་འབྲེལ་འབད།</string>
+    <string name="support_us_body">OpenCode Mobile འདི་ རིན་མེད་དང་ open source ཨིན། གྲོགས་རམ་འབད་ནི་ལུ་ ཐབས་ལམ་འཇམ་ཏོང་ཏོ་ དག་པ་ཅིག་ཡོད།</string>
+    <string name="support_prompt_see_how">གྲོགས་རམ་འབད་ཐངས་བལྟ།</string>
+    <string name="support_prompt_not_now">ཤུལ་མམ་གྱི་ཐེངས་ལུ།</string>
     <string name="diagnostics_title">ཞིབ་དཔྱད་ཟིན་ཐོ།</string>
     <string name="diagnostics_loading">ཞིབ་དཔྱད་ཟིན་ཐོ་ཚུ་ལེན་དོ།</string>
     <string name="diagnostics_entries_title">ཐོ་འགོད།</string>

@@ -11,6 +11,8 @@ enum HomeRoute: Hashable {
     case worktrees
     /// All sessions, from Recents or search in either Home style (#1217, #1336).
     case allSessions
+    /// Support us, from its one-time popup (#1430).
+    case supportUs
 
     var session: SessionListItem? {
         if case let .session(session) = self { return session }

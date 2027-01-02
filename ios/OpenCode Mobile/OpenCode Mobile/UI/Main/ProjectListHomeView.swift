@@ -157,6 +157,8 @@ struct ProjectListHomeView: View {
                     }
                 case .allSessions:
                     allSessionsScreen
+                case .supportUs:
+                    SupportUsView()
                 case .worktrees:
                     WorktreesView(
                         feed: viewModel.homeWorktreesFeed,
@@ -524,6 +526,14 @@ struct ProjectListHomeView: View {
                 onTry: viewModel.tryRecentsFromPromo,
                 onDismiss: viewModel.dismissRecentsPromo
             )
+            .supportPromptSheet(
+                isPresented: viewModel.uiState.supportPromptVisible,
+                onSeeHow: {
+                    viewModel.closeSupportPrompt(opensSupportUs: true)
+                    homeRoutes.append(.supportUs)
+                },
+                onDismiss: { viewModel.closeSupportPrompt(opensSupportUs: false) }
+            )
             .task(id: isIdleForWhatsNew) {
                 guard isIdleForWhatsNew else { return }
                 // Let Home settle first; anything that opens meanwhile cancels this.
@@ -532,6 +542,14 @@ struct ProjectListHomeView: View {
                 whatsNew.homeIsIdle()
                 // What's new goes first; on a launch with notes the Recents promo waits.
                 viewModel.homeIsIdleForRecentsPromo(whatsNewOfferedThisLaunch: whatsNew.offeredThisLaunch)
+            }
+            // Home can be idle before its list loads (empty, or a failed probe), so this also runs
+            // when the list arrives. The longer settle lets the sheets above go first.
+            .task(id: isIdleForSupportPrompt) {
+                guard isIdleForSupportPrompt else { return }
+                try? await Task.sleep(for: .milliseconds(900))
+                guard !Task.isCancelled, isIdleForSupportPrompt else { return }
+                viewModel.homeIsIdleForSupportPrompt(whatsNewOfferedThisLaunch: whatsNew.offeredThisLaunch)
             }
         }
         // Session Chat's "Move to worktree…" lists the session's project worktrees from Home.
@@ -678,6 +696,7 @@ struct ProjectListHomeView: View {
               !viewModel.uiState.sessionActions.forkResult.isVisible,
               !viewModel.uiState.sessionActions.deleteConfirmVisible,
               !viewModel.uiState.recentsPromoVisible,
+              !viewModel.uiState.supportPromptVisible,
               viewModel.uiState.pendingProjectRemoval == nil,
               viewModel.uiState.pendingSessionOpen == nil
         else { return false }
@@ -685,6 +704,12 @@ struct ProjectListHomeView: View {
         case .loaded, .empty, .probeFailed: return true
         case .disconnected, .probing, .loading: return false
         }
+    }
+
+    /// Idle with a loaded list: when the Support us popup (#1430) may show.
+    private var isIdleForSupportPrompt: Bool {
+        guard case .loaded = viewModel.uiState.content else { return false }
+        return isIdleForWhatsNew
     }
 
     private var homeSections: [ProjectSectionItem] {

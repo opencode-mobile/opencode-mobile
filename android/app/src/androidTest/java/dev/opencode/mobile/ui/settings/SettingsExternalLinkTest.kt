@@ -61,6 +61,7 @@ class SettingsExternalLinkTest {
         AboutScreen(
             onNavigateBack = {},
             versionLabel = aboutVersionLabel("1.0", "1"),
+            onSupportUsClick = {},
             onDeveloperToolsClick = {},
         )
     }

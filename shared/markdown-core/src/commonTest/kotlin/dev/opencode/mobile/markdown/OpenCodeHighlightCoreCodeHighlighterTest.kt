@@ -50,9 +50,9 @@ class OpenCodeHighlightCoreCodeHighlighterTest {
     }
 
     @Test
-    fun aLongLineHighlightsWithinTheDefaultDeadline() {
-        val source = "[" + (1..3_000).joinToString(", ") { "\"item$it\"" } + "]\n{\"done\": true}"
-        val result = highlighter.highlight("json", source)
+    fun aLongFirstLineIsHighlightedWholeEvenPastTheDeadline() {
+        val source = "[" + (1..3_000).joinToString(", ") { "\"item$it\"" } + "]"
+        val result = highlighter.highlight("json", source, HighlightDeadline.after(0.0))
 
         assertEquals(oneShot("json", source), result.spans)
     }

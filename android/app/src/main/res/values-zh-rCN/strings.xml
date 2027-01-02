@@ -1296,6 +1296,11 @@
     <string name="settings_rate_app_subtitle">一条评价能帮助更多人发现这款应用</string>
     <string name="settings_star_on_github_title">在 GitHub 上加星标</string>
     <string name="settings_follow_on_x_title">在 X 上关注</string>
+    <string name="settings_support_us_title">支持我们</string>
+    <string name="settings_support_us_subtitle">评分、加星标或关注</string>
+    <string name="support_us_body">OpenCode Mobile 免费且开源。你可以通过几种简单的方式支持我们。</string>
+    <string name="support_prompt_see_how">看看如何支持</string>
+    <string name="support_prompt_not_now">下次再说</string>
     <string name="diagnostics_title">诊断日志</string>
     <string name="diagnostics_loading">正在加载诊断日志</string>
     <string name="diagnostics_entries_title">条目</string>

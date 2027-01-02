@@ -1456,6 +1456,11 @@
     <string name="settings_rate_app_subtitle">O recenzie îi ajută pe alții să găsească aplicația</string>
     <string name="settings_star_on_github_title">Dă o stea pe GitHub</string>
     <string name="settings_follow_on_x_title">Urmărește pe X</string>
+    <string name="settings_support_us_title">Susține-ne</string>
+    <string name="settings_support_us_subtitle">Evaluează, dă o stea sau urmărește</string>
+    <string name="support_us_body">OpenCode Mobile este gratuit și open source. Există câteva moduri rapide de a ajuta.</string>
+    <string name="support_prompt_see_how">Vezi cum poți ajuta</string>
+    <string name="support_prompt_not_now">Poate data viitoare</string>
     <string name="diagnostics_title">Jurnale de diagnosticare</string>
     <string name="diagnostics_loading">Se încarcă jurnalele de diagnosticare</string>
     <string name="diagnostics_entries_title">Intrări</string>

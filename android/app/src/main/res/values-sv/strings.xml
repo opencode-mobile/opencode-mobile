@@ -1376,6 +1376,11 @@
     <string name="settings_rate_app_subtitle">Ett omdöme hjälper andra att hitta appen</string>
     <string name="settings_star_on_github_title">Stjärnmärk på GitHub</string>
     <string name="settings_follow_on_x_title">Följ på X</string>
+    <string name="settings_support_us_title">Stöd oss</string>
+    <string name="settings_support_us_subtitle">Betygsätt, stjärnmärk eller följ</string>
+    <string name="support_us_body">OpenCode Mobile är gratis och har öppen källkod. Det finns några snabba sätt att hjälpa till.</string>
+    <string name="support_prompt_see_how">Se hur du kan hjälpa till</string>
+    <string name="support_prompt_not_now">Kanske nästa gång</string>
     <string name="diagnostics_title">Diagnostikloggar</string>
     <string name="diagnostics_loading">Läser in diagnostikloggar</string>
     <string name="diagnostics_entries_title">Poster</string>

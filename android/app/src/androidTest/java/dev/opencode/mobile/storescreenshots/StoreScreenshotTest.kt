@@ -22,6 +22,7 @@ import dev.opencode.mobile.domain.preferences.AppOnboardingPreferences
 import dev.opencode.mobile.domain.preferences.HomeDisplayPreferences
 import dev.opencode.mobile.domain.preferences.SessionChatDisplayPreferences
 import dev.opencode.mobile.domain.preferences.SessionChatTimelineStyle
+import dev.opencode.mobile.domain.preferences.SupportPromptPreferences
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertTrue
@@ -54,6 +55,7 @@ class StoreScreenshotTest {
         AppOnboardingPreferences.markCompleted()
         // Past onboarding reads as an existing install, which would get the Recents promo over Home.
         HomeDisplayPreferences.finishRecentsPromo()
+        SupportPromptPreferences.finish()
         AnalyticsConsentPreferences.updateProductAnalyticsConsented(true)
         // A fresh install starts on Activity Card; the seeded profile would otherwise read as an existing install.
         SessionChatDisplayPreferences.updateTimelineStyle(SessionChatTimelineStyle.ActivityCard)

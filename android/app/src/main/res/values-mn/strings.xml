@@ -1376,6 +1376,11 @@
     <string name="settings_rate_app_subtitle">Сэтгэгдэл бусдад аппыг олоход тусална</string>
     <string name="settings_star_on_github_title">GitHub дээр од өгөх</string>
     <string name="settings_follow_on_x_title">X дээр дагах</string>
+    <string name="settings_support_us_title">Биднийг дэмжих</string>
+    <string name="settings_support_us_subtitle">Үнэлэх, од өгөх эсвэл дагах</string>
+    <string name="support_us_body">OpenCode Mobile бол үнэгүй, нээлттэй эхийн апп. Та хэдэн хялбар аргаар тусалж болно.</string>
+    <string name="support_prompt_see_how">Хэрхэн туслахыг харах</string>
+    <string name="support_prompt_not_now">Магадгүй дараагийн удаа</string>
     <string name="diagnostics_title">Оношилгооны лог</string>
     <string name="diagnostics_loading">Оношилгооны логийг ачаалж байна</string>
     <string name="diagnostics_entries_title">Бичлэгүүд</string>

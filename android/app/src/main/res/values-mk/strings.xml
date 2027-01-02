@@ -1376,6 +1376,11 @@
     <string name="settings_rate_app_subtitle">Рецензијата им помага на другите да ја најдат апликацијата</string>
     <string name="settings_star_on_github_title">Ставете ѕвезда на GitHub</string>
     <string name="settings_follow_on_x_title">Следете на X</string>
+    <string name="settings_support_us_title">Поддржете нè</string>
+    <string name="settings_support_us_subtitle">Оценете, ставете ѕвезда или следете</string>
+    <string name="support_us_body">OpenCode Mobile е бесплатна апликација со отворен код. Има неколку брзи начини да помогнете.</string>
+    <string name="support_prompt_see_how">Видете како да помогнете</string>
+    <string name="support_prompt_not_now">Можеби следниот пат</string>
     <string name="diagnostics_title">Дневници за дијагностика</string>
     <string name="diagnostics_loading">Се вчитуваат дневниците за дијагностика</string>
     <string name="diagnostics_entries_title">Записи</string>

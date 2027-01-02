@@ -204,6 +204,9 @@ icons:
   - name: star
     lucide: star
     notes: Star the repository on GitHub, Settings About
+  - name: heart
+    lucide: heart
+    notes: Settings › About › Support us
   - name: rate_review
     lucide: message-square-heart
     notes: Rate the app in the App Store or Google Play, Settings About

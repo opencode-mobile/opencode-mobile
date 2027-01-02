@@ -1366,11 +1366,13 @@ struct MessageSyncTests {
                 guard assistant.parts.count > 1, case .text(let text) = assistant.parts[1] else { return false }
                 return reasoning.text == "Thinking" && text.text == "Answer"
             }
+            // The flag arrives through its own stream: wait for it before cancelling the collector.
+            let chromeHidden = await waitUntil { chrome.last == false }
             task.cancel()
             chromeTask.cancel()
             #expect(streamed)
             #expect(repo.listMessagesCallCount == afterInitial)
-            #expect(chrome.last == false)
+            #expect(chromeHidden)
             #expect(sync.syncHealth(sessionID: "ses-1", directory: "/repo") == .healthy)
     }
 
@@ -1421,11 +1423,13 @@ struct MessageSyncTests {
                 }
                 return false
             }
+            // The flag arrives through its own stream: wait for it before cancelling the collector.
+            let chromeHidden = await waitUntil { chrome.last == false }
             task.cancel()
             chromeTask.cancel()
             #expect(healthy)
             #expect(repo.listMessagesCallCount == afterInitial + 1)
-            #expect(chrome.last == false)
+            #expect(chromeHidden)
     }
 
     @Test func idleDuringInitialSubscribe_paysThenOneIdleRest() async {
@@ -1464,11 +1468,13 @@ struct MessageSyncTests {
                 }
                 return false
             }
+            // The flag arrives through its own stream: wait for it before cancelling the collector.
+            let chromeHidden = await waitUntil { chrome.last == false }
             task.cancel()
             chromeTask.cancel()
             #expect(healthy)
             #expect(sync.syncHealth(sessionID: "ses-1", directory: "/repo") == .healthy)
-            #expect(chrome.last == false)
+            #expect(chromeHidden)
     }
 
     @Test func idleDuringInitialSubscribe_visibleThoughtStillRefetchesCompletedTail() async {
