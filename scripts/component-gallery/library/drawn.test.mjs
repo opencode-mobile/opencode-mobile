@@ -1390,6 +1390,24 @@ test("an Action Row in a Grid takes a column away before a label leaves its butt
   });
 });
 
+test("the picture of an Inline Notice stands on the middle of its first line, with a title and without one", { skip }, async () => {
+  await inPage(async (page) => {
+    const off = await page.evaluate(() => {
+      const { createContext, styles } = window.DSLibrary, found = [];
+      for (const style of styles) for (const emphasis of ["soft", "solid", "plain"]) for (const title of ["Late", ""]) for (const body of ["The ferry leaves later today.", "The ferry leaves later today, and the last one back may be full by the time it does."]) {
+        const ctx = createContext({ style: style.id, mode: "light" }).withSettings("inlineNotice", { accent: "icon" });
+        document.body.innerHTML = `<div style="width:260px">${ctx.scope(ctx.render("inlineNotice", { emphasis, tone: "danger", title, body, action: "none" }))}</div>`;
+        const notice = document.querySelector(".ds-inlineNotice"), words = notice.querySelector(title ? ".ds-inlineNotice-title" : ".ds-inlineNotice-body"), icon = notice.querySelector(".ds-tone > *").getBoundingClientRect();
+        const line = words.getBoundingClientRect().top + parseFloat(getComputedStyle(words).lineHeight) / 2, away = icon.top + icon.height / 2 - line;
+        const text = notice.querySelector(".ds-inlineNotice-text").getBoundingClientRect(), css = getComputedStyle(notice), grown = notice.clientHeight - parseFloat(css.paddingTop) - parseFloat(css.paddingBottom) - text.height;
+        if (Math.abs(away) > 0.51 || Math.abs(grown) > 0.51) found.push(`${style.id} ${emphasis} ${title ? "title" : "words"}: ${away.toFixed(2)} off, ${grown.toFixed(2)} taller`);
+      }
+      return [...new Set(found)];
+    });
+    assert.deepEqual(off, []);
+  });
+});
+
 test("a Bottom Sheet grows, shrinks and closes by where and how fast it is let go", { skip }, async () => {
   await inPage(async (page) => {
     const { put, click, press, rest } = overlays(page), stops = () => page.evaluate(() => { const p = document.querySelector(".ds-bottomSheet-panel"); return p.closest("dialog").open ? p.dataset.stop ?? "low" : "closed"; });
