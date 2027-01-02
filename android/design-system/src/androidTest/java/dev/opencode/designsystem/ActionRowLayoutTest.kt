@@ -2,6 +2,7 @@ package dev.opencode.designsystem
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -364,6 +365,43 @@ class ActionRowLayoutTest {
                 assertTrue("$kind: $it", bounds(it).height > 60.dp && bounds(it).right <= 240.5.dp)
             }
             assertEquals(menu.height.value, bounds(long[0]).height.value, 1f)
+        }
+    }
+
+    /** As a Grid asks an item, and any parent with `IntrinsicSize.Min`. */
+    @Test
+    fun aParentThatAsksForTheLeastWidthGetsTheWidestButtonAndBreaksNoLabel() {
+        val labels = listOf("Deny", "Always", "Allow once")
+        var at by mutableStateOf(DENSITIES.first())
+        var scale by mutableStateOf(1f)
+        rule.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(at, scale)) {
+                DSTheme(style) {
+                    Box(Modifier.width(IntrinsicSize.Min).testTag("room")) {
+                        DSActionRow {
+                            DSSplitButton(labels[0], {}, "More", {})
+                            DSButton(labels[1], {})
+                            DSButton(labels[2], {})
+                        }
+                    }
+                }
+            }
+        }
+        DENSITIES.forEach { density ->
+            listOf(1f, 2f).forEach { size ->
+                rule.runOnIdle {
+                    at = density
+                    scale = size
+                }
+                rule.waitForIdle()
+                val what = "$density, text $size"
+                val row = rule.onNodeWithTag("room").getUnclippedBoundsInRoot()
+                labels.forEach { assertTrue("$it at $what", words(it).lineCount == 1 && isWhole(it)) }
+                assertEquals("$what: a line each", 3, labels.map { bounds(it).top }.distinct().size)
+                // The widest label with its least side room, and nothing beside it.
+                val widest = words("Allow once").run { (getLineRight(0) - getLineLeft(0)) / density }
+                assertEquals("$what: room for a label of $widest", widest + 2 * 10, row.width.value, 1.1f)
+            }
         }
     }
 

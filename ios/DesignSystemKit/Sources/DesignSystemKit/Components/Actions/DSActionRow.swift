@@ -3,28 +3,32 @@ import SwiftUI
 /// The answers to one question: the first action at the start, the others at the end. Before their words would be cut the row
 /// tightens step by step, and then it takes a second line. It holds Buttons, Split Buttons and things of a fixed size, in any wrapper.
 public struct DSActionRow<Content: View>: View {
-    private let content: Content
+    private let actions: Content
     @Environment(\.dsTheme) private var theme
+    @Environment(\.displayScale) private var displayScale
 
-    public init(@ViewBuilder content: () -> Content) { self.content = content() }
+    public init(@ViewBuilder actions: () -> Content) { self.actions = actions() }
 
     public var body: some View {
-        let button = theme.component("button"), sides = DSActionRowSides.standard
-        let layout = DSActionRowLayout(gap: theme.space.sm, padX: button.between("padX") ?? button.space("padX"), sides: sides)
-        layout { content }
+        let style = theme.component("actionRow"), button = theme.component("button"), sides = DSActionRowSides(style)
+        let layout = DSActionRowLayout(gap: style.space("gap"), padX: button.between("padX") ?? button.space("padX"), sides: sides, pixel: 1 / max(1, displayScale), fit: style.option("fit", as: DSActionRowPlan.Fit.self), overflow: style.option("overflow", as: DSActionRowPlan.Overflow.self))
+        layout { actions }
             .environment(\.dsActionRowSides, sides)
             .dsTouchGap(horizontal: layout.gap, vertical: layout.gap)
     }
 }
 
-/// How far the buttons of an Action Row give way. The catalogue has no entry for it yet: these are its defaults.
+/// How far the buttons of an Action Row give way.
 struct DSActionRowSides: Equatable {
     /// The side room of a button after the first step, and the least it ever has.
     var padStep: CGFloat, padLeast: CGFloat
     /// The least width of the menu's half of a Split Button.
     var menuLeast: CGFloat
+}
 
-    static let standard = DSActionRowSides(padStep: 12, padLeast: 10, menuLeast: 36)
+extension DSActionRowSides {
+    /// The sizes the style gives, or those of the spec.
+    init(_ style: DSComponentStyle) { self.init(padStep: style.between("padStep") ?? 12, padLeast: style.between("padLeast") ?? 10, menuLeast: style.between("menuLeast") ?? 36) }
 }
 
 extension EnvironmentValues {
@@ -45,9 +49,12 @@ struct DSActionRowPlan: Equatable {
     /// A width in whole points. What a float adds to it does not count.
     static func whole(_ width: CGFloat) -> CGFloat { (width - 0.05).rounded(.up) }
 
+    /// The room in whole points. One that is less than half a pixel short is drawn as if it was whole, and so it counts as whole.
+    static func wholeRoom(_ room: CGFloat, pixel: CGFloat) -> CGFloat { (room + max(0.05, pixel / 2)).rounded(.down) }
+
     /// `steps` are the widths of all actions, the widest first.
-    init(steps: [[CGFloat]], room: CGFloat, gap: CGFloat, fit: Fit = .tighten, overflow: Overflow = .share) {
-        let room = (room + 0.05).rounded(.down), count = steps[0].count, steps = fit == .tighten ? steps : [steps[0]]
+    init(steps: [[CGFloat]], room: CGFloat, gap: CGFloat, pixel: CGFloat = 0, fit: Fit = .tighten, overflow: Overflow = .share) {
+        let room = Self.wholeRoom(room, pixel: pixel), count = steps[0].count, steps = fit == .tighten ? steps : [steps[0]]
         func fits(_ widths: some Collection<CGFloat>) -> Bool { widths.reduce(0, +) + gap * CGFloat(widths.count - 1) <= room }
         if let widths = steps.first(where: fits) {
             (lines, self.widths) = ([0 ..< count], widths)
@@ -78,19 +85,24 @@ struct DSActionRowLayout: Layout {
     /// The side room of a Button outside a row.
     let padX: CGFloat
     let sides: DSActionRowSides
+    /// The width of one, in points.
+    let pixel: CGFloat
     var fit = DSActionRowPlan.Fit.tighten
     var overflow = DSActionRowPlan.Overflow.share
 
-    /// The widths of all actions at each step. Offered nothing, an action says the least it can do with.
+    /// The widths of all actions at each step. Offered nothing, an action says the least it can do with, and offered no end the least with
+    /// a whole arrow half.
     private func steps(_ actions: Subviews) -> [[CGFloat]] {
         let usual = actions.map { DSActionRowPlan.whole($0.sizeThatFits(.unspecified).width) }
-        let least = zip(actions, usual).map { min($1, DSActionRowPlan.whole($0.sizeThatFits(ProposedViewSize(width: 0, height: nil)).width)) }
-        return Self.steps(usual: usual, least: least, padX: padX, sides: sides)
+        func asked(_ width: CGFloat) -> [CGFloat] { zip(actions, usual).map { min($1, DSActionRowPlan.whole($0.sizeThatFits(ProposedViewSize(width: width, height: nil)).width)) } }
+        let least = asked(0), tight = zip(asked(.infinity), least).map(max)
+        return Self.steps(usual: usual, tight: tight, least: least, padX: padX, sides: sides)
     }
 
-    static func steps(usual: [CGFloat], least: [CGFloat], padX: CGFloat, sides: DSActionRowSides) -> [[CGFloat]] {
+    /// `tight` is `least` with an arrow half of its usual width, which only the last step narrows.
+    static func steps(usual: [CGFloat], tight: [CGFloat], least: [CGFloat], padX: CGFloat, sides: DSActionRowSides) -> [[CGFloat]] {
         let tighter = [sides.padStep, sides.padLeast].filter { $0 < padX }.map { pad in
-            zip(usual, least).map { max($1, $0 - 2 * (padX - pad)) }
+            zip(usual, tight).map { max($1, $0 - 2 * (padX - pad)) }
         }
         return [usual] + tighter + [least]
     }
@@ -98,7 +110,8 @@ struct DSActionRowLayout: Layout {
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
         guard !subviews.isEmpty else { return .zero }
         let steps = steps(subviews), needed = steps[0].reduce(0, +) + gap * CGFloat(subviews.count - 1)
-        let room = proposal.width.map { $0.isFinite ? $0 : needed } ?? needed
+        // Asked for the least, it has room for its widest action on a line of its own, so a Grid gives it a column that wide.
+        let room = proposal.asksForLeast ? steps.last?.max() ?? 0 : proposal.room ?? needed
         let plan = plan(steps, room), heights = heights(subviews, plan)
         return CGSize(width: room, height: heights.reduce(0, +) + gap * CGFloat(heights.count - 1))
     }
@@ -122,7 +135,7 @@ struct DSActionRowLayout: Layout {
         }
     }
 
-    private func plan(_ steps: [[CGFloat]], _ room: CGFloat) -> DSActionRowPlan { DSActionRowPlan(steps: steps, room: room, gap: gap, fit: fit, overflow: overflow) }
+    private func plan(_ steps: [[CGFloat]], _ room: CGFloat) -> DSActionRowPlan { DSActionRowPlan(steps: steps, room: room, gap: gap, pixel: pixel, fit: fit, overflow: overflow) }
 
     private func heights(_ actions: Subviews, _ plan: DSActionRowPlan) -> [CGFloat] {
         plan.lines.map { line in line.map { actions[$0].sizeThatFits(ProposedViewSize(width: plan.widths[$0], height: nil)).height }.max() ?? 0 }
@@ -141,7 +154,7 @@ struct DSSideRoom: ViewModifier {
     }
 }
 
-/// As wide as it is offered, with the word in the middle. Without an offer it has the usual room, and with one of zero the tightest.
+/// As wide as it is offered, with the word in the middle. Without an offer it has the usual room, and with one of zero or without end the tightest.
 private struct DSElasticSides: Layout {
     let usual: CGFloat, tightest: CGFloat, least: CGFloat
 
@@ -152,7 +165,7 @@ private struct DSElasticSides: Layout {
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
         let word = word(subviews)
         let width: CGFloat = switch proposal.width {
-        case .some(0): max(least, word + 2 * tightest)
+        case .some(0), .some(.infinity): max(least, word + 2 * tightest)
         case let .some(width) where width.isFinite: width
         default: max(least, word + 2 * usual)
         }
@@ -171,9 +184,10 @@ struct DSElasticHalves: Layout {
     private func widths(_ subviews: Subviews, _ offered: CGFloat?) -> (main: CGFloat, menu: CGFloat) {
         func width(_ index: Int, _ offer: ProposedViewSize) -> CGFloat { subviews[index].sizeThatFits(offer).width }
         let none = ProposedViewSize(width: 0, height: nil), menu = width(1, .unspecified)
-        guard let offered, offered.isFinite else { return (width(0, .unspecified), menu) }
+        guard let offered else { return (width(0, .unspecified), menu) }
         let least = (main: width(0, none), menu: width(1, none))
         if offered == 0 { return least }
+        if !offered.isFinite { return (least.main, menu) }
         let narrowed = Self.menu(menu, least: least.menu, main: least.main, gap: gap, offered: offered)
         return (max(0, offered - gap - narrowed), narrowed)
     }

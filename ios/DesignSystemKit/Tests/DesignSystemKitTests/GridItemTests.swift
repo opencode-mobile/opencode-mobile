@@ -148,6 +148,7 @@ struct GridItemTests {
         "focusRing": some { _ in DSFocusRing { DSText("Ring") } }, "button": some { it in DSButton(it.title, leadingIcon: .plus, trailingIcon: .chevronDown) {} },
         "iconButton": some { it in DSIconButton(.plus, accessibilityLabel: it.title, size: .large, label: .below) {} },
         "buttonGroup": some { it in DSButtonGroup(["Take", it.title].map { DSButtonGroupItem($0) {} }, distribution: .fill) },
+        "actionRow": some { it in DSActionRow { DSButton("Deny", emphasis: .secondary) {}; DSButton(it.title) {} } },
         "splitButton": some { _ in DSSplitButton("Share", menuAccessibilityLabel: "More", isMenuOpen: .constant(false)) {} },
         "fab": some { it in DSFloatingActionButton(.plus, labelContent: it.title, label: .extended) {} },
         "link": some { it in DSLink(it.title, trailingIcon: .chevronRight) {} },

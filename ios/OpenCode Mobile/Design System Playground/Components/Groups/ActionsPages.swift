@@ -20,10 +20,29 @@ enum ActionsPages {
         ExtraBlock("swipeActions", setting: "radius", ["none", "md", "xl"], isWide: true) { SwipeSample(edge: .leading, tone: .accent) },
     ]) { SwipeSample(edge: $0.variant("edge"), tone: $0.variant("tone"), isOpen: $0.state == "revealed") }
 
+    private static let actionRow = SpecimenPage(isWide: { _ in true }, extra: [
+        ExtraBlock("buttons alone", ExtraItem(isWide: true) {
+            DSActionRow {
+                DSButton("Skip", emphasis: .tertiary) {}
+                DSButton("Later", emphasis: .secondary) {}
+                DSButton("Accept") {}
+            }
+        }),
+        ExtraBlock("the first is loading", ExtraItem(isWide: true) { SampleActionRow(isLoading: true) }),
+        ExtraBlock("too long for one line", ExtraItem(isWide: true) { SampleActionRow(answers: SampleActionRow.long) }),
+        ExtraBlock("two, too long for one line", ExtraItem(isWide: true) { SampleActionRow(answers: [SampleActionRow.long[1], "Whenever the others can come too"]) }),
+    ], settings: [
+        ExtraBlock("actionRow", setting: "gap", ["xs", "sm", "lg"], isWide: true) { SampleActionRow() },
+        // So narrow that the answers stand on one line only when they tighten, and for `overflow` not even then.
+        ExtraBlock("actionRow", setting: "fit", ["tighten", "wrap"], isWide: true) { SampleActionRow().frame(width: 268) },
+        ExtraBlock("actionRow", setting: "overflow", ["share", "stack"], isWide: true) { SampleActionRow().frame(width: 228) },
+    ]) { _ in SampleActionRow() }
+
     static let pages: [String: SpecimenPage] = [
         "button": button,
         "iconButton": iconButton,
         "buttonGroup": buttonGroup,
+        "actionRow": actionRow,
         "splitButton": SpecimenPage { SampleSplitButton(emphasis: $0.variant("emphasis")) },
         "fab": SpecimenPage(isWide: { $0["width"] == "fill" }, extra: [
             ExtraBlock(
@@ -244,6 +263,22 @@ enum ActionsPages {
         ExtraBlock("trailingIcon", ExtraItem { DSLink("Read the guide", trailingIcon: .externalLink) {} }),
         ExtraBlock("quiet, standalone", ExtraItem { DSLink("Details", emphasis: .quiet, trailingIcon: .chevronRight) {} }),
     ]) { DSLink("Read the guide", placement: $0.variant("placement"), emphasis: $0.variant("emphasis"), isVisited: $0.state == "visited") {} }
+}
+
+/// The answers to one question. The first has more ways to say it.
+private struct SampleActionRow: View {
+    static let long = ["Not this weekend", "Only on Saturday morning", "Every weekend"]
+
+    var answers = ["Decline", "Once", "Always"]
+    var isLoading = false
+    @SpecimenValue private var isOpen = false
+
+    var body: some View {
+        DSActionRow {
+            DSSplitButton(answers[0], emphasis: .secondary, menuAccessibilityLabel: "More ways to answer \(answers[0])", isLoading: isLoading, isMenuOpen: $isOpen) {}
+            ForEach(answers.dropFirst(), id: \.self) { DSButton($0, emphasis: $0 == answers.last ? .primary : .secondary) {} }
+        }
+    }
 }
 
 /// Keeps the open state that a screen would use to show its menu.

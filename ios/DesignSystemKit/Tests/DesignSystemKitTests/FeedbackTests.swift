@@ -57,8 +57,8 @@ struct FeedbackTests {
             case "text": words = ["title", "code"]
             case "space": words = ["none", "xxl"]
             case "size": words = ["iconSm", "touch"]
-            // `md` is as much as `auto` under a glyph.
-            default: words = CatalogPending.drawn(setting.options ?? [], of: "\(id).\(key)").filter { "\(id).\(key).\($0)" != "emptyState.iconGap.md" }
+            // `md` is as much as `auto` under a glyph, and `iconUnlessNeutral` is `icon` for an error: NoticeIconTests has the others.
+            default: words = CatalogPending.drawn(setting.options ?? [], of: "\(id).\(key)").filter { !["emptyState.iconGap.md", "inlineNotice.accent.iconUnlessNeutral"].contains("\(id).\(key).\($0)") }
             }
             var pictures: [Data] = []
             for word in words {

@@ -236,7 +236,7 @@ internal fun MenuPanel(
         elevation = style.elevation("elevation"),
     ) {
         val shape = dsShape((radius - edge).coerceAtLeast(0.dp))
-        Column(Modifier.padding(edge).clip(shape).menuScroll(style).padding(vertical = inset)) {
+        Column(Modifier.padding(edge).clip(shape).menuScroll(style, frame = edge * 2).padding(vertical = inset)) {
             WithPress(hook) {
                 MenuSections(style, sections, inset, start, focus) { item ->
                     // `auto` is what Android does without a word for it: the item runs, then the menu closes.
@@ -253,18 +253,25 @@ internal fun MenuPanel(
     }
 }
 
-/** `tallest`: a menu takes a part of the window before it scrolls, or all the room it is given. */
+/**
+ * `tallest`: a menu takes a part of the window before it scrolls, or all the room it is given. A share the style gives is that of the
+ * whole menu, its [frame] with it.
+ */
 @Composable
-private fun Modifier.menuScroll(style: DSComponentStyle): Modifier {
-    val part =
+private fun Modifier.menuScroll(
+    style: DSComponentStyle,
+    frame: Dp,
+): Modifier {
+    val window = LocalWindowInfo.current.containerDpSize.height
+    val share = tallestShare()
+    val most =
         when {
-            style.option("tallest") == "share" -> MAX_HEIGHT
+            style.option("tallest") == "share" -> if (share == null) window * MAX_HEIGHT else window * share - frame
             // A gallery can stand in a page that scrolls, which gives it no end.
-            LocalInlineOverlay.current != null -> 1f
+            LocalInlineOverlay.current != null -> window
             else -> null
         }
-    val most = if (part == null) Modifier else Modifier.heightIn(max = LocalWindowInfo.current.containerDpSize.height * part)
-    val sized = then(most)
+    val sized = if (most == null) this else heightIn(max = most)
     // The stop for the keyboard is the library's own. An app with a hook has its focus as it was.
     return if (LocalDSMenuHook.current == null) sized.verticalScroll(rememberScrollStop()) else sized.verticalScroll(rememberScrollState())
 }
@@ -306,5 +313,5 @@ private fun MenuSections(
 
 private const val MIN_WIDTH_TOUCHES = 4.5f
 
-/** Part of the window's height a menu takes before it scrolls. */
+/** Part of the window's height a menu takes before it scrolls, where the style gives no `tallestShare`. */
 private const val MAX_HEIGHT = 0.6f

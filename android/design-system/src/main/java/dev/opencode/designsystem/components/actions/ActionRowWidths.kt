@@ -62,6 +62,9 @@ internal data class ActionRowRule(
         return listOf(before.zip(shared(needs, wide - gap * (before.size - 1)), ::look), listOf(look(actions.last(), wide)))
     }
 
+    /** The least room in which every one of [actions] has its label on one line: a line each, with all that gives way given up. */
+    fun narrowest(actions: List<ActionWidths>): Double = actions.maxOfOrNull { it.before(leastSide) + menuOf(it) } ?: 0.0
+
     /** How wide each of [actions] is at the first step at which they fit on one line. */
     private fun fitting(
         actions: List<ActionWidths>,
