@@ -5,6 +5,7 @@ import android.os.Build
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -47,6 +48,7 @@ import dev.opencode.designsystem.spec.DSLibrary
 import dev.opencode.designsystem.theme.DSTheme
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
@@ -265,6 +267,7 @@ class SheetInWindowTest {
     fun dismissTakesTheFocusFromAFieldAndKeepLeavesItThere() {
         assumeTrue(Build.VERSION.SDK_INT >= Build.VERSION_CODES.R)
         touch(true)
+        withoutTheKeyboardOfTheDevice()
         policy = DSBottomSheetKeyboard.keep
         show()
         rule.onNodeWithTag("field").performClick()
@@ -275,6 +278,46 @@ class SheetInWindowTest {
         policy = DSBottomSheetKeyboard.dismiss
         rule.waitForIdle()
         rule.onNodeWithTag("field").assertIsNotFocused()
+    }
+
+    /** As in the first moments after a tap on a field: the system says nothing of a keyboard yet. */
+    @Test
+    fun keepLeavesTheFocusAlsoWhileTheKeyboardIsStillComing() {
+        touch(true)
+        withoutTheKeyboardOfTheDevice()
+        policy = DSBottomSheetKeyboard.keep
+        show()
+        rule.onNodeWithTag("field").performClick()
+        first = true
+        rule.waitForIdle()
+        rule.onNodeWithTag("next").assertExists()
+        rule.onNodeWithTag("field").assertIsFocused()
+        assertFalse("the sheet has not taken it", focusIsInTheNewest())
+    }
+
+    @Test
+    fun keepTakesTheFocusWhereNobodyTypes() {
+        touch(true)
+        withoutTheKeyboardOfTheDevice()
+        policy = DSBottomSheetKeyboard.keep
+        show()
+        first = true
+        rule.waitForIdle()
+        assertTrue("the sheet has it", focusIsInTheNewest())
+        rule.onNodeWithTag("field").assertIsNotFocused()
+    }
+
+    @Test
+    fun dismissTakesTheFocusAlsoWhileTheKeyboardIsStillComing() {
+        touch(true)
+        withoutTheKeyboardOfTheDevice()
+        show()
+        rule.onNodeWithTag("field").performClick()
+        rule.onNodeWithTag("field").assertIsFocused()
+        first = true
+        rule.waitForIdle()
+        rule.onNodeWithTag("field").assertIsNotFocused()
+        assertTrue("the sheet has it", focusIsInTheNewest())
     }
 
     @Test
@@ -339,6 +382,20 @@ class SheetInWindowTest {
     }
 
     private fun isOn(tag: String): Boolean = rule.onAllNodes(hasTestTag(tag) and isFocused()).fetchSemanticsNodes().isNotEmpty()
+
+    /** Whether the view that has the focus lies in the view that was added last. */
+    private fun focusIsInTheNewest(): Boolean =
+        rule.runOnUiThread {
+            var view: View? = root.findFocus()
+            while (view != null && view.parent !== root) view = view.parent as? View
+            view != null && view === root.getChildAt(root.childCount - 1)
+        }
+
+    /** It comes in its own time, and while it does it would overrule what [keyboard] says. */
+    private fun withoutTheKeyboardOfTheDevice() {
+        val flag = WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM
+        rule.runOnUiThread { rule.activity.window.setFlags(flag, flag) }
+    }
 
     /** Says to every view of the window that a keyboard this high is there, without depending on that of the device. */
     private fun keyboard(height: Int) {
