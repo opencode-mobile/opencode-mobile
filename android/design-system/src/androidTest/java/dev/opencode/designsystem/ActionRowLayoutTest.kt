@@ -1,5 +1,6 @@
 package dev.opencode.designsystem
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
@@ -10,11 +11,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -58,6 +63,7 @@ class ActionRowLayoutTest {
 
     private var room by mutableStateOf(WIDE)
     private var loading by mutableStateOf<String?>(null)
+    private var enabled by mutableStateOf(true)
     private var menuTaps by mutableIntStateOf(0)
     private var nextTaps by mutableIntStateOf(0)
     private var made = 0
@@ -72,8 +78,8 @@ class ActionRowLayoutTest {
             LocalLayoutDirection provides direction,
             LocalDensity provides Density(LocalDensity.current.density, scale),
         ) {
-            DSTheme(style.withSettings(settings)) {
-                Box(Modifier.width(room).testTag("room")) {
+            DSTheme(style.withSettings(settings), dark = false) {
+                Box(Modifier.background(Color.White).width(room).testTag("room")) {
                     DSActionRow {
                         // What a caller puts round it: the host of its menu.
                         Box {
@@ -84,6 +90,7 @@ class ActionRowLayoutTest {
                                 onMenuClick = { menuTaps++ },
                                 emphasis = DSSplitButtonEmphasis.secondary,
                                 longPress = true,
+                                enabled = enabled,
                                 loading = loading == labels.first(),
                             )
                             DisposableEffect(Unit) {
@@ -212,6 +219,26 @@ class ActionRowLayoutTest {
             }
         }
         rule.runOnIdle { loading = "Deny" }
+        rule.onNodeWithContentDescription("More").performTouchInput { click() }
+        rule.runOnIdle { assertEquals(0, menuTaps) }
+    }
+
+    /** Loading keeps a button at its strength; off as well, it is faint as a whole: the second half with the first. */
+    @Test
+    fun aSplitButtonThatIsOffWhileItLoadsIsFaintInBothHalves() {
+        show()
+
+        fun ink(): Float {
+            val map = rule.onNodeWithContentDescription("More").captureToImage().toPixelMap()
+            return 1f - (map.width / 4 until map.width * 3 / 4).minOf { x -> (map.height / 4 until map.height * 3 / 4).minOf { y -> map[x, y].luminance() } }
+        }
+        val usual = ink()
+        rule.runOnIdle { loading = "Deny" }
+        rule.waitForIdle()
+        assertEquals(usual, ink(), 0.02f)
+        rule.runOnIdle { enabled = false }
+        rule.waitForIdle()
+        assertTrue("$usual, off ${ink()}", usual > 0.9f && ink() < 0.8f)
         rule.onNodeWithContentDescription("More").performTouchInput { click() }
         rule.runOnIdle { assertEquals(0, menuTaps) }
     }
