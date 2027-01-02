@@ -1,6 +1,8 @@
 package dev.opencode.designsystem.playground.pages
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -70,6 +72,7 @@ import dev.opencode.designsystem.components.primitives.DSIconFill
 import dev.opencode.designsystem.components.primitives.DSImage
 import dev.opencode.designsystem.components.primitives.DSSamplePicture
 import dev.opencode.designsystem.components.primitives.DSText
+import dev.opencode.designsystem.components.primitives.DSTextRole
 import dev.opencode.designsystem.components.primitives.DSTextTone
 import dev.opencode.designsystem.draw.DSInteractionState
 import dev.opencode.designsystem.playground.Block
@@ -549,6 +552,24 @@ private fun TitlesWithMore() {
     }
     WideSpecimen("too long for its line") { BarWithSlots("Harbour walk with the lighthouse", "From the old harbour to the ferry") }
     WideSpecimen("no subtitle") { BarWithSlots(subtitle = null) }
+    WideSpecimen("titleOpen: press the title") {
+        var open by remember { mutableStateOf(true) }
+        DSTopBar("Harbour walk", actions = barActions, titleAction = { open = !open }, titleOpen = open)
+    }
+    WideSpecimen("titleContent") {
+        DSTopBar(
+            title = null,
+            leading = DSTopBarLeading.back,
+            leadingLabel = "Back",
+            actions = barActions,
+            titleContent = {
+                Row(horizontalArrangement = Arrangement.spacedBy(DSTheme.space.sm), verticalAlignment = Alignment.CenterVertically) {
+                    DSAvatar("WT")
+                    DSText("Weekend trip", role = DSTextRole.label, isHeading = true)
+                }
+            },
+        )
+    }
 }
 
 @Composable
