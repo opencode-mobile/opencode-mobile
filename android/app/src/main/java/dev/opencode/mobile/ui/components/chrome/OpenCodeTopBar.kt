@@ -35,6 +35,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -53,8 +54,10 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
+import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
 import dev.opencode.designsystem.components.navigation.DSApartFromBar
 import dev.opencode.designsystem.components.navigation.DSBarPart
@@ -206,8 +209,16 @@ fun OpenCodeTopBar(
                 leadingContent = leadingControl(leading),
                 actions = actions.map { action -> DSBarPart { DSApartFromBar { TrailingAction(action, actionStyle) } } },
                 // The library has no place for a mark between a title and its chevron, nor a subtitle that comes and goes. So the app
-                // draws the block, in the one place of the bar that is as wide as a title.
-                search = { TopBarQuietTitleBlock(resolvedTitle, quietStatus, onTitleClick, titleMenuExpanded) },
+                // draws the block. The bar starts it where a title starts, so the room of its press highlight reaches back from there.
+                titleContent = {
+                    TopBarQuietTitleBlock(
+                        resolvedTitle,
+                        quietStatus,
+                        onTitleClick,
+                        titleMenuExpanded,
+                        Modifier.reachesBack(TopBarQuietTitleInset),
+                    )
+                },
                 divider = if (showDivider) DSTopBarDivider.shown else DSTopBarDivider.hidden,
                 windowInsets = NoInsets,
             )
@@ -245,6 +256,14 @@ fun OpenCodeTopBar(
         )
     }
 }
+
+/** Starts this far before its place, and is as much wider, so that its end stays. */
+private fun Modifier.reachesBack(by: Dp) =
+    layout { measurable, constraints ->
+        val back = by.roundToPx()
+        val placeable = measurable.measure(constraints.offset(horizontal = back))
+        layout((placeable.width - back).coerceAtLeast(0), placeable.height) { placeable.placeRelative(-back, 0) }
+    }
 
 /** Title, dot and chevron on one line, with the status text under them only while it is needed. */
 @Composable
