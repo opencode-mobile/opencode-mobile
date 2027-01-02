@@ -230,7 +230,7 @@
     "featureItem": { "bodyText": "bodyTight" },
     "card": { "elevation": "none" },
     "selectableCard": { "pad": "md", "mark": "check", "bodyText": "caption" },
-    "tag": { "radius": "full" },
+    "tag": { "neutralColor": "textMuted", "neutralColorSmall": "textMuted", "radius": "full" },
     "statTile": { "fill": "quiet" },
     "charts": { "labelRoom": "needed", "baseline": "on", "zero": "none" },
     "pageIndicator": { "shape": "pill" },
